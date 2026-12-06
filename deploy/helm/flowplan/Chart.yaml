@@ -8,9 +8,9 @@ version: 0.3.0
 appVersion: "0.13.3"
 kubeVersion: ">=1.23.0-0"
 home: https://flowplan.org
-icon: https://raw.githubusercontent.com/yannicschuller/flowplan/main/public/icon.svg
+icon: https://raw.githubusercontent.com/anhdd-kuro/flowplan/main/public/icon.svg
 sources:
-  - https://github.com/yannicschuller/flowplan
+  - https://github.com/anhdd-kuro/flowplan
 keywords:
   - notes
   - wiki
@@ -19,7 +19,7 @@ keywords:
   - notion-alternative
   - self-hosted
 maintainers:
-  - name: Yannic Schuller
-    url: https://github.com/yannicschuller
+  - name: anhdd-kuro
+    url: https://github.com/anhdd-kuro
 annotations:
   artifacthub.io/license: AGPL-3.0-only

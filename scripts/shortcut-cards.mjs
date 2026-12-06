@@ -4,7 +4,7 @@
 // Run after a shortcut changed; tests/study-templates.test.ts
 // fails until it is.
 //
-//   npm run shortcut-cards
+//   pnpm run shortcut-cards
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 

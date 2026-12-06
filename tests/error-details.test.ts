@@ -410,7 +410,7 @@ test("the public report: no request ids, instance or host names, roles, address 
   assert.equal(r.lastSeen, "2026-11-25");
   // The issue: the bug report template, the signature as the last line of its text.
   const url = new URL(issue.url);
-  assert.equal(url.origin + url.pathname, "https://github.com/yannicschuller/flowplan/issues/new");
+  assert.equal(url.origin + url.pathname, "https://github.com/anhdd-kuro/flowplan/issues/new");
   assert.equal(url.searchParams.get("template"), "bug_report.yml");
   assert.equal(url.searchParams.get("title"), "Server error: TypeError in POST /api/command · row.update");
   assert.equal(url.searchParams.get("diagnostics"), "Flowplan 0.12.1 (commit 0123456789ab)");
@@ -420,7 +420,7 @@ test("the public report: no request ids, instance or host names, roles, address 
   const template = readFileSync(join(import.meta.dirname, "../.github/ISSUE_TEMPLATE/bug_report.yml"), "utf8");
   for (const field of Object.keys(issue.fields)) assert.match(template, new RegExp(`\\n\\s+id: ${field}\\n`), field);
   // "Schon gemeldet?": GitHub's issue search for the quoted signature.
-  assert.equal(report.githubSearchUrl(group.signature), `https://github.com/yannicschuller/flowplan/issues?q=%22${group.signature}%22`);
+  assert.equal(report.githubSearchUrl(group.signature), `https://github.com/anhdd-kuro/flowplan/issues?q=%22${group.signature}%22`);
   // The message at most 200 characters.
   assert.ok(report.publicReport({ ...group, message: "word ".repeat(200) }, { version: "", commit: "" }).message.length <= 200);
   delete process.env.APP_URL;

@@ -1,6 +1,6 @@
 // Which Chromium the quality budgets and the visual tests use: the binary in
 // QUALITY_CHROMIUM, else /opt/pw-browsers/chromium when it exists, else the
-// one `npx playwright install chromium` put in Playwright's cache.
+// one `pnpm exec playwright install chromium` put in Playwright's cache.
 //
 //   node scripts/chromium.mjs --check   exit code 0 when one starts
 import { existsSync } from "node:fs";

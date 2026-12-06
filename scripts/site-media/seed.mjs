@@ -2,7 +2,7 @@
 // Seeds a fresh dev instance with the demo content for the media of the docs
 // and the website. Order:
 //
-//   FLOWPLAN_DATA_DIR=/dev/shm/media APP_URL=http://127.0.0.1:3641 npx next dev --hostname 127.0.0.1 -p 3641
+//   FLOWPLAN_DATA_DIR=/dev/shm/media APP_URL=http://127.0.0.1:3641 pnpm exec next dev --hostname 127.0.0.1 -p 3641
 //   node scripts/site-media/ai-mock.mjs &                 # the stand-in AI provider
 //   MEDIA_URL=http://127.0.0.1:3641 MEDIA_DATA=/dev/shm/media node scripts/site-media/seed.mjs
 //   MEDIA_URL=… node scripts/site-media/shots.mjs [name …]   # screenshots

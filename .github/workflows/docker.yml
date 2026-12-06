@@ -1,9 +1,9 @@
 # Builds the Docker image and publishes it to the GitHub Container Registry:
-#   ghcr.io/yannicschuller/flowplan:latest         the latest release
-#   ghcr.io/yannicschuller/flowplan:1.2.3, :1.2, :1  a release (tag v1.2.3)
-#   ghcr.io/yannicschuller/flowplan:beta           the latest manual build, or a
+#   ghcr.io/anhdd-kuro/flowplan:latest         the latest release
+#   ghcr.io/anhdd-kuro/flowplan:1.2.3, :1.2, :1  a release (tag v1.2.3)
+#   ghcr.io/anhdd-kuro/flowplan:beta           the latest manual build, or a
 #                                                  release newer than it
-#   ghcr.io/yannicschuller/flowplan:sha-abc1234    every build
+#   ghcr.io/anhdd-kuro/flowplan:sha-abc1234    every build
 # For linux/amd64 and linux/arm64, each built natively on GitHub's runners
 # (ubuntu-latest and ubuntu-24.04-arm, free for public repositories) in
 # parallel, then joined into one multi-platform image. Images are only built for a release

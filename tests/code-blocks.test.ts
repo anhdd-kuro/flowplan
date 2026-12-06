@@ -152,7 +152,7 @@ test("pasted code gets a language suggestion only when it is clear", () => {
   assert.equal(detectLanguage("fn main() {\n    let mut v = vec![1, 2];\n    println!(\"{:?}\", v);\n}"), "rust");
   assert.equal(detectLanguage("#include <iostream>\nint main() { std::cout << 1; }"), "cpp");
   assert.equal(detectLanguage("<!DOCTYPE html>\n<html><body><p>Hi</p></body></html>"), "html");
-  assert.equal(detectLanguage("FROM node:22\nRUN npm ci\nCOPY . .\nCMD [\"node\", \"app.js\"]"), "dockerfile");
+  assert.equal(detectLanguage("FROM node:22\nRUN pnpm install --frozen-lockfile\nCOPY . .\nCMD [\"node\", \"app.js\"]"), "dockerfile");
   // Prose and very short text: no suggestion.
   assert.equal(detectLanguage("Hello, this is just a sentence about our meeting tomorrow."), null);
   assert.equal(detectLanguage("x = 1"), null);

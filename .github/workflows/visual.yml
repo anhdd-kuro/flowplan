@@ -37,15 +37,16 @@ jobs:
         with:
           # No token left in .git on the runner.
           persist-credentials: false
+      - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
           node-version: 26
-          cache: npm
-      - run: npm ci
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
       # Playwright's Chromium (~/.cache/ms-playwright) is kept between runs:
       # the key changes with Playwright's version in the lockfile.
       - id: playwright
-        run: echo "version=$(node -p "require('./package-lock.json').packages['node_modules/playwright-core'].version")" >> "$GITHUB_OUTPUT"
+        run: echo "version=$(node -p "require('./node_modules/playwright-core/package.json').version")" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v6
         with:
           path: ~/.cache/ms-playwright
@@ -59,9 +60,9 @@ jobs:
         # the packages are tried once, bounded in time, and a failure is a
         # warning; missing fonts would then show up as screenshot differences.
         run: |
-          npx playwright install chromium
+          pnpm exec playwright install chromium
           printf 'Acquire::Retries "1";\nAcquire::http::Timeout "15";\nAcquire::https::Timeout "15";\n' | sudo tee /etc/apt/apt.conf.d/80-ci-timeouts > /dev/null
-          timeout 300 npx playwright install-deps chromium || echo "::warning::Chromium's Ubuntu packages could not be installed (Ubuntu mirrors unreachable?); using what the runner image has"
+          timeout 300 pnpm exec playwright install-deps chromium || echo "::warning::Chromium's Ubuntu packages could not be installed (Ubuntu mirrors unreachable?); using what the runner image has"
       # Turbopack's build cache (on by default since Next.js 16.3), kept
       # between runs: a build on top of the last one's cache took 30 s
       # instead of 3 min locally. Keyed on the lockfile; the newest one of
@@ -69,14 +70,14 @@ jobs:
       - uses: actions/cache@v6
         with:
           path: .next/cache
-          key: next-build-v2-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
-          restore-keys: next-build-v2-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
-      - run: npm run build
+          key: next-build-v2-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
+          restore-keys: next-build-v2-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
+      - run: pnpm run build
         env:
           NEXT_TELEMETRY_DISABLED: "1"
-      - run: npm run test:visual
+      - run: pnpm run test:visual
         if: ${{ !inputs.update }}
-      - run: npm run test:visual:update
+      - run: pnpm run test:visual:update
         if: ${{ inputs.update }}
       - uses: actions/upload-artifact@v7
         if: ${{ inputs.update }}

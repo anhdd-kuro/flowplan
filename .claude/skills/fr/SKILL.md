@@ -1,11 +1,11 @@
 ---
 name: fr
-description: Turn a brief (plus optional screenshots or logs) into a Flowplan feature request that follows .github/ISSUE_TEMPLATE/feature_request.yml, show the draft, wait for the submitter's OK, then create the issue in yannicschuller/flowplan with submitter GitHub credentials. Use when the user types /fr or asks to file a feature request or change request.
+description: Turn a brief (plus optional screenshots or logs) into a Flowplan feature request that follows .github/ISSUE_TEMPLATE/feature_request.yml, show the draft, wait for the submitter's OK, then create the issue in anhdd-kuro/flowplan with submitter GitHub credentials. Use when the user types /fr or asks to file a feature request or change request.
 ---
 
 # /fr – Feature request for Flowplan
 
-Create one feature request in `yannicschuller/flowplan`. Never create it before the submitter approves the draft.
+Create one feature request in `anhdd-kuro/flowplan`. Never create it before the submitter approves the draft.
 
 ## Input
 
@@ -40,7 +40,7 @@ The snapshot at the end of this file is the template this skill was written for.
    - If the docs cover only part of it, name what exists and what is missing, and keep the request focused on the missing part.
    - If the docs do not mention it, say so in one line and continue.
 3. Logs: remove secrets, tokens, passwords, emails, IPs and personal data before quoting them. Show the redacted version.
-4. Search for duplicates in `yannicschuller/flowplan` (open and closed issues) with the brief's key terms. Report the closest matches. If one clearly covers the request, stop and tell the user.
+4. Search for duplicates in `anhdd-kuro/flowplan` (open and closed issues) with the brief's key terms. Report the closest matches. If one clearly covers the request, stop and tell the user.
 5. Make sure the generated markdown descriptions do not include garbage characters like `[span_2](start_span)"[span_2](end_span)` or other things typically found in AI generated content (emoticons, extra quotes, etc.).
 6. The issue title and body must never contain the em dash character `—` (U+2014). Rewrite every sentence with plain punctuation (`-`, `,`, `:` or `;`) so the text reads naturally (see Writing style and transparency).
 
@@ -87,7 +87,7 @@ Stop and wait for the user's explicit OK (e.g. "ok", "create it"). Changes → r
 
 ## Step 5 – Create
 
-1. Create the issue with the GitHub tool available in this session, for example GitHub MCP `issue_write`, `gh issue create`, or GitKraken MCP `issues_create`. Create it in `yannicschuller/flowplan` with the approved `title` and `body`. Use the account already authorised for that tool. Don't store or print credentials.
+1. Create the issue with the GitHub tool available in this session, for example GitHub MCP `issue_write`, `gh issue create`, or GitKraken MCP `issues_create`. Create it in `anhdd-kuro/flowplan` with the approved `title` and `body`. Use the account already authorised for that tool. Don't store or print credentials.
 2. If the issue-creation call fails, report the error and stop. Don't retry with a different account or client.
 3. Report back in one short message: issue number and URL. Then always add a reminder: "Attach the screenshots to issue #N by drag and drop" (list the files), or "No screenshots to attach" if there are none. Do not edit the issue afterwards to add this reminder.
 

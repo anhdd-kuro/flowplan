@@ -3143,7 +3143,7 @@ export function openApiDocument(options: { exactVersion?: boolean } = {}): Json 
         "",
         "Rate limits: the MCP endpoint allows 120 calls per person and minute (429 with `Retry-After: 60`); invitations and shares that send mail are limited to 40 per person and hour, each address to 5 mails per hour (429). Request bodies are limited (12 MB for JSON, more for archives; 413 beyond).",
         "",
-        "Generated clients: `sdk/typescript` and `sdk/python` in the source repository are built from this document (`npm run sdk`).",
+        "Generated clients: `sdk/typescript` and `sdk/python` in the source repository are built from this document (`pnpm run sdk`).",
       ].join("\n"),
       license: { name: "AGPL-3.0-only", url: "https://www.gnu.org/licenses/agpl-3.0.html" },
       contact: { name: "Flowplan", url: "https://flowplan.org" },

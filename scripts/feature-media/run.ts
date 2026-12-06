@@ -6,12 +6,12 @@
 // Then lib/feature-media.ts (FEATURE_MEDIA) and feature-catalog.json are
 // written to list exactly the files there are.
 //
-//   npm run feature-media                        every block, both languages, light and dark
-//   npm run feature-media -- --only flashcards,journal --lang en --theme dark
-//   npm run feature-media -- --check             only check files, list, catalogue and budget (exit 1)
-//   npm run feature-media -- --review <dir>      also a contact sheet and three sample loops there
+//   pnpm run feature-media                        every block, both languages, light and dark
+//   pnpm run feature-media --only flashcards,journal --lang en --theme dark
+//   pnpm run feature-media --check             only check files, list, catalogue and budget (exit 1)
+//   pnpm run feature-media --review <dir>      also a contact sheet and three sample loops there
 //
-// Needs a standalone build (`npm run build:e2e` → .next-e2e, or `npm run
+// Needs a standalone build (`pnpm run build:e2e` → .next-e2e, or `pnpm run
 // build` → .next; --dist picks one), ffmpeg with libvpx-vp9 on the PATH and
 // Chromium (scripts/chromium.mjs). No network: everything the demos show
 // is made on the throwaway server, AI answers come from a local stand-in.
@@ -101,7 +101,7 @@ async function main() {
   if (options.check) process.exit(check() ? 0 : 1);
   if (!hasFfmpeg()) throw new Error("ffmpeg is not on the PATH (with libvpx-vp9) – install it (apt install ffmpeg, brew install ffmpeg).");
   const dist = options.dist ?? (hasBuild(".next-e2e") ? ".next-e2e" : ".next");
-  if (!hasBuild(dist)) throw new Error(`No standalone build in ${dist} – run \`npm run build:e2e\` (or \`npm run build\`) first.`);
+  if (!hasBuild(dist)) throw new Error(`No standalone build in ${dist} – run \`pnpm run build:e2e\` (or \`pnpm run build\`) first.`);
   const demos = DEMOS.filter((d) => !options.only.length || options.only.includes(d.id));
   const work = mkdtempSync(join(tmpdir(), "feature-media-"));
   const failed: string[] = [];
@@ -167,7 +167,7 @@ async function main() {
   const next = withMediaList(source, completeBlocks(root));
   if (next !== source) writeFileSync(file, next);
   const catalog = spawnSync(process.execPath, ["--import", "tsx", "scripts/feature-catalog.mjs"], { cwd: root, stdio: "inherit" });
-  if (catalog.status !== 0) failed.push("npm run feature-catalog");
+  if (catalog.status !== 0) failed.push("pnpm run feature-catalog");
   if (options.review) await writeReview(resolve(root, options.review), done);
   const ok = spawnSync(process.execPath, ["--import", "tsx", "scripts/feature-media/run.ts", "--check"], { cwd: root, stdio: "inherit" }).status === 0;
   if (failed.length) console.error(`\n${failed.length} failed: ${failed.join(", ")}`);

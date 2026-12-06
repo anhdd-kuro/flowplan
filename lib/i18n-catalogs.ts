@@ -1,5 +1,5 @@
 // Catalogues of the languages beyond German and English, keyed by the
-// English text (locales/en.json lists every key; `npm run i18n` keeps the
+// English text (locales/en.json lists every key; `pnpm run i18n` keeps the
 // catalogues in step with the code). Texts built with variables appear with
 // numbered placeholders – "Group {0}" – and are matched as patterns, so
 // t(`Gruppe ${name}`, `Group ${name}`) needs no change in the code. An

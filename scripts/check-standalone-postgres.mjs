@@ -4,7 +4,7 @@
 // health, the first sign-up, bootstrap – with no trace of the blocking
 // bridge of phase 1 (#127) in the output, then drops the schema.
 //
-//   npm run build && DATABASE_URL=postgres://… node scripts/check-standalone-postgres.mjs
+//   pnpm run build && DATABASE_URL=postgres://… node scripts/check-standalone-postgres.mjs
 import { spawn } from "node:child_process";
 import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -19,7 +19,7 @@ if (!/^postgres(ql)?:\/\//.test(url || "")) {
 }
 const root = process.cwd();
 if (!existsSync(join(root, ".next/standalone/server.js"))) {
-  console.error("No standalone build: run `npm run build` first.");
+  console.error("No standalone build: run `pnpm run build` first.");
   process.exit(2);
 }
 const schemaName = `flowplan_standalone_${process.pid}`;

@@ -8,7 +8,7 @@
 // scripts/loadtest/run.mjs and reports the knee (read p95 > 500 ms, write
 // p95 > 1 s or errors > 1 %, scripts/loadtest/README.md).
 //
-//   npm run build
+//   pnpm run build
 //   DATABASE_URL=postgres://… REDIS_URL=redis://… node scripts/load-test-cluster.mjs \
 //     --instances 1,2 --steps 10,20,30,40,50,60,80 --duration 45 --out /tmp/lt-cluster.json
 //
@@ -54,7 +54,7 @@ if (!/^postgres(ql)?:\/\//.test(databaseUrl) || !/^rediss?:\/\//.test(redisUrl))
 const root = process.cwd();
 const standalone = join(root, ".next/standalone");
 if (!existsSync(join(standalone, "server.js"))) {
-  console.error("No standalone build – run `npm run build` first.");
+  console.error("No standalone build – run `pnpm run build` first.");
   process.exit(2);
 }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

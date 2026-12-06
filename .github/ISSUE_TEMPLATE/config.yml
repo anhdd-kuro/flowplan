@@ -10,5 +10,5 @@ contact_links:
     url: https://discord.gg/bCEdB6MPrR
     about: Quick questions, ideas and news – chat with other Flowplan users.
   - name: Security issue
-    url: https://github.com/yannicschuller/flowplan/security/advisories/new
+    url: https://github.com/anhdd-kuro/flowplan/security/advisories/new
     about: Please report vulnerabilities privately, never in a public issue.

@@ -548,12 +548,11 @@ async function handleGET(
     // right away while nothing its last answer was read from was written
     // since (lib/kept-answers.ts), else after building it.
     if (path[0] === "bootstrap") {
-      const wid = url.searchParams.get("workspace") || undefined,
-        agent = req.headers.get("user-agent");
-      const key = `bootstrap\n${wid ?? ""}\n${agent ?? ""}\n${contentLocale()}\n${JSON.stringify(user)}`;
+      const wid = url.searchParams.get("workspace") || undefined;
+      const key = `bootstrap\n${wid ?? ""}\n${contentLocale()}\n${JSON.stringify(user)}`;
       const unchanged = keptNotModified(key, req.headers.get("if-none-match"));
       if (unchanged) return unchanged;
-      const tracked = await trackedAnswer(() => bootstrap(user, wid, agent));
+      const tracked = await trackedAnswer(() => bootstrap(user, wid));
       return keepAnswer(key, tracked, bootstrapResponse(req, tracked.value));
     }
     // Offline copies on a device: readable pages and what changed since.

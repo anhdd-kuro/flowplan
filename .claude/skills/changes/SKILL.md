@@ -5,7 +5,7 @@ description: Explain what is new in Flowplan since the last release – one shor
 
 # /changes – what is new since the last release, and how to test it
 
-The maintainer is Yannic Schuller. Answer in **German** (informal "du"). This skill only reads – it never commits, pushes, comments or builds.
+The maintainer is anhdd-kuro. Answer in **Vietnamese**. This skill only reads – it never commits, pushes, comments or builds.
 
 ## 1. Which range
 
@@ -37,9 +37,9 @@ Keep cells short – no line breaks, no code blocks inside cells. Security rows 
 
 ## 4. Below the table
 
-- **Was du vorher einrichten musst:** new env vars or admin settings that features need (e.g. an API key Yannic enters himself), one line each. Never write secret values.
+- **Was du vorher einrichten musst:** new env vars or admin settings that features need (e.g. an API key anhdd-kuro enters themselves), one line each. Never write secret values.
 - **Nicht testbar auf der Beta / nur mit Release:** e.g. desktop or app changes that need their own release, migrations that only run once.
-- One line: where the beta runs (`:beta` image) and whether `main` is green (CI, Visual, Docker – `gh api repos/yannicschuller/flowplan/commits/<sha>/check-runs` or the runs list).
+- One line: where the beta runs (`:beta` image) and whether `main` is green (CI, Visual, Docker – `gh api repos/anhdd-kuro/flowplan/commits/<sha>/check-runs` or the runs list).
 
 ## 5. Deliver
 

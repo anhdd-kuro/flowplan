@@ -1,6 +1,6 @@
 // Checks offline use against the production standalone build in Chromium:
 // opt in, go offline, reload and open a document and a database from the
-// device copies, then remove them. Usage: npm run build && npm run check:offline
+// device copies, then remove them. Usage: pnpm run build && pnpm run check:offline
 import { spawn } from "node:child_process";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { cpSync, existsSync, mkdtempSync, rmSync } from "node:fs";
@@ -12,7 +12,7 @@ import { chromium } from "playwright";
 const root = process.cwd();
 if (!existsSync(join(root, ".next/standalone/server.js"))) {
   console.error(
-    "Kein Standalone-Build gefunden. Zuerst `npm run build` ausführen.",
+    "Kein Standalone-Build gefunden. Zuerst `pnpm run build` ausführen.",
   );
   process.exit(1);
 }

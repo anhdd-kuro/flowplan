@@ -1,11 +1,11 @@
 ---
 name: br
-description: Turn a bug description (plus optional screenshots or logs) into a Flowplan bug report that follows .github/ISSUE_TEMPLATE/bug_report.yml, show the draft, wait for the reporter's OK, then create the issue in yannicschuller/flowplan with reporter GitHub credentials. Use when the user types /br or asks to file a bug report.
+description: Turn a bug description (plus optional screenshots or logs) into a Flowplan bug report that follows .github/ISSUE_TEMPLATE/bug_report.yml, show the draft, wait for the reporter's OK, then create the issue in anhdd-kuro/flowplan with reporter GitHub credentials. Use when the user types /br or asks to file a bug report.
 ---
 
 # /br – Bug report for Flowplan
 
-Create one bug report in `yannicschuller/flowplan`. Never create it before the reporter approves the draft.
+Create one bug report in `anhdd-kuro/flowplan`. Never create it before the reporter approves the draft.
 
 ## Input
 
@@ -42,19 +42,19 @@ The snapshot at the end of this file is the template this skill was written for.
 3. Logs: remove secrets, tokens, passwords, emails, IPs and personal data before quoting them. Show the redacted version.
 4. Security problems are not bug reports. If the description reads as a vulnerability, stop and point the user to the private reporting channel in [SECURITY.md](../../../SECURITY.md).
 5. Bugs that only happen in the iPhone/Android app or the desktop app belong in `yannicschuller/flowplan-app` or `yannicschuller/flowplan-desktop`. If the report clearly targets one of them, tell the user and ask where to file it.
-6. Search for duplicates in `yannicschuller/flowplan` (open and closed issues) with the key terms of the bug (feature name, error message, view). Report the closest matches. If one clearly covers the bug, stop and tell the user.
+6. Search for duplicates in `anhdd-kuro/flowplan` (open and closed issues) with the key terms of the bug (feature name, error message, view). Report the closest matches. If one clearly covers the bug, stop and tell the user.
 7. Make sure the generated markdown descriptions do not include garbage characters like `[span_2](start_span)"[span_2](end_span)` or other things typically found in AI generated content (emoticons, extra quotes, etc.).
 8. The issue title and body must never contain the em dash character `—` (U+2014). Rewrite every sentence with plain punctuation (`-`, `,`, `:` or `;`) so the text reads naturally (see Writing style and transparency).
 
 ## Step 2 – Ask for missing mandatory input
 
 Ask only for what you cannot deduce. Mandatory (the form requires them):
-- **Question order exception:** the template's field order governs the draft in Step 3 only. In every question, list the "Where does it run?" options in this order: `Self-hosted with Docker / Docker Compose`, `Self-hosted on Kubernetes (Helm chart)`, `Self-hosted without Docker (Node.js)`, `Development (npm run dev)`, `flowplan.org (hosted)`. Do not copy the template's dropdown order (flowplan.org first) into the question.
+- **Question order exception:** the template's field order governs the draft in Step 3 only. In every question, list the "Where does it run?" options in this order: `Self-hosted with Docker / Docker Compose`, `Self-hosted on Kubernetes (Helm chart)`, `Self-hosted without Docker (Node.js)`, `Development (pnpm run dev)`, `flowplan.org (hosted)`. Do not copy the template's dropdown order (flowplan.org first) into the question.
 - **What happened?** A clear description of the problem.
 - **Steps to reproduce.** The shortest way to make it happen again.
 - **What did you expect?**
 - **Installation details.** The line from **Settings → About Flowplan → Copy for bug report**, copied on the device where the problem happens (version, build, browser or app and device; for admins also Node.js, database, storage and install method). On versions before 0.12.2 there is no button: ask for the version from **Settings → About Flowplan** (or the image tag), the database and the browser, device and operating system, and put them in this field.
-- **Where does it run?** Offer the self-hosted options first, starting with self-hosted with Docker / Docker Compose, then self-hosted on Kubernetes (Helm chart), self-hosted without Docker (Node.js), development (`npm run dev`), and flowplan.org (hosted) last. Use the exact option text of the template's dropdown.
+- **Where does it run?** Offer the self-hosted options first, starting with self-hosted with Docker / Docker Compose, then self-hosted on Kubernetes (Helm chart), self-hosted without Docker (Node.js), development (`pnpm run dev`), and flowplan.org (hosted) last. Use the exact option text of the template's dropdown.
 - **Where do you see the problem?** One or more of: browser on a computer, browser on a phone or tablet, iPhone / iPad app, Android app, desktop app (macOS, Windows, Linux).
 - Confirmation that you searched for existing issues (the form's required checkbox). Step 1 already does this; tell the user the result.
 
@@ -94,7 +94,7 @@ Stop and wait for the reporter's explicit OK (e.g. "ok", "create it"). Changes �
 
 ## Step 5 – Create
 
-1. Create the issue with the GitHub tool available in this session, for example GitHub MCP `issue_write`, `gh issue create`, or GitKraken MCP `issues_create`. Create it in `yannicschuller/flowplan` with the approved `title` and `body`. Use the account already authorised for that tool. Don't store or print credentials.
+1. Create the issue with the GitHub tool available in this session, for example GitHub MCP `issue_write`, `gh issue create`, or GitKraken MCP `issues_create`. Create it in `anhdd-kuro/flowplan` with the approved `title` and `body`. Use the account already authorised for that tool. Don't store or print credentials.
 2. If the issue-creation call fails, report the error and stop. Don't retry with a different account.
 3. Report back in one short message: issue number and URL. Then always add a reminder: "Attach the screenshots to issue #N by drag and drop" (list the files), or "No screenshots to attach" if there are none. Do not edit the issue afterwards to add this reminder.
 
@@ -120,7 +120,7 @@ Checked against the template in Step 0. Update this section whenever the skill i
 - `steps` · textarea · "Steps to reproduce" · required
 - `expected` · textarea · "What did you expect?" · required
 - `diagnostics` · textarea · "Installation details" · required · rendered as text
-- `hosting` · dropdown · "Where does it run?" · required · options: flowplan.org (hosted); Self-hosted with Docker / Docker Compose; Self-hosted on Kubernetes (Helm chart); Self-hosted without Docker (Node.js); Development (npm run dev)
+- `hosting` · dropdown · "Where does it run?" · required · options: flowplan.org (hosted); Self-hosted with Docker / Docker Compose; Self-hosted on Kubernetes (Helm chart); Self-hosted without Docker (Node.js); Development (pnpm run dev)
 - `client` · dropdown · "Where do you see the problem?" · multiple · required · options: Browser on a computer; Browser on a phone or tablet; iPhone / iPad app; Android app; Desktop app – macOS; Desktop app – Windows; Desktop app – Linux
 - `screenshots` · textarea · "Screenshots or recordings" · optional
 - `logs` · textarea · "Logs" · optional · rendered as text

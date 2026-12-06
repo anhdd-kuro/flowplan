@@ -1,5 +1,5 @@
 # Render Blueprint for Flowplan – the "Deploy to Render" button in the README
-# (https://render.com/deploy?repo=https://github.com/yannicschuller/flowplan).
+# (https://render.com/deploy?repo=https://github.com/anhdd-kuro/flowplan).
 #
 # One web service from the prebuilt image with a persistent disk on /app/data
 # (SQLite, uploads, keys). Render offers disks only on paid instance types;
@@ -24,7 +24,7 @@ services:
     name: flowplan
     runtime: image
     image:
-      url: ghcr.io/yannicschuller/flowplan:latest
+      url: ghcr.io/anhdd-kuro/flowplan:latest
     plan: starter
     region: frankfurt
     numInstances: 1

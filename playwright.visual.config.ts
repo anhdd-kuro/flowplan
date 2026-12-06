@@ -3,14 +3,14 @@ import { chromiumCandidates } from "./scripts/chromium.mjs";
 
 // Visual regression tests (tests/visual): screenshots of key screens of the
 // production build, compared with the committed baselines in
-// tests/visual/__screenshots__. Not part of `npm test`:
+// tests/visual/__screenshots__. Not part of `pnpm test`:
 //
-//   npm run build && npm run test:visual          compare
-//   npm run build && npm run test:visual:update   write new baselines
+//   pnpm run build && pnpm run test:visual          compare
+//   pnpm run build && pnpm run test:visual:update   write new baselines
 //
 // Screens differ slightly between machines (fonts, rendering), so the
 // baselines belong to one environment – the one the CI job runs in.
-// The same browser as npm run quality (scripts/chromium.mjs).
+// The same browser as pnpm run quality (scripts/chromium.mjs).
 const chromium = chromiumCandidates()[0];
 
 export default defineConfig({

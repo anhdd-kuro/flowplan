@@ -1562,7 +1562,7 @@ beides sind Entscheidungen einer Person über Rechte. Lese-Tokens: nur
 
 ### 11.3 SDKs (`sdk/`)
 
-`npm run sdk` (`scripts/generate-sdk.mjs`) erzeugt die neuen Operationen in
+`pnpm run sdk` (`scripts/generate-sdk.mjs`) erzeugt die neuen Operationen in
 `sdk/typescript/flowplan.ts` und `sdk/python/flowplan_client.py`
 automatisch; die Typen `WorkflowGraph`/`WorkflowNode` kommen aus den
 Schema-Komponenten. Beispiel in den READMEs: Workflow per JSON anlegen,
@@ -1914,7 +1914,7 @@ persönlichen KI-Einstellungen (`lib/ai/features.ts`).
 ## 13. Mehrsprachigkeit
 
 - Alle Texte im Code als `t(de, en)` / `ct(de, en)` / `serverT()`;
-  `npm run i18n` (`scripts/i18n.mjs`) sammelt sie, `locales/fr.json` und
+  `pnpm run i18n` (`scripts/i18n.mjs`) sammelt sie, `locales/fr.json` und
   `locales/zh.json` werden ergänzt (`--check` in CI ohne Lücken bei
   Freigabe; Skill `/language`).
 - Knotenkatalog, Filter, eingebaute Platzhalter als Tabellen mit
@@ -1962,9 +1962,9 @@ Ergänzen (jeweils DE + EN):
   Leases, Wecken, was beim Neustart passiert), `workspaces-and-permissions.md`
   (Gäste, „läuft als“), `keyboard-shortcuts.md`, `offline-and-apps.md`
   (Telefonansicht, Freigaben).
-- `lib/ai/help-docs.json` neu erzeugen (`npm run help-docs`), damit „Frag
+- `lib/ai/help-docs.json` neu erzeugen (`pnpm run help-docs`), damit „Frag
   die Hilfe“ Workflows kennt; `CHANGELOG.md`, README-Funktionsliste
-  (`npm run i18n:readme`), `facts.json` (`npm run facts`) beim Merge.
+  (`pnpm run i18n:readme`), `facts.json` (`pnpm run facts`) beim Merge.
 
 ---
 
@@ -2026,7 +2026,7 @@ Ende), Laufhistorie mit „Wiederholen ab Knoten“, Versionen/Diff,
 Live-Zusammenarbeit mit zwei Browsern (Yjs), Regel → Canvas,
 Workflow-Knopf im Dokument, Freigabe aus der Benachrichtigung,
 Telefon-Viewport (Liste, Ein/Aus, Freigabe), Tablet-Touch-Verbinden.
-`npm run quality` mit der Workflow-Seite (axe, Überlauf, JS-Budget),
+`pnpm run quality` mit der Workflow-Seite (axe, Überlauf, JS-Budget),
 visuelle Referenzbilder (`playwright.visual.config.ts`) für Fläche, Panel,
 Lauf.
 
@@ -2126,7 +2126,7 @@ Abnahme:
   gültige Entwürfe; mit Ollama manuell geprüft.
 - `tests/openapi.test.ts` grün (SDKs aktuell); MCP-Tests für alle neuen
   Werkzeuge; Export → Import auf anderer Instanz ohne Geheimnisse.
-- `npm run i18n -- --check` ohne Lücken; Quality-Check und visuelle Tests
+- `pnpm run i18n --check` ohne Lücken; Quality-Check und visuelle Tests
   grün; Lasttest dokumentiert.
 
 ### Abschluss (≈ 4–6 PT)
@@ -2189,8 +2189,8 @@ erst am Ende nach `main`.
    zusammenhängender Abschnitt am Ende von `migrate()`.
 4. **Generierte Dateien nie von Hand mergen**: bei Konflikten in
    `postgres-schema.json`, `locales/*.json`, `sdk/*` die Seite von `main`
-   nehmen und neu erzeugen (`node scripts/db-pg-schema.mjs`, `npm run
-   i18n`, `npm run sdk`).
+   nehmen und neu erzeugen (`node scripts/db-pg-schema.mjs`, `pnpm run
+   i18n`, `pnpm run sdk`).
 5. **Schemanummer erst beim finalen Merge** festlegen (Abschnitt 4).
 6. **Kein `:beta`-Image aus dem Branch** – `:beta` wird auf die
    Beta-Instanz ausgerollt (`.github/workflows/docker.yml`), und die ist für

@@ -12,9 +12,9 @@ Thanks for your interest! Bug reports, ideas and pull requests are welcome. Ever
 ## Development setup
 
 ```sh
-npm ci
+pnpm install --frozen-lockfile
 cp .env.example .env.local
-npm run dev
+pnpm run dev
 ```
 
 Node.js 24 or newer. Without OIDC settings the development server offers a local example account.
@@ -24,26 +24,26 @@ Node.js 24 or newer. Without OIDC settings the development server offers a local
 - Keep changes focused; one topic per pull request.
 - Match the surrounding code: naming, comment density, no new dependencies without a reason.
 - Add or update tests: core logic in `tests/*.test.ts`, user-facing behaviour in `tests/browser/*.spec.ts` (desktop and mobile).
-- Before pushing, run `npm run check:fast` (under a minute): the guard tests that need no database or build and otherwise fail only after CI's 10–17 minutes – gallery coverage, the French style rules, CSS custom properties, release notes, the i18n checks, and `lib/ai/help-docs.json` against a local flowplan-docs checkout (`FLOWPLAN_DOCS_DIR`, or `../flowplan-docs`; skipped without one).
-- Run `npm run typecheck`, `npm test` and, for UI changes, the relevant browser tests. Never point tests at a data directory you care about – browser tests need a server with its own `FLOWPLAN_DATA_DIR`.
+- Before pushing, run `pnpm run check:fast` (under a minute): the guard tests that need no database or build and otherwise fail only after CI's 10–17 minutes – gallery coverage, the French style rules, CSS custom properties, release notes, the i18n checks, and `lib/ai/help-docs.json` against a local flowplan-docs checkout (`FLOWPLAN_DOCS_DIR`, or `../flowplan-docs`; skipped without one).
+- Run `pnpm run typecheck`, `pnpm test` and, for UI changes, the relevant browser tests. Never point tests at a data directory you care about – browser tests need a server with its own `FLOWPLAN_DATA_DIR`.
 - Update the documentation ([flowplan-docs](https://github.com/yannicschuller/flowplan-docs)) when behaviour changes.
-- New UI strings are written in German and English side by side (`t("Anmelden", "Sign in")`). Run `npm run i18n` afterwards: it adds them to the catalogues in `locales/`, where further languages (French and Simplified Chinese so far) translate the English text; missing translations show in English.
+- New UI strings are written in German and English side by side (`t("Anmelden", "Sign in")`). Run `pnpm run i18n` afterwards: it adds them to the catalogues in `locales/`, where further languages (French and Simplified Chinese so far) translate the English text; missing translations show in English.
 
 ## Browser tests
 
-`npm run test:browser -- tests/browser/journal.spec.ts` runs one or more browser specs against a server of their own: a fresh data folder and build directory, a free port, `APP_URL` and `FLOWPLAN_DATA_DIR` set, Playwright pointed at it (with `/opt/pw-browsers/chromium` when that exists). It waits for `/api/health`, and at the end stops only the server it started.
+`pnpm run test:browser tests/browser/journal.spec.ts` runs one or more browser specs against a server of their own: a fresh data folder and build directory, a free port, `APP_URL` and `FLOWPLAN_DATA_DIR` set, Playwright pointed at it (with `/opt/pw-browsers/chromium` when that exists). It waits for `/api/health`, and at the end stops only the server it started.
 
 | Option | |
 | --- | --- |
 | `--repeat <n>` | Every test n times, to find flaky ones |
-| `--build` | The production build of the browser specs (`npm run build:e2e`, as in CI) instead of the development server: longer to start, several times faster per test |
+| `--build` | The production build of the browser specs (`pnpm run build:e2e`, as in CI) instead of the development server: longer to start, several times faster per test |
 | anything else | Passed to Playwright, e.g. `--project=desktop`, `-g "title"` |
 
-CI runs all specs against that production build (Actions → Browser specs; also nightly): `npm run build:e2e`, then `TEST_SERVERS=2 FLOWPLAN_DATA_DIR=/tmp/flowplan-inline-e2e.local npm run test:e2e` starts two servers of it, one per Playwright worker, each with its own port and data folder.
+CI runs all specs against that production build (Actions → Browser specs; also nightly): `pnpm run build:e2e`, then `TEST_SERVERS=2 FLOWPLAN_DATA_DIR=/tmp/flowplan-inline-e2e.local pnpm run test:e2e` starts two servers of it, one per Playwright worker, each with its own port and data folder.
 
 ## UI gallery
 
-`npm run gallery` puts every page, dialog, menu and popover of the app on one HTML page – desktop and phone, light and dark – to spot quickly where something does not fit. The same page is published every night from main at **[gallery.flowplan.org](https://gallery.flowplan.org)** (see "The nightly site" below). It starts the production build with an empty data directory (built once with `npm run build` if there is none; `--build` rebuilds), seeds an account with example content like the visual tests (in English), clicks through the scenes in `scripts/gallery/scenes.ts` with Playwright and writes `gallery-out/index.html` (git-ignored; open it in the browser or pass `--open`) with the screenshots as PNG in `shots/`, WebP thumbnails in `thumbs/` and everything the page lists in `manifest.json`. Nothing of it is served by the app.
+`pnpm run gallery` puts every page, dialog, menu and popover of the app on one HTML page – desktop and phone, light and dark – to spot quickly where something does not fit. The same page is published every night from main at **[gallery.flowplan.org](https://gallery.flowplan.org)** (see "The nightly site" below). It starts the production build with an empty data directory (built once with `pnpm run build` if there is none; `--build` rebuilds), seeds an account with example content like the visual tests (in English), clicks through the scenes in `scripts/gallery/scenes.ts` with Playwright and writes `gallery-out/index.html` (git-ignored; open it in the browser or pass `--open`) with the screenshots as PNG in `shots/`, WebP thumbnails in `thumbs/` and everything the page lists in `manifest.json`. Nothing of it is served by the app.
 
 The gallery is recorded **in English only** – the interface (a browser with the process locale `en_US.UTF-8`, context locale `en-US`, `Accept-Language: en-US`) and the example content (`scripts/gallery/seed.ts`, the English half of `CONTENT` in `scripts/production-server.mjs`, the texts in the scenes) – so that everyone who looks at it can read it, voters on vote.flowplan.org included. The time zone is Europe/Berlin. Scenes click by the English text of the `t("Deutsch", "English")` pairs; a scene's own content is English too. The visual tests and quality budgets keep the German example content. To check a screen in German, see the design-review skill (`.claude/skills/design-review/SKILL.md`).
 
@@ -53,7 +53,7 @@ The gallery is recorded **in English only** – the interface (a browser with th
 | `--desktop`, `--phone`, `--light`, `--dark` | Only these variants (default all four) |
 | `--concurrency <n>` | Scenes in parallel (default 4) |
 | `--out <dir>` | Output directory (default `gallery-out/`) |
-| `--url <origin>` (or `--dev`) | A running server, e.g. `npm run dev`, instead of the build; signs up a new account there (sign-up must be open; the admin scenes need the first account) |
+| `--url <origin>` (or `--dev`) | A running server, e.g. `pnpm run dev`, instead of the build; signs up a new account there (sign-up must be open; the admin scenes need the first account) |
 | `--serve`, `--session <file>` | `--serve` starts and seeds a server and waits; other runs reuse it with `--session gallery-out/session.json` – quick while writing a scene |
 | `--list` | List the scenes |
 | `--webp` | Full screenshots as WebP (quality 80) instead of PNG – about a third of the size; the nightly site uses it |
@@ -66,11 +66,11 @@ The page uses the app's own colours and type (the tokens of `app/globals.css`, l
 
 `.github/workflows/gallery.yml` runs the gallery every night at 03:47 UTC on main against a production build and publishes it with GitHub Pages at [gallery.flowplan.org](https://gallery.flowplan.org) (`--webp --compare https://gallery.flowplan.org --cname gallery.flowplan.org`): about 730 screenshots, roughly 40 MB (up to twice that on a night when everything changed: the previous images come along), in about 25 minutes. It shows only the seeded example content of a throwaway server – no real accounts, no secrets, nothing of the runner's environment – and needs no secret beyond the workflow's own token. Search engines are kept out (`robots.txt`, `noindex`). To rebuild it by hand: Actions → **UI gallery** → Run workflow (on main; a run on another branch builds the site as the artifact `github-pages` without publishing it).
 
-**Changed since the night before.** Every screenshot gets a hash of its pixels in `manifest.json`. At the start the run fetches the published `manifest.json`; a screenshot with the same hash is unchanged. For the others it compares the thumbnails pixel by pixel (YIQ colour distance as in pixelmatch, threshold 0.1, so WebP noise and anti-aliasing do not count) and calls a screenshot changed when at least 12 pixels and more than 0.05 % of the thumbnail differ (`scripts/gallery/compare.ts`, tested in `tests/gallery-compare.test.ts`). The previous images of changed and removed screenshots are copied into the new site (`before/`), so the **Changed** tab still shows before and after – side by side, and in the viewer as a slider, before or after (B toggles) – once last night's site is replaced. New and removed scenes are listed there too. The first run, or one whose previous manifest cannot be read, says so and lists nothing. Locally: `npm run gallery -- --only settings --out /tmp/g1`, change something, then `npm run gallery -- --only settings --compare /tmp/g1 --out /tmp/g2`.
+**Changed since the night before.** Every screenshot gets a hash of its pixels in `manifest.json`. At the start the run fetches the published `manifest.json`; a screenshot with the same hash is unchanged. For the others it compares the thumbnails pixel by pixel (YIQ colour distance as in pixelmatch, threshold 0.1, so WebP noise and anti-aliasing do not count) and calls a screenshot changed when at least 12 pixels and more than 0.05 % of the thumbnail differ (`scripts/gallery/compare.ts`, tested in `tests/gallery-compare.test.ts`). The previous images of changed and removed screenshots are copied into the new site (`before/`), so the **Changed** tab still shows before and after – side by side, and in the viewer as a slider, before or after (B toggles) – once last night's site is replaced. New and removed scenes are listed there too. The first run, or one whose previous manifest cannot be read, says so and lists nothing. Locally: `pnpm run gallery --only settings --out /tmp/g1`, change something, then `pnpm run gallery --only settings --compare /tmp/g1 --out /tmp/g2`.
 
 ## Feature media
 
-The cards in **Settings → Features** (and the website's configurator, through `feature-catalog.json`) show a picture of each building block: a still and a short silent loop that plays while the card is hovered or focused, or after a tap (#837). `npm run feature-media` makes them: for every block a scripted demo in `scripts/feature-media/demos.ts` runs on the production build with example content made for it, a fixed clock (Thursday, 15 October 2026, 09:30 in Berlin – the browser's through Playwright, the throwaway server's through `scripts/feature-media/server-clock.cjs`) and no network (the AI demo answers from a local stand-in). Chromium's frames become the loop with ffmpeg, the still with sharp:
+The cards in **Settings → Features** (and the website's configurator, through `feature-catalog.json`) show a picture of each building block: a still and a short silent loop that plays while the card is hovered or focused, or after a tap (#837). `pnpm run feature-media` makes them: for every block a scripted demo in `scripts/feature-media/demos.ts` runs on the production build with example content made for it, a fixed clock (Thursday, 15 October 2026, 09:30 in Berlin – the browser's through Playwright, the throwaway server's through `scripts/feature-media/server-clock.cjs`) and no network (the AI demo answers from a local stand-in). Chromium's frames become the loop with ffmpeg, the still with sharp:
 
 | | |
 | --- | --- |
@@ -79,7 +79,7 @@ The cards in **Settings → Features** (and the website's configurator, through 
 | Languages | German and English; every other language shows the English pictures (`mediaLocaleOf`) – each further language would add about 4 MB to the image |
 | Budget | all files together at most 12 MB (what the Docker image grows by) |
 
-The script writes the files, then the list in `lib/feature-media.ts` (only blocks with every file; a card without shows its icon) and `feature-catalog.json`, and checks everything. Commit the three together. It needs a standalone build (`npm run build:e2e`, or `npm run build`; `--dist` picks one), ffmpeg with libvpx-vp9 on the PATH and Chromium (as the visual tests); a full run takes about 25 minutes.
+The script writes the files, then the list in `lib/feature-media.ts` (only blocks with every file; a card without shows its icon) and `feature-catalog.json`, and checks everything. Commit the three together. It needs a standalone build (`pnpm run build:e2e`, or `pnpm run build`; `--dist` picks one), ffmpeg with libvpx-vp9 on the PATH and Chromium (as the visual tests); a full run takes about 25 minutes.
 
 | Flag | |
 | --- | --- |
@@ -90,15 +90,15 @@ The script writes the files, then the list in `lib/feature-media.ts` (only block
 | `--review <dir>` | Also a contact sheet of every still and three sample loops |
 | `--list` | List the demos |
 
-`tests/feature-media.test.ts` runs the same check in CI (`npm test`), so a missing or oversized file, a stray one or a list out of step fails the build. The release workflow does not regenerate the media (it would need ffmpeg and half an hour of recording for every release): regenerate them when a block's screen changes visibly, and before a release that changed many screens. To write or change a demo, run it alone with `--only <id> --lang en --theme light --keep-frames` and look at the frames; demos click by the accessible names in both languages (`ctx.tx("Deutsch", "English")`).
+`tests/feature-media.test.ts` runs the same check in CI (`pnpm test`), so a missing or oversized file, a stray one or a list out of step fails the build. The release workflow does not regenerate the media (it would need ffmpeg and half an hour of recording for every release): regenerate them when a block's screen changes visibly, and before a release that changed many screens. To write or change a demo, run it alone with `--only <id> --lang en --theme light --keep-frames` and look at the frames; demos click by the accessible names in both languages (`ctx.tx("Deutsch", "English")`).
 
 ## Translations
 
-Every language beyond German and English is a JSON catalogue in `locales/`, keyed by the English text. To add one, run `npm run i18n -- --add it`, translate `locales/it.json` (by hand or with any tool that reads JSON key-value files, using `locales/en.json` as the source) and register the language in `lib/i18n.ts` and `lib/i18n-catalogs.ts`. Keep placeholders like `{0}` and HTML tags unchanged; `npm run i18n -- --check` reports progress and broken placeholders. Details: [Languages and translations](https://docs.flowplan.org/languages).
+Every language beyond German and English is a JSON catalogue in `locales/`, keyed by the English text. To add one, run `pnpm run i18n --add it`, translate `locales/it.json` (by hand or with any tool that reads JSON key-value files, using `locales/en.json` as the source) and register the language in `lib/i18n.ts` and `lib/i18n-catalogs.ts`. Keep placeholders like `{0}` and HTML tags unchanged; `pnpm run i18n --check` reports progress and broken placeholders. Details: [Languages and translations](https://docs.flowplan.org/languages).
 
 ## Shared facts
 
-The website and the documentation quote counts – "ten views", "23 property types", "19 question types", the languages – that must not drift from the code. `lib/facts.ts` counts them from the sources themselves (the view and property enums in `lib/database-schema.ts`, `surveyTypes` in `lib/survey.ts`, `LANGUAGES` in `lib/i18n.ts`, the callout kinds, the export formats, the template catalogue) and `npm run facts` writes them to `facts.json` in the repository root. Commit that file with the change that moved a number: `tests/facts.test.ts` fails when it is out of date. The two sites ([flowplan-website](https://github.com/yannicschuller/flowplan-website), [flowplan-docs](https://github.com/yannicschuller/flowplan-docs)) fetch the raw file from the main branch at build time (`https://raw.githubusercontent.com/yannicschuller/flowplan/main/facts.json`) and read the top-level numbers (`views`, `fieldTypes`, `questionTypes`, `languages`, …); `names` lists the members behind each count, for texts that enumerate them.
+The website and the documentation quote counts – "ten views", "23 property types", "19 question types", the languages – that must not drift from the code. `lib/facts.ts` counts them from the sources themselves (the view and property enums in `lib/database-schema.ts`, `surveyTypes` in `lib/survey.ts`, `LANGUAGES` in `lib/i18n.ts`, the callout kinds, the export formats, the template catalogue) and `pnpm run facts` writes them to `facts.json` in the repository root. Commit that file with the change that moved a number: `tests/facts.test.ts` fails when it is out of date. The two sites ([flowplan-website](https://github.com/yannicschuller/flowplan-website), [flowplan-docs](https://github.com/yannicschuller/flowplan-docs)) fetch the raw file from the main branch at build time (`https://raw.githubusercontent.com/anhdd-kuro/flowplan/main/facts.json`) and read the top-level numbers (`views`, `fieldTypes`, `questionTypes`, `languages`, …); `names` lists the members behind each count, for texts that enumerate them.
 
 By contributing you agree that your contributions are licensed under the [AGPL-3.0](LICENSE).
 

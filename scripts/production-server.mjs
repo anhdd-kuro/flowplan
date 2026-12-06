@@ -2,7 +2,7 @@
 // Docker image) with an empty data directory, and creates an account with
 // example content through the API. Used by the quality budgets
 // (scripts/quality-check.mjs) and the visual regression tests
-// (tests/visual). Needs `npm run build` first.
+// (tests/visual). Needs `pnpm run build` first.
 import { spawn, spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync } from "node:fs";
 import { createServer } from "node:net";
@@ -21,8 +21,8 @@ export const freePort = () =>
     });
   });
 
-// `distDir`: the build's folder – ".next" (`npm run build`) or ".next-e2e"
-// (`npm run build:e2e`; scripts/feature-media takes either).
+// `distDir`: the build's folder – ".next" (`pnpm run build`) or ".next-e2e"
+// (`pnpm run build:e2e`; scripts/feature-media takes either).
 export function hasBuild(distDir = ".next") {
   return existsSync(join(root, distDir, "standalone/server.js"));
 }
@@ -30,7 +30,7 @@ export function hasBuild(distDir = ".next") {
 // The server with its own temporary data directory; stop() ends it and
 // removes both the copy of the server and the data.
 export async function startProductionServer({ env = {}, distDir = ".next" } = {}) {
-  if (!hasBuild(distDir)) throw new Error("No standalone build – run `npm run build` first.");
+  if (!hasBuild(distDir)) throw new Error("No standalone build – run `pnpm run build` first.");
   const work = mkdtempSync(join(tmpdir(), "flowplan-prod-"));
   const app = join(work, "app");
   const data = join(work, "data");

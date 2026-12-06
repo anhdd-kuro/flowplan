@@ -15,7 +15,7 @@ name: flowplan
 
 services:
   flowplan:
-    image: ghcr.io/yannicschuller/flowplan:${FLOWPLAN_VERSION:-latest}
+    image: ghcr.io/anhdd-kuro/flowplan:${FLOWPLAN_VERSION:-latest}
     restart: unless-stopped
     env_file: .env
     environment:
@@ -49,7 +49,7 @@ services:
   # schema up to date themselves, under a lock):
   #   docker compose run --rm schema
   schema:
-    image: ghcr.io/yannicschuller/flowplan:${FLOWPLAN_VERSION:-latest}
+    image: ghcr.io/anhdd-kuro/flowplan:${FLOWPLAN_VERSION:-latest}
     profiles: ["tools"]
     env_file: .env
     environment:

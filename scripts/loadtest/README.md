@@ -85,7 +85,7 @@ be switched off – a 429 in the output means a limit did kick in.
 ## Run it
 
 ```sh
-npm run build
+pnpm run build
 node scripts/loadtest/serve.mjs --work /tmp/flowplan-lt --port 3497 &
 node scripts/loadtest/seed.mjs --url http://127.0.0.1:3497 --data /tmp/flowplan-lt/data --out /tmp/lt-seed.json
 node scripts/loadtest/run.mjs --seed /tmp/lt-seed.json --probe 20 --workers 1 --out /tmp/lt-probe.json
@@ -138,7 +138,7 @@ gives each instance a core of its own. Results and how to read them:
 docs/architecture/database.md §15.
 
 ```sh
-npm run build
+pnpm run build
 DATABASE_URL=postgres://… REDIS_URL=redis://… taskset -c 2,3 \
   node scripts/load-test-cluster.mjs --pin 0,1 --instances 1,2 --steps 10,20,30,40,50,60 --out /tmp/lt-cluster.json
 ```

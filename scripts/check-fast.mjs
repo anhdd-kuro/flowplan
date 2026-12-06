@@ -1,7 +1,7 @@
-// The cheap guard checks, before a push (npm run check:fast, under a
+// The cheap guard checks, before a push (pnpm run check:fast, under a
 // minute): the ones that need no database, server or build and still turned
 // CI red most often – only after its 10-17 minutes. They do not replace
-// `npm run typecheck` and `npm test`.
+// `pnpm run typecheck` and `pnpm test`.
 //
 //   gallery-coverage   every dialog, menu or popover has a gallery scene
 //   fr-style           the French catalogue's style rules

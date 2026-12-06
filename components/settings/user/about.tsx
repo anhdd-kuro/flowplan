@@ -1,21 +1,18 @@
 "use client";
 // Settings → Über Flowplan: the running version, the licence (AGPL-3.0) with
 // the source of what runs here, links to website, docs, community and bug
-// reports, and one quiet way to support Flowplan. What may be shown is
-// decided on the server (lib/about.ts): FLOWPLAN_SOURCE_URL, and no sponsor
-// link with FLOWPLAN_HIDE_SPONSOR or inside the mobile apps.
-import { useSyncExternalStore, type ReactNode } from "react";
-import { ArrowCircleUp, ArrowSquareOut, Gift, Heart } from "@phosphor-icons/react";
+// reports. The source shown is decided on the server (lib/about.ts):
+// FLOWPLAN_SOURCE_URL.
+import type { ReactNode } from "react";
+import { ArrowCircleUp, ArrowSquareOut, Gift } from "@phosphor-icons/react";
 import { openWhatsNew } from "@/lib/update-notes-client";
-import { DISCORD_URL, ISSUES_URL, LICENSE_URL, SPONSOR_URL, hideSponsorInPage } from "@/lib/about";
+import { DISCORD_URL, ISSUES_URL, LICENSE_URL } from "@/lib/about";
 import { LOCALE_TAG } from "@/lib/locale-tag";
 import { useLocale, useT } from "../../i18n";
 import { docsLanguage } from "@/lib/i18n";
 import { SettingGroup, SettingRow, StatusBadge } from "../../settings-ui";
 import { useUserSettings } from "../user-context";
 import { DiagnosticsCopy } from "../diagnostics-copy";
-
-const noSubscribe = () => () => {};
 
 function External({ href, children, label }: { href: string; children: ReactNode; label?: string }) {
   const t = useT();
@@ -35,11 +32,8 @@ export default function AboutSection() {
   const locale = useLocale();
   const { boot } = useUserSettings();
   const about = boot.instance?.about;
-  // The mobile apps' bridge, for an app whose user agent the server missed.
-  const inApp = useSyncExternalStore(noSubscribe, () => hideSponsorInPage(), () => false);
   const docsUrl = `https://docs.flowplan.org/${docsLanguage(locale)}`;
-  const sponsor = !!about?.sponsor && !inApp;
-  const source = about?.sourceUrl || "https://github.com/yannicschuller/flowplan";
+  const source = about?.sourceUrl || "https://github.com/anhdd-kuro/flowplan";
   const channel = about?.channel === "beta" ? t("Beta", "Beta") : about?.channel === "release" ? t("Release", "Release") : "";
   return (
     <>
@@ -132,22 +126,6 @@ export default function AboutSection() {
           </External>
         </SettingRow>
       </SettingGroup>
-      {sponsor && (
-        <SettingGroup id="support" title={t("Flowplan unterstützen ♥", "Support Flowplan ♥")}>
-          <SettingRow
-            label={t("Danke, dass du Flowplan nutzt!", "Thank you for using Flowplan!")}
-            description={t(
-              "Flowplan entsteht in freier Zeit und bleibt frei. Wenn es dir hilft, freut sich die Weiterentwicklung über einen Beitrag.",
-              "Flowplan is made in spare time and stays free. If it helps you, a contribution keeps its development going.",
-            )}
-          >
-            <a className="button about-sponsor" href={SPONSOR_URL} target="_blank" rel="noopener">
-              <Heart size={16} weight="fill" aria-hidden />
-              {t("GitHub Sponsors", "GitHub Sponsors")}
-            </a>
-          </SettingRow>
-        </SettingGroup>
-      )}
     </>
   );
 }

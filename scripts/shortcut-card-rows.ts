@@ -54,7 +54,7 @@ export function shortcutCardRows(t: T): ShortcutCardRow[] {
 export function shortcutCardsModule() {
   const de = shortcutCardRows((d) => d),
     en = shortcutCardRows((_d, e) => e);
-  return `// Written by scripts/shortcut-cards.mjs (npm run shortcut-cards) from the
+  return `// Written by scripts/shortcut-cards.mjs (pnpm run shortcut-cards) from the
 // keymap (scripts/shortcut-card-rows.ts) – do not edit by hand. The records of
 // the template "Flowplan-Tastenkürzel" (lib/template-rows.ts).
 import type { CatalogRow } from "./template-catalog";

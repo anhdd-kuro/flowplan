@@ -2,7 +2,7 @@
 
 ## Reporting a vulnerability
 
-Please **do not** open a public issue for security problems. Report them privately via [GitHub's private vulnerability reporting](https://github.com/yannicschuller/flowplan/security/advisories/new).
+Please **do not** open a public issue for security problems. Report them privately via [GitHub's private vulnerability reporting](https://github.com/anhdd-kuro/flowplan/security/advisories/new).
 
 Include what is affected, how to reproduce it and the impact you see. You will get an answer within a few days; fixes are released as soon as possible and credited if you wish.
 

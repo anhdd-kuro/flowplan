@@ -7,10 +7,10 @@
   "homepage": "https://flowplan.org",
   "repository": {
     "type": "git",
-    "url": "https://github.com/yannicschuller/flowplan.git"
+    "url": "https://github.com/anhdd-kuro/flowplan.git"
   },
   "bugs": {
-    "url": "https://github.com/yannicschuller/flowplan/issues"
+    "url": "https://github.com/anhdd-kuro/flowplan/issues"
   },
   "scripts": {
     "dev": "next dev --hostname 127.0.0.1",
@@ -42,6 +42,7 @@
     "marketplace-official": "node --import tsx scripts/marketplace-official.mjs",
     "shortcut-cards": "node --import tsx scripts/shortcut-cards.mjs"
   },
+  "packageManager": "pnpm@12.14.0",
   "engines": {
     "node": ">=24"
   },

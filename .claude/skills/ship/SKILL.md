@@ -5,7 +5,7 @@ description: Ship finished work in the Flowplan repositories – run the repo's 
 
 # /ship – checks, push, beta, green
 
-The maintainer is Yannic Schuller (GitHub `yannicschuller`). Talk to him in **German**. Optional argument: repo names to limit the run (`/ship flowplan-admin`). Without one, ship every repo under `/home/user` with changes.
+The maintainer is anhdd-kuro (GitHub `anhdd-kuro`). Talk to them in **Vietnamese**. Optional argument: repo names to limit the run (`/ship flowplan-admin`). Without one, ship every repo under `/home/user` with changes.
 
 ## 1. Find what is to ship
 
@@ -17,11 +17,11 @@ Tool noise is never committed: restore `next-env.d.ts` and a reformatted `tsconf
 
 | Repo | Checks |
 |---|---|
-| `flowplan` | `npm run check:fast` first (under a minute: gallery coverage, French style, CSS tokens, release notes, i18n, help docs against the local flowplan-docs), then `npx tsc --noEmit -p .`, `npm test`, relevant `npx playwright test …` for UI changes (dev server: `FLOWPLAN_DATA_DIR=<scratch> APP_URL=http://127.0.0.1:<port> npx next dev --hostname 127.0.0.1 -p <port>`; Chromium `/opt/pw-browsers/chromium`) |
-| `flowplan-docs` | `npm test`; docs changed → run `npm run help-docs` in `flowplan` and commit `lib/ai/help-docs.json` there too |
-| `flowplan-admin` | `npm test`, `npm run -s lint` (biome; `npx biome check --write` formats), `npx tsc --noEmit -p .` |
-| `flowplan-app` | `npm test` (imports without `.ts`) |
-| `flowplan-desktop` | `npm run check`, `npm test` (needs `xvfb-run -a` without a display) |
+| `flowplan` | `pnpm run check:fast` first (under a minute: gallery coverage, French style, CSS tokens, release notes, i18n, help docs against the local flowplan-docs), then `pnpm exec tsc --noEmit -p .`, `pnpm test`, relevant `pnpm exec playwright test …` for UI changes (dev server: `FLOWPLAN_DATA_DIR=<scratch> APP_URL=http://127.0.0.1:<port> pnpm exec next dev --hostname 127.0.0.1 -p <port>`; Chromium `/opt/pw-browsers/chromium`) |
+| `flowplan-docs` | `pnpm test`; docs changed → run `pnpm run help-docs` in `flowplan` and commit `lib/ai/help-docs.json` there too |
+| `flowplan-admin` | `pnpm test`, `pnpm run -s lint` (biome; `npx biome check --write` formats), `pnpm exec tsc --noEmit -p .` |
+| `flowplan-app` | `pnpm test` (imports without `.ts`) |
+| `flowplan-desktop` | `pnpm run check`, `pnpm test` (needs `xvfb-run -a` without a display) |
 | `flowplan-website` | its `package.json` scripts (lint, typecheck, test) |
 
 Red locally → fix first. Never skip or disable a test.
@@ -50,7 +50,7 @@ The Docker run's `scan` job prints Trivy (HIGH/CRITICAL with a fix). New finding
 
 ## 6. Report (German, short)
 
-Per repo: commit, what it does in one line, checks, run results (CI / Visual / Docker / CodeQL), anything Yannic must do (redeploy in Coolify for `flowplan-admin`/`flowplan-push`, …). No file dumps.
+Per repo: commit, what it does in one line, checks, run results (CI / Visual / Docker / CodeQL), anything anhdd-kuro must do (redeploy in Coolify for `flowplan-admin`/`flowplan-push`, …). No file dumps.
 
 ## Rules
 

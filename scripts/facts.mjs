@@ -3,8 +3,8 @@
 // the website and the documentation quote (views, property types, question
 // types, languages …). Run it after changing one of the lists it counts:
 //
-//   npm run facts            write facts.json
-//   npm run facts -- --check only report whether it is up to date (exit 1)
+//   pnpm run facts            write facts.json
+//   pnpm run facts --check only report whether it is up to date (exit 1)
 //
 // Runs with tsx (package.json "facts"), so the TypeScript module loads as is.
 import { readFileSync, writeFileSync } from "node:fs";
@@ -20,7 +20,7 @@ try {
 if (process.argv.includes("--check")) {
   if (current === next) console.log("facts.json is up to date.");
   else {
-    console.error("facts.json is out of date – run `npm run facts`.");
+    console.error("facts.json is out of date – run `pnpm run facts`.");
     process.exit(1);
   }
 } else {

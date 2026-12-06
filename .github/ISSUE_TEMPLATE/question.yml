@@ -12,7 +12,7 @@ body:
     attributes:
       label: Before you start
       options:
-        - label: I looked in the [documentation](https://docs.flowplan.org/en) and searched the [existing issues](https://github.com/yannicschuller/flowplan/issues?q=is%3Aissue).
+        - label: I looked in the [documentation](https://docs.flowplan.org/en) and searched the [existing issues](https://github.com/anhdd-kuro/flowplan/issues?q=is%3Aissue).
           required: true
   - type: textarea
     id: question

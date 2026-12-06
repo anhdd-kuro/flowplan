@@ -5,7 +5,7 @@ description: Keep the Flowplan repositories' dependencies current – review ope
 
 # /deps – Dependabot and pinned versions
 
-The maintainer is Yannic Schuller. Talk to him in **German**; write on GitHub in **English**. **Merging a PR needs his explicit OK** – collect, judge, then ask once for the batch.
+The maintainer is anhdd-kuro. Talk to them in **Vietnamese**; write on GitHub in **English**. **Merging a PR needs their explicit OK** – collect, judge, then ask once for the batch.
 
 ## 1. Collect
 
@@ -15,7 +15,7 @@ For every repo (`flowplan`, `flowplan-docs`, `flowplan-website`, `flowplan-app`,
 
 - **Patch/minor, CI green, no breaking notes** → safe.
 - **Major** or a framework (Next.js, React, Expo SDK, Electron, TipTap/ProseMirror, Yjs, tesseract.js, sharp) → read the release notes/changelog; for Next.js also the version's guide in `node_modules/next/dist/docs/` after checkout. Check out the PR branch in a worktree, run the repo's checks (see `/ship`), and for UI-heavy updates a Playwright smoke run.
-- **CI red** → find out whether the bump causes it or `main` is red too; a small fix can go onto the Dependabot branch only with Yannic's OK (or do the update in your own commit on main instead and let Dependabot close the PR).
+- **CI red** → find out whether the bump causes it or `main` is red too; a small fix can go onto the Dependabot branch only with anhdd-kuro's OK (or do the update in your own commit on main instead and let Dependabot close the PR).
 - Expo/React Native in `flowplan-app`: native modules must match the Expo SDK (`npx expo install --check`); don't bump single native packages past the SDK.
 - Grouped PRs with many packages: judge the risky ones inside.
 
@@ -31,4 +31,4 @@ One `AskUserQuestion` (or a short German list) with: merge these (safe), these n
 
 ## 5. Report (German, short)
 
-Merged · waiting · declined (reason), run results, Trivy result, and anything for Yannic (e.g. redeploy).
+Merged · waiting · declined (reason), run results, Trivy result, and anything for anhdd-kuro (e.g. redeploy).

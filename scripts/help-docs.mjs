@@ -3,9 +3,9 @@
 // lib/ai/help-docs.json – part of the app, so answers about Flowplan need no
 // outside request and always match the installed version.
 //
-//   npm run help-docs                       # ../flowplan-docs next to this repository
-//   FLOWPLAN_DOCS_DIR=/path/to/flowplan-docs npm run help-docs
-//   npm run help-docs -- --check            # compare only (npm run check:fast):
+//   pnpm run help-docs                       # ../flowplan-docs next to this repository
+//   FLOWPLAN_DOCS_DIR=/path/to/flowplan-docs pnpm run help-docs
+//   pnpm run help-docs --check            # compare only (pnpm run check:fast):
 //                                           # exit 1 when the file is out of date,
 //                                           # skipped without a docs checkout
 //
@@ -161,7 +161,7 @@ if (check) {
     process.exit(0);
   }
   console.error(
-    `help-docs: lib/ai/help-docs.json is out of date with ${docs} – with that checkout on flowplan-docs main, run \`npm run help-docs\` and commit the file (a push to main fails CI otherwise).`,
+    `help-docs: lib/ai/help-docs.json is out of date with ${docs} – with that checkout on flowplan-docs main, run \`pnpm run help-docs\` and commit the file (a push to main fails CI otherwise).`,
   );
   process.exit(1);
 }

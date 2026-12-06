@@ -599,7 +599,7 @@ Pitfalls the spike hit (all caught by tests or `tsc`, except the first):
 - `tests/no-sync-database.test.ts`: no bridge, no `Atomics.wait`, the
   synchronous SQLite statements only in the SQLite driver.
 - CI: the job `postgres` runs the test files that reach the database
-  (`npm run test:db`, chosen by `scripts/db-tests.mjs` through their
+  (`pnpm run test:db`, chosen by `scripts/db-tests.mjs` through their
   imports of `lib/db.ts`, `lib/db-driver/*`, the test backends, `node:sqlite`
   or `pg`; a file that needs Postgres without such an import carries the
   comment `// db-test`) in two shards, and
@@ -614,7 +614,7 @@ Pitfalls the spike hit (all caught by tests or `tsc`, except the first):
 initdb -D /tmp/fp-pg/data -U postgres --auth=trust --locale-provider=icu --icu-locale=en-US --locale=C.utf8
 pg_ctl -D /tmp/fp-pg/data -o "-p 55433 -k /tmp/fp-pg -c max_connections=400 -c max_locks_per_transaction=256 -c fsync=off" start
 createdb -h localhost -p 55433 -U postgres flowplan_test
-DATABASE_URL=postgres://postgres@localhost:55433/flowplan_test npm test
+DATABASE_URL=postgres://postgres@localhost:55433/flowplan_test pnpm test
 ```
 
 Each test schema has ~1,000 objects; dropping one locks them all, and a
@@ -969,7 +969,7 @@ What changed, beyond the rules of §2 and §3:
 
 ### Results
 
-- **SQLite** (`npm test`): 2,045 of 2,045 pass (about 6 minutes on 4 cores).
+- **SQLite** (`pnpm test`): 2,045 of 2,045 pass (about 6 minutes on 4 cores).
 - **PostgreSQL 16 through the bridge** (`DATABASE_URL=…`, a schema per test
   process): 2,036 pass, 0 fail, 9 skipped of 2,045 (about 11½ minutes).
   Before phase 1 the same run counted 1,232 pass and 541 fail of 1,774
@@ -984,7 +984,7 @@ What changed, beyond the rules of §2 and §3:
   emits a hashed copy as an asset). `scripts/check-standalone-postgres.mjs`
   starts it against a fresh schema: health through the bridge, the first
   sign-up through the pool and the bridge, bootstrap – all ok; the SQLite
-  check (`npm run check:standalone`) passes as before.
+  check (`pnpm run check:standalone`) passes as before.
 
 ### What phase 2 (the asynchronous sweep) must know
 
@@ -1113,12 +1113,12 @@ the transaction: the caller sees it).
 
 ### Results
 
-- **`npx tsc --noEmit -p .`** clean; `node scripts/db-dialect-scan.mjs`: zero
+- **`pnpm exec tsc --noEmit -p .`** clean; `node scripts/db-dialect-scan.mjs`: zero
   on every SQLite-only pattern (`LIKE` 76, reviewed: the data steps' fixed
   markers moved out of the migrations).
-- **SQLite** (`npm test`): 2,064 of 2,064 pass.
+- **SQLite** (`pnpm test`): 2,064 of 2,064 pass.
 - **PostgreSQL 16 without the bridge** (`DATABASE_URL=…`): 2,058 pass, 0 fail, 6 skipped of 2,064 – no bridge, the `pg` pool only.
-- **`next build`** passes; `npm run check:standalone` (SQLite) and
+- **`next build`** passes; `pnpm run check:standalone` (SQLite) and
   `scripts/check-standalone-postgres.mjs` (health, first sign-up,
   bootstrap through the pool; no bridge in the output) pass.
 - **CI:** the job `postgres` runs the suite, the build and the standalone
@@ -1206,10 +1206,10 @@ What changed (details in §3, §5a, §5b, §6):
 
 ### Results
 
-- **`npx tsc --noEmit -p .`** clean; `node scripts/db-dialect-scan.mjs`:
+- **`pnpm exec tsc --noEmit -p .`** clean; `node scripts/db-dialect-scan.mjs`:
   zero on every SQLite-only pattern (`LIKE` 77, reviewed: the one new is
   the IDF count's match on the folded text).
-- **SQLite** (`npm test`): 2,080 tests, 2,071 pass, 0 fail, 9 skipped (the
+- **SQLite** (`pnpm test`): 2,080 tests, 2,071 pass, 0 fail, 9 skipped (the
   new PostgreSQL-only tests: pgvector 4, pg_dump 4, the migration 1).
 - **PostgreSQL 16 with pgvector 0.6** (`DATABASE_URL=…`): 2,080 tests,
   2,074 pass, 0 fail, 6 skipped (the SQLite-only tests of §12) – about 15
@@ -1221,7 +1221,7 @@ What changed (details in §3, §5a, §5b, §6):
   expectations on both) and tests/db-migrate.test.ts (13 queries × 2
   workspaces, the multi-term match and semantic search identical on SQLite,
   PostgreSQL and SQLite again, snippets included).
-- **`next build`** passes; `npm run check:standalone` (SQLite) passes;
+- **`next build`** passes; `pnpm run check:standalone` (SQLite) passes;
   `scripts/check-standalone-postgres.mjs` passes and now also checks the
   trigram indexes, a search and "Back up now" (a 0.5 MB pg_dump archive).
 - **Dockerfile**: not built here (no Docker daemon, and the sandbox may not
@@ -1472,9 +1472,9 @@ shared queues (files due/in flight, mail, push, webhooks, chat apps).
 
 ### Results
 
-- **`npx tsc --noEmit -p .`** clean; `node scripts/db-dialect-scan.mjs`
+- **`pnpm exec tsc --noEmit -p .`** clean; `node scripts/db-dialect-scan.mjs`
   zero on every SQLite-only pattern (`LIKE` 76, as in phase 2).
-- **SQLite** (`npm test`, after merging phase 3's search): 2,094 tests –
+- **SQLite** (`pnpm test`, after merging phase 3's search): 2,094 tests –
   2,084 pass, 0 fail, 10 skipped (the multi-instance test needs PostgreSQL;
   phase 3's PostgreSQL-only tests). Before the merge one time-bucket test of
   `tests/metrics.test.ts` failed once under load and passed on its own.
@@ -1486,7 +1486,7 @@ shared queues (files due/in flight, mail, push, webhooks, chat apps).
   `db-refactor` branch as well (a counter written after the transaction,
   awaited with one `setImmediate`); not caused by this phase. The cluster tests also ran against the in-process
   Redis double.
-- **`next build`** passes; `npm run check:standalone` (SQLite) and
+- **`next build`** passes; `pnpm run check:standalone` (SQLite) and
   `scripts/check-standalone-postgres.mjs` pass. The standalone build ran
   in cluster mode (two instances, Redis, an S3 stand-in) for the load test
   below.
@@ -1611,7 +1611,7 @@ for several pods that can come and go at any time:
   − 5 s). `NEXT_MANUAL_SIG_HANDLE` was not taken: Next.js's drain (server
   close and after() callbacks) is not reachable from the app then. Test:
   tests/cluster-runtime.test.ts with a stand-in for Next.js's handler;
-  `npm run check:standalone` with the real server.
+  `pnpm run check:standalone` with the real server.
 - **Readiness** waits for the opening steps: schema, staged restore, storage
   queue, data steps (a failed one is named and tried again once a minute),
   and a database schema at least this version's.
@@ -1727,7 +1727,7 @@ write p95 > 1 s or errors > 1 % (as for SQLite); "serves" is the step
 before it.
 
 ```sh
-npm run build
+pnpm run build
 DATABASE_URL=postgres://… REDIS_URL=redis://… taskset -c 2,3 \
   node scripts/load-test-cluster.mjs --pin 0,1 --instances 1,2 \
   --steps 10,15,20,25,30,40,50,60 --duration 40 --out /tmp/lt-cluster.json

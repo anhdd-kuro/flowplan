@@ -13,7 +13,7 @@
 //    `e2eBuild` is the constant `false` – there is no lookup of the variable
 //    left in the server's code, so setting it on a running server (a Docker
 //    image's environment, an .env file) changes nothing. The Dockerfile
-//    builds with the variable emptied (`FLOWPLAN_E2E_BUILD= npm run build`)
+//    builds with the variable emptied (`FLOWPLAN_E2E_BUILD= pnpm run build`)
 //    and next.config.ts refuses the switch together with FLOWPLAN_CHANNEL
 //    (set by every image build in docker.yml); tests/e2e-build.test.ts
 //    holds both in place.

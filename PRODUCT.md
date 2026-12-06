@@ -44,10 +44,10 @@ text.
 
 ## How it is offered
 
-- **Open source under AGPL-3.0**: [github.com/yannicschuller/flowplan](https://github.com/yannicschuller/flowplan).
+- **Open source under AGPL-3.0**: [github.com/anhdd-kuro/flowplan](https://github.com/anhdd-kuro/flowplan).
 - **Hosted** at [app.flowplan.org](https://app.flowplan.org) on servers in
   Germany, or **self-hosted**: one container per organisation (Next.js,
-  SQLite, optional S3 backup), image `ghcr.io/yannicschuller/flowplan`
+  SQLite, optional S3 backup), image `ghcr.io/anhdd-kuro/flowplan`
   (`latest` for releases, `beta` for the newest state).
 - Three repositories, three sites: the app (this repository,
   app.flowplan.org), the website ([flowplan-website](https://github.com/yannicschuller/flowplan-website),

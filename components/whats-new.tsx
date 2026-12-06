@@ -20,8 +20,9 @@ import { LOCALE_TAG } from "@/lib/locale-tag";
 import { useWhatsNewRequests } from "@/lib/update-notes-client";
 import { noteText, RELEASE_NOTE_SECTIONS, type ReleaseNotes, type ReleaseNoteSection, type UpdateNotesBoot } from "@/lib/update-notes-pref";
 
+// Release notes cite upstream's issue numbers, so the links go there.
 const ISSUES = "https://github.com/yannicschuller/flowplan/issues/";
-const CHANGELOG = "https://github.com/yannicschuller/flowplan/blob/main/CHANGELOG.md";
+const CHANGELOG = "https://github.com/anhdd-kuro/flowplan/blob/main/CHANGELOG.md";
 
 const ICONS: Record<ReleaseNoteSection, ComponentType<IconProps>> = {
   breaking: Warning,

@@ -2,7 +2,7 @@
 // Packs the browser extension for the Chrome Web Store, Edge Add-ons and
 // addons.mozilla.org:
 //
-//   npm run extension:zip   writes extensions/browser/dist/flowplan-<version>.zip
+//   pnpm run extension:zip   writes extensions/browser/dist/flowplan-<version>.zip
 //
 // No build step: the files are zipped as they are (manifest.json at the
 // root of the archive), with fixed timestamps so the archive is

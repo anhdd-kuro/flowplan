@@ -4,7 +4,7 @@
 // are opened at 1280 and 390 px wide in Chromium; the script fails when one
 // of them breaks a rule or a budget.
 //
-//   npm run build && npm run quality
+//   pnpm run build && pnpm run quality
 //
 // It starts the standalone server with an empty data directory and signs up
 // an account with example content through the API
@@ -225,7 +225,7 @@ const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-
 async function launch() {
   const { browser, error } = await launchChromium();
   if (browser) return browser;
-  const message = `quality: no Chromium available (${error}). Install it with "npx playwright install chromium" or set QUALITY_CHROMIUM.`;
+  const message = `quality: no Chromium available (${error}). Install it with "pnpm exec playwright install chromium" or set QUALITY_CHROMIUM.`;
   if (process.env.QUALITY_OPTIONAL === "1") {
     console.log(`${message}\nquality: skipped (QUALITY_OPTIONAL=1).`);
     process.exit(0);
@@ -345,7 +345,7 @@ function report(rows, budget) {
 
 async function main() {
   if (!hasBuild()) {
-    console.error("quality: no production build – run `npm run build` first.");
+    console.error("quality: no production build – run `pnpm run build` first.");
     process.exit(1);
   }
   const browser = await launch();

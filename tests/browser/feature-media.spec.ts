@@ -5,7 +5,7 @@ import { join } from "node:path";
 
 // #837: the pictures on the cards of Settings → Funktionen
 // (components/feature-cards.tsx, FeatureMediaSlot; files from
-// `npm run feature-media` in public/features/).
+// `pnpm run feature-media` in public/features/).
 //
 // Test plan
 //   1. Stills: every one of the 20 cards shows its still – German light

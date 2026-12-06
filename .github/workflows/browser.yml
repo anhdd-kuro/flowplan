@@ -39,19 +39,20 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
           node-version: 26
-          cache: npm
-      - run: npm ci
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
       # Turbopack's build cache (on by default since Next.js 16.3): a build
       # on top of the last one's cache took 30 s instead of 3 min locally.
       # Its own key: this build differs from CI's (lib/e2e-build.ts).
       - uses: actions/cache@v6
         with:
           path: .next-e2e/cache
-          key: e2e-build-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
-          restore-keys: e2e-build-${{ hashFiles('package-lock.json') }}-
+          key: e2e-build-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
+          restore-keys: e2e-build-${{ hashFiles('pnpm-lock.yaml') }}-
       # The draw.io Flowplan ships (#454), as in the image: the release
       # pinned in scripts/drawio.json, checked against its SHA-256 and kept
       # between runs; build:e2e puts it next to the standalone server.
@@ -61,7 +62,7 @@ jobs:
           key: drawio-${{ hashFiles('scripts/drawio.json', 'scripts/drawio-fetch.mjs') }}
       - run: node scripts/drawio-fetch.mjs
       # CI checks the types.
-      - run: npm run build:e2e
+      - run: pnpm run build:e2e
         env:
           FLOWPLAN_SKIP_TYPECHECK: "1"
       # One file: the artifact keeps neither file modes nor links.
@@ -103,17 +104,18 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
           node-version: 26
-          cache: npm
+          cache: pnpm
       # Playwright, and the app modules some specs import.
-      - run: npm ci
+      - run: pnpm install --frozen-lockfile
       # Playwright's Chromium (~/.cache/ms-playwright) is kept between runs:
       # the key changes with Playwright's version in the lockfile.
       - id: playwright
         if: runner.environment == 'github-hosted'
-        run: echo "version=$(node -p "require('./package-lock.json').packages['node_modules/playwright-core'].version")" >> "$GITHUB_OUTPUT"
+        run: echo "version=$(node -p "require('./node_modules/playwright-core/package.json').version")" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v6
         if: runner.environment == 'github-hosted'
         with:
@@ -126,9 +128,9 @@ jobs:
       - name: Install Chromium
         if: runner.environment == 'github-hosted'
         run: |
-          npx playwright install chromium
+          pnpm exec playwright install chromium
           printf 'Acquire::Retries "1";\nAcquire::http::Timeout "15";\nAcquire::https::Timeout "15";\n' | sudo tee /etc/apt/apt.conf.d/80-ci-timeouts > /dev/null
-          timeout 300 npx playwright install-deps chromium || echo "::warning::Chromium's Ubuntu packages could not be installed (Ubuntu mirrors unreachable?); using what the runner image has"
+          timeout 300 pnpm exec playwright install-deps chromium || echo "::warning::Chromium's Ubuntu packages could not be installed (Ubuntu mirrors unreachable?); using what the runner image has"
       - name: Installed Chromium
         if: runner.environment != 'github-hosted'
         run: echo "PLAYWRIGHT_CHROMIUM_EXECUTABLE=/opt/pw-browsers/chromium" >> "$GITHUB_ENV"
@@ -145,7 +147,7 @@ jobs:
         env:
           PLAYWRIGHT_JSON_OUTPUT_NAME: ${{ runner.temp }}/browser-results.json
         run: |
-          npx playwright test $(ls tests/browser/*.spec.ts | grep -v '/e2ee\.spec\.ts$') \
+          pnpm exec playwright test $(ls tests/browser/*.spec.ts | grep -v '/e2ee\.spec\.ts$') \
             --shard=${{ matrix.shard }}/8 --retries=1 --trace=retain-on-failure --reporter=list,json
       # The end-to-end encryption spec on a server of its own: its own data
       # directory (/tmp/flowplan-e2ee-e2e.*).
@@ -158,7 +160,7 @@ jobs:
           PLAYWRIGHT_JSON_OUTPUT_NAME: ${{ runner.temp }}/e2ee-results.json
         # Its own output directory: Playwright empties it at the start, and
         # test-results holds the failures of the step before.
-        run: npx playwright test tests/browser/e2ee.spec.ts --retries=1 --trace=retain-on-failure --output=test-results-e2ee --reporter=list,json
+        run: pnpm exec playwright test tests/browser/e2ee.spec.ts --retries=1 --trace=retain-on-failure --output=test-results-e2ee --reporter=list,json
       - name: Failed specs in the summary
         if: failure()
         run: |

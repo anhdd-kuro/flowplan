@@ -8,7 +8,7 @@
 //      exactly the blocks with all files; feature-catalog.json says so;
 //      nothing else lies in public/features/; within the budget (loop
 //      ≤ 300 KB, still ≤ 200 KB, all ≤ 12 MB) – checkFeatureMedia, the
-//      same check as `npm run feature-media -- --check`.
+//      same check as `pnpm run feature-media --check`.
 //   2. Formats from the files' own headers: stills WebP 1280×800; loops
 //      VP9 WebM 960×600, 4–6.5 s, no audio track.
 //   3. The list is what the script writes: withMediaList() over the

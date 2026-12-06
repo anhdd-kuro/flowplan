@@ -36,4 +36,4 @@ packages:
   - curl
 
 runcmd:
-  - [bash, -c, "umask 077 && set -a && . /root/flowplan.conf && set +a && curl -fsSL https://raw.githubusercontent.com/yannicschuller/flowplan/main/deploy/install.sh -o /root/flowplan-install.sh && bash /root/flowplan-install.sh \"$FLOWPLAN_DOMAIN\" 2>&1 | tee /var/log/flowplan-install.log"]
+  - [bash, -c, "umask 077 && set -a && . /root/flowplan.conf && set +a && curl -fsSL https://raw.githubusercontent.com/anhdd-kuro/flowplan/main/deploy/install.sh -o /root/flowplan-install.sh && bash /root/flowplan-install.sh \"$FLOWPLAN_DOMAIN\" 2>&1 | tee /var/log/flowplan-install.log"]

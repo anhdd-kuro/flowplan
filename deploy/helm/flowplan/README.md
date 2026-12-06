@@ -85,7 +85,7 @@ The chart lives in the repository (it is not published to a chart
 repository yet). One pod:
 
 ```sh
-git clone https://github.com/yannicschuller/flowplan.git
+git clone https://github.com/anhdd-kuro/flowplan.git
 cd flowplan
 kubectl create namespace flowplan
 kubectl -n flowplan create secret generic flowplan-env \
@@ -114,7 +114,7 @@ as redirect URI at the identity provider.
 
 | Value | Default | Meaning |
 | --- | --- | --- |
-| `image.repository` | `ghcr.io/yannicschuller/flowplan` | Image |
+| `image.repository` | `ghcr.io/anhdd-kuro/flowplan` | Image |
 | `image.tag` | chart `appVersion` | Flowplan version (`0.9.9`, `0.9`, `latest`, `beta`) |
 | `image.pullPolicy` | `IfNotPresent` | |
 | `imagePullSecrets` | `[]` | |

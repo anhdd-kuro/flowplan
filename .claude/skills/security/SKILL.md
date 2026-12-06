@@ -5,7 +5,7 @@ description: Triage security findings for Flowplan – a security export from Fl
 
 # /security – real or not, and fix what is real
 
-The maintainer is Yannic Schuller. Talk to him in **German**. Input: what he pasted (Markdown export from Flowplan Admin → Security → "Als Markdown kopieren", a Trivy table, a CVE) or, without input, fetch it yourself: Trivy from the latest `docker.yml` run's `scan` job log; code scanning via the GitHub tools if available.
+The maintainer is anhdd-kuro. Talk to them in **Vietnamese**. Input: what they pasted (Markdown export from Flowplan Admin → Security → "Als Markdown kopieren", a Trivy table, a CVE) or, without input, fetch it yourself: Trivy from the latest `docker.yml` run's `scan` job log; code scanning via the GitHub tools if available.
 
 ## 1. Group
 
@@ -28,7 +28,7 @@ Real and cheap hardening: minimal fix + regression test that fails without it (u
 
 ## 4. Report (German)
 
-A table per group: `#` · verdict · one-line reason. Then: what was fixed (commit), test/run results, and **the dismiss list** for GitHub – per alert the reason category ("False positive", "Used in tests", "Won't fix") and a one-line English justification to paste. Alerts that close by themselves after the next CodeQL run (fixed code) are named separately. A secret-scanning alert is always critical: tell Yannic to rotate the secret first, before anything else.
+A table per group: `#` · verdict · one-line reason. Then: what was fixed (commit), test/run results, and **the dismiss list** for GitHub – per alert the reason category ("False positive", "Used in tests", "Won't fix") and a one-line English justification to paste. Alerts that close by themselves after the next CodeQL run (fixed code) are named separately. A secret-scanning alert is always critical: tell anhdd-kuro to rotate the secret first, before anything else.
 
 ## Full audits
 

@@ -6,12 +6,12 @@
 	"resources": {
 		"credentialDocumentation": [
 			{
-				"url": "https://github.com/yannicschuller/flowplan/tree/main/integrations/n8n#credentials"
+				"url": "https://github.com/anhdd-kuro/flowplan/tree/main/integrations/n8n#credentials"
 			}
 		],
 		"primaryDocumentation": [
 			{
-				"url": "https://github.com/yannicschuller/flowplan/tree/main/integrations/n8n#readme"
+				"url": "https://github.com/anhdd-kuro/flowplan/tree/main/integrations/n8n#readme"
 			}
 		]
 	}

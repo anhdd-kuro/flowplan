@@ -14,7 +14,7 @@
 # the port is bound to 127.0.0.1 only. Run exactly one instance (SQLite).
 services:
   flowplan:
-    image: ghcr.io/yannicschuller/flowplan:${FLOWPLAN_VERSION:-latest}
+    image: ghcr.io/anhdd-kuro/flowplan:${FLOWPLAN_VERSION:-latest}
     build: .
     pull_policy: missing
     env_file: .env

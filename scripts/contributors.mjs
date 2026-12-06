@@ -10,7 +10,7 @@
 //   node scripts/contributors.mjs --check    exit 1 when they are out of date
 //
 // GITHUB_TOKEN (or GH_TOKEN) raises the API limit; without it the public API
-// is used. GITHUB_REPOSITORY defaults to yannicschuller/flowplan.
+// is used. GITHUB_REPOSITORY defaults to anhdd-kuro/flowplan.
 // Release workflow: runs before the release commit, so every release brings
 // the list up to date.
 import { readFileSync, writeFileSync } from "node:fs";
@@ -18,7 +18,7 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const repo = process.env.GITHUB_REPOSITORY || "yannicschuller/flowplan";
+const repo = process.env.GITHUB_REPOSITORY || "anhdd-kuro/flowplan";
 const token = process.env.GITHUB_TOKEN || process.env.GH_TOKEN || "";
 const START = "<!-- contributors:start -->";
 const END = "<!-- contributors:end -->";

@@ -2,13 +2,13 @@
 // payloads than the CI round of tests/fuzz-api.test.ts, in a temporary
 // data folder of its own; the network is never reached.
 //
-//   npm run fuzz                                   seed from the clock, 20 payloads per action and role, 2000 uploads, 1000 form answers
-//   npm run fuzz -- --seed 42 --per-action 100     reproducible, longer
-//   npm run fuzz -- --only row. --roles editor     actions containing "row.", as the editor only
-//   npm run fuzz -- --uploads 0 --forms 0          commands only
-//   npm run fuzz -- --depth 20000                  also every action with a field nested 20000 levels deep
-//   npm run fuzz -- --no-minimize                  report payloads as sent
-//   npm run fuzz -- --trace                        every answer, one line each
+//   pnpm run fuzz                                   seed from the clock, 20 payloads per action and role, 2000 uploads, 1000 form answers
+//   pnpm run fuzz --seed 42 --per-action 100     reproducible, longer
+//   pnpm run fuzz --only row. --roles editor     actions containing "row.", as the editor only
+//   pnpm run fuzz --uploads 0 --forms 0          commands only
+//   pnpm run fuzz --depth 20000                  also every action with a field nested 20000 levels deep
+//   pnpm run fuzz --no-minimize                  report payloads as sent
+//   pnpm run fuzz --trace                        every answer, one line each
 //
 // Prints every finding with seed, actor and payload; exits 1 if there was one.
 import { mkdtempSync, rmSync } from "node:fs";

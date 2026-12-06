@@ -1,6 +1,6 @@
 // The Flowplan help as a source for "Ask AI" (lib/ai/ask.ts): the sections
 // of docs.flowplan.org that come with the app (lib/ai/help-docs.json, made
-// by `npm run help-docs`). Questions about using Flowplan ("How do I …",
+// by `pnpm run help-docs`). Questions about using Flowplan ("How do I …",
 // "Where do I set …") find their answer there; the sources link to the
 // section on docs.flowplan.org.
 import type { Locale } from "../i18n";

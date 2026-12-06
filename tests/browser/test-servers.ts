@@ -15,7 +15,7 @@
 // read them as before.
 //
 // Without TEST_SERVERS the specs run in one worker against the server at
-// TEST_BASE_URL, e.g. `npm run dev`.
+// TEST_BASE_URL, e.g. `pnpm run dev`.
 export type TestServer = { index: number; origin: string; dataDir: string };
 
 export function testServers(): TestServer[] {

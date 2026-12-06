@@ -7,9 +7,11 @@
 # scripts/standalone-arch.mjs).
 FROM --platform=$BUILDPLATFORM node:26-trixie-slim AS deps
 WORKDIR /app
-COPY package.json package-lock.json ./
-# npm's download cache survives between builds (BuildKit cache mount).
-RUN --mount=type=cache,target=/root/.npm npm ci
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+# pnpm in the version package.json names (packageManager). Its store survives
+# between builds (BuildKit cache mount).
+RUN --mount=type=cache,target=/root/.npm npm install --global "$(node -p 'require("./package.json").packageManager')"
+RUN --mount=type=cache,target=/pnpm-store pnpm install --frozen-lockfile --store-dir /pnpm-store
 FROM deps AS build
 COPY . .
 # The CI checkout may be private (umask 077) and COPY keeps those modes; the
@@ -32,7 +34,7 @@ ARG FLOWPLAN_SKIP_TYPECHECK=""
 # FLOWPLAN_E2E_BUILD emptied: an image is never the browser specs' build,
 # whose server takes the demo sign-in (lib/e2e-build.ts) – whatever a build
 # argument or a later ENV says.
-RUN --mount=type=cache,target=/app/.next/cache FLOWPLAN_E2E_BUILD= npm run build
+RUN --mount=type=cache,target=/app/.next/cache FLOWPLAN_E2E_BUILD= pnpm run build
 # The draw.io editor Flowplan ships (#454): the web app of the jgraph/drawio
 # release pinned in scripts/drawio.json (Apache-2.0), checked against its
 # SHA-256 and pruned to what the embed mode needs (scripts/drawio-fetch.mjs),
@@ -106,7 +108,7 @@ RUN version=0.5.18 \
 FROM node:26-trixie-slim AS runtime
 LABEL org.opencontainers.image.title="Flowplan" \
   org.opencontainers.image.description="Documents, databases, whiteboards and a daily journal for teams – self-hosted." \
-  org.opencontainers.image.source="https://github.com/yannicschuller/flowplan" \
+  org.opencontainers.image.source="https://github.com/anhdd-kuro/flowplan" \
   org.opencontainers.image.url="https://flowplan.org" \
   org.opencontainers.image.documentation="https://docs.flowplan.org/installation" \
   org.opencontainers.image.licenses="AGPL-3.0-only"

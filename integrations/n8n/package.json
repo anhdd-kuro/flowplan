@@ -18,11 +18,11 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/yannicschuller/flowplan.git",
+    "url": "git+https://github.com/anhdd-kuro/flowplan.git",
     "directory": "integrations/n8n"
   },
   "bugs": {
-    "url": "https://github.com/yannicschuller/flowplan/issues"
+    "url": "https://github.com/anhdd-kuro/flowplan/issues"
   },
   "scripts": {
     "build": "n8n-node build",
@@ -32,7 +32,7 @@
     "lint:fix": "n8n-node lint --fix",
     "typecheck": "tsc --noEmit",
     "test": "node --test test/*.test.mjs",
-    "prepublishOnly": "npm run lint && npm run build && npm test"
+    "prepublishOnly": "pnpm run lint && pnpm run build && pnpm test"
   },
   "files": [
     "dist",

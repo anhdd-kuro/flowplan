@@ -5,12 +5,12 @@ description: Bring a new version of the Flowplan iPhone/iPad and Android app to 
 
 # /app-release – a new app version in the stores
 
-The maintainer is Yannic Schuller. Talk to him in **German**. Repo: `/home/user/flowplan-app` (`yannicschuller/flowplan-app`). The user invoking `/app-release` is the OK for this one upload and submission.
+The maintainer is anhdd-kuro. Talk to them in **Vietnamese**. Repo: `/home/user/flowplan-app` (`yannicschuller/flowplan-app`). The user invoking `/app-release` is the OK for this one upload and submission.
 
 ## 1. Which version, which build
 
 - `git fetch -q origin --tags`; `package.json` holds the version. Version code = ((major·100+minor)·100+patch)·100+build.
-- Ask Yannic only if unclear: **is the newest tagged version already live in the App Store?**
+- Ask anhdd-kuro only if unclear: **is the newest tagged version already live in the App Store?**
   - Not live yet, and its build is in TestFlight → no new build; go to step 3 with that version.
   - Live, or no build of it uploaded → new version (step 2).
 - Nothing changed in the app since the live version (only README etc.) → say so; an update without changes gets rejected or is pointless.
@@ -19,7 +19,7 @@ The maintainer is Yannic Schuller. Talk to him in **German**. Repo: `/home/user/
 
 1. Write the release notes from `git log v<live>..HEAD` (user-facing changes only, short bullets, no internals):
    - `store/app-store/{de-DE,en-US,fr-FR,zh-Hans}/release_notes.txt` (≤ 4000 chars, Apple's wording style; Simplified Chinese with Apple's official terms);
-   `npm test` checks the limits. Commit and push (`main` + session branch).
+   `pnpm test` checks the limits. Commit and push (`main` + session branch).
 2. Dispatch **`release.yml`** on `main`: `bump: patch` (or as asked), `upload: true`, `confirm: <the new version>`. For a failed build: `rebuild: <version>`, `build: <n+1>`, same `confirm`.
 3. Watch with **Monitor**. Red → job log, root-cause (e.g. the Gradle heap). Never force-move a tag; release the next patch instead.
 
@@ -33,14 +33,14 @@ Check the job log for "Successfully submitted the app for review!". Precheck pro
 
 ## 4. Report (German, short)
 
-Version, what's new (the release notes in German), run results, and what Yannic does by hand:
+Version, what's new (the release notes in German), run results, and what anhdd-kuro does by hand:
 - Android: nothing – the APK on flowplan.org/download follows the GitHub release automatically.
 - App Store Connect: nothing, unless Apple asks questions in review.
 - Issues waiting for this app version (`status: needs reporter info`): tell the reporters which version/track has the fix, in English, with the footer.
 
 ## Rules
 
-- **Android = the APK on flowplan.org/download only.** Google Play is not used and not connected: the website and the in-app updater take `Flowplan-<version>-android.apk` from the newest GitHub release of flowplan-app. An Android fix reaches users only through a new release (`release.yml`), never through `build.yml`. Never tell Yannic to do anything in the Play Console.
+- **Android = the APK on flowplan.org/download only.** Google Play is not used and not connected: the website and the in-app updater take `Flowplan-<version>-android.apk` from the newest GitHub release of flowplan-app. An Android fix reaches users only through a new release (`release.yml`), never through `build.yml`. Never tell anhdd-kuro to do anything in the Play Console.
 
 - Mainland China stays excluded in App Store Connect (no ICP filing) – never add it.
 - Tokens, the review demo account and signing secrets are never written anywhere.

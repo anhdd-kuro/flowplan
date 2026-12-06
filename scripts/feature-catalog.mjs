@@ -3,10 +3,10 @@
 // lib/feature-assistant/catalog.ts (#836) – the building blocks, the
 // assistant's questions and rules, every text in every language. Run it
 // after changing a block, a question, a rule or their translations
-// (after `npm run i18n`):
+// (after `pnpm run i18n`):
 //
-//   npm run feature-catalog             write feature-catalog.json
-//   npm run feature-catalog -- --check  only report whether it is current (exit 1)
+//   pnpm run feature-catalog             write feature-catalog.json
+//   pnpm run feature-catalog --check  only report whether it is current (exit 1)
 //
 // Runs with tsx (package.json "feature-catalog"), so the TypeScript module
 // loads as is.
@@ -23,7 +23,7 @@ try {
 if (process.argv.includes("--check")) {
   if (current === next) console.log("feature-catalog.json is up to date.");
   else {
-    console.error("feature-catalog.json is out of date – run `npm run feature-catalog`.");
+    console.error("feature-catalog.json is out of date – run `pnpm run feature-catalog`.");
     process.exit(1);
   }
 } else {

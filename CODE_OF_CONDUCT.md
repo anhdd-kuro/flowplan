@@ -36,7 +36,7 @@ This code of conduct applies within all community spaces – the GitHub reposito
 
 ## Enforcement
 
-Instances of abusive, harassing or otherwise unacceptable behaviour may be reported to the maintainer, Yannic Schuller, privately: by e-mail to the address on the [GitHub profile](https://github.com/yannicschuller), or by a direct message on the Flowplan Discord. All complaints will be reviewed and investigated promptly and fairly.
+Instances of abusive, harassing or otherwise unacceptable behaviour may be reported to the maintainer, anhdd-kuro, privately: by e-mail to the address on the [GitHub profile](https://github.com/anhdd-kuro), or by a direct message on the Flowplan Discord. All complaints will be reviewed and investigated promptly and fairly.
 
 The maintainers are obligated to respect the privacy and security of the reporter of any incident.
 

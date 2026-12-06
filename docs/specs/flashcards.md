@@ -1149,7 +1149,7 @@ Vorlagen sind Daten in `lib/template-catalog.ts:43` (deutsch) und
 `lib/template-catalog-en.ts` (englisch), Datenbanken mit `fields`, `views`
 (Helfer `view()`, Zeile 40), `rows` (`CatalogRow` mit `content` = Dokument-
 HTML). `CatalogTemplate` braucht ein optionales Feld `settings`
-(für `settings.study`) – zu ergänzen. Über `npm run marketplace-official`
+(für `settings.study`) – zu ergänzen. Über `pnpm run marketplace-official`
 landen sie automatisch als offizielle Pakete im Marketplace.
 
 1. **„Lernkarten-Datenbank“** (Kategorie `knowledge`): Vorderseite,
@@ -1363,7 +1363,7 @@ gesendet, Feld-für-Feld-Zusammenführung, Konflikte); Idempotenz-Schlüssel
    `reviewedAt` und der mitgeschickten Zone.
 8. **iPhone/iPad:** gleiches Verhalten, weil die App die Seite aus ihrer
    Kopie lädt und IndexedDB die der Seite ist (README „Offline on iPhone and
-   iPad“). Prüfung mit `npm run check:offline` in flowplan-app.
+   iPad“). Prüfung mit `pnpm run check:offline` in flowplan-app.
 9. Anzeige: der vorhandene Offline-Hinweis (`components/offline-queue.tsx`)
    zeigt „14 Wertungen warten auf Verbindung“.
 
@@ -1444,7 +1444,7 @@ Neue Fälle im `switch` von `runCommand` (Zeile ~888), Domänenlogik in
 
 Lese-Endpunkte (offlinefähig): `GET /api/pages/<id>/study`,
 `GET /api/study/due?zone=…` (alle Stapel, für Widgets). Alle Formen in
-`lib/openapi.ts` (aus zod) → SDKs (`npm run sdk`, `sdk/`).
+`lib/openapi.ts` (aus zod) → SDKs (`pnpm run sdk`, `sdk/`).
 
 Für API-Tokens: `write`-Tokens dürfen werten (z. B. eigene Lern-Apps), aber
 `source='api'`; `read`-Tokens nur lesen.
@@ -1596,15 +1596,15 @@ Ziel: Stapel mit 10 000+ Einträgen (≈ 25 000 Karten), Antwort von
 - `study-public.spec.ts`: Freigabelink üben ohne Konto, kein Cookie gesetzt,
   keine Anfrage mit Wertungen ans Netz.
 - `study-a11y.spec.ts`: axe-Prüfung des Fokusmodus.
-- Visuelle Galerie (`npm run gallery`, `test:visual`): Fokusmodus hell/dunkel,
+- Visuelle Galerie (`pnpm run gallery`, `test:visual`): Fokusmodus hell/dunkel,
   Desktop/Telefon, Statistik, Widget.
 
 ### 14.3 App (flowplan-app)
 
-- `npm run check`: Widget-Darstellung (`src/widgets/present.ts`) für „study“,
+- `pnpm run check`: Widget-Darstellung (`src/widgets/present.ts`) für „study“,
   Zusammenfassung mit und ohne `study`, Deep Link `#study` erlaubt,
   `planStudyReminder`.
-- `npm run check:offline`: Lernen ohne Verbindung in der simulierten Kopie.
+- `pnpm run check:offline`: Lernen ohne Verbindung in der simulierten Kopie.
 
 ---
 
@@ -1630,12 +1630,12 @@ eingebaute Vorlagen), `ai.md`/`ai-actions.md` (Feature „Lernkarten
 erstellen“), `journal.md` (Zeile im Tagesrückblick), `keyboard-shortcuts.md`,
 `notifications.md` (Art „Lernerinnerungen“), `api-and-webhooks.md`,
 `openapi.md`, `mcp.md`, `encrypted-spaces.md` (nicht verfügbar),
-`import-export-versions.md`, `migrate.md` (Link). Danach `npm run
+`import-export-versions.md`, `migrate.md` (Link). Danach `pnpm run
 help-docs` (In-App-Hilfe `lib/ai/help-docs.json`) und die Faktenliste
-(`npm run facts`, `facts.json`) für die Zahlen (Grenzen). In `flowplan-docs/lib/docs.ts:662`
+(`pnpm run facts`, `facts.json`) für die Zahlen (Grenzen). In `flowplan-docs/lib/docs.ts:662`
 die Aufzählung der Ansichten um „study“ ergänzen.
 
-Sprachen: Katalogeinträge für fr und zh über `npm run i18n` (Französisch mit
+Sprachen: Katalogeinträge für fr und zh über `pnpm run i18n` (Französisch mit
 „vous“, z. B. „Révisez vos cartes“); die App-Kataloge in flowplan-app; die
 Übersetzungen kommen über translate.flowplan.org.
 
@@ -2236,7 +2236,7 @@ Navigationsgruppe „Lernkarten“ (Datenbanken hätte 9 Seiten gehabt).
 - Bündel: Der Editor importiert nur `occlusion-image.tsx`, nicht
   `card-parts.tsx` (das zöge `ReadOnlyDocument` in seinen Graphen und
   verschob die Aufteilung der gemeinsamen Chunks: +2,4 KB auf jeder
-  Seite). So gemessen (`npm run quality`) liegt jede Seite rund 1,7 KB
+  Seite). So gemessen (`pnpm run quality`) liegt jede Seite rund 1,7 KB
   unter c222d34b; Workflow (1183 KB, Budget 1175) und Überwachung
   (1002 KB, Budget 1000) lagen schon vorher über dem Budget.
 - Geometrie: SVG in den Pixeln des Bildes (`viewBox = naturalWidth ×
@@ -2407,7 +2407,7 @@ Navigationsgruppe „Lernkarten“ (Datenbanken hätte 9 Seiten gehabt).
   Lektion 1“ (Filter), „Alle Vokabeln“; sieben spanische Beispiele.
 - „Flowplan-Tastenkürzel“ (`knowledge`): Spalten macOS / Windows und Linux,
   Vorderseite macOS, Rückseite die Aktion, umgekehrt an, Bereich als
-  Hinweis. Die Einträge schreibt `npm run shortcut-cards`
+  Hinweis. Die Einträge schreibt `pnpm run shortcut-cards`
   (`scripts/shortcut-card-rows.ts`: Standard-Kürzel aus `lib/keymap.ts`,
   Editor, Lernkarten und Präsentation aus der Übersicht, Namen wie in
   `components/keyboard-shortcuts.tsx`, keine Maus-Kombinationen) nach
@@ -2416,7 +2416,7 @@ Navigationsgruppe „Lernkarten“ (Datenbanken hätte 9 Seiten gehabt).
   App-Hülle für die Namen lädt), sondern werden serverseitig über
   `catalogRows` (`lib/template-rows.ts`) eingesetzt – Anlegen,
   Vorschauseite `/templates/starter-shortcuts`, offizielle Pakete.
-- `npm run marketplace-official -- <Ziel>` erzeugt nur Dateien in einem
+- `pnpm run marketplace-official <Ziel>` erzeugt nur Dateien in einem
   Ordner (kein Hochladen); es nimmt `settings.study` und das Schlagwort mit.
   Für die drei Stapel in einen Scratch-Ordner ausgeführt.
 - Einführung: Punkt **„Lerne Flowplans Tastenkürzel“** (`shortcuts`) nur

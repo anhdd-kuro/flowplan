@@ -3,7 +3,7 @@
 // a local file) and draws the grid, the "Changed" view and the lightbox.
 "use strict";
 
-const REPO = "https://github.com/yannicschuller/flowplan";
+const REPO = "https://github.com/anhdd-kuro/flowplan";
 const DEVICE = { desktop: "Desktop", phone: "Phone" };
 const THEME = { light: "Light", dark: "Dark" };
 const label = (v) => DEVICE[v.split("-")[0]] + " · " + THEME[v.split("-")[1]];

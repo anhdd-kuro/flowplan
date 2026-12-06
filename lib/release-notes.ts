@@ -104,4 +104,4 @@ export function notesForLevel(list: ReleaseNotes[], level: UpdateNotesLevel): Re
 }
 
 // The full changelog on GitHub (the dialog's link).
-export const CHANGELOG_URL = "https://github.com/yannicschuller/flowplan/blob/main/CHANGELOG.md";
+export const CHANGELOG_URL = "https://github.com/anhdd-kuro/flowplan/blob/main/CHANGELOG.md";

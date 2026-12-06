@@ -399,8 +399,6 @@ export async function publicRows(pid: string): Promise<Row[]> {
     .filter((r) => r.access !== "private")
     .map((r) => ({ ...r, cells: stripCells(r.cells, hidden) }));
 }
-// `agent`: the request's user agent – the mobile apps get no sponsor link
-// (lib/about.ts).
 // Settings → Speicher & KI (and its tile): what applies, where it comes from
 // (the names of the person's own groups only), the instance's link for more
 // and the person's storage per workspace they belong to. Administrators are
@@ -437,7 +435,7 @@ async function bytesPerWorkspace(userId: string, memberOf: { id: string; name: s
   const list = rows.filter((r) => r.workspace_id && names.has(r.workspace_id) && Number(r.n) > 0).map((r) => ({ id: r.workspace_id!, name: names.get(r.workspace_id!)!, bytes: Number(r.n) }));
   return list.length > 1 ? list.sort((a, b) => b.bytes - a.bytes) : [];
 }
-export async function bootstrap(user: Identity, wid?: string, agent?: string | null) {
+export async function bootstrap(user: Identity, wid?: string) {
   if (!user.demo && !user.apiScope) await acceptPendingInvites(user.id);
   const workspaces = (await all<{
     id: string;
@@ -613,7 +611,7 @@ export async function bootstrap(user: Identity, wid?: string, agent?: string | n
       // Settings → Über Flowplan; a newer release for administrators.
       // `diagnostics`: the backend part of "Für Bug-Report kopieren" (#630,
       // lib/diagnostics.ts), with the instance details for administrators.
-      about: { ...aboutInfo(agent), diagnostics: await backendDiagnostics(user), ...(user.isAdmin ? { update: await knownUpdate().catch(() => null) } : {}) },
+      about: { ...aboutInfo(), diagnostics: await backendDiagnostics(user), ...(user.isAdmin ? { update: await knownUpdate().catch(() => null) } : {}) },
       // Where the Feedback entries lead (#846, lib/feedback-target.ts).
       feedback: await feedbackFor(user),
     },

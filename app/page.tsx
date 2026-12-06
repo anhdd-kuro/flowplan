@@ -70,7 +70,7 @@ export default async function Home({
   const jar = await cookies();
   const remembered = lastWorkspace(jar.get(WORKSPACE_COOKIE)?.value);
   const head = await headers();
-  const initial = (await bootstrap(user, invited || (joined && joined.status !== "refused" ? joined.workspaceId : null) || remembered, head.get("user-agent"))) as unknown as Bootstrap;
+  const initial = (await bootstrap(user, invited || (joined && joined.status !== "refused" ? joined.workspaceId : null) || remembered)) as unknown as Bootstrap;
   // "Beim Öffnen auf dem Handy: Schnellerfassung" (lib/start-screen.ts): on
   // a phone the capture may come first – components/start-capture.tsx
   // decides on the device and loads the workspace only when it is needed

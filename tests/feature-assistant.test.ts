@@ -9,7 +9,7 @@
 //     block, no answer = everything on;
 //   - the admin answers' instance settings (open sign-up limits publishing);
 //   - the reasons as sentences ("Because you chose “Learning”: Flashcards on");
-//   - feature-catalog.json is what `npm run feature-catalog` writes now
+//   - feature-catalog.json is what `pnpm run feature-catalog` writes now
 //     (format, version, every text in every language).
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -137,9 +137,9 @@ test("reasons in German as well", () => {
   assert.ok(p.reasons.views.map((r) => reasonText(de, "views", r)).includes("Weitere Ansichten an, weil Kalender-Abgleich es braucht"));
 });
 
-test("feature-catalog.json is current (run `npm run feature-catalog` after a change)", () => {
+test("feature-catalog.json is current (run `pnpm run feature-catalog` after a change)", () => {
   const stored = readFileSync("feature-catalog.json", "utf8");
-  assert.equal(stored, featureCatalogJson(), "feature-catalog.json is out of date – run `npm run feature-catalog` and commit the result.");
+  assert.equal(stored, featureCatalogJson(), "feature-catalog.json is out of date – run `pnpm run feature-catalog` and commit the result.");
   const catalog = featureCatalog();
   assert.equal(catalog.format, "flowplan-feature-catalog");
   assert.equal(catalog.version, 1);

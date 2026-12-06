@@ -1,11 +1,11 @@
 import { defineConfig } from "@playwright/test";
 import { testServers } from "./tests/browser/test-servers";
 
-// Which Chromium runs the specs: Playwright's own (`npx playwright install
+// Which Chromium runs the specs: Playwright's own (`pnpm exec playwright install
 // chromium`, as in CI) unless PLAYWRIGHT_CHROMIUM_EXECUTABLE names another
 // binary – for machines with a Chromium of their own whose revision does not
 // match this Playwright version, e.g.
-//   PLAYWRIGHT_CHROMIUM_EXECUTABLE=/opt/pw-browsers/chromium npx playwright test
+//   PLAYWRIGHT_CHROMIUM_EXECUTABLE=/opt/pw-browsers/chromium pnpm exec playwright test
 const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined;
 
 // Specs import app modules (lib/document-server → sanitize-html, a CommonJS

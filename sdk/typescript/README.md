@@ -2,7 +2,7 @@
 
 A thin, dependency-free client for the Flowplan HTTP API: one file, ESM, built on `fetch`, typed from the instance's OpenAPI document. Works in Node 18+, Deno, Bun and browsers.
 
-`flowplan.ts` is generated from `lib/openapi.ts` in the Flowplan repository (`npm run sdk`); do not edit it by hand.
+`flowplan.ts` is generated from `lib/openapi.ts` in the Flowplan repository (`pnpm run sdk`); do not edit it by hand.
 
 ## Install
 

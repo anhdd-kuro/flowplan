@@ -13,7 +13,7 @@
 name: flowplan-cluster
 
 x-flowplan: &flowplan
-  image: ghcr.io/yannicschuller/flowplan:${FLOWPLAN_VERSION:-latest}
+  image: ghcr.io/anhdd-kuro/flowplan:${FLOWPLAN_VERSION:-latest}
   pull_policy: missing
   restart: unless-stopped
   env_file: .env

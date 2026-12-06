@@ -1,7 +1,7 @@
 // Numbers about Flowplan that the website and the documentation quote –
 // "ten views", "23 property types", "three languages". They are counted
 // here from the code itself, so the texts never drift from what the app
-// does. `npm run facts` writes them to facts.json in the repository root
+// does. `pnpm run facts` writes them to facts.json in the repository root
 // (scripts/facts.mjs); the two sites read that file at build time and
 // tests/facts.test.ts fails when it is out of date.
 import { field, view } from "./database-schema";

@@ -1,7 +1,7 @@
 node_modules
 .next
 data
-package-lock.json
+pnpm-lock.yaml
 test-results
 playwright-report
 integrations

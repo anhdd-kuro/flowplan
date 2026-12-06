@@ -45,6 +45,7 @@ jobs:
           ref: main
           fetch-depth: 0
           ssh-key: ${{ secrets.RELEASE_DEPLOY_KEY }}
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 26
@@ -53,7 +54,7 @@ jobs:
           current="$(node -p 'require("./package.json").version')"
           # Already raised by hand and not released yet: keep it.
           if git rev-parse -q --verify "refs/tags/v$current" >/dev/null; then
-            npm version "${{ inputs.bump }}" --no-git-tag-version
+            pnpm version "${{ inputs.bump }}" --no-git-tag-version
           fi
           version="$(node -p 'require("./package.json").version')"
           # The Helm chart deploys this release by default.
@@ -79,7 +80,7 @@ jobs:
           version="${{ steps.version.outputs.version }}"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add package.json package-lock.json CHANGELOG.md deploy/helm/flowplan/Chart.yaml README.md README.de.md
+          git add package.json CHANGELOG.md deploy/helm/flowplan/Chart.yaml README.md README.de.md
           git diff --cached --quiet || git commit -m "Release v$version"
           git tag "v$version"
           git push origin main "v$version"

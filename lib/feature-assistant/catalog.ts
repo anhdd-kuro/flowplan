@@ -10,7 +10,7 @@ import { setupLinkFormat } from "./setup-link";
 // The feature catalogue as one versioned JSON file (#836): the building
 // blocks, their groups, the assistant's questions and rules and the reason
 // sentences, every text in every language of the app. Written to
-// feature-catalog.json in the repository root by `npm run feature-catalog`
+// feature-catalog.json in the repository root by `pnpm run feature-catalog`
 // (scripts/feature-catalog.mjs); tests/feature-assistant.test.ts checks the
 // committed file is current. The website configurator (#840) and Frag Flo
 // (#841) read it, so they name and propose exactly what the app does.

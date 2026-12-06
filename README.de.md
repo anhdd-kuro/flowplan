@@ -15,15 +15,14 @@
 
 ### [Demo](https://flowplan.org/de/demo) · [Doku](https://docs.flowplan.org/de) · [Installieren](https://docs.flowplan.org/de/installation)
 
-[![CI](https://github.com/yannicschuller/flowplan/actions/workflows/ci.yml/badge.svg)](https://github.com/yannicschuller/flowplan/actions/workflows/ci.yml)
-[![Docker-Image](https://github.com/yannicschuller/flowplan/actions/workflows/docker.yml/badge.svg)](https://github.com/yannicschuller/flowplan/pkgs/container/flowplan)
-[![Release](https://img.shields.io/github/v/release/yannicschuller/flowplan?color=3b3fd8)](https://github.com/yannicschuller/flowplan/releases)
+[![CI](https://github.com/anhdd-kuro/flowplan/actions/workflows/ci.yml/badge.svg)](https://github.com/anhdd-kuro/flowplan/actions/workflows/ci.yml)
+[![Docker-Image](https://github.com/anhdd-kuro/flowplan/actions/workflows/docker.yml/badge.svg)](https://github.com/anhdd-kuro/flowplan/pkgs/container/flowplan)
+[![Release](https://img.shields.io/github/v/release/anhdd-kuro/flowplan?color=3b3fd8)](https://github.com/anhdd-kuro/flowplan/releases)
 [![Status](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fyannicschuller%2Fflowplan-status%2Fstatus-data%2Fbadge.json&cacheSeconds=300)](https://status.flowplan.org)
 [![Lizenz: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-3b3fd8.svg)](LICENSE)
 <br>
-[![Sterne](https://img.shields.io/github/stars/yannicschuller/flowplan?color=3b3fd8)](https://github.com/yannicschuller/flowplan/stargazers)
+[![Sterne](https://img.shields.io/github/stars/anhdd-kuro/flowplan?color=3b3fd8)](https://github.com/anhdd-kuro/flowplan/stargazers)
 [![Discord](https://img.shields.io/badge/Discord-Community-5865F2?logo=discord&logoColor=white)](https://discord.gg/bCEdB6MPrR)
-[![Sponsor](https://img.shields.io/github/sponsors/yannicschuller?logo=githubsponsors&label=sponsor&color=ea4aaa)](https://github.com/sponsors/yannicschuller)
 
 <br>
 
@@ -45,7 +44,6 @@
 - [Häufige Fragen](#häufige-fragen)
 - [Entwicklung](#entwicklung)
 - [Community](#community): [Hilf beim Übersetzen](#hilf-beim-übersetzen), [Mitwirkende](#mitwirkende), [Sterne im Verlauf](#sterne-im-verlauf)
-- [Flowplan unterstützen](#flowplan-unterstützen)
 
 ## Auf einen Blick
 
@@ -63,7 +61,7 @@ Die Oberfläche gibt es auf Deutsch, Englisch, Französisch, vereinfachtem Chine
 Probier Flowplan mit einem einzigen Befehl auf deinem Rechner aus:
 
 ```sh
-docker run -d --name flowplan -p 3000:3000 -v flowplan:/app/data -e APP_URL=http://localhost:3000 ghcr.io/yannicschuller/flowplan:latest
+docker run -d --name flowplan -p 3000:3000 -v flowplan:/app/data -e APP_URL=http://localhost:3000 ghcr.io/anhdd-kuro/flowplan:latest
 ```
 
 Öffne <http://localhost:3000> und wähle **Konto erstellen** – das erste Konto verwaltet die Instanz. `APP_URL` muss genau die Adresse sein, die du im Browser eintippst: Soll Flowplan von anderen Geräten oder unter einer Domain erreichbar sein, passt du sie an (zum Beispiel `-e APP_URL=https://flowplan.example.com`) und stellst einen Reverse Proxy mit HTTPS davor. Alle Daten liegen im Volume `flowplan`.
@@ -74,7 +72,7 @@ docker run -d --name flowplan -p 3000:3000 -v flowplan:/app/data -e APP_URL=http
 ```yaml
 services:
   flowplan:
-    image: ghcr.io/yannicschuller/flowplan:latest
+    image: ghcr.io/anhdd-kuro/flowplan:latest
     restart: unless-stopped
     ports:
       - "127.0.0.1:3000:3000"   # davor sitzt ein Reverse Proxy mit HTTPS
@@ -105,8 +103,8 @@ volumes:
 Im Repository liegt außerdem eine fertige [`compose.yaml`](compose.yaml) mit Beispielkonfiguration:
 
 ```sh
-curl -O https://raw.githubusercontent.com/yannicschuller/flowplan/main/compose.yaml
-curl -o .env https://raw.githubusercontent.com/yannicschuller/flowplan/main/.env.example
+curl -O https://raw.githubusercontent.com/anhdd-kuro/flowplan/main/compose.yaml
+curl -o .env https://raw.githubusercontent.com/anhdd-kuro/flowplan/main/.env.example
 # .env anpassen: mindestens APP_URL (optional OIDC_* und SMTP_*)
 docker compose up -d
 ```
@@ -125,9 +123,9 @@ Alle Daten liegen im Volume unter `/app/data`. Mit SQLite läuft pro Datenverzei
 Das Image liegt in der GitHub Container Registry für `linux/amd64` und `linux/arm64`:
 
 ```
-ghcr.io/yannicschuller/flowplan:latest     # das neueste Release
-ghcr.io/yannicschuller/flowplan:1.2.3      # ein festes Release (auch :1.2 und :1)
-ghcr.io/yannicschuller/flowplan:beta       # der neueste manuelle Build, nicht für den Betrieb
+ghcr.io/anhdd-kuro/flowplan:latest     # das neueste Release
+ghcr.io/anhdd-kuro/flowplan:1.2.3      # ein festes Release (auch :1.2 und :1)
+ghcr.io/anhdd-kuro/flowplan:beta       # der neueste manuelle Build, nicht für den Betrieb
 ```
 
 Images entstehen nur bei einem Release oder von Hand: **Actions → Docker image → Run workflow** baut `:beta` aus dem gewählten Branch (mit einer Version baut es stattdessen dieses Release neu). Zwei Coolify-Ressourcen können den Images automatisch folgen, über die Secrets der Umgebung `production` und `COOLIFY_TOKEN` (API-Token mit Deploy-Recht): eine Beta-Instanz mit dem `:beta`-Image (`COOLIFY_BETA_WEBHOOK`, ihr Deploy-Webhook) wird bei jedem Beta-Build ausgerollt, eine Produktiv-Instanz mit `:latest` (`COOLIFY_WEBHOOK`) bei jedem Release. Ein Release, das neuer als das aktuelle `:beta` ist, wird auch `:beta`; die Beta-Instanz nimmt es beim nächsten Ausrollen. Siehe [Coolify und Reverse Proxys](https://docs.flowplan.org/de/coolify-and-proxy).
@@ -140,11 +138,11 @@ Mehr in der Dokumentation: [Installation](https://docs.flowplan.org/de/installat
 
 Mit einem Klick zur laufenden Instanz unter eigener Adresse – oder mit einem Befehl auf jedem Server:
 
-[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/yannicschuller/flowplan)
-[![Deploy to DigitalOcean](https://www.deploytodo.com/do-btn-blue.svg)](https://cloud.digitalocean.com/apps/new?repo=https://github.com/yannicschuller/flowplan/tree/main)
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/anhdd-kuro/flowplan)
+[![Deploy to DigitalOcean](https://www.deploytodo.com/do-btn-blue.svg)](https://cloud.digitalocean.com/apps/new?repo=https://github.com/anhdd-kuro/flowplan/tree/main)
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/yannicschuller/flowplan/main/deploy/install.sh | sudo bash -s -- flowplan.example.com
+curl -fsSL https://raw.githubusercontent.com/anhdd-kuro/flowplan/main/deploy/install.sh | sudo bash -s -- flowplan.example.com
 ```
 
 - **Render** ([`render.yaml`](render.yaml)): das Image mit einer dauerhaften Disk auf `/app/data` – Disks gibt es nur mit einer bezahlten Instanz (Starter oder größer); die Adresse ist die von `onrender.com`, bis du `APP_URL` auf deine Domain setzt.
@@ -242,7 +240,7 @@ Ein fairer Vergleich ist schwer – jedes dieser Werkzeuge kann etwas gut. Das h
 | **Apps (iOS / Android / Desktop)** | ⚠️ Desktop und iOS; Android als APK | ✅ | ⚠️ nur mobil | ⚠️ Desktop; mobile Apps noch neu | ✅ | ⚠️ Desktop; mobil im Browser |
 | **Echtzeit-Zusammenarbeit** | ✅ | ✅ | ✅ | ✅ | ✅ mit AppFlowy Cloud | ✅ |
 
-<sub>✅ ja · ⚠️ teilweise · ❌ nein. Stand: November 2026, Korrekturen willkommen – bitte [ein Issue öffnen](https://github.com/yannicschuller/flowplan/issues/new/choose).<br>
+<sub>✅ ja · ⚠️ teilweise · ❌ nein. Stand: November 2026, Korrekturen willkommen – bitte [ein Issue öffnen](https://github.com/anhdd-kuro/flowplan/issues/new/choose).<br>
 ¹ Atlassian verkauft keine neuen Server-Lizenzen mehr und hat das Ende von Data Center angekündigt. ² Enterprise-Funktionen unter eigener Lizenz. ³ Dokumente und Einträge; verschlüsselte Seiten und Änderungen an Eigenschaften und Ansichten einer Datenbank brauchen eine Verbindung ([Details](https://docs.flowplan.org/de/offline-and-apps#ohne-verbindung-arbeiten)). ⁴ Inhalte und Dateien werden im Browser verschlüsselt, Seitenstruktur und Mitgliederliste nicht ([Details](https://docs.flowplan.org/de/encrypted-spaces)).</sub>
 
 ## Datenschutz von Grund auf
@@ -441,7 +439,7 @@ Sicherheitslücken bitte vertraulich melden – wie, was dazugehört und welche 
 - Volltextsuche inklusive Texterkennung für gescannte PDFs und Office-Dateien
 - Prometheus-Metriken und Health-Endpunkt; **Einstellungen → Über Flowplan** zeigt laufende Version, Commit und Build-Datum und meldet Admins eine neuere Version
 - Eine ganze Instanz auf einen anderen Server umziehen unter **Einstellungen → Instanz → Speicher & Sicherung**: Der neue Server holt Datenbank, Dateien und Schlüssel direkt vom alten, mit kurzer Schlusssynchronisierung im Nur-Lesen-Modus
-- `FLOWPLAN_SOURCE_URL` lässt die Quellcode-Links auf deinen geänderten Code zeigen (AGPL §13); `FLOWPLAN_HIDE_SPONSOR=true` blendet die Sponsoring-Karte auf der Seite „Über Flowplan“ aus; **Für Bug-Report kopieren** dort fasst Version, Build und Gerät (für Admins auch Node.js, Datenbank, Speicher und die Installationsart, `FLOWPLAN_INSTALL_METHOD`) in einer Zeile zusammen
+- `FLOWPLAN_SOURCE_URL` lässt die Quellcode-Links auf deinen geänderten Code zeigen (AGPL §13); **Für Bug-Report kopieren** dort fasst Version, Build und Gerät (für Admins auch Node.js, Datenbank, Speicher und die Installationsart, `FLOWPLAN_INSTALL_METHOD`) in einer Zeile zusammen
 - Docker-Image für `amd64` und `arm64`, ein **Helm-Chart** für Kubernetes
 
 </details>
@@ -514,30 +512,30 @@ Ja: OpenID Connect (Keycloak, Authentik, Zitadel, Entra ID …) mit Gruppen, die
 Node.js 24 oder neuer (Docker-Image und CI nutzen Node 26).
 
 ```sh
-npm ci
+pnpm install --frozen-lockfile
 cp .env.example .env.local
-npm run dev        # http://127.0.0.1:3000
+pnpm run dev        # http://127.0.0.1:3000
 ```
 
 Im Entwicklungsmodus gibt es zusätzlich **Lokalen Arbeitsbereich öffnen**, ein gemeinsames lokales Beispielkonto. Im Produktionsmodus gibt es diesen Zugang nicht.
 
 | Befehl | Wirkung |
 | --- | --- |
-| `npm run dev` | Entwicklungsserver |
-| `npm run build` / `npm start` | Produktions-Build und -Server |
-| `npm run typecheck` | TypeScript |
-| `npm test` | Kerntests (Node-Testrunner, temporäre Datenverzeichnisse, die danach entfernt werden) |
-| `npm run test:e2e` | Browsertests (Playwright, Desktop und Handy); einen Server mit eigenem `FLOWPLAN_DATA_DIR` starten und `TEST_BASE_URL` setzen |
-| `npm run build:e2e` | Produktions-Build für die Browsertests in `.next-e2e` (sein Server nimmt die Demo-Anmeldung an; nie in einem Image). Danach startet `TEST_SERVERS=3 FLOWPLAN_DATA_DIR=/tmp/flowplan-inline-e2e.local npm run test:e2e` drei Server davon, einen pro Worker |
-| `npm run check:standalone` | Startet den Standalone-Build wie im Container und prüft Health, Persistenz und Wiederherstellung |
-| `npm run quality` | Budgets für Barrierefreiheit und Leistung am Produktions-Build: Anmeldung und ein Arbeitsbereich mit Beispielinhalten bei 1280 und 390 px – keine ernsten axe-Befunde, nichts Fokussierbares in `aria-hidden`, kein waagerechtes Scrollen, JavaScript (gzip) und LCP im Budget |
-| `npm run test:visual` | Bildschirmfotos wichtiger Ansichten gegen die Vorlagen in `tests/visual/__screenshots__` (`npm run test:visual:update` schreibt neue); nicht Teil von `npm test` |
+| `pnpm run dev` | Entwicklungsserver |
+| `pnpm run build` / `pnpm start` | Produktions-Build und -Server |
+| `pnpm run typecheck` | TypeScript |
+| `pnpm test` | Kerntests (Node-Testrunner, temporäre Datenverzeichnisse, die danach entfernt werden) |
+| `pnpm run test:e2e` | Browsertests (Playwright, Desktop und Handy); einen Server mit eigenem `FLOWPLAN_DATA_DIR` starten und `TEST_BASE_URL` setzen |
+| `pnpm run build:e2e` | Produktions-Build für die Browsertests in `.next-e2e` (sein Server nimmt die Demo-Anmeldung an; nie in einem Image). Danach startet `TEST_SERVERS=3 FLOWPLAN_DATA_DIR=/tmp/flowplan-inline-e2e.local pnpm run test:e2e` drei Server davon, einen pro Worker |
+| `pnpm run check:standalone` | Startet den Standalone-Build wie im Container und prüft Health, Persistenz und Wiederherstellung |
+| `pnpm run quality` | Budgets für Barrierefreiheit und Leistung am Produktions-Build: Anmeldung und ein Arbeitsbereich mit Beispielinhalten bei 1280 und 390 px – keine ernsten axe-Befunde, nichts Fokussierbares in `aria-hidden`, kein waagerechtes Scrollen, JavaScript (gzip) und LCP im Budget |
+| `pnpm run test:visual` | Bildschirmfotos wichtiger Ansichten gegen die Vorlagen in `tests/visual/__screenshots__` (`pnpm run test:visual:update` schreibt neue); nicht Teil von `pnpm test` |
 
 Stack: Next.js 16 (App Router), React 19, TypeScript, SQLite (`node:sqlite`) oder PostgreSQL (`pg`), TipTap/ProseMirror mit Yjs, Zod und Playwright. Die Dokumentation liegt in [flowplan-docs](https://github.com/yannicschuller/flowplan-docs) (docs.flowplan.org), die Website in [flowplan-website](https://github.com/yannicschuller/flowplan-website) (flowplan.org), die Desktop-Apps in [flowplan-desktop](https://github.com/yannicschuller/flowplan-desktop); dieses Repository enthält die App, das Helm-Chart (`deploy/helm`) und den n8n-Knoten (`integrations/n8n`).
 
 ## Community
 
-Fragen, Ideen, zeigen, was ihr gebaut habt, oder einfach Hallo sagen: Kommt in den **[Flowplan-Discord](https://discord.gg/bCEdB6MPrR)**. Fehler und Funktionswünsche am besten als [GitHub-Issue](https://github.com/yannicschuller/flowplan/issues) melden, damit nichts verloren geht.
+Fragen, Ideen, zeigen, was ihr gebaut habt, oder einfach Hallo sagen: Kommt in den **[Flowplan-Discord](https://discord.gg/bCEdB6MPrR)**. Fehler und Funktionswünsche am besten als [GitHub-Issue](https://github.com/anhdd-kuro/flowplan/issues) melden, damit nichts verloren geht.
 
 ### Zu finden auf
 
@@ -565,7 +563,7 @@ Deutsch und Englisch stehen direkt im Code; jede weitere Sprache ist ein JSON-Ka
 
 Hilf beim Übersetzen auf [translate.flowplan.org](https://translate.flowplan.org) – mit deinem GitHub-Konto, jede Änderung kommt als Pull Request.
 
-<sub>Erzeugt mit `npm run i18n:readme` aus `locales/`; die Badges zeigen den aktuellen Stand auf translate.flowplan.org.</sub>
+<sub>Erzeugt mit `pnpm run i18n:readme` aus `locales/`; die Badges zeigen den aktuellen Stand auf translate.flowplan.org.</sub>
 <!-- i18n:end -->
 
 ### Mitwirkende
@@ -584,17 +582,13 @@ Hilf beim Übersetzen auf [translate.flowplan.org](https://translate.flowplan.or
 
 ### Sterne im Verlauf
 
-<a href="https://www.star-history.com/#yannicschuller/flowplan&Date">
+<a href="https://www.star-history.com/#anhdd-kuro/flowplan&Date">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=yannicschuller/flowplan&type=Date&theme=dark" />
-    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=yannicschuller/flowplan&type=Date" />
-    <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=yannicschuller/flowplan&type=Date" />
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=anhdd-kuro/flowplan&type=Date&theme=dark" />
+    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=anhdd-kuro/flowplan&type=Date" />
+    <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=anhdd-kuro/flowplan&type=Date" />
   </picture>
 </a>
-
-## Flowplan unterstützen
-
-Flowplan entsteht in der Freizeit. Wenn es dir hilft, unterstützt [Sponsoring auf GitHub](https://github.com/sponsors/yannicschuller) bei Servern und dem Apple-Entwicklerkonto – und schafft Zeit für neue Funktionen. Sponsoring ist nichts für dich? Ein Stern fürs Repository, gemeldete Fehler, [Übersetzungen](#hilf-beim-übersetzen) und Weitererzählen helfen genauso. Danke!
 
 ## Mitmachen, Sicherheit und Lizenz
 
@@ -605,5 +599,5 @@ Flowplan ist freie Software unter der [GNU Affero General Public License v3.0](L
 ---
 
 <div align="center">
-<sub>Freie Software unter der <a href="LICENSE">GNU AGPL-3.0</a> · mit ♥ in Deutschland gemacht · <a href="https://github.com/sponsors/yannicschuller">♥ Sponsern</a></sub>
+<sub>Freie Software unter der <a href="LICENSE">GNU AGPL-3.0</a> · mit ♥ in Deutschland gemacht</sub>
 </div>

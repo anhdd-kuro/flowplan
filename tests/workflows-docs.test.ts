@@ -1,7 +1,7 @@
 // The node reference of the documentation (flowplan-docs:
 // content/docs/workflow-nodes.md, en/…) names every node of the catalogue,
 // so the two cannot drift apart (docs/specs/workflows.md §14). Needs the
-// docs checkout in FLOWPLAN_DOCS_DIR (as `npm run help-docs` does).
+// docs checkout in FLOWPLAN_DOCS_DIR (as `pnpm run help-docs` does).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";

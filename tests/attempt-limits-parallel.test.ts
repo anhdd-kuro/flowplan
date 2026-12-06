@@ -4,7 +4,7 @@
 // any of them wrote one: 300 wrong codes at once, none refused. Now every
 // attempt is reserved before the secret is checked (lib/local-auth.ts
 // reserveAttempt), so parallel attempts count against each other – on both
-// databases (DATABASE_URL=postgres://… npm test runs this on PostgreSQL).
+// databases (DATABASE_URL=postgres://… pnpm test runs this on PostgreSQL).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";

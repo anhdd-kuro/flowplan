@@ -5,7 +5,7 @@ description: Add a UI language to Flowplan or complete one across every reposito
 
 # /language – one language everywhere
 
-The maintainer is Yannic Schuller. Talk to him in **German**. Argument: the language (`es`, `it`, `zh` …) and optionally which parts. Languages today: German (source), English, French, Simplified Chinese (web app, apps, desktop, store) and Russian (web app only; flowplan-translate's `components.json` lists ru only for flowplan-web); OCR deu/eng/fra/chi_sim.
+The maintainer is anhdd-kuro. Talk to them in **Vietnamese**. Argument: the language (`es`, `it`, `zh` …) and optionally which parts. Languages today: German (source), English, French, Simplified Chinese (web app, apps, desktop, store) and Russian (web app only; flowplan-translate's `components.json` lists ru only for flowplan-web); OCR deu/eng/fra/chi_sim.
 
 ## 1. Decide first (one question round)
 
@@ -15,11 +15,11 @@ Ask only what isn't clear: script/variant (e.g. zh-Hans vs zh-Hant, pt-BR vs pt-
 
 | Part | Where | How to check |
 |---|---|---|
-| Web app | `flowplan/locales/<lang>.json` (keys are the English strings of `t(de, en)` pairs); language list and switcher | `npm run i18n` reports coverage; must be 100 % |
+| Web app | `flowplan/locales/<lang>.json` (keys are the English strings of `t(de, en)` pairs); language list and switcher | `pnpm run i18n` reports coverage; must be 100 % |
 | Server texts (e-mails, push, errors) | `lib/i18n-errors.ts`, `translate(locale)` calls | grep for locale unions like `"de" \| "en" \| "fr"` and APIs that validate locales (e.g. `lib/desktop-capture.ts`) |
-| iOS/Android app | `flowplan-app`: `app.config.ts` (`locales`, `CFBundleLocalizations`), `locales/*.json` (permission texts), `src/i18n*.ts`, native widget/Live Activity/intent strings in `plugins/**` | `npm test` |
-| Desktop | `flowplan-desktop/strings.js` (one entry per language), locale mapping, spell-check list `settings.js` (only languages Chromium has a Hunspell dictionary for) | `npm test` (string-table test) |
-| Store listings | `flowplan-app/store/app-store/<locale>/`, `store/google-play/<locale>/`, screenshots via `npm run screenshots` + `npm run store:images` | `npm test` (store limits) |
+| iOS/Android app | `flowplan-app`: `app.config.ts` (`locales`, `CFBundleLocalizations`), `locales/*.json` (permission texts), `src/i18n*.ts`, native widget/Live Activity/intent strings in `plugins/**` | `pnpm test` |
+| Desktop | `flowplan-desktop/strings.js` (one entry per language), locale mapping, spell-check list `settings.js` (only languages Chromium has a Hunspell dictionary for) | `pnpm test` (string-table test) |
+| Store listings | `flowplan-app/store/app-store/<locale>/`, `store/google-play/<locale>/`, screenshots via `pnpm run screenshots` + `pnpm run store:images` | `pnpm test` (store limits) |
 | Website | `flowplan-website` copy files | its checks |
 | Docs | `flowplan-docs` is DE + EN only – mention the new language where languages are listed (`languages.md` DE/EN) |  |
 | OCR | `flowplan/lib/ocr.ts` `OCR_LANGUAGES`, `@tesseract.js-data/<code>`, `next.config.ts` `outputFileTracingIncludes` | `tests/ocr-*.test.ts` |

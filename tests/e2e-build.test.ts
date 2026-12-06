@@ -11,9 +11,9 @@ const read = (file: string) => readFileSync(file, "utf8");
 
 test("the Dockerfile builds with FLOWPLAN_E2E_BUILD emptied and never takes it as an argument", () => {
   const dockerfile = read("Dockerfile");
-  const builds = dockerfile.split("\n").filter((line) => /\bnpm run build\b/.test(line));
+  const builds = dockerfile.split("\n").filter((line) => /\bpnpm run build\b/.test(line));
   assert.ok(builds.length > 0);
-  for (const line of builds) assert.match(line, /\sFLOWPLAN_E2E_BUILD= npm run build\b/);
+  for (const line of builds) assert.match(line, /\sFLOWPLAN_E2E_BUILD= pnpm run build\b/);
   assert.doesNotMatch(dockerfile, /^\s*(ARG|ENV)\s+FLOWPLAN_E2E_/m);
 });
 

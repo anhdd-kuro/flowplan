@@ -2,7 +2,7 @@
 // a team of four, a project kickoff, a roadmap database, a team wiki and a
 // whiteboard. Run once against an empty FLOWPLAN_DATA_DIR:
 //
-//   APP_URL=http://127.0.0.1:3583 FLOWPLAN_DATA_DIR=/dev/shm/media npx next dev -p 3583
+//   APP_URL=http://127.0.0.1:3583 FLOWPLAN_DATA_DIR=/dev/shm/media pnpm exec next dev -p 3583
 //   MEDIA_URL=http://127.0.0.1:3583 node scripts/readme-media/seed.mjs
 //
 // Writes ids.json and one signed-in browser state per person to MEDIA_DIR.

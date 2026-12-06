@@ -6,7 +6,7 @@
 // Every section has a stable id: it is the address of the section
 // (#settings/<id>, #settings/instance/<id>) and must not change once released. Texts are
 // { de, en } pairs (French and further languages come from locales/ via
-// `npm run i18n`).
+// `pnpm run i18n`).
 //
 // Levels (#294, lib/settings-level.ts): every personal setting (area
 // "settings") has a level – "beginner" (Einsteiger), "normal" or "expert"
@@ -654,15 +654,14 @@ export const SETTINGS_SECTIONS: SectionMeta[] = [
     title: { de: "Über Flowplan", en: "About Flowplan" },
     description: { de: "Version, Lizenz und Quellcode, Links zu Hilfe und Community.", en: "Version, licence and source code, links to help and community." },
     keywords: {
-      de: "über info version build commit beta release lizenz agpl quellcode source github website dokumentation hilfe discord community fehler melden bug unterstützen sponsor spenden",
-      en: "about info version build commit beta release licence license agpl source code github website documentation help discord community report bug support sponsor donate",
+      de: "über info version build commit beta release lizenz agpl quellcode source github website dokumentation hilfe discord community fehler melden bug",
+      en: "about info version build commit beta release licence license agpl source code github website documentation help discord community report bug",
     },
     entries: [
       { title: { de: "Version", en: "Version" }, keywords: { de: "build commit beta release update", en: "build commit beta release update" }, anchor: "version" },
       { title: { de: "Lizenz & Quellcode", en: "Licence & source code" }, keywords: { de: "lizenz agpl quellcode source github", en: "licence license agpl source code github" }, anchor: "licence" },
       { title: { de: "Für Bug-Report kopieren", en: "Copy for bug report" }, keywords: { de: "bug report fehlerbericht installation details diagnose kopieren zwischenablage gerät browser", en: "bug report installation details diagnostics copy clipboard device browser" }, anchor: "bug-report" },
       { title: { de: "Fehler melden", en: "Report a bug" }, keywords: { de: "bug issue github", en: "bug issue github" }, anchor: "bug" },
-      { title: { de: "Flowplan unterstützen", en: "Support Flowplan" }, keywords: { de: "unterstützen sponsor spenden github sponsors", en: "support sponsor donate github sponsors" }, anchor: "support" },
     ],
   },
   // ------------------------------------------------------------------ admin

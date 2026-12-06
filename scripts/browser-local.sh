@@ -2,13 +2,13 @@
 # Runs one or more browser specs (tests/browser) locally against a server of
 # their own: a fresh data folder, a fresh build directory, a free port.
 #
-#   npm run test:browser -- tests/browser/journal.spec.ts
-#   npm run test:browser -- --repeat 5 tests/browser/cursors.spec.ts --project=desktop
-#   npm run test:browser -- --build tests/browser/board-drop-slide.spec.ts
+#   pnpm run test:browser tests/browser/journal.spec.ts
+#   pnpm run test:browser --repeat 5 tests/browser/cursors.spec.ts --project=desktop
+#   pnpm run test:browser --build tests/browser/board-drop-slide.spec.ts
 #
 # By default the development server (`next dev`, its own build directory
 # .next-browser, removed before and after). With --build the production
-# build of the browser specs instead (npm run build:e2e, as in CI): slower
+# build of the browser specs instead (pnpm run build:e2e, as in CI): slower
 # to start, but the specs run several times faster. --repeat N runs every
 # test N times. Arguments the script does not know go to Playwright.
 # At the end the script stops only the server it started (by its PID).
@@ -28,7 +28,7 @@ while [ $# -gt 0 ]; do
   shift
 done
 if [ ${#args[@]} -eq 0 ]; then
-  echo "Which specs? e.g. npm run test:browser -- tests/browser/journal.spec.ts" >&2
+  echo "Which specs? e.g. pnpm run test:browser tests/browser/journal.spec.ts" >&2
   exit 2
 fi
 
@@ -60,7 +60,7 @@ trap cleanup EXIT INT TERM
 
 if [ "$mode" = build ]; then
   rm -rf .next-e2e/standalone
-  npm run build:e2e
+  pnpm run build:e2e
   # The server's own data folder: the one made above.
   PORT=$port FLOWPLAN_DATA_DIR="$data" APP_URL="$origin" node scripts/e2e-server.mjs > /dev/null 2>&1 &
   pid=$!
@@ -90,6 +90,6 @@ fi
 status=0
 # One server, started here: not Playwright's servers of TEST_SERVERS.
 env -u TEST_SERVERS TEST_BASE_URL="$origin" FLOWPLAN_DATA_DIR="$data" \
-  npx playwright test "${args[@]}" --repeat-each="$repeat" || status=$?
+  pnpm exec playwright test "${args[@]}" --repeat-each="$repeat" || status=$?
 echo "Server log: $log"
 exit $status

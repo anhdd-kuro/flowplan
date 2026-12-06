@@ -1,7 +1,7 @@
 // Languages of the interface. German and English sit next to each other in
 // the code – t("Anmelden", "Sign in") – and every further language is a
 // catalogue in locales/<code>.json keyed by the English text, maintained
-// with `npm run i18n` and any translation tool (docs: Translations). A text
+// with `pnpm run i18n` and any translation tool (docs: Translations). A text
 // missing from a catalogue shows in English. The language comes from the
 // "flowplan-lang" cookie (the reader's or the profile's choice) or the
 // browser; English for languages Flowplan does not speak.
@@ -25,7 +25,7 @@ export const LANGUAGES = {
 } as const;
 export type Locale = keyof typeof LANGUAGES;
 // Catalogues being translated at translate.flowplan.org that are not offered
-// yet: their file in locales/ gets every new text (npm run i18n), but the
+// yet: their file in locales/ gets every new text (pnpm run i18n), but the
 // language joins LANGUAGES only once most of it is translated (about 80 %) –
 // until then nobody sees a half-English interface. Russian joined in #422.
 export const IN_TRANSLATION: readonly string[] = [];

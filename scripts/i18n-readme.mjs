@@ -2,9 +2,9 @@
 // Writes the translation coverage table into README.md and README.de.md,
 // between <!-- i18n:start --> and <!-- i18n:end -->.
 //
-//   npm run i18n:readme
+//   pnpm run i18n:readme
 //
-// The numbers come from `npm run i18n -- --check` (scripts/i18n.mjs), the
+// The numbers come from `pnpm run i18n --check` (scripts/i18n.mjs), the
 // language names and flags from LANGUAGES in lib/i18n.ts. German and English
 // sit side by side in the code and are always complete.
 import { execFileSync } from "node:child_process";
@@ -54,7 +54,7 @@ function table(locale) {
       ? `Hilf beim Übersetzen auf [translate.flowplan.org](${TRANSLATE}) – mit deinem GitHub-Konto, jede Änderung kommt als Pull Request.`
       : `Help translate on [translate.flowplan.org](${TRANSLATE}) – sign in with GitHub; every change arrives as a pull request.`,
     "",
-    de ? "<sub>Erzeugt mit `npm run i18n:readme` aus `locales/`; die Badges zeigen den aktuellen Stand auf translate.flowplan.org.</sub>" : "<sub>Generated from `locales/` with `npm run i18n:readme`; the badges show the current state on translate.flowplan.org.</sub>",
+    de ? "<sub>Erzeugt mit `pnpm run i18n:readme` aus `locales/`; die Badges zeigen den aktuellen Stand auf translate.flowplan.org.</sub>" : "<sub>Generated from `locales/` with `pnpm run i18n:readme`; the badges show the current state on translate.flowplan.org.</sub>",
   );
   return lines.join("\n");
 }

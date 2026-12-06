@@ -22,7 +22,7 @@ and `components/settings/admin/*` (one file per section),
 `tests/settings-sections.test.ts`, `tests/admin-summary.test.ts`, the browser
 specs that open settings (they use the addresses below;
 `tests/browser/settings-start.spec.ts` covers the start page, the redirects
-and phones), `npm run quality` (axe, overflow and JS budget of `#settings`,
+and phones), `pnpm run quality` (axe, overflow and JS budget of `#settings`,
 `#settings/account`, `#settings/instance`).
 
 ## Addresses
@@ -80,7 +80,7 @@ and search:
 }
 ```
 
-Texts are `{ de, en }` objects: `npm run i18n` picks them up, French comes
+Texts are `{ de, en }` objects: `pnpm run i18n` picks them up, French comes
 from `locales/fr.json` (keep it at 100 %). The search matches every word in
 the reader's language plus German and English, accents ignored.
 
@@ -98,7 +98,7 @@ Settings (`#settings/…`):
 | Persönlich | `account` Konto & Sicherheit · `appearance` Darstellung & Sprache · `notifications` Benachrichtigungen · `ai` KI · `devices` Offline & Geräte |
 | Verbindungen | `api` API & KI-Assistenten · `webhooks` Webhooks (one page per webhook: `#settings/webhooks/<id>`, `#settings/webhooks/new`) · `connections` Kalender & Issues · `clipper` Web-Clipper |
 | Arbeitsbereich „…“ | `workspace` Allgemein · `members` Mitglieder · `groups` Gruppen & Rechte · `spaces` Bereiche · `extensions` Block-Erweiterungen · `data` Import & Export · `time` Zeiten |
-| Hilfe & Info | `about` Über Flowplan (version, licence and source – `FLOWPLAN_SOURCE_URL` –, links, the sponsor link unless `FLOWPLAN_HIDE_SPONSOR` or the mobile apps; lib/about.ts; "Für Bug-Report kopieren", lib/diagnostics.ts and lib/diagnostics-text.ts) |
+| Hilfe & Info | `about` Über Flowplan (version, licence and source – `FLOWPLAN_SOURCE_URL` –, links; lib/about.ts; "Für Bug-Report kopieren", lib/diagnostics.ts and lib/diagnostics-text.ts) |
 
 Instance (`#settings/instance/…`, admins only, under the heading "Instanz" in the sidebar):
 
@@ -284,8 +284,8 @@ Planned: `settings/webhooks` (Webhooks out of `api`).
 5. If it replaces an old location, add the old id to `LEGACY_SECTIONS` and
    update texts that point there ("Einstellungen → …" / "Einstellungen →
    Instanz → …", e-mails, OpenAPI –
-   `npm run sdk` afterwards) and the docs.
-6. `npm run i18n` (French 100 %), `npx tsc --noEmit`, `npm test`, the
+   `pnpm run sdk` afterwards) and the docs.
+6. `pnpm run i18n` (French 100 %), `pnpm exec tsc --noEmit`, `pnpm test`, the
    browser specs that open the section (`page.goto("/#settings/<id>")`).
 
 ## Migrating a panel (phase 2)
@@ -336,7 +336,7 @@ own headings, forms and CSS. Migrate it onto `components/settings-ui.tsx`:
 - Dialogs: use `Modal` from `components/ui.tsx`; it fits the screen. No fixed
   widths above 320 px inside panels.
 - Check with screenshots at 390 px light and dark, and the overflow check of
-  `npm run quality` (it covers `#settings`, `#settings/account`,
+  `pnpm run quality` (it covers `#settings`, `#settings/account`,
   `#settings/instance` at 1280 and 390 px).
 
 ## Naming

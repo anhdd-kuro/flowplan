@@ -106,7 +106,7 @@ export function MarkReportedDialog({ onClose, onSave }: { onClose: () => void; o
         )}
         <div className="ws-field">
           <label htmlFor="error-issue-url">{t("Adresse des Issues (optional)", "Address of the issue (optional)")}</label>
-          <input id="error-issue-url" type="url" inputMode="url" autoComplete="off" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://github.com/yannicschuller/flowplan/issues/…" maxLength={300} disabled={busy} />
+          <input id="error-issue-url" type="url" inputMode="url" autoComplete="off" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://github.com/anhdd-kuro/flowplan/issues/…" maxLength={300} disabled={busy} />
         </div>
         <div className="modal-actions ws-form-actions">
           <button type="button" className="button" disabled={busy} onClick={onClose}>

@@ -13,7 +13,7 @@ body:
     attributes:
       label: Before you start
       options:
-        - label: I searched the [existing issues](https://github.com/yannicschuller/flowplan/issues?q=is%3Aissue) (open and closed) and this has not been reported yet.
+        - label: I searched the [existing issues](https://github.com/anhdd-kuro/flowplan/issues?q=is%3Aissue) (open and closed) and this has not been reported yet.
           required: true
   - type: textarea
     id: what
@@ -60,7 +60,7 @@ body:
         - Self-hosted with Docker / Docker Compose
         - Self-hosted on Kubernetes (Helm chart)
         - Self-hosted without Docker (Node.js)
-        - Development (npm run dev)
+        - Development (pnpm run dev)
     validations:
       required: true
   - type: dropdown

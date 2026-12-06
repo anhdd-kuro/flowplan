@@ -75,7 +75,7 @@ test("the help menu offers Feedback: three links with diagnostic fields only", a
     }
     await expect(discord).toHaveAttribute("href", DISCORD);
     const bugUrl = new URL((await bug.getAttribute("href"))!);
-    expect(bugUrl.origin + bugUrl.pathname).toBe("https://github.com/yannicschuller/flowplan/issues/new");
+    expect(bugUrl.origin + bugUrl.pathname).toBe("https://github.com/anhdd-kuro/flowplan/issues/new");
     expect([...bugUrl.searchParams.keys()]).toEqual(["template", "diagnostics"]);
     expect(bugUrl.searchParams.get("template")).toBe("bug_report.yml");
     expect(bugUrl.searchParams.get("diagnostics")).toMatch(/^Flowplan \S+.* · Frontend: Chrome \d+, (Linux|Windows|macOS) · Page: home page$/);
@@ -111,7 +111,7 @@ test("phones have Feedback in the Mehr sheet", async ({ browser }, info) => {
     const sheet = me.page.getByRole("dialog", { name: "Mehr" });
     const part = sheet.getByRole("region", { name: "Feedback" });
     await expect(part.getByRole("link")).toHaveText(["Fehler melden", "Idee vorschlagen", "Im Discord fragen"]);
-    await expect(part.getByRole("link", { name: "Fehler melden" })).toHaveAttribute("href", /^https:\/\/github\.com\/yannicschuller\/flowplan\/issues\/new\?template=bug_report\.yml&diagnostics=/);
+    await expect(part.getByRole("link", { name: "Fehler melden" })).toHaveAttribute("href", /^https:\/\/github\.com\/anhdd-kuro\/flowplan\/issues\/new\?template=bug_report\.yml&diagnostics=/);
     await expect(part.getByRole("link", { name: "Im Discord fragen" })).toHaveAttribute("href", DISCORD);
     // The places above stay as they were.
     await expect(sheet.locator(".sidebar-more-list button")).not.toHaveText([/Fehler melden/]);
@@ -199,7 +199,7 @@ test("a form of the instance: prefilled for members, a message for others, hidde
     await member.page.keyboard.press("Escape");
     await member.page.goto(`${origin}/#settings/about`);
     await member.page.reload();
-    await expect(member.page.getByRole("link", { name: /Fehler melden/ })).toHaveAttribute("href", "https://github.com/yannicschuller/flowplan/issues");
+    await expect(member.page.getByRole("link", { name: /Fehler melden/ })).toHaveAttribute("href", "https://github.com/anhdd-kuro/flowplan/issues");
   } finally {
     await command(admin.page, { action: "admin.settings", settings: { feedback: "github" } }).catch(() => {});
     await Promise.all([admin.context.close(), member.context.close(), outsider.context.close()]);

@@ -2,11 +2,11 @@
 // screenshots on one local HTML page, to spot quickly where something does
 // not fit. Development only – nothing of it is served by the app.
 //
-//   npm run gallery                         all scenes, desktop and phone, light and dark
-//   npm run gallery -- --only dialogs       scenes whose id, title or group contains "dialogs"
-//   npm run gallery -- --phone --dark       one variant
-//   npm run gallery -- --url http://127.0.0.1:3000   a running (dev) server instead
-//   npm run gallery -- --webp --compare https://gallery.flowplan.org --cname gallery.flowplan.org
+//   pnpm run gallery                         all scenes, desktop and phone, light and dark
+//   pnpm run gallery --only dialogs       scenes whose id, title or group contains "dialogs"
+//   pnpm run gallery --phone --dark       one variant
+//   pnpm run gallery --url http://127.0.0.1:3000   a running (dev) server instead
+//   pnpm run gallery --webp --compare https://gallery.flowplan.org --cname gallery.flowplan.org
 //                                           the nightly site (.github/workflows/gallery.yml)
 //
 // See CONTRIBUTING.md ("UI gallery") for all flags.
@@ -78,17 +78,17 @@ function parseArgs(argv: string[]): Options {
   return o;
 }
 
-const HELP = `npm run gallery -- [options]
+const HELP = `pnpm run gallery [options]
 
   --only <text>       only scenes whose id, title or group contains <text> (repeatable, comma-separated)
   --desktop, --phone  only these devices (default both)
   --light, --dark     only these themes (default both)
   --concurrency <n>   scenes in parallel (default 4)
   --out <dir>         output directory (default gallery-out/)
-  --url <origin>      use a running server (e.g. npm run dev) instead of the production build;
+  --url <origin>      use a running server (e.g. pnpm run dev) instead of the production build;
                       signs up a new account there (sign-up must be open; admin scenes need an admin)
   --dev <origin>      same as --url
-  --build             run \`npm run build\` first even if a build exists
+  --build             run \`pnpm run build\` first even if a build exists
   --open              open the gallery in the browser when done
   --list              list the scenes and exit
   --serve             only start the server and seed it, write <out>/session.json and wait (Ctrl-C ends it)
@@ -158,12 +158,12 @@ async function ensureBuild(force: boolean) {
       console.log("Note: the production build is older than the last commit – pass --build to rebuild it.");
     return;
   }
-  console.log("Building the app (npm run build) – once; later runs reuse .next/ …");
+  console.log("Building the app (pnpm run build) – once; later runs reuse .next/ …");
   const code = await new Promise<number>((done) => {
-    const child = spawn(process.platform === "win32" ? "npm.cmd" : "npm", ["run", "build"], { cwd: root, stdio: "inherit" });
+    const child = spawn(process.platform === "win32" ? "pnpm.cmd" : "pnpm", ["run", "build"], { cwd: root, stdio: "inherit" });
     child.on("exit", (c) => done(c ?? 1));
   });
-  if (code !== 0) throw new Error("npm run build failed");
+  if (code !== 0) throw new Error("pnpm run build failed");
 }
 
 function shortError(error: unknown) {
@@ -259,7 +259,7 @@ async function main() {
     // the browser itself, which on Linux comes from the process locale.
     const launch = async () => {
       const launched = await launchChromium({ env: { ...process.env, ...LANGUAGE.processEnv } });
-      if (!launched.browser) throw new Error(`No Chromium starts: ${launched.error}. Run \`npx playwright install chromium\`.`);
+      if (!launched.browser) throw new Error(`No Chromium starts: ${launched.error}. Run \`pnpm exec playwright install chromium\`.`);
       return launched.browser as Browser;
     };
     browser = await launch();

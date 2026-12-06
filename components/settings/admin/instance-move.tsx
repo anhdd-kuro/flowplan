@@ -182,7 +182,7 @@ function SourceSide({ status, act, onError }: { status: Status; act: Act; onErro
               "Auf der neuen Instanz unter Einstellungen → Instanz → Speicher & Sicherung → Von anderer Instanz übernehmen eintragen, oder dort ausführen: ",
               "Enter it on the new instance under Settings → Instance → Storage & backup → Take over from another instance, or run there: ",
             )}
-            <code>npm run move -- --from {fresh.url} --token …</code>
+            <code>pnpm run move --from {fresh.url} --token …</code>
           </small>
         </div>
       )}

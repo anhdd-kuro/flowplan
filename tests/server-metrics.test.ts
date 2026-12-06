@@ -14,7 +14,7 @@ const server = await import("../lib/server-metrics");
 const { aiLatency, aiStatistics, costOf } = await import("../lib/ai-statistics");
 const { runDataSteps, AI_DETAIL_STEP } = await import("../lib/data-steps");
 const { database } = await import("../lib/db-driver");
-// npm run test:db runs this file on PostgreSQL too (DATABASE_URL).
+// pnpm run test:db runs this file on PostgreSQL too (DATABASE_URL).
 const postgres = () => database().backend === "postgres";
 
 const MINUTE = 60_000,

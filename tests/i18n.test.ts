@@ -176,7 +176,7 @@ test("catalogues keep the placeholders of their texts (missing translations are 
     const broken = Object.entries(catalog).filter(([key, value]) => value && marks(key) !== marks(value));
     assert.deepEqual(broken, [], `${file}: placeholders differ`);
     const missing = english.filter((key) => !catalog[key]);
-    if (missing.length) console.log(`${file}: ${missing.length} of ${english.length} texts not translated yet (shown in English) – npm run i18n -- --check --missing`);
+    if (missing.length) console.log(`${file}: ${missing.length} of ${english.length} texts not translated yet (shown in English) – pnpm run i18n --check --missing`);
   }
 });
 
@@ -184,7 +184,7 @@ test("the German reference for translators lists exactly the keys of en.json", a
   const { readFileSync } = await import("node:fs");
   const english = Object.keys(JSON.parse(readFileSync("locales/en.json", "utf8")));
   const reference = JSON.parse(readFileSync("locales/reference/de.json", "utf8")) as Record<string, string>;
-  assert.deepEqual(Object.keys(reference), english, "npm run i18n writes locales/reference/de.json");
+  assert.deepEqual(Object.keys(reference), english, "pnpm run i18n writes locales/reference/de.json");
   assert.equal(reference.Close, "Schließen");
 });
 

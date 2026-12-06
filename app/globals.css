@@ -7136,12 +7136,6 @@ mark[data-color],
   color: var(--muted);
   font-size: 12.5px;
 }
-.about-sponsor > svg {
-  color: #d03a5f;
-}
-[data-theme="dark"] .about-sponsor > svg {
-  color: #ff7d9c;
-}
 @container main (max-width: 700px) {
   .about-version {
     justify-content: flex-start;

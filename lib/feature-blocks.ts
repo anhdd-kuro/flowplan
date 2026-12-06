@@ -23,7 +23,7 @@ import { BLOCK_CORE, type BlockCore, type BlockId, type FeatureGroup, type Text 
 //             the ones it needs (withRequirements). Only switchable blocks
 //             count – a fixed one is always there;
 //   label, description  the card's name and one sentence ({ de, en }, the
-//             further languages from locales/ via `npm run i18n`);
+//             further languages from locales/ via `pnpm run i18n`);
 //   content   what a person "has" of it, for "Du hast 3 Stapel – trotzdem
 //             ausblenden?" (one / other); none where nothing is counted.
 // Ids, groups, names and requirements live in lib/feature-block-graph.ts –

@@ -26,7 +26,7 @@ const query = (url: string) => new URL(url).searchParams;
 
 test("bug link: GitHub's bug form with version, browser, system and kind of page", () => {
   const url = feedback.bugReportUrl(context);
-  assert.ok(url.startsWith("https://github.com/yannicschuller/flowplan/issues/new?"));
+  assert.ok(url.startsWith("https://github.com/anhdd-kuro/flowplan/issues/new?"));
   const q = query(url);
   assert.equal(q.get("template"), "bug_report.yml");
   assert.equal(q.get("diagnostics"), "Flowplan 0.12.6 (release, build 28c0c38) · Frontend: Firefox 140, Windows · Page: database (board view)");

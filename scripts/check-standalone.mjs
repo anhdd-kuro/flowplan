@@ -1,7 +1,7 @@
 // db-dialect-scan: sqlite-only file – writes into the checked build's SQLite file.
 // Runs the production standalone build like the container does and checks
 // health, security defaults, persistence across restarts and a restore from a
-// file-level backup. Usage: npm run build && npm run check:standalone
+// file-level backup. Usage: pnpm run build && pnpm run check:standalone
 import { spawn } from "node:child_process";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import {
@@ -21,7 +21,7 @@ import { samplePdf } from "../tests/helpers/pdf.ts";
 const root = process.cwd();
 if (!existsSync(join(root, ".next/standalone/server.js"))) {
   console.error(
-    "Kein Standalone-Build gefunden. Zuerst `npm run build` ausführen.",
+    "Kein Standalone-Build gefunden. Zuerst `pnpm run build` ausführen.",
   );
   process.exit(1);
 }

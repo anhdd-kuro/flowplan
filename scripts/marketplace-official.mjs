@@ -3,7 +3,7 @@
 // (lib/marketplace-official.ts): one `<kind>-<id>.flowplan-template` per
 // document and database template, whiteboard and workflow gallery template.
 //
-//   npm run marketplace-official -- <target-dir> [--previews <dir>]
+//   pnpm run marketplace-official <target-dir> [--previews <dir>]
 //
 // <target-dir>, e.g. ../flowplan-marketplace/seed/official. `--previews`: a
 // folder with `<kind>-<id>.png` pictures (≤ 1 MB) that go in as
@@ -18,7 +18,7 @@ import { join, resolve } from "node:path";
 const args = process.argv.slice(2);
 const target = args.find((a, i) => !a.startsWith("--") && args[i - 1] !== "--previews");
 if (!target) {
-  console.error("Usage: npm run marketplace-official -- <target-dir> [--previews <dir>]");
+  console.error("Usage: pnpm run marketplace-official <target-dir> [--previews <dir>]");
   process.exit(1);
 }
 const previewDir = args.includes("--previews") ? resolve(args[args.indexOf("--previews") + 1]) : null;

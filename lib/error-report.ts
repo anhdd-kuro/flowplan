@@ -88,7 +88,7 @@ export function issueReport(g: Pick<ErrorGroupView, "kind" | "route" | "action" 
 /* ---------- The build-independent signature and the public report ---------- */
 
 // The repository issues go to (.github/ISSUE_TEMPLATE/bug_report.yml).
-export const ISSUE_REPOSITORY = "yannicschuller/flowplan";
+export const ISSUE_REPOSITORY = "anhdd-kuro/flowplan";
 export const isErrorSignature = (value: unknown): value is string => typeof value === "string" && /^fp-err-v1-[0-9a-f]{16}$/.test(value);
 
 // Words that are hosts: a known top-level or internal suffix, or a port

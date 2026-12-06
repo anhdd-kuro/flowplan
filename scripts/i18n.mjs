@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // Keeps the language catalogues in locales/ in step with the code.
 //
-//   npm run i18n              collect every English text, update all catalogues
-//   npm run i18n -- --add it  start a catalogue for a new language
-//   npm run i18n -- --check   only report what is missing (exit code 0)
+//   pnpm run i18n              collect every English text, update all catalogues
+//   pnpm run i18n --add it  start a catalogue for a new language
+//   pnpm run i18n --check   only report what is missing (exit code 0)
 //
 // The English text of t(de, en), tr(de, en), ct(de, en), translate(…)(…),
 // tr(…)(…) and (await serverT())(…) calls is the key; texts with variables get numbered placeholders

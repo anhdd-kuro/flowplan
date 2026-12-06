@@ -5,8 +5,8 @@
 //
 // A WebP that replaces a file starts at quality 82 and steps down until it
 // is no heavier than the old one (pages must not get slower). Then, in the
-// website, `npm run brand-kit` makes the PNG downloads and the ZIP from the
-// previews, and `npm run social-kit` the images and clips for sharing.
+// website, `pnpm run brand-kit` makes the PNG downloads and the ZIP from the
+// previews, and `pnpm run social-kit` the images and clips for sharing.
 import { copyFileSync, existsSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";

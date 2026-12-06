@@ -1,6 +1,6 @@
 // Starts the production build like the Docker image does (`node server.js`
 // in the standalone output) with an empty data directory and the load-test
-// measurements on, for scripts/loadtest/run.mjs. Needs `npm run build`.
+// measurements on, for scripts/loadtest/run.mjs. Needs `pnpm run build`.
 //
 //   node scripts/loadtest/serve.mjs --work /tmp/lt --port 3497 [--cpu-prof] [--processes 4]
 //
@@ -32,7 +32,7 @@ const { values: opt } = parseArgs({
 if (!opt.work) throw new Error("--work <directory> is required");
 const root = process.cwd();
 const standalone = join(root, ".next/standalone");
-if (!existsSync(join(standalone, "server.js"))) throw new Error("No standalone build – run `npm run build` first.");
+if (!existsSync(join(standalone, "server.js"))) throw new Error("No standalone build – run `pnpm run build` first.");
 const work = resolve(opt.work),
   app = join(work, "app"),
   data = join(work, "data");

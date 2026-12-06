@@ -15,7 +15,7 @@ const entrypoint = readFileSync("docker/entrypoint.sh", "utf8");
 
 test("Render: the image on a paid plan with a disk on the data folder, health check and generated setup token", () => {
   assert.match(render, /^\s+runtime: image$/m);
-  assert.match(render, /^\s+url: ghcr\.io\/yannicschuller\/flowplan:latest$/m);
+  assert.match(render, /^\s+url: ghcr\.io\/anhdd-kuro\/flowplan:latest$/m);
   assert.match(render, /^\s+plan: starter$/m);
   assert.match(render, /^\s+numInstances: 1$/m);
   assert.match(render, /^\s+healthCheckPath: \/api\/health$/m);
@@ -30,7 +30,7 @@ test("Render: the image on a paid plan with a disk on the data folder, health ch
 
 test("DigitalOcean: the image, a PostgreSQL database and the app's own address", () => {
   assert.match(digitalOcean, /^spec:$/m);
-  assert.match(digitalOcean, /registry_type: GHCR\s*\n\s+registry: yannicschuller\s*\n\s+repository: flowplan\s*\n\s+tag: latest/);
+  assert.match(digitalOcean, /registry_type: GHCR\s*\n\s+registry: anhdd-kuro\s*\n\s+repository: flowplan\s*\n\s+tag: latest/);
   assert.match(digitalOcean, /http_port: 3000/);
   assert.match(digitalOcean, /http_path: \/api\/health/);
   assert.match(digitalOcean, /key: APP_URL\s*\n\s+scope: RUN_TIME\s*\n\s+value: \$\{APP_URL\}/);
@@ -46,7 +46,7 @@ test("DigitalOcean: the image, a PostgreSQL database and the app's own address",
 test("cloud-init: the domain is the one setting, the install script does the rest", () => {
   assert.equal(cloudInit.split("\n")[0], "#cloud-config");
   assert.match(cloudInit, /^ {6}FLOWPLAN_DOMAIN=$/m);
-  assert.match(cloudInit, /raw\.githubusercontent\.com\/yannicschuller\/flowplan\/main\/deploy\/install\.sh/);
+  assert.match(cloudInit, /raw\.githubusercontent\.com\/anhdd-kuro\/flowplan\/main\/deploy\/install\.sh/);
 });
 
 test("install.sh: generated secrets in a private .env, Caddy in front, the data in a volume", () => {
@@ -57,7 +57,7 @@ test("install.sh: generated secrets in a private .env, Caddy in front, the data 
   assert.match(install, /FLOWPLAN_SETUP_TOKEN=\$\(openssl rand -hex 24\)/);
   assert.match(install, /FLOWPLAN_ENCRYPTION_KEY=\$\(openssl rand -base64 32\)/);
   assert.match(install, /chmod 600 "\$DIR\/\.env"/);
-  assert.match(install, /image: ghcr\.io\/yannicschuller\/flowplan:\$\{FLOWPLAN_VERSION:-latest\}/);
+  assert.match(install, /image: ghcr\.io\/anhdd-kuro\/flowplan:\$\{FLOWPLAN_VERSION:-latest\}/);
   assert.match(install, /- flowplan-data:\/app\/data/);
   assert.match(install, /reverse_proxy flowplan:3000/);
   assert.match(install, /fetch\('http:\/\/127\.0\.0\.1:3000\/api\/health'\)/);

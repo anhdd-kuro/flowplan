@@ -8,7 +8,7 @@ import { clickOn, dragAlong, glideTo } from "./record";
 // a text is needed it comes in both languages. The clock stands at
 // FIXED_TIME (Thursday, 15 October 2026, 09:30 in Berlin) unless a demo
 // lets it run. Write or change one with
-//   npm run feature-media -- --only <id> --lang en --theme light --keep-frames
+//   pnpm run feature-media --only <id> --lang en --theme light --keep-frames
 // and look at the kept frames and still.
 
 // ------------------------------------------------------------------ helpers

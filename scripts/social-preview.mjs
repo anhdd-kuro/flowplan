@@ -73,7 +73,7 @@ function scene(dark) {
     <p class="lead" style="margin-top:18px;width:540px">The open alternative to Notion and Confluence –<br>self-hosted in one container, your data stays yours.</p>
     <div class="chips" style="margin-top:24px">${FEATURES.map((f) => `<span${f.startsWith("AI") ? ' class="ai"' : ""}>${f}</span>`).join("")}</div>
   </div>
-  <div class="abs foot" style="left:64px;bottom:54px"><span>AGPL-3.0</span><i class="dot"></i><span class="url">github.com/<b>yannicschuller/flowplan</b></span></div>
+  <div class="abs foot" style="left:64px;bottom:54px"><span>AGPL-3.0</span><i class="dot"></i><span class="url">github.com/<b>anhdd-kuro/flowplan</b></span></div>
   <div class="window" style="left:744px;top:64px;width:760px;height:475px"><img src="${shot("database")}" alt=""></div>
   ${
     // The whiteboard's canvas stays light in the dark theme, so the night
