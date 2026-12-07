@@ -32,6 +32,12 @@ test("an override changes only the module segment of a folder file", () => {
   assert.equal(targetOf("components/home/format.ts", "ui"), "modules/ui/ui/format.ts");
 });
 
+test("an override keeps the nested path below the folder", () => {
+  assert.equal(targetOf("lib/importers/notion/parse.ts", "admin"), "modules/admin/importers/notion/parse.ts");
+  assert.equal(targetOf("lib/ai/tools/search.ts", "chat"), "modules/chat/tools/search.ts");
+  assert.equal(targetOf("components/home/cards/today.tsx", "ui"), "modules/ui/ui/cards/today.tsx");
+});
+
 test("the port list maps an overridden folder file the same way, its siblings by the folder rule", () => {
   const assigned = { "lib/restarts/history.ts": "admin" };
   assert.deepEqual(forkPathOf("lib/restarts/history.ts", assigned), { path: "modules/admin/restarts/history.ts" });
@@ -86,6 +92,105 @@ test("an override that lands on another file's path is a collision and moves not
   try {
     assert.throws(() => run(dir), (e: { stderr?: string }) => /collision: lib\/restarts\/history\.ts → modules\/admin\/restarts\/history\.ts \(already exists\)/.test(e.stderr ?? ""));
     assert.ok(existsSync(path.join(dir, "lib/restarts/history.ts")));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("nested files of an overridden folder, a same-module entry and plain Node importers", () => {
+  const dir = scratchRepo(
+    {
+      "lib/importers/notion/parse.ts": 'import { read } from "../read";\nexport const parse = () => read();\n',
+      "lib/importers/read.ts": "export const read = () => 1;\n",
+      "lib/restarts/history.ts": "export const history = () => 1;\n",
+      "lib/restarts/tracker.ts": "export const track = () => 1;\n",
+      "lib/restarts/report.mjs": 'import { history } from "./history.ts";\nexport const report = history;\n',
+      "scripts/restarts.mjs": 'import { parse } from "../lib/importers/notion/parse.ts";\nimport { report } from "../lib/restarts/report.mjs";\n',
+    },
+    // tracker.ts names its folder's own module: no override, no collision.
+    { "lib/importers/notion/parse.ts": "admin", "lib/restarts/history.ts": "admin", "lib/restarts/tracker.ts": "platform" },
+  );
+  try {
+    const out = run(dir);
+    assert.doesNotMatch(out, /tracker\.ts → follows its folder/);
+    assert.ok(existsSync(path.join(dir, "modules/admin/importers/notion/parse.ts")));
+    assert.ok(existsSync(path.join(dir, "modules/import-export/importers/read.ts")));
+    assert.ok(existsSync(path.join(dir, "modules/platform/restarts/tracker.ts")));
+    assert.match(readFileSync(path.join(dir, "modules/admin/importers/notion/parse.ts"), "utf8"), /from "@\/modules\/import-export\/importers\/read"/);
+    // Plain Node importers keep relative specifiers, across modules too.
+    assert.match(readFileSync(path.join(dir, "modules/platform/restarts/report.mjs"), "utf8"), /from "\.\.\/\.\.\/admin\/restarts\/history\.ts"/);
+    const script = readFileSync(path.join(dir, "scripts/restarts.mjs"), "utf8");
+    assert.match(script, /from "\.\.\/modules\/admin\/importers\/notion\/parse\.ts"/);
+    assert.match(script, /from "\.\.\/modules\/platform\/restarts\/report\.mjs"/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+const WORKERS = {
+  "lib/workers/job-worker.ts": "export const job = 1;\n",
+  "lib/workers/pdf-worker.mjs": 'import "./pdf-core.mjs";\n',
+  "lib/workers/pdf-core.mjs": "export const core = 1;\n",
+  "lib/pdf-text.ts":
+    'import { join } from "node:path";\n// The worker (lib/workers/pdf-worker.mjs) sits in lib/workers.\nexport const workerDir = () => join(process.cwd(), "lib", "workers");\nexport const script = () => join(workerDir(), "pdf-worker.mjs");\n',
+  "next.config.ts": 'export default { includes: ["./lib/workers/*.mjs"] };\n',
+  "docs/workers.md": "The PDF worker is plain `.mjs` in `lib/workers/`, matched by lib/workers/*.mjs.\n",
+};
+
+test("folder paths and globs of a folder with an overridden file follow the files they name", () => {
+  const dir = scratchRepo(WORKERS, { "lib/pdf-text.ts": "platform", "lib/workers/job-worker.ts": "api" });
+  try {
+    run(dir);
+    assert.ok(existsSync(path.join(dir, "modules/api/workers/job-worker.ts")));
+    assert.ok(existsSync(path.join(dir, "modules/platform/workers/pdf-worker.mjs")));
+    const pdf = readFileSync(path.join(dir, "modules/platform/pdf-text.ts"), "utf8");
+    assert.match(pdf, /join\(process\.cwd\(\), "modules", "platform", "workers"\)/);
+    assert.match(pdf, /\(modules\/platform\/workers\/pdf-worker\.mjs\) sits in modules\/platform\/workers\./);
+    assert.match(readFileSync(path.join(dir, "next.config.ts"), "utf8"), /"\.\/modules\/platform\/workers\/\*\.mjs"/);
+    // A glob at the end of a sentence: the full stop is not part of its suffix.
+    assert.match(readFileSync(path.join(dir, "docs/workers.md"), "utf8"), /`modules\/platform\/workers\/`, matched by modules\/platform\/workers\/\*\.mjs\.$/m);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+for (const [name, extra] of [
+  ["a folder path naming files in two places", { "lib/both.ts": 'export const d = ["lib", "workers"];\nexport const f = ["job-worker.ts", "pdf-core.mjs"];\n' }],
+  ["a glob over files in two places", { "lib/both.ts": 'export const g = "lib/workers/*";\n' }],
+] as const)
+  test(`${name} fails and moves nothing`, () => {
+    const dir = scratchRepo({ ...WORKERS, ...extra }, { "lib/pdf-text.ts": "platform", "lib/both.ts": "platform", "lib/workers/job-worker.ts": "api" });
+    try {
+      assert.throws(() => run(dir), (e: { stderr?: string }) => /more than one place/.test(e.stderr ?? ""));
+      assert.ok(existsSync(path.join(dir, "lib/workers/pdf-worker.mjs")));
+      assert.ok(!existsSync(path.join(dir, "modules")));
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+test("in prose a split folder follows its folder rule and a split glob stays, both reported", () => {
+  const doc = "`lib/workers/` holds job-worker.ts and pdf-core.mjs; see lib/workers/* for all.\n";
+  const dir = scratchRepo({ ...WORKERS, "docs/split.md": doc }, { "lib/pdf-text.ts": "platform", "lib/workers/job-worker.ts": "api" });
+  try {
+    const out = run(dir);
+    assert.match(out, /warning: docs\/split\.md: the folder lib\/workers → modules\/platform\/workers \(its folder rule\)/);
+    assert.match(out, /warning: docs\/split\.md: the glob lib\/workers\/\* left as is/);
+    assert.equal(readFileSync(path.join(dir, "docs/split.md"), "utf8"), doc.replace("`lib/workers/`", "`modules/platform/workers/`"));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("an untracked file at a destination stops the move before the first rename", () => {
+  const dir = scratchRepo({ "lib/a.ts": "export const a = 1;\n", "lib/b.ts": "export const b = 1;\n" }, { "lib/a.ts": "x", "lib/b.ts": "x" });
+  mkdirSync(path.join(dir, "modules/x"), { recursive: true });
+  writeFileSync(path.join(dir, "modules/x/b.ts"), "untracked\n");
+  try {
+    assert.throws(() => run(dir), (e: { stderr?: string }) => /modules\/x\/b\.ts/.test(e.stderr ?? ""));
+    assert.ok(existsSync(path.join(dir, "lib/a.ts")));
+    assert.ok(!existsSync(path.join(dir, "modules/x/a.ts")));
+    assert.equal(readFileSync(path.join(dir, "modules/x/b.ts"), "utf8"), "untracked\n");
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

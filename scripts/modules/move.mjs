@@ -233,6 +233,7 @@ const IMPORT_POS = /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+|\brequire\s*\(\s*|
 // ---------------------------------------------------------------- passes
 function specifierPass(file, newFile, text, world, oldToNew, stats) {
   const fileMoved = newFile !== file;
+  const dirs = dirsIn(file, text);
   let out = "";
   let last = 0;
   for (const m of text.matchAll(STRING)) {
@@ -244,7 +245,7 @@ function specifierPass(file, newFile, text, world, oldToNew, stats) {
     let newTarget;
     if (r.dir) {
       if (!inNewUrl) continue; // "./" elsewhere is more likely a URL than a folder
-      newTarget = dirMap.get(r.target) ?? r.target;
+      newTarget = (dirs.has(r.target) && dirs.get(r.target)) || r.target;
     } else newTarget = oldToNew.get(r.target) ?? r.target;
     const targetMoved = newTarget !== r.target;
     if (!targetMoved && !fileMoved) continue;
@@ -270,19 +271,65 @@ function specifierPass(file, newFile, text, world, oldToNew, stats) {
   return last ? out + text.slice(last) : text;
 }
 
+// A folder moves whole when its files land together. In a FOLDERS folder an
+// override sends single files elsewhere; the folder then goes where the
+// files of the folder rule go (splitDirs keeps the rest of its files), and a
+// mention of it resolves by the files the mentioning text names (dirsIn).
 let dirMap = new Map();
-function buildDirMap(allFiles, moving) {
+let splitDirs = new Map(); // folder → Map(old → new) of every file below it
+let planProblems = []; // folder paths and globs in code whose files land in more than one place
+let planNotes = []; // the same in prose (docs, comments of non-code files): left to the folder rule, reported
+const ruleOf = (f) => {
+  const parts = f.split("/");
+  return parts.length > 2 ? FOLDERS[`${parts[0]}/${parts[1]}`] : undefined;
+};
+const isOverride = (f, to) => {
+  const rule = ruleOf(f);
+  return Boolean(rule) && to !== targetOf(f, rule[0]);
+};
+// planned: old → new for every file of the map, moving now or not.
+function buildDirMap(allFiles, moving, planned = moving) {
   const out = new Map();
+  splitDirs = new Map();
   const dirs = new Set();
   for (const f of moving.keys()) for (let d = path.posix.dirname(f); d !== "."; d = path.posix.dirname(d)) dirs.add(d);
   for (const d of dirs) {
     const below = allFiles.filter((f) => f.startsWith(`${d}/`));
-    if (!below.length || !below.every((f) => moving.has(f))) continue;
-    const first = below[0];
+    const core = below.filter((f) => !(planned.has(f) && isOverride(f, planned.get(f))));
+    if (!core.length || !core.every((f) => moving.has(f))) continue;
+    const first = core[0];
     const nd = moving.get(first).slice(0, moving.get(first).length - (first.length - d.length));
-    if (below.every((f) => moving.get(f) === nd + f.slice(d.length))) out.set(d, nd);
+    if (!core.every((f) => moving.get(f) === nd + f.slice(d.length))) continue;
+    out.set(d, nd);
+    if (core.length < below.length) splitDirs.set(d, new Map(below.map((f) => [f, moving.get(f) ?? f])));
   }
   return out;
+}
+const escRe = (x) => x.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
+// dirMap as one file's text sees it. In code a split folder goes where the
+// files of it that the text names (by file name) go – where the folder
+// rule's files go if it names none – and is a plan problem if they go to two
+// places. In prose (upstream docs the fork cannot edit before the move) it
+// goes where the folder rule's files go, with a note if the text names an
+// overridden file.
+function dirsIn(file, text) {
+  if (!splitDirs.size) return dirMap;
+  const get = (d) => {
+    const below = splitDirs.get(d);
+    if (!below) return dirMap.get(d);
+    const named = [...below.keys()].filter((f) => new RegExp(`(?<![\\w\\-.])${escRe(path.posix.basename(f))}(?![\\w\\-])`).test(text));
+    const to = new Set(named.map((f) => below.get(f).slice(0, below.get(f).length - (f.length - d.length))));
+    const list = named.map((f) => `${f} → ${below.get(f)}`).join(", ");
+    if (!CODE.test(file)) {
+      if (to.size > 1 || (to.size === 1 && !to.has(dirMap.get(d))))
+        planNotes.push(`${file}: the folder ${d} → ${dirMap.get(d)} (its folder rule), though the text names files that go elsewhere (${named.filter((f) => !below.get(f).startsWith(`${dirMap.get(d)}/`)).map((f) => `${f} → ${below.get(f)}`).join(", ")})`);
+      return dirMap.get(d);
+    }
+    if (to.size <= 1) return to.size ? [...to][0] : dirMap.get(d);
+    planProblems.push(`${file} mentions the folder ${d}, whose files it names go to more than one place (${list}); name one place in the text by hand`);
+    return dirMap.get(d);
+  };
+  return { has: (d) => dirMap.has(d), get };
 }
 
 // Path mentions: plain (lib/x.ts, ./lib/x, @/lib/x, /lib/x), escaped (lib\/x\.ts), segments ("lib", "x.ts").
@@ -311,29 +358,42 @@ function longest(run, table, boundaryOk) {
 }
 const RIGHT_OK = (run, i) => i === run.length ? true : run[i] === "/" || (run[i] === "." && !/[\w]/.test(run[i + 1] ?? ""));
 const PLAIN = /(?<![\w@.\-\/\\:])(@\/|\/|(?:\.{1,2}\/)*)((?:lib|components|app)\/[\w\-.\/]*)/g;
-const GLOB = /(?<![\w@.\-\/\\:])(@\/|\/|(?:\.{1,2}\/)*)((?:lib|components|app)\/(?:[\w\-.]+\/)*)([\w\-.]*)\*/g;
+const GLOB = /(?<![\w@.\-\/\\:])(@\/|\/|(?:\.{1,2}\/)*)((?:lib|components|app)\/(?:[\w\-.]+\/)*)([\w\-.]*)\*((?:[\w\-.]*[\w\-])?)/g;
 const WRAPPED = /(?<![\w@.\-\/\\:])(@\/|\/|(?:\.{1,2}\/)*)((?:lib|components|app)\/(?:[\w\-.\/]*[\-\/])?)(\n[ \t]*(?:\/\/+|\*|#)?[ \t]*)([\w\-.\/]+)/g;
 const ESCAPED = /(?<![\w@\-])((?:lib|components|app)\\\/(?:[\w\-]|\\\.|\\\/)*)/g;
 const SEGMENTS = /(["'])(lib|components|app)\1((?:\s*,\s*(["'])[\w.\-]+\4)+)/g;
 
 function pathPass(file, text, table, stats) {
   const { files, stems } = table;
+  const dirs = dirsIn(file, text);
   const lookup = (run, prefix) => {
     const f = longest(run, files, RIGHT_OK);
-    const d = longest(run, dirMap, (r, i) => i === r.length || r[i] === "/" || (r[i] === "." && !/[\w]/.test(r[i + 1] ?? "")));
+    const d = longest(run, dirs, (r, i) => i === r.length || r[i] === "/" || (r[i] === "." && !/[\w]/.test(r[i + 1] ?? "")));
     const s = longest(run, stems, (r, i) => i === r.length || !/[\w\-.\/*]/.test(r[i]) || (r[i] === "." && !/[\w]/.test(r[i + 1] ?? "")));
-    const cands = [f && [f, files.get(f)], d && [d, dirMap.get(d)], s && [s, stems.get(s)]].filter(Boolean).sort((a, b) => b[0].length - a[0].length);
-    return cands[0] ?? null;
+    const cands = [f && [f, files], d && [d, dirs], s && [s, stems]].filter(Boolean).sort((a, b) => b[0].length - a[0].length);
+    return cands[0] ? [cands[0][0], cands[0][1].get(cands[0][0])] : null;
   };
-  // Globs: lib/x*.ts moves when every file it names moves to one folder.
-  let changed = text.replace(GLOB, (whole, prefix, dir, start) => {
+  // Globs: lib/x*.ts moves when every file it names moves to one folder
+  // (named by start and, before an end of the glob, by suffix: *.mjs).
+  let changed = text.replace(GLOB, (whole, prefix, dir, start, end, offset, all) => {
     const d = dir.replace(/\/$/, "");
-    const named = [...table.world.set].filter((f) => path.posix.dirname(f) === d && path.posix.basename(f).startsWith(start));
+    const suffix = /^[{[*(/]/.test(all[offset + whole.length] ?? "") ? "" : end;
+    const named = [...table.world.set].filter((f) => {
+      const base = path.posix.basename(f);
+      return path.posix.dirname(f) === d && base.startsWith(start) && base.endsWith(suffix) && base.length >= start.length + suffix.length;
+    });
+    // Catch-up sees only the files modules.json names, not an override's folder siblings.
+    if (CATCH_UP && named.some((f) => table.moving.has(f) && isOverride(f, table.moving.get(f)))) return whole;
     const to = new Set(named.map((f) => table.moving.has(f) && path.posix.dirname(table.moving.get(f))));
+    const places = [...to].filter(Boolean);
+    if (places.length > 1 && ruleOf(`${d}/_`)) {
+      if (CODE.test(file)) planProblems.push(`${file}: the glob ${whole} names files that go to more than one place (${places.join(", ")}); rewrite it by hand`);
+      else planNotes.push(`${file}: the glob ${whole} left as is, its files go to more than one place (${places.join(", ")})`);
+    }
     if (!named.length || to.size !== 1 || to.has(false)) return whole;
     stats.globs++;
-    if (VERBOSE) console.log(`  glob  ${file}: ${whole} → ${prefix}${[...to][0]}/${start}*`);
-    return `${prefix}${[...to][0]}/${start}*`;
+    if (VERBOSE) console.log(`  glob  ${file}: ${whole} → ${prefix}${[...to][0]}/${start}*${end}`);
+    return `${prefix}${[...to][0]}/${start}*${end}`;
   });
   // A path wrapped at a dash onto the next comment line: "lib/comment-\n// margin.ts".
   changed = changed.replace(WRAPPED, (whole, prefix, run, sep, token) => {
@@ -367,7 +427,7 @@ function pathPass(file, text, table, stats) {
       const segs = [head, ...[...rest.matchAll(/(["'])([\w.\-]+)\1/g)].map((m) => m[2])];
       for (let k = segs.length; k >= 2; k--) {
         const key = segs.slice(0, k).join("/");
-        const to = files.get(key) ?? dirMap.get(key);
+        const to = files.get(key) ?? (dirs.has(key) ? dirs.get(key) : undefined);
         if (!to) continue;
         stats.segments++;
         if (VERBOSE) console.log(`  seg   ${file}: ${key} → ${to}`);
@@ -418,6 +478,12 @@ function selfCheck(files, label) {
 }
 
 // ---------------------------------------------------------------- main
+function dieOnPlanProblems() {
+  if (!planProblems.length) return;
+  const unique = [...new Set(planProblems)];
+  for (const p of unique) console.error(`  ERROR: ${p}`);
+  die(`${unique.length} path(s) the tool cannot place – nothing changed`);
+}
 if (MAIN) main();
 function main() {
   const files = tracked();
@@ -431,19 +497,23 @@ function main() {
       if (!existsSync(k) && existsSync(t)) full.set(k, t);
     }
     dirMap = buildDirMap([...full.keys()], full);
+    // Only the files modules.json names are known here: a folder with an override is not mapped.
+    for (const d of splitDirs.keys()) dirMap.delete(d);
+    splitDirs = new Map();
     const table = buildPathTable(full, makeWorld([...full.keys()]));
     const stats = { specifiers: 0, paths: 0, globs: 0, wrapped: 0, escaped: 0, segments: 0, resorted: 0 };
-    const changedFiles = [];
+    const catchUpWrites = new Map();
     for (const f of files) {
       if (EXCLUDE.some((r) => r.test(f)) || !TEXT.test(f)) continue;
       const text = readFileSync(f, "utf8");
       if (text.includes("\0")) continue;
       let next = pathPass(f, text, table, stats);
       if (next !== text && f.endsWith(".json")) next = resortJson(f, text, next, stats);
-      if (next === text) continue;
-      changedFiles.push(f);
-      if (!DRY) writeFileSync(f, next);
+      if (next !== text) catchUpWrites.set(f, next);
     }
+    dieOnPlanProblems();
+    const changedFiles = [...catchUpWrites.keys()];
+    if (!DRY) for (const [f, next] of catchUpWrites) writeFileSync(f, next);
     console.log(`catch-up: ${stats.paths} plain, ${stats.globs} globs, ${stats.wrapped} wrapped, ${stats.escaped} escaped, ${stats.segments} segments in ${changedFiles.length} files${DRY ? " (dry run)" : ""}`);
     if (!DRY && changedFiles.length) execFileSync("git", ["add", "--pathspec-from-file=-", "--pathspec-file-nul"], { input: changedFiles.join("\0") });
     process.exit(0);
@@ -467,7 +537,7 @@ function main() {
     selfCheck(files, "current tree");
     process.exit(0);
   }
-  dirMap = buildDirMap(files, moving);
+  dirMap = buildDirMap(files, moving, new Map([...map].map(([k, v]) => [k, v.to])));
   const world = makeWorld(files);
   const table = buildPathTable(moving, world);
   const stats = { specifiers: 0, paths: 0, globs: 0, wrapped: 0, escaped: 0, segments: 0, resorted: 0, filesChanged: 0 };
@@ -516,8 +586,16 @@ function main() {
   console.log(`planned: ${moving.size} moves; ${stats.specifiers} specifiers, ${stats.paths} plain paths, ${stats.globs} globs, ${stats.wrapped} wrapped, ${stats.escaped} regex-escaped paths, ${stats.segments} path segments, ${stats.resorted} JSON lists re-sorted; ${stats.filesChanged} files with changed contents`);
   if (dynamic.length) for (const d of dynamic) console.log(`  warning: template path (not rewritten): ${d}`);
   for (const r of residual) console.log(`  note: extensionless mention left as is: ${r}`);
+  for (const n of new Set(planNotes)) console.log(`  warning: ${n}`);
   console.log(`folders moved whole: ${[...dirMap].map(([a, b]) => `${a} → ${b}`).join(", ") || "none"}`);
   if (DRY || VERBOSE) for (const [a, b] of moving) console.log(`  mv ${a} → ${b}`);
+  dieOnPlanProblems();
+  // Every destination free on disk (an untracked file too) before the first rename.
+  const occupied = [...moving.values()].filter((b) => existsSync(b));
+  if (occupied.length) {
+    for (const b of occupied) console.error(`  ERROR: ${b} already exists (untracked?)`);
+    die(`${occupied.length} destination(s) taken – nothing moved`);
+  }
   if (DRY) process.exit(0);
 
   const baseline = selfCheck(files, "before the move (baseline)");
