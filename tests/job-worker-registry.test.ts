@@ -8,9 +8,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 
 const NOT_REGISTERED =
   'The job worker is not registered: import "@/modules/api/job-worker-start" before jobs are sent to worker threads (it registers the worker entry; docs/architecture/modules.md, "Worker jobs").';
@@ -24,21 +25,25 @@ function child(code: string) {
   const env: NodeJS.ProcessEnv = { ...process.env, FLOWPLAN_DATA_DIR: dir, FLOWPLAN_WORKERS: "2" };
   delete env.DATABASE_URL;
   const file = join(dir, "child.mjs");
-  writeFileSync(
-    file,
-    `const at = (path) => new URL(path, ${JSON.stringify(`file://${ROOT}/`)}).href;
+  try {
+    writeFileSync(
+      file,
+      `const at = (path) => new URL(path, ${JSON.stringify(pathToFileURL(`${ROOT}/`).href)}).href;
 const { offThread, workerPoolState, stopWorkers } = await import(at("modules/platform/worker-pool.ts"));
 let here = 0;
 const longText = "Hallo Welt\\n".repeat(2000);
 ${code}
 await stopWorkers();`,
-  );
-  const out = execFileSync(process.execPath, ["--import", "tsx", file], {
-    cwd: ROOT,
-    env,
-    stdio: ["ignore", "pipe", "pipe"],
-  });
-  return JSON.parse(out.toString());
+    );
+    const out = execFileSync(process.execPath, ["--import", "tsx", file], {
+      cwd: ROOT,
+      env,
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    return JSON.parse(out.toString());
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 }
 
 test("worker jobs: without a registered job worker a job fails with the error that names the import, and nothing runs", () => {

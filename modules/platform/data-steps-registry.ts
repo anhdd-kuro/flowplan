@@ -3,8 +3,8 @@
 // loads, and the database's opening (modules/platform/db.ts), the cluster's
 // restore (cluster/duties.ts) and readiness (cluster/health.ts) take them from
 // here. Every entry point loads it before the database is opened
-// (docs/architecture/modules.md, "Data steps"); one that does not fails at the
-// opening with this error instead of skipping the steps. On globalThis
+// (docs/architecture/modules.md, "Data steps"); one that does not gets this
+// error from every query until it registers them. On globalThis
 // because bundles may hold this module more than once.
 export type DataStepsProvider = {
   runDataSteps: (only?: string[]) => Promise<void>;
@@ -17,9 +17,23 @@ export function registerDataSteps(provider: DataStepsProvider): void {
   holder.flowplanDataSteps = provider;
 }
 
+// The error of a missing registration, recognised by its code (not by
+// `instanceof`: a bundle may hold another copy of this class). The database's
+// opening (modules/platform/db-driver/index.ts) passes it to the query instead
+// of absorbing it, and opens again once the steps are registered.
+export const DATA_STEPS_NOT_REGISTERED = "DATA_STEPS_NOT_REGISTERED";
+export class DataStepsNotRegisteredError extends Error {
+  readonly code = DATA_STEPS_NOT_REGISTERED;
+  constructor() {
+    super('Data steps are not registered: import "@/modules/api/data-steps" before the database is opened (it registers them; docs/architecture/modules.md, "Data steps").');
+    this.name = "DataStepsNotRegisteredError";
+  }
+}
+export const isDataStepsNotRegistered = (error: unknown): boolean =>
+  (error as { code?: unknown } | null)?.code === DATA_STEPS_NOT_REGISTERED;
+
 export function registeredDataSteps(): DataStepsProvider {
   const provider = holder.flowplanDataSteps;
-  if (!provider)
-    throw new Error('Data steps are not registered: import "@/modules/api/data-steps" before the database is opened (it registers them; docs/architecture/modules.md, "Data steps").');
+  if (!provider) throw new DataStepsNotRegisteredError();
   return provider;
 }

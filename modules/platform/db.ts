@@ -3425,6 +3425,10 @@ async function cleanDeletedFiles() {
 dbContext.hooks.beforeCommit = (actor) => flushRelationChanges(actor as Identity | undefined);
 dbContext.hooks.afterCommit = () => cleanDeletedFiles();
 dbContext.hooks.open = async (backend) => {
+  // Registered by modules/api/data-steps.ts (modules/platform/data-steps-registry.ts).
+  // Taken first: without it the opening fails before any step and is tried
+  // again with the next query.
+  const dataSteps = registeredDataSteps();
   if (backend === "postgres") {
     // A new or older database gets this version's schema first.
     await ensureCurrentPostgresSchema(database());
@@ -3440,8 +3444,7 @@ dbContext.hooks.open = async (backend) => {
     await (await import("@/modules/platform/search-store")).ensureSearchStore().catch((error) => console.error("Search: indexes not made", error));
     await (await import("@/modules/platform/vector-store")).ensureVectorStore().catch((error) => console.error("pgvector: not used", error));
   }
-  // Registered by modules/api/data-steps.ts (modules/platform/data-steps-registry.ts).
-  await registeredDataSteps().runDataSteps();
+  await dataSteps.runDataSteps();
 };
 
 // How the SQLite file is used (#383, docs/architecture/database.md
