@@ -13,7 +13,7 @@ import * as Y from "yjs";
 import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-emergency-"));
 const { id, run, one, all } = await import("../modules/platform/db");
-const { command, pageData, bootstrap } = await import("../modules/platform/api");
+const { command, pageData, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const em = await import("../modules/auth/emergency-access");
 const { securityWritesSettled } = await import("../modules/auth/security-events");
@@ -293,7 +293,7 @@ test("API tokens (and MCP through them) can neither request nor use emergency ac
   await assert.rejects(em.emergencyKeys(token, linkId), /API-Token/);
   await assert.rejects(em.emergencyLog(token, linkId, w.privatePage, 0), /API-Token/);
   // The documented command list leaves them out like admin.* and ai.*.
-  const { tokenRefusedActionPrefixes } = await import("../modules/platform/openapi");
+  const { tokenRefusedActionPrefixes } = await import("../modules/api/openapi");
   assert.ok((tokenRefusedActionPrefixes as readonly string[]).includes("emergency."));
 });
 

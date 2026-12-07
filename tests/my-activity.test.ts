@@ -12,7 +12,7 @@ import type { Identity } from "../modules/shared/types";
 // they can still open, never anyone else's numbers.
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-mine-"));
 const { all, id, run } = await import("../modules/platform/db");
-const { command, bootstrap } = await import("../modules/platform/api");
+const { command, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { withContentLocale } = await import("../modules/i18n/content-locale");
 const { homeLayout } = await import("../modules/home/home-layout");

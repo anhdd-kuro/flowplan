@@ -11,7 +11,7 @@ import type { Identity, Page } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-public-document-"));
 const { one, run, id } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { command } = await import("../modules/platform/api");
+const { command } = await import("../modules/api/api");
 const { publicPage } = await import("../modules/publishing/publication");
 const { publicDocumentHtml } = await import("../modules/publishing/public-document");
 

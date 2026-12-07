@@ -13,7 +13,7 @@ import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-form-suggest-"));
 process.env.APP_URL = "https://flowplan.example.test";
 const { id, run } = await import("../modules/platform/db");
-const { command, bootstrap, database } = await import("../modules/platform/api");
+const { command, bootstrap, database } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { formSettings, saveFormSubmission } = await import("../modules/forms/forms");
 const { rankSuggestions, SUGGESTION_REQUESTS_PER_MINUTE } = await import("../modules/forms/form-suggestions");

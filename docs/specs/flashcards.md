@@ -387,7 +387,7 @@ d.page_id=… AND instr(d.settings,'"study"')>0)` – Muster `ai_auto_row_docume
 `modules/platform/db.ts:659`). `pg-triggers.ts` übersetzt sie wie die anderen nach
 PL/pgSQL. Abgearbeitet wird die Warteschlange (a) sofort nach dem Commit
 der Schreibaktion für die betroffenen Einträge (kleine Mengen, `afterCommit`
-in `modules/platform/api.ts`) und (b) von einem Takt für alles andere (Import, Änderung
+in `modules/api/api.ts`) und (b) von einem Takt für alles andere (Import, Änderung
 der Zuordnung → ganze Datenbank). Das Ergebnis ist reproduzierbar: der
 Index lässt sich jederzeit aus `rows`/`row_documents` neu bauen (Datenschritt
 in `modules/platform/data-steps.ts` beim ersten Start, „Kartenindex neu aufbauen“ in der
@@ -982,13 +982,13 @@ greifen nur Enter und Esc. Persönliche Tastenbelegung über
 | Leserecht auf die Datenbank (Mitglied, Gast mit Freigabe) | lernen, eigene Statistik, eigene Grenzen, Karten aussetzen/zurücksetzen (eigener Stand), CSV exportieren (wie Ansicht exportieren) |
 | Kommentarrecht | zusätzlich Kommentare an Karten („Fehler in Karte 12“) – Knopf in der Sitzung |
 | Schreibrecht | Karten anlegen/ändern, Kartenzuordnung, Stapel-Vorgaben, Import, KI-Erstellung, Bildverdeckung bearbeiten |
-| API-Token `read` | Karten und eigenen Stand lesen, **nicht** werten (`/api/command` lehnt read-Tokens ab, `modules/platform/api.ts:858`) |
+| API-Token `read` | Karten und eigenen Stand lesen, **nicht** werten (`/api/command` lehnt read-Tokens ab, `modules/api/api.ts:858`) |
 
 Die Wertung `study.review` ist ein **Schreiben des eigenen Stands**, kein
 Schreiben der Datenbank: sie prüft `requirePage(user, pageId)` ohne `write`,
 Journal-PIN, Zeilen- und Feldzugriff der Karte. Gesperrte Seiten
 (`page.locked`) verhindern nicht das Lernen. Sie ist **keine** „Bearbeitung“
-und gehört nicht in `editActions` (`modules/platform/api.ts:4105`), sonst tauchte jedes
+und gehört nicht in `editActions` (`modules/api/api.ts:4105`), sonst tauchte jedes
 Lernen in „Meine Aktivität“ und der Seitenaktivität als Bearbeitung auf.
 
 ### 7.2 Gäste und Freigaben
@@ -1074,7 +1074,7 @@ Fortschritt `jobProgress`, große Uploads als Datei, `modules/import-export/impo
 **Größen:** ZIP-Grenze `ARCHIVE_LIMIT`; Vorschau zeigt Notizen, Karten, Medien
 (MB) und ob das Kontingent reicht; über 50 000 Notizen in mehreren Datenbanken
 oder ablehnen (Einträge einer Datenbank: `rows.import` nimmt 5 000 je Aufruf,
-`modules/platform/api.ts:2809` – der Importer schreibt direkt in Stapeln wie die anderen
+`modules/api/api.ts:2809` – der Importer schreibt direkt in Stapeln wie die anderen
 Importer, `modules/import-export/importers/write.ts`).
 
 **Sicherheit:** SQLite-Datei nur lesend, keine Erweiterungen laden,
@@ -1424,7 +1424,7 @@ kopiert. Dazu kommt eine dritte Quelle:
 
 ## 12. API/MCP, Workflows, Suche
 
-### 12.1 Befehle (`/api/command`, `modules/platform/api.ts`)
+### 12.1 Befehle (`/api/command`, `modules/api/api.ts`)
 
 Neue Fälle im `switch` von `runCommand` (Zeile ~888), Domänenlogik in
 `modules/study/study.ts` (wie `modules/databases/row-documents.ts`):
@@ -1444,7 +1444,7 @@ Neue Fälle im `switch` von `runCommand` (Zeile ~888), Domänenlogik in
 
 Lese-Endpunkte (offlinefähig): `GET /api/pages/<id>/study`,
 `GET /api/study/due?zone=…` (alle Stapel, für Widgets). Alle Formen in
-`modules/platform/openapi.ts` (aus zod) → SDKs (`pnpm run sdk`, `sdk/`).
+`modules/api/openapi.ts` (aus zod) → SDKs (`pnpm run sdk`, `sdk/`).
 
 Für API-Tokens: `write`-Tokens dürfen werten (z. B. eigene Lern-Apps), aber
 `source='api'`; `read`-Tokens nur lesen.

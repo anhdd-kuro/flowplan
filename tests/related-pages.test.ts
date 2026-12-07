@@ -13,7 +13,7 @@ delete process.env.FLOWPLAN_AI;
 const { run, one, id } = await import("../modules/platform/db");
 const { createWorkspace, createPage } = await import("../modules/workspaces/seed");
 const { identityFromToken } = await import("../modules/auth/auth");
-const { command } = await import("../modules/platform/api");
+const { command } = await import("../modules/api/api");
 const { relatedPages, similarTitles, titleSimilarity, normalizeTitle } = await import("../modules/documents/related-pages");
 const { processEmbeddings } = await import("../modules/ai/semantic");
 const { startOllamaMock } = await import("./helpers/ai-mock");
@@ -152,7 +152,7 @@ test("titles in Chinese relate by their words, two-character ones too", async ()
 
 test("records: a multi-select property hidden by a read rule never makes records related", async () => {
   const hiddenDb = await createPage(wid, space, admin.id, "Kandidaten", "database");
-  const { database } = await import("../modules/platform/api");
+  const { database } = await import("../modules/api/api");
   const d = await database(hiddenDb);
   await command(admin, {
     action: "database.update",

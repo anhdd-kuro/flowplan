@@ -16,7 +16,7 @@
 import { z } from "zod";
 import { all, one, run } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
-import { command } from "@/modules/platform/api";
+import { command } from "@/modules/api/api";
 import { ct } from "@/modules/i18n/content-locale";
 import { cleanHtml, htmlState, jsonHtml } from "@/modules/document-model/document-server";
 import { fileBlock, filePageTitle } from "./file-blocks";

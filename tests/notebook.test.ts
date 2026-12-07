@@ -13,7 +13,7 @@ import { samplePdf } from "./helpers/pdf";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-notebook-"));
 const { run, id, one, all, tableNames, tableColumns } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { command, bootstrap, pageData } = await import("../modules/platform/api");
+const { command, bootstrap, pageData } = await import("../modules/api/api");
 const paper = await import("../modules/notebooks/notebook-paper");
 const { notebookData, notebookSheets, pdfImportSheets, placeSheets, sheetPlace, notebookArchive, importNotebook, notebookText, MAX_SHEETS } = await import("../modules/notebooks/notebook");
 const store = await import("../modules/notebooks/page-ink-store");

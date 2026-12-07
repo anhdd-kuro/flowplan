@@ -12,7 +12,7 @@ import type { Identity, Page } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-comment-attachments-"));
 const { one, all, run, id } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { command, pageData } = await import("../modules/platform/api");
+const { command, pageData } = await import("../modules/api/api");
 const { storeUpload } = await import("../modules/files/page-upload");
 const { readableFile } = await import("../modules/files/file-access");
 const { usedFileIds } = await import("../modules/files/file-usage");

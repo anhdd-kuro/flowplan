@@ -10,7 +10,7 @@ import { join } from "node:path";
 import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-grant-namespace-"));
 const { id, run, one, all, db } = await import("../modules/platform/db");
-const { command, pageData, bootstrap } = await import("../modules/platform/api");
+const { command, pageData, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { requirePage, spaceRole } = await import("../modules/workspaces/permissions");
 const { makeSpaceEncrypted } = await import("../modules/auth/e2ee-server");

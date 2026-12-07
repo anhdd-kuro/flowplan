@@ -12,7 +12,7 @@ import { join } from "node:path";
 import type { Field, Filter, FilterGroup, FilterNode, Identity, Page, Row, View } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-database-query-"));
 const { id, run, one } = await import("../modules/platform/db");
-const { bootstrap, command, rows } = await import("../modules/platform/api");
+const { bootstrap, command, rows } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { relatedData } = await import("../modules/databases/related-data");
 const { queryRows } = await import("../modules/databases/database");

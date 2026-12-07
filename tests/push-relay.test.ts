@@ -29,7 +29,7 @@ process.env.APP_URL = "https://app.example.test";
 const INSTANCE = "https://app.example.test";
 
 const { id, one, all, run } = await import("../modules/platform/db");
-const { command, bootstrap, database } = await import("../modules/platform/api");
+const { command, bootstrap, database } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { flushPushQueue } = await import("../modules/notifications/push");
 const relayLib = await import("../modules/notifications/push-relay");

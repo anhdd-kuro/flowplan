@@ -78,7 +78,7 @@ type Row = {
 
 const off = () => new HttpError(403, "Einladungslinks sind auf dieser Instanz ausgeschaltet.");
 
-// Owners only (checked by the caller, modules/platform/api.ts, under the membership lock)
+// Owners only (checked by the caller, modules/api/api.ts, under the membership lock)
 // – also for the groups: owners are who manage group membership.
 export async function createInviteLink(user: Pick<User, "id">, workspaceId: string, raw: unknown, now = Date.now()) {
   if (!(await inviteLinksEnabled())) throw off();

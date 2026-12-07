@@ -6,7 +6,7 @@
 // The context starts with the request (modules/platform/request-metrics.ts, from Node's
 // diagnostics channel "http.server.request.start") and travels with the
 // async work of that request (AsyncLocalStorage), so a route handler's
-// `catch` (serverError below), the command handler (modules/platform/api.ts) and Next's
+// `catch` (serverError below), the command handler (modules/api/api.ts) and Next's
 // onRequestError (instrumentation.ts) can add to it without knowing the
 // request. Outside a request (tests, workers) there is no context and every
 // function here does nothing.
@@ -23,7 +23,7 @@ export type RequestContext = {
   method: string;
   // routeKey() of the request: "GET /api/pages/:id".
   route: string;
-  // A command of /api/command (modules/platform/api.ts): "row.update".
+  // A command of /api/command (modules/api/api.ts): "row.update".
   action?: string;
   role?: CallerRole;
   // The first exception that turned into a 5xx (serverError, onRequestError).

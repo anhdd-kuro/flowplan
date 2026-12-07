@@ -22,7 +22,7 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-wf-journal-
 process.env.FLOWPLAN_AI_REQUESTS_PER_HOUR = "100000";
 delete process.env.FLOWPLAN_AI;
 const { run, one, all } = await import("../modules/platform/db");
-const { database } = await import("../modules/platform/api");
+const { database } = await import("../modules/api/api");
 const { rollJournal, ensureJournalDay } = await import("../modules/journal/journal");
 const { htmlState } = await import("../modules/document-model/document-server");
 const { drainWorkflows } = await import("../modules/workflows/queue");

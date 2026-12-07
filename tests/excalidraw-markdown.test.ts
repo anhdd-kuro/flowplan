@@ -13,7 +13,7 @@ import { lzCompressToBase64 } from "./helpers/lz-string";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-excalidraw-md-"));
 const { all, one, run, id } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { bootstrap } = await import("../modules/platform/api");
+const { bootstrap } = await import("../modules/api/api");
 const { writeZip } = await import("../modules/import-export/archive");
 const { importFromSource } = await import("../modules/import-export/importers");
 const { importZip } = await import("../modules/import-export/zip-import");

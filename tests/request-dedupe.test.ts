@@ -12,7 +12,7 @@ import type { Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-dedupe-"));
 const { id, run } = await import("../modules/platform/db");
-const { command, bootstrap } = await import("../modules/platform/api");
+const { command, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { recordContext, RECORD_CONTEXT_PARTS } = await import("../modules/databases/record-context");
 const { recordBacklinks } = await import("../modules/databases/relation-backlinks");

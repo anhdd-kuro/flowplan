@@ -12,7 +12,7 @@ import { join } from "node:path";
 import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-bootstrap-cache-"));
 const { id, run, one, transaction } = await import("../modules/platform/db");
-const { bootstrap, command } = await import("../modules/platform/api");
+const { bootstrap, command } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { bootstrapResponse } = await import("../modules/workspaces/bootstrap-pages");
 const { withReadMemo } = await import("../modules/platform/read-memo");

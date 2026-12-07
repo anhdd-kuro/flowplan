@@ -22,7 +22,7 @@
 // At most DATABASE_CONTEXT_LIMITS.records records and `maxChars` characters
 // per request; the block says how many records were left out.
 import { all, one } from "@/modules/platform/db";
-import { database, rows as databaseRows } from "@/modules/platform/api";
+import { database, rows as databaseRows } from "@/modules/api/api";
 import { visibleFields } from "@/modules/record-access/field-access";
 import { visibleRows } from "@/modules/record-access/row-access";
 import type { Field, Identity, Page } from "@/modules/shared/types";

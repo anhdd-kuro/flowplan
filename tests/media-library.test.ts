@@ -7,7 +7,7 @@ import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-media-"));
 const { run, id } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { command, bootstrap } = await import("../modules/platform/api");
+const { command, bootstrap } = await import("../modules/api/api");
 const { mediaLibrary, MEDIA_PAGE } = await import("../modules/files/media-library");
 
 async function account(name: string) {

@@ -126,7 +126,7 @@ test("changes merge with foreign edits of other fields and report conflicts", ()
 
 test("records created offline keep their id and repeats are harmless", async () => {
   const { id, run, one } = await import("../modules/platform/db");
-  const { command, bootstrap } = await import("../modules/platform/api");
+  const { command, bootstrap } = await import("../modules/api/api");
   const { createWorkspace } = await import("../modules/workspaces/seed");
   const uid = id();
   await run(

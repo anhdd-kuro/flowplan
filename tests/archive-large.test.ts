@@ -18,7 +18,7 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(
 );
 const { run, id, all, one } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { command, bootstrap } = await import("../modules/platform/api");
+const { command, bootstrap } = await import("../modules/api/api");
 const { exportArchiveStream, importArchive } = await import("../modules/import-export/archive");
 
 test("large archives stream through disk in both directions", async () => {

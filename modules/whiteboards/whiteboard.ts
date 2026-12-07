@@ -66,7 +66,7 @@ export function whiteboardSummary(items: WhiteboardItem[]) {
 }
 const MENTION_IN_TEXT = /\]\((?:\/?#page=|mention:)/;
 // People mentioned in a board's text for the first time are told, like in
-// documents (modules/platform/api.ts document.update): not the writer, only people who
+// documents (modules/api/api.ts document.update): not the writer, only people who
 // may open the board, once per mention (the summary before had none).
 async function notifyBoardMentions(user: Identity, page: Page, before: string, after: string) {
   const seen = new Set<string>();

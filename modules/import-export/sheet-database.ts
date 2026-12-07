@@ -25,7 +25,7 @@
 // - "Datei hochladen …" in "Neue Seite" with the kind "Datenbank"
 //   (POST /api/import/sheet-database): a .csv, .xlsx or .numbers becomes a new
 //   database where the dialog would have made the page; nothing is kept.
-import { command } from "@/modules/platform/api";
+import { command } from "@/modules/api/api";
 import { HttpError } from "@/modules/platform/http-error";
 import { ct } from "@/modules/i18n/content-locale";
 import { id, one, run, transaction } from "@/modules/platform/db";
@@ -43,7 +43,7 @@ import { sheetDatabase } from "./sheet-records";
 import type { Identity, Page, Space, View } from "@/modules/shared/types";
 
 // Whether this person may create a database in the page's space (the
-// checks of page.create, modules/platform/api.ts, which runs them again).
+// checks of page.create, modules/api/api.ts, which runs them again).
 async function requireDatabaseRights(user: Identity, page: Page) {
   await requireMember(user, page.workspace_id, "editor");
   const space = await one<Space>("SELECT * FROM spaces WHERE id=? AND workspace_id=?", page.space_id, page.workspace_id);
@@ -70,7 +70,7 @@ async function databasePlace(user: Identity, file: StoredFile) {
 
 // "In Tabelle umwandeln" (#790): below the document the card is in, which
 // the browser then writes to (the embed) – so the checks of writing to it
-// (as modules/platform/api.ts write() for table.toDatabase) and of creating a page in
+// (as modules/api/api.ts write() for table.toDatabase) and of creating a page in
 // its space. A journal day's database goes to the top of its space, as the
 // table's does. The file's own page must be readable (readableFile) and in
 // plaintext too: its cells end up in the database.

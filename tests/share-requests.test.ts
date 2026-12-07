@@ -10,7 +10,7 @@ import type { Identity, User } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-share-requests-"));
 const { run, one, all, id } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { command, bootstrap } = await import("../modules/platform/api");
+const { command, bootstrap } = await import("../modules/api/api");
 const { requirePage } = await import("../modules/workspaces/permissions");
 const { acceptInvites } = await import("../modules/auth/auth");
 const { pageShares } = await import("../modules/workspaces/page-share");

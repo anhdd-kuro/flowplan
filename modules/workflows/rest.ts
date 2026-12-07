@@ -17,7 +17,7 @@
 //   POST /api/workflow-approvals/{approvalId}   {decision, comment?}
 import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
-import { command } from "@/modules/platform/api";
+import { command } from "@/modules/api/api";
 import type { Identity } from "@/modules/shared/types";
 import { parseExport, resolveReferences } from "./portable";
 

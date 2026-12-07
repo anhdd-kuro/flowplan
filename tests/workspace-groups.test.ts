@@ -8,7 +8,7 @@ import { join } from "node:path";
 import type { Identity, Space } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-workspace-groups-"));
 const { id, run, one, all } = await import("../modules/platform/db");
-const { command } = await import("../modules/platform/api");
+const { command } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { spaceRole } = await import("../modules/workspaces/permissions");
 const { effectiveUserLimits } = await import("../modules/admin/user-limits");

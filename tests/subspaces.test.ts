@@ -12,7 +12,7 @@ import { join } from "node:path";
 import type { Identity, Page, Space } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-subspaces-"));
 const { id, run, one, all } = await import("../modules/platform/db");
-const { command, bootstrap, pageData } = await import("../modules/platform/api");
+const { command, bootstrap, pageData } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { pageRole, requirePage, spaceRole, workspaceRoles } = await import("../modules/workspaces/permissions");
 const { searchWorkspace } = await import("../modules/search/search-index");

@@ -13,7 +13,7 @@ import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-archive-settings-"));
 const { run, id, one } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { command } = await import("../modules/platform/api");
+const { command } = await import("../modules/api/api");
 const { exportArchive, importArchive, jsonExportWorkspace, readZip, writeZip } = await import("../modules/import-export/archive");
 const fonts = await import("../modules/appearance/workspace-fonts");
 const { workspaceLinkRules } = await import("../modules/documents/auto-link-rules");

@@ -13,10 +13,10 @@ import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-personal-look-"));
 const { run, id, one } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { command, bootstrap } = await import("../modules/platform/api");
+const { command, bootstrap } = await import("../modules/api/api");
 const look = await import("../modules/appearance/workspace-theme");
 const { widgetThemes, FLOWPLAN_THEME } = await import("../modules/mobile/mobile-widget-theme");
-const { commandActions } = await import("../modules/platform/openapi");
+const { commandActions } = await import("../modules/api/openapi");
 const { SETTINGS_SECTIONS } = await import("../modules/settings/settings-sections");
 
 async function account(name: string) {

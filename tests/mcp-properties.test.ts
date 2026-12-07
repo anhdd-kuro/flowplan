@@ -13,7 +13,7 @@ process.env.APP_URL = "https://flowplan.example.test";
 const { run, one, id } = await import("../modules/platform/db");
 const { createWorkspace, createPage } = await import("../modules/workspaces/seed");
 const { identityFromToken } = await import("../modules/auth/auth");
-const { command, database } = await import("../modules/platform/api");
+const { command, database } = await import("../modules/api/api");
 const { identityFromApiToken } = await import("../modules/auth/api-tokens");
 const { handleMcpMessage, mcpToolNames } = await import("../modules/mcp/mcp");
 import type { Field, Identity } from "../modules/shared/types";

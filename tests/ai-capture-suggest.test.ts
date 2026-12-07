@@ -16,7 +16,7 @@ delete process.env.FLOWPLAN_AI;
 const { run, one, id } = await import("../modules/platform/db");
 const { createWorkspace, createPage } = await import("../modules/workspaces/seed");
 const { identityFromToken } = await import("../modules/auth/auth");
-const { command } = await import("../modules/platform/api");
+const { command } = await import("../modules/api/api");
 const { suggestCapture, checkDeviceSuggestion } = await import("../modules/ai/capture-suggest");
 const { resolveAi } = await import("../modules/ai/resolve");
 const { startOllamaMock } = await import("./helpers/ai-mock");

@@ -5,7 +5,7 @@
 // - Reading is enough to study (§7.1): the session's actions check read
 //   access to the page, the journal PIN, private records and hidden
 //   properties – a rating changes only the person's own state, never the
-//   database, so it is no edit (modules/platform/api.ts editActions) and not audited.
+//   database, so it is no edit (modules/api/api.ts editActions) and not audited.
 // - study_cards is a derived index, drained per deck before it is read (the
 //   triggers of modules/platform/db.ts migrateFlashcards fill study_dirty); every instance
 //   may drain (claimed by DELETE … RETURNING, upserts) – cluster-safe.
@@ -1835,7 +1835,7 @@ export async function studyAnkiExport(user: Identity, raw: unknown) {
   };
 }
 
-// The commands (modules/platform/api.ts): reading the deck is enough for everything but
+// The commands (modules/api/api.ts): reading the deck is enough for everything but
 // the mapping (study.settings, checked there with write access).
 export async function studyCommand(user: Identity, action: string, b: Record<string, unknown>) {
   switch (action) {

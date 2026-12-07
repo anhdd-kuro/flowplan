@@ -205,7 +205,7 @@ export function routeKey(method: string | undefined, url: string | undefined): s
   }
   return `${verb} /api/${out.join("/")}`;
 }
-// An action of /api/command (modules/platform/api.ts) as a route of its own: the
+// An action of /api/command (modules/api/api.ts) as a route of its own: the
 // command endpoint alone says nothing about where the time goes.
 export const COMMAND_ROUTE = "POST /api/command";
 export const commandRoute = (action: string) => `${COMMAND_ROUTE} · ${/^[a-z][A-Za-z0-9.]{1,47}$/.test(action) ? action : "other"}`;
@@ -221,7 +221,7 @@ function noteRoute(s: State, route: string, error: boolean, ms: number, now: num
   r.hist[bucketOf(ms)]++;
   s.routes.set(key, r);
 }
-// A command, timed by the command handler itself (modules/platform/api.ts); the request
+// A command, timed by the command handler itself (modules/api/api.ts); the request
 // around it is also counted, as /api/command.
 export function noteCommand(action: string, ms: number, failed: boolean, now = Date.now()) {
   const s = state();

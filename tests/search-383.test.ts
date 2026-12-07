@@ -8,7 +8,7 @@ import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-search-383-"));
 const { all, run, id } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { command, bootstrap } = await import("../modules/platform/api");
+const { command, bootstrap } = await import("../modules/api/api");
 const { searchWorkspace, refreshSearchIndex, drainSearchIndex, SEARCH_LIMIT, MARK_START, MARK_END } = await import("../modules/search/search-index");
 
 // The search (#383): candidates without snippets and page columns, the

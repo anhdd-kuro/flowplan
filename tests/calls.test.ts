@@ -14,7 +14,7 @@ delete process.env.TURN_URLS;
 delete process.env.TURN_SECRET;
 delete process.env.STUN_URLS;
 const { id, run, one } = await import("../modules/platform/db");
-const { command, bootstrap } = await import("../modules/platform/api");
+const { command, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { storedWorkspaceModules, setWorkspaceModules } = await import("../modules/feature-modules/workspace-modules");
 const { pageCallRight } = await import("../modules/calls/rights");

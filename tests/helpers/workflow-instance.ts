@@ -14,7 +14,7 @@ const { startHeartbeat } = await import("../../modules/platform/cluster/instance
 const { stopInstance } = await import("../../modules/platform/cluster/runtime");
 const { startWorkflowWorker, stopWorkflowWorker } = await import("../../modules/workflows/queue");
 const { processWorkflowSchedules } = await import("../../modules/workflows/schedules");
-const { command } = await import("../../modules/platform/api");
+const { command } = await import("../../modules/api/api");
 const { one } = await import("../../modules/platform/db");
 
 const say = (message: unknown) => process.stdout.write(`${JSON.stringify(message)}\n`);

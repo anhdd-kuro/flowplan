@@ -4,7 +4,7 @@
 // stored ones. Then the newer version only holds other properties (their own
 // previous save, a colleague's edit of another property) and nothing is
 // overwritten. A property changed meanwhile stays a conflict.
-// Shared by the server (modules/platform/api.ts) and the browser; no Node APIs here.
+// Shared by the server (modules/api/api.ts) and the browser; no Node APIs here.
 
 const empty = (v: unknown) =>
   v === undefined || v === null || v === "" || (Array.isArray(v) && v.length === 0);

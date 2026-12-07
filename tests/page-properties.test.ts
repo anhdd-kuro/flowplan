@@ -10,7 +10,7 @@ import { filterAsync, mapAsync } from "../modules/shared/each-async";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-page-properties-"));
 const { db, one, all, run, id, tableNames } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { command, bootstrap, pageData } = await import("../modules/platform/api");
+const { command, bootstrap, pageData } = await import("../modules/api/api");
 const { searchWorkspace } = await import("../modules/search/search-index");
 const { splitFrontmatter } = await import("../modules/import-export/frontmatter");
 const { exportMarkdown } = await import("../modules/import-export/markdown-export");
@@ -18,7 +18,7 @@ const { importZip } = await import("../modules/import-export/zip-import");
 const { writeZip, exportArchive, importArchive } = await import("../modules/import-export/archive");
 const { parseSearchTokens, matchesPropertyFilter, tagColorFrom, tagToken } = await import("../modules/document-model/page-properties");
 const { tagListing, frontmatterMeta, workspaceProperties } = await import("../modules/documents/page-properties-server");
-const { commandActionNames, commandActions } = await import("../modules/platform/openapi");
+const { commandActionNames, commandActions } = await import("../modules/api/openapi");
 const { writeImport } = await import("../modules/import-export/importers/write");
 
 async function account(name: string) {

@@ -251,7 +251,7 @@ test("schema rejects deep and oversized filter trees before recursive evaluation
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-filter-"));
 const { id, run, one } = await import("../modules/platform/db");
 const { command, database, rows, bootstrap, pageData } =
-  await import("../modules/platform/api");
+  await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { exportArchive, importArchive } = await import("../modules/import-export/archive");
 async function user(name: string): Promise<Identity> {

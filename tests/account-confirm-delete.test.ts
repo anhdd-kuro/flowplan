@@ -8,7 +8,7 @@ process.env.APP_URL = "https://flowplan.test";
 const { one, all, run } = await import("../modules/platform/db");
 const { register, passwordLogin, verifyEmail, resendVerification, AccountExists } = await import("../modules/auth/local-auth");
 const { saveInstanceSettings, instanceSettings } = await import("../modules/admin/instance-settings");
-const { command } = await import("../modules/platform/api");
+const { command } = await import("../modules/api/api");
 const { deletionPlan, ownDeletionPlan, deleteOwnAccount } = await import("../modules/auth/account-deletion");
 
 const mails = async () => await all<{ recipient: string; text: string }>("SELECT recipient,text FROM mail_queue ORDER BY seq");

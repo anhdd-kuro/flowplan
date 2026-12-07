@@ -1,4 +1,4 @@
-// The administration's account commands through command() (modules/platform/api.ts):
+// The administration's account commands through command() (modules/api/api.ts):
 // only admins, never on the own account where that would lock them out,
 // and each takes effect on sign-in – deactivating, ending sessions, the
 // reset link, the admin right, and the previews before deleting or merging.
@@ -15,7 +15,7 @@ process.env.APP_URL = "https://flowplan.example.test";
 delete process.env.SMTP_HOST;
 delete process.env.OIDC_ISSUER;
 const { id, one, run } = await import("../modules/platform/db");
-const { command } = await import("../modules/platform/api");
+const { command } = await import("../modules/api/api");
 const { identityFromToken } = await import("../modules/auth/auth");
 const { HttpError } = await import("../modules/platform/http-error");
 const { createWorkspace } = await import("../modules/workspaces/seed");
@@ -148,7 +148,7 @@ test("previews before deleting or merging an account change nothing", async () =
 // the instance's default (null) where the person's own setting lives.
 test("an admin sets a person's what's-new level, the person sees and changes it", async () => {
   const { saveInstanceSettings } = await import("../modules/admin/instance-settings");
-  const { bootstrap } = await import("../modules/platform/api");
+  const { bootstrap } = await import("../modules/api/api");
   const target = await account("Notes");
   const wid = await createWorkspace(target.identity.id, "Neuigkeiten");
   const stored = async () => (await one<{ update_notes: string | null }>("SELECT update_notes FROM users WHERE id=?", target.identity.id))!.update_notes;

@@ -12,7 +12,7 @@ import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-confluence-macros-"));
 const { all, one, run, id } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { bootstrap } = await import("../modules/platform/api");
+const { bootstrap } = await import("../modules/api/api");
 const { writeZip } = await import("../modules/import-export/archive");
 const { importFromSource, parseImport } = await import("../modules/import-export/importers");
 const { pagePropertiesOf, reportLabel, statusHtml } = await import("../modules/import-export/importers/confluence-macros");

@@ -18,7 +18,7 @@ delete process.env.FLOWPLAN_MESSENGER_ALLOW_PRIVATE;
 delete process.env.FLOWPLAN_TELEGRAM_BOT_TOKEN;
 const { run, one, all, id } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { command, bootstrap } = await import("../modules/platform/api");
+const { command, bootstrap } = await import("../modules/api/api");
 const M = await import("../modules/notifications/messengers");
 const S = await import("../modules/notifications/messenger-send");
 const ops = await import("../modules/admin/admin-ops");

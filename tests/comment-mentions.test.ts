@@ -11,7 +11,7 @@ import type { Identity, Page } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-comment-mentions-"));
 const { one, all, run, id } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { command, pageData } = await import("../modules/platform/api");
+const { command, pageData } = await import("../modules/api/api");
 const { commentTextMentions } = await import("../modules/comments/comment-recipients");
 const { htmlState } = await import("../modules/document-model/document-server");
 const { commentAnchor } = await import("../modules/comments/comment-positions");

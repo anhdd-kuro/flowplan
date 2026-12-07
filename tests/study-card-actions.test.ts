@@ -33,7 +33,7 @@ if (studyClockOffset) {
   globalThis.Date = StudyDate as DateConstructor;
 }
 const { id, run, one, all } = await import("../modules/platform/db");
-const { command, database, bootstrap } = await import("../modules/platform/api");
+const { command, database, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { isLeech, isBuried, foldCard, withDueDay, dueDayOf } = await import("../modules/study/study-actions");
 const { parseSteps, formatSteps, deckOptions, ownOptions } = await import("../modules/study/study-schema");

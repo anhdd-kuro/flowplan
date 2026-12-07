@@ -26,7 +26,7 @@ for (const level of ["log", "info", "warn", "error"] as const) {
 }
 
 const { id, run, one, transaction } = await import("../modules/platform/db");
-const { command, database, bootstrap } = await import("../modules/platform/api");
+const { command, database, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { receiveGitWebhook, gitConfig } = await import("../modules/issues/git-integration");
 const { setIssueSyncTransport } = await import("../modules/issues/issue-sync");

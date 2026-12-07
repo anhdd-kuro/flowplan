@@ -9,7 +9,7 @@ import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-word-import-"));
 const { one, run, id } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { bootstrap } = await import("../modules/platform/api");
+const { bootstrap } = await import("../modules/api/api");
 const { writeZip } = await import("../modules/import-export/archive");
 const { importFromSource, parseImport, detectSource, zipEntries } = await import("../modules/import-export/importers");
 const { legacyOffice, DOC_REFUSAL, ONENOTE_REFUSAL } = await import("../modules/import-export/importers/word");

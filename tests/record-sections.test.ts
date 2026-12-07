@@ -11,7 +11,7 @@ import type { Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-record-sections-"));
 const { id, run, all } = await import("../modules/platform/db");
-const { command, database, bootstrap } = await import("../modules/platform/api");
+const { command, database, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const sections = await import("../modules/databases/record-sections");
 const { cleanRecordLayout, parseRecordLayout, orderRecordFields } = await import("../modules/databases/record-layout");

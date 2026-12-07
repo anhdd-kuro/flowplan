@@ -9,7 +9,7 @@ import type { Identity, Page } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-journal-"));
 const { run, id, one } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { command, bootstrap, pageData } = await import("../modules/platform/api");
+const { command, bootstrap, pageData } = await import("../modules/api/api");
 const { htmlState } = await import("../modules/document-model/document-server");
 const { rollJournal, dayTitle, hasOwnEntry } = await import("../modules/journal/journal");
 const { documentSchema } = await import("../modules/document-model/document-schema");

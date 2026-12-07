@@ -11,8 +11,8 @@ import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-record-fold-"));
 const { one, run, id, SCHEMA_VERSION } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { command, bootstrap, pageData } = await import("../modules/platform/api");
-const { commandActionNames, commandActions } = await import("../modules/platform/openapi");
+const { command, bootstrap, pageData } = await import("../modules/api/api");
+const { commandActionNames, commandActions } = await import("../modules/api/openapi");
 const { isRecordFolded, summaryFields, SUMMARY_VALUES, SUMMARY_VALUES_NARROW } = await import("../modules/databases/record-properties");
 const { deleteInactiveAccount } = await import("../modules/auth/account-deletion");
 

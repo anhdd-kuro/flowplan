@@ -13,7 +13,7 @@ import type { Field, Identity, View } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-widgets-2026-"));
 delete process.env.MEETING_HOSTS;
 const { id, one, run } = await import("../modules/platform/db");
-const { command, bootstrap, database } = await import("../modules/platform/api");
+const { command, bootstrap, database } = await import("../modules/api/api");
 const { createWorkspace, createPage } = await import("../modules/workspaces/seed");
 const { htmlState } = await import("../modules/document-model/document-server");
 const { registerMobileDevice } = await import("../modules/mobile/mobile-devices");

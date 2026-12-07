@@ -16,7 +16,7 @@ process.env.FLOWPLAN_METRICS_LOOP = "1";
 const { run, id } = await import("../modules/platform/db");
 const { startRuntimeMetrics } = await import("../modules/platform/runtime-metrics");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { command, bootstrap, database } = await import("../modules/platform/api");
+const { command, bootstrap, database } = await import("../modules/api/api");
 const { allWorkspaceTasks, ALL_WORKSPACES_MAX } = await import("../modules/tasks/all-workspace-tasks");
 const { crossRecords } = await import("../modules/tasks/cross-records");
 startRuntimeMetrics();

@@ -129,7 +129,7 @@ test("one function for the day: relative and absolute conditions agree, and the 
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-date-zones-"));
 const { id, run } = await import("../modules/platform/db");
-const { command, database, rows, bootstrap } = await import("../modules/platform/api");
+const { command, database, rows, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 
 test("a saved view keeps the zone and filters stored Created times by the local day", async () => {

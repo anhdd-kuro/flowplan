@@ -2,7 +2,7 @@
 // dialog or the record as a page – go through one path per record: they run
 // one after the other, and each carries the newest version of the record
 // this tab knows. The server answers every such change with the record's
-// version after it (`rowVersion`, modules/platform/api.ts), so the next change does not
+// version after it (`rowVersion`, modules/api/api.ts), so the next change does not
 // depend on the reloaded page having arrived and been rendered yet: a quick
 // second edit (the title, then the status) used to carry the version from
 // before the first save and was refused as a conflict.

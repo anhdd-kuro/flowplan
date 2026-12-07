@@ -11,7 +11,7 @@ import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-nb-organize-"));
 const { run, id, one } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { command, bootstrap, pageData } = await import("../modules/platform/api");
+const { command, bootstrap, pageData } = await import("../modules/api/api");
 const { notebookSheets, notebookOutline, notebookArchive, importNotebook } = await import("../modules/notebooks/notebook");
 const { notebookPeers, sheetTrash, purgeSheetTrash } = await import("../modules/notebooks/notebook-organize");
 const model = await import("../modules/notebooks/notebook-organize-model");

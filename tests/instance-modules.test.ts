@@ -17,7 +17,7 @@ process.env.FLOWPLAN_AI = "on";
 process.env.FLOWPLAN_WORKFLOW_POLL_MS = "50";
 delete process.env.OIDC_ISSUER;
 const { id, one, all, run, transaction } = await import("../modules/platform/db");
-const { command, bootstrap, database, pageData } = await import("../modules/platform/api");
+const { command, bootstrap, database, pageData } = await import("../modules/api/api");
 const { identityFromToken } = await import("../modules/auth/auth");
 const { HttpError } = await import("../modules/platform/http-error");
 const { createWorkspace } = await import("../modules/workspaces/seed");

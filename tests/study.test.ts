@@ -37,7 +37,7 @@ if (studyClockOffset) {
   globalThis.Date = StudyDate as DateConstructor;
 }
 const { id, run, one, all } = await import("../modules/platform/db");
-const { command, database, bootstrap } = await import("../modules/platform/api");
+const { command, database, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { studyDecks } = await import("../modules/study/study-stats");
 const { htmlState } = await import("../modules/document-model/document-server");

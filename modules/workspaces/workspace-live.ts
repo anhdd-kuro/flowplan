@@ -131,7 +131,7 @@ export function notificationsChanged(userIds: Iterable<string | null | undefined
   ensureTimer();
 }
 
-// The own settings of these people changed (#945, modules/platform/api.ts
+// The own settings of these people changed (#945, modules/api/api.ts
 // changesOwnSettings): their tabs and apps load the bootstrap again.
 export function profileChanged(userIds: Iterable<string | null | undefined>) {
   if (!needed()) return;

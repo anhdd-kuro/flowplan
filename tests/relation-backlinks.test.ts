@@ -9,7 +9,7 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(
 );
 const { run, id } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { command, bootstrap, database } = await import("../modules/platform/api");
+const { command, bootstrap, database } = await import("../modules/api/api");
 const { relationBacklinks } = await import("../modules/databases/relation-backlinks");
 
 async function account(name: string) {

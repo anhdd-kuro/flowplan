@@ -51,7 +51,7 @@
 // quotas and model rules) → limits, so the limits section's model checks see
 // the AI settings of the same file. Any error rolls everything back. One
 // audit entry per import. Administrators only (admin.settingsExport,
-// admin.settingsImport); API tokens never (modules/platform/api.ts refuses admin.*).
+// admin.settingsImport); API tokens never (modules/api/api.ts refuses admin.*).
 import { z } from "zod";
 import { all, audit, run, transaction } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
@@ -100,7 +100,7 @@ const AI_SETTING_KEYS = ["enabled", "provider", "access", "guests", "userProvide
 // The scopes of rules the file carries (not single accounts).
 const RULE_SCOPES = ["instance", "default", "role", "group"] as const;
 // Built on first use: the stores' modules import this one in a cycle
-// (modules/platform/api.ts), so their schemas are not there yet while it loads.
+// (modules/api/api.ts), so their schemas are not there yet while it loads.
 let schemas: ReturnType<typeof buildSchemas> | null = null;
 const fileSchemas = () => (schemas ??= buildSchemas());
 const instanceKeys = () => fileSchemas().instanceKeys;

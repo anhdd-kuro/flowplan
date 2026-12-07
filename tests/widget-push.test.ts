@@ -16,7 +16,7 @@ process.env.APP_URL = "https://app.example.test";
 // Never contacted: the tests hand their own sender to the flush.
 process.env.PUSH_RELAY_URL = "http://localhost:9";
 const { id, one, all, run } = await import("../modules/platform/db");
-const { command, bootstrap } = await import("../modules/platform/api");
+const { command, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { flushPushQueue } = await import("../modules/notifications/push");
 const devices = await import("../modules/mobile/mobile-devices");

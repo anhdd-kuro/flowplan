@@ -1,5 +1,5 @@
 // Groups that come with an invite link or an e-mail invitation (#861,
-// modules/workspaces/invite-groups.ts, modules/workspaces/invite-links.ts, member.invite in modules/platform/api.ts,
+// modules/workspaces/invite-groups.ts, modules/workspaces/invite-links.ts, member.invite in modules/api/api.ts,
 // acceptInvite in modules/auth/auth.ts).
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -12,7 +12,7 @@ process.env.APP_URL = "https://flowplan.example.test";
 delete process.env.FLOWPLAN_INVITE_LINKS;
 const { all, one, run, id, SCHEMA_VERSION } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { command } = await import("../modules/platform/api");
+const { command } = await import("../modules/api/api");
 const auth = await import("../modules/auth/local-auth");
 const { acceptInviteToken } = await import("../modules/auth/auth");
 const links = await import("../modules/workspaces/invite-links");

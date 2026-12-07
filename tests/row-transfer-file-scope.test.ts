@@ -12,7 +12,7 @@ import type { Identity } from "../modules/shared/types";
 const dir = mkdtempSync(join(tmpdir(), "flowplan-transfer-scope-"));
 process.env.FLOWPLAN_DATA_DIR = dir;
 const { id, run, one, nowText } = await import("../modules/platform/db");
-const { command, database, bootstrap, rows } = await import("../modules/platform/api");
+const { command, database, bootstrap, rows } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 
 async function user(name: string): Promise<Identity> {

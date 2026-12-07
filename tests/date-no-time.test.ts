@@ -12,7 +12,7 @@ import type { Field, Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-date-no-time-"));
 const { run, id } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { command, bootstrap, database, rows } = await import("../modules/platform/api");
+const { command, bootstrap, database, rows } = await import("../modules/api/api");
 const { cleanNoTime, dateOnly, newTimeRefused, withoutNewTimes, NO_TIME_MESSAGE } = await import("../modules/shared/date-values");
 const { field } = await import("../modules/databases/database-schema");
 const { formConfigSchema, validateFormValues } = await import("../modules/forms/form-settings");
@@ -20,7 +20,7 @@ const { validateSurvey, surveySchema } = await import("../modules/forms/survey")
 const { coerceToField } = await import("../modules/workflows/values");
 const { mapTokens, cellsOf, tokens } = await import("../modules/capture/capture-parse");
 const { englishMessage } = await import("../modules/i18n/i18n-errors");
-const { openApiDocument } = await import("../modules/platform/openapi");
+const { openApiDocument } = await import("../modules/api/openapi");
 
 const uid = id();
 await run("INSERT INTO users(id,subject,name,email) VALUES(?,?,?,?)", uid, uid, "Zeit", "zeit@example.test");

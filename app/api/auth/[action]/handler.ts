@@ -31,7 +31,7 @@ import {
 import { one, run, transaction } from "@/modules/platform/db";
 import { ensureWorkspace } from "@/modules/workspaces/seed";
 import { syncSsoMemberships } from "@/modules/auth/sso-mappings";
-import { command } from "@/modules/platform/api";
+import { command } from "@/modules/api/api";
 import { confirmsWithPassword, deleteOwnAccount } from "@/modules/auth/account-deletion";
 import { sweepSpaceGitCopies } from "@/modules/import-export/space-git-export";
 import { directoryPasswordLogin } from "@/modules/auth/ldap-auth";

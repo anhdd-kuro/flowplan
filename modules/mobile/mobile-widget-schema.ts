@@ -1,7 +1,7 @@
 // The shapes of the mobile widget API (modules/mobile/mobile-widgets.ts and
 // modules/mobile/mobile-widget-actions.ts): kinds, their configuration per widget
 // instance, the data request and the actions. Only zod, so the OpenAPI
-// document (modules/platform/openapi.ts) describes the API from the same schemas.
+// document (modules/api/openapi.ts) describes the API from the same schemas.
 import { z } from "zod";
 
 export const widgetKinds = [

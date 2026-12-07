@@ -7,7 +7,7 @@ import type { Identity, Page } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-derived-access-"));
 const { one, run, id } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { command, bootstrap, database } = await import("../modules/platform/api");
+const { command, bootstrap, database } = await import("../modules/api/api");
 const { rowDocumentData, replaceRowDocument } = await import("../modules/document-model/row-document");
 const { rowRole } = await import("../modules/record-access/row-access");
 

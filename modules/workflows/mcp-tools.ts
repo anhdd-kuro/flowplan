@@ -10,7 +10,7 @@
 // outside Flowplan – a client that read injected text must not be able to
 // send anything by "testing" a draft it wrote itself.
 import { z } from "zod";
-import { command } from "@/modules/platform/api";
+import { command } from "@/modules/api/api";
 import type { Identity } from "@/modules/shared/types";
 import { catalogJson, type OutputField } from "./catalog";
 import { listRuns, listWorkflows, runDetail, workflowState } from "./store";

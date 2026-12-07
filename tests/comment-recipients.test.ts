@@ -12,7 +12,7 @@ import { daysAgoText } from "../modules/platform/db-driver/dialect";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-comment-recipients-"));
 const { one, all, run, id } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { command } = await import("../modules/platform/api");
+const { command } = await import("../modules/api/api");
 const { htmlState } = await import("../modules/document-model/document-server");
 const { withCommentDocument } = await import("../modules/comments/inline-comments");
 const { commentAnchor } = await import("../modules/comments/comment-positions");

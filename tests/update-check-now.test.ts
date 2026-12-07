@@ -14,7 +14,7 @@ const { run, id, one } = await import("../modules/platform/db");
 const { checkUpdateNow, knownUpdate, lastUpdateCheck, resetUpdateCheck, updateStatus, CHECK_NOW_MS, DAY_MS } = await import("../modules/admin/update-check");
 const { updateHowTo, DOCKER_UPDATE_COMMAND, HELM_UPDATE_COMMAND } = await import("../modules/admin/update-howto");
 const { saveInstanceSettings } = await import("../modules/admin/instance-settings");
-const { command } = await import("../modules/platform/api");
+const { command } = await import("../modules/api/api");
 
 let reply: { status: number; body: string } = { status: 404, body: "{}" };
 const requests: { url: string; headers: IncomingHttpHeaders }[] = [];

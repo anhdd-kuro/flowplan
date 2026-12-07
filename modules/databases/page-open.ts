@@ -20,7 +20,7 @@
 // preview made anew): the same function on the request thread. The links
 // table of the backlinks, which typing elsewhere keeps marking, is brought
 // up to date here first (modules/documents/text-links.ts).
-import { pageData } from "@/modules/platform/api";
+import { pageData } from "@/modules/api/api";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { notePresence, pagePresence } from "@/modules/documents/page-presence";
 import { withActivity } from "@/modules/documents/page-activity";

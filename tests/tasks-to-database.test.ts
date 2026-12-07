@@ -11,7 +11,7 @@ import type { Field, Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-tasks-to-database-"));
 const { run, one, all, id } = await import("../modules/platform/db");
-const { command, bootstrap, database } = await import("../modules/platform/api");
+const { command, bootstrap, database } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { htmlState } = await import("../modules/document-model/document-server");
 const { collectTasks, replaceTasks, restoreTasks, taskSummary, tasksToDatabasePlan } = await import("../modules/tasks/tasks-to-database");

@@ -17,7 +17,7 @@ delete process.env.FLOWPLAN_AI;
 const { run, one, id, sql } = await import("../modules/platform/db");
 const { createWorkspace, createPage } = await import("../modules/workspaces/seed");
 const { identityFromToken } = await import("../modules/auth/auth");
-const { command, bootstrap } = await import("../modules/platform/api");
+const { command, bootstrap } = await import("../modules/api/api");
 const { identityFromApiToken } = await import("../modules/auth/api-tokens");
 const { resolveAi, aiStatus } = await import("../modules/ai/resolve");
 const { adminAiView, userAiSettings, userKeyInfo, instanceAiSettings } = await import("../modules/ai/settings");

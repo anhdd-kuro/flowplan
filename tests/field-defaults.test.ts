@@ -13,12 +13,12 @@ import type { Field, Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-field-defaults-"));
 const { run, id } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { command, bootstrap, database, rows } = await import("../modules/platform/api");
+const { command, bootstrap, database, rows } = await import("../modules/api/api");
 const { field } = await import("../modules/databases/database-schema");
 const defaults = await import("../modules/databases/field-defaults");
 const { applyQueue } = await import("../modules/offline/offline-queue");
 const { saveFormSubmission } = await import("../modules/forms/forms");
-const { openApiDocument } = await import("../modules/platform/openapi");
+const { openApiDocument } = await import("../modules/api/openapi");
 
 const uid = id();
 await run("INSERT INTO users(id,subject,name,email) VALUES(?,?,?,?)", uid, uid, "Ada", "ada@example.test");

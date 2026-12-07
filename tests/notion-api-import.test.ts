@@ -9,7 +9,7 @@ import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-notion-api-"));
 const { all, one, run, id } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { bootstrap, rows } = await import("../modules/platform/api");
+const { bootstrap, rows } = await import("../modules/api/api");
 const { launchJob, jobOutcome } = await import("../modules/platform/background-jobs");
 const { listNotionRoots, parseNotionApi, notionClient, checkNotionToken } = await import("../modules/import-export/importers/notion-api");
 const { importNotion, listNotion } = await import("../modules/import-export/importers/notion-import");

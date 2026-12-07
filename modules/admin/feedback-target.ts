@@ -112,7 +112,7 @@ export async function feedbackFormChoices(admin: Identity) {
   return out.slice(0, 500);
 }
 
-// Before admin.settings saves (modules/platform/api.ts) and before the settings file's
+// Before admin.settings saves (modules/api/api.ts) and before the settings file's
 // import (modules/admin/settings-file.ts): a chosen form must be one this
 // administrator can read, a form view, and enabled. "form" needs a form.
 export async function feedbackSettingsInput(admin: Identity, input: unknown) {

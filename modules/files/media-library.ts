@@ -195,7 +195,7 @@ export async function mediaLibrary(
       : [];
   const shown = chatItems.length ? [...pageItems, ...chatItems].sort((a, b) => (a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : 0)) : pageItems;
   const items: MediaItem[] = shown.slice(offset, offset + MEDIA_PAGE);
-  // Loaded here only: modules/import-export/sheet-database.ts reaches modules/platform/api.ts, which needs
+  // Loaded here only: modules/import-export/sheet-database.ts reaches modules/api/api.ts, which needs
   // this file.
   const sheets = items.filter((i) => !i.chat && isPreviewableSheet(i.name));
   if (sheets.length) {

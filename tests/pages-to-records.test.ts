@@ -15,7 +15,7 @@ const dir = mkdtempSync(join(tmpdir(), "flowplan-to-records-"));
 process.env.FLOWPLAN_DATA_DIR = dir;
 process.env.FLOWPLAN_OCR = "0";
 const { id, one, run } = await import("../modules/platform/db");
-const { command, bootstrap } = await import("../modules/platform/api");
+const { command, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const F = await import("../modules/files/file-pages");
 

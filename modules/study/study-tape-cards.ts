@@ -14,7 +14,7 @@
 import { z } from "zod";
 import { one } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
-import { command } from "@/modules/platform/api";
+import { command } from "@/modules/api/api";
 import { databaseSettings } from "@/modules/databases/database-settings";
 import { escaped } from "@/modules/document-model/document-server";
 import { OCCLUSION_MODES, MAX_MASKS, occlusionAttribute } from "../document-model/study-occlusion";

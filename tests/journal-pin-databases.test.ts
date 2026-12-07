@@ -12,7 +12,7 @@ import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-journal-pin-db-"));
 const { run, id, one } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const api = await import("../modules/platform/api");
+const api = await import("../modules/api/api");
 const { rowDocumentData } = await import("../modules/document-model/row-document");
 const { htmlState } = await import("../modules/document-model/document-server");
 const { whiteboardRowCards } = await import("../modules/whiteboards/whiteboard-cards");

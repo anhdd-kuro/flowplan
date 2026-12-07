@@ -10,7 +10,7 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-clipper-"))
 process.env.APP_URL = "https://flowplan.example.test";
 const { run, id, one, all } = await import("../modules/platform/db");
 const { createWorkspace, createPage } = await import("../modules/workspaces/seed");
-const { bootstrap } = await import("../modules/platform/api");
+const { bootstrap } = await import("../modules/api/api");
 const { createApiToken, identityFromApiToken } = await import("../modules/auth/api-tokens");
 const { clipHtml, clipperCors, clipperUser, clipperTargets, saveClip, isExtensionOrigin } = await import("../modules/capture/clipper");
 // The content script is a plain script (no module), as the browser runs it.
@@ -246,7 +246,7 @@ test("end-to-end encrypted spaces are neither offered nor written to", async () 
 });
 
 test("saving below a page needs the rights of page.create; guests only append and capture", async () => {
-  const { command } = await import("../modules/platform/api");
+  const { command } = await import("../modules/api/api");
   const guest = await account("clip-guest"),
     outsider = await account("clip-outsider");
   await run("INSERT INTO members VALUES(?,?,?)", wid, guest.id, "editor");

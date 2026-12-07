@@ -17,7 +17,7 @@ delete process.env.FLOWPLAN_AI;
 const { run, one, id } = await import("../modules/platform/db");
 const { createWorkspace, createPage } = await import("../modules/workspaces/seed");
 const { identityFromToken } = await import("../modules/auth/auth");
-const { command } = await import("../modules/platform/api");
+const { command } = await import("../modules/api/api");
 const { recognizeHandwriting, cleanHandwriting, pngSize, checkedPng, HANDWRITING_LIMITS } = await import("../modules/ai/handwriting");
 const { startOllamaMock } = await import("./helpers/ai-mock");
 import type { Identity } from "../modules/shared/types";

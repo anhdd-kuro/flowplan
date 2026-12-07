@@ -13,7 +13,7 @@ import { join } from "node:path";
 import type { Field, Identity, Row } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-related-view-"));
 const { id, run } = await import("../modules/platform/db");
-const { bootstrap, command, pageData, rows } = await import("../modules/platform/api");
+const { bootstrap, command, pageData, rows } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { relatedData, relatedForView } = await import("../modules/databases/related-data");
 const { computedCells } = await import("../modules/databases/database");

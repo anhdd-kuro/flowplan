@@ -8,7 +8,7 @@ import { queryRows } from "../modules/databases/database";
 import { mapAsync } from "../modules/shared/each-async";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-order-"));
 const { id, run, one } = await import("../modules/platform/db");
-const { command, database, rows, bootstrap } = await import("../modules/platform/api");
+const { command, database, rows, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { exportArchive, importArchive } = await import("../modules/import-export/archive");
 const { relationPairs } = await import("../modules/databases/relation-sync");

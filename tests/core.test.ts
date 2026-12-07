@@ -7,7 +7,7 @@ import * as Y from "yjs";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-tests-"));
 const { one, run, id, sql } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { command, bootstrap, pageData } = await import("../modules/platform/api");
+const { command, bootstrap, pageData } = await import("../modules/api/api");
 const { requirePage, requireAdmin } = await import("../modules/workspaces/permissions");
 const { extractGroups, identityFromToken, hash } = await import("../modules/auth/auth");
 const { formula, queryRows } = await import("../modules/databases/database");
@@ -503,7 +503,7 @@ test("recursive page copies preserve children, rich row content and internal rel
     "SELECT * FROM pages WHERE parent_id=?",
     clone.id,
   ))!;
-  const copiedRows = await (await import("../modules/platform/api")).rows(copiedChild.id);
+  const copiedRows = await (await import("../modules/api/api")).rows(copiedChild.id);
   const copiedFirst = copiedRows.find((r) => r.cells.title === "First")!,
     copiedSecond = copiedRows.find((r) => r.cells.title === "Second")!;
   assert.deepEqual(copiedSecond.cells.relation, [copiedFirst.id]);
@@ -802,7 +802,7 @@ test("legacy JSON import remaps page links and row relations without changing li
 });
 
 test("bulk operations reject stale versions atomically, clone rich rows and restore deleted discussions", async () => {
-  const { rows, database: readDatabase } = await import("../modules/platform/api");
+  const { rows, database: readDatabase } = await import("../modules/api/api");
   const { replaceRowDocument, rowDocumentData } =
     await import("../modules/document-model/row-document");
   const table = (await command(owner, {
@@ -937,7 +937,7 @@ test("bulk operations reject stale versions atomically, clone rich rows and rest
 });
 
 test("view-specific column settings persist with schema version and width guards", async () => {
-  const { database: readDatabase } = await import("../modules/platform/api");
+  const { database: readDatabase } = await import("../modules/api/api");
   const before = await readDatabase(database.id);
   const next = before.views.map((v, i) =>
     i === 0
@@ -972,7 +972,7 @@ test("view-specific column settings persist with schema version and width guards
 });
 
 test("form configuration validates required fields, types and hidden answers on every submission path", async () => {
-  const { rows, database: readDatabase } = await import("../modules/platform/api");
+  const { rows, database: readDatabase } = await import("../modules/api/api");
   const { formSettings, getForm, saveFormSubmission } =
     await import("../modules/forms/forms");
   const { formConfigSchema, validateFormValues } =
@@ -1055,7 +1055,7 @@ test("form configuration validates required fields, types and hidden answers on 
 });
 
 test("saved database page templates copy records, self-relations, rich text, row templates and form design atomically", async () => {
-  const { database: readDatabase, rows: readRows } = await import("../modules/platform/api");
+  const { database: readDatabase, rows: readRows } = await import("../modules/api/api");
   const { replaceRowDocument, rowDocumentData } =
     await import("../modules/document-model/row-document");
   const create = async (title: string, extra = {}) =>
@@ -1206,7 +1206,7 @@ test("saved database page templates copy records, self-relations, rich text, row
 });
 
 test("replacing a database with a saved template checks versions and restores the full prior database", async () => {
-  const { database: readDatabase, rows: readRows } = await import("../modules/platform/api");
+  const { database: readDatabase, rows: readRows } = await import("../modules/api/api");
   const create = async (title: string) =>
     (await command(owner, {
       action: "page.create",
@@ -1307,7 +1307,7 @@ test("replacing a database with a saved template checks versions and restores th
 });
 
 test("shared page templates omit inaccessible external relations and non-member people", async () => {
-  const { database: readDatabase, rows: readRows } = await import("../modules/platform/api");
+  const { database: readDatabase, rows: readRows } = await import("../modules/api/api");
   const privateSpace = (await command(owner, {
     action: "space.create",
     workspaceId: wid,
@@ -1558,7 +1558,7 @@ test("bulk page actions move, duplicate and trash several pages atomically", asy
 
 test("internal forms ask for people and relations; public forms never expose them", async () => {
   const { getForm, saveFormSubmission } = await import("../modules/forms/forms");
-  const { database: readDatabase, rows } = await import("../modules/platform/api");
+  const { database: readDatabase, rows } = await import("../modules/api/api");
   const create = async (title: string) =>
     (
       (await command(owner, {

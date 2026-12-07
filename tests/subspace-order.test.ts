@@ -10,7 +10,7 @@ import { join } from "node:path";
 import type { Bootstrap, Identity, Space } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-subspace-order-"));
 const { id, run, all, one, nowText } = await import("../modules/platform/db");
-const { command, bootstrap } = await import("../modules/platform/api");
+const { command, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { reorderPositions } = await import("../modules/workspaces/space-order");
 const { childSpaces } = await import("../modules/workspaces/subspace-tree");

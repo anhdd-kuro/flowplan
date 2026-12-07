@@ -1,4 +1,4 @@
-// Editing and deleting page and record comments (#450, modules/platform/api.ts
+// Editing and deleting page and record comments (#450, modules/api/api.ts
 // comment.edit / comment.delete), as text comments (modules/comments/inline-comments.ts
 // thread.edit / thread.deleteMessage): only the author, with the version
 // they saw; `body` follows the formatted content; files the comment no
@@ -14,7 +14,7 @@ import type { Identity, Page } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-comment-edit-"));
 const { one, all, run, id } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { command, pageData } = await import("../modules/platform/api");
+const { command, pageData } = await import("../modules/api/api");
 const { storeUpload } = await import("../modules/files/page-upload");
 const { searchWorkspace } = await import("../modules/search/search-index");
 const { commandOverlay } = await import("../modules/app-shell/optimistic-commands");

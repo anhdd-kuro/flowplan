@@ -12,7 +12,7 @@ import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-guest-lists-"));
 const { run, id, one } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { command } = await import("../modules/platform/api");
+const { command } = await import("../modules/api/api");
 const { inlineMentionCandidates } = await import("../modules/comments/inline-comments");
 const { getForm } = await import("../modules/forms/forms");
 

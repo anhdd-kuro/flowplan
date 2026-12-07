@@ -174,11 +174,11 @@ test("Notion's HTML: colours of the values in the table and on record pages", ()
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-option-colors-"));
 const { id, run } = await import("../modules/platform/db");
-const { command, database, bootstrap } = await import("../modules/platform/api");
+const { command, database, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { writeZip } = await import("../modules/import-export/archive");
 const { importZip } = await import("../modules/import-export/zip-import");
-const { openApiDocument } = await import("../modules/platform/openapi");
+const { openApiDocument } = await import("../modules/api/openapi");
 async function user(name: string): Promise<Identity> {
   const uid = id();
   await run("INSERT INTO users(id,subject,name,email) VALUES(?,?,?,?)", uid, uid, name, `${name}@example.test`);

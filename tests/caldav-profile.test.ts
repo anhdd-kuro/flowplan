@@ -8,7 +8,7 @@ import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-caldav-profile-"));
 process.env.APP_URL = "https://flowplan.test";
 const { id, run, one } = await import("../modules/platform/db");
-const { command, database, bootstrap } = await import("../modules/platform/api");
+const { command, database, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { handleCalDav } = await import("../modules/calendar/caldav");
 const { createProfileLink, profileCalendars, redeemProfileLink } = await import("../modules/calendar/caldav-profile");

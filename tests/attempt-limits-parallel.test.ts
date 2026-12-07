@@ -22,7 +22,7 @@ const totp = await import("../modules/auth/totp");
 const { confirmStep } = await import("../modules/auth/step-up");
 const { unlockShare } = await import("../modules/publishing/share-access");
 const { saveInstanceSettings } = await import("../modules/admin/instance-settings");
-const { command, bootstrap } = await import("../modules/platform/api");
+const { command, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 
 await saveInstanceSettings({ allowSignup: true });

@@ -1,7 +1,7 @@
 // Database properties through MCP (#912): create_page with own properties,
 // add_property, update_property and delete_property (modules/mcp/mcp.ts). Every
 // change is the command the property dialog of a database sends
-// ("database.update" with the whole list of properties, modules/platform/api.ts), so the
+// ("database.update" with the whole list of properties, modules/api/api.ts), so the
 // same checks apply: edit rights, locked pages, at most 80 properties, the
 // title rules, option renames that take the records along, relations,
 // rollups, AI properties, hidden properties kept as they are. What the
@@ -9,7 +9,7 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
-import { command, database } from "@/modules/platform/api";
+import { command, database } from "@/modules/api/api";
 import { databaseSnapshot } from "@/modules/databases/database-operations";
 import { readableDatabase } from "@/modules/record-access/field-access";
 import { dateFormats, numberFormats } from "@/modules/databases/field-format";

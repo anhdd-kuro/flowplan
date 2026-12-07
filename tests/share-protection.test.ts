@@ -7,7 +7,7 @@ import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-share-protection-"));
 process.env.APP_URL = "https://flowplan.example.test";
 const { id, run, one } = await import("../modules/platform/db");
-const { command, bootstrap } = await import("../modules/platform/api");
+const { command, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { sharedContent, mutateSharedContent } = await import("../modules/publishing/shared-content");
 const { publicPage, publicFile } = await import("../modules/publishing/publication");

@@ -245,7 +245,7 @@ async function recordFor(user: Identity, database: Page, page: Page, file: { id:
     await run("UPDATE files SET page_id=? WHERE page_id=?", database.id, page.id);
     rid = (await createFileRecord(user, database, file, choice, page.title, extra)).rowId;
   } else {
-    const { command } = await import("@/modules/platform/api");
+    const { command } = await import("@/modules/api/api");
     const titleId = fields[0]?.id || "title";
     rid = ((await command(user, { action: "row.create", pageId: database.id, cells: { ...extra, [titleId]: page.title } }, true)) as { id: string }).id;
   }
@@ -321,7 +321,7 @@ export async function pageToRecord(
     const rid = await recordFor(user, database, page, null, choice);
     // Below the record, with everything below it (page.move: rights, the
     // space's tags and properties mapped or copied); then its own sharing ends.
-    const { command } = await import("@/modules/platform/api");
+    const { command } = await import("@/modules/api/api");
     await command(user, { action: "page.move", pageId: page.id, targetId: database.id, placement: "inside", parentRowId: rid, meta: "auto" }, true);
     await grantsToSubPages(page);
     await endPageSharing(page);

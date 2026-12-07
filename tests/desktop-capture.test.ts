@@ -10,7 +10,7 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-desktop-cap
 process.env.FLOWPLAN_OCR = "0";
 delete process.env.WHISPER_URL;
 const { id, one, all, run } = await import("../modules/platform/db");
-const { command, bootstrap, database } = await import("../modules/platform/api");
+const { command, bootstrap, database } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { withContentLocale } = await import("../modules/i18n/content-locale");
 const { identityFromRequest } = await import("../modules/auth/auth");

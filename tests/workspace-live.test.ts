@@ -11,7 +11,7 @@ import { join } from "node:path";
 import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-workspace-live-"));
 const { id, run } = await import("../modules/platform/db");
-const { bootstrap, command } = await import("../modules/platform/api");
+const { bootstrap, command } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { tick, pagesChanged } = await import("../modules/workspaces/workspace-live");
 const { watchWorkspace } = await import("../modules/app-shell/watch-workspace");

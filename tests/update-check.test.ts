@@ -12,7 +12,7 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-update-chec
 const { run, id } = await import("../modules/platform/db");
 const { compareVersions, knownUpdate, releaseFrom, resetUpdateCheck, securityLines, updateFor, updateHintFor, updateStatus, DAY_MS, RELEASES_URL } = await import("../modules/admin/update-check");
 const { saveInstanceSettings } = await import("../modules/admin/instance-settings");
-const { command, bootstrap } = await import("../modules/platform/api");
+const { command, bootstrap } = await import("../modules/api/api");
 const { adminSummaryFor } = await import("../modules/admin/admin-summary");
 
 // The mock: answers with `reply` and notes every request (path and headers).

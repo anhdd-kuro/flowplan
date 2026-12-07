@@ -26,7 +26,7 @@ const totp = await import("../modules/auth/totp");
 const { confirmsWithPassword } = await import("../modules/auth/account-deletion");
 const { saveInstanceSettings } = await import("../modules/admin/instance-settings");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { command } = await import("../modules/platform/api");
+const { command } = await import("../modules/api/api");
 const { createApiToken } = await import("../modules/auth/api-tokens");
 
 await saveInstanceSettings({ allowSignup: true });

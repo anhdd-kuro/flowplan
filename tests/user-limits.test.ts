@@ -7,7 +7,7 @@ import { randomUUID } from "node:crypto";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-limits-"));
 const { run } = await import("../modules/platform/db");
 const { saveInstanceSettings, instanceSettings } = await import("../modules/admin/instance-settings");
-const { command } = await import("../modules/platform/api");
+const { command } = await import("../modules/api/api");
 const limits = await import("../modules/admin/user-limits");
 
 const person = async (isAdmin = false) => {
@@ -89,7 +89,7 @@ test("the administration sees every workspace a person belongs to and the own on
 });
 
 test("Speicher & KI: the bootstrap's limits for members and administrators, files per workspace", async () => {
-  const { bootstrap } = await import("../modules/platform/api");
+  const { bootstrap } = await import("../modules/api/api");
   type Mine = { storageMb: number; uploadMb: number; admin?: boolean; usedBytes: number; byWorkspace: { name: string; bytes: number }[] };
   const user = await person();
   const one = ((await command(user, { action: "workspace.create", name: "Eins" })) as { id: string }).id;

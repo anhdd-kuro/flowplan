@@ -10,7 +10,7 @@ import { join } from "node:path";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-wf-node-access-"));
 const { run, one, all } = await import("../modules/platform/db");
-const { database } = await import("../modules/platform/api");
+const { database } = await import("../modules/api/api");
 const { drainWorkflows } = await import("../modules/workflows/queue");
 const { rollJournal } = await import("../modules/journal/journal");
 const { htmlState } = await import("../modules/document-model/document-server");

@@ -28,7 +28,7 @@ const { staging } = await import("../modules/files/staging");
 const { isEncrypted } = await import("../modules/platform/encryption");
 const { storeUpload } = await import("../modules/files/page-upload");
 const { createWorkspace, createPage } = await import("../modules/workspaces/seed");
-const { command } = await import("../modules/platform/api");
+const { command } = await import("../modules/api/api");
 const audio = await import("../modules/notebooks/notebook-audio");
 const imports = await import("../modules/import-export/importers/upload");
 import type { Identity } from "../modules/shared/types";

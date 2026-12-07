@@ -17,7 +17,7 @@ import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-instance-alerts-"));
 process.env.FLOWPLAN_WEBHOOK_ALLOW_PRIVATE = "true";
 const { run, one, all, audit } = await import("../modules/platform/db");
-const { command } = await import("../modules/platform/api");
+const { command } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { adminGroup, createSession } = await import("../modules/auth/auth");
 const { saveInstanceSettings } = await import("../modules/admin/instance-settings");

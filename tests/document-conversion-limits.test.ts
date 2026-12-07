@@ -15,7 +15,7 @@ import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-document-limits-"));
 const { all, one, run, id } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { bootstrap, command } = await import("../modules/platform/api");
+const { bootstrap, command } = await import("../modules/api/api");
 const { writeZip } = await import("../modules/import-export/archive");
 const { importFromSource } = await import("../modules/import-export/importers");
 const { cleanHtml, htmlJson, stateHtml } = await import("../modules/document-model/document-server");

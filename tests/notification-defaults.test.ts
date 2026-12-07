@@ -9,7 +9,7 @@ process.env.SMTP_HOST = "smtp.example.test";
 process.env.SMTP_FROM = "flowplan@example.test";
 const { run, one, all, id } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { command, bootstrap } = await import("../modules/platform/api");
+const { command, bootstrap } = await import("../modules/api/api");
 const { recordPageEdit } = await import("../modules/documents/page-activity");
 const { queueNotificationDigests } = await import("../modules/notifications/mail");
 

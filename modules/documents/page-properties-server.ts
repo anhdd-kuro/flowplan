@@ -1215,7 +1215,7 @@ export async function importTaxonomy(
 // callers are asynchronous (docs/architecture/database.md). Until then the
 // synchronous functions above stay for them – workspaceTags/contextTags
 // alone reach 121 functions (scripts/db-async-impact.mjs) and tag.save runs
-// inside command() (modules/platform/api.ts), which is synchronous. The permission
+// inside command() (modules/api/api.ts), which is synchronous. The permission
 // checks (modules/workspaces/permissions.ts) stay synchronous reads: inside db.tx() on
 // Postgres they read what was committed before the transaction, which is
 // what they need.

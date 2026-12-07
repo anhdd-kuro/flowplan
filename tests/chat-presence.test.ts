@@ -14,7 +14,7 @@ import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-chat-presence-"));
 const { id, one, run, SCHEMA_VERSION } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const api = await import("../modules/platform/api");
+const api = await import("../modules/api/api");
 const presence = await import("../modules/chat/chat-presence");
 const { watchWorkspace } = await import("../modules/app-shell/watch-workspace");
 const { localizedMessage } = await import("../modules/i18n/i18n-errors");

@@ -15,7 +15,7 @@ import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-kept-answers-"));
 const { id, run, one, all, db, tableClockNow, tablesUnchangedSince, notificationParamIndex } = await import("../modules/platform/db");
 const { database } = await import("../modules/platform/db-driver");
-const { bootstrap, command, pageData } = await import("../modules/platform/api");
+const { bootstrap, command, pageData } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { bootstrapResponse } = await import("../modules/workspaces/bootstrap-pages");
 const { jsonWithTag } = await import("../modules/platform/etag");

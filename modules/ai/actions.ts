@@ -28,7 +28,7 @@ import { Node as PMNode } from "@tiptap/pm/model";
 import { updateYFragment, yDocToProsemirrorJSON } from "y-prosemirror";
 import { HttpError } from "@/modules/platform/http-error";
 import { all, audit, one } from "@/modules/platform/db";
-import { command, database } from "@/modules/platform/api";
+import { command, database } from "@/modules/api/api";
 import { pageRole, requireMember, requirePage, spaceRole } from "@/modules/workspaces/permissions";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { requireRow } from "@/modules/record-access/require-row";

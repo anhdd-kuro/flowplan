@@ -7,7 +7,7 @@ import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-synced-"));
 const { run, id } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { command, bootstrap, pageData } = await import("../modules/platform/api");
+const { command, bootstrap, pageData } = await import("../modules/api/api");
 const { htmlState } = await import("../modules/document-model/document-server");
 const { listSyncedBlocks } = await import("../modules/documents/synced-blocks");
 const { searchWorkspace } = await import("../modules/search/search-index");

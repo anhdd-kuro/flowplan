@@ -16,7 +16,7 @@ import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-wfyield-"));
 process.env.FLOWPLAN_WORKFLOW_POLL_MS = "100";
 const { id, run, one, transaction, writeGeneration } = await import("../modules/platform/db");
-const { command, bootstrap } = await import("../modules/platform/api");
+const { command, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { emitWorkflowEvent } = await import("../modules/workflows/events");
 const { startWorkflowWorker, stopWorkflowWorker, workDue } = await import("../modules/workflows/queue");

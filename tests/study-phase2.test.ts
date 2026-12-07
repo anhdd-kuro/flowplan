@@ -14,7 +14,7 @@ import type { Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-study2-"));
 const { id, run, one } = await import("../modules/platform/db");
-const { command, database, bootstrap } = await import("../modules/platform/api");
+const { command, database, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { studyDue, studyStats } = await import("../modules/study/study-stats");
 const { studyExport } = await import("../modules/study/study");

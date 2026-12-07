@@ -10,7 +10,7 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(
 );
 const { all, one, run, id } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { command, bootstrap, database } = await import("../modules/platform/api");
+const { command, bootstrap, database } = await import("../modules/api/api");
 const { snapshotChanges, pruneSnapshots, htmlParagraphs, retentionDays } =
   await import("../modules/documents/version-history");
 

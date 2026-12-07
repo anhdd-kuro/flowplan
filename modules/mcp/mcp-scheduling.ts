@@ -6,7 +6,7 @@
 // files. The feature switch "scheduling" applies (modules/feature-modules/instance-modules.ts
 // toolModule: names with "scheduled_meeting").
 import { z } from "zod";
-import { command } from "@/modules/platform/api";
+import { command } from "@/modules/api/api";
 import { listMeetings } from "@/modules/scheduling/meetings";
 import type { Identity } from "@/modules/shared/types";
 

@@ -206,7 +206,7 @@ export function noteHtml(note: string) {
 /* ---------- What the record pages need ---------- */
 
 // Which records came from the directory and which of their properties it
-// keeps (read-only here), for the record pages (modules/platform/api.ts pageData).
+// keeps (read-only here), for the record pages (modules/api/api.ts pageData).
 export async function contactsPageData(pageId: string) {
   if (!(await isContactsDatabase(pageId))) return undefined;
   const source = await one<{ fields: string; last_sync_at: number | null; last_result: string | null; ous: string }>(

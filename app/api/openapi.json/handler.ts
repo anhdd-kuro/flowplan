@@ -3,13 +3,13 @@ import { pickLocale } from "@/modules/i18n/i18n";
 import { ensureCatalog } from "@/modules/i18n/i18n-catalogs-server";
 import { localizedMessage } from "@/modules/i18n/i18n-errors";
 import { apiDocsAllowed, publicApiDocs } from "@/modules/admin/instance-disclosure";
-import { openApiDocument } from "@/modules/platform/openapi";
+import { openApiDocument } from "@/modules/api/openapi";
 
 export const runtime = "nodejs";
 // The server address comes from APP_URL at runtime.
 export const dynamic = "force-dynamic";
 
-// The OpenAPI description of the API (modules/platform/openapi.ts): for signed-in people
+// The OpenAPI description of the API (modules/api/openapi.ts): for signed-in people
 // and API tokens, so tools and the SDK generators fetch it with a token.
 // Instances that want it public set FLOWPLAN_PUBLIC_API_DOCS=true; visitors
 // then see the major version only (modules/admin/instance-disclosure.ts).

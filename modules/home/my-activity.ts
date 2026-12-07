@@ -5,7 +5,7 @@
 // Only what Flowplan stores anyway, nothing is recorded for this:
 //   created  pages.created_by and pages.created_at
 //   edited   the page's version history (automatic versions, snapshots.created_by),
-//            the activity log (audit, the content commands of modules/platform/api.ts
+//            the activity log (audit, the content commands of modules/api/api.ts
 //            editActions: titles, properties, records …) and the last edit
 //            per person and page (page_edits)
 // An edited page counts once per day however often it was saved. Only
@@ -20,7 +20,7 @@
 // else saved the same page later that day.
 import { Temporal } from "@js-temporal/polyfill";
 import { all, one, sql } from "@/modules/platform/db";
-import { editActions } from "@/modules/platform/api";
+import { editActions } from "@/modules/api/api";
 import { lockedPageIds } from "@/modules/page-locks/page-locks";
 import { pageRole } from "@/modules/workspaces/permissions";
 import type { ActivityPeriod } from "./home-layout-schema";

@@ -16,7 +16,7 @@ import {
 import type { Identity, Row, Field } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-covers-"));
 const { id, run, one, all } = await import("../modules/platform/db");
-const { command, bootstrap, pageData, database } = await import("../modules/platform/api");
+const { command, bootstrap, pageData, database } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { publicFile } = await import("../modules/publishing/publication");
 const { exportArchive, importArchive, readZip, writeZip } =

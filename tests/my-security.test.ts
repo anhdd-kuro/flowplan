@@ -7,7 +7,7 @@ import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-my-security-"));
 const { run, id } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { command, bootstrap } = await import("../modules/platform/api");
+const { command, bootstrap } = await import("../modules/api/api");
 const { mySecurity } = await import("../modules/auth/my-security");
 const { failed } = await import("../modules/auth/local-auth");
 const { hashPasswordSync } = await import("../modules/auth/local-auth");

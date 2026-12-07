@@ -22,7 +22,7 @@ after(async () => {
 });
 const { run, id, one } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { command, bootstrap } = await import("../modules/platform/api");
+const { command, bootstrap } = await import("../modules/api/api");
 const pref = { ...(await import("../modules/documents/toolbar-pref")), ...(await import("../modules/documents/toolbar-pref-client")) };
 const { currentTextBlock, sameKind, CLEARED_MARKS } = await import("../modules/documents/text-menu-turn");
 const { documentSchema } = await import("../modules/document-model/document-schema");

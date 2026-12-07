@@ -8,7 +8,7 @@ import type { Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-archive-"));
 const { id, run, one } = await import("../modules/platform/db");
-const { command, bootstrap } = await import("../modules/platform/api");
+const { command, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { searchWorkspace, termMatches, refreshSearchIndex, recentlyVisited } = await import("../modules/search/search-index");
 const { listContent } = await import("../modules/documents/content-manager");

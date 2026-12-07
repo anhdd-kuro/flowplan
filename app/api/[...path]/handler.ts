@@ -98,7 +98,7 @@ import {
 import {
   HttpError,
 } from "@/modules/platform/http-error";
-import { bootstrap, pageData, command, rows, database } from "@/modules/platform/api";
+import { bootstrap, pageData, command, rows, database } from "@/modules/api/api";
 import { idempotencyHook, withIdempotency } from "@/modules/platform/idempotency";
 import {
   requirePage,

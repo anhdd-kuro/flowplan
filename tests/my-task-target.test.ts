@@ -12,12 +12,12 @@ import type { Field, Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-my-task-target-"));
 const { id, run, one } = await import("../modules/platform/db");
-const { command, bootstrap, database } = await import("../modules/platform/api");
+const { command, bootstrap, database } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { myTaskTarget, taskTargetDatabases } = await import("../modules/tasks/my-task-target");
 const { personalTaskPage } = await import("../modules/tasks/personal-tasks");
 const { crossRecords } = await import("../modules/tasks/cross-records");
-const { commandActionNames } = await import("../modules/platform/openapi");
+const { commandActionNames } = await import("../modules/api/openapi");
 
 async function account(name: string): Promise<Identity> {
   const uid = id();

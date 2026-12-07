@@ -12,7 +12,7 @@ import type { Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-wfqueue-"));
 const { id, run, one, all, transaction } = await import("../modules/platform/db");
-const { command, bootstrap } = await import("../modules/platform/api");
+const { command, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { claimSteps, sweepLeases, releaseLeases, drainWorkflows } = await import("../modules/workflows/queue");
 const { executeStep } = await import("../modules/workflows/engine");

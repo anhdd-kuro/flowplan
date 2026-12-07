@@ -63,7 +63,7 @@ test("math rendering distinguishes inline layout, validates errors and rejects t
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-math-"));
 const { run, id, one } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { command, bootstrap, pageData } = await import("../modules/platform/api");
+const { command, bootstrap, pageData } = await import("../modules/api/api");
 const { exportArchive, importArchive } = await import("../modules/import-export/archive");
 const { sharedContent, mutateSharedContent } =
   await import("../modules/publishing/shared-content");

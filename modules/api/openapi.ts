@@ -42,7 +42,7 @@ import { z } from "zod";
 import { field, view } from "@/modules/databases/database-schema";
 import { optionRenamesSchema } from "@/modules/databases/option-renames";
 import { coverSchema, iconSizeSchema, pageIconSchema } from "@/modules/documents/page-appearance";
-import { buildInfo } from "./build-info";
+import { buildInfo } from "@/modules/platform/build-info";
 import { disclosedVersion } from "@/modules/admin/instance-disclosure";
 import { repeatSchema } from "@/modules/calendar/recurrence";
 import { settingsSchema } from "@/modules/databases/database-settings-schema";
@@ -101,7 +101,7 @@ const taskTargetSchema = z.discriminatedUnion("kind", [
 
 // ---- Command actions (POST /api/command) ----
 
-// Actions a write token may send. The names come from modules/platform/api.ts command();
+// Actions a write token may send. The names come from modules/api/api.ts command();
 // tests/openapi.test.ts fails when the switch there and this list differ.
 // Administration (admin.*), tokens (token.*), AI (ai.*), the emergency
 // access (emergency.*, modules/auth/emergency-access.ts) and the inactivity message
@@ -3037,7 +3037,7 @@ const schemas: Record<string, Json> = {
   },
   CommandOther: {
     type: "object",
-    description: "Every other action the interface sends. The server validates the fields of each; see modules/platform/api.ts command() in the source.",
+    description: "Every other action the interface sends. The server validates the fields of each; see modules/api/api.ts command() in the source.",
     properties: { action: { type: "string", enum: [...otherActions] } },
     required: ["action"],
     additionalProperties: true,

@@ -27,7 +27,7 @@ export type ApiScope = "read" | "write" | "clipper";
 const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
 const MAX_TOKENS = 20;
 
-// Synchronous until command() (modules/platform/api.ts, "token.create"/"token.revoke")
+// Synchronous until command() (modules/api/api.ts, "token.create"/"token.revoke")
 // is asynchronous: its SQL is plain, so on Postgres it goes through the
 // transitional bridge of modules/platform/db.ts (docs/architecture/database.md).
 export async function createApiToken(user: Identity, input: unknown) {

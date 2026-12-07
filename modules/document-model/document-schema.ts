@@ -436,7 +436,7 @@ export const WhiteboardEmbed = Node.create({
     "Eingebettetes Whiteboard",
   ],
 });
-// A synced block: shows the content of a synced page (modules/platform/api.ts
+// A synced block: shows the content of a synced page (modules/api/api.ts
 // "synced.create"); editing it anywhere changes it everywhere.
 export const SyncedBlock = Node.create({
   name: "syncedBlock",

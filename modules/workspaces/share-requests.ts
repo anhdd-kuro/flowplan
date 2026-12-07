@@ -232,7 +232,7 @@ export async function withdrawShareRequest(user: Identity, raw: unknown) {
 
 // share.request.decide: approve or decline the request for `email` – the
 // first decision wins. Approving is Share → People → View → Add; `shared`
-// is that result (the command sends its e-mail, modules/platform/api.ts).
+// is that result (the command sends its e-mail, modules/api/api.ts).
 export async function decideShareRequest(user: Identity, raw: unknown, now = Date.now()) {
   const b = decideInput.parse(raw);
   const page = await requirePage(user, b.pageId);

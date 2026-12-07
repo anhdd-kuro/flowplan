@@ -7,7 +7,7 @@ import type { Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-survey-"));
 const { id, run, one, all: rowsOf } = await import("../modules/platform/db");
-const { command, database, bootstrap, rows } = await import("../modules/platform/api");
+const { command, database, bootstrap, rows } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { newQuestion, surveySchema, validateSurvey, conditionMet, surveyPages, surveyClosed } = await import("../modules/forms/survey");
 const { formSettings, getForm, saveFormSubmission } = await import("../modules/forms/forms");

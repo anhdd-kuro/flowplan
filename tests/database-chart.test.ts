@@ -241,7 +241,7 @@ test("charts consume common search/filter/computed results and diagnose removed 
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-chart-"));
 const { id, run, one } = await import("../modules/platform/db");
-const { command, database, rows, bootstrap } = await import("../modules/platform/api");
+const { command, database, rows, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { exportArchive, importArchive } = await import("../modules/import-export/archive");
 async function user(name: string): Promise<Identity> {

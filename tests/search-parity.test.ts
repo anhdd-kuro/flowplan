@@ -12,7 +12,7 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-search-pari
 const { run, id, one } = await import("../modules/platform/db");
 const { onPostgres } = await import("./helpers/backend");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { command, bootstrap } = await import("../modules/platform/api");
+const { command, bootstrap } = await import("../modules/api/api");
 const { searchWorkspace, termMatches, refreshSearchIndex, MARK_START, MARK_END } = await import("../modules/search/search-index");
 const { searchStoreInfo, refreshSearchStats } = await import("../modules/search/search-store");
 

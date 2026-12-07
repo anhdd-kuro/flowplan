@@ -12,8 +12,8 @@ import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-done-strike-"));
 const { run, id, one } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { command, bootstrap } = await import("../modules/platform/api");
-const { commandActionNames } = await import("../modules/platform/openapi");
+const { command, bootstrap } = await import("../modules/api/api");
+const { commandActionNames } = await import("../modules/api/openapi");
 const pref = { ...(await import("../modules/documents/done-strike-pref")), ...(await import("../modules/documents/done-strike-pref-client")) };
 
 async function account(name: string) {

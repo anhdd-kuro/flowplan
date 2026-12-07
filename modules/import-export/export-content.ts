@@ -15,7 +15,7 @@ import { HttpError } from "@/modules/platform/http-error";
 import { requirePage, pageRole, spaceRole } from "@/modules/workspaces/permissions";
 import { lockedPageIds, requireUnlocked } from "@/modules/page-locks/page-locks";
 import { requirePlaintext, requirePlaintextSpace } from "@/modules/auth/e2ee-server";
-import { database, rows } from "@/modules/platform/api";
+import { database, rows } from "@/modules/api/api";
 import { orderRecordFields } from "@/modules/databases/record-layout";
 import { relatedData } from "@/modules/databases/related-data";
 import { computedCells } from "@/modules/databases/database";

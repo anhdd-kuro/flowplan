@@ -10,7 +10,7 @@ import type { Identity, Page } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-journal-event-sources-"));
 const { id, run, one } = await import("../modules/platform/db");
-const { command, bootstrap } = await import("../modules/platform/api");
+const { command, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { databaseEvents, calendarEvents, journalEventChoice, journalEventSources, journalSettings, EVENTS_ICS } = await import("../modules/journal/journal-extras");
 

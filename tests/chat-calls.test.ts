@@ -14,7 +14,7 @@ import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-chat-calls-"));
 const { all, id, one, run } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const api = await import("../modules/platform/api");
+const api = await import("../modules/api/api");
 const chat = await import("../modules/chat/chat");
 const store = await import("../modules/calls/store");
 const { contextRight } = await import("../modules/calls/rights");

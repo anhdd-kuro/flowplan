@@ -19,7 +19,7 @@ delete process.env.FLOWPLAN_AI_FEATURES;
 const { run, one, id } = await import("../modules/platform/db");
 const { createWorkspace, createPage } = await import("../modules/workspaces/seed");
 const { identityFromToken } = await import("../modules/auth/auth");
-const { command } = await import("../modules/platform/api");
+const { command } = await import("../modules/api/api");
 const { htmlState } = await import("../modules/document-model/document-server");
 const { suggestTitles, titlePrompt, hasText, cleanTitle, parseTitles, TITLE_LIMITS } = await import("../modules/ai/titles");
 const { looksLikeFileName, htmlHasContent } = await import("../modules/documents/title-hint");

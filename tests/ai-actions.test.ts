@@ -12,7 +12,7 @@ delete process.env.FLOWPLAN_AI;
 const { run, one, all, id } = await import("../modules/platform/db");
 const { createWorkspace, createPage } = await import("../modules/workspaces/seed");
 const { identityFromToken } = await import("../modules/auth/auth");
-const { command } = await import("../modules/platform/api");
+const { command } = await import("../modules/api/api");
 const { proposeActions, runActions, previewAction, tasksHtml, ACTIONS_SYSTEM } = await import("../modules/ai/actions");
 const { startOllamaMock } = await import("./helpers/ai-mock");
 import type { Identity } from "../modules/shared/types";

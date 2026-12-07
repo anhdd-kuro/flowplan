@@ -288,13 +288,13 @@ async function writeDocument(pageId: string, html: string) {
 }
 // A page in the meeting's space, by this person (their rights apply).
 async function newPage(user: Identity, m: MeetingRow, title: string, parentId: string | null) {
-  const { command } = await import("@/modules/platform/api");
+  const { command } = await import("@/modules/api/api");
   return ((await command(user, { action: "page.create", workspaceId: m.workspace_id, spaceId: m.space_id, ...(parentId ? { parentId } : {}), title, kind: "document" }, true)) as { id: string }).id;
 }
 // Members invited who cannot read the meeting's space get the page shared
 // with them to edit (by the one who made it; skipped where they may not).
 async function shareWithAttendees(user: Identity, m: MeetingRow, pageId: string) {
-  const { command } = await import("@/modules/platform/api");
+  const { command } = await import("@/modules/api/api");
   const { pageRole } = await import("@/modules/workspaces/permissions");
   const page = await one<import("@/modules/shared/types").Page>("SELECT * FROM pages WHERE id=?", pageId);
   if (!page) return;
@@ -505,7 +505,7 @@ async function calendarRecord(user: Identity, m: MeetingRow, calendar: { pageId:
   if (!start) return null;
   const cells: Record<string, unknown> = { [fieldsList[0]?.id || "title"]: m.title, [start.id]: new Date(m.starts_at).toISOString() };
   if (end) cells[end.id] = new Date(m.starts_at + m.duration_min * 60_000).toISOString();
-  const { command } = await import("@/modules/platform/api");
+  const { command } = await import("@/modules/api/api");
   const rowId = newId();
   await command(user, { action: "row.create", pageId: calendar.pageId, rowId, cells, timeZone: m.time_zone }, true);
   await run("UPDATE sched_meetings SET db_page_id=?,row_id=? WHERE id=?", calendar.pageId, rowId, m.id);
@@ -524,7 +524,7 @@ async function moveCalendarRecord(user: Identity, m: MeetingRow) {
   if (!start) return;
   const cells: Record<string, unknown> = { [fieldsList[0]?.id || "title"]: m.title, [start.id]: new Date(m.starts_at).toISOString() };
   if (end) cells[end.id] = new Date(m.starts_at + m.duration_min * 60_000).toISOString();
-  const { command } = await import("@/modules/platform/api");
+  const { command } = await import("@/modules/api/api");
   try {
     await command(user, { action: "row.update", pageId: m.db_page_id, rowId: m.row_id, version: row.version, cells }, true);
   } catch {}
@@ -613,7 +613,7 @@ export async function cancelMeeting(user: Identity, input: unknown, now = Date.n
   if (last.status === "scheduled") await announceMeeting(last, { kind: "cancel", by: user });
   else for (const a of await attendeesOf(m.id)) if (a.user_id && a.user_id !== user.id) await notifyMember(last, a.user_id, { kind: "cancel", by: user });
   if (m.db_page_id && m.row_id) {
-    const { command } = await import("@/modules/platform/api");
+    const { command } = await import("@/modules/api/api");
     try {
       await command(user, { action: "row.delete", pageId: m.db_page_id, rowId: m.row_id }, true);
     } catch {}

@@ -36,7 +36,7 @@ async function importTwice(file: string) {
   process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-affine-large-"));
   const { all, id, one, run } = await import("../../modules/platform/db");
   const { createWorkspace } = await import("../../modules/workspaces/seed");
-  const { bootstrap, command } = await import("../../modules/platform/api");
+  const { bootstrap, command } = await import("../../modules/api/api");
   const { importFromSource } = await import("../../modules/import-export/importers");
   const { launchJob, jobOutcome } = await import("../../modules/platform/background-jobs");
 

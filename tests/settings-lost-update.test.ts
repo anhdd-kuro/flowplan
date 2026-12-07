@@ -24,7 +24,7 @@ import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-lost-update-"));
 const { run, id } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { command, bootstrap } = await import("../modules/platform/api");
+const { command, bootstrap } = await import("../modules/api/api");
 const { listDelta, applyListDelta } = await import("../modules/shared/list-delta");
 const { pendingPatch } = await import("../modules/shared/pending-patch");
 const { shortcutChange } = await import("../modules/app-shell/keymap");
@@ -35,7 +35,7 @@ const toolbarClient = await import("../modules/documents/toolbar-layout-client")
 const { tick } = await import("../modules/workspaces/workspace-live");
 const { watchWorkspace } = await import("../modules/app-shell/watch-workspace");
 const { wantedFor } = await import("../modules/app-shell/ui/use-workspace-signals");
-const { commandActions } = await import("../modules/platform/openapi");
+const { commandActions } = await import("../modules/api/openapi");
 
 async function account(name: string) {
   const uid = id();

@@ -7,7 +7,7 @@ import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-notion-relations-"));
 const { one, run, id } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { bootstrap, rows } = await import("../modules/platform/api");
+const { bootstrap, rows } = await import("../modules/api/api");
 const { writeZip } = await import("../modules/import-export/archive");
 const { importZip } = await import("../modules/import-export/zip-import");
 const { notionCsvColumns, notionPropertyTypes, relationItems, notionDate, notionNumber, notionFormula } = await import("../modules/import-export/importers/notion-props");

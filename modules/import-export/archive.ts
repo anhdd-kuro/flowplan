@@ -874,7 +874,7 @@ export async function writeZip(entries: Map<string, ArchiveEntry>) {
 // The workspace part of the JSON export (GET /api/export, "flowplan-1"):
 // name, icon, look (#196; uploaded faces only in the ZIP archive) and link
 // rules (#202) – what every member and guest sees anyway. Imported by the
-// workspace.import command (modules/platform/api.ts).
+// workspace.import command (modules/api/api.ts).
 export async function jsonExportWorkspace(wid: string) {
   return {
     ...(await one<{ name: string; icon: string }>("SELECT name,icon FROM workspaces WHERE id=?", wid)),

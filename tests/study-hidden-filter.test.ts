@@ -11,7 +11,7 @@ import { join } from "node:path";
 import type { Field, Identity, Page, View } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-study-hidden-filter-"));
 const { id, run, one } = await import("../modules/platform/db");
-const { command, database, bootstrap } = await import("../modules/platform/api");
+const { command, database, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { visibleFields } = await import("../modules/record-access/field-access");
 const { queryDatabaseRows } = await import("../modules/databases/database-query");

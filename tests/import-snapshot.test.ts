@@ -22,7 +22,7 @@ import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-import-snapshot-"));
 const { all, run, id } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { bootstrap } = await import("../modules/platform/api");
+const { bootstrap } = await import("../modules/api/api");
 const { importFromSource } = await import("../modules/import-export/importers");
 const { vaultZip } = await import("./helpers/obsidian-vault");
 

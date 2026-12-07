@@ -7,7 +7,7 @@ import type { Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-restore-"));
 const { id, run, one } = await import("../modules/platform/db");
-const { command, bootstrap } = await import("../modules/platform/api");
+const { command, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { htmlState } = await import("../modules/document-model/document-server");
 const { snapshotChanges } = await import("../modules/documents/version-history");
@@ -87,7 +87,7 @@ test("versions saved within one second are listed newest first", async () => {
     made.push((await act({ action: "page.snapshot", pageId: page })).id);
   }
   await run("UPDATE snapshots SET created_at='2026-11-07 12:00:00' WHERE page_id=?", page);
-  const { pageData } = await import("../modules/platform/api");
+  const { pageData } = await import("../modules/api/api");
   const listed = ((await pageData(owner, page)) as { snapshots: { id: string }[] }).snapshots.map((s) => s.id);
   assert.deepEqual(listed, [...made].reverse());
 });

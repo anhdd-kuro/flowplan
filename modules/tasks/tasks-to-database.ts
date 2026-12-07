@@ -60,8 +60,8 @@ import {
 
 export { TASKS_TO_DATABASE_MAX, type DocumentMode, type JsonNode, type RestoreEntry };
 
-// modules/platform/api.ts lazily (it imports this module).
-const api = () => import("@/modules/platform/api");
+// modules/api/api.ts lazily (it imports this module).
+const api = () => import("@/modules/api/api");
 
 
 const TITLE_MAX = 1000;

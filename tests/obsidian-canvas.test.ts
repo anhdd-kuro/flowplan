@@ -145,7 +145,7 @@ test("writing the import: the board's cards name the imported pages, its image i
   const Y = await import("yjs");
   const { one, run, id } = await import("../modules/platform/db");
   const { createWorkspace } = await import("../modules/workspaces/seed");
-  const { command } = await import("../modules/platform/api");
+  const { command } = await import("../modules/api/api");
   const { writeImport } = await import("../modules/import-export/importers/write");
   const { whiteboardItems } = await import("../modules/whiteboards/whiteboard");
   const uid = id();

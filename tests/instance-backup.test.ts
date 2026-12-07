@@ -19,7 +19,7 @@ const dir = mkdtempSync(join(tmpdir(), "flowplan-instance-backup-"));
 process.env.FLOWPLAN_DATA_DIR = dir;
 const { run, id } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { command, bootstrap } = await import("../modules/platform/api");
+const { command, bootstrap } = await import("../modules/api/api");
 const { writeZip } = await import("../modules/import-export/archive");
 const {
   instanceBackupStream,

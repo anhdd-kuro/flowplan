@@ -16,7 +16,7 @@ const {
   pushKeys,
 } = await import("../modules/notifications/push");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { command, bootstrap } = await import("../modules/platform/api");
+const { command, bootstrap } = await import("../modules/api/api");
 async function account(name: string) {
   const uid = id(),
     token = id();

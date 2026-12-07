@@ -11,9 +11,9 @@ import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-page-width-"));
 const { run, id, one } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { command, bootstrap } = await import("../modules/platform/api");
+const { command, bootstrap } = await import("../modules/api/api");
 const pref = { ...(await import("../modules/documents/page-width-pref")), ...(await import("../modules/documents/page-width-pref-client")) };
-const { commandActions } = await import("../modules/platform/openapi");
+const { commandActions } = await import("../modules/api/openapi");
 
 async function account(name: string) {
   const uid = id();

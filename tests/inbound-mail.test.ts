@@ -17,7 +17,7 @@ delete process.env.FLOWPLAN_ANONYMOUS_UPLOAD_MB;
 const { run, one, all, id } = await import("../modules/platform/db");
 const { createWorkspace, createPage } = await import("../modules/workspaces/seed");
 const { identityFromToken } = await import("../modules/auth/auth");
-const { command } = await import("../modules/platform/api");
+const { command } = await import("../modules/api/api");
 const inbound = await import("../modules/capture/inbound-mail");
 const { POST } = await import("../app/api/inbound-mail/[token]/handler");
 

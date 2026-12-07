@@ -5,7 +5,7 @@ violations are listed in a baseline, new ones fail `pnpm test`.
 
 ## 1. Layout
 
-All sources live in `modules/<module>/`, one folder per module (51 today):
+All sources live in `modules/<module>/`, one folder per module (52 today):
 
 ```
 modules/<module>/          what was lib/  (server and shared code)
@@ -40,6 +40,7 @@ layer. `app/` (with `proxy.ts` and `instrumentation.ts`) sits on top.
 | feature | every other module | documents, databases, whiteboards, journal, chat, calls, scheduling, … |
 | settings | `settings` | the settings screen composes every feature's settings panel |
 | shell | `app-shell` | the client frame (sidebar, routing, dialogs) may import anything |
+| api | `api` | the command API (`api.ts`) and its OpenAPI document (`openapi.ts`) compose every feature and read `app-shell` preferences; lower files that call `command()` back are upward edges |
 
 The table is data: `scripts/modules/layers.json`, with a one-line reason
 per module. A module not listed there is a feature.

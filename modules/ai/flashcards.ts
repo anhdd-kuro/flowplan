@@ -25,7 +25,7 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
 import { all, audit, one } from "@/modules/platform/db";
-import { command } from "@/modules/platform/api";
+import { command } from "@/modules/api/api";
 import { requireMember, requirePage } from "@/modules/workspaces/permissions";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { databaseSettings } from "@/modules/databases/database-settings";

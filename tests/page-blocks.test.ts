@@ -11,7 +11,7 @@ import type { Identity, Page } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-page-blocks-"));
 const { one, run, id } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { command, bootstrap } = await import("../modules/platform/api");
+const { command, bootstrap } = await import("../modules/api/api");
 const { cleanHtml, htmlJson, jsonHtml } = await import("../modules/document-model/document-server");
 const { pageList, expandPageBlocks, tocHtml } = await import("../modules/documents/page-blocks-server");
 const { subPagesConfig, recentConfig, tocLevel, statusColor } = await import("../modules/document-model/page-blocks");

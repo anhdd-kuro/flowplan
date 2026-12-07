@@ -121,7 +121,7 @@ export async function requireModuleForPage(module: FeatureModule | undefined, pa
 // refused in a workspace that switched it off (besides those the instance
 // refuses, modules/feature-modules/instance-modules.ts commandModule). New pages of a kind,
 // new views and properties, public links and AI are checked where they
-// are made (modules/platform/api.ts page.create, database.update; modules/publishing/public-sharing.ts;
+// are made (modules/api/api.ts page.create, database.update; modules/publishing/public-sharing.ts;
 // modules/ai/resolve.ts); answering, editing and deleting what exists stay.
 const CREATE_COMMANDS: Record<string, FeatureModule> = {
   "comment.create": "comments",

@@ -7,7 +7,7 @@ import type { Identity, Page } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-aliases-"));
 const { one, run, id } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { command, bootstrap, database } = await import("../modules/platform/api");
+const { command, bootstrap, database } = await import("../modules/api/api");
 const { htmlState } = await import("../modules/document-model/document-server");
 const { searchWorkspace } = await import("../modules/search/search-index");
 const { unlinkedMentions } = await import("../modules/documents/page-graph");

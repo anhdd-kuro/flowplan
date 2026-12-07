@@ -17,7 +17,7 @@ delete process.env.FLOWPLAN_AI;
 const { run, one, all, id } = await import("../modules/platform/db");
 const { createWorkspace, createPage } = await import("../modules/workspaces/seed");
 const { identityFromToken } = await import("../modules/auth/auth");
-const { command, database } = await import("../modules/platform/api");
+const { command, database } = await import("../modules/api/api");
 const { proposeFlashcards, addFlashcards, checkCard, frontKey, FLASHCARDS_SYSTEM, FLASHCARD_LIMITS } = await import("../modules/ai/flashcards");
 const { startOllamaMock } = await import("./helpers/ai-mock");
 

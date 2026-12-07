@@ -154,7 +154,7 @@ export async function renewUnlock(user: Identity, spaceId: string, now = Date.no
   } catch {}
 }
 // Writing on a protected page (a command checked with write() in
-// modules/platform/api.ts) counts as activity too – not the timed refreshes and live
+// modules/api/api.ts) counts as activity too – not the timed refreshes and live
 // streams, so an open tab alone does not keep the space open.
 export async function renewWhileEditing(user: Identity, page: Pick<Page, "id">) {
   if (user.apiScope || !user.unlockKey || !(await anyProtected())) return;
@@ -175,7 +175,7 @@ async function requireReader(user: Identity, space: Space) {
   throw missing;
 }
 // The counter of a person's attempts at a space's password; also the lock
-// the command takes for them (modules/platform/api.ts KEEPS_REFUSALS). The same form as
+// the command takes for them (modules/api/api.ts KEEPS_REFUSALS). The same form as
 // the journal PIN's (modules/journal/journal-extras.ts pinAttemptKey), so the day's
 // count survives the pruning of sign-in failures (modules/auth/local-auth.ts).
 export const protectionAttemptKey = (user: Pick<Identity, "id">, spaceId: string) => `pin:${user.id}:${spaceId}`;

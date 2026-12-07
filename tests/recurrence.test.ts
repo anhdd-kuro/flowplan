@@ -17,7 +17,7 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(
 );
 const { one, run, id } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { command, bootstrap, rows, database } = await import("../modules/platform/api");
+const { command, bootstrap, rows, database } = await import("../modules/api/api");
 const { exportArchive, importArchive } = await import("../modules/import-export/archive");
 const recurrenceModule = await import("../modules/calendar/recurrence");
 
@@ -217,7 +217,7 @@ test("skipped occurrences disappear and repeating reminders fire once per occurr
       kind: "database",
     })) as { id: string }
   ).id;
-  const d = await (await import("../modules/platform/api")).database(page);
+  const d = await (await import("../modules/api/api")).database(page);
   await command(owner, {
     action: "database.update",
     pageId: page,

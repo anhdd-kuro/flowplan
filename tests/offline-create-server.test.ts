@@ -7,7 +7,7 @@ import { randomUUID } from "node:crypto";
 import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-offline-create-"));
 const { id, one, all, run } = await import("../modules/platform/db");
-const { command, bootstrap, pageData } = await import("../modules/platform/api");
+const { command, bootstrap, pageData } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { claimFileId } = await import("../modules/offline/client-ids");
 const { templateCatalog } = await import("../modules/templates/template-catalog");

@@ -12,7 +12,7 @@ import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-affine-backlinks-"));
 const { one, run, id } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { bootstrap } = await import("../modules/platform/api");
+const { bootstrap } = await import("../modules/api/api");
 const { importFromSource, parseImport } = await import("../modules/import-export/importers");
 const { affineFileV2, note, page, para } = await import("./helpers/affine-fixture");
 import type { Workspace } from "./helpers/affine-fixture";

@@ -7,7 +7,7 @@ import { deflateRawSync } from "node:zlib";
 import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-board-import-"));
 const { id, run, one, all } = await import("../modules/platform/db");
-const { command, bootstrap } = await import("../modules/platform/api");
+const { command, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { whiteboardSnapshotItems } = await import("../modules/whiteboards/whiteboard");
 const { writeZip } = await import("../modules/import-export/archive");

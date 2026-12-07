@@ -11,7 +11,7 @@ import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-contacts-"));
 process.env.APP_URL = "https://flowplan.test";
 const { id, run, one } = await import("../modules/platform/db");
-const { command, database, bootstrap, pageData } = await import("../modules/platform/api");
+const { command, database, bootstrap, pageData } = await import("../modules/api/api");
 const { createWorkspace, databaseSetup } = await import("../modules/workspaces/seed");
 const { aiMayRead, setAiBlock } = await import("../modules/ai/access");
 const { deriveContactCells, contactsSetup } = await import("../modules/contacts/contacts");

@@ -10,7 +10,7 @@ import type { Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-idempotency-"));
 const { id, one, all, run } = await import("../modules/platform/db");
-const { command, bootstrap, database } = await import("../modules/platform/api");
+const { command, bootstrap, database } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { htmlState } = await import("../modules/document-model/document-server");
 const { identityFromRequest } = await import("../modules/auth/auth");
@@ -352,7 +352,7 @@ test("deleting an account removes its keys", async () => {
 });
 
 test("OpenAPI: every operation that takes the key documents the header, 409/422 and the replay header", async () => {
-  const { openApiDocument, idempotentOperations } = await import("../modules/platform/openapi");
+  const { openApiDocument, idempotentOperations } = await import("../modules/api/openapi");
   const doc = openApiDocument() as { paths: Record<string, Record<string, Record<string, any>>> };
   const found = new Set<string>();
   for (const item of Object.values(doc.paths))

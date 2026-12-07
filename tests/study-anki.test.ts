@@ -15,7 +15,7 @@ import { ankiPackage, sampleFixture, BASIC, CLOZE, OCCLUSION, REVERSED, TYPED, V
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-anki-"));
 const { id, run, one, all } = await import("../modules/platform/db");
-const { command, database, bootstrap } = await import("../modules/platform/api");
+const { command, database, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { readAnkiPackage, protoFields } = await import("../modules/import-export/importers/anki-read");
 const { ankiKind, suggestNotetype, planAnki, sanitizeAnkiHtml, ankiDocumentHtml, ankiText, templateRefs, cardSub } = await import("../modules/import-export/importers/anki");

@@ -13,7 +13,7 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(
 process.env.FLOWPLAN_DRAWIO_DIR = join(process.env.FLOWPLAN_DATA_DIR, "no-drawio");
 const { run, id } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { command, bootstrap } = await import("../modules/platform/api");
+const { command, bootstrap } = await import("../modules/api/api");
 const { defaultQuotaMb } = await import("../modules/admin/instance-ops");
 const { retentionDays } = await import("../modules/documents/version-history");
 

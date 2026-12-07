@@ -11,7 +11,7 @@ import { randomUUID } from "node:crypto";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-tests-"));
 const { all, one, run, id } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { command, bootstrap } = await import("../modules/platform/api");
+const { command, bootstrap } = await import("../modules/api/api");
 const { englishMessage, localizedMessage } = await import("../modules/i18n/i18n-errors");
 const { PAGES_BULK_MAX, ROWS_BULK_MAX, FILES_BULK_MAX } = await import("../modules/shared/bulk-limits");
 import type { Identity } from "../modules/shared/types";

@@ -6,7 +6,7 @@ import { visibleFields } from "@/modules/record-access/field-access";
 import { HttpError } from "@/modules/platform/http-error";
 import { all, one } from "@/modules/platform/db";
 import { exportMarkdown, computedTypes } from "@/modules/import-export/markdown-export";
-import { database, rows as databaseRows } from "@/modules/platform/api";
+import { database, rows as databaseRows } from "@/modules/api/api";
 import { visibleRows } from "@/modules/record-access/row-access";
 import { cellText } from "@/modules/shared/cell-text";
 import { markdownSymbol } from "@/modules/document-model/task-status";

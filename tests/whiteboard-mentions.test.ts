@@ -11,7 +11,7 @@ import * as Y from "yjs";
 import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-wb-mentions-"));
 const { all, id, run } = await import("../modules/platform/db");
-const { command, bootstrap, pageData } = await import("../modules/platform/api");
+const { command, bootstrap, pageData } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const links = await import("../modules/whiteboards/whiteboard-links");
 const rich = await import("../modules/whiteboards/whiteboard-richtext");

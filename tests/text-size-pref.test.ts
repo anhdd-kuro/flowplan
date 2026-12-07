@@ -11,10 +11,10 @@ import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-text-size-"));
 const { run, id, one, SCHEMA_VERSION } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { command, bootstrap } = await import("../modules/platform/api");
+const { command, bootstrap } = await import("../modules/api/api");
 const size = await import("../modules/appearance/text-size-pref");
 const client = await import("../modules/appearance/text-size-pref-client");
-const { commandActions } = await import("../modules/platform/openapi");
+const { commandActions } = await import("../modules/api/openapi");
 const { SETTINGS_SECTIONS } = await import("../modules/settings/settings-sections");
 
 async function account(name: string) {
@@ -83,7 +83,7 @@ test("each person saves the choice; it comes with the bootstrap and is validated
 
 test("documented in the API and found by the settings search", () => {
   const doc = commandActions.find((a) => a.action === "profile.textSize");
-  assert.ok(doc, "profile.textSize in modules/platform/openapi.ts");
+  assert.ok(doc, "profile.textSize in modules/api/openapi.ts");
   assert.equal(doc!.input.safeParse({ action: "profile.textSize", textSize: "large" }).success, true);
   assert.equal(doc!.input.safeParse({ action: "profile.textSize", textSize: "huge" }).success, false);
   const entries = SETTINGS_SECTIONS.flatMap((s) => (s.entries || []).map((e) => ({ section: s.id, ...e })));

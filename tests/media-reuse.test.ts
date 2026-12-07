@@ -16,7 +16,7 @@ import type { Identity } from "../modules/shared/types";
 const dir = mkdtempSync(join(tmpdir(), "flowplan-media-reuse-"));
 process.env.FLOWPLAN_DATA_DIR = dir;
 const { all, one, run, id } = await import("../modules/platform/db");
-const { command, bootstrap } = await import("../modules/platform/api");
+const { command, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { mediaLibrary } = await import("../modules/files/media-library");
 const { readableFile } = await import("../modules/files/file-access");

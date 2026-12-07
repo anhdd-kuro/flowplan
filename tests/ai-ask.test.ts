@@ -13,7 +13,7 @@ delete process.env.FLOWPLAN_AI;
 const { run, one, id } = await import("../modules/platform/db");
 const { createWorkspace, createPage } = await import("../modules/workspaces/seed");
 const { identityFromToken } = await import("../modules/auth/auth");
-const { command } = await import("../modules/platform/api");
+const { command } = await import("../modules/api/api");
 const { identityFromApiToken } = await import("../modules/auth/api-tokens");
 const { prepareAsk, citedSources, ASK_LIMITS } = await import("../modules/ai/ask");
 const { aiComplete } = await import("../modules/ai/run");

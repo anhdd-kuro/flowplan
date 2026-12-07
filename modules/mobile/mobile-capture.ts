@@ -24,7 +24,7 @@ import { z } from "zod";
 import { Fragment, type Node as PMNode } from "@tiptap/pm/model";
 import { all, audit, id, one, onTransactionRollback, run, transaction } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
-import { command } from "@/modules/platform/api";
+import { command } from "@/modules/api/api";
 import { ct } from "@/modules/i18n/content-locale";
 import { cleanHtml, escaped } from "@/modules/document-model/document-server";
 import { rewriteDocument, rewriteSchema } from "@/modules/document-model/document-rewrite";

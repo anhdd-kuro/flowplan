@@ -14,7 +14,7 @@ import type { Identity } from "../modules/shared/types";
 const dir = mkdtempSync(join(tmpdir(), "flowplan-html-preview-"));
 process.env.FLOWPLAN_DATA_DIR = dir;
 const { run, id } = await import("../modules/platform/db");
-const { command, bootstrap } = await import("../modules/platform/api");
+const { command, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { readableFile } = await import("../modules/files/file-access");
 const { HTML_PREVIEW_CSP, htmlCharset, htmlPreviewResponse } = await import("../modules/viewers/html-preview");

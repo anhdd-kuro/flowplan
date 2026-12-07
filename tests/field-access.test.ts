@@ -7,7 +7,7 @@ import { join } from "node:path";
 import type { Field, Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-field-access-"));
 const { id, run, one } = await import("../modules/platform/db");
-const { command, pageData, publicRows, database } = await import("../modules/platform/api");
+const { command, pageData, publicRows, database } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { identityFromToken } = await import("../modules/auth/auth");
 const { identityFromApiToken } = await import("../modules/auth/api-tokens");

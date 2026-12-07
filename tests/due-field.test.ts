@@ -90,7 +90,7 @@ test("quick capture writes into the due date the server marked", () => {
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-due-"));
 const { id, run } = await import("../modules/platform/db");
-const { command, database, bootstrap } = await import("../modules/platform/api");
+const { command, database, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { crossRecords } = await import("../modules/tasks/cross-records");
 const { dueItems } = await import("../modules/notifications/notification-events");

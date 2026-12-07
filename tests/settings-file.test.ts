@@ -15,7 +15,7 @@ process.env.APP_URL = "https://flowplan.example.test";
 delete process.env.FLOWPLAN_AI;
 const { run, one, all, id } = await import("../modules/platform/db");
 const { identityFromToken } = await import("../modules/auth/auth");
-const { command } = await import("../modules/platform/api");
+const { command } = await import("../modules/api/api");
 const { instanceSettings } = await import("../modules/admin/instance-settings");
 const { instanceAiSettings, adminAiView } = await import("../modules/ai/settings");
 const { quotaRules, quotaSettings } = await import("../modules/ai/quota");

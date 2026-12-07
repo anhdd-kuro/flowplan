@@ -9,7 +9,7 @@ import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-ink-"));
 const { run, id, one } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { command, bootstrap } = await import("../modules/platform/api");
+const { command, bootstrap } = await import("../modules/api/api");
 const { readFileInk, saveFileInk, fileInkVersions, fileInkVersion, INK_VERSIONS_KEPT } = await import("../modules/pdf/ink-store");
 const { processSearchIndex, searchWorkspace } = await import("../modules/search/search-index");
 const { emptyInk, withPage } = await import("../modules/notebooks/ink/model");

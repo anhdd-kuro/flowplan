@@ -11,7 +11,7 @@ process.env.FLOWPLAN_DATA_DIR = dir;
 process.env.APP_URL = "https://flowplan.example.com";
 const { run, id, one } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { command } = await import("../modules/platform/api");
+const { command } = await import("../modules/api/api");
 const { handleScim, createScimToken, revokeScimToken, claimProvisionedAccount, scimOverview } = await import("../modules/auth/scim");
 const { parseFilter, matches } = await import("../modules/auth/scim-filter");
 

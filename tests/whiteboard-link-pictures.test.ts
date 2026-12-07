@@ -17,7 +17,7 @@ import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-link-pictures-"));
 const { one, all, run, id } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { command } = await import("../modules/platform/api");
+const { command } = await import("../modules/api/api");
 const { englishMessage } = await import("../modules/i18n/i18n-errors");
 const { ICON_EDGE, PICTURE_EDGE, PICTURE_MAX_BYTES, fetchPicture, pngFromIco, previewForBoard, rasterKind, reencodePicture } = await import("../modules/whiteboards/link-pictures");
 const { linkPreviewSchema, withValidExtras } = await import("../modules/whiteboards/whiteboard-embeds");

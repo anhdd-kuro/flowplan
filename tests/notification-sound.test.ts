@@ -12,9 +12,9 @@ import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-notification-sound-"));
 const { run, id, one } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { command, bootstrap } = await import("../modules/platform/api");
+const { command, bootstrap } = await import("../modules/api/api");
 const sound = { ...(await import("../modules/notifications/notification-sound")), ...(await import("../modules/notifications/notification-sound-client")) };
-const { commandActions } = await import("../modules/platform/openapi");
+const { commandActions } = await import("../modules/api/openapi");
 const { SETTINGS_SECTIONS } = await import("../modules/settings/settings-sections");
 const { wantedFor } = await import("../modules/app-shell/ui/use-workspace-signals");
 

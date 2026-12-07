@@ -7,7 +7,7 @@ import type { Identity, Page } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-graph-"));
 const { run, id, one } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { command, bootstrap } = await import("../modules/platform/api");
+const { command, bootstrap } = await import("../modules/api/api");
 const { htmlState } = await import("../modules/document-model/document-server");
 const { pageGraph, unlinkedMentions } = await import("../modules/documents/page-graph");
 const { layoutGraph } = await import("../modules/documents/ui/page-graph");

@@ -17,7 +17,7 @@ delete process.env.FLOWPLAN_AI_FEATURES;
 const { run, one, all, id } = await import("../modules/platform/db");
 const { createWorkspace, createPage } = await import("../modules/workspaces/seed");
 const { identityFromToken } = await import("../modules/auth/auth");
-const { command } = await import("../modules/platform/api");
+const { command } = await import("../modules/api/api");
 const { writeWhiteboard } = await import("../modules/whiteboards/whiteboard");
 const { clusterNotes, summarizeBoard, generateStructure, splitNotes, boardText, CLUSTER_SYSTEM } = await import("../modules/ai/whiteboard");
 const wbAi = await import("../modules/whiteboards/whiteboard-ai");
@@ -371,7 +371,7 @@ test("split with AI: values are normalised per property, wrong ones reported", a
 });
 
 test("the command is documented for the API", async () => {
-  const { commandActionNames, commandActions } = await import("../modules/platform/openapi");
+  const { commandActionNames, commandActions } = await import("../modules/api/openapi");
   assert.ok((commandActionNames as readonly string[]).includes("whiteboard.toRecords"));
   assert.ok(commandActions.some((a) => a.action === "whiteboard.toRecords"));
 });

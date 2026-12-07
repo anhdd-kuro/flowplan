@@ -14,7 +14,7 @@ import type { Field, Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-workflows-"));
 const { id, run, one, all, transaction } = await import("../modules/platform/db");
-const { command, database, bootstrap } = await import("../modules/platform/api");
+const { command, database, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { drainWorkflows, claimSteps, sweepLeases } = await import("../modules/workflows/queue");
 const { executeStep } = await import("../modules/workflows/engine");

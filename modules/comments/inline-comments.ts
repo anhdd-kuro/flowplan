@@ -219,7 +219,7 @@ export async function inlineMentionCandidates(
   return matches;
 }
 // The text and formatted content of a new or edited comment – also of page
-// and record comments (modules/platform/api.ts comment.create): mentioned people must
+// and record comments (modules/api/api.ts comment.create): mentioned people must
 // still read the page, attachments and page mentions are checked
 // (modules/comments/comment-extras.ts).
 export async function messageInput(

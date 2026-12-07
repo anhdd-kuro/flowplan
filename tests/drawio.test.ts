@@ -24,7 +24,7 @@ const { markdownToRawHtml } = await import("../modules/import-export/markdown-ht
 const { contentSecurityPolicy, editorFrameOrigins } = await import("../proxy");
 const { one, run, id } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { command } = await import("../modules/platform/api");
+const { command } = await import("../modules/api/api");
 const { exportMarkdown } = await import("../modules/import-export/markdown-export");
 const { readExportZip } = await import("./helpers/read-export-zip");
 

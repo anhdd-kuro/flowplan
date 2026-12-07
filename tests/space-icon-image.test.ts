@@ -9,7 +9,7 @@ import { join } from "node:path";
 import type { Identity, Space } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-space-icon-"));
 const { id, run, one, all } = await import("../modules/platform/db");
-const { command, bootstrap } = await import("../modules/platform/api");
+const { command, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { exportArchive, importArchive } = await import("../modules/import-export/archive");
 const { spaceIconSchema } = await import("../modules/workspaces/space-appearance");

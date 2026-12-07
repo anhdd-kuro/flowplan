@@ -202,7 +202,7 @@ als das Formular). Abbildung:
 - `PageKind` in `modules/shared/types.ts` bekommt `"workflow"`; `pages.kind` ist ein
   freies `TEXT` ohne CHECK (`modules/platform/db.ts`), also keine Spaltenänderung.
 - Anlegen wie andere Typen über `page.create` mit `kind: "workflow"`
-  (`modules/platform/api.ts`, Zod-Enum dort und in `modules/platform/openapi.ts` ergänzen), Symbol in
+  (`modules/api/api.ts`, Zod-Enum dort und in `modules/api/openapi.ts` ergänzen), Symbol in
   `createPage()` (`modules/workspaces/seed.ts`), Zeile `workflows` wird angelegt.
 - Berührte Stellen (Muster: wie `notebook`/`dashboard` dazukamen):
   `modules/documents/page-tree.ts`, `modules/documents/page-link-icons.ts`, `modules/search/search-index.ts`
@@ -617,7 +617,7 @@ Gemeinsame Typen der Ausgaben:
 ### 6.2 Aktionen auf Einträgen und Seiten
 
 Alle Schreibaktionen laufen durch dieselben Wege wie ein Klick im Browser
-(`command()` in `modules/platform/api.ts` als ausführende Person, mit
+(`command()` in `modules/api/api.ts` als ausführende Person, mit
 `withinTransaction`): Rechte, Sperren, Feldregeln, Versionen,
 Aktivitätsprotokoll, Webhooks, Sofortteile anderer Regeln, weitere
 Benachrichtigungen. Kein Direktschreiben an `rows`/`documents` vorbei.
@@ -866,7 +866,7 @@ Code: `modules/workflows/events.ts` (Outbox, Verteiler), `queue.ts`
 ### 8.2 Ereignisse
 
 - `emitWorkflowEvent(kind, data)` wird an den Stellen gerufen, die heute
-  schon `emitWebhook`/`mentionWebhook` rufen (`modules/platform/api.ts` page.create,
+  schon `emitWebhook`/`mentionWebhook` rufen (`modules/api/api.ts` page.create,
   comment.create, Erwähnungen; `modules/forms/forms.ts`; `modules/capture/inbound-mail.ts`;
   `modules/workflows/automations.ts` row.done), plus `page.move`, Tag-Verknüpfungen
   (`modules/documents/page-properties-server.ts`), `recordPageEdit` (`modules/documents/page-activity.ts`)
@@ -1524,7 +1524,7 @@ mobilen Ansichten sind also responsive Web-Ansichten.
 ### 11.1 REST und Befehle
 
 Die Oberfläche nutzt Befehle über `POST /api/command` (wie alles andere,
-`modules/platform/api.ts`); für Skripte und Integrationen gibt es zusätzlich Routen.
+`modules/api/api.ts`); für Skripte und Integrationen gibt es zusätzlich Routen.
 Alles mit persönlichem API-Token, Lese-Tokens nur lesend (`apiScope`).
 
 | Route / Aktion | Zweck | Rechte |
@@ -1544,7 +1544,7 @@ Alles mit persönlichem API-Token, Lese-Tokens nur lesend (`apiScope`).
 | `GET /api/workflows/catalog` | Knotenkatalog mit Konfig- und Ausgabeschemas (JSON Schema) | Mitglieder |
 | `POST /api/workflow-hooks/{token}` | eingehender Webhook | Signatur/Token |
 
-`modules/platform/openapi.ts` beschreibt alles; Graph und Katalog kommen als Zod →
+`modules/api/openapi.ts` beschreibt alles; Graph und Katalog kommen als Zod →
 JSON-Schema-Komponenten (`WorkflowGraph`, `WorkflowNode`, `WorkflowRun`,
 `WorkflowStep`) hinein. `tests/openapi.test.ts` hält Routen, Aktionen und
 SDKs im Gleichschritt. `Idempotency-Key` für `activate`, `run`, `import`
@@ -1584,7 +1584,7 @@ testen, aktivieren.
 ### 11.5 Vertrag Welle 1 (Server, für die Oberfläche)
 
 Stand des Branches `workflows`. Alle Befehle gehen an `POST /api/command`
-(`command()` in `modules/platform/api.ts` → `modules/workflows/commands.ts`), alle Lesewege an
+(`command()` in `modules/api/api.ts` → `modules/workflows/commands.ts`), alle Lesewege an
 `GET /api/…` (`app/api/[...path]/handler.ts` → `workflowGet()`). Fehler wie
 überall: HTTP-Status + `{ error }` (deutscher Text, Übersetzung über
 `modules/i18n/i18n-errors.ts`). **Keine Fehler, sondern Antworten** sind ein nicht
@@ -1654,7 +1654,7 @@ Regel speichern“).
   11.1) gibt es noch nicht; dieselben Aktionen laufen über `POST
   /api/command` (auch mit Schreib-Token). Die Leserouten oben gibt es; sie
   stehen in Welle 3 mit OpenAPI-Pfaden/SDK-Methoden im Dokument. Die
-  Befehlsnamen sind bereits in `commandActionNames` (`modules/platform/openapi.ts`).
+  Befehlsnamen sind bereits in `commandActionNames` (`modules/api/openapi.ts`).
 - **Testläufe** pinnen den Entwurf als `version_id = "test:<runId>"`; der
   Graph liegt in `input` des Auslöserschritts (keine Spalte mehr nötig).
 - **Präsenz** im Entwurf nutzt die Tabelle `whiteboard_presence` (gleiche
@@ -2157,8 +2157,8 @@ erst am Ende nach `main`.
   genau so (`docs/architecture/database.md` §12–14).
 - − Merge-Konflikte. Brennpunkte, gemessen an dem, was das Feature
   berührt: `modules/platform/db.ts` (Migrationsende, `SCHEMA_VERSION`, `SEQ_TABLES`),
-  `modules/platform/db-driver/postgres-schema.json`, `locales/*.json`, `modules/platform/openapi.ts`,
-  `sdk/*` (generiert), `modules/platform/api.ts` (`page.create`-Enum, neue Aktionen),
+  `modules/platform/db-driver/postgres-schema.json`, `locales/*.json`, `modules/api/openapi.ts`,
+  `sdk/*` (generiert), `modules/api/api.ts` (`page.create`-Enum, neue Aktionen),
   `modules/workflows/automations.ts`, `modules/app-shell/ui/workspace-app.tsx`.
 - − CI läuft auf Pushes nur für `main` (`ci.yml`: `push: branches:
   [main]`), sonst über Pull Requests.

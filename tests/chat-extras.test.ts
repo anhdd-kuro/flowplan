@@ -13,7 +13,7 @@ import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-chat-extras-"));
 const { all, id, one, run, SCHEMA_VERSION, tableColumns } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const api = await import("../modules/platform/api");
+const api = await import("../modules/api/api");
 const chat = await import("../modules/chat/chat");
 const extras = await import("../modules/chat/chat-extras");
 const { localizedMessage } = await import("../modules/i18n/i18n-errors");

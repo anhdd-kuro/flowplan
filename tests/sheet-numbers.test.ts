@@ -20,7 +20,7 @@ import { NUMBERS_BOOK, numbersFile } from "./helpers/numbers-fixture";
 const dir = mkdtempSync(join(tmpdir(), "flowplan-sheet-numbers-"));
 process.env.FLOWPLAN_DATA_DIR = dir;
 const { all, one, run, id } = await import("../modules/platform/db");
-const { command, bootstrap } = await import("../modules/platform/api");
+const { command, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { readableFile } = await import("../modules/files/file-access");
 const { readSheet, sheetPreviewResponse } = await import("../modules/viewers/sheet-preview");

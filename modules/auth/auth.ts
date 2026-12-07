@@ -341,7 +341,7 @@ export type Invite = { id: string; workspace_id: string; email: string; role: st
 // the groups chosen with it (#861, modules/workspaces/invite-groups.ts – also for a member
 // already), the pages that waited for it, and a note in the inbox. Also right away
 // when an owner invites an address whose account is confirmed (#320,
-// member.invite in modules/platform/api.ts). Returns whether the person was added.
+// member.invite in modules/api/api.ts). Returns whether the person was added.
 export async function acceptInvite(user: Pick<User, "id">, inv: Invite) {
   let joined = false;
   // Two sign-ins at once (two devices, two instances) accept it once.

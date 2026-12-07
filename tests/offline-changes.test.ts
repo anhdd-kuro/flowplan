@@ -7,7 +7,7 @@ import * as Y from "yjs";
 import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-offline-changes-"));
 const { id, run } = await import("../modules/platform/db");
-const { command, bootstrap, pageData } = await import("../modules/platform/api");
+const { command, bootstrap, pageData } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { rowDocumentData } = await import("../modules/document-model/row-document");
 const { htmlState } = await import("../modules/document-model/document-server");

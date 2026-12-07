@@ -20,7 +20,7 @@ import { requirePage, pageRole, spaceRole } from "@/modules/workspaces/permissio
 import { journalDayTitlePattern } from "@/modules/journal/journal-extras";
 import { inPinJournal, lockedPageIds, pinJournalPageIds, requireUnlocked } from "@/modules/page-locks/page-locks";
 import { encryptedPageIds, requirePlaintext, requirePlaintextSpace } from "@/modules/auth/e2ee-server";
-import { database, rows } from "@/modules/platform/api";
+import { database, rows } from "@/modules/api/api";
 import { relatedData } from "@/modules/databases/related-data";
 import { computedCells } from "@/modules/databases/database";
 import { cellText } from "@/modules/shared/cell-text";

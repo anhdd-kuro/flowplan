@@ -8,7 +8,7 @@ import { join } from "node:path";
 import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-last-workspace-"));
 const { run, id } = await import("../modules/platform/db");
-const { bootstrap } = await import("../modules/platform/api");
+const { bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { WORKSPACE_COOKIE, lastWorkspace, workspaceCookie } = await import("../modules/workspaces/last-workspace");
 

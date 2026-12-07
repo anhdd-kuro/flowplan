@@ -450,7 +450,7 @@ async function grantKinds() {
 }
 
 // Synced blocks made on a journal day were created at the root of the
-// space, outside the journal and so outside its PIN (modules/platform/api.ts
+// space, outside the journal and so outside its PIN (modules/api/api.ts
 // synced.create now puts them under the journal). Each such block – a
 // synced page without a parent – moves under the journal of the earliest
 // day in its space that shows it. Blocks no journal day shows stay where

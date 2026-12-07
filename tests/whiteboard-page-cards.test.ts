@@ -10,7 +10,7 @@ import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-page-cards-"));
 const { run, id } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const api = await import("../modules/platform/api");
+const api = await import("../modules/api/api");
 const { pagePreview } = await import("../modules/documents/page-preview");
 const { fullPageCard, newPageCard, wheelScrollsCard, FULL_CARD_MIN } = await import("../modules/whiteboards/whiteboard-page-cards");
 

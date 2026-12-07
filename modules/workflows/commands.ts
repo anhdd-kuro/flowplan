@@ -1,4 +1,4 @@
-// The workflow actions of POST /api/command (modules/platform/api.ts) and the reads of
+// The workflow actions of POST /api/command (modules/api/api.ts) and the reads of
 // GET /api/workflows… (app/api/[...path]/handler.ts) – the API contract is in
 // docs/specs/workflows.md §11.1 ("Vertrag Welle 1").
 import { z } from "zod";

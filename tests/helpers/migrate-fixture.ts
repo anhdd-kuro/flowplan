@@ -21,7 +21,7 @@ const QUERIES = ["planung", "Projekt", "kuhlschrank", "réunion", "eleve", "项�
 
 if (mode === "seed") {
   const { createWorkspace } = await import("../../modules/workspaces/seed");
-  const { command, bootstrap, database } = await import("../../modules/platform/api");
+  const { command, bootstrap, database } = await import("../../modules/api/api");
   const owner = async (name: string) => {
     const uid = id();
     await run("INSERT INTO users(id,subject,name,email) VALUES(?,?,?,?)", uid, `local:${uid}`, name, `${name.toLowerCase()}@example.test`);

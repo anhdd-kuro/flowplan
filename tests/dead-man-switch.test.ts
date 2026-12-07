@@ -16,7 +16,7 @@ process.env.APP_URL = "https://flowplan.example.test";
 process.env.SMTP_HOST = "smtp.example.test";
 process.env.SMTP_FROM = "Flowplan <noreply@flowplan.example.test>";
 const { id, run, one, all } = await import("../modules/platform/db");
-const { command } = await import("../modules/platform/api");
+const { command } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const dm = await import("../modules/auth/dead-man-switch");
 const { deadmanHerePage, deadmanHere } = await import("../modules/auth/dead-man-page");
@@ -105,7 +105,7 @@ test("arming: validated, limited, listed back; guests, tokens and demos refused"
   }
   await assert.rejects(act({ ...alice, apiScope: "write" }, { action: "deadman.checkin" }), /API-Token/);
   await assert.rejects(dm.deadmanCommand({ ...alice, demo: true }, "deadman.save", {}), /Demo/);
-  const { tokenRefusedActionPrefixes } = await import("../modules/platform/openapi");
+  const { tokenRefusedActionPrefixes } = await import("../modules/api/openapi");
   assert.ok((tokenRefusedActionPrefixes as readonly string[]).includes("deadman."));
 });
 

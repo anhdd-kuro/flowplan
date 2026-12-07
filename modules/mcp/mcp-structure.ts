@@ -12,7 +12,7 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
 import { all, one, transaction } from "@/modules/platform/db";
-import { command, database } from "@/modules/platform/api";
+import { command, database } from "@/modules/api/api";
 import { view as viewSchema } from "@/modules/databases/database-schema";
 import { calendarSchema } from "@/modules/databases/database-calendar";
 import { timelineSchema, NEW_TIMELINE } from "@/modules/databases/database-timeline";

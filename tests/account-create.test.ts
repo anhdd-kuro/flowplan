@@ -16,7 +16,7 @@ delete process.env.SMTP_HOST;
 delete process.env.OIDC_ISSUER;
 delete process.env.FLOWPLAN_LOCAL_LOGIN;
 const { id, one, all, run } = await import("../modules/platform/db");
-const { command } = await import("../modules/platform/api");
+const { command } = await import("../modules/api/api");
 const { identityFromToken } = await import("../modules/auth/auth");
 const { HttpError } = await import("../modules/platform/http-error");
 const mail = await import("../modules/notifications/mail");

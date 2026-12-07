@@ -29,7 +29,7 @@ import { EditorState } from "@tiptap/pm/state";
 import type { Node as PMNode } from "@tiptap/pm/model";
 import { HttpError } from "@/modules/platform/http-error";
 import { audit, one } from "@/modules/platform/db";
-import { command, database } from "@/modules/platform/api";
+import { command, database } from "@/modules/api/api";
 import { requireMember, requirePage, spaceRole } from "@/modules/workspaces/permissions";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { requireRow } from "@/modules/record-access/require-row";

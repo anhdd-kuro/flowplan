@@ -1,6 +1,6 @@
 // Values kept across requests under a version (#383): the roles of all
 // pages of a workspace for a person (modules/workspaces/permissions.ts) and the page list
-// of the bootstrap (modules/platform/api.ts). The versions live in the database
+// of the bootstrap (modules/api/api.ts). The versions live in the database
 // (cache_versions, schema 109); triggers give them a new random value on
 // every write that can change what is kept (modules/platform/db.ts
 // migrateCacheVersions()) – by any code path, an older version or another

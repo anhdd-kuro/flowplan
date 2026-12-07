@@ -24,7 +24,7 @@ import { cookies } from "next/headers";
 import { SHARE_COOKIE, shareState, withShareCookie } from "@/modules/publishing/share-access";
 import { SharePasswordForm } from "./share-password-form";
 import { one } from "@/modules/platform/db";
-import { database, publicRows as rows } from "@/modules/platform/api";
+import { database, publicRows as rows } from "@/modules/api/api";
 import { publicPage, publicFile, publicBoardItem, publishedLinkPages, publicationNotice, shareAppearance } from "@/modules/publishing/publication";
 import { PersonalFontStyle } from "@/modules/settings/ui/personal-font-style";
 import { renderedTheme } from "@/modules/publishing/custom-domains";

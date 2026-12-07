@@ -11,7 +11,7 @@ import type { Bootstrap, Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-notification-inbox-"));
 const { one, all, run, id, db } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { command, bootstrap } = await import("../modules/platform/api");
+const { command, bootstrap } = await import("../modules/api/api");
 const { translate } = await import("../modules/i18n/i18n");
 const { notificationLine, notificationActionLabel, similarKey } = await import("../modules/notifications/notification-display");
 const { notificationCategory } = await import("../modules/notifications/notification-kinds");

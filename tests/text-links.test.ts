@@ -7,7 +7,7 @@ import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-text-links-"));
 const { all, one, run, id } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { command, bootstrap } = await import("../modules/platform/api");
+const { command, bootstrap } = await import("../modules/api/api");
 const { textBacklinks } = await import("../modules/documents/text-backlinks");
 const { drainTextLinks, linkTargets, markAllTextLinks } = await import("../modules/documents/text-links");
 const { runDataSteps, TEXT_LINKS_STEP } = await import("../modules/platform/data-steps");

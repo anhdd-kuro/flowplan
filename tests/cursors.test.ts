@@ -452,7 +452,7 @@ test("audience: streams on other instances count (cluster bus); a stale instance
 // #418: the editor's cursor carried in its save (modules/documents/cursor-ride.ts).
 test("a save carries the cursor: presence updated and sent to the others like a request of its own", async () => {
   const { carriedPresence, presenceAfterSync } = await import("../modules/documents/editor-presence");
-  const { command } = await import("../modules/platform/api");
+  const { command } = await import("../modules/api/api");
   const { documentKey, watchDocument } = await import("../modules/document-model/document-live");
   const f = await fixture();
   const base = new Y.Doc();

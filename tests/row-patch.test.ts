@@ -44,7 +44,7 @@ test("the base holds the shown values of the changed properties", () => {
 test("row.update: answers with the version, applies an untouched patch, refuses a real conflict", async () => {
   process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-row-patch-"));
   const { id, run } = await import("../modules/platform/db");
-  const { bootstrap, command, pageData } = await import("../modules/platform/api");
+  const { bootstrap, command, pageData } = await import("../modules/api/api");
   const { createWorkspace } = await import("../modules/workspaces/seed");
   const uid = id();
   await run("INSERT INTO users(id,subject,name,email) VALUES(?,?,?,?)", uid, uid, "Alex", "alex@test.invalid");

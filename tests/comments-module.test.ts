@@ -16,7 +16,7 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-comments-mo
 process.env.APP_URL = "https://flowplan.example.test";
 delete process.env.OIDC_ISSUER;
 const { id, one, all, run } = await import("../modules/platform/db");
-const { command, bootstrap, pageData } = await import("../modules/platform/api");
+const { command, bootstrap, pageData } = await import("../modules/api/api");
 const { HttpError } = await import("../modules/platform/http-error");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { saveInstanceSettings } = await import("../modules/admin/instance-settings");

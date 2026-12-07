@@ -19,10 +19,10 @@ after(async () => {
 });
 const { run, id, one } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { command, bootstrap } = await import("../modules/platform/api");
+const { command, bootstrap } = await import("../modules/api/api");
 const pref = { ...(await import("../modules/ui/motion-pref")), ...(await import("../modules/ui/motion-pref-client")) };
 const { motionLevel, prefersReducedMotion } = await import("../modules/ui/motion");
-const { commandActions } = await import("../modules/platform/openapi");
+const { commandActions } = await import("../modules/api/openapi");
 
 async function account(name: string) {
   const uid = id();
@@ -89,7 +89,7 @@ test("each person saves the choice; it comes with the bootstrap and is validated
 
 test("the command is documented in the API", () => {
   const doc = commandActions.find((a) => a.action === "profile.motion");
-  assert.ok(doc, "profile.motion in modules/platform/openapi.ts");
+  assert.ok(doc, "profile.motion in modules/api/openapi.ts");
   assert.equal(doc!.input.safeParse({ action: "profile.motion", motion: "off" }).success, true);
   assert.equal(doc!.input.safeParse({ action: "profile.motion", motion: "slow" }).success, false);
 });

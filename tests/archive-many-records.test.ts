@@ -11,7 +11,7 @@ import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-archive-large-"));
 const { one, all, run, id, sql } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { command, database } = await import("../modules/platform/api");
+const { command, database } = await import("../modules/api/api");
 const { exportArchive, importArchive, readZip, MAX_ARCHIVE_ROWS } = await import("../modules/import-export/archive");
 
 async function user(name: string): Promise<Identity> {

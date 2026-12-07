@@ -9,7 +9,7 @@ const { run, one, all } = await import("../modules/platform/db");
 const { startDemo, endDemo, cleanupDemos, demoAllows } = await import("../modules/auth/demo");
 const { saveInstanceSettings, instanceSettings } = await import("../modules/admin/instance-settings");
 const { identityFromToken } = await import("../modules/auth/auth");
-const { command, bootstrap } = await import("../modules/platform/api");
+const { command, bootstrap } = await import("../modules/api/api");
 
 async function session(userId: string, expires = Date.now() + 60_000) {
   const token = randomBytes(16).toString("hex");

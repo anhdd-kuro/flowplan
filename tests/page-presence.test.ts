@@ -8,7 +8,7 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-page-presen
 const { id, run, one, writeGeneration, transaction } = await import("../modules/platform/db");
 const { purgePages } = await import("../modules/workspaces/workspace-lifecycle");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { command, bootstrap, pageData } = await import("../modules/platform/api");
+const { command, bootstrap, pageData } = await import("../modules/api/api");
 const { withReadMemo } = await import("../modules/platform/read-memo");
 const { notePresence, pagePresence, PRESENT_MS } = await import("../modules/documents/page-presence");
 

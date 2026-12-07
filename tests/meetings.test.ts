@@ -18,7 +18,7 @@ delete process.env.WHISPER_DIARIZE;
 const { run, one, all, id } = await import("../modules/platform/db");
 const { createWorkspace, createPage } = await import("../modules/workspaces/seed");
 const { identityFromToken } = await import("../modules/auth/auth");
-const { command } = await import("../modules/platform/api");
+const { command } = await import("../modules/api/api");
 const { identityFromApiToken } = await import("../modules/auth/api-tokens");
 const { htmlState } = await import("../modules/document-model/document-server");
 const { myTasks } = await import("../modules/tasks/doc-tasks");

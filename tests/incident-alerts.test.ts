@@ -17,7 +17,7 @@ process.env.SMTP_FROM = "flowplan@example.test";
 delete process.env.FLOWPLAN_MESSENGER_ALLOW_PRIVATE;
 const { run, one, all, id } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { command, bootstrap } = await import("../modules/platform/api");
+const { command, bootstrap } = await import("../modules/api/api");
 const { openIncident } = await import("../modules/auth/security-detect");
 const { queueNotificationDigests } = await import("../modules/notifications/mail");
 const { notificationUrl, loginReturnPath } = await import("../modules/document-model/page-location");

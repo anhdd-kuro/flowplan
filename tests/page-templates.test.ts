@@ -14,7 +14,7 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(
   join(tmpdir(), "flowplan-template-assets-"),
 );
 const { id, one, run } = await import("../modules/platform/db");
-const { command, bootstrap } = await import("../modules/platform/api");
+const { command, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { listPageTemplates } = await import("../modules/templates/page-templates");
 const { exportArchive, importArchive, readZip, writeZip } =

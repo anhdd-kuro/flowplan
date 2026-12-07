@@ -11,7 +11,7 @@
 // No custom CSS: CSS can read out content (attribute selectors with
 // background URLs) and would break with every update of the app.
 // Pure: no React, no DOM, no database (the server part is
-// modules/appearance/workspace-fonts.ts and the commands in modules/platform/api.ts).
+// modules/appearance/workspace-fonts.ts and the commands in modules/api/api.ts).
 import { z } from "zod";
 import { BUNDLED_FONT_IDS, CUSTOM_PREFIX, DEFAULT_FONTS, FONT_SLOTS, bundledFontFaces, customFamily, customFontId, fontStack, type FontCategory, type FontSlot } from "./theme-fonts";
 

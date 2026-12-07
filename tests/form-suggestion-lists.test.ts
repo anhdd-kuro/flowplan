@@ -11,7 +11,7 @@ import { join } from "node:path";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-form-lists-"));
 process.env.APP_URL = "https://flowplan.example.test";
 const { id, run } = await import("../modules/platform/db");
-const { command, bootstrap, database } = await import("../modules/platform/api");
+const { command, bootstrap, database } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { formSettings, getForm } = await import("../modules/forms/forms");
 const { formConfigSchema, suggestionList } = await import("../modules/forms/form-settings");

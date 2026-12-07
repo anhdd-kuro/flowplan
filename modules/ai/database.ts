@@ -15,7 +15,7 @@ import { assertFieldsWritable, hiddenFieldsFor, stripCells } from "@/modules/rec
 import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
 import { all, audit, one, run } from "@/modules/platform/db";
-import { command, database } from "@/modules/platform/api";
+import { command, database } from "@/modules/api/api";
 import { isGuest, requireMember, requirePage } from "@/modules/workspaces/permissions";
 import { hiddenRowIds, rowRoleResolver, assertRowAccess } from "@/modules/record-access/row-access";
 import type { Field, Identity, Page, User } from "@/modules/shared/types";

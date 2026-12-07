@@ -11,11 +11,11 @@ import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-personal-font-"));
 const { run, id, one } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { command, bootstrap } = await import("../modules/platform/api");
+const { command, bootstrap } = await import("../modules/api/api");
 const font = await import("../modules/settings/personal-font");
 const { BUNDLED_FONTS, DEFAULT_FONTS, SYSTEM_FONT, fontStack } = await import("../modules/appearance/theme-fonts");
 const { themeCss } = await import("../modules/appearance/workspace-theme");
-const { commandActions } = await import("../modules/platform/openapi");
+const { commandActions } = await import("../modules/api/openapi");
 const { SETTINGS_SECTIONS } = await import("../modules/settings/settings-sections");
 
 async function account(name: string) {

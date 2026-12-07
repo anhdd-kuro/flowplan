@@ -10,7 +10,7 @@ import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-footnotes-"));
 const { id, run } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { command, bootstrap } = await import("../modules/platform/api");
+const { command, bootstrap } = await import("../modules/api/api");
 const { htmlState, stateHtml } = await import("../modules/document-model/document-server");
 const { documentExtensions, documentSchema } = await import("../modules/document-model/document-schema");
 const { footnoteList, footnoteTexts, renderFootnotes } = await import("../modules/document-model/footnotes");

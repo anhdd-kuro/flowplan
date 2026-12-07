@@ -11,7 +11,7 @@ import { join } from "node:path";
 import type { Identity, Row } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-record-previews-"));
 const { id, run, one, all } = await import("../modules/platform/db");
-const { bootstrap, command, pageData } = await import("../modules/platform/api");
+const { bootstrap, command, pageData } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { documentPreview } = await import("../modules/documents/document-preview");
 

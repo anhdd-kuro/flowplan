@@ -13,7 +13,7 @@ delete process.env.FLOWPLAN_MARKETPLACE_URL;
 const setup = await import("./helpers/workflow-setup");
 const { owner, viewer, guest, wid, space, act, user, node, chain, workflow } = setup;
 const { one, run } = await import("../modules/platform/db");
-const { command } = await import("../modules/platform/api");
+const { command } = await import("../modules/api/api");
 const { readZip, writeZip } = await import("../modules/import-export/archive");
 const pkgs = await import("../modules/marketplace/marketplace-package");
 const check = await import("../modules/marketplace/marketplace-check");

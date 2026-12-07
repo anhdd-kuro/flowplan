@@ -14,7 +14,7 @@ import { mapAsync } from "../modules/shared/each-async";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-linked-"));
 const { id, run, one, all } = await import("../modules/platform/db");
 const { command, database, rows, bootstrap, pageData } =
-  await import("../modules/platform/api");
+  await import("../modules/api/api");
 const { linkedDatabaseData } = await import("../modules/databases/linked-databases");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { exportArchive, importArchive } = await import("../modules/import-export/archive");

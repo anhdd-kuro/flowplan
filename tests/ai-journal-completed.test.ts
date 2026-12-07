@@ -17,7 +17,7 @@ delete process.env.FLOWPLAN_AI;
 delete process.env.FLOWPLAN_AI_FEATURES;
 delete process.env.FLOWPLAN_ENCRYPTION_KEY;
 const { id, run, one } = await import("../modules/platform/db");
-const { command, database, bootstrap } = await import("../modules/platform/api");
+const { command, database, bootstrap } = await import("../modules/api/api");
 const { createWorkspace, createPage } = await import("../modules/workspaces/seed");
 const { identityFromToken } = await import("../modules/auth/auth");
 const { rollJournal } = await import("../modules/journal/journal");

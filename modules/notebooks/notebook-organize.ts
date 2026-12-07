@@ -2,7 +2,7 @@
 // and bookmarks of sheets, links on sheets, the table of contents, several
 // sheets at once (duplicate, delete into the notebook's trash, restore) and
 // sheets copied or moved into another notebook. Data model and pure helpers:
-// modules/notebooks/notebook-organize-model.ts; the commands: modules/platform/api.ts → notebookCommand
+// modules/notebooks/notebook-organize-model.ts; the commands: modules/api/api.ts → notebookCommand
 // (modules/notebooks/notebook.ts), the transfer through transferSheets.
 //
 //   notebook_sheets.title / .bookmark / .links    per sheet

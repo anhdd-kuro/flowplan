@@ -100,7 +100,7 @@ test("the browser's copy: the first bootstrap at once, a save wins over an older
 
 // ---- stored per person ----
 const { id, one, run } = await import("../modules/platform/db");
-const { command, bootstrap } = await import("../modules/platform/api");
+const { command, bootstrap } = await import("../modules/api/api");
 const { identityFromToken } = await import("../modules/auth/auth");
 const { HttpError } = await import("../modules/platform/http-error");
 const { createWorkspace } = await import("../modules/workspaces/seed");

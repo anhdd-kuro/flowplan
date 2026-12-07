@@ -1,6 +1,6 @@
 // What widgets, Live Activities and Shortcuts of the mobile apps do
 // (POST /api/mobile/widgets/action, modules/mobile/mobile-widgets.ts). Every action
-// goes through the command of the web app where one exists (modules/platform/api.ts
+// goes through the command of the web app where one exists (modules/api/api.ts
 // command()), so permissions, locks, versions, the activity log, webhooks,
 // automations and notifications behave exactly as after a click in the
 // browser. The device token gets writing rights only for these actions.
@@ -10,7 +10,7 @@ import { z } from "zod";
 import { Fragment } from "@tiptap/pm/model";
 import { audit, id, one, onTransactionRollback, run, transaction } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
-import { command } from "@/modules/platform/api";
+import { command } from "@/modules/api/api";
 import { ct } from "@/modules/i18n/content-locale";
 import { doneRule, writableDueField } from "@/modules/databases/database-settings-schema";
 import { databaseSettings } from "@/modules/databases/database-settings";

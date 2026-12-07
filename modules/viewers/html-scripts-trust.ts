@@ -72,7 +72,7 @@ async function previewableHash(file: StoredFile & { size?: number | null }) {
 
 // What allowing needs: scripts allowed on the instance, a file the person
 // may read, an HTML file within the preview's limit – and its hash. Read
-// from disk, so modules/platform/api.ts calls it before the command's transaction.
+// from disk, so modules/api/api.ts calls it before the command's transaction.
 export async function htmlScriptsHash(user: Identity, input: Record<string, unknown>) {
   const fileId = z.uuid().parse(input.fileId);
   if (!htmlPreviewScriptsAllowed()) throw new HttpError(409, ct("Skripte in HTML-Vorschauen sind auf dieser Instanz abgeschaltet.", "Scripts in HTML previews are switched off on this instance."));

@@ -16,7 +16,7 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(
 );
 const { one, all, run, id } = await import("../modules/platform/db");
 const { runDataSteps, REACTION_EMOJI_STEP } = await import("../modules/platform/data-steps");
-const { command } = await import("../modules/platform/api");
+const { command } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { htmlState } = await import("../modules/document-model/document-server");
 const { inlineThreads, withCommentDocument } =

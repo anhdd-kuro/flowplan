@@ -3,7 +3,7 @@
 // Kontingente): administrators add people to directory groups ("dir:<name>",
 // modules/admin/group-keys.ts) and remove them without the SCIM API, LDAP or the
 // identity provider. Administrators only (the commands call requireAdmin;
-// API tokens never administer, modules/platform/api.ts), every change audited.
+// API tokens never administer, modules/api/api.ts), every change audited.
 //
 // Where a hand-made membership is stored – the rule:
 // - A SCIM group of that name exists (the name compared without case, as

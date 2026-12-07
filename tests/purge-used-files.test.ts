@@ -12,7 +12,7 @@ import type { Identity } from "../modules/shared/types";
 const dir = mkdtempSync(join(tmpdir(), "flowplan-purge-used-files-"));
 process.env.FLOWPLAN_DATA_DIR = dir;
 const { one, run, id } = await import("../modules/platform/db");
-const { command, bootstrap } = await import("../modules/platform/api");
+const { command, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 
 const uid = id();

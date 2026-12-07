@@ -31,7 +31,7 @@ function mediaServerOff() {
 
 const { AccessToken, TokenVerifier, TrackSource } = await import("livekit-server-sdk");
 const { id, run, one, all } = await import("../modules/platform/db");
-const { command, bootstrap } = await import("../modules/platform/api");
+const { command, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { setWorkspaceModules } = await import("../modules/feature-modules/workspace-modules");
 const config = await import("../modules/calls/media-config");

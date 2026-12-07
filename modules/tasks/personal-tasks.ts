@@ -50,7 +50,7 @@ import { taskFields } from "./task-database-fields";
 import type { Field, Identity, Page } from "@/modules/shared/types";
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
-const api = import("@/modules/platform/api");
+const api = import("@/modules/api/api");
 
 // The page, when it still exists and the person may write into it.
 export async function personalTaskPage(user: Identity, workspaceId: string): Promise<Page | null> {

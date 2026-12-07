@@ -12,7 +12,7 @@ delete process.env.FLOWPLAN_AI;
 const { run, one, all, id } = await import("../modules/platform/db");
 const { createWorkspace, createPage } = await import("../modules/workspaces/seed");
 const { identityFromToken } = await import("../modules/auth/auth");
-const { command } = await import("../modules/platform/api");
+const { command } = await import("../modules/api/api");
 const { prepareAsk, askWorkspaces } = await import("../modules/ai/ask");
 const { setMailSender } = await import("../modules/notifications/mail");
 const { setWeeklyDigest, weeklyDigestPrefs, digestDue, localTime, buildWeeklyDigest, queueWeeklyDigests, weeklyDigestMail } = await import("../modules/notifications/weekly-digest");

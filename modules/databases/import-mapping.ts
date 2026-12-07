@@ -1,7 +1,7 @@
 // Which column of a CSV or Excel sheet goes into which property of the
 // database it is imported into (#779): the mapping step of the import
 // (modules/databases/ui/import-mapping.tsx). Client-safe and pure; the server checks
-// what it is sent again (rows.import, modules/platform/api.ts).
+// what it is sent again (rows.import, modules/api/api.ts).
 //
 // - A column goes into the property of its name – letter case and spaces
 //   aside (foldName) –, else into a new property of the type its values

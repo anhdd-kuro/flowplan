@@ -30,7 +30,7 @@ import {
   type Estimation,
   type EstimationView,
 } from "./whiteboard-estimation";
-import { command } from "@/modules/platform/api";
+import { command } from "@/modules/api/api";
 import type { Field, Identity, Page } from "@/modules/shared/types";
 import { onBus } from "@/modules/platform/cluster/bus";
 

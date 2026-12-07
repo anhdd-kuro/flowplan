@@ -6,7 +6,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { all, one } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
-import { command } from "@/modules/platform/api";
+import { command } from "@/modules/api/api";
 import { openSecret } from "@/modules/ai/secrets";
 import { quietly } from "@/modules/notifications/webhooks";
 import { moduleOff } from "@/modules/feature-modules/instance-modules";

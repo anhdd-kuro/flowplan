@@ -13,9 +13,9 @@ import { layoutMarginCards, marginExtent, type MarginItem } from "../modules/com
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-comment-margin-"));
 const { run, id, one } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { command, bootstrap } = await import("../modules/platform/api");
+const { command, bootstrap } = await import("../modules/api/api");
 const pref = { ...(await import("../modules/comments/comment-margin-pref")), ...(await import("../modules/comments/comment-margin-pref-client")) };
-const { commandActions } = await import("../modules/platform/openapi");
+const { commandActions } = await import("../modules/api/openapi");
 
 const tops = (items: MarginItem[], options?: Parameters<typeof layoutMarginCards>[1]) =>
   Object.fromEntries(layoutMarginCards(items, options).map((p) => [p.id, p.top]));

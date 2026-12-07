@@ -8,7 +8,7 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(
   join(tmpdir(), "flowplan-row-access-"),
 );
 const { id, run, one } = await import("../modules/platform/db");
-const { command, bootstrap, pageData } = await import("../modules/platform/api");
+const { command, bootstrap, pageData } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { rowDocumentData } = await import("../modules/document-model/row-document");
 const { searchWorkspace } = await import("../modules/search/search-index");

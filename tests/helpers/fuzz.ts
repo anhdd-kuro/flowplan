@@ -4,7 +4,7 @@
 // A world of two workspaces is seeded: A (owner, an editor, a viewer and a
 // guest with one shared page) and B (an outsider's own). Then every
 // /api/command action – names and the input fields each one reads taken
-// from modules/platform/api.ts itself – gets random and malformed payloads as the
+// from modules/api/api.ts itself – gets random and malformed payloads as the
 // editor, the viewer, the guest and the outsider, through the real route
 // handler (app/api/[...path]/handler.ts, in a Next request scope from
 // tests/helpers/next-request.ts), as JSON text: wrong types, missing
@@ -258,17 +258,17 @@ export class Gen {
 }
 export const PROTO_KEYS = ["__proto__", "constructor", "prototype", "toString", "valueOf", "hasOwnProperty", "__defineGetter__"];
 
-// ---- The actions of /api/command, read from modules/platform/api.ts ----
+// ---- The actions of /api/command, read from modules/api/api.ts ----
 
 // What the fuzzer knows of an action's input: the fields it reads, and per
 // field what its schema wants (learnt from the ZodErrors of plain payloads).
 export type Hint = { type?: string; values?: unknown[]; format?: string; nonEmpty?: boolean; keys?: Record<string, Hint> };
 export type ActionSpec = { action: string; fields: string[]; hints?: Record<string, Hint> };
 export function commandActions(root: string): ActionSpec[] {
-  const source = readFileSync(join(root, "modules/platform/api.ts"), "utf8");
+  const source = readFileSync(join(root, "modules/api/api.ts"), "utf8");
   const start = source.indexOf("const execute = async () => {");
   const end = source.indexOf('throw new HttpError(400, "Unbekannte Aktion.")', start);
-  if (start < 0 || end < 0) throw new Error("fuzz: the command switch of modules/platform/api.ts was not found");
+  if (start < 0 || end < 0) throw new Error("fuzz: the command switch of modules/api/api.ts was not found");
   const body = source.slice(start, end);
   const matches = [...body.matchAll(/case "([^"]+)":/g)];
   const specs: ActionSpec[] = [];
@@ -356,7 +356,7 @@ export type World = {
 };
 
 type Db = typeof import("../../modules/platform/db");
-type Api = typeof import("../../modules/platform/api");
+type Api = typeof import("../../modules/api/api");
 let modules: {
   db: Db;
   api: Api;
@@ -372,7 +372,7 @@ export const APP_URL = "https://flowplan.example.test";
 export async function createWorld(root: string): Promise<World> {
   blockNetwork();
   const db = await import("../../modules/platform/db");
-  const api = await import("../../modules/platform/api");
+  const api = await import("../../modules/api/api");
   const auth = await import("../../modules/auth/auth");
   const seed = await import("../../modules/workspaces/seed");
   const general = await import("../../app/api/[...path]/handler");
@@ -740,7 +740,7 @@ function learnHint(hints: Record<string, Hint>, path: readonly PropertyKey[], is
   return JSON.stringify(hint) !== before;
 }
 
-// Plain payloads per action, called directly (modules/platform/api.ts command) as the
+// Plain payloads per action, called directly (modules/api/api.ts command) as the
 // editor: what their ZodErrors name becomes the action's hints, until the
 // payload passes the schemas or nothing new is learnt.
 export async function learnActions(world: World, specs: ActionSpec[], rng: Rng, report: (f: Finding) => void, rounds = 6) {

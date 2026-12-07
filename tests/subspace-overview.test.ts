@@ -12,7 +12,7 @@ import { join } from "node:path";
 import type { Identity, Space } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-subspace-overview-"));
 const { id, run, one, all, SCHEMA_VERSION } = await import("../modules/platform/db");
-const { command } = await import("../modules/platform/api");
+const { command } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { spaceCardValues } = await import("../modules/workspaces/subspaces");
 const { DEFAULT_SPACE_ICON } = await import("../modules/workspaces/space-appearance");

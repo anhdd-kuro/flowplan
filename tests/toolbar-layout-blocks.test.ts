@@ -11,7 +11,7 @@ import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-toolbar-blocks-"));
 const { run, id, one } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { command, bootstrap } = await import("../modules/platform/api");
+const { command, bootstrap } = await import("../modules/api/api");
 const { saveInstanceSettings, instanceSettings } = await import("../modules/admin/instance-settings");
 const L = await import("../modules/documents/toolbar-layout");
 type Layout = import("../modules/documents/toolbar-layout").ToolbarLayout;

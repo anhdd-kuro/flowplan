@@ -10,7 +10,7 @@ import type { Identity, Page } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-search-visits-"));
 const { all, one, run, id } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { command, bootstrap, database } = await import("../modules/platform/api");
+const { command, bootstrap, database } = await import("../modules/api/api");
 const { searchWorkspace, recentlyVisited, refreshSearchIndex } = await import("../modules/search/search-index");
 const { recordSearchVisit, pruneSearchVisits, frecency, ENTRIES_KEPT, RETENTION_DAYS, VISITS_KEPT } = await import("../modules/search/search-visits");
 const { visitPage } = await import("../modules/documents/page-activity");

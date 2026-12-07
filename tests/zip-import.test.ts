@@ -10,7 +10,7 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(
 );
 const { all, one, run, id } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { bootstrap, database, rows } = await import("../modules/platform/api");
+const { bootstrap, database, rows } = await import("../modules/api/api");
 const { writeZip } = await import("../modules/import-export/archive");
 const { importZip, inferField, importDate, exportTitle } =
   await import("../modules/import-export/zip-import");
@@ -183,7 +183,7 @@ test("files above 10 MB: nested ZIPs always, attachments up to the upload limit"
 });
 
 test("Flowplan's own Markdown export comes back with its tree, titles and databases", async () => {
-  const { command } = await import("../modules/platform/api");
+  const { command } = await import("../modules/api/api");
   const { exportMarkdown } = await import("../modules/import-export/markdown-export");
   const { htmlState } = await import("../modules/document-model/document-server");
   const act = async (b: Record<string, unknown>) => (await command(owner, { workspaceId: wid, ...b })) as { id: string };

@@ -21,7 +21,7 @@ const backup = await import("../modules/admin/pg-backup");
 const skip = !onPostgres ? "PostgreSQL only" : !(await backup.pgDumpAvailable()) ? "pg_dump/pg_restore are not installed" : false;
 
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { command, bootstrap } = await import("../modules/platform/api");
+const { command, bootstrap } = await import("../modules/api/api");
 const { runScheduledBackup } = await import("../modules/admin/scheduled-backup");
 const { searchWorkspace, refreshSearchIndex } = await import("../modules/search/search-index");
 const { toVector } = await import("../modules/ai/semantic");

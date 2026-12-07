@@ -14,12 +14,12 @@ import type { Identity } from "../modules/shared/types";
 const dir = mkdtempSync(join(tmpdir(), "flowplan-html-trust-"));
 process.env.FLOWPLAN_DATA_DIR = dir;
 const { run, id, one } = await import("../modules/platform/db");
-const { command, bootstrap } = await import("../modules/platform/api");
+const { command, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { readableFile } = await import("../modules/files/file-access");
 const { htmlPreviewResponse, HTML_PREVIEW_REMEMBERED_HEADER } = await import("../modules/viewers/html-preview");
 const { htmlScriptsRemembered, htmlScriptsList, htmlScriptsEntries, HTML_SCRIPTS_MAX } = await import("../modules/viewers/html-scripts-trust");
-const { commandActionNames } = await import("../modules/platform/openapi");
+const { commandActionNames } = await import("../modules/api/openapi");
 const { HttpError } = await import("../modules/platform/http-error");
 
 async function user(name: string): Promise<Identity> {

@@ -12,7 +12,7 @@ import type { Field, Identity, Page } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-tag-fields-"));
 const { one, run, id } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { command, bootstrap, pageData, database } = await import("../modules/platform/api");
+const { command, bootstrap, pageData, database } = await import("../modules/api/api");
 const { searchWorkspace } = await import("../modules/search/search-index");
 const { tagListing } = await import("../modules/documents/page-properties-server");
 const { prepareTagFields, taggedRecords } = await import("../modules/databases/tag-fields");

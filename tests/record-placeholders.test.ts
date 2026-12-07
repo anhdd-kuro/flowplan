@@ -17,7 +17,7 @@ import { undoFor } from "../modules/app-shell/undo";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-placeholders-"));
 const { id, run, one, all } = await import("../modules/platform/db");
-const { command, database, bootstrap } = await import("../modules/platform/api");
+const { command, database, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { replaceRowDocument } = await import("../modules/document-model/row-document");
 

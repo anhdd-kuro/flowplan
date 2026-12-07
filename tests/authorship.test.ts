@@ -8,7 +8,7 @@ import { initProseMirrorDoc } from "@tiptap/y-tiptap";
 import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-authorship-"));
 const { id, run, all } = await import("../modules/platform/db");
-const { command, bootstrap, pageData } = await import("../modules/platform/api");
+const { command, bootstrap, pageData } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { documentSchema } = await import("../modules/document-model/document-schema");
 const { rowDocumentData } = await import("../modules/document-model/row-document");

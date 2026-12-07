@@ -36,7 +36,7 @@
       "name": "page-access",
       "modules": {
         "page-locks": "whether a page is behind a journal PIN or a protection password the person has not opened; every feature that reads pages asks it (requireUnlocked, journalLocked, lockedPageIds). Above cross-cutting: it needs auth (encryptedPageIds, failuresSince) and workspaces (permissions), which are in one peer cycle; files, notifications, workspaces, auth and admin calling it are the remaining upward edges",
-        "record-access": "who sees and changes which records and properties of a database (row-access, field-access, the tags a guest sees, requireRow, a template's readable cells); every feature that reads database records asks it. Needs workspaces (pageRole, requirePage), page-locks (requireUnlocked) and the formula parser (shared/formula.ts) only; workspaces, files, notifications and platform/api.ts calling it are upward edges"
+        "record-access": "who sees and changes which records and properties of a database (row-access, field-access, the tags a guest sees, requireRow, a template's readable cells); every feature that reads database records asks it. Needs workspaces (pageRole, requirePage), page-locks (requireUnlocked) and the formula parser (shared/formula.ts) only; workspaces, files and notifications calling it are upward edges"
       }
     },
     {
@@ -60,6 +60,12 @@
       "name": "shell",
       "modules": {
         "app-shell": "the client frame: sidebar, routing, dialogs; may import anything, including settings"
+      }
+    },
+    {
+      "name": "api",
+      "modules": {
+        "api": "the command API (api.ts: command, bootstrap, the page and record actions) and its OpenAPI document (openapi.ts) compose every feature and import app-shell files, so they sit above the shell; the lower files that call command() back are upward edges"
       }
     }
   ]

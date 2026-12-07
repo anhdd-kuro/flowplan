@@ -1174,7 +1174,7 @@ export async function messageToPage(user: Identity, input: unknown) {
   if (!spaceId) fail(400, "Wähle einen Bereich für die Seite.");
   const text = await readableText(user, channel.workspace_id, message.text!);
   const title = b.title || text.split("\n")[0].replace(/[#*_`>~]/g, "").trim().slice(0, 120) || "Aus dem Chat";
-  const { command } = await import("@/modules/platform/api");
+  const { command } = await import("@/modules/api/api");
   const created = (await command(user, { action: "page.create", workspaceId: channel.workspace_id, spaceId, ...(b.parentId ? { parentId: b.parentId } : {}), title, kind: "document" }, true)) as { id: string };
   const { markdownToHtml } = await import("@/modules/import-export/markdown-import");
   const { htmlState } = await import("@/modules/document-model/document-server");
@@ -1332,7 +1332,7 @@ export async function rekeyDirectConversations(userId: string) {
   }
 }
 
-// ---- Commands (modules/platform/api.ts) ----
+// ---- Commands (modules/api/api.ts) ----
 
 export const CHAT_ACTIONS = [
   "chat.channel.create",

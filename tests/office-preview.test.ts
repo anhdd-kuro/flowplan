@@ -20,7 +20,7 @@ import { diagramPng } from "./helpers/png";
 const dir = mkdtempSync(join(tmpdir(), "flowplan-office-preview-"));
 process.env.FLOWPLAN_DATA_DIR = dir;
 const { run, id } = await import("../modules/platform/db");
-const { command, bootstrap } = await import("../modules/platform/api");
+const { command, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { readableFile } = await import("../modules/files/file-access");
 const { readOffice, officePreviewLimit, officePreviewResponse, officeImageResponse, shownImages } = await import("../modules/viewers/office-preview");

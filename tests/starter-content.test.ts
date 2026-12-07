@@ -12,7 +12,7 @@ import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-starter-"));
 const { one, all, run, id } = await import("../modules/platform/db");
 const { createWorkspace, ensureWorkspace } = await import("../modules/workspaces/seed");
-const { command, database } = await import("../modules/platform/api");
+const { command, database } = await import("../modules/api/api");
 const { upsertUser } = await import("../modules/auth/auth");
 const { instanceSettings } = await import("../modules/admin/instance-settings");
 const { starterSpaceStatus, starterSpaceChoices } = await import("../modules/workspaces/starter-content");

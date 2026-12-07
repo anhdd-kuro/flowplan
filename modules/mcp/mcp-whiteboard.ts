@@ -29,7 +29,7 @@ import * as Y from "yjs";
 import { z } from "zod";
 import { appUrl } from "@/modules/platform/app-url";
 import { HttpError } from "@/modules/platform/http-error";
-import { command } from "@/modules/platform/api";
+import { command } from "@/modules/api/api";
 import { ct } from "@/modules/i18n/content-locale";
 import { all } from "@/modules/platform/db";
 import { requirePlaintext } from "@/modules/auth/e2ee-server";

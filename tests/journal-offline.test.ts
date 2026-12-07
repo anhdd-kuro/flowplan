@@ -24,7 +24,7 @@ import { queueableActions } from "../modules/offline/offline-queue";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-journal-offline-"));
 const { run, id, one, all } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { command, bootstrap } = await import("../modules/platform/api");
+const { command, bootstrap } = await import("../modules/api/api");
 
 const J = "11111111-2222-4333-8444-555555555555";
 const entry = (over: Partial<OfflineJournalEntry> = {}): OfflineJournalEntry => ({

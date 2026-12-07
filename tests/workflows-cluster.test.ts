@@ -89,7 +89,7 @@ test("three instances, one killed hard: every run ends, every effect exactly onc
   const redisUrl = process.env.FLOWPLAN_TEST_REDIS_URL || fake!.url;
   const prefix = `flowplan-wftest-${randomBytes(4).toString("hex")}:`;
   const { id, run, one, all, transaction } = await import("../modules/platform/db");
-  const { command, bootstrap } = await import("../modules/platform/api");
+  const { command, bootstrap } = await import("../modules/api/api");
   const { createWorkspace } = await import("../modules/workspaces/seed");
   const { emitWorkflowEvent } = await import("../modules/workflows/events");
   const uid = id();

@@ -21,13 +21,13 @@
 //                              browser. It changes nothing – no setting, no
 //                              audit entry – so every token may use it; API
 //                              tokens still never send admin.* commands
-//                              (modules/platform/api.ts).
+//                              (modules/api/api.ts).
 // None of them belongs to a block: they stay when blocks are switched off
 // (those blocks are then reported as off).
 import { z } from "zod";
 import { appUrl } from "@/modules/platform/app-url";
 import { HttpError } from "@/modules/platform/http-error";
-import { command } from "@/modules/platform/api";
+import { command } from "@/modules/api/api";
 import { ct } from "@/modules/i18n/content-locale";
 import { FEATURE_BLOCKS, FEATURE_GROUPS, GROUP_TEXTS, dependentsOf, featureBlock, isFixedBlock, requirementsOf, withDependents, withRequirements, type BlockId } from "../feature-blocks";
 import { cardState, offReason, resolveLevels } from "../feature-levels";

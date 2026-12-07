@@ -14,7 +14,7 @@ delete process.env.SPACE_GIT_ALLOWED_HOSTS;
 delete process.env.FLOWPLAN_GIT_ALLOW_HTTP;
 const { run, one, id } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { command, bootstrap, pageData } = await import("../modules/platform/api");
+const { command, bootstrap, pageData } = await import("../modules/api/api");
 const { htmlState } = await import("../modules/document-model/document-server");
 const { openSecret } = await import("../modules/platform/secret-box");
 const { exportArchive, readZip } = await import("../modules/import-export/archive");

@@ -11,7 +11,7 @@ process.env.APP_URL = "https://flowplan.example.test";
 const { run, one, id } = await import("../modules/platform/db");
 const { createWorkspace, createPage } = await import("../modules/workspaces/seed");
 const { identityFromToken } = await import("../modules/auth/auth");
-const { command } = await import("../modules/platform/api");
+const { command } = await import("../modules/api/api");
 const { aiMayRead, aiFilter, aiReadablePages, requireAiRead, aiPageAccess } = await import("../modules/ai/access");
 const { aiStatus } = await import("../modules/ai/resolve");
 import type { Identity } from "../modules/shared/types";

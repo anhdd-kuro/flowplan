@@ -18,7 +18,7 @@ process.env.APP_URL = "https://flowplan.test";
 process.env.FLOWPLAN_CALDAV_ALLOW_PRIVATE = "true";
 delete process.env.FLOWPLAN_CALDAV_ALLOWED_HOSTS;
 const { id, run, one, all } = await import("../modules/platform/db");
-const { command, database, bootstrap } = await import("../modules/platform/api");
+const { command, database, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const sync = await import("../modules/calendar/calendar-sync");
 const client = await import("../modules/calendar/caldav-client");

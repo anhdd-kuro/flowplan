@@ -16,7 +16,7 @@ process.env.APP_URL = "https://flowplan.example.test";
 delete process.env.ISSUE_SYNC_ALLOWED_HOSTS;
 const { id, one, run } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const api = await import("../modules/platform/api");
+const api = await import("../modules/api/api");
 const { sessionUnlockKey } = await import("../modules/auth/auth");
 const { gitConfig, gitLinks } = await import("../modules/issues/git-integration");
 const { issueSyncDatabase, issueSyncOverview, runIssueSync, syncIssues } = await import("../modules/issues/issue-sync");

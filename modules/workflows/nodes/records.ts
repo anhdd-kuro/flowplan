@@ -169,11 +169,11 @@ export const recordUpdate: NodeImpl = async (ctx) => {
   return { port: "out", output: { record: await recordValue(ctx.runner, row.id), before } };
 };
 
-// modules/platform/api.ts is loaded lazily: it imports nearly everything, and this
+// modules/api/api.ts is loaded lazily: it imports nearly everything, and this
 // module is reached from low-level ones (modules/workflows/automations.ts) – a static
 // import would make an import cycle that breaks module initialisation. The
 // promise starts now, so inside a transaction it is long resolved.
-const api = import("@/modules/platform/api");
+const api = import("@/modules/api/api");
 // A command as the run's person, inside the step's transaction.
 export async function asCommand(ctx: NodeRun, body: Record<string, unknown>) {
   if (!ctx.runner) throw new StepError("Keine ausführende Person.", "permission");

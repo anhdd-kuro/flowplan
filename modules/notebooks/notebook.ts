@@ -215,7 +215,7 @@ export function placeSheets(ids: string[], created: string[], place: SheetPlace)
   return [...list.slice(0, index), ...created, ...list.slice(index)];
 }
 
-// The notebook commands (modules/platform/api.ts); `page` is checked for editing.
+// The notebook commands (modules/api/api.ts); `page` is checked for editing.
 export async function notebookCommand(user: Identity, page: Page, action: string, b: Record<string, unknown>) {
   if (page.kind !== "notebook") throw new HttpError(400, "Kein Notizbuch.");
   await createNotebook(page.id);

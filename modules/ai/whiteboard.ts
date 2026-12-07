@@ -24,7 +24,7 @@
 import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
 import { all, audit } from "@/modules/platform/db";
-import { command, database } from "@/modules/platform/api";
+import { command, database } from "@/modules/api/api";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { escaped } from "@/modules/document-model/document-server";

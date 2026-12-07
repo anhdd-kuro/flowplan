@@ -1,5 +1,5 @@
 // The input of "page.tasksToDatabase" and its undo (#420,
-// modules/tasks/tasks-to-database.ts) – plain data and zod, for modules/platform/openapi.ts and
+// modules/tasks/tasks-to-database.ts) – plain data and zod, for modules/api/openapi.ts and
 // the browser.
 import { z } from "zod";
 

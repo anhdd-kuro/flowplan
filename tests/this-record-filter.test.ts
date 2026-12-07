@@ -19,7 +19,7 @@ import { remapViewReferences } from "../modules/databases/view-references";
 import type { Field, Identity, View } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-this-record-"));
 const { id, run, one } = await import("../modules/platform/db");
-const { command, database, bootstrap } = await import("../modules/platform/api");
+const { command, database, bootstrap } = await import("../modules/api/api");
 const { linkedDatabaseData } = await import("../modules/databases/linked-databases");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { withPublicEmbeds } = await import("../modules/publishing/public-embeds");

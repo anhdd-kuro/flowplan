@@ -1,5 +1,5 @@
 // The commands of scheduled meetings (#953) – POST /api/command with
-// action "scheduling.…" (modules/platform/api.ts), the MCP tools and the meeting screen
+// action "scheduling.…" (modules/api/api.ts), the MCP tools and the meeting screen
 // use them. Every one belongs to the feature switch "scheduling"
 // (modules/feature-modules/instance-modules.ts COMMAND_PREFIXES); guest links check
 // "guestlinks" as well.
@@ -31,7 +31,7 @@ export const MAILING_ACTIONS: readonly SchedulingAction[] = ["scheduling.create"
 
 export async function schedulingCommand(user: Identity, action: string, input: Record<string, unknown>) {
   if (!isSchedulingAction(action)) throw new HttpError(400, "Unbekannte Aktion.");
-  // Not with a read token (modules/platform/api.ts refuses those earlier); the free/busy
+  // Not with a read token (modules/api/api.ts refuses those earlier); the free/busy
   // switch is the person's own.
   return await COMMANDS[action](user, input);
 }

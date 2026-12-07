@@ -14,7 +14,7 @@ import { EXIF_MARK, pexelsMock, photo } from "./pexels-mock";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-image-library-"));
 delete process.env.PEXELS_API_KEY;
 const { id, run, one } = await import("../modules/platform/db");
-const { command, bootstrap, pageData } = await import("../modules/platform/api");
+const { command, bootstrap, pageData } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { saveInstanceSettings } = await import("../modules/admin/instance-settings");
 const { fileCredit } = await import("../modules/files/file-credits");

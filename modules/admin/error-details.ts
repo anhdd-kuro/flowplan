@@ -110,7 +110,7 @@ export function scrubMessage(text: unknown): string {
 
 const FRAME = /^\s*at (?:(.*?) \()?(.*?):(\d+):(\d+)\)?$/;
 const root = () => process.cwd();
-// Turbopack's source paths: "turbopack:///[project]/modules/platform/api.ts".
+// Turbopack's source paths: "turbopack:///[project]/modules/api/api.ts".
 const sourcePath = (source: string) =>
   source
     .replace(/^turbopack:\/\/\/?/, "")

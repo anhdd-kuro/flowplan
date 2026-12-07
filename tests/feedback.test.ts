@@ -11,7 +11,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-feedback-"));
 const { run, id } = await import("../modules/platform/db");
-const { command, database: readDatabase, bootstrap } = await import("../modules/platform/api");
+const { command, database: readDatabase, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { instanceSettings, instanceSettingsSchema } = await import("../modules/admin/instance-settings");
 const { feedbackFor, feedbackStatus, feedbackFormChoices } = await import("../modules/admin/feedback-target");

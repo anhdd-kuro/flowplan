@@ -12,7 +12,7 @@ import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-private-file-ref-"));
 const { run, id } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { command, bootstrap, database, pageData } = await import("../modules/platform/api");
+const { command, bootstrap, database, pageData } = await import("../modules/api/api");
 const { requirePage } = await import("../modules/workspaces/permissions");
 const { hiddenFileIds } = await import("../modules/databases/row-files");
 

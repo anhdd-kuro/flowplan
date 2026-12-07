@@ -6,7 +6,7 @@ import { join } from "node:path";
 import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-account-deletion-"));
 const { id, run, one, all, transaction } = await import("../modules/platform/db");
-const { command, bootstrap } = await import("../modules/platform/api");
+const { command, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { deleteAccount } = await import("../modules/auth/account-deletion");
 const { userReferenceColumns } = await import("../modules/auth/account-merge");

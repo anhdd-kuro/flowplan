@@ -9,7 +9,7 @@ import type { Identity, Page } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-read-memo-"));
 const { one, run, id, transaction, writeGeneration } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { command, bootstrap } = await import("../modules/platform/api");
+const { command, bootstrap } = await import("../modules/api/api");
 const { pageRole, requirePage } = await import("../modules/workspaces/permissions");
 const { withReadMemo, memoized } = await import("../modules/platform/read-memo");
 

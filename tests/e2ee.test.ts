@@ -7,7 +7,7 @@ import * as Y from "yjs";
 import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-e2ee-"));
 const { id, run, one, all, db, sql } = await import("../modules/platform/db");
-const { command, pageData, bootstrap } = await import("../modules/platform/api");
+const { command, pageData, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { exportMarkdown } = await import("../modules/import-export/markdown-export");
 const { collectExportContent } = await import("../modules/import-export/export-content");

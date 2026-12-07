@@ -18,7 +18,7 @@ delete process.env.SMTP_HOST;
 const { all, id, one, run, transaction } = await import("../modules/platform/db");
 const { createWorkspace, createPage } = await import("../modules/workspaces/seed");
 const { identityFromToken } = await import("../modules/auth/auth");
-const { command } = await import("../modules/platform/api");
+const { command } = await import("../modules/api/api");
 const { register, AccountExists } = await import("../modules/auth/local-auth");
 const { saveInstanceSettings, instanceSettings } = await import("../modules/admin/instance-settings");
 const { enforceQuota, setWorkspaceQuota } = await import("../modules/admin/instance-ops");

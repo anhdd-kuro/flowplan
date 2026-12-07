@@ -94,7 +94,7 @@ test("feed view schema validates preferences and body search combines with filte
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-feed-"));
 const { id, run, one } = await import("../modules/platform/db");
 const { command, database, rows, bootstrap, pageData } =
-  await import("../modules/platform/api");
+  await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { replaceRowDocument } = await import("../modules/document-model/row-document");
 const { exportArchive, importArchive } = await import("../modules/import-export/archive");

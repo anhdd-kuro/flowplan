@@ -133,7 +133,7 @@ export async function gettingStartedCommand(user: Identity, action: string, inpu
 const taskLike = (fields: Field[]) =>
   fields.some((f) => f.type === "checkbox" || (f.type === "select" && /status|zustand|state/i.test(f.name)));
 
-// After a command (modules/platform/api.ts): what it means for the checklist. Cheap:
+// After a command (modules/api/api.ts): what it means for the checklist. Cheap:
 // only for the few actions below, one lookup each.
 export async function gettingStartedAfterCommand(user: Identity, action: string, b: Record<string, unknown>, result: unknown) {
   if (user.demo || user.apiScope) return;

@@ -13,7 +13,7 @@ import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-import-progress-"));
 const { one, run, id, transaction } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { bootstrap } = await import("../modules/platform/api");
+const { bootstrap } = await import("../modules/api/api");
 const { importFromSource } = await import("../modules/import-export/importers");
 const { launchJob, jobOutcome, jobProgress } = await import("../modules/platform/background-jobs");
 const { cleanHtml, cleanHtmlState, htmlState } = await import("../modules/document-model/document-server");

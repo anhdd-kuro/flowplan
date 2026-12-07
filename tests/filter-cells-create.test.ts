@@ -12,7 +12,7 @@ import type { Field, Identity, View } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-filter-cells-"));
 process.env.APP_URL = "https://flowplan.test";
 const { id, one, run } = await import("../modules/platform/db");
-const { command, bootstrap, database } = await import("../modules/platform/api");
+const { command, bootstrap, database } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { handleCalDav } = await import("../modules/calendar/caldav");
 

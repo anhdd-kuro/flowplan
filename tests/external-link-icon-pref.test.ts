@@ -11,8 +11,8 @@ import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-link-icon-"));
 const { run, id, one } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { command, bootstrap } = await import("../modules/platform/api");
-const { commandActionNames } = await import("../modules/platform/openapi");
+const { command, bootstrap } = await import("../modules/api/api");
+const { commandActionNames } = await import("../modules/api/openapi");
 const pref = { ...(await import("../modules/documents/external-link-icon-pref")), ...(await import("../modules/documents/external-link-icon-pref-client")) };
 
 async function account(name: string) {

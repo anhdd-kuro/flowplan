@@ -13,8 +13,8 @@ import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-sidebar-"));
 const { one, run, id, SCHEMA_VERSION, tableNames } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { command, bootstrap } = await import("../modules/platform/api");
-const { commandActionNames, commandActions } = await import("../modules/platform/openapi");
+const { command, bootstrap } = await import("../modules/api/api");
+const { commandActionNames, commandActions } = await import("../modules/api/openapi");
 const folds = await import("../modules/app-shell/sidebar-folds");
 
 async function account(name: string) {

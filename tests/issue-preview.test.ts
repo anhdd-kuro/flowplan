@@ -17,7 +17,7 @@ process.env.APP_URL = "https://flowplan.example.test";
 delete process.env.ISSUE_SYNC_ALLOWED_HOSTS;
 delete process.env.ISSUE_SYNC_ALLOW_PRIVATE;
 const { id, run } = await import("../modules/platform/db");
-const { command } = await import("../modules/platform/api");
+const { command } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { createApiToken } = await import("../modules/auth/api-tokens");
 const { setIssueSyncTransport } = await import("../modules/issues/issue-sync");

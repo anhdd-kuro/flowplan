@@ -27,7 +27,7 @@ if (postgres) await (await import("../tests/helpers/postgres-backend")).prepareP
 await import("../modules/i18n/i18n-catalogs-server");
 const { run, id } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { bootstrap } = await import("../modules/platform/api");
+const { bootstrap } = await import("../modules/api/api");
 const { importFromSource } = await import("../modules/import-export/importers");
 const { parseImportOffThread } = await import("../modules/import-export/importers/parse-transfer");
 const { writeImport } = await import("../modules/import-export/importers/write");

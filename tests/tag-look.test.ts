@@ -13,7 +13,7 @@ import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-tag-look-"));
 const { one, run, id, tableColumns } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { command, bootstrap } = await import("../modules/platform/api");
+const { command, bootstrap } = await import("../modules/api/api");
 const { tagColorForName, cleanTagIcon, tagIconName, newTagColor } = await import("../modules/documents/tag-look");
 const { writeImport } = await import("../modules/import-export/importers/write");
 const { exportArchive, importArchive } = await import("../modules/import-export/archive");

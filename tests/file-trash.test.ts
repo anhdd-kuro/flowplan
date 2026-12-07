@@ -46,7 +46,7 @@ process.env.S3_ACCESS_KEY_ID = "key";
 process.env.S3_SECRET_ACCESS_KEY = "secret";
 
 const { all, one, run, id, daysAgoText } = await import("../modules/platform/db");
-const { command, bootstrap } = await import("../modules/platform/api");
+const { command, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { mediaLibrary } = await import("../modules/files/media-library");
 const { listFileTrash } = await import("../modules/files/file-trash");

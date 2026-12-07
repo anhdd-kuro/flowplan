@@ -857,7 +857,7 @@ async function saveMapping(user: Identity, raw: unknown) {
   return { ok: true };
 }
 
-// Commands (modules/platform/api.ts): issueSync.connect, .disconnect, .map, .unmap.
+// Commands (modules/api/api.ts): issueSync.connect, .disconnect, .map, .unmap.
 export async function issueSyncCommand(user: Identity, action: string, b: Record<string, unknown>) {
   if (user.apiScope === "read") throw new HttpError(403, "Dieses API-Token darf nur lesen.");
   if (action === "issueSync.connect") return await saveConnection(user, z.string().uuid().parse(b.workspaceId), b);

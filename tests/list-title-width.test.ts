@@ -12,9 +12,9 @@ import type { Identity, View } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-list-title-"));
 const { run, id } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { command, bootstrap, database, pageData } = await import("../modules/platform/api");
+const { command, bootstrap, database, pageData } = await import("../modules/api/api");
 const { view: viewSchema } = await import("../modules/databases/database-schema");
-const { openApiDocument } = await import("../modules/platform/openapi");
+const { openApiDocument } = await import("../modules/api/openapi");
 const { LIST_TITLE_MAX, LIST_TITLE_MIN, LIST_TITLE_STEP, clampListTitleWidth, listTitleStart, listTitleWidthAfterKey } = await import("../modules/databases/list-title-width");
 
 async function user(name: string): Promise<Identity> {

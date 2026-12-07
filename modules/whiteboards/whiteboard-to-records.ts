@@ -13,7 +13,7 @@
 // command; the browser sends larger selections in batches.
 import { HttpError } from "@/modules/platform/http-error";
 import { one } from "@/modules/platform/db";
-import { command, database } from "@/modules/platform/api";
+import { command, database } from "@/modules/api/api";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { validateCellPatch } from "@/modules/databases/database-operations";

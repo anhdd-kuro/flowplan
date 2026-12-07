@@ -53,7 +53,7 @@ process.env.LDAP_CONTACTS_BASE_DN = PEOPLE;
 process.env.LDAP_TIMEOUT_MS = "5000";
 
 const { id, run, one, all } = await import("../modules/platform/db");
-const { command, bootstrap, pageData, database } = await import("../modules/platform/api");
+const { command, bootstrap, pageData, database } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const ldapContacts = await import("../modules/contacts/contacts-ldap");
 const { browseUnits, listPeople, importContacts, syncContactsNow, syncContactsSource, saveContactsLdapSettings, contactsLdapStatus, contactsSourceStatus, unsubscribeUnit } = ldapContacts;

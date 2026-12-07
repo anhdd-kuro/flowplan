@@ -11,7 +11,7 @@ import type { Identity, Page } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-journal-carried-"));
 const { run, id, one } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { command, bootstrap } = await import("../modules/platform/api");
+const { command, bootstrap } = await import("../modules/api/api");
 const { htmlState, stateHtml } = await import("../modules/document-model/document-server");
 const { rollJournal, dayDocument } = await import("../modules/journal/journal");
 const { journalDraftPage } = await import("../modules/journal/journal-days");

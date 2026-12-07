@@ -148,7 +148,7 @@ test("shortcuts are stored per person (shortcuts.save)", async () => {
   process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-keymap-"));
   const { run, id } = await import("../modules/platform/db");
   const { createWorkspace } = await import("../modules/workspaces/seed");
-  const { command, bootstrap } = await import("../modules/platform/api");
+  const { command, bootstrap } = await import("../modules/api/api");
   const account = async (name: string) => {
     const uid = id();
     await run("INSERT INTO users(id,subject,name,email) VALUES(?,?,?,?)", uid, uid, name, `${name}@example.test`);

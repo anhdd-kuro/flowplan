@@ -25,7 +25,7 @@ const { aiDraftWorkflow, sanitizeAiGraph } = await import("../modules/workflows/
 const { workflowPost } = await import("../modules/workflows/rest");
 const { pauseMovedWorkflows } = await import("../modules/admin/instance-move-pull");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { bootstrap } = await import("../modules/platform/api");
+const { bootstrap } = await import("../modules/api/api");
 const { HttpError } = await import("../modules/platform/http-error");
 const S = await import("./helpers/workflow-setup");
 const { act, get, owner, editor, viewer, guest, node, edge, chain, workflow, runsOf, stepsOf, makeDatabase, wid, space } = S;
@@ -254,7 +254,7 @@ test("export → import elsewhere: references mapped by title and name, secrets 
   const other = await createWorkspace(owner.id, "Woanders");
   const otherSpace = (await bootstrap(owner, other)).spaces[0].id as string;
   const otherDb = (await act({ action: "page.create", workspaceId: other, spaceId: otherSpace, kind: "database", title: "Tickets" })).id as string;
-  const { database } = await import("../modules/platform/api");
+  const { database } = await import("../modules/api/api");
   const renamed: Field[] = [
     { id: "t2", name: "Title", type: "text" },
     { id: "k2", name: "Kategorie", type: "select", options: ["Bug", "Frage"] },

@@ -12,7 +12,7 @@ import { randomUUID } from "node:crypto";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-directory-groups-"));
 process.env.APP_URL = "https://flowplan.example.com";
 const { run, one, all, id } = await import("../modules/platform/db");
-const { command } = await import("../modules/platform/api");
+const { command } = await import("../modules/api/api");
 const { saveInstanceSettings, instanceSettings } = await import("../modules/admin/instance-settings");
 const limits = await import("../modules/admin/user-limits");
 const quota = await import("../modules/ai/quota");

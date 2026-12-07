@@ -1,6 +1,6 @@
 // Groups that come with an invitation (#861): an owner picks workspace
 // groups for an invite link (modules/workspaces/invite-links.ts) or an e-mail invitation
-// (member.invite in modules/platform/api.ts, acceptInvite in modules/auth/auth.ts); whoever joins
+// (member.invite in modules/api/api.ts, acceptInvite in modules/auth/auth.ts); whoever joins
 // through it becomes a member of those groups as well as getting the role.
 //
 // - Choosing groups is managing group membership: owners only, the same as

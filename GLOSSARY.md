@@ -38,6 +38,7 @@ A rank of modules; a module may import lower layers and same-layer peers without
 - **feature**: every module not listed elsewhere (the default)
 - **settings**: `settings`
 - **shell**: `app-shell`
+- **api**: `api` (the command API `api.ts` and the OpenAPI document `openapi.ts`, which compose every feature)
 `app/` sits above all layers and nothing imports it.
 
 **Feature module**:

@@ -6,7 +6,7 @@
 // one), and nothing can be posted there. Posting goes through the chat.send
 // command, as in the browser: notifications, live signal, read mark.
 import { z } from "zod";
-import { command } from "@/modules/platform/api";
+import { command } from "@/modules/api/api";
 import { channelMessages, listChannels, searchChat, threadMessages, type ChatMessageView } from "@/modules/chat/chat";
 import type { Identity } from "@/modules/shared/types";
 

@@ -11,7 +11,7 @@ import type { Field, Identity, Row, View } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-dashboard-chart-readers-"));
 const { id, run, one } = await import("../modules/platform/db");
-const { command, database, bootstrap, pageData } = await import("../modules/platform/api");
+const { command, database, bootstrap, pageData } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { chartCsvRows, chartPoints, chartSeries } = await import("../modules/databases/database-chart");
 

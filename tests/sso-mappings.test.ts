@@ -9,7 +9,7 @@ const dir = mkdtempSync(join(tmpdir(), "flowplan-sso-mappings-"));
 process.env.FLOWPLAN_DATA_DIR = dir;
 const { run, id, one, all } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { command } = await import("../modules/platform/api");
+const { command } = await import("../modules/api/api");
 const { syncSsoMemberships, ssoSources } = await import("../modules/auth/sso-mappings");
 
 async function account(name: string, local = false) {

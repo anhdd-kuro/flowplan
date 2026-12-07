@@ -25,7 +25,7 @@ import { HttpError } from "@/modules/platform/http-error";
 import { pageRole, requireMember, requirePage, spaceRole } from "@/modules/workspaces/permissions";
 import { studyDecks } from "@/modules/study/study-stats";
 import { studyOptimize } from "@/modules/study/study";
-import { command, database } from "@/modules/platform/api";
+import { command, database } from "@/modules/api/api";
 import { relatedData } from "@/modules/databases/related-data";
 import { computedCells } from "@/modules/databases/database";
 import { queryDatabaseRows } from "@/modules/databases/database-query";
@@ -696,7 +696,7 @@ async function updatePage(
         pageId: page.id,
         generation: stored.generation,
         update: Buffer.from(update).toString("base64"),
-        // Checked again under the document's lock (modules/platform/api.ts).
+        // Checked again under the document's lock (modules/api/api.ts).
         ...(args.revision !== undefined ? { revision: args.revision } : {}),
         // Replacing text always keeps the state before it as a version.
         keepVersion: mode !== "append",

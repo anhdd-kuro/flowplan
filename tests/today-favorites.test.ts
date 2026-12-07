@@ -7,7 +7,7 @@ import { join } from "node:path";
 import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-today-fav-"));
 const { one, all, run, id, db, SCHEMA_VERSION } = await import("../modules/platform/db");
-const { command, bootstrap } = await import("../modules/platform/api");
+const { command, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { commandOverlay } = await import("../modules/app-shell/optimistic-commands");
 const { archiveSchema } = await import("../modules/import-export/archive");

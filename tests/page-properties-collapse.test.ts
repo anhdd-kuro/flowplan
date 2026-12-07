@@ -10,8 +10,8 @@ import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-collapse-"));
 const { one, run, id, tableNames } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { command, bootstrap, pageData } = await import("../modules/platform/api");
-const { commandActionNames, commandActions } = await import("../modules/platform/openapi");
+const { command, bootstrap, pageData } = await import("../modules/api/api");
+const { commandActionNames, commandActions } = await import("../modules/api/openapi");
 const { isBarCollapsed, summaryTags, propertyCountLabel, visibleProperties, COLLAPSE_AFTER } = await import("../modules/document-model/page-properties");
 const { deleteInactiveAccount } = await import("../modules/auth/account-deletion");
 

@@ -38,8 +38,8 @@ import { flushRelationChanges } from "@/modules/databases/relation-sync";
 import { runnerIdentity } from "./runner";
 import type { Field, Identity, Page, Row } from "@/modules/shared/types";
 
-// modules/platform/api.ts lazily (it imports nearly everything; see modules/workflows/nodes/records.ts).
-const api = import("@/modules/platform/api");
+// modules/api/api.ts lazily (it imports nearly everything; see modules/workflows/nodes/records.ts).
+const api = import("@/modules/api/api");
 
 // How many task records deep the current change is (0: a person's own change).
 const taskDepth = new AsyncLocalStorage<number>();

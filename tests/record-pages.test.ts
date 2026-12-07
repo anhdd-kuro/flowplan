@@ -13,7 +13,7 @@ import { join } from "node:path";
 import type { Identity, Page } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-record-pages-"));
 const { id, run, one, all } = await import("../modules/platform/db");
-const { command, bootstrap } = await import("../modules/platform/api");
+const { command, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { requirePage, pageRole } = await import("../modules/workspaces/permissions");
 const { publicPage, publicTree, publicFile } = await import("../modules/publishing/publication");

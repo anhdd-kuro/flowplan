@@ -6,7 +6,7 @@
 // is therefore written into a local page that exists only on this device
 // (modules/app-shell/ui/workspace-app.tsx): its text stays here, and once the
 // connection is back "journal.roll" creates the day as usual and appends
-// that text to it (`append`, modules/platform/api.ts). Pure functions over the list kept
+// that text to it (`append`, modules/api/api.ts). Pure functions over the list kept
 // in localStorage, so the flow is testable.
 
 export type OfflineJournalEntry = {
@@ -27,7 +27,7 @@ export const offlineJournalKey = (userId: string) => `flowplan:journal-offline:$
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-// The text the server accepts with `append` (modules/platform/api.ts).
+// The text the server accepts with `append` (modules/api/api.ts).
 export const OFFLINE_JOURNAL_MAX = 1_000_000;
 
 function valid(value: unknown): value is OfflineJournalEntry {

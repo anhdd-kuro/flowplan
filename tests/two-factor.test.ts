@@ -17,7 +17,7 @@ const box = await import("../modules/platform/secret-box");
 const tf = await import("../modules/auth/two-factor");
 const policy = await import("../modules/auth/two-factor-policy");
 const { saveInstanceSettings } = await import("../modules/admin/instance-settings");
-const { command } = await import("../modules/platform/api");
+const { command } = await import("../modules/api/api");
 
 await saveInstanceSettings({ allowSignup: true });
 const T0 = Date.UTC(2026, 9, 19, 12, 0, 0);

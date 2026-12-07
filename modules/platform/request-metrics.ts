@@ -28,7 +28,7 @@ export function countedPath(url: string | undefined) {
   return !SKIP.test(url || "/");
 }
 // The CPU area of a request by its address (the command handler moves
-// live-sync and AI work on, modules/platform/api.ts and modules/ai/run.ts).
+// live-sync and AI work on, modules/api/api.ts and modules/ai/run.ts).
 export function requestArea(url: string | undefined): CpuArea {
   const path = (url || "/").split("?")[0];
   if (!path.startsWith("/api/")) return "pages";
@@ -62,7 +62,7 @@ export function startRequestMetrics() {
       started.set(response, {
         context,
         at: performance.now(),
-        // /api/command is listed per action (noteCommand in modules/platform/api.ts).
+        // /api/command is listed per action (noteCommand in modules/api/api.ts).
         route: route === COMMAND_ROUTE ? null : route,
         done: stream ? undefined : enterArea(requestArea(request.url)),
         stream,

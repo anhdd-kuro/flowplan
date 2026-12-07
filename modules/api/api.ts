@@ -2,12 +2,12 @@ import { MAX_PROPERTIES } from "@/modules/document-model/page-properties";
 import { fillPagePlaceholders } from "@/modules/templates/page-placeholders";
 import { replacedState } from "@/modules/document-model/document-lineage";
 import { rescuePageDocument, rescueRowDocument } from "@/modules/documents/document-rescue";
-import { withReadMemo } from "./read-memo";
+import { withReadMemo } from "@/modules/platform/read-memo";
 import { duplicateNewOptions } from "@/modules/databases/option-search";
 import { sidebarPages, withKeptParts, workspaceMembers } from "@/modules/workspaces/bootstrap-pages";
-import { noteRequestAction } from "./request-context";
+import { noteRequestAction } from "@/modules/platform/request-context";
 import { noteCommand } from "@/modules/admin/metrics";
-import { shiftArea } from "./server-metrics";
+import { shiftArea } from "@/modules/platform/server-metrics";
 import { setUserTextMenu, userTextMenu } from "@/modules/documents/user-text-menu";
 import { setUserPageIcon, userPageIcon } from "@/modules/documents/user-page-icon";
 import { setUserExternalLinkIcon, userExternalLinkIcon } from "@/modules/documents/user-external-link-icon";
@@ -41,7 +41,7 @@ import { importPrintPresets, saveWorkspacePrintPresets, setUserPrintSettings, us
 import { requireDocumentSize } from "@/modules/document-model/document-size";
 import { patchStillApplies } from "@/modules/databases/row-patch";
 import { bannersFor } from "@/modules/admin/instance-banners";
-import type { TransactionHook } from "./idempotency";
+import type { TransactionHook } from "@/modules/platform/idempotency";
 import { teamReply } from "@/modules/forms/service-desk";
 import { deletePlugin, updatePlugin } from "@/modules/marketplace/plugins";
 import { addDomain, removeDomain, savePublicationTheme } from "@/modules/publishing/custom-domains";
@@ -56,7 +56,7 @@ import { setAiBlock, setAiRule } from "@/modules/ai/access";
 import { aiStatus } from "@/modules/ai/resolve";
 import { markdownSource } from "@/modules/import-export/markdown";
 import { markdownToHtml } from "@/modules/import-export/markdown-import";
-import { legalLinks } from "./legal-links";
+import { legalLinks } from "@/modules/platform/legal-links";
 import { aboutInfo } from "@/modules/admin/about";
 import { backendDiagnostics } from "@/modules/admin/diagnostics";
 import { checkUpdateNow, knownUpdate, putOffUpdate, updateHintFor } from "@/modules/admin/update-check";
@@ -250,7 +250,7 @@ import { saveShortcuts, userShortcuts } from "@/modules/app-shell/user-shortcuts
 import { homeLayout, resetHomeLayout, saveHomeConfig, saveHomeLayout, saveHomeNote, setTeamDefault } from "@/modules/home/home-layout";
 import { sharePage, updatePageShare } from "@/modules/workspaces/page-share";
 import { decideShareRequest, requestShare, withdrawShareRequest } from "@/modules/workspaces/share-requests";
-import { limitInviter, mailAllowed } from "./action-limits";
+import { limitInviter, mailAllowed } from "@/modules/platform/action-limits";
 import { templateCategoryIds } from "@/modules/templates/template-categories";
 import {
   createCollection,
@@ -329,7 +329,7 @@ import { applyTemplate, fillNewRecord, prepareManualApply, rawTemplate, storeTem
 import { z } from "zod";
 import * as Y from "yjs";
 import { todayFavoriteIds, setTodayFavorite } from "@/modules/journal/today-favorites";
-import { all, one, run, id, transaction, transactionKeepingRefusals, audit, db, nowText, sql, lockMembership } from "./db";
+import { all, one, run, id, transaction, transactionKeepingRefusals, audit, db, nowText, sql, lockMembership } from "@/modules/platform/db";
 import { convertFormattedValues } from "@/modules/databases/formatted-text";
 import { applyOptionRenames } from "@/modules/databases/option-renames-server";
 import { optionRenamesSchema } from "@/modules/databases/option-renames";

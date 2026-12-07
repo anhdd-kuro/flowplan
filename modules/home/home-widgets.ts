@@ -17,7 +17,7 @@ import { Temporal } from "@js-temporal/polyfill";
 import { all, audit, one, transaction } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
 import { allow } from "@/modules/platform/action-limits";
-import { command } from "@/modules/platform/api";
+import { command } from "@/modules/api/api";
 import { cellText } from "@/modules/shared/cell-text";
 import { ct } from "@/modules/i18n/content-locale";
 import { myTasks, taskKey } from "@/modules/tasks/doc-tasks";

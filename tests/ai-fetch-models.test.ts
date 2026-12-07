@@ -18,7 +18,7 @@ delete process.env.FLOWPLAN_AI_PROVIDER;
 delete process.env.OLLAMA_URL;
 const { run, id } = await import("../modules/platform/db");
 const { identityFromToken } = await import("../modules/auth/auth");
-const { command } = await import("../modules/platform/api");
+const { command } = await import("../modules/api/api");
 const { draftProviderConfig } = await import("../modules/ai/resolve");
 const { listModels } = await import("../modules/ai/providers");
 import type { Identity } from "../modules/shared/types";

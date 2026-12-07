@@ -15,7 +15,7 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(
 );
 const { one, all, run, id } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { command, pageData, rows, database } = await import("../modules/platform/api");
+const { command, pageData, rows, database } = await import("../modules/api/api");
 const { exportArchive, importArchive, readZip, writeZip } =
   await import("../modules/import-export/archive");
 const { replaceRowDocument, rowDocumentData } =

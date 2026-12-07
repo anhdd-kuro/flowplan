@@ -153,7 +153,7 @@ process.env.LDAP_TIMEOUT_MS = "15000";
 
 const { ldapPasswordLogin, directoryPasswordLogin, syncLdapAccounts, testLdapConnection, ldapStatus } = await import("../modules/auth/ldap-auth");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { command } = await import("../modules/platform/api");
+const { command } = await import("../modules/api/api");
 const { afterPassword, pendingToken } = await import("../modules/auth/two-factor");
 const { twoFactorRequired } = await import("../modules/auth/two-factor-policy");
 const { hashPassword } = await import("../modules/auth/local-auth");

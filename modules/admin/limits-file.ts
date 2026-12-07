@@ -83,7 +83,7 @@
 // idempotent: the same file again has no changes. The export writes the
 // current settings in this format; what it cannot represent is listed
 // under "_skipped". Administrators only (admin.limitsExport,
-// admin.limitsImport); API tokens never (modules/platform/api.ts refuses admin.*).
+// admin.limitsImport); API tokens never (modules/api/api.ts refuses admin.*).
 import { all, audit, one, run, transaction } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
 import { requireAdmin } from "@/modules/workspaces/permissions";

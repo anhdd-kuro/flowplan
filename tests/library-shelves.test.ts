@@ -15,7 +15,7 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-library-she
 // Counts the statements (modules/platform/runtime-metrics.ts) for the 1,000-page test.
 process.env.FLOWPLAN_METRICS_LOOP = "1";
 const { id, run } = await import("../modules/platform/db");
-const { command } = await import("../modules/platform/api");
+const { command } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { withReadMemo } = await import("../modules/platform/read-memo");
 const { startRuntimeMetrics } = await import("../modules/platform/runtime-metrics");

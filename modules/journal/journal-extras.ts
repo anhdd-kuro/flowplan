@@ -671,7 +671,7 @@ export async function unlockJournal(user: Identity, journal: Page, pin: string, 
 // and a wrong PIN is refused with refuseKeeping, so its failure row and
 // the alert stay although the command rolls back (modules/platform/db.ts).
 // The counter of a person's attempts at a journal's PIN; also the lock the
-// command takes for them (modules/platform/api.ts KEEPS_REFUSALS).
+// command takes for them (modules/api/api.ts KEEPS_REFUSALS).
 export const pinAttemptKey = (user: Pick<Identity, "id">, journalId: string) => `pin:${user.id}:${journalId}`;
 async function checkPinAttempt(user: Identity, journal: Page, stored: string, pin: string, wrong: string, now = Date.now()) {
   const key = pinAttemptKey(user, journal.id);

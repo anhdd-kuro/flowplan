@@ -15,7 +15,7 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-form-protec
 process.env.APP_URL = "https://flowplan.example.test";
 delete process.env.FLOWPLAN_TRUSTED_PROXIES;
 const { all, id, one, run, SCHEMA_VERSION, tableColumns } = await import("../modules/platform/db");
-const { command, bootstrap, database, pageData } = await import("../modules/platform/api");
+const { command, bootstrap, database, pageData } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { formSettings } = await import("../modules/forms/forms");
 const { formConfigSchema } = await import("../modules/forms/form-settings");

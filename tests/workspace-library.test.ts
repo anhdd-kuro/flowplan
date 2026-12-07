@@ -12,7 +12,7 @@ import { join } from "node:path";
 import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-workspace-library-"));
 const { id, one, run } = await import("../modules/platform/db");
-const { bootstrap, command } = await import("../modules/platform/api");
+const { bootstrap, command } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { libraryOverview, spaceLibrary } = await import("../modules/documents/library-server");
 const { exportArchive, importArchive, jsonExportWorkspace, readZip } = await import("../modules/import-export/archive");

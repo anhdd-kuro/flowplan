@@ -13,7 +13,7 @@ import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-tape-"));
 const { run, id, all } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { command, bootstrap } = await import("../modules/platform/api");
+const { command, bootstrap } = await import("../modules/api/api");
 const { notebookSheets, notebookArchive, importNotebook } = await import("../modules/notebooks/notebook");
 const { cleanTapes, tapeMasks, MAX_TAPES } = await import("../modules/notebooks/notebook-organize-model");
 const { occlusionRecord } = await import("../modules/study/study-tape-cards");

@@ -18,7 +18,7 @@
 import { z } from "zod";
 import { all, one } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
-import { database } from "@/modules/platform/api";
+import { database } from "@/modules/api/api";
 import { ct } from "@/modules/i18n/content-locale";
 import { pageRole } from "@/modules/workspaces/permissions";
 import { unwritableFieldIds, visibleFields } from "@/modules/record-access/field-access";

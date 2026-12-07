@@ -19,7 +19,7 @@ delete process.env.FLOWPLAN_AI;
 const { run, one, all, id } = await import("../modules/platform/db");
 const { createWorkspace, createPage } = await import("../modules/workspaces/seed");
 const { identityFromToken } = await import("../modules/auth/auth");
-const { command, bootstrap } = await import("../modules/platform/api");
+const { command, bootstrap } = await import("../modules/api/api");
 const { sortQueue, rememberSort, sortHistory, captureInboxBadge } = await import("../modules/capture/inbox-sort");
 const { HISTORY_MAX } = await import("../modules/capture/inbox-sort-match");
 const { suggestInboxSort } = await import("../modules/ai/inbox-sort");

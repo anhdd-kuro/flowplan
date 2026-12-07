@@ -13,12 +13,12 @@ import { mapAsync } from "../modules/shared/each-async";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-meta-scope-"));
 const { one, all, run, id, migrateMetaScopes, tableColumns } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { command, bootstrap, pageData, database } = await import("../modules/platform/api");
+const { command, bootstrap, pageData, database } = await import("../modules/api/api");
 const { searchWorkspace } = await import("../modules/search/search-index");
 const { listPageTemplates } = await import("../modules/templates/page-templates");
 const { contextOf, inScope, parseSearchTokens } = await import("../modules/document-model/page-properties");
 const { choiceFor, defaultChoice, metaKey, planFrom } = await import("../modules/documents/meta-scope");
-const { commandActionNames } = await import("../modules/platform/openapi");
+const { commandActionNames } = await import("../modules/api/openapi");
 
 async function account(name: string) {
   const uid = id();

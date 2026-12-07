@@ -4,7 +4,7 @@ import { clientAddress } from "@/modules/platform/client-address";
 import { one } from "@/modules/platform/db";
 import type { Bootstrap, User } from "@/modules/shared/types";
 import { legalLinks } from "@/modules/platform/legal-links";
-import { bootstrap } from "@/modules/platform/api";
+import { bootstrap } from "@/modules/api/api";
 import { ensureWorkspace } from "@/modules/workspaces/seed";
 import { withContentLocale } from "@/modules/i18n/content-locale";
 import { rememberLocale } from "@/modules/i18n/user-locale";

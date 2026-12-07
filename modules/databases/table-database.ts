@@ -1,6 +1,6 @@
 // "In Datenbank umwandeln" (#118): a table of a document becomes a database.
 // The browser reads the table's cells as plain text (with the links of a
-// cell); modules/platform/api.ts "table.toDatabase" turns them into properties and
+// cell); modules/api/api.ts "table.toDatabase" turns them into properties and
 // records with the functions here, the same in the browser and on the server.
 //
 // - The first row names the properties (the header row, or the first row of

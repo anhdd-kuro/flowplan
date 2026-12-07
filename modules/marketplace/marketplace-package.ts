@@ -622,7 +622,7 @@ export async function importPackage(user: Identity, pkg: ParsedPackage, rawTarge
     case "workflow": {
       await requireMember(user, wid, "editor");
       if (!target.spaceId) throw fail("Bitte einen Bereich wählen.");
-      const { command } = await import("@/modules/platform/api");
+      const { command } = await import("@/modules/api/api");
       const title = (p.data.title || pkg.manifest.title).trim().slice(0, 200) || "Workflow";
       const page = (await command(user, { action: "page.create", workspaceId: wid, spaceId: target.spaceId, parentId: target.parentId ?? undefined, kind: "workflow", title })) as { id: string };
       const imported = (await command(user, { action: "workflow.import", pageId: page.id, data: p.data })) as { unresolved: unknown[] };

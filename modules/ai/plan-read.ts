@@ -30,7 +30,7 @@ import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
 import { limitAi } from "@/modules/platform/action-limits";
 import { all, one } from "@/modules/platform/db";
-import { database, rows as databaseRows } from "@/modules/platform/api";
+import { database, rows as databaseRows } from "@/modules/api/api";
 import { requireMember, spaceRole } from "@/modules/workspaces/permissions";
 import { visibleFields } from "@/modules/record-access/field-access";
 import { visibleRows } from "@/modules/record-access/row-access";

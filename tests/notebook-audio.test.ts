@@ -12,7 +12,7 @@ import type { Identity, Page } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-nb-audio-"));
 const { run, id, one } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { command, bootstrap } = await import("../modules/platform/api");
+const { command, bootstrap } = await import("../modules/api/api");
 const audio = await import("../modules/notebooks/notebook-audio");
 const sync = await import("../modules/notebooks/ink/audio-sync");
 const { webmDurationPatch, webmDurationMs } = await import("../modules/notebooks/webm-duration");

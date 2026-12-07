@@ -117,8 +117,8 @@ export async function createFileRecord(
   const fieldId = await resolveFileField(user, database, choice);
   const fields = await storedFields(database.id);
   const titleId = fields[0]?.id || "title";
-  // Late import: modules/platform/api.ts imports this module's users.
-  const { command } = await import("@/modules/platform/api");
+  // Late import: modules/api/api.ts imports this module's users.
+  const { command } = await import("@/modules/api/api");
   const made = (await command(
     user,
     { action: "row.create", pageId: database.id, cells: { ...extra, [titleId]: title, [fieldId]: [`/api/files/${file.id}`] } },

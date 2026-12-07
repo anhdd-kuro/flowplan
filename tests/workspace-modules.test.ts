@@ -31,7 +31,7 @@ process.env.APP_URL = "https://flowplan.example.test";
 process.env.FLOWPLAN_AI = "on";
 delete process.env.OIDC_ISSUER;
 const { id, one, all, run, SCHEMA_VERSION } = await import("../modules/platform/db");
-const { command, bootstrap, database } = await import("../modules/platform/api");
+const { command, bootstrap, database } = await import("../modules/api/api");
 const { identityFromToken } = await import("../modules/auth/auth");
 const { HttpError } = await import("../modules/platform/http-error");
 const { createWorkspace } = await import("../modules/workspaces/seed");

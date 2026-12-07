@@ -80,7 +80,7 @@ import { aiStreamResponse } from "@/modules/ai/run";
 import { resolveAi } from "@/modules/ai/resolve";
 import { AI_REASON_TEXT } from "@/modules/ai/features";
 import { fence } from "@/modules/ai/prompts";
-import { command, database } from "@/modules/platform/api";
+import { command, database } from "@/modules/api/api";
 import { readableDatabase } from "@/modules/record-access/field-access";
 import { writableFields } from "@/modules/ai/actions";
 import { validateCellPatch } from "@/modules/databases/database-operations";

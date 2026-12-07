@@ -9,7 +9,7 @@
 //
 // The request names only the notification: what it is about (which task,
 // which comment thread) comes from the notification itself, never from the
-// phone. Every change goes through the command of the web app (modules/platform/api.ts
+// phone. Every change goes through the command of the web app (modules/api/api.ts
 // command()), so permissions, locks, versions, the activity log, webhooks,
 // automations and further notifications behave as after a click in the
 // browser.
@@ -19,7 +19,7 @@ import { Temporal } from "@js-temporal/polyfill";
 import { all, one, run } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
 import { allow } from "@/modules/platform/action-limits";
-import { command } from "@/modules/platform/api";
+import { command } from "@/modules/api/api";
 import { ct } from "@/modules/i18n/content-locale";
 import { validDateValue } from "@/modules/shared/date-values";
 import { taskKey } from "@/modules/tasks/doc-tasks";

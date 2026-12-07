@@ -14,7 +14,7 @@ import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-journal-pin-shares-"));
 const { all, one, run, id } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { command } = await import("../modules/platform/api");
+const { command } = await import("../modules/api/api");
 const { publicTree } = await import("../modules/publishing/publication");
 const { getForm } = await import("../modules/forms/forms");
 const { JOURNAL_RESET_STEP_UP } = await import("../modules/journal/journal-extras");

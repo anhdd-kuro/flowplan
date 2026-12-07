@@ -7,7 +7,7 @@ import { join } from "node:path";
 import type { Identity, Page } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-trash-"));
 const { one, all, run, id } = await import("../modules/platform/db");
-const { command, bootstrap } = await import("../modules/platform/api");
+const { command, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { processSearchIndex } = await import("../modules/search/search-index");
 const { expireTrash, trashCounts, trashDays } = await import("../modules/documents/trash");

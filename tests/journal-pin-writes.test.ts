@@ -14,7 +14,7 @@ import type { Identity, Page } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-journal-pin-writes-"));
 const { run, id, one } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const api = await import("../modules/platform/api");
+const api = await import("../modules/api/api");
 const { htmlState } = await import("../modules/document-model/document-server");
 const { listSyncedBlocks } = await import("../modules/documents/synced-blocks");
 const { journalLocked } = await import("../modules/page-locks/page-locks");

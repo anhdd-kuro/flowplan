@@ -11,9 +11,9 @@ import type { Identity, View } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-wrap-cells-"));
 const { run, id } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { command, bootstrap, database, pageData } = await import("../modules/platform/api");
+const { command, bootstrap, database, pageData } = await import("../modules/api/api");
 const { view: viewSchema } = await import("../modules/databases/database-schema");
-const { openApiDocument } = await import("../modules/platform/openapi");
+const { openApiDocument } = await import("../modules/api/openapi");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();

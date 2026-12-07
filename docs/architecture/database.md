@@ -97,7 +97,7 @@ SQLite. `pg` is a plain dependency (added by the spike, no ORM); it is in
   with `refuseKeeping(error, writes)`, and the command runs in
   `transactionKeepingRefusals` (savepoint undone, the writes committed under
   the check's advisory lock, then the error) – `KEEPS_REFUSALS` in
-  `modules/platform/api.ts`. Tests: `tests/attempt-limits-parallel.test.ts`,
+  `modules/api/api.ts`. Tests: `tests/attempt-limits-parallel.test.ts`,
   `tests/journal-pin-limits.test.ts` (run them with `DATABASE_URL`).
 - **One SQLite connection.** An async transaction holds it from `BEGIN` to
   `COMMIT`, also while it awaits. Calls from outside wait for it (taken
@@ -492,7 +492,7 @@ installed so far stay usable.)
   bridge and the Postgres driver move `writeGeneration()` as SQLite writes do
   (`noteWriteOf`).
 - Out of the slice but on its way: `modules/auth/inactive-accounts.ts` (dialect), one
-  `UNION` in `modules/platform/api.ts`, `securityEvent`/`recordOpsEvent`
+  `UNION` in `modules/api/api.ts`, `securityEvent`/`recordOpsEvent`
   (`afterTransaction`).
 
 Two patterns, both needed:

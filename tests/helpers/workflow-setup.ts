@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import type { Field, Identity } from "../../modules/shared/types";
 
 const { id, run, one, all } = await import("../../modules/platform/db");
-const { command, database, bootstrap } = await import("../../modules/platform/api");
+const { command, database, bootstrap } = await import("../../modules/api/api");
 const { createWorkspace } = await import("../../modules/workspaces/seed");
 const { workflowGet } = await import("../../modules/workflows/commands");
 const { withReadMemo } = await import("../../modules/platform/read-memo");

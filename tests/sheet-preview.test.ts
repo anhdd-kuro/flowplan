@@ -17,7 +17,7 @@ import type { Identity } from "../modules/shared/types";
 const dir = mkdtempSync(join(tmpdir(), "flowplan-sheet-preview-"));
 process.env.FLOWPLAN_DATA_DIR = dir;
 const { run, id } = await import("../modules/platform/db");
-const { command, bootstrap } = await import("../modules/platform/api");
+const { command, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { readableFile } = await import("../modules/files/file-access");
 const { csvRows, csvText, readSheet, sheetPreviewLimit, sheetPreviewResponse } = await import("../modules/viewers/sheet-preview");
