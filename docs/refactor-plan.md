@@ -57,19 +57,52 @@ Bước này không sửa code sản phẩm nên không gây conflict với upst
 
 Xong khi: check chạy trong CI và baseline được commit.
 
-## Bước 4 — Gỡ các file trộn nhiều feature
+## Bước 4 — Gỡ phụ thuộc giữa các module
+
+Trạng thái đầu bước: cả 45 module nằm trong một vòng phụ thuộc; 2.935 import runtime vi phạm (774 đi ngược tầng, 2.161 tạo vòng cùng tầng); vòng import mức file lớn nhất có 435 file. Đo bằng `node scripts/modules/boundaries.mjs`.
+
+Không untangle cả repo một lần (2.176 file, không review được) và chưa untangle từng module (module chưa đóng: sửa một module sẽ kéo theo file ở module khác). Làm hai giai đoạn.
+
+### 4a — Cắt nút thắt
+
+Nút thắt là một file bị nhiều module import vì một phần nhỏ của nó. Mỗi nút một commit; sau mỗi commit chạy `boundaries.mjs --write-baseline`, baseline phải giảm.
 
 Thứ tự từ ít rủi ro đến nhiều:
 
-- [ ] `modules/journal/journal-extras.ts`: tách guard khoá PIN (`requireUnlocked`, `journalLocked`, `lockedPageIds`) — 135 file import chỉ để dùng guard.
-- [ ] `modules/admin/instance-ops.ts`: tách quota lưu trữ (`enforceQuota`) khỏi metrics.
-- [ ] `modules/platform/api.ts` (5.299 dòng): command handler về từng module, `platform` giữ dispatcher.
-- [ ] `modules/shared/types.ts` (590 file import): type về module sở hữu.
-- [ ] `modules/platform/db.ts` (3.778 dòng, 450 file import): query về module sở hữu.
-- [ ] `modules/app-shell/ui/workspace-app.tsx` (8.831 dòng), `modules/databases/ui/database-view.tsx` (8.297 dòng).
+- [ ] `journal/journal-extras.ts` (136 file import): tách guard khoá PIN (`requireUnlocked`, `journalLocked`, `lockedPageIds`) xuống tầng cross-cutting.
+- [ ] `auth/auth.ts` (73 file import): chuyển `HttpError` và `appUrl` xuống `platform` hoặc `shared`.
+- [ ] `databases/cell-text.ts` (66): chuyển `cellText` xuống `shared` nếu thuần.
+- [ ] `databases/row-access.ts` (67), `databases/field-access.ts` (65), `databases/row-documents.ts` (51): quyền xem row/field xuống dưới tầng feature.
+- [ ] `documents/document-server.ts` (63): tách chuyển đổi Yjs ↔ HTML (`htmlState`, `stateHtml`) xuống tầng thấp hơn.
+- [ ] `settings/ui/settings-ui.tsx`: form primitive chuyển sang `ui` (21 trong 28 import vào `settings` là file này).
+- [ ] `admin/instance-ops.ts`: tách quota lưu trữ (`enforceQuota`) khỏi metrics.
+- [ ] `shared/types.ts` (59 import type ngược tầng): type về module sở hữu.
+- [ ] 21 file module import CSS từ `app/`: chuyển CSS về cạnh component.
+- [ ] `platform/api.ts` (5.299 dòng, 268 import ngược tầng): feature tự đăng ký command handler, `platform` chỉ giữ dispatcher. Làm sau cùng: lớn nhất và upstream sửa file này thường xuyên.
+- [ ] `platform/db.ts` (3.778 dòng, 450 file import): query về module sở hữu.
+
+Mỗi nút giao cho một agent, chạy tuần tự (các nút sửa chung nhiều file gọi). Sau mỗi nút chạy lại `boundaries.mjs` để chọn nút tiếp theo theo số liệu mới, không theo danh sách cứng này.
+
+Xong khi: `shared`, `i18n`, `platform`, `ui` không còn import ngược tầng (774 → gần 0) và có ít nhất vài module lá rời khỏi vòng.
+
+### 4b — Untangle từng module
+
+Chạy `/kuro-untangled` trên một module mỗi lần, chỉ với module đã rời khỏi vòng phụ thuộc. Thứ tự: module lá trước (`study`, `timetracking`, `contacts`, `drawio`), module lõi (`documents`, `databases`) sau cùng.
+
+- [ ] Thêm vào `boundaries.mjs` quy tắc "mỗi module có entry công khai" (phần còn lại của bước 3) trước khi untangle module đầu tiên.
+- [ ] `app-shell/ui/workspace-app.tsx` (8.831 dòng) và `databases/ui/database-view.tsx` (8.297 dòng) tách trong lượt untangle của module chứa chúng.
 - [ ] Đổi tên `modules/ui/ui/`.
 
-Xong khi: `platform` và `shared` không còn import feature; baseline ở bước 3 giảm về gần 0.
+Xong khi: không còn vòng giữa các module; baseline ở bước 3 về gần 0.
+
+### Ảnh hưởng tới sync upstream
+
+Từ nút đầu tiên của 4a, `sync-upstream.mjs` không còn bảo đảm 0 conflict: file nào fork đã sửa nội dung mà upstream cũng sửa thì conflict.
+
+- Nút nhỏ (guard, `HttpError`, `cellText`): chủ yếu đổi dòng import ở file gọi, conflict ít và dễ giải.
+- `api.ts`, `db.ts`, `types.ts`: upstream sửa thường xuyên, conflict ở mỗi lần sync.
+
+Vì vậy sync upstream ngay trước mỗi nút lớn, và ghi lại số conflict của mỗi lần sync để quyết định mục 1 trong "Quyết định còn mở".
 
 ## Bước 5 — Đổi công nghệ
 
@@ -81,7 +114,7 @@ Làm theo từng module, mỗi module một commit.
 
 ## Quyết định còn mở
 
-1. **Mô hình sync upstream** (quyết sau bước 2): tiếp tục `git merge`, hay hard fork + cherry-pick từng fix. Bước 4 và 5 sửa nội dung file nên sẽ conflict với mọi lần merge upstream ở đúng các file đó. Nếu muốn giữ `git merge` lâu dài thì dừng ở bước 3.
+1. **Mô hình sync upstream**: hiện dùng `sync-upstream.mjs` (0 conflict khi fork chưa sửa nội dung file). Khi số conflict mỗi lần sync vượt mức chấp nhận được trong bước 4a hoặc 5, chuyển sang hard fork + cherry-pick từng fix. Nếu muốn giữ merge 0 conflict lâu dài thì dừng trước `api.ts`/`db.ts`.
 2. **Database cho Drizzle**: giữ cả SQLite và PostgreSQL, hay chỉ PostgreSQL.
 
 ## Cách verify mỗi bước
@@ -94,4 +127,4 @@ pnpm run check:fast
 pnpm run build && pnpm run check:standalone
 ```
 
-Test fail do môi trường trên macOS/JST (không phải lỗi code): `docker-user` ×2, `sheet-numbers` ×3 (pass với `TZ=UTC`), `space-git-export` ×1; `mobile-widgets` "time this week…" fail vào đầu tuần theo UTC; `text-backlinks` thỉnh thoảng fail khi máy tải nặng.
+Test fail do môi trường trên macOS/JST (không phải lỗi code): `docker-user` ×2, `sheet-numbers` ×3 (pass với `TZ=UTC`), `space-git-export` ×1; `mobile-widgets` "time this week…" fail vào đầu tuần theo UTC; `text-backlinks` và `reactions` thỉnh thoảng fail khi máy tải nặng (chạy riêng thì pass).
