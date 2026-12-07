@@ -1,5 +1,5 @@
 // Field-level permissions as data, safe for the browser. The rules and
-// their enforcement are described in modules/databases/field-access.ts.
+// their enforcement are described in modules/record-access/field-access.ts.
 export const accessRuleNames = ["all", "editors", "owners"] as const;
 export type AccessRule = (typeof accessRuleNames)[number] | { groups: string[] };
 export type FieldAccess = { read?: AccessRule; write?: AccessRule };

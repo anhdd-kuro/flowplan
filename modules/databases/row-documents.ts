@@ -4,8 +4,8 @@ import { z } from "zod";
 import { all, one, run, id, nowText, inSavepoint, sql } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
 import { requirePage } from "@/modules/workspaces/permissions";
-import { assertRowAccess } from "./row-access";
-import { hiddenFieldsFor, stripCells, unwritableFieldIds } from "./field-access";
+import { assertRowAccess } from "@/modules/record-access/row-access";
+import { hiddenFieldsFor, stripCells, unwritableFieldIds } from "@/modules/record-access/field-access";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { applyDocumentUpdate, cleanHtml, escaped, htmlState, stateHtml } from "@/modules/documents/document-server";
 import type { Identity, Page, Row, Field } from "@/modules/shared/types";
@@ -296,7 +296,7 @@ export async function saveRowTemplate(
       delete cells[f.id];
   // Only values this person may read and change go into the template: a
   // template must not carry a hidden value out of someone's record
-  // (modules/databases/field-access.ts).
+  // (modules/record-access/field-access.ts).
   const unwritable = await unwritableFieldIds(user, page, fields);
   for (const key of unwritable) delete cells[key];
   // Placeholders name properties by id from now on, so renaming a

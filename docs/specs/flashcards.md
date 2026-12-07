@@ -505,8 +505,8 @@ Ansichtstyp `sprint` gehandhabt wurde (§17).
 
 Jede Anfrage filtert wie die Datenbank selbst: Seite lesbar (`requirePage`),
 Journal-PIN (`requireUnlocked`), private Einträge anderer
-(`hiddenRowIds`, `modules/databases/row-access.ts:128`), verborgene Felder
-(`hiddenFieldsFor`, `modules/databases/field-access.ts:186`). Ist das Vorderseiten- oder
+(`hiddenRowIds`, `modules/record-access/row-access.ts:128`), verborgene Felder
+(`hiddenFieldsFor`, `modules/record-access/field-access.ts:186`). Ist das Vorderseiten- oder
 Rückseitenfeld für eine Person verborgen, gibt es für sie keine Karte dieses
 Typs (lieber keine Karte als eine halbe).
 
@@ -1015,7 +1015,7 @@ commenter/editor, Passwort, Ablauf) und Veröffentlichungen
   sagt einmal: „Dein Fortschritt bleibt nur in diesem Browser. Flowplan
   speichert nichts davon.“ mit „Fortschritt löschen“. Wenn `localStorage`
   nicht verfügbar ist, läuft die Übung als einmalige Sitzung.
-- Nur öffentliche Felder (`publicHiddenFieldIds`, `modules/databases/field-access.ts`;
+- Nur öffentliche Felder (`publicHiddenFieldIds`, `modules/record-access/field-access.ts`;
   `publicField` in `modules/publishing/shared-content.ts`), private Einträge nie.
 - Kartenindex für den Link: der Server liefert die Karten (Vorder-/Rückseite
   bereits aufgeteilt und bereinigt) als JSON über die vorhandene

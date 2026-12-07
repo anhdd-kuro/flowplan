@@ -5,7 +5,7 @@
 import { all, one, run } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
 import { requirePage } from "@/modules/workspaces/permissions";
-import { hiddenRowIds } from "./row-access";
+import { hiddenRowIds } from "@/modules/record-access/row-access";
 import { journalLocked } from "@/modules/page-locks/page-locks";
 import { cellText } from "@/modules/shared/cell-text";
 import { ticketId } from "./ticket-ids";

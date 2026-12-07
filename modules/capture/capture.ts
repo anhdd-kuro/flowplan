@@ -13,7 +13,7 @@ import { fillNewRecord } from "@/modules/templates/record-template-apply";
 import { rowCreated } from "@/modules/workflows/automations";
 import { indexRowTasks } from "@/modules/tasks/doc-tasks";
 import { autoDatabaseSnapshot } from "@/modules/databases/database-operations";
-import { stripCells, unwritableFieldIds } from "@/modules/databases/field-access";
+import { stripCells, unwritableFieldIds } from "@/modules/record-access/field-access";
 import { ct } from "@/modules/i18n/content-locale";
 import type { Field, Identity, Page } from "@/modules/shared/types";
 import { filterAsync } from "@/modules/shared/each-async";
@@ -93,7 +93,7 @@ export async function captureRecord(user: Identity, raw: unknown) {
   }
   const fields = JSON.parse((await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", page.id))!.fields) as Field[];
   const template = await selectedRowTemplate(page.id, input.templateId);
-  // Only properties this person may change (modules/databases/field-access.ts): the
+  // Only properties this person may change (modules/record-access/field-access.ts): the
   // template's cells, the title and the URL property alike.
   const unwritable = await unwritableFieldIds(user, page, fields);
   const cells: Record<string, unknown> = template ? stripCells(JSON.parse(template.cells), unwritable) : {};

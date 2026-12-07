@@ -9,7 +9,8 @@
 // theirs once (data step option-colors-163, modules/platform/data-steps.ts); an option
 // whose colour was removed ("{}") shows the earlier look (the fixed words,
 // otherwise grey). Client-safe.
-import { isTagField, PAGE_TAG_COLORS, type PageTagColor } from "@/modules/documents/page-properties";
+import { PAGE_TAG_COLORS, type PageTagColor } from "@/modules/documents/page-properties";
+import { isTagField } from "@/modules/shared/tag-field";
 import type { Field } from "@/modules/shared/types";
 
 export const OPTION_COLORS = PAGE_TAG_COLORS;

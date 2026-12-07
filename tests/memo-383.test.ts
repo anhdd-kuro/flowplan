@@ -10,7 +10,7 @@ const { createWorkspace } = await import("../modules/workspaces/seed");
 const { command, bootstrap } = await import("../modules/platform/api");
 const { withReadMemo } = await import("../modules/platform/read-memo");
 const { encryptedSpace } = await import("../modules/auth/e2ee-server");
-const { rowRoleResolver } = await import("../modules/databases/row-access");
+const { rowRoleResolver } = await import("../modules/record-access/row-access");
 
 // #383: the encryption check of a space and the record grants of a database
 // are looked up once per request (read memo), and again after a write.

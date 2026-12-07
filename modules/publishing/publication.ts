@@ -1,6 +1,6 @@
 import { assertMayPublish } from "./public-sharing";
 import { moduleOff } from "@/modules/feature-modules/instance-modules";
-import { publicHiddenFieldIds, stripCells } from "@/modules/databases/field-access";
+import { publicHiddenFieldIds, stripCells } from "@/modules/record-access/field-access";
 import { embedPageId } from "@/modules/documents/page-embed";
 import { whiteboardSnapshotItems } from "@/modules/whiteboards/whiteboard";
 import { mapLinkPictures, mapPreviewPictures, previewPictures, type WhiteboardItem } from "@/modules/whiteboards/whiteboard-model";
@@ -404,7 +404,7 @@ async function pageShowsFile(page: Page, fileId: string) {
   const iconId = imageFileId(page.icon || "");
   if (iconId) referenced.add(iconId);
   // Files attached to records of a published database are published with
-  // it, except in properties with a read rule (modules/databases/field-access.ts).
+  // it, except in properties with a read rule (modules/record-access/field-access.ts).
   const restricted = publicHiddenFieldIds(
     JSON.parse(
       String((await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", page.id))?.fields || "[]"),

@@ -11,7 +11,7 @@ import { z } from "zod";
 import { cellText } from "@/modules/shared/cell-text";
 import { isFormattedText, toPlain } from "./inline-markdown";
 import { isEmptyValue } from "./empty-value";
-import { isFormulaError } from "./formula";
+import { isFormulaError } from "@/modules/shared/formula";
 import type { Field, Filter, FilterGroup, FilterNode, View } from "@/modules/shared/types";
 export const filterOperators = [
   "contains",

@@ -20,7 +20,7 @@
 import { all, one, run } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
 import { requireRow } from "./row-documents";
-import { rowRole } from "./row-access";
+import { rowRole } from "@/modules/record-access/row-access";
 import { cellText } from "@/modules/shared/cell-text";
 import { trashPageTree } from "@/modules/documents/page-trash";
 import { purgePages } from "@/modules/workspaces/workspace-lifecycle";

@@ -6,7 +6,7 @@
 import { all, one, run, nowText } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
-import { visibleFields } from "@/modules/databases/field-access";
+import { visibleFields } from "@/modules/record-access/field-access";
 import { queryDatabaseRows } from "@/modules/databases/database-query";
 import { relatedData } from "@/modules/databases/related-data";
 import { computeMetric } from "./dashboard-metric";
@@ -104,7 +104,7 @@ async function tileData(user: Identity, dashboard: Page, tile: Tile, cache: { lo
       // The view's filter on the server (modules/databases/database-query.ts).
       const shown = (await queryDatabaseRows(user, page, db.fields, source, { related: { related, relatedSchemas } })).rows;
       // Only the properties this person may read: names, choices and
-      // formulas of hidden ones stay out (modules/databases/field-access.ts).
+      // formulas of hidden ones stay out (modules/record-access/field-access.ts).
       const fields = await visibleFields(user, page, db.fields);
       const readable = (id?: string) => (id && fields.some((f) => f.id === id) ? id : undefined);
       const base = defaultChart(fields);

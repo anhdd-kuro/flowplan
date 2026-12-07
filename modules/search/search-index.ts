@@ -2,7 +2,7 @@ import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import { archivedPageIds } from "@/modules/documents/page-archive";
 import { lockedPageIds } from "@/modules/page-locks/page-locks";
 import { protectedTreeIds, underProtection } from "@/modules/page-locks/protected-pages";
-import { publicHiddenFieldIds } from "@/modules/databases/field-access";
+import { publicHiddenFieldIds } from "@/modules/record-access/field-access";
 import { hiddenFileIds } from "@/modules/databases/row-files";
 import { all, one, run, sql, transaction } from "@/modules/platform/db";
 import { addEntry, clearIndex, entryId, entryIdIn, entryOrder, foldText, refreshSearchStats, removeEntry, snippet, textMatch } from "./search-store";
@@ -10,7 +10,7 @@ import { personalBoost, personalSignals, titleScore } from "./search-visits";
 import { cellText } from "@/modules/shared/cell-text";
 import { clozeFilled } from "@/modules/study/study-cloze";
 import { isGuest, pageRole, workspaceRoles } from "@/modules/workspaces/permissions";
-import { hiddenRowIds } from "@/modules/databases/row-access";
+import { hiddenRowIds } from "@/modules/record-access/row-access";
 import { ticketId } from "@/modules/databases/ticket-ids";
 import { isFormattedText, toPlain } from "@/modules/databases/inline-markdown";
 import type { Field, Identity, Page } from "@/modules/shared/types";
@@ -132,7 +132,7 @@ async function indexRow(pageId: string, rowId: string, fields: Field[]) {
   if (!row) return;
   const cells = JSON.parse(row.cells) as Record<string, unknown>;
   // One index serves everyone: properties with a read rule (and what is
-  // derived from them) are not indexed (modules/databases/field-access.ts).
+  // derived from them) are not indexed (modules/record-access/field-access.ts).
   const hidden = publicHiddenFieldIds(fields);
   const [titleField, ...rest] = fields.filter((f) => !hidden.has(f.id));
   const title = titleField ? cellWords(cells[titleField.id]) : "";

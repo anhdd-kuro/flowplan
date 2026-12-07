@@ -5,7 +5,7 @@
 // page follows the permissions of the place it goes to. The record goes to
 // the trash, so nothing is lost if the change was a mistake.
 import { adoptRecordSubPages, recordSubTree } from "./record-pages";
-import { hiddenFieldsFor } from "./field-access";
+import { hiddenFieldsFor } from "@/modules/record-access/field-access";
 import { recordAliases, storedAliases } from "@/modules/documents/aliases";
 import { copyFileSync, existsSync, mkdirSync, unlinkSync } from "node:fs";
 import { resolve } from "node:path";
@@ -17,7 +17,7 @@ import { quotaCheckpoint } from "@/modules/admin/instance-ops";
 import { pageRole, requireMember, requirePage, spaceRole } from "@/modules/workspaces/permissions";
 import { lockedPageIds, requireUnlocked } from "@/modules/page-locks/page-locks";
 import { requireRow } from "./row-documents";
-import { hiddenRowIds } from "./row-access";
+import { hiddenRowIds } from "@/modules/record-access/row-access";
 import { hiddenFileIds } from "./row-files";
 import { trashRow } from "./row-trash";
 import { copyRecordInk } from "@/modules/notebooks/page-ink-store";
@@ -32,7 +32,7 @@ import { fileUrls } from "./file-cells";
 import { ct } from "@/modules/i18n/content-locale";
 import type { Field, Identity, Page, Space } from "@/modules/shared/types";
 import { applyPortableMeta } from "@/modules/documents/page-properties-server";
-import { isTagField } from "@/modules/documents/page-properties";
+import { isTagField } from "@/modules/shared/tag-field";
 import { filterAsync, mapAsync } from "@/modules/shared/each-async";
 import { localUpload, publishUpload } from "@/modules/files/storage";
 
@@ -133,7 +133,7 @@ export async function recordToPagePlan(user: Identity, databaseId: string, rowId
   await requireMember(user, database.workspace_id, "editor");
   const fields = JSON.parse((await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", database.id))!.fields) as Field[];
   // The page would show (and the record lose) properties hidden from this
-  // person (modules/databases/field-access.ts).
+  // person (modules/record-access/field-access.ts).
   if ((await hiddenFieldsFor(user, database, fields)).size)
     throw new HttpError(403, "Dieser Eintrag hat Eigenschaften, die du nicht sehen darfst.");
   const cells = (typeof row.cells === "string" ? JSON.parse(row.cells) : row.cells) as Record<string, unknown>;

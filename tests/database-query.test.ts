@@ -17,8 +17,8 @@ const { createWorkspace } = await import("../modules/workspaces/seed");
 const { relatedData } = await import("../modules/databases/related-data");
 const { queryRows } = await import("../modules/databases/database");
 const { queryDatabaseRows, filterSql } = await import("../modules/databases/database-query");
-const { visibleRows } = await import("../modules/databases/row-access");
-const { visibleFields } = await import("../modules/databases/field-access");
+const { visibleRows } = await import("../modules/record-access/row-access");
+const { visibleFields } = await import("../modules/record-access/field-access");
 const { operatorsFor } = await import("../modules/databases/database-filters");
 
 async function person(name: string) {

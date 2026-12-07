@@ -7,8 +7,8 @@ import { all, id, one, run } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
 import { pageRole, requireMember, requirePage } from "@/modules/workspaces/permissions";
 import { lockedPageIds } from "@/modules/page-locks/page-locks";
-import { visibleRows } from "@/modules/databases/row-access";
-import { hiddenFieldsFor, unwritableFieldIds } from "@/modules/databases/field-access";
+import { visibleRows } from "@/modules/record-access/row-access";
+import { hiddenFieldsFor, unwritableFieldIds } from "@/modules/record-access/field-access";
 import { cellText } from "@/modules/shared/cell-text";
 import { databaseSettings } from "@/modules/databases/database-settings";
 import { doneRule, dueField, isDone } from "@/modules/databases/database-settings-schema";
@@ -122,7 +122,7 @@ export async function crossRecords(user: Identity, workspaceId: string, input: u
     const stored = await one<{ fields: string; views: string }>("SELECT fields,views FROM databases WHERE page_id=?", page.id);
     if (!stored) continue;
     const fields = JSON.parse(stored.fields) as Field[];
-    // Properties hidden from the reader (modules/databases/field-access.ts, derived ones
+    // Properties hidden from the reader (modules/record-access/field-access.ts, derived ones
     // included) count as empty: they neither show nor filter, search or
     // sort. visibleRows() drops their cells as well.
     const hidden = await hiddenFieldsFor(user, page, fields);

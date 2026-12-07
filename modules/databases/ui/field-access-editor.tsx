@@ -12,7 +12,7 @@ const choiceOf = (rule: AccessRule | undefined, fallback: Choice): Choice =>
   !rule ? fallback : typeof rule === "object" ? "groups" : rule;
 
 // "Visibility" in the property settings: who reads and who changes a
-// property (modules/databases/field-access.ts). Only database owners change it.
+// property (modules/record-access/field-access.ts). Only database owners change it.
 export function FieldAccessEditor({
   draft,
   groups,

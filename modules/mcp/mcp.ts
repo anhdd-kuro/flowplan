@@ -41,7 +41,7 @@ import { listCollections, runCollection } from "@/modules/search/collections";
 import { extractTasks, myTasks, taskKey } from "@/modules/tasks/doc-tasks";
 import { lockedPageIds, requireUnlocked } from "@/modules/page-locks/page-locks";
 import { validateCellPatch } from "@/modules/databases/database-operations";
-import { readableDatabase, stripHiddenCells } from "@/modules/databases/field-access";
+import { readableDatabase, stripHiddenCells } from "@/modules/record-access/field-access";
 import { ensureRowDocument, requireRow, rowDocumentRevision } from "@/modules/databases/row-documents";
 import { localizedMessage } from "@/modules/i18n/i18n-errors";
 import { contentLocale } from "@/modules/i18n/content-locale";
@@ -57,7 +57,7 @@ import { boardSource, boardSourceFields, fillBoard, whiteboardTools } from "./mc
 import { chatTools } from "./mcp-chat";
 import { schedulingTools } from "./mcp-scheduling";
 import { offThread } from "@/modules/platform/worker-pool";
-import { rewriteFormulaReferences } from "@/modules/databases/formula";
+import { rewriteFormulaReferences } from "@/modules/shared/formula";
 import {
   PROPERTY_TYPES,
   PROPERTY_TYPE_TEXT,
@@ -306,7 +306,7 @@ async function members(workspaceId: string) {
 async function databaseOf(user: Identity, databaseId: string) {
   const page = await readable(user, databaseId);
   if (page.kind !== "database") throw new HttpError(400, "Keine Datenbank.");
-  // Properties hidden from this person are left out (modules/databases/field-access.ts).
+  // Properties hidden from this person are left out (modules/record-access/field-access.ts).
   return { page, schema: await readableDatabase(user, page, await database(page.id)) };
 }
 const fieldInfo = (f: Field, _: number, fields: Field[]) => ({

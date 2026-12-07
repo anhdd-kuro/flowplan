@@ -1,6 +1,6 @@
-import { hiddenFieldsFor, stripCells } from "./field-access";
+import { hiddenFieldsFor, stripCells } from "@/modules/record-access/field-access";
 import { all, one, sql } from "@/modules/platform/db";
-import { hiddenRowIds } from "./row-access";
+import { hiddenRowIds } from "@/modules/record-access/row-access";
 import { trashedRole } from "./row-trash";
 import type { Identity, Page } from "@/modules/shared/types";
 
@@ -87,7 +87,7 @@ export async function hiddenRowFileIds(user: Identity, page: Pick<Page, "id" | "
       }
     }
   }
-  // Files in properties hidden from this person (modules/databases/field-access.ts).
+  // Files in properties hidden from this person (modules/record-access/field-access.ts).
   const hiddenFields = await hiddenFieldsFor(user, page as Page);
   if (!hidden.size && !inHidden.size && !hiddenFields.size) return new Set();
   const hiddenRowsOf = new Map<string, string[]>();

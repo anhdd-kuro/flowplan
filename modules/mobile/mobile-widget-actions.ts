@@ -26,7 +26,7 @@ import { requireRow } from "@/modules/databases/row-documents";
 import { transcribe, transcriptionEnabled } from "@/modules/transcription/transcribe";
 import { sanitizeFileName, stripLocation, verifiedMime } from "@/modules/files/upload-safety";
 import { enforceUserStorage, maxUploadMbFor } from "@/modules/admin/user-limits";
-import { visibleFields } from "@/modules/databases/field-access";
+import { visibleFields } from "@/modules/record-access/field-access";
 import {
   finishFocus,
   focusRow,

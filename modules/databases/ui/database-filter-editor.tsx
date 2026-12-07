@@ -12,7 +12,7 @@ import {
 } from "@/modules/databases/relative-dates";
 import { useFilterClock } from "./use-filter-clock";
 import { browserZone } from "@/modules/shared/date-values";
-import { hasClockFormulas } from "@/modules/databases/formula";
+import { hasClockFormulas } from "@/modules/shared/formula";
 import { Plus, Trash } from "@phosphor-icons/react";
 import {
   conditionTimeZone,

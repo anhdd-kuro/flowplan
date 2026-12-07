@@ -21,7 +21,7 @@ import { id, one, run } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
 import { ct } from "@/modules/i18n/content-locale";
 import { autoDatabaseSnapshot } from "@/modules/databases/database-operations";
-import { unwritableFieldIds } from "@/modules/databases/field-access";
+import { unwritableFieldIds } from "@/modules/record-access/field-access";
 import { writable } from "@/modules/capture/capture";
 import { fileBlock, filePageTitle, type FileBlock } from "./file-blocks";
 import { htmlJson, jsonHtml } from "@/modules/documents/document-server";

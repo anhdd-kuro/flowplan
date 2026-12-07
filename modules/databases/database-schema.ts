@@ -14,7 +14,7 @@ import { rollupAggregates } from "./rollups";
 import { calculationsSchema } from "./database-summary";
 import { fieldDefaultSchema } from "./field-defaults";
 const str = z.string().min(1).max(500);
-// Field-level permissions (modules/databases/field-access.ts).
+// Field-level permissions (modules/record-access/field-access.ts).
 const accessRule = z.union([
   z.enum(["all", "editors", "owners"]),
   z.object({ groups: z.array(z.string().min(1).max(100)).min(1).max(50) }),

@@ -28,7 +28,7 @@ import { pageRole, requirePage } from "@/modules/workspaces/permissions";
 import { journalSettings } from "./journal-extras";
 import { lockedPageIds, requireUnlocked } from "@/modules/page-locks/page-locks";
 import { dayOrDraft } from "./journal-days";
-import { hiddenRowIds, visibleRows } from "@/modules/databases/row-access";
+import { hiddenRowIds, visibleRows } from "@/modules/record-access/row-access";
 import { databaseSettings } from "@/modules/databases/database-settings";
 import { doneRule, isDone } from "@/modules/databases/database-settings-schema";
 import { cellText } from "@/modules/shared/cell-text";

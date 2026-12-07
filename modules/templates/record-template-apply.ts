@@ -9,14 +9,14 @@ import { z } from "zod";
 import { all, audit, id, one, run } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
 import { pageRole } from "@/modules/workspaces/permissions";
-import { hiddenRowIds } from "@/modules/databases/row-access";
+import { hiddenRowIds } from "@/modules/record-access/row-access";
 import { computedCells } from "@/modules/databases/database";
 import { contentLocale } from "@/modules/i18n/content-locale";
 import { localeTag } from "@/modules/i18n/i18n";
 import { browserZone, Temporal, validZone } from "@/modules/shared/date-values";
 import { cellText } from "@/modules/shared/cell-text";
 import { isEmptyValue } from "@/modules/databases/empty-value";
-import { publicHiddenFieldIds } from "@/modules/databases/field-access";
+import { publicHiddenFieldIds } from "@/modules/record-access/field-access";
 import { ensureRowDocument, replaceRowDocument, requireRow, type RowTemplate } from "@/modules/databases/row-documents";
 import {
   mapHtmlPlaceholders,

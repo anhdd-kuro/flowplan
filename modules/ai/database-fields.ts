@@ -13,7 +13,7 @@ import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
 import { all, id as uuid, one, run } from "@/modules/platform/db";
 import { isGuest, pageRole } from "@/modules/workspaces/permissions";
-import { readableFieldIds, type FieldViewer } from "@/modules/databases/field-access";
+import { readableFieldIds, type FieldViewer } from "@/modules/record-access/field-access";
 import { validDateValue } from "@/modules/shared/date-values";
 import type { Field, FieldType, Identity, Page, User, View } from "@/modules/shared/types";
 import { aiFilter } from "./access";
@@ -163,7 +163,7 @@ export const contentOf = (rowId: string) => async () => await recordContent(rowI
 // A filled value is written into the target property and read by everyone
 // who may read that property. So the prompt may only contain what each of
 // them may read as well – never a value of a property with a narrower read
-// rule (modules/databases/field-access.ts), nor the title of a related record some of
+// rule (modules/record-access/field-access.ts), nor the title of a related record some of
 // them cannot see. (AI properties are covered by the field rules for
 // properties of the same database – one that reads a hidden property is
 // hidden itself – but not for related records' titles: computed and

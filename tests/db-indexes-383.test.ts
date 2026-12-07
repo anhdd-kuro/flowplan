@@ -29,7 +29,7 @@ test("the hot queries use them", { skip: sqliteOnly }, () => {
   assert.match(plan("SELECT workspace_id,role FROM members WHERE user_id=?"), /USING (COVERING )?INDEX members_user/);
   // The pages below a page.
   assert.match(plan("SELECT id FROM pages WHERE parent_id=?"), /USING (COVERING )?INDEX pages_parent/);
-  // Records with their own access (modules/databases/row-access.ts).
+  // Records with their own access (modules/record-access/row-access.ts).
   assert.match(
     plan("SELECT id,access,created_by FROM rows WHERE page_id=? AND access<>'inherit' AND access='private'"),
     /USING INDEX rows_restricted/,

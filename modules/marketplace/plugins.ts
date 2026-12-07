@@ -15,9 +15,9 @@ import { moduleOff, requireModule } from "@/modules/feature-modules/instance-mod
 import { safeFetch } from "@/modules/platform/safe-fetch";
 import { instanceSettings } from "@/modules/admin/instance-settings";
 import { envPluginOrigins } from "./plugin-origins";
-import { visibleRows } from "@/modules/databases/row-access";
+import { visibleRows } from "@/modules/record-access/row-access";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
-import { visibleFields } from "@/modules/databases/field-access";
+import { visibleFields } from "@/modules/record-access/field-access";
 import { publicTree } from "@/modules/publishing/publication";
 import { recordScope } from "@/modules/publishing/record-share";
 import {

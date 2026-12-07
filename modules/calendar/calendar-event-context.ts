@@ -4,7 +4,7 @@
 // when the view adds nothing, so events stay byte for byte as before.
 import { createHash } from "node:crypto";
 import { all } from "@/modules/platform/db";
-import { visibleFields } from "@/modules/databases/field-access";
+import { visibleFields } from "@/modules/record-access/field-access";
 import { relatedData } from "@/modules/databases/related-data";
 import { computedCells } from "@/modules/databases/database";
 import { databaseSettings } from "@/modules/databases/database-settings";

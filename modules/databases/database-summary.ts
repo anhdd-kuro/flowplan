@@ -1,7 +1,7 @@
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { UNIT_SPACE, fieldUnit, formatFieldDate, formatFieldNumber } from "./field-format";
 import type { Field, Row } from "@/modules/shared/types";
-import { isFormulaError } from "./formula";
+import { isFormulaError } from "@/modules/shared/formula";
 import { z } from "zod";
 import {
   aggregateRollup,

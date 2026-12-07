@@ -1,4 +1,4 @@
-import { isTagField } from "@/modules/documents/page-properties";
+import { isTagField } from "@/modules/shared/tag-field";
 import { embedPageId } from "@/modules/documents/page-embed";
 import { parseAliases } from "@/modules/documents/page-aliases";
 import {
@@ -20,8 +20,8 @@ import { publicPage, publicFile, publishedHtml } from "./publication";
 import { cleanHtml, cleanHtmlAsync, htmlState, stateHtml } from "@/modules/documents/document-server";
 import { ensureRowDocument } from "@/modules/databases/row-documents";
 import type { Field, Row } from "@/modules/shared/types";
-import { formulaReferences } from "@/modules/databases/formula";
-import { publicHiddenFieldIds, readRestricted, stripCells, writeRestricted } from "@/modules/databases/field-access";
+import { formulaReferences } from "@/modules/shared/formula";
+import { publicHiddenFieldIds, readRestricted, stripCells, writeRestricted } from "@/modules/record-access/field-access";
 import { cellText } from "@/modules/shared/cell-text";
 import {
   fileIdOf,
@@ -37,7 +37,7 @@ import { recordCells, recordFileIds, recordScope, recordSharePages, type RecordS
 import { withDefaults } from "@/modules/databases/field-defaults";
 import { clearedRequired, requiredMessage } from "@/modules/databases/field-required";
 
-// Properties with a read rule are never public (modules/databases/field-access.ts).
+// Properties with a read rule are never public (modules/record-access/field-access.ts).
 export const publicField = (f: Field) =>
   !readRestricted(f) &&
   ![

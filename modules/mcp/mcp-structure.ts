@@ -22,7 +22,7 @@ import { chartConfigError, chartSchema, defaultChart } from "@/modules/databases
 import { filterOperators, operatorsFor } from "@/modules/databases/database-filters";
 import { relativeDateNames } from "@/modules/databases/relative-dates";
 import { canGroupField } from "@/modules/databases/database-groups";
-import { readableDatabase } from "@/modules/databases/field-access";
+import { readableDatabase } from "@/modules/record-access/field-access";
 import { findProperty } from "./mcp-properties";
 import { requirePage, spaceRole } from "@/modules/workspaces/permissions";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";

@@ -4,13 +4,13 @@ import { useT } from "@/modules/i18n/ui/i18n";
 import { Select } from "@/modules/ui/ui/select";
 import { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { computedCellsDetailed, cellText } from "@/modules/databases/database";
-import { formulaFunctions } from "@/modules/databases/formula-catalog";
+import { formulaFunctions } from "@/modules/shared/formula-catalog";
 import {
   validateFormula,
   rewriteFormulaReferences,
   FORMULA_MAX_LENGTH,
   hasClockFormulas,
-} from "@/modules/databases/formula";
+} from "@/modules/shared/formula";
 import { useFilterClock } from "./use-filter-clock";
 import {
   formulaCompletionRange,

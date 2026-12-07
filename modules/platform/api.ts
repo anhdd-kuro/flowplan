@@ -176,7 +176,7 @@ import {
   rowGrants,
   setRowAccess,
   visibleRows,
-} from "@/modules/databases/row-access";
+} from "@/modules/record-access/row-access";
 import {
   assertFieldsWritable,
   hasFieldAccess,
@@ -188,12 +188,12 @@ import {
   unwritableFieldIds,
   validateFieldAccess,
   visibleFields,
-} from "@/modules/databases/field-access";
+} from "@/modules/record-access/field-access";
 import { cellText } from "@/modules/shared/cell-text";
 import { scheduleRow, cascadeTimeline, linkTimeline, restoreTimeline, unlinkTimeline } from "@/modules/databases/row-schedule";
 import { recordDocumentAuthors } from "@/modules/documents/document-authors";
 import { importBibliography, removeFromBibliography } from "@/modules/documents/citations-server";
-import { rewriteFormulaReferences } from "@/modules/databases/formula";
+import { rewriteFormulaReferences } from "@/modules/shared/formula";
 import { validateCalculations } from "@/modules/databases/database-summary";
 import { spaceColorSchema, spaceIconSchema } from "@/modules/workspaces/space-appearance";
 import { mutateLinkedDatabase } from "@/modules/databases/linked-databases";
@@ -404,7 +404,7 @@ export async function rows(pid: string): Promise<Row[]> {
   )).map((r) => ({ ...r, cells: JSON.parse(r.cells) }));
 }
 // Records visible on public pages and share links: private ones stay hidden.
-// Cells of properties with a read rule are left out (modules/databases/field-access.ts).
+// Cells of properties with a read rule are left out (modules/record-access/field-access.ts).
 export async function publicRows(pid: string): Promise<Row[]> {
   const hidden = publicHiddenFieldIds((await database(pid)).fields);
   return (await rows(pid))
@@ -815,7 +815,7 @@ async function pageContent(user: Identity, pid: string, options: { presence?: bo
       snapshots,
       present,
       backlinks,
-      // Properties hidden from this person are left out (modules/databases/field-access.ts).
+      // Properties hidden from this person are left out (modules/record-access/field-access.ts).
       database: { ...data, fields: await visibleFields(user, p, data.fields) },
       // Visible properties this person may not change.
       readOnlyFields: await readOnlyFieldIds(user, p, data.fields),
@@ -3215,7 +3215,7 @@ async function runCommand(
             "Die Datenbank wurde zwischenzeitlich geändert. Bitte neu laden.",
           );
         // Properties hidden from this person stay as they are; only owners
-        // change who reads and writes a property (modules/databases/field-access.ts).
+        // change who reads and writes a property (modules/record-access/field-access.ts).
         const fields = await mergeHiddenFields(
           user,
           await write(),
@@ -3268,7 +3268,7 @@ async function runCommand(
         // Conditions on properties hidden from this person: the ones a view
         // already had stay (they are its owner's), new ones are left out –
         // the person cannot see what they would select, and every read
-        // treats those properties as empty for them (modules/databases/field-access.ts).
+        // treats those properties as empty for them (modules/record-access/field-access.ts).
         const hiddenProps = await hiddenFieldsFor(user, await write(), d.fields);
         const conditionKey = (f: Filter) =>
           JSON.stringify([f.field, f.op, f.value, f.timeZone ?? null, f.days ?? null, f.values ?? null, f.to ?? null]);
@@ -3463,7 +3463,7 @@ async function runCommand(
         Object.assign(given, await tagCells(user, await write(), (await database(pid())).fields, given, true));
         // Contacts: the display name from the names (modules/contacts/contacts.ts).
         // A template fills only properties this person may change, like
-        // row.template.apply (modules/databases/field-access.ts).
+        // row.template.apply (modules/record-access/field-access.ts).
         // A template's date with a time keeps only its day for a property
         // without time (#327).
         const fromTemplate = template

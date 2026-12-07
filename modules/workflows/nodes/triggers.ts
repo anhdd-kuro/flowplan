@@ -3,7 +3,7 @@
 // of the person the run runs as (hidden properties left out).
 import { one } from "@/modules/platform/db";
 import { cellText } from "@/modules/shared/cell-text";
-import { hiddenFieldsFor } from "@/modules/databases/field-access";
+import { hiddenFieldsFor } from "@/modules/record-access/field-access";
 import type { Identity, Page } from "@/modules/shared/types";
 import type { Locale } from "@/modules/i18n/i18n";
 import { completedValue } from "./journal-completed";

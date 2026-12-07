@@ -23,7 +23,7 @@ import { isGuest, pageRole, requirePage, workspaceRoles } from "@/modules/worksp
 import { evaluateQuery, getCollection, listCollections } from "@/modules/search/collections";
 import { crossRecords } from "@/modules/tasks/cross-records";
 import { journalLocked } from "@/modules/page-locks/page-locks";
-import { hiddenRowIds } from "@/modules/databases/row-access";
+import { hiddenRowIds } from "@/modules/record-access/row-access";
 import { workspaceTags, workspaceTaxonomy } from "./page-properties-server";
 import { foldName } from "@/modules/shared/fold-name";
 import { ISO_DAY, inDueRange, type DueRange } from "@/modules/tasks/due-range";

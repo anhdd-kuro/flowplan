@@ -2,7 +2,7 @@ import { z } from "zod";
 import { all, one, run, nowText } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
 import { requirePage } from "@/modules/workspaces/permissions";
-import { assertRowAccess, assertRowsWritable } from "./row-access";
+import { assertRowAccess, assertRowsWritable } from "@/modules/record-access/row-access";
 import {
   createsCycle,
   dateDay,
@@ -14,11 +14,11 @@ import {
 import { followShifts, linkedDelta, planInputs, planShifts, rangePatch, shiftModeOf } from "./timeline-plan";
 import { calendarChangeSchema, calendarPatch } from "./database-calendar";
 import { assertNoNewTimes } from "./database-operations";
-import { assertFieldsWritable } from "./field-access";
+import { assertFieldsWritable } from "@/modules/record-access/field-access";
 import type { Field, Identity, View } from "@/modules/shared/types";
 import { rowChanged } from "@/modules/workflows/automations";
 // The properties a write changes: property write rules apply to them as
-// they do for row.update (modules/databases/field-access.ts, #488).
+// they do for row.update (modules/record-access/field-access.ts, #488).
 const changedKeys = (before: Record<string, unknown>, after: Record<string, unknown>) =>
   Object.keys(after).filter((k) => JSON.stringify(before[k] ?? null) !== JSON.stringify(after[k] ?? null));
 const changeSchema = z.discriminatedUnion("operation", [

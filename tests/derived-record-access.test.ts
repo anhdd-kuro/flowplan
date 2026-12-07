@@ -9,7 +9,7 @@ const { one, run, id } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { command, bootstrap, database } = await import("../modules/platform/api");
 const { rowDocumentData, replaceRowDocument } = await import("../modules/databases/row-documents");
-const { rowRole } = await import("../modules/databases/row-access");
+const { rowRole } = await import("../modules/record-access/row-access");
 
 // Records derived from another record (a detached occurrence, the next
 // occurrence of a repeating task) keep its creator and record permissions.

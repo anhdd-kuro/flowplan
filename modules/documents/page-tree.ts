@@ -2,7 +2,7 @@ import { copyWorkflow } from "@/modules/workflows/store";
 import { reconcileTagFields } from "@/modules/databases/tag-fields";
 import { ct } from "@/modules/i18n/content-locale";
 import { copyWhiteboard } from "@/modules/whiteboards/whiteboard";
-import { visibleRows } from "@/modules/databases/row-access";
+import { visibleRows } from "@/modules/record-access/row-access";
 import { mapFileCell } from "@/modules/databases/file-cells";
 import { quotaCheckpoint } from "@/modules/admin/instance-ops";
 import { remapViewReferences } from "@/modules/databases/view-references";

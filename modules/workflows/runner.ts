@@ -4,7 +4,7 @@
 // event only starts a run when the page (and record) is visible to them.
 import { one } from "@/modules/platform/db";
 import { isGuest, memberRole, pageRole } from "@/modules/workspaces/permissions";
-import { rowRoleResolver } from "@/modules/databases/row-access";
+import { rowRoleResolver } from "@/modules/record-access/row-access";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import type { Identity, Page, User } from "@/modules/shared/types";
 

@@ -5,7 +5,7 @@
 import { TASK_TEXT_MAX } from "./task-text-max";
 import { createHash } from "node:crypto";
 import * as Y from "yjs";
-import { hiddenRowIds } from "@/modules/databases/row-access";
+import { hiddenRowIds } from "@/modules/record-access/row-access";
 import { Node as PMNode } from "@tiptap/pm/model";
 import { yDocToProsemirrorJSON } from "y-prosemirror";
 import { z } from "zod";

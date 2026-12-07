@@ -13,9 +13,9 @@ import { dateOnly, isTimed, newTimeRefused, NO_TIME_MESSAGE, validDateValue } fr
 import { z } from "zod";
 import { all, one, run, id, nowText } from "@/modules/platform/db";
 import { requirePage } from "@/modules/workspaces/permissions";
-import { rowGrants, rowRoleResolver } from "./row-access";
+import { rowGrants, rowRoleResolver } from "@/modules/record-access/row-access";
 import { HttpError } from "@/modules/platform/http-error";
-import { assertFieldsWritable } from "./field-access";
+import { assertFieldsWritable } from "@/modules/record-access/field-access";
 import { replaceRowDocument } from "./row-documents";
 import { relationPairs } from "./relation-sync";
 import { parseAliases } from "@/modules/documents/page-aliases";
@@ -183,7 +183,7 @@ export async function validateCellPatch(
     result: Record<string, unknown> = {};
   if (!Object.keys(patch).length)
     throw new HttpError(400, "Mindestens eine Eigenschaft wählen.");
-  // Properties this person may not change (modules/databases/field-access.ts).
+  // Properties this person may not change (modules/record-access/field-access.ts).
   await assertFieldsWritable(user, page, fields, Object.keys(patch));
   for (const [key, value] of Object.entries(patch)) {
     const f = fields.find((f) => f.id === key);
@@ -246,7 +246,7 @@ export async function validateCellPatch(
         throw new HttpError(400, "Relationsziel fehlt.");
       if (f.relationPage) {
         const target = await requirePage(user, f.relationPage);
-        // Only records this person may read (modules/databases/row-access.ts): a link
+        // Only records this person may read (modules/record-access/row-access.ts): a link
         // shows the linked record's title wherever the record is shown.
         const readable = await rowRoleResolver(user, target);
         const kept = new Set(Array.isArray(before?.[key]) ? (before[key] as unknown[]) : []);

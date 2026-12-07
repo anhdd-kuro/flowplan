@@ -231,9 +231,9 @@ export type Field = {
   // properties ({Name}); `auto` recomputes when they change, as `autoBy`
   // (set by the server: the person who switched it on). modules/ai/database.ts
   ai?: { prompt: string; auto?: boolean; autoBy?: string };
-  // Who reads and who changes this property (modules/databases/field-access.ts); unset
+  // Who reads and who changes this property (modules/record-access/field-access.ts); unset
   // means everyone with access reads and editors write.
-  access?: import("@/modules/databases/field-access").FieldAccess;
+  access?: import("@/modules/record-access/field-access").FieldAccess;
   // "multiselect": the workspace's tags are the options (issue #79,
   // modules/databases/tag-fields.ts); cells keep the tag names, `options` mirrors them.
   tagOptions?: boolean;

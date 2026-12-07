@@ -40,7 +40,7 @@ import { rewriteDocument, rewriteSchema } from "@/modules/documents/document-rew
 import { stateHtml } from "@/modules/documents/document-server";
 import { replaceRowDocument } from "@/modules/databases/row-documents";
 import { validateCellPatch } from "@/modules/databases/database-operations";
-import { rowRoleResolver } from "@/modules/databases/row-access";
+import { rowRoleResolver } from "@/modules/record-access/row-access";
 import { trashRow } from "@/modules/databases/row-trash";
 import { maintainRowOrders } from "@/modules/databases/row-order-server";
 import { syncDocTasks } from "./doc-tasks";

@@ -16,7 +16,7 @@
 //   which only has the computed values) the values become text and the
 //   property is listed in the report.
 import { personCell } from "@/modules/databases/person-values";
-import { compileFormula } from "@/modules/databases/formula";
+import { compileFormula } from "@/modules/shared/formula";
 import { importDate, inferField } from "../zip-import-fields";
 import type { RollupAggregate } from "@/modules/databases/rollups";
 import { attr, byTag, children, find, findOne, hasClass, parseHtml } from "./html";

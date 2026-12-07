@@ -1,4 +1,4 @@
-import { formulaFunctions, type FormulaFunction } from "./formula-catalog";
+import { formulaFunctions, type FormulaFunction } from "@/modules/shared/formula-catalog";
 import type { Field } from "@/modules/shared/types";
 
 export type FormulaSuggestion =

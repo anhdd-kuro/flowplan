@@ -10,7 +10,7 @@
 // No titles: the link keeps its own text.
 import { all, one } from "@/modules/platform/db";
 import { pageRole } from "@/modules/workspaces/permissions";
-import { rowRoleResolver } from "@/modules/databases/row-access";
+import { rowRoleResolver } from "@/modules/record-access/row-access";
 import { journalLocked } from "@/modules/page-locks/page-locks";
 import type { Identity, Page } from "@/modules/shared/types";
 

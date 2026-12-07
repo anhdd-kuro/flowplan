@@ -31,7 +31,7 @@ import { command, database } from "@/modules/platform/api";
 import { ct } from "@/modules/i18n/content-locale";
 import { cleanHtml, escaped, htmlJson } from "@/modules/documents/document-server";
 import { rewriteDocument, rewriteSchema } from "@/modules/documents/document-rewrite";
-import { readableDatabase, readOnlyFieldIds, visibleFields } from "@/modules/databases/field-access";
+import { readableDatabase, readOnlyFieldIds, visibleFields } from "@/modules/record-access/field-access";
 import { writableDueField } from "@/modules/databases/database-settings-schema";
 import { enforceQuota } from "@/modules/admin/instance-ops";
 import { localToInstant, validZone } from "@/modules/shared/date-values";

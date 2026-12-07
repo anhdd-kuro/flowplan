@@ -6,8 +6,8 @@
 import { all, one } from "@/modules/platform/db";
 import { pageRole } from "@/modules/workspaces/permissions";
 import { journalLocked } from "@/modules/page-locks/page-locks";
-import { hiddenRowIds } from "@/modules/databases/row-access";
-import { visibleFields } from "@/modules/databases/field-access";
+import { hiddenRowIds } from "@/modules/record-access/row-access";
+import { visibleFields } from "@/modules/record-access/field-access";
 import { cellText } from "@/modules/shared/cell-text";
 import type { Field, Identity, Page } from "@/modules/shared/types";
 
@@ -34,7 +34,7 @@ export async function whiteboardRowCards(user: Identity, refs: { pageId: string;
         page && await pageRole(user, page) && !(await journalLocked(user, page))
           ? {
               page,
-              // Without properties hidden from this person (modules/databases/field-access.ts).
+              // Without properties hidden from this person (modules/record-access/field-access.ts).
               fields: await visibleFields(user, page, JSON.parse((await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", page.id))?.fields || "[]")),
               hidden: await hiddenRowIds(user, page),
             }

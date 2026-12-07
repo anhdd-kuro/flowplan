@@ -1913,7 +1913,7 @@ function migrateTaskRepeatAndReminders(d: DatabaseSync) {
 // drawing block of a database ('' for the page's own surfaces: notebook
 // sheets, drawing blocks of documents). A database's record ink lives
 // under the database page like a document's (page_id, surface) but is read
-// and written only through its record (row access, modules/databases/row-access.ts); a
+// and written only through its record (row access, modules/record-access/row-access.ts); a
 // surface stays with the record that drew first. Search marks the record
 // (search_dirty row_id) instead of the page. The ink goes with its record
 // when the record leaves the trash for good (modules/databases/row-trash.ts). An older

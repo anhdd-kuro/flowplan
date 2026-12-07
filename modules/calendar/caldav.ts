@@ -8,7 +8,7 @@
 // Served from proxy.ts, because route handlers do not accept the WebDAV
 // methods PROPFIND and REPORT.
 import { serverError } from "@/modules/platform/request-context";
-import { assertFieldsWritable } from "@/modules/databases/field-access";
+import { assertFieldsWritable } from "@/modules/record-access/field-access";
 import { createHash, randomBytes } from "node:crypto";
 import { Temporal } from "@js-temporal/polyfill";
 import { all, id, one, run, transaction, nowText } from "@/modules/platform/db";
@@ -17,7 +17,7 @@ import { HttpError } from "@/modules/platform/http-error";
 import { moduleOff } from "@/modules/feature-modules/instance-modules";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
 import { journalLocked } from "@/modules/page-locks/page-locks";
-import { visibleRows, assertRowAccess } from "@/modules/databases/row-access";
+import { visibleRows, assertRowAccess } from "@/modules/record-access/row-access";
 import { queryRows } from "@/modules/databases/database";
 import { calendarRange, calendarSchema } from "@/modules/databases/database-calendar";
 import { scheduleFields } from "@/modules/databases/database-timeline";
@@ -410,7 +410,7 @@ export async function handleCalDav(request: Request): Promise<Response> {
       // Without the prefix or suffix the view adds to titles (#844).
       const title = row && ctx.decor ? ctx.decor.stripTitle(row, event.title) : event.title;
       if (title) patch[ctx.fields[0].id] = title;
-      // Date properties this person may not change (modules/databases/field-access.ts).
+      // Date properties this person may not change (modules/record-access/field-access.ts).
       try {
         await assertFieldsWritable(ctx.user, ctx.page, ctx.fields, Object.keys(patch));
       } catch {

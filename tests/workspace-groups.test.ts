@@ -176,7 +176,7 @@ test("deleting removes what the group granted and its references; other access s
 });
 
 test("a property rule naming a deleted group lets nobody through but owners", async () => {
-  const { ruleAllows } = await import("../modules/databases/field-access");
+  const { ruleAllows } = await import("../modules/record-access/field-access");
   const gid = await newGroup("Feld", [vera]);
   const rule = { groups: [gid] };
   await act(olga, { action: "group.delete", groupId: gid });

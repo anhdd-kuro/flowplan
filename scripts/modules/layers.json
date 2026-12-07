@@ -35,7 +35,8 @@
     {
       "name": "page-access",
       "modules": {
-        "page-locks": "whether a page is behind a journal PIN or a protection password the person has not opened; every feature that reads pages asks it (requireUnlocked, journalLocked, lockedPageIds). Above cross-cutting: it needs auth (encryptedPageIds, failuresSince) and workspaces (permissions), which are in one peer cycle; files, notifications, workspaces, auth and admin calling it are the remaining upward edges"
+        "page-locks": "whether a page is behind a journal PIN or a protection password the person has not opened; every feature that reads pages asks it (requireUnlocked, journalLocked, lockedPageIds). Above cross-cutting: it needs auth (encryptedPageIds, failuresSince) and workspaces (permissions), which are in one peer cycle; files, notifications, workspaces, auth and admin calling it are the remaining upward edges",
+        "record-access": "who sees and changes which records and properties of a database (row-access, field-access, the tags a guest sees); every feature that reads database records asks it. Needs workspaces (pageRole) and the formula parser (shared/formula.ts) only; workspaces, files, notifications and platform/api.ts calling it are upward edges"
       }
     },
     {

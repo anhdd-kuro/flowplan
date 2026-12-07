@@ -26,7 +26,7 @@ import { fsrsCardId, retrievability, type Memory, type StudyRating } from "./fsr
 import { CARD_OPS, dueDayOf, foldCard, isBuried, isLeech, withDueDay } from "./study-actions";
 import { addDays, daysBetween, studyClock, studyDay } from "./study-day";
 import { MAX_QUERY, matchesCardQuery, parseCardQuery, type SearchableCard } from "./study-search";
-import { hiddenFieldsFor } from "@/modules/databases/field-access";
+import { hiddenFieldsFor } from "@/modules/record-access/field-access";
 import { sidePlain } from "./study-content";
 import type { DeckOptions } from "./study-schema";
 import type { Identity, Page } from "@/modules/shared/types";

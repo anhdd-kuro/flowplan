@@ -22,7 +22,7 @@ import { cellText } from "@/modules/shared/cell-text";
 import { ct } from "@/modules/i18n/content-locale";
 import { myTasks, taskKey } from "@/modules/tasks/doc-tasks";
 import { rewriteDocument, rewriteSchema } from "@/modules/documents/document-rewrite";
-import { hiddenFieldsFor, visibleFields } from "@/modules/databases/field-access";
+import { hiddenFieldsFor, visibleFields } from "@/modules/record-access/field-access";
 import { databaseSettings } from "@/modules/databases/database-settings";
 import { doneRule } from "@/modules/databases/database-settings-schema";
 import { lockedPageIds, requireUnlocked } from "@/modules/page-locks/page-locks";
@@ -30,7 +30,7 @@ import { recordPageEdit } from "@/modules/documents/page-activity";
 import { myActivity as myActivityData } from "./my-activity";
 import { pagePreview } from "@/modules/documents/page-preview";
 import { pageRole, requireMember, requirePage } from "@/modules/workspaces/permissions";
-import { hiddenRowIds } from "@/modules/databases/row-access";
+import { hiddenRowIds } from "@/modules/record-access/row-access";
 import { htmlText } from "@/modules/search/search-index";
 import { sortTasks } from "@/modules/tasks/task-order";
 import {

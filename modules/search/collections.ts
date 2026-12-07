@@ -23,10 +23,10 @@ import { all, audit, id, one, run, sql, lockFor } from "@/modules/platform/db";
 import { textMatch } from "./search-store";
 import { refreshSearchIndex } from "./search-index";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
-import { hiddenFieldsFor } from "@/modules/databases/field-access";
+import { hiddenFieldsFor } from "@/modules/record-access/field-access";
 import { lockedPageIds } from "@/modules/page-locks/page-locks";
 import { isGuest, memberRole, pageRole, requireMember, spaceRole } from "@/modules/workspaces/permissions";
-import { rowRoleResolver } from "@/modules/databases/row-access";
+import { rowRoleResolver } from "@/modules/record-access/row-access";
 import { cellText } from "@/modules/shared/cell-text";
 import {
   conditions,
@@ -42,7 +42,8 @@ import {
   type ItemType,
   type QueryNode,
 } from "./collection-query";
-import { isComputedProperty, isTagField, matchesPropertyFilter, propertyFilter, type PagePropertyDef, type PagePropertyType } from "@/modules/documents/page-properties";
+import { isComputedProperty, matchesPropertyFilter, propertyFilter, type PagePropertyDef, type PagePropertyType } from "@/modules/documents/page-properties";
+import { isTagField } from "@/modules/shared/tag-field";
 import { foldName } from "@/modules/shared/fold-name";
 import { workspaceProperties, workspaceTags } from "@/modules/documents/page-properties-server";
 import { inScope } from "@/modules/documents/page-properties";

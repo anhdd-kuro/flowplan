@@ -13,7 +13,7 @@
 // record and whoever hides comments (#794, mayHearComment) are left out.
 import { all, one } from "@/modules/platform/db";
 import { isGuest, pageRole } from "@/modules/workspaces/permissions";
-import { hiddenRowIds } from "@/modules/databases/row-access";
+import { hiddenRowIds } from "@/modules/record-access/row-access";
 import type { Field, Identity, Page } from "@/modules/shared/types";
 import { filterAsync } from "@/modules/shared/each-async";
 import { hidesModule } from "@/modules/feature-modules/user-feature-modules";

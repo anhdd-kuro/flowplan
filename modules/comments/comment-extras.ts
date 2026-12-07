@@ -23,8 +23,8 @@ import { HttpError } from "@/modules/platform/http-error";
 import { all, audit, nowText, one, run } from "@/modules/platform/db";
 import { pageRole } from "@/modules/workspaces/permissions";
 import { journalLocked } from "@/modules/page-locks/page-locks";
-import { rowRoleResolver } from "@/modules/databases/row-access";
-import { publicHiddenFieldIds } from "@/modules/databases/field-access";
+import { rowRoleResolver } from "@/modules/record-access/row-access";
+import { publicHiddenFieldIds } from "@/modules/record-access/field-access";
 import { cellText } from "@/modules/shared/cell-text";
 import { usedFileIds } from "@/modules/files/file-usage";
 import {

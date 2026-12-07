@@ -1,6 +1,6 @@
 import { all } from "@/modules/platform/db";
 import { pageRole } from "@/modules/workspaces/permissions";
-import { rowRoleResolver } from "@/modules/databases/row-access";
+import { rowRoleResolver } from "@/modules/record-access/row-access";
 import { journalLocked } from "@/modules/page-locks/page-locks";
 import { cellText } from "@/modules/shared/cell-text";
 import { drainTextLinks, LINK_ID } from "./text-links";

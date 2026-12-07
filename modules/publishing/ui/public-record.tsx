@@ -18,7 +18,7 @@ import { publicFile, publishedHtml, publishedLinkPages, shareAppearance } from "
 import { publicAppearanceClasses } from "@/modules/publishing/public-appearance";
 import { PersonalFontStyle } from "@/modules/settings/ui/personal-font-style";
 import { recordHtml, recordReferenceNames, recordSharePages, recordSubPagesPlace, recordTitle, type RecordScope } from "@/modules/publishing/record-share";
-import { publicHiddenFieldIds, stripCells } from "@/modules/databases/field-access";
+import { publicHiddenFieldIds, stripCells } from "@/modules/record-access/field-access";
 import { computedCells } from "@/modules/databases/database";
 import { displayText } from "@/modules/databases/field-format";
 import { isFormattedText } from "@/modules/databases/inline-markdown";

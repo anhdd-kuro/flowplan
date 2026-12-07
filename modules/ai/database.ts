@@ -11,13 +11,13 @@
 // them (aiMayRead / aiFilter – related records too). Guests, viewers and API
 // tokens never trigger writes. Automatic updates stop (and switch off) when
 // the person who switched them on loses access.
-import { assertFieldsWritable, hiddenFieldsFor, stripCells } from "@/modules/databases/field-access";
+import { assertFieldsWritable, hiddenFieldsFor, stripCells } from "@/modules/record-access/field-access";
 import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
 import { all, audit, one, run } from "@/modules/platform/db";
 import { command, database } from "@/modules/platform/api";
 import { isGuest, requireMember, requirePage } from "@/modules/workspaces/permissions";
-import { hiddenRowIds, rowRoleResolver, assertRowAccess } from "@/modules/databases/row-access";
+import { hiddenRowIds, rowRoleResolver, assertRowAccess } from "@/modules/record-access/row-access";
 import type { Field, Identity, Page, User } from "@/modules/shared/types";
 import { aiFilter, aiMayRead, AI_BLOCKED_MESSAGE } from "./access";
 import { AI_REASON_TEXT, type AiReason } from "./features";
@@ -87,7 +87,7 @@ async function checkCell(user: Identity, pageId: string, fieldId: string, rowId:
   const resolved = await resolveAi(user, "database", { workspaceId: page.workspace_id });
   if (!resolved.ok)
     throw new AiCellError(resolved.reason === "no-provider" || resolved.reason === "key-unreadable" ? 409 : 403, AI_REASON_TEXT[resolved.reason][0], INSTANCE_REASONS.includes(resolved.reason) ? "instance" : "access");
-  // The AI reads and writes only what this person may (modules/databases/field-access.ts).
+  // The AI reads and writes only what this person may (modules/record-access/field-access.ts).
   const allFields = (await database(pageId)).fields;
   const hidden = await hiddenFieldsFor(user, page, allFields);
   const fields = allFields.filter((f) => !hidden.has(f.id));

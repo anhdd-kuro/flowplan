@@ -104,10 +104,6 @@ export type PortableMeta = {
 export const inScope = (item: { spaceId?: string | null }, spaceId: string | null | undefined) => !item.spaceId || item.spaceId === spaceId;
 export const contextOf = <T extends { spaceId?: string | null }>(items: readonly T[], spaceId: string | null | undefined): T[] => items.filter((item) => inScope(item, spaceId));
 
-// A multi-select property of a database whose options are the workspace's
-// tags (issue #79, modules/databases/tag-fields.ts).
-export const isTagField = (field: { type: string; tagOptions?: boolean }) => field.type === "multiselect" && !!field.tagOptions;
-
 export const cleanName = (name: string, max: number) => name.replace(/[\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
 // ---- Types only databases have (#853) ----
 // A page's "+ Eigenschaft" offers the page property types above; formulas,

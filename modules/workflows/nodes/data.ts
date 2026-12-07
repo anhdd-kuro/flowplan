@@ -3,8 +3,8 @@
 // properties with a read rule they may not read are left out.
 import { all, one } from "@/modules/platform/db";
 import { computedCells } from "@/modules/databases/database";
-import { hiddenFieldsFor } from "@/modules/databases/field-access";
-import { rowRole } from "@/modules/databases/row-access";
+import { hiddenFieldsFor } from "@/modules/record-access/field-access";
+import { rowRole } from "@/modules/record-access/row-access";
 import { cellText } from "@/modules/shared/cell-text";
 import { recordUrl } from "@/modules/notifications/notification-events";
 import { plainText } from "../placeholders";

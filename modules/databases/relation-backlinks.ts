@@ -1,5 +1,5 @@
-import { rowRole, rowRoleResolver } from "./row-access";
-import { hiddenFieldsFor } from "./field-access";
+import { rowRole, rowRoleResolver } from "@/modules/record-access/row-access";
+import { hiddenFieldsFor } from "@/modules/record-access/field-access";
 import { all, one } from "@/modules/platform/db";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
 import { cellText } from "@/modules/shared/cell-text";

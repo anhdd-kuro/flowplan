@@ -33,7 +33,7 @@ import { command, database } from "@/modules/platform/api";
 import { requireMember, requirePage, spaceRole } from "@/modules/workspaces/permissions";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { requireRow } from "@/modules/databases/row-documents";
-import { readOnlyFieldIds, readableDatabase } from "@/modules/databases/field-access";
+import { readOnlyFieldIds, readableDatabase } from "@/modules/record-access/field-access";
 import { markdownToHtml } from "@/modules/import-export/markdown-import";
 import { cleanHtml, htmlJson } from "@/modules/documents/document-server";
 import { rewriteDocument } from "@/modules/documents/document-rewrite";

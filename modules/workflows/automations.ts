@@ -7,7 +7,7 @@ import { assertContactWritable } from "@/modules/contacts/contacts";
 import { all, id, inSavepoint, one, run, transaction, nowText } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
 import { pageRole } from "@/modules/workspaces/permissions";
-import { hiddenRowIds } from "@/modules/databases/row-access";
+import { hiddenRowIds } from "@/modules/record-access/row-access";
 import { cellText } from "@/modules/shared/cell-text";
 import { Temporal } from "@/modules/shared/date-values";
 import { computedCells } from "@/modules/databases/database";

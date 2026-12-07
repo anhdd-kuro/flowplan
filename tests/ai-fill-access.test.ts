@@ -19,7 +19,7 @@ const { identityFromToken } = await import("../modules/auth/auth");
 const { command, database } = await import("../modules/platform/api");
 const { queueAiCells, processAiCellJobs, processAutoDirty } = await import("../modules/ai/database");
 const { fillInputFieldIds } = await import("../modules/ai/database-fields");
-const { hiddenFieldsFor, stripCells } = await import("../modules/databases/field-access");
+const { hiddenFieldsFor, stripCells } = await import("../modules/record-access/field-access");
 const { startOllamaMock } = await import("./helpers/ai-mock");
 import type { Field, Identity } from "../modules/shared/types";
 

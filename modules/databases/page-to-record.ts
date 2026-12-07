@@ -37,9 +37,9 @@ import { rowCreated } from "@/modules/workflows/automations";
 import { autoDatabaseSnapshot } from "./database-operations";
 import { captureTargets } from "@/modules/capture/capture";
 import type { Field, Identity } from "@/modules/shared/types";
-import { hiddenFieldsFor, readOnlyFieldIds, stripCells, unwritableFieldIds } from "./field-access";
+import { hiddenFieldsFor, readOnlyFieldIds, stripCells, unwritableFieldIds } from "@/modules/record-access/field-access";
 import { pageTagNames } from "@/modules/documents/page-properties-server";
-import { isTagField } from "@/modules/documents/page-properties";
+import { isTagField } from "@/modules/shared/tag-field";
 import { findAsync, mapAsync } from "@/modules/shared/each-async";
 import { dropLiveProjectionsOfRoot } from "@/modules/publishing/shared-live";
 import { withDefaults } from "./field-defaults";
@@ -344,7 +344,7 @@ async function documentRecord(user: Identity, database: Page, page: Page) {
   {
     const fields = JSON.parse((await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", database.id))!.fields) as Field[];
     const template = await selectedRowTemplate(database.id, undefined);
-    // Only properties this person may change (modules/databases/field-access.ts).
+    // Only properties this person may change (modules/record-access/field-access.ts).
     const fromTemplate: Record<string, unknown> = template ? stripCells(JSON.parse(template.cells), await unwritableFieldIds(user, database, fields)) : {};
     const titleId = fields[0]?.id || "title";
     fromTemplate[titleId] = page.title;

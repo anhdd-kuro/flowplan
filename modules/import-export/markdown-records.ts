@@ -5,7 +5,7 @@
 import { isMultiPerson, personCell } from "@/modules/databases/person-values";
 import { colorOptions } from "@/modules/databases/option-colors";
 import { isTagField, syncTagFieldOptions, tagCells } from "@/modules/databases/tag-fields";
-import { assertFieldsWritable } from "@/modules/databases/field-access";
+import { assertFieldsWritable } from "@/modules/record-access/field-access";
 import { mkdirSync, unlinkSync, writeFileSync } from "node:fs";
 import { posix, resolve } from "node:path";
 import { all, id, one, onTransactionRollback, run, transaction, nowText } from "@/modules/platform/db";
@@ -20,7 +20,7 @@ import { enforceUserStorage } from "@/modules/admin/user-limits";
 import { cellText } from "@/modules/shared/cell-text";
 import { autoDatabaseSnapshot } from "@/modules/databases/database-operations";
 import { rowCreated } from "@/modules/workflows/automations";
-import { assertRowAccess } from "@/modules/databases/row-access";
+import { assertRowAccess } from "@/modules/record-access/row-access";
 import { replaceRowDocument, snapshotRow } from "@/modules/databases/row-documents";
 import { splitFrontmatter, type FrontmatterValue } from "./frontmatter";
 import { aliasField, aliasList, frontmatterAliases } from "@/modules/documents/aliases";
@@ -331,7 +331,7 @@ export async function importMarkdownRecords(
       }
       return { file, cells };
     });
-    // Properties this person may not change (modules/databases/field-access.ts).
+    // Properties this person may not change (modules/record-access/field-access.ts).
     await assertFieldsWritable(user, page, next, new Set(rows.flatMap((r) => Object.keys(r.cells))));
     // New options and properties get colours in turn (#242).
     colorOptions(next, JSON.parse(raw.fields) as Field[]);

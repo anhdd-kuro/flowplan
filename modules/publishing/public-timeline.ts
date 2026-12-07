@@ -18,7 +18,7 @@ import {
   scheduleFields,
   timelineDependencies,
 } from "@/modules/databases/database-timeline";
-import { publicHiddenFieldIds, readRestricted } from "@/modules/databases/field-access";
+import { publicHiddenFieldIds, readRestricted } from "@/modules/record-access/field-access";
 import { publicFieldIds } from "./shared-content";
 import { cellLabel } from "@/modules/databases/cell-label";
 import { timelineSettings } from "@/modules/databases/timeline-plan";

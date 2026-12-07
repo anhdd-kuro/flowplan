@@ -1,6 +1,6 @@
 import { reconcileTagFields } from "@/modules/databases/tag-fields";
 import { reindexRowTasks } from "@/modules/tasks/doc-tasks";
-import { hiddenRowIds } from "@/modules/databases/row-access";
+import { hiddenRowIds } from "@/modules/record-access/row-access";
 import { appearanceSchema, pageIconSchema } from "@/modules/documents/page-appearance";
 import { templateCategoryIds } from "./template-categories";
 import { quotaCheckpoint } from "@/modules/admin/instance-ops";
@@ -22,13 +22,13 @@ import { metaKey, type ForeignMeta, type MetaKind, type MetaPlan } from "@/modul
 import {
   cleanName,
   isComputedProperty,
-  isTagField,
   MAX_OPTIONS,
   MAX_PROPERTY_NAME,
   type PagePropertyDef,
   type PortableMeta,
   type TemplatePropertyField,
 } from "@/modules/documents/page-properties";
+import { isTagField } from "@/modules/shared/tag-field";
 import {
   foldName,
 } from "@/modules/shared/fold-name";

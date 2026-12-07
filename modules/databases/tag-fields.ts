@@ -22,16 +22,18 @@ import { HttpError } from "@/modules/platform/http-error";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import { isGuest, pageRole } from "@/modules/workspaces/permissions";
 import { lockedPageIds } from "@/modules/page-locks/page-locks";
-import { rowRoleResolver } from "./row-access";
-import { hiddenFieldsFor } from "./field-access";
+import { rowRoleResolver } from "@/modules/record-access/row-access";
+import { hiddenFieldsFor } from "@/modules/record-access/field-access";
+import { guestKnownTags } from "@/modules/record-access/guest-tags";
 import { databaseSnapshot } from "./database-operations";
 import { groupKey } from "./database-groups";
 import { cellText } from "@/modules/shared/cell-text";
 import { canCreateTags, contextTags, listTags, resolveTag, scopeOf, workspaceTags } from "@/modules/documents/page-properties-server";
-import { cleanTagName, isTagField, MAX_OPTIONS } from "@/modules/documents/page-properties";
+import { cleanTagName, MAX_OPTIONS } from "@/modules/documents/page-properties";
+import { isTagField } from "@/modules/shared/tag-field";
 import { foldName } from "@/modules/shared/fold-name";
 import type { Field, FilterGroup, FilterNode, Identity, Page, View } from "@/modules/shared/types";
-import { flatMapAsync, mapAsync } from "@/modules/shared/each-async";
+import { flatMapAsync } from "@/modules/shared/each-async";
 
 export { isTagField };
 export const TAG_FIELD_LIMIT = 100;
@@ -148,22 +150,6 @@ export async function tagValues(
   return out;
 }
 
-// The tags a guest may pick in a database: those used in its records the
-// guest sees (folded names).
-async function guestKnownTags(user: Identity, page: Page, field: Field) {
-  const resolve = await rowRoleResolver(user, page);
-  const known = new Set<string>();
-  for (const row of await all<{ id: string; cells: string; access: string; created_by: string }>(
-    "SELECT id,cells,access,created_by FROM rows WHERE page_id=?",
-    page.id,
-  )) {
-    if (!resolve(row)) continue;
-    const value = (JSON.parse(row.cells) as Record<string, unknown>)[field.id];
-    if (Array.isArray(value)) for (const v of value) if (typeof v === "string") known.add(foldName(v));
-  }
-  return known;
-}
-
 // A cell of a tag-backed property as stored (validateCellPatch).
 export async function tagCell(user: Identity, page: Page, field: Field, value: unknown): Promise<string[]> {
   const known = (await isGuest(user, page.workspace_id)) ? (await guestKnownTags(user, page, field)) : undefined;
@@ -185,18 +171,6 @@ export async function tagCells<T extends Record<string, unknown>>(
     out = { ...out, [f.id]: await tagValues(user, page, cells[f.id], { strict, known }) };
   }
   return out;
-}
-
-// ---- Guests ----
-
-// Guests see as options only the tags used in the records they see.
-export async function guestTagOptions(user: Identity, page: Page, fields: Field[]): Promise<Field[]> {
-  if (!fields.some(isTagField) || !(await isGuest(user, page.workspace_id))) return fields;
-  return await mapAsync(fields, async (f) => {
-    if (!isTagField(f)) return f;
-    const known = await guestKnownTags(user, page, f);
-    return { ...f, options: (f.options || []).filter((o) => known.has(foldName(o))) };
-  });
 }
 
 // ---- Renaming, merging, deleting tags ----

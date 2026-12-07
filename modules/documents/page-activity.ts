@@ -3,7 +3,7 @@
 // look again (and, with e-mail on, it lands in the e-mail summary).
 import { all, id, one, run, nowText } from "@/modules/platform/db";
 import { pageRole } from "@/modules/workspaces/permissions";
-import { hiddenRowIds } from "@/modules/databases/row-access";
+import { hiddenRowIds } from "@/modules/record-access/row-access";
 import { compareParagraphs, type TextChange } from "./text-diff";
 import { htmlParagraphs } from "./version-history";
 import type { Identity, Page } from "@/modules/shared/types";
@@ -47,7 +47,7 @@ export async function visitPage(user: Identity, page: Page, html: string | null)
         // Only the changed paragraphs and a little context around them.
         if (changes) changes = trimContext(changes);
       }
-      // Only records this person may see (modules/databases/row-access.ts).
+      // Only records this person may see (modules/record-access/row-access.ts).
       let rows = 0;
       if (page.kind === "database") {
         const changed = await all<{ id: string }>(

@@ -160,14 +160,14 @@ export async function pageRole(user: Identity, page: Page): Promise<Role | null>
     seen.add(current.id);
     // Below a record (#231): the record's role – its database's role with
     // the record's own rules (readonly, private, record grants,
-    // modules/databases/row-access.ts). A grant on the page itself or on a page between
+    // modules/record-access/row-access.ts). A grant on the page itself or on a page between
     // it and the record (checked above, on the way up) still wins, as a
     // page shared from a private space does.
     if (current.parent_row_id) {
       const database = await pageRow(current.parent_id);
-      // Loaded when needed: modules/databases/row-access.ts reaches this module again
+      // Loaded when needed: modules/record-access/row-access.ts reaches this module again
       // through its imports (an import cycle at start-up).
-      if (database) return await (await import("@/modules/databases/row-access")).subPageRecordRole(user, database, current.parent_row_id);
+      if (database) return await (await import("@/modules/record-access/row-access")).subPageRecordRole(user, database, current.parent_row_id);
     }
     current = await pageRow(current.parent_id);
     if (current && othersDraft(user, current)) return null;
@@ -289,7 +289,7 @@ async function computeWorkspaceRoles(user: Identity, workspace: string, links: R
     if (!had || rank[g.role] > rank[had]) best.set(g.resource_id, g.role);
   }
   // The records pages sit below, with the person's grants on those with
-  // their own access (as modules/databases/row-access.ts restrictedGrants() reads them).
+  // their own access (as modules/record-access/row-access.ts restrictedGrants() reads them).
   const records = new Map<string, RecordRow>(),
     recordGrants = new Map<string, RecordGrant[]>();
   if (pages.some((p) => p.parent_row_id)) {
@@ -305,7 +305,7 @@ async function computeWorkspaceRoles(user: Identity, workspace: string, links: R
       recordGrants.set(g.row_id, [...(recordGrants.get(g.row_id) || []), g]);
   }
   // Loaded when needed, as in pageRole() (an import cycle at start-up).
-  const { combine } = await import("@/modules/databases/row-access");
+  const { combine } = await import("@/modules/record-access/row-access");
   const byId = links;
   const capped = (granted: Role) => (rank[granted] < rank[membership] ? granted : membership);
   // As spaceRole(), with the parents of sub-spaces (#818) from `spaces`.
@@ -351,7 +351,7 @@ async function computeWorkspaceRoles(user: Identity, workspace: string, links: R
       seen.add(current.id);
       const parent = byId.get(current.parent_id);
       if (!parent) return undefined;
-      // Below a record: the record's role (modules/databases/row-access.ts
+      // Below a record: the record's role (modules/record-access/row-access.ts
       // subPageRecordRole()); one in the trash or moved away is left to it.
       if (current.parent_row_id) {
         const row = records.get(current.parent_row_id);

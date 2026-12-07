@@ -31,8 +31,8 @@ import { calendarDay } from "./relative-dates";
 import { isFormattedText } from "./inline-markdown";
 import { ticketId } from "./ticket-ids";
 import { relatedData } from "./related-data";
-import { rowRoleResolver } from "./row-access";
-import { hiddenFieldsFor, stripCells } from "./field-access";
+import { rowRoleResolver } from "@/modules/record-access/row-access";
+import { hiddenFieldsFor, stripCells } from "@/modules/record-access/field-access";
 import { pageRole } from "@/modules/workspaces/permissions";
 import type { Field, Filter, FilterGroup, Identity, Page, Role, Row, View } from "@/modules/shared/types";
 

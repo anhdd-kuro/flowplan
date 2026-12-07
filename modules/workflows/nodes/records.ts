@@ -6,8 +6,8 @@
 // writes on the triggering record are collected (modules/workflows/inline.ts).
 import { all, id, one, run, nowText } from "@/modules/platform/db";
 import { requirePage } from "@/modules/workspaces/permissions";
-import { assertRowAccess, visibleRows } from "@/modules/databases/row-access";
-import { assertFieldsWritable, unwritableFieldIds } from "@/modules/databases/field-access";
+import { assertRowAccess, visibleRows } from "@/modules/record-access/row-access";
+import { assertFieldsWritable, unwritableFieldIds } from "@/modules/record-access/field-access";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import { behindJournalPin } from "../runner";
 import { computedCells } from "@/modules/databases/database";
@@ -103,8 +103,8 @@ export async function databasePage(ctx: NodeRun, databaseId: string, write: bool
   if (await behindJournalPin(page)) throw new StepError("Dieses Journal ist gesperrt.", "permission");
   return page;
 }
-// The record and field rules of row.update (modules/databases/row-access.ts,
-// modules/databases/field-access.ts), checked by the node itself: a dry run never reaches
+// The record and field rules of row.update (modules/record-access/row-access.ts,
+// modules/record-access/field-access.ts), checked by the node itself: a dry run never reaches
 // the command, and the immediate part writes past it. A record hidden from
 // the runner is "not found", as in test and live runs.
 export async function requireRecordWrite(ctx: NodeRun, page: Page, rowId: string, fields: Field[], keys: string[]) {

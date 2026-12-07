@@ -586,7 +586,7 @@ Gemeinsame Typen der Ausgaben:
 
 - **Eintrag** `{ id, url, title, number, database: {id,title,url}, fields: {<feldId>: Wert}, createdAt, createdBy: Person, updatedAt }`
   – nur Felder, die die ausführende Person lesen darf (`hiddenFieldsFor` /
-  `stripCells` in `modules/databases/field-access.ts`).
+  `stripCells` in `modules/record-access/field-access.ts`).
 - **Seite** `{ id, url, title, link, kind, parent: Seite-Ref, space: {id,name}, tags: [..], text, createdAt, createdBy, updatedAt }`
   – `link` rendert in Dokumenten als echter Seitenlink, in Text als Titel,
   in URLs als `url`; `text` ist Klartext (bis 50 000 Zeichen).
@@ -1147,7 +1147,7 @@ laufen lassen, ein Ereignis entsteht trotzdem nur einmal.
   `modules/notifications/webhooks.ts` (Seitenrolle, Journal-Sperre, `rowRoleResolver`), als
   gemeinsame Funktion `mayObserve(identity, pageId, rowId)` herausgezogen und
   von Webhooks und Workflows genutzt.
-- Felder mit Leseregel (`modules/databases/field-access.ts`) fehlen in der Auslöser-Ausgabe,
+- Felder mit Leseregel (`modules/record-access/field-access.ts`) fehlen in der Auslöser-Ausgabe,
   wenn die Person sie nicht lesen darf; Schreiben auf Felder mit
   Schreibregel scheitert wie im Browser (`unwritableFieldIds`).
 - **Journal mit PIN**: Seiten unter einem Journal mit PIN sind für Workflows

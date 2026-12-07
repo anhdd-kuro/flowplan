@@ -1,11 +1,11 @@
-import { visibleRows } from "./row-access";
-import { visibleFields } from "./field-access";
+import { visibleRows } from "@/modules/record-access/row-access";
+import { visibleFields } from "@/modules/record-access/field-access";
 import { all, one } from "@/modules/platform/db";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { journalLocked } from "@/modules/page-locks/page-locks";
 import { HttpError } from "@/modules/platform/http-error";
 import { allowedAggregates } from "./rollups";
-import { formulaReferences } from "./formula";
+import { formulaReferences } from "@/modules/shared/formula";
 import type { Field, Identity, Page, Row } from "@/modules/shared/types";
 
 // Load only databases this user can read. No server-computed value may bypass that graph.

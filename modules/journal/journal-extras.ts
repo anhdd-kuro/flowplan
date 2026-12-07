@@ -15,7 +15,7 @@ import { htmlState, stateHtml } from "@/modules/documents/document-server";
 import { HttpError } from "@/modules/platform/http-error";
 import { isGuest, memberRole, pageRole } from "@/modules/workspaces/permissions";
 import { calendarRange } from "@/modules/databases/database-calendar";
-import { visibleRows } from "@/modules/databases/row-access";
+import { visibleRows } from "@/modules/record-access/row-access";
 import { cellText } from "@/modules/shared/cell-text";
 import {
   occurrenceDates,

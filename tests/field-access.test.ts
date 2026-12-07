@@ -17,7 +17,7 @@ const { getForm, saveFormSubmission, formSettings } = await import("../modules/f
 const { handleMcpMessage } = await import("../modules/mcp/mcp");
 const { sourceText } = await import("../modules/ai/sources");
 const { exportMarkdown } = await import("../modules/import-export/markdown-export");
-const { hiddenFieldsFor, visibleFields, publicHiddenFieldIds } = await import("../modules/databases/field-access");
+const { hiddenFieldsFor, visibleFields, publicHiddenFieldIds } = await import("../modules/record-access/field-access");
 
 async function person(name: string): Promise<Identity> {
   const uid = id();

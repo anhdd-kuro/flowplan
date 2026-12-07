@@ -33,7 +33,7 @@ A rank of modules; a module may import lower layers and same-layer peers without
 - **platform**: `platform`
 - **ui**: the `ui` module (design-system components)
 - **cross-cutting**: `auth`, `workspaces`, `admin`, `feature-modules`, `appearance`, `notifications`, `files`
-- **page-access**: `page-locks`
+- **page-access**: `page-locks`, `record-access`
 - **feature**: every module not listed elsewhere (the default)
 - **settings**: `settings`
 - **shell**: `app-shell`

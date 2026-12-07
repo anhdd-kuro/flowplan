@@ -4,12 +4,12 @@
 // offline_changes up to date for every write path (documents, records,
 // record documents, files, comments, properties). Only ids leave the
 // server; the content itself comes from /api/pages/… with its usual checks
-// (hidden records, field permissions in modules/databases/field-access.ts).
+// (hidden records, field permissions in modules/record-access/field-access.ts).
 import { all, one } from "@/modules/platform/db";
 import { requireMember, pageRole } from "@/modules/workspaces/permissions";
 import { lockedPageIds } from "@/modules/page-locks/page-locks";
 import { protectedTreeIds } from "@/modules/page-locks/protected-pages";
-import { hiddenRowIds } from "@/modules/databases/row-access";
+import { hiddenRowIds } from "@/modules/record-access/row-access";
 import type { Identity, Page } from "@/modules/shared/types";
 import { filterAsync } from "@/modules/shared/each-async";
 

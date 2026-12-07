@@ -4,8 +4,8 @@ import { pageFileIds, serverImageLoader } from "@/modules/notebooks/notebook-lib
 import { withLookups, type Awaitable } from "@/modules/shared/resolve-ahead";
 import { workflowExportGraph } from "@/modules/workflows/archive";
 import { isFormattedText, toPlain } from "@/modules/databases/inline-markdown";
-import { readableDatabase } from "@/modules/databases/field-access";
-import { visibleRows } from "@/modules/databases/row-access";
+import { readableDatabase } from "@/modules/record-access/field-access";
+import { visibleRows } from "@/modules/record-access/row-access";
 import { hiddenFileIds } from "@/modules/databases/row-files";
 import { fileUrls } from "@/modules/databases/file-cells";
 import { readFileSync, statSync } from "node:fs";
@@ -266,7 +266,7 @@ async function collect(user: Identity, options: MarkdownExportOptions) {
       .filter((page) => page.kind === "database"), async (page) => [
         page.id,
         {
-          // Properties hidden from this person are left out (modules/databases/field-access.ts).
+          // Properties hidden from this person are left out (modules/record-access/field-access.ts).
           schema: await readableDatabase(user, page, await database(page.id)),
           rows: (await visibleRows(user, page, await rows(page.id))).filter((row) => !options.rowId || row.id === options.rowId),
           ...(await relatedFor(page)),

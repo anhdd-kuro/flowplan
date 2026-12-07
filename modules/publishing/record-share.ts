@@ -33,11 +33,11 @@ import { all, audit, id, lockFor, one, run } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
 import { moduleOff, requireModule } from "@/modules/feature-modules/instance-modules";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
-import { assertRowAccess, rowRoleResolver } from "@/modules/databases/row-access";
+import { assertRowAccess, rowRoleResolver } from "@/modules/record-access/row-access";
 import { inPinJournal, lockedPageIds, pinJournalPageIds, PIN_JOURNAL_NOT_SHARED, requireUnlocked, shieldsCover } from "@/modules/page-locks/page-locks";
 import { privateRecordPageIds, recordSubPageIds, recordSubTree } from "@/modules/databases/record-pages";
 import { checkShareProtection, protectionChanges } from "./share-access";
-import { publicHiddenFieldIds, readRestricted, stripCells } from "@/modules/databases/field-access";
+import { publicHiddenFieldIds, readRestricted, stripCells } from "@/modules/record-access/field-access";
 import { publicFieldIds } from "./shared-content";
 import { imageFileId } from "@/modules/documents/page-appearance";
 import { cleanHtml } from "@/modules/documents/document-server";
@@ -84,7 +84,7 @@ export const MAX_RECORD_LINKS = 50;
 // ---- Properties visitors see ----
 
 // Never shown: properties with a read rule and what the field rules hide
-// from public readers (rollups read other records' values; modules/databases/field-access.ts).
+// from public readers (rollups read other records' values; modules/record-access/field-access.ts).
 export function recordEligibleFields(fields: Field[]) {
   const hidden = publicHiddenFieldIds(fields);
   return fields.slice(1).filter((f) => !hidden.has(f.id) && !readRestricted(f) && f.type !== "rollup");
@@ -357,7 +357,7 @@ export type RecordShares = {
 
 const target = z.object({ pageId: z.uuid(), rowId: z.uuid() }).passthrough();
 // Who shares a record: whoever may edit it (database write access and an
-// editing role on the record itself, modules/databases/row-access.ts) – like page links.
+// editing role on the record itself, modules/record-access/row-access.ts) – like page links.
 async function requireRecordSharer(user: Identity, raw: unknown) {
   const b = target.parse(raw);
   const page = await requirePage(user, b.pageId, true);
@@ -411,7 +411,7 @@ export async function recordShareCommand(user: Identity, action: string, raw: un
   const revoking = action === "record.share.revoke" || (action === "record.publish" && b.enabled === false);
   if (!revoking) {
     // A journal with a PIN is never shared, private records stay with the
-    // people they are shared with (modules/databases/row-access.ts).
+    // people they are shared with (modules/record-access/row-access.ts).
     if (await inPinJournal(page)) throw new HttpError(423, PIN_JOURNAL_NOT_SHARED);
     if (row.access === "private" && action !== "record.share.fields")
       throw new HttpError(409, "Private Einträge lassen sich nicht per Link teilen oder veröffentlichen.");

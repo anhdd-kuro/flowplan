@@ -1665,7 +1665,7 @@ const exact: Record<string, string> = {
   "Ungültiger Eintrag.": "Invalid record.",
   "Diese Zeichnung gehört zu einem anderen Eintrag.": "This drawing belongs to another record.",
   "Kachel-IDs doppelt.": "Duplicate tile IDs.",
-  // Field-level permissions (modules/databases/field-access.ts).
+  // Field-level permissions (modules/record-access/field-access.ts).
   "Nur Besitzer der Datenbank ändern die Sichtbarkeit von Eigenschaften.": "Only owners of the database change the visibility of properties.",
   "Die erste Eigenschaft (Titel) ist immer sichtbar.": "The first property (title) is always visible.",
   "Zu viele Eigenschaften.": "Too many properties.",

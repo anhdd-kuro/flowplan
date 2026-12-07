@@ -24,7 +24,7 @@ import { pageRole, requireMember, requirePage, spaceRole } from "@/modules/works
 import { lockedPageIds, requireUnlocked } from "@/modules/page-locks/page-locks";
 import { writable } from "./capture";
 import { pageTargets } from "@/modules/databases/record-to-page";
-import { hiddenRowIds } from "@/modules/databases/row-access";
+import { hiddenRowIds } from "@/modules/record-access/row-access";
 import { snapshotRow, replaceRowDocument } from "@/modules/databases/row-documents";
 import { htmlText } from "@/modules/search/search-index";
 import { cellText } from "@/modules/shared/cell-text";

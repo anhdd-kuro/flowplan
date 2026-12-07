@@ -3,7 +3,7 @@ import { all, one, run, nowText } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
 import { isGuest, requirePage } from "@/modules/workspaces/permissions";
 import { databaseSettings } from "./database-settings";
-import { assertRowAccess } from "./row-access";
+import { assertRowAccess } from "@/modules/record-access/row-access";
 import { relatedData } from "./related-data";
 import { queryRows } from "./database";
 import {

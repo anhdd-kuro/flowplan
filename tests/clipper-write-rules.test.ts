@@ -114,7 +114,7 @@ test("no clipped bookmark through the space into a database behind a PIN or lock
 // of the database – also another member's private ones, so "already there"
 // told whether a hidden record quotes a passage or has a link.
 test("a hidden private highlight or bookmark of another member neither blocks nor flags a clip", async () => {
-  const { hiddenRowIds } = await import("../modules/databases/row-access");
+  const { hiddenRowIds } = await import("../modules/record-access/row-access");
   const ws = await createWorkspace(owner.id, "Privat");
   await run("INSERT INTO members VALUES(?,?,?)", ws, editor.id, "editor");
   const home = (await bootstrap(owner, ws)).spaces[0].id;

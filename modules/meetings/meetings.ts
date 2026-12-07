@@ -80,7 +80,7 @@ import { resolveAi } from "@/modules/ai/resolve";
 import { AI_REASON_TEXT } from "@/modules/ai/features";
 import { fence } from "@/modules/ai/prompts";
 import { command, database } from "@/modules/platform/api";
-import { readableDatabase } from "@/modules/databases/field-access";
+import { readableDatabase } from "@/modules/record-access/field-access";
 import { writableFields } from "@/modules/ai/actions";
 import { validateCellPatch } from "@/modules/databases/database-operations";
 import { recordingRoom } from "@/modules/notebooks/notebook-audio";

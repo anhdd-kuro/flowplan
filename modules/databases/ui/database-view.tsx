@@ -44,7 +44,7 @@ import { ContextMenu } from "@/modules/ui/ui/context-menu";
 import { formatDuration } from "@/modules/timetracking/durations";
 import { tagByName, useTagOptions } from "@/modules/documents/ui/tag-options-context";
 import { TagSymbol } from "@/modules/documents/ui/tag-symbol";
-import { isTagField } from "@/modules/documents/page-properties";
+import { isTagField } from "@/modules/shared/tag-field";
 import { cleanOptions, hasOwnSettings, mergesOf, optionRenames, type OptionRename } from "@/modules/databases/option-renames";
 import { OPTION_COLORS, carryColors, choiceChipClass, colorOptions, hasOwnOptions, legacyOptionColor, optionColor, type OptionColor } from "@/modules/databases/option-colors";
 import { foldOption } from "@/modules/databases/option-search";
@@ -86,7 +86,7 @@ import {
   rewriteFormulaReferences,
   FORMULA_MAX_LENGTH,
   hasClockFormulas,
-} from "@/modules/databases/formula";
+} from "@/modules/shared/formula";
 import {
   columnSummary,
   calculationFor,
@@ -355,7 +355,7 @@ export type DatabaseData = {
   comments: Comment[];
   role?: string;
   groups?: { id: string; name: string }[];
-  // Visible properties this person may not change (modules/databases/field-access.ts).
+  // Visible properties this person may not change (modules/record-access/field-access.ts).
   readOnlyFields?: string[];
   // Contacts databases: records the LDAP directory keeps (modules/contacts/contacts.ts).
   contacts?: ContactsData;

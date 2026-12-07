@@ -3,13 +3,13 @@
 // status (the properties the team chose), their answers and a conversation
 // with the team; the team answers from the record. Without an account – the
 // link is the key, like a share link.
-import { publicHiddenFieldIds } from "@/modules/databases/field-access";
+import { publicHiddenFieldIds } from "@/modules/record-access/field-access";
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { all, id, one, run } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
-import { hiddenRowIds } from "@/modules/databases/row-access";
+import { hiddenRowIds } from "@/modules/record-access/row-access";
 import { requireRow } from "@/modules/databases/row-documents";
 import { cellText } from "@/modules/shared/cell-text";
 import { formConfigSchema, orderedFormFields } from "./form-settings";
@@ -106,7 +106,7 @@ const messages = async (rowId: string) =>
 export async function customerTicket(token: string) {
   const { ticket, config } = await ticketRecord(token);
   const locale: Locale = isLocale(contentLocale()) ? contentLocale() : "de";
-  // Properties with a read rule never reach the customer (modules/databases/field-access.ts).
+  // Properties with a read rule never reach the customer (modules/record-access/field-access.ts).
   const every = await fieldsOf(ticket.page_id),
     hidden = publicHiddenFieldIds(every),
     fields = every.filter((f) => !hidden.has(f.id));

@@ -1,5 +1,5 @@
 import { commentEvent } from "@/modules/workflows/hooks";
-import { hiddenRowIds } from "@/modules/databases/row-access";
+import { hiddenRowIds } from "@/modules/record-access/row-access";
 import { commentRecipients, mayHearComment } from "./comment-recipients";
 import { mentionWebhook } from "@/modules/notifications/webhooks";
 import {

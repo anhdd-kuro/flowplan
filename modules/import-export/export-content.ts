@@ -6,7 +6,7 @@
 // hidden records stay out.
 import { linksFromChips } from "@/modules/documents/page-chip";
 import { withLookups, type Awaitable } from "@/modules/shared/resolve-ahead";
-import { readableDatabase } from "@/modules/databases/field-access";
+import { readableDatabase } from "@/modules/record-access/field-access";
 import { readFileSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 import { all, one, transaction } from "@/modules/platform/db";
@@ -21,7 +21,7 @@ import { relatedData } from "@/modules/databases/related-data";
 import { computedCells } from "@/modules/databases/database";
 import { cellText } from "@/modules/shared/cell-text";
 import { sqlTimestampToIso } from "@/modules/shared/date-values";
-import { visibleRows } from "@/modules/databases/row-access";
+import { visibleRows } from "@/modules/record-access/row-access";
 import { hiddenFileIds } from "@/modules/databases/row-files";
 import { fileUrls } from "@/modules/databases/file-cells";
 import { cleanHtml, escaped, htmlJson } from "@/modules/documents/document-server";
@@ -344,7 +344,7 @@ async function collect(user: Identity, options: ExportSelection): Promise<Collec
     if (page.kind === "document" || page.kind === "journal" || page.kind === "workflow")
       return { page, depth, title: page.title, html: await expandPageBlocks(user, page, await expand(page, (await one<{ html: string }>("SELECT html FROM documents WHERE page_id=?", page.id))?.html || "")), svg: null, cover };
     // A database: its records as a table, then every record's document.
-    // Properties hidden from this person are left out (modules/databases/field-access.ts).
+    // Properties hidden from this person are left out (modules/record-access/field-access.ts).
     const schema = await readableDatabase(user, page, await database(page.id)),
       fields = schema.fields,
       related = await relatedData(user, page),

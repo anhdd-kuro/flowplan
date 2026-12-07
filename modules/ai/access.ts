@@ -24,7 +24,7 @@ import { HttpError } from "@/modules/platform/http-error";
 import { all, audit, lockFor, one, run } from "@/modules/platform/db";
 import { memberRole, pageRole, requirePage, spaceRole } from "@/modules/workspaces/permissions";
 import { canSharePage } from "@/modules/workspaces/page-share";
-import { rowRoleResolver } from "@/modules/databases/row-access";
+import { rowRoleResolver } from "@/modules/record-access/row-access";
 import { canManageSpace } from "@/modules/workspaces/workspace-lifecycle";
 import type { Identity, Page, Space } from "@/modules/shared/types";
 import { assertSettingsCaller, userAiSettings } from "./settings";

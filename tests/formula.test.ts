@@ -11,9 +11,9 @@ import {
   rewriteFormulaReferences,
   FormulaFault,
   hasClockFormulas,
-} from "../modules/databases/formula";
+} from "../modules/shared/formula";
 import { numericSummary } from "../modules/databases/database-summary";
-import { formulaFunctions } from "../modules/databases/formula-catalog";
+import { formulaFunctions } from "../modules/shared/formula-catalog";
 import {
   formulaSuggestions,
   formulaCompletionRange,

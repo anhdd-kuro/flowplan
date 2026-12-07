@@ -6,7 +6,7 @@
 // out by the outline (modules/databases/timeline-tree.ts).
 import { canGroupField, databaseGroups, groupKey } from "./database-groups";
 import { optionColor, withOptionColors, type OptionColor } from "./option-colors";
-import { isTagField } from "@/modules/documents/page-properties";
+import { isTagField } from "@/modules/shared/tag-field";
 import type { Field, Row } from "@/modules/shared/types";
 
 // Properties a timeline groups by: their values read without the related

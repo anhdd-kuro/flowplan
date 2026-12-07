@@ -7,7 +7,7 @@ import { notebookText } from "@/modules/notebooks/notebook";
 import { pageInkSearchText } from "@/modules/notebooks/page-ink-store";
 import { parseRecognizedMap } from "@/modules/notebooks/ink/recognized";
 import { all, one } from "@/modules/platform/db";
-import { publicHiddenFieldIds } from "@/modules/databases/field-access";
+import { publicHiddenFieldIds } from "@/modules/record-access/field-access";
 import { ct } from "@/modules/i18n/content-locale";
 import { ticketId } from "@/modules/databases/ticket-ids";
 import type { Field, Page } from "@/modules/shared/types";
@@ -100,7 +100,7 @@ async function databaseFields(pageId: string): Promise<Field[]> {
   const stored = await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", pageId);
   const every = stored ? (JSON.parse(stored.fields) as Field[]) : [];
   // The index is shared by everyone: properties with a read rule (and what
-  // is derived from them) never go in (modules/databases/field-access.ts).
+  // is derived from them) never go in (modules/record-access/field-access.ts).
   const hidden = publicHiddenFieldIds(every);
   const fields = every.filter((f) => f.type === "rollup" || !hidden.has(f.id));
   fieldsCache.set(pageId, { at: Date.now(), fields });

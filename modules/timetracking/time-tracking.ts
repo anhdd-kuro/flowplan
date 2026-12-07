@@ -6,10 +6,10 @@ import { z } from "zod";
 import { all, id, one, run, nowText } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
-import { hiddenRowIds } from "@/modules/databases/row-access";
+import { hiddenRowIds } from "@/modules/record-access/row-access";
 import { requireRow } from "@/modules/databases/row-documents";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
-import { assertFieldsWritable, hiddenFieldsFor } from "@/modules/databases/field-access";
+import { assertFieldsWritable, hiddenFieldsFor } from "@/modules/record-access/field-access";
 import { cellText } from "@/modules/shared/cell-text";
 import type { Field, Identity, Page } from "@/modules/shared/types";
 import { markLiveActivity } from "@/modules/mobile/live-activity-queue";
@@ -54,7 +54,7 @@ export async function stopRunning(userId: string, now = Date.now()) {
 
 const target = z.object({ rowId: z.uuid(), fieldId: z.string().min(1).max(500) });
 // A time property can carry its own read and write rule (and is hidden
-// with the estimate it reads, modules/databases/field-access.ts): its entries and total
+// with the estimate it reads, modules/record-access/field-access.ts): its entries and total
 // only for people who may read it, its timer only for those who may write it.
 async function assertTimeWritable(user: Identity, page: Page, fieldId: string) {
   await assertFieldsWritable(user, page, await fieldsOf(page.id), [fieldId]);

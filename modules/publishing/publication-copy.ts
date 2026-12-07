@@ -9,7 +9,7 @@ import { HttpError } from "@/modules/platform/http-error";
 import { requireMember, spaceRole } from "@/modules/workspaces/permissions";
 import { publicFile, publicTree } from "./publication";
 import { publicField } from "./shared-content";
-import { publicHiddenFieldIds } from "@/modules/databases/field-access";
+import { publicHiddenFieldIds } from "@/modules/record-access/field-access";
 import { cleanHtml, cleanHtmlAsync, htmlState } from "@/modules/documents/document-server";
 import { ensureRowDocument } from "@/modules/databases/row-documents";
 import { createPage } from "@/modules/workspaces/seed";

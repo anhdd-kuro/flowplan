@@ -29,7 +29,7 @@ import { ct } from "@/modules/i18n/content-locale";
 import { cleanHtml, escaped } from "@/modules/documents/document-server";
 import { rewriteDocument, rewriteSchema } from "@/modules/documents/document-rewrite";
 import { openTasksEverywhere } from "@/modules/tasks/doc-tasks";
-import { visibleFields } from "@/modules/databases/field-access";
+import { visibleFields } from "@/modules/record-access/field-access";
 import { enforceQuota } from "@/modules/admin/instance-ops";
 import { lockedPageIds } from "@/modules/page-locks/page-locks";
 import { captureTarget, subPage, type UploadFile } from "./mobile-widget-actions";

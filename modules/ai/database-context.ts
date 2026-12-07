@@ -23,8 +23,8 @@
 // per request; the block says how many records were left out.
 import { all, one } from "@/modules/platform/db";
 import { database, rows as databaseRows } from "@/modules/platform/api";
-import { visibleFields } from "@/modules/databases/field-access";
-import { visibleRows } from "@/modules/databases/row-access";
+import { visibleFields } from "@/modules/record-access/field-access";
+import { visibleRows } from "@/modules/record-access/row-access";
 import type { Field, Identity, Page } from "@/modules/shared/types";
 import { aiFilter } from "./access";
 import type { DatabaseNote } from "./database-note";

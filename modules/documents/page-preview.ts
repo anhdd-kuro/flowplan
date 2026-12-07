@@ -1,7 +1,7 @@
 import { journalLocked } from "@/modules/page-locks/page-locks";
 import { one } from "@/modules/platform/db";
 import { requirePage } from "@/modules/workspaces/permissions";
-import { hiddenRowIds } from "@/modules/databases/row-access";
+import { hiddenRowIds } from "@/modules/record-access/row-access";
 import { htmlText } from "@/modules/search/search-index";
 import { documentPreview } from "./document-preview";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";

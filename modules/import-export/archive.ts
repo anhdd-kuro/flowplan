@@ -18,8 +18,8 @@ import { aliasList, pageAliases, storedAliases } from "@/modules/documents/alias
 import { MAX_TILES, parseTiles } from "@/modules/home/dashboard-schema";
 import { whiteboardData, writeWhiteboard } from "@/modules/whiteboards/whiteboard";
 import { parseRecordLayout, recordLayoutSchema } from "@/modules/databases/record-layout";
-import { hiddenRowIds, visibleRows } from "@/modules/databases/row-access";
-import { visibleFields } from "@/modules/databases/field-access";
+import { hiddenRowIds, visibleRows } from "@/modules/record-access/row-access";
+import { visibleFields } from "@/modules/record-access/field-access";
 import { readableTemplateCells } from "@/modules/databases/row-documents";
 import { hiddenFileIds } from "@/modules/databases/row-files";
 import { lockedPageIds } from "@/modules/page-locks/page-locks";
@@ -176,7 +176,7 @@ const rowSchema = z.object({
     .max(500)
     .default("")
     .refine((v) => !v || !!parseRepeat(v), "Ungültige Wiederholung."),
-  // Who may see the record (modules/databases/row-access.ts); grants stay behind.
+  // Who may see the record (modules/record-access/row-access.ts); grants stay behind.
   access: rowAccessSchema,
   created_at: str,
   updated_at: str,

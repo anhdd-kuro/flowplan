@@ -18,7 +18,7 @@
 // A webhook speaks for the person who set it up: it only receives what
 // they may read (pages, private spaces, private records); properties with
 // a read rule are never sent at all.
-import { publicHiddenFieldIds, stripCells } from "@/modules/databases/field-access";
+import { publicHiddenFieldIds, stripCells } from "@/modules/record-access/field-access";
 import { metadataOnly } from "@/modules/auth/e2ee-server";
 import { createHmac, randomBytes } from "node:crypto";
 import { lookup } from "node:dns/promises";
@@ -28,7 +28,7 @@ import { all, id, lockFor, one, run, transaction } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
 import { privateAddress, safeSend } from "@/modules/platform/safe-fetch";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
-import { rowRoleResolver } from "@/modules/databases/row-access";
+import { rowRoleResolver } from "@/modules/record-access/row-access";
 import { journalLocked, requireUnlocked } from "@/modules/page-locks/page-locks";
 import { openWebhookSecret, openWebhookUrl, sealWebhookSecret, sealWebhookUrl } from "@/modules/platform/sealed-values";
 import { openSecret, sealSecret } from "@/modules/ai/secrets";
@@ -386,7 +386,7 @@ export async function emitWebhook(
   // Pages of end-to-end encrypted spaces: ids only, never content.
   data = (await metadataOnly(data)) as typeof data;
   // Receivers are outside: properties with a read rule are never sent
-  // (modules/databases/field-access.ts).
+  // (modules/record-access/field-access.ts).
   if (data.pageId && (data.cells || data.changed) && hooks.length) {
     const hidden = publicHiddenFieldIds(
       JSON.parse(

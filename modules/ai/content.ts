@@ -2,12 +2,12 @@
 // server, after the AI read check (modules/ai/access.ts), never taken from the
 // browser. Pages and records come as Markdown (the Markdown export), records
 // of a database view as a compact list of their properties.
-import { visibleFields } from "@/modules/databases/field-access";
+import { visibleFields } from "@/modules/record-access/field-access";
 import { HttpError } from "@/modules/platform/http-error";
 import { all, one } from "@/modules/platform/db";
 import { exportMarkdown, computedTypes } from "@/modules/import-export/markdown-export";
 import { database, rows as databaseRows } from "@/modules/platform/api";
-import { visibleRows } from "@/modules/databases/row-access";
+import { visibleRows } from "@/modules/record-access/row-access";
 import { cellText } from "@/modules/shared/cell-text";
 import { markdownSymbol } from "@/modules/tasks/task-status";
 import type { Field, Identity, Page, Row } from "@/modules/shared/types";

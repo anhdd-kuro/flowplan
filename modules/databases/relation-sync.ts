@@ -206,13 +206,13 @@ export async function flushRelationChanges(actor?: Identity) {
   // A link mirrored into a record of the other side needs the same rights
   // as changing that record's property directly: the record (readonly,
   // private) and the property's write rule (#496).
-  // Loaded on first use: modules/databases/field-access.ts reaches this module through
+  // Loaded on first use: modules/record-access/field-access.ts reaches this module through
   // modules/templates/page-templates.ts.
   const resolvers = new Map<string, (row: { id: string; access?: string; created_by?: string | null }) => string | null>();
   const fieldsChecked = new Set<string>();
   async function requireRowWrite(row: { id: string; page_id: string; access?: string; created_by?: string | null }, field: string) {
     const page = await requireWrite(row.page_id);
-    const [{ rowRoleResolver }, { assertFieldsWritable }] = await Promise.all([import("./row-access"), import("./field-access")]);
+    const [{ rowRoleResolver }, { assertFieldsWritable }] = await Promise.all([import("@/modules/record-access/row-access"), import("@/modules/record-access/field-access")]);
     if (!resolvers.has(page.id)) resolvers.set(page.id, await rowRoleResolver(actor!, page));
     const role = resolvers.get(page.id)!(row);
     if (!role) throw new HttpError(404, "Datensatz nicht gefunden.");

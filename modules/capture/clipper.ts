@@ -19,9 +19,9 @@ import { journalLocked, lockedPageIds } from "@/modules/page-locks/page-locks";
 import { createPage } from "@/modules/workspaces/seed";
 import { cleanHtml, htmlState } from "@/modules/documents/document-server";
 import { captureRecord } from "./capture";
-import { unwritableFieldIds } from "@/modules/databases/field-access";
+import { unwritableFieldIds } from "@/modules/record-access/field-access";
 import { addBookmarks, bookmarksDatabase } from "./web-clip";
-import { hiddenRowIds } from "@/modules/databases/row-access";
+import { hiddenRowIds } from "@/modules/record-access/row-access";
 import { appendHtmlToPage } from "@/modules/mcp/mcp";
 import { ct } from "@/modules/i18n/content-locale";
 import { encryptedSpace, requirePlaintext, requirePlaintextSpace } from "@/modules/auth/e2ee-server";
@@ -237,7 +237,7 @@ async function targetPage(user: Identity, workspaceId: string, pageId: string) {
 
 // Tags into a multi-select (or select) property named "Tags" or
 // "Schlagwörter"; for bookmarks a "Tags" property is added on first use.
-// A tag property the person may not change (modules/databases/field-access.ts) keeps its
+// A tag property the person may not change (modules/record-access/field-access.ts) keeps its
 // value and its options; the tags are then only in the text, if anywhere.
 async function tagRecord(user: Identity, page: Page, rowId: string, tags: string[], create = false) {
   if (!tags.length) return;

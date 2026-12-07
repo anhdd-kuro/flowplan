@@ -2,8 +2,8 @@ import { z } from "zod";
 import { all, id, lockFor, one, run, transaction } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
 import { pageRole } from "@/modules/workspaces/permissions";
-import { rowRole } from "./row-access";
-import { hiddenFieldsFor } from "./field-access";
+import { rowRole } from "@/modules/record-access/row-access";
+import { hiddenFieldsFor } from "@/modules/record-access/field-access";
 import { requireRow } from "./row-documents";
 import { cellText } from "./database";
 import {
@@ -58,7 +58,7 @@ export async function setDateReminder(user: Identity, input: unknown) {
   const { row, page } = await requireRow(user, parsed.pageId, parsed.rowId);
   const field = await dateField(parsed.pageId, parsed.fieldId);
   // A property hidden from this person by its read rule
-  // (modules/databases/field-access.ts) counts as missing: a reminder would tell its name
+  // (modules/record-access/field-access.ts) counts as missing: a reminder would tell its name
   // and value. An own reminder set before the rule changed can still go.
   const hidden = !!field && (await hiddenFieldsFor(user, page)).has(field.id);
   if (!field || (hidden && parsed.offset !== null))
@@ -285,7 +285,7 @@ export async function processDateReminders(
     );
     if (!target || !(await rowRole(person, page, target))) continue;
     // … and while a read rule hides the property from them: the notification
-    // names it and its value (modules/databases/field-access.ts, #490).
+    // names it and its value (modules/record-access/field-access.ts, #490).
     const hiddenKey = `${reminder.user_id}:${reminder.page_id}`;
     if (!hiddenFor.has(hiddenKey))
       hiddenFor.set(hiddenKey, await hiddenFieldsFor(person, page, fields.get(reminder.page_id)!, role));

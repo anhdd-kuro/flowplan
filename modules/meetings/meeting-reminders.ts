@@ -24,7 +24,7 @@ import { all, id as newId, one, run, transaction } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
 import { requireRow } from "@/modules/databases/row-documents";
-import { rowRole } from "@/modules/databases/row-access";
+import { rowRole } from "@/modules/record-access/row-access";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { htmlState } from "@/modules/documents/document-server";
 import { rewriteSchema } from "@/modules/documents/document-rewrite";

@@ -22,7 +22,7 @@ import {
   useTimeZones,
 } from "./database-filter-editor";
 import { useFilterClock } from "./use-filter-clock";
-import { hasClockFormulas } from "@/modules/databases/formula";
+import { hasClockFormulas } from "@/modules/shared/formula";
 import { queryRows } from "@/modules/databases/database";
 import {
   effectiveFilterGroup,

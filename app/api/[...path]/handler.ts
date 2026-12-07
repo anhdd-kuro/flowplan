@@ -183,8 +183,8 @@ import {
 import { journalDayCompleted } from "@/modules/journal/journal-completed";
 import { existingAiSummary, existingSummary } from "@/modules/journal/journal-summary";
 import { wholeMonth } from "@/modules/journal/journal-nav";
-import { visibleRows } from "@/modules/databases/row-access";
-import { readableDatabase } from "@/modules/databases/field-access";
+import { visibleRows } from "@/modules/record-access/row-access";
+import { readableDatabase } from "@/modules/record-access/field-access";
 import { listRowTrash } from "@/modules/databases/row-trash";
 import { trashCounts, trashDays } from "@/modules/documents/trash";
 import { listFileTrash } from "@/modules/files/file-trash";

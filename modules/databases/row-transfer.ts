@@ -10,7 +10,7 @@ import { revokeRecordSharesOfRow } from "@/modules/publishing/record-share";
 import { moveRecordSubPages } from "./record-pages";
 import { escapeInline, isFormattedText, toPlain } from "./inline-markdown";
 import { isTagField, syncTagFieldOptions, tagCells } from "./tag-fields";
-import { assertFieldsWritable, hiddenFieldsFor } from "./field-access";
+import { assertFieldsWritable, hiddenFieldsFor } from "@/modules/record-access/field-access";
 import { aliasList } from "@/modules/documents/aliases";
 import { copyFileSync, existsSync, mkdirSync } from "node:fs";
 import { resolve } from "node:path";
@@ -18,7 +18,7 @@ import { z } from "zod";
 import { all, id, one, run, nowText, lockFor } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
 import { requirePage } from "@/modules/workspaces/permissions";
-import { assertRowAccess } from "./row-access";
+import { assertRowAccess } from "@/modules/record-access/row-access";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { replaceRowDocument } from "./row-documents";
 import { hiddenFileIds } from "./row-files";
@@ -156,7 +156,7 @@ export async function transferRows(user: Identity, sourcePageId: string, raw: un
   const created: string[] = [];
   const mapping = new Map<string, Field>();
   // Properties hidden from this person are not copied; moving would lose
-  // them, so it is refused (modules/databases/field-access.ts).
+  // them, so it is refused (modules/record-access/field-access.ts).
   const hidden = await hiddenFieldsFor(user, source, sourceFields);
   if (hidden.size && b.mode === "move")
     throw new HttpError(403, "Diese Einträge haben Eigenschaften, die du nicht sehen darfst.");

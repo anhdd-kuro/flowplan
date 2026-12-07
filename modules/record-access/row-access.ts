@@ -118,7 +118,7 @@ export async function rowRole(user: Identity, page: Page, row: AccessRow) {
   return (await rowRoleResolver(user, page))(row);
 }
 // Rows a person may see, each with the role they have on it, without the
-// cells of properties hidden from them (modules/databases/field-access.ts).
+// cells of properties hidden from them (modules/record-access/field-access.ts).
 export async function visibleRows<T extends AccessRow>(
   user: Identity,
   page: Page,

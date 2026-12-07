@@ -7,7 +7,7 @@ import { all, one } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { journalLocked, requireUnlocked } from "@/modules/page-locks/page-locks";
-import { visibleFields } from "@/modules/databases/field-access";
+import { visibleFields } from "@/modules/record-access/field-access";
 import { queryDatabaseRows } from "@/modules/databases/database-query";
 import { formatFieldNumber } from "@/modules/databases/field-format";
 import { contentLocale } from "@/modules/i18n/content-locale";
@@ -32,7 +32,7 @@ export async function computeMetric(user: Identity, query: MetricQuery) {
   const fields: Field[] = JSON.parse(raw.fields);
   const views: View[] = JSON.parse(raw.views);
   const view = views.find((v) => v.id === query.view);
-  // Only a property this person may read (modules/databases/field-access.ts).
+  // Only a property this person may read (modules/record-access/field-access.ts).
   const field = (await visibleFields(user, page, fields)).find((f) => f.id === query.field);
   if (query.aggregate !== "count" && !field) throw new HttpError(400, "Eigenschaft fehlt.");
   // The view's filter on the server (modules/databases/database-query.ts); a count reads

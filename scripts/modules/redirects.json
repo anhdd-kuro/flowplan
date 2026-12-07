@@ -68,6 +68,20 @@
         "Column",
         "ResponsiveTable"
       ]
+    },
+    {
+      "from": "modules/documents/page-properties.ts",
+      "to": "modules/shared/tag-field.ts",
+      "names": [
+        "isTagField"
+      ]
+    },
+    {
+      "from": "modules/databases/tag-fields.ts",
+      "to": "modules/record-access/guest-tags.ts",
+      "names": [
+        "guestTagOptions"
+      ]
     }
   ]
 }

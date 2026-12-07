@@ -87,7 +87,7 @@ Thứ tự từ ít rủi ro đến nhiều:
 - Còn lại trong `auth.ts`: `adminUserIds`, `adminGroup`, `cookieName`, `hash`, nhóm invite, `currentUser` (10 file import).
 - [x] `databases/cell-text.ts` (66 → 0 file import vi phạm): cả file sang `shared/cell-text.ts`; `foldName` (một dòng, thuần) tách từ `documents/page-properties.ts` sang `shared/fold-name.ts`. Runtime vi phạm 2.762 → 2.690, không thêm cạnh mới.
 - [x] `databases/row-access-modes.ts`, `databases/field-access-rules.ts` (thuần, không import gì) sang `shared`. Runtime vi phạm 2.690 → 2.687.
-- [ ] `databases/row-access.ts` (67), `databases/field-access.ts` (65): KHÔNG chuyển được bằng cách di chuyển nguyên văn. `field-access.ts` cần `formulaReferences` (kéo cả compiler của `formula.ts`) và `guestTagOptions` (kéo `guestKnownTags` → `rowRoleResolver` + `documents/page-properties`); `row-access.ts` cần `hiddenFieldsFor` của `field-access.ts`. Muốn gỡ phải sửa thân hàm (truyền dependency vào), làm trong lượt untangle `databases` ở 4b.
+- [x] `databases/row-access.ts` (67), `databases/field-access.ts` (65 → 0 file import vi phạm): cả hai file sang module mới `record-access` (tầng `page-access`), không sửa thân hàm nào. Chặn cũ gỡ bằng di chuyển nguyên văn: `formula.ts` + `formula-catalog.ts` (thuần, chỉ cần `shared` và `i18n`) sang `shared`; `guestTagOptions` + `guestKnownTags` từ `tag-fields.ts` sang `record-access/guest-tags.ts` (`guestKnownTags` thêm `export` vì `tagCell`/`tagCells` vẫn gọi); `isTagField` (một dòng) từ `documents/page-properties.ts` sang `shared/tag-field.ts`. Runtime vi phạm 2.744 → 2.609 (upward 763 → 762, peer-cycle 1.981 → 1.847); 9 cạnh ngược tầng cũ (`workspaces`, `files`, `notifications`, `platform/api.ts`, `shared/types.ts` → row/field-access) chỉ đổi đích; vòng file lớn nhất 462 → 463 (thêm `guest-tags.ts`).
 - [ ] `databases/row-documents.ts` (51): phụ thuộc sâu vào `documents`; để 4b.
 - [ ] `documents/document-server.ts` (63): chuyển đổi Yjs ↔ HTML (`htmlState`, `stateHtml`). Không chuyển nguyên văn được: cần `documentSchema` (toàn bộ schema của editor) và import `drawio`, `study`, `meetings`, `files`. Để lượt untangle `documents` ở 4b.
 - [x] `settings/ui/settings-ui.tsx` (40 → 29 file import vi phạm): 13 primitive không phụ thuộc settings (`Switch`, `NumberField`, `SaveBar`, `StatusBadge`, `ResponsiveTable`…) sang `ui/ui/form-primitives.tsx`. Runtime vi phạm 2.687 → 2.676.
@@ -113,7 +113,7 @@ Chạy `/kuro-untangled` trên một module mỗi lần, chỉ với module đã
 
 Xong khi: không còn vòng giữa các module; baseline ở bước 3 về gần 0.
 
-Kết quả 4a: 6 nút cắt được bằng di chuyển nguyên văn. Các nút còn lại (`row-access`/`field-access`, `document-server`, `instance-ops`, `ops-events`, bốn component level của settings, `shared/types.ts`, `api.ts`, `db.ts`) đều cần sửa thân hàm hoặc đổi thiết kế. Chúng làm sau khi có tooling ở mục "Chiến lược sync" bên dưới.
+Kết quả 4a: 6 nút cắt được bằng di chuyển nguyên văn (thêm `row-access`/`field-access` sau đó, cũng nguyên văn). Các nút còn lại (`document-server`, `instance-ops`, `ops-events`, bốn component level của settings, `shared/types.ts`, `api.ts`, `db.ts`) đều cần sửa thân hàm hoặc đổi thiết kế. Chúng làm sau khi có tooling ở mục "Chiến lược sync" bên dưới.
 
 ### Chiến lược sync: khoanh vùng thay vì tránh conflict
 

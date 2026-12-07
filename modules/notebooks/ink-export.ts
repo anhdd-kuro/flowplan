@@ -14,7 +14,7 @@ import { ct } from "@/modules/i18n/content-locale";
 import { escaped } from "@/modules/documents/document-server";
 import { publicFile } from "@/modules/publishing/publication";
 import type { Identity, Page } from "@/modules/shared/types";
-import { visibleRows } from "@/modules/databases/row-access";
+import { visibleRows } from "@/modules/record-access/row-access";
 import { mapAsync, replaceAsync } from "@/modules/shared/each-async";
 
 export type InkPicture = { svg: string | null; text: string; width: number; height: number };

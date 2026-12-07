@@ -12,8 +12,8 @@ import {
   formulaErrorMessage,
   isFormulaError,
   type FormulaDiagnostic,
-} from "./formula";
-export { formula } from "./formula";
+} from "@/modules/shared/formula";
+export { formula } from "@/modules/shared/formula";
 import { ticketId } from "./ticket-ids";
 import { subtaskProgress } from "./subtasks";
 import { sqlTimestampToIso } from "@/modules/shared/date-values";

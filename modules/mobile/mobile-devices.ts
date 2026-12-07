@@ -38,7 +38,7 @@ import { pageRole } from "@/modules/workspaces/permissions";
 import { EXPO_ENDPOINT, RELAY_ENDPOINT } from "@/modules/notifications/push";
 import { openSecret, sealSecret } from "@/modules/platform/secret-box";
 import { liveTokenAad, relayConfig, relayTokenAad, relayTokenSchema, strictOrigin, validDeviceKey } from "@/modules/notifications/push-relay";
-import { hiddenRowIds } from "@/modules/databases/row-access";
+import { hiddenRowIds } from "@/modules/record-access/row-access";
 import type { Field, Identity, Page, User } from "@/modules/shared/types";
 
 const MAX_DEVICES = 20;

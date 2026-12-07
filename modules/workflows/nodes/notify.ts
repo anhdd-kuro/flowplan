@@ -6,8 +6,8 @@
 import { all, id, nowText, one, run } from "@/modules/platform/db";
 import { isAtom, type InlineRun } from "@/modules/databases/inline-markdown";
 import { pageRole } from "@/modules/workspaces/permissions";
-import { hiddenRowIds } from "@/modules/databases/row-access";
-import { hiddenFieldsFor, stripCells } from "@/modules/databases/field-access";
+import { hiddenRowIds } from "@/modules/record-access/row-access";
+import { hiddenFieldsFor, stripCells } from "@/modules/record-access/field-access";
 import { cellText } from "@/modules/shared/cell-text";
 import type { Identity, Page } from "@/modules/shared/types";
 import { headerSafe, isEmpty, renderText, renderValue } from "../placeholders";

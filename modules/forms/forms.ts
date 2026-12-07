@@ -2,8 +2,8 @@ import { escapeInline, isFormattedText } from "@/modules/databases/inline-markdo
 import { personIds } from "@/modules/databases/person-values";
 import { requireModule } from "@/modules/feature-modules/instance-modules";
 import { z } from "zod";
-import { hiddenRowIds, visibleRows } from "@/modules/databases/row-access";
-import { fieldWriteMessage, publicWritable } from "@/modules/databases/field-access";
+import { hiddenRowIds, visibleRows } from "@/modules/record-access/row-access";
+import { fieldWriteMessage, publicWritable } from "@/modules/record-access/field-access";
 import { all, one, run, id, nowText } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
 import { isGuest, pageRole, requireMember, requirePage } from "@/modules/workspaces/permissions";
@@ -78,7 +78,7 @@ export async function getForm(token: string, user: Identity | null) {
   const internal = !!f.internal && !!user;
   const guest = internal && await isGuest(user!, f.workspace_id);
   // Properties with a read or write rule are never asked in a form
-  // (modules/databases/field-access.ts).
+  // (modules/record-access/field-access.ts).
   const questions = orderedFormFields(fields, config, internal).filter((q) =>
     publicWritable(q, fields),
   );

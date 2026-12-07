@@ -25,7 +25,7 @@ import { escaped, htmlState } from "@/modules/documents/document-server";
 import { indexPageTasks } from "@/modules/tasks/doc-tasks";
 import { syncedAttendees, type Attendee } from "@/modules/calendar/calendar-sync";
 import { cellText } from "@/modules/shared/cell-text";
-import { visibleFields } from "@/modules/databases/field-access";
+import { visibleFields } from "@/modules/record-access/field-access";
 import { contentLocale, ct } from "@/modules/i18n/content-locale";
 import { localeTag } from "@/modules/i18n/i18n";
 import { validZone } from "@/modules/shared/date-values";
