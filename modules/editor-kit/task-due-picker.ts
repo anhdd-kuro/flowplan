@@ -1,4 +1,4 @@
-// The date picker of a task in the editor (modules/tasks/task-due-plugin.ts), loaded
+// The date picker of a task in the editor (modules/editor-kit/task-due-plugin.ts), loaded
 // on first use: the due date, "Datum entfernen", and whether the task
 // repeats (#810, modules/document-model/task-repeat.ts) – the choices of a repeating record
 // (modules/databases/ui/record-repeat.tsx): daily, every weekday, weekly on chosen

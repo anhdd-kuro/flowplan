@@ -2,7 +2,7 @@ import { Node } from "@tiptap/core";
 // The workflow button on a page (docs/specs/workflows.md §10.8): starts a
 // workflow with a manual trigger. The stored HTML names the workflow page
 // and the button's label and stays empty – published pages and share links
-// show nothing; modules/workflows/ui/workflow-button.ts draws it for signed-in members
+// show nothing; modules/editor-kit/ui/workflow-button.ts draws it for signed-in members
 // (who may press it: the trigger decides, never guests).
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const WorkflowButton = Node.create({

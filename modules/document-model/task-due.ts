@@ -1,4 +1,4 @@
-// Due dates on tasks (modules/tasks/task-due-plugin.ts): the day, its label and its
+// Due dates on tasks (modules/editor-kit/task-due-plugin.ts): the day, its label and its
 // state, without the editor – for task lists, the start page and dashboards.
 import { LOCALE_TAG, tr } from "@/modules/i18n/locale-tag";
 

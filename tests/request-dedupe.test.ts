@@ -18,7 +18,7 @@ const { recordContext, RECORD_CONTEXT_PARTS } = await import("../modules/databas
 const { recordBacklinks } = await import("../modules/databases/relation-backlinks");
 const { relatedPages } = await import("../modules/documents/related-pages");
 const { recordPart } = await import("../modules/databases/record-context-client");
-const { ticketPrefixes } = await import("../modules/databases/ticket-ref-plugin");
+const { ticketPrefixes } = await import("../modules/editor-kit/ticket-ref-plugin");
 const { sameAsServer } = await import("../modules/documents/yjs-compare");
 const { documentKey, threadsChanged, watchDocument } = await import("../modules/document-model/document-live");
 

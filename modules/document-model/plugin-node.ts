@@ -3,7 +3,7 @@ import { blockText, storedBlockData } from "./plugin-protocol";
 // A block of a block extension (modules/marketplace/plugins.ts). The stored HTML names the
 // plugin and block type, keeps the plugin's data (JSON, at most 64 KB) and
 // the plain text it handed over for search and exports; the frame is drawn
-// by modules/marketplace/ui/plugin-block.ts.
+// by modules/editor-kit/ui/plugin-block.ts.
 const PLACEHOLDER = "Erweiterung";
 export const PluginBlock = Node.create({
   name: "pluginBlock",

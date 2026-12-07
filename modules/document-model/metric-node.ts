@@ -1,6 +1,6 @@
 import { Node } from "@tiptap/core";
 import { blockIdOf } from "@/modules/document-model/block-ids";
-// A number from a database for dashboards (modules/home/ui/metric-view.ts draws
+// A number from a database for dashboards (modules/editor-kit/ui/metric-view.ts draws
 // and configures it). The query is stored as JSON in data-metric.
 export const MetricBlock = Node.create({
   name: "metricBlock",

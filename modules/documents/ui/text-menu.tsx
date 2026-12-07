@@ -83,7 +83,7 @@ import type { AiAvailability } from "@/modules/ai/ui/ai-context";
 import { hasLatexText } from "@/modules/shared/latex-pattern";
 import { latexToFormulas } from "@/modules/math/latex-convert";
 import { reactionBlockAt, setReactions, parseReactions } from "@/modules/document-model/block-reactions";
-import { pickTaskDue, taskAtSelection } from "@/modules/tasks/task-due-plugin";
+import { pickTaskDue, taskAtSelection } from "@/modules/editor-kit/task-due-plugin";
 import { bulkTasks, canBulkTasks, selectionTasks, type BulkTaskAction } from "@/modules/tasks/task-bulk";
 import { mathActionResult } from "@/modules/math/math-action";
 import type { MathAction } from "@/modules/math/math-solve";

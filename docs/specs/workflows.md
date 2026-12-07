@@ -1769,7 +1769,7 @@ Abweichungen und Präzisierungen der Welle 2 (bewusst):
   fremde ID behalten).
 - **Workflow-Knopf**: Knoten `workflowButton` (`modules/document-model/workflow-button-node.ts`,
   gespeichert als leeres `<div data-workflow-button data-label>`),
-  Darstellung `modules/workflows/ui/workflow-button.ts`; Start mit `workflow.run
+  Darstellung `modules/editor-kit/ui/workflow-button.ts`; Start mit `workflow.run
   {source:"block", host}`.
 - **Instanzumzug**: `pauseMovedWorkflows()` in `stageMove`
   (`modules/admin/instance-move-pull.ts`).

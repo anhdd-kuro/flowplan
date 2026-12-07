@@ -15,7 +15,7 @@ import { textLocale } from "@/modules/i18n/i18n";
 import { streamAiFrom } from "@/modules/ai/client";
 import { aiMarkdownToHtml } from "@/modules/ai/insert";
 import { cleanAnswer, parseSummary } from "@/modules/ai/prompts";
-import { aiCanInsert, aiInsertInto, aiReadOpen } from "@/modules/ai/editor-bridge";
+import { aiCanInsert, aiInsertInto, aiReadOpen } from "@/modules/editor-kit/editor-bridge";
 import { DeviceAiError, deviceErrorText, deviceSummary, deviceSummaryFits, runRouted } from "@/modules/ai/device";
 import { flushOpenDocuments } from "@/modules/document-model/document-flush";
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";

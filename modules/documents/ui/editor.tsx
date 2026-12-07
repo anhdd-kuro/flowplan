@@ -2,7 +2,7 @@
 import { announcePageSaved } from "@/modules/document-model/page-saved";
 import { useKeyboardHints } from "@/modules/ui/keyboard-hints";
 import { safeCollisionPadding } from "@/modules/ui/ui/safe-area";
-import { TaskStatusMenu, type TaskStatusTarget } from "@/modules/tasks/ui/task-status-menu";
+import { TaskStatusMenu, type TaskStatusTarget } from "@/modules/editor-kit/ui/task-status-menu";
 import { DocumentOutline, OutlineToggle, useOutline } from "./document-outline";
 import { chatTextToHtml, looksLikeChatText, mathFromPastedHtml, plainLines } from "@/modules/documents/chat-paste";
 import { serverMessage } from "@/modules/i18n/server-message";
@@ -11,7 +11,7 @@ import { nativeScan, nativeScanAvailable } from "@/modules/ui/native-app";
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";
 import { MentionPicker, linkJournalDay, type MentionChoice, type ReferenceOptionProps } from "./mention-picker";
 import { localDate as todayLocal } from "@/modules/journal/journal-links";
-import { TaskDue, pickTaskDue } from "@/modules/tasks/task-due-plugin";
+import { TaskDue, pickTaskDue } from "@/modules/editor-kit/task-due-plugin";
 import { CalcHint, calcHintShown } from "@/modules/math/calc-hint-plugin";
 import { atOpensMention, typedMenu } from "@/modules/editor-kit/mention-trigger";
 import type { AnnotationResult } from "./image-annotator";
@@ -26,11 +26,11 @@ const SheetToTable = dynamic(() => import("@/modules/import-export/ui/sheet-to-t
 const MediaPickerDialog = dynamic(() => import("@/modules/files/ui/media-picker"), { ssr: false });
 import { FunctionPlotView } from "@/modules/math/ui/function-plot-view";
 import { FlowDiagramView, openNextFlowDiagram } from "@/modules/editor-kit/ui/flow-diagram-view";
-import { MetricView } from "@/modules/home/ui/metric-view";
+import { MetricView } from "@/modules/editor-kit/ui/metric-view";
 import { QueryBlockNodeView, openNextQueryBlock } from "./query-block-node";
 import { insertPageBlock, pageBlockNodes } from "./page-blocks-node";
 import { PageEmbedNodeView, openNextPageEmbed } from "./page-embed-node";
-import { TicketRefs } from "@/modules/databases/ticket-ref-plugin";
+import { TicketRefs } from "@/modules/editor-kit/ticket-ref-plugin";
 import { AutoLinkRules } from "@/modules/editor-kit/auto-link-plugin";
 import { MathDollars, outsideDollarMath } from "@/modules/math/math-input";
 import {
@@ -55,9 +55,9 @@ import { transcribeRecording } from "@/modules/transcription/transcribe-client";
 import { transcriptHtml, transcriptText } from "@/modules/transcription/transcript";
 import { canRecordInApp, recordInApp } from "@/modules/mobile/native-voice";
 import type { Transcript } from "@/modules/transcription/transcribe";
-import { aiTargetPlugin } from "@/modules/ai/target";
+import { aiTargetPlugin } from "@/modules/editor-kit/target";
 import { aiInsertedPlugin, aiInsertTransaction, aiMarkdownToHtml, selectionText } from "@/modules/ai/insert";
-import { registerAiInserter, registerAiReader } from "@/modules/ai/editor-bridge";
+import { registerAiInserter, registerAiReader } from "@/modules/editor-kit/editor-bridge";
 import { BlockReactionAttribute, BlockReactions } from "@/modules/document-model/block-reactions";
 import {
   BlockIdAttribute,
@@ -249,8 +249,8 @@ import { Cloze } from "@/modules/document-model/cloze-mark";
 import { canShiftText, pressTab } from "@/modules/documents/block-indent";
 import { useSoftKeyboard } from "@/modules/app-shell/ui/mobile-tab-bar";
 import { followKeyboard, keepCaretAboveKeyboard } from "./keep-caret";
-import { PluginBlockView, pagePlugins, type PluginInfo } from "@/modules/marketplace/ui/plugin-block";
-import { WorkflowButtonView } from "@/modules/workflows/ui/workflow-button";
+import { PluginBlockView, pagePlugins, type PluginInfo } from "@/modules/editor-kit/ui/plugin-block";
+import { WorkflowButtonView } from "@/modules/editor-kit/ui/workflow-button";
 import { api, ApiError, apiIfChanged, deviceOffline, endedSession, heldBySession, isTransient, Modal, needsConnection, PageIcon, requireConnection, sessionEnded, showNotice } from "@/modules/ui/ui/ui";
 import { hasPendingUploads, isPendingPage, offlineUploader, onPendingChange } from "@/modules/offline/offline-pending";
 import { calloutDescriptions, calloutLabels } from "@/modules/document-model/callout-types";
@@ -1123,7 +1123,7 @@ export default function DocumentEditor({
         CitationView,
         BibliographyView,
         Authorship.configure({ onShares: (result) => authorSharesRef.current(result) }),
-        // Marks the text the writing assistant works on (modules/ai/target.ts) and
+        // Marks the text the writing assistant works on (modules/editor-kit/target.ts) and
         // briefly what it inserted (modules/ai/insert.ts).
         Extension.create({ name: "aiTarget", addProseMirrorPlugins: () => [aiTargetPlugin, aiInsertedPlugin] }),
         // Files on their way to the server (#561).

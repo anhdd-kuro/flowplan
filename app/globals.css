@@ -20301,7 +20301,7 @@ li[data-journal-since] > label::after {
   }
 }
 
-/* Due dates on tasks (modules/tasks/task-due-plugin.ts) and "Meine Aufgaben". */
+/* Due dates on tasks (modules/editor-kit/task-due-plugin.ts) and "Meine Aufgaben". */
 .task-due {
   display: inline-flex;
   /* Also as a <label> (the date picker in "Meine Aufgaben"): the global
@@ -20391,7 +20391,7 @@ label.task-due {
   background: var(--bg);
   box-shadow: var(--shadow);
 }
-/* The picker with the repeat of a task (#810, modules/tasks/task-due-picker.ts). */
+/* The picker with the repeat of a task (#810, modules/editor-kit/task-due-picker.ts). */
 .task-due-popover:has(.task-repeat) {
   flex-direction: column;
   align-items: stretch;
@@ -26640,7 +26640,7 @@ h3 .block-reactions {
   font-size: 12px;
 }
 
-/* ---------- Dashboard metrics (modules/home/ui/metric-view.ts) ---------- */
+/* ---------- Dashboard metrics (modules/editor-kit/ui/metric-view.ts) ---------- */
 .metric-block {
   margin: 8px 0;
   border: 1px solid var(--border);
@@ -27056,7 +27056,7 @@ h3 .block-reactions {
   }
 }
 
-/* ---------- Ticket numbers in text (modules/databases/ticket-ref-plugin.ts) ---------- */
+/* ---------- Ticket numbers in text (modules/editor-kit/ticket-ref-plugin.ts) ---------- */
 .ticket-ref {
   padding: 0 3px;
   border-radius: 4px;
@@ -37204,7 +37204,7 @@ html.split-resizing.split-resizing-stacked * {
 }
 /* ===== End of presentation, split view and shortcuts. ===== */
 
-/* Block extensions (modules/marketplace/ui/plugin-block.ts, modules/marketplace/ui/plugin-settings.tsx)
+/* Block extensions (modules/editor-kit/ui/plugin-block.ts, modules/marketplace/ui/plugin-settings.tsx)
    and the look and custom domain of publications
    (modules/publishing/ui/publication-domain.tsx, modules/publishing/ui/public-page.tsx). */
 .plugin-block {

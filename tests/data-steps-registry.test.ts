@@ -40,7 +40,7 @@ ${code}`;
   }
 }
 
-test("data steps: without a registered provider every query of the process rejects with the error that names the import, also after a late registration", () => {
+test("data steps: without a registered provider every query on that database handle rejects with the error that names the import, also after a late registration", () => {
   const out = child(`
 const { registeredDataSteps } = await import("./modules/platform/data-steps-registry.ts");
 let thrown = {};

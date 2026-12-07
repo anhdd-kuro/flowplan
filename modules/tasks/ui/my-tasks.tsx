@@ -156,7 +156,7 @@ import { dueGroupName, groupByDue } from "@/modules/tasks/due-groups";
 import { DUE_RANGES, type DueRange } from "@/modules/tasks/due-range";
 import { docTaskShown, MY_TASKS_DEFAULTS, recordsFilter, wantsRecords, type MyTasksFilters, type TaskPerson, type TaskSource } from "@/modules/tasks/my-tasks-filter";
 import { isClosedStatus, statusName, type TaskStatus } from "@/modules/document-model/task-status";
-import { TaskStatusIcon } from "./task-status-menu";
+import { TaskStatusIcon } from "@/modules/editor-kit/ui/task-status-menu";
 import type { TaskTarget, TaskTargetProblem } from "@/modules/tasks/my-task-target";
 import { parseTaskRepeat, taskRepeatText } from "@/modules/document-model/task-repeat";
 import { MyReminders } from "./my-reminders";

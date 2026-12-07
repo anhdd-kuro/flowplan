@@ -25,7 +25,7 @@ import { streamAiFrom } from "@/modules/ai/client";
 import { aiInsertTransaction, aiMarkdownToHtml, selectionText, type AiInsertMode } from "@/modules/ai/insert";
 import { decodeLinkTargets, linkedTargets, LINKS_HEADER, LINKS_STORAGE_KEY, type LinkTarget } from "@/modules/ai/links";
 import { defaultTranslateTarget, WRITE_ACTIONS, WRITE_LANGUAGES, WRITE_TONES, type WriteAction, type WriteLanguage, type WriteTone } from "@/modules/ai/prompts";
-import { aiTarget, setAiTarget } from "@/modules/ai/target";
+import { aiTarget, setAiTarget } from "@/modules/editor-kit/target";
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";
 import { AiProviderFooter, DeviceAiChip, useAi, useAiRoute } from "./ai-context";
 import { DatabaseNotes } from "./ai-database-notes";

@@ -21,7 +21,7 @@ import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type 
 import { ArrowSquareOut, ArrowsLeftRight, Bell, BellRinging, CaretRight, Check, CheckCircle, FolderSimpleDashed, PencilSimple, Trash } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { safeCollisionPadding } from "@/modules/ui/ui/safe-area";
-import { TaskStatusHint, TaskStatusItems } from "./task-status-menu";
+import { TaskStatusHint, TaskStatusItems } from "@/modules/editor-kit/ui/task-status-menu";
 import { useMoveChoices, type MoveItem } from "./move-to-menu";
 import { touchHold } from "@/modules/ui/ui/pointer-drag";
 import { choiceChipClass } from "@/modules/database-model/option-colors";

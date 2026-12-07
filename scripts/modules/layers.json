@@ -56,7 +56,7 @@
     {
       "name": "editor-kit",
       "modules": {
-        "editor-kit": "the editor's plugins and helpers that features build on and that know no feature (auto-links, heading folds, IME guard, block gaps, slash-command matching, collaborators' cursors and selections, node views for captions, flow diagrams and Mermaid, the link icons in front of links); imports only lower layers (document-model, shared, i18n, ui, platform, workspaces)"
+        "editor-kit": "the editor's plugins and helpers that features build on and that know no feature (auto-links, heading folds, IME guard, block gaps, slash-command matching, collaborators' cursors and selections, node views for captions, flow diagrams and Mermaid, the link icons in front of links, ticket numbers in text, a task's due date and status menu, the writing assistant's target and editor bridge, the node views of database metrics, block extensions and workflow buttons); imports only lower layers (document-model, shared, i18n, ui, platform, workspaces)"
       }
     },
     {

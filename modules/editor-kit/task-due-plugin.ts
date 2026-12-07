@@ -3,7 +3,7 @@
 // today), with 🔁 on a recurring task (#810, modules/document-model/task-repeat.ts). A date
 // is set from the text menu or the toolbar (pickTaskDue); clicking the chip
 // changes or removes it, or sets the repeat. The picker loads on first use
-// (modules/tasks/task-due-picker.ts).
+// (modules/editor-kit/task-due-picker.ts).
 import { LOCALE_TAG, tr } from "@/modules/i18n/locale-tag";
 import { dueLabel, dueState } from "../document-model/task-due";
 import { parseTaskRepeat, taskRepeatText } from "../document-model/task-repeat";
