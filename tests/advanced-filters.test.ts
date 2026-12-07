@@ -10,15 +10,15 @@ import type {
   FilterGroup,
   Row,
   View,
-} from "../lib/types";
-import { queryRows } from "../lib/database";
+} from "../modules/shared/types";
+import { queryRows } from "../modules/databases/database";
 import {
   effectiveFilterGroup,
   filterGroupSchema,
   matches,
   matchesFilterGroup,
-} from "../lib/database-filters";
-import { mapAsync } from "../lib/each-async";
+} from "../modules/databases/database-filters";
+import { mapAsync } from "../modules/shared/each-async";
 const condition = (field: string, op: Filter["op"], value = "") => ({
   kind: "condition" as const,
   field,
@@ -249,11 +249,11 @@ test("schema rejects deep and oversized filter trees before recursive evaluation
 });
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-filter-"));
-const { id, run, one } = await import("../lib/db");
+const { id, run, one } = await import("../modules/platform/db");
 const { command, database, rows, bootstrap, pageData } =
-  await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { exportArchive, importArchive } = await import("../lib/archive");
+  await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { exportArchive, importArchive } = await import("../modules/import-export/archive");
 async function user(name: string): Promise<Identity> {
   const uid = id();
   await run(

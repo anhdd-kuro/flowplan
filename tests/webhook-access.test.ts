@@ -14,14 +14,14 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-webhook-acc
 process.env.APP_URL = "https://flowplan.example.test";
 // Only so a 127.0.0.1 dummy target is accepted; nothing listens there.
 process.env.FLOWPLAN_WEBHOOK_ALLOW_PRIVATE = "true";
-const { run, one, all, id } = await import("../lib/db");
-const { createWorkspace, createPage } = await import("../lib/seed");
-const { identityFromToken } = await import("../lib/auth");
-const { command, database: databaseOf } = await import("../lib/api");
-const { createWebhook, updateWebhook, listWebhooks, processDigests } = await import("../lib/webhooks");
-const { SEALED_SECRETS_MIGRATION } = await import("../lib/sealed-values");
-const { runDataSteps } = await import("../lib/data-steps");
-const { receiveGitWebhook, gitConfig } = await import("../lib/git-integration");
+const { run, one, all, id } = await import("../modules/platform/db");
+const { createWorkspace, createPage } = await import("../modules/workspaces/seed");
+const { identityFromToken } = await import("../modules/auth/auth");
+const { command, database: databaseOf } = await import("../modules/platform/api");
+const { createWebhook, updateWebhook, listWebhooks, processDigests } = await import("../modules/notifications/webhooks");
+const { SEALED_SECRETS_MIGRATION } = await import("../modules/platform/sealed-values");
+const { runDataSteps } = await import("../modules/platform/data-steps");
+const { receiveGitWebhook, gitConfig } = await import("../modules/issues/git-integration");
 
 async function person(name: string) {
   const uid = id();

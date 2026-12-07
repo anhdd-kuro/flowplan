@@ -1,4 +1,4 @@
-// Sub-pages under records (#231, part 3, lib/record-pages.ts): pages below
+// Sub-pages under records (#231, part 3, modules/databases/record-pages.ts): pages below
 // a record keep its database as parent and name the record; they inherit
 // the record's access, go to the trash and come back with it, move with it
 // to another database, are copied with their database, carried by archives,
@@ -10,19 +10,19 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity, Page } from "../lib/types";
+import type { Identity, Page } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-record-pages-"));
-const { id, run, one, all } = await import("../lib/db");
-const { command, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { requirePage, pageRole } = await import("../lib/permissions");
-const { publicPage, publicTree, publicFile } = await import("../lib/publication");
-const { sharedContent } = await import("../lib/shared-content");
-const { recordSharePages, recordScope } = await import("../lib/record-share");
-const { shareAccess } = await import("../lib/share-presence");
-const { writeZip, exportArchive, importArchive, readZip } = await import("../lib/archive");
-const { importZip } = await import("../lib/zip-import");
-const { exportMarkdown } = await import("../lib/markdown-export");
+const { id, run, one, all } = await import("../modules/platform/db");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { requirePage, pageRole } = await import("../modules/workspaces/permissions");
+const { publicPage, publicTree, publicFile } = await import("../modules/publishing/publication");
+const { sharedContent } = await import("../modules/publishing/shared-content");
+const { recordSharePages, recordScope } = await import("../modules/publishing/record-share");
+const { shareAccess } = await import("../modules/publishing/share-presence");
+const { writeZip, exportArchive, importArchive, readZip } = await import("../modules/import-export/archive");
+const { importZip } = await import("../modules/import-export/zip-import");
+const { exportMarkdown } = await import("../modules/import-export/markdown-export");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();
@@ -352,7 +352,7 @@ test("a shared or published database leaves out the pages of its private records
 });
 
 test("on a page link a read-only record lets guest editors only comment on its sub-pages", async () => {
-  const { mutateSharedContent } = await import("../lib/shared-content");
+  const { mutateSharedContent } = await import("../modules/publishing/shared-content");
   const carol = await user("carol"),
     dave = await user("dave");
   await run("INSERT INTO members VALUES(?,?,?)", wid, carol.id, "editor");

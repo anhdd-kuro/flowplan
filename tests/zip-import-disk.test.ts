@@ -12,18 +12,18 @@ import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { crc32, deflateRawSync } from "node:zlib";
 import { ZipFile } from "yazl";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 import { liveMemory } from "./helpers/live-memory";
 
 const dataDir = mkdtempSync(join(tmpdir(), "flowplan-zip-disk-"));
 process.env.FLOWPLAN_DATA_DIR = dataDir;
-const { all, one, run, id } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { bootstrap } = await import("../lib/api");
-const { writeZip, readZipFile, ARCHIVE_LIMIT } = await import("../lib/archive");
-const { readZipEntrySync, readZipEntryHead } = await import("../lib/zip-file");
-const { importFromSource, parseImport } = await import("../lib/importers");
-const { uploadsDir } = await import("../lib/storage");
+const { all, one, run, id } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { bootstrap } = await import("../modules/platform/api");
+const { writeZip, readZipFile, ARCHIVE_LIMIT } = await import("../modules/import-export/archive");
+const { readZipEntrySync, readZipEntryHead } = await import("../modules/import-export/zip-file");
+const { importFromSource, parseImport } = await import("../modules/import-export/importers");
+const { uploadsDir } = await import("../modules/files/storage");
 
 const uid = id();
 await run("INSERT INTO users(id,subject,name,email) VALUES(?,?,?,?)", uid, uid, "disk", "disk@example.test");

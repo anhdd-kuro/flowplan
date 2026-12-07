@@ -1,4 +1,4 @@
-/* The page break block (#216, lib/page-break-node.ts): a dashed line with
+/* The page break block (#216, modules/documents/page-break-node.ts): a dashed line with
    its name on screen; in print only the break itself. */
 .page-break {
   position: relative;
@@ -9,7 +9,7 @@
   user-select: none;
 }
 /* The name in the page's language: --page-break-label on the root, from
-   the translations (lib/content-labels.ts, app/layout.tsx, #695). */
+   the translations (modules/documents/content-labels.ts, app/layout.tsx, #695). */
 .page-break::after {
   content: var(--page-break-label, "Page break");
   position: absolute;
@@ -61,7 +61,7 @@
   }
 }
 
-/* "Drucken / PDF" (#215, components/print-dialog.tsx): presets on top,
+/* "Drucken / PDF" (#215, modules/import-export/ui/print-dialog.tsx): presets on top,
    then "Inhalt" and "Aussehen" – folding sections, compact on phones. */
 .print-dialog {
   width: min(520px, calc(100vw - 32px));

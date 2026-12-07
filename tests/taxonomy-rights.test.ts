@@ -1,4 +1,4 @@
-// Rights around page tags (lib/page-properties-server.ts): tags for the
+// Rights around page tags (modules/documents/page-properties-server.ts): tags for the
 // whole workspace are created only by its owners, also through an archive
 // import, and tagging a page behind a journal PIN needs the PIN.
 import { test } from "node:test";
@@ -6,12 +6,12 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-taxonomy-rights-"));
-const { all, run, id, one } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap } = await import("../lib/api");
-const { exportArchive, importArchive } = await import("../lib/archive");
+const { all, run, id, one } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { exportArchive, importArchive } = await import("../modules/import-export/archive");
 
 async function account(name: string) {
   const uid = id();

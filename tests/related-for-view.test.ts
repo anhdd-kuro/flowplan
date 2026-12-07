@@ -1,22 +1,22 @@
 // What opening a database sends of related databases (#383,
-// lib/related-data.ts relatedForView()): every record of a directly related
+// modules/databases/related-data.ts relatedForView()): every record of a directly related
 // database with its title and icon, the cells its rollups read (through
 // formulas and rollups, also into a further database), nothing of
 // databases no rollup reaches, no legacy text – and every computed value
-// of the view (lib/database.ts computedCells()) is the same as with all
+// of the view (modules/databases/database.ts computedCells()) is the same as with all
 // related data (relatedData()).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Field, Identity, Row } from "../lib/types";
+import type { Field, Identity, Row } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-related-view-"));
-const { id, run } = await import("../lib/db");
-const { bootstrap, command, pageData, rows } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { relatedData, relatedForView } = await import("../lib/related-data");
-const { computedCells } = await import("../lib/database");
+const { id, run } = await import("../modules/platform/db");
+const { bootstrap, command, pageData, rows } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { relatedData, relatedForView } = await import("../modules/databases/related-data");
+const { computedCells } = await import("../modules/databases/database");
 
 const uid = id();
 await run("INSERT INTO users(id,subject,name,email) VALUES(?,?,?,?)", uid, uid, "Owner", "owner@example.com");
@@ -100,12 +100,12 @@ const as = [await record(A, { title: "a1", toB: [bs[0], bs[1]] }), await record(
 await run("UPDATE rows SET cells=? WHERE id=?", JSON.stringify({ title: "a2", toB: [bs[2]], self: [as[0]] }), as[1]);
 
 async function compare(label: string) {
-  const { stored } = { stored: (await import("../lib/db")).one };
-  const root = (await stored<import("../lib/types").Page>("SELECT * FROM pages WHERE id=?", A))!;
+  const { stored } = { stored: (await import("../modules/platform/db")).one };
+  const root = (await stored<import("../modules/shared/types").Page>("SELECT * FROM pages WHERE id=?", A))!;
   const full = await relatedData(owner, root);
   const slim = await relatedForView(owner, root);
   const own = await rows(A);
-  // The view adds the root's own records (components/database-view.tsx).
+  // The view adds the root's own records (modules/databases/ui/database-view.tsx).
   const view = (r: { related: Record<string, Row[]>; relatedSchemas: Record<string, Field[]> }) => ({ ...r.related, [A]: own });
   for (const row of own)
     assert.deepEqual(
@@ -134,7 +134,7 @@ test("the view computes the same values with the slim related data", async () =>
 });
 
 test("a formula with a computed prop() reads all properties; changes keep the values equal", async () => {
-  const fieldsB = (JSON.parse((await (await import("../lib/db")).one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", B))!.fields) as Field[]).map((x) =>
+  const fieldsB = (JSON.parse((await (await import("../modules/platform/db")).one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", B))!.fields) as Field[]).map((x) =>
     x.id === "calc" ? { ...x, formula: 'prop("not" + "es") + prop("x")' } : x,
   );
   await setFields(B, fieldsB);
@@ -163,7 +163,7 @@ test("a formula with a computed prop() reads all properties; changes keep the va
   // A database reached only by a count rollup: its records, no cells.
   const G = await database("G", [f({ id: "title", type: "text" }), f({ id: "z", type: "number" })]);
   const g1 = await record(G, { title: "g1", z: 1 });
-  const fieldsC = JSON.parse((await (await import("../lib/db")).one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", C))!.fields) as Field[];
+  const fieldsC = JSON.parse((await (await import("../modules/platform/db")).one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", C))!.fields) as Field[];
   await setFields(C, [...fieldsC, f({ id: "toG", type: "relation", relationPage: G }), f({ id: "gCount", type: "rollup", relationField: "toG", aggregate: "count" })]);
   await run("UPDATE rows SET cells=? WHERE id=?", JSON.stringify({ name: "c1", y: 5, toD: ds, toG: [g1] }), cs[0]);
   await setFields(B, fieldsB.map((x) => (x.id === "cSum" ? { ...x, rollupField: "gCount", aggregate: "sum" } : x)));

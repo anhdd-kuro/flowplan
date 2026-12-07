@@ -1,15 +1,15 @@
-// "Beispielbereich" from the introduction (lib/sample-space.ts): created
+// "Beispielbereich" from the introduction (modules/workspaces/sample-space.ts): created
 // with one click, removed with one click – exactly what it created.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-sample-space-"));
-const { run, id, one, all } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap } = await import("../lib/api");
+const { run, id, one, all } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap } = await import("../modules/platform/api");
 
 async function person(name: string, extra: Partial<Identity> = {}): Promise<Identity> {
   const uid = id();

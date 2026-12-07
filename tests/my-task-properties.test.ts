@@ -6,14 +6,14 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity, View } from "../lib/types";
+import type { Identity, View } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-task-props-"));
-const { id, run, all } = await import("../lib/db");
-const { command, database, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { crossRecords } = await import("../lib/cross-records");
-const { allWorkspaceTasks } = await import("../lib/all-workspace-tasks");
+const { id, run, all } = await import("../modules/platform/db");
+const { command, database, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { crossRecords } = await import("../modules/tasks/cross-records");
+const { allWorkspaceTasks } = await import("../modules/tasks/all-workspace-tasks");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();

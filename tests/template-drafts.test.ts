@@ -1,4 +1,4 @@
-// Editing the content of saved page templates (#461, lib/template-drafts.ts):
+// Editing the content of saved page templates (#461, modules/templates/template-drafts.ts):
 // drafts only their creator sees, saving them back with files, tags and
 // properties, discarding, replacing from a page, rights, and expiry.
 import { test } from "node:test";
@@ -6,14 +6,14 @@ import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity, Page } from "../lib/types";
+import type { Identity, Page } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-template-drafts-"));
-const { id, one, all, run } = await import("../lib/db");
-const { command, bootstrap, pageData } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { requirePage, pageRole, workspaceRoles } = await import("../lib/permissions");
-const { searchWorkspace } = await import("../lib/search-index");
-const { expireTemplateDrafts } = await import("../lib/template-drafts");
+const { id, one, all, run } = await import("../modules/platform/db");
+const { command, bootstrap, pageData } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { requirePage, pageRole, workspaceRoles } = await import("../modules/workspaces/permissions");
+const { searchWorkspace } = await import("../modules/search/search-index");
+const { expireTemplateDrafts } = await import("../modules/templates/template-drafts");
 
 async function user(name: string, isAdmin = false): Promise<Identity> {
   const uid = id();

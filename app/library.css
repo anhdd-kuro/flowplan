@@ -1,6 +1,6 @@
 /* A space as a library (#329): the sidebar entry, the books
-   (components/library-view.tsx) and the book navigation on a page
-   (components/book-nav.tsx). Colours come from the theme's tokens, so
+   (modules/documents/ui/library-view.tsx) and the book navigation on a page
+   (modules/documents/ui/book-nav.tsx). Colours come from the theme's tokens, so
    light and dark follow. */
 
 /* ---- Sidebar ---- */
@@ -550,7 +550,7 @@ span.book-nav-step {
   }
 }
 
-/* ---- The library's start: all shelves (components/library-home.tsx) ---- */
+/* ---- The library's start: all shelves (modules/documents/ui/library-home.tsx) ---- */
 .utility-content.library-home {
   max-width: 1360px;
 }
@@ -877,7 +877,7 @@ span.book-nav-step {
   background: var(--surface);
 }
 
-/* The library's own small dialog (components/library-create-dialog.tsx). */
+/* The library's own small dialog (modules/documents/ui/library-create-dialog.tsx). */
 .modal.library-create {
   width: min(420px, calc(100% - 32px));
 }
@@ -913,7 +913,7 @@ span.book-nav-step {
   }
 }
 
-/* A failed search (#735, components/library-view.tsx SearchFailed): not
+/* A failed search (#735, modules/documents/ui/library-view.tsx SearchFailed): not
    the same as "nothing found", with a way to try again. */
 .library-search-failed {
   display: flex;

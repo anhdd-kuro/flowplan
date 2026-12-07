@@ -6,7 +6,7 @@ import { SCENES } from "../scripts/gallery/scenes";
 
 // The UI gallery (pnpm run gallery, scripts/gallery) shows every dialog, menu
 // and popover. A component file that renders one – the shared Modal of
-// components/ui.tsx, or its own role="dialog" / "alertdialog" / "menu" –
+// modules/ui/ui/ui.tsx, or its own role="dialog" / "alertdialog" / "menu" –
 // needs a scene that `covers` it, or an entry in scripts/gallery/uncovered.json.
 // So a new dialog without a scene shows up here.
 
@@ -22,7 +22,7 @@ function sourceFiles(dir: string): string[] {
   });
 }
 
-const dialogFiles = ["components", "app"]
+const dialogFiles = ["modules", "app"]
   .flatMap(sourceFiles)
   .filter((file) => DIALOG.test(readFileSync(join(root, file), "utf8")))
   .map((file) => relative(root, join(root, file)).split("\\").join("/"))

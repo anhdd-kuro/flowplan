@@ -1,4 +1,4 @@
-// The feature assistant's rules (#836, lib/feature-assistant/), pure:
+// The feature assistant's rules (#836, modules/feature-modules/feature-assistant/), pure:
 //   - the questions: six for everyone, two for admins, stable ids, both
 //     languages; answers read leniently (unknown ones dropped, one answer
 //     for a single-choice question);
@@ -14,10 +14,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { FEATURE_MODULES, type FeatureModule } from "../lib/feature-modules";
-import { ALWAYS_ON, FEATURE_BLOCKS, isBlockId } from "../lib/feature-blocks";
-import { QUESTIONS, RULES, SETTING_RULES, answerOf, normaliseAnswers, proposeFeatures, reasonText, type Proposal } from "../lib/feature-assistant";
-import { CATALOG_LOCALES, featureCatalog, featureCatalogJson } from "../lib/feature-assistant/catalog";
+import { FEATURE_MODULES, type FeatureModule } from "../modules/feature-modules/feature-modules";
+import { ALWAYS_ON, FEATURE_BLOCKS, isBlockId } from "../modules/feature-modules/feature-blocks";
+import { QUESTIONS, RULES, SETTING_RULES, answerOf, normaliseAnswers, proposeFeatures, reasonText, type Proposal } from "../modules/feature-modules/feature-assistant";
+import { CATALOG_LOCALES, featureCatalog, featureCatalogJson } from "../modules/feature-modules/feature-assistant/catalog";
 
 const en = (_de: string, english: string) => english;
 const de = (german: string) => german;

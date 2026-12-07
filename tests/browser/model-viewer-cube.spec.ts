@@ -24,7 +24,7 @@ async function openCube(page: Page, project: string) {
   expect(response.ok()).toBe(true);
   const { url } = (await response.json()) as { url: string };
   const data = await (await page.request.get(`/api/pages/${p.id}`)).json();
-  const { htmlState } = await import("../../lib/document-server");
+  const { htmlState } = await import("../../modules/documents/document-server");
   await command({
     action: "document.sync",
     workspaceId: boot.workspace.id,

@@ -3,20 +3,20 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 // The personal start page: layout schema and its migration, where a layout
 // comes from (workspace, personal default, team default, built-in), and
-// what the widgets' data shows to whom (lib/home-layout.ts, lib/home-widgets.ts).
+// what the widgets' data shows to whom (modules/home/home-layout.ts, modules/home/home-widgets.ts).
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-home-"));
-const { id, one, run } = await import("../lib/db");
-const { command, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { htmlState } = await import("../lib/document-server");
-const { withContentLocale } = await import("../lib/content-locale");
-const S = await import("../lib/home-layout-schema");
-const { homeLayout } = await import("../lib/home-layout");
-const { homeData, homeAction, homeOptions } = await import("../lib/home-widgets");
+const { id, one, run } = await import("../modules/platform/db");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { htmlState } = await import("../modules/documents/document-server");
+const { withContentLocale } = await import("../modules/i18n/content-locale");
+const S = await import("../modules/home/home-layout-schema");
+const { homeLayout } = await import("../modules/home/home-layout");
+const { homeData, homeAction, homeOptions } = await import("../modules/home/home-widgets");
 
 const TODAY = new Date().toISOString().slice(0, 10);
 async function account(name: string, isAdmin = false) {

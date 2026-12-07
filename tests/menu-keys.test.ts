@@ -2,7 +2,7 @@
 // picker's grid (#771).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { columnsFromTops, nextGridIndex, nextMenuIndex } from "../lib/menu-keys";
+import { columnsFromTops, nextGridIndex, nextMenuIndex } from "../modules/ui/menu-keys";
 
 test("menus: Up/Down wrap, Home/End jump, other keys are left alone", () => {
   assert.equal(nextMenuIndex("ArrowDown", 0, 3), 1);

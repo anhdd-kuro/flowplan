@@ -1,4 +1,4 @@
-// Pinch zoom of notebook sheets (lib/pinch-zoom.ts): the factor comes from the
+// Pinch zoom of notebook sheets (modules/shared/pinch-zoom.ts): the factor comes from the
 // whole gesture, the point under the fingers stays put, limits hold.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -15,7 +15,7 @@ import {
   settleZoom,
   stepZoom,
   wheelFactor,
-} from "../lib/pinch-zoom";
+} from "../modules/shared/pinch-zoom";
 
 const limits = { min: 0.5, max: 3 };
 const close = (a: number, b: number, eps = 1e-9) => assert.ok(Math.abs(a - b) < eps, `${a} ≈ ${b}`);

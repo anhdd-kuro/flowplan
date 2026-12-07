@@ -3,13 +3,13 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-citations-"));
-const { id, run, one } = await import("../lib/db");
-const { command, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { htmlState, stateHtml } = await import("../lib/document-server");
-const { htmlToMarkdown } = await import("../lib/markdown");
+const { id, run, one } = await import("../modules/platform/db");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { htmlState, stateHtml } = await import("../modules/documents/document-server");
+const { htmlToMarkdown } = await import("../modules/import-export/markdown");
 const Y = await import("yjs");
 const {
   parseBibtex,
@@ -25,8 +25,8 @@ const {
   pandocCitation,
   latexText,
   citedWorks,
-} = await import("../lib/citations");
-const { bibliography, resolveDoi, bibliographyForDoi } = await import("../lib/citations-server");
+} = await import("../modules/documents/citations");
+const { bibliography, resolveDoi, bibliographyForDoi } = await import("../modules/documents/citations-server");
 
 const fixture = (name: string) => readFileSync(join(import.meta.dirname, "fixtures", "citations", name), "utf8");
 const english = (_de: string, en: string) => en;
@@ -212,8 +212,8 @@ test("the workspace bibliography: import, update, permissions and DOIs", async (
 });
 
 test("citations, the bibliography and footnotes survive editing the page as Markdown", async () => {
-  const { markdownSource } = await import("../lib/markdown");
-  const { markdownToHtml } = await import("../lib/markdown-import");
+  const { markdownSource } = await import("../modules/import-export/markdown");
+  const { markdownToHtml } = await import("../modules/import-export/markdown-import");
   const [mueller] = parseBibtex(fixture("zotero.bib"));
   const attr = (value: string) => value.replaceAll("&", "&amp;").replaceAll('"', "&quot;");
   const html =

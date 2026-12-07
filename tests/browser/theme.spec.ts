@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 
-// Light and dark (lib/theme.ts): "Automatic" follows the device, also while
+// Light and dark (modules/appearance/theme.ts): "Automatic" follows the device, also while
 // the page is open; "Light" and "Dark" stay; sign-in pages follow too.
 test("the appearance follows the device unless light or dark is chosen", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop", "One run covers it.");

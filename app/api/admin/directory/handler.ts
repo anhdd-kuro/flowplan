@@ -1,15 +1,15 @@
 // Administration → Users → User provisioning (SCIM/LDAP): the SCIM base
 // address, its tokens and last requests, and the LDAP status with a
 // connection test and a sync on demand. Administrators only.
-import { serverError } from "@/lib/request-context";
-import { checkOrigin, HttpError, requireUser } from "@/lib/auth";
-import { requireAdmin } from "@/lib/permissions";
-import { createScimToken, revokeScimToken, scimOverview, ScimError } from "@/lib/scim";
-import { ldapStatus, syncLdapAccounts, testLdapConnection } from "@/lib/ldap-auth";
-import { contactsLdapConfig, contactsLdapStatus, saveContactsLdapSettings } from "@/lib/contacts-ldap";
-import { ldapTest } from "@/lib/ldap";
-import { proxyAuthStatus } from "@/lib/proxy-auth";
-import { withRequestLocale } from "@/lib/content-locale";
+import { serverError } from "@/modules/platform/request-context";
+import { checkOrigin, HttpError, requireUser } from "@/modules/auth/auth";
+import { requireAdmin } from "@/modules/workspaces/permissions";
+import { createScimToken, revokeScimToken, scimOverview, ScimError } from "@/modules/auth/scim";
+import { ldapStatus, syncLdapAccounts, testLdapConnection } from "@/modules/auth/ldap-auth";
+import { contactsLdapConfig, contactsLdapStatus, saveContactsLdapSettings } from "@/modules/contacts/contacts-ldap";
+import { ldapTest } from "@/modules/auth/ldap";
+import { proxyAuthStatus } from "@/modules/auth/proxy-auth";
+import { withRequestLocale } from "@/modules/i18n/content-locale";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
@@ -51,7 +51,7 @@ export const POST = withRequestLocale(async (req: Request) => {
         return Response.json({ test: await testLdapConnection(), ...(await overview()) });
       case "ldap.sync":
         return Response.json({ sync: await syncLdapAccounts(), ...(await overview()) });
-      // Contacts from the directory (lib/contacts-ldap.ts): base DN, filter,
+      // Contacts from the directory (modules/contacts/contacts-ldap.ts): base DN, filter,
       // interval and on/off; the connection test uses that base.
       case "contacts.ldap.save":
         await saveContactsLdapSettings(user, body.settings);

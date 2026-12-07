@@ -1,6 +1,6 @@
 // Messages of workflow runs in the reader's language (#849): the server
 // stores a step's error and a run's error in German, the run history, the
-// node panel and the test bar show them through lib/i18n-errors.ts. A step
+// node panel and the test bar show them through modules/i18n/i18n-errors.ts. A step
 // aiming at a page or record from the trigger's example data says what to
 // pick in the dry run, and the example workflow of the seeded account
 // (scripts/production-server.mjs) passes its dry run in a fresh workspace.
@@ -9,16 +9,16 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readdirSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-workflow-messages-"));
-const { id, run, all } = await import("../lib/db");
-const { command, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { drainWorkflows } = await import("../lib/workflows/queue");
-const { englishMessage, localizedMessage } = await import("../lib/i18n-errors");
-const { registerCatalog } = await import("../lib/i18n-catalogs");
-const { SAMPLE_PAGE, SAMPLE_RECORD } = await import("../lib/workflows/nodes/types");
+const { id, run, all } = await import("../modules/platform/db");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { drainWorkflows } = await import("../modules/workflows/queue");
+const { englishMessage, localizedMessage } = await import("../modules/i18n/i18n-errors");
+const { registerCatalog } = await import("../modules/i18n/i18n-catalogs");
+const { SAMPLE_PAGE, SAMPLE_RECORD } = await import("../modules/workflows/nodes/types");
 const { exampleWorkflowGraph } = await import("../scripts/production-server.mjs");
 
 async function user(name: string): Promise<Identity> {
@@ -72,9 +72,9 @@ test("every German step error of the workflow nodes has an English version", () 
   const files = (dir: string): string[] =>
     readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(join(dir, e.name)) : /\.ts$/.test(e.name) ? [join(dir, e.name)] : []));
   const missing: string[] = [];
-  for (const file of files("lib/workflows"))
+  for (const file of files("modules/workflows"))
     for (const [, quote, text] of readFileSync(file, "utf8").matchAll(/new (?:StepError|PlaceholderError|ValueError)\(\s*(["`])((?:\\.|(?!\1).)*)\1/g)) {
-      // Values as a number, which is what the patterns of lib/i18n-errors.ts expect.
+      // Values as a number, which is what the patterns of modules/i18n/i18n-errors.ts expect.
       const sample = quote === "`" ? text.replace(/\$\{[^}]*\}/g, "5") : text;
       if (/[äöüß]|\b(nicht|kein\w*|Keine?|Ungültig\w*|Unbekannt\w*|Die|Der|Das|Diese\w*|Zu)\b/.test(sample) && englishMessage(sample) === sample) missing.push(`${file}: ${text}`);
     }

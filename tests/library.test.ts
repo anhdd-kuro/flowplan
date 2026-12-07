@@ -1,21 +1,21 @@
 // A space as a library (#329): books, chapters and pages from the page tree
-// (lib/library.ts), the reading order, "Weiterlesen", the setting on the
+// (modules/documents/library.ts), the reading order, "Weiterlesen", the setting on the
 // space (space.update) and the server's library of what a person may see
-// (lib/library-server.ts).
+// (modules/documents/library-server.ts).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity, Space } from "../lib/types";
+import type { Identity, Space } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-library-"));
-const { id, run, one } = await import("../lib/db");
-const { command, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { spaceLibrary } = await import("../lib/library-server");
-const { bookNavigation, bookOf, continueReading, firstPage, libraryBooks, libraryHash, overviewHash, parseLibraryHash } = await import("../lib/library");
-const { isSidebarKey, pruneSidebarKeys } = await import("../lib/sidebar-folds");
-const { stepOf } = await import("../lib/history-nav");
+const { id, run, one } = await import("../modules/platform/db");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { spaceLibrary } = await import("../modules/documents/library-server");
+const { bookNavigation, bookOf, continueReading, firstPage, libraryBooks, libraryHash, overviewHash, parseLibraryHash } = await import("../modules/documents/library");
+const { isSidebarKey, pruneSidebarKeys } = await import("../modules/app-shell/sidebar-folds");
+const { stepOf } = await import("../modules/app-shell/history-nav");
 
 // ---- The tree as a library (pure) ----
 

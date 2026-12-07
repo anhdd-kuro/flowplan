@@ -1,16 +1,16 @@
-// The checklist "Erste Schritte" after the introduction (lib/getting-started.ts).
+// The checklist "Erste Schritte" after the introduction (modules/onboarding/getting-started.ts).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-getting-started-"));
-const { run, id, one } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap } = await import("../lib/api");
-const { checklistView } = await import("../lib/getting-started-items");
-const { noteGettingStarted } = await import("../lib/getting-started");
+const { run, id, one } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { checklistView } = await import("../modules/onboarding/getting-started-items");
+const { noteGettingStarted } = await import("../modules/onboarding/getting-started");
 
 async function person(name: string, extra: Partial<Identity> = {}): Promise<Identity> {
   const uid = id();
@@ -109,7 +109,7 @@ test("who sees which items: invitations for owners, nothing to write for viewers
 });
 
 test("the list goes with the account and with a merge", async () => {
-  const { USER_REFERENCES } = await import("../lib/account-merge");
+  const { USER_REFERENCES } = await import("../modules/auth/account-merge");
   assert.equal(USER_REFERENCES["getting_started.user_id"], "move");
   assert.equal(USER_REFERENCES["sample_spaces.user_id"], "move");
 });

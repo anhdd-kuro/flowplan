@@ -71,7 +71,7 @@ test("calculate in a document: hint after =, selection and fractions", async ({ 
   await page.keyboard.type("x² − 9");
   const term = editor.getByText("x² − 9");
   // The new line is drawn again once it gets its block id (a moment after
-  // typing, lib/block-ids-plugin.ts): measured once it stands.
+  // typing, modules/documents/block-ids-plugin.ts): measured once it stands.
   let box!: { x: number; y: number; width: number; height: number };
   await expect(async () => {
     const measured = await term.boundingBox();

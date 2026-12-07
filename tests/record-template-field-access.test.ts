@@ -9,14 +9,14 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-template-fields-"));
-const { run, id, one, all } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const api = await import("../lib/api");
-const { exportArchive } = await import("../lib/archive");
+const { run, id, one, all } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const api = await import("../modules/platform/api");
+const { exportArchive } = await import("../modules/import-export/archive");
 const { readExportZip } = await import("./helpers/read-export-zip");
-const { replaceRowDocument, rowDocumentData } = await import("../lib/row-documents");
+const { replaceRowDocument, rowDocumentData } = await import("../modules/databases/row-documents");
 
 async function account(name: string) {
   const uid = id();

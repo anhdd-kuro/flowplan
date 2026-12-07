@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 
-// Only emojis the device can draw are offered (#786, lib/emoji-support.ts):
+// Only emojis the device can draw are offered (#786, modules/ui/emoji-support.ts):
 // the canvas is stubbed as a device whose font stops at Emoji 16.0 (as
 // iOS 18) – the Emoji 17.0 "verzerrtes Gesicht" 🫪 draws as a box in the
 // fill colour, every other text as one colour glyph. Then 🫪 is neither in
@@ -76,7 +76,7 @@ async function suggests(page: Page, query: string) {
 test("a device whose font stops at Emoji 16.0 is not offered the newer emojis, in the picker and after “:”", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  // The probes of Emoji 18.0 and 17.0 (lib/emoji-support.ts) and 🫪 itself.
+  // The probes of Emoji 18.0 and 17.0 (modules/ui/emoji-support.ts) and 🫪 itself.
   await stubFont(page, ["🫫", "🫪"]);
   const editor = await newDocument(page);
   const shown = await offered(page);

@@ -2,7 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { DatabaseSync } from "node:sqlite";
 import { join } from "node:path";
 
-// "Passkey hinzufügen" in the iPhone/iPad/Android app (lib/app-passkey.ts):
+// "Passkey hinzufügen" in the iPhone/iPad/Android app (modules/auth/app-passkey.ts):
 // the page gets a one-time link and hands it to the app's bridge
 // (FlowplanApp.addPasskey); the app opens it in the system's sign-in sheet –
 // here a second browser context without the app's cookies, with Chrome's

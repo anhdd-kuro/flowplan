@@ -1,5 +1,5 @@
 // Property-based tests (fast-check, tests/helpers/properties.ts) of the
-// journal's automatic day titles (lib/journal-title.ts): every form in every
+// journal's automatic day titles (modules/journal/journal-title.ts): every form in every
 // language, for random dates (leap days and year ends included), is
 // recognised as the automatic title of its own date and of no other; custom
 // patterns of random tokens and literals never throw and fall back to the
@@ -8,7 +8,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import fc from "fast-check";
 import { check, nastyText } from "./helpers/properties";
-import { LOCALES } from "../lib/i18n";
+import { LOCALES } from "../modules/i18n/i18n";
 import {
   DAY_TITLE_FORMATS,
   MAX_DAY_TITLE_PATTERN,
@@ -17,7 +17,7 @@ import {
   dayTitleFormatOf,
   isAutoDayTitle,
   validDayTitlePattern,
-} from "../lib/journal-title";
+} from "../modules/journal/journal-title";
 
 const iso = (date: Date) => date.toISOString().slice(0, 10);
 const day = fc.oneof(

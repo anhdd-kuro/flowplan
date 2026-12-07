@@ -1,4 +1,4 @@
-// The columns block (lib/columns-block.ts): schema and stored HTML with the
+// The columns block (modules/documents/columns-block.ts): schema and stored HTML with the
 // columns' widths, the sanitizer, the layout kept valid after changes (no
 // nesting, at least two columns, a paragraph in every column), removing an
 // empty column, resizing, the exports, the search text, and two editors
@@ -14,17 +14,17 @@ process.env.APP_URL = "https://flowplan.example.test";
 const { EditorState, TextSelection } = await import("@tiptap/pm/state");
 type Transaction = import("@tiptap/pm/state").Transaction;
 const { updateYFragment, yXmlFragmentToProseMirrorRootNode } = await import("y-prosemirror");
-const { documentSchema } = await import("../lib/document-schema");
-const { applyDocumentUpdate, cleanHtml, htmlJson, jsonHtml, htmlState, stateHtml } = await import("../lib/document-server");
-const { columnShares, columnWidth, hasNestedColumns, removeEmptyColumn, resizedWidths, setColumnWidths, tidyColumns } = await import("../lib/columns-block");
-const { columnBlocks, documentBlocks } = await import("../lib/document-blocks");
-const { blocksToColumns } = await import("../lib/block-turn");
-const { htmlToMarkdown } = await import("../lib/markdown");
-const { documentText } = await import("../lib/search-index");
-const { documentXhtml } = await import("../lib/export-xhtml");
-const { documentJira } = await import("../lib/export-jira");
-const { documentConfluence } = await import("../lib/export-confluence");
-const { buildDocx } = await import("../lib/export-docx");
+const { documentSchema } = await import("../modules/documents/document-schema");
+const { applyDocumentUpdate, cleanHtml, htmlJson, jsonHtml, htmlState, stateHtml } = await import("../modules/documents/document-server");
+const { columnShares, columnWidth, hasNestedColumns, removeEmptyColumn, resizedWidths, setColumnWidths, tidyColumns } = await import("../modules/documents/columns-block");
+const { columnBlocks, documentBlocks } = await import("../modules/documents/document-blocks");
+const { blocksToColumns } = await import("../modules/documents/block-turn");
+const { htmlToMarkdown } = await import("../modules/import-export/markdown");
+const { documentText } = await import("../modules/search/search-index");
+const { documentXhtml } = await import("../modules/import-export/export-xhtml");
+const { documentJira } = await import("../modules/import-export/export-jira");
+const { documentConfluence } = await import("../modules/import-export/export-confluence");
+const { buildDocx } = await import("../modules/import-export/export-docx");
 const { readExportZip } = await import("./helpers/read-export-zip");
 const { assertWellFormedXml } = await import("./helpers/xml-check");
 
@@ -126,7 +126,7 @@ test("the layout stays valid: no columns in columns, at least two columns, a par
 });
 
 test("the tidying plugin fixes this person's changes, not other people's", async () => {
-  const { columnsTidyPlugin } = await import("../lib/columns-block");
+  const { columnsTidyPlugin } = await import("../modules/documents/columns-block");
   const { ySyncPluginKey } = await import("@tiptap/y-tiptap");
   const s = EditorState.create({ schema, doc: node(cols(col("<p>A</p>"), col("<p>B</p>"))), plugins: [columnsTidyPlugin()] });
   const inner = node(cols(col("<p>x</p>"), col("<p>y</p>"))).firstChild!;

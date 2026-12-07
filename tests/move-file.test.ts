@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { existsSync, mkdtempSync, readFileSync, readdirSync, renameSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { moveFile } from "../lib/move-file";
+import { moveFile } from "../modules/admin/move-file";
 
 const crossDevice = () => {
   throw Object.assign(new Error("EXDEV: cross-device link not permitted"), { code: "EXDEV" });

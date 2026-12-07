@@ -4,7 +4,7 @@ import { DatabaseSync } from "node:sqlite";
 import { join } from "node:path";
 
 // Administration → Überwachung → Server with several processes on one host
-// (FLOWPLAN_PROCESSES, lib/server-metrics.ts): every process with its memory
+// (FLOWPLAN_PROCESSES, modules/platform/server-metrics.ts): every process with its memory
 // in a table – the one that answered live, the others from their latest
 // row – the container once, and the "Flowplan belegt …" line of the live
 // panel saying that it is all processes together. The test server is a

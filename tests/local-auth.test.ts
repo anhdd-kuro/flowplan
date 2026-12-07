@@ -5,11 +5,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-local-auth-"));
 process.env.APP_URL = "https://flowplan.example.test";
-const { one, run, id } = await import("../lib/db");
-const auth = await import("../lib/local-auth");
-const mail = await import("../lib/mail");
-const { saveInstanceSettings, instanceSettings } = await import("../lib/instance-settings");
-const { adminGroup, acceptInviteToken } = await import("../lib/auth");
+const { one, run, id } = await import("../modules/platform/db");
+const auth = await import("../modules/auth/local-auth");
+const mail = await import("../modules/notifications/mail");
+const { saveInstanceSettings, instanceSettings } = await import("../modules/admin/instance-settings");
+const { adminGroup, acceptInviteToken } = await import("../modules/auth/auth");
 
 const sent: { to: string; subject: string; text: string }[] = [];
 mail.setMailSender(async (m) => void sent.push(m));

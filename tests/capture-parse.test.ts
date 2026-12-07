@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cellsOf, endProperty, findMember, mapTokens, parseCapture, relationQueries, stripChips, tokens, type CaptureProperty } from "../lib/capture-parse";
+import { cellsOf, endProperty, findMember, mapTokens, parseCapture, relationQueries, stripChips, tokens, type CaptureProperty } from "../modules/capture/capture-parse";
 
 // Monday, 26 October 2026.
 const today = "2026-10-26";

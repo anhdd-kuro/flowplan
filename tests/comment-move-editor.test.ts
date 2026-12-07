@@ -3,7 +3,7 @@
 // no move, the moved block is inserted anew, and the stored anchors of the
 // blocks that swapped places stop resolving – the highlight vanished and
 // the thread said "passage no longer available". The plugin hands over
-// fresh anchors for the moved passages (components/inline-comments.tsx
+// fresh anchors for the moved passages (modules/comments/ui/inline-comments.tsx
 // stores them with thread.reanchor).
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
@@ -13,7 +13,7 @@ import { join } from "node:path";
 import { Window } from "happy-dom";
 import * as Y from "yjs";
 import type { Node as PMNode } from "@tiptap/pm/model";
-import type { InlineThread, CommentAnchor } from "../lib/inline-comment-types";
+import type { InlineThread, CommentAnchor } from "../modules/comments/inline-comment-types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-comment-move-"));
 process.env.APP_URL = "https://flowplan.example.test";
@@ -28,13 +28,13 @@ after(async () => {
   await win.happyDOM.close();
 });
 
-const { documentExtensions } = await import("../lib/document-schema");
-const { BlockIds } = await import("../lib/block-ids-plugin");
-const { htmlState } = await import("../lib/document-server");
-const { moveSelectedBlock } = await import("../lib/block-shortcuts");
-const { commentAnchor, commentRange, commentQuote } = await import("../lib/comment-positions");
+const { documentExtensions } = await import("../modules/documents/document-schema");
+const { BlockIds } = await import("../modules/documents/block-ids-plugin");
+const { htmlState } = await import("../modules/documents/document-server");
+const { moveSelectedBlock } = await import("../modules/documents/block-shortcuts");
+const { commentAnchor, commentRange, commentQuote } = await import("../modules/comments/comment-positions");
 const { inlineCommentExtension, editorCommentBinding, relocatedCommentAnchors, setCommentHighlights } =
-  await import("../lib/inline-comment-plugin");
+  await import("../modules/comments/inline-comment-plugin");
 const G = "generation-1";
 
 async function editorOf(html: string) {

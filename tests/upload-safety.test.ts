@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { sanitizeFileName, stripLocation, verifiedMime, requireBodySize } from "../lib/upload-safety";
+import { sanitizeFileName, stripLocation, verifiedMime, requireBodySize } from "../modules/files/upload-safety";
 
 // A minimal JPEG with an EXIF block: IFD0 points to a GPS directory with a
 // latitude (three rationals stored outside the entry).

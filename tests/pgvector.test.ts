@@ -1,4 +1,4 @@
-// Semantic search through pgvector (lib/ai/vector-store.ts): on PostgreSQL
+// Semantic search through pgvector (modules/ai/vector-store.ts): on PostgreSQL
 // with the extension the database finds the nearest chunks – the same ones
 // the JavaScript scan finds – and its table follows ai_embeddings whatever
 // writes it; without the extension (or FLOWPLAN_PGVECTOR=off) the scan
@@ -9,10 +9,10 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-pgvector-"));
-const { run, one, id, transaction } = await import("../lib/db");
+const { run, one, id, transaction } = await import("../modules/platform/db");
 const { onPostgres } = await import("./helpers/backend");
-const { toVector, fromVector } = await import("../lib/ai/semantic");
-const store = await import("../lib/ai/vector-store");
+const { toVector, fromVector } = await import("../modules/ai/semantic");
+const store = await import("../modules/ai/vector-store");
 
 const withVector = onPostgres && !!(await one("SELECT 1 FROM pg_available_extensions WHERE name='vector'").catch(() => null));
 const skip = !onPostgres ? "PostgreSQL only" : !withVector ? "pgvector is not installed on this server" : false;
@@ -38,7 +38,7 @@ async function insert(n: number, from = 0) {
 }
 // What the JavaScript scan computes: every stored vector of the workspace.
 async function bruteForce(workspace: string, query: Float32Array, limit: number, pages?: Set<string>) {
-  const { all } = await import("../lib/db");
+  const { all } = await import("../modules/platform/db");
   const rows = await all<{ page_id: string; row_id: string; chunk: number; vector: Uint8Array }>(
     "SELECT page_id,row_id,chunk,vector FROM ai_embeddings WHERE workspace_id=? AND model='embed'",
     workspace,
@@ -90,7 +90,7 @@ test("deletes, re-embedded chunks and moved workspaces follow", { skip }, async 
   const changed = await one<{ hash: string; embedding: string }>("SELECT hash,embedding::text embedding FROM ai_embedding_vectors WHERE chunk=10");
   assert.equal(changed!.hash, "changed");
   assert.deepEqual((JSON.parse(changed!.embedding) as number[]).map(Math.fround), Array.from(fromVector(vector(99999))));
-  // A page moved to another workspace (lib/page-transfer.ts) is found there.
+  // A page moved to another workspace (modules/documents/page-transfer.ts) is found there.
   await run("UPDATE ai_embeddings SET workspace_id=? WHERE page_id='p0'", workspaces[1]);
   const query = fromVector(vector(0));
   assert.deepEqual(keys(await store.nearestVectors(workspaces[1], "embed", query, 20)), keys(await bruteForce(workspaces[1], query, 20)));

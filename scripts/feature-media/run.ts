@@ -3,7 +3,7 @@
 // with fixed example content and a fixed clock, and becomes a still
 // (WebP, 1280×800) and a 4–6 s silent loop (VP9 WebM, 960×600), in light
 // and dark, in German and English – public/features/<language>/<id>[-dark].
-// Then lib/feature-media.ts (FEATURE_MEDIA) and feature-catalog.json are
+// Then modules/feature-modules/feature-media.ts (FEATURE_MEDIA) and feature-catalog.json are
 // written to list exactly the files there are.
 //
 //   pnpm run feature-media                        every block, both languages, light and dark
@@ -26,8 +26,8 @@ import { ACCOUNT, hasBuild, seedAccount, startProductionServer } from "../produc
 // @ts-ignore
 import { launchChromium } from "../chromium.mjs";
 import { FIXED_TIME } from "../../tests/visual/shared";
-import { FEATURE_BLOCKS, type BlockId } from "../../lib/feature-blocks";
-import { MEDIA_LOCALES, MEDIA_THEMES, STILL_MAX_BYTES, VIDEO_MAX_BYTES, featureStill, featureVideo, type MediaLocale, type MediaTheme } from "../../lib/feature-media";
+import { FEATURE_BLOCKS, type BlockId } from "../../modules/feature-modules/feature-blocks";
+import { MEDIA_LOCALES, MEDIA_THEMES, STILL_MAX_BYTES, VIDEO_MAX_BYTES, featureStill, featureVideo, type MediaLocale, type MediaTheme } from "../../modules/feature-modules/feature-media";
 import { DEMOS } from "./demos";
 import { checkFeatureMedia, completeBlocks, kb, withMediaList } from "./check";
 import { SCALE, VIEWPORT, encodeLoop, encodeStill, hasFfmpeg, installPointer, resetPointer, startScreencast } from "./record";
@@ -162,7 +162,7 @@ async function main() {
   }
 
   // The list and the catalogue follow the files.
-  const file = join(root, "lib/feature-media.ts");
+  const file = join(root, "modules/feature-modules/feature-media.ts");
   const source = readFileSync(file, "utf8");
   const next = withMediaList(source, completeBlocks(root));
   if (next !== source) writeFileSync(file, next);
@@ -218,7 +218,7 @@ async function recordOne(browser: Browser, demo: Demo, o: RecordOptions) {
     page.on("pageerror", (e) => errors.push(e.message.split("\n")[0]));
     if (demo.clockRuns) await page.clock.install({ time: FIXED_TIME });
     else await page.clock.setFixedTime(FIXED_TIME);
-    const { htmlState } = await import("../../lib/document-server");
+    const { htmlState } = await import("../../modules/documents/document-server");
     const ctx: DemoContext = {
       lang: o.lang,
       theme: o.theme,

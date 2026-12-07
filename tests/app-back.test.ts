@@ -1,10 +1,10 @@
-// "Back" for the apps (lib/app-back.ts): where a step back goes from every
+// "Back" for the apps (modules/mobile/app-back.ts): where a step back goes from every
 // kind of place, and in a small DOM that open layers close first, the
 // drawer before them, and the start page ends it.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Window } from "happy-dom";
-import { locationKey, parentLocation, remember } from "../lib/app-back";
+import { locationKey, parentLocation, remember } from "../modules/mobile/app-back";
 
 const A = "11111111-1111-4111-8111-111111111111",
   B = "22222222-2222-4222-8222-222222222222",
@@ -69,7 +69,7 @@ test("in the page: drawer, then dialogs, then the route; the app hears whether b
     cancelAnimationFrame: (id: ReturnType<typeof setTimeout>) => clearTimeout(id),
   });
   (win as unknown as { FlowplanApp: unknown }).FlowplanApp = { backState: (value: boolean) => states.push(value) };
-  const { addBackCloser, installAppBack } = await import("../lib/app-back");
+  const { addBackCloser, installAppBack } = await import("../modules/mobile/app-back");
   const tick = () => new Promise((done) => setTimeout(done, 5));
   const hashChange = async (hash: string) => {
     win.location.hash = hash;

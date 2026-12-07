@@ -1,6 +1,6 @@
-// AI on whiteboards (lib/ai/whiteboard.ts) with a mocked provider, the pure
-// layouts and limits (lib/whiteboard-ai.ts) and the command that turns
-// notes into records (lib/whiteboard-to-records.ts).
+// AI on whiteboards (modules/ai/whiteboard.ts) with a mocked provider, the pure
+// layouts and limits (modules/whiteboards/whiteboard-ai.ts) and the command that turns
+// notes into records (modules/whiteboards/whiteboard-to-records.ts).
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
@@ -14,17 +14,17 @@ process.env.APP_URL = "https://flowplan.example.test";
 process.env.FLOWPLAN_AI_REQUESTS_PER_HOUR = "100000";
 delete process.env.FLOWPLAN_AI;
 delete process.env.FLOWPLAN_AI_FEATURES;
-const { run, one, all, id } = await import("../lib/db");
-const { createWorkspace, createPage } = await import("../lib/seed");
-const { identityFromToken } = await import("../lib/auth");
-const { command } = await import("../lib/api");
-const { writeWhiteboard } = await import("../lib/whiteboard");
-const { clusterNotes, summarizeBoard, generateStructure, splitNotes, boardText, CLUSTER_SYSTEM } = await import("../lib/ai/whiteboard");
-const wbAi = await import("../lib/whiteboard-ai");
-const { aiStatus } = await import("../lib/ai/resolve");
+const { run, one, all, id } = await import("../modules/platform/db");
+const { createWorkspace, createPage } = await import("../modules/workspaces/seed");
+const { identityFromToken } = await import("../modules/auth/auth");
+const { command } = await import("../modules/platform/api");
+const { writeWhiteboard } = await import("../modules/whiteboards/whiteboard");
+const { clusterNotes, summarizeBoard, generateStructure, splitNotes, boardText, CLUSTER_SYSTEM } = await import("../modules/ai/whiteboard");
+const wbAi = await import("../modules/whiteboards/whiteboard-ai");
+const { aiStatus } = await import("../modules/ai/resolve");
 const { startOllamaMock } = await import("./helpers/ai-mock");
-import type { Identity } from "../lib/types";
-import type { WhiteboardItem } from "../lib/whiteboard-model";
+import type { Identity } from "../modules/shared/types";
+import type { WhiteboardItem } from "../modules/whiteboards/whiteboard-model";
 
 async function person(name: string): Promise<Identity> {
   const uid = id();
@@ -371,7 +371,7 @@ test("split with AI: values are normalised per property, wrong ones reported", a
 });
 
 test("the command is documented for the API", async () => {
-  const { commandActionNames, commandActions } = await import("../lib/openapi");
+  const { commandActionNames, commandActions } = await import("../modules/platform/openapi");
   assert.ok((commandActionNames as readonly string[]).includes("whiteboard.toRecords"));
   assert.ok(commandActions.some((a) => a.action === "whiteboard.toRecords"));
 });

@@ -1,7 +1,7 @@
 // A process that stops like the Flowplan server does (tests/cluster-runtime.test.ts):
 // a SIGTERM handler standing in for Next.js's (registered first, as Next.js
 // does before instrumentation.ts runs) closes its "server" after a moment
-// and calls process.exit(143); lib/cluster/runtime.ts must hold that exit
+// and calls process.exit(143); modules/platform/cluster/runtime.ts must hold that exit
 // until Flowplan's shutdown tasks are done (or the budget is used up).
 //
 //   TASK_MS: how long the shutdown task takes ("never": it does not end)
@@ -23,8 +23,8 @@ process.on("SIGTERM", () => {
   }, 100);
 });
 
-const { startInstance, onShutdownTask, SHUTDOWN_PHASE } = await import("../../lib/cluster/runtime");
-const { leaderDuty } = await import("../../lib/cluster/leader");
+const { startInstance, onShutdownTask, SHUTDOWN_PHASE } = await import("../../modules/platform/cluster/runtime");
+const { leaderDuty } = await import("../../modules/platform/cluster/leader");
 await startInstance();
 const ms = process.env.TASK_MS || "300";
 onShutdownTask("probe", SHUTDOWN_PHASE.files, async () => {

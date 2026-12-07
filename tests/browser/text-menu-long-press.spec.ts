@@ -15,7 +15,7 @@ const android =
 test.use({ userAgent: android });
 
 async function documentWithText(page: Page) {
-  // The one-time hint that Flowplan is an Android app (components/app-promo.tsx)
+  // The one-time hint that Flowplan is an Android app (modules/mobile/ui/app-promo.tsx)
   // opens 1.5 s after the workspace, as a dialog: over the typing below it
   // takes the focus and the keys, and the text never arrives.
   await page.addInitScript(() => {

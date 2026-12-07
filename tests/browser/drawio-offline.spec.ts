@@ -94,7 +94,7 @@ test("the shipped draw.io edits a diagram on Flowplan's origin, also offline", a
         "/__flowplan-offline",
         new Response(JSON.stringify({ user, workspace, since: Date.now() }), { headers: { "Content-Type": "application/json" } }),
       );
-      // The worker reads the switch anew (components/offline.ts notifyWorker).
+      // The worker reads the switch anew (modules/offline/ui/offline.ts notifyWorker).
       (await navigator.serviceWorker.getRegistration())?.active?.postMessage({ type: "flowplan-offline" });
     },
     { user: f.boot.user.id, workspace: f.boot.workspace.id },
@@ -112,7 +112,7 @@ test("the shipped draw.io edits a diagram on Flowplan's origin, also offline", a
   );
   // The warm-up holds about what draw.io needs to start, not the whole copy.
   expect((await kept()).length).toBeLessThan(30);
-  // The app's own files, as the offline copy stores them (components/offline.ts storeApp).
+  // The app's own files, as the offline copy stores them (modules/offline/ui/offline.ts storeApp).
   await page.evaluate(async () => {
     const assets = (await (await fetch("/api/offline/assets")).json()) as { files: { path: string }[] };
     for (const file of assets.files) await fetch(file.path).catch(() => undefined);

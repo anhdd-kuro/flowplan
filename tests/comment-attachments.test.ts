@@ -1,5 +1,5 @@
 // Attachments, page mentions and link previews of page, record and text
-// comments (#450, lib/comment-extras.ts): what is stored, who may fetch the
+// comments (#450, modules/comments/comment-extras.ts): what is stored, who may fetch the
 // files, how mentions read for people with and without access, that older
 // comments read as before, that the files count as used and as storage,
 // and that deleting or editing moves dropped files to the file trash.
@@ -8,21 +8,21 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity, Page } from "../lib/types";
+import type { Identity, Page } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-comment-attachments-"));
-const { one, all, run, id } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, pageData } = await import("../lib/api");
-const { storeUpload } = await import("../lib/page-upload");
-const { readableFile } = await import("../lib/file-access");
-const { usedFileIds } = await import("../lib/file-usage");
-const { htmlState } = await import("../lib/document-server");
-const { commentAnchor } = await import("../lib/comment-positions");
-const { withCommentDocument, inlineThreads } = await import("../lib/inline-comments");
-const { normalizeCommentContent, commentText } = await import("../lib/comment-content");
-const { importedContent } = await import("../lib/comment-extras");
-const { englishMessage } = await import("../lib/i18n-errors");
-const { exportInlineComments } = await import("../lib/inline-comment-archive");
+const { one, all, run, id } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, pageData } = await import("../modules/platform/api");
+const { storeUpload } = await import("../modules/files/page-upload");
+const { readableFile } = await import("../modules/files/file-access");
+const { usedFileIds } = await import("../modules/files/file-usage");
+const { htmlState } = await import("../modules/documents/document-server");
+const { commentAnchor } = await import("../modules/comments/comment-positions");
+const { withCommentDocument, inlineThreads } = await import("../modules/comments/inline-comments");
+const { normalizeCommentContent, commentText } = await import("../modules/comments/comment-content");
+const { importedContent } = await import("../modules/comments/comment-extras");
+const { englishMessage } = await import("../modules/i18n/i18n-errors");
+const { exportInlineComments } = await import("../modules/comments/inline-comment-archive");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();

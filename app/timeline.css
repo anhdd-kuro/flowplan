@@ -1,6 +1,6 @@
 /* The database timeline's arrows, outline and colours (#394, #395):
-   components/database-timeline.tsx, components/public-timeline.tsx and
-   the shared parts in components/timeline-frame.tsx. The grid itself is in
+   modules/databases/ui/database-timeline.tsx, modules/publishing/ui/public-timeline.tsx and
+   the shared parts in modules/databases/ui/timeline-frame.tsx. The grid itself is in
    globals.css. */
 
 /* ---- arrows ---- */
@@ -381,7 +381,7 @@
 
 /* ---- scheduling a record without a period by pointer (#869) ---- */
 /* Its title in the outline is dragged onto the timeline; its empty lane
-   takes a press-drag or a click (components/database-timeline.tsx). */
+   takes a press-drag or a click (modules/databases/ui/database-timeline.tsx). */
 .timeline-name.is-placeable {
   cursor: grab;
   user-select: none;

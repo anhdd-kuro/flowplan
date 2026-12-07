@@ -2,7 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { createHash, randomBytes } from "node:crypto";
 import { ZipFile } from "yazl";
 
-// Uploads in parts (#862, lib/chunked-upload.ts, lib/chunked-upload-client.ts):
+// Uploads in parts (#862, modules/files/chunked-upload.ts, modules/files/chunked-upload-client.ts):
 // behind a proxy's body limit (Cloudflare: 100 MB) the web app sends files
 // above 64 MB in parts of 50 MB. Here both are made small through the
 // client's test hook – parts of 1 MB for files above 1 MB – so the files

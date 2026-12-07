@@ -1,4 +1,4 @@
-// A stuck Litestream replica (lib/litestream-health.ts): the check every
+// A stuck Litestream replica (modules/admin/litestream-health.ts): the check every
 // 15 minutes lists <prefix>/db/0000/ once; old L0 files while Litestream has
 // run here for more than 30 minutes open an incident – warning, one alert,
 // an activity log entry and, after a backup, the marker "remote" for the
@@ -10,7 +10,7 @@ import assert from "node:assert/strict";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { hostname, tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 import { onPostgres } from "./helpers/backend";
 import { startFakeS3 } from "./helpers/fake-s3";
 import { fakeProc } from "./helpers/fake-proc";
@@ -26,10 +26,10 @@ process.env.FLOWPLAN_LITESTREAM_ACTIVE = "1";
 delete process.env.FLOWPLAN_LITESTREAM;
 delete process.env.FLOWPLAN_LITESTREAM_AUTOHEAL;
 const data = process.env.FLOWPLAN_DATA_DIR;
-const { run, id, one, all } = await import("../lib/db");
-const health = await import("../lib/litestream-health");
-const { systemOverview } = await import("../lib/cluster/system");
-const { activeAlerts, checkHealthAlerts } = await import("../lib/admin-ops");
+const { run, id, one, all } = await import("../modules/platform/db");
+const health = await import("../modules/admin/litestream-health");
+const { systemOverview } = await import("../modules/platform/cluster/system");
+const { activeAlerts, checkHealthAlerts } = await import("../modules/admin/admin-ops");
 after(() => s3.close());
 
 const MIN = 60_000;
@@ -244,7 +244,7 @@ test("the alert goes out once per incident (webhook and chat apps), not with the
   });
   await new Promise<void>((done) => hook.listen(0, "127.0.0.1", done));
   process.env.FLOWPLAN_WEBHOOK_ALLOW_PRIVATE = "true";
-  const { saveAlertSettings, alertSettingsForAdmin } = await import("../lib/admin-ops");
+  const { saveAlertSettings, alertSettingsForAdmin } = await import("../modules/admin/admin-ops");
   const admin = await account("alert-admin", true);
   try {
     await saveAlertSettings(admin.id, { url: `http://127.0.0.1:${(hook.address() as { port: number }).port}/hook`, events: ["litestream_stuck"] });
@@ -262,8 +262,8 @@ test("the alert goes out once per incident (webhook and chat apps), not with the
 });
 
 test("alert settings saved before this event get it as well", sqlite, async () => {
-  const { alertSettingsForAdmin } = await import("../lib/admin-ops");
-  const { sealSecret } = await import("../lib/secret-box");
+  const { alertSettingsForAdmin } = await import("../modules/admin/admin-ops");
+  const { sealSecret } = await import("../modules/platform/secret-box");
   await run(
     "INSERT INTO instance_settings(key,value) VALUES('opsAlerts',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
     JSON.stringify({ url: "https://alerts.example.test/hook", events: ["backup_failed", "security"], secret: sealSecret("s", "ops-alerts"), version: 2 }),

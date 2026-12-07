@@ -3,22 +3,22 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity, Page } from "../lib/types";
+import type { Identity, Page } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-journal-extras-"));
-const { run, id, one } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap, pageData } = await import("../lib/api");
-const { htmlState } = await import("../lib/document-server");
-const { rollJournal } = await import("../lib/journal");
+const { run, id, one } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap, pageData } = await import("../modules/platform/api");
+const { htmlState } = await import("../modules/documents/document-server");
+const { rollJournal } = await import("../modules/journal/journal");
 const {
   journalReview,
   parseIcs,
   icsEventsOn,
   databaseEvents,
   journalDayDetails,
-} = await import("../lib/journal-extras");
-const { searchWorkspace } = await import("../lib/search-index");
-const { currentStreak, longestStreak, onThisDay } = await import("../components/journal-view");
+} = await import("../modules/journal/journal-extras");
+const { searchWorkspace } = await import("../modules/search/search-index");
+const { currentStreak, longestStreak, onThisDay } = await import("../modules/journal/ui/journal-view");
 
 const uid = id();
 await run("INSERT INTO users(id,subject,name,email) VALUES(?,?,?,?)", uid, uid, "Mia", "mia@example.test");
@@ -163,7 +163,7 @@ test("a PIN hides the journal from pages, search and previews until entered", as
 });
 
 test("wrong PINs are limited in the database, per day as well, and the owner hears about another person's attempts", async () => {
-  const { unlockJournal } = await import("../lib/journal-extras");
+  const { unlockJournal } = await import("../modules/journal/journal-extras");
   const otherId = id();
   await run("INSERT INTO users(id,subject,name,email) VALUES(?,?,?,?)", otherId, otherId, "Ben", "ben@example.test");
   await run("INSERT INTO members(workspace_id,user_id,role) VALUES(?,?,'editor')", wid, otherId);
@@ -279,8 +279,8 @@ test("streaks and memories are computed from the days", () => {
 // #308: the default "Stimmung" tracker follows the reader's language; a
 // renamed one keeps its name.
 test("the default mood tracker is named in the reader's language", async () => {
-  const { journalSettings } = await import("../lib/journal-extras");
-  const { withContentLocale } = await import("../lib/content-locale");
+  const { journalSettings } = await import("../modules/journal/journal-extras");
+  const { withContentLocale } = await import("../modules/i18n/content-locale");
   const other = ((await command(user, { action: "page.create", workspaceId: wid, spaceId: space, title: "Tracker", kind: "journal" })) as { id: string }).id;
   await run("INSERT INTO journal_settings(page_id,trackers) VALUES(?,?) ON CONFLICT DO NOTHING", other, JSON.stringify([{ id: "mood", name: "Stimmung", kind: "mood" }]));
   await run("UPDATE journal_settings SET trackers=? WHERE page_id=?", JSON.stringify([{ id: "mood", name: "Stimmung", kind: "mood" }]), other);

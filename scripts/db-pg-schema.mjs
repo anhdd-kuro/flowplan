@@ -1,18 +1,18 @@
-// Writes lib/db-driver/postgres-schema.json: the PostgreSQL schema
-// translated from the SQLite schema of this version (lib/db-driver/pg-schema.ts).
-// Run after adding a migration to lib/db.ts:
+// Writes modules/platform/db-driver/postgres-schema.json: the PostgreSQL schema
+// translated from the SQLite schema of this version (modules/platform/db-driver/pg-schema.ts).
+// Run after adding a migration to modules/platform/db.ts:
 //   node --import tsx scripts/db-pg-schema.mjs [--check]
 // --check only compares (tests/db-driver.test.ts does the same).
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-const target = new URL("../lib/db-driver/postgres-schema.json", import.meta.url);
+const target = new URL("../modules/platform/db-driver/postgres-schema.json", import.meta.url);
 const dir = mkdtempSync(join(tmpdir(), "flowplan-pgschema-"));
 process.env.FLOWPLAN_DATA_DIR = dir;
 delete process.env.DATABASE_URL;
-const { db } = await import("../lib/db.ts");
-const { translateSqliteSchema } = await import("../lib/db-driver/pg-schema.ts");
+const { db } = await import("../modules/platform/db.ts");
+const { translateSqliteSchema } = await import("../modules/platform/db-driver/pg-schema.ts");
 // One table, index or skipped object per line: readable diffs.
 const schema = translateSqliteSchema(db());
 const list = (items) => `[\n${items.map((i) => `  ${JSON.stringify(i)}`).join(",\n")}\n ]`;
@@ -24,7 +24,7 @@ if (process.argv.includes("--check")) {
     current = readFileSync(target, "utf8");
   } catch {}
   if (current !== text) {
-    console.error("lib/db-driver/postgres-schema.json is outdated: node --import tsx scripts/db-pg-schema.mjs");
+    console.error("modules/platform/db-driver/postgres-schema.json is outdated: node --import tsx scripts/db-pg-schema.mjs");
     process.exit(1);
   }
 } else {

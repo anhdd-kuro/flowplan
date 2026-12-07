@@ -9,14 +9,14 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { inflateRawSync } from "node:zlib";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-study-access-"));
-const { id, run } = await import("../lib/db");
-const { command, database, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { studyExport, studyAnkiExport } = await import("../lib/study");
-const { writeUpload } = await import("../lib/storage");
+const { id, run } = await import("../modules/platform/db");
+const { command, database, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { studyExport, studyAnkiExport } = await import("../modules/study/study");
+const { writeUpload } = await import("../modules/files/storage");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();

@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-drawio-"));
 process.env.APP_URL = "https://flowplan.example.test";
@@ -15,17 +15,17 @@ delete process.env.DRAWIO_URL;
 // No shipped draw.io unless a test makes one (vendor/drawio may exist here).
 process.env.FLOWPLAN_DRAWIO_DIR = join(process.env.FLOWPLAN_DATA_DIR, "no-drawio");
 const { drawioConfig, drawioEditorUrl, drawioDark, parseDrawioMessage, svgFromDataUrl, drawioSvgFile, drawioImageUrl, isDrawioXml, DEFAULT_DRAWIO_URL } = await import(
-  "../lib/drawio"
+  "../modules/drawio/drawio"
 );
-const { sanitizeDrawioSvg } = await import("../lib/drawio-svg");
-const { cleanHtml, htmlState } = await import("../lib/document-server");
-const { htmlToMarkdown } = await import("../lib/markdown");
-const { markdownToRawHtml } = await import("../lib/markdown-html");
+const { sanitizeDrawioSvg } = await import("../modules/drawio/drawio-svg");
+const { cleanHtml, htmlState } = await import("../modules/documents/document-server");
+const { htmlToMarkdown } = await import("../modules/import-export/markdown");
+const { markdownToRawHtml } = await import("../modules/import-export/markdown-html");
 const { contentSecurityPolicy, editorFrameOrigins } = await import("../proxy");
-const { one, run, id } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command } = await import("../lib/api");
-const { exportMarkdown } = await import("../lib/markdown-export");
+const { one, run, id } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command } = await import("../modules/platform/api");
+const { exportMarkdown } = await import("../modules/import-export/markdown-export");
 const { readExportZip } = await import("./helpers/read-export-zip");
 
 const XML = '<mxfile host="embed.diagrams.net"><diagram id="a" name="Seite-1">7Vhdb5swFP01PFIBJh95TNJ0m7RJ0zJp3aODb8CqsZExDdmv3zXYCYS2y7Ql1aY+gH3PtcE+5/hiCMiyaN5rWuafFQMRJBFrAnIbJEk8iWbYWGTfIdNw3gGZ5sw1OgBr/hMcGDm05gyqQUOjlDC8HIKpkhJSM8Co1mo3bLZVYvjUkmYwAtYpFWP0G2cm79B5Mjvi4HxufuzeTGXT9tX+aXcLkyn4Dc0V1CNapQa3Y6R6JJn3FT/QXstBh9KL0q</diagram></mxfile>';

@@ -3,13 +3,13 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-search-"));
-const { one, run, id } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap, database } = await import("../lib/api");
+const { one, run, id } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap, database } = await import("../modules/platform/api");
 const { searchWorkspace, processSearchIndex, htmlText, MARK_START, MARK_END } =
-  await import("../lib/search-index");
+  await import("../modules/search/search-index");
 
 async function account(name: string) {
   const uid = id();
@@ -277,7 +277,7 @@ test("comments, text comments and attachment names are searchable with the page'
 test("PDF attachments are searchable by their text with the page's permissions", async () => {
   const { writeFileSync, mkdirSync } = await import("node:fs");
   const { samplePdf } = await import("./helpers/pdf");
-  const { extractPendingFileTexts } = await import("../lib/file-text");
+  const { extractPendingFileTexts } = await import("../modules/files/file-text");
   const dir = join(process.env.FLOWPLAN_DATA_DIR!, "uploads");
   mkdirSync(dir, { recursive: true });
   const attach = async (pageId: string, name: string, data: Buffer) => {

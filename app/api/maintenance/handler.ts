@@ -1,10 +1,10 @@
-// The scheduled maintenance notice (lib/admin-ops.ts) for the banner every
+// The scheduled maintenance notice (modules/admin/admin-ops.ts) for the banner every
 // signed-in person sees until the maintenance has ended, and whether the
-// instance is read-only or has moved (lib/instance-read-only.ts).
-import { serverError } from "@/lib/request-context";
-import { HttpError, requireUser } from "@/lib/auth";
-import { maintenanceNotice } from "@/lib/admin-ops";
-import { readOnlyState } from "@/lib/instance-read-only";
+// instance is read-only or has moved (modules/admin/instance-read-only.ts).
+import { serverError } from "@/modules/platform/request-context";
+import { HttpError, requireUser } from "@/modules/auth/auth";
+import { maintenanceNotice } from "@/modules/admin/admin-ops";
+import { readOnlyState } from "@/modules/admin/instance-read-only";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 

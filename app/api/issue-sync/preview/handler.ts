@@ -1,14 +1,14 @@
 // The status of linked issues, pull requests and merge requests (#654,
-// lib/issue-preview.ts): the hover card and state icon of links to GitHub,
+// modules/issues/issue-preview.ts): the hover card and state icon of links to GitHub,
 // GitLab and Forgejo/Gitea in documents. POST { urls: [...] } (at most 20)
 // answers { previews: { <url>: preview | { error } } }. Signed-in people in
 // the browser only – API tokens never (no proxy to the providers' APIs).
-import { readTextLimited } from "@/lib/request-body";
-import { serverError } from "@/lib/request-context";
+import { readTextLimited } from "@/modules/platform/request-body";
+import { serverError } from "@/modules/platform/request-context";
 import { z } from "zod";
-import { checkOrigin, HttpError, identityFromRequest } from "@/lib/auth";
-import { withRequestLocale } from "@/lib/content-locale";
-import { issuePreviews, MAX_PREVIEW_URLS } from "@/lib/issue-preview";
+import { checkOrigin, HttpError, identityFromRequest } from "@/modules/auth/auth";
+import { withRequestLocale } from "@/modules/i18n/content-locale";
+import { issuePreviews, MAX_PREVIEW_URLS } from "@/modules/issues/issue-preview";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { askSuggestions, firstName, modelDisplayName, recentAskPages } from "../lib/ai/ask-suggestions";
+import { askSuggestions, firstName, modelDisplayName, recentAskPages } from "../modules/ai/ask-suggestions";
 
-// The questions "KI fragen" offers before the first one (components/ai-ask.tsx).
+// The questions "KI fragen" offers before the first one (modules/ai/ui/ai-ask.tsx).
 
 test("an open document: summarise it, then recent pages, the help question last", () => {
   const s = askSuggestions({

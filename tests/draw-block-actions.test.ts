@@ -1,11 +1,11 @@
 // The "…" menu of a drawing block and its first-time height tip
-// (lib/draw-block-actions.ts, #322, #324).
+// (modules/notebooks/draw-block-actions.ts, #322, #324).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { EditorState } from "@tiptap/pm/state";
 import type { Node } from "@tiptap/pm/model";
-import { documentSchema } from "../lib/document-schema";
-import { drawBlockChange, drawBlockMoves, revealOffset, takeHeightTip, HEIGHT_TIP_KEY, REVEAL_MARGIN } from "../lib/draw-block-actions";
+import { documentSchema } from "../modules/documents/document-schema";
+import { drawBlockChange, drawBlockMoves, revealOffset, takeHeightTip, HEIGHT_TIP_KEY, REVEAL_MARGIN } from "../modules/notebooks/draw-block-actions";
 
 const schema = documentSchema();
 const p = (text: string) => schema.nodes.paragraph.create(null, schema.text(text));

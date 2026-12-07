@@ -1,6 +1,6 @@
 /* Workspace groups and space access (#816): rename and delete a group in
-   its dialog (components/settings/user/group-edit.tsx) and "Wer hat
-   Zugriff" in the space dialog (components/space-access.tsx). */
+   its dialog (modules/settings/ui/user/group-edit.tsx) and "Wer hat
+   Zugriff" in the space dialog (modules/workspaces/ui/space-access.tsx). */
 
 .group-edit {
   margin: 0 0 14px;

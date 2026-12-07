@@ -1,11 +1,11 @@
-import { serverError } from "@/lib/request-context";
+import { serverError } from "@/modules/platform/request-context";
 import { NextResponse } from "next/server";
-import { requireUser, checkOrigin, HttpError } from "@/lib/auth";
-import { PRINT_SNAPSHOT_MAX_BYTES, storePrintSnapshot } from "@/lib/print-snapshots";
+import { requireUser, checkOrigin, HttpError } from "@/modules/auth/auth";
+import { PRINT_SNAPSHOT_MAX_BYTES, storePrintSnapshot } from "@/modules/import-export/print-snapshots";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const headers = { "Cache-Control": "private, no-store" };
-// Stores a print view (lib/print-snapshots.ts) and answers with its address.
+// Stores a print view (modules/import-export/print-snapshots.ts) and answers with its address.
 export async function POST(req: Request) {
   try {
     await checkOrigin(req);

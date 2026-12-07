@@ -11,13 +11,13 @@ import {
   validateCalculations,
   calculationsSchema,
   calculationFor,
-} from "../lib/database-summary";
-import { view as viewSchema } from "../lib/database-schema";
-import { computedCells, queryRows } from "../lib/database";
-import { databaseGroups } from "../lib/database-groups";
-import { availableLinkedViews } from "../lib/linked-views";
-import { htmlState, escaped } from "../lib/document-server";
-import type { Field, Row, View, Identity } from "../lib/types";
+} from "../modules/databases/database-summary";
+import { view as viewSchema } from "../modules/databases/database-schema";
+import { computedCells, queryRows } from "../modules/databases/database";
+import { databaseGroups } from "../modules/databases/database-groups";
+import { availableLinkedViews } from "../modules/databases/linked-views";
+import { htmlState, escaped } from "../modules/documents/document-server";
+import type { Field, Row, View, Identity } from "../modules/shared/types";
 const field = (type: Field["type"]): Field => ({
   id: "value",
   name: "Wert",
@@ -283,11 +283,11 @@ test("summaries follow filtered rows and multi-valued groups without double coun
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(
   join(tmpdir(), "flowplan-calculations-"),
 );
-const { id, run, one } = await import("../lib/db");
-const { command, database, rows, bootstrap } = await import("../lib/api");
-const { linkedDatabaseData } = await import("../lib/linked-databases");
-const { createWorkspace } = await import("../lib/seed");
-const { exportArchive, importArchive } = await import("../lib/archive");
+const { id, run, one } = await import("../modules/platform/db");
+const { command, database, rows, bootstrap } = await import("../modules/platform/api");
+const { linkedDatabaseData } = await import("../modules/databases/linked-databases");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { exportArchive, importArchive } = await import("../modules/import-export/archive");
 async function user(): Promise<Identity> {
   const uid = id();
   await run(

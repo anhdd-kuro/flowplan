@@ -1,21 +1,21 @@
 // Text comments in the margin (#387): where the cards go
-// (lib/comment-margin-layout.ts) and the person's setting "Textkommentare:
-// am Rand / unter dem Dokument" (lib/comment-margin-pref.ts,
-// lib/user-comment-margin.ts), saved on the server and delivered with the
+// (modules/comments/comment-margin-layout.ts) and the person's setting "Textkommentare:
+// am Rand / unter dem Dokument" (modules/comments/comment-margin-pref.ts,
+// modules/comments/user-comment-margin.ts), saved on the server and delivered with the
 // bootstrap.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
-import { layoutMarginCards, marginExtent, type MarginItem } from "../lib/comment-margin-layout";
+import type { Identity } from "../modules/shared/types";
+import { layoutMarginCards, marginExtent, type MarginItem } from "../modules/comments/comment-margin-layout";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-comment-margin-"));
-const { run, id, one } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap } = await import("../lib/api");
-const pref = { ...(await import("../lib/comment-margin-pref")), ...(await import("../lib/comment-margin-pref-client")) };
-const { commandActions } = await import("../lib/openapi");
+const { run, id, one } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap } = await import("../modules/platform/api");
+const pref = { ...(await import("../modules/comments/comment-margin-pref")), ...(await import("../modules/comments/comment-margin-pref-client")) };
+const { commandActions } = await import("../modules/platform/openapi");
 
 const tops = (items: MarginItem[], options?: Parameters<typeof layoutMarginCards>[1]) =>
   Object.fromEntries(layoutMarginCards(items, options).map((p) => [p.id, p.top]));

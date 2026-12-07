@@ -1,24 +1,24 @@
-// Image placeholders: decoding (lib/image-decode.ts, lib/jpeg-decode.ts,
-// lib/webp-decode.ts), ThumbHash (lib/thumbhash.ts), storage, access rules
-// and computing them later (lib/image-placeholders.ts).
-import { nowText } from "../lib/db-driver/dialect";
+// Image placeholders: decoding (modules/files/image-decode.ts, modules/files/jpeg-decode.ts,
+// modules/files/webp-decode.ts), ThumbHash (modules/files/thumbhash.ts), storage, access rules
+// and computing them later (modules/files/image-placeholders.ts).
+import { nowText } from "../modules/platform/db-driver/dialect";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { crc32, createDeflate } from "node:zlib";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 const dir = mkdtempSync(join(tmpdir(), "flowplan-placeholders-"));
 process.env.FLOWPLAN_DATA_DIR = dir;
-const { id, one, run } = await import("../lib/db");
-const { command, bootstrap, database } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { decodeImage, decodeImageInSlices, imageInfo } = await import("../lib/image-decode");
-const { Downsampler } = await import("../lib/image-small");
-const T = await import("../lib/thumbhash");
-const P = await import("../lib/image-placeholders");
+const { id, one, run } = await import("../modules/platform/db");
+const { command, bootstrap, database } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { decodeImage, decodeImageInSlices, imageInfo } = await import("../modules/files/image-decode");
+const { Downsampler } = await import("../modules/files/image-small");
+const T = await import("../modules/files/thumbhash");
+const P = await import("../modules/files/image-placeholders");
 
 const fixture = (name: string) => readFileSync(join(import.meta.dirname, "fixtures", "images", name));
 const small = (name: string) => {

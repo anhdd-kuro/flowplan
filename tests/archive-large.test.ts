@@ -12,14 +12,14 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pipeline } from "node:stream/promises";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(
   join(tmpdir(), "flowplan-large-archive-"),
 );
-const { run, id, all, one } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap } = await import("../lib/api");
-const { exportArchiveStream, importArchive } = await import("../lib/archive");
+const { run, id, all, one } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { exportArchiveStream, importArchive } = await import("../modules/import-export/archive");
 
 test("large archives stream through disk in both directions", async () => {
   const uid = id();

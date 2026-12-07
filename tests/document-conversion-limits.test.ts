@@ -2,7 +2,7 @@
 // time in proportion to the document (happy-dom's sibling lookups made long
 // lists quadratic – 60,000 paragraphs held the event loop for half a
 // minute), page.import and the importers refuse documents beyond the limits
-// of lib/document-limits.ts before converting them, and a long text is
+// of modules/import-export/document-limits.ts before converting them, and a long text is
 // converted in a worker thread.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -11,17 +11,17 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Window } from "happy-dom";
 import { DOMParser as SchemaParser } from "@tiptap/pm/model";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-document-limits-"));
-const { all, one, run, id } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { bootstrap, command } = await import("../lib/api");
-const { writeZip } = await import("../lib/archive");
-const { importFromSource } = await import("../lib/importers");
-const { cleanHtml, htmlJson, stateHtml } = await import("../lib/document-server");
-const { documentSchema } = await import("../lib/document-schema");
-const { MAX_DOCUMENT_ELEMENTS, MAX_DOCUMENT_HTML, assertDocumentFits, documentElements, DOCUMENT_TOO_LARGE } = await import("../lib/document-limits");
-const { englishMessage: english } = await import("../lib/i18n-errors");
+const { all, one, run, id } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { bootstrap, command } = await import("../modules/platform/api");
+const { writeZip } = await import("../modules/import-export/archive");
+const { importFromSource } = await import("../modules/import-export/importers");
+const { cleanHtml, htmlJson, stateHtml } = await import("../modules/documents/document-server");
+const { documentSchema } = await import("../modules/documents/document-schema");
+const { MAX_DOCUMENT_ELEMENTS, MAX_DOCUMENT_HTML, assertDocumentFits, documentElements, DOCUMENT_TOO_LARGE } = await import("../modules/import-export/document-limits");
+const { englishMessage: english } = await import("../modules/i18n/i18n-errors");
 const Y = await import("yjs");
 
 async function editor() {

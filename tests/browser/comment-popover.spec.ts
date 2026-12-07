@@ -47,7 +47,7 @@ async function fixture(page: Page, browser: Browser) {
   expect(upload.ok(), await upload.text()).toBe(true);
   const html = HTML((await upload.json()).url);
   // Imported here, not at the top: see playwright.config.ts.
-  const { htmlState } = await import("../../lib/document-server");
+  const { htmlState } = await import("../../modules/documents/document-server");
   const db = new DatabaseSync(join(process.env.FLOWPLAN_DATA_DIR, "flowplan.sqlite"));
   db.exec("PRAGMA busy_timeout=5000;");
   db.prepare("UPDATE documents SET state=?,html=? WHERE page_id=?").run(htmlState(html), html, doc.id);

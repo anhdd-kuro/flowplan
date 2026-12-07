@@ -11,13 +11,13 @@ import { join } from "node:path";
 
 process.env.FLOWPLAN_DATA_DIR ||= mkdtempSync(join(tmpdir(), "flowplan-ai-block-types-"));
 
-const { documentExtensions, documentSchema } = await import("../lib/document-schema");
+const { documentExtensions, documentSchema } = await import("../modules/documents/document-schema");
 const { generateJSON } = await import("@tiptap/html/server");
 const { EditorState } = await import("@tiptap/pm/state");
-const { aiMarkdownToHtml, aiInsertTransaction, selectionText, taskMarkers } = await import("../lib/ai/insert");
-const { writePrompt } = await import("../lib/ai/prompts");
-const { deviceWritePrompt } = await import("../lib/ai/device-prompts");
-const { listTurnTransaction } = await import("../lib/ai/list-turn");
+const { aiMarkdownToHtml, aiInsertTransaction, selectionText, taskMarkers } = await import("../modules/ai/insert");
+const { writePrompt } = await import("../modules/ai/prompts");
+const { deviceWritePrompt } = await import("../modules/ai/device-prompts");
+const { listTurnTransaction } = await import("../modules/ai/list-turn");
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 
 const schema = documentSchema();

@@ -5,7 +5,7 @@ import { join } from "node:path";
 
 // An outdated page whose files all load (#182): its scripts and styles came
 // from a cache, a stored copy or a window that stayed open across an update,
-// so nothing failed and the check of #61 (lib/stale-copy.ts) never ran –
+// so nothing failed and the check of #61 (modules/platform/stale-copy.ts) never ran –
 // the app of the older build kept running against the newer server (the
 // desktop app on Windows, Firefox until its cache was cleared). Here the
 // first page of the app names an older build than the server runs: the

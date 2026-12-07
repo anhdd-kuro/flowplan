@@ -12,11 +12,11 @@ import {
   readSidebarCollapsed,
   writeSidebarCollapsed,
   writeStoredLayout,
-} from "../lib/layout-cookie";
+} from "../modules/app-shell/layout-cookie";
 
 const value = (cookie: string) => cookie.slice(LAYOUT_COOKIE.length + 1).split(";")[0];
 
-// The layout cookie (lib/layout-cookie.ts): what the server renders the
+// The layout cookie (modules/app-shell/layout-cookie.ts): what the server renders the
 // first paint with, so only well-formed numbers are taken.
 test("layout cookie round-trips the sidebar and ask panel widths", () => {
   const cookie = layoutCookie({ sidebar: 312.4, ask: 500, askPinned: true, collapsed: false });

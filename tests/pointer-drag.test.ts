@@ -20,7 +20,7 @@ import {
   slotFor,
   TOUCH_SLOP,
   towards,
-} from "../lib/pointer-drag";
+} from "../modules/ui/pointer-drag";
 
 const box = (left: number, top: number, right: number, bottom: number) => ({ left, top, right, bottom });
 

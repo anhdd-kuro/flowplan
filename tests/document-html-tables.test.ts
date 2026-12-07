@@ -8,7 +8,7 @@ const win = new Window({ url: "https://flowplan.test/" });
 after(async () => {
   await win.happyDOM.close();
 });
-const { wrapTables } = await import("../lib/document-html");
+const { wrapTables } = await import("../modules/documents/document-html");
 
 const root = (html: string) => {
   const div = win.document.createElement("div");

@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { QR_QUIET_ZONE, qrModules, qrPath, qrSvg } from "../lib/qr";
+import { QR_QUIET_ZONE, qrModules, qrPath, qrSvg } from "../modules/shared/qr";
 
-// The QR encoder (lib/qr.ts) for authenticator apps, CalDAV profiles,
+// The QR encoder (modules/shared/qr.ts) for authenticator apps, CalDAV profiles,
 // contacts and form links (#415), read back by a small decoder written from
 // ISO/IEC 18004 alone – its own tables, not the encoder's: format
 // information, function patterns, masks, the zigzag, block interleaving,

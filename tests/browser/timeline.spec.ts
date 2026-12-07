@@ -519,7 +519,7 @@ test("linked timelines keep independent zoom and update source dates while calen
   try {
     const host = await f.create("document", "Timeline host"),
       block = crypto.randomUUID();
-    const { htmlState, escaped } = await import("../../lib/document-server");
+    const { htmlState, escaped } = await import("../../modules/documents/document-server");
     const hostData = await (
       await page.request.get(`/api/pages/${host.id}`)
     ).json();

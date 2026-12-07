@@ -4,18 +4,18 @@ import { mkdtempSync, readFileSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as Y from "yjs";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-e2ee-"));
-const { id, run, one, all, db, sql } = await import("../lib/db");
-const { command, pageData, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { exportMarkdown } = await import("../lib/markdown-export");
-const { collectExportContent } = await import("../lib/export-content");
-const { aiMayRead } = await import("../lib/ai/access");
-const { lockedPageIds } = await import("../lib/journal-extras");
-const { processSearchIndex, searchWorkspace } = await import("../lib/search-index");
-const { metadataOnly, documentLog, spaceKeys, encryptedArchive, ENCRYPTED_TITLE } = await import("../lib/e2ee-server");
-const e2ee = await import("../lib/e2ee");
+const { id, run, one, all, db, sql } = await import("../modules/platform/db");
+const { command, pageData, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { exportMarkdown } = await import("../modules/import-export/markdown-export");
+const { collectExportContent } = await import("../modules/import-export/export-content");
+const { aiMayRead } = await import("../modules/ai/access");
+const { lockedPageIds } = await import("../modules/journal/journal-extras");
+const { processSearchIndex, searchWorkspace } = await import("../modules/search/search-index");
+const { metadataOnly, documentLog, spaceKeys, encryptedArchive, ENCRYPTED_TITLE } = await import("../modules/auth/e2ee-server");
+const e2ee = await import("../modules/auth/e2ee");
 
 const MARKER = "Geheimnis-Marker-7f3a9c";
 
@@ -334,7 +334,7 @@ test("a reset key pair loses the space keys", async () => {
 });
 
 test("the decrypted Markdown export runs in the browser on the editor's JSON", async () => {
-  const { documentMarkdown } = await import("../lib/e2ee-markdown");
+  const { documentMarkdown } = await import("../modules/auth/e2ee-markdown");
   const markdown = documentMarkdown(
     {
       type: "doc",

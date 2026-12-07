@@ -2,7 +2,7 @@ import { test, expect, type CDPSession, type Page } from "@playwright/test";
 import { diagramPng } from "../helpers/png";
 
 // #343: on a phone two fingers zoom the picture of an image occlusion card
-// (components/study/occlusion-zoom.ts) – not the page – without clashing
+// (modules/study/ui/occlusion-zoom.ts) – not the page – without clashing
 // with the study swipes: zoomed in, one finger pans instead of rating; a
 // double tap shows the whole picture again; unzoomed, a swipe rates as
 // before. Texts on the picture (Anki's text shapes) are shown, not asked.
@@ -57,7 +57,7 @@ test("texts on an occlusion picture; on a phone two fingers zoom it, one finger 
     texts: [{ id: "0d000000-0000-4000-8000-000000000001", x: 0.66, y: 0.62, text: "Meer", size: 0.08 }],
   };
   const attr = JSON.stringify(masks).replace(/&/g, "&amp;").replace(/"/g, "&quot;");
-  const { htmlState } = await import("../../lib/document-server");
+  const { htmlState } = await import("../../modules/documents/document-server");
   const { generation } = await (await page.request.get(`/api/pages/${pageId}/rows/${row.id}`)).json();
   await command({ action: "row.document.sync", pageId, rowId: row.id, generation, update: Buffer.from(htmlState(`<img src="${url}" alt="Karte" data-occlusion="${attr}">`)).toString("base64") });
 

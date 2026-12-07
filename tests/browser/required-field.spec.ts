@@ -68,7 +68,7 @@ test("required property: settings, missing marks, no empty choice, refused clear
   // The old record: marked as missing – the status and, once the table has
   // the change made through the API, the note too –, nothing changed. The
   // open page is fetched again at most every 5 s on the live signal
-  // (PAGE_GAP_MS, components/use-workspace-signals.ts), and the dialog's
+  // (PAGE_GAP_MS, modules/app-shell/ui/use-workspace-signals.ts), and the dialog's
   // save has just used that turn.
   const oldRow = page.locator(`tr[data-row-id="${old.id}"]`);
   await expect(oldRow.locator(".required-missing")).toHaveCount(2, { timeout: 15_000 });

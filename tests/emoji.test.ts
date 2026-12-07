@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { loadEmojiEntries, searchEmojis as search } from "../lib/emoji-data";
+import { loadEmojiEntries, searchEmojis as search } from "../modules/ui/emoji-data";
 test("full emoji search includes localized names, English keywords, flags, keycaps and skin variations", async () => {
   const emojiEntries = await loadEmojiEntries("de");
   const searchEmojis = (query: string, group?: string, tone?: string) => search(emojiEntries, query, group, tone);

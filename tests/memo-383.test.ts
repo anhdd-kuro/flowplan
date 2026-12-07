@@ -3,14 +3,14 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity, Page } from "../lib/types";
+import type { Identity, Page } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-memo-383-"));
-const { id, run, one } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap } = await import("../lib/api");
-const { withReadMemo } = await import("../lib/read-memo");
-const { encryptedSpace } = await import("../lib/e2ee-server");
-const { rowRoleResolver } = await import("../lib/row-access");
+const { id, run, one } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { withReadMemo } = await import("../modules/platform/read-memo");
+const { encryptedSpace } = await import("../modules/auth/e2ee-server");
+const { rowRoleResolver } = await import("../modules/databases/row-access");
 
 // #383: the encryption check of a space and the record grants of a database
 // are looked up once per request (read memo), and again after a write.

@@ -20,29 +20,29 @@ process.env.FLOWPLAN_AI_REQUESTS_PER_HOUR = "100000";
 delete process.env.FLOWPLAN_AI;
 delete process.env.FLOWPLAN_AI_FEATURES;
 delete process.env.FLOWPLAN_ENCRYPTION_KEY;
-const { run, one, id } = await import("../lib/db");
-const { createWorkspace, createPage } = await import("../lib/seed");
-const { identityFromToken } = await import("../lib/auth");
-const { command } = await import("../lib/api");
-const { htmlState } = await import("../lib/document-server");
-const { documentExtensions, documentSchema } = await import("../lib/document-schema");
+const { run, one, id } = await import("../modules/platform/db");
+const { createWorkspace, createPage } = await import("../modules/workspaces/seed");
+const { identityFromToken } = await import("../modules/auth/auth");
+const { command } = await import("../modules/platform/api");
+const { htmlState } = await import("../modules/documents/document-server");
+const { documentExtensions, documentSchema } = await import("../modules/documents/document-schema");
 const { generateJSON } = await import("@tiptap/html/server");
 const { EditorState } = await import("@tiptap/pm/state");
 const { Node: PMNode } = await import("@tiptap/pm/model");
 const Y = await import("yjs");
 const { yDocToProsemirrorJSON } = await import("y-prosemirror");
-const { aiMarkdownToHtml } = await import("../lib/ai/insert");
-const { cleanAnswer, stripChatter, writePrompt } = await import("../lib/ai/prompts");
-const { aiWriteResponse } = await import("../lib/ai/write");
-const { findLinkCandidates, resolveLinkTitles, asksForPageList, LINK_LIMITS } = await import("../lib/ai/link-candidates");
-const { decodeLinkTargets, LINKS_HEADER } = await import("../lib/ai/links");
-const { applyTitleLinks, listTitleCandidates, normalizeTitle } = await import("../lib/ai/title-links");
-const { prepareAsk, ASK_LIMITS } = await import("../lib/ai/ask");
-const { applyPageEdits, diffHunks, pageBlocks, pageOutline, parsePageEdits, snapshotOf } = await import("../lib/ai/page-edits");
-const { suggestPageEdits, PAGE_EDIT_SYSTEM } = await import("../lib/ai/page-edit");
-const { resolveSuggestions, suggestionGroups } = await import("../lib/suggestions");
+const { aiMarkdownToHtml } = await import("../modules/ai/insert");
+const { cleanAnswer, stripChatter, writePrompt } = await import("../modules/ai/prompts");
+const { aiWriteResponse } = await import("../modules/ai/write");
+const { findLinkCandidates, resolveLinkTitles, asksForPageList, LINK_LIMITS } = await import("../modules/ai/link-candidates");
+const { decodeLinkTargets, LINKS_HEADER } = await import("../modules/ai/links");
+const { applyTitleLinks, listTitleCandidates, normalizeTitle } = await import("../modules/ai/title-links");
+const { prepareAsk, ASK_LIMITS } = await import("../modules/ai/ask");
+const { applyPageEdits, diffHunks, pageBlocks, pageOutline, parsePageEdits, snapshotOf } = await import("../modules/ai/page-edits");
+const { suggestPageEdits, PAGE_EDIT_SYSTEM } = await import("../modules/ai/page-edit");
+const { resolveSuggestions, suggestionGroups } = await import("../modules/documents/suggestions");
 const { startOllamaMock } = await import("./helpers/ai-mock");
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 import type { Node as PMNodeType } from "@tiptap/pm/model";
 
 async function person(name: string): Promise<Identity> {
@@ -132,7 +132,7 @@ test("the writing assistant sends the title index for list requests; titles come
   assert.match(sent.prompt, /<index>\n"/);
   assert.ok(!sent.prompt.includes("GEHEIM") && !sent.prompt.includes("Gesperrter Stack"));
   const targets = decodeLinkTargets(response.headers.get(LINKS_HEADER));
-  // What the browser does once the answer is complete (components/ai-writer.tsx).
+  // What the browser does once the answer is complete (modules/ai/ui/ai-writer.tsx).
   const titles = listTitleCandidates(answer);
   const resolved = await resolveLinkTitles(ben, { workspaceId: wid, pageId: overview, titles });
   const linked = applyTitleLinks(answer, resolved, targets);
@@ -333,7 +333,7 @@ test("applying: words, a code block line by line, a new list item, a deletion â€
   // Nothing was overwritten: the old text is all still there.
   for (const text of ["Wir nutzen Postgres", "postgres:15", "Ende der Seite."]) assert.ok(result.doc.textContent.replace(/PostgreSQL 16 /, "").includes(text) || result.doc.textContent.includes(text), text);
 
-  // Accepting and rejecting one by one (lib/suggestions.ts).
+  // Accepting and rejecting one by one (modules/documents/suggestions.ts).
   let state = EditorState.create({ doc: result.doc });
   const groups = suggestionGroups(state.doc);
   const codeId = groups.find((g) => g.text.includes("postgres:16"))!.id;

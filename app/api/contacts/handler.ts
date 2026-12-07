@@ -1,20 +1,20 @@
-import { readTextLimited } from "@/lib/request-body";
-import { serverError } from "@/lib/request-context";
+import { readTextLimited } from "@/modules/platform/request-body";
+import { serverError } from "@/modules/platform/request-context";
 import { NextResponse } from "next/server";
 import { ZodError, z } from "zod";
-import { checkOrigin, HttpError, requireUser } from "@/lib/auth";
-import { withRequestLocale } from "@/lib/content-locale";
-import { browseUnits, contactsSourceStatus, importContacts, listPeople, syncContactsNow, unsubscribeUnit } from "@/lib/contacts-ldap";
-import { contactCard, exportVCards, importVCards } from "@/lib/contacts-io";
-import { createCardDavAccess, createCardDavProfileLink, hasCardDavAccess, redeemCardDavProfileLink, revokeCardDavAccess } from "@/lib/carddav";
-import { requireContactsDatabase } from "@/lib/contacts";
-import { requirePage } from "@/lib/permissions";
-import { exportName } from "@/lib/export-name";
+import { checkOrigin, HttpError, requireUser } from "@/modules/auth/auth";
+import { withRequestLocale } from "@/modules/i18n/content-locale";
+import { browseUnits, contactsSourceStatus, importContacts, listPeople, syncContactsNow, unsubscribeUnit } from "@/modules/contacts/contacts-ldap";
+import { contactCard, exportVCards, importVCards } from "@/modules/contacts/contacts-io";
+import { createCardDavAccess, createCardDavProfileLink, hasCardDavAccess, redeemCardDavProfileLink, revokeCardDavAccess } from "@/modules/contacts/carddav";
+import { requireContactsDatabase } from "@/modules/contacts/contacts";
+import { requirePage } from "@/modules/workspaces/permissions";
+import { exportName } from "@/modules/import-export/export-name";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-// Contacts databases of the browser app (issue #64, lib/contacts*.ts):
+// Contacts databases of the browser app (issue #64, modules/contacts/contacts*.ts):
 // GET  ?page=…&view=status                 LDAP source, CardDAV access
 // GET  ?page=…&view=units&parent=DN        organizational units below a DN
 // GET  ?page=…&view=people&unit=DN&q=…     people of a unit (search: below it)

@@ -13,13 +13,13 @@
 import { createInterface } from "node:readline";
 
 process.env.FLOWPLAN_CLUSTER = "1";
-const { startBus } = await import("../../lib/cluster/bus");
-const { leaderDuty, leaderTerm, onLeadership, startLeaderElection } = await import("../../lib/cluster/leader");
-const { startHeartbeat, liveInstances } = await import("../../lib/cluster/instances");
-const { stopInstance } = await import("../../lib/cluster/runtime");
-const { publishDocumentUpdate, watchDocument } = await import("../../lib/document-live");
-const { allow, settleLimits } = await import("../../lib/action-limits");
-const { instanceId } = await import("../../lib/cluster/config");
+const { startBus } = await import("../../modules/platform/cluster/bus");
+const { leaderDuty, leaderTerm, onLeadership, startLeaderElection } = await import("../../modules/platform/cluster/leader");
+const { startHeartbeat, liveInstances } = await import("../../modules/platform/cluster/instances");
+const { stopInstance } = await import("../../modules/platform/cluster/runtime");
+const { publishDocumentUpdate, watchDocument } = await import("../../modules/documents/document-live");
+const { allow, settleLimits } = await import("../../modules/platform/action-limits");
+const { instanceId } = await import("../../modules/platform/cluster/config");
 
 const say = (message: unknown) => process.stdout.write(`${JSON.stringify(message)}\n`);
 onLeadership((leader) => say({ leader }));

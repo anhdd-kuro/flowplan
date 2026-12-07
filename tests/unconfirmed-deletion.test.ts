@@ -1,5 +1,5 @@
 // Accounts with an unconfirmed e-mail address marked for deletion (#436,
-// lib/unconfirmed-deletion.ts): who counts and who is exempt, marking with
+// modules/auth/unconfirmed-deletion.ts): who counts and who is exempt, marking with
 // the warning e-mail, cancelling, confirming through the link (signing in
 // does not), the reminder 3 days before, the deletion on the day, the
 // automatic rule, nothing without e-mail, two rounds at once, and the
@@ -10,19 +10,19 @@ import { createHash, randomBytes } from "node:crypto";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-unconfirmed-"));
 process.env.APP_URL = "https://flowplan.example.test";
 delete process.env.SMTP_HOST;
 delete process.env.OIDC_ISSUER;
 delete process.env.FLOWPLAN_LOCAL_LOGIN;
-const { id, one, all, run } = await import("../lib/db");
-const { command } = await import("../lib/api");
-const { identityFromToken, HttpError } = await import("../lib/auth");
-const local = await import("../lib/local-auth");
-const u = await import("../lib/unconfirmed-deletion");
-const { saveInstanceSettings } = await import("../lib/instance-settings");
+const { id, one, all, run } = await import("../modules/platform/db");
+const { command } = await import("../modules/platform/api");
+const { identityFromToken, HttpError } = await import("../modules/auth/auth");
+const local = await import("../modules/auth/local-auth");
+const u = await import("../modules/auth/unconfirmed-deletion");
+const { saveInstanceSettings } = await import("../modules/admin/instance-settings");
 
 const DAY = 86_400_000;
 const withMail = () => {

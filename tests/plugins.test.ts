@@ -3,19 +3,19 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Field, Identity } from "../lib/types";
+import type { Field, Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-plugins-"));
 process.env.PLUGIN_ALLOWED_ORIGINS = "https://plugins.example.org, http://insecure.example.org";
-const { id, one, run } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, database } = await import("../lib/api");
-const { saveInstanceSettings } = await import("../lib/instance-settings");
-const plugins = await import("../lib/plugins");
-const protocol = await import("../lib/plugin-protocol");
-const { envPluginOrigins, pluginFrameOrigins } = await import("../lib/plugin-origins");
-const { cleanHtml } = await import("../lib/document-server");
-const { htmlState, stateHtml } = await import("../lib/document-server");
+const { id, one, run } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, database } = await import("../modules/platform/api");
+const { saveInstanceSettings } = await import("../modules/admin/instance-settings");
+const plugins = await import("../modules/marketplace/plugins");
+const protocol = await import("../modules/marketplace/plugin-protocol");
+const { envPluginOrigins, pluginFrameOrigins } = await import("../modules/marketplace/plugin-origins");
+const { cleanHtml } = await import("../modules/documents/document-server");
+const { htmlState, stateHtml } = await import("../modules/documents/document-server");
 const Y = await import("yjs");
 // HTML → stored document state → HTML, as saving a document does.
 const roundTrip = (html: string) => {
@@ -23,8 +23,8 @@ const roundTrip = (html: string) => {
   Y.applyUpdate(doc, htmlState(html));
   return stateHtml(doc);
 };
-const { htmlToMarkdown } = await import("../lib/markdown");
-const { documentText } = await import("../lib/search-index");
+const { htmlToMarkdown } = await import("../modules/import-export/markdown");
+const { documentText } = await import("../modules/search/search-index");
 
 async function person(name: string): Promise<Identity> {
   const uid = id();

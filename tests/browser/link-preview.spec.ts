@@ -20,7 +20,7 @@ test("the page preview closes when its link opens the page", async ({ page }, in
     });
   const board = await create(`Vorschau-Board ${Date.now()}`, "whiteboard");
   const doc = await create(`Vorschau-Dokument ${Date.now()}`, "document");
-  const { htmlState } = await import("../../lib/document-server");
+  const { htmlState } = await import("../../modules/documents/document-server");
   const generation = (await (await page.request.get(`/api/pages/${doc.id}`)).json()).generation;
   await command({
     action: "document.sync",

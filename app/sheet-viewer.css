@@ -1,4 +1,4 @@
-/* ---------- Spreadsheet viewer (#402, components/sheet-viewer-dialog.tsx) ----------
+/* ---------- Spreadsheet viewer (#402, modules/viewers/ui/sheet-viewer-dialog.tsx) ----------
    Loaded with the viewer, on top of the 3D viewer's frame (viewer3d.css).
    Rows have one fixed height (the dialog's ROW): only those in view are
    rendered, the spacers above and below take the others' room. Column

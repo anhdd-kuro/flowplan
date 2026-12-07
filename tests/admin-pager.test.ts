@@ -1,7 +1,7 @@
 // The administration's shared pager (#738): page buttons with gaps.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { PAGE_SIZES, pageList } from "../lib/admin-pager";
+import { PAGE_SIZES, pageList } from "../modules/admin/admin-pager";
 
 test("up to seven pages are all listed", () => {
   assert.deepEqual(pageList(1, 1), [1]);

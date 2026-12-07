@@ -1,8 +1,8 @@
 // The draw.io Flowplan ships (#454): its web app from vendor/drawio, under
 // /drawio/<version>/, with its own Content Security Policy
-// (lib/drawio-bundle.ts). The proxy gives these files no policy of its own
+// (modules/drawio/drawio-bundle.ts). The proxy gives these files no policy of its own
 // (proxy.ts POLICY_EXCLUDED).
-import { drawioFileResponse } from "@/lib/drawio-bundle";
+import { drawioFileResponse } from "@/modules/drawio/drawio-bundle";
 
 export const runtime = "nodejs";
 type Context = { params: Promise<{ path: string[] }> };

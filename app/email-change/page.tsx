@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import EmailChangeLink from "@/components/email-change-link";
-import { serverT } from "@/lib/i18n-server";
-import { authFrame } from "@/lib/auth-frame";
+import EmailChangeLink from "@/modules/auth/ui/email-change-link";
+import { serverT } from "@/modules/i18n/i18n-server";
+import { authFrame } from "@/modules/auth/auth-frame";
 export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> {
   return {
@@ -9,7 +9,7 @@ export async function generateMetadata(): Promise<Metadata> {
     referrer: "no-referrer",
   };
 }
-// The links of a change of the e-mail address (#405, lib/email-change.ts):
+// The links of a change of the e-mail address (#405, modules/auth/email-change.ts):
 // opening the page changes nothing (mail scanners open links too) – its
 // button does.
 export default async function EmailChangePage({ searchParams }: { searchParams: Promise<{ token?: string; cancel?: string }> }) {

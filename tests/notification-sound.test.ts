@@ -1,5 +1,5 @@
-// "Ton bei neuen Benachrichtigungen" (#401, lib/notification-sound.ts,
-// lib/user-notification-sound.ts): whether a look at the inbox makes a
+// "Ton bei neuen Benachrichtigungen" (#401, modules/notifications/notification-sound.ts,
+// modules/notifications/user-notification-sound.ts): whether a look at the inbox makes a
 // sound (new vs. own vs. count down vs. setting off vs. do-not-disturb),
 // the tones, the setting saved per person and validated, the API
 // documentation and the settings search.
@@ -8,15 +8,15 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-notification-sound-"));
-const { run, id, one } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap } = await import("../lib/api");
-const sound = { ...(await import("../lib/notification-sound")), ...(await import("../lib/notification-sound-client")) };
-const { commandActions } = await import("../lib/openapi");
-const { SETTINGS_SECTIONS } = await import("../lib/settings-sections");
-const { wantedFor } = await import("../components/use-workspace-signals");
+const { run, id, one } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap } = await import("../modules/platform/api");
+const sound = { ...(await import("../modules/notifications/notification-sound")), ...(await import("../modules/notifications/notification-sound-client")) };
+const { commandActions } = await import("../modules/platform/openapi");
+const { SETTINGS_SECTIONS } = await import("../modules/settings/settings-sections");
+const { wantedFor } = await import("../modules/app-shell/ui/use-workspace-signals");
 
 const NOW = Date.parse("2026-11-20T12:00:00Z");
 const at = (secondsAgo: number) => new Date(NOW - secondsAgo * 1000).toISOString();
@@ -112,9 +112,9 @@ test("own changes in this browser are noted (without a browser: in memory)", () 
 });
 
 test("the live signal tells about every change of the notifications", () => {
-  // The sound hook is called for these (components/use-workspace-signals.ts).
+  // The sound hook is called for these (modules/app-shell/ui/use-workspace-signals.ts).
   assert.deepEqual(wantedFor({ type: "changed", parts: ["notifications"] }, null), { boot: true, page: false });
-  const source = readFileSync(new URL("../components/use-workspace-signals.ts", import.meta.url), "utf8");
+  const source = readFileSync(new URL("../modules/app-shell/ui/use-workspace-signals.ts", import.meta.url), "utf8");
   assert.match(source, /event\.parts\.includes\("notifications"\)\) notified\?\.current\?\.\(\)/);
 });
 
@@ -158,7 +158,7 @@ test("the command is documented in the API", () => {
 });
 
 test("the setting can be found in the settings search, in the notifications section", async () => {
-  const { searchSettings } = await import("../lib/settings-sections");
+  const { searchSettings } = await import("../modules/settings/settings-sections");
   const section = SETTINGS_SECTIONS.find((s) => s.id === "notifications");
   const entry = section?.entries?.find((e) => e.anchor === "notification-sound");
   assert.ok(entry);
@@ -167,6 +167,6 @@ test("the setting can be found in the settings search, in the notifications sect
     assert.ok(hits.some((h) => h.section.id === "notifications" && h.anchor === "notification-sound"), query);
   }
   // The card carries that anchor.
-  const card = readFileSync(new URL("../components/notification-sound-settings.tsx", import.meta.url), "utf8");
+  const card = readFileSync(new URL("../modules/notifications/ui/notification-sound-settings.tsx", import.meta.url), "utf8");
   assert.match(card, /<SettingGroup id="notification-sound"/);
 });

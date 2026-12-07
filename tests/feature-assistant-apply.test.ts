@@ -1,5 +1,5 @@
 // Applying the feature assistant's proposal (#838,
-// lib/feature-assistant/apply.ts and onboarding.ts), pure:
+// modules/feature-modules/feature-assistant/apply.ts and onboarding.ts), pure:
 //   - the cards' start: the proposal's switched-off blocks, dependencies
 //     applied;
 //   - a person: only their own list changes; blocks the instance or the
@@ -22,8 +22,8 @@
 //     and the admin step, never over the person's own.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { FEATURE_MODULES, type FeatureModule } from "../lib/feature-modules";
-import { FEATURE_BLOCKS, withDependents } from "../lib/feature-blocks";
+import { FEATURE_MODULES, type FeatureModule } from "../modules/feature-modules/feature-modules";
+import { FEATURE_BLOCKS, withDependents } from "../modules/feature-modules/feature-blocks";
 import {
   TOTAL_BLOCKS,
   assistantSteps,
@@ -38,7 +38,7 @@ import {
   proposeFeatures,
   protectiveChecklist,
   seedAnswers,
-} from "../lib/feature-assistant";
+} from "../modules/feature-modules/feature-assistant";
 
 const all = [...FEATURE_MODULES];
 const without = (...ids: FeatureModule[]) => all.filter((m) => !ids.includes(m));

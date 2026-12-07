@@ -4,7 +4,7 @@ import * as Y from "yjs";
 
 // #770: the whiteboard's menus – shapes, arrange, auto layout – take the
 // arrow keys, Home and End, close on Escape and give the focus back to
-// their button (components/menu-keys.ts).
+// their button (modules/ui/ui/menu-keys.ts).
 const origin = process.env.TEST_BASE_URL || "http://127.0.0.1:3000";
 
 // Two notes joined by a connector: the selection shows "Anordnen" and

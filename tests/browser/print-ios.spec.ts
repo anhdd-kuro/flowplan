@@ -7,7 +7,7 @@ import { test, expect, devices } from "@playwright/test";
 // (window.print is stubbed below; WebKit is not installed where the specs run).
 const { defaultBrowserType: _browser, ...iPhone } = devices["iPhone 13"];
 test.use({ ...iPhone, locale: "de-DE" });
-// The hint that Flowplan is also an app (components/app-promo.tsx) has been
+// The hint that Flowplan is also an app (modules/mobile/ui/app-promo.tsx) has been
 // seen: on an iPhone it would cover the page.
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("flowplan-app-promo", "1"));
@@ -83,7 +83,7 @@ test("print in the home screen app hands a print view to the browser", async ({ 
   const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAADklEQVR4nGP4z8DwH4QBEfcD/ePF9e8AAAAASUVORK5CYII=", "base64");
   const upload = await page.request.post("/api/upload", { headers: { origin }, multipart: { pageId, file: { name: "bild.png", mimeType: "image/png", buffer: png } } });
   const { url: picture } = await upload.json();
-  const { htmlState } = await import("../../lib/document-server");
+  const { htmlState } = await import("../../modules/documents/document-server");
   const { generation } = await (await page.request.get(`/api/pages/${pageId}`)).json();
   await command({
     action: "document.sync",

@@ -1,6 +1,6 @@
 // Database properties through MCP (#912): create_page with own properties,
-// add_property, update_property and delete_property (lib/mcp.ts,
-// lib/mcp-properties.ts) – the same command as the property dialog.
+// add_property, update_property and delete_property (modules/mcp/mcp.ts,
+// modules/mcp/mcp-properties.ts) – the same command as the property dialog.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash, randomBytes } from "node:crypto";
@@ -10,13 +10,13 @@ import { join } from "node:path";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-mcp-properties-"));
 process.env.APP_URL = "https://flowplan.example.test";
-const { run, one, id } = await import("../lib/db");
-const { createWorkspace, createPage } = await import("../lib/seed");
-const { identityFromToken } = await import("../lib/auth");
-const { command, database } = await import("../lib/api");
-const { identityFromApiToken } = await import("../lib/api-tokens");
-const { handleMcpMessage, mcpToolNames } = await import("../lib/mcp");
-import type { Field, Identity } from "../lib/types";
+const { run, one, id } = await import("../modules/platform/db");
+const { createWorkspace, createPage } = await import("../modules/workspaces/seed");
+const { identityFromToken } = await import("../modules/auth/auth");
+const { command, database } = await import("../modules/platform/api");
+const { identityFromApiToken } = await import("../modules/auth/api-tokens");
+const { handleMcpMessage, mcpToolNames } = await import("../modules/mcp/mcp");
+import type { Field, Identity } from "../modules/shared/types";
 
 async function person(name: string) {
   const uid = id();
@@ -209,7 +209,7 @@ test("add_property adds each common type, at a position, and a relation with a r
   assert.equal(taken.error, true);
   assert.match(taken.text, /“phase” already exists|„phase“ gibt es schon/);
   // In the reader's language: English.
-  const { localizedMessage } = await import("../lib/i18n-errors");
+  const { localizedMessage } = await import("../modules/i18n/i18n-errors");
   assert.equal(localizedMessage("Die Eigenschaft „X“ gibt es in dieser Datenbank nicht. Vorhanden: A, B.", "en"), "The property “X” does not exist in this database. Its properties: A, B.");
   assert.equal(localizedMessage("Die Einstellung „unit“ passt nicht zum Typ „date“.", "en"), "The setting “unit” does not fit the type “date”.");
   const notDb = await createPage(wid, teamSpace, ana.id, "Dokument");

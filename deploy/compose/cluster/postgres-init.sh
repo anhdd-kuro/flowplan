@@ -8,7 +8,7 @@
 # programs on the database host (COPY … TO PROGRAM), so Flowplan connects as
 # this role instead, and the superuser stays for administration.
 # The extensions Flowplan uses are installed here, into their own schema
-# flowplan_ext (lib/pg-extensions.ts): pg_trgm always (the postgres image
+# flowplan_ext (modules/platform/pg-extensions.ts): pg_trgm always (the postgres image
 # has it), pgvector when the image has it (pgvector/pgvector:pg16).
 set -eu
 psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname postgres -v password="$FLOWPLAN_DB_PASSWORD" <<'SQL'

@@ -1,4 +1,4 @@
-// Comment pins on whiteboards (#455, lib/whiteboard-comments-server.ts).
+// Comment pins on whiteboards (#455, modules/whiteboards/whiteboard-comments-server.ts).
 // Browser sessions only – API tokens are refused; changes also need the
 // origin check.
 //   GET  ?mentions=<page>,<page>:<record>,…   titles of mentioned pages this
@@ -7,14 +7,14 @@
 //                                             hear of it (once)
 //   POST {trash: [fileId, …]}                 files of deleted comments to the
 //                                             file trash when nothing uses them
-import { readTextLimited } from "@/lib/request-body";
-import { requireModule } from "@/lib/instance-modules";
-import { serverError } from "@/lib/request-context";
+import { readTextLimited } from "@/modules/platform/request-body";
+import { requireModule } from "@/modules/feature-modules/instance-modules";
+import { serverError } from "@/modules/platform/request-context";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { checkOrigin, HttpError, sessionIdentityFromRequest } from "@/lib/auth";
-import { withRequestLocale } from "@/lib/content-locale";
-import { boardMentionTitles, MENTION_KEYS_LIMIT, notifyBoardMentions, trashBoardCommentFiles } from "@/lib/whiteboard-comments-server";
+import { checkOrigin, HttpError, sessionIdentityFromRequest } from "@/modules/auth/auth";
+import { withRequestLocale } from "@/modules/i18n/content-locale";
+import { boardMentionTitles, MENTION_KEYS_LIMIT, notifyBoardMentions, trashBoardCommentFiles } from "@/modules/whiteboards/whiteboard-comments-server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

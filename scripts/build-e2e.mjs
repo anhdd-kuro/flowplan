@@ -1,6 +1,6 @@
 // The production build for the browser specs (tests/browser): `next build`
 // with FLOWPLAN_E2E_BUILD=1, so its server takes the demo sign-in the specs
-// use (lib/e2e-build.ts), into .next-e2e – a normal build in .next stays as
+// use (modules/platform/e2e-build.ts), into .next-e2e – a normal build in .next stays as
 // it is. The standalone server gets its static files and public/ next to
 // itself, as in the Docker image, so .next-e2e/standalone runs on its own
 // (playwright.config.ts with TEST_SERVERS, scripts/e2e-server.mjs).

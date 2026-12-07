@@ -1,4 +1,4 @@
-// Idempotency keys (lib/idempotency.ts): a change is applied once per
+// Idempotency keys (modules/platform/idempotency.ts): a change is applied once per
 // principal and key, retries get the stored answer.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -6,18 +6,18 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createHash, randomUUID } from "node:crypto";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-idempotency-"));
-const { id, one, all, run } = await import("../lib/db");
-const { command, bootstrap, database } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { htmlState } = await import("../lib/document-server");
-const { identityFromRequest, HttpError } = await import("../lib/auth");
-const { createApiToken } = await import("../lib/api-tokens");
-const { registerMobileDevice } = await import("../lib/mobile-devices");
-const I = await import("../lib/idempotency");
-const K = await import("../lib/idempotency-key");
+const { id, one, all, run } = await import("../modules/platform/db");
+const { command, bootstrap, database } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { htmlState } = await import("../modules/documents/document-server");
+const { identityFromRequest, HttpError } = await import("../modules/auth/auth");
+const { createApiToken } = await import("../modules/auth/api-tokens");
+const { registerMobileDevice } = await import("../modules/mobile/mobile-devices");
+const I = await import("../modules/platform/idempotency");
+const K = await import("../modules/platform/idempotency-key");
 const widgets = await import("../app/api/mobile/widgets/[action]/handler");
 
 const sha = (value: string) => createHash("sha256").update(value).digest("hex");
@@ -284,7 +284,7 @@ test("offline queue replay: the queued change goes with the key of the failed at
   const key = K.idempotencyKeyOf(body, true)!;
   const before = await rowCount();
   assert.equal((await post(body, owner.auth, key)).status, 200);
-  // components/offline-queue.tsx flush(): the same request, the same key –
+  // modules/offline/ui/offline-queue.tsx flush(): the same request, the same key –
   // twice, as after a second reconnect before the queue was saved.
   for (let i = 0; i < 2; i++) {
     const replay = await post({ action: "row.create", pageId: dbId, rowId, cells: {}, templateId: null }, owner.auth, key);
@@ -351,7 +351,7 @@ test("deleting an account removes its keys", async () => {
 });
 
 test("OpenAPI: every operation that takes the key documents the header, 409/422 and the replay header", async () => {
-  const { openApiDocument, idempotentOperations } = await import("../lib/openapi");
+  const { openApiDocument, idempotentOperations } = await import("../modules/platform/openapi");
   const doc = openApiDocument() as { paths: Record<string, Record<string, Record<string, any>>> };
   const found = new Set<string>();
   for (const item of Object.values(doc.paths))

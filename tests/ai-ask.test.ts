@@ -1,4 +1,4 @@
-import { nowText } from "../lib/db-driver/dialect";
+import { nowText } from "../modules/platform/db-driver/dialect";
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { createHash, randomBytes } from "node:crypto";
@@ -10,19 +10,19 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-ai-ask-"));
 process.env.APP_URL = "https://flowplan.example.test";
 process.env.FLOWPLAN_AI_REQUESTS_PER_HOUR = "100000";
 delete process.env.FLOWPLAN_AI;
-const { run, one, id } = await import("../lib/db");
-const { createWorkspace, createPage } = await import("../lib/seed");
-const { identityFromToken } = await import("../lib/auth");
-const { command } = await import("../lib/api");
-const { identityFromApiToken } = await import("../lib/api-tokens");
-const { prepareAsk, citedSources, ASK_LIMITS } = await import("../lib/ai/ask");
-const { aiComplete } = await import("../lib/ai/run");
-const { htmlParagraphs, chunkHtml, chunkParagraphs, questionTerms, rankPassages, selectPassages, ftsQuery, CHUNK_MAX } = await import("../lib/ai/chunks");
-const { extractJson, parseJsonAnswer } = await import("../lib/ai/json");
-const { citationParts, splitSources } = await import("../lib/ai/client");
-const { processEmbeddings, semanticCandidates, semanticFor, semanticStats, toVector, fromVector } = await import("../lib/ai/semantic");
+const { run, one, id } = await import("../modules/platform/db");
+const { createWorkspace, createPage } = await import("../modules/workspaces/seed");
+const { identityFromToken } = await import("../modules/auth/auth");
+const { command } = await import("../modules/platform/api");
+const { identityFromApiToken } = await import("../modules/auth/api-tokens");
+const { prepareAsk, citedSources, ASK_LIMITS } = await import("../modules/ai/ask");
+const { aiComplete } = await import("../modules/ai/run");
+const { htmlParagraphs, chunkHtml, chunkParagraphs, questionTerms, rankPassages, selectPassages, ftsQuery, CHUNK_MAX } = await import("../modules/ai/chunks");
+const { extractJson, parseJsonAnswer } = await import("../modules/ai/json");
+const { citationParts, splitSources } = await import("../modules/ai/client");
+const { processEmbeddings, semanticCandidates, semanticFor, semanticStats, toVector, fromVector } = await import("../modules/ai/semantic");
 const { startOllamaMock } = await import("./helpers/ai-mock");
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 import { z } from "zod";
 
 async function person(name: string): Promise<Identity> {
@@ -372,7 +372,7 @@ test("embeddings: readable content only, never PIN journals, blocked pages or th
     if (!step.pending) break;
   }
   assert.ok(total > 0);
-  const embedded = new Set((await (await import("../lib/db")).all<{ page_id: string }>("SELECT DISTINCT page_id FROM ai_embeddings")).map((r) => r.page_id));
+  const embedded = new Set((await (await import("../modules/platform/db")).all<{ page_id: string }>("SELECT DISTINCT page_id FROM ai_embeddings")).map((r) => r.page_id));
   assert.ok(embedded.has(plan) && embedded.has(sub) && embedded.has(db));
   for (const page of [blocked, day, journal, trashed]) assert.ok(!embedded.has(page), page);
   // Personal rules and permissions apply at query time, not when embedding.
@@ -380,7 +380,7 @@ test("embeddings: readable content only, never PIN journals, blocked pages or th
   const sentTexts = mock.embeds.flat().join("\n");
   for (const word of ["GESPERRTINHALT", "TAGEBUCHINHALT", "PAPIERKORBINHALT"]) assert.ok(!sentTexts.includes(word), word);
   // Only hashes are stored, never the text.
-  const stored = await (await import("../lib/db")).all<{ hash: string }>("SELECT hash FROM ai_embeddings");
+  const stored = await (await import("../modules/platform/db")).all<{ hash: string }>("SELECT hash FROM ai_embeddings");
   assert.ok(stored.every((r) => /^[0-9a-f]{32}$/.test(r.hash)));
   // Nothing changed: nothing is embedded again.
   assert.equal((await processEmbeddings(500)).embedded, 0);
@@ -415,8 +415,8 @@ test("meaning finds passages without shared words – and still respects every r
 });
 
 test("a question takes one slot of the AI rate limit before any work, not one more for its embedding or answer", async () => {
-  const { limitAi } = await import("../lib/action-limits");
-  const { aiComplete } = await import("../lib/ai/run");
+  const { limitAi } = await import("../modules/platform/action-limits");
+  const { aiComplete } = await import("../modules/ai/run");
   const asker = await person("Lim");
   await run("INSERT INTO members VALUES(?,?,?)", wid, asker.id, "editor");
   // 28 of the 30 requests per minute used up: the question takes the 29th –

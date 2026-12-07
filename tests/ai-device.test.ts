@@ -1,4 +1,4 @@
-// On-device AI in the browser (lib/ai/device.ts, lib/ai/device-prompts.ts):
+// On-device AI in the browser (modules/ai/device.ts, modules/ai/device-prompts.ts):
 // finding the apps' bridge, its availability, running prompts (streamed,
 // guided, cancelled, busy), error codes, where an action runs and when the
 // server takes over – never for end-to-end encrypted pages – and the
@@ -26,10 +26,10 @@ import {
   type DeviceAiBridge,
   type DeviceAiRequest,
   type DeviceAvailability,
-} from "../lib/ai/device";
-import { DEVICE_LIMITS, deviceSummaryMarkdown, deviceSummaryPrompt, deviceTokens, deviceWriteFits, deviceWritePrompt } from "../lib/ai/device-prompts";
-import { parseSummary } from "../lib/ai/prompts";
-import type { AiStatus } from "../lib/ai/features";
+} from "../modules/ai/device";
+import { DEVICE_LIMITS, deviceSummaryMarkdown, deviceSummaryPrompt, deviceTokens, deviceWriteFits, deviceWritePrompt } from "../modules/ai/device-prompts";
+import { parseSummary } from "../modules/ai/prompts";
+import type { AiStatus } from "../modules/ai/features";
 
 const t = (de: string, en: string) => `${de} | ${en}`;
 

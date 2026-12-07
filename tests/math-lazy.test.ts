@@ -1,9 +1,9 @@
-// KaTeX loads with the first formula (lib/math-render-lazy.ts): until then
+// KaTeX loads with the first formula (modules/math/math-render-lazy.ts): until then
 // the source shows, then the rendered formula – unless the element shows
 // another formula by then.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { loadMath, mathLoaded, renderMathInto } from "../lib/math-render-lazy";
+import { loadMath, mathLoaded, renderMathInto } from "../modules/math/math-render-lazy";
 
 const element = (math: string) => ({ dataset: { math } as Record<string, string>, innerHTML: "", textContent: "" }) as unknown as HTMLElement;
 

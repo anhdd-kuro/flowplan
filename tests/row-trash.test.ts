@@ -1,19 +1,19 @@
-import { nowText } from "../lib/db-driver/dialect";
+import { nowText } from "../modules/platform/db-driver/dialect";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
-import { mapAsync } from "../lib/each-async";
+import type { Identity } from "../modules/shared/types";
+import { mapAsync } from "../modules/shared/each-async";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(
   join(tmpdir(), "flowplan-rowtrash-"),
 );
-const { one, run, id } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap, rows, database } = await import("../lib/api");
-const { listRowTrash, expireRowTrash } = await import("../lib/row-trash");
-const { replaceRowDocument } = await import("../lib/row-documents");
+const { one, run, id } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap, rows, database } = await import("../modules/platform/api");
+const { listRowTrash, expireRowTrash } = await import("../modules/databases/row-trash");
+const { replaceRowDocument } = await import("../modules/databases/row-documents");
 
 async function account(name: string) {
   const uid = id();

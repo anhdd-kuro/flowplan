@@ -9,15 +9,15 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Field, Identity } from "../lib/types";
+import type { Field, Identity } from "../modules/shared/types";
 
 const dir = mkdtempSync(join(tmpdir(), "flowplan-to-records-"));
 process.env.FLOWPLAN_DATA_DIR = dir;
 process.env.FLOWPLAN_OCR = "0";
-const { id, one, run } = await import("../lib/db");
-const { command, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const F = await import("../lib/file-pages");
+const { id, one, run } = await import("../modules/platform/db");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const F = await import("../modules/files/file-pages");
 
 async function person(name: string): Promise<Identity> {
   const uid = id();

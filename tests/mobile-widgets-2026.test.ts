@@ -1,5 +1,5 @@
-// The widgets of 2026 (lib/mobile-widget-kinds.ts) and the colours of every
-// widget answer (lib/mobile-widget-theme.ts): next appointment with "Join",
+// The widgets of 2026 (modules/mobile/mobile-widget-kinds.ts) and the colours of every
+// widget answer (modules/mobile/mobile-widget-theme.ts): next appointment with "Join",
 // continue reading, a dashboard's key figure, a deadline – each with the
 // permission, PIN and end-to-end encryption rules of the other widgets.
 import { test } from "node:test";
@@ -8,21 +8,21 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createHash, randomUUID } from "node:crypto";
-import type { Field, Identity, View } from "../lib/types";
+import type { Field, Identity, View } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-widgets-2026-"));
 delete process.env.MEETING_HOSTS;
-const { id, one, run } = await import("../lib/db");
-const { command, bootstrap, database } = await import("../lib/api");
-const { createWorkspace, createPage } = await import("../lib/seed");
-const { htmlState } = await import("../lib/document-server");
-const { registerMobileDevice } = await import("../lib/mobile-devices");
-const { withContentLocale } = await import("../lib/content-locale");
-const { derivePalette } = await import("../lib/workspace-theme");
-const { FLOWPLAN_THEME } = await import("../lib/mobile-widget-theme");
-const { joinUrl } = await import("../lib/mobile-widget-kinds");
-const { taskKey } = await import("../lib/doc-tasks");
-const W = await import("../lib/mobile-widgets");
+const { id, one, run } = await import("../modules/platform/db");
+const { command, bootstrap, database } = await import("../modules/platform/api");
+const { createWorkspace, createPage } = await import("../modules/workspaces/seed");
+const { htmlState } = await import("../modules/documents/document-server");
+const { registerMobileDevice } = await import("../modules/mobile/mobile-devices");
+const { withContentLocale } = await import("../modules/i18n/content-locale");
+const { derivePalette } = await import("../modules/appearance/workspace-theme");
+const { FLOWPLAN_THEME } = await import("../modules/mobile/mobile-widget-theme");
+const { joinUrl } = await import("../modules/mobile/mobile-widget-kinds");
+const { taskKey } = await import("../modules/tasks/doc-tasks");
+const W = await import("../modules/mobile/mobile-widgets");
 
 const NOW = Date.now();
 const TODAY = new Date(NOW).toISOString().slice(0, 10);

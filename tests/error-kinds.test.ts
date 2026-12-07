@@ -5,12 +5,12 @@ import {
   describeError,
   kindForStatus,
   rememberError,
-} from "../lib/error-kinds";
-import { translate } from "../lib/i18n";
+} from "../modules/shared/error-kinds";
+import { translate } from "../modules/i18n/i18n";
 
 const en = translate("en"),
   de = translate("de");
-// A request error as components/ui.tsx throws it.
+// A request error as modules/ui/ui/ui.tsx throws it.
 const apiError = (message: string, status: number, transient = false) =>
   Object.assign(new Error(message), { status, transient });
 

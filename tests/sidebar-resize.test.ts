@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { SIDEBAR_MAX, SIDEBAR_MIN, clampSidebar } from "../components/sidebar-resize";
+import { SIDEBAR_MAX, SIDEBAR_MIN, clampSidebar } from "../modules/app-shell/ui/sidebar-resize";
 
 // The dragged sidebar stays between its limits and lands on whole pixels.
 test("the sidebar width is clamped and rounded", () => {

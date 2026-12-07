@@ -1,9 +1,9 @@
 // Choosing the AI model among those a person's plan or groups allow (#538,
-// lib/ai/model-policy.ts): the allowed set ("Bis Opus – frei wählbar" =
+// modules/ai/model-policy.ts): the allowed set ("Bis Opus – frei wählbar" =
 // the rule's model and the instance's smaller family models; several rules
 // = the union; the person's own rule = exactly one), the personal choice
 // stored on the server (ai.settings { instanceModel }) and refused outside
-// the set, its enforcement in lib/ai/resolve.ts (a stale or forged choice
+// the set, its enforcement in modules/ai/resolve.ts (a stale or forged choice
 // falls back to the default), workflows keeping the default, the picker's
 // data in the AI status, schema 138 with its data step, and the limits
 // file's aiModels "all". The default of a choice (schema 139,
@@ -22,21 +22,21 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-ai-model-ch
 process.env.APP_URL = "https://flowplan.example.test";
 process.env.FLOWPLAN_AI_REQUESTS_PER_HOUR = "100000";
 delete process.env.FLOWPLAN_AI;
-const { run, one, id, tableColumns, SCHEMA_VERSION } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { identityFromToken } = await import("../lib/auth");
-const { command } = await import("../lib/api");
-const policy = await import("../lib/ai/model-policy");
-const { aiComplete } = await import("../lib/ai/run");
-const { resolveAi, aiStatus } = await import("../lib/ai/resolve");
-const { userAiSettings } = await import("../lib/ai/settings");
-const { runnerIdentity } = await import("../lib/workflows/runner");
-const { runDataSteps, MODEL_CHOICE_STEP } = await import("../lib/data-steps");
-const { aiRuleView } = await import("../lib/ai/admin-rule");
+const { run, one, id, tableColumns, SCHEMA_VERSION } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { identityFromToken } = await import("../modules/auth/auth");
+const { command } = await import("../modules/platform/api");
+const policy = await import("../modules/ai/model-policy");
+const { aiComplete } = await import("../modules/ai/run");
+const { resolveAi, aiStatus } = await import("../modules/ai/resolve");
+const { userAiSettings } = await import("../modules/ai/settings");
+const { runnerIdentity } = await import("../modules/workflows/runner");
+const { runDataSteps, MODEL_CHOICE_STEP } = await import("../modules/platform/data-steps");
+const { aiRuleView } = await import("../modules/ai/admin-rule");
 const { startOllamaMock } = await import("./helpers/ai-mock");
-import type { Identity } from "../lib/types";
-import type { ModelRule } from "../lib/ai/quota-shared";
-import type { LimitsImportResult } from "../lib/limits-file";
+import type { Identity } from "../modules/shared/types";
+import type { ModelRule } from "../modules/ai/quota-shared";
+import type { LimitsImportResult } from "../modules/admin/limits-file";
 
 async function person(name: string, groups: string[] = []): Promise<Identity> {
   const uid = id();

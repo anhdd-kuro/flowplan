@@ -1,20 +1,20 @@
 // Follow-ups to "Formatierungsleiste anpassen" (#292): the blocks of the
-// "/" menu as toolbar buttons (lib/toolbar-layout.ts) and the instance's
+// "/" menu as toolbar buttons (modules/documents/toolbar-layout.ts) and the instance's
 // default toolbar (instance setting toolbarLayoutDefault,
-// lib/user-toolbar-layout.ts): own layout → instance default → built-in.
+// modules/documents/user-toolbar-layout.ts): own layout → instance default → built-in.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-toolbar-blocks-"));
-const { run, id, one } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap } = await import("../lib/api");
-const { saveInstanceSettings, instanceSettings } = await import("../lib/instance-settings");
-const L = await import("../lib/toolbar-layout");
-type Layout = import("../lib/toolbar-layout").ToolbarLayout;
+const { run, id, one } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { saveInstanceSettings, instanceSettings } = await import("../modules/admin/instance-settings");
+const L = await import("../modules/documents/toolbar-layout");
+type Layout = import("../modules/documents/toolbar-layout").ToolbarLayout;
 
 test("blocks of the / menu: not in the default, added at the end, taken out again, groupable", () => {
   assert.ok(L.defaultToolbarLayout().order.every((e) => !L.isToolbarBlock(e)), "the default toolbar is unchanged");

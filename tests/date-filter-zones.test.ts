@@ -10,10 +10,10 @@ import {
   filterSchema,
   matches,
   matchesFilterGroup,
-} from "../lib/database-filters";
-import { filterCellDay } from "../lib/relative-dates";
-import { queryRows } from "../lib/database";
-import type { Field, Filter, FilterGroup, Identity, View } from "../lib/types";
+} from "../modules/databases/database-filters";
+import { filterCellDay } from "../modules/databases/relative-dates";
+import { queryRows } from "../modules/databases/database";
+import type { Field, Filter, FilterGroup, Identity, View } from "../modules/shared/types";
 
 const LA = "America/Los_Angeles";
 const created: Field = { id: "c", name: "Created", type: "created_at" },
@@ -128,9 +128,9 @@ test("one function for the day: relative and absolute conditions agree, and the 
 });
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-date-zones-"));
-const { id, run } = await import("../lib/db");
-const { command, database, rows, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
+const { id, run } = await import("../modules/platform/db");
+const { command, database, rows, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
 
 test("a saved view keeps the zone and filters stored Created times by the local day", async () => {
   const uid = id();

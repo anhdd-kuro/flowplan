@@ -1,5 +1,5 @@
 // #249: a task ticked off and then reworded keeps its place in "An diesem
-// Tag erledigt" below the journal day (lib/journal-completed.ts). The done
+// Tag erledigt" below the journal day (modules/journal/journal-completed.ts). The done
 // log (task_done_log) is matched to the task by its text, so syncDocTasks
 // carries the entry over when a done task's text changes – found by its
 // block id, or (no ids) by its position.
@@ -8,15 +8,15 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-task-done-rename-"));
-const { id, run, one, all } = await import("../lib/db");
-const { command, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { htmlState } = await import("../lib/document-server");
-const { myTasks } = await import("../lib/doc-tasks");
-const { completedOn } = await import("../lib/journal-completed");
+const { id, run, one, all } = await import("../modules/platform/db");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { htmlState } = await import("../modules/documents/document-server");
+const { myTasks } = await import("../modules/tasks/doc-tasks");
+const { completedOn } = await import("../modules/journal/journal-completed");
 
 async function account(name: string): Promise<Identity> {
   const uid = id();

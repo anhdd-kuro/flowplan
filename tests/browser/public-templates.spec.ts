@@ -26,7 +26,7 @@ test("visitors browse the public template gallery and use a template after signi
     spaceId: boot.spaces[0].id,
     title: name,
   });
-  const { htmlState } = await import("../../lib/document-server");
+  const { htmlState } = await import("../../modules/documents/document-server");
   const generation = (
     await (await page.request.get(`/api/pages/${source.id}`)).json()
   ).generation;

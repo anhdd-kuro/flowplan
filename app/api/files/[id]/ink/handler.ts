@@ -1,18 +1,18 @@
-// Ink on a PDF file (lib/ink-store.ts, lib/ink/README.md).
+// Ink on a PDF file (modules/pdf/ink-store.ts, modules/notebooks/ink/README.md).
 //   GET               the ink, its version and whether this person may change it
 //   GET ?versions=1   the saved versions (newest first)
 //   GET ?version=N    the ink of one version
 //   PUT or POST {base, doc, recognized?}  saves; `base` is the version the ink was opened at
 //   PUT or POST {version, recognized}     text recognised on the device for that
-//                                         version (page → text), lib/ink/recognition.ts
-import { readTextLimited } from "@/lib/request-body";
-import { serverError } from "@/lib/request-context";
+//                                         version (page → text), modules/notebooks/ink/recognition.ts
+import { readTextLimited } from "@/modules/platform/request-body";
+import { serverError } from "@/modules/platform/request-context";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { HttpError, checkOrigin, requireUser } from "@/lib/auth";
-import { withRequestLocale } from "@/lib/content-locale";
-import { fileInkVersion, fileInkVersions, readFileInk, saveFileInk, saveFileRecognized } from "@/lib/ink-store";
-import { INK_LIMITS } from "@/lib/ink/model";
+import { HttpError, checkOrigin, requireUser } from "@/modules/auth/auth";
+import { withRequestLocale } from "@/modules/i18n/content-locale";
+import { fileInkVersion, fileInkVersions, readFileInk, saveFileInk, saveFileRecognized } from "@/modules/pdf/ink-store";
+import { INK_LIMITS } from "@/modules/notebooks/ink/model";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

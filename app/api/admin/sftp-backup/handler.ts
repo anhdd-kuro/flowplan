@@ -1,10 +1,10 @@
-// Administration → Speicher & Sicherung → SFTP (lib/sftp-backup.ts, #128),
+// Administration → Speicher & Sicherung → SFTP (modules/admin/sftp-backup.ts, #128),
 // admins only. GET: settings (without secrets) and the last run.
 // POST { action }: save, remove, test, trust { fingerprint }, run.
-import { serverError } from "@/lib/request-context";
+import { serverError } from "@/modules/platform/request-context";
 import { z } from "zod";
-import { checkOrigin, HttpError, requireUser } from "@/lib/auth";
-import { requireAdmin } from "@/lib/permissions";
+import { checkOrigin, HttpError, requireUser } from "@/modules/auth/auth";
+import { requireAdmin } from "@/modules/workspaces/permissions";
 import {
   removeSftpBackup,
   runSftpBackup,
@@ -13,7 +13,7 @@ import {
   sftpBackupStatus,
   testSftpBackup,
   trustSftpHostKey,
-} from "@/lib/sftp-backup";
+} from "@/modules/admin/sftp-backup";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 

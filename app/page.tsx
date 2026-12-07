@@ -1,37 +1,37 @@
-import { acceptInviteToken, currentUser } from "@/lib/auth";
-import { acceptInviteLink } from "@/lib/invite-links";
-import { clientAddress } from "@/lib/client-address";
-import { one } from "@/lib/db";
-import type { Bootstrap, User } from "@/lib/types";
-import { legalLinks } from "@/lib/legal-links";
-import { bootstrap } from "@/lib/api";
-import { ensureWorkspace } from "@/lib/seed";
-import { withContentLocale } from "@/lib/content-locale";
-import { rememberLocale } from "@/lib/user-locale";
-import { requestLocale } from "@/lib/i18n-server";
-import { AppEntry } from "@/components/app-entry";
-import { phoneUserAgent } from "@/lib/start-screen";
-import { MoveBanner } from "@/components/move-banner";
-import { readOnlyState } from "@/lib/instance-read-only";
+import { acceptInviteToken, currentUser } from "@/modules/auth/auth";
+import { acceptInviteLink } from "@/modules/workspaces/invite-links";
+import { clientAddress } from "@/modules/platform/client-address";
+import { one } from "@/modules/platform/db";
+import type { Bootstrap, User } from "@/modules/shared/types";
+import { legalLinks } from "@/modules/platform/legal-links";
+import { bootstrap } from "@/modules/platform/api";
+import { ensureWorkspace } from "@/modules/workspaces/seed";
+import { withContentLocale } from "@/modules/i18n/content-locale";
+import { rememberLocale } from "@/modules/i18n/user-locale";
+import { requestLocale } from "@/modules/i18n/i18n-server";
+import { AppEntry } from "@/modules/app-shell/ui/app-entry";
+import { phoneUserAgent } from "@/modules/app-shell/start-screen";
+import { MoveBanner } from "@/modules/admin/ui/move-banner";
+import { readOnlyState } from "@/modules/admin/instance-read-only";
 import { redirect } from "next/navigation";
 import { cookies, headers } from "next/headers";
-import { WORKSPACE_COOKIE, lastWorkspace } from "@/lib/last-workspace";
-import { LAYOUT_COOKIE, parseLayout } from "@/lib/layout-cookie";
-import { sourceUrl } from "@/lib/about";
-import { maintenanceNotice } from "@/lib/admin-ops";
-import { instanceSettings } from "@/lib/instance-settings";
-import { authFrame } from "@/lib/auth-frame";
-import { SecondFactorRequired, SignIn as Login } from "@/components/sign-in-entry";
-import { loginOptions } from "@/lib/local-auth";
-import { marketplaceConfig } from "@/lib/marketplace-config";
-import { MarketplaceSignInReceiver } from "@/components/marketplace-signin-receiver";
+import { WORKSPACE_COOKIE, lastWorkspace } from "@/modules/workspaces/last-workspace";
+import { LAYOUT_COOKIE, parseLayout } from "@/modules/app-shell/layout-cookie";
+import { sourceUrl } from "@/modules/admin/about";
+import { maintenanceNotice } from "@/modules/admin/admin-ops";
+import { instanceSettings } from "@/modules/admin/instance-settings";
+import { authFrame } from "@/modules/auth/auth-frame";
+import { SecondFactorRequired, SignIn as Login } from "@/modules/auth/ui/sign-in-entry";
+import { loginOptions } from "@/modules/auth/local-auth";
+import { marketplaceConfig } from "@/modules/marketplace/marketplace-config";
+import { MarketplaceSignInReceiver } from "@/modules/marketplace/ui/marketplace-signin-receiver";
 export const dynamic = "force-dynamic";
 export default async function Home({
   searchParams,
 }: {
   searchParams: Promise<{ authError?: string; useTemplate?: string; invite?: string; join?: string; confirmed?: string; setup?: string }>;
 }) {
-  // An instance that has moved (lib/instance-move.ts) may send the browser
+  // An instance that has moved (modules/admin/instance-move.ts) may send the browser
   // to its new address; otherwise a banner says where it went.
   const move = await readOnlyState();
   if (move.redirect && move.movedTo) redirect(move.movedTo);
@@ -62,7 +62,7 @@ export default async function Home({
   // An invitation link: taken over by whoever opens it signed in, and the
   // app opens in that workspace.
   const invited = invite ? (await acceptInviteToken((await one<User>("SELECT * FROM users WHERE id=?", user.id))!, invite)) : null;
-  // An invitation link for several people (#320, lib/invite-links.ts): the
+  // An invitation link for several people (#320, modules/workspaces/invite-links.ts): the
   // person joins with the link's role (a member already stays as is).
   const joined = join && !invite ? await acceptInviteLink((await one<User>("SELECT * FROM users WHERE id=?", user.id))!, join, clientAddress(await headers())) : null;
   // Otherwise the workspace last open on this device (#188); bootstrap
@@ -71,10 +71,10 @@ export default async function Home({
   const remembered = lastWorkspace(jar.get(WORKSPACE_COOKIE)?.value);
   const head = await headers();
   const initial = (await bootstrap(user, invited || (joined && joined.status !== "refused" ? joined.workspaceId : null) || remembered)) as unknown as Bootstrap;
-  // "Beim Öffnen auf dem Handy: Schnellerfassung" (lib/start-screen.ts): on
-  // a phone the capture may come first – components/start-capture.tsx
+  // "Beim Öffnen auf dem Handy: Schnellerfassung" (modules/app-shell/start-screen.ts): on
+  // a phone the capture may come first – modules/capture/ui/start-capture.tsx
   // decides on the device and loads the workspace only when it is needed
-  // (components/app-entry.tsx). Invitations and templates always open the
+  // (modules/app-shell/ui/app-entry.tsx). Invitations and templates always open the
   // workspace.
   const startGate = initial.startScreen === "capture" && !invite && !join && !useTemplate && phoneUserAgent(head.get("user-agent"), head.get("sec-ch-ua-mobile"));
   return (
@@ -89,7 +89,7 @@ export default async function Home({
         inviteResult={invite ? (invited ? "accepted" : "invalid") : undefined}
         joinResult={joined ? (joined.status === "refused" ? joined.reason : joined.status) : undefined}
         // The sidebar and "KI fragen" widths kept on this device, so the
-        // first paint has them (lib/layout-cookie.ts).
+        // first paint has them (modules/app-shell/layout-cookie.ts).
         layout={parseLayout(jar.get(LAYOUT_COOKIE)?.value)}
         useTemplate={
           useTemplate && (/^[0-9a-f-]{36}$/i.test(useTemplate) || /^starter:[A-Za-z]{1,40}$/.test(useTemplate))

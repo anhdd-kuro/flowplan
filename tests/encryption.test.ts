@@ -8,7 +8,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { pipeline } from "node:stream/promises";
 import { DatabaseSync } from "node:sqlite";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 // A minimal S3 stand-in: path-style objects in memory, with listing.
 const objects = new Map<string, Buffer>();
@@ -48,14 +48,14 @@ process.env.S3_BUCKET = "bucket";
 process.env.S3_ACCESS_KEY_ID = "key";
 process.env.S3_SECRET_ACCESS_KEY = "secret";
 delete process.env.FLOWPLAN_ENCRYPTION_KEY;
-const { run, id, one } = await import("../lib/db");
-const { seal, unseal, isEncrypted, sealStream, unsealFile, encryptionKeyStatus } = await import("../lib/encryption");
-const { ensureLocal, storageEncryption, encryptExistingObjects } = await import("../lib/storage");
-const { createWorkspace, createPage } = await import("../lib/seed");
-const { runScheduledBackup } = await import("../lib/scheduled-backup");
-const { instanceBackupStream, stageInstanceRestore } = await import("../lib/instance-backup");
-const { setMarkdownExport, runMarkdownExports } = await import("../lib/scheduled-markdown-export");
-const { encryptionOverview } = await import("../lib/encryption-status");
+const { run, id, one } = await import("../modules/platform/db");
+const { seal, unseal, isEncrypted, sealStream, unsealFile, encryptionKeyStatus } = await import("../modules/platform/encryption");
+const { ensureLocal, storageEncryption, encryptExistingObjects } = await import("../modules/files/storage");
+const { createWorkspace, createPage } = await import("../modules/workspaces/seed");
+const { runScheduledBackup } = await import("../modules/admin/scheduled-backup");
+const { instanceBackupStream, stageInstanceRestore } = await import("../modules/admin/instance-backup");
+const { setMarkdownExport, runMarkdownExports } = await import("../modules/admin/scheduled-markdown-export");
+const { encryptionOverview } = await import("../modules/admin/encryption-status");
 
 const first = randomBytes(32).toString("base64");
 const second = randomBytes(32).toString("base64");

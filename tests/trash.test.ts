@@ -1,18 +1,18 @@
-import { nowText } from "../lib/db-driver/dialect";
+import { nowText } from "../modules/platform/db-driver/dialect";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, writeFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity, Page } from "../lib/types";
+import type { Identity, Page } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-trash-"));
-const { one, all, run, id } = await import("../lib/db");
-const { command, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { processSearchIndex } = await import("../lib/search-index");
-const { expireTrash, trashCounts, trashDays } = await import("../lib/trash");
-const { saveInstanceSettings } = await import("../lib/instance-settings");
-const { listRowTrash } = await import("../lib/row-trash");
+const { one, all, run, id } = await import("../modules/platform/db");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { processSearchIndex } = await import("../modules/search/search-index");
+const { expireTrash, trashCounts, trashDays } = await import("../modules/documents/trash");
+const { saveInstanceSettings } = await import("../modules/admin/instance-settings");
+const { listRowTrash } = await import("../modules/databases/row-trash");
 
 async function user(name: string, isAdmin = false): Promise<Identity> {
   const uid = id();

@@ -22,18 +22,18 @@ import {
   parseLineRanges,
   previewKind,
   splitInfo,
-} from "../lib/code-block-options";
-import { htmlState, stateHtml, markdownHtml } from "../lib/document-server";
-import { markdownToHtml } from "../lib/markdown-import";
-import { htmlToMarkdown, markdownSource } from "../lib/markdown";
-import { documentSchema } from "../lib/document-schema";
-import { codeLinesKey, codeLinesPlugin, lineStarts } from "../lib/code-lines-plugin";
-import { htmlPreviewDocument, HTML_PREVIEW_CSP, latexFormulas, svgImage } from "../lib/code-preview";
-import { typstError } from "../lib/typst-render";
-import { TYPST_FONTS } from "../lib/typst-assets";
-import { chatTextToHtml, looksLikeChatText } from "../lib/chat-paste";
-import { renderNodes, parseHtml } from "../lib/importers/html";
-import { customHostRoute } from "../lib/custom-domain-routing";
+} from "../modules/documents/code-block-options";
+import { htmlState, stateHtml, markdownHtml } from "../modules/documents/document-server";
+import { markdownToHtml } from "../modules/import-export/markdown-import";
+import { htmlToMarkdown, markdownSource } from "../modules/import-export/markdown";
+import { documentSchema } from "../modules/documents/document-schema";
+import { codeLinesKey, codeLinesPlugin, lineStarts } from "../modules/documents/code-lines-plugin";
+import { htmlPreviewDocument, HTML_PREVIEW_CSP, latexFormulas, svgImage } from "../modules/documents/code-preview";
+import { typstError } from "../modules/documents/typst-render";
+import { TYPST_FONTS } from "../modules/documents/typst-assets";
+import { chatTextToHtml, looksLikeChatText } from "../modules/documents/chat-paste";
+import { renderNodes, parseHtml } from "../modules/import-export/importers/html";
+import { customHostRoute } from "../modules/publishing/custom-domain-routing";
 process.env.FLOWPLAN_DATA_DIR ||= mkdtempSync(join(tmpdir(), "flowplan-code-extras-"));
 
 function roundtrip(html: string) {

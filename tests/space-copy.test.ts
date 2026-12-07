@@ -10,19 +10,19 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity, Space, Page, Field } from "../lib/types";
-import { mapAsync } from "../lib/each-async";
+import type { Identity, Space, Page, Field } from "../modules/shared/types";
+import { mapAsync } from "../modules/shared/each-async";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(
   join(tmpdir(), "flowplan-space-copy-"),
 );
-const { id, run, all, one, transaction } = await import("../lib/db");
-const { linkedDatabaseData } = await import("../lib/linked-databases");
-const { command, database, rows, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
+const { id, run, all, one, transaction } = await import("../modules/platform/db");
+const { linkedDatabaseData } = await import("../modules/databases/linked-databases");
+const { command, database, rows, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
 const { exportArchive, importArchive, readZip, writeZip } =
-  await import("../lib/archive");
+  await import("../modules/import-export/archive");
 const { relationPairs, validateRelationGraph } =
-  await import("../lib/relation-sync");
+  await import("../modules/databases/relation-sync");
 async function user(): Promise<Identity> {
   const uid = id();
   await run(

@@ -1,11 +1,11 @@
-import { serverError } from "@/lib/request-context";
+import { serverError } from "@/modules/platform/request-context";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { checkOrigin, HttpError } from "@/lib/auth";
-import { withRequestLocale } from "@/lib/content-locale";
-import { transaction } from "@/lib/db";
-import { readTextLimited } from "@/lib/request-body";
-import { customerReply, requireTicketLink } from "@/lib/service-desk";
+import { checkOrigin, HttpError } from "@/modules/auth/auth";
+import { withRequestLocale } from "@/modules/i18n/content-locale";
+import { transaction } from "@/modules/platform/db";
+import { readTextLimited } from "@/modules/platform/request-body";
+import { customerReply, requireTicketLink } from "@/modules/forms/service-desk";
 
 // A customer answers on their request page (the link is the key).
 async function handlePOST(req: Request, { params }: { params: Promise<{ token: string }> }) {

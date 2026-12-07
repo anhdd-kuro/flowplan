@@ -92,7 +92,7 @@ Regeln:
   bisherigen Ebenen-Marke.
 - **Wortmarke:** `flowplan` klein geschrieben, Instrument Sans, Gewicht
   ~620, Laufweite `-0.035em`.
-- Quelle: `components/brand-mark.tsx` (React) und `public/icon.svg`
+- Quelle: `modules/ui/ui/brand-mark.tsx` (React) und `public/icon.svg`
   (Favicon, in `app/layout.tsx` eingetragen; keine `app/icon.*`-Datei, sie
   würde mit `public/icon.svg` kollidieren). Die PNGs (`public/icons/*`,
   `desktop/build/icon.png`) werden aus derselben SVG gerendert; das
@@ -120,7 +120,7 @@ Regeln:
   Loslassen setzt sich die Kopie in die Lücke, die echte Karte übernimmt
   nahtlos. Das Layout ändert sich während des Ziehens nicht (nur
   Verschiebungen per `translate`), Treffer werden gegen die Positionen vom
-  Ziehbeginn gerechnet – so springt nichts (`components/board-card-drag.ts`).
+  Ziehbeginn gerechnet – so springt nichts (`modules/databases/ui/board-card-drag.ts`).
 - **Blöcke, Listen und Tabellen** zeigen beim Ziehen eine Einfügelinie;
   erst nach dem Loslassen gleitet das Element an die neue Stelle, die
   Blockgriffe gleiten in derselben Animation mit.
@@ -135,7 +135,7 @@ Regeln:
   mit `--on-accent`, Hover `--accent-strong`. Pro Bereich höchstens ein
   Hauptknopf. Hover-Regeln stehen in `@media (hover: hover)`, sonst bleibt
   der Hover-Zustand nach dem Tippen hängen (iOS).
-- **Auswahllisten:** `components/select.tsx` – natives `<select>` bleibt
+- **Auswahllisten:** `modules/ui/ui/select.tsx` – natives `<select>` bleibt
   als unsichtbare Basis (Tastatur, Screenreader, Tests), die Liste wird
   gestaltet darüber gerendert.
 - **Symbole:** Phosphor Icons, Stärke „regular“, 16–20 px in der

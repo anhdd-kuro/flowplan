@@ -4,7 +4,7 @@
 // choice per device.
 import { test, afterEach } from "node:test";
 import assert from "node:assert/strict";
-const { copyExport, absoluteLinks, storedDestination, storeDestination, DESTINATION_KEY } = await import("../lib/export-clipboard");
+const { copyExport, absoluteLinks, storedDestination, storeDestination, DESTINATION_KEY } = await import("../modules/import-export/export-clipboard");
 
 type Written = { types: Record<string, string> } | { text: string };
 const g = globalThis as Record<string, unknown>;

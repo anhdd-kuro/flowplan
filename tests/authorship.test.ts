@@ -5,15 +5,15 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as Y from "yjs";
 import { initProseMirrorDoc } from "@tiptap/y-tiptap";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-authorship-"));
-const { id, run, all } = await import("../lib/db");
-const { command, bootstrap, pageData } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { documentSchema } = await import("../lib/document-schema");
-const { rowDocumentData } = await import("../lib/row-documents");
-const { documentAuthors, recordDocumentAuthors } = await import("../lib/document-authors");
-const { authorRuns, attributeRuns, authorShares, authorHue, authorColor, changedClients } = await import("../lib/authorship");
+const { id, run, all } = await import("../modules/platform/db");
+const { command, bootstrap, pageData } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { documentSchema } = await import("../modules/documents/document-schema");
+const { rowDocumentData } = await import("../modules/databases/row-documents");
+const { documentAuthors, recordDocumentAuthors } = await import("../modules/documents/document-authors");
+const { authorRuns, attributeRuns, authorShares, authorHue, authorColor, changedClients } = await import("../modules/documents/authorship");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();

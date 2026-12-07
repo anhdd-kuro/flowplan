@@ -29,7 +29,7 @@ async function setup(page: Page) {
 }
 
 async function templateWith(page: Page, s: Awaited<ReturnType<typeof setup>>, name: string, html: string, values: Record<string, unknown>) {
-  const { htmlState } = await import("../../lib/document-server");
+  const { htmlState } = await import("../../modules/documents/document-server");
   const source = (await s.command({ action: "page.create", workspaceId: s.boot.workspace.id, spaceId: s.boot.spaces[0].id, title: name })).id as string;
   const generation = (await (await page.request.get(`/api/pages/${source}`)).json()).generation;
   await s.command({ action: "document.sync", pageId: source, generation, update: Buffer.from(htmlState(html)).toString("base64") });

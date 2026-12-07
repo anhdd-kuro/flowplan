@@ -1,11 +1,11 @@
-// Zooming the image being marked up (#404, lib/image-markup-view.ts and the
-// "frame" functions of lib/pinch-zoom.ts): zoom about a point, the limits
+// Zooming the image being marked up (#404, modules/documents/image-markup-view.ts and the
+// "frame" functions of modules/shared/pinch-zoom.ts): zoom about a point, the limits
 // fit … 8×, panning stays on the image, and screen ↔ image coordinates – the
 // view never changes where a marking lies in the image.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { FRAME_VIEW, frameZoom, framePinch, resizeView, settleView, toContent, toFrame, wheelFactor } from "../lib/pinch-zoom";
-import { MARKUP_ZOOM, clampView, imageToScreen, pixelScale, screenToImage, stepView, wheelPan } from "../lib/image-markup-view";
+import { FRAME_VIEW, frameZoom, framePinch, resizeView, settleView, toContent, toFrame, wheelFactor } from "../modules/shared/pinch-zoom";
+import { MARKUP_ZOOM, clampView, imageToScreen, pixelScale, screenToImage, stepView, wheelPan } from "../modules/documents/image-markup-view";
 
 // A 1600 × 1200 image shown at 0.5: a frame of 800 × 600 CSS pixels.
 const fit = 0.5;

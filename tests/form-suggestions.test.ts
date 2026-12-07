@@ -1,4 +1,4 @@
-// Earlier answers as suggestions in forms (#374, lib/form-suggestions.ts,
+// Earlier answers as suggestions in forms (#374, modules/forms/form-suggestions.ts,
 // app/api/forms/[token]/suggestions/handler.ts): ranking, the privacy rules
 // (members-only forms that record who answered, record and property
 // permissions, own vs. all) and the rate limit.
@@ -8,16 +8,16 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createHash, randomUUID } from "node:crypto";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-form-suggest-"));
 process.env.APP_URL = "https://flowplan.example.test";
-const { id, run } = await import("../lib/db");
-const { command, bootstrap, database } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { formSettings, saveFormSubmission } = await import("../lib/forms");
-const { rankSuggestions, SUGGESTION_REQUESTS_PER_MINUTE } = await import("../lib/form-suggestions");
-const { formConfigSchema, suggestionScope } = await import("../lib/form-settings");
+const { id, run } = await import("../modules/platform/db");
+const { command, bootstrap, database } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { formSettings, saveFormSubmission } = await import("../modules/forms/forms");
+const { rankSuggestions, SUGGESTION_REQUESTS_PER_MINUTE } = await import("../modules/forms/form-suggestions");
+const { formConfigSchema, suggestionScope } = await import("../modules/forms/form-settings");
 const route = await import("../app/api/forms/[token]/suggestions/handler");
 
 test("suggestions: prefix matches first, then by frequency and recency, distinct and capped", () => {

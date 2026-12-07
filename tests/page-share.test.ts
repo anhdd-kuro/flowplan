@@ -3,14 +3,14 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity, User } from "../lib/types";
+import type { Identity, User } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-page-share-"));
-const { run, one, all, id } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap } = await import("../lib/api");
-const { requirePage } = await import("../lib/permissions");
-const { acceptInvites, acceptInviteToken } = await import("../lib/auth");
-const { pageShares } = await import("../lib/page-share");
+const { run, one, all, id } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { requirePage } = await import("../modules/workspaces/permissions");
+const { acceptInvites, acceptInviteToken } = await import("../modules/auth/auth");
+const { pageShares } = await import("../modules/workspaces/page-share");
 
 // Accounts with a proven address by default (as after SSO or a confirmation link).
 async function person(name: string, verified = true): Promise<Identity> {

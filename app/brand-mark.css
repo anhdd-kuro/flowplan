@@ -1,4 +1,4 @@
-/* The mark as a loading animation (#851, components/brand-mark.tsx): only
+/* The mark as a loading animation (#851, modules/ui/ui/brand-mark.tsx): only
    its three parts move – the plan on top, the two layers beneath –, the
    shapes and the tile stay. Timings, opacities and easing as approved in the
    issue's preview.
@@ -6,7 +6,7 @@
    stack – the plan drops in, then the layers rise one after the other, a
            short pause, again (1.6 s × 1.6).
    The system's "reduce motion" and "Animationen: Reduziert/Aus"
-   (data-motion, lib/motion-pref.ts) leave the still mark. */
+   (data-motion, modules/ui/motion-pref.ts) leave the still mark. */
 .brand-mark {
   --brand-mark-dur: 1.6s;
 }

@@ -28,7 +28,7 @@ test("link cards show previews and videos take a chosen width", async ({
   });
   const read = async () =>
     (await page.request.get(`/api/pages/${p.id}`)).json();
-  const { htmlState } = await import("../../lib/document-server");
+  const { htmlState } = await import("../../modules/documents/document-server");
   await command({
     action: "document.sync",
     pageId: p.id,

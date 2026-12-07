@@ -1,5 +1,5 @@
 // A journal as the target of "Aufgabe hinzufügen" in My tasks (#803,
-// lib/my-task-target.ts, lib/personal-tasks.ts addToJournal): the choice is
+// modules/tasks/my-task-target.ts, modules/tasks/personal-tasks.ts addToJournal): the choice is
 // stored per person and workspace; the task goes into today's day of the
 // journal in the person's time zone, the day made as opening the journal
 // makes it (template, carried tasks, "beim ersten Schreiben"); it shows in
@@ -11,17 +11,17 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity, Page } from "../lib/types";
+import type { Identity, Page } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-my-task-target-journal-"));
-const { id, run, one } = await import("../lib/db");
-const { command, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { htmlState } = await import("../lib/document-server");
-const { rollJournal } = await import("../lib/journal");
-const { myTaskTarget, taskTargetJournals } = await import("../lib/my-task-target");
-const { personalTaskPage } = await import("../lib/personal-tasks");
-const { myTasks } = await import("../lib/doc-tasks");
+const { id, run, one } = await import("../modules/platform/db");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { htmlState } = await import("../modules/documents/document-server");
+const { rollJournal } = await import("../modules/journal/journal");
+const { myTaskTarget, taskTargetJournals } = await import("../modules/tasks/my-task-target");
+const { personalTaskPage } = await import("../modules/tasks/personal-tasks");
+const { myTasks } = await import("../modules/tasks/doc-tasks");
 
 async function account(name: string): Promise<Identity> {
   const uid = id();

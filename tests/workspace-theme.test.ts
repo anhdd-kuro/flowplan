@@ -1,4 +1,4 @@
-// A workspace's look (#196, lib/workspace-theme.ts, lib/workspace-fonts.ts):
+// A workspace's look (#196, modules/appearance/workspace-theme.ts, modules/appearance/workspace-fonts.ts):
 // the accent's palette in light and dark with WCAG contrast, the background
 // presets, validation, the style sheet (only chosen faces), owner-only
 // commands, uploaded fonts (magic bytes, size, quota), who may fetch them,
@@ -8,16 +8,16 @@ import assert from "node:assert/strict";
 import { existsSync, mkdtempSync, readdirSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-workspace-theme-"));
-const { run, id, one } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap } = await import("../lib/api");
-const { workspaceBytes } = await import("../lib/instance-ops");
-const { exportArchive, importArchive, readZip } = await import("../lib/archive");
-const theme = await import("../lib/workspace-theme");
-const fonts = await import("../lib/workspace-fonts");
-const catalogue = await import("../lib/theme-fonts");
+const { run, id, one } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { workspaceBytes } = await import("../modules/admin/instance-ops");
+const { exportArchive, importArchive, readZip } = await import("../modules/import-export/archive");
+const theme = await import("../modules/appearance/workspace-theme");
+const fonts = await import("../modules/appearance/workspace-fonts");
+const catalogue = await import("../modules/appearance/theme-fonts");
 const shareFontRoute = await import("../app/api/share/[token]/fonts/[fontId]/handler");
 
 async function account(name: string, extra: Partial<Identity> = {}) {
@@ -260,7 +260,7 @@ test("every bundled face has its files and licence; nothing else lies in public/
   assert.equal(licences.length, catalogue.BUNDLED_FONTS.filter((f) => !f.builtin).length);
   for (const name of licences) assert.match(readFileSync(join(FONT_DIR, name), "utf8"), /SIL Open Font License, Version 1\.1/);
   assert.ok(catalogue.BUNDLED_FONTS.length >= 18);
-  // The handwriting and ink faces are not part of it (lib/ink/fonts.ts).
+  // The handwriting and ink faces are not part of it (modules/notebooks/ink/fonts.ts).
   assert.ok(!catalogue.BUNDLED_FONT_IDS.some((f) => /caveat|patrick/.test(f)));
   assert.ok(existsSync("public/fonts.css") && !readFileSync("public/fonts.css", "utf8").includes("/fonts/theme/"), "fonts.css loads no theme face");
 });
@@ -320,7 +320,7 @@ test("only owners set the look; tokens follow the usual rules; everyone gets it 
   await rejects(() => command({ ...owner, apiScope: "read" }, { action: "workspace.theme", workspaceId: wid, theme: look }), 403);
   await rejects(() => command(owner, { action: "workspace.theme", workspaceId: wid, theme: { ...look, accent: "url(x)" } }), 400);
   await rejects(() => command(owner, { action: "workspace.theme", workspaceId: wid, theme: { customCss: "body{}" } }), 400);
-  const saved = (await command({ ...owner, apiScope: "write" }, { action: "workspace.theme", workspaceId: wid, theme: look })) as import("../lib/workspace-theme").WorkspaceLook;
+  const saved = (await command({ ...owner, apiScope: "write" }, { action: "workspace.theme", workspaceId: wid, theme: look })) as import("../modules/appearance/workspace-theme").WorkspaceLook;
   assert.deepEqual(saved.theme, { ...look, accent: "#0f766e" });
   assert.ok(await one("SELECT 1 FROM audit WHERE action='workspace.theme' AND resource_id=?", wid), "recorded in the activity log");
   for (const user of [owner, editor, guest]) {
@@ -343,7 +343,7 @@ test("a look may use only the workspace's own uploaded faces; deleting one reset
   assert.deepEqual(boot.look.fonts.map((f) => f.id), [own.id], "the bootstrap carries the faces in use");
   await rejects(() => command(editor, { action: "workspace.font.delete", workspaceId: wid, fontId: own.id }), 403);
   await rejects(() => command(owner, { action: "workspace.font.delete", workspaceId: wid, fontId: foreign.id }), 404);
-  const after = (await command(owner, { action: "workspace.font.delete", workspaceId: wid, fontId: own.id })) as import("../lib/workspace-theme").WorkspaceLook;
+  const after = (await command(owner, { action: "workspace.font.delete", workspaceId: wid, fontId: own.id })) as import("../modules/appearance/workspace-theme").WorkspaceLook;
   assert.deepEqual(after.theme, { accent: "#7c3aed", fonts: { mono: "fira-code" } });
   assert.ok(!after.fonts.some((f) => f.id === own.id));
   // Back to Flowplan's own look.
@@ -427,7 +427,7 @@ test("the look and its uploaded faces travel in the workspace archive", async ()
   await importArchive(editor, shared, zip);
   assert.equal((await fonts.workspaceLook(shared)).theme, null);
   // A tampered font entry is refused like any other file.
-  const { writeZip } = await import("../lib/archive");
+  const { writeZip } = await import("../modules/import-export/archive");
   const tampered = new Map(entries);
   tampered.set(`fonts/${face.id}`, Buffer.concat([inter, Buffer.from("x")]));
   await rejects(async () => await importArchive(editor, target, await writeZip(tampered)), 400);

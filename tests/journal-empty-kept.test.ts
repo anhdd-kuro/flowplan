@@ -1,4 +1,4 @@
-// #547: empty journal days that stayed. The automatic tidying (lib/journal.ts
+// #547: empty journal days that stayed. The automatic tidying (modules/journal/journal.ts
 // rollJournal) judged only the newest day before the new one, once, and
 // compared a day with its template node by node – so a day that only
 // looked like the template, or one judged at a moment it was not empty,
@@ -9,14 +9,14 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity, Page } from "../lib/types";
+import type { Identity, Page } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-journal-empty-kept-"));
-const { id, run, one } = await import("../lib/db");
-const { command, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { htmlState } = await import("../lib/document-server");
-const { rollJournal, openJournalDay, ensureJournalDay } = await import("../lib/journal");
+const { id, run, one } = await import("../modules/platform/db");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { htmlState } = await import("../modules/documents/document-server");
+const { rollJournal, openJournalDay, ensureJournalDay } = await import("../modules/journal/journal");
 
 async function account(name: string): Promise<Identity> {
   const uid = id();

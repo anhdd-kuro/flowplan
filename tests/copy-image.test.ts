@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { copyImage } from "../lib/copy-image";
+import { copyImage } from "../modules/documents/copy-image";
 
 type G = Record<string, unknown>;
 const g = globalThis as unknown as G;

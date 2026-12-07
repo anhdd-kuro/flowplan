@@ -1,4 +1,4 @@
-// Required properties (#443, lib/field-required.ts): new records get the
+// Required properties (#443, modules/databases/field-required.ts): new records get the
 // default or, for a select, its first option; clearing a value is refused
 // (API, bulk changes, board moves, share links, workflows); forms ask them
 // as required questions; a grouping by one hides the empty group while no
@@ -8,20 +8,20 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Field, Identity, Row } from "../lib/types";
+import type { Field, Identity, Row } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-field-required-"));
-const { run, id } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap, database, rows } = await import("../lib/api");
-const required = await import("../lib/field-required");
-const { withDefaults } = await import("../lib/field-defaults");
-const { applyQueue } = await import("../lib/offline-queue");
-const { databaseGroups, configuredGroups } = await import("../lib/database-groups");
-const { saveFormSubmission } = await import("../lib/forms");
-const { withRequiredProperties, validateFormValues, formConfigSchema } = await import("../lib/form-settings");
-const { englishMessage } = await import("../lib/i18n-errors");
-const { openApiDocument } = await import("../lib/openapi");
+const { run, id } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap, database, rows } = await import("../modules/platform/api");
+const required = await import("../modules/databases/field-required");
+const { withDefaults } = await import("../modules/databases/field-defaults");
+const { applyQueue } = await import("../modules/offline/offline-queue");
+const { databaseGroups, configuredGroups } = await import("../modules/databases/database-groups");
+const { saveFormSubmission } = await import("../modules/forms/forms");
+const { withRequiredProperties, validateFormValues, formConfigSchema } = await import("../modules/forms/form-settings");
+const { englishMessage } = await import("../modules/i18n/i18n-errors");
+const { openApiDocument } = await import("../modules/platform/openapi");
 
 const uid = id();
 await run("INSERT INTO users(id,subject,name,email) VALUES(?,?,?,?)", uid, uid, "Ada", "ada@example.test");

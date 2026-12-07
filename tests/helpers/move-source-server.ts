@@ -12,11 +12,11 @@ import type { AddressInfo } from "node:net";
 const dir = mkdtempSync(join(tmpdir(), "flowplan-move-source-"));
 process.env.FLOWPLAN_DATA_DIR = dir;
 process.env.APP_URL = "https://source.example.test";
-const { run, id } = await import("../../lib/db");
-const { createWorkspace } = await import("../../lib/seed");
-const { command, bootstrap } = await import("../../lib/api");
-const move = await import("../../lib/instance-move");
-const { readOnlyState } = await import("../../lib/instance-read-only");
+const { run, id } = await import("../../modules/platform/db");
+const { createWorkspace } = await import("../../modules/workspaces/seed");
+const { command, bootstrap } = await import("../../modules/platform/api");
+const move = await import("../../modules/admin/instance-move");
+const { readOnlyState } = await import("../../modules/admin/instance-read-only");
 const route = await import("../../app/api/move/[...path]/handler");
 
 const uid = id();

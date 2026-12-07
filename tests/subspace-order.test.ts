@@ -1,4 +1,4 @@
-// The order of sub-spaces (#909, lib/space-order.ts): "space.reorderChildren"
+// The order of sub-spaces (#909, modules/workspaces/space-order.ts): "space.reorderChildren"
 // by who may write in the parent space, only among the parent's visible
 // sub-spaces, hidden and unknown ids alike answered 404, and the order the
 // sidebar and the overview get (childSpaces over the bootstrap's spaces).
@@ -7,16 +7,16 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Bootstrap, Identity, Space } from "../lib/types";
+import type { Bootstrap, Identity, Space } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-subspace-order-"));
-const { id, run, all, one, nowText } = await import("../lib/db");
-const { command, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { reorderPositions } = await import("../lib/space-order");
-const { childSpaces } = await import("../lib/subspace-tree");
-const { dropSpace, moveSpaceBy } = await import("../lib/space-moves");
-const { commandOverlay } = await import("../lib/optimistic-commands");
-const { subspaceFoldChanges } = await import("../lib/sidebar-folds");
+const { id, run, all, one, nowText } = await import("../modules/platform/db");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { reorderPositions } = await import("../modules/workspaces/space-order");
+const { childSpaces } = await import("../modules/workspaces/subspace-tree");
+const { dropSpace, moveSpaceBy } = await import("../modules/workspaces/space-moves");
+const { commandOverlay } = await import("../modules/app-shell/optimistic-commands");
+const { subspaceFoldChanges } = await import("../modules/app-shell/sidebar-folds");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();

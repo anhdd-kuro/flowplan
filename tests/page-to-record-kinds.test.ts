@@ -2,27 +2,27 @@
 // (#905): a file page's file goes into a Files property (chosen, the only
 // one, or a new one), a whiteboard becomes a record's sub-page, a database
 // is refused; dropped files become records with the default template
-// (lib/page-to-record.ts, lib/file-records.ts, lib/upload-request.ts).
+// (modules/databases/page-to-record.ts, modules/files/file-records.ts, modules/files/upload-request.ts).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
-import type { Field, Identity } from "../lib/types";
+import type { Field, Identity } from "../modules/shared/types";
 
 const dir = mkdtempSync(join(tmpdir(), "flowplan-to-record-"));
 process.env.FLOWPLAN_DATA_DIR = dir;
 process.env.FLOWPLAN_OCR = "0";
-const { id, one, run } = await import("../lib/db");
-const { command, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { withContentLocale } = await import("../lib/content-locale");
-const F = await import("../lib/file-pages");
-const { pageToRecordPlan, soleFileId } = await import("../lib/page-to-record");
-const { acceptUpload, checkUploadFields } = await import("../lib/upload-request");
-const { uploadPath } = await import("../lib/storage");
-const { htmlState } = await import("../lib/document-server");
+const { id, one, run } = await import("../modules/platform/db");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { withContentLocale } = await import("../modules/i18n/content-locale");
+const F = await import("../modules/files/file-pages");
+const { pageToRecordPlan, soleFileId } = await import("../modules/databases/page-to-record");
+const { acceptUpload, checkUploadFields } = await import("../modules/files/upload-request");
+const { uploadPath } = await import("../modules/files/storage");
+const { htmlState } = await import("../modules/documents/document-server");
 
 async function person(name: string): Promise<Identity> {
   const uid = id();

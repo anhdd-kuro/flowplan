@@ -1,4 +1,4 @@
-// The browser specs' build takes the demo sign-in (lib/e2e-build.ts); an
+// The browser specs' build takes the demo sign-in (modules/platform/e2e-build.ts); an
 // image must never be that build. The build itself is checked by
 // check:standalone (403 with both variables set at runtime, the constant
 // compiled in as ""); here the places that keep the switch out of images.
@@ -49,7 +49,7 @@ test("next.config.ts refuses the switch in an image build (FLOWPLAN_CHANNEL)", (
 });
 
 test("the demo sign-in outside production as before; in production only with both halves", async () => {
-  const { demoSignInAllowed } = await import("../lib/e2e-build");
+  const { demoSignInAllowed } = await import("../modules/platform/e2e-build");
   const env = process.env as Record<string, string | undefined>;
   const before = { NODE_ENV: env.NODE_ENV, FLOWPLAN_E2E_DEMO: env.FLOWPLAN_E2E_DEMO };
   try {

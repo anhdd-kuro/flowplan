@@ -54,7 +54,7 @@ async function fixture(page: Page, browser: Browser) {
   await page.request.get(`/api/pages/${source.id}/rows/${row.id}`);
   await page.request.get(`/api/pages/${source.id}/rows/${secondRow.id}`);
   // Imported here, not at the top: see playwright.config.ts.
-  const { htmlState } = await import("../../lib/document-server");
+  const { htmlState } = await import("../../modules/documents/document-server");
   const db = new DatabaseSync(
     join(process.env.FLOWPLAN_DATA_DIR!, "flowplan.sqlite"),
   );
@@ -388,7 +388,7 @@ test("slow presence requests stay serial, tab departures clear markers, and endp
   }
 });
 // #418: while typing with others, the cursor rides along the save
-// (lib/cursor-ride.ts) instead of a request of its own next to it. The same
+// (modules/documents/cursor-ride.ts) instead of a request of its own next to it. The same
 // typing once with the server ignoring the carried cursor (as an older
 // server would: the editor then sends it alone, as before) gives the count
 // to compare with.

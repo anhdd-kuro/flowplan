@@ -8,7 +8,7 @@ import { keepInstanceAi } from "./instance-ai";
 
 keepInstanceAi();
 
-// Choosing the AI model (#538, lib/ai/model-policy.ts): a workspace group
+// Choosing the AI model (#538, modules/ai/model-policy.ts): a workspace group
 // gets "Bis Opus – frei wählbar" in the limits table; its member sees the
 // model line of "KI fragen" as a picker (a radio group with a hint per
 // model), picks Haiku – the next request reaches the mock provider with

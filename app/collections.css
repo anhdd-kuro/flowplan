@@ -1,6 +1,6 @@
-/* Collections (#86): the sidebar section (components/collections-nav.tsx),
-   the results page (components/collection-view.tsx) and the editor with
-   the filter builder (components/collection-editor.tsx). Colours come
+/* Collections (#86): the sidebar section (modules/search/ui/collections-nav.tsx),
+   the results page (modules/search/ui/collection-view.tsx) and the editor with
+   the filter builder (modules/search/ui/collection-editor.tsx). Colours come
    from the theme's tokens, so light and dark follow. */
 
 /* ---- Sidebar ---- */

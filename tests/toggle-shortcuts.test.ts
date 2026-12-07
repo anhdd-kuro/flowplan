@@ -25,15 +25,15 @@ after(async () => {
   await win.happyDOM.close();
 });
 
-const { documentExtensions, documentSchema } = await import("../lib/document-schema");
-const { emptyTitleToParagraph, titleToParagraph, toggleAfter, turnIntoToggle, toggleFromMarker } = await import("../lib/toggle-commands");
-const { isToggleClosed, toggleBlocksPlugin, toggleKey } = await import("../lib/toggle-view");
-const { readClosedToggles, writeClosedToggles, TOGGLE_STORAGE_KEY, MAX_CLOSED_TOGGLES, MAX_TOGGLE_DOCUMENTS, toggleDocumentKey } = await import("../lib/toggle-memory");
-const { ShortcutBlockquote, MARKER_RULE, QUOTE_MARK_RULE } = await import("../lib/quote-shortcut");
-const { quoteShortcutOf } = await import("../lib/quote-shortcut-pref");
-const { htmlState, stateHtml } = await import("../lib/document-server");
-const { htmlToMarkdown } = await import("../lib/markdown");
-const { markdownToHtml } = await import("../lib/markdown-import");
+const { documentExtensions, documentSchema } = await import("../modules/documents/document-schema");
+const { emptyTitleToParagraph, titleToParagraph, toggleAfter, turnIntoToggle, toggleFromMarker } = await import("../modules/documents/toggle-commands");
+const { isToggleClosed, toggleBlocksPlugin, toggleKey } = await import("../modules/documents/toggle-view");
+const { readClosedToggles, writeClosedToggles, TOGGLE_STORAGE_KEY, MAX_CLOSED_TOGGLES, MAX_TOGGLE_DOCUMENTS, toggleDocumentKey } = await import("../modules/documents/toggle-memory");
+const { ShortcutBlockquote, MARKER_RULE, QUOTE_MARK_RULE } = await import("../modules/documents/quote-shortcut");
+const { quoteShortcutOf } = await import("../modules/documents/quote-shortcut-pref");
+const { htmlState, stateHtml } = await import("../modules/documents/document-server");
+const { htmlToMarkdown } = await import("../modules/import-export/markdown");
+const { markdownToHtml } = await import("../modules/import-export/markdown-import");
 
 const schema = documentSchema();
 type Json = { type?: string; attrs?: Record<string, unknown>; content?: Json[]; text?: string };

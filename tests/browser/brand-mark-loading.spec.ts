@@ -1,10 +1,10 @@
 import { test, expect, type Page, type Locator } from "@playwright/test";
 import { openPasswordForm } from "./sign-in-form";
 
-// The mark as a loading animation (#851, components/brand-mark.tsx,
+// The mark as a loading animation (#851, modules/ui/ui/brand-mark.tsx,
 // app/brand-mark.css): "Fließen" while the workspace loads (the start
-// splash, components/start-capture.tsx) and while signing in
-// (components/login.tsx); the loading text is the status, the mark stays
+// splash, modules/capture/ui/start-capture.tsx) and while signing in
+// (modules/auth/ui/login.tsx); the loading text is the status, the mark stays
 // hidden from screen readers. The system's "reduce motion" and
 // "Animationen: Aus" show the still mark. Keyframes come from the
 // stylesheet: no style attribute and no CSP refusal.

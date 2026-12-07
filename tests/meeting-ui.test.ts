@@ -6,11 +6,11 @@ import assert from "node:assert/strict";
 import { EditorState } from "@tiptap/pm/state";
 import { ySyncPluginKey } from "@tiptap/y-tiptap";
 
-const ui = await import("../lib/meeting-ui");
-const edit = await import("../lib/meeting-transcript-edit");
-const { rewriteSchema } = await import("../lib/document-rewrite");
-const { htmlJson } = await import("../lib/document-server");
-const { meetingHtml } = await import("../lib/meeting-schema");
+const ui = await import("../modules/meetings/meeting-ui");
+const edit = await import("../modules/meetings/meeting-transcript-edit");
+const { rewriteSchema } = await import("../modules/documents/document-rewrite");
+const { htmlJson } = await import("../modules/documents/document-server");
+const { meetingHtml } = await import("../modules/meetings/meeting-schema");
 
 const MID = "0a1b2c3d-1111-4222-8333-444455556666";
 function meetingState(segments: { sid: string; text: string; hallucination?: boolean; edited?: boolean }[]) {
@@ -216,7 +216,7 @@ test("find and replace across one transcript, marking the passages; clearing the
 });
 
 test("the meeting's language survives the server's cleaning, only as one of its languages", async () => {
-  const { cleanHtml, htmlJson } = await import("../lib/document-server");
+  const { cleanHtml, htmlJson } = await import("../modules/documents/document-server");
   const withLanguage = (value: string) => meetingHtml({ meetingId: MID, title: "Weekly" }).replace("<div data-meeting=", `<div data-meeting-language="${value}" data-meeting=`);
   const kept = cleanHtml(withLanguage("fr"));
   assert.match(kept, /data-meeting-language="fr"/);

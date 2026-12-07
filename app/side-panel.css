@@ -1,8 +1,8 @@
-/* The docked side panel (#392, components/side-panel.tsx): a record of a
+/* The docked side panel (#392, modules/app-shell/ui/side-panel.tsx): a record of a
    database view or a PDF beside the page. From 768 px it is the app
    shell's third column (like "KI fragen") and the page narrows beside it;
    on phones a bottom sheet over the lower part of the page. Its width
-   comes from lib/side-panel.ts (dragged at its left edge, kept per device). */
+   comes from modules/app-shell/side-panel.ts (dragged at its left edge, kept per device). */
 .side-dock-root {
   display: contents;
 }
@@ -231,7 +231,7 @@
   place-items: center;
 }
 
-/* The PDF in the panel (components/pdf-panel.tsx). */
+/* The PDF in the panel (modules/pdf/ui/pdf-panel.tsx). */
 .side-panel-pdf .side-panel-body {
   display: flex;
   flex-direction: column;

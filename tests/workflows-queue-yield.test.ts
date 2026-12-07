@@ -1,4 +1,4 @@
-// The workflow queue gives the event loop back (lib/workflows/queue.ts):
+// The workflow queue gives the event loop back (modules/workflows/queue.ts):
 // on SQLite every statement settles at once, and the pump used to start
 // its next round in the same chain of microtasks whenever a round found
 // work – a backlog (or a step that was put back due at once) blocked the
@@ -11,16 +11,16 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-wfyield-"));
 process.env.FLOWPLAN_WORKFLOW_POLL_MS = "100";
-const { id, run, one, transaction, writeGeneration } = await import("../lib/db");
-const { command, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { emitWorkflowEvent } = await import("../lib/workflows/events");
-const { startWorkflowWorker, stopWorkflowWorker, workDue } = await import("../lib/workflows/queue");
-const { workflowLimits } = await import("../lib/workflows/limits");
+const { id, run, one, transaction, writeGeneration } = await import("../modules/platform/db");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { emitWorkflowEvent } = await import("../modules/workflows/events");
+const { startWorkflowWorker, stopWorkflowWorker, workDue } = await import("../modules/workflows/queue");
+const { workflowLimits } = await import("../modules/workflows/limits");
 
 const uid = id();
 await run("INSERT INTO users(id,subject,name,email) VALUES(?,?,?,?)", uid, uid, "owner", "owner@test.invalid");

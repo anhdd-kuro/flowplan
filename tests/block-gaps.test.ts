@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import { EditorState, NodeSelection, TextSelection } from "@tiptap/pm/state";
 import { GapCursor } from "@tiptap/pm/gapcursor";
 import type { Node } from "@tiptap/pm/model";
-import { documentSchema } from "../lib/document-schema";
-import { paragraphAtGap, paragraphOnEnter } from "../lib/block-gaps";
-import { blockForInsert, documentBlocks, emptyBlockNear } from "../lib/document-blocks";
+import { documentSchema } from "../modules/documents/document-schema";
+import { paragraphAtGap, paragraphOnEnter } from "../modules/documents/block-gaps";
+import { blockForInsert, documentBlocks, emptyBlockNear } from "../modules/documents/document-blocks";
 
 // Room for new blocks between blocks without text (#261) and the toolbar's
 // "+" adding a block below (#261).

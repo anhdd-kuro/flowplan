@@ -6,11 +6,11 @@ import { samplePdf } from "../helpers/pdf";
 
 keepInstanceAi();
 
-// Notebooks (components/notebook) and drawing blocks (components/ink/
+// Notebooks (modules/notebooks/ui) and drawing blocks (modules/notebooks/ui/ink/
 // draw-block-editor.tsx): sheets, pen input from the browser itself
 // (DevTools protocol, as on a tablet), saving while writing, paper, PDF
 // import and export, and handwriting recognition through a stubbed
-// window.FlowplanApp.recognizeInk (the contract of lib/ink/recognition.ts).
+// window.FlowplanApp.recognizeInk (the contract of modules/notebooks/ink/recognition.ts).
 test.use({ hasTouch: true });
 
 const origin = process.env.TEST_BASE_URL || "http://127.0.0.1:3000";

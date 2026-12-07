@@ -1,23 +1,23 @@
 // Groups that come with an invite link or an e-mail invitation (#861,
-// lib/invite-groups.ts, lib/invite-links.ts, member.invite in lib/api.ts,
-// acceptInvite in lib/auth.ts).
+// modules/workspaces/invite-groups.ts, modules/workspaces/invite-links.ts, member.invite in modules/platform/api.ts,
+// acceptInvite in modules/auth/auth.ts).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-invite-groups-"));
 process.env.APP_URL = "https://flowplan.example.test";
 delete process.env.FLOWPLAN_INVITE_LINKS;
-const { all, one, run, id, SCHEMA_VERSION } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command } = await import("../lib/api");
-const auth = await import("../lib/local-auth");
-const { acceptInviteToken } = await import("../lib/auth");
-const links = await import("../lib/invite-links");
-const { securityWritesSettled } = await import("../lib/security-events");
-const { englishMessage } = await import("../lib/i18n-errors");
+const { all, one, run, id, SCHEMA_VERSION } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command } = await import("../modules/platform/api");
+const auth = await import("../modules/auth/local-auth");
+const { acceptInviteToken } = await import("../modules/auth/auth");
+const links = await import("../modules/workspaces/invite-links");
+const { securityWritesSettled } = await import("../modules/auth/security-events");
+const { englishMessage } = await import("../modules/i18n/i18n-errors");
 
 const { user: admin } = await auth.register({ name: "Ada", email: "ada@example.test", password: "ein-langes-passwort" }, "de");
 async function account(name: string, verified = true) {
@@ -42,7 +42,7 @@ const sorted = (...ids: string[]) => [...ids].sort();
 
 test("schema 162: group_ids on invite_links and invites, also in the PostgreSQL schema", () => {
   assert.ok(SCHEMA_VERSION >= 162);
-  const pg = readFileSync("lib/db-driver/postgres-schema.json", "utf8");
+  const pg = readFileSync("modules/platform/db-driver/postgres-schema.json", "utf8");
   for (const table of ["invite_links", "invites"]) {
     const line = pg.split("\n").find((l) => l.includes(`"type":"table","name":"${table}"`))!;
     assert.match(line, /group_ids TEXT/, table);

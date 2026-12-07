@@ -8,20 +8,20 @@ import { mkdtempSync, readFileSync, readdirSync, writeFileSync, existsSync, mkdi
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { execFileSync, spawn } from "node:child_process";
-import type { Identity, Page } from "../lib/types";
-import { findAsync } from "../lib/each-async";
+import type { Identity, Page } from "../modules/shared/types";
+import { findAsync } from "../modules/shared/each-async";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-journal-export-"));
 process.env.APP_URL = "https://flowplan.example.test";
-const { run, one, all, id } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap } = await import("../lib/api");
-const { htmlState } = await import("../lib/document-server");
-const { rollJournal } = await import("../lib/journal");
-const { exportMarkdown, exportFolder } = await import("../lib/markdown-export");
-const { importZip } = await import("../lib/zip-import");
-const { writeZip } = await import("../lib/archive");
-const { withContentLocale } = await import("../lib/content-locale");
-const { setMarkdownExport, runMarkdownExports, markdownExportStatus } = await import("../lib/scheduled-markdown-export");
+const { run, one, all, id } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { htmlState } = await import("../modules/documents/document-server");
+const { rollJournal } = await import("../modules/journal/journal");
+const { exportMarkdown, exportFolder } = await import("../modules/import-export/markdown-export");
+const { importZip } = await import("../modules/import-export/zip-import");
+const { writeZip } = await import("../modules/import-export/archive");
+const { withContentLocale } = await import("../modules/i18n/content-locale");
+const { setMarkdownExport, runMarkdownExports, markdownExportStatus } = await import("../modules/admin/scheduled-markdown-export");
 const { readExportZip } = await import("./helpers/read-export-zip");
 
 async function person(name: string, admin = false): Promise<Identity> {

@@ -1,11 +1,11 @@
 // The web app's queue of files uploaded as pages (#569,
-// lib/file-page-uploads.ts): one after the other in the chosen order, the
+// modules/files/file-page-uploads.ts): one after the other in the chosen order, the
 // place before the file in each form, progress per file, a cancel that
 // stops only its file, a refusal that does not stop the next.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { UploadCancelled } from "../lib/upload-progress";
-import { carriesFiles, filePageForm, filePageUploads, type FilePageUpload, type Sender } from "../lib/file-page-uploads";
+import { UploadCancelled } from "../modules/files/upload-progress";
+import { carriesFiles, filePageForm, filePageUploads, type FilePageUpload, type Sender } from "../modules/files/file-page-uploads";
 
 const space = "11111111-1111-4111-8111-111111111111",
   parent = "22222222-2222-4222-8222-222222222222";

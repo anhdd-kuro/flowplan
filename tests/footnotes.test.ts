@@ -6,17 +6,17 @@ import { join } from "node:path";
 import { Window } from "happy-dom";
 import { generateJSON } from "@tiptap/html/server";
 import { EditorState } from "@tiptap/pm/state";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-footnotes-"));
-const { id, run } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap } = await import("../lib/api");
-const { htmlState, stateHtml } = await import("../lib/document-server");
-const { documentExtensions, documentSchema } = await import("../lib/document-schema");
-const { footnoteList, footnoteTexts, renderFootnotes } = await import("../lib/footnotes");
-const { htmlToMarkdown } = await import("../lib/markdown");
-const { markdownToHtml } = await import("../lib/markdown-import");
-const { searchWorkspace, documentText } = await import("../lib/search-index");
+const { id, run } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { htmlState, stateHtml } = await import("../modules/documents/document-server");
+const { documentExtensions, documentSchema } = await import("../modules/documents/document-schema");
+const { footnoteList, footnoteTexts, renderFootnotes } = await import("../modules/documents/footnotes");
+const { htmlToMarkdown } = await import("../modules/import-export/markdown");
+const { markdownToHtml } = await import("../modules/import-export/markdown-import");
+const { searchWorkspace, documentText } = await import("../modules/search/search-index");
 const Y = await import("yjs");
 
 const ctx = { url: (url: string) => url, linked: () => null };
@@ -77,7 +77,7 @@ test("Markdown export writes [^n] references and definitions; import turns them 
   assert.match(markdown, /Erstens\[\^1\] und zweitens\[\^2\]\./);
   assert.match(markdown, /- In einer Liste\[\^3\]/);
   assert.match(markdown, /\| Zelle\[\^4\] \|/);
-  // The note's *italic* stays Markdown (lib/footnote-format.ts); the rest
+  // The note's *italic* stays Markdown (modules/documents/footnote-format.ts); the rest
   // is escaped text.
   assert.match(markdown, /\n\n\[\^1\]: Siehe \\\[Kapitel 2\\\] \*wörtlich\* &amp; mehr: https:\/\/example\.test\/a_b\n\[\^2\]: Zweite Notiz\n\[\^3\]: Dritte\n\[\^4\]: Vierte\n$/);
   const back = canonical(markdownToHtml(markdown));
@@ -106,7 +106,7 @@ test("Markdown footnotes from other tools: labels, continuation lines, Obsidian 
     ].join("\n"),
   );
   const notes = footnoteList(pmDoc(html)).map((n) => n.note);
-  // Bold, italic, code and links keep their Markdown (lib/footnote-format.ts).
+  // Bold, italic, code and links keep their Markdown (modules/documents/footnote-format.ts).
   assert.deepEqual(notes, ["Erste **fett** weiter geht's", "[Seite](https://example.test/x)", "Inline mit [Link](https://example.test)"]);
   assert.match(html, /\[\^quelle\] bleibt Code/);
   assert.match(html, /Unbekannt\[\^nix\] bleibt Text/);
@@ -156,9 +156,9 @@ test("search finds the text of footnotes", async () => {
 });
 
 test("ZIP imports (Obsidian, Notion) bring their footnotes along", async () => {
-  const { writeZip } = await import("../lib/archive");
-  const { importZip } = await import("../lib/zip-import");
-  const { one } = await import("../lib/db");
+  const { writeZip } = await import("../modules/import-export/archive");
+  const { importZip } = await import("../modules/import-export/zip-import");
+  const { one } = await import("../modules/platform/db");
   const owner = await user("importer");
   const wid = await createWorkspace(owner.id, "Vault");
   const space = (await bootstrap(owner, wid)).spaces[0].id;

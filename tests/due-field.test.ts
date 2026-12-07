@@ -6,9 +6,9 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Field, Identity } from "../lib/types";
-import { doneRule, dueField, guessDueField, writableDueField, type DatabaseSettings } from "../lib/database-settings-schema";
-import { parseCapture, type CaptureProperty } from "../lib/capture-parse";
+import type { Field, Identity } from "../modules/shared/types";
+import { doneRule, dueField, guessDueField, writableDueField, type DatabaseSettings } from "../modules/databases/database-settings-schema";
+import { parseCapture, type CaptureProperty } from "../modules/capture/capture-parse";
 
 const date = (id: string, name: string): Field => ({ id, name, type: "date" }) as Field;
 const select = (id: string, name: string, options: string[]): Field => ({ id, name, type: "select", options }) as Field;
@@ -89,13 +89,13 @@ test("quick capture writes into the due date the server marked", () => {
 /* ---------- My tasks, due notifications and widgets ---------- */
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-due-"));
-const { id, run } = await import("../lib/db");
-const { command, database, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { crossRecords } = await import("../lib/cross-records");
-const { dueItems } = await import("../lib/notification-events");
-const { myRecordTasks } = await import("../lib/mobile-widgets");
-const { captureProperties } = await import("../lib/desktop-capture");
+const { id, run } = await import("../modules/platform/db");
+const { command, database, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { crossRecords } = await import("../modules/tasks/cross-records");
+const { dueItems } = await import("../modules/notifications/notification-events");
+const { myRecordTasks } = await import("../modules/mobile/mobile-widgets");
+const { captureProperties } = await import("../modules/capture/desktop-capture");
 
 const uid = id();
 await run("INSERT INTO users(id,subject,name,email) VALUES(?,?,?,?)", uid, uid, "me", "me@test.invalid");
@@ -157,6 +157,6 @@ test("the setting must name a date property", async () => {
 });
 
 async function pageOf() {
-  const { one } = await import("../lib/db");
-  return (await one<import("../lib/types").Page>("SELECT * FROM pages WHERE id=?", pageId))!;
+  const { one } = await import("../modules/platform/db");
+  return (await one<import("../modules/shared/types").Page>("SELECT * FROM pages WHERE id=?", pageId))!;
 }

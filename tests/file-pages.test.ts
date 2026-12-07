@@ -1,5 +1,5 @@
 // Files uploaded straight into a space (#569): one page per file, a normal
-// document with the file's block (lib/file-pages.ts, lib/file-blocks.ts),
+// document with the file's block (modules/files/file-pages.ts, modules/files/file-blocks.ts),
 // from the web app's upload (purpose "page") and the phone's share sheet
 // (POST /api/mobile/capture/save, place "pages").
 import { test } from "node:test";
@@ -8,21 +8,21 @@ import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 const dir = mkdtempSync(join(tmpdir(), "flowplan-file-pages-"));
 process.env.FLOWPLAN_DATA_DIR = dir;
 process.env.FLOWPLAN_OCR = "0";
-const { id, one, all, run } = await import("../lib/db");
-const { command, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { registerMobileDevice } = await import("../lib/mobile-devices");
-const { withContentLocale } = await import("../lib/content-locale");
-const { widgetUser } = await import("../lib/mobile-widgets");
-const { fileBlock, filePageTitle } = await import("../lib/file-blocks");
-const F = await import("../lib/file-pages");
-const C = await import("../lib/mobile-capture");
-const { uploadPath } = await import("../lib/storage");
+const { id, one, all, run } = await import("../modules/platform/db");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { registerMobileDevice } = await import("../modules/mobile/mobile-devices");
+const { withContentLocale } = await import("../modules/i18n/content-locale");
+const { widgetUser } = await import("../modules/mobile/mobile-widgets");
+const { fileBlock, filePageTitle } = await import("../modules/files/file-blocks");
+const F = await import("../modules/files/file-pages");
+const C = await import("../modules/mobile/mobile-capture");
+const { uploadPath } = await import("../modules/files/storage");
 const route = await import("../app/api/mobile/capture/[action]/handler");
 
 async function account(name: string) {

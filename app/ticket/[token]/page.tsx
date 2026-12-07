@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { serverT, requestLocale } from "@/lib/i18n-server";
-import { HttpError } from "@/lib/auth";
-import { withContentLocale } from "@/lib/content-locale";
-import { customerTicket } from "@/lib/service-desk";
-import TicketClient from "@/components/ticket-client";
+import { serverT, requestLocale } from "@/modules/i18n/i18n-server";
+import { HttpError } from "@/modules/auth/auth";
+import { withContentLocale } from "@/modules/i18n/content-locale";
+import { customerTicket } from "@/modules/forms/service-desk";
+import TicketClient from "@/modules/issues/ui/ticket-client";
 export const dynamic = "force-dynamic";
 // The link is private: no indexing, no referrer to other sites.
 export const metadata: Metadata = { robots: { index: false, follow: false }, referrer: "no-referrer" };

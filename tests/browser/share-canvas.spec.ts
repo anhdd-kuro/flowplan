@@ -1,7 +1,7 @@
 import { test, expect, type CDPSession, type Page } from "@playwright/test";
 
 // Guests editing whiteboards and notebooks through an edit link (#280,
-// lib/share-canvas.ts, components/shared-canvas.tsx): a fresh browser
+// modules/publishing/share-canvas.ts, modules/publishing/ui/shared-canvas.tsx): a fresh browser
 // without an account edits live with a member; uploads stay closed.
 test.use({ hasTouch: true });
 const origin = process.env.TEST_BASE_URL || "http://127.0.0.1:3000";

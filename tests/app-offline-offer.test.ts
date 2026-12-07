@@ -1,4 +1,4 @@
-// Offline use offered by the mobile app (lib/app-offline-offer.ts, #203): what
+// Offline use offered by the mobile app (modules/mobile/app-offline-offer.ts, #203): what
 // the page reports, when it says no, and switching on from the app's event.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -12,7 +12,7 @@ import {
   installAppOfflineOffer,
   type AppOfflineDeps,
   type AppOfflineStatus,
-} from "../lib/app-offline-offer";
+} from "../modules/mobile/app-offline-offer";
 
 const base = {
   userId: "u1",
@@ -167,10 +167,10 @@ test("what the web app refuses is not switched on from the app either", async ()
 });
 
 test("the workspace connects it, for the signed-in person and the open workspace", () => {
-  const app = readFileSync(new URL("../components/workspace-app.tsx", import.meta.url), "utf8");
+  const app = readFileSync(new URL("../modules/app-shell/ui/workspace-app.tsx", import.meta.url), "utf8");
   assert.match(app, /useAppOfflineOffer\(boot\.user\.id, boot\.workspace\.id, !!boot\.workspace\.guest, !!boot\.user\.demo\)/);
   assert.match(app, /\{appOfflineNotice\}/);
-  const hook = readFileSync(new URL("../components/app-offline-offer.tsx", import.meta.url), "utf8");
+  const hook = readFileSync(new URL("../modules/mobile/ui/app-offline-offer.tsx", import.meta.url), "utf8");
   // The same switch-on as Settings → Offline & devices.
   assert.match(hook, /enable: enableOffline/);
 });

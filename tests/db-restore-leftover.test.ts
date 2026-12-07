@@ -1,4 +1,4 @@
-// A restore of a SQLite backup into PostgreSQL (lib/db-restore.ts, #902):
+// A restore of a SQLite backup into PostgreSQL (modules/platform/db-restore.ts, #902):
 // the loaded file leaves the data folder, and the state before is always
 // the live database – a SQLite file left there earlier is kept aside, not
 // taken for it. The loading itself is PostgreSQL's (tests/db-snapshot.test.ts);
@@ -11,8 +11,8 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-restore-leftover-"));
-const { run, id } = await import("../lib/db");
-const { restorePendingIntoPostgres } = await import("../lib/db-restore");
+const { run, id } = await import("../modules/platform/db");
+const { restorePendingIntoPostgres } = await import("../modules/platform/db-restore");
 
 const live = process.env.FLOWPLAN_DATA_DIR;
 const uid = id();

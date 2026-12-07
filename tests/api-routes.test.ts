@@ -1,4 +1,4 @@
-// The API's one catch-all route (app/api/[...path]/route.ts, lib/api-routes.ts):
+// The API's one catch-all route (app/api/[...path]/route.ts, modules/platform/api-routes.ts):
 // every handler under app/api is in its table, and the table routes like
 // Next.js would route the same files as route files of their own.
 import { test } from "node:test";
@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createRequire } from "node:module";
-import { apiRoutes, matchApiRoute, routeMethod, type RouteModule } from "../lib/api-routes";
+import { apiRoutes, matchApiRoute, routeMethod, type RouteModule } from "../modules/platform/api-routes";
 
 const require = createRequire(import.meta.url);
 const { getSortedRoutes } = require("next/dist/shared/lib/router/utils/sorted-routes") as {

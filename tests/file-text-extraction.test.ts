@@ -3,17 +3,17 @@ import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-ocr-"));
-const { writeZip } = await import("../lib/archive");
-const { officeText, officeKind } = await import("../lib/office-text");
-const { ocrImage, stopOcr } = await import("../lib/ocr");
-const { pdfScanImages, pdfText } = await import("../lib/pdf-text");
-const { run, id } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap } = await import("../lib/api");
-const { extractPendingFileTexts } = await import("../lib/file-text");
-const { searchWorkspace } = await import("../lib/search-index");
+const { writeZip } = await import("../modules/import-export/archive");
+const { officeText, officeKind } = await import("../modules/viewers/office-text");
+const { ocrImage, stopOcr } = await import("../modules/files/ocr");
+const { pdfScanImages, pdfText } = await import("../modules/pdf/pdf-text");
+const { run, id } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { extractPendingFileTexts } = await import("../modules/files/file-text");
+const { searchWorkspace } = await import("../modules/search/search-index");
 after(() => stopOcr());
 
 const zip = (files: Record<string, string>) =>

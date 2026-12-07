@@ -1,4 +1,4 @@
-// My tasks → the menu of a task (#882, components/my-task-menu.tsx): a right
+// My tasks → the menu of a task (#882, modules/tasks/ui/my-task-menu.tsx): a right
 // click on a row or card, Shift+F10 on a focused row, a long press on
 // phones. A task in a document gets the editor's five states, "Verschieben
 // nach …", "Öffnen" and "Aufgabe löschen" (with "Rückgängig"); a record its

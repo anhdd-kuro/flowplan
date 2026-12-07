@@ -151,7 +151,7 @@ test("relation cells show record icons and open related records on top of the ta
 
   // Ctrl/⌘-click keeps the link: the customer in its database, in a new
   // tab – on tablets and computers since #279 a tab of the app
-  // (components/frame-tabs.tsx), on phones the browser's.
+  // (modules/app-shell/ui/frame-tabs.tsx), on phones the browser's.
   if (testInfo.project.name === "desktop") {
     await link("Acme").click({ modifiers: ["ControlOrMeta"] });
     await expect(page).toHaveURL(new RegExp(`page=${customers}.*row=${acme}`));

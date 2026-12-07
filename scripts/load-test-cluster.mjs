@@ -149,7 +149,7 @@ async function measure(count, s3) {
     FLOWPLAN_METRICS_TOKEN: metricsToken,
     FLOWPLAN_METRICS_LOOP: "1",
     FLOWPLAN_TRUSTED_PROXIES: "1",
-    // The keys every instance shares (lib/cluster/config.ts).
+    // The keys every instance shares (modules/platform/cluster/config.ts).
     FLOWPLAN_SECRETS_KEY: sharedKeys.secrets,
     WEB_PUSH_PUBLIC_KEY: sharedKeys.push.publicKey,
     WEB_PUSH_PRIVATE_KEY: sharedKeys.push.privateKey,

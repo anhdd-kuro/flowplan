@@ -1,4 +1,4 @@
-/* The inbox (components/inbox.tsx): days, groups, compact rows. The
+/* The inbox (modules/notifications/ui/inbox.tsx): days, groups, compact rows. The
    app's tokens; a few tints of its own for the groups, light and dark. */
 .inbox {
   --inbox-red: #b42318;

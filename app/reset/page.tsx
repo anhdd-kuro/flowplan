@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import ResetPassword from "@/components/reset-password";
-import { serverT } from "@/lib/i18n-server";
-import { authFrame } from "@/lib/auth-frame";
+import ResetPassword from "@/modules/auth/ui/reset-password";
+import { serverT } from "@/modules/i18n/i18n-server";
+import { authFrame } from "@/modules/auth/auth-frame";
 export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> {
   return {

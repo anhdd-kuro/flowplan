@@ -51,7 +51,7 @@ async function setup(page: Page, mock: Mock, title: string) {
   await command({ action: "admin.ai", settings: { enabled: true, provider: { kind: "openai", baseUrl: mock.base, model: "mock-model", embeddingModel: "" } } });
   await command({ action: "ai.settings", enabled: true });
   const created = await command({ action: "page.create", spaceId: boot.spaces[0].id, title, kind: "document" });
-  const { htmlState } = await import("../../lib/document-server");
+  const { htmlState } = await import("../../modules/documents/document-server");
   const generation = (await (await page.request.get(`/api/pages/${created.id}`)).json()).generation;
   const html = "<p>Rechnung Nr. 4711 der Stadtwerke Musterstadt vom 2. Dezember 2026 für Strom im November.</p>";
   await command({ action: "document.sync", pageId: created.id, generation, update: Buffer.from(htmlState(html)).toString("base64") });

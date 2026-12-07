@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-const source = readFileSync(new URL("../components/editor.tsx", import.meta.url), "utf8");
+const source = readFileSync(new URL("../modules/documents/ui/editor.tsx", import.meta.url), "utf8");
 
 test("alone in a document, a save waits for a pause in typing, at most 10 s (#515)", () => {
   assert.match(source, /const SAVE_SOON_MS = 80;/);

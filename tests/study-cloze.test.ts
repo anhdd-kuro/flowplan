@@ -3,13 +3,13 @@
 // hidden and the others shown, and the mark through Markdown and back.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { clozeFilled, clozeHtml, clozeNumbers, parseClozeText } from "../lib/study-cloze";
-import { deriveCards } from "../lib/study-content";
-import { studySettingsSchema } from "../lib/study-schema";
-import { htmlToMarkdown } from "../lib/markdown";
-import { markdownToRawHtml } from "../lib/markdown-html";
-import { cleanHtml } from "../lib/document-server";
-import type { Field } from "../lib/types";
+import { clozeFilled, clozeHtml, clozeNumbers, parseClozeText } from "../modules/study/study-cloze";
+import { deriveCards } from "../modules/study/study-content";
+import { studySettingsSchema } from "../modules/study/study-schema";
+import { htmlToMarkdown } from "../modules/import-export/markdown";
+import { markdownToRawHtml } from "../modules/import-export/markdown-html";
+import { cleanHtml } from "../modules/documents/document-server";
+import type { Field } from "../modules/shared/types";
 
 test("parseClozeText: answers, hints, several numbers", () => {
   assert.deepEqual(parseClozeText("Die Hauptstadt von {{c1::Frankreich}} ist {{c2::Paris::Stadt}}."), [

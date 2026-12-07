@@ -3,7 +3,7 @@ import { DatabaseSync } from "node:sqlite";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { join } from "node:path";
 
-// Tabs and frames (#279, components/frame-tabs.tsx): ⌘/Ctrl-click opens new
+// Tabs and frames (#279, modules/app-shell/ui/frame-tabs.tsx): ⌘/Ctrl-click opens new
 // tabs, a tab is reordered by dragging and closed with ×, ⌘/Ctrl+Shift-click
 // opens the other frame, a tab is dragged into it, a reload brings the
 // layout back, back and forward go through each tab's own history – and
@@ -41,7 +41,7 @@ const back = (page: Page) => page.locator(".topbar .history-button[data-directio
 const forward = (page: Page) => page.locator(".topbar .history-button[data-direction=forward]");
 
 // A pointer drag from one element to a point (the tabs use pointer events),
-// once the page's cross-fade (lib/view-transition.ts) is over.
+// once the page's cross-fade (modules/app-shell/view-transition.ts) is over.
 async function drag(page: Page, from: Locator, to: { x: number; y: number }) {
   await page.waitForFunction(() => !document.documentElement.dataset.viewTransition);
   const box = (await from.boundingBox())!;

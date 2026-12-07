@@ -1,4 +1,4 @@
-// The endpoints of an instance move on the OLD instance (lib/instance-move.ts),
+// The endpoints of an instance move on the OLD instance (modules/admin/instance-move.ts),
 // for the new instance only: Authorization: Bearer fpmove_… (the move token
 // from Administration → Speicher & Sicherung → Instanz umziehen). No session,
 // no cookie: a request from a browser carries no such token, so no other
@@ -10,11 +10,11 @@
 //   GET  env                 configuration: names and keyed hashes only
 //   POST freeze              read-only for the final copy
 //   POST finish              the move is done: banner, token used up
-import { limitedRequest } from "@/lib/request-body";
-import { serverError } from "@/lib/request-context";
-import { HttpError } from "@/lib/auth";
-import { authorizeMove, envReport, finishSource, freezeSource, moveManifest, movePath, serveMoveFile, serveMoveUpload, snapshotPath } from "@/lib/instance-move";
-import { localCacheMode } from "@/lib/storage";
+import { limitedRequest } from "@/modules/platform/request-body";
+import { serverError } from "@/modules/platform/request-context";
+import { HttpError } from "@/modules/auth/auth";
+import { authorizeMove, envReport, finishSource, freezeSource, moveManifest, movePath, serveMoveFile, serveMoveUpload, snapshotPath } from "@/modules/admin/instance-move";
+import { localCacheMode } from "@/modules/files/storage";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 

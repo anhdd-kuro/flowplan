@@ -1,7 +1,7 @@
-// Which Authentication-Results header the sender check trusts (lib/mail-auth.ts).
+// Which Authentication-Results header the sender check trusts (modules/capture/mail-auth.ts).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mailVerdict, parseAuthResults, verdictFromResults } from "../lib/mail-auth";
+import { mailVerdict, parseAuthResults, verdictFromResults } from "../modules/capture/mail-auth";
 
 const from = "ceo@victim.example";
 const AR = "Authentication-Results";

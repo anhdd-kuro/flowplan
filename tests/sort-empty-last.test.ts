@@ -1,8 +1,8 @@
 // Sorting puts records with an empty value last, in both directions (#551).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import type { Field, Row, View } from "../lib/types";
-import { queryRows } from "../lib/database";
+import type { Field, Row, View } from "../modules/shared/types";
+import { queryRows } from "../modules/databases/database";
 
 const fields: Field[] = [
   { id: "title", name: "Name", type: "text" },

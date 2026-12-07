@@ -7,17 +7,17 @@ import assert from "node:assert/strict";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-disclosure-"));
 process.env.APP_URL = "https://flowplan.example.test";
 process.env.FLOWPLAN_VERSION = "0.6.0";
 delete process.env.FLOWPLAN_PUBLIC_API_DOCS;
 delete process.env.FLOWPLAN_METRICS_TOKEN;
-const { run, id } = await import("../lib/db");
-const { hash, cookieName } = await import("../lib/auth");
-const { createApiToken } = await import("../lib/api-tokens");
-const { disclosedVersion, apiDocsAllowed } = await import("../lib/instance-disclosure");
+const { run, id } = await import("../modules/platform/db");
+const { hash, cookieName } = await import("../modules/auth/auth");
+const { createApiToken } = await import("../modules/auth/api-tokens");
+const { disclosedVersion, apiDocsAllowed } = await import("../modules/admin/instance-disclosure");
 const openapiRoute = await import("../app/api/openapi.json/handler");
 const healthRoute = await import("../app/api/health/handler");
 

@@ -3,15 +3,15 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-notification-defaults-"));
 process.env.SMTP_HOST = "smtp.example.test";
 process.env.SMTP_FROM = "flowplan@example.test";
-const { run, one, all, id } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap } = await import("../lib/api");
-const { recordPageEdit } = await import("../lib/page-activity");
-const { queueNotificationDigests } = await import("../lib/mail");
+const { run, one, all, id } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { recordPageEdit } = await import("../modules/documents/page-activity");
+const { queueNotificationDigests } = await import("../modules/notifications/mail");
 
 async function person(name: string): Promise<Identity> {
   const uid = id();

@@ -3,14 +3,14 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity, Page } from "../lib/types";
+import type { Identity, Page } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-transfer-"));
-const { run, id, one, all } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap, pageData } = await import("../lib/api");
-const { aiMayRead, aiBlockInfo, setAiBlock, aiRules } = await import("../lib/ai/access");
-const { listRowTrash } = await import("../lib/row-trash");
-const { myTasks } = await import("../lib/doc-tasks");
+const { run, id, one, all } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap, pageData } = await import("../modules/platform/api");
+const { aiMayRead, aiBlockInfo, setAiBlock, aiRules } = await import("../modules/ai/access");
+const { listRowTrash } = await import("../modules/databases/row-trash");
+const { myTasks } = await import("../modules/tasks/doc-tasks");
 
 async function account(name: string) {
   const uid = id();

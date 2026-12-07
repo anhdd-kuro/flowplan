@@ -1,8 +1,8 @@
 import { test, expect, type Page } from "@playwright/test";
 import { linkedPdf } from "../helpers/pdf-links";
 
-// Links and the outline of imported PDFs (#813, lib/pdf-links.ts,
-// components/pdf-links.tsx), with a PDF made at test time
+// Links and the outline of imported PDFs (#813, modules/pdf/pdf-links.ts,
+// modules/pdf/ui/pdf-links.tsx), with a PDF made at test time
 // (tests/helpers/pdf-links.ts): in the PDF viewer an internal link jumps
 // to its page, an external one asks first, the contents list jumps; a
 // notebook made from the PDF takes the outline into its contents and its
@@ -36,7 +36,7 @@ test("PDF viewer: internal links jump, external links ask, the contents list jum
   });
   const { url } = await uploaded.json();
   const data = await (await page.request.get(`/api/pages/${id}`)).json();
-  const { htmlState } = await import("../../lib/document-server");
+  const { htmlState } = await import("../../modules/documents/document-server");
   await command({
     action: "document.sync",
     workspaceId: boot.workspace.id,

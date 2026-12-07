@@ -1,4 +1,4 @@
-// "Zugang für jemanden anfragen" (#528, lib/share-requests.ts): a reader
+// "Zugang für jemanden anfragen" (#528, modules/workspaces/share-requests.ts): a reader
 // asks those who may share a page to give someone read access; approving
 // is Share → People → View → Add, the first decision wins.
 import { test } from "node:test";
@@ -6,15 +6,15 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity, User } from "../lib/types";
+import type { Identity, User } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-share-requests-"));
-const { run, one, all, id } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap } = await import("../lib/api");
-const { requirePage } = await import("../lib/permissions");
-const { acceptInvites } = await import("../lib/auth");
-const { pageShares } = await import("../lib/page-share");
-const requests = await import("../lib/share-requests");
+const { run, one, all, id } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { requirePage } = await import("../modules/workspaces/permissions");
+const { acceptInvites } = await import("../modules/auth/auth");
+const { pageShares } = await import("../modules/workspaces/page-share");
+const requests = await import("../modules/workspaces/share-requests");
 
 async function person(name: string): Promise<Identity> {
   const uid = id();
@@ -222,7 +222,7 @@ test("encrypted spaces, journals behind a PIN and removed accounts", async () =>
   await run("INSERT INTO members VALUES(?,?,?)", wid, leo.id, "viewer");
   await as(leo)({ action: "share.request", pageId: doc, email: "yan@example.test" });
   await run("UPDATE users SET disabled=1 WHERE id=?", leo.id);
-  const { deleteAccount } = await import("../lib/account-deletion");
+  const { deleteAccount } = await import("../modules/auth/account-deletion");
   await deleteAccount({ ...ada, isAdmin: true }, leo.id);
   assert.equal(await one("SELECT 1 FROM access_requests WHERE requested_by=?", leo.id), undefined);
   // Pages of an encrypted space can't be asked for (their dialog is "Mitglieder").

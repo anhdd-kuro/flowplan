@@ -1,5 +1,5 @@
-// Sign-in through a trusted reverse proxy (lib/proxy-auth.ts,
-// lib/proxy-auth-config.ts): YunoHost's SSOwat and Authelia/Authentik
+// Sign-in through a trusted reverse proxy (modules/auth/proxy-auth.ts,
+// modules/auth/proxy-auth-config.ts): YunoHost's SSOwat and Authelia/Authentik
 // forward auth name the person in request headers.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -8,10 +8,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-proxy-auth-"));
 for (const key of Object.keys(process.env)) if (key.startsWith("AUTH_PROXY_")) delete process.env[key];
-const { run, one, id } = await import("../lib/db");
-const { hash, identityFromToken, adminGroup } = await import("../lib/auth");
-const config = await import("../lib/proxy-auth-config");
-const { proxySignInStep, proxyStepCookies, withSessionCookie, sessionCookieValue, PROXY_ISSUER } = await import("../lib/proxy-auth");
+const { run, one, id } = await import("../modules/platform/db");
+const { hash, identityFromToken, adminGroup } = await import("../modules/auth/auth");
+const config = await import("../modules/auth/proxy-auth-config");
+const { proxySignInStep, proxyStepCookies, withSessionCookie, sessionCookieValue, PROXY_ISSUER } = await import("../modules/auth/proxy-auth");
 
 // The peer address as the stamp writes it (installPeerStamp on a stand-in
 // for http.Server).
@@ -168,7 +168,7 @@ test("a proxy session ends when the header names someone else or nobody", async 
   // Signed out at the portal: the header is gone.
   assert.deepEqual(await proxySignInStep(request({}, { cookie: second })), { kind: "end" });
   assert.equal(await sessionRow(second), undefined);
-  // The same for requests that do not pass proxy.ts (lib/auth.ts).
+  // The same for requests that do not pass proxy.ts (modules/auth/auth.ts).
   const third = await signIn(request(person("grace")));
   assert.ok(await identityFromToken(third, request(person("grace"))));
   assert.equal(await identityFromToken(third, request({})), null);

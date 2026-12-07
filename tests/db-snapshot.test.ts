@@ -1,4 +1,4 @@
-// lib/db-snapshot.ts and lib/db-restore.ts on both databases: a table
+// modules/platform/db-snapshot.ts and modules/platform/db-restore.ts on both databases: a table
 // larger than one batch goes into the backup file and comes back whole
 // (Postgres: cursor batches out, a few hundred rows per INSERT in).
 import { test } from "node:test";
@@ -8,9 +8,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-tests-"));
-const { run, one, id, transaction } = await import("../lib/db");
-const { snapshotDatabase } = await import("../lib/db-snapshot");
-const { loadSqliteFile } = await import("../lib/db-restore");
+const { run, one, id, transaction } = await import("../modules/platform/db");
+const { snapshotDatabase } = await import("../modules/platform/db-snapshot");
+const { loadSqliteFile } = await import("../modules/platform/db-restore");
 const { onPostgres } = await import("./helpers/backend");
 
 const ROWS = 1234;

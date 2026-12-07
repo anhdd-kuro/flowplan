@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { legalLinks } from "../lib/legal-links";
+import { legalLinks } from "../modules/platform/legal-links";
 
 test("legal links appear only when set, and only as web addresses", () => {
   delete process.env.IMPRINT_URL;

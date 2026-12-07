@@ -9,7 +9,7 @@ import { syncBuiltinESMExports } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-ssrf-"));
-const { safeFetch, safeSend } = await import("../lib/safe-fetch");
+const { safeFetch, safeSend } = await import("../modules/platform/safe-fetch");
 
 // A self-signed certificate for localhost, made for this run.
 function certificate() {

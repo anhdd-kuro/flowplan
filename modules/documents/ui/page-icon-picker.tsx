@@ -1,0 +1,65 @@
+"use client";
+// The page icon dialog ("Seiten-Icon": emoji, icon set, image and size),
+// the same for the main frame (modules/app-shell/ui/workspace-app.tsx) and the split
+// view's right frame (modules/app-shell/ui/split-pane.tsx, #652), for every kind of
+// page. The tabs Emoji · Symbole · Bild and "Symbol entfernen" (#787) are
+// the record icon dialog's as well (modules/ui/ui/icon-choice.tsx, #788);
+// without an icon the page shows its kind's icon again.
+import { useT } from "@/modules/i18n/ui/i18n";
+import { Select } from "@/modules/ui/ui/select";
+import { Modal } from "@/modules/ui/ui/ui";
+import type { PageImage } from "@/modules/documents/page-appearance";
+import { hasOwnIcon } from "@/modules/documents/page-link-icons";
+import type { Page } from "@/modules/shared/types";
+import dynamic from "next/dynamic";
+import { loadView } from "@/modules/ui/ui/view-fallback";
+// Loads when the dialog opens (#788): neither the shell nor the database
+// view carries the icon tabs.
+const IconChoice = dynamic(() => loadView(() => import("@/modules/ui/ui/icon-choice").then((m) => ({ default: m.IconChoice }))), { ssr: false });
+
+export function PageIconPicker({
+  open,
+  page,
+  images,
+  onClose,
+  act,
+}: {
+  open: boolean;
+  page: Page | undefined;
+  images: PageImage[];
+  onClose: () => void;
+  // Runs the command; a falsy result (refused) keeps the dialog open.
+  act: (body: Record<string, unknown>) => Promise<unknown>;
+}) {
+  const t = useT();
+  const choose = async (icon: string) => {
+    if (!page) return;
+    if (await act({ action: "page.update", pageId: page.id, patch: { icon } })) onClose();
+  };
+  return (
+    <Modal open={open} sheet onClose={onClose} title={t("Seiten-Icon", "Page icon")}>
+      {open && page && (
+        <IconChoice
+          current={page.icon}
+          label={t("Art des Seitensymbols", "Kind of page icon")}
+          onSelect={choose}
+          image={{ pageId: page.id, images }}
+          onRemove={hasOwnIcon(page.icon) ? () => void choose("") : undefined}
+        >
+          <label className="icon-size">
+            {t("Größe", "Size")}
+            <Select
+              aria-label={t("Symbolgröße", "Icon size")}
+              value={page.icon_size || ""}
+              onChange={(e) => void act({ action: "page.update", pageId: page.id, patch: { icon_size: e.target.value } })}
+            >
+              <option value="">{t("Standard", "Default")}</option>
+              <option value="small">{t("Klein", "Small")}</option>
+              <option value="large">{t("Groß", "Large")}</option>
+            </Select>
+          </label>
+        </IconChoice>
+      )}
+    </Modal>
+  );
+}

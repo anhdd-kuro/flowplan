@@ -1,11 +1,11 @@
 import { NextResponse } from "next/server";
-import { buildInfo } from "@/lib/build-info";
+import { buildInfo } from "@/modules/platform/build-info";
 import { accessSync, constants, mkdirSync } from "node:fs";
 import { resolve } from "node:path";
-import { sessionIdentityFromRequest } from "@/lib/auth";
-import { one } from "@/lib/db";
-import { metricsAuthorized } from "@/lib/instance-ops";
-import { storageStatus, uploadCacheStatus } from "@/lib/storage";
+import { sessionIdentityFromRequest } from "@/modules/auth/auth";
+import { one } from "@/modules/platform/db";
+import { metricsAuthorized } from "@/modules/admin/instance-ops";
+import { storageStatus, uploadCacheStatus } from "@/modules/files/storage";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

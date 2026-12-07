@@ -1,9 +1,9 @@
-// The ink on a shared or published PDF, read-only (lib/ink-store.ts).
-import { serverError } from "@/lib/request-context";
+// The ink on a shared or published PDF, read-only (modules/pdf/ink-store.ts).
+import { serverError } from "@/modules/platform/request-context";
 import { NextResponse } from "next/server";
-import { HttpError } from "@/lib/auth";
-import { publicFileInk } from "@/lib/ink-store";
-import { withShareRequest } from "@/lib/share-access";
+import { HttpError } from "@/modules/auth/auth";
+import { publicFileInk } from "@/modules/pdf/ink-store";
+import { withShareRequest } from "@/modules/publishing/share-access";
 
 export const dynamic = "force-dynamic";
 

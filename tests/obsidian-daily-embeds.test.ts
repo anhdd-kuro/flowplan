@@ -6,17 +6,17 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-obsidian-daily-"));
-const { all, one, run, id } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { bootstrap } = await import("../lib/api");
-const { writeZip } = await import("../lib/archive");
-const { importFromSource } = await import("../lib/importers");
-const { parseObsidian } = await import("../lib/importers/obsidian");
-const { compileDateFormat, vaultConfig, templateVariables } = await import("../lib/importers/obsidian-daily");
-const { embedTranscluder, countNoteEmbeds } = await import("../lib/importers/obsidian-embeds");
-const { importReport } = await import("../lib/importers/types");
+const { all, one, run, id } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { bootstrap } = await import("../modules/platform/api");
+const { writeZip } = await import("../modules/import-export/archive");
+const { importFromSource } = await import("../modules/import-export/importers");
+const { parseObsidian } = await import("../modules/import-export/importers/obsidian");
+const { compileDateFormat, vaultConfig, templateVariables } = await import("../modules/import-export/importers/obsidian-daily");
+const { embedTranscluder, countNoteEmbeds } = await import("../modules/import-export/importers/obsidian-embeds");
+const { importReport } = await import("../modules/import-export/importers/types");
 
 const vault = (files: Record<string, string>) => new Map(Object.entries(files).map(([k, v]) => [k, Buffer.from(v)]));
 const dateOf = (format: string, name: string) => {

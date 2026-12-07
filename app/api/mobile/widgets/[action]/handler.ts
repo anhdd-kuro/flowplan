@@ -1,17 +1,17 @@
-import { limitedRequest, readFormData, readTextLimited } from "@/lib/request-body";
+import { limitedRequest, readFormData, readTextLimited } from "@/modules/platform/request-body";
 import { NextResponse } from "next/server";
-import { HttpError } from "@/lib/auth";
-import { withDevice } from "@/lib/mobile-device-route";
-import { limitWidgets, widgetKinds, widgetOptions, widgetsData, type WidgetKind } from "@/lib/mobile-widgets";
-import { SHARE_MAX_FILES, widgetAction, type UploadFile } from "@/lib/mobile-widget-actions";
-import { withIdempotency } from "@/lib/idempotency";
-import { maxUploadMbFor } from "@/lib/user-limits";
+import { HttpError } from "@/modules/auth/auth";
+import { withDevice } from "@/modules/mobile/mobile-device-route";
+import { limitWidgets, widgetKinds, widgetOptions, widgetsData, type WidgetKind } from "@/modules/mobile/mobile-widgets";
+import { SHARE_MAX_FILES, widgetAction, type UploadFile } from "@/modules/mobile/mobile-widget-actions";
+import { withIdempotency } from "@/modules/platform/idempotency";
+import { maxUploadMbFor } from "@/modules/admin/user-limits";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 // Configurable widgets, Live Activities and Shortcuts of the mobile apps
-// (lib/mobile-widgets.ts), only with the device token (Bearer fpd_…):
+// (modules/mobile/mobile-widgets.ts), only with the device token (Bearer fpd_…):
 // GET  /api/mobile/widgets/options?kind=…[&pageId=…]
 // POST /api/mobile/widgets/data      { today, zone, lang, widgets: [{ id, kind, config }] }
 // POST /api/mobile/widgets/action    { action, … } (JSON), or multipart/form-data
@@ -42,7 +42,7 @@ async function jsonBody(req: Request) {
 }
 
 // Widget actions with Idempotency-Key (the apps send one per tap and keep
-// it for retries, lib/idempotency.ts); the data refresh only reads.
+// it for retries, modules/platform/idempotency.ts); the data refresh only reads.
 export const POST = withIdempotency(handlePOST, { skip: (req) => !new URL(req.url).pathname.endsWith("/action") });
 async function handlePOST(req: Request, { params }: { params: Promise<{ action: string }> }) {
   const { action } = await params;

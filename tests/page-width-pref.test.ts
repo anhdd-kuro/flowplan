@@ -1,5 +1,5 @@
-// "Seiten in voller Breite anzeigen" (#257, lib/page-width-pref.ts,
-// lib/user-page-width.ts): every page at full width for one person, saved
+// "Seiten in voller Breite anzeigen" (#257, modules/documents/page-width-pref.ts,
+// modules/documents/user-page-width.ts): every page at full width for one person, saved
 // on the server, validated and delivered with the bootstrap; the pages'
 // own "Volle Breite" stays as stored.
 import { test } from "node:test";
@@ -7,13 +7,13 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-page-width-"));
-const { run, id, one } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap } = await import("../lib/api");
-const pref = { ...(await import("../lib/page-width-pref")), ...(await import("../lib/page-width-pref-client")) };
-const { commandActions } = await import("../lib/openapi");
+const { run, id, one } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap } = await import("../modules/platform/api");
+const pref = { ...(await import("../modules/documents/page-width-pref")), ...(await import("../modules/documents/page-width-pref-client")) };
+const { commandActions } = await import("../modules/platform/openapi");
 
 async function account(name: string) {
   const uid = id();

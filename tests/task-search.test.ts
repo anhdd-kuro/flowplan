@@ -1,7 +1,7 @@
-// Searching My tasks (#865, lib/task-search.ts).
+// Searching My tasks (#865, modules/tasks/task-search.ts).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { matchesSearch, searchWords, similarTasks } from "../lib/task-search";
+import { matchesSearch, searchWords, similarTasks } from "../modules/tasks/task-search";
 
 test("the search field: every word, in the title or the page's name, without case or accents", () => {
   assert.equal(matchesSearch("", ["Angebot prüfen"]), true);

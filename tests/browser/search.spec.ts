@@ -116,7 +116,7 @@ test("quick search finds compound words and records, filters by kind and opens e
 // #610: the palette keeps its state to itself – opening it, typing and the
 // recently viewed list arriving do not render the workspace (sidebar tree,
 // open page) again. Counted by the browser specs' build only
-// (components/workspace-app.tsx). Something else may render the workspace
+// (modules/app-shell/ui/workspace-app.tsx). Something else may render the workspace
 // meanwhile (a refresh, a presence update), so one quiet opening out of a
 // few is enough; before #610 every opening rendered it at least twice.
 test("opening the quick search and typing do not render the workspace", async ({ page }, info) => {

@@ -1,13 +1,13 @@
-import { exportPrintHtml } from "@/lib/export-pdf";
-import { exportRoute, selection } from "@/lib/export-route";
-import { printOptionsFromQuery } from "@/lib/print-options";
+import { exportPrintHtml } from "@/modules/import-export/export-pdf";
+import { exportRoute, selection } from "@/modules/import-export/export-route";
+import { printOptionsFromQuery } from "@/modules/import-export/print-options";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 // A page with its sub-pages (?page=<id>&children=1) or a whole space
 // (?space=<id>) as one print view with a cover and a table of contents. The
-// browser turns it into a PDF (components/print-page.ts, printDocument);
+// browser turns it into a PDF (modules/import-export/ui/print-page.ts, printDocument);
 // opened directly, it is a plain page without scripts. `print` holds the
-// print options as JSON (#215, lib/print-options.ts printOptionsQuery).
+// print options as JSON (#215, modules/import-export/print-options.ts printOptionsQuery).
 export const GET = exportRoute(async (user, query, job) => {
   const result = await exportPrintHtml(user, selection(query), printOptionsFromQuery(query.get("print")), job);
   const name = encodeURIComponent(result.name).replace(/[!'()*]/g, (c) => "%" + c.charCodeAt(0).toString(16).toUpperCase());

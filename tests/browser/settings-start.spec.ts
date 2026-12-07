@@ -237,7 +237,7 @@ test("phones: the start page stacks, the list follows, a section opens full scre
   await expect.poll(() => page.evaluate(() => location.hash)).toBe("#settings");
 });
 
-// The live panels on top of "Instanz auf einen Blick" (components/settings/
+// The live panels on top of "Instanz auf einen Blick" (modules/settings/ui/
 // admin/live-panels.tsx): all at once in a grid, only those whose data or
 // feature is there, each linked to its section; phones show four and "Alle
 // Diagramme" (remembered on the device).

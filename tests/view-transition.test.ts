@@ -1,4 +1,4 @@
-// View transitions of the shell (lib/view-transition.ts) against a small
+// View transitions of the shell (modules/app-shell/view-transition.ts) against a small
 // stand-in for the browser: when they run, the order of changes, rapid
 // changes, the "Animationen" setting (#260) and taps that end them.
 import { test, beforeEach } from "node:test";
@@ -51,7 +51,7 @@ class FakeElement {
 }
 Object.assign(globalThis, { HTMLElement: FakeElement, SVGElement: class {} });
 
-const { transitionView, withoutViewTransition, holdViewTransitions, RAPID_MS, FADE_MS, viewTransitionRunning } = await import("../lib/view-transition");
+const { transitionView, withoutViewTransition, holdViewTransitions, RAPID_MS, FADE_MS, viewTransitionRunning } = await import("../modules/app-shell/view-transition");
 const later = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 // Each test starts after the rapid window of the previous one.
 beforeEach(async () => {

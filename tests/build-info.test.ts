@@ -1,7 +1,7 @@
 // The version line at the top of the server log (instrumentation.ts, #194).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { versionLine, type BuildInfo } from "../lib/build-info";
+import { versionLine, type BuildInfo } from "../modules/platform/build-info";
 
 const build: BuildInfo = {
   version: "0.9.3",

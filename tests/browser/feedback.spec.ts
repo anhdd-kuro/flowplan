@@ -5,7 +5,7 @@ import { join } from "node:path";
 
 // "Feedback" (#846): the "?" at the bottom of the sidebar opens the help
 // menu with "Fehler melden", "Idee vorschlagen" and "Im Discord fragen"
-// (GitHub's forms prefilled with diagnostic fields only, components/
+// (GitHub's forms prefilled with diagnostic fields only, modules/app-shell/ui/
 // help-menu.tsx); phones have them in the "Mehr" sheet, the quick search as
 // commands. "Feedback geht an" (Administration → Wartung & Hinweise) sends
 // them to a form of the instance – prefilled where it has matching

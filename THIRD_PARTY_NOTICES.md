@@ -4,7 +4,7 @@ Flowplan is free software under the [GNU AGPL-3.0](LICENSE). This file lists thi
 
 ## draw.io
 
-The Docker image ships the draw.io web app, the diagram editor of Flowplan's draw.io block (served under `/drawio/<version>/`, #454). It is not part of this repository: `scripts/drawio-fetch.mjs` downloads the release pinned in `scripts/drawio.json` from <https://github.com/jgraph/drawio/releases>, checks its SHA-256 and keeps the parts the embed mode needs, unchanged. Flowplan replaces only `js/PreConfig.js`, draw.io's file for a deployment's settings (`lib/drawio-bundle.ts`).
+The Docker image ships the draw.io web app, the diagram editor of Flowplan's draw.io block (served under `/drawio/<version>/`, #454). It is not part of this repository: `scripts/drawio-fetch.mjs` downloads the release pinned in `scripts/drawio.json` from <https://github.com/jgraph/drawio/releases>, checks its SHA-256 and keeps the parts the embed mode needs, unchanged. Flowplan replaces only `js/PreConfig.js`, draw.io's file for a deployment's settings (`modules/drawio/drawio-bundle.ts`).
 
 - Project: jgraph/drawio, <https://github.com/jgraph/drawio>
 - Copyright (c) JGraph Holdings Ltd and draw.io AG
@@ -14,7 +14,7 @@ draw.io bundles further open-source components under their own licences, whose n
 
 ## SheetJS Community Edition
 
-The server reads Apple Numbers files (`.numbers`, #790) with SheetJS CE (the npm package `xlsx`), only in `lib/sheet-numbers.ts`. Current versions are not on the npm registry (its `xlsx` 0.18.5 is outdated), so `package.json` installs version 0.20.3 from SheetJS's own CDN (`https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz`), pinned by its integrity hash in `pnpm-lock.yaml`. It ships unchanged in the server's `node_modules` and never reaches the browser.
+The server reads Apple Numbers files (`.numbers`, #790) with SheetJS CE (the npm package `xlsx`), only in `modules/viewers/sheet-numbers.ts`. Current versions are not on the npm registry (its `xlsx` 0.18.5 is outdated), so `package.json` installs version 0.20.3 from SheetJS's own CDN (`https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz`), pinned by its integrity hash in `pnpm-lock.yaml`. It ships unchanged in the server's `node_modules` and never reaches the browser.
 
 - Project: SheetJS, <https://sheetjs.com>, <https://git.sheetjs.com/sheetjs/sheetjs>
 - Copyright (C) 2012-present SheetJS LLC

@@ -1,0 +1,210 @@
+import { timelineSchema } from "./database-timeline";
+import { calendarSchema } from "./database-calendar";
+import { eventTextSchema } from "@/modules/calendar/calendar-event-text";
+import { gallerySchema } from "./database-gallery";
+import { feedSchema } from "./database-feed";
+import { chartSchema } from "./database-chart";
+import { studyViewSchema } from "@/modules/study/study-schema";
+import { filterSchema, filterGroupSchema } from "./database-filters";
+import { z } from "zod";
+import { OPTION_COLORS } from "./option-colors";
+import { MAX_ORDERED_ROWS } from "./row-order";
+import { LIST_TITLE_MAX, LIST_TITLE_MIN } from "./list-title-width";
+import { rollupAggregates } from "./rollups";
+import { calculationsSchema } from "./database-summary";
+import { fieldDefaultSchema } from "./field-defaults";
+const str = z.string().min(1).max(500);
+// Field-level permissions (modules/databases/field-access.ts).
+const accessRule = z.union([
+  z.enum(["all", "editors", "owners"]),
+  z.object({ groups: z.array(z.string().min(1).max(100)).min(1).max(50) }),
+]);
+export const fieldAccess = z.object({
+  read: accessRule.optional(),
+  write: accessRule.optional(),
+});
+export const field = z.object({
+  id: str,
+  name: str,
+  type: z.enum([
+    "text",
+    "number",
+    "date",
+    "select",
+    "multiselect",
+    "checkbox",
+    "url",
+    "email",
+    "phone",
+    "checklist",
+    "person",
+    "relation",
+    "rollup",
+    "formula",
+    "created_at",
+    "updated_at",
+    "created_by",
+    "updated_by",
+    "files",
+    "id",
+    "progress",
+    "time",
+    "sprint",
+    "aliases",
+  ]),
+  // Up to 100 own options; a property with the workspace's tags as its
+  // options (`tagOptions`) mirrors all tags (modules/databases/tag-fields.ts).
+  options: z.array(z.string().max(100)).max(1000).optional(),
+  tagOptions: z.boolean().optional(),
+  // A colour per option (#242, modules/databases/option-colors.ts).
+  optionColors: z
+    .record(z.string().max(100), z.enum(OPTION_COLORS))
+    .refine((colors) => Object.keys(colors).length <= 1000)
+    .optional(),
+  formula: z.string().max(2000).optional(),
+  relationPage: z.string().optional(),
+  relationField: z.string().optional(),
+  rollupField: z.string().optional(),
+  aggregate: z.enum(rollupAggregates).optional(),
+  rollupDisplay: z.enum(["number", "bar", "ring", "rating"]).optional(),
+  rollupMax: z.number().positive().finite().max(1e15).optional(),
+  format: z.string().max(40).optional(),
+  timeFormat: z.enum(["24", "12"]).optional(),
+  // Date properties without a time of day (#327).
+  noTime: z.boolean().optional(),
+  // Person properties with several people (#535).
+  multiPerson: z.boolean().optional(),
+  decimals: z.number().int().min(0).max(10).optional(),
+  // Own unit of a number property (#522), e.g. "kg": at most 12 characters,
+  // no control characters.
+  unit: z
+    .string()
+    .trim()
+    .max(12, "Einheit: höchstens 12 Zeichen.")
+    .regex(/^[^\p{Cc}\p{Cf}\p{Zl}\p{Zp}]*$/u, "Einheit: keine Steuerzeichen.")
+    .optional(),
+  parent: z.boolean().optional(),
+  parentField: z.string().max(500).optional(),
+  doneField: z.string().max(500).optional(),
+  doneValues: z.array(z.string().max(100)).max(50).optional(),
+  estimateField: z.string().max(500).optional(),
+  prefix: z.string().regex(/^[A-Z][A-Z0-9]{0,9}$/, "Präfix: Großbuchstaben und Ziffern, z. B. WEB.").optional(),
+  // AI property (modules/ai/database-fields.ts checks it further).
+  ai: z
+    .object({
+      prompt: z.string().trim().min(1).max(2000),
+      auto: z.boolean().optional(),
+      autoBy: z.string().max(100).optional(),
+    })
+    .optional(),
+  access: fieldAccess.optional(),
+  // "Standardwert" (#411, modules/databases/field-defaults.ts): what a new record gets
+  // when it has no value for the property.
+  defaultValue: fieldDefaultSchema.optional(),
+  // "Pflichtfeld" (#443, modules/databases/field-required.ts): new records get a value
+  // where one can be found, and the value cannot be cleared.
+  required: z.boolean().optional(),
+});
+export const view = z
+  .object({
+    id: str,
+    name: str,
+    type: z.enum([
+      "table",
+      "board",
+      "calendar",
+      "gallery",
+      "list",
+      "timeline",
+      "form",
+      "chart",
+      "feed",
+      "sprint",
+      // Flashcards (docs/specs/flashcards.md): the deck's overview and session.
+      "study",
+    ]),
+    chart: chartSchema.optional(),
+    study: studyViewSchema.optional(),
+    feed: feedSchema.optional(),
+    gallery: gallerySchema.optional(),
+    timeline: timelineSchema.optional(),
+    calendar: calendarSchema.optional(),
+    filters: z.array(filterSchema).max(30),
+    filterGroup: filterGroupSchema.optional(),
+    sorts: z
+      .array(z.object({ field: str, direction: z.enum(["asc", "desc"]) }))
+      .max(20),
+    groupBy: z.string().optional(),
+    // Opens first when the database is opened (otherwise the first view).
+    default: z.boolean().optional(),
+    tree: z.boolean().optional(),
+    wip: z
+      .record(z.string().max(2000), z.object({ max: z.number().int().min(1).max(999), lock: z.boolean().optional() }))
+      .refine((limits) => Object.keys(limits).length <= 100)
+      .optional(),
+    subGroupBy: z.string().max(200).optional(),
+    groupLevels: z.array(z.string().max(200)).max(3).optional(),
+    groupSettings: z
+      .object({
+        hideEmpty: z.boolean(),
+        sort: z.enum(["manual", "asc", "desc"]),
+        collapsed: z
+          .array(z.string().max(2000))
+          .max(1000)
+          .refine((keys) => new Set(keys).size === keys.length),
+        order: z
+          .array(z.string().max(2000))
+          .max(1000)
+          .refine((keys) => new Set(keys).size === keys.length)
+          .optional(),
+      })
+      .optional(),
+    dateField: z.string().optional(),
+    endDateField: z.string().optional(),
+    hiddenFields: z.array(z.string()).max(80).optional(),
+    fieldOrder: z
+      .array(z.string())
+      .max(80)
+      .refine((values) => new Set(values).size === values.length)
+      .optional(),
+    rowOrder: z
+      .array(z.string().uuid())
+      .max(MAX_ORDERED_ROWS)
+      .refine((values) => new Set(values).size === values.length)
+      .optional(),
+    groupRowOrder: z
+      .record(
+        z.string().max(2000),
+        z
+          .array(z.string().uuid())
+          .max(MAX_ORDERED_ROWS)
+          .refine((values) => new Set(values).size === values.length),
+      )
+      .refine((order) => Object.keys(order).length <= 1000)
+      .optional(),
+    columnWidths: z
+      .record(z.string(), z.number().int().min(80).max(800))
+      .optional(),
+    // List: the width of the title part of the rows (#932,
+    // modules/databases/list-title-width.ts); unset is the automatic layout.
+    listTitleWidth: z.number().int().min(LIST_TITLE_MIN).max(LIST_TITLE_MAX).optional(),
+    calculations: calculationsSchema.optional(),
+    recordOpen: z.enum(["center", "side", "full"]).optional(),
+    // "Seitenleiste" beside the view or over it (#392, modules/app-shell/side-panel.ts).
+    sidePanel: z.enum(["beside", "over"]).optional(),
+    // Table: "Zellen umbrechen" (#638) – cells show their whole content
+    // (text wraps, chips wrap), each row as tall as its tallest cell; unset
+    // is one line with an ellipsis.
+    wrapCells: z.boolean().optional(),
+    // Calendar and timeline: properties in the events of external calendars
+    // (#844, modules/calendar/calendar-event-text.ts).
+    eventText: eventTextSchema.optional(),
+  })
+  .superRefine((v, ctx) => {
+    if (v.filterGroup && v.filters.length)
+      ctx.addIssue({
+        code: "custom",
+        message:
+          "Einfache Filter und Filtergruppen nicht gleichzeitig angeben.",
+      });
+  });

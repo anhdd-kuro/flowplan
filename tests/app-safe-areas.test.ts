@@ -1,10 +1,10 @@
 // The Android app draws its own bars around the page; the page's safe areas
-// are zero there, unless the app hands them over (#61, lib/app-safe-areas.ts).
+// are zero there, unless the app hands them over (#61, modules/mobile/app-safe-areas.ts).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
-import { APP_BARS_ATTRIBUTE, APP_BARS_SCRIPT, appDrawsBars } from "../lib/app-safe-areas";
+import { APP_BARS_ATTRIBUTE, APP_BARS_SCRIPT, appDrawsBars } from "../modules/mobile/app-safe-areas";
 
 const ANDROID_APP =
   "Mozilla/5.0 (Linux; Android 15; 24117RN76G Build/AP3A.240617.008; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/141.0.7390.122 Mobile Safari/537.36 FlowplanMobile/1.0.3";

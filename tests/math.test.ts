@@ -4,10 +4,10 @@ import * as Y from "yjs";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { htmlState, stateHtml, cleanHtml } from "../lib/document-server";
-import { renderMath, mathError, MAX_MATH_LENGTH } from "../lib/math-render";
-import { documentPreview } from "../lib/document-preview";
-import type { Identity } from "../lib/types";
+import { htmlState, stateHtml, cleanHtml } from "../modules/documents/document-server";
+import { renderMath, mathError, MAX_MATH_LENGTH } from "../modules/math/math-render";
+import { documentPreview } from "../modules/documents/document-preview";
+import type { Identity } from "../modules/shared/types";
 const html =
   '<p>Die Gleichung <span data-math="E = mc^2" class="math-inline">E = mc^2</span> bleibt im Satz.</p><div data-math="\\frac{a}{b}" class="math-block">\\frac{a}{b}</div>';
 function roundtrip(source: string) {
@@ -61,13 +61,13 @@ test("math rendering distinguishes inline layout, validates errors and rejects t
   assert.doesNotMatch(renderMath("<img src=x onerror=alert(1)>", true), /<img/);
 });
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-math-"));
-const { run, id, one } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap, pageData } = await import("../lib/api");
-const { exportArchive, importArchive } = await import("../lib/archive");
+const { run, id, one } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap, pageData } = await import("../modules/platform/api");
+const { exportArchive, importArchive } = await import("../modules/import-export/archive");
 const { sharedContent, mutateSharedContent } =
-  await import("../lib/shared-content");
-const { replaceRowDocument } = await import("../lib/row-documents");
+  await import("../modules/publishing/shared-content");
+const { replaceRowDocument } = await import("../modules/databases/row-documents");
 const uid = id();
 await run(
   "INSERT INTO users(id,subject,name,email) VALUES(?,?,?,?)",

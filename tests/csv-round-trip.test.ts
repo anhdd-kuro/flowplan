@@ -1,10 +1,10 @@
-// The CSV export and import of a database view (components/database-view.tsx):
+// The CSV export and import of a database view (modules/databases/ui/database-view.tsx):
 // the apostrophe that keeps formula-like text from running in a spreadsheet
 // comes off again, and multi-select values with a comma stay one value.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import Papa from "papaparse";
-import { CSV_FORMULA, cellText, csvImportText, csvListValues } from "../lib/cell-text";
+import { CSV_FORMULA, cellText, csvImportText, csvListValues } from "../modules/databases/cell-text";
 
 // Export and import as the database view does them.
 const exported = (fields: string[], rows: unknown[][]) =>

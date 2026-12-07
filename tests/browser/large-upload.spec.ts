@@ -4,9 +4,9 @@ import { DatabaseSync } from "node:sqlite";
 import { join } from "node:path";
 
 // Large uploads (POST /api/upload, up to 10 GB): the body is streamed to
-// disk (lib/multipart-stream.ts) instead of being read into memory, and the
+// disk (modules/files/multipart-stream.ts) instead of being read into memory, and the
 // general 12 MB body limit of the API no longer applies to it. A 50 MB file
-// goes up with an Idempotency-Key (hashed on the way, lib/idempotency.ts),
+// goes up with an Idempotency-Key (hashed on the way, modules/platform/idempotency.ts),
 // comes back byte for byte (also by range), a retry is answered from the
 // store, and a file above the person's limit is refused with 413.
 test("a 50 MB upload streams to disk and comes back unchanged", async ({ browser }) => {

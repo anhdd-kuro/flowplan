@@ -1,4 +1,4 @@
-// The image library for covers (#831, lib/image-library.ts): the Pexels key
+// The image library for covers (#831, modules/files/image-library.ts): the Pexels key
 // (sealed, from the administration or PEXELS_API_KEY, never sent back), the
 // switch, who may use it, the thumbnails through the server, a chosen photo
 // stored like an upload with its attribution, the SSRF guard and the
@@ -8,17 +8,17 @@ import assert from "node:assert/strict";
 import { existsSync, mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 import { EXIF_MARK, pexelsMock, photo } from "./pexels-mock";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-image-library-"));
 delete process.env.PEXELS_API_KEY;
-const { id, run, one } = await import("../lib/db");
-const { command, bootstrap, pageData } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { saveInstanceSettings } = await import("../lib/instance-settings");
-const { fileCredit } = await import("../lib/file-credits");
-const lib = await import("../lib/image-library");
+const { id, run, one } = await import("../modules/platform/db");
+const { command, bootstrap, pageData } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { saveInstanceSettings } = await import("../modules/admin/instance-settings");
+const { fileCredit } = await import("../modules/files/file-credits");
+const lib = await import("../modules/files/image-library");
 
 async function user(name: string, extra: Partial<Identity> = {}): Promise<Identity> {
   const uid = id();

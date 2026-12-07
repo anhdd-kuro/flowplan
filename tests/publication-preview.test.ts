@@ -7,14 +7,14 @@ import { mkdtempSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-publication-preview-"));
 process.env.APP_URL = "https://flowplan.example.test";
-const { id, run, one } = await import("../lib/db");
-const { command, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { publicPage } = await import("../lib/publication");
-const { excerpt, publicationMetadata, publicationPreview } = await import("../lib/publication-meta");
+const { id, run, one } = await import("../modules/platform/db");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { publicPage } = await import("../modules/publishing/publication");
+const { excerpt, publicationMetadata, publicationPreview } = await import("../modules/publishing/publication-meta");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();

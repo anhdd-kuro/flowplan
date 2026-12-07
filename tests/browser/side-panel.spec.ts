@@ -2,10 +2,10 @@ import { test, expect, type CDPSession, type Page } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 import { samplePdf } from "../helpers/pdf";
 
-// The docked side panel (#392, components/side-panel.tsx): a record of a
+// The docked side panel (#392, modules/app-shell/ui/side-panel.tsx): a record of a
 // timeline beside the view (the view narrows, another bar switches the
 // record, ↑/↓, Escape, the width kept), on phones a page of its own; a PDF
-// beside a document or notebook (components/pdf-panel.tsx) with the shared
+// beside a document or notebook (modules/pdf/ui/pdf-panel.tsx) with the shared
 // annotations of the viewer, and a region taken with the lasso into the
 // page beside it as a picture whose caption leads back to the PDF page.
 // SIDE_PANEL_SCREENSHOTS=<dir> saves pictures of each state.
@@ -15,7 +15,7 @@ const origin = process.env.TEST_BASE_URL || "http://127.0.0.1:3000";
 const shots = process.env.SIDE_PANEL_SCREENSHOTS || "";
 type Point = { x: number; y: number };
 
-// The document state for some HTML (lib/document-server.ts), built in a
+// The document state for some HTML (modules/documents/document-server.ts), built in a
 // child process: Playwright's own module loader cannot load sanitize-html.
 const htmlUpdate = (html: string) =>
   execFileSync(
@@ -25,7 +25,7 @@ const htmlUpdate = (html: string) =>
       "tsx",
       "--input-type=module",
       "-e",
-      `import { htmlState } from "./lib/document-server.ts"; process.stdout.write(Buffer.from(htmlState(${JSON.stringify(html)})).toString("base64"));`,
+      `import { htmlState } from "./modules/documents/document-server.ts"; process.stdout.write(Buffer.from(htmlState(${JSON.stringify(html)})).toString("base64"));`,
     ],
     { cwd: new URL("../..", import.meta.url).pathname, stdio: ["ignore", "pipe", "ignore"] },
   ).toString();

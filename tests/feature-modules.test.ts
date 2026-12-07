@@ -1,4 +1,4 @@
-// Switched-off features (#378, lib/feature-modules.ts): stored per person
+// Switched-off features (#378, modules/feature-modules/feature-modules.ts): stored per person
 // with the instance's default for new accounts, read leniently, saved
 // strictly, an administrator's "back to the default" for one person or
 // everyone – and only ever the interface: nothing about access changes.
@@ -8,13 +8,13 @@ import { createHash, randomBytes } from "node:crypto";
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-modules-"));
 process.env.APP_URL = "https://flowplan.example.test";
 delete process.env.OIDC_ISSUER;
-const { FEATURE_MODULES, FIELD_MODULE, HOME_WIDGET_MODULE, OTHER_ENTRY_POINTS, PAGE_KIND_MODULE, SLASH_MODULE, VIEW_MODULE, hiddenModulesOf, isFeatureModule, moduleShownIn } = await import("../lib/feature-modules");
-const client = await import("../lib/feature-modules-client");
+const { FEATURE_MODULES, FIELD_MODULE, HOME_WIDGET_MODULE, OTHER_ENTRY_POINTS, PAGE_KIND_MODULE, SLASH_MODULE, VIEW_MODULE, hiddenModulesOf, isFeatureModule, moduleShownIn } = await import("../modules/feature-modules/feature-modules");
+const client = await import("../modules/feature-modules/feature-modules-client");
 // The person's side of the browser's copy (without the instance's `off`, #386).
 const choice = ({ hidden, own, standard }: { hidden: unknown; own: boolean; standard: unknown }) => ({ hidden, own, standard });
 
@@ -51,7 +51,7 @@ test("every entry point names a known feature; table, list, documents and databa
   // Comments (#794) are hidden where they show (tests/comments-module.test.ts).
   for (const module of FEATURE_MODULES) if (module !== "comments") assert.ok(used.has(module), module);
   // The "/" menu ids exist in the editor.
-  const editor = readFileSync("components/editor.tsx", "utf8");
+  const editor = readFileSync("modules/documents/ui/editor.tsx", "utf8");
   for (const id of Object.keys(SLASH_MODULE)) assert.ok(editor.includes(`id: "${id}"`), `slash entry ${id}`);
   assert.ok(moduleShownIn(["flashcards"], undefined));
   assert.ok(!moduleShownIn(["flashcards"], "flashcards"));
@@ -97,12 +97,12 @@ test("the browser's copy: the first bootstrap at once, a save wins over an older
 });
 
 // ---- stored per person ----
-const { id, one, run } = await import("../lib/db");
-const { command, bootstrap } = await import("../lib/api");
-const { identityFromToken, HttpError } = await import("../lib/auth");
-const { createWorkspace } = await import("../lib/seed");
-const { saveInstanceSettings, instanceSettings } = await import("../lib/instance-settings");
-const { runDataSteps, FEATURE_MODULES_STEP } = await import("../lib/data-steps");
+const { id, one, run } = await import("../modules/platform/db");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { identityFromToken, HttpError } = await import("../modules/auth/auth");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { saveInstanceSettings, instanceSettings } = await import("../modules/admin/instance-settings");
+const { runDataSteps, FEATURE_MODULES_STEP } = await import("../modules/platform/data-steps");
 
 async function account(name: string, admin = false) {
   const uid = id();

@@ -6,16 +6,16 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity, Page } from "../lib/types";
+import type { Identity, Page } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-search-visits-"));
-const { all, one, run, id } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap, database } = await import("../lib/api");
-const { searchWorkspace, recentlyVisited, refreshSearchIndex } = await import("../lib/search-index");
-const { recordSearchVisit, pruneSearchVisits, frecency, ENTRIES_KEPT, RETENTION_DAYS, VISITS_KEPT } = await import("../lib/search-visits");
-const { visitPage } = await import("../lib/page-activity");
-const { groupByDay, hitPath } = await import("../lib/search-palette");
-const { refreshSearchStats } = await import("../lib/search-store");
+const { all, one, run, id } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap, database } = await import("../modules/platform/api");
+const { searchWorkspace, recentlyVisited, refreshSearchIndex } = await import("../modules/search/search-index");
+const { recordSearchVisit, pruneSearchVisits, frecency, ENTRIES_KEPT, RETENTION_DAYS, VISITS_KEPT } = await import("../modules/search/search-visits");
+const { visitPage } = await import("../modules/documents/page-activity");
+const { groupByDay, hitPath } = await import("../modules/search/search-palette");
+const { refreshSearchStats } = await import("../modules/search/search-store");
 
 async function account(name: string) {
   const uid = id();
@@ -181,7 +181,7 @@ test("leaving the workspace takes the visits along", async () => {
   const guest = await account("visits-leaver");
   await run("INSERT INTO members VALUES(?,?,?)", wid, guest.id, "editor");
   await recordSearchVisit(guest, often);
-  const { removeFromWorkspace } = await import("../lib/workspace-lifecycle");
+  const { removeFromWorkspace } = await import("../modules/workspaces/workspace-lifecycle");
   await removeFromWorkspace(guest.id, wid);
   assert.equal(await one("SELECT 1 FROM search_visits WHERE user_id=?", guest.id), undefined);
 });
@@ -213,7 +213,7 @@ test("path per hit: space, parents, a record's database; stops at what is not re
 // #610: the quick search asks for the path of every row; the lookup by id
 // is built once per page list (a new list after a change gets its own).
 test("the id index is built once per list and follows a replaced list", async () => {
-  const { indexById } = await import("../lib/page-path");
+  const { indexById } = await import("../modules/documents/page-path");
   const list = [{ id: "a", title: "A" }, { id: "b", title: "B" }];
   const index = indexById(list);
   assert.equal(index.get("b")?.title, "B");

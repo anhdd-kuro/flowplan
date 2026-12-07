@@ -3,14 +3,14 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-my-security-"));
-const { run, id } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap } = await import("../lib/api");
-const { mySecurity } = await import("../lib/my-security");
-const { failed } = await import("../lib/local-auth");
-const { hashPasswordSync } = await import("../lib/local-auth");
+const { run, id } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { mySecurity } = await import("../modules/auth/my-security");
+const { failed } = await import("../modules/auth/local-auth");
+const { hashPasswordSync } = await import("../modules/auth/local-auth");
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
 const person = async (name: string, local = false) => {

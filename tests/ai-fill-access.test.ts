@@ -13,15 +13,15 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-ai-fill-acc
 process.env.APP_URL = "https://flowplan.example.test";
 process.env.FLOWPLAN_AI_REQUESTS_PER_HOUR = "100000";
 delete process.env.FLOWPLAN_AI;
-const { run, one, id } = await import("../lib/db");
-const { createWorkspace, createPage } = await import("../lib/seed");
-const { identityFromToken } = await import("../lib/auth");
-const { command, database } = await import("../lib/api");
-const { queueAiCells, processAiCellJobs, processAutoDirty } = await import("../lib/ai/database");
-const { fillInputFieldIds } = await import("../lib/ai/database-fields");
-const { hiddenFieldsFor, stripCells } = await import("../lib/field-access");
+const { run, one, id } = await import("../modules/platform/db");
+const { createWorkspace, createPage } = await import("../modules/workspaces/seed");
+const { identityFromToken } = await import("../modules/auth/auth");
+const { command, database } = await import("../modules/platform/api");
+const { queueAiCells, processAiCellJobs, processAutoDirty } = await import("../modules/ai/database");
+const { fillInputFieldIds } = await import("../modules/ai/database-fields");
+const { hiddenFieldsFor, stripCells } = await import("../modules/databases/field-access");
 const { startOllamaMock } = await import("./helpers/ai-mock");
-import type { Field, Identity } from "../lib/types";
+import type { Field, Identity } from "../modules/shared/types";
 
 async function person(name: string): Promise<Identity> {
   const uid = id();

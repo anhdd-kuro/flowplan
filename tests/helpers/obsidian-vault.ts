@@ -4,7 +4,7 @@
 // tags and embedded images and PDFs. Deterministic for a given size, so
 // the benchmark (scripts/bench-import.ts) and the snapshot test
 // (tests/import-snapshot.test.ts) see the same vault every time.
-import { writeZip } from "../../lib/archive";
+import { writeZip } from "../../modules/import-export/archive";
 import { diagramPng } from "./png";
 
 export type VaultSize = { notes: number; images: number; pdfs?: number };

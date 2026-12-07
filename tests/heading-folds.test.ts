@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { EditorState, TextSelection } from "@tiptap/pm/state";
 import { Fragment, Slice, type Node } from "@tiptap/pm/model";
-import { documentSchema } from "../lib/document-schema";
+import { documentSchema } from "../modules/documents/document-schema";
 import {
   carryFolds,
   foldSections,
@@ -16,9 +16,9 @@ import {
   FOLD_STORAGE_KEY,
   MAX_FOLD_DOCUMENTS,
   type FoldBlock,
-} from "../lib/heading-folds";
-import { documentSections, foldedBlockPositions, headingFoldsKey, headingFoldsPlugin } from "../lib/heading-folds-plugin";
-import { changeBlocks } from "../lib/document-blocks";
+} from "../modules/documents/heading-folds";
+import { documentSections, foldedBlockPositions, headingFoldsKey, headingFoldsPlugin } from "../modules/documents/heading-folds-plugin";
+import { changeBlocks } from "../modules/documents/document-blocks";
 
 const schema = documentSchema();
 const p = (text: string) => schema.nodes.paragraph.create(null, text ? schema.text(text) : undefined);

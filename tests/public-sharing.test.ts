@@ -1,4 +1,4 @@
-// Who may make something public (#819, lib/public-sharing.ts): the account
+// Who may make something public (#819, modules/publishing/public-sharing.ts): the account
 // age with a confirmed address and the daily limit, on every way to make
 // something public, overridable per group, never for admins.
 import { test } from "node:test";
@@ -7,16 +7,16 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-public-sharing-"));
-const { id, one, run } = await import("../lib/db");
-const { command, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { instanceSettings, saveInstanceSettings } = await import("../lib/instance-settings");
-const { publicSharingVerdict, publicSharingStatus, publicSharingMessage, DAY_MS } = await import("../lib/public-sharing");
-const { resolveUserLimits } = await import("../lib/user-limits");
-const { englishMessage } = await import("../lib/i18n-errors");
+const { id, one, run } = await import("../modules/platform/db");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { instanceSettings, saveInstanceSettings } = await import("../modules/admin/instance-settings");
+const { publicSharingVerdict, publicSharingStatus, publicSharingMessage, DAY_MS } = await import("../modules/publishing/public-sharing");
+const { resolveUserLimits } = await import("../modules/admin/user-limits");
+const { englishMessage } = await import("../modules/i18n/i18n-errors");
 
 const sqlTime = (ms: number) => new Date(ms).toISOString().replace("T", " ").slice(0, 19);
 async function person(name: string, { daysOld = 30, verified = true, admin = false } = {}): Promise<Identity> {

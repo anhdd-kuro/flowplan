@@ -8,13 +8,13 @@ import {
   formatFieldNumber,
   stripUnit,
   UNIT_SPACE,
-} from "../lib/field-format";
-import { columnSummary, summaryText } from "../lib/database-summary";
-import { field as fieldSchema } from "../lib/database-schema";
-import { databaseGroups } from "../lib/database-groups";
-import { clipboardCell } from "../lib/database-clipboard";
-import { csvImporter, databaseCsv } from "../lib/database-csv";
-import type { Field, Row } from "../lib/types";
+} from "../modules/databases/field-format";
+import { columnSummary, summaryText } from "../modules/databases/database-summary";
+import { field as fieldSchema } from "../modules/databases/database-schema";
+import { databaseGroups } from "../modules/databases/database-groups";
+import { clipboardCell } from "../modules/databases/database-clipboard";
+import { csvImporter, databaseCsv } from "../modules/databases/database-csv";
+import type { Field, Row } from "../modules/shared/types";
 
 // Thousands separators of Intl as plain spaces; the unit's narrow space stays.
 const nbsp = (s: string) => s.replace(/\u00a0/g, " ");

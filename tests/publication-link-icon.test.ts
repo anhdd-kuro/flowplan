@@ -8,15 +8,15 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-publication-link-icon-"));
 process.env.APP_URL = "https://flowplan.example.test";
-const { id, run, one } = await import("../lib/db");
-const { command, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { publicationSettings, publicationNotice } = await import("../lib/publication");
-const { publicPageClass } = await import("../lib/public-page-class");
-const { HIDE_EXTERNAL_LINK_ICON_CLASS } = await import("../lib/external-link-icon-pref");
+const { id, run, one } = await import("../modules/platform/db");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { publicationSettings, publicationNotice } = await import("../modules/publishing/publication");
+const { publicPageClass } = await import("../modules/publishing/public-page-class");
+const { HIDE_EXTERNAL_LINK_ICON_CLASS } = await import("../modules/documents/external-link-icon-pref");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();

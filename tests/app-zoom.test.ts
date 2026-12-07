@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { appViewportContent, isMobileApp } from "../lib/app-zoom";
+import { appViewportContent, isMobileApp } from "../modules/mobile/app-zoom";
 
 test("the app is recognised by FlowplanApp or its user agent", () => {
   assert.equal(isMobileApp({ FlowplanApp: {} }, "Mozilla/5.0"), true);

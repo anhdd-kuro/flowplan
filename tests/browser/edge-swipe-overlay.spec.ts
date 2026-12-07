@@ -110,7 +110,7 @@ async function openPage(page: Page, pageId: string) {
 }
 
 // The app is listening for the swipe: the workspace's swipe handler
-// (components/drawer-swipe.ts) tells the app which way the edge goes as it
+// (modules/app-shell/ui/drawer-swipe.ts) tells the app which way the edge goes as it
 // starts. The production build's page has loaded – and shows the start page
 // rendered on the server – before the workspace has hydrated; a swipe
 // before that goes nowhere.

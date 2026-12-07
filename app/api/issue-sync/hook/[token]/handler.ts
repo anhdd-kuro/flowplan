@@ -1,8 +1,8 @@
-import { readTextLimited } from "@/lib/request-body";
-import { serverError } from "@/lib/request-context";
+import { readTextLimited } from "@/modules/platform/request-body";
+import { serverError } from "@/modules/platform/request-context";
 import { after, NextResponse } from "next/server";
-import { HttpError, refuseWhileReadOnly } from "@/lib/auth";
-import { receiveIssueWebhook, syncIssues } from "@/lib/issue-sync";
+import { HttpError, refuseWhileReadOnly } from "@/modules/auth/auth";
+import { receiveIssueWebhook, syncIssues } from "@/modules/issues/issue-sync";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 // waiting.
 export async function POST(req: Request, { params }: { params: Promise<{ token: string }> }) {
   try {
-    // Not during an instance move (lib/instance-read-only.ts): the sender retries.
+    // Not during an instance move (modules/admin/instance-read-only.ts): the sender retries.
     await refuseWhileReadOnly(req);
     const { token } = await params;
     const body = await readTextLimited(req, 5_000_000);

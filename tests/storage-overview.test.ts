@@ -35,9 +35,9 @@ process.env.S3_ENDPOINT = `http://127.0.0.1:${(server.address() as { port: numbe
 process.env.S3_BUCKET = "bucket";
 process.env.S3_ACCESS_KEY_ID = "key";
 process.env.S3_SECRET_ACCESS_KEY = "secret";
-const { run, id, one } = await import("../lib/db");
-const { createWorkspace, createPage } = await import("../lib/seed");
-const { storageOverview } = await import("../lib/storage-overview");
+const { run, id, one } = await import("../modules/platform/db");
+const { createWorkspace, createPage } = await import("../modules/workspaces/seed");
+const { storageOverview } = await import("../modules/admin/storage-overview");
 
 const user = id();
 await run("INSERT INTO users(id,subject,name,email) VALUES(?,?,?,?)", user, user, "A", "a@example.test");

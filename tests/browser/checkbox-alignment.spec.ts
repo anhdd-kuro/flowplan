@@ -80,7 +80,7 @@ test("#677: a checkbox with an explanation is centred on the first line", async 
   await fixture(page);
   await page.goto("/");
   await expect(page.locator("body")).toBeVisible();
-  // A label as the app renders it (e.g. components/markdown-export-settings.tsx),
+  // A label as the app renders it (e.g. modules/import-export/ui/markdown-export-settings.tsx),
   // with the app's own stylesheet.
   const geometry = await page.evaluate(() => {
     const label = document.createElement("label");
@@ -142,8 +142,8 @@ test("#677: multi-select chips keep their height on phones, hit in 40 px", async
   test.setTimeout(90_000);
   const { boot, command } = await fixture(page);
   const workspaceId = boot.workspace.id as string;
-  // A page property of the multi-select type (components/page-properties.tsx
-  // renders it with the chips of components/cell-input.tsx).
+  // A page property of the multi-select type (modules/documents/ui/page-properties.tsx
+  // renders it with the chips of modules/databases/ui/cell-input.tsx).
   const id = (await command({ action: "page.create", workspaceId, spaceId: boot.spaces[0].id, title: `Chips 677 ${Date.now()}`, kind: "document" })).id as string;
   created.push(id);
   const property = (await command({

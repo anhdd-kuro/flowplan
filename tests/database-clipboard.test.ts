@@ -8,8 +8,8 @@ import {
   recordsClipboard,
   tsvCell,
   type ClipboardContext,
-} from "../lib/database-clipboard";
-import type { Field } from "../lib/types";
+} from "../modules/databases/database-clipboard";
+import type { Field } from "../modules/shared/types";
 
 const nbsp = (s: string) => s.replace(/[\u00a0\u202f]/g, " ");
 const ctx: ClipboardContext = {

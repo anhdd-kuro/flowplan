@@ -5,13 +5,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-app-passkey-"));
 process.env.APP_URL = "https://flowplan.example.test";
-const { one, run, id } = await import("../lib/db");
-const { hash } = await import("../lib/auth");
-const auth = await import("../lib/local-auth");
-const { securityWritesSettled } = await import("../lib/security-events");
-const app = await import("../lib/app-passkey");
+const { one, run, id } = await import("../modules/platform/db");
+const { hash } = await import("../modules/auth/auth");
+const auth = await import("../modules/auth/local-auth");
+const { securityWritesSettled } = await import("../modules/auth/security-events");
+const app = await import("../modules/auth/app-passkey");
 
-// "Passkey hinzufügen" in the app (lib/app-passkey.ts): a one-time token for
+// "Passkey hinzufügen" in the app (modules/auth/app-passkey.ts): a one-time token for
 // the system's sign-in sheet, good for one passkey ceremony of its account.
 async function localUser(name: string) {
   const userId = id();

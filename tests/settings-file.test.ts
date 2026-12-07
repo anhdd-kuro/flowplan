@@ -1,4 +1,4 @@
-// The instance settings file (#447, lib/settings-file.ts, Administration →
+// The instance settings file (#447, modules/admin/settings-file.ts, Administration →
 // Instanz → Einstellungen exportieren / importieren): the export without
 // secrets, the round trip without changes, a partial file that changes only
 // its values, secrets refused, strict validation with paths, one
@@ -13,16 +13,16 @@ import { createHash, randomBytes } from "node:crypto";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-settings-file-"));
 process.env.APP_URL = "https://flowplan.example.test";
 delete process.env.FLOWPLAN_AI;
-const { run, one, all, id } = await import("../lib/db");
-const { identityFromToken } = await import("../lib/auth");
-const { command } = await import("../lib/api");
-const { instanceSettings } = await import("../lib/instance-settings");
-const { instanceAiSettings, adminAiView } = await import("../lib/ai/settings");
-const { quotaRules, quotaSettings } = await import("../lib/ai/quota");
-const { modelRules } = await import("../lib/ai/model-policy");
-const { saveSftpBackup, sftpBackupSettings } = await import("../lib/sftp-backup");
-import type { Identity } from "../lib/types";
-import type { SettingsImportResult } from "../lib/settings-file";
+const { run, one, all, id } = await import("../modules/platform/db");
+const { identityFromToken } = await import("../modules/auth/auth");
+const { command } = await import("../modules/platform/api");
+const { instanceSettings } = await import("../modules/admin/instance-settings");
+const { instanceAiSettings, adminAiView } = await import("../modules/ai/settings");
+const { quotaRules, quotaSettings } = await import("../modules/ai/quota");
+const { modelRules } = await import("../modules/ai/model-policy");
+const { saveSftpBackup, sftpBackupSettings } = await import("../modules/admin/sftp-backup");
+import type { Identity } from "../modules/shared/types";
+import type { SettingsImportResult } from "../modules/admin/settings-file";
 
 type Json = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 async function person(name: string, groups: string[] = []): Promise<Identity> {

@@ -8,16 +8,16 @@ import { join } from "node:path";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-chat-notifications-"));
 process.env.APP_URL = "https://flowplan.example.test";
-const { run, one, all, id, transaction } = await import("../lib/db");
-const { createWorkspace, createPage } = await import("../lib/seed");
-const { identityFromToken } = await import("../lib/auth");
-const { command } = await import("../lib/api");
-const templates = await import("../lib/notification-templates");
-const { createWebhook, updateWebhook, listWebhooks, flushWebhooks, processDigests, testWebhook } = await import("../lib/webhooks");
-const { receiveSlackEvent, verifySlackSignature, slackToPlain } = await import("../lib/slack-replies");
-const { localClock } = await import("../lib/notification-events");
+const { run, one, all, id, transaction } = await import("../modules/platform/db");
+const { createWorkspace, createPage } = await import("../modules/workspaces/seed");
+const { identityFromToken } = await import("../modules/auth/auth");
+const { command } = await import("../modules/platform/api");
+const templates = await import("../modules/notifications/notification-templates");
+const { createWebhook, updateWebhook, listWebhooks, flushWebhooks, processDigests, testWebhook } = await import("../modules/notifications/webhooks");
+const { receiveSlackEvent, verifySlackSignature, slackToPlain } = await import("../modules/comments/slack-replies");
+const { localClock } = await import("../modules/notifications/notification-events");
 
-type Notice = import("../lib/notification-templates").Notice;
+type Notice = import("../modules/notifications/notification-templates").Notice;
 const { renderSlack, renderMatrix, renderTeams, renderDiscord, fillTemplate, toSlack, toMatrixHtml, toPlain, toTeams, toDiscord, sampleNotice } = templates;
 
 const notice: Notice = {
@@ -147,7 +147,7 @@ test("Matrix: HTML subset and plain body; Teams: Adaptive Card; Discord: embed",
 });
 
 test("every event has a default template and a sample that renders in every format", async () => {
-  const { ensureCatalog } = await import("../lib/i18n-catalogs-server");
+  const { ensureCatalog } = await import("../modules/i18n/i18n-catalogs-server");
   for (const lang of ["fr", "zh", "ru"]) await ensureCatalog(lang);
   for (const event of [...templates.noticeEvents, "test" as const])
     for (const lang of ["de", "en", "fr", "zh", "ru"] as const) {

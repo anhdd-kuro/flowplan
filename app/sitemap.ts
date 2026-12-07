@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { publicPaths, siteUrl } from "@/lib/seo";
+import { publicPaths, siteUrl } from "@/modules/publishing/seo";
 
 export const dynamic = "force-dynamic";
 

@@ -3,7 +3,7 @@ import { test, expect, type CDPSession, type Page } from "@playwright/test";
 // #100: dragging a database record showed the grab cursor until it moved,
 // then the browser's arrow (Safari): records were dragged with the browser's
 // own drag and drop, which owns the cursor. They are now dragged with
-// pointer events (components/pointer-drag.ts): the closed hand stays the
+// pointer events (modules/ui/ui/pointer-drag.ts): the closed hand stays the
 // whole time, a copy follows the pointer, Escape cancels, a long press lifts
 // a record by touch and Space lifts it with the keyboard.
 

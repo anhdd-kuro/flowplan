@@ -1,7 +1,7 @@
 import { test, expect, type CDPSession, type Locator, type Page } from "@playwright/test";
 
 // Markings stay editable after saving (#856 follow-up,
-// components/image-annotator.tsx, lib/image-markup-edit.ts): a text and a
+// modules/documents/ui/image-annotator.tsx, modules/documents/image-markup-edit.ts): a text and a
 // rectangle are placed and saved; opened again, the select tool moves both,
 // the corner handle makes the text larger, undo and redo take each step
 // back and forth, and the text keeps its colour and line width through
@@ -49,7 +49,7 @@ async function photoPage(page: Page) {
   });
   expect(upload.ok(), await upload.text()).toBe(true);
   const src = (await upload.json()).url as string;
-  const { htmlState } = await import("../../lib/document-server");
+  const { htmlState } = await import("../../modules/documents/document-server");
   const generation = (await (await page.request.get(`/api/pages/${pageId}`)).json()).generation;
   const sync = await page.request.post("/api/command", {
     headers: { origin },

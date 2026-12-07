@@ -3,9 +3,9 @@
 process.env.TZ = "America/New_York";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { computedCells } from "../lib/database";
-import { sqlTimestampToIso } from "../lib/date-values";
-import type { Field, Row } from "../lib/types";
+import { computedCells } from "../modules/databases/database";
+import { sqlTimestampToIso } from "../modules/shared/date-values";
+import type { Field, Row } from "../modules/shared/types";
 
 const record = (id: string, page_id: string, created_at: string, updated_at: string, cells: Record<string, unknown> = {}): Row => ({
   id,

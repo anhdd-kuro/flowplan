@@ -1,5 +1,5 @@
 // Memory of several processes (FLOWPLAN_PROCESSES) and hosts in the server
-// metrics (lib/server-metrics.ts): the container's memory counted once per
+// metrics (modules/platform/server-metrics.ts): the container's memory counted once per
 // host, the processes' RSS apart, each process with its own breakdown.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -9,9 +9,9 @@ import { join } from "node:path";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-server-memory-"));
 delete process.env.FLOWPLAN_METRICS;
-const { run } = await import("../lib/db");
-const server = await import("../lib/server-metrics");
-type Row = import("../lib/server-metrics").NowRow;
+const { run } = await import("../modules/platform/db");
+const server = await import("../modules/platform/server-metrics");
+type Row = import("../modules/platform/server-metrics").NowRow;
 
 const MINUTE = 60_000,
   MB = 1024 * 1024,
@@ -108,7 +108,7 @@ test("rows from before 0.12.3: process 1 carried the container, the others 0 –
 
 test("per process: this one live, the others from their rows, the supervisor's table merged", () => {
   const now = AT + 30_000;
-  const self: import("../lib/server-metrics").ProcessMemory = {
+  const self: import("../modules/platform/server-metrics").ProcessMemory = {
     instance: "box-p2",
     host: "box:1",
     index: 2,

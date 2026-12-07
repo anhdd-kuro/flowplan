@@ -3,13 +3,13 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-cross-"));
-const { id, run } = await import("../lib/db");
-const { command, database, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { crossRecords, recordViews } = await import("../lib/cross-records");
+const { id, run } = await import("../modules/platform/db");
+const { command, database, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { crossRecords, recordViews } = await import("../modules/tasks/cross-records");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();

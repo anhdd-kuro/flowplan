@@ -17,7 +17,7 @@ import {
   offlineUnsupportedReason,
   openProfileSwitcher,
   profileSwitcherWay,
-} from "../lib/native-app";
+} from "../modules/mobile/native-app";
 import { readFileSync } from "node:fs";
 
 const iphone = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 FlowplanMobile/1.4.0";
@@ -69,13 +69,13 @@ test("sign-in pages: \"Other server? Switch profile\" only inside the mobile app
 test("the profiles link sits on the pages before signing in, not in the signed-in app", async () => {
   const { readFileSync } = await import("node:fs");
   const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
-  for (const page of ["components/reset-password.tsx", "components/two-factor.tsx"]) assert.match(read(page), /<AppProfilesLink \/>/, page);
+  for (const page of ["modules/auth/ui/reset-password.tsx", "modules/auth/ui/two-factor.tsx"]) assert.match(read(page), /<AppProfilesLink \/>/, page);
   // The sign-in page: "Anderer Server" in its quiet line under the buttons,
   // and the full line in its other steps (registration, reset link).
-  assert.match(read("components/login.tsx"), /<AppProfilesLink inline \/>/);
-  assert.match(read("components/login.tsx"), /<AppProfilesLink \/>/);
+  assert.match(read("modules/auth/ui/login.tsx"), /<AppProfilesLink inline \/>/);
+  assert.match(read("modules/auth/ui/login.tsx"), /<AppProfilesLink \/>/);
   // Signed in, the app's settings hold the profiles (Settings → Notifications → Open app settings).
-  assert.doesNotMatch(read("components/workspace-app.tsx"), /AppProfilesLink/);
+  assert.doesNotMatch(read("modules/app-shell/ui/workspace-app.tsx"), /AppProfilesLink/);
 });
 
 test("passkeys in the desktop app's window only where the app says so – Windows Hello (#165)", async () => {
@@ -100,7 +100,7 @@ test("passkeys in the desktop app's window only where the app says so – Window
   // browser, the page's own button in the Windows app, and after a failure
   // there "Im Browser anmelden" – the hand-off after all.
   const { readFileSync } = await import("node:fs");
-  const login = readFileSync(new URL("../components/login.tsx", import.meta.url), "utf8");
+  const login = readFileSync(new URL("../modules/auth/ui/login.tsx", import.meta.url), "utf8");
   assert.match(login, /setPasskeyInApp\(desktopPasskeys !== null && desktopPasskeys !== "browser" && browserSupportsWebAuthn\(\)\)/);
   assert.match(login, /passkeyHandOff = desktopApp && \(!passkeyInApp \|\| passkeyKeychain\)/);
   assert.match(login, /\{passkeyHandOff && \(\s*<a/);
@@ -140,7 +140,7 @@ test("the Mac app signs in with the Keychain through the browser first, its own 
   assert.equal(desktopPasskeySignIn(undefined, iphone), null);
   // The page: the hand-off with its note on the Mac, Touch ID as a quiet
   // line below it, and an unknown passkey links to the browser in the error.
-  const login = readFileSync(new URL("../components/login.tsx", import.meta.url), "utf8");
+  const login = readFileSync(new URL("../modules/auth/ui/login.tsx", import.meta.url), "utf8");
   assert.match(login, /setPasskeyKeychain\(desktopPasskeys === "keychain" && browserSupportsWebAuthn\(\)\)/);
   assert.match(login, /\{passkeyHandOff && desktopMac && \(\s*<p id=\{keychainNote\}/);
   assert.match(login, /const passkeyTouchId = passkeyButton && passkeyKeychain;/);
@@ -148,7 +148,7 @@ test("the Mac app signs in with the Keychain through the browser first, its own 
   assert.match(login, /setPasskeyFallback\(\(e as \{ status\?: number \}\)\.status === 401 \? "unknown" : "failed"\)/);
   assert.match(login, /passkeyFallback === "unknown" && \([\s\S]{0,300}"Passkey aus dem Schlüsselbund\?"[\s\S]{0,200}\{browserPasskeyLink\}/);
   // The server's answer for an unknown passkey is the 401 this looks for.
-  const auth = readFileSync(new URL("../lib/local-auth.ts", import.meta.url), "utf8");
+  const auth = readFileSync(new URL("../modules/auth/local-auth.ts", import.meta.url), "utf8");
   assert.match(auth, /new HttpError\(401, t\("Dieser Passkey ist hier nicht bekannt\."/);
 });
 
@@ -178,7 +178,7 @@ test("publishing to the marketplace: the hand-over only where the window can hav
 });
 
 test("the publish dialog arms the desktop window right before window.open and falls back to the file", () => {
-  const source = readFileSync("components/marketplace.tsx", "utf8");
+  const source = readFileSync("modules/marketplace/ui/marketplace.tsx", "utf8");
   const open = source.slice(source.indexOf("function openMarketplace()"), source.indexOf("const busy ="));
   assert.ok(open.indexOf("armDesktopMarketplace(config.origin);") < open.indexOf("window.open(submitAddress("), "armed first");
   assert.match(open, /if \(way !== "handover"\) \{/, "older desktop apps and the mobile apps: the file");
@@ -232,7 +232,7 @@ test("\"Instanz wechseln …\": the app's own switcher, older apps' profiles, no
 });
 
 test("the switcher sits in the workspace menu, only with the bridge; no account row below the tools (#570)", () => {
-  const app = readFileSync(new URL("../components/workspace-app.tsx", import.meta.url), "utf8");
+  const app = readFileSync(new URL("../modules/app-shell/ui/workspace-app.tsx", import.meta.url), "utf8");
   assert.match(app, /\{profileSwitcher && \([\s\S]{0,300}onSelect=\{\(\) => void openProfileSwitcher\(\)\}[\s\S]{0,120}t\("Instanz wechseln …", "Switch instance…"\)/);
   assert.doesNotMatch(app, /className="profile"/);
 });
@@ -255,7 +255,7 @@ test("the desktop app opens “Passkey hinzufügen” in the default browser onl
   // Only the desktop app's bridge counts.
   assert.equal(desktopPasskeyLink({ addPasskeyInBrowser: async () => true }, safari), false);
   // The settings offer both ways where Touch ID runs in the window as well.
-  const source = readFileSync(new URL("../components/account-security.tsx", import.meta.url), "utf8");
+  const source = readFileSync(new URL("../modules/auth/ui/account-security.tsx", import.meta.url), "utf8");
   assert.match(source, /Im Schlüsselbund \(iCloud\)/);
   assert.match(source, /Nur in dieser App \(Touch ID\)/);
   assert.match(source, /!inApp && !desktopLink/);

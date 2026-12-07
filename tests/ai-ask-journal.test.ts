@@ -14,17 +14,17 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-ai-ask-jour
 process.env.APP_URL = "https://flowplan.example.test";
 process.env.FLOWPLAN_AI_REQUESTS_PER_HOUR = "100000";
 delete process.env.FLOWPLAN_AI;
-const { run, one, id } = await import("../lib/db");
-const { createWorkspace, createPage } = await import("../lib/seed");
-const { identityFromToken } = await import("../lib/auth");
-const { command } = await import("../lib/api");
-const { prepareAsk } = await import("../lib/ai/ask");
-const { sourceText } = await import("../lib/ai/sources");
-const { writeSurface } = await import("../lib/page-ink-store");
-const { emptyInk, withPage } = await import("../lib/ink/model");
-const { createNotebook, notebookSheets } = await import("../lib/notebook");
+const { run, one, id } = await import("../modules/platform/db");
+const { createWorkspace, createPage } = await import("../modules/workspaces/seed");
+const { identityFromToken } = await import("../modules/auth/auth");
+const { command } = await import("../modules/platform/api");
+const { prepareAsk } = await import("../modules/ai/ask");
+const { sourceText } = await import("../modules/ai/sources");
+const { writeSurface } = await import("../modules/notebooks/page-ink-store");
+const { emptyInk, withPage } = await import("../modules/notebooks/ink/model");
+const { createNotebook, notebookSheets } = await import("../modules/notebooks/notebook");
 const { startOllamaMock } = await import("./helpers/ai-mock");
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 async function person(name: string): Promise<Identity> {
   const uid = id();
@@ -161,7 +161,7 @@ test("file texts follow the page's rights: a private page stays out for others",
 });
 
 test("new handwriting or file text marks the page for meaning search again", async () => {
-  const { processSearchIndex } = await import("../lib/search-index");
+  const { processSearchIndex } = await import("../modules/search/search-index");
   while (await processSearchIndex()) {}
   const notebook = await createPage(wid, space, admin.id, "Neues Heft", "notebook");
   await createNotebook(notebook);

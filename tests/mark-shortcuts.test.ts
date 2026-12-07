@@ -1,10 +1,10 @@
 // Markdown shortcuts for inline formatting with Android's keyboards, and
 // formatting a selection without the spaces at its ends (#918,
-// lib/mark-shortcuts.ts).
+// modules/documents/mark-shortcuts.ts).
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { Window } from "happy-dom";
-import { splitClosingDelimiter, trimmedRange } from "../lib/mark-shortcuts";
+import { splitClosingDelimiter, trimmedRange } from "../modules/documents/mark-shortcuts";
 
 const win = new Window({ url: "https://flowplan.test/" });
 const g = globalThis as Record<string, unknown>;
@@ -45,7 +45,7 @@ type View = import("@tiptap/pm/view").EditorView & { input: { composing: boolean
 
 async function setup(html = "<p></p>") {
   const { Editor } = await import("@tiptap/core");
-  const { documentExtensions } = await import("../lib/document-schema");
+  const { documentExtensions } = await import("../modules/documents/document-schema");
   const element = win.document.createElement("div");
   win.document.body.appendChild(element);
   const editor = new Editor({ element: element as unknown as HTMLElement, extensions: documentExtensions, content: html });

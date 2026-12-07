@@ -8,7 +8,7 @@ import { join } from "node:path";
 
 keepInstanceAi();
 
-// The page beside "KI fragen" (#59, components/ai-ask.tsx, lib/ask-panel.ts):
+// The page beside "KI fragen" (#59, modules/ai/ui/ai-ask.tsx, modules/ai/ask-panel.ts):
 // the page lays out for the room it has left (container queries on the
 // main area, app/globals.css), not for the window. On a 1000 px window the
 // panel lies over the page until it is pinned ("Anheften"); pinned it docks

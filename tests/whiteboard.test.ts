@@ -4,16 +4,16 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as Y from "yjs";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(
   join(tmpdir(), "flowplan-whiteboard-"),
 );
-const { id, run, one } = await import("../lib/db");
-const { command, bootstrap, pageData } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { searchWorkspace } = await import("../lib/search-index");
-const { exportArchive, importArchive } = await import("../lib/archive");
-const { whiteboardSnapshotItems } = await import("../lib/whiteboard");
+const { id, run, one } = await import("../modules/platform/db");
+const { command, bootstrap, pageData } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { searchWorkspace } = await import("../modules/search/search-index");
+const { exportArchive, importArchive } = await import("../modules/import-export/archive");
+const { whiteboardSnapshotItems } = await import("../modules/whiteboards/whiteboard");
 async function user(name: string): Promise<Identity> {
   const uid = id();
   await run(

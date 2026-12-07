@@ -1,4 +1,4 @@
-// "Logo-Farbe" (#591, lib/workspace-theme.ts): the mark at the top of the
+// "Logo-Farbe" (#591, modules/appearance/workspace-theme.ts): the mark at the top of the
 // sidebar and in the browser tab follows the accent unless the workspace's
 // look gives it a colour of its own – validated like the accent, optional
 // (absent: follows the accent, as every look saved before).
@@ -7,12 +7,12 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-logo-color-"));
-const { run, id } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap } = await import("../lib/api");
-const theme = await import("../lib/workspace-theme");
+const { run, id } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap } = await import("../modules/platform/api");
+const theme = await import("../modules/appearance/workspace-theme");
 
 async function account(name: string) {
   const uid = id();
@@ -66,9 +66,9 @@ test("owners save it with the look; everyone gets it in the bootstrap", async ()
   await run("INSERT INTO members VALUES(?,?,?)", wid, editor.id, "editor");
   await assert.rejects(() => command(editor, { action: "workspace.theme", workspaceId: wid, theme: { logoColor: "#be123c" } }));
   await assert.rejects(() => command(owner, { action: "workspace.theme", workspaceId: wid, theme: { logoColor: "pink" } }));
-  const saved = (await command(owner, { action: "workspace.theme", workspaceId: wid, theme: { accent: "#0F766E", logoColor: "#BE123C" } })) as import("../lib/workspace-theme").WorkspaceLook;
+  const saved = (await command(owner, { action: "workspace.theme", workspaceId: wid, theme: { accent: "#0F766E", logoColor: "#BE123C" } })) as import("../modules/appearance/workspace-theme").WorkspaceLook;
   assert.deepEqual(saved.theme, { accent: "#0f766e", logoColor: "#be123c" });
   assert.deepEqual((await bootstrap(editor, wid)).look?.theme, saved.theme);
-  const back = (await command(owner, { action: "workspace.theme", workspaceId: wid, theme: { accent: "#0f766e", logoColor: null } })) as import("../lib/workspace-theme").WorkspaceLook;
+  const back = (await command(owner, { action: "workspace.theme", workspaceId: wid, theme: { accent: "#0f766e", logoColor: null } })) as import("../modules/appearance/workspace-theme").WorkspaceLook;
   assert.deepEqual(back.theme, { accent: "#0f766e" });
 });

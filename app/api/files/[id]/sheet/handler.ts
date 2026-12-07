@@ -1,23 +1,23 @@
 // The spreadsheet preview of an uploaded .csv/.xlsx/.numbers file (#402,
-// lib/sheet-preview.ts): its sheets and the cells of one as JSON for the
+// modules/viewers/sheet-preview.ts): its sheets and the cells of one as JSON for the
 // read-only viewer. The same checks as its download (GET /api/files/<id>,
-// lib/file-access.ts).
+// modules/files/file-access.ts).
 //   GET ?sheet=<n>         the sheet's cells (413 above the preview limit,
 //                          415 for an .xls or a file that is no spreadsheet)
 //                          and whether the person may make a database of
 //                          it (`asDatabase`)
-//   POST {sheet, header}   "As database" (#779, lib/sheet-database.ts): the
+//   POST {sheet, header}   "As database" (#779, modules/import-export/sheet-database.ts): the
 //                          sheet as a new database next to the file's page
 //        + parentId        "Convert to table" (#790): below that document
-import { readTextLimited } from "@/lib/request-body";
-import { serverError } from "@/lib/request-context";
+import { readTextLimited } from "@/modules/platform/request-body";
+import { serverError } from "@/modules/platform/request-context";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { HttpError, checkOrigin, requireUser } from "@/lib/auth";
-import { withRequestLocale } from "@/lib/content-locale";
-import { readableFile } from "@/lib/file-access";
-import { sheetPreviewResponse } from "@/lib/sheet-preview";
-import { canMakeDatabase, sheetToDatabase } from "@/lib/sheet-database";
+import { HttpError, checkOrigin, requireUser } from "@/modules/auth/auth";
+import { withRequestLocale } from "@/modules/i18n/content-locale";
+import { readableFile } from "@/modules/files/file-access";
+import { sheetPreviewResponse } from "@/modules/viewers/sheet-preview";
+import { canMakeDatabase, sheetToDatabase } from "@/modules/import-export/sheet-database";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

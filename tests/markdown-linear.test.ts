@@ -3,7 +3,7 @@
 // long runs of whitespace (once quadratic: 100,000 spaces took seconds).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { markdownToRawHtml } from "../lib/markdown-html";
+import { markdownToRawHtml } from "../modules/import-export/markdown-html";
 
 function timed(markdown: string) {
   const start = performance.now();
@@ -30,7 +30,7 @@ test("list item colours still land on their item, whitespace before the marker d
 });
 
 test("toggles get their block ids in linear time, existing ids kept", async () => {
-  const { withToggleIds } = await import("../lib/block-ids");
+  const { withToggleIds } = await import("../modules/documents/block-ids");
   const start = performance.now();
   withToggleIds("<details".repeat(50_000));
   const ms = performance.now() - start;

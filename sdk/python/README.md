@@ -2,7 +2,7 @@
 
 A thin client for the Flowplan HTTP API in one file, using only the standard library (`urllib`), typed with `TypedDict`s from the instance's OpenAPI document. Python 3.11 or newer.
 
-`flowplan_client.py` is generated from `lib/openapi.ts` in the Flowplan repository (`pnpm run sdk`); do not edit it by hand.
+`flowplan_client.py` is generated from `modules/platform/openapi.ts` in the Flowplan repository (`pnpm run sdk`); do not edit it by hand.
 
 ## Install
 

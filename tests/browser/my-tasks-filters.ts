@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
-// My tasks (components/my-tasks.tsx, #612): the workspaces, Quelle, Person,
+// My tasks (modules/tasks/ui/my-tasks.tsx, #612): the workspaces, Quelle, Person,
 // the date range, "Erledigte zeigen", the unassigned tasks and the tools for
 // records sit behind "Filter" – a panel below the chip on larger screens, a
 // bottom sheet on phones, both a dialog named "Filter". These helpers open

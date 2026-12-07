@@ -1,9 +1,9 @@
-// The AI model per person, group and role (lib/ai/model-policy.ts): the
+// The AI model per person, group and role (modules/ai/model-policy.ts): the
 // precedence (person → the most capable of their groups and roles → the
 // instance's default), the enforcement where every feature gets its
-// provider (lib/ai/resolve.ts), own providers unaffected, a rule for
+// provider (modules/ai/resolve.ts), own providers unaffected, a rule for
 // another provider kind inactive, and the administration's editor
-// (admin.aiRule, lib/ai/admin-rule.ts) writing the quota rules of the
+// (admin.aiRule, modules/ai/admin-rule.ts) writing the quota rules of the
 // limits table – no second store. Stub provider (tests/helpers/ai-mock.ts).
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
@@ -16,25 +16,25 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-ai-model-")
 process.env.APP_URL = "https://flowplan.example.test";
 process.env.FLOWPLAN_AI_REQUESTS_PER_HOUR = "100000";
 delete process.env.FLOWPLAN_AI;
-const { run, one, id } = await import("../lib/db");
-const { createWorkspace, createPage } = await import("../lib/seed");
-const { identityFromToken } = await import("../lib/auth");
-const { command } = await import("../lib/api");
-const quota = await import("../lib/ai/quota");
-const policy = await import("../lib/ai/model-policy");
-const { aiRuleView } = await import("../lib/ai/admin-rule");
-const { aiComplete } = await import("../lib/ai/run");
-const { resolveAi, aiStatus } = await import("../lib/ai/resolve");
-const { proposeActions } = await import("../lib/ai/actions");
-const { proposeFlashcards } = await import("../lib/ai/flashcards");
-const { proposeDatabase } = await import("../lib/ai/database");
-const { recognizeHandwriting } = await import("../lib/ai/handwriting");
-const { aiWriteResponse } = await import("../lib/ai/write");
-const { aiSummaryResponse } = await import("../lib/ai/summarize");
-const { forgetAiPerson } = await import("../lib/metrics");
+const { run, one, id } = await import("../modules/platform/db");
+const { createWorkspace, createPage } = await import("../modules/workspaces/seed");
+const { identityFromToken } = await import("../modules/auth/auth");
+const { command } = await import("../modules/platform/api");
+const quota = await import("../modules/ai/quota");
+const policy = await import("../modules/ai/model-policy");
+const { aiRuleView } = await import("../modules/ai/admin-rule");
+const { aiComplete } = await import("../modules/ai/run");
+const { resolveAi, aiStatus } = await import("../modules/ai/resolve");
+const { proposeActions } = await import("../modules/ai/actions");
+const { proposeFlashcards } = await import("../modules/ai/flashcards");
+const { proposeDatabase } = await import("../modules/ai/database");
+const { recognizeHandwriting } = await import("../modules/ai/handwriting");
+const { aiWriteResponse } = await import("../modules/ai/write");
+const { aiSummaryResponse } = await import("../modules/ai/summarize");
+const { forgetAiPerson } = await import("../modules/admin/metrics");
 const { startOllamaMock } = await import("./helpers/ai-mock");
-import type { Identity } from "../lib/types";
-import type { ModelRule } from "../lib/ai/quota-shared";
+import type { Identity } from "../modules/shared/types";
+import type { ModelRule } from "../modules/ai/quota-shared";
 
 async function person(name: string, groups: string[] = []): Promise<Identity> {
   const uid = id();

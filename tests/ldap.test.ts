@@ -1,4 +1,4 @@
-// LDAP sign-in and group sync (lib/ldap.ts, lib/ldap-auth.ts) against a
+// LDAP sign-in and group sync (modules/auth/ldap.ts, modules/auth/ldap-auth.ts) against a
 // small fake directory speaking the BER subset over TCP.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -6,13 +6,13 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createServer, type Socket } from "node:net";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 const dir = mkdtempSync(join(tmpdir(), "flowplan-ldap-"));
 process.env.FLOWPLAN_DATA_DIR = dir;
-const { run, id, one } = await import("../lib/db");
-const ldap = await import("../lib/ldap");
+const { run, id, one } = await import("../modules/platform/db");
+const ldap = await import("../modules/auth/ldap");
 const { ber, tlv, readTlv, children, readInt, decodeFilter, encodeFilter, parseLdapFilter, escapeFilterValue, escapeDnValue, firstRdnValue, userFilter } = ldap;
-type LdapFilter = import("../lib/ldap").LdapFilter;
+type LdapFilter = import("../modules/auth/ldap").LdapFilter;
 
 // ---- The fake directory ----
 
@@ -151,12 +151,12 @@ process.env.LDAP_BIND_DN = SERVICE;
 process.env.LDAP_BIND_PASSWORD = "service-pw";
 process.env.LDAP_TIMEOUT_MS = "15000";
 
-const { ldapPasswordLogin, directoryPasswordLogin, syncLdapAccounts, testLdapConnection, ldapStatus } = await import("../lib/ldap-auth");
-const { createWorkspace } = await import("../lib/seed");
-const { command } = await import("../lib/api");
-const { afterPassword, pendingToken } = await import("../lib/two-factor");
-const { twoFactorRequired } = await import("../lib/two-factor-policy");
-const { hashPassword } = await import("../lib/local-auth");
+const { ldapPasswordLogin, directoryPasswordLogin, syncLdapAccounts, testLdapConnection, ldapStatus } = await import("../modules/auth/ldap-auth");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command } = await import("../modules/platform/api");
+const { afterPassword, pendingToken } = await import("../modules/auth/two-factor");
+const { twoFactorRequired } = await import("../modules/auth/two-factor-policy");
+const { hashPassword } = await import("../modules/auth/local-auth");
 
 // ---- BER and filters ----
 
@@ -313,7 +313,7 @@ test("an extensible filter restricts sign-in to a (nested) group", async () => {
 });
 
 test("a broken LDAP_USER_FILTER: logged, a configuration message at sign-in, reported by Test connection", async (t) => {
-  const { withContentLocale } = await import("../lib/content-locale");
+  const { withContentLocale } = await import("../modules/i18n/content-locale");
   const log = t.mock.method(console, "error", () => {});
   process.env.LDAP_USER_FILTER = `(&(uid={user})(memberOf:1.2.3))`;
   try {
@@ -349,7 +349,7 @@ test("a broken LDAP_USER_FILTER: logged, a configuration message at sign-in, rep
 });
 
 test("a refused search account is a configuration error, not a wrong password", async (t) => {
-  const { withContentLocale } = await import("../lib/content-locale");
+  const { withContentLocale } = await import("../modules/i18n/content-locale");
   const log = t.mock.method(console, "error", () => {});
   process.env.LDAP_BIND_PASSWORD = "not-the-service-pw";
   try {
@@ -378,7 +378,7 @@ test("a refused search account is a configuration error, not a wrong password", 
 });
 
 test("Test connection names the cause: TLS required, anonymous search, base DN, refused, timeout", async () => {
-  const { withContentLocale } = await import("../lib/content-locale");
+  const { withContentLocale } = await import("../modules/i18n/content-locale");
   const config = ldap.ldapConfig()!;
   const en = (c: Parameters<typeof ldap.ldapTest>[0]) => withContentLocale("en", () => ldap.ldapTest(c));
   assert.match((await en({ ...config, bindDn: NEEDS_TLS, bindPassword: "x" })).error, /requires an encrypted connection \(strongerAuthRequired\) – use ldaps:\/\/ in LDAP_URL or LDAP_STARTTLS=true/);
@@ -441,7 +441,7 @@ test("LDAP sign-in creates a directory account; its groups feed the SSO mappings
   assert.equal(user.subject, `ldap:uid=alice,ou=people,${BASE}`);
   assert.equal(user.email, "alice@example.org");
   // The route syncs memberships at sign-in; the directory groups alone do it too.
-  const { syncSsoMemberships } = await import("../lib/sso-mappings");
+  const { syncSsoMemberships } = await import("../modules/auth/sso-mappings");
   await syncSsoMemberships(userId, []);
   assert.equal(await role(userId), "editor");
   // The same person again: the same account.
@@ -538,7 +538,7 @@ test("the hourly sync updates groups, disables and enables again", async () => {
 test("the two-factor policy applies to LDAP accounts as to passwords", async () => {
   const alice = (await one<{ user_id: string }>("SELECT user_id FROM ldap_accounts WHERE dn=?", `uid=alice,ou=people,${BASE}`))!.user_id;
   const bob = (await one<{ user_id: string }>("SELECT user_id FROM ldap_accounts WHERE dn=?", `uid=bob,ou=people,${BASE}`))!.user_id;
-  const { saveInstanceSettings } = await import("../lib/instance-settings");
+  const { saveInstanceSettings } = await import("../modules/admin/instance-settings");
   await saveInstanceSettings({ twoFactor: "admins" });
   // Alice is in the admin group, Bob is not.
   assert.equal(await twoFactorRequired(alice), true);
@@ -564,8 +564,8 @@ test("a changed directory address drops the confirmation of the old one", async 
 });
 
 test("a directory group given by hand (#451) survives the LDAP sync; the LDAP membership itself cannot be removed by hand", async () => {
-  const { personGroupKeys } = await import("../lib/person-groups");
-  const { personDirectoryGroups } = await import("../lib/directory-groups");
+  const { personGroupKeys } = await import("../modules/auth/person-groups");
+  const { personDirectoryGroups } = await import("../modules/auth/directory-groups");
   const adminId = id();
   await run("INSERT INTO users(id,subject,name,email) VALUES(?,?,?,?)", adminId, `test:${adminId}`, "Admin", "ldap-admin@example.test");
   const admin = { id: adminId, name: "Admin", email: "ldap-admin@example.test", groups: [], isAdmin: true } as never as Identity;

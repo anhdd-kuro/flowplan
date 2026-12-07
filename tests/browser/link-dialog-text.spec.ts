@@ -38,7 +38,7 @@ test("the link dialog sets and changes the text with the address, in one undo st
   };
   const doc = await command({ action: "page.create", workspaceId: boot.workspace.id, spaceId: boot.spaces[0].id, title: `Linktext ${Date.now()}` });
   const html = `<p>Hallo Welt und <a href="https://example.com/">Altlink</a> Ende</p>`;
-  const { htmlState } = await import("../../lib/document-server");
+  const { htmlState } = await import("../../modules/documents/document-server");
   const db = new DatabaseSync(join(dir!, "flowplan.sqlite"));
   db.prepare("UPDATE documents SET state=?,html=?,generation=? WHERE page_id=?").run(htmlState(html), html, crypto.randomUUID(), doc.id);
   db.close();

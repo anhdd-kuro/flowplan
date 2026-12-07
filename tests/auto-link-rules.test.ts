@@ -1,17 +1,17 @@
 // A workspace's automatic link rules on the server (#202,
-// lib/auto-link-rules.ts): only owners change them, every member and guest
+// modules/documents/auto-link-rules.ts): only owners change them, every member and guest
 // gets them in the bootstrap, invalid rules are refused.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-auto-links-"));
-const { run, id, one } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap } = await import("../lib/api");
-const { commandActionNames } = await import("../lib/openapi");
+const { run, id, one } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { commandActionNames } = await import("../modules/platform/openapi");
 
 async function account(name: string, extra: Partial<Identity> = {}) {
   const uid = id();

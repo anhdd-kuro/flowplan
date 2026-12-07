@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 
-// The personal start page (components/home): customizing it – add, remove,
+// The personal start page (modules/home/ui): customizing it – add, remove,
 // reorder, resize and configure widgets –, the layout surviving a reload,
 // one column on phones and ticking off a record from the tasks widget.
 const kinds = (page: Page) => page.locator(".home-grid > .home-widget").evaluateAll((els) => els.map((el) => (el as HTMLElement).dataset.widgetId!));

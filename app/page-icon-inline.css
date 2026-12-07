@@ -1,7 +1,7 @@
-/* ===== "Seitensymbol: Neben dem Titel" (#214, lib/page-icon-pref.ts): the
+/* ===== "Seitensymbol: Neben dem Titel" (#214, modules/documents/page-icon-pref.ts): the
    page icon small on the title's first line instead of large above it – a
    classic document look with less space above the text. The header is the
-   same for every kind of page (components/workspace-app.tsx); the cover
+   same for every kind of page (modules/app-shell/ui/workspace-app.tsx); the cover
    stays above it. The icon is as high as a line of the title, so it follows
    the title's size: 38 px, 31 px on narrower windows and phones, 24 pt in
    print (app/globals.css). ===== */
@@ -93,9 +93,9 @@
   }
 }
 
-/* ===== The same on shared and published pages (#526, lib/public-appearance.ts):
+/* ===== The same on shared and published pages (#526, modules/publishing/public-appearance.ts):
    when the person who shared or published the page chose "Neben dem Titel"
-   (components/public-page.tsx, components/public-record.tsx render icon and
+   (modules/publishing/ui/public-page.tsx, modules/publishing/ui/public-record.tsx render icon and
    title together in .public-title). The icon is one line of the title high
    (h1: 34 px), whatever size it was given above the title. ===== */
 .public-page.public-icon-inline .public-title {

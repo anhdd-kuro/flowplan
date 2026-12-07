@@ -2,7 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { withTaskFilters } from "./my-tasks-filters";
 
 // Where "Aufgabe hinzufügen" of My tasks writes (#457,
-// lib/my-task-target.ts): the chip at the end of the field switches from
+// modules/tasks/my-task-target.ts): the chip at the end of the field switches from
 // the own page "Aufgaben" to a task database; a task then becomes a record
 // there and shows in the list. A database in the trash sends tasks back to
 // the own page, and a line below the field says so. A test server may sign

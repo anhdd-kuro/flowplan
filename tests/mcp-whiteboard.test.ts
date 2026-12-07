@@ -1,4 +1,4 @@
-// Whiteboards over MCP (#923, lib/mcp-whiteboard.ts): create_page with a
+// Whiteboards over MCP (#923, modules/mcp/mcp-whiteboard.ts): create_page with a
 // Mermaid diagram or a JSON Canvas, read_whiteboard, add_, update_ and
 // remove_whiteboard_items – saved like the board's own saving, with its
 // rights and limits.
@@ -11,15 +11,15 @@ import { join } from "node:path";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-mcp-whiteboard-"));
 process.env.APP_URL = "https://flowplan.example.test";
-const { run, one, id } = await import("../lib/db");
-const { createWorkspace, createPage } = await import("../lib/seed");
-const { identityFromToken } = await import("../lib/auth");
-const { command } = await import("../lib/api");
-const { identityFromApiToken } = await import("../lib/api-tokens");
-const { handleMcpMessage, mcpToolNames } = await import("../lib/mcp");
-const { whiteboardSnapshotItems } = await import("../lib/whiteboard");
-import type { Identity, Page } from "../lib/types";
-import type { WhiteboardItem } from "../lib/whiteboard-model";
+const { run, one, id } = await import("../modules/platform/db");
+const { createWorkspace, createPage } = await import("../modules/workspaces/seed");
+const { identityFromToken } = await import("../modules/auth/auth");
+const { command } = await import("../modules/platform/api");
+const { identityFromApiToken } = await import("../modules/auth/api-tokens");
+const { handleMcpMessage, mcpToolNames } = await import("../modules/mcp/mcp");
+const { whiteboardSnapshotItems } = await import("../modules/whiteboards/whiteboard");
+import type { Identity, Page } from "../modules/shared/types";
+import type { WhiteboardItem } from "../modules/whiteboards/whiteboard-model";
 
 async function person(name: string) {
   const uid = id();

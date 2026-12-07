@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 
-// Sheets on phones (components/sheet-drag.ts): a dialog with `sheet` rises
+// Sheets on phones (modules/ui/ui/sheet-drag.ts): a dialog with `sheet` rises
 // from the bottom edge with a grab handle and is dragged down to close – by
 // the handle, or anywhere while its content is at the top. Touches are real
 // touch events (Chrome DevTools Protocol), as a finger sends them.
@@ -29,7 +29,7 @@ async function setup(page: Page) {
 // Every touch event carries the time the finger would send it at (`ms`
 // over the moves, at least 8 ms apart – a 120 Hz screen – then `hold`
 // before letting go): the sheet times its release velocity by the events'
-// own timeStamp (components/sheet-gesture.ts), so a busy runner that
+// own timeStamp (modules/ui/ui/sheet-gesture.ts), so a busy runner that
 // delivers them late does not turn a flick into a pause. The clock starts
 // 100 ms back (after the page's time origin, before now), so no event lies
 // in the future even for a flick sent faster than its 8 ms steps.

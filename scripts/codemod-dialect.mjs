@@ -199,11 +199,11 @@ for (const file of files) {
   if (!dry) writeFileSync(file, out);
 }
 
-// `nowText` from lib/db.ts: into an existing import of it, else a new line.
+// `nowText` from modules/platform/db.ts: into an existing import of it, else a new line.
 function addImport(source, file) {
-  const dbPath = relative(dirname(resolve(file)), resolve(root, "lib/db")).replace(/\\/g, "/");
+  const dbPath = relative(dirname(resolve(file)), resolve(root, "modules/platform/db")).replace(/\\/g, "/");
   const spec = dbPath.startsWith(".") ? dbPath : `./${dbPath}`;
-  const re = new RegExp(`import\\s*\\{([^}]*)\\}\\s*from\\s*["'](${spec.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")}|@/lib/db)["'];?`);
+  const re = new RegExp(`import\\s*\\{([^}]*)\\}\\s*from\\s*["'](${spec.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")}|@/modules/platform/db)["'];?`);
   const m = re.exec(source);
   if (m && !/\btype\s+\{/.test(m[0])) return source.replace(m[0], m[0].replace(m[1], `${m[1].replace(/\s*$/, "")}, nowText `).replace(", nowText ,", ", nowText,"));
   const firstImport = source.search(/^import\s/m);

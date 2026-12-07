@@ -1,7 +1,7 @@
-import { PublishedPage } from "@/components/public-page";
-import { PublicLegalFooter } from "@/components/legal-footer-server";
-import { ExternalLinkGuard } from "@/components/external-link-guard";
-import { publicationMetadata, requestCustomHost } from "@/lib/publication-meta";
+import { PublishedPage } from "@/modules/publishing/ui/public-page";
+import { PublicLegalFooter } from "@/modules/ui/ui/legal-footer-server";
+import { ExternalLinkGuard } from "@/modules/publishing/ui/external-link-guard";
+import { publicationMetadata, requestCustomHost } from "@/modules/publishing/publication-meta";
 export const dynamic = "force-dynamic";
 export async function generateMetadata({ params }: { params: Promise<{ token: string }> }) {
   return publicationMetadata((await params).token);
@@ -22,7 +22,7 @@ export default async function Page({
       <PublishedPage token={token} customHost={customHost} rowId={row} viewId={view} month={month} cards={cards} query={query} />
       {/* Links to other sites ask first (#819). */}
       <ExternalLinkGuard />
-      {/* "Inhalt melden" for this page (lib/content-reports.ts). */}
+      {/* "Inhalt melden" for this page (modules/publishing/content-reports.ts). */}
       <PublicLegalFooter report={{ share: token, row: typeof row === "string" ? row : undefined }} customHost={customHost} userContent />
     </>
   );

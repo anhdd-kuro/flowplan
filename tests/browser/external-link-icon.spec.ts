@@ -4,7 +4,7 @@ import { join } from "node:path";
 
 const origin = process.env.TEST_BASE_URL || "http://127.0.0.1:3000";
 
-// "Symbol bei externen Links" (#217, lib/external-link-icon-pref.ts): the
+// "Symbol bei externen Links" (#217, modules/documents/external-link-icon-pref.ts): the
 // arrow after links to the web, on by default. Off, a class on <html> hides
 // it; the link keeps its colour and underline, and print shows the address
 // in both cases, never the arrow. A test server may sign every test in as
@@ -40,7 +40,7 @@ test("the arrow after web links follows the setting; colour and underline stay; 
   const doc = await command(page, { action: "page.create", workspaceId: boot.workspace.id, spaceId: boot.spaces[0].id, title: `Links ${info.project.name}${Date.now()}` });
   const html = `<p>Mehr unter <a href="https://example.com/">Extern</a> im Web.</p>`;
   // Imported here, not at the top: see playwright.config.ts.
-  const { htmlState } = await import("../../lib/document-server");
+  const { htmlState } = await import("../../modules/documents/document-server");
   const db = new DatabaseSync(join(dir!, "flowplan.sqlite"));
   db.prepare("UPDATE documents SET state=?,html=?,generation=? WHERE page_id=?").run(htmlState(html), html, crypto.randomUUID(), doc.id);
   db.close();

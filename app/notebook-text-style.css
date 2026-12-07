@@ -1,4 +1,4 @@
-/* ===== Text style bar (components/ink/text-style-bar.tsx) =====
+/* ===== Text style bar (modules/notebooks/ui/ink/text-style-bar.tsx) =====
    The second row of the lasso's selection bar when it holds text, and the
    bar over a text box being typed (.ink-text-float). Both are dark bars
    (.ink-selection-bar, app/globals.css) in either theme; their menus are
@@ -204,7 +204,7 @@
   -webkit-appearance: none;
 }
 
-/* The text tool's panel: style of new text (components/ink/ink-panel.tsx). */
+/* The text tool's panel: style of new text (modules/notebooks/ui/ink/ink-panel.tsx). */
 .ink-panel-text-toggles {
   display: flex;
   gap: 6px;

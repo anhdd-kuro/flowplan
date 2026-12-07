@@ -2,21 +2,21 @@
 // switching, creating tags from records, rename/merge/delete rewriting
 // cells, the tag view and search with access rules, guests, conversions and
 // end-to-end encrypted spaces.
-import { nowText } from "../lib/db-driver/dialect";
+import { nowText } from "../modules/platform/db-driver/dialect";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Field, Identity, Page } from "../lib/types";
+import type { Field, Identity, Page } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-tag-fields-"));
-const { one, run, id } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap, pageData, database } = await import("../lib/api");
-const { searchWorkspace } = await import("../lib/search-index");
-const { tagListing } = await import("../lib/page-properties-server");
-const { prepareTagFields, taggedRecords } = await import("../lib/tag-fields");
-const { sharedContent, mutateSharedContent } = await import("../lib/shared-content");
+const { one, run, id } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap, pageData, database } = await import("../modules/platform/api");
+const { searchWorkspace } = await import("../modules/search/search-index");
+const { tagListing } = await import("../modules/documents/page-properties-server");
+const { prepareTagFields, taggedRecords } = await import("../modules/databases/tag-fields");
+const { sharedContent, mutateSharedContent } = await import("../modules/publishing/shared-content");
 
 async function account(name: string) {
   const uid = id();

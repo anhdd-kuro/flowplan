@@ -1,5 +1,5 @@
 // An outdated stored copy never leaves a broken page (#61): the build id in
-// every answer and page, the page's own check (lib/stale-copy.ts, run here
+// every answer and page, the page's own check (modules/platform/stale-copy.ts, run here
 // in a small stand-in for the browser) and the service worker that shows a
 // stored page only with all its files and fills files of an older build
 // from the copy (public/sw.js).
@@ -7,7 +7,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
-import { BUILD_HEADER, BUILD_META, CHECK_EVENT, CHECK_GAP, FRESH_PARAM, HEAL_KEY, HEAL_WINDOW, RETURN_GAP, STALE_BUILD_EVENT, STALE_CHUNK_EVENT, START_WINDOW, healStep, noticeBuild, selfHealScript } from "../lib/stale-copy";
+import { BUILD_HEADER, BUILD_META, CHECK_EVENT, CHECK_GAP, FRESH_PARAM, HEAL_KEY, HEAL_WINDOW, RETURN_GAP, STALE_BUILD_EVENT, STALE_CHUNK_EVENT, START_WINDOW, healStep, noticeBuild, selfHealScript } from "../modules/platform/stale-copy";
 
 test("the page reloads once when its files are gone, then shows a message", () => {
   const live = { build: "B" };
@@ -422,8 +422,8 @@ test("#182: the app's answers name the server's build", () => {
   } finally {
     Object.assign(globalThis, saved);
   }
-  assert.match(readFileSync("components/ui.tsx", "utf8"), /noticeBuild\(r\.headers\);\n  let data;/);
-  for (const file of ["app/error.tsx", "app/global-error.tsx", "components/view-fallback.tsx"])
+  assert.match(readFileSync("modules/ui/ui/ui.tsx", "utf8"), /noticeBuild\(r\.headers\);\n  let data;/);
+  for (const file of ["app/error.tsx", "app/global-error.tsx", "modules/ui/ui/view-fallback.tsx"])
     assert.match(readFileSync(file, "utf8"), /new Event\((chunk \? STALE_CHUNK_EVENT : )?CHECK_EVENT\)/, file);
 });
 

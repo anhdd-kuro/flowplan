@@ -12,16 +12,16 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-ai-plan-"))
 process.env.APP_URL = "https://flowplan.example.test";
 process.env.FLOWPLAN_AI_REQUESTS_PER_HOUR = "100000";
 delete process.env.FLOWPLAN_AI;
-const { run, one, all, id } = await import("../lib/db");
-const { createWorkspace, createPage } = await import("../lib/seed");
-const { identityFromToken } = await import("../lib/auth");
-const { command } = await import("../lib/api");
-const { planInstruction, PLAN_SYSTEM } = await import("../lib/ai/plan-read");
-const { previewPlan, runPlan, undoPlan } = await import("../lib/ai/plan");
-const { dependents, effectiveSelection, plainQuestion, PLAN_LIMITS } = await import("../lib/ai/plan-shared");
+const { run, one, all, id } = await import("../modules/platform/db");
+const { createWorkspace, createPage } = await import("../modules/workspaces/seed");
+const { identityFromToken } = await import("../modules/auth/auth");
+const { command } = await import("../modules/platform/api");
+const { planInstruction, PLAN_SYSTEM } = await import("../modules/ai/plan-read");
+const { previewPlan, runPlan, undoPlan } = await import("../modules/ai/plan");
+const { dependents, effectiveSelection, plainQuestion, PLAN_LIMITS } = await import("../modules/ai/plan-shared");
 const { startOllamaMock } = await import("./helpers/ai-mock");
-import type { Identity } from "../lib/types";
-import type { PlanOutcome, PlanPreview } from "../lib/ai/plan-shared";
+import type { Identity } from "../modules/shared/types";
+import type { PlanOutcome, PlanPreview } from "../modules/ai/plan-shared";
 
 async function person(name: string): Promise<Identity> {
   const uid = id();
@@ -74,7 +74,7 @@ const blockHandle = (prompt: string, text: string) => new RegExp(`\\[(B\\d+)\\] 
 const INSTRUCTION =
   "Lege unter der Projektübersicht eine Seite Gamma an und verlinke sie unter Projekte, verschiebe Meeting Oktober ins Archiv und benenne es um, lege eine Datenbank Risiken an, ergänze Projekte um Delta für den Kunden ACME und ändere die Vorlage.";
 
-// The model's plan in the protocol of lib/ai/plan-read.ts.
+// The model's plan in the protocol of modules/ai/plan-read.ts.
 function modelPlan(prompt: string) {
   const p = (t: string) => handle(prompt, t);
   return {
@@ -334,7 +334,7 @@ test("plans are limited", async () => {
 });
 
 test("a nearly used-up quota only warns: reading goes on", async () => {
-  const { recordQuotaUsage } = await import("../lib/ai/quota");
+  const { recordQuotaUsage } = await import("../modules/ai/quota");
   await command(admin, {
     action: "admin.aiQuotas",
     settings: { timeZone: "Europe/Berlin", workflowsCountInstance: true, warnAt: 80 },

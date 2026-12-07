@@ -1,4 +1,4 @@
-// The feature tools of the MCP server (#839, lib/feature-assistant/
+// The feature tools of the MCP server (#839, modules/feature-modules/feature-assistant/
 // mcp-tools.ts) and the setup link's settings file:
 //   - tools/list: list_features and propose_instance_features for every
 //     token (read ones too), set_my_features only for write tokens;
@@ -30,21 +30,21 @@ import { createHash, randomBytes } from "node:crypto";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-feature-mcp-"));
 process.env.APP_URL = "https://flowplan.example.test";
 delete process.env.OIDC_ISSUER;
-const { id, one, all, run } = await import("../lib/db");
-const { command, bootstrap } = await import("../lib/api");
-const { identityFromToken } = await import("../lib/auth");
-const { createWorkspace } = await import("../lib/seed");
-const { saveInstanceSettings, instanceSettings } = await import("../lib/instance-settings");
-const { FEATURE_BLOCKS } = await import("../lib/feature-blocks");
-const { handleMcpMessage, mcpToolNames } = await import("../lib/mcp");
-const { importSettingsFile } = await import("../lib/settings-file");
-const { decodeSetupConfig, setupCodeOf } = await import("../lib/feature-assistant/setup-link");
-const { withContentLocale } = await import("../lib/content-locale");
+const { id, one, all, run } = await import("../modules/platform/db");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { identityFromToken } = await import("../modules/auth/auth");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { saveInstanceSettings, instanceSettings } = await import("../modules/admin/instance-settings");
+const { FEATURE_BLOCKS } = await import("../modules/feature-modules/feature-blocks");
+const { handleMcpMessage, mcpToolNames } = await import("../modules/mcp/mcp");
+const { importSettingsFile } = await import("../modules/admin/settings-file");
+const { decodeSetupConfig, setupCodeOf } = await import("../modules/feature-modules/feature-assistant/setup-link");
+const { withContentLocale } = await import("../modules/i18n/content-locale");
 
 async function account(name: string, admin = false) {
   const uid = id();

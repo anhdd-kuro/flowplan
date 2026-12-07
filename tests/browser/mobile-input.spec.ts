@@ -1,9 +1,9 @@
 import { test, expect, type Browser, type BrowserContext, type Page } from "@playwright/test";
 
 // Input on phones and across systems: removing a date really removes it
-// (components/date-input.tsx), shortcut hints only where a keyboard is
-// (lib/keyboard-hints.ts) and shortcuts written for the device's system, not
-// the account's (lib/device-os.ts, lib/keymap.ts).
+// (modules/databases/ui/date-input.tsx), shortcut hints only where a keyboard is
+// (modules/ui/keyboard-hints.ts) and shortcuts written for the device's system, not
+// the account's (modules/shared/device-os.ts, modules/app-shell/keymap.ts).
 const origin = process.env.TEST_BASE_URL || "http://127.0.0.1:3000";
 const shots = process.env.INPUT_SCREENSHOTS;
 const UA = {

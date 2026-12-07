@@ -4,13 +4,13 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import Papa from "papaparse";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-tracker-"));
-const { id, run, all, one } = await import("../lib/db");
-const { bootstrap, database, rows } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { importTracker, parseJira } = await import("../lib/tracker-import");
+const { id, run, all, one } = await import("../modules/platform/db");
+const { bootstrap, database, rows } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { importTracker, parseJira } = await import("../modules/import-export/tracker-import");
 
 async function user(name: string, email: string): Promise<Identity> {
   const uid = id();

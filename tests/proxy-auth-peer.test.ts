@@ -1,5 +1,5 @@
 // The peer stamp of the sign-in through a reverse proxy
-// (lib/proxy-auth-config.ts installPeerStamp) on a real Node.js HTTP server,
+// (modules/auth/proxy-auth-config.ts installPeerStamp) on a real Node.js HTTP server,
 // created the way Next.js's start-server creates it (http.createServer with
 // a request listener): every request carries the connection's address under
 // the random header name, whatever the client sent.
@@ -7,7 +7,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import http from "node:http";
 import { connect } from "node:net";
-const config = await import("../lib/proxy-auth-config");
+const config = await import("../modules/auth/proxy-auth-config");
 
 test("a real HTTP server stamps the connection's address and drops a forged value", async () => {
   // Installed after the server class exists, like instrumentation.ts after

@@ -1,0 +1,37 @@
+// The jobs a worker thread runs (modules/platform/worker-pool.ts, modules/platform/workers/job-worker.ts):
+// the same functions the request thread calls – inside the worker their
+// offThread() runs the work right there. Loaded only by the worker (and
+// by tests); arguments and results are structured-cloneable.
+import { exportMarkdown } from "@/modules/import-export/markdown-export";
+import { exportDocx } from "@/modules/import-export/export-docx";
+import { exportEpub } from "@/modules/import-export/export-epub";
+import { exportPrintHtml } from "@/modules/import-export/export-pdf";
+import { exportJira } from "@/modules/import-export/export-jira";
+import { exportConfluence } from "@/modules/import-export/export-confluence";
+import { parseImportData } from "@/modules/import-export/importers/parse-transfer";
+import { searchWorkspace } from "@/modules/search/search-index";
+import { queryDatabase } from "@/modules/mcp/mcp";
+import { openedDatabaseJson } from "@/modules/databases/page-open";
+import { importedDocument } from "@/modules/import-export/document-import";
+import { cleanHtmlState } from "@/modules/documents/document-server";
+
+export const workerJobs = {
+  "export.markdown": exportMarkdown,
+  "export.docx": exportDocx,
+  "export.epub": exportEpub,
+  "export.print": exportPrintHtml,
+  "export.jira": exportJira,
+  "export.confluence": exportConfluence,
+  "import.parse": parseImportData,
+  // The quick search (#383 wave 3), when a thread is free (offThread ifFree).
+  "search.workspace": searchWorkspace,
+  // MCP query_database (#383 wave 3), the same way.
+  "mcp.query_database": queryDatabase,
+  // Opening a database (#383 wave 3, modules/databases/page-open.ts), the same way.
+  "page.database": openedDatabaseJson,
+  // Converting an imported text or an imported document into the editor's
+  // state (modules/import-export/document-import.ts).
+  "document.import": importedDocument,
+  "document.state": cleanHtmlState,
+} as const;
+export type WorkerJobName = keyof typeof workerJobs;

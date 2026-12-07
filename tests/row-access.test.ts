@@ -3,17 +3,17 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(
   join(tmpdir(), "flowplan-row-access-"),
 );
-const { id, run, one } = await import("../lib/db");
-const { command, bootstrap, pageData } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { rowDocumentData } = await import("../lib/row-documents");
-const { searchWorkspace } = await import("../lib/search-index");
-const { sharedContent } = await import("../lib/shared-content");
-const { listRowTrash } = await import("../lib/row-trash");
+const { id, run, one } = await import("../modules/platform/db");
+const { command, bootstrap, pageData } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { rowDocumentData } = await import("../modules/databases/row-documents");
+const { searchWorkspace } = await import("../modules/search/search-index");
+const { sharedContent } = await import("../modules/publishing/shared-content");
+const { listRowTrash } = await import("../modules/databases/row-trash");
 async function user(name: string): Promise<Identity> {
   const uid = id();
   await run(
@@ -230,7 +230,7 @@ test("private records stay hidden in copies, trash, versions and public pages", 
     "viewer",
   );
   // Versions with restricted records are restored by owners only.
-  const { databaseSnapshot } = await import("../lib/database-operations");
+  const { databaseSnapshot } = await import("../modules/databases/database-operations");
   const page = await one<any>("SELECT * FROM pages WHERE id=?", pid);
   const snapshot = await databaseSnapshot(owner, page);
   await fails(

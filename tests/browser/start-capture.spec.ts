@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 
-// "Beim Öffnen auf dem Handy: Schnellerfassung" (lib/start-screen.ts,
-// components/start-capture.tsx): on a phone the bare address opens the
+// "Beim Öffnen auf dem Handy: Schnellerfassung" (modules/app-shell/start-screen.ts,
+// modules/capture/ui/start-capture.tsx): on a phone the bare address opens the
 // quick capture with the title focused; a deep link opens its target;
 // after saving "Noch eins" starts again and "Zur App" opens the workspace;
 // offline the record waits in the queue and the workspace sends it.
@@ -129,7 +129,7 @@ test("the capture start screen takes the workspace's accent colour (#626)", asyn
     await page.emulateMedia({ colorScheme: "light" });
     await page.goto("/");
     await expect(page.getByRole("main", { name: "Erfassen" })).toBeVisible({ timeout: 30_000 });
-    const { derivePalette } = await import("../../lib/workspace-theme");
+    const { derivePalette } = await import("../../modules/appearance/workspace-theme");
     const blue = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--blue").trim());
     expect(blue).toBe(derivePalette(ACCENT, "light").blue);
   } finally {

@@ -11,20 +11,20 @@ import {
   rewriteFormulaReferences,
   FormulaFault,
   hasClockFormulas,
-} from "../lib/formula";
-import { numericSummary } from "../lib/database-summary";
-import { formulaFunctions } from "../lib/formula-catalog";
+} from "../modules/databases/formula";
+import { numericSummary } from "../modules/databases/database-summary";
+import { formulaFunctions } from "../modules/databases/formula-catalog";
 import {
   formulaSuggestions,
   formulaCompletionRange,
   insertFormulaSuggestion,
-} from "../lib/formula-suggestions";
+} from "../modules/databases/formula-suggestions";
 import {
   computedCells,
   computedCellsDetailed,
   queryRows,
-} from "../lib/database";
-import type { Field, Row, Identity, View } from "../lib/types";
+} from "../modules/databases/database";
+import type { Field, Row, Identity, View } from "../modules/shared/types";
 
 const fixed = { now: new Date("2026-09-23T23:30:00Z") };
 test("time-dependent formulas include related schemas but ignore function names inside literals", () => {
@@ -632,10 +632,10 @@ test("computed formula results participate in filters and sorting with a shared 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(
   join(tmpdir(), "flowplan-formula-"),
 );
-const { id, run, one } = await import("../lib/db");
-const { command, database, rows, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { exportArchive, importArchive } = await import("../lib/archive");
+const { id, run, one } = await import("../modules/platform/db");
+const { command, database, rows, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { exportArchive, importArchive } = await import("../modules/import-export/archive");
 const uid = id();
 await run(
   "INSERT INTO users(id,subject,name,email) VALUES(?,?,?,?)",

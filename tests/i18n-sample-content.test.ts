@@ -3,11 +3,11 @@
 // interface language.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { translate } from "@/lib/i18n";
-import { readItemText } from "@/lib/ai/plan-shared";
-import { DIAGRAM_EXAMPLES, diagramExample } from "@/lib/whiteboard-diagram-examples";
-import { parseDiagramText } from "@/lib/whiteboard-diagram-import";
-import { bibtexPlaceholder } from "@/lib/citations";
+import { translate } from "@/modules/i18n/i18n";
+import { readItemText } from "@/modules/ai/plan-shared";
+import { DIAGRAM_EXAMPLES, diagramExample } from "@/modules/whiteboards/whiteboard-diagram-examples";
+import { parseDiagramText } from "@/modules/whiteboards/whiteboard-diagram-import";
+import { bibtexPlaceholder } from "@/modules/documents/citations";
 
 const GERMAN = /[„äöüßÄÖÜ]|\b(Antrag|Kunde|Bestellung|Tier|Hund|Müller|Ja|Nein)\b/;
 

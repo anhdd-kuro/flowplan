@@ -1,5 +1,5 @@
 // The MCP tools that change existing content: update_page, move_page,
-// trash_page, trash_record and set_task (lib/mcp.ts).
+// trash_page, trash_record and set_task (modules/mcp/mcp.ts).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash, randomBytes } from "node:crypto";
@@ -9,14 +9,14 @@ import { join } from "node:path";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-mcp-write-"));
 process.env.APP_URL = "https://flowplan.example.test";
-const { run, one, id } = await import("../lib/db");
-const { createWorkspace, createPage } = await import("../lib/seed");
-const { identityFromToken } = await import("../lib/auth");
-const { command } = await import("../lib/api");
-const { identityFromApiToken } = await import("../lib/api-tokens");
-const { handleMcpMessage, mcpToolNames, appendToPage } = await import("../lib/mcp");
-const { documentKey, watchDocument } = await import("../lib/document-live");
-import type { Identity } from "../lib/types";
+const { run, one, id } = await import("../modules/platform/db");
+const { createWorkspace, createPage } = await import("../modules/workspaces/seed");
+const { identityFromToken } = await import("../modules/auth/auth");
+const { command } = await import("../modules/platform/api");
+const { identityFromApiToken } = await import("../modules/auth/api-tokens");
+const { handleMcpMessage, mcpToolNames, appendToPage } = await import("../modules/mcp/mcp");
+const { documentKey, watchDocument } = await import("../modules/documents/document-live");
+import type { Identity } from "../modules/shared/types";
 
 async function person(name: string) {
   const uid = id();
@@ -227,7 +227,7 @@ test("move_page moves like the interface and refuses cycles", async () => {
   // Next to a page: in its parent, right before it.
   const second = await createPage(wid, teamSpace, ana.id, "Projekt B", "document", other);
   await ok(benWrite, "move_page", { pageId: second, beforeId: child });
-  const order = (await import("../lib/db")).all<{ id: string }>("SELECT id FROM pages WHERE parent_id=? AND deleted_at IS NULL ORDER BY position", other);
+  const order = (await import("../modules/platform/db")).all<{ id: string }>("SELECT id FROM pages WHERE parent_id=? AND deleted_at IS NULL ORDER BY position", other);
   assert.deepEqual((await order).map((p) => p.id), [second, child]);
   // To the top level of the space.
   assert.equal((await ok(benWrite, "move_page", { pageId: child, spaceId: teamSpace })).parentId, null);

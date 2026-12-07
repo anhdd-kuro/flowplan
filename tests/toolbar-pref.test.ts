@@ -1,8 +1,8 @@
-// "Formatierungsleiste" (#235, lib/toolbar-pref.ts, lib/user-formatting-toolbar.ts):
+// "Formatierungsleiste" (#235, modules/documents/toolbar-pref.ts, modules/documents/user-formatting-toolbar.ts):
 // whether pages and records show the fixed formatting toolbar, saved per
 // person on the server, validated and delivered with the bootstrap; and
 // what "Umwandeln in" at the start of the full text menu shows
-// (lib/text-menu-turn.ts).
+// (modules/documents/text-menu-turn.ts).
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Window } from "happy-dom";
 import { EditorState, TextSelection } from "@tiptap/pm/state";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-toolbar-pref-"));
 const win = new Window({ url: "https://flowplan.test/" });
 const g = globalThis as Record<string, unknown>;
@@ -20,13 +20,13 @@ for (const key of ["window", "document", "navigator", "Node", "HTMLElement", "El
 after(async () => {
   await win.happyDOM.close();
 });
-const { run, id, one } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap } = await import("../lib/api");
-const pref = { ...(await import("../lib/toolbar-pref")), ...(await import("../lib/toolbar-pref-client")) };
-const { currentTextBlock, sameKind, CLEARED_MARKS } = await import("../lib/text-menu-turn");
-const { documentSchema } = await import("../lib/document-schema");
-const { textMenuMarks } = await import("../lib/text-menu-placement");
+const { run, id, one } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap } = await import("../modules/platform/api");
+const pref = { ...(await import("../modules/documents/toolbar-pref")), ...(await import("../modules/documents/toolbar-pref-client")) };
+const { currentTextBlock, sameKind, CLEARED_MARKS } = await import("../modules/documents/text-menu-turn");
+const { documentSchema } = await import("../modules/documents/document-schema");
+const { textMenuMarks } = await import("../modules/documents/text-menu-placement");
 
 async function account(name: string) {
   const uid = id();

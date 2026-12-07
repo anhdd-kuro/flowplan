@@ -1,5 +1,5 @@
 // Every package for the marketplace leaves the people of this instance
-// here (#345, lib/marketplace-public-template.ts, docs: Marketplace):
+// here (#345, modules/marketplace/marketplace-public-template.ts, docs: Marketplace):
 // documents, databases, workflows and whiteboard templates alike. Mentions
 // become the plain text "@Person" (a task assigned that way loses its
 // assignee, its due date stays), comment anchors go, ids and addresses of
@@ -16,13 +16,13 @@ import { randomUUID } from "node:crypto";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-marketplace-people-"));
 const setup = await import("./helpers/workflow-setup");
 const { owner, editor, wid, space, act, node, chain, workflow, user } = setup;
-const { one, all, run } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { bootstrap } = await import("../lib/api");
-const { readZip } = await import("../lib/archive");
-const pkgs = await import("../lib/marketplace-package");
-const { withoutMentions, peopleCleaner, publicTemplateContent, PERSON_PLACEHOLDER } = await import("../lib/marketplace-public-template");
-const { saveBoardTemplate } = await import("../lib/whiteboard-user-templates");
+const { one, all, run } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { bootstrap } = await import("../modules/platform/api");
+const { readZip } = await import("../modules/import-export/archive");
+const pkgs = await import("../modules/marketplace/marketplace-package");
+const { withoutMentions, peopleCleaner, publicTemplateContent, PERSON_PLACEHOLDER } = await import("../modules/marketplace/marketplace-public-template");
+const { saveBoardTemplate } = await import("../modules/whiteboards/whiteboard-user-templates");
 
 // A member with a name and an address that occur nowhere else.
 const erika = { id: randomUUID(), name: "Erika Mustermann", email: "erika.mustermann@example.org" };
@@ -119,7 +119,7 @@ test("a database template: the link to its own page is rewritten on install, peo
     { id: "who", name: "Zuständig", type: "person" },
   ] as never);
   const rowId = (await act({ action: "row.create", pageId: db, cells: { title: "Start", who: erika.id } })).id as string;
-  const { replaceRowDocument } = await import("../lib/row-documents");
+  const { replaceRowDocument } = await import("../modules/databases/row-documents");
   await replaceRowDocument(rowId, `<p>Siehe <a href="/#page=${db}">Projekte</a>, frag <span data-mention="${erika.id}" class="mention">@${erika.name}</span> (${erika.email}).</p>`, owner.id);
   const templateId = (await act({ action: "template.save", pageId: db, name: "Projekte" })).id as string;
   const built = await pkgs.buildPackage(owner, { kind: "database", workspaceId: wid, id: templateId }, meta("Projects"), []);

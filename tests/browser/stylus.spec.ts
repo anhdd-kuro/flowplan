@@ -2,7 +2,7 @@ import { boardDraw, boardDrawOptions } from "./whiteboard-ui";
 import { test, expect, type Page, type CDPSession } from "@playwright/test";
 
 // Drawing with a pen (Apple Pencil, styluses): pressure, pen-only drawing,
-// the eraser and the Pencil's double-tap from the iPad app (lib/stylus.ts).
+// the eraser and the Pencil's double-tap from the iPad app (modules/notebooks/stylus.ts).
 // Pen and touch input come from the browser itself (DevTools protocol), as on
 // a tablet.
 test.use({ hasTouch: true });
@@ -124,7 +124,7 @@ test("a resting palm does not disturb the pen", async ({ page }, testInfo) => {
 });
 
 // With pen-only drawing off, fingers draw – but not the hand holding the pen
-// right after a stroke (lib/stylus.ts palmLikely).
+// right after a stroke (modules/notebooks/stylus.ts palmLikely).
 test("the palm after a stroke does not draw, also with pen-only drawing off", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop", "One run covers pen and touch.");
   const { wb, at } = await board(page);
@@ -175,7 +175,7 @@ test("Scribble next to an open text field keeps it open", async ({ page }, testI
 
 // #548: an Apple Pencil stroke had gaps – a slow, shaky stroke with sharp
 // turns and readings of 0 is one filled stroke without holes along the pen's
-// path (lib/pen-outline.ts); a pointercancel from the system keeps what was
+// path (modules/notebooks/pen-outline.ts); a pointercancel from the system keeps what was
 // drawn, and moves after it add no stray stroke.
 test("a shaky pen stroke with sharp turns has no gaps; a cancel keeps the stroke", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop", "One run covers the pen.");

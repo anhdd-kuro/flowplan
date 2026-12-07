@@ -2,7 +2,7 @@
 // undefined before anything reads it, so no ExperimentalWarning is logged.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { quietUnconfiguredLocalStorage, storageFileGiven } from "../lib/node-web-storage";
+import { quietUnconfiguredLocalStorage, storageFileGiven } from "../modules/platform/node-web-storage";
 
 const nodeLike = () => {
   let reads = 0;

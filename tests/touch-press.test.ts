@@ -1,9 +1,9 @@
-// Touch press feedback (#777, lib/touch-press.ts): which kind of feedback a
+// Touch press feedback (#777, modules/ui/touch-press.ts): which kind of feedback a
 // pressed element gets. Rows only dim – a row that scaled moved its icon
 // and title sideways (#377) – and compact controls shrink around their centre.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { PRESS_FLASH_KIND, PRESS_SLOP_PX, movedBeyondSlop, pressKind, wasTap } from "../lib/touch-press";
+import { PRESS_FLASH_KIND, PRESS_SLOP_PX, movedBeyondSlop, pressKind, wasTap } from "../modules/ui/touch-press";
 
 const plain = { row: false, inline: false };
 

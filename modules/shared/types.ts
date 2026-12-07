@@ -1,0 +1,579 @@
+import type { CommentNode } from "@/modules/comments/comment-content";
+import type { Locale } from "@/modules/i18n/i18n";
+export type Role = "owner" | "editor" | "viewer";
+export type PageKind = "document" | "database" | "whiteboard" | "journal" | "dashboard" | "notebook" | "workflow";
+export type User = {
+  id: string;
+  name: string;
+  email: string;
+  disabled: number;
+  // Why it is disabled (modules/auth/dormant-accounts.ts): 'inactive' (dormant, its
+  // owner can wake it up), 'admin' or NULL (locked).
+  disabled_reason?: string | null;
+  created_at: string;
+  // Version of the stored profile picture, null without one.
+  avatar?: string | null;
+  // Public demo accounts: end at the latest (ms), null for real accounts.
+  demo_until?: number | null;
+  // Last sign-in through the identity provider (ms).
+  last_login_at?: number | null;
+  // Administration only: when the app was last open and last used (ms,
+  // modules/admin/user-activity.ts).
+  last_open_at?: number | null;
+  last_active_at?: number | null;
+  // Administration only: deleted for inactivity on this day unless used
+  // before (modules/auth/inactive-accounts.ts).
+  deletion_due_at?: number | null;
+  // Administration only: "Neuigkeiten nach Updates" of the person, null
+  // for the instance's default (#223, modules/admin/user-update-notes.ts).
+  update_notes?: string | null;
+  // Administration only: the settings level of the person, null for the
+  // instance's default (#294, modules/settings/user-settings-level.ts).
+  settings_level?: string | null;
+  // Administration only: the person's switched-off features as JSON, null
+  // for the instance's default (#378, modules/feature-modules/user-feature-modules.ts).
+  modules?: string | null;
+};
+export type Identity = User & {
+  groups: string[];
+  isAdmin: boolean;
+  demo?: boolean;
+  // Set when the request came with a personal API token.
+  apiScope?: "read" | "write" | "clipper";
+  // The token carries the "KI und Transkription" permission (#199,
+  // modules/auth/api-tokens.ts); whether it counts also depends on the
+  // administration (modules/ai/token-access.ts).
+  apiAi?: boolean;
+  // The token carries the "Marketplace-Prüfung" permission: it may run the
+  // import check of marketplace packages (modules/marketplace/marketplace-check.ts), never
+  // a real import.
+  apiMarketplaceCheck?: boolean;
+  // Signed in, but the instance requires a second factor this account has
+  // not set up yet: only setting it up is possible (modules/auth/two-factor-policy.ts).
+  twoFactorSetup?: boolean;
+  // A workflow runs as this person (modules/workflows/runner.ts): the AI uses
+  // the default model of their rules, not their personal choice (#538).
+  workflowRun?: boolean;
+  // This request confirmed the account once more (modules/auth/step-up.ts); set
+  // only by the server after confirmStep, never from the request body.
+  stepUp?: boolean;
+};
+export type Workspace = {
+  id: string;
+  name: string;
+  icon: string;
+  role: Role;
+  // 1 when the person only sees pages shared with them.
+  guest?: number;
+};
+export type Space = {
+  icon_color?: string;
+  id: string;
+  workspace_id: string;
+  name: string;
+  icon: string;
+  visibility: "team" | "private";
+  owner_id: string;
+  deleted_at?: string | null;
+  version?: number;
+  // 1: shown as a library of books (#329, modules/documents/library.ts).
+  library?: number;
+  // In the bootstrap while the workspace shows every space as a library
+  // (#564, modules/workspaces/workspace-navigation.ts): `library` is then 1 and this the
+  // space's own choice (what its settings show and save).
+  own_library?: number;
+  // Sub-spaces (#818, modules/workspaces/subspaces.ts): the space this one sits in (null:
+  // a top-level space). For a sub-space `visibility` "team" inherits the
+  // parent's access, "private" has its own.
+  parent_id?: string | null;
+  // The overview page of a sub-space: its description, how it shows
+  // ("wiki", "cards", "list", "page"), the page shown for "page" and the
+  // pinned pages (JSON ids).
+  description?: string;
+  overview?: string;
+  overview_page?: string | null;
+  pinned?: string;
+  // What the overview's cards show (#858, schema 161): JSON { tags, date,
+  // properties } (modules/workspaces/subspace-tree.ts cardFieldsOf); null: the default.
+  card_fields?: string | null;
+};
+export type Page = {
+  id: string;
+  workspace_id: string;
+  space_id: string;
+  parent_id: string | null;
+  // A record of the parent database the page sits under (#231, modules/platform/db.ts schema 104).
+  parent_row_id?: string | null;
+  title: string;
+  icon: string;
+  cover: string;
+  cover_position?: number;
+  kind: PageKind;
+  position: number;
+  deleted_at: string | null;
+  created_by: string;
+  updated_at: string;
+  locked: number;
+  public_token: string | null;
+  full_width: number;
+  // Captions of images, tables and code blocks numbered (modules/documents/block-captions.ts).
+  caption_numbers?: number;
+  icon_size?: "" | "small" | "medium" | "large";
+  font: string;
+  // Day pages of a journal: the day they belong to (YYYY-MM-DD).
+  journal_date?: string | null;
+  // 1 for the content of a synced block (not listed in the page tree).
+  synced?: number;
+  // Only in the browser: made offline and not yet on the server, or
+  // refused by it (#370, modules/offline/offline-create.ts).
+  offline?: "pending" | "failed";
+  // Who looks after the page and when it is due for a review (YYYY-MM-DD),
+  // repeating every N days (modules/documents/page-review.ts).
+  owner_id?: string | null;
+  review_at?: string | null;
+  review_every_days?: number | null;
+  // The day the owner confirmed the last review ("Geprüft bis …", schema
+  // 148, modules/documents/page-verification.ts) and who did.
+  verified_at?: string | null;
+  verified_by?: string | null;
+  // Archived (#806, schema 148, modules/documents/page-archive.ts): out of the tree and
+  // the default search, still readable and linkable. A page and its
+  // sub-pages archived together share the time.
+  archived_at?: string | null;
+  archived_by?: string | null;
+  // Other names of the page as a JSON array (modules/documents/aliases.ts).
+  aliases?: string | null;
+  // When the page was created (schema 82; null for older pages).
+  created_at?: string | null;
+  // A draft of the saved page template with this id (#461, schema 130):
+  // only its creator reads it (modules/templates/template-drafts.ts).
+  template_draft?: string | null;
+};
+export type FieldType =
+  | "text"
+  | "number"
+  | "date"
+  | "select"
+  | "multiselect"
+  | "checkbox"
+  | "url"
+  | "email"
+  | "phone"
+  | "checklist"
+  | "person"
+  | "relation"
+  | "rollup"
+  | "formula"
+  | "created_at"
+  | "updated_at"
+  | "created_by"
+  | "updated_by"
+  | "files"
+  | "id"
+  | "progress"
+  | "time"
+  | "sprint"
+  // Other names of the record (at most one per database): found by @
+  // mentions, search and unlinked mentions like the title (modules/documents/aliases.ts).
+  | "aliases";
+export type Field = {
+  id: string;
+  name: string;
+  type: FieldType;
+  options?: string[];
+  // Colour per option (#242, modules/databases/option-colors.ts); options without one
+  // keep the look they had before.
+  optionColors?: Record<string, import("@/modules/databases/option-colors").OptionColor>;
+  formula?: string;
+  relationPage?: string;
+  relationField?: string;
+  rollupField?: string;
+  aggregate?: import("@/modules/databases/rollups").RollupAggregate;
+  rollupDisplay?: "number" | "bar" | "ring" | "rating";
+  rollupMax?: number;
+  format?: string;
+  timeFormat?: "24" | "12";
+  // "date": without a time of day ("Mit Uhrzeit" off, #327). Values that
+  // already have a time keep it; no new time can be added (modules/shared/date-values.ts
+  // newTimeRefused). Unset: dates may have a time.
+  noTime?: boolean;
+  // "person": "Mehrere Personen" (#535, modules/databases/person-values.ts) – the value
+  // is a list of member ids. Unset: one person, stored as one id.
+  multiPerson?: boolean;
+  decimals?: number;
+  // "number" (and formulas with a number result): an own unit like "kg"
+  // shown after the value (#522, modules/databases/field-format.ts fieldUnit); ignored for
+  // currencies and percent.
+  unit?: string;
+  // "id": the ticket prefix, e.g. WEB for WEB-123.
+  prefix?: string;
+  // "relation" to the own database holding the parent record (subtasks).
+  parent?: boolean;
+  // "progress": share of done subtasks below a record. The done rule is
+  // copied from the database settings by the server.
+  parentField?: string;
+  doneField?: string;
+  doneValues?: string[];
+  // "time": a number property with the estimate in hours.
+  estimateField?: string;
+  // AI property (text, select, multiselect or number): a prompt over other
+  // properties ({Name}); `auto` recomputes when they change, as `autoBy`
+  // (set by the server: the person who switched it on). modules/ai/database.ts
+  ai?: { prompt: string; auto?: boolean; autoBy?: string };
+  // Who reads and who changes this property (modules/databases/field-access.ts); unset
+  // means everyone with access reads and editors write.
+  access?: import("@/modules/databases/field-access").FieldAccess;
+  // "multiselect": the workspace's tags are the options (issue #79,
+  // modules/databases/tag-fields.ts); cells keep the tag names, `options` mirrors them.
+  tagOptions?: boolean;
+  // "Standardwert" (#411, modules/databases/field-defaults.ts): a fixed value, "Heute"/
+  // "Jetzt" (dates) or "Ersteller" (people) for new records without a value.
+  defaultValue?: import("@/modules/databases/field-defaults").FieldDefault;
+  // "Pflichtfeld" (#443, modules/databases/field-required.ts): new records get a value
+  // where one can be found, and the value cannot be cleared.
+  required?: boolean;
+};
+export type Row = {
+  id: string;
+  page_id: string;
+  cells: Record<string, unknown>;
+  position: number;
+  created_at: string;
+  updated_at: string;
+  created_by: string;
+  updated_by: string;
+  version: number;
+  // Running number in its database (ticket numbers).
+  number?: number | null;
+  content?: string;
+  icon?: string;
+  cover?: string;
+  recurrence?: string;
+  // Repeating record: rule for the successor once it is done (JSON, modules/calendar/recurrence.ts).
+  repeat?: string;
+  access?: import("@/modules/databases/row-access-modes").RowAccessMode;
+  // The viewer's role on this record (from the record permissions).
+  role?: Role;
+  grants?: { user_id: string; group_id: string; role: "viewer" | "editor" }[];
+  preview?: import("@/modules/documents/document-preview").DocumentPreview;
+};
+export type Filter = {
+  field: string;
+  op: (typeof import("@/modules/databases/database-filters").filterOperators)[number];
+  value: string;
+  timeZone?: string;
+  days?: number;
+  // Several values (any_of, none_of, all_of) and the upper bound of between.
+  values?: string[];
+  to?: string;
+};
+export type FilterGroup = {
+  kind: "group";
+  join: "and" | "or";
+  rules: FilterNode[];
+};
+export type FilterNode = (Filter & { kind: "condition" }) | FilterGroup;
+export type View = {
+  default?: boolean;
+  id: string;
+  name: string;
+  type:
+    | "table"
+    | "board"
+    | "calendar"
+    | "gallery"
+    | "list"
+    | "timeline"
+    | "form"
+    | "chart"
+    | "feed"
+    | "sprint"
+    | "study";
+  study?: import("@/modules/study/study-schema").StudyViewConfig;
+  gallery?: import("@/modules/databases/database-gallery").GalleryConfig;
+  feed?: import("@/modules/databases/database-feed").FeedConfig;
+  timeline?: import("@/modules/databases/database-timeline").TimelineConfig;
+  calendar?: import("@/modules/databases/database-calendar").CalendarConfig;
+  chart?: import("@/modules/databases/database-chart").ChartConfig;
+  filters: Filter[];
+  filterGroup?: FilterGroup;
+  sorts: { field: string; direction: "asc" | "desc" }[];
+  groupBy?: string;
+  subGroupBy?: string;
+  // Table: records below their parent record, as a tree (subtasks).
+  tree?: boolean;
+  // Board: work-in-progress limits per column (group key); `lock` refuses
+  // further records instead of only marking the column.
+  wip?: Record<string, { max: number; lock?: boolean }>;
+  // Further grouping levels below the subgroups (levels 3 to 5).
+  groupLevels?: string[];
+  groupSettings?: {
+    hideEmpty: boolean;
+    sort: "manual" | "asc" | "desc";
+    collapsed: string[];
+    order?: string[];
+  };
+  dateField?: string;
+  endDateField?: string;
+  hiddenFields?: string[];
+  fieldOrder?: string[];
+  rowOrder?: string[];
+  // Board only: card order per column (group key → row ids).
+  groupRowOrder?: Record<string, string[]>;
+  columnWidths?: Record<string, number>;
+  // List: the width of the title part of the rows (#932); unset: automatic.
+  listTitleWidth?: number;
+  calculations?: Record<string, import("@/modules/databases/database-summary").CalculationChoice>;
+  // How this view opens its records; unset means the database default
+  // (recordLayout.open).
+  recordOpen?: import("@/modules/databases/record-layout").RecordOpenMode;
+  // Where "Seitenleiste" opens: beside the view (it narrows) or over it (#392).
+  sidePanel?: import("@/modules/app-shell/side-panel").SidePanelPlace;
+  // Table: cells wrap to show their whole content (#638); unset is one line.
+  wrapCells?: boolean;
+  // Calendar and timeline: properties in the title and description of the
+  // events in external calendars (#844, modules/calendar/calendar-event-text.ts).
+  eventText?: import("@/modules/calendar/calendar-event-text").EventTextConfig;
+};
+export type Database = {
+  page_id: string;
+  fields: Field[];
+  views: View[];
+  version: number;
+  recordLayout?: import("@/modules/databases/record-layout").RecordLayout;
+  settings?: import("@/modules/databases/database-settings-schema").DatabaseSettings;
+};
+export type Comment = {
+  id: string;
+  page_id: string;
+  row_id: string | null;
+  author_id: string;
+  name: string;
+  body: string;
+  // The formatted comment (#450, modules/comments/comment-content.ts): attachments, page
+  // mentions and link previews; null for plain comments and guests'.
+  content?: CommentNode | null;
+  resolved: number;
+  created_at: string;
+  reactions?: Reaction[];
+  // Edits by the author (#450, comment.edit / comment.delete): the version
+  // an edit or deletion names, and when it was last edited (null: never).
+  version?: number;
+  edited_at?: string | null;
+};
+export type Reaction = { emoji: string; count: number; mine: boolean; names: string[] };
+export type PageCounts = {
+  pages: number;
+  days: number;
+  spaces: Record<string, { pages: number; days: number }>;
+};
+export type Bootstrap = {
+  user: Identity;
+  localAccount?: boolean;
+  // The local account still has a password; an SSO identity is connected (#101).
+  hasPassword?: boolean;
+  ssoLinked?: boolean;
+  // Signs in with the LDAP password (two-factor settings apply).
+  ldapAccount?: boolean;
+  workspaces: Workspace[];
+  workspace: Workspace;
+  // The workspace's look (#196, modules/appearance/workspace-theme.ts): accent, background
+  // tint, typefaces and the uploaded faces it uses; plainLook: this person
+  // chose Flowplan's own look instead. lookChoice (#796): whose look this
+  // person sees (shownLook in modules/appearance/workspace-theme.ts); personalLook: their
+  // own accent and tint (kept while another choice is active).
+  look?: import("@/modules/appearance/workspace-theme").WorkspaceLook;
+  plainLook?: boolean;
+  lookChoice?: import("@/modules/appearance/workspace-theme").LookChoice;
+  personalLook?: import("@/modules/appearance/workspace-theme").PersonalLook | null;
+  // "Schriftart" (#512, modules/settings/personal-font.ts): this person's typeface
+  // for the interface and text, null: the default.
+  uiFont?: import("@/modules/settings/personal-font").PersonalFont;
+  // "Textgröße" (#857, modules/appearance/text-size-pref.ts): the size of the text of
+  // pages, records and comments for this person.
+  textSize?: import("@/modules/appearance/text-size-pref").TextSize;
+  // "Symbole unten in der Seitenleiste" (#589, modules/app-shell/sidebar-tools-pref.ts):
+  // the symbols this person hid from the sidebar's bottom row.
+  hiddenSidebarTools?: import("@/modules/app-shell/sidebar-tools-pref").SidebarToolId[];
+  // The workspace's automatic link rules (#202, modules/documents/auto-link.ts).
+  linkRules?: import("@/modules/documents/auto-link").AutoLinkRule[];
+  // "Menü bei Textauswahl" (#200, modules/documents/text-menu-pref.ts).
+  textMenu?: import("@/modules/documents/text-menu-pref").TextMenuPref;
+  // Print options (#215, modules/import-export/print-options.ts): the person's last choice
+  // and own presets; the workspace's presets.
+  print?: import("@/modules/import-export/print-options").UserPrintSettings;
+  printPresets?: import("@/modules/import-export/print-options").WorkspacePrintPresets;
+  // "Seitensymbol" (#214, modules/documents/page-icon-pref.ts).
+  pageIcon?: import("@/modules/documents/page-icon-pref").PageIconPref;
+  // "Symbol bei externen Links" (#217, modules/documents/external-link-icon-pref.ts).
+  externalLinkIcon?: boolean;
+  // "`>` erzeugt" (#230, modules/documents/quote-shortcut-pref.ts).
+  quoteShortcut?: import("@/modules/documents/quote-shortcut-pref").QuoteShortcutPref;
+  // "Formatierungsleiste" (#235, modules/documents/toolbar-pref.ts).
+  formattingToolbar?: import("@/modules/documents/toolbar-pref").FormattingToolbarPref;
+  // "Formatierungsleiste anpassen" (#292, modules/documents/toolbar-layout.ts).
+  toolbarLayout?: import("@/modules/documents/toolbar-layout").ToolbarLayout;
+  // What applies without a layout of one's own: the instance's default or
+  // the built-in one; and whether the person has their own.
+  toolbarLayoutDefault?: import("@/modules/documents/toolbar-layout").ToolbarLayout;
+  toolbarLayoutCustom?: boolean;
+  // The settings level (#294, modules/settings/settings-level.ts).
+  settingsLevel?: import("@/modules/settings/settings-level").SettingsLevelBoot;
+  // The features the person switched off (#378, modules/feature-modules/feature-modules.ts).
+  modules?: import("@/modules/feature-modules/feature-modules").FeatureModulesBoot;
+  // "Animationen" (#260, modules/ui/motion-pref.ts).
+  motion?: import("@/modules/ui/motion-pref").MotionPref;
+  // "Seiten in voller Breite anzeigen" (#257, modules/documents/page-width-pref.ts).
+  fullWidthPages?: boolean;
+  // "Textkommentare: am Rand / unter dem Dokument" (#387, modules/comments/comment-margin-pref.ts).
+  commentMargin?: boolean;
+  // "Erledigte Aufgaben durchstreichen" (#458, modules/documents/done-strike-pref.ts).
+  strikeDoneTasks?: boolean;
+  // "Whiteboard-Fläche" (#399, modules/whiteboards/whiteboard-canvas-pref.ts).
+  whiteboardCanvas?: import("@/modules/whiteboards/whiteboard-canvas-pref").WhiteboardCanvasPref;
+  // "Seiten öffnen" (#859, modules/app-shell/page-open-pref.ts).
+  pageOpen?: import("@/modules/app-shell/page-open-pref").PageOpenPref;
+  // "Ton bei neuen Benachrichtigungen" (#401, modules/notifications/notification-sound.ts).
+  notificationSound?: import("@/modules/notifications/notification-sound").NotificationSound;
+  // "Beim Öffnen auf dem Handy" (modules/app-shell/start-screen.ts).
+  startScreen?: import("@/modules/app-shell/start-screen").StartScreen;
+  // "Neuigkeiten nach Updates" (#223, modules/admin/user-update-notes.ts).
+  updateNotes?: import("@/modules/admin/update-notes-pref").UpdateNotesBoot;
+  // The workspace as a library and the sidebar's places it hides (#564,
+  // modules/workspaces/workspace-navigation.ts); missing from older servers: neither.
+  navigation?: import("@/modules/workspaces/workspace-navigation").WorkspaceNavigation;
+  spaces: Space[];
+  trashedSpaces?: Space[];
+  // Days in the trash before deletion for good (0 = never; modules/documents/trash.ts).
+  trashDays?: number;
+  managedSpaces?: Space[];
+  // The ids of the spaces the person may write in (#909); missing from
+  // older servers: the workspace role decides.
+  writableSpaces?: string[];
+  pages: Page[];
+  // Pages and journal days counted separately ("120 Seiten · 340
+  // Journaltage"), in the workspace and per space; days behind a journal
+  // PIN not entered yet are not counted.
+  pageCounts?: PageCounts;
+  // Journals whose days show differently in the page tree (modules/journal/journal-nav.ts).
+  journalSidebar?: Record<string, import("@/modules/journal/journal-nav").SidebarMode>;
+  // Journals whose new days get another title than the long one, and the
+  // custom patterns of journals (#560, #571, modules/journal/journal-title.ts).
+  journalDayTitle?: Record<string, import("@/modules/journal/journal-title").DayTitleFormat>;
+  journalDayTitleCustom?: Record<string, string>;
+  favorites: string[];
+  // Journals whose "Heute" link is a favourite (#537, modules/journal/today-favorites.ts).
+  todayFavorites?: string[];
+  favoriteRows?: { pageId: string; rowId: string; title: string; icon?: string }[];
+  // Records that readable pages sit under (#231, modules/databases/record-pages.ts).
+  recordParents?: { pageId: string; rowId: string; title: string; icon: string }[];
+  collections?: import("@/modules/search/collections").CollectionInfo[];
+  // Tags and property definitions of pages, the tags of the pages shown
+  // (modules/documents/page-properties-server.ts workspaceTaxonomy).
+  taxonomy?: import("@/modules/documents/page-properties").WorkspaceTaxonomy;
+  recentVisits?: { pageId: string; seenAt: number }[];
+  // Open tasks given to the person that are due today or overdue.
+  dueTasks?: number;
+  // Open tasks given to the person by others since they last opened My tasks (#208).
+  newTasks?: number;
+  notificationPrefs?: import("@/modules/notifications/notification-kinds").NotificationPrefs;
+  // Administrators: from which severity incidents of the instance arrive.
+  incidentThreshold?: import("@/modules/notifications/notification-kinds").IncidentThreshold;
+  weeklyDigest?: import("@/modules/notifications/weekly-digest").WeeklyDigestPrefs;
+  // Own keyboard shortcuts, only those that differ from the defaults.
+  shortcuts?: import("@/modules/app-shell/keymap").KeymapOverrides;
+  // Folded and unfolded in the sidebar (#97, modules/app-shell/sidebar-folds.ts); null: nothing yet.
+  sidebar?: { keys: string[]; updatedAt: number } | null;
+  // The start page: layout, where it comes from, what "Reset" leads to.
+  home?: import("@/modules/home/home-layout").HomeState;
+  myLimits?: {
+    // 0 = unlimited (storage, workspaces).
+    storageMb: number;
+    workspaces: number;
+    uploadMb: number;
+    // Transcription (#817): minutes per month (0 = unlimited), the longest
+    // recording in minutes, live transcription.
+    transcriptionMinutes?: number;
+    recordingMaxMinutes?: number;
+    liveTranscription?: boolean;
+    // The largest file an import takes, in MB (modules/import-export/importers/upload.ts,
+    // #855); `importMbFixed`: set for the instance by FLOWPLAN_IMPORT_MAX_MB.
+    importMb?: number;
+    importMbFixed?: boolean;
+    // Administrators are not limited: no sources.
+    admin?: boolean;
+    // Where each comes from (modules/admin/user-limits.ts) and the names of the groups.
+    sources?: Partial<Record<import("@/modules/admin/user-limits").UserLimitField, import("@/modules/admin/user-limits").LimitSource>>;
+    groupNames?: Record<string, string>;
+    // The instance's "Link für mehr Speicher oder KI" (null: none).
+    moreUrl?: string | null;
+    usedBytes: number;
+    ownedWorkspaces: number;
+    // The person's files per workspace they belong to, largest first; empty
+    // unless files lie in more than one.
+    byWorkspace?: { id: string; name: string; bytes: number }[];
+    // This month's transcription minutes (modules/transcription/transcription-quota.ts); null: no service.
+    transcription?: import("@/modules/transcription/transcription-quota").TranscriptionQuotaView | null;
+  } | null;
+  // The language chosen in the profile (null = from the browser).
+  language?: Locale | null;
+  // Marked for deletion while the address is unconfirmed (#436).
+  pendingDeletion?: { due: number } | null;
+  // New account: show the introduction (modules/onboarding/ui/onboarding.tsx).
+  onboarding?: boolean;
+  // The checklist "Erste Schritte" (modules/onboarding/getting-started.ts); null: none.
+  gettingStarted?: import("@/modules/onboarding/getting-started-items").ChecklistView | null;
+  // The person's "Beispielbereich" here (modules/workspaces/sample-space.ts); null: none.
+  sampleSpace?: { spaceId: string; name: string; pages: number; trashed: boolean; createdAt: number } | null;
+  instance?: {
+    name: string;
+    announcement: string;
+    // Banners to click away once (modules/admin/instance-banners.ts).
+    banners?: import("@/modules/admin/instance-banners").Banner[];
+    allowWorkspaceCreation: boolean;
+    // Voice notes can be turned into text (WHISPER_URL is set).
+    transcription?: boolean;
+    // The draw.io editor (DRAWIO_URL, else the shipped copy, #454); null
+    // when the address is unusable.
+    drawio?: import("@/modules/drawio/drawio").DrawioConfig | null;
+    mail?: boolean;
+    // Legal notice and privacy policy of the operator (IMPRINT_URL, PRIVACY_URL).
+    legal?: { imprint?: string; privacy?: string };
+    // The Flowplan Marketplace (modules/marketplace/marketplace-config.ts); null: switched off.
+    marketplace?: import("@/modules/marketplace/marketplace-config").MarketplaceClientConfig | null;
+    // Settings → Über Flowplan (modules/admin/about.ts); `update` only for administrators.
+    about?: import("@/modules/admin/about").AboutInfo & { diagnostics?: import("@/modules/admin/diagnostics-text").BackendDiagnostics; update?: import("@/modules/admin/update-check").UpdateStatus | null };
+    // Where the Feedback entries lead (#846, modules/admin/feedback-target.ts).
+    feedback?: import("@/modules/app-shell/feedback").FeedbackView;
+  };
+  members: (User & { role: Role; guest?: number })[];
+  // AI features, provider and pages closed to the AI (modules/ai/features.ts).
+  ai?: import("@/modules/ai/features").AiStatus;
+  notifications: {
+    row_id: string | null;
+    thread_id: string | null;
+    id: string;
+    body: string;
+    // The formatted message (#330, modules/notifications/notify-text.ts) when it has
+    // formatting; `body` is its plain text.
+    markup?: string | null;
+    page_id: string | null;
+    // Where it leads beyond pages (modules/documents/page-location.ts isNotificationLink).
+    link?: string | null;
+    kind?: string | null;
+    read_at: string | null;
+    created_at: string;
+    // What it is besides its text (modules/notifications/notification-fields.ts): who
+    // caused it, its type, an incident's severity, the values of its line
+    // (JSON) and a comment's first words. Null for older rows: `body` shows.
+    actor_id?: string | null;
+    subtype?: string | null;
+    severity?: string | null;
+    params?: string | null;
+    excerpt?: string | null;
+  }[];
+  // More notifications than the first page (GET /api/notifications/inbox).
+  notificationsMore?: boolean;
+  // Unread notifications in all, also beyond the first page (the badges).
+  notificationsUnread?: number;
+};

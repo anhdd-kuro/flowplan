@@ -1,11 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cellFill, cellLink, cellParts, isHeadCell, keptLinks, setFill, soleUrl, tableOwnColors, tablePageLinks, trimFills } from "../lib/whiteboard-tables";
-import { boardEmbed, withValidExtras } from "../lib/whiteboard-embeds";
-import { whiteboardSvg } from "../lib/whiteboard-svg";
-import { previewCard } from "../lib/oembed";
-import { cleanTemplateItems } from "../lib/whiteboard-user-templates";
-import type { WhiteboardItem } from "../lib/whiteboard-model";
+import { cellFill, cellLink, cellParts, isHeadCell, keptLinks, setFill, soleUrl, tableOwnColors, tablePageLinks, trimFills } from "../modules/whiteboards/whiteboard-tables";
+import { boardEmbed, withValidExtras } from "../modules/whiteboards/whiteboard-embeds";
+import { whiteboardSvg } from "../modules/whiteboards/whiteboard-svg";
+import { previewCard } from "../modules/documents/oembed";
+import { cleanTemplateItems } from "../modules/whiteboards/whiteboard-user-templates";
+import type { WhiteboardItem } from "../modules/whiteboards/whiteboard-model";
 
 // #455: colours of rows and columns, header column, links in cells, link cards.
 

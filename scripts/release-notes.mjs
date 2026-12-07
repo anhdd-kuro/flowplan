@@ -10,7 +10,7 @@
 // since the last release tag follow folded away under "All commits".
 // Without the file: one line per commit with a link to it, as before (and a
 // warning – the release still goes out). The same files feed the server's
-// "Neu in Flowplan" dialog (lib/release-notes.ts).
+// "Neu in Flowplan" dialog (modules/admin/release-notes.ts).
 //
 // Plain Node.js without dependencies: the workflow runs it before `pnpm install --frozen-lockfile`.
 import { execFileSync } from "node:child_process";
@@ -29,7 +29,7 @@ const KEYS = new Set(["$schema", "date", ...SECTIONS.map(([key]) => key)]);
 const ITEM_KEYS = new Set(["de", "en", "fr", "zh", "issues"]);
 
 // What is wrong with a curated file (an empty list: nothing). The server
-// checks the same with its own schema (lib/release-notes.ts); the tests run
+// checks the same with its own schema (modules/admin/release-notes.ts); the tests run
 // both on every file.
 export function checkNotes(data) {
   const errors = [];

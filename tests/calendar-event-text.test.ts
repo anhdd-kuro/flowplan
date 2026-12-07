@@ -1,7 +1,7 @@
 // Properties in the title and description of calendar events (#844,
-// lib/calendar-event-text.ts, lib/calendar-event-context.ts): the formatter,
-// the subscription (lib/calendar-feed.ts), the CalDAV server (lib/caldav.ts)
-// and the two-way sync (lib/calendar-sync.ts) against the local CalDAV mock –
+// modules/calendar/calendar-event-text.ts, modules/calendar/calendar-event-context.ts): the formatter,
+// the subscription (modules/calendar/calendar-feed.ts), the CalDAV server (modules/calendar/caldav.ts)
+// and the two-way sync (modules/calendar/calendar-sync.ts) against the local CalDAV mock –
 // what goes out, what comes back without the generated parts, change
 // detection, permissions, and nothing changed without a setting.
 import { test, after } from "node:test";
@@ -10,21 +10,21 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomBytes } from "node:crypto";
-import type { Field, Identity } from "../lib/types";
+import type { Field, Identity } from "../modules/shared/types";
 import { CalDavMock } from "./caldav-server-mock";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-event-text-"));
 process.env.APP_URL = "https://flowplan.test";
 process.env.FLOWPLAN_CALDAV_ALLOW_PRIVATE = "true";
-const { id, run, one } = await import("../lib/db");
-const { command, database, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { calendarFeed } = await import("../lib/calendar-feed");
-const { handleCalDav } = await import("../lib/caldav");
-const { replaceRowDocument } = await import("../lib/row-documents");
-const text = await import("../lib/calendar-event-text");
-const { view: viewSchema } = await import("../lib/database-schema");
-const sync = await import("../lib/calendar-sync");
+const { id, run, one } = await import("../modules/platform/db");
+const { command, database, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { calendarFeed } = await import("../modules/calendar/calendar-feed");
+const { handleCalDav } = await import("../modules/calendar/caldav");
+const { replaceRowDocument } = await import("../modules/databases/row-documents");
+const text = await import("../modules/calendar/calendar-event-text");
+const { view: viewSchema } = await import("../modules/databases/database-schema");
+const sync = await import("../modules/calendar/calendar-sync");
 sync.calendarSyncTesting({ sleep: async () => {} });
 
 /* ---------- The formatter ---------- */
@@ -440,7 +440,7 @@ test("sync: a property the connecting person may not read never goes out", async
     (await database(pageId)).fields,
     (await database(pageId)).views[0],
     "UTC",
-    await (await import("../lib/calendar-event-context")).eventDecor(
+    await (await import("../modules/calendar/calendar-event-context")).eventDecor(
       { ...editor, groups: [], isAdmin: false },
       (await one("SELECT * FROM pages WHERE id=?", pageId)) as never,
       (await database(pageId)).fields,

@@ -2,9 +2,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { EditorState, TextSelection } from "@tiptap/pm/state";
 import * as Y from "yjs";
-const { documentSchema } = await import("../lib/document-schema");
-const { suggestTransaction, suggestionGroups, resolveSuggestions } = await import("../lib/suggestions");
-const { htmlState, stateHtml } = await import("../lib/document-server");
+const { documentSchema } = await import("../modules/documents/document-schema");
+const { suggestTransaction, suggestionGroups, resolveSuggestions } = await import("../modules/documents/suggestions");
+const { htmlState, stateHtml } = await import("../modules/documents/document-server");
 const { prosemirrorJSONToYDoc } = await import("y-prosemirror");
 
 const schema = documentSchema();

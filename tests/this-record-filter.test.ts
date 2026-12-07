@@ -1,11 +1,11 @@
-// "Relation = this record" in linked database views (#649, lib/this-record.ts).
+// "Relation = this record" in linked database views (#649, modules/databases/this-record.ts).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { htmlState, escaped } from "../lib/document-server";
-import { queryRows } from "../lib/database";
+import { htmlState, escaped } from "../modules/documents/document-server";
+import { queryRows } from "../modules/databases/database";
 import {
   THIS_RECORD,
   hasThisRecord,
@@ -14,15 +14,15 @@ import {
   resolveThisRecord,
   thisRecordCells,
   unresolvedThisRecord,
-} from "../lib/this-record";
-import { remapViewReferences } from "../lib/view-references";
-import type { Field, Identity, View } from "../lib/types";
+} from "../modules/databases/this-record";
+import { remapViewReferences } from "../modules/databases/view-references";
+import type { Field, Identity, View } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-this-record-"));
-const { id, run, one } = await import("../lib/db");
-const { command, database, bootstrap } = await import("../lib/api");
-const { linkedDatabaseData } = await import("../lib/linked-databases");
-const { createWorkspace } = await import("../lib/seed");
-const { withPublicEmbeds } = await import("../lib/public-embeds");
+const { id, run, one } = await import("../modules/platform/db");
+const { command, database, bootstrap } = await import("../modules/platform/api");
+const { linkedDatabaseData } = await import("../modules/databases/linked-databases");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { withPublicEmbeds } = await import("../modules/publishing/public-embeds");
 
 const fields: Field[] = [
   { id: "title", name: "Name", type: "text" },
@@ -209,7 +209,7 @@ test("+ New in the linked view relates the new record; saving the view keeps the
       mutation,
     });
   const data = await linkedDatabaseData(owner, projects, blockId, alpha);
-  // What the view sends for "+ Neu" (components/database-view.tsx createRow).
+  // What the view sends for "+ Neu" (modules/databases/ui/database-view.tsx createRow).
   const cells = { title: "Alpha 2", ...thisRecordCells(data.database.views[0], data.database.fields, data.thisRecord) };
   await linked({ action: "row.create", cells });
   assert.deepEqual(await shown(alpha), ["Alpha 1", "Alpha 2", "Alpha secret"]);
@@ -250,7 +250,7 @@ test("a record template keeps the reference: every new record shows its own reco
 });
 
 test("published records resolve the token for themselves", async () => {
-  const pages = [await (await import("../lib/permissions")).requirePage(owner, tasks)];
+  const pages = [await (await import("../modules/workspaces/permissions")).requirePage(owner, tasks)];
   const html = await withPublicEmbeds(block, block, "token", pages, { database: projects, row: beta });
   assert.match(html, /Beta 1/);
   assert.doesNotMatch(html, /Alpha 1/);

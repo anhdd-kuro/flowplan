@@ -1,12 +1,12 @@
 /* Sub-spaces (#818): the folder rows in the sidebar, the overview page
-   (components/subspace-overview.tsx) and the access choices of the
-   dialogs (components/subspace-create.tsx, components/space-manager.tsx). */
+   (modules/workspaces/ui/subspace-overview.tsx) and the access choices of the
+   dialogs (modules/workspaces/ui/subspace-create.tsx, modules/workspaces/ui/space-manager.tsx). */
 
 /* The sidebar. */
 .subspace-row .subspace-folder-icon {
   color: var(--warn);
 }
-/* A sub-space's own symbol (#858, components/space-appearance.tsx
+/* A sub-space's own symbol (#858, modules/workspaces/ui/space-appearance.tsx
    SubspaceIcon): a small square in its colour, without one just the
    symbol – at the size of the folder it replaces. */
 .space-icon.subspace-own-icon {

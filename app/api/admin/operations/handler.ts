@@ -1,17 +1,17 @@
-// Administration → Operations (lib/admin-ops.ts): the overview, the
+// Administration → Operations (modules/admin/admin-ops.ts): the overview, the
 // activity log export (`?export=audit&format=csv|json&from&to`), health
 // alert settings with a test message, the maintenance notice, the banners
 // people click away once (`banners.*`) and the push
 // relay's signing keys (`pushRelay.keys`, `pushRelay.rotate`,
-// lib/push-identity.ts). Administrators only; API tokens never.
-import { serverError } from "@/lib/request-context";
+// modules/notifications/push-identity.ts). Administrators only; API tokens never.
+import { serverError } from "@/modules/platform/request-context";
 import { z } from "zod";
-import { checkOrigin, HttpError, requireUser } from "@/lib/auth";
-import { withRequestLocale } from "@/lib/content-locale";
-import { audit } from "@/lib/db";
-import { pushIdentityStatus, rotatePushIdentity } from "@/lib/push-identity";
-import { deleteBanner, listBanners, saveBanner, showBannerAgain } from "@/lib/instance-banners";
-import { auditExport, checkHealthAlerts, opsOverview, requireOpsAdmin, saveAlertSettings, saveMaintenance, sendTestAlert } from "@/lib/admin-ops";
+import { checkOrigin, HttpError, requireUser } from "@/modules/auth/auth";
+import { withRequestLocale } from "@/modules/i18n/content-locale";
+import { audit } from "@/modules/platform/db";
+import { pushIdentityStatus, rotatePushIdentity } from "@/modules/notifications/push-identity";
+import { deleteBanner, listBanners, saveBanner, showBannerAgain } from "@/modules/admin/instance-banners";
+import { auditExport, checkHealthAlerts, opsOverview, requireOpsAdmin, saveAlertSettings, saveMaintenance, sendTestAlert } from "@/modules/admin/admin-ops";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
@@ -61,7 +61,7 @@ export const POST = withRequestLocale(async (req: Request) => {
       case "maintenance.save":
         await saveMaintenance(user.id, body.notice ?? null);
         break;
-      // Banners people click away once (lib/instance-banners.ts).
+      // Banners people click away once (modules/admin/instance-banners.ts).
       case "banners.list":
         return Response.json({ banners: await listBanners(user) }, { headers: { "Cache-Control": "no-store" } });
       case "banners.save": {

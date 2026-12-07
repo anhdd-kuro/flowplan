@@ -10,18 +10,18 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity, Space, Page } from "../lib/types";
+import type { Identity, Space, Page } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(
   join(tmpdir(), "flowplan-lifecycle-"),
 );
-const { one, all, run, id, transaction } = await import("../lib/db");
+const { one, all, run, id, transaction } = await import("../modules/platform/db");
 const { command, bootstrap, pageData, database, rows } =
-  await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { requirePage } = await import("../lib/permissions");
-const { publicTree } = await import("../lib/publication");
-const { getForm } = await import("../lib/forms");
-const { exportArchive, readZip } = await import("../lib/archive");
+  await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { requirePage } = await import("../modules/workspaces/permissions");
+const { publicTree } = await import("../modules/publishing/publication");
+const { getForm } = await import("../modules/forms/forms");
+const { exportArchive, readZip } = await import("../modules/import-export/archive");
 async function user(name: string): Promise<Identity> {
   const uid = id();
   await run(

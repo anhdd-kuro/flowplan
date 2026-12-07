@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 
-// The database view's search field (components/database-toolbar.tsx
+// The database view's search field (modules/databases/ui/database-toolbar.tsx
 // SearchChip, #650): the text and the placeholder sit in the middle of the
 // chip – on a phone (16 px, the 38 px chip) as on a desktop. The open chip
 // is a <div>; without flex of its own its field sat on a line at the top.

@@ -1,4 +1,4 @@
-// Workshop facilitation on whiteboards (lib/whiteboard-facilitation.ts):
+// Workshop facilitation on whiteboards (modules/whiteboards/whiteboard-facilitation.ts):
 // private mode keeps others' content off every path until it is revealed,
 // planning poker hides cards until the reveal, "Alle zu mir holen" reaches
 // everyone else once.
@@ -8,19 +8,19 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as Y from "yjs";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-facilitation-"));
 process.env.APP_URL = "https://flowplan.example.test";
-const { id, run, one, all } = await import("../lib/db");
-const { command, bootstrap, pageData, database } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { searchWorkspace } = await import("../lib/search-index");
-const { whiteboardSnapshotItems } = await import("../lib/whiteboard");
-const { exportMarkdown } = await import("../lib/markdown-export");
+const { id, run, one, all } = await import("../modules/platform/db");
+const { command, bootstrap, pageData, database } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { searchWorkspace } = await import("../modules/search/search-index");
+const { whiteboardSnapshotItems } = await import("../modules/whiteboards/whiteboard");
+const { exportMarkdown } = await import("../modules/import-export/markdown-export");
 const { readExportZip } = await import("./helpers/read-export-zip");
-const { facilitate, facilitationState } = await import("../lib/whiteboard-facilitation");
-const { watchBoard } = await import("../lib/whiteboard-presence");
-const { installPrivateRouting, newClientId, privateUpdate, setPrivateRouting, sharedUpdate } = await import("../lib/whiteboard-private-mode");
+const { facilitate, facilitationState } = await import("../modules/whiteboards/whiteboard-facilitation");
+const { watchBoard } = await import("../modules/whiteboards/whiteboard-presence");
+const { installPrivateRouting, newClientId, privateUpdate, setPrivateRouting, sharedUpdate } = await import("../modules/whiteboards/whiteboard-private-mode");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();

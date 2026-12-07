@@ -319,7 +319,7 @@ test("a phone: the record's select opens without the keyboard and stays open whe
 
 // #625, the iOS keyboard: it does not resize the layout, it only shortens
 // the visual viewport and may move it down the page – and iOS 26 shortens
-// innerHeight by that move as well (components/mobile-tab-bar.tsx). The
+// innerHeight by that move as well (modules/app-shell/ui/mobile-tab-bar.tsx). The
 // list measured its room below against innerHeight, so it opened above the
 // search, out of the top of the screen. Two stand-ins for the keyboard
 // (Chromium has no on-screen keyboard): "ios" keeps the layout and shrinks

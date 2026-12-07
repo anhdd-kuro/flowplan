@@ -8,10 +8,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-meeting-worker-"));
-const { run, one, id } = await import("../lib/db");
-const { createWorkspace, createPage } = await import("../lib/seed");
-const { startMeetingWorker } = await import("../lib/meetings");
-const { MOVE_KEY } = await import("../lib/instance-read-only");
+const { run, one, id } = await import("../modules/platform/db");
+const { createWorkspace, createPage } = await import("../modules/workspaces/seed");
+const { startMeetingWorker } = await import("../modules/meetings/meetings");
+const { MOVE_KEY } = await import("../modules/admin/instance-read-only");
 
 const uid = id();
 await run("INSERT INTO users(id,subject,name,email) VALUES(?,?,?,?)", uid, uid, "Ada", "ada@example.test");
@@ -42,7 +42,7 @@ test("the sweep waits while the instance is read-only", async () => {
 });
 
 test("only the process that runs the host's duties sweeps", async () => {
-  // Process 2 of 2 under the supervisor (lib/cluster/processes.ts).
+  // Process 2 of 2 under the supervisor (modules/platform/cluster/processes.ts).
   const env = { ...process.env };
   const send = process.send;
   Object.assign(process.env, { FLOWPLAN_PROCESSES_TOTAL: "2", FLOWPLAN_PROCESS_INDEX: "2", FLOWPLAN_PROCESS_ROLE: "" });

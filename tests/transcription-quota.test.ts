@@ -1,7 +1,7 @@
 // Transcription quotas, the queue, Mistral and splitting for cloud services
-// (#817): lib/user-limits.ts (precedence), lib/transcription-quota.ts
-// (reserve, settle, release), lib/transcribe.ts (WHISPER_CONCURRENCY,
-// WHISPER_PROVIDER=mistral, WHISPER_UPLOAD_MAX_MB) and lib/audio-split.ts.
+// (#817): modules/admin/user-limits.ts (precedence), modules/transcription/transcription-quota.ts
+// (reserve, settle, release), modules/transcription/transcribe.ts (WHISPER_CONCURRENCY,
+// WHISPER_PROVIDER=mistral, WHISPER_UPLOAD_MAX_MB) and modules/transcription/audio-split.ts.
 // Every service here is a local mock; nothing goes to the network.
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
@@ -14,11 +14,11 @@ import { randomUUID } from "node:crypto";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-transcription-quota-"));
 for (const name of ["WHISPER_URL", "WHISPER_PROVIDER", "WHISPER_UPLOAD_MAX_MB", "WHISPER_CONCURRENCY", "WHISPER_DIARIZE", "WHISPER_PROMPT", "WHISPER_LANGUAGE", "TRANSCRIBE_DEFAULT_MINUTES", "TRANSCRIBE_DEFAULT_MAX_MINUTES", "TRANSCRIBE_DEFAULT_LIVE", "MEETING_LIVE_TRANSCRIPTION"])
   delete process.env[name];
-const { run, one } = await import("../lib/db");
-const limits = await import("../lib/user-limits");
-const quota = await import("../lib/transcription-quota");
-const { transcribe, whisperFields, withTranscriptionSlot, parseTranscription, joinTranscripts, whisperProvider } = await import("../lib/transcribe");
-const { audioDuration, splitAudio, AudioSplitError } = await import("../lib/audio-split");
+const { run, one } = await import("../modules/platform/db");
+const limits = await import("../modules/admin/user-limits");
+const quota = await import("../modules/transcription/transcription-quota");
+const { transcribe, whisperFields, withTranscriptionSlot, parseTranscription, joinTranscripts, whisperProvider } = await import("../modules/transcription/transcribe");
+const { audioDuration, splitAudio, AudioSplitError } = await import("../modules/transcription/audio-split");
 
 const person = async (isAdmin = false) => {
   const id = randomUUID();
@@ -308,7 +308,7 @@ test("a length the file does not tell is not taken from the client: the most its
 });
 
 test("a header that claims less time than its bytes need is no length", async () => {
-  const { plausibleAudioDuration, audioLengthBound } = await import("../lib/audio-split");
+  const { plausibleAudioDuration, audioLengthBound } = await import("../modules/transcription/audio-split");
   const honest = wav(10);
   assert.equal(plausibleAudioDuration(honest, "audio/wav"), 10);
   // The same samples, the header's byte rate raised: "a hundredth of a second".

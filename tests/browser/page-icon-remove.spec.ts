@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 
-// "Symbol entfernen" in the page icon dialog (#787, components/page-icon-picker.tsx):
+// "Symbol entfernen" in the page icon dialog (#787, modules/documents/ui/page-icon-picker.tsx):
 // a page with an icon of its own gets the button (as a record's icon dialog);
 // it puts the page back to its kind's icon – in the header, the sidebar and
 // after a reload. Every kind of page opens the same dialog.

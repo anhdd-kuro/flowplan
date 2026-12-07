@@ -1,5 +1,5 @@
 /* Whiteboard drawing and colours (#455): the colour wheel besides the
-   palettes (components/whiteboard/board-color-picker.tsx), the pen and
+   palettes (modules/whiteboards/ui/board-color-picker.tsx), the pen and
    highlighter options (pen-options.tsx), highlighter strokes and collapsed
    frames (frame-collapse.tsx, render.tsx). */
 

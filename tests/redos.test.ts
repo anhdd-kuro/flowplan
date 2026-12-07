@@ -2,9 +2,9 @@
 // time and still find what they found before.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { previewKind } from "../lib/code-block-options";
-import { markdownToRawHtml } from "../lib/markdown-html";
-import { chatTextToHtml } from "../lib/chat-paste";
+import { previewKind } from "../modules/documents/code-block-options";
+import { markdownToRawHtml } from "../modules/import-export/markdown-html";
+import { chatTextToHtml } from "../modules/documents/chat-paste";
 
 const fast = (run: () => unknown) => {
   const start = performance.now();
@@ -13,7 +13,7 @@ const fast = (run: () => unknown) => {
   assert.ok(ms < 100, `took ${Math.round(ms)} ms`);
 };
 
-// Task lists are rendered from marked's tokens now (lib/task-list-html.ts),
+// Task lists are rendered from marked's tokens now (modules/tasks/task-list-html.ts),
 // no regex runs over the HTML any more.
 test("task lists are rendered in linear time (#21, #22, #30, #31)", () => {
   // marked itself takes a while for long lists: a looser bound than fast().

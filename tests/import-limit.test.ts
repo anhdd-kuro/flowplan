@@ -3,7 +3,7 @@
 // reverse proxy's bare 413) still says what happened and what to do.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { importErrorText, importLimitLine, importLimitOf, importRefusal, importTooLargeText, ImportRefused } from "../lib/import-limit";
+import { importErrorText, importLimitLine, importLimitOf, importRefusal, importTooLargeText, ImportRefused } from "../modules/import-export/import-limit";
 
 const de = (text: string) => text;
 const en = (_: string, english: string) => english;

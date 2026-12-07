@@ -1,5 +1,5 @@
 // "@Name" in page and record comments notifies the person named
-// (lib/comment-recipients.ts commentTextMentions) – once, as a mention, and
+// (modules/comments/comment-recipients.ts commentTextMentions) – once, as a mention, and
 // only who may read the page and the record. Text comments notify their
 // mention nodes; editing one notifies only mentions added by the edit.
 import { test } from "node:test";
@@ -7,16 +7,16 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity, Page } from "../lib/types";
+import type { Identity, Page } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-comment-mentions-"));
-const { one, all, run, id } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, pageData } = await import("../lib/api");
-const { commentTextMentions } = await import("../lib/comment-recipients");
-const { htmlState } = await import("../lib/document-server");
-const { commentAnchor } = await import("../lib/comment-positions");
-const { withCommentDocument } = await import("../lib/inline-comments");
-const { LOCKED_NOTICE, lockedNotification } = await import("../lib/journal-extras");
+const { one, all, run, id } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, pageData } = await import("../modules/platform/api");
+const { commentTextMentions } = await import("../modules/comments/comment-recipients");
+const { htmlState } = await import("../modules/documents/document-server");
+const { commentAnchor } = await import("../modules/comments/comment-positions");
+const { withCommentDocument } = await import("../modules/comments/inline-comments");
+const { LOCKED_NOTICE, lockedNotification } = await import("../modules/journal/journal-extras");
 
 async function user(name: string, email = `${name.toLowerCase().replace(/\s+/g, ".")}@example.test`): Promise<Identity> {
   const uid = id();
@@ -106,7 +106,7 @@ test("a mention in a journal behind a PIN shows only the locked notice", async (
   await command(owner, { action: "comment.create", pageId: journal, body: "@Bob private words" });
   assert.deepEqual((await of(journal, bob)).map((n) => n.kind), ["mention"]);
   // Bob has not entered the PIN: inbox, push, mail and chat apps show only
-  // the locked notice instead of the text (lib/journal-extras.ts).
+  // the locked notice instead of the text (modules/journal/journal-extras.ts).
   assert.equal(await (await lockedNotification())({ user_id: bob.id, page_id: journal, kind: "mention" }), true);
   assert.ok(LOCKED_NOTICE);
 });

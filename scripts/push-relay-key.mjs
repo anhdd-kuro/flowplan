@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The instance's signing key for the push relay (lib/push-identity.ts).
+// The instance's signing key for the push relay (modules/notifications/push-identity.ts).
 //
 //   node --import tsx scripts/push-relay-key.mjs                 list the keys
 //   node --import tsx scripts/push-relay-key.mjs rotate          new key; signs after ~1 h,
@@ -15,7 +15,7 @@
 // { "action": "pushRelay.rotate", "immediate": false, "graceDays": 7 }.
 // Prints key ids and dates only, never key material.
 const args = process.argv.slice(2);
-const { pushIdentityStatus, rotatePushIdentity } = await import("../lib/push-identity.ts");
+const { pushIdentityStatus, rotatePushIdentity } = await import("../modules/notifications/push-identity.ts");
 const show = () => {
   for (const k of pushIdentityStatus())
     console.log(

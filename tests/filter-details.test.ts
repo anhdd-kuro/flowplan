@@ -1,10 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import type { Field, Filter } from "../lib/types";
-import { filterSchema, matches, operatorsFor } from "../lib/database-filters";
-import { columnSummary } from "../lib/database-summary";
-import { aggregateRollup } from "../lib/rollups";
-import { remapViewReferences } from "../lib/view-references";
+import type { Field, Filter } from "../modules/shared/types";
+import { filterSchema, matches, operatorsFor } from "../modules/databases/database-filters";
+import { columnSummary } from "../modules/databases/database-summary";
+import { aggregateRollup } from "../modules/databases/rollups";
+import { remapViewReferences } from "../modules/databases/view-references";
 const f = (id: string, type: Field["type"], extra = {}): Field => ({
   id,
   name: id,

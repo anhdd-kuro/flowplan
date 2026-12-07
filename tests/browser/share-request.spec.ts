@@ -3,7 +3,7 @@ import { randomUUID, randomBytes, createHash } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { join } from "node:path";
 
-// "Zugang für jemanden anfragen" (#528, lib/share-requests.ts) end to end:
+// "Zugang für jemanden anfragen" (#528, modules/workspaces/share-requests.ts) end to end:
 // a reader asks in the Share dialog for read access for a third person, the
 // owner approves in the inbox, the third person has the page and the
 // reader hears the outcome.

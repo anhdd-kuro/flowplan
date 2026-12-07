@@ -1,7 +1,7 @@
 /* ---------- Issue links (#654) ----------
    The status of links to issues, pull requests and merge requests
-   (components/issue-links-store.tsx): a small icon at the link and the
-   hover card (components/link-preview.tsx). Colours as on GitHub: open
+   (modules/issues/ui/issue-links-store.tsx): a small icon at the link and the
+   hover card (modules/documents/ui/link-preview.tsx). Colours as on GitHub: open
    green, merged and closed issues purple, closed pull requests red,
    drafts grey. Label colours come from the provider as --issue-label. */
 :root {

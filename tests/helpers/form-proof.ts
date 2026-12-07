@@ -1,4 +1,4 @@
-// A solved proof-of-work for an anonymous form (#847, lib/form-protection.ts),
+// A solved proof-of-work for an anonymous form (#847, modules/forms/form-protection.ts),
 // for tests that call the form route directly: a challenge of this server,
 // issued `ageMs` ago (old enough for the minimum time by default), and its
 // nonce found with node:crypto.
@@ -22,7 +22,7 @@ export function solveChallenge(challenge: string, bits: number) {
 }
 
 export async function solvedProof(token: string, ageMs = 5_000) {
-  const { issueChallenge } = await import("../../lib/form-protection");
+  const { issueChallenge } = await import("../../modules/forms/form-protection");
   const issued = issueChallenge(token, Date.now() - ageMs);
   return { challenge: issued.challenge, nonce: solveChallenge(issued.challenge, issued.difficulty) };
 }

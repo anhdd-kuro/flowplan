@@ -4,9 +4,9 @@ import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { join } from "node:path";
 
-// Administration → Überwachung → Neustarts (components/settings/admin/
+// Administration → Überwachung → Neustarts (modules/settings/ui/admin/
 // monitoring-restarts.tsx): the restart history the server keeps in
-// restart_events (lib/restarts/history.ts). The specs' server does not
+// restart_events (modules/platform/restarts/history.ts). The specs' server does not
 // restart, so the rows are put into its database here: a crash with its
 // error and log lines – one of them looks like HTML and must stay text –
 // and a clean restart. Checked: the list with reason badges and memory,
@@ -51,7 +51,7 @@ test("the restart history: list, a crash's log lines as text, download, phone wi
   const insert = db.prepare(
     "INSERT INTO restart_events(id,at,ended_at,instance,host,previous_start,uptime_ms,reason,signal,exit_code,version,heartbeat,error,line_count,log_lines,incident) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
   );
-  insert.run(crashId, now - 10 * 60_000, now - 10 * 60_000 - 3000, "flowplan-1", "flowplan-1", now - 5 * 3600_000, 5 * 3600_000 - 600_000, "crash", null, 1, "0.9.9", heartbeat({ startedAt: now - 5 * 3600_000, at: now - 600_000 }), "TypeError: Cannot read properties of undefined (reading 'id')\n    at handler (lib/api.ts:10:5)", lines.length, JSON.stringify(lines), `restart:${crashId}`);
+  insert.run(crashId, now - 10 * 60_000, now - 10 * 60_000 - 3000, "flowplan-1", "flowplan-1", now - 5 * 3600_000, 5 * 3600_000 - 600_000, "crash", null, 1, "0.9.9", heartbeat({ startedAt: now - 5 * 3600_000, at: now - 600_000 }), "TypeError: Cannot read properties of undefined (reading 'id')\n    at handler (modules/platform/api.ts:10:5)", lines.length, JSON.stringify(lines), `restart:${crashId}`);
   insert.run(cleanId, now - 26 * 3600_000, now - 26 * 3600_000, "flowplan-1", "flowplan-1", now - 50 * 3600_000, 24 * 3600_000, "clean", "SIGTERM", 143, "0.9.8", heartbeat({ memWorkingSet: 0.4 * GB, rss: 0.35 * GB }), null, 0, null, null);
   db.close();
 

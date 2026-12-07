@@ -3,18 +3,18 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Field, Identity, Page, View } from "../lib/types";
+import type { Field, Identity, Page, View } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-dashboard-"));
-const { id, run, one } = await import("../lib/db");
-const { command, database, bootstrap, pageData } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { htmlState } = await import("../lib/document-server");
-const { rollJournal } = await import("../lib/journal");
-const { tilesSchema, parseTiles, MAX_TILES } = await import("../lib/dashboard-schema");
-const { dashboardData, dashboardSummary } = await import("../lib/dashboard");
-const { exportMarkdown } = await import("../lib/markdown-export");
-const { currentStreak } = await import("../components/journal-view");
+const { id, run, one } = await import("../modules/platform/db");
+const { command, database, bootstrap, pageData } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { htmlState } = await import("../modules/documents/document-server");
+const { rollJournal } = await import("../modules/journal/journal");
+const { tilesSchema, parseTiles, MAX_TILES } = await import("../modules/home/dashboard-schema");
+const { dashboardData, dashboardSummary } = await import("../modules/home/dashboard");
+const { exportMarkdown } = await import("../modules/import-export/markdown-export");
+const { currentStreak } = await import("../modules/journal/ui/journal-view");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();

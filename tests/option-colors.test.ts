@@ -5,12 +5,12 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Field, Identity } from "../lib/types";
-import { AUTO_COLORS, autoColors, carryColors, choiceChipClass, colorOptions, fillOptionColors, newOptionColor, nextColor, placeColor, withOptionColors } from "../lib/option-colors";
-import { databaseSetup } from "../lib/database-setup";
-import { catalogFor } from "../lib/template-catalogs";
-import { notionOptionColors } from "../lib/importers/notion-html";
-import { addImportedOptions } from "../lib/database-operations";
+import type { Field, Identity } from "../modules/shared/types";
+import { AUTO_COLORS, autoColors, carryColors, choiceChipClass, colorOptions, fillOptionColors, newOptionColor, nextColor, placeColor, withOptionColors } from "../modules/databases/option-colors";
+import { databaseSetup } from "../modules/databases/database-setup";
+import { catalogFor } from "../modules/templates/template-catalogs";
+import { notionOptionColors } from "../modules/import-export/importers/notion-html";
+import { addImportedOptions } from "../modules/databases/database-operations";
 
 const status = (extra: Partial<Field> = {}): Field => ({ id: "status", name: "Status", type: "select", options: ["Offen", "In Arbeit", "Erledigt"], ...extra });
 
@@ -173,12 +173,12 @@ test("Notion's HTML: colours of the values in the table and on record pages", ()
 });
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-option-colors-"));
-const { id, run } = await import("../lib/db");
-const { command, database, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { writeZip } = await import("../lib/archive");
-const { importZip } = await import("../lib/zip-import");
-const { openApiDocument } = await import("../lib/openapi");
+const { id, run } = await import("../modules/platform/db");
+const { command, database, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { writeZip } = await import("../modules/import-export/archive");
+const { importZip } = await import("../modules/import-export/zip-import");
+const { openApiDocument } = await import("../modules/platform/openapi");
 async function user(name: string): Promise<Identity> {
   const uid = id();
   await run("INSERT INTO users(id,subject,name,email) VALUES(?,?,?,?)", uid, uid, name, `${name}@example.test`);
@@ -224,7 +224,7 @@ test("ZIP import: Notion's colours where the export has them, the rest in turn",
     '<tr><td>C</td><td><span class="selected-value select-value-color-red">Open</span></td><td>Eins</td></tr></tbody></table></article></body></html>';
   const bytes = await writeZip(new Map([["Liste 1a2b3c4d5e6f70811a2b3c4d5e6f7081.csv", Buffer.from(csv)], ["Liste 1a2b3c4d5e6f70811a2b3c4d5e6f7081.html", Buffer.from(html)]]));
   await importZip(owner, wid, boot.spaces[0].id, bytes);
-  const page = (await (await import("../lib/db")).one<{ id: string }>("SELECT id FROM pages WHERE workspace_id=? AND title=? AND kind='database'", wid, "Liste"))!;
+  const page = (await (await import("../modules/platform/db")).one<{ id: string }>("SELECT id FROM pages WHERE workspace_id=? AND title=? AND kind='database'", wid, "Liste"))!;
   const fields = (await database(page.id)).fields;
   assert.deepEqual(fields.find((f) => f.name === "Status")!.optionColors, { Done: "purple", Open: "red" });
   assert.deepEqual(fields.find((f) => f.name === "Phase")!.optionColors, { Eins: "orange", Zwei: "purple" });
@@ -245,7 +245,7 @@ test("options created in a cell, on the board, by an import, a survey or the con
   assert.deepEqual(imported.newOptions[0].options, ["Wartet auf Kunde"]);
   assert.ok((await database(pageId)).fields.find((f) => f.id === status.id)!.optionColors?.["Wartet auf Kunde"]);
   // A survey's answers.
-  const { newQuestion } = await import("../lib/survey");
+  const { newQuestion } = await import("../modules/forms/survey");
   const surveyPage = (await act({ action: "page.create", workspaceId: wid, spaceId: boot.spaces[0].id, title: "Umfrage", kind: "database", databaseKind: "empty" })).id as string;
   const choice = newQuestion("single", "de");
   choice.title = "Wie oft?";
@@ -261,15 +261,15 @@ test("options created in a cell, on the board, by an import, a survey or the con
   const question = (await database(surveyPage)).fields.find((f) => f.id === saved.fields[choice.question.field])!;
   assert.deepEqual(question.optionColors, { Täglich: "orange", Wöchentlich: "purple", Selten: "pink" });
   // Categories of imported contacts.
-  const { ensureOptions, CONTACT_FIELDS } = await import("../lib/contacts");
+  const { ensureOptions, CONTACT_FIELDS } = await import("../modules/contacts/contacts");
   const contacts = (await act({ action: "page.create", workspaceId: wid, spaceId: boot.spaces[0].id, title: "Kontakte", kind: "database", databaseKind: "contacts" })).id as string;
   await ensureOptions(contacts, CONTACT_FIELDS.tags, ["Kunde", "Done"]);
   assert.deepEqual((await database(contacts)).fields.find((f) => f.id === CONTACT_FIELDS.tags)!.optionColors, { Kunde: "orange", Done: "green" });
 });
 
 test("data step option-colors-163: options from before get their colours once (#868)", async () => {
-  const { dataSteps, OPTION_COLORS_STEP } = await import("../lib/data-steps");
-  const { one } = await import("../lib/db");
+  const { dataSteps, OPTION_COLORS_STEP } = await import("../modules/platform/data-steps");
+  const { one } = await import("../modules/platform/db");
   const pageId = (await act({ action: "page.create", workspaceId: wid, spaceId: boot.spaces[0].id, title: "Von früher", kind: "database", databaseKind: "empty" })).id as string;
   const old: Field[] = [
     { id: "title", name: "Name", type: "text" },
@@ -297,7 +297,7 @@ test("data step option-colors-163: options from before get their colours once (#
   await step.run();
   assert.equal(Number((await one<{ version: number }>("SELECT version FROM databases WHERE page_id=?", pageId))!.version), Number(version) + 1);
   // The bar on the timeline and the chip in the table show the same colour.
-  const { barColor } = await import("../lib/timeline-groups");
+  const { barColor } = await import("../modules/databases/timeline-groups");
   assert.equal(barColor(fields[1], { cells: { phase: "Wartet" } }), "purple");
   assert.equal(choiceChipClass(fields[1], "Wartet"), "tag tag-choice tag-colored opt-purple");
   // The bar's safety net (an option without a colour) follows the same rule.

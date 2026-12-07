@@ -16,4 +16,4 @@ Try it:
 4. Type `/` in a document: the blocks appear under "Extensions".
 
 The protocol is documented in the Flowplan documentation ("Block extensions") and in
-`lib/plugin-protocol.ts`.
+`modules/marketplace/plugin-protocol.ts`.

@@ -1,11 +1,11 @@
 // The traffic lights of the administrators' setup in the introduction
-// (lib/admin-setup-status.ts) from the administration's summary.
+// (modules/admin/admin-setup-status.ts) from the administration's summary.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { adminSetupStatus, type SetupFacts } from "../lib/admin-setup-status";
+import { adminSetupStatus, type SetupFacts } from "../modules/admin/admin-setup-status";
 
 const ready: SetupFacts = {
   general: { plainHttp: false, appUrlSet: true, https: true },
@@ -58,7 +58,7 @@ test("the summary of a fresh instance carries the facts", async () => {
   delete process.env.SMTP_HOST;
   delete process.env.OIDC_ISSUER;
   try {
-    const { adminSummary } = await import("../lib/admin-summary");
+    const { adminSummary } = await import("../modules/admin/admin-summary");
     process.env.APP_URL = "https://flowplan.example";
     let summary = await adminSummary();
     assert.equal(summary.general.appUrlSet, true);

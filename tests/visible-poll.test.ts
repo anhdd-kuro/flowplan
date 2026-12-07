@@ -1,7 +1,7 @@
 import { test, mock } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { visiblePoll } from "../lib/visible-poll";
+import { visiblePoll } from "../modules/app-shell/visible-poll";
 
 // A hidden tab does not poll (#383); the skipped refresh follows when it is
 // shown again, offline nothing is asked.
@@ -63,10 +63,10 @@ test("polls while visible, pauses while hidden and catches up when shown", () =>
 });
 
 test("the workspace refresh and the editor's check skip hidden tabs", () => {
-  const app = readFileSync(new URL("../components/workspace-app.tsx", import.meta.url), "utf8");
-  // Every 10 s without the live signal, every 60 s with it (#383, components/use-workspace-signals.ts).
+  const app = readFileSync(new URL("../modules/app-shell/ui/workspace-app.tsx", import.meta.url), "utf8");
+  // Every 10 s without the live signal, every 60 s with it (#383, modules/app-shell/ui/use-workspace-signals.ts).
   assert.match(app, /return visiblePoll\(\(\) => \{[\s\S]*?refresh\(\)[\s\S]*?\}, live \? LIVE_REFRESH_MS : POLL_REFRESH_MS\);/);
-  const editor = readFileSync(new URL("../components/editor.tsx", import.meta.url), "utf8");
+  const editor = readFileSync(new URL("../modules/documents/ui/editor.tsx", import.meta.url), "utf8");
   // Only the check: saves of a hidden tab still go out.
   const check = editor.slice(editor.indexOf("// A hidden tab does not check (#383)"));
   assert.ok(check.indexOf('if (document.visibilityState === "hidden") return;') < check.indexOf("apiIfChanged"));

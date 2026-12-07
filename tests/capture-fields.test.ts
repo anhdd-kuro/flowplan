@@ -8,16 +8,16 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
-import type { Field, Identity } from "../lib/types";
+import type { Field, Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-capture-fields-"));
 process.env.FLOWPLAN_OCR = "0";
 delete process.env.WHISPER_URL;
-const { id, one, run } = await import("../lib/db");
-const { command, bootstrap, database } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { withContentLocale } = await import("../lib/content-locale");
-const D = await import("../lib/desktop-capture");
+const { id, one, run } = await import("../modules/platform/db");
+const { command, bootstrap, database } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { withContentLocale } = await import("../modules/i18n/content-locale");
+const D = await import("../modules/capture/desktop-capture");
 
 async function account(name: string) {
   const uid = id();

@@ -8,9 +8,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { crc32 } from "node:zlib";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-zip-names-"));
-const { readZip } = await import("../lib/archive");
-const { zipEntries } = await import("../lib/importers");
-const { parseObsidian } = await import("../lib/importers/obsidian");
+const { readZip } = await import("../modules/import-export/archive");
+const { zipEntries } = await import("../modules/import-export/importers");
+const { parseObsidian } = await import("../modules/import-export/importers/obsidian");
 
 type RawEntry = { name: Buffer; data?: Buffer; utf8Flag?: boolean; extra?: Buffer };
 // A minimal ZIP writer (stored entries) that writes names as given, unlike

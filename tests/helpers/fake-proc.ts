@@ -1,6 +1,6 @@
-// A fake /proc for lib/litestream-memory.ts: processes with comm, command
+// A fake /proc for modules/admin/litestream-memory.ts: processes with comm, command
 // line and VmRSS (kB); a process without rssKb has no VmRSS line (a zombie).
-import type { ProcReader } from "../../lib/litestream-memory";
+import type { ProcReader } from "../../modules/admin/litestream-memory";
 
 export function fakeProc(procs: Record<number, { comm: string; cmdline?: string[]; rssKb?: number }>): ProcReader {
   return {

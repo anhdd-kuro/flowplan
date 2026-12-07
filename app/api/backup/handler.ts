@@ -1,18 +1,18 @@
-import { serverError } from "@/lib/request-context";
+import { serverError } from "@/modules/platform/request-context";
 import { createWriteStream, mkdirSync, rmSync } from "node:fs";
 import { resolve } from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
-import { requireMember } from "@/lib/permissions";
-import { requireUser, checkOrigin, HttpError } from "@/lib/auth";
+import { requireMember } from "@/modules/workspaces/permissions";
+import { requireUser, checkOrigin, HttpError } from "@/modules/auth/auth";
 import {
   LARGE_ARCHIVE_LIMIT,
   exportArchiveStream,
   importArchive,
-} from "@/lib/archive";
-import { trackJob, trackStream } from "@/lib/background-jobs";
+} from "@/modules/import-export/archive";
+import { trackJob, trackStream } from "@/modules/platform/background-jobs";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 function error(e: unknown) {

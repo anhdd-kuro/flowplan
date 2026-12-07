@@ -6,14 +6,14 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity, Space } from "../lib/types";
+import type { Identity, Space } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-space-icon-"));
-const { id, run, one, all } = await import("../lib/db");
-const { command, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { exportArchive, importArchive } = await import("../lib/archive");
-const { spaceIconSchema } = await import("../lib/space-appearance");
-const { MAX_WORKSPACE_IMAGE } = await import("../lib/workspace-icon");
+const { id, run, one, all } = await import("../modules/platform/db");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { exportArchive, importArchive } = await import("../modules/import-export/archive");
+const { spaceIconSchema } = await import("../modules/workspaces/space-appearance");
+const { MAX_WORKSPACE_IMAGE } = await import("../modules/workspaces/workspace-icon");
 
 // A 1×1 PNG.
 const IMAGE =

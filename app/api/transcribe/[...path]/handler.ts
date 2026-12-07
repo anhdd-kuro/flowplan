@@ -1,21 +1,21 @@
 // Long voice notes and meeting recordings: the browser sends the recording
 // in chunks (POST /api/transcribe/chunk?upload=…&page=…&index=…, the raw
 // bytes as body), then POST /api/transcribe/finish puts them together and
-// sends the whole recording to the transcription service (lib/transcribe.ts).
+// sends the whole recording to the transcription service (modules/transcription/transcribe.ts).
 // Short recordings still go in one request to POST /api/transcribe.
 // GET /api/transcribe/quota: the person's transcription minutes this month
-// (#817, lib/transcription-quota.ts).
-import { readBodyLimited } from "@/lib/request-body";
-import { serverError } from "@/lib/request-context";
+// (#817, modules/transcription/transcription-quota.ts).
+import { readBodyLimited } from "@/modules/platform/request-body";
+import { serverError } from "@/modules/platform/request-context";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { checkOrigin, HttpError, requireUser } from "@/lib/auth";
-import { withRequestLocale } from "@/lib/content-locale";
-import { requirePage } from "@/lib/permissions";
-import { requireTokenAi } from "@/lib/ai/token-access";
-import { requirePlaintext } from "@/lib/e2ee-server";
-import { transcriptionQuota } from "@/lib/transcription-quota";
-import { finishTranscribeUpload, storeTranscribeChunk, TRANSCRIBE_CHUNK_BYTES, transcriptionEnabled } from "@/lib/transcribe";
+import { checkOrigin, HttpError, requireUser } from "@/modules/auth/auth";
+import { withRequestLocale } from "@/modules/i18n/content-locale";
+import { requirePage } from "@/modules/workspaces/permissions";
+import { requireTokenAi } from "@/modules/ai/token-access";
+import { requirePlaintext } from "@/modules/auth/e2ee-server";
+import { transcriptionQuota } from "@/modules/transcription/transcription-quota";
+import { finishTranscribeUpload, storeTranscribeChunk, TRANSCRIBE_CHUNK_BYTES, transcriptionEnabled } from "@/modules/transcription/transcribe";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

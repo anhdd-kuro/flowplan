@@ -11,19 +11,19 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createHash, randomUUID } from "node:crypto";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-form-fingerprint-"));
 process.env.APP_URL = "https://flowplan.example.test";
 delete process.env.FLOWPLAN_TRUSTED_PROXIES;
-const { all, id, one, run } = await import("../lib/db");
-const { command, bootstrap, database } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { formSettings } = await import("../lib/forms");
-const { formConfigSchema } = await import("../lib/form-settings");
-const { hash } = await import("../lib/auth");
-const { ipKey } = await import("../lib/security-events");
-const { dataSteps, FORM_FINGERPRINT_STEP } = await import("../lib/data-steps");
+const { all, id, one, run } = await import("../modules/platform/db");
+const { command, bootstrap, database } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { formSettings } = await import("../modules/forms/forms");
+const { formConfigSchema } = await import("../modules/forms/form-settings");
+const { hash } = await import("../modules/auth/auth");
+const { ipKey } = await import("../modules/auth/security-events");
+const { dataSteps, FORM_FINGERPRINT_STEP } = await import("../modules/platform/data-steps");
 const { solvedProof } = await import("./helpers/form-proof");
 const route = await import("../app/api/forms/[token]/handler");
 

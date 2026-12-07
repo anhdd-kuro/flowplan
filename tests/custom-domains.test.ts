@@ -3,17 +3,17 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-domains-"));
 process.env.APP_URL = "https://app.example.org";
-const { id, one, run } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command } = await import("../lib/api");
-const { saveInstanceSettings } = await import("../lib/instance-settings");
-const domains = await import("../lib/custom-domains");
-const { setTxtResolver } = await import("../lib/dns-txt");
-const { customHostRoute, customHostPolicy, CUSTOM_HOST_HEADER } = await import("../lib/custom-domain-routing");
+const { id, one, run } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command } = await import("../modules/platform/api");
+const { saveInstanceSettings } = await import("../modules/admin/instance-settings");
+const domains = await import("../modules/publishing/custom-domains");
+const { setTxtResolver } = await import("../modules/publishing/dns-txt");
+const { customHostRoute, customHostPolicy, CUSTOM_HOST_HEADER } = await import("../modules/publishing/custom-domain-routing");
 // The path of the former verification file (no longer served or checked).
 const VERIFY_PATH = "/.well-known/flowplan-verify.txt";
 const { NextRequest } = await import("next/server");

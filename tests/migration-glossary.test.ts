@@ -1,14 +1,14 @@
-// "So heißt das hier" and "Woher kommst du?" (lib/migration-glossary.ts,
-// lib/migration-sources.ts): the data the introduction and the
+// "So heißt das hier" and "Woher kommst du?" (modules/import-export/migration-glossary.ts,
+// modules/import-export/migration-sources.ts): the data the introduction and the
 // documentation share.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { MIGRATION_GLOSSARY, SHARED_HABITS } from "../lib/migration-glossary";
-import { MIGRATION_SOURCES } from "../lib/migration-sources";
-import { ONBOARDING_SOURCES } from "../lib/getting-started-items";
-import { templateCatalog } from "../lib/template-catalog";
-import { STARTERS, GOAL_STARTERS } from "../lib/onboarding-goals";
+import { MIGRATION_GLOSSARY, SHARED_HABITS } from "../modules/import-export/migration-glossary";
+import { MIGRATION_SOURCES } from "../modules/import-export/migration-sources";
+import { ONBOARDING_SOURCES } from "../modules/onboarding/getting-started-items";
+import { templateCatalog } from "../modules/templates/template-catalog";
+import { STARTERS, GOAL_STARTERS } from "../modules/onboarding/onboarding-goals";
 
 const catalog = (code: string) => JSON.parse(readFileSync(`locales/${code}.json`, "utf8")) as Record<string, string>;
 

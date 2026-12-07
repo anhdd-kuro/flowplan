@@ -37,7 +37,7 @@ async function fixture(page: Page) {
   const row = await command({ action: "row.create", pageId: database.id, cells: { title: "Margin entry" } });
   await page.request.get(`/api/pages/${database.id}/rows/${row.id}`);
   // Imported here, not at the top: see playwright.config.ts.
-  const { htmlState } = await import("../../lib/document-server");
+  const { htmlState } = await import("../../modules/documents/document-server");
   const db = new DatabaseSync(join(process.env.FLOWPLAN_DATA_DIR, "flowplan.sqlite"));
   db.exec("PRAGMA busy_timeout=5000;");
   const state = htmlState(HTML);

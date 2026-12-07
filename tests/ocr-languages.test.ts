@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-ocr-languages-"));
 process.env.FLOWPLAN_OCR_LANGS = "fra,eng";
-const { ocrImage, ocrLanguages, stopOcr } = await import("../lib/ocr");
+const { ocrImage, ocrLanguages, stopOcr } = await import("../modules/files/ocr");
 after(() => stopOcr());
 
 test("FLOWPLAN_OCR_LANGS chooses the bundled languages", () => {

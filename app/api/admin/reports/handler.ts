@@ -1,13 +1,13 @@
-// Administration → Meldungen (lib/content-reports.ts): a page of the reports
+// Administration → Meldungen (modules/publishing/content-reports.ts): a page of the reports
 // (`?status=open|closed|all&reason=&q=&offset=&limit=`), one report
 // (`?report=<id>`) and the decision (POST { id, decision, note }).
 // Administrators in the browser only; API tokens never.
-import { serverError } from "@/lib/request-context";
+import { serverError } from "@/modules/platform/request-context";
 import { z } from "zod";
-import { checkOrigin, HttpError, requireUser } from "@/lib/auth";
-import { withRequestLocale } from "@/lib/content-locale";
-import { decideReport, reportDetail, reportList, requireReportAdmin } from "@/lib/content-reports";
-import { readJsonLimited } from "@/lib/request-body";
+import { checkOrigin, HttpError, requireUser } from "@/modules/auth/auth";
+import { withRequestLocale } from "@/modules/i18n/content-locale";
+import { decideReport, reportDetail, reportList, requireReportAdmin } from "@/modules/publishing/content-reports";
+import { readJsonLimited } from "@/modules/platform/request-body";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 

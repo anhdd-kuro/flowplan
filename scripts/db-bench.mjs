@@ -1,9 +1,9 @@
 // Micro-benchmark of the database layer (docs/architecture/database.md):
 // 20,000 point queries (a user by primary key) through
 //   - the synchronous SQLite statement behind the driver (sqliteOne of
-//     lib/db.ts: statement cache) – what one() was before the sweep,
-//   - one() of lib/db.ts (asynchronous since #127, phase 2) on SQLite,
-//   - the asynchronous Db on SQLite (lib/db-driver/sqlite.ts),
+//     modules/platform/db.ts: statement cache) – what one() was before the sweep,
+//   - one() of modules/platform/db.ts (asynchronous since #127, phase 2) on SQLite,
+//   - the asynchronous Db on SQLite (modules/platform/db-driver/sqlite.ts),
 //   - the asynchronous Db on Postgres, one query at a time and 16 at once,
 //     with and without named prepared statements.
 // (The blocking bridge of phase 1 is gone.)
@@ -23,8 +23,8 @@ const ROUNDS = 3;
 const dir = mkdtempSync(join(tmpdir(), "flowplan-bench-"));
 process.env.FLOWPLAN_DATA_DIR = dir;
 delete process.env.DATABASE_URL;
-const legacy = await import("../lib/db.ts");
-const { createSqliteDb } = await import("../lib/db-driver/sqlite.ts");
+const legacy = await import("../modules/platform/db.ts");
+const { createSqliteDb } = await import("../modules/platform/db-driver/sqlite.ts");
 
 const ids = Array.from({ length: USERS }, () => randomUUID());
 await legacy.transaction(async () => {
@@ -56,7 +56,7 @@ results.push(
   }),
 );
 results.push(
-  await measure("SQLite one() of lib/db.ts, awaited", async (n) => {
+  await measure("SQLite one() of modules/platform/db.ts, awaited", async (n) => {
     for (let i = 0; i < n; i++) if (!(await legacy.one(SQL, pick(i)))) throw new Error("missing");
   }),
 );
@@ -75,14 +75,14 @@ results.push(
 );
 
 if (url) {
-  const { createPostgresDb } = await import("../lib/db-driver/postgres.ts");
-  const { ensurePostgresSchema } = await import("../lib/db-driver/pg-schema.ts");
+  const { createPostgresDb } = await import("../modules/platform/db-driver/postgres.ts");
+  const { ensurePostgresSchema } = await import("../modules/platform/db-driver/pg-schema.ts");
   const { readFileSync } = await import("node:fs");
   const schemaName = `flowplan_bench_${process.pid}`;
   const setup = createPostgresDb(url, { max: 1 });
   await setup.exec(`DROP SCHEMA IF EXISTS ${schemaName} CASCADE; CREATE SCHEMA ${schemaName}`);
   await setup.close();
-  const schema = JSON.parse(readFileSync(new URL("../lib/db-driver/postgres-schema.json", import.meta.url), "utf8"));
+  const schema = JSON.parse(readFileSync(new URL("../modules/platform/db-driver/postgres-schema.json", import.meta.url), "utf8"));
   const pg = createPostgresDb(url, { schema: schemaName, max: 16 });
   await ensurePostgresSchema(pg, schema, ["users"]);
   await pg.tx(async () => {

@@ -4,13 +4,13 @@ import * as Y from "yjs";
 import { EditorState } from "@tiptap/pm/state";
 import type { Node } from "@tiptap/pm/model";
 import { updateYFragment } from "@tiptap/y-tiptap";
-import { documentSchema } from "../lib/document-schema";
+import { documentSchema } from "../modules/documents/document-schema";
 import {
   adjacentBlockTarget,
   BLOCK_MOVE_META,
   changeBlocks,
   documentBlocks,
-} from "../lib/document-blocks";
+} from "../modules/documents/document-blocks";
 import {
   commentAnchor,
   commentQuote,
@@ -19,8 +19,8 @@ import {
   sameCommentQuote,
   type BlockMove,
   type CommentBinding,
-} from "../lib/comment-positions";
-import type { CommentAnchor } from "../lib/inline-comment-types";
+} from "../modules/comments/comment-positions";
+import type { CommentAnchor } from "../modules/comments/inline-comment-types";
 
 const schema = documentSchema();
 const p = (text: string) => schema.nodes.paragraph.create(null, schema.text(text));
@@ -50,7 +50,7 @@ function collaborative(doc: Node) {
     },
     binding,
     // Moves the block holding `text` like the toolbar's arrows
-    // (lib/block-shortcuts.ts moveSelectedBlock) and hands back the
+    // (modules/documents/block-shortcuts.ts moveSelectedBlock) and hands back the
     // anchors that followed the move, as the editor does (#314).
     move(text: string, direction: -1 | 1, anchors: Map<string, CommentAnchor>) {
       // The innermost block with this text (a list item, not its list).

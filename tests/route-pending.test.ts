@@ -1,11 +1,11 @@
-// The placeholder before the first paint (lib/route-pending.ts): the script
+// The placeholder before the first paint (modules/app-shell/route-pending.ts): the script
 // in <head> marks the same places as routePendingFor(), the start page and
 // what opens over it stay unmarked.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { runInNewContext } from "node:vm";
 import { readFileSync } from "node:fs";
-import { ROUTE_PENDING_ATTRIBUTE, ROUTE_PENDING_SCRIPT, routePendingFor } from "../lib/route-pending";
+import { ROUTE_PENDING_ATTRIBUTE, ROUTE_PENDING_SCRIPT, routePendingFor } from "../modules/app-shell/route-pending";
 
 const ID = "0b9c6a4e-3f1d-4c55-9b8e-6f0a1d2c3b4a";
 const FRAGMENTS: [string, string | null][] = [

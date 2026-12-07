@@ -1,12 +1,12 @@
 // A minimal in-process Redis double for tests/cluster.test.ts when no real
 // Redis is given (FLOWPLAN_TEST_REDIS_URL): the RESP protocol over TCP with
-// the commands lib/cluster uses – PING, AUTH, SELECT, CLIENT, QUIT, INFO,
+// the commands modules/platform/cluster uses – PING, AUTH, SELECT, CLIENT, QUIT, INFO,
 // PUBLISH/SUBSCRIBE/UNSUBSCRIBE, HSET/HGETALL/HDEL, ZREM/ZCARD, and EVAL of
 // the rate limit's sliding window and the AI slots' scripts (recognised by
 // their text, run in JavaScript). Not a
 // Redis: the real one is tested with FLOWPLAN_TEST_REDIS_URL (CI's postgres job).
 import net from "node:net";
-import { encodeCommand, parseReply } from "../../lib/cluster/redis";
+import { encodeCommand, parseReply } from "../../modules/platform/cluster/redis";
 
 type Reply = string | number | null | Reply[] | { error: string } | { simple: string };
 function encode(value: Reply): string {
@@ -83,7 +83,7 @@ export async function startFakeRedis(port = 0) {
         return (zsets.get(args[1]) ?? []).length;
       case "EVAL": {
         const [, script, , key, now, window, max, member] = args;
-        // The parallel AI answers (lib/ai/concurrency.ts): entries scored by
+        // The parallel AI answers (modules/ai/concurrency.ts): entries scored by
         // the time they lapse.
         if (script.startsWith("-- ai-slot take")) {
           const list = (zsets.get(key) ?? []).filter((e) => e.score > Number(now));

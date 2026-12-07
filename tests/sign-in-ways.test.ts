@@ -7,7 +7,7 @@ import {
   chooseSignInWays,
   readLastSignIn,
   writeLastSignIn,
-} from "../lib/sign-in-ways";
+} from "../modules/auth/sign-in-ways";
 
 // The sign-in page shows the fastest way first: one large button for the
 // way last used on this device, the others below it.
@@ -100,7 +100,7 @@ test("the last way is stored per device; blocked storage is a first visit", () =
 });
 
 test("the sign-in page feeds the instance's flags into the choice", () => {
-  const login = readFileSync(new URL("../components/login.tsx", import.meta.url), "utf8");
+  const login = readFileSync(new URL("../modules/auth/ui/login.tsx", import.meta.url), "utf8");
   // The reverse proxy's portal with AUTH_PROXY_LOGIN_URL, SSO with OIDC,
   // passkeys with local accounts (in the app as the hand-off), the form with
   // local accounts or LDAP.

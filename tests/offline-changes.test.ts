@@ -4,14 +4,14 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as Y from "yjs";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-offline-changes-"));
-const { id, run } = await import("../lib/db");
-const { command, bootstrap, pageData } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { rowDocumentData } = await import("../lib/row-documents");
-const { htmlState } = await import("../lib/document-server");
-const { offlineChanges, parseSince } = await import("../lib/offline-changes");
+const { id, run } = await import("../modules/platform/db");
+const { command, bootstrap, pageData } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { rowDocumentData } = await import("../modules/databases/row-documents");
+const { htmlState } = await import("../modules/documents/document-server");
+const { offlineChanges, parseSince } = await import("../modules/offline/offline-changes");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();

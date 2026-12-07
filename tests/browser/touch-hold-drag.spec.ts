@@ -4,7 +4,7 @@ import { test, expect, type CDPSession, type Page } from "@playwright/test";
 // blocks, the home widgets, database records, cards, columns and calendar
 // entries) reacted at once, so a swipe over the page tree moved pages by
 // accident. By touch a handle now lifts what it moves only after a long
-// press (components/pointer-drag.ts, touchHold and startPointerDrag): a
+// press (modules/ui/ui/pointer-drag.ts, touchHold and startPointerDrag): a
 // quick swipe scrolls, a held finger lifts (data-drag-lifted; a sidebar
 // page leaves its row faded behind a copy that follows the finger, #637)
 // and then drags. Mouse and pen drag at once, as before.

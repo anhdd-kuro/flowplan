@@ -1,17 +1,17 @@
-import { nowText } from "../lib/db-driver/dialect";
+import { nowText } from "../modules/platform/db-driver/dialect";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(
   join(tmpdir(), "flowplan-activity-"),
 );
-const { id, run } = await import("../lib/db");
-const { adminGroup } = await import("../lib/auth");
-const { recordActivity, userActivity } = await import("../lib/user-activity");
-const { activityState, ONLINE_MS } = await import("../lib/user-activity-state");
+const { id, run } = await import("../modules/platform/db");
+const { adminGroup } = await import("../modules/auth/auth");
+const { recordActivity, userActivity } = await import("../modules/admin/user-activity");
+const { activityState, ONLINE_MS } = await import("../modules/admin/user-activity-state");
 
 const person = async (isAdmin = false): Promise<Identity> => {
   const userId = id();
@@ -65,12 +65,12 @@ test("activity: only admins read it, API tokens do not ping", async () => {
   );
 });
 
-// One ping per browser (#515, components/activity-share.ts): the leading
+// One ping per browser (#515, modules/auth/ui/activity-share.ts): the leading
 // tab pings for all tabs with the idle time of the most recently used one.
 // "Who is here" reads the same; a silent leading tab is replaced by a
 // follower before the account counts as closed.
 test("activity: one ping per browser keeps who is here", async () => {
-  const { EVERY_MS, SILENT_MS } = await import("../components/activity-share");
+  const { EVERY_MS, SILENT_MS } = await import("../modules/auth/ui/activity-share");
   assert.ok(SILENT_MS + EVERY_MS <= ONLINE_MS, "a follower takes over before the account looks closed");
   const admin = await person(true);
   const mia = await person();

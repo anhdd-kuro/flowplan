@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { currentUser } from "@/lib/auth";
-import { ShareTarget } from "@/components/share-target";
-import { serverT } from "@/lib/i18n-server";
+import { currentUser } from "@/modules/auth/auth";
+import { ShareTarget } from "@/modules/capture/ui/share-target";
+import { serverT } from "@/modules/i18n/i18n-server";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> {

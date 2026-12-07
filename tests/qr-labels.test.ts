@@ -14,9 +14,9 @@ import {
   presetLayout,
   slotPosition,
   type LabelLayout,
-} from "../lib/qr-labels";
-import { QR_MAX_BYTES, qrBytes, qrFits, qrModules } from "../lib/qr";
-import { parsePageLocation } from "../lib/page-location";
+} from "../modules/databases/qr-labels";
+import { QR_MAX_BYTES, qrBytes, qrFits, qrModules } from "../modules/shared/qr";
+import { parsePageLocation } from "../modules/documents/page-location";
 
 // QR codes of pages and records and the label sheets of a database (#448).
 

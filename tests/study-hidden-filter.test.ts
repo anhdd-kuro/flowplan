@@ -8,13 +8,13 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Field, Identity, Page, View } from "../lib/types";
+import type { Field, Identity, Page, View } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-study-hidden-filter-"));
-const { id, run, one } = await import("../lib/db");
-const { command, database, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { visibleFields } = await import("../lib/field-access");
-const { queryDatabaseRows } = await import("../lib/database-query");
+const { id, run, one } = await import("../modules/platform/db");
+const { command, database, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { visibleFields } = await import("../modules/databases/field-access");
+const { queryDatabaseRows } = await import("../modules/databases/database-query");
 
 async function person(name: string): Promise<Identity> {
   const uid = id();

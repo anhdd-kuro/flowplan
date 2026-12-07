@@ -28,9 +28,9 @@ if (!/^[a-z_][a-z0-9_]{0,62}$/.test(schemaName)) {
   console.error(`FLOWPLAN_PG_SCHEMA is not a plain identifier: ${schemaName}`);
   process.exit(2);
 }
-// The repository (scripts/ next to lib/) or the image (/app/db-driver/).
+// The repository or the image (scripts/ next to modules/), or /app/db-driver/.
 const here = new URL(".", import.meta.url);
-const driver = [new URL("../lib/db-driver/", here), new URL("./db-driver/", here)].find((dir) => existsSync(new URL("pg-ddl.mjs", dir)));
+const driver = [new URL("../modules/platform/db-driver/", here), new URL("./db-driver/", here)].find((dir) => existsSync(new URL("pg-ddl.mjs", dir)));
 if (!driver) {
   console.error("pg-ddl.mjs and postgres-schema.json not found next to this script.");
   process.exit(2);

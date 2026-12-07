@@ -1,6 +1,6 @@
 // Tab and Enter in lists (#254): Tab where nothing can be indented stays
 // in the text, Enter in an empty item lifts that item only, one level per
-// Enter (lib/list-tidy.ts).
+// Enter (modules/documents/list-tidy.ts).
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
@@ -21,7 +21,7 @@ after(async () => {
   await win.happyDOM.close();
 });
 
-const { documentExtensions } = await import("../lib/document-schema");
+const { documentExtensions } = await import("../modules/documents/document-schema");
 const { Editor } = await import("@tiptap/core");
 
 function editorWith(html: string) {

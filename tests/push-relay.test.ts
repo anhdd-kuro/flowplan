@@ -1,5 +1,5 @@
-// The push relay, instance side (lib/push-relay.ts, lib/push-identity.ts,
-// lib/live-activity-push.ts; PROTOCOL.md of flowplan-push): end-to-end
+// The push relay, instance side (modules/notifications/push-relay.ts, modules/notifications/push-identity.ts,
+// modules/mobile/live-activity-push.ts; PROTOCOL.md of flowplan-push): end-to-end
 // encryption, request signatures, the key document, device registration,
 // sending through a mocked relay and what its answers do.
 import { test } from "node:test";
@@ -22,21 +22,21 @@ import {
   verify,
   type KeyObject,
 } from "node:crypto";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-push-relay-"));
 process.env.APP_URL = "https://app.example.test";
 const INSTANCE = "https://app.example.test";
 
-const { id, one, all, run } = await import("../lib/db");
-const { command, bootstrap, database } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { flushPushQueue } = await import("../lib/push");
-const relayLib = await import("../lib/push-relay");
-const identity = await import("../lib/push-identity");
-const devices = await import("../lib/mobile-devices");
-const { flushLiveActivities, focusProps, timerProps, contentState, liveActivityMessage } = await import("../lib/live-activity-push");
-const { widgetAction } = await import("../lib/mobile-widget-actions");
+const { id, one, all, run } = await import("../modules/platform/db");
+const { command, bootstrap, database } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { flushPushQueue } = await import("../modules/notifications/push");
+const relayLib = await import("../modules/notifications/push-relay");
+const identity = await import("../modules/notifications/push-identity");
+const devices = await import("../modules/mobile/mobile-devices");
+const { flushLiveActivities, focusProps, timerProps, contentState, liveActivityMessage } = await import("../modules/mobile/live-activity-push");
+const { widgetAction } = await import("../modules/mobile/mobile-widget-actions");
 const wellKnown = await import("../app/.well-known/flowplan-push/route");
 
 const { encryptForDevice, plaintextJson, relayConfig, sendBatched, strictOrigin, validDeviceKey, MAX_PAYLOAD_BYTES } = relayLib;

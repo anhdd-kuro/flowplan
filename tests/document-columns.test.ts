@@ -2,8 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { EditorState } from "@tiptap/pm/state";
 import { DOMParser as PMParser } from "@tiptap/pm/model";
-import { documentSchema } from "../lib/document-schema";
-import { columnBlocks, documentBlocks } from "../lib/document-blocks";
+import { documentSchema } from "../modules/documents/document-schema";
+import { columnBlocks, documentBlocks } from "../modules/documents/document-blocks";
 import { Window } from "happy-dom";
 
 const schema = documentSchema();

@@ -1,4 +1,4 @@
-// AI quotas (#382, lib/ai/quota.ts): calendar periods in the quota's time
+// AI quotas (#382, modules/ai/quota.ts): calendar periods in the quota's time
 // zone, which limits apply (person → groups and roles → default, the
 // instance ceiling on top, exemptions), tokens or cost, the refusal before
 // any provider call at every entry point, what people see, the
@@ -15,23 +15,23 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-ai-quota-")
 process.env.APP_URL = "https://flowplan.example.test";
 process.env.FLOWPLAN_AI_REQUESTS_PER_HOUR = "100000";
 delete process.env.FLOWPLAN_AI;
-const { run, one, all, id } = await import("../lib/db");
-const { createWorkspace, createPage } = await import("../lib/seed");
-const { identityFromToken } = await import("../lib/auth");
-const { command } = await import("../lib/api");
-const quota = await import("../lib/ai/quota");
-const { aiComplete } = await import("../lib/ai/run");
-const { embed } = await import("../lib/ai/providers");
-const { recognizeHandwriting } = await import("../lib/ai/handwriting");
-const { proposeActions } = await import("../lib/ai/actions");
-const { proposeFlashcards } = await import("../lib/ai/flashcards");
-const { proposeDatabase } = await import("../lib/ai/database");
-const { aiWriteResponse } = await import("../lib/ai/write");
-const { withContentLocale } = await import("../lib/content-locale");
-const { forgetAiPerson } = await import("../lib/metrics");
+const { run, one, all, id } = await import("../modules/platform/db");
+const { createWorkspace, createPage } = await import("../modules/workspaces/seed");
+const { identityFromToken } = await import("../modules/auth/auth");
+const { command } = await import("../modules/platform/api");
+const quota = await import("../modules/ai/quota");
+const { aiComplete } = await import("../modules/ai/run");
+const { embed } = await import("../modules/ai/providers");
+const { recognizeHandwriting } = await import("../modules/ai/handwriting");
+const { proposeActions } = await import("../modules/ai/actions");
+const { proposeFlashcards } = await import("../modules/ai/flashcards");
+const { proposeDatabase } = await import("../modules/ai/database");
+const { aiWriteResponse } = await import("../modules/ai/write");
+const { withContentLocale } = await import("../modules/i18n/content-locale");
+const { forgetAiPerson } = await import("../modules/admin/metrics");
 const { startOllamaMock } = await import("./helpers/ai-mock");
-import type { Identity } from "../lib/types";
-import type { QuotaRule } from "../lib/ai/quota-shared";
+import type { Identity } from "../modules/shared/types";
+import type { QuotaRule } from "../modules/ai/quota-shared";
 
 const ZONE = "Europe/Berlin";
 async function person(name: string, groups: string[] = []): Promise<Identity> {
@@ -312,7 +312,7 @@ test("what is left (GET /api/ai/quota): what is left per period, the warning and
     { warnAt: 75 },
   );
   await use(ben, 800);
-  const { aiProviderSource } = await import("../lib/ai/resolve");
+  const { aiProviderSource } = await import("../modules/ai/resolve");
   assert.equal(await aiProviderSource(ben), "instance");
   const s = await quota.quotaStatus(ben, await aiProviderSource(ben));
   assert.equal(s.applies, true);
@@ -385,7 +385,7 @@ test("administrators get one notification at the warning and one at the ceiling 
   notes = await all<{ body: string; link: string }>("SELECT body,link FROM notifications WHERE kind='ai_quota' AND user_id=? ORDER BY seq", admin.id);
   assert.equal(notes.length, 2);
   assert.match(notes[1].body, /^Das KI-Kontingent der Instanz für diese Woche ist aufgebraucht – bis \d{4}-\d{2}-\d{2} ist KI über den Anbieter der Instanz gesperrt\.$/);
-  const { englishMessage } = await import("../lib/i18n-errors");
+  const { englishMessage } = await import("../modules/i18n/i18n-errors");
   assert.equal(englishMessage(notes[0].body), "80 % of the instance's AI quota for this week is used.");
   assert.equal((await one("SELECT 1 FROM notifications WHERE kind='ai_quota' AND user_id=?", ben.id)) ?? null, null, "not for others");
 });
@@ -473,7 +473,7 @@ test("a group goes on with a cheaper model once its quota is used up – counted
     assert.equal(view.people.find((p) => p.id === cleo.id)?.after, "small");
     assert.ok(view.groups.some((g) => g.id === "dir:Plus" && g.directory && g.members === 1));
     // The same through the person's panel (admin.aiRule).
-    const { saveAiRule } = await import("../lib/ai/admin-rule");
+    const { saveAiRule } = await import("../modules/ai/admin-rule");
     const panel = await saveAiRule(admin, { scope: "user", target: ben.id, quota: { exempt: false, limits: { month: 5 }, after: "small" } });
     assert.equal(panel.quota.after, "small");
     assert.equal((await quota.quotaRules()).find((r) => r.target === ben.id)?.after, "small");
@@ -552,7 +552,7 @@ test("the continuation's limit: once used up, AI is off until the period resets;
     assert.equal(grant.model, null, "the own quota again, not the continuation");
     grant.release();
     // Kept when the person's panel saves without it; gone without a model.
-    const { saveAiRule } = await import("../lib/ai/admin-rule");
+    const { saveAiRule } = await import("../modules/ai/admin-rule");
     await saveAiRule(admin, { scope: "group", target: "dir:Plus", quota: { exempt: false, limits: { month: 70 }, after: "small" } });
     assert.deepEqual((await quota.quotaRules()).find((r) => r.target === "dir:Plus")?.afterLimits, { month: 500 });
     await saveAiRule(admin, { scope: "group", target: "dir:Plus", quota: { exempt: false, limits: { month: 70 }, after: "small", afterLimits: { month: 900 } } });

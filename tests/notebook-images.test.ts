@@ -1,6 +1,6 @@
-// Pictures and stickers on notebook sheets (lib/ink/model.ts InkImage,
-// lib/ink/image.ts, lib/ink/stickers.ts) and own paper templates
-// (lib/notebook-paper.ts PaperImage): the stored form, the frame's
+// Pictures and stickers on notebook sheets (modules/notebooks/ink/model.ts InkImage,
+// modules/notebooks/ink/image.ts, modules/notebooks/ink/stickers.ts) and own paper templates
+// (modules/notebooks/notebook-paper.ts PaperImage): the stored form, the frame's
 // geometry (resize, rotate, crop, order), how erasers, lasso and merges
 // treat them, and the SVG and PDF exports.
 import { test } from "node:test";
@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { deflateSync } from "node:zlib";
 import { PDFDocument } from "pdf-lib";
-import { cleanItem, emptyInk, inkFiles, INK_LIMITS, mapInkFiles, parseInk, serializeInk, withPage, type InkImage, type InkItem } from "../lib/ink/model";
+import { cleanItem, emptyInk, inkFiles, INK_LIMITS, mapInkFiles, parseInk, serializeInk, withPage, type InkImage, type InkItem } from "../modules/notebooks/ink/model";
 import {
   cropImage,
   fullBox,
@@ -22,17 +22,17 @@ import {
   toBack,
   toFront,
   uncropImage,
-} from "../lib/ink/image";
-import { eraseItems, erasePartial, itemBounds, lassoItems, recolorItems, transformItems } from "../lib/ink/geometry";
-import { mergePage } from "../lib/ink/merge";
-import { itemAt, reorderItems, rotation, scaling, setItemsWidth, sharedWidthStep, transformSelected } from "../lib/ink/selection";
-import { withShape } from "../lib/ink/geometry";
-import { eraseWith } from "../lib/ink/eraser";
-import { inkSvg, inkSvgElements } from "../lib/ink/svg";
-import { drawInk, imageMatrix, inkPdfContext } from "../lib/ink/pdf-export";
-import { notebookPdf, notebookPdfSheets } from "../lib/ink/notebook-pdf";
-import { STICKERS, stampItems, stickerSvg, stickerTintable } from "../lib/ink/stickers";
-import { cleanPaper, DEFAULT_PAPER, effectivePaper, paperImageTiles, paperLayout, paperSvg } from "../lib/notebook-paper";
+} from "../modules/notebooks/ink/image";
+import { eraseItems, erasePartial, itemBounds, lassoItems, recolorItems, transformItems } from "../modules/notebooks/ink/geometry";
+import { mergePage } from "../modules/notebooks/ink/merge";
+import { itemAt, reorderItems, rotation, scaling, setItemsWidth, sharedWidthStep, transformSelected } from "../modules/notebooks/ink/selection";
+import { withShape } from "../modules/notebooks/ink/geometry";
+import { eraseWith } from "../modules/notebooks/ink/eraser";
+import { inkSvg, inkSvgElements } from "../modules/notebooks/ink/svg";
+import { drawInk, imageMatrix, inkPdfContext } from "../modules/notebooks/ink/pdf-export";
+import { notebookPdf, notebookPdfSheets } from "../modules/notebooks/ink/notebook-pdf";
+import { STICKERS, stampItems, stickerSvg, stickerTintable } from "../modules/notebooks/ink/stickers";
+import { cleanPaper, DEFAULT_PAPER, effectivePaper, paperImageTiles, paperLayout, paperSvg } from "../modules/notebooks/notebook-paper";
 
 const FILE = "0b7c6c5e-3f43-4c1e-9a55-1d1f4f0a2b3c";
 const picture = (extra: Partial<InkImage> = {}): InkImage => ({ id: "img1", type: "image", file: FILE, x: 100, y: 100, w: 200, h: 100, ...extra });

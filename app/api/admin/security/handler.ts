@@ -1,16 +1,16 @@
-// Administration → Sicherheit (lib/security-admin.ts): the summary, more
+// Administration → Sicherheit (modules/auth/security-admin.ts): the summary, more
 // events (`?events=1&severity=&kind=&before=`), a page of the incidents
 // (`?incidents=1&q=&status=&severity=&offset=&limit=`), one incident with its
 // events (`?incident=<id>`), the export (`?export=csv|json`)
 // and the actions (POST). Administrators in the browser only; API tokens
 // never.
-import { serverError } from "@/lib/request-context";
+import { serverError } from "@/modules/platform/request-context";
 import { z } from "zod";
-import { checkOrigin, HttpError, requireUser } from "@/lib/auth";
-import { withRequestLocale } from "@/lib/content-locale";
-import { requireOpsAdmin } from "@/lib/admin-ops";
-import { securityAction, securityEvents, securityExport, securityIncident, securityIncidents, securityOverview } from "@/lib/security-admin";
-import { securityEvent } from "@/lib/security-events";
+import { checkOrigin, HttpError, requireUser } from "@/modules/auth/auth";
+import { withRequestLocale } from "@/modules/i18n/content-locale";
+import { requireOpsAdmin } from "@/modules/admin/admin-ops";
+import { securityAction, securityEvents, securityExport, securityIncident, securityIncidents, securityOverview } from "@/modules/auth/security-admin";
+import { securityEvent } from "@/modules/auth/security-events";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 

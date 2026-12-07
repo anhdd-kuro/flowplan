@@ -3,11 +3,11 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { LIST_LEVELS, listLevelCss, listMarker } from "../lib/list-levels";
+import { LIST_LEVELS, listLevelCss, listMarker } from "../modules/import-export/list-levels";
 // The export modules open the database: a folder of their own.
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-list-levels-"));
-const { PRINT_STYLE } = await import("../lib/export-pdf");
-const { EPUB_STYLE } = await import("../lib/export-epub");
+const { PRINT_STYLE } = await import("../modules/import-export/export-pdf");
+const { EPUB_STYLE } = await import("../modules/import-export/export-epub");
 
 // Nested lists (#234): 1. → a. → i. and • → ◦ → ▪, again from level 4.
 test("list markers change per level and repeat from the fourth", () => {
@@ -30,7 +30,7 @@ test("list markers change per level and repeat from the fourth", () => {
 
 test("the editor, the combined print view and e-books number lists alike", () => {
   // app/globals.css holds the editor's rules as written; they stay what
-  // lib/list-levels.ts gives (published pages and a page's print use them).
+  // modules/import-export/list-levels.ts gives (published pages and a page's print use them).
   const globals = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
   for (const rule of listLevelCss(".document-editor").split("\n")) assert.ok(globals.includes(rule), `globals.css lacks: ${rule}`);
   assert.equal(listLevelCss(".document-editor").split("\n").length, LIST_LEVELS * 2);

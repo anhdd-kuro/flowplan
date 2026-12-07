@@ -2,7 +2,7 @@
 // carries the version the earlier save produced.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createRowChanges, createRowQueue, currentVersion, rowVersionKey } from "../lib/row-queue";
+import { createRowChanges, createRowQueue, currentVersion, rowVersionKey } from "../modules/databases/row-queue";
 
 test("changes of one record run one after the other and know they follow", async () => {
   const run = createRowQueue();

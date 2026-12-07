@@ -25,7 +25,7 @@ env:
 jobs:
   # One production build for all runners: `next build` with the switch that
   # lets its server take the demo sign-in every spec signs in with
-  # (lib/e2e-build.ts – compiled in only here; an image build never has it).
+  # (modules/platform/e2e-build.ts – compiled in only here; an image build never has it).
   # Against `next dev` the specs spent most of their time in React's
   # development checks (StrictMode renders twice, owner stacks: about 5 s
   # before an editor shows after a reload) and the 8 runners took up to an
@@ -47,7 +47,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       # Turbopack's build cache (on by default since Next.js 16.3): a build
       # on top of the last one's cache took 30 s instead of 3 min locally.
-      # Its own key: this build differs from CI's (lib/e2e-build.ts).
+      # Its own key: this build differs from CI's (modules/platform/e2e-build.ts).
       - uses: actions/cache@v6
         with:
           path: .next-e2e/cache

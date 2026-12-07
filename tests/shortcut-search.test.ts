@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { keyTokens, shortcutMatches } from "../lib/shortcut-search";
-import { formatCombo } from "../lib/keymap";
+import { keyTokens, shortcutMatches } from "../modules/app-shell/shortcut-search";
+import { formatCombo } from "../modules/app-shell/keymap";
 
 const taskRow = (mac: boolean) => ({
   labels: ["Aufgabe anlegen oder ihren Status wechseln", "Make a task or change its status"],

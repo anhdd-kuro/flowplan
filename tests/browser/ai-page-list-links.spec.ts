@@ -75,7 +75,7 @@ test("a list of all Docker Compose pages: every item a page link, no preamble", 
   try {
     await command({ action: "admin.ai", settings: { enabled: true, provider: { kind: "openai", baseUrl: mock.base, model: "mock", embeddingModel: "" } } });
     const tag = Date.now().toString(36);
-    const { htmlState } = await import("../../lib/document-server");
+    const { htmlState } = await import("../../modules/documents/document-server");
     const pages: { id: string; title: string }[] = [];
     for (const name of ["n8n", "Flowplan", "fredy", "openwebui", "it-tools", "Mailflow", "Pocketid", "Paperless", "Immich", "Gitea", "Vaultwarden"]) {
       const title = `🐳 ${name} Stack ${tag}`;

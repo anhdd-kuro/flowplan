@@ -1,7 +1,7 @@
 import { test, expect, type Browser, type CDPSession, type Page } from "@playwright/test";
 
 // Mobile touch fluidity (#777):
-// - press feedback under a finger (components/touch-feedback.tsx): rows dim
+// - press feedback under a finger (modules/ui/ui/touch-feedback.tsx): rows dim
 //   and never move – the sideways shift of #377 stays gone – compact
 //   controls shrink around their own centre; it ends on lifting the finger,
 //   on a move and on a scroll;
@@ -401,7 +401,7 @@ test("ticking a task ticks in the app; unticking does not", async ({ page }, inf
   const { command, newPage } = await signIn(page);
   const doc = await newPage(`Fluss Haken ${Date.now()}`);
   const read = async () => (await page.request.get(`/api/pages/${doc.id}`)).json();
-  const { htmlState } = await import("../../lib/document-server");
+  const { htmlState } = await import("../../modules/documents/document-server");
   await command({
     action: "document.sync",
     pageId: doc.id,

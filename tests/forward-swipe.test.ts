@@ -1,9 +1,9 @@
-// #647: the swipe from the right edge goes forward (lib/forward-swipe.ts)
+// #647: the swipe from the right edge goes forward (modules/app-shell/forward-swipe.ts)
 // – only in an app that lets the page have the edge, with "Wischen vom
 // linken Rand" on "Zurück" and a step forward; places that scroll on to the
 // right keep their swipe; the app's back goes through the history where
 // it can, so forward stays possible; the back arrow's list of places
-// visited in this tab (lib/history-nav.ts).
+// visited in this tab (modules/app-shell/history-nav.ts).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -14,11 +14,11 @@ import {
   forwardSwipeOn,
   forwardSwipeSupported,
   forwardTravel,
-} from "../lib/forward-swipe";
-import { canScrollForward } from "../lib/sideways-scroll";
-import { backThroughHistory, parentLocation } from "../lib/app-back";
-import { noteVisit, RECENT_SIZE, recentList, stepOf, type Steps } from "../lib/history-nav";
-import { isAccountTabKey, RECENT_PLACES_KEY } from "../lib/tab-storage";
+} from "../modules/app-shell/forward-swipe";
+import { canScrollForward } from "../modules/app-shell/sideways-scroll";
+import { backThroughHistory, parentLocation } from "../modules/mobile/app-back";
+import { noteVisit, RECENT_SIZE, recentList, stepOf, type Steps } from "../modules/app-shell/history-nav";
+import { isAccountTabKey, RECENT_PLACES_KEY } from "../modules/shared/tab-storage";
 
 const A = "11111111-1111-4111-8111-111111111111",
   B = "22222222-2222-4222-8222-222222222222",
@@ -78,7 +78,7 @@ test("a table that scrolls on to the right keeps the swipe; one at its end does 
 test("the app's back goes through the history when the entry before is the place it goes to", () => {
   const step = parentLocation(`page=${B}`, ["home", `page=${A}`, `page=${B}`]);
   assert.deepEqual(step, { hash: `page=${A}`, pop: true });
-  // lib/history-nav.ts names that entry the same way.
+  // modules/app-shell/history-nav.ts names that entry the same way.
   assert.equal(stepOf(`#page=${A}`), `page=${A}`);
   assert.equal(backThroughHistory(step, `page=${A}`), true);
   // Another entry before (a replaced filter, another page): in place.

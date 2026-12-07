@@ -45,7 +45,7 @@ export type Ids = {
 export type FixtureOptions = {
   title?: string;
   kind?: "document" | "database" | "whiteboard" | "journal" | "dashboard" | "notebook" | "workflow";
-  // Document content as HTML (lib/document-server.ts, htmlState).
+  // Document content as HTML (modules/documents/document-server.ts, htmlState).
   html?: string;
 };
 

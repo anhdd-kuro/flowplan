@@ -10,21 +10,21 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import type { Field, Identity } from "../lib/types";
+import type { Field, Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-notify-format-"));
 process.env.SMTP_HOST = "smtp.example.test";
 process.env.SMTP_FROM = "flowplan@example.test";
 process.env.APP_URL = "https://flowplan.example.test";
-const { id, run, one, all } = await import("../lib/db");
-const { command, database, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { drainWorkflows } = await import("../lib/workflows/queue");
-const { queueNotificationDigests } = await import("../lib/mail");
-const { databaseSettings } = await import("../lib/database-settings");
-const { parseInline, serializeInline } = await import("../lib/inline-markdown");
-const notify = await import("../lib/notify-text");
-const { NotificationText } = await import("../components/notification-text");
+const { id, run, one, all } = await import("../modules/platform/db");
+const { command, database, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { drainWorkflows } = await import("../modules/workflows/queue");
+const { queueNotificationDigests } = await import("../modules/notifications/mail");
+const { databaseSettings } = await import("../modules/databases/database-settings");
+const { parseInline, serializeInline } = await import("../modules/databases/inline-markdown");
+const notify = await import("../modules/notifications/notify-text");
+const { NotificationText } = await import("../modules/notifications/ui/notification-text");
 const { NOTIFY_TEXT, cleanNotifyMessage, templateRuns, runsTemplate, renderNotifyRuns, notifyPlain, notifyHtml, notifyMarkup, templatePieces } = notify;
 
 const ANNA = "0b0e1c4a-1111-4222-8333-444455556666";
@@ -51,7 +51,7 @@ test("mentions and formulas are atoms of the notification dialect only", () => {
 });
 
 test("round trips: runs → Markdown → the same runs", () => {
-  const samples: import("../lib/inline-markdown").InlineRun[][] = [
+  const samples: import("../modules/databases/inline-markdown").InlineRun[][] = [
     [{ text: "a" }, { text: "@Anna", mention: ANNA }, { text: " " }, { text: "@Anna", mention: ANNA }],
     [{ text: "x^2", math: true }, { text: "5 Äpfel" }],
     [{ text: "price $5 " }, { text: "a$b", math: true }],

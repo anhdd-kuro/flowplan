@@ -1,9 +1,9 @@
-// Masonry for the start page and dashboards (#218, lib/masonry.ts): items in
+// Masonry for the start page and dashboards (#218, modules/home/masonry.ts): items in
 // their configured order, the first row left to right, then each into the
 // shortest column; wide items under the lowest of the columns they cover.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { masonrySpan, placeMasonry } from "../lib/masonry";
+import { masonrySpan, placeMasonry } from "../modules/home/masonry";
 
 const at = (layout: ReturnType<typeof placeMasonry>) => layout.placements.map(({ column, top }) => [column, top]);
 

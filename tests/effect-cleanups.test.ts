@@ -81,6 +81,6 @@ test("the check finds an effect or ref callback that returns a scroll call", () 
 });
 
 test("no effect or ref callback in the app returns a scroll call (#182)", () => {
-  const found = ["components", "app", "lib"].flatMap(files).flatMap((file) => offenders(readFileSync(join(root, file), "utf8"), file));
+  const found = ["app", "modules"].flatMap(files).flatMap((file) => offenders(readFileSync(join(root, file), "utf8"), file));
   assert.deepEqual(found, []);
 });

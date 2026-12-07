@@ -4,13 +4,13 @@ import { createHmac } from "node:crypto";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-git-"));
-const { id, run, one, transaction } = await import("../lib/db");
-const { command, database, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { receiveGitWebhook, gitLinks, gitConfig } = await import("../lib/git-integration");
+const { id, run, one, transaction } = await import("../modules/platform/db");
+const { command, database, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { receiveGitWebhook, gitLinks, gitConfig } = await import("../modules/issues/git-integration");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();

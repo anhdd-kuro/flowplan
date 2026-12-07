@@ -6,14 +6,14 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity, View } from "../lib/types";
+import type { Identity, View } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-wrap-cells-"));
-const { run, id } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap, database, pageData } = await import("../lib/api");
-const { view: viewSchema } = await import("../lib/database-schema");
-const { openApiDocument } = await import("../lib/openapi");
+const { run, id } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap, database, pageData } = await import("../modules/platform/api");
+const { view: viewSchema } = await import("../modules/databases/database-schema");
+const { openApiDocument } = await import("../modules/platform/openapi");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();

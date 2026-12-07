@@ -5,7 +5,7 @@
 //   pnpm run i18n:readme
 //
 // The numbers come from `pnpm run i18n --check` (scripts/i18n.mjs), the
-// language names and flags from LANGUAGES in lib/i18n.ts. German and English
+// language names and flags from LANGUAGES in modules/i18n/i18n.ts. German and English
 // sit side by side in the code and are always complete.
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -18,12 +18,12 @@ if (!total) throw new Error("Unexpected output from scripts/i18n.mjs:\n" + check
 const coverage = new Map([...check.matchAll(/^([a-z]{2}(?:-[A-Z]{2})?): (\d+)\/(\d+) translated/gm)].map((m) => [m[1], Number(m[2])]));
 
 // LANGUAGES = { de: { name: "Deutsch", tag: "de-DE", flag: "🇩🇪" }, … }
-const source = readFileSync(join(root, "lib/i18n.ts"), "utf8");
+const source = readFileSync(join(root, "modules/i18n/i18n.ts"), "utf8");
 const block = source.match(/export const LANGUAGES = \{([\s\S]*?)\n\} as const;/)?.[1];
-if (!block) throw new Error("LANGUAGES not found in lib/i18n.ts");
+if (!block) throw new Error("LANGUAGES not found in modules/i18n/i18n.ts");
 const languages = [...block.matchAll(/^\s*"?([a-z]{2}(?:-[A-Z]{2})?)"?: \{ name: "([^"]+)", tag: "[^"]+", flag: "([^"]+)" \}/gm)].map(([, code, name, flag]) => ({ code, name, flag }));
 // Catalogues that exist but are not offered in the app yet (IN_TRANSLATION
-// in lib/i18n.ts), with their own name and flag.
+// in modules/i18n/i18n.ts), with their own name and flag.
 const DRAFTS = {};
 for (const code of coverage.keys())
   if (!languages.some((l) => l.code === code)) languages.push({ code, ...(DRAFTS[code] || { name: code, flag: "🏳️" }), draft: true });

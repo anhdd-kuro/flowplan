@@ -1,10 +1,10 @@
-// Automatic page links of the writing assistant (lib/ai/links.ts,
-// lib/ai/link-candidates.ts): which pages are offered (only what the AI may
+// Automatic page links of the writing assistant (modules/ai/links.ts,
+// modules/ai/link-candidates.ts): which pages are offered (only what the AI may
 // read, never the page being written), what reaches the prompt (handles,
 // titles, excerpts – no ids), how handles become links (only those offered)
 // and that inserted links are real page links: renamed with their page,
 // exported as Markdown links – against a provider on this machine.
-import { nowText } from "../lib/db-driver/dialect";
+import { nowText } from "../modules/platform/db-driver/dialect";
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { createHash, randomBytes } from "node:crypto";
@@ -18,24 +18,24 @@ process.env.FLOWPLAN_AI_REQUESTS_PER_HOUR = "100000";
 delete process.env.FLOWPLAN_AI;
 delete process.env.FLOWPLAN_AI_FEATURES;
 delete process.env.FLOWPLAN_ENCRYPTION_KEY;
-const { run, one, id } = await import("../lib/db");
-const { createWorkspace, createPage } = await import("../lib/seed");
-const { identityFromToken } = await import("../lib/auth");
-const { command } = await import("../lib/api");
-const { htmlState } = await import("../lib/document-server");
-const { documentExtensions, documentSchema } = await import("../lib/document-schema");
+const { run, one, id } = await import("../modules/platform/db");
+const { createWorkspace, createPage } = await import("../modules/workspaces/seed");
+const { identityFromToken } = await import("../modules/auth/auth");
+const { command } = await import("../modules/platform/api");
+const { htmlState } = await import("../modules/documents/document-server");
+const { documentExtensions, documentSchema } = await import("../modules/documents/document-schema");
 const { generateHTML, generateJSON } = await import("@tiptap/html/server");
 const { EditorState } = await import("@tiptap/pm/state");
-const { aiMarkdownToHtml, aiInsertTransaction } = await import("../lib/ai/insert");
-const { decodeLinkTargets, expandLinkHandles, linkedTargets, pageLinkHref, LINKS_HEADER } = await import("../lib/ai/links");
-const { findLinkCandidates, encodeLinkTargets, linkTerms, LINK_LIMITS } = await import("../lib/ai/link-candidates");
-const { writePrompt, summaryPrompt } = await import("../lib/ai/prompts");
-const { aiWriteResponse } = await import("../lib/ai/write");
-const { aiSummaryResponse } = await import("../lib/ai/summarize");
-const { exportMarkdown } = await import("../lib/markdown-export");
-const { textBacklinks } = await import("../lib/text-backlinks");
+const { aiMarkdownToHtml, aiInsertTransaction } = await import("../modules/ai/insert");
+const { decodeLinkTargets, expandLinkHandles, linkedTargets, pageLinkHref, LINKS_HEADER } = await import("../modules/ai/links");
+const { findLinkCandidates, encodeLinkTargets, linkTerms, LINK_LIMITS } = await import("../modules/ai/link-candidates");
+const { writePrompt, summaryPrompt } = await import("../modules/ai/prompts");
+const { aiWriteResponse } = await import("../modules/ai/write");
+const { aiSummaryResponse } = await import("../modules/ai/summarize");
+const { exportMarkdown } = await import("../modules/import-export/markdown-export");
+const { textBacklinks } = await import("../modules/documents/text-backlinks");
 const { startOllamaMock } = await import("./helpers/ai-mock");
-import type { Identity, Page } from "../lib/types";
+import type { Identity, Page } from "../modules/shared/types";
 
 async function person(name: string): Promise<Identity> {
   const uid = id();

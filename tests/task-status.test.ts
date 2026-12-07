@@ -1,4 +1,4 @@
-// The five states of a task and Ctrl/Cmd+L (#201, lib/task-status.ts).
+// The five states of a task and Ctrl/Cmd+L (#201, modules/tasks/task-status.ts).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
@@ -9,15 +9,15 @@ import type { Node } from "@tiptap/pm/model";
 import * as Y from "yjs";
 import { prosemirrorJSONToYDoc, yDocToProsemirrorJSON } from "y-prosemirror";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-task-status-"));
-const { documentSchema } = await import("../lib/document-schema");
-const { cycleTaskStatus, setTaskStatus, tidyTaskStatus } = await import("../lib/task-status-commands");
-const { checkSubtasks } = await import("../lib/task-subtasks");
-const { attrsOfSymbol, markdownSymbol, nextStatus, taskStatusOf, statusAttrs } = await import("../lib/task-status");
-const { htmlJson, jsonHtml, cleanHtml } = await import("../lib/document-server");
-const { htmlToMarkdown } = await import("../lib/markdown");
-const { markdownToHtml } = await import("../lib/markdown-import");
-const { extractTasks } = await import("../lib/doc-tasks");
-const { openTasks, withoutOpenTasks } = await import("../lib/journal");
+const { documentSchema } = await import("../modules/documents/document-schema");
+const { cycleTaskStatus, setTaskStatus, tidyTaskStatus } = await import("../modules/tasks/task-status-commands");
+const { checkSubtasks } = await import("../modules/tasks/task-subtasks");
+const { attrsOfSymbol, markdownSymbol, nextStatus, taskStatusOf, statusAttrs } = await import("../modules/tasks/task-status");
+const { htmlJson, jsonHtml, cleanHtml } = await import("../modules/documents/document-server");
+const { htmlToMarkdown } = await import("../modules/import-export/markdown");
+const { markdownToHtml } = await import("../modules/import-export/markdown-import");
+const { extractTasks } = await import("../modules/tasks/doc-tasks");
+const { openTasks, withoutOpenTasks } = await import("../modules/journal/journal");
 
 const schema = documentSchema();
 const p = (text: string) => schema.nodes.paragraph.create(null, text ? schema.text(text) : null);

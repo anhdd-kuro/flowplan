@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 
-// Tape in notebooks (#814, components/notebook/sheet-tapes.tsx): stick a
+// Tape in notebooks (#814, modules/notebooks/ui/sheet-tapes.tsx): stick a
 // strip with the tape tool, it is saved with the sheet, a tap (lasso in
 // hand) reveals and covers it, and "alles aufdecken" opens every strip.
 

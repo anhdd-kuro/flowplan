@@ -7,12 +7,12 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity, Page } from "../lib/types";
+import type { Identity, Page } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-time-access-"));
-const { run, id, one } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const api = await import("../lib/api");
-const { recordTime, timeReport } = await import("../lib/time-tracking");
+const { run, id, one } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const api = await import("../modules/platform/api");
+const { recordTime, timeReport } = await import("../modules/timetracking/time-tracking");
 
 async function account(name: string) {
   const uid = id();

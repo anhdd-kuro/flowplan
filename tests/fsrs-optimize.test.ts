@@ -1,4 +1,4 @@
-// The FSRS optimiser (docs/specs/flashcards.md §23, lib/fsrs/optimize.ts):
+// The FSRS optimiser (docs/specs/flashcards.md §23, modules/study/fsrs/optimize.ts):
 // its model against the pinned ts-fsrs (memory states of whole logs, with
 // learning steps and study days), its gradient against finite differences,
 // recovering known weights from synthetic logs, the bounds, determinism,
@@ -33,9 +33,9 @@ import {
   type SimDeck,
   trainingItems,
   type TrainingCard,
-} from "../lib/fsrs/optimize";
-import { defaultParams, fsrsCardId, replay, type LoggedReview, type StudyRating } from "../lib/fsrs";
-import { daysBetween, studyDay } from "../lib/study-day";
+} from "../modules/study/fsrs/optimize";
+import { defaultParams, fsrsCardId, replay, type LoggedReview, type StudyRating } from "../modules/study/fsrs";
+import { daysBetween, studyDay } from "../modules/study/study-day";
 import { TRUE_WEIGHTS, syntheticLog } from "./helpers/fsrs-synthetic";
 
 const near = (a: number, b: number, eps: number, what = "") => assert.ok(Math.abs(a - b) <= eps * Math.max(1, Math.abs(b)), `${what} ${a} ≈ ${b}`);
@@ -53,7 +53,7 @@ test("the bounds are ts-fsrs's (and fsrs-rs's) for FSRS-6, and clamping keeps ev
 });
 
 // Logs of cards rated at real moments (learning steps minutes apart, reviews
-// days apart, a few lapses), replayed with lib/fsrs (ts-fsrs's scheduler with
+// days apart, a few lapses), replayed with modules/study/fsrs (ts-fsrs's scheduler with
 // its learning steps and the study day's clock) and folded with the
 // optimiser's model on study days.
 function randomLogs(seed: number, cards: number) {
@@ -76,7 +76,7 @@ function randomLogs(seed: number, cards: number) {
   return out;
 }
 
-test("the model folds a log to the same stability and difficulty as ts-fsrs's scheduler (lib/fsrs replay)", () => {
+test("the model folds a log to the same stability and difficulty as ts-fsrs's scheduler (modules/study/fsrs replay)", () => {
   // Initial stabilities below 0.1 too: ts-fsrs 6 keeps them (down to S_MIN).
   const lowStart = [0.05, 0.08, ...TRUE_WEIGHTS.slice(2)];
   for (const [i, weights] of [DEFAULT_WEIGHTS, TRUE_WEIGHTS, lowStart].entries()) {

@@ -10,16 +10,16 @@ import {
   timelinePeriod,
   clipRange,
   rowRange,
-} from "../lib/database-timeline";
-import { htmlState, escaped } from "../lib/document-server";
-import type { Identity, Field, View } from "../lib/types";
+} from "../modules/databases/database-timeline";
+import { htmlState, escaped } from "../modules/documents/document-server";
+import type { Identity, Field, View } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(
   join(tmpdir(), "flowplan-timeline-"),
 );
-const { id, run, one, all } = await import("../lib/db");
-const { command, database, rows, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { exportArchive, importArchive } = await import("../lib/archive");
+const { id, run, one, all } = await import("../modules/platform/db");
+const { command, database, rows, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { exportArchive, importArchive } = await import("../modules/import-export/archive");
 async function user(): Promise<Identity> {
   const uid = id();
   await run(
@@ -440,8 +440,8 @@ test("timeline configuration survives page and space copies, templates, snapshot
 
 test("timeline dependencies compute finish-to-start shifts, cycles and survive page copies", async () => {
   const { timelineDependencies, dependencyFields } =
-    await import("../lib/database-timeline");
-  const { view: viewSchema } = await import("../lib/database-schema");
+    await import("../modules/databases/database-timeline");
+  const { view: viewSchema } = await import("../modules/databases/database-schema");
   const fields: Field[] = [
     { id: "title", name: "Name", type: "text" },
     { id: "start", name: "Beginn", type: "date" },
@@ -583,7 +583,7 @@ test("timeline dependencies compute finish-to-start shifts, cycles and survive p
 });
 
 test("cascading shifts push whole dependency chains after their predecessors", async () => {
-  const { cascadeShifts } = await import("../lib/database-timeline");
+  const { cascadeShifts } = await import("../modules/databases/database-timeline");
   const fields: Field[] = [
     { id: "title", name: "Name", type: "text" },
     { id: "start", name: "Beginn", type: "date" },
@@ -708,7 +708,7 @@ test("cascading shifts push whole dependency chains after their predecessors", a
 
 test("dependency types link start or end of predecessor and successor", async () => {
   const { cascadeShifts, requiredShift, timelineDependencies } =
-    await import("../lib/database-timeline");
+    await import("../modules/databases/database-timeline");
   const pred = { start: 10, end: 14 },
     succ = { start: 11, end: 12 };
   assert.equal(requiredShift("fs", pred, succ), 4);
@@ -759,7 +759,7 @@ test("dependency types link start or end of predecessor and successor", async ()
 });
 
 test("successors, circles and the critical path follow the dependency field", async () => {
-  const { successorsOf, successorShifts, createsCycle, criticalPath } = await import("../lib/database-timeline");
+  const { successorsOf, successorShifts, createsCycle, criticalPath } = await import("../modules/databases/database-timeline");
   const fields: Field[] = [
     { id: "start", name: "Beginn", type: "date" },
     { id: "end", name: "Ende", type: "date" },

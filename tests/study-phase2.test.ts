@@ -10,19 +10,19 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-study2-"));
-const { id, run, one } = await import("../lib/db");
-const { command, database, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { studyDue, studyStats } = await import("../lib/study-stats");
-const { studyExport } = await import("../lib/study");
-const { completedOn } = await import("../lib/journal-completed");
-const { completedLine } = await import("../lib/ai/journal-completed");
-const { homeData } = await import("../lib/home-widgets");
-const { htmlState } = await import("../lib/document-server");
-const { studyDay } = await import("../lib/study-day");
+const { id, run, one } = await import("../modules/platform/db");
+const { command, database, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { studyDue, studyStats } = await import("../modules/study/study-stats");
+const { studyExport } = await import("../modules/study/study");
+const { completedOn } = await import("../modules/journal/journal-completed");
+const { completedLine } = await import("../modules/ai/journal-completed");
+const { homeData } = await import("../modules/home/home-widgets");
+const { htmlState } = await import("../modules/documents/document-server");
+const { studyDay } = await import("../modules/study/study-day");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();
@@ -90,7 +90,7 @@ test("cloze cards: one per number, gaps hidden on the front and marked on the ba
   assert.deepEqual(fromDoc.context, { text: "Zelle" });
   // Both numbers are cards of their own in the index.
   assert.deepEqual(
-    ((await (await import("../lib/db")).all<{ sub: string }>("SELECT sub FROM study_cards WHERE page_id=? AND row_id=? ORDER BY sub", pageId, text)) as { sub: string }[]).map((r) => r.sub),
+    ((await (await import("../modules/platform/db")).all<{ sub: string }>("SELECT sub FROM study_cards WHERE page_id=? AND row_id=? ORDER BY sub", pageId, text)) as { sub: string }[]).map((r) => r.sub),
     ["c1", "c2"],
   );
   const rated = await rate(owner, pageId, fromText, 4);
@@ -203,7 +203,7 @@ test("due counts of all decks come from one aggregated query and match the queue
   assert.equal(widget.data.due, alpha.new + alpha.learning + alpha.review);
   assert.equal(widget.data.decks[0].title, "Alpha");
   // MCP's deck list follows the same path.
-  const { studyDecks } = await import("../lib/study-stats");
+  const { studyDecks } = await import("../modules/study/study-stats");
   assert.equal((await studyDecks(owner, workspace, zone))[0].pageId, a);
 });
 
@@ -272,7 +272,7 @@ test("journal: the cards studied per deck on the calendar day, the reader's own 
 });
 
 test("a journal day with nothing but studying is no empty day", async () => {
-  const { journalSettings } = await import("../lib/journal-extras");
+  const { journalSettings } = await import("../modules/journal/journal-extras");
   const journalId = (await act({ action: "page.create", workspaceId: wid, spaceId: boot.spaces[0].id, kind: "journal", title: "Tagebuch" })).id as string;
   assert.equal((await journalSettings(journalId)).options.completed, true);
   const pageId = await deck("Tagesstapel");

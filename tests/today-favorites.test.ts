@@ -1,17 +1,17 @@
-// "Heute" favourites of journals (#537, schema 137, lib/today-favorites.ts).
+// "Heute" favourites of journals (#537, schema 137, modules/journal/today-favorites.ts).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-today-fav-"));
-const { one, all, run, id, db, SCHEMA_VERSION } = await import("../lib/db");
-const { command, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { commandOverlay } = await import("../lib/optimistic-commands");
-const { archiveSchema } = await import("../lib/archive");
-const { removeFromWorkspace } = await import("../lib/workspace-lifecycle");
+const { one, all, run, id, db, SCHEMA_VERSION } = await import("../modules/platform/db");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { commandOverlay } = await import("../modules/app-shell/optimistic-commands");
+const { archiveSchema } = await import("../modules/import-export/archive");
+const { removeFromWorkspace } = await import("../modules/workspaces/workspace-lifecycle");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();

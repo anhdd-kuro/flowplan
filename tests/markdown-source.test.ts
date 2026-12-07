@@ -3,14 +3,14 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-md-source-"));
-const { id, run, one, all } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap } = await import("../lib/api");
-const { htmlState, stateHtml } = await import("../lib/document-server");
-const { markdownSource } = await import("../lib/markdown");
-const { markdownToHtml } = await import("../lib/markdown-import");
+const { id, run, one, all } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { htmlState, stateHtml } = await import("../modules/documents/document-server");
+const { markdownSource } = await import("../modules/import-export/markdown");
+const { markdownToHtml } = await import("../modules/import-export/markdown-import");
 const Y = await import("yjs");
 
 const canonical = (html: string) => {
@@ -214,9 +214,9 @@ test("the commands: reading for readers, applying for editors, a version first, 
 });
 
 test("bold, italic, struck and linked inline code keep both marks through Markdown import and export (#241)", async () => {
-  const { htmlToMarkdown } = await import("../lib/markdown");
-  const { documentSchema } = await import("../lib/document-schema");
-  const { htmlJson } = await import("../lib/document-server");
+  const { htmlToMarkdown } = await import("../modules/import-export/markdown");
+  const { documentSchema } = await import("../modules/documents/document-schema");
+  const { htmlJson } = await import("../modules/documents/document-server");
   const markdown = "a **`fett`** b *`kursiv`* c ~~`weg`~~ d [`verlinkt`](https://example.test/x)";
   const html = canonical(markdownToHtml(markdown, (href) => href));
   assert.match(html, /<strong><code>fett<\/code><\/strong>/);
@@ -235,7 +235,7 @@ test("bold, italic, struck and linked inline code keep both marks through Markdo
 });
 
 test("imported toggles get a block id of their own; the source view's round trip adds none (#230)", async () => {
-  const { withToggleIds } = await import("../lib/block-ids");
+  const { withToggleIds } = await import("../modules/documents/block-ids");
   const html = markdownToHtml("<details>\n<summary>Mehr</summary>\n\nInnen\n\n</details>\n\n<details>\n<summary>Zwei</summary>\n\nB\n\n</details>\n", (href) => href);
   const ids = [...html.matchAll(/<details data-block-id="([a-z0-9]{8})">/g)].map((m) => m[1]);
   assert.equal(ids.length, 2);

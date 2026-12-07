@@ -1,7 +1,7 @@
 // The test files that reach the database layer: the ones the PostgreSQL job
 // of CI runs (ci.yml). A file counts when it imports – directly or through
 // any chain of the repository's own modules, static or `await import()` –
-// lib/db.ts, lib/db-driver/*, the test backends, node:sqlite or pg, or uses
+// modules/platform/db.ts, modules/platform/db-driver/*, the test backends, node:sqlite or pg, or uses
 // the cluster tests' Redis (FLOWPLAN_TEST_REDIS_URL), or
 // carries the marker comment `// db-test` (for a file that needs Postgres
 // without such an import, e.g. one that only talks to a spawned server).
@@ -18,7 +18,7 @@ const root = resolve(dirname(new URL(import.meta.url).pathname), "..");
 const EXTENSIONS = ["", ".ts", ".tsx", ".mjs", ".js", "/index.ts", "/index.tsx", "/index.mjs", "/index.js"];
 // Where the database is: the layer itself, its drivers and the test
 // helpers that set up a Postgres schema or open SQLite directly.
-const DATABASE = [/^lib\/db\.ts$/, /^lib\/db-driver\//, /^tests\/helpers\/(postgres-)?backend\.ts$/];
+const DATABASE = [/^modules\/platform\/db\.ts$/, /^modules\/platform\/db-driver\//, /^tests\/helpers\/(postgres-)?backend\.ts$/];
 const SPECIFIER = /(?:\bimport\s[^'"]*?\bfrom\s*|\bimport\s*\(\s*|\bexport\s[^'"]*?\bfrom\s*|\brequire\s*\(\s*|\bimport\s+)["']([^"']+)["']/g;
 
 function resolveImport(from, spec) {

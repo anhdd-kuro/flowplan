@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { TOUCH_HANDLE_ROOM, TOUCH_SYSTEM_BAR_ROOM } from "../../lib/text-menu-placement";
+import { TOUCH_HANDLE_ROOM, TOUCH_SYSTEM_BAR_ROOM } from "../../modules/documents/text-menu-placement";
 
 // Issue #75: in a scrolled record (centred dialog or bottom sheet, side
 // panel; "Ganze Seite" is a page of its own since #231, as any page) the "/" menu, the text menu and the table of contents
@@ -136,7 +136,7 @@ test("menus and outline stay at the text in a scrolled record", async ({ page },
     if (phone) {
       // A selection on a phone is a touch selection (no mouse, no keys):
       // since #917 the menu keeps clear of the handles below it and of the
-      // system's selection bar above it (lib/text-menu-placement.ts).
+      // system's selection bar above it (modules/documents/text-menu-placement.ts).
       expect(Math.abs(barGap - (above ? TOUCH_SYSTEM_BAR_ROOM : TOUCH_HANDLE_ROOM)), `text menu ${mode}: ${JSON.stringify({ word, bar })}`).toBeLessThan(4);
     } else expect(barGap).toBeLessThan(20);
     await page.keyboard.press("ArrowRight");

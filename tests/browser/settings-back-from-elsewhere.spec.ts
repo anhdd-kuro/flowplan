@@ -6,7 +6,7 @@ import { join } from "node:path";
 // #775: a section of the settings opened from another place – an incident
 // from the inbox, a settings link on a page – is one step of the history:
 // the browser's back, the app's swipe (window.FlowplanNavigation.back(),
-// lib/app-back.ts) and the section's own back button (phones) go back to
+// modules/mobile/app-back.ts) and the section's own back button (phones) go back to
 // that place, and the back button names it ("Posteingang"). Opened from the
 // settings' start page, back still goes to the start page.
 const origin = process.env.TEST_BASE_URL || "http://127.0.0.1:3000";
@@ -54,7 +54,7 @@ async function signIn(page: Page, token: string, app: boolean) {
     w.FlowplanApp = { platform: "ios", version: "1.1.9", refresh: () => {}, haptic: () => {}, backState: () => {}, openSettings: () => {}, edgeSwipe: () => {}, forwardState: () => {} };
   }, app);
 }
-// What the app's swipe from the left edge calls (lib/app-back.ts).
+// What the app's swipe from the left edge calls (modules/mobile/app-back.ts).
 const appBack = (page: Page) => page.evaluate(() => (window as unknown as { FlowplanNavigation: { back: () => boolean } }).FlowplanNavigation.back());
 
 const incidentHeading = (page: Page) => page.getByRole("heading", { name: "Abtasten von Adressen und IDs" });

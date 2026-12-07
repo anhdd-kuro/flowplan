@@ -1,15 +1,15 @@
 // Flashcards on a public link (docs/specs/flashcards.md §7.3): the cards a
-// share hands out (lib/shared-study.ts) – public properties only, no private
+// share hands out (modules/study/shared-study.ts) – public properties only, no private
 // records, password and end date as on every other way through the link,
 // images through the share's own paths, parts of 2000 – and the learning
-// state the practice keeps in the browser (lib/public-study-progress.ts).
+// state the practice keeps in the browser (modules/study/public-study-progress.ts).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 import {
   currentDeck,
   parseProgress,
@@ -19,19 +19,19 @@ import {
   progressStore,
   type DeckProgress,
   type PracticeSettings,
-} from "../lib/public-study-progress";
-import { hasProgress } from "../lib/public-study-key";
-import { studyDay } from "../lib/study-day";
+} from "../modules/study/public-study-progress";
+import { hasProgress } from "../modules/study/public-study-key";
+import { studyDay } from "../modules/study/study-day";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-public-study-"));
 process.env.APP_URL = "https://flowplan.example.test";
-const { id, run, one } = await import("../lib/db");
-const { command, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { htmlState } = await import("../lib/document-server");
-const { sharedStudyCards, publicStudyDeck, PUBLIC_STUDY_PAGE } = await import("../lib/shared-study");
-const { publicLayout } = await import("../components/public-views");
-const access = await import("../lib/share-access");
+const { id, run, one } = await import("../modules/platform/db");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { htmlState } = await import("../modules/documents/document-server");
+const { sharedStudyCards, publicStudyDeck, PUBLIC_STUDY_PAGE } = await import("../modules/study/shared-study");
+const { publicLayout } = await import("../modules/publishing/ui/public-views");
+const access = await import("../modules/publishing/share-access");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();
@@ -206,7 +206,7 @@ test("practice storage: localStorage under flowplan-study:<token>, memory withou
 });
 
 test("a published deck: copied with its card mapping and a study view, nobody's state", async () => {
-  const { copyPublication } = await import("../lib/publication-copy");
+  const { copyPublication } = await import("../modules/publishing/publication-copy");
   const pageId = await deck("Zum Kopieren");
   await rowOf(pageId, { title: "uno", back: "eins" });
   await command(owner, { action: "page.publish", pageId, enabled: true });

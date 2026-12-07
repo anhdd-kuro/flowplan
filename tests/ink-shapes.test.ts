@@ -1,11 +1,11 @@
 // Shapes and the ruler of the ink engine: recognising hand-drawn shapes
-// (lib/ink/shape-recognize.ts), shape geometry, editing and snapping
-// (lib/ink/shapes.ts), the stored form with its fallback for versions
-// without shapes, exports, and the ruler, protractor and compass (lib/ink/ruler.ts).
+// (modules/notebooks/ink/shape-recognize.ts), shape geometry, editing and snapping
+// (modules/notebooks/ink/shapes.ts), the stored form with its fallback for versions
+// without shapes, exports, and the ruler, protractor and compass (modules/notebooks/ink/ruler.ts).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { PDFDocument } from "pdf-lib";
-import { recognizeShape, dragShape, followPen } from "../lib/ink/shape-recognize";
+import { recognizeShape, dragShape, followPen } from "../modules/notebooks/ink/shape-recognize";
 import {
   cleanShape,
   dragHandle,
@@ -21,12 +21,12 @@ import {
   affineShape,
   type InkShape,
   type XY,
-} from "../lib/ink/shapes";
-import { erasePartial, hitItem, itemBounds, snapShape, snapStroke, toFreehand, transformItems, withShape } from "../lib/ink/geometry";
-import { parseInk, serializeInk, type InkDoc, type InkStroke } from "../lib/ink/model";
-import { keepShapes, mergeInk } from "../lib/ink/merge";
-import { inkSvg } from "../lib/ink/svg";
-import { drawInk, inkPdfContext } from "../lib/ink/pdf-export";
+} from "../modules/notebooks/ink/shapes";
+import { erasePartial, hitItem, itemBounds, snapShape, snapStroke, toFreehand, transformItems, withShape } from "../modules/notebooks/ink/geometry";
+import { parseInk, serializeInk, type InkDoc, type InkStroke } from "../modules/notebooks/ink/model";
+import { keepShapes, mergeInk } from "../modules/notebooks/ink/merge";
+import { inkSvg } from "../modules/notebooks/ink/svg";
+import { drawInk, inkPdfContext } from "../modules/notebooks/ink/pdf-export";
 import {
   PT_PER_CM,
   anglesBetween,
@@ -45,9 +45,9 @@ import {
   straightSegments,
   unwrapAngle,
   type RulerState,
-} from "../lib/ink/ruler";
-import { cornerScale, isShape, itemAt, pinchTransform, rotation, setItemsWidth, transformSelected, translation } from "../lib/ink/selection";
-import { eraseWith } from "../lib/ink/eraser";
+} from "../modules/notebooks/ink/ruler";
+import { cornerScale, isShape, itemAt, pinchTransform, rotation, setItemsWidth, transformSelected, translation } from "../modules/notebooks/ink/selection";
+import { eraseWith } from "../modules/notebooks/ink/eraser";
 
 // ---- Synthetic hand drawing ----
 let seed = 1;

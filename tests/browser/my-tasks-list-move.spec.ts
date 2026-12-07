@@ -1,5 +1,5 @@
 // My tasks → the list moves its rows like the board its cards (#864,
-// components/my-tasks.tsx, components/move-to-menu.tsx, lib/board-due.ts):
+// modules/tasks/ui/my-tasks.tsx, modules/tasks/ui/move-to-menu.tsx, modules/tasks/board-due.ts):
 // dragged to another due group with the mouse, "Verschieben nach …" from
 // the keyboard and on phones – tasks from documents and records alike.
 import { test, expect, type Page } from "@playwright/test";

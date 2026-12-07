@@ -1,5 +1,5 @@
 // Editing image markings after they were drawn (#856 follow-up,
-// lib/image-markup-edit.ts, components/image-annotator.tsx): picking a
+// modules/documents/image-markup-edit.ts, modules/documents/ui/image-annotator.tsx): picking a
 // marking, moving and resizing it in image pixels at any zoom, and the undo
 // history (one step per move or resize).
 import { test } from "node:test";
@@ -21,9 +21,9 @@ import {
   parseShapes,
   validShape,
   type Shape,
-} from "../lib/image-markup-edit";
-import { frameZoom, type XY } from "../lib/pinch-zoom";
-import { MARKUP_ZOOM, screenToImage } from "../lib/image-markup-view";
+} from "../modules/documents/image-markup-edit";
+import { frameZoom, type XY } from "../modules/shared/pinch-zoom";
+import { MARKUP_ZOOM, screenToImage } from "../modules/documents/image-markup-view";
 
 const text: Shape = { type: "text", color: "#e03131", width: 4, at: [100, 100], text: "Hallo" };
 const rect: Shape = { type: "rect", color: "#1c7ed6", width: 2, from: [300, 200], to: [200, 100] };

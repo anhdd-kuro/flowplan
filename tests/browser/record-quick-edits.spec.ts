@@ -50,8 +50,8 @@ async function setup(page: Page, name: string) {
 // It holds the first read of the page that comes, whoever asked – so it
 // starts only once nothing is on its way (the record's creation and the
 // reload after it are through; the tests also wait for those): a change
-// waits for the reload after it (components/workspace-app.tsx `mutate`) and
-// the next change of the record waits for that change (lib/row-queue.ts).
+// waits for the reload after it (modules/app-shell/ui/workspace-app.tsx `mutate`) and
+// the next change of the record waits for that change (modules/databases/row-queue.ts).
 // Had the hold caught the creation's reload, the title and the status would
 // have waited for release(), and the test for them until its timeout.
 async function slowServer(page: Page, pageId: string) {

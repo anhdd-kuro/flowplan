@@ -1,4 +1,4 @@
-// "Seiten öffnen" (#859, lib/page-open-pref.ts, lib/user-page-open.ts): how
+// "Seiten öffnen" (#859, modules/app-shell/page-open-pref.ts, modules/documents/user-page-open.ts): how
 // a click in overviews, database views and the search opens a page or a
 // record – full (the default), in the middle or beside – saved per person
 // on the server, validated and delivered with the bootstrap.
@@ -7,14 +7,14 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-page-open-"));
-const { run, id, one } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap } = await import("../lib/api");
-const pref = { ...(await import("../lib/page-open-pref")), ...(await import("../lib/page-open-pref-client")) };
-const { commandActions } = await import("../lib/openapi");
-const { SETTINGS_SECTIONS } = await import("../lib/settings-sections");
+const { run, id, one } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap } = await import("../modules/platform/api");
+const pref = { ...(await import("../modules/app-shell/page-open-pref")), ...(await import("../modules/app-shell/page-open-pref-client")) };
+const { commandActions } = await import("../modules/platform/openapi");
+const { SETTINGS_SECTIONS } = await import("../modules/settings/settings-sections");
 
 async function account(name: string) {
   const uid = id();
@@ -115,6 +115,6 @@ test("the setting can be found in the settings search", () => {
 });
 
 test("the overviews' pages offer the right-click menu", () => {
-  const overview = readFileSync(new URL("../components/subspace-overview.tsx", import.meta.url), "utf8");
-  assert.match(overview, /data-open-page=\{p\.id\}/, "page entries carry data-open-page (components/workspace-app.tsx answers)");
+  const overview = readFileSync(new URL("../modules/workspaces/ui/subspace-overview.tsx", import.meta.url), "utf8");
+  assert.match(overview, /data-open-page=\{p\.id\}/, "page entries carry data-open-page (modules/app-shell/ui/workspace-app.tsx answers)");
 });

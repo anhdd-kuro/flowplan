@@ -11,14 +11,14 @@ import { join } from "node:path";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-mcp-structure-"));
 process.env.APP_URL = "https://flowplan.example.test";
-const { run, one, id } = await import("../lib/db");
-const { createWorkspace, createPage } = await import("../lib/seed");
-const { identityFromToken } = await import("../lib/auth");
-const { command, database } = await import("../lib/api");
-const { identityFromApiToken } = await import("../lib/api-tokens");
-const { handleMcpMessage, mcpToolNames } = await import("../lib/mcp");
-const { exportMarkdown } = await import("../lib/markdown-export");
-import type { Field, Identity, View } from "../lib/types";
+const { run, one, id } = await import("../modules/platform/db");
+const { createWorkspace, createPage } = await import("../modules/workspaces/seed");
+const { identityFromToken } = await import("../modules/auth/auth");
+const { command, database } = await import("../modules/platform/api");
+const { identityFromApiToken } = await import("../modules/auth/api-tokens");
+const { handleMcpMessage, mcpToolNames } = await import("../modules/mcp/mcp");
+const { exportMarkdown } = await import("../modules/import-export/markdown-export");
+import type { Field, Identity, View } from "../modules/shared/types";
 
 async function person(name: string) {
   const uid = id();

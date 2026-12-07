@@ -7,26 +7,26 @@ import { existsSync, mkdtempSync, readdirSync, rmSync, truncateSync, utimesSync,
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as Y from "yjs";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-affine-"));
-const { all, one, run, id } = await import("../lib/db");
-const { createWorkspace, createPage } = await import("../lib/seed");
-const { bootstrap } = await import("../lib/api");
-const { writeZip } = await import("../lib/archive");
-const { importFromSource, parseImport, detectSource } = await import("../lib/importers");
-const { AFFINE_LIMITS, affineLimitsFor } = await import("../lib/importers/affine-read");
-const { keepWorkspacePage, rowDocRef } = await import("../lib/importers/affine");
-const upload = await import("../lib/importers/upload");
-const { saveInstanceSettings } = await import("../lib/instance-settings");
-const { setUserLimits } = await import("../lib/user-limits");
-const { englishMessage } = await import("../lib/i18n-errors");
-const { parseLinkedAttributes } = await import("../lib/linked-views");
-const { whiteboardItems } = await import("../lib/whiteboard");
-const { portableMeta } = await import("../lib/page-properties-server");
+const { all, one, run, id } = await import("../modules/platform/db");
+const { createWorkspace, createPage } = await import("../modules/workspaces/seed");
+const { bootstrap } = await import("../modules/platform/api");
+const { writeZip } = await import("../modules/import-export/archive");
+const { importFromSource, parseImport, detectSource } = await import("../modules/import-export/importers");
+const { AFFINE_LIMITS, affineLimitsFor } = await import("../modules/import-export/importers/affine-read");
+const { keepWorkspacePage, rowDocRef } = await import("../modules/import-export/importers/affine");
+const upload = await import("../modules/import-export/importers/upload");
+const { saveInstanceSettings } = await import("../modules/admin/instance-settings");
+const { setUserLimits } = await import("../modules/admin/user-limits");
+const { englishMessage } = await import("../modules/i18n/i18n-errors");
+const { parseLinkedAttributes } = await import("../modules/databases/linked-views");
+const { whiteboardItems } = await import("../modules/whiteboards/whiteboard");
+const { portableMeta } = await import("../modules/documents/page-properties-server");
 const { affineFileV1, affineFileV2, list, note, page, para, sqlite, text, uid, PNG, PDF } = await import("./helpers/affine-fixture");
 import type { BlockSpec, Workspace } from "./helpers/affine-fixture";
-const { readAffineFile } = await import("../lib/importers/affine-read");
-const { importZip } = await import("../lib/zip-import");
+const { readAffineFile } = await import("../modules/import-export/importers/affine-read");
+const { importZip } = await import("../modules/import-export/zip-import");
 const { sampleWorkspace, IDS } = await import("./helpers/affine-sample");
 
 async function account(name: string) {
@@ -53,7 +53,7 @@ test("the formats are recognised", async () => {
   assert.equal(detectSource("export.db", file), "affine");
   assert.equal(detectSource("export.affine", Buffer.from("SQLite format 3\0" + "x".repeat(200))), "affine");
   const zip = await writeZip(new Map([["Notiz-abc.snapshot.json", Buffer.from("{}")]]));
-  const { zipEntries } = await import("../lib/importers");
+  const { zipEntries } = await import("../modules/import-export/importers");
   assert.equal(detectSource("snapshot.zip", zip, await zipEntries(zip)), "affine");
 });
 
@@ -62,7 +62,7 @@ test("workspace file: folders, links, tags, collections, database, files, whiteb
   const journal = await createPage(wid, space, owner.id, "Journal", "journal");
   const existingDay = await createPage(wid, space, owner.id, "2. Oktober 2026", "document", journal);
   await run("UPDATE pages SET journal_date='2026-10-02' WHERE id=?", existingDay);
-  const { htmlState } = await import("../lib/document-server");
+  const { htmlState } = await import("../modules/documents/document-server");
   await run("UPDATE documents SET html=?,state=? WHERE page_id=?", "<p>Schon da</p>", htmlState("<p>Schon da</p>"), existingDay);
 
   const bytes = affineFileV2(sampleWorkspace());
@@ -154,7 +154,7 @@ test("workspace file: folders, links, tags, collections, database, files, whiteb
   assert.doesNotMatch(planHtml, /data-import-file|fp-import:/);
   {
     // As the editor reads them: media nodes, like an upload.
-    const { htmlState } = await import("../lib/document-server");
+    const { htmlState } = await import("../modules/documents/document-server");
     const state = new Y.Doc();
     Y.applyUpdate(state, htmlState(planHtml));
     const kinds = state.getXmlFragment("default").toString();
@@ -283,7 +283,7 @@ test("workspace file: folders, links, tags, collections, database, files, whiteb
   assert.ok(day1, "the day was created in the journal");
   assert.match(await html(day1.id), /Heute: Import gebaut\./);
   const day2 = (await one<{ html: string; state: Uint8Array }>("SELECT html,state FROM documents WHERE page_id=?", existingDay))!;
-  const { stateHtml } = await import("../lib/document-server");
+  const { stateHtml } = await import("../modules/documents/document-server");
   const ydoc = new Y.Doc();
   Y.applyUpdate(ydoc, day2.state);
   const appended = stateHtml(ydoc);
@@ -739,7 +739,7 @@ test("more than 500 documents; the limit is the instance's and named (#82)", asy
     delete process.env.FLOWPLAN_IMPORT_MAX_FILES;
   }
   // Invalid values fall back to the defaults.
-  const { maxImportPages, maxImportFiles } = await import("../lib/importers/types");
+  const { maxImportPages, maxImportFiles } = await import("../modules/import-export/importers/types");
   assert.equal(maxImportPages(undefined), 10000);
   assert.equal(maxImportPages("abc"), 10000);
   assert.equal(maxImportPages("0"), 10000);
@@ -858,7 +858,7 @@ function rowDocsWorkspace(): Workspace {
 }
 
 test("documents made from database rows become the record's content (#82)", async () => {
-  const { AText } = await import("../lib/importers/affine-read");
+  const { AText } = await import("../modules/import-export/importers/affine-read");
   const row = (delta: { insert: string; attributes?: Record<string, unknown> }[], children: { id: string; flavour: string; props: Record<string, unknown>; children: [] }[] = []) =>
     rowDocRef({ id: "r", flavour: "affine:paragraph", props: { text: new AText(delta) }, children });
   const r = (pageId: string) => ({ insert: " ", attributes: { reference: { type: "LinkedPage", pageId } } });
@@ -1191,8 +1191,8 @@ function templatesWorkspace(): Workspace {
 }
 
 test("AFFiNE templates become templates of the workspace, not pages (#116)", async () => {
-  const { listPageTemplates, applyPageTemplate } = await import("../lib/page-templates");
-  const { importTemplateVisibility } = await import("../lib/importers/write");
+  const { listPageTemplates, applyPageTemplate } = await import("../modules/templates/page-templates");
+  const { importTemplateVisibility } = await import("../modules/import-export/importers/write");
   const bytes = affineFileV2(templatesWorkspace());
   const tree = await parseImport("t.affine", bytes);
   assert.deepEqual(tree.templates!.map((t) => [t.name, t.kind]), [["Besprechung", "document"], ["Aufgabenliste", "database"], ["Projektstart", "document"]]);
@@ -1249,9 +1249,9 @@ test("AFFiNE templates become templates of the workspace, not pages (#116)", asy
   const listed = (await listPageTemplates(owner, wid)).find((t) => t.id === meeting.id)!;
   assert.equal((listed as { icon?: string }).icon, "🗓️");
   const used = await createPage(wid, space, owner.id, "Aus Vorlage", "document");
-  const { requirePage } = await import("../lib/permissions");
+  const { requirePage } = await import("../modules/workspaces/permissions");
   const tpl = (await one<Parameters<typeof applyPageTemplate>[2]>("SELECT * FROM templates WHERE id=?", meeting.id))!;
-  const { transaction } = await import("../lib/db");
+  const { transaction } = await import("../modules/platform/db");
   await transaction(async () => await applyPageTemplate(owner, await requirePage(owner, used, true), tpl, false), owner);
   assert.equal((await one<{ icon: string }>("SELECT icon FROM pages WHERE id=?", used))!.icon, "🗓️");
   assert.match(await html(used), /Agenda/);

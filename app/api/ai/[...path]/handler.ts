@@ -1,52 +1,52 @@
 // AI: running prompts for features, the person's AI settings, and the
-// administration's connection tests and model downloads (lib/ai). Every
+// administration's connection tests and model downloads (modules/ai). Every
 // route needs a browser session; demo accounts are refused, changes also
 // need the origin check. Keys never appear in an answer. API tokens reach
 // only the features that answer with text (run, ask, write, summarize) and
 // only with the permission "KI und Transkription" (#199,
-// lib/ai/token-access.ts); settings and everything that changes content
+// modules/ai/token-access.ts); settings and everything that changes content
 // stay with the browser.
-import { serverError } from "@/lib/request-context";
+import { serverError } from "@/modules/platform/request-context";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { checkOrigin, HttpError, requireUser } from "@/lib/auth";
-import { withRequestLocale } from "@/lib/content-locale";
-import { readTextLimited } from "@/lib/request-body";
-import { limitAiLookup, limitAiSetup } from "@/lib/action-limits";
-import { requireAdmin, requireMember, requirePage } from "@/lib/permissions";
-import type { Identity } from "@/lib/types";
-import { AI_FEATURE_IDS, AI_REASON_TEXT } from "@/lib/ai/features";
-import { aiBlockInfo, aiPageAccess, aiRules } from "@/lib/ai/access";
-import { aiProviderSource, aiStatus, draftProviderConfig, instanceProviderConfig, userProviderConfig } from "@/lib/ai/resolve";
-import { adminQuotas, quotaStatus } from "@/lib/ai/quota";
-import { aiRuleView } from "@/lib/ai/admin-rule";
-import { QUOTA_PERIODS } from "@/lib/ai/quota-shared";
-import { aiStreamResponse, AI_LIMITS } from "@/lib/ai/run";
-import { listModels, pullModel, testConnection } from "@/lib/ai/providers";
-import { adminAiView, assertSettingsCaller, instanceAiSettings, userAiSettings, userKeyInfo } from "@/lib/ai/settings";
-import { redactSecrets } from "@/lib/ai/redact";
-import { requireTokenAi } from "@/lib/ai/token-access";
-import { askInput, prepareAsk, NOTHING_FOUND } from "@/lib/ai/ask";
-import { suggestPageEdits } from "@/lib/ai/page-edit";
-import { resolveLinkTitles } from "@/lib/ai/link-candidates";
-import { TITLE_LINK_LIMITS } from "@/lib/ai/title-links";
-import { semanticStats } from "@/lib/ai/semantic";
-import { aiDatabaseStatus, proposeDatabase, queueAiCells, runAiCell } from "@/lib/ai/database";
-import { ct } from "@/lib/content-locale";
-import { aiWriteResponse, WRITE_LIMITS } from "@/lib/ai/write";
-import { aiSummaryResponse, SUMMARY_LIMITS } from "@/lib/ai/summarize";
-import { aiJournalSummaryResponse } from "@/lib/ai/journal-summary";
-import { ACTION_LIMITS, proposeActions, runActions, type ProposeInput } from "@/lib/ai/actions";
-import { runPlan, undoPlan } from "@/lib/ai/plan";
-import { planResponse } from "@/lib/ai/plan-read";
-import { FLASHCARD_LIMITS, addFlashcards, proposeFlashcards, type ProposeCardsInput } from "@/lib/ai/flashcards";
-import { checkDeviceSuggestion, suggestCapture, SUGGEST_LIMITS } from "@/lib/ai/capture-suggest";
-import { improveCapture, IMPROVE_LIMITS } from "@/lib/ai/capture-improve";
-import { suggestTitles } from "@/lib/ai/titles";
-import { suggestFeatures } from "@/lib/ai/feature-suggest";
-import { clusterNotes, generateStructure, splitNotes, summarizeBoard } from "@/lib/ai/whiteboard";
-import { aiDraftWorkflow } from "@/lib/workflows/ai-builder";
-import { HANDWRITING_BODY_LIMIT, recognizeHandwriting } from "@/lib/ai/handwriting";
+import { checkOrigin, HttpError, requireUser } from "@/modules/auth/auth";
+import { withRequestLocale } from "@/modules/i18n/content-locale";
+import { readTextLimited } from "@/modules/platform/request-body";
+import { limitAiLookup, limitAiSetup } from "@/modules/platform/action-limits";
+import { requireAdmin, requireMember, requirePage } from "@/modules/workspaces/permissions";
+import type { Identity } from "@/modules/shared/types";
+import { AI_FEATURE_IDS, AI_REASON_TEXT } from "@/modules/ai/features";
+import { aiBlockInfo, aiPageAccess, aiRules } from "@/modules/ai/access";
+import { aiProviderSource, aiStatus, draftProviderConfig, instanceProviderConfig, userProviderConfig } from "@/modules/ai/resolve";
+import { adminQuotas, quotaStatus } from "@/modules/ai/quota";
+import { aiRuleView } from "@/modules/ai/admin-rule";
+import { QUOTA_PERIODS } from "@/modules/ai/quota-shared";
+import { aiStreamResponse, AI_LIMITS } from "@/modules/ai/run";
+import { listModels, pullModel, testConnection } from "@/modules/ai/providers";
+import { adminAiView, assertSettingsCaller, instanceAiSettings, userAiSettings, userKeyInfo } from "@/modules/ai/settings";
+import { redactSecrets } from "@/modules/ai/redact";
+import { requireTokenAi } from "@/modules/ai/token-access";
+import { askInput, prepareAsk, NOTHING_FOUND } from "@/modules/ai/ask";
+import { suggestPageEdits } from "@/modules/ai/page-edit";
+import { resolveLinkTitles } from "@/modules/ai/link-candidates";
+import { TITLE_LINK_LIMITS } from "@/modules/ai/title-links";
+import { semanticStats } from "@/modules/ai/semantic";
+import { aiDatabaseStatus, proposeDatabase, queueAiCells, runAiCell } from "@/modules/ai/database";
+import { ct } from "@/modules/i18n/content-locale";
+import { aiWriteResponse, WRITE_LIMITS } from "@/modules/ai/write";
+import { aiSummaryResponse, SUMMARY_LIMITS } from "@/modules/ai/summarize";
+import { aiJournalSummaryResponse } from "@/modules/ai/journal-summary";
+import { ACTION_LIMITS, proposeActions, runActions, type ProposeInput } from "@/modules/ai/actions";
+import { runPlan, undoPlan } from "@/modules/ai/plan";
+import { planResponse } from "@/modules/ai/plan-read";
+import { FLASHCARD_LIMITS, addFlashcards, proposeFlashcards, type ProposeCardsInput } from "@/modules/ai/flashcards";
+import { checkDeviceSuggestion, suggestCapture, SUGGEST_LIMITS } from "@/modules/ai/capture-suggest";
+import { improveCapture, IMPROVE_LIMITS } from "@/modules/ai/capture-improve";
+import { suggestTitles } from "@/modules/ai/titles";
+import { suggestFeatures } from "@/modules/ai/feature-suggest";
+import { clusterNotes, generateStructure, splitNotes, summarizeBoard } from "@/modules/ai/whiteboard";
+import { aiDraftWorkflow } from "@/modules/workflows/ai-builder";
+import { HANDWRITING_BODY_LIMIT, recognizeHandwriting } from "@/modules/ai/handwriting";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -68,7 +68,7 @@ async function signedIn() {
   return user;
 }
 // Feature endpoints that only answer with text: API tokens with "KI und
-// Transkription" as well (the AI gate in lib/ai/resolve.ts checks again).
+// Transkription" as well (the AI gate in modules/ai/resolve.ts checks again).
 const TOKEN_AI_PATHS = new Set(["run", "ask", "write", "summarize"]);
 async function caller(path: string[]) {
   const user = await requireUser();
@@ -126,7 +126,7 @@ async function handleGET(req: Request, { params }: { params: Promise<{ path: str
   try {
     const { path } = await params;
     const url = new URL(req.url);
-    // What is left of the AI quota (#382, lib/ai/quota.ts): the browser, and
+    // What is left of the AI quota (#382, modules/ai/quota.ts): the browser, and
     // API tokens with "KI und Transkription".
     if (path.length === 1 && path[0] === "quota") {
       const user = await requireUser();
@@ -161,7 +161,7 @@ async function handleGET(req: Request, { params }: { params: Promise<{ path: str
       return NextResponse.json(await adminQuotas(user, z.enum(QUOTA_PERIODS).catch("month").parse(url.searchParams.get("period") || "month")), noStore);
     }
     // The model and the limits of one person, group or role, with its usage
-    // (lib/ai/admin-rule.ts; a person's details, a group's dialog).
+    // (modules/ai/admin-rule.ts; a person's details, a group's dialog).
     if (path.length === 2 && path[0] === "admin" && path[1] === "rule")
       return NextResponse.json(await aiRuleView(user, { scope: url.searchParams.get("scope"), target: url.searchParams.get("target") }), noStore);
     // AI in a database: values waiting to be computed, and when and with
@@ -193,7 +193,7 @@ async function handlePOST(req: Request, { params }: { params: Promise<{ path: st
     const user = await caller(path);
     // A prompt for a feature, answered as a text stream. The text is the
     // caller's own: the server loads nothing here. With pageId (and rowId)
-    // the page's read rights and the AI's rules are checked (lib/ai/run.ts
+    // the page's read rights and the AI's rules are checked (modules/ai/run.ts
     // requireAi); without it there is no page whose rules could apply – a
     // client that sends page content names the page.
     if (path.length === 1 && path[0] === "run") {
@@ -230,14 +230,14 @@ async function handlePOST(req: Request, { params }: { params: Promise<{ path: st
       return response;
     }
     // The conversation about the open page as suggested changes in it
-    // (#135, lib/ai/page-edit.ts): only with edit rights.
+    // (#135, modules/ai/page-edit.ts): only with edit rights.
     if (path.length === 2 && path[0] === "ask" && path[1] === "suggest") {
       const b = await body(req, 400_000);
       await requireMember(user, z.object({ workspaceId: z.uuid() }).parse(b).workspaceId);
       return NextResponse.json(await suggestPageEdits(user, b, req.signal), noStore);
     }
     // Page titles an answer of the writing assistant names as plain list
-    // items → the pages they name (#134, lib/ai/title-links.ts).
+    // items → the pages they name (#134, modules/ai/title-links.ts).
     if (path.length === 2 && path[0] === "links" && path[1] === "resolve") {
       const b = z
         .object({ pageId: z.uuid(), titles: z.array(z.string().max(TITLE_LINK_LIMITS.titleChars * 2)).max(TITLE_LINK_LIMITS.titles) })
@@ -247,13 +247,13 @@ async function handlePOST(req: Request, { params }: { params: Promise<{ path: st
       return NextResponse.json({ resolved: await resolveLinkTitles(user, { workspaceId: page.workspace_id, pageId: page.id, titles: b.titles }) }, noStore);
     }
     // AI actions: a checked preview of what the model proposes, then the
-    // confirmed actions run as the person (lib/ai/actions.ts).
+    // confirmed actions run as the person (modules/ai/actions.ts).
     if (path.length === 2 && path[0] === "actions") {
       if (path[1] === "propose")
         return NextResponse.json(await proposeActions(user, (await body(req, ACTION_LIMITS.context * 4 + 100_000)) as ProposeInput, req.signal), noStore);
       if (path[1] === "run") return NextResponse.json(await runActions(user, await body(req, 2_000_000)), noStore);
     }
-    // Plans in "KI fragen" (#462, lib/ai/plan-read.ts, lib/ai/plan.ts): an
+    // Plans in "KI fragen" (#462, modules/ai/plan-read.ts, modules/ai/plan.ts): an
     // instruction read and planned (NDJSON progress, then the checked plan),
     // the confirmed steps run as the person, and "Alles rückgängig".
     if (path.length === 1 && path[0] === "plan") return await planResponse(user, await body(req, 200_000), req.signal);
@@ -261,7 +261,7 @@ async function handlePOST(req: Request, { params }: { params: Promise<{ path: st
       if (path[1] === "run") return NextResponse.json(await runPlan(user, await body(req, 4_000_000)), noStore);
       if (path[1] === "undo") return NextResponse.json(await undoPlan(user, await body(req, 1_000_000)), noStore);
     }
-    // Flashcards (lib/ai/flashcards.ts): suggestions from a page, a
+    // Flashcards (modules/ai/flashcards.ts): suggestions from a page, a
     // selection, a file or text to review, then the confirmed cards added.
     if (path.length === 2 && path[0] === "flashcards") {
       if (path[1] === "propose")
@@ -270,14 +270,14 @@ async function handlePOST(req: Request, { params }: { params: Promise<{ path: st
     }
     // Quick capture (desktop app): where a text belongs, as chips to accept
     // – from the instance's AI, or the prompt for the Mac's on-device model
-    // and the check of its answer (lib/ai/capture-suggest.ts).
+    // and the check of its answer (modules/ai/capture-suggest.ts).
     if (path.length === 2 && path[0] === "capture") {
       if (path[1] === "suggest") return NextResponse.json(await suggestCapture(user, await body(req, SUGGEST_LIMITS.text * 4 + 10_000), req.signal), noStore);
       if (path[1] === "check") return NextResponse.json(await checkDeviceSuggestion(user, await body(req, 50_000)), noStore);
-      // "Text verbessern" with the shorthand kept (lib/ai/capture-improve.ts, #172).
+      // "Text verbessern" with the shorthand kept (modules/ai/capture-improve.ts, #172).
       if (path[1] === "improve") return NextResponse.json(await improveCapture(user, await body(req, IMPROVE_LIMITS.text * 3 * 4 + 10_000), req.signal), noStore);
     }
-    // AI on whiteboards (lib/ai/whiteboard.ts): themes for notes, a summary
+    // AI on whiteboards (modules/ai/whiteboard.ts): themes for notes, a summary
     // page, a mind map or flowchart from a description, notes → properties.
     if (path.length === 2 && path[0] === "whiteboard") {
       const b = await body(req, 200_000);
@@ -286,16 +286,16 @@ async function handlePOST(req: Request, { params }: { params: Promise<{ path: st
       if (path[1] === "generate") return NextResponse.json(await generateStructure(user, b, req.signal), noStore);
       if (path[1] === "split") return NextResponse.json(await splitNotes(user, b, req.signal), noStore);
     }
-    // "Titel mit KI vorschlagen" (#805, lib/ai/titles.ts): titles to pick from,
+    // "Titel mit KI vorschlagen" (#805, modules/ai/titles.ts): titles to pick from,
     // nothing renamed here.
     if (path.length === 1 && path[0] === "titles") return NextResponse.json(await suggestTitles(user, await body(req, 10_000), req.signal), noStore);
-    // The feature assistant's free text (#838, lib/ai/feature-suggest.ts):
+    // The feature assistant's free text (#838, modules/ai/feature-suggest.ts):
     // a proposal of building blocks, nothing switched here.
     if (path.length === 1 && path[0] === "features") return NextResponse.json(await suggestFeatures(user, await body(req, 10_000), req.signal), noStore);
-    // Handwriting of a lasso selection → text (lib/ai/handwriting.ts).
+    // Handwriting of a lasso selection → text (modules/ai/handwriting.ts).
     if (path.length === 1 && path[0] === "handwriting")
       return NextResponse.json(await recognizeHandwriting(user, await body(req, HANDWRITING_BODY_LIMIT), req.signal), noStore);
-    // The workflow AI builder (lib/workflows/ai-builder.ts): a sentence → a draft graph to review.
+    // The workflow AI builder (modules/workflows/ai-builder.ts): a sentence → a draft graph to review.
     if (path.length === 2 && path[0] === "workflow" && path[1] === "draft") return NextResponse.json(await aiDraftWorkflow(user, await body(req, 20_000), req.signal), noStore);
     // AI in databases.
     if (path.length === 2 && path[0] === "database") {
@@ -312,14 +312,14 @@ async function handlePOST(req: Request, { params }: { params: Promise<{ path: st
       if (path[1] === "queue") return NextResponse.json(await queueAiCells(user, await body(req, 100_000)), noStore);
     }
     // The writing assistant: an action on the selection or a free prompt;
-    // the prompt is built on the server (lib/ai/write.ts).
+    // the prompt is built on the server (modules/ai/write.ts).
     if (path.length === 1 && path[0] === "write")
       return await aiWriteResponse(user, await body(req, (WRITE_LIMITS.maxText + WRITE_LIMITS.maxInstruction) * 4 + 10_000), req.signal);
     // A summary of a page, record, database view or transcript; the content
-    // is loaded on the server (lib/ai/summarize.ts).
+    // is loaded on the server (modules/ai/summarize.ts).
     if (path.length === 1 && path[0] === "summarize")
       return await aiSummaryResponse(user, await body(req, SUMMARY_LIMITS.maxText * 4 + 20_000 * 40), req.signal);
-    // A journal's week or month as a review (#170, lib/ai/journal-summary.ts);
+    // A journal's week or month as a review (#170, modules/ai/journal-summary.ts);
     // the days are loaded on the server.
     if (path.length === 1 && path[0] === "journal-summary") return await aiJournalSummaryResponse(user, await body(req, 10_000), req.signal);
     // The person's own provider (as saved): test it, list its models – or,

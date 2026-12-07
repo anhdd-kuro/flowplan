@@ -1,6 +1,6 @@
-// The Flowplan help for "Ask AI" (lib/ai/help.ts): the documentation of
+// The Flowplan help for "Ask AI" (modules/ai/help.ts): the documentation of
 // docs.flowplan.org, German and English, split into sections and written to
-// lib/ai/help-docs.json – part of the app, so answers about Flowplan need no
+// modules/ai/help-docs.json – part of the app, so answers about Flowplan need no
 // outside request and always match the installed version.
 //
 //   pnpm run help-docs                       # ../flowplan-docs next to this repository
@@ -22,13 +22,13 @@ const docs = resolve(
   "content",
   "docs",
 );
-const out = join(root, "lib", "ai", "help-docs.json");
+const out = join(root, "modules", "ai", "help-docs.json");
 const check = process.argv.includes("--check");
 if (check && !existsSync(docs)) {
   console.log(`help-docs: skipped – no flowplan-docs checkout at ${docs} (set FLOWPLAN_DOCS_DIR).`);
   process.exit(0);
 }
-// Counts the docs fill in ({{facts.templates}}, lib/facts.ts there).
+// Counts the docs fill in ({{facts.templates}}, modules/platform/facts.ts there).
 let facts = {};
 try {
   facts = JSON.parse(readFileSync(join(docs, "..", "facts.json"), "utf8"));
@@ -157,15 +157,15 @@ for (const [locale, dir] of [
 }
 if (check) {
   if (readFileSync(out, "utf8") === JSON.stringify(result) + "\n") {
-    console.log(`help-docs: lib/ai/help-docs.json matches ${docs}.`);
+    console.log(`help-docs: modules/ai/help-docs.json matches ${docs}.`);
     process.exit(0);
   }
   console.error(
-    `help-docs: lib/ai/help-docs.json is out of date with ${docs} – with that checkout on flowplan-docs main, run \`pnpm run help-docs\` and commit the file (a push to main fails CI otherwise).`,
+    `help-docs: modules/ai/help-docs.json is out of date with ${docs} – with that checkout on flowplan-docs main, run \`pnpm run help-docs\` and commit the file (a push to main fails CI otherwise).`,
   );
   process.exit(1);
 }
 writeFileSync(out, JSON.stringify(result) + "\n");
 console.log(
-  `help-docs: ${result.de.length} sections (de), ${result.en.length} (en) → lib/ai/help-docs.json`,
+  `help-docs: ${result.de.length} sections (de), ${result.en.length} (en) → modules/ai/help-docs.json`,
 );

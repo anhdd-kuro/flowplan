@@ -2,8 +2,8 @@
 // the verdict and its suggested rating, the character diff.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { acceptedAnswers, answerDiff, compareTyped, levenshtein, normalizeAnswer } from "../lib/study-compare";
-import { typedAnswer } from "../lib/study-content";
+import { acceptedAnswers, answerDiff, compareTyped, levenshtein, normalizeAnswer } from "../modules/study/study-compare";
+import { typedAnswer } from "../modules/study/study-content";
 
 test("normalising: case, accents, punctuation, whitespace, Unicode forms", () => {
   assert.equal(normalizeAnswer("  Der   Hund. "), "der hund");

@@ -12,18 +12,18 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as Y from "yjs";
 import { ZipFile } from "yazl";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 const dir = mkdtempSync(join(tmpdir(), "flowplan-sheet-preview-"));
 process.env.FLOWPLAN_DATA_DIR = dir;
-const { run, id } = await import("../lib/db");
-const { command, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { readableFile } = await import("../lib/file-access");
-const { csvRows, csvText, readSheet, sheetPreviewLimit, sheetPreviewResponse } = await import("../lib/sheet-preview");
-const { readXlsx, serialDate, isDateFormat, XLSX_LIMITS } = await import("../lib/sheet-xlsx");
-const files = await import("../lib/sheet-files");
-const { HttpError } = await import("../lib/auth");
+const { run, id } = await import("../modules/platform/db");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { readableFile } = await import("../modules/files/file-access");
+const { csvRows, csvText, readSheet, sheetPreviewLimit, sheetPreviewResponse } = await import("../modules/viewers/sheet-preview");
+const { readXlsx, serialDate, isDateFormat, XLSX_LIMITS } = await import("../modules/viewers/sheet-xlsx");
+const files = await import("../modules/viewers/sheet-files");
+const { HttpError } = await import("../modules/auth/auth");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();
@@ -347,7 +347,7 @@ test("published pages: the preview has the checks of the published file", async 
 });
 
 test("the document block survives cleaning and saving; only Flowplan files", async () => {
-  const { cleanHtml, htmlState, stateHtml } = await import("../lib/document-server");
+  const { cleanHtml, htmlState, stateHtml } = await import("../modules/documents/document-server");
   const fid = "0f5c6a1e-2b3c-4d5e-8f90-123456789abc";
   const block = `<div data-sheet-file="true" data-title="umsatz.xlsx" class="sheet-block"><a href="/api/files/${fid}">umsatz.xlsx</a></div>`;
   const clean = cleanHtml(`<p>Vorher</p>${block}<p>Nachher</p>`);

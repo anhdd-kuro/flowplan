@@ -1,4 +1,4 @@
-// The workspace's live signal (#383, lib/workspace-live.ts): what changed
+// The workspace's live signal (#383, modules/app-shell/workspace-live.ts): what changed
 // reaches the open tabs of the workspace – the tree (versions moved), the
 // person's own notifications (wherever they are inserted), pages they may
 // read – and nothing names a page someone cannot see. Signals from other
@@ -8,13 +8,13 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-workspace-live-"));
-const { id, run } = await import("../lib/db");
-const { bootstrap, command } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { watchWorkspace, tick, pagesChanged } = await import("../lib/workspace-live");
-const { documentChanged } = await import("../lib/document-live");
+const { id, run } = await import("../modules/platform/db");
+const { bootstrap, command } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { watchWorkspace, tick, pagesChanged } = await import("../modules/app-shell/workspace-live");
+const { documentChanged } = await import("../modules/documents/document-live");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();
@@ -189,8 +189,8 @@ test("changes outside commands (documentChanged) and from other instances (bus)"
 });
 
 test("the instance's notices: a maintenance or a move reaches every tab, also from other instances (#515)", async () => {
-  const { saveMaintenance } = await import("../lib/admin-ops");
-  const { freezeSource, prepareMove, unfreezeSource } = await import("../lib/instance-move");
+  const { saveMaintenance } = await import("../modules/admin/admin-ops");
+  const { freezeSource, prepareMove, unfreezeSource } = await import("../modules/admin/instance-move");
   await drain();
   const now = Date.now();
   await saveMaintenance(owner.id, { message: "Update", start: now + 60_000, end: now + 3_600_000 });

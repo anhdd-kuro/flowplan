@@ -76,7 +76,7 @@ test("images look selected only when tapped or clicked, in a record and on a pag
     expect(response.ok(), await response.text()).toBe(true);
     return (await response.json()).url as string;
   };
-  const { htmlState } = await import("../../lib/document-server");
+  const { htmlState } = await import("../../modules/documents/document-server");
   const content = (one: string, two: string) =>
     Buffer.from(htmlState(`<p>Anfang</p><img src="${one}" alt="Eins"><p>Mitte</p><img src="${two}" alt="Zwei"><p>Ende</p>`)).toString("base64");
 

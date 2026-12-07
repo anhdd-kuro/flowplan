@@ -1,22 +1,22 @@
 // Property-based tests (fast-check, tests/helpers/properties.ts) of file
-// names: sanitizeFileName and uploadMime (lib/upload-safety.ts), the title of
-// a page made from a file (lib/file-blocks.ts) and the names of ZIP entries
-// from macOS, Windows and Info-ZIP (lib/zip-names.ts, #556). First the bugs
+// names: sanitizeFileName and uploadMime (modules/files/upload-safety.ts), the title of
+// a page made from a file (modules/files/file-blocks.ts) and the names of ZIP entries
+// from macOS, Windows and Info-ZIP (modules/import-export/zip-names.ts, #556). First the bugs
 // they found.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fc from "fast-check";
 import { getFileNameLowLevel, validateFileName } from "yauzl";
 import { check, nastyText } from "./helpers/properties";
-import { sanitizeFileName, uploadMime } from "../lib/upload-safety";
-import { filePageTitle } from "../lib/file-blocks";
-import { decodeName, nameKey, zipEntryName } from "../lib/zip-names";
+import { sanitizeFileName, uploadMime } from "../modules/files/upload-safety";
+import { filePageTitle } from "../modules/files/file-blocks";
+import { decodeName, nameKey, zipEntryName } from "../modules/import-export/zip-names";
 
 /* ---------- Regressions found by the properties ---------- */
 
 test("regression: sanitizeFileName cuts no emoji in half and gives the same name a second time", () => {
   // 199 characters and an emoji: the cut at 200 left half of it, which the
-  // download's encodeURIComponent refuses (lib/file-response.ts).
+  // download's encodeURIComponent refuses (modules/files/file-response.ts).
   const long = sanitizeFileName("x".repeat(199) + "😀.pdf");
   assert.equal(long, "x".repeat(199));
   encodeURIComponent(long);
@@ -67,7 +67,7 @@ test("property: sanitizeFileName gives one safe, well-formed name, and is idempo
       assert.equal(clean, clean.trim(), JSON.stringify(clean));
       assert.ok(clean.isWellFormed(), JSON.stringify(clean));
       assert.equal(clean, clean.normalize("NFC"));
-      // The download names it (lib/file-response.ts).
+      // The download names it (modules/files/file-response.ts).
       encodeURIComponent(clean);
       assert.equal(sanitizeFileName(clean), clean, JSON.stringify(clean));
     }),
@@ -106,7 +106,7 @@ test("property: a page made from a file is named without the extension, never em
   );
 });
 
-// A ZIP entry as yauzl gives it (strictFileNames, lib/archive.ts): the raw
+// A ZIP entry as yauzl gives it (strictFileNames, modules/import-export/archive.ts): the raw
 // name, the general-purpose flags and the name decoded by them.
 function entry(raw: Buffer, utf8Flag: boolean) {
   const flags = utf8Flag ? 0x800 : 0;

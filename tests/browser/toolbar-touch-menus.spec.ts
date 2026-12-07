@@ -4,7 +4,7 @@ import { test, expect, type CDPSession, type Locator, type Page } from "@playwri
 // started with the finger on the colour, alignment, text style (or list)
 // button opened that menu instead of scrolling the bar: Radix opens its
 // menus on pointerdown. A finger now opens them with a tap only
-// (components/format-menus.tsx `ToolbarDropdown`); a mouse and the keys as
+// (modules/documents/ui/format-menus.tsx `ToolbarDropdown`); a mouse and the keys as
 // before. Real touches through the DevTools protocol: a drag that scrolls
 // the bar opens nothing, a tap still opens the menu.
 const origin = process.env.TEST_BASE_URL || "http://127.0.0.1:3000";
@@ -19,7 +19,7 @@ async function openDocument(page: Page) {
   await command({ action: "profile.onboarded" });
   const boot = await (await page.request.get("/api/bootstrap")).json();
   const doc = await command({ action: "page.create", workspaceId: boot.workspace.id, spaceId: boot.spaces[0].id, title: `Wischen ${Date.now()}`, kind: "document" });
-  const { htmlState } = await import("../../lib/document-server");
+  const { htmlState } = await import("../../modules/documents/document-server");
   const generation = (await (await page.request.get(`/api/pages/${doc.id}`)).json()).generation;
   await command({ action: "document.sync", pageId: doc.id, generation, update: Buffer.from(htmlState("<p>Ein Absatz zum Formatieren.</p>")).toString("base64") });
   await page.goto(`/#page=${doc.id}`);

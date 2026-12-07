@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { dateToSave, draftDateValue, fieldValue, InvalidDateDraft, localValue } from "../lib/date-values";
+import { dateToSave, draftDateValue, fieldValue, InvalidDateDraft, localValue } from "../modules/shared/date-values";
 
 const zone = "Europe/Berlin";
 

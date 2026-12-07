@@ -1,4 +1,4 @@
-// useLeaving (components/motion.tsx) in a small DOM: items that leave stay
+// useLeaving (modules/ui/ui/motion.tsx) in a small DOM: items that leave stay
 // for the fade, several of them in a row, and then all of them go.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -15,7 +15,7 @@ const allowMotion = () => ({ matches: false });
 const React = await import("react");
 const { act } = React;
 const { createRoot } = await import("react-dom/client");
-const { useLeaving } = await import("../components/motion");
+const { useLeaving } = await import("../modules/ui/ui/motion");
 
 let latest: { item: string; leaving: boolean }[] = [];
 function List({ items }: { items: string[] }) {

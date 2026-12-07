@@ -34,7 +34,7 @@ own dependencies. Nothing to install.
     record cell (`row.update`) 15, `row.create` 4, `page.create` 4,
     `comment.create` 12. Change the weights with `--mix`.
   - **editors** (`--editor-share`, default every 7th VU) do what the web
-    editor does (`components/editor.tsx`): open a document, keep the live
+    editor does (`modules/documents/ui/editor.tsx`): open a document, keep the live
     channel open (server-sent events, `/api/documents/live`), type in bursts
     at ~5 keystrokes per second, save as Yjs updates with `document.sync`
     80 ms after typing (one request in flight, the rest batched) and send
@@ -42,25 +42,25 @@ own dependencies. Nothing to install.
     document; the time from one editor's save to the update arriving at the
     others is reported as `fanout`. `--presence` chooses how the cursors
     go: `on` (default) one request per keystroke, as in the earlier runs;
-    `poll` what the web editor of v0.11 does (`lib/collaboration-cursors.ts`:
+    `poll` what the web editor of v0.11 does (`modules/documents/collaboration-cursors.ts`:
     also every second while others are there, and on every "presence"
     signal); `push` what it does since #383 wave 4 (the others' cursors
     arrive with the live channel, moves are sent only while someone else has
     the document open, a heartbeat every 5 s with others). `poll` and `push`
     model a client version: run each against the server it belongs to.
   - **board users** (`--board-share`, default 0) have a whiteboard open
-    (`components/whiteboard`): the live cursors' stream and the pointer
+    (`modules/whiteboards/ui`): the live cursors' stream and the pointer
     moving in bursts of 2–8 s, sent up to ~15 times a second
     (`/api/whiteboards/:id/cursor`); `--board-peers` (2) share a board. With
     `--presence push` the pointer is sent only while someone else has the
     board open. Needs a seed with whiteboards (`seed.mjs --boards`, 20).
   - **idle tabs** (`--kind idle`: every VU is one) do what a signed-in tab
-    does while nobody touches it (`components/workspace-app.tsx`): every
+    does while nobody touches it (`modules/app-shell/ui/workspace-app.tsx`): every
     `--idle-interval` s (10) the bootstrap and the open page (a document;
     with `--idle-db-every n` every n-th tab has the task database open),
     each with the ETag of the last answer, so most answers are a 304. With
     `--idle-mode push` they do what the app does with the workspace's live
-    signal (`/api/live`, `components/use-workspace-signals.ts`): the stream
+    signal (`/api/live`, `modules/app-shell/ui/use-workspace-signals.ts`): the stream
     open, the bootstrap or the page only when a signal names it, the
     bootstrap every 60 s and the page every 30 s. Per step it prints the server's CPU per tab and minute, per
     request, the 304 share and the signals received.

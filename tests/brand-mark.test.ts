@@ -1,4 +1,4 @@
-// The mark as a loading animation (#851, components/brand-mark.tsx,
+// The mark as a loading animation (#851, modules/ui/ui/brand-mark.tsx,
 // app/brand-mark.css): the shapes stay those of the mark (public/icon.svg,
 // logoSvg), only classes are added; the animation lives in the stylesheet
 // (no style attribute – strict CSP) and stops for "reduce motion".
@@ -7,8 +7,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { BrandMark } from "../components/brand-mark";
-import { logoSvg } from "../lib/workspace-theme";
+import { BrandMark } from "../modules/ui/ui/brand-mark";
+import { logoSvg } from "../modules/appearance/workspace-theme";
 
 const render = (animation?: "flow" | "stack") => renderToStaticMarkup(createElement(BrandMark, { size: 56, animation }));
 // The drawing: every shape with its attributes, without classes and the

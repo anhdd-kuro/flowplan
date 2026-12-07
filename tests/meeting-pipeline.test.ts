@@ -10,8 +10,8 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-const core = await import("../lib/meeting-core");
-const { webmClusters, webmHeader, webmWindow } = await import("../lib/webm");
+const core = await import("../modules/meetings/meeting-core");
+const { webmClusters, webmHeader, webmWindow } = await import("../modules/transcription/webm");
 
 const seg = (start: number, end: number, text: string, extra: Record<string, unknown> = {}) => ({ start, end, text, ...extra });
 

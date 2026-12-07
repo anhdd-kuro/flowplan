@@ -123,7 +123,7 @@ test("groups fold by their heading, all at once, and stay so after a reload", as
   await expect(toggle(page, "settings-personal")).toHaveAttribute("aria-expanded", "true");
 
   // No style attributes in the sidebar (strict CSP); the phone list's
-  // sparklines set their height through React (components/sparkline.tsx).
+  // sparklines set their height through React (modules/ui/ui/sparkline.tsx).
   await expect(nav(page).locator("[style]:not(.sparkline)")).toHaveCount(0);
 
   if (phone) {

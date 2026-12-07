@@ -1,4 +1,4 @@
-// Long CPU work in worker threads (lib/worker-pool.ts, #383 #14): every
+// Long CPU work in worker threads (modules/platform/worker-pool.ts, #383 #14): every
 // moved job gives what it gives on the request thread, the event loop
 // keeps turning meanwhile, audit entries are written by the request
 // thread, errors keep their HTTP status, and the queue, timeouts and the
@@ -9,26 +9,26 @@ import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as Y from "yjs";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-worker-pool-"));
 process.env.APP_URL = "https://flowplan.example.test";
 process.env.FLOWPLAN_WORKERS = "2";
-const { run, id, one, all, transaction } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, database } = await import("../lib/api");
-const { htmlState } = await import("../lib/document-server");
-const { writeWhiteboard } = await import("../lib/whiteboard");
-const { exportDocx } = await import("../lib/export-docx");
-const { exportEpub } = await import("../lib/export-epub");
-const { exportPrintHtml } = await import("../lib/export-pdf");
-const { exportJira } = await import("../lib/export-jira");
-const { exportConfluence } = await import("../lib/export-confluence");
-const { exportMarkdown } = await import("../lib/markdown-export");
-const { parseImportOffThread } = await import("../lib/importers/parse-transfer");
-const { importFileData } = await import("../lib/importers/types");
-const { HttpError } = await import("../lib/auth");
+const { run, id, one, all, transaction } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, database } = await import("../modules/platform/api");
+const { htmlState } = await import("../modules/documents/document-server");
+const { writeWhiteboard } = await import("../modules/whiteboards/whiteboard");
+const { exportDocx } = await import("../modules/import-export/export-docx");
+const { exportEpub } = await import("../modules/import-export/export-epub");
+const { exportPrintHtml } = await import("../modules/import-export/export-pdf");
+const { exportJira } = await import("../modules/import-export/export-jira");
+const { exportConfluence } = await import("../modules/import-export/export-confluence");
+const { exportMarkdown } = await import("../modules/import-export/markdown-export");
+const { parseImportOffThread } = await import("../modules/import-export/importers/parse-transfer");
+const { importFileData } = await import("../modules/import-export/importers/types");
+const { HttpError } = await import("../modules/auth/auth");
 const { z } = await import("zod");
-const pool = await import("../lib/worker-pool");
+const pool = await import("../modules/platform/worker-pool");
 const { readExportZip } = await import("./helpers/read-export-zip");
 
 async function person(name: string): Promise<Identity> {
@@ -330,7 +330,7 @@ test("ifFree: only a started, free thread; otherwise here, and a thread is start
 });
 
 test("the search gives in a worker thread what it gives on the request thread", async () => {
-  const { searchWorkspace, refreshSearchIndex } = await import("../lib/search-index");
+  const { searchWorkspace, refreshSearchIndex } = await import("../modules/search/search-index");
   for (let i = 0; i < 5; i++) await write(await page(`Lieferkette ${i}`, "document", root), `<p>Die Lieferkette für Bericht ${i} und Schrauben.</p>`);
   await refreshSearchIndex();
   // A started thread (any job), then the search moves there.
@@ -353,7 +353,7 @@ test("the search gives in a worker thread what it gives on the request thread", 
 });
 
 test("MCP query_database gives in a worker thread what it gives on the request thread", async () => {
-  const { queryDatabase } = await import("../lib/mcp");
+  const { queryDatabase } = await import("../modules/mcp/mcp");
   const schema = await database(table);
   await command(owner, {
     action: "database.update",

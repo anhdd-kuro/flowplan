@@ -1,5 +1,5 @@
-// The building blocks (#836, lib/feature-blocks.ts) and their three levels
-// (lib/feature-levels.ts), pure – no database:
+// The building blocks (#836, modules/feature-modules/feature-blocks.ts) and their three levels
+// (modules/feature-modules/feature-levels.ts), pure – no database:
 //   - the catalogue: about twenty blocks in five groups, ids unique and
 //     stable (the twelve of #378/#386 kept, every switchable one a
 //     FEATURE_MODULES id), texts in German and English, an icon the cards
@@ -30,10 +30,10 @@ import {
   withDependents,
   withRequirements,
   type BlockId,
-} from "../lib/feature-blocks";
-import { FEATURE_MODULES, hiddenModulesOf, type FeatureModule } from "../lib/feature-modules";
-import { cardState, offReason, resolveLevels } from "../lib/feature-levels";
-import { FEATURE_MEDIA, featureMedia, featureStill, featureVideo } from "../lib/feature-media";
+} from "../modules/feature-modules/feature-blocks";
+import { FEATURE_MODULES, hiddenModulesOf, type FeatureModule } from "../modules/feature-modules/feature-modules";
+import { cardState, offReason, resolveLevels } from "../modules/feature-modules/feature-levels";
+import { FEATURE_MEDIA, featureMedia, featureStill, featureVideo } from "../modules/feature-modules/feature-media";
 
 const ORIGINAL = ["flashcards", "whiteboards", "notebooks", "journal", "dashboards", "workflows", "drawio", "ai", "views", "forms", "meetings", "comments"];
 
@@ -48,7 +48,7 @@ test("the catalogue: about twenty blocks in five groups, stable ids, both langua
   assert.deepEqual([...ids].filter((id) => !isFixedBlock(id)).sort(), [...FEATURE_MODULES].sort());
   assert.deepEqual([...ALWAYS_ON], ["documents", "databases", "tasks"]);
   for (const id of ALWAYS_ON) assert.ok(featureBlock(id).fixed, id);
-  const cards = readFileSync("components/feature-cards.tsx", "utf8");
+  const cards = readFileSync("modules/feature-modules/ui/feature-cards.tsx", "utf8");
   for (const group of FEATURE_GROUPS) {
     assert.ok(blocksOfGroup(group).length > 0, group);
     assert.ok(GROUP_TEXTS[group].title.de && GROUP_TEXTS[group].title.en, group);

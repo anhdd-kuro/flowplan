@@ -31,7 +31,7 @@ test("meeting settings roll back a change that could not be saved", async ({ pag
   await audio.selectOption(other);
   await expect.poll(() => refused).toBe(2);
   // The styled Select puts a choice its owner did not take back after its
-  // grace period (components/select.tsx).
+  // grace period (modules/ui/ui/select.tsx).
   await expect(audio).toHaveValue(before.retention, { timeout: 5000 });
   await expect(page.locator(".fp-select", { has: audio }).locator(".fp-select-value")).not.toHaveText(
     other === "keep" ? "Behalten" : "Nach dem Transkript löschen",

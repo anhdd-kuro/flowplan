@@ -1,4 +1,4 @@
-// Uploading files through MCP (#924, lib/mcp-files.ts): base64 or a url
+// Uploading files through MCP (#924, modules/mcp/mcp-files.ts): base64 or a url
 // fetched with safeFetch, the limits, type checks and rights of an upload
 // in the browser, the Markdown to put into the page.
 import { test, after } from "node:test";
@@ -11,16 +11,16 @@ import { join } from "node:path";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-mcp-files-"));
 process.env.APP_URL = "https://flowplan.example.test";
-const { run, one, id } = await import("../lib/db");
-const { createWorkspace, createPage } = await import("../lib/seed");
-const { identityFromToken } = await import("../lib/auth");
-const { command } = await import("../lib/api");
-const { identityFromApiToken } = await import("../lib/api-tokens");
-const { handleMcpMessage, mcpToolNames } = await import("../lib/mcp");
-const { uploadFile, MCP_CONTENT_MAX_BYTES, MCP_MAX_BODY } = await import("../lib/mcp-files");
-const { setUserLimits } = await import("../lib/user-limits");
-const { uploadPath } = await import("../lib/storage");
-import type { Identity } from "../lib/types";
+const { run, one, id } = await import("../modules/platform/db");
+const { createWorkspace, createPage } = await import("../modules/workspaces/seed");
+const { identityFromToken } = await import("../modules/auth/auth");
+const { command } = await import("../modules/platform/api");
+const { identityFromApiToken } = await import("../modules/auth/api-tokens");
+const { handleMcpMessage, mcpToolNames } = await import("../modules/mcp/mcp");
+const { uploadFile, MCP_CONTENT_MAX_BYTES, MCP_MAX_BODY } = await import("../modules/mcp/mcp-files");
+const { setUserLimits } = await import("../modules/admin/user-limits");
+const { uploadPath } = await import("../modules/files/storage");
+import type { Identity } from "../modules/shared/types";
 
 async function person(name: string) {
   const uid = id();

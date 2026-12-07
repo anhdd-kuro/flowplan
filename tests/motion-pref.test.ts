@@ -1,13 +1,13 @@
-// "Animationen" (#260, lib/motion-pref.ts, lib/user-motion.ts): normal,
+// "Animationen" (#260, modules/ui/motion-pref.ts, modules/appearance/user-motion.ts): normal,
 // reduced or off, saved per person on the server, validated and delivered
-// with the bootstrap; mirrored on <html> and read by lib/motion.ts.
+// with the bootstrap; mirrored on <html> and read by modules/ui/motion.ts.
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Window } from "happy-dom";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-motion-pref-"));
 const win = new Window({ url: "https://flowplan.test/" });
 const g = globalThis as Record<string, unknown>;
@@ -17,12 +17,12 @@ for (const key of ["window", "document", "navigator", "HTMLElement", "Element"])
 after(async () => {
   await win.happyDOM.close();
 });
-const { run, id, one } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap } = await import("../lib/api");
-const pref = { ...(await import("../lib/motion-pref")), ...(await import("../lib/motion-pref-client")) };
-const { motionLevel, prefersReducedMotion } = await import("../lib/motion");
-const { commandActions } = await import("../lib/openapi");
+const { run, id, one } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap } = await import("../modules/platform/api");
+const pref = { ...(await import("../modules/ui/motion-pref")), ...(await import("../modules/ui/motion-pref-client")) };
+const { motionLevel, prefersReducedMotion } = await import("../modules/ui/motion");
+const { commandActions } = await import("../modules/platform/openapi");
 
 async function account(name: string) {
   const uid = id();
@@ -46,7 +46,7 @@ test("normal by default; unknown values read as the default; the system's reduce
   assert.equal(pref.motionAttribute("off"), "off");
 });
 
-test("the browser's copy sets data-motion on <html>, which lib/motion.ts reads", () => {
+test("the browser's copy sets data-motion on <html>, which modules/ui/motion.ts reads", () => {
   const root = document.documentElement;
   const media = (reduce: boolean) => ({ matchMedia: () => ({ matches: reduce }), document });
   assert.equal(pref.motionPref(), "normal");
@@ -89,7 +89,7 @@ test("each person saves the choice; it comes with the bootstrap and is validated
 
 test("the command is documented in the API", () => {
   const doc = commandActions.find((a) => a.action === "profile.motion");
-  assert.ok(doc, "profile.motion in lib/openapi.ts");
+  assert.ok(doc, "profile.motion in modules/platform/openapi.ts");
   assert.equal(doc!.input.safeParse({ action: "profile.motion", motion: "off" }).success, true);
   assert.equal(doc!.input.safeParse({ action: "profile.motion", motion: "slow" }).success, false);
 });

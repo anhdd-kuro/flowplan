@@ -1,5 +1,5 @@
 // The bootstrap's page list kept across requests and its cheap ETag (#383,
-// lib/bootstrap-pages.ts, lib/cache-versions.ts, schema 109): every write
+// modules/workspaces/bootstrap-pages.ts, modules/platform/cache-versions.ts, schema 109): every write
 // that can change the list moves a version (triggers, also for writes
 // outside the app's code), the kept answer always equals one computed from
 // scratch, every change of a source changes the ETag, and an unchanged
@@ -9,13 +9,13 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-bootstrap-cache-"));
-const { id, run, one, transaction } = await import("../lib/db");
-const { bootstrap, command } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { bootstrapResponse } = await import("../lib/bootstrap-pages");
-const { withReadMemo } = await import("../lib/read-memo");
+const { id, run, one, transaction } = await import("../modules/platform/db");
+const { bootstrap, command } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { bootstrapResponse } = await import("../modules/workspaces/bootstrap-pages");
+const { withReadMemo } = await import("../modules/platform/read-memo");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();

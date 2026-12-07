@@ -1,13 +1,13 @@
 // Today's journal entry without a connection (#333): the list kept on the
-// device (lib/journal-offline.ts), the command that creates the day once
+// device (modules/journal/journal-offline.ts), the command that creates the day once
 // online and appends the text (journal.roll with `append`), and the
-// commands that need the server (lib/offline-actions.ts).
+// commands that need the server (modules/offline/offline-actions.ts).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 import {
   offlineEntryById,
   offlineEntryCommand,
@@ -18,13 +18,13 @@ import {
   withOfflineEntry,
   withoutOfflineEntry,
   type OfflineJournalEntry,
-} from "../lib/journal-offline";
-import { needsServer, onlineOnlyActions } from "../lib/offline-actions";
-import { queueableActions } from "../lib/offline-queue";
+} from "../modules/journal/journal-offline";
+import { needsServer, onlineOnlyActions } from "../modules/offline/offline-actions";
+import { queueableActions } from "../modules/offline/offline-queue";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-journal-offline-"));
-const { run, id, one, all } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap } = await import("../lib/api");
+const { run, id, one, all } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap } = await import("../modules/platform/api");
 
 const J = "11111111-2222-4333-8444-555555555555";
 const entry = (over: Partial<OfflineJournalEntry> = {}): OfflineJournalEntry => ({

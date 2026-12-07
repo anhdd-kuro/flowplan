@@ -1,15 +1,15 @@
-// "Inhalt melden" (lib/content-reports.ts): a visitor's report of a public
+// "Inhalt melden" (modules/publishing/content-reports.ts): a visitor's report of a public
 // page or form, without an account. JSON from the report form
-// (components/report-form.tsx) answers JSON; the plain form without
+// (modules/publishing/ui/report-form.tsx) answers JSON; the plain form without
 // JavaScript posts application/x-www-form-urlencoded and is sent on to the
 // confirmation (303). No cookie is read or set, no address stored.
 import { z } from "zod";
 import { NextResponse } from "next/server";
-import { checkOrigin, HttpError } from "@/lib/auth";
-import { withRequestLocale } from "@/lib/content-locale";
-import { readTextLimited } from "@/lib/request-body";
-import { serverError } from "@/lib/request-context";
-import { reportHref, submitReport } from "@/lib/content-reports";
+import { checkOrigin, HttpError } from "@/modules/auth/auth";
+import { withRequestLocale } from "@/modules/i18n/content-locale";
+import { readTextLimited } from "@/modules/platform/request-body";
+import { serverError } from "@/modules/platform/request-context";
+import { reportHref, submitReport } from "@/modules/publishing/content-reports";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 

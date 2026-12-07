@@ -40,7 +40,7 @@ test("dialogs stay clear of the status bar and home indicator; related pages fit
   const { db, row } = await setup(page);
   // A long related title must not widen the dialog. The record view gets its
   // related pages with the rest of its surroundings in one request
-  // (GET /api/pages/:id/rows/:rowId/context, lib/record-context.ts); the
+  // (GET /api/pages/:id/rows/:rowId/context, modules/databases/record-context.ts); the
   // part's own endpoint is the fallback.
   const related = {
     semantic: false,
@@ -62,7 +62,7 @@ test("dialogs stay clear of the status bar and home indicator; related pages fit
   await page.waitForTimeout(400); // the dialog rises in
   const dialog = await box(page, ".modal");
   expect(dialog.top).toBeGreaterThanOrEqual(47 + 8);
-  // On a phone the record is a bottom sheet (components/sheet-drag.ts): it
+  // On a phone the record is a bottom sheet (modules/ui/ui/sheet-drag.ts): it
   // stands on the bottom edge and keeps its content above the home indicator.
   expect(dialog.bottom).toBe(0);
   expect(await entry.evaluate((d) => parseFloat(getComputedStyle(d).paddingBottom))).toBeGreaterThanOrEqual(34 + 8);
@@ -79,7 +79,7 @@ test("dialogs stay clear of the status bar and home indicator; related pages fit
   await entry.getByRole("button", { name: `${dateName}: leer, ändern` }).first().click();
   const empty = page.locator(".record-value-editor .date-input[data-placeholder]").first();
   // The hint shows while the field is not focused. Opening focuses it, and
-  // focus lost to the page comes back (components/record-property-value.tsx):
+  // focus lost to the page comes back (modules/databases/ui/record-property-value.tsx):
   // the panel itself takes it instead.
   await expect(empty).toHaveAttribute("data-placeholder", "Datum wählen");
   await expect

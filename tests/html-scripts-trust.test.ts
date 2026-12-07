@@ -1,4 +1,4 @@
-// "Bei dieser Datei immer zulassen" (#425, lib/html-scripts-trust.ts): a
+// "Bei dieser Datei immer zulassen" (#425, modules/viewers/html-scripts-trust.ts): a
 // person remembers an HTML file's scripts in their account (file id and the
 // server's hash of its content); the preview's HEAD request on the signed-in
 // route tells the viewer, nowhere else. Only for that person, only files
@@ -9,18 +9,18 @@ import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 const dir = mkdtempSync(join(tmpdir(), "flowplan-html-trust-"));
 process.env.FLOWPLAN_DATA_DIR = dir;
-const { run, id, one } = await import("../lib/db");
-const { command, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { readableFile } = await import("../lib/file-access");
-const { htmlPreviewResponse, HTML_PREVIEW_REMEMBERED_HEADER } = await import("../lib/html-preview");
-const { htmlScriptsRemembered, htmlScriptsList, htmlScriptsEntries, HTML_SCRIPTS_MAX } = await import("../lib/html-scripts-trust");
-const { commandActionNames } = await import("../lib/openapi");
-const { HttpError } = await import("../lib/auth");
+const { run, id, one } = await import("../modules/platform/db");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { readableFile } = await import("../modules/files/file-access");
+const { htmlPreviewResponse, HTML_PREVIEW_REMEMBERED_HEADER } = await import("../modules/viewers/html-preview");
+const { htmlScriptsRemembered, htmlScriptsList, htmlScriptsEntries, HTML_SCRIPTS_MAX } = await import("../modules/viewers/html-scripts-trust");
+const { commandActionNames } = await import("../modules/platform/openapi");
+const { HttpError } = await import("../modules/auth/auth");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();

@@ -1,4 +1,4 @@
-import { nowText } from "../lib/db-driver/dialect";
+import { nowText } from "../modules/platform/db-driver/dialect";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash, randomBytes } from "node:crypto";
@@ -8,14 +8,14 @@ import { join } from "node:path";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-ai-access-"));
 process.env.APP_URL = "https://flowplan.example.test";
-const { run, one, id } = await import("../lib/db");
-const { createWorkspace, createPage } = await import("../lib/seed");
-const { identityFromToken } = await import("../lib/auth");
-const { command } = await import("../lib/api");
-const { aiMayRead, aiFilter, aiReadablePages, requireAiRead, aiPageAccess } = await import("../lib/ai/access");
-const { aiStatus } = await import("../lib/ai/resolve");
-import type { Identity } from "../lib/types";
-import { filterAsync } from "../lib/each-async";
+const { run, one, id } = await import("../modules/platform/db");
+const { createWorkspace, createPage } = await import("../modules/workspaces/seed");
+const { identityFromToken } = await import("../modules/auth/auth");
+const { command } = await import("../modules/platform/api");
+const { aiMayRead, aiFilter, aiReadablePages, requireAiRead, aiPageAccess } = await import("../modules/ai/access");
+const { aiStatus } = await import("../modules/ai/resolve");
+import type { Identity } from "../modules/shared/types";
+import { filterAsync } from "../modules/shared/each-async";
 
 async function person(name: string): Promise<Identity> {
   const uid = id();

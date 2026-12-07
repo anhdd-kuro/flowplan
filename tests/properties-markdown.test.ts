@@ -1,7 +1,7 @@
 // Property-based tests (fast-check, tests/helpers/properties.ts) of Markdown
 // both ways: random documents of headings, paragraphs, lists, task lists,
 // tables, code, quotes, links and marks with nasty text go to Markdown
-// (lib/markdown.ts) and back (lib/markdown-import.ts). The source view
+// (modules/import-export/markdown.ts) and back (modules/import-export/markdown-import.ts). The source view
 // ("Als Markdown bearbeiten") must give the document back as it was; the
 // export must keep every block's text. Below them, the bugs they found.
 import { test } from "node:test";
@@ -14,10 +14,10 @@ import { check, nastyText } from "./helpers/properties";
 import { documentHtml } from "./helpers/document-arbitrary";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-properties-markdown-"));
 const Y = await import("yjs");
-const { htmlState, stateHtml, htmlJson } = await import("../lib/document-server");
-const { htmlToMarkdown, markdownSource } = await import("../lib/markdown");
-const { markdownToHtml } = await import("../lib/markdown-import");
-const { chatTextToHtml, looksLikeChatText } = await import("../lib/chat-paste");
+const { htmlState, stateHtml, htmlJson } = await import("../modules/documents/document-server");
+const { htmlToMarkdown, markdownSource } = await import("../modules/import-export/markdown");
+const { markdownToHtml } = await import("../modules/import-export/markdown-import");
+const { chatTextToHtml, looksLikeChatText } = await import("../modules/documents/chat-paste");
 
 // The document as stored (HTML → Yjs → HTML).
 const canonical = (html: string) => {

@@ -14,22 +14,22 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-ai-assist-"
 process.env.APP_URL = "https://flowplan.example.test";
 delete process.env.FLOWPLAN_ENCRYPTION_KEY;
 delete process.env.FLOWPLAN_AI;
-const { run, one, id } = await import("../lib/db");
-const { createWorkspace, createPage } = await import("../lib/seed");
-const { identityFromToken } = await import("../lib/auth");
-const { command } = await import("../lib/api");
-const { identityFromApiToken } = await import("../lib/api-tokens");
-const { htmlState } = await import("../lib/document-server");
-const { documentExtensions, documentSchema } = await import("../lib/document-schema");
+const { run, one, id } = await import("../modules/platform/db");
+const { createWorkspace, createPage } = await import("../modules/workspaces/seed");
+const { identityFromToken } = await import("../modules/auth/auth");
+const { command } = await import("../modules/platform/api");
+const { identityFromApiToken } = await import("../modules/auth/api-tokens");
+const { htmlState } = await import("../modules/documents/document-server");
+const { documentExtensions, documentSchema } = await import("../modules/documents/document-schema");
 const { generateJSON } = await import("@tiptap/html/server");
 const { EditorState, TextSelection } = await import("@tiptap/pm/state");
-const prompts = await import("../lib/ai/prompts");
-const insertModule = await import("../lib/ai/insert");
+const prompts = await import("../modules/ai/prompts");
+const insertModule = await import("../modules/ai/insert");
 const { aiMarkdownToHtml, aiInsertTransaction, selectionText } = insertModule;
-const { chunkText, reduceContent, aiSummaryResponse, SUMMARY_LIMITS } = await import("../lib/ai/summarize");
-const { aiWriteResponse } = await import("../lib/ai/write");
-const { htmlText } = await import("../lib/ai/content");
-import type { Identity } from "../lib/types";
+const { chunkText, reduceContent, aiSummaryResponse, SUMMARY_LIMITS } = await import("../modules/ai/summarize");
+const { aiWriteResponse } = await import("../modules/ai/write");
+const { htmlText } = await import("../modules/ai/content");
+import type { Identity } from "../modules/shared/types";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 
 // ---- Prompts ----

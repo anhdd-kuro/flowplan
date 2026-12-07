@@ -8,17 +8,17 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-obsidian-vault-"));
-const { all, one, run, id } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { bootstrap } = await import("../lib/api");
-const { writeZip } = await import("../lib/archive");
-const { importFromSource } = await import("../lib/importers");
-const { convertWikilinks, noteTags, parseObsidian, stripComments, highlights, dataviewQueries, pageMeta, closestPath } = await import("../lib/importers/obsidian");
-const { propertyColumns, MAX_DATABASE_FIELDS } = await import("../lib/importers/property-columns");
-const { importReport } = await import("../lib/importers/types");
-type FrontmatterValue = import("../lib/frontmatter").FrontmatterValue;
+const { all, one, run, id } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { bootstrap } = await import("../modules/platform/api");
+const { writeZip } = await import("../modules/import-export/archive");
+const { importFromSource } = await import("../modules/import-export/importers");
+const { convertWikilinks, noteTags, parseObsidian, stripComments, highlights, dataviewQueries, pageMeta, closestPath } = await import("../modules/import-export/importers/obsidian");
+const { propertyColumns, MAX_DATABASE_FIELDS } = await import("../modules/import-export/importers/property-columns");
+const { importReport } = await import("../modules/import-export/importers/types");
+type FrontmatterValue = import("../modules/import-export/frontmatter").FrontmatterValue;
 
 const vault = (files: Record<string, string | Buffer>) => new Map(Object.entries(files).map(([k, v]) => [k, Buffer.isBuffer(v) ? v : Buffer.from(v)]));
 // A 1×1 PNG.

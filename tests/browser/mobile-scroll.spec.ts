@@ -2,7 +2,7 @@ import { test, expect, type CDPSession, type Page } from "@playwright/test";
 
 // On phones the workspace scrolls its content pane, never the document
 // (html.shell-document in app/globals.css, useShellDocument and
-// guardChromeTouches in components/mobile-tab-bar.tsx). A swipe that started
+// guardChromeTouches in modules/app-shell/ui/mobile-tab-bar.tsx). A swipe that started
 // on the tab bar or the top bar went to the document in iOS web views, which
 // rubber-banded under the fixed bars: the content slid up under the status
 // bar and left an empty gap above the tab bar. Chromium does not rubber-band

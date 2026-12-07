@@ -3,7 +3,7 @@
 // parse sent to /api/command (and the other JSON routes of the general
 // handler); a multipart body that is cut off or has the wrong boundary sent
 // to the phone's capture save and the other form routes
-// (lib/request-body.ts readFormData).
+// (modules/platform/request-body.ts readFormData).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -14,11 +14,11 @@ import { join } from "node:path";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-malformed-bodies-"));
 process.env.APP_URL = "https://flowplan.example.test";
 const { inRequestScope } = await import("./helpers/next-request");
-const { run, id, one, all } = await import("../lib/db");
-const { createSession, cookieName, hash, HttpError } = await import("../lib/auth");
-const { createWorkspace } = await import("../lib/seed");
-const { registerMobileDevice } = await import("../lib/mobile-devices");
-const { readFormData, limitedRequest } = await import("../lib/request-body");
+const { run, id, one, all } = await import("../modules/platform/db");
+const { createSession, cookieName, hash, HttpError } = await import("../modules/auth/auth");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { registerMobileDevice } = await import("../modules/mobile/mobile-devices");
+const { readFormData, limitedRequest } = await import("../modules/platform/request-body");
 const general = await import("../app/api/[...path]/handler");
 const capture = await import("../app/api/mobile/capture/[action]/handler");
 

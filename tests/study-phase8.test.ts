@@ -11,16 +11,16 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-study8-"));
-const { id, run, one, all } = await import("../lib/db");
-const { command, database, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { studyOffline, trainingCards, reviewCosts } = await import("../lib/study");
-const { addDays } = await import("../lib/study-day");
-const { DEFAULT_WEIGHTS, DEFAULT_COSTS, MIN_REVIEWS, memoryOf, optimize, clampWeights } = await import("../lib/fsrs/optimize");
-const { fsrsCardId, replay, schedule } = await import("../lib/fsrs");
+const { id, run, one, all } = await import("../modules/platform/db");
+const { command, database, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { studyOffline, trainingCards, reviewCosts } = await import("../modules/study/study");
+const { addDays } = await import("../modules/study/study-day");
+const { DEFAULT_WEIGHTS, DEFAULT_COSTS, MIN_REVIEWS, memoryOf, optimize, clampWeights } = await import("../modules/study/fsrs/optimize");
+const { fsrsCardId, replay, schedule } = await import("../modules/study/fsrs");
 const { syntheticLog, TRUE_WEIGHTS } = await import("./helpers/fsrs-synthetic");
 
 async function user(name: string): Promise<Identity> {
@@ -54,7 +54,7 @@ async function deck(title: string) {
 }
 const card = async (pageId: string, front: string) => (await act({ action: "row.create", pageId, cells: { title: front, back: `${front}!` } })).id as string;
 // A log written straight into review_log (fast): synthetic cards of
-// lib/fsrs's model, a day per unit of t, ending before today.
+// modules/study/fsrs's model, a day per unit of t, ending before today.
 async function seedLog(who: Identity, pageId: string, cards: { t: number[]; r: number[] }[], source = "web", start = "2025-01-06", rowIds?: string[]) {
   let n = 0;
   for (const c of cards) {
@@ -214,7 +214,7 @@ test("study.params: weights for a deck schedule its cards, offline too; reset go
   // fall relative to now – a fixed gap of a whole day made this flaky.)
   const withDefaults = schedule(memory, 3, now, { retention: 0.9, learningSteps: [1, 10], relearningSteps: [10], maxInterval: 36500 }, { zone }, third).memory.stability;
   assert.ok(Math.abs(withWeights.memory.stability / withDefaults - 1) > 1e-6, `${withWeights.memory.stability} vs ${withDefaults}`);
-  // The offline deck carries them (lib/study-offline.ts schedules with deck.params).
+  // The offline deck carries them (modules/study/study-offline.ts schedules with deck.params).
   const offline: any = await studyOffline(owner, { pageId, zone });
   assert.deepEqual(offline.params.weights, fit.weights);
   assert.equal(offline.model.source, "deck");
@@ -402,8 +402,8 @@ test("parts of a deck: weights per sub-deck, the optimiser on the server, the wo
   assert.ok(Math.abs(Number(state!.stability) - withA) < 1e-6, `${state!.stability} ≈ ${withA}`);
   // Through MCP: fitting with a read token, storing (here: the reset of
   // the part, back to the deck's weights) with a write token.
-  const { handleMcpMessage } = await import("../lib/mcp");
-  const { identityFromApiToken } = await import("../lib/api-tokens");
+  const { handleMcpMessage } = await import("../modules/mcp/mcp");
+  const { identityFromApiToken } = await import("../modules/auth/api-tokens");
   const tokenFor = async (scope: "read" | "write") =>
     (await identityFromApiToken(`Bearer ${((await command(owner, { action: "token.create", name: `MCP ${scope}`, scope })) as { token: string }).token}`))!;
   const tool = async (who: Identity, name: string, args: Record<string, unknown>) => {

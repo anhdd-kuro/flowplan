@@ -9,15 +9,15 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-ai-digest-"
 process.env.APP_URL = "https://flowplan.example.test";
 process.env.FLOWPLAN_AI_REQUESTS_PER_HOUR = "100000";
 delete process.env.FLOWPLAN_AI;
-const { run, one, all, id } = await import("../lib/db");
-const { createWorkspace, createPage } = await import("../lib/seed");
-const { identityFromToken } = await import("../lib/auth");
-const { command } = await import("../lib/api");
-const { prepareAsk, askWorkspaces } = await import("../lib/ai/ask");
-const { setMailSender } = await import("../lib/mail");
-const { setWeeklyDigest, weeklyDigestPrefs, digestDue, localTime, buildWeeklyDigest, queueWeeklyDigests, weeklyDigestMail } = await import("../lib/weekly-digest");
+const { run, one, all, id } = await import("../modules/platform/db");
+const { createWorkspace, createPage } = await import("../modules/workspaces/seed");
+const { identityFromToken } = await import("../modules/auth/auth");
+const { command } = await import("../modules/platform/api");
+const { prepareAsk, askWorkspaces } = await import("../modules/ai/ask");
+const { setMailSender } = await import("../modules/notifications/mail");
+const { setWeeklyDigest, weeklyDigestPrefs, digestDue, localTime, buildWeeklyDigest, queueWeeklyDigests, weeklyDigestMail } = await import("../modules/notifications/weekly-digest");
 const { startOllamaMock } = await import("./helpers/ai-mock");
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 async function person(name: string): Promise<Identity> {
   const uid = id();

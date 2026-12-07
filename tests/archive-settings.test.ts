@@ -9,14 +9,14 @@ import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createHash } from "node:crypto";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-archive-settings-"));
-const { run, id, one } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command } = await import("../lib/api");
-const { exportArchive, importArchive, jsonExportWorkspace, readZip, writeZip } = await import("../lib/archive");
-const fonts = await import("../lib/workspace-fonts");
-const { workspaceLinkRules } = await import("../lib/auto-link-rules");
+const { run, id, one } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command } = await import("../modules/platform/api");
+const { exportArchive, importArchive, jsonExportWorkspace, readZip, writeZip } = await import("../modules/import-export/archive");
+const fonts = await import("../modules/appearance/workspace-fonts");
+const { workspaceLinkRules } = await import("../modules/documents/auto-link-rules");
 
 async function account(name: string) {
   const uid = id();

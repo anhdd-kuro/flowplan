@@ -1,5 +1,5 @@
 // Export / import of the limits and AI settings as one file
-// (lib/limits-file.ts, Administration → Grenzen & Aufbewahrung → Export /
+// (modules/admin/limits-file.ts, Administration → Grenzen & Aufbewahrung → Export /
 // Import): the mapping of plans onto group limits, AI quota rules and model
 // rules, validation errors with their JSON paths, the dry run that writes
 // nothing, one transaction for all, idempotency, removeMissing, the export
@@ -14,16 +14,16 @@ import { onPostgres } from "./helpers/backend";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-limits-file-"));
 process.env.APP_URL = "https://flowplan.example.test";
 delete process.env.FLOWPLAN_AI;
-const { run, one, all, id } = await import("../lib/db");
-const { identityFromToken } = await import("../lib/auth");
-const { command } = await import("../lib/api");
-const { instanceSettings } = await import("../lib/instance-settings");
-const { userLimitDetails } = await import("../lib/user-limits");
-const { quotaRules, quotaSettings } = await import("../lib/ai/quota");
-const { modelRules } = await import("../lib/ai/model-policy");
-const { familyModel, allModel } = await import("../lib/limits-file");
-import type { Identity } from "../lib/types";
-import type { LimitsImportResult } from "../lib/limits-file";
+const { run, one, all, id } = await import("../modules/platform/db");
+const { identityFromToken } = await import("../modules/auth/auth");
+const { command } = await import("../modules/platform/api");
+const { instanceSettings } = await import("../modules/admin/instance-settings");
+const { userLimitDetails } = await import("../modules/admin/user-limits");
+const { quotaRules, quotaSettings } = await import("../modules/ai/quota");
+const { modelRules } = await import("../modules/ai/model-policy");
+const { familyModel, allModel } = await import("../modules/admin/limits-file");
+import type { Identity } from "../modules/shared/types";
+import type { LimitsImportResult } from "../modules/admin/limits-file";
 
 type Json = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 async function person(name: string, groups: string[] = []): Promise<Identity> {

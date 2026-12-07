@@ -1,0 +1,426 @@
+// What the document exports (DOCX, batch PDF, EPUB) have in common: which
+// pages a person may take along, the content of every page as the one
+// sanitised HTML (modules/documents/document-server.ts), and the files behind
+// /api/files/<id> – with the same rights as the Markdown export
+// (modules/import-export/markdown-export.ts): readable pages only, PIN-locked journals and
+// hidden records stay out.
+import { linksFromChips } from "@/modules/documents/page-chip";
+import { withLookups, type Awaitable } from "@/modules/shared/resolve-ahead";
+import { readableDatabase } from "@/modules/databases/field-access";
+import { readFileSync, statSync } from "node:fs";
+import { resolve } from "node:path";
+import { all, one, transaction } from "@/modules/platform/db";
+import { HttpError, appUrl } from "@/modules/auth/auth";
+import { requirePage, pageRole, spaceRole } from "@/modules/workspaces/permissions";
+import { lockedPageIds, requireUnlocked } from "@/modules/journal/journal-extras";
+import { requirePlaintext, requirePlaintextSpace } from "@/modules/auth/e2ee-server";
+import { database, rows } from "@/modules/platform/api";
+import { orderRecordFields } from "@/modules/databases/record-layout";
+import { relatedData } from "@/modules/databases/related-data";
+import { computedCells } from "@/modules/databases/database";
+import { cellText } from "@/modules/databases/cell-text";
+import { sqlTimestampToIso } from "@/modules/shared/date-values";
+import { visibleRows } from "@/modules/databases/row-access";
+import { hiddenFileIds } from "@/modules/databases/row-files";
+import { fileUrls } from "@/modules/databases/file-cells";
+import { cleanHtml, escaped, htmlJson } from "@/modules/documents/document-server";
+import { documentSchema } from "@/modules/documents/document-schema";
+import { whiteboardSnapshotItems } from "@/modules/whiteboards/whiteboard";
+import { whiteboardSvg, type WhiteboardSvgContext } from "@/modules/whiteboards/whiteboard-svg";
+import { ct } from "@/modules/i18n/content-locale";
+import { dashboardSummary } from "@/modules/home/dashboard";
+import { readableRecords, inkPicture, notebookExportHtml, type InkPicture } from "@/modules/notebooks/ink-export";
+import { markdownToHtml } from "./markdown-import";
+import type { Identity, Page, Row, Field, Space } from "@/modules/shared/types";
+import { filterAsync, mapAsync } from "@/modules/shared/each-async";
+import { uploadSource } from "@/modules/files/storage";
+import { createHash } from "node:crypto";
+import { isPlainView, splitViewSource, viewQuery, viewSource } from "@/modules/files/image-view";
+import { fileCredit } from "@/modules/files/file-credits";
+import { imageFileId } from "@/modules/documents/page-appearance";
+import type { CoverCredit } from "@/modules/documents/cover-credit";
+import { exportPicture } from "@/modules/files/image-view-render";
+import { expandQueryBlocks } from "@/modules/documents/query-block-export";
+import { expandPageBlocks } from "@/modules/documents/page-blocks-server";
+import { expandPageEmbeds } from "@/modules/documents/page-embed-export";
+
+export type ExportSelection = {
+  pageId?: string;
+  spaceId?: string;
+  // Sub-pages of the page (a space always comes with everything).
+  children?: boolean;
+  // One record of a database instead of the whole database.
+  rowId?: string;
+  // How many pages one export may hold, and the format's name for the error.
+  maxPages: number;
+  format: string;
+};
+export type ExportPage = {
+  page: Page;
+  // 0 for the root page or a top-level page of the space.
+  depth: number;
+  title: string;
+  // The page's content as sanitised document HTML (databases as a table
+  // with every record's document; whiteboards empty, see `svg`).
+  html: string;
+  // A whiteboard page as a picture; null when the board is empty.
+  svg: string | null;
+  // The cover image, as /api/files/<id>, when the person may see it.
+  cover: string | null;
+  // Who made a cover from the image library (#831, modules/documents/cover-credit.ts).
+  coverCredit?: CoverCredit | null;
+};
+export type ExportFileInfo = { id: string; name: string; mime: string; ext: string };
+export type ExportFile = ExportFileInfo & { bytes: Buffer };
+export type ExportContent = {
+  root: Page | null;
+  space: Space | null;
+  name: string;
+  pages: ExportPage[];
+  // The file behind /api/files/<id> (or such an address), null when the
+  // person may not download it: `fileInfo` only checks, `file` also reads
+  // it (once, kept for the export).
+  fileInfo: (raw: string) => ExportFileInfo | null;
+  file: (raw: string) => ExportFile | null;
+  // A page the person may read, by its id or a #page= link; null otherwise.
+  readable: (idOrUrl: string) => Page | null;
+  // The link to a page in Flowplan.
+  pageUrl: (id: string) => string;
+  // A page's whiteboard picture, for embedded boards.
+  boardSvg: (pageId: string) => string | null;
+  // A drawing block of a document or a sheet of a notebook (modules/notebooks/ink-export.ts).
+  ink: (pageId: string, attrs: { id?: unknown; height?: unknown; paper?: unknown }) => InkPicture | null;
+};
+// The lookups of an export as collectExportContent() answers them: from the
+// database, so they may return a promise. The renderers (EPUB, PDF, Word)
+// are synchronous: withExportLookups() gives them the answers.
+type ExportLookups = Pick<ExportContent, "fileInfo" | "file" | "readable" | "pageUrl" | "boardSvg" | "ink">;
+export type CollectedExport = Omit<ExportContent, keyof ExportLookups> & Awaitable<ExportLookups>;
+export function withExportLookups<T>(content: CollectedExport, render: (content: ExportContent) => T): Promise<T> {
+  const { fileInfo, file, readable, pageUrl, boardSvg, ink, ...data } = content;
+  return withLookups<ExportLookups, T>({ fileInfo, file, readable, pageUrl, boardSvg, ink }, (lookups) => render({ ...data, ...lookups }));
+}
+const MAX_FILE_BYTES = 25 * 1024 * 1024,
+  MAX_TOTAL_BYTES = 100 * 1024 * 1024,
+  MAX_ROWS = 5000;
+export const recordWord = () => ct("Eintrag", "Record");
+const unavailable = () => ct("Nicht verfügbar", "Not available");
+
+const extensions: Record<string, string> = {
+  "image/png": "png",
+  "image/jpeg": "jpg",
+  "image/gif": "gif",
+  "image/webp": "webp",
+  "image/svg+xml": "svg",
+  "image/avif": "avif",
+};
+export const imageExtension = (mime: string) => extensions[mime] || null;
+export const fileId = (raw: string) => {
+  const match = /^(?:https?:\/\/[^/]+)?\/api\/files\/([a-f0-9-]{36})(?:[?#].*)?$/i.exec(raw.trim());
+  return match ? match[1] : null;
+};
+
+// The sanitised HTML as a ProseMirror document, for the format walkers.
+export function documentNode(html: string) {
+  // Page link chips (#466) as the links they are.
+  return linksFromChips(documentSchema().nodeFromJSON(htmlJson(cleanHtml(html) || "<p></p>")));
+}
+
+export async function collectExportContent(user: Identity, options: ExportSelection): Promise<CollectedExport> {
+  return await transaction(async () => await collect(user, options));
+}
+
+async function collect(user: Identity, options: ExportSelection): Promise<CollectedExport> {
+  let space: Space | null = null,
+    root: Page | null = null;
+  if (options.spaceId) {
+    if (options.pageId || options.rowId) throw new HttpError(400, "Entweder eine Seite oder einen Bereich exportieren.");
+    space = await one<Space>("SELECT * FROM spaces WHERE id=? AND deleted_at IS NULL", options.spaceId) || null;
+    if (!space) throw new HttpError(404, "Bereich nicht gefunden.");
+    if (!(await spaceRole(user, space))) throw new HttpError(403, "Keine Berechtigung für diesen Bereich.");
+    // Encrypted spaces leave only as the encrypted archive or decrypted in the browser.
+    await requirePlaintextSpace(space);
+  } else {
+    if (!options.pageId) throw new HttpError(400, "Seite fehlt.");
+    root = await requirePage(user, options.pageId);
+    await requireUnlocked(user, root);
+    await requirePlaintext(root);
+  }
+  if (options.rowId && (root?.kind !== "database" || options.children))
+    throw new HttpError(400, "Nur ein Eintrag einer Datenbank.");
+  const workspaceId = space ? space.workspace_id : root!.workspace_id;
+  const locked = await lockedPageIds(user, workspaceId);
+  const visible = await filterAsync(await all<Page>(
+    "SELECT * FROM pages WHERE workspace_id=? AND deleted_at IS NULL AND synced=0 ORDER BY position,id",
+    workspaceId,
+  ), async (page) => !locked.has(page.id) && await pageRole(user, page));
+  const roots = space ? visible.filter((page) => page.space_id === space.id && !page.parent_id) : [root!];
+  // Depth first, in the order of the page tree.
+  const selected: { page: Page; depth: number }[] = [];
+  const seen = new Set<string>();
+  const walk = (page: Page, depth: number) => {
+    if (seen.has(page.id)) return;
+    seen.add(page.id);
+    selected.push({ page, depth });
+    if (selected.length > options.maxPages)
+      throw new HttpError(413, `Bitte höchstens ${options.maxPages} Seiten je ${options.format}-Export auswählen.`);
+    if (options.children || space)
+      for (const child of visible) if (child.parent_id === page.id) walk(child, depth + 1);
+  };
+  for (const page of roots) walk(page, 0);
+  const pageCache = new Map<string, Page | null>();
+  const readable = async (idOrUrl: string) => {
+    let id = idOrUrl;
+    if (!/^[a-f0-9-]{36}$/i.test(id)) {
+      try {
+        const url = new URL(idOrUrl, appUrl());
+        // Only Flowplan's own page links, not a #page= on another site.
+        id =
+          url.origin === new URL(appUrl()).origin && url.hash.startsWith("#page=")
+            ? new URLSearchParams(url.hash.slice(1)).get("page") || ""
+            : "";
+      } catch {
+        id = "";
+      }
+    }
+    if (!id) return null;
+    if (!pageCache.has(id)) {
+      let page: Page | null = null;
+      try {
+        page = await requirePage(user, id);
+        if (locked.has(page.id)) page = null;
+      } catch {}
+      pageCache.set(id, page);
+    }
+    return pageCache.get(id)!;
+  };
+  const pageUrl = (id: string) => `${appUrl().replace(/\/$/, "")}/#page=${id}`;
+  // A file comes along only if the person could download it: its page is
+  // readable and unlocked, and it does not belong to a private record.
+  const hiddenFiles = new Map<string, Set<string>>();
+  const infos = new Map<string, Promise<ExportFileInfo | null>>();
+  const files = new Map<string, ExportFile | null>();
+  let total = 0;
+  // Once per file, also when asked for it several times at once.
+  const fileInfo = async (raw: string) => {
+    const id = fileId(raw);
+    if (!id) return null;
+    if (!infos.has(id)) infos.set(id, lookUpFile(id));
+    return await infos.get(id)!;
+  };
+  const lookUpFile = async (id: string): Promise<ExportFileInfo | null> => {
+    const row = await one<{ id: string; page_id: string; name: string; mime: string }>("SELECT id,page_id,name,mime FROM files WHERE id=?", id);
+    const owner = row ? (await readable(row.page_id)) : null;
+    if (!row || !owner) return null;
+    try {
+      await requireUnlocked(user, owner);
+    } catch {
+      return null;
+    }
+    if (!hiddenFiles.has(owner.id)) hiddenFiles.set(owner.id, await hiddenFileIds(user, owner));
+    if (hiddenFiles.get(owner.id)!.has(row.id)) return null;
+    const mime = String(row.mime || "application/octet-stream");
+    return { id: row.id, name: row.name, mime, ext: imageExtension(mime) || "bin" };
+  };
+  // A picture as shown (#804): cropped and turned as its address says, or
+  // upright when only its EXIF orientation turns it – drawn once per
+  // export, the stored file stays as it is (modules/files/image-view-render.ts).
+  // The renderers ask for several addresses of one file at once (a cover
+  // and a picture with different views): each file is read once.
+  const drawn = new Map<string, Promise<ExportFile | null>>();
+  const reading = new Map<string, Promise<ExportFile | null>>();
+  const file = async (raw: string): Promise<ExportFile | null> => {
+    const id = fileId(raw);
+    if (!id) return null;
+    if (!reading.has(id)) reading.set(id, storedFile(raw));
+    const original = await reading.get(id)!;
+    if (!original || !imageExtension(original.mime)) return original;
+    const view = splitViewSource(raw).view;
+    const key = `${original.id}?${viewQuery(view)}`;
+    if (!drawn.has(key))
+      drawn.set(
+        key,
+        exportPicture(original.bytes, original.mime, view).then((picture) => {
+          if (!picture) return original;
+          const suffix = isPlainView(view) ? "" : `-${createHash("sha256").update(viewQuery(view)).digest("hex").slice(0, 8)}`;
+          const ext = imageExtension(picture.mime)!;
+          return { id: `${original.id}${suffix}`, name: original.name.replace(/\.[a-z0-9]{2,5}$/i, "") + (suffix ? "-view" : "") + `.${ext}`, mime: picture.mime, ext, bytes: picture.bytes };
+        }),
+      );
+    return await drawn.get(key)!;
+  };
+  const storedFile = async (raw: string) => {
+    const info = await fileInfo(raw);
+    if (!info) return null;
+    if (files.has(info.id)) return files.get(info.id)!;
+    files.set(info.id, null);
+    const source = (await uploadSource(info.id));
+    let size: number;
+    try {
+      const stat = statSync(source);
+      if (!stat.isFile()) throw Error();
+      size = stat.size;
+    } catch {
+      throw new HttpError(409, "Eine referenzierte Datei fehlt. Bitte den Anhang prüfen und den Export erneut starten.");
+    }
+    if (size > MAX_FILE_BYTES) return null;
+    total += size;
+    if (total > MAX_TOTAL_BYTES) throw new HttpError(413, "Anhänge überschreiten 100 MB.");
+    const result: ExportFile = { ...info, bytes: readFileSync(source) };
+    files.set(info.id, result);
+    return result;
+  };
+  const boards = new Map<string, string | null>();
+  const boardSvg = async (pageId: string) => {
+    const page = await readable(pageId);
+    if (!page || page.kind !== "whiteboard") return null;
+    if (!boards.has(page.id)) {
+      const items = await whiteboardSnapshotItems(page);
+      boards.set(
+        page.id,
+        await withLookups<WhiteboardSvgContext, ReturnType<typeof whiteboardSvg>>(
+          {
+            // Pictures on the board go along as data: the SVG is one file.
+            image: async (src) => {
+              const picture = await file(src);
+              return picture && imageExtension(picture.mime)
+                ? `data:${picture.mime};base64,${picture.bytes.toString("base64")}`
+                : /^https?:\/\//.test(src)
+                  ? src
+                  : null;
+            },
+            page: async (id) => {
+              const target = await readable(id);
+              return target ? { title: target.title, kind: target.kind } : null;
+            },
+            record: async (databaseId, rowId) => {
+              const db = await readable(databaseId);
+              if (!db || db.kind !== "database") return null;
+              const row = (await visibleRows(user, db, await rows(db.id))).find((r) => r.id === rowId);
+              if (!row) return null;
+              const fields = (await database(db.id)).fields;
+              return { title: cellText(row.cells[fields[0]?.id || "title"]) || recordWord(), database: db.title };
+            },
+            label: ct,
+          },
+          (lookups) => whiteboardSvg(items, lookups, page.title),
+        ),
+      );
+    }
+    return boards.get(page.id)!;
+  };
+  const members = new Map(
+    (await all<{ id: string; name: string }>(
+      "SELECT u.id,u.name FROM users u JOIN members m ON m.user_id=u.id WHERE m.workspace_id=?",
+      workspaceId,
+    )).map((member) => [member.id, member.name]),
+  );
+  let rowCount = 0;
+  const queryMemo = new Map();
+  // Live embeds (#809) as the embedded content at export time, then query
+  // blocks (#808) as their results.
+  const embedMemo = new Map();
+  const expand = async (host: Page, html: string) => await expandQueryBlocks(user, host, await expandPageEmbeds(user, host.id, html, embedMemo), queryMemo);
+  let name = space ? space.name : root!.title;
+  const pages = await mapAsync(selected, async ({ page, depth }): Promise<ExportPage> => {
+    // A cropped or turned cover (#804) as the address the server draws.
+    const cover = page.cover.startsWith("/api/files/") && await fileInfo(page.cover) ? viewSource(page.cover, splitViewSource(page.cover).view, "?") : null;
+    if (page.kind === "whiteboard") return { page, depth, title: page.title, html: "", svg: await boardSvg(page.id), cover };
+    if (page.kind === "dashboard")
+      return {
+        page,
+        depth,
+        title: page.title,
+        html: (await dashboardSummary(user, page))
+          .map((t) => `<h2>${escaped(t.title)}</h2>` + (t.text ? markdownToHtml(t.text) : `<p><em>${escaped(t.source ? `${t.kind} · ${t.source}` : t.kind)}</em></p>`))
+          .join(""),
+        svg: null,
+        cover,
+      };
+    // A notebook: its sheets as pictures (drawing blocks the exporters draw).
+    if (page.kind === "notebook") return { page, depth, title: page.title, html: await notebookExportHtml(page), svg: null, cover };
+    // Query blocks (#808) as their results for this person, at export time.
+    if (page.kind === "document" || page.kind === "journal" || page.kind === "workflow")
+      return { page, depth, title: page.title, html: await expandPageBlocks(user, page, await expand(page, (await one<{ html: string }>("SELECT html FROM documents WHERE page_id=?", page.id))?.html || "")), svg: null, cover };
+    // A database: its records as a table, then every record's document.
+    // Properties hidden from this person are left out (modules/databases/field-access.ts).
+    const schema = await readableDatabase(user, page, await database(page.id)),
+      fields = schema.fields,
+      related = await relatedData(user, page),
+      visibleRecords = (await visibleRows(user, page, await rows(page.id))).filter((row) => !options.rowId || row.id === options.rowId);
+    if (options.rowId && !visibleRecords.length) throw new HttpError(404, "Datensatz fehlt.");
+    rowCount += visibleRecords.length;
+    if (rowCount > MAX_ROWS) throw new HttpError(413, `Bitte höchstens ${MAX_ROWS.toLocaleString("de-DE")} Datensätze je ${options.format}-Export auswählen.`);
+    const records = await mapAsync(visibleRecords, async (row) => {
+      const computed = computedCells(row, fields, related.related, related.relatedSchemas);
+      const title = cellText(computed[fields[0].id]) || recordWord();
+      const values = await mapAsync(fields, async (field) => await propertyText(computed[field.id], field, related, members));
+      const content = (await one<{ html: string }>("SELECT html FROM row_documents WHERE row_id=?", row.id))?.html ?? row.content ?? "";
+      const body = content.trimStart().startsWith("<") ? await expandPageBlocks(user, page, await expand(page, content)) : content ? `<p>${escaped(content)}</p>` : "";
+      return { row, title, values, body };
+    });
+    const cell = (text: string) => escaped(text).replace(/\n/g, "<br>");
+    let html = "";
+    if (options.rowId) {
+      const record = records[0];
+      name = record.title;
+      // The properties in the record page's order (#305).
+      const listed = orderRecordFields(fields.map((field, index) => ({ id: field.id, name: field.name, value: record.values[index] })), schema.recordLayout?.order);
+      html =
+        `<table><tr><th>${escaped(ct("Eigenschaft", "Property"))}</th><th>${escaped(ct("Wert", "Value"))}</th></tr>` +
+        listed.map((field) => `<tr><td>${cell(field.name)}</td><td>${cell(field.value)}</td></tr>`).join("") +
+        `</table>` +
+        record.body;
+      return { page, depth, title: record.title, html, svg: null, cover };
+    }
+    html =
+      `<table><tr>${fields.map((field) => `<th>${cell(field.name)}</th>`).join("")}</tr>` +
+      records.map((record) => `<tr>${record.values.map((value) => `<td>${cell(value)}</td>`).join("")}</tr>`).join("") +
+      `</table>`;
+    for (const record of records) if (record.body) html += `<h2>${escaped(record.title)}</h2>${record.body}`;
+    return { page, depth, title: page.title, html, svg: null, cover };
+  });
+  // Covers from the image library (#831) keep their attribution.
+  for (const entry of pages) if (entry.cover) entry.coverCredit = await fileCredit(imageFileId(entry.page.cover));
+  const ink = async (pageId: string, attrs: { id?: unknown; height?: unknown; paper?: unknown }) => {
+    const page = await readable(pageId);
+    return page && !locked.has(page.id) ? (await inkPicture(page, attrs, page.kind === "database" ? readableRecords(user, page) : {})) : null;
+  };
+  return { root, space, name, pages, fileInfo, file, readable, pageUrl, boardSvg, ink };
+}
+
+// A property as plain text, like the Markdown export shows it.
+async function propertyText(
+  value: unknown,
+  field: Field,
+  data: { related: Record<string, Row[]>; relatedSchemas: Record<string, Field[]> },
+  members: Map<string, string>,
+) {
+  const values = Array.isArray(value) ? value : value === null || value === undefined ? [] : [value];
+  if (field.type === "relation") {
+    const target = field.relationPage || "",
+      available = data.related[target],
+      titleField = data.relatedSchemas[target]?.[0]?.id || "title";
+    if (!available) return unavailable();
+    return values
+      .map((id) => available.find((row) => row.id === String(id)))
+      .filter((row): row is Row => !!row)
+      .map((row) => cellText(row.cells[titleField]) || recordWord())
+      .join(", ");
+  }
+  if (["person", "created_by", "updated_by"].includes(field.type)) return values.map((id) => members.get(String(id)) || unavailable()).join(", ");
+  if (field.type === "files")
+    return (await mapAsync(fileUrls(value), async (raw) => {
+        const id = fileId(raw);
+        const file = id ? (await one<{ name: string }>("SELECT name FROM files WHERE id=?", id)) : null;
+        return id ? file?.name || ct("Datei nicht verfügbar", "File not available") : raw;
+      }))
+      .join(", ");
+  if (field.type === "checkbox") return value ? ct("Ja", "Yes") : ct("Nein", "No");
+  // Created and edited time as ISO 8601 instants, like dates with time.
+  if (field.type === "created_at" || field.type === "updated_at") return cellText(sqlTimestampToIso(value));
+  if (field.type === "checklist")
+    return (values as { text?: string; done?: boolean }[]).map((item) => `${item?.done ? "☑" : "☐"} ${item?.text || ""}`).join("\n");
+  if (value === "#ACCESS") return unavailable();
+  return cellText(value);
+}

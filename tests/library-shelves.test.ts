@@ -1,5 +1,5 @@
 // The workspace's library (#329 follow-up): every library space a shelf,
-// the person's own and the shared ones (lib/library.ts libraryShelves),
+// the person's own and the shared ones (modules/documents/library.ts libraryShelves),
 // "Weiterlesen" (readingNow), the place of a page in its book
 // (libraryIndex), GET /api/library (libraryOverview) and the search over
 // all shelves grouped by level (searchLibrary) – with the permissions of
@@ -10,19 +10,19 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-library-shelves-"));
-// Counts the statements (lib/runtime-metrics.ts) for the 1,000-page test.
+// Counts the statements (modules/platform/runtime-metrics.ts) for the 1,000-page test.
 process.env.FLOWPLAN_METRICS_LOOP = "1";
-const { id, run } = await import("../lib/db");
-const { command } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { withReadMemo } = await import("../lib/read-memo");
-const { startRuntimeMetrics } = await import("../lib/runtime-metrics");
-const { libraryOverview, searchLibrary, spaceLibrary, LIBRARY_GROUP_LIMIT } = await import("../lib/library-server");
-const { refreshSearchIndex, drainSearchIndex } = await import("../lib/search-index");
-const { libraryIndex, libraryShelves, readingNow, LIBRARY_HOME } = await import("../lib/library");
-const { stepOf } = await import("../lib/history-nav");
+const { id, run } = await import("../modules/platform/db");
+const { command } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { withReadMemo } = await import("../modules/platform/read-memo");
+const { startRuntimeMetrics } = await import("../modules/platform/runtime-metrics");
+const { libraryOverview, searchLibrary, spaceLibrary, LIBRARY_GROUP_LIMIT } = await import("../modules/documents/library-server");
+const { refreshSearchIndex, drainSearchIndex } = await import("../modules/search/search-index");
+const { libraryIndex, libraryShelves, readingNow, LIBRARY_HOME } = await import("../modules/documents/library");
+const { stepOf } = await import("../modules/app-shell/history-nav");
 startRuntimeMetrics();
 // Statements are counted where runtime metrics run (FLOWPLAN_METRICS_LOOP=1);
 // elsewhere (the PostgreSQL job) only the results are checked.
@@ -269,7 +269,7 @@ test("a library of 1,000 pages on several shelves: bounded statements, fast", as
   const measure = async <T,>(fn: () => Promise<T>) => {
     const before = statements();
     const start = performance.now();
-    // As in an API request (lib/content-locale.ts): one read memo.
+    // As in an API request (modules/i18n/content-locale.ts): one read memo.
     const value = await withReadMemo(fn);
     return { value, statements: statements() - before, ms: performance.now() - start };
   };

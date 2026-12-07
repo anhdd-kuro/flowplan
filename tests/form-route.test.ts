@@ -7,16 +7,16 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createHash, randomUUID } from "node:crypto";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-form-route-"));
 process.env.APP_URL = "https://flowplan.example.test";
-const { id, one, run } = await import("../lib/db");
-const { command, bootstrap, database } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { createApiToken } = await import("../lib/api-tokens");
-const { formSettings } = await import("../lib/forms");
-const { setUserLimits, userBytes } = await import("../lib/user-limits");
+const { id, one, run } = await import("../modules/platform/db");
+const { command, bootstrap, database } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { createApiToken } = await import("../modules/auth/api-tokens");
+const { formSettings } = await import("../modules/forms/forms");
+const { setUserLimits, userBytes } = await import("../modules/admin/user-limits");
 const route = await import("../app/api/forms/[token]/handler");
 
 const sha = (value: string) => createHash("sha256").update(value).digest("hex");
@@ -123,7 +123,7 @@ test("signed-in uploads count against the personal storage limit, named and anon
 });
 
 test("a required property that later gets a write rule is no longer asked nor required", async () => {
-  const { saveFormSubmission } = await import("../lib/forms");
+  const { saveFormSubmission } = await import("../modules/forms/forms");
   const pageId = (await act({ action: "page.create", workspaceId: wid, spaceId: sid, kind: "database", title: "Feedback" })).id as string;
   let db = await database(pageId);
   const title = db.fields[0].id;

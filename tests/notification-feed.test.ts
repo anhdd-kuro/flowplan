@@ -1,17 +1,17 @@
-// GET /api/notifications (lib/notification-feed.ts): what the desktop app
+// GET /api/notifications (modules/notifications/notification-feed.ts): what the desktop app
 // polls instead of Web Push.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-feed-"));
-const { run, id } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap, database } = await import("../lib/api");
-const { notificationFeed } = await import("../lib/notification-feed");
-const { withContentLocale } = await import("../lib/content-locale");
+const { run, id } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap, database } = await import("../modules/platform/api");
+const { notificationFeed } = await import("../modules/notifications/notification-feed");
+const { withContentLocale } = await import("../modules/i18n/content-locale");
 
 async function account(name: string) {
   const uid = id();

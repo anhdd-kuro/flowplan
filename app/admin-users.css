@@ -1,4 +1,4 @@
-/* Administration → Benutzer (components/settings/admin/users.tsx): a dense,
+/* Administration → Benutzer (modules/settings/ui/admin/users.tsx): a dense,
    sortable and paged table of the accounts that scrolls sideways with the
    person column held in place, a card list with a sort choice on phones,
    and one account in a side panel (a bottom sheet on phones). Prefix ux-.
@@ -986,7 +986,7 @@
     inset: -13px;
   }
 }
-/* Directory groups by hand (#451, components/settings/admin/directory-groups.tsx):
+/* Directory groups by hand (#451, modules/settings/ui/admin/directory-groups.tsx):
    a person's groups with their sources, "Zu Gruppe hinzufügen", and the
    members dialog of a directory group. */
 .dir-groups-head {

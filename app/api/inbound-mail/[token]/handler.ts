@@ -1,20 +1,20 @@
-// Incoming e-mail from a mail provider (lib/inbound-mail.ts): Mailgun,
+// Incoming e-mail from a mail provider (modules/capture/inbound-mail.ts): Mailgun,
 // Postmark, SendGrid Inbound Parse, a Cloudflare Email Worker or anything
 // posting the generic JSON/multipart format or a raw message/rfc822 body.
 // The secret token in the path authenticates; an optional signing key adds
 // an HMAC check. Answers 2xx for stored, duplicate and rejected mail, so
 // providers do not retry; 429/413 ask them to try again later.
-import { serverError } from "@/lib/request-context";
+import { serverError } from "@/modules/platform/request-context";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { HttpError, refuseWhileReadOnly } from "@/lib/auth";
+import { HttpError, refuseWhileReadOnly } from "@/modules/auth/auth";
 import {
   INBOUND_REQUEST_BYTES,
   inboundAddressByToken,
   parseInboundPayload,
   receiveInboundMail,
   verifyInboundSignature,
-} from "@/lib/inbound-mail";
+} from "@/modules/capture/inbound-mail";
 
 export const dynamic = "force-dynamic";
 
@@ -41,7 +41,7 @@ async function limitedBody(req: Request) {
 
 export async function POST(req: Request, { params }: { params: Promise<{ token: string }> }) {
   try {
-    // Not during an instance move (lib/instance-read-only.ts): the sender retries.
+    // Not during an instance move (modules/admin/instance-read-only.ts): the sender retries.
     await refuseWhileReadOnly(req);
     const { token } = await params;
     const address = await inboundAddressByToken(token);

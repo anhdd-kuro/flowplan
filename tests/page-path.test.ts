@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { collapsePath, isMore, structuralPath, type PathPage } from "../lib/page-path";
-import { pageLocationHash, parsePageLocation, loginReturnPath } from "../lib/page-location";
-import { stepOf } from "../lib/history-nav";
+import { collapsePath, isMore, structuralPath, type PathPage } from "../modules/documents/page-path";
+import { pageLocationHash, parsePageLocation, loginReturnPath } from "../modules/documents/page-location";
+import { stepOf } from "../modules/app-shell/history-nav";
 
 const id = (n: number) => `${String(n).padStart(8, "0")}-1111-4111-8111-111111111111`;
 const row = "22222222-2222-4222-8222-222222222222";

@@ -1,4 +1,4 @@
-// PDFs on whiteboards (#455, lib/whiteboard-pdf-pages.ts): page ranges as
+// PDFs on whiteboards (#455, modules/whiteboards/whiteboard-pdf-pages.ts): page ranges as
 // typed in the page picker, the pages an element shows and steps through,
 // and the size a page is drawn at for the zoom (sharp, but within limits).
 import { test } from "node:test";
@@ -14,8 +14,8 @@ import {
   steppedPage,
   storedPages,
   zoomStep,
-} from "../lib/whiteboard-pdf-pages";
-import { boardExtras } from "../lib/whiteboard-embeds";
+} from "../modules/whiteboards/whiteboard-pdf-pages";
+import { boardExtras } from "../modules/whiteboards/whiteboard-embeds";
 
 test("page ranges read like a print dialog's and write back short", () => {
   assert.deepEqual(parsePageRanges("1-3, 7", 10), [1, 2, 3, 7]);

@@ -1,5 +1,5 @@
 // Server side of pictures, stickers and own paper templates in notebooks
-// (lib/notebook-library.ts, lib/page-ink-store.ts, lib/notebook.ts):
+// (modules/notebooks/notebook-library.ts, modules/notebooks/page-ink-store.ts, modules/notebooks/notebook.ts):
 // pictures only of the page's own files, kept for clients that do not know
 // them, stickers per person, templates per workspace with their rights,
 // quota and PDF pages, copies onto the page that outlive the template,
@@ -11,22 +11,22 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { deflateSync } from "node:zlib";
 import { PDFDocument } from "pdf-lib";
-import type { Identity, Page } from "../lib/types";
+import type { Identity, Page } from "../modules/shared/types";
 import { samplePdf } from "./helpers/pdf";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-notebook-library-"));
-const { run, id, one, all, transaction } = await import("../lib/db");
-const { notebookSheets } = await import("../lib/notebook");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap } = await import("../lib/api");
-const { storeUpload } = await import("../lib/page-upload");
-const store = await import("../lib/page-ink-store");
-const library = await import("../lib/notebook-library");
-const { usedFileIds } = await import("../lib/file-usage");
-const { workspaceBytes } = await import("../lib/instance-ops");
-const { duplicatePageTree } = await import("../lib/page-tree");
-const { inkPicture } = await import("../lib/ink-export");
-const { emptyInk, withPage } = await import("../lib/ink/model");
-type InkImage = import("../lib/ink/model").InkImage;
+const { run, id, one, all, transaction } = await import("../modules/platform/db");
+const { notebookSheets } = await import("../modules/notebooks/notebook");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { storeUpload } = await import("../modules/files/page-upload");
+const store = await import("../modules/notebooks/page-ink-store");
+const library = await import("../modules/notebooks/notebook-library");
+const { usedFileIds } = await import("../modules/files/file-usage");
+const { workspaceBytes } = await import("../modules/admin/instance-ops");
+const { duplicatePageTree } = await import("../modules/documents/page-tree");
+const { inkPicture } = await import("../modules/notebooks/ink-export");
+const { emptyInk, withPage } = await import("../modules/notebooks/ink/model");
+type InkImage = import("../modules/notebooks/ink/model").InkImage;
 
 async function account(name: string) {
   const uid = id();

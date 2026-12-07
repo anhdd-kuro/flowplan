@@ -56,7 +56,7 @@ async function openDay(page: Page, html: string, title: string) {
   const boot = await (await page.request.get("/api/bootstrap")).json();
   const journal = await command({ action: "page.create", workspaceId: boot.workspace.id, spaceId: boot.spaces[0].id, title, kind: "journal" });
   const { dayId } = await command({ action: "journal.roll", workspaceId: boot.workspace.id, pageId: journal.id, date: localDay(new Date()) });
-  const { htmlState } = await import("../../lib/document-server");
+  const { htmlState } = await import("../../modules/documents/document-server");
   const generation = (await (await page.request.get(`/api/pages/${dayId}`)).json()).generation;
   await command({ action: "document.sync", workspaceId: boot.workspace.id, pageId: dayId, generation, update: Buffer.from(htmlState(html)).toString("base64") });
   await page.goto(`/#page=${journal.id}`);

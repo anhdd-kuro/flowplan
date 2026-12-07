@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Writes facts.json in the repository root from lib/facts.ts – the counts
+// Writes facts.json in the repository root from modules/platform/facts.ts – the counts
 // the website and the documentation quote (views, property types, question
 // types, languages …). Run it after changing one of the lists it counts:
 //
@@ -11,7 +11,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const target = fileURLToPath(new URL("../facts.json", import.meta.url));
-const { factsJson } = await import("../lib/facts.ts");
+const { factsJson } = await import("../modules/platform/facts.ts");
 const next = factsJson();
 let current = "";
 try {

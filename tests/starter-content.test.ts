@@ -1,4 +1,4 @@
-// Starter content for new accounts (#381, lib/starter-content.ts): the
+// Starter content for new accounts (#381, modules/workspaces/starter-content.ts): the
 // pages of a space an administrator chose are copied into every new
 // personal workspace – nested pages, databases with records, fields and
 // views, files – without comments, history, shares or permissions; the
@@ -8,15 +8,15 @@ import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-starter-"));
-const { one, all, run, id } = await import("../lib/db");
-const { createWorkspace, ensureWorkspace } = await import("../lib/seed");
-const { command, database } = await import("../lib/api");
-const { upsertUser } = await import("../lib/auth");
-const { instanceSettings } = await import("../lib/instance-settings");
-const { starterSpaceStatus, starterSpaceChoices } = await import("../lib/starter-content");
-const { htmlState } = await import("../lib/document-server");
+const { one, all, run, id } = await import("../modules/platform/db");
+const { createWorkspace, ensureWorkspace } = await import("../modules/workspaces/seed");
+const { command, database } = await import("../modules/platform/api");
+const { upsertUser } = await import("../modules/auth/auth");
+const { instanceSettings } = await import("../modules/admin/instance-settings");
+const { starterSpaceStatus, starterSpaceChoices } = await import("../modules/workspaces/starter-content");
+const { htmlState } = await import("../modules/documents/document-server");
 
 async function user(name: string, isAdmin = false): Promise<Identity> {
   const uid = id();
@@ -199,7 +199,7 @@ test("a gone space or a failing copy falls back to the built-in pages", async ()
 });
 
 test("demo accounts keep their own examples", async () => {
-  // lib/demo.ts builds its workspace with createWorkspace, not ensureWorkspace.
+  // modules/auth/demo.ts builds its workspace with createWorkspace, not ensureWorkspace.
   const demo = await user("Demo");
   const ws = await createWorkspace(demo.id, "Demo");
   assert.deepEqual(await titles(ws), ["Willkommen bei Flowplan"]);

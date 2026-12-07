@@ -4,14 +4,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as Y from "yjs";
-import { checkGraph, emptyGraph, issueMessage, parseGraph, type WorkflowGraph } from "../lib/workflows/graph";
-import { fromDisplay, parseTemplate, renderTemplate, renderText, renderValue, toDisplay, valueText, PlaceholderError, headerSafe, type RenderScope } from "../lib/workflows/placeholders";
-import { coerceToField, ValueError, toNumber } from "../lib/workflows/values";
-import { automationToGraph, graphToAutomation } from "../lib/workflows/legacy";
-import { draftGraph, graphDoc, writeGraph } from "../lib/workflows/draft";
-import { catalogJson, NODE_TYPES } from "../lib/workflows/catalog";
-import { automationSchema } from "../lib/database-settings-schema";
-import type { Field } from "../lib/types";
+import { checkGraph, emptyGraph, issueMessage, parseGraph, type WorkflowGraph } from "../modules/workflows/graph";
+import { fromDisplay, parseTemplate, renderTemplate, renderText, renderValue, toDisplay, valueText, PlaceholderError, headerSafe, type RenderScope } from "../modules/workflows/placeholders";
+import { coerceToField, ValueError, toNumber } from "../modules/workflows/values";
+import { automationToGraph, graphToAutomation } from "../modules/workflows/legacy";
+import { draftGraph, graphDoc, writeGraph } from "../modules/workflows/draft";
+import { catalogJson, NODE_TYPES } from "../modules/workflows/catalog";
+import { automationSchema } from "../modules/databases/database-settings-schema";
+import type { Field } from "../modules/shared/types";
 
 const node = (id: string, type: string, config: Record<string, unknown> = {}, label = id) => ({ id, type, typeVersion: 1, label, note: "", position: { x: 0, y: 0 }, disabled: false, config });
 const edge = (id: string, from: string, to: string, port = "out") => ({ id, from: { node: from, port }, to: { node: to, port: "in" as const } });

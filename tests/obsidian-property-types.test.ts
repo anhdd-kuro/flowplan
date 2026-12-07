@@ -7,14 +7,14 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-obsidian-types-"));
-const { all, run, id } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { bootstrap } = await import("../lib/api");
-const { writeZip } = await import("../lib/archive");
-const { importFromSource } = await import("../lib/importers");
-const { inferPropertyTypes, obsidianTypes, SELECT_MAX_OPTIONS, MAX_CHOICE_LENGTH } = await import("../lib/frontmatter-types");
+const { all, run, id } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { bootstrap } = await import("../modules/platform/api");
+const { writeZip } = await import("../modules/import-export/archive");
+const { importFromSource } = await import("../modules/import-export/importers");
+const { inferPropertyTypes, obsidianTypes, SELECT_MAX_OPTIONS, MAX_CHOICE_LENGTH } = await import("../modules/import-export/frontmatter-types");
 
 const hintsOf = (...args: Parameters<typeof inferPropertyTypes>) => Object.fromEntries(inferPropertyTypes(...args));
 

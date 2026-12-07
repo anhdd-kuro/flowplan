@@ -8,14 +8,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { inflateRawSync } from "node:zlib";
-import { resolveDropped, takeDropped, FolderNotUploadable } from "../lib/dropped-files";
-import { zipPackage, type DirectoryEntryLike, type EntryLike } from "../lib/package-zip";
-import { ensureReadable, explainFailure, isPackageName, UnreadableFile } from "../lib/unreadable-file";
-import { sendWithProgress, postUpload } from "../lib/upload-progress";
-import { uploadInParts } from "../lib/chunked-upload-client";
-import { crc32, storedZip } from "../lib/stored-zip";
-import { officeKindOf } from "../lib/office-files";
-import { readPages } from "../lib/pages-reader";
+import { resolveDropped, takeDropped, FolderNotUploadable } from "../modules/files/dropped-files";
+import { zipPackage, type DirectoryEntryLike, type EntryLike } from "../modules/files/package-zip";
+import { ensureReadable, explainFailure, isPackageName, UnreadableFile } from "../modules/files/unreadable-file";
+import { sendWithProgress, postUpload } from "../modules/files/upload-progress";
+import { uploadInParts } from "../modules/files/chunked-upload-client";
+import { crc32, storedZip } from "../modules/import-export/stored-zip";
+import { officeKindOf } from "../modules/viewers/office-files";
+import { readPages } from "../modules/viewers/pages-reader";
 import { pagesParts, zipOf, LETTER } from "./helpers/pages-fixture";
 
 // A tree of FileSystemEntry look-alikes: a folder's entries come in

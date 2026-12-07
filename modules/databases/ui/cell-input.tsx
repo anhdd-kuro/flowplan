@@ -1,0 +1,807 @@
+"use client";
+import { choiceChipClass, optionColor } from "@/modules/databases/option-colors";
+import { useT } from "@/modules/i18n/ui/i18n";
+import { Select } from "@/modules/ui/ui/select";
+import { useState, useEffect, useRef, type ComponentProps, type KeyboardEvent, type ReactNode } from "react";
+import { isEmptyValue } from "@/modules/databases/empty-value";
+import { isRequired } from "@/modules/databases/field-required";
+import { InlineText } from "./inline-text";
+import { fieldUnit, ratingMax, stripUnit } from "@/modules/databases/field-format";
+import { parseNumber } from "@/modules/databases/table-database";
+import DateInput from "./date-input";
+import { useInlineCell } from "./inline-cell-editor";
+import { cellText } from "@/modules/databases/database";
+import {
+  fileIdOf,
+  fileLabel,
+  fileRefSchema,
+  fileUrls,
+  MAX_CELL_FILES,
+} from "@/modules/databases/file-cells";
+import type { Field, Row, User } from "@/modules/shared/types";
+import { useSprints } from "./sprint-context";
+import { aliasList } from "@/modules/documents/aliases";
+import { isLinkField } from "@/modules/databases/cell-links";
+import { LinkInput } from "./link-cell";
+import { TagCellInput } from "./tag-cell-input";
+import { OptionInput, type CreateOption } from "./option-picker";
+import { isMultiPerson, personIds } from "@/modules/databases/person-values";
+import { PageIcon } from "@/modules/ui/ui/ui";
+import { Cube, Eye } from "@phosphor-icons/react";
+import { isModelName } from "@/modules/viewers/model-formats";
+import { isHtmlName } from "@/modules/viewers/html-files";
+import { openHtml } from "@/modules/viewers/ui/html-viewer";
+import { isPreviewableSheet } from "@/modules/viewers/sheet-files";
+import { openSheet } from "@/modules/viewers/ui/sheet-viewer";
+import { isPreviewableOffice } from "@/modules/viewers/office-files";
+import { openOffice } from "@/modules/viewers/ui/office-viewer";
+import { fileImageProps } from "./file-image-viewer";
+export type CellFile = { url: string; name: string; mime: string };
+// The editor of formatted text (#126) loads with the first text cell that
+// is edited (TipTap is shared with the comment composer's chunk). Without a
+// connection it may not load (no offline copy on this device): the cell then
+// takes the plain text field instead of taking the whole view down, and the
+// next edit tries again.
+const loadRichTextEditor = () => import("./rich-text-editor");
+let richTextEditor: Awaited<ReturnType<typeof loadRichTextEditor>>["default"] | null = null;
+function useRichTextEditor(wanted: boolean) {
+  const [editor, setEditor] = useState(() => richTextEditor);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (!wanted || editor) return;
+    let live = true;
+    loadRichTextEditor().then(
+      (m) => {
+        richTextEditor = m.default;
+        if (live) setEditor(() => m.default);
+      },
+      () => live && setFailed(true),
+    );
+    return () => {
+      live = false;
+    };
+  }, [wanted, editor]);
+  return { editor, failed };
+}
+// The label around a CellInput – or, for a date, a group that looks the same:
+// a <label> passes taps on the date's buttons ("Datum entfernen", the time
+// switch) to the date input in WebKit, which opens the picker instead.
+// Tag-backed multi-selects (chips with remove buttons) are no <label> either:
+// a tap on "+ Tag" would remove the first tag.
+// People of a property with "Mehrere Personen" (#535) neither.
+export function FieldLabel({ field, children }: { field: Pick<Field, "type" | "tagOptions" | "multiPerson">; children: ReactNode }) {
+  return field.type === "date" || (field.type === "multiselect" && field.tagOptions) || isMultiPerson(field) ? <div className="field-group">{children}</div> : <label>{children}</label>;
+}
+// A stored record's value (`keepRequired`): a required property (#443,
+// modules/databases/field-required.ts) that has a value is not offered empty – a select
+// has no empty choice, the picker no ✕ for the last option – and an edit
+// that would clear it anyway (a text deleted) is not saved: the field
+// shows the value again with the server's message. Values already empty
+// may stay so. Forms and bulk changes leave it out.
+export function CellInput({ keepRequired, ...props }: ComponentProps<typeof CellInputBody> & { keepRequired?: boolean }) {
+  const t = useT();
+  const { field, value, onChange } = props;
+  const keep = !!keepRequired && isRequired(field) && !isEmptyValue(value, field.type);
+  const [refused, setRefused] = useState(false);
+  // Remounting the editor shows the stored value again.
+  const [reset, setReset] = useState(0);
+  useEffect(() => setRefused(false), [value]);
+  const change = (next: unknown) => {
+    if (keep && isEmptyValue(next, field.type)) {
+      setRefused(true);
+      setReset((n) => n + 1);
+      return undefined;
+    }
+    setRefused(false);
+    return onChange(next);
+  };
+  return (
+    <>
+      <CellInputBody key={reset} {...props} keep={keep} onChange={change} />
+      {refused && keep && (
+        <span className="cell-required-error" role="alert">
+          {t(`„${field.name}“ ist ein Pflichtfeld und kann nicht leer sein.`, `“${field.name}” is required and cannot be empty.`)}
+        </span>
+      )}
+    </>
+  );
+}
+function CellInputBody({
+  field: f,
+  value,
+  members,
+  related,
+  disabled,
+  onChange,
+  commit = "blur",
+  upload,
+  files = [],
+  placeholder,
+  links = false,
+  editing,
+  onCancel,
+  formatted,
+  multiline = false,
+  optionPicker,
+  keep = false,
+}: {
+  // A required property's value that may not become empty (CellInput).
+  keep?: boolean;
+  // Select and multi-select values with the search (#423,
+  // modules/databases/ui/option-picker.tsx) – in the database's own views; `create`
+  // for people who may change its properties. Left out (forms, bulk
+  // changes, shared records): the plain list and checkboxes.
+  optionPicker?: { create?: CreateOption };
+  // A formatted text property (#126, modules/databases/inline-markdown.ts) edited with
+  // its formatting. Left out for the title, page properties and forms
+  // (answers are plain text; the server escapes them).
+  formatted?: boolean;
+  // Rich text: Enter makes a line break (the record) instead of ending the
+  // edit (a table cell).
+  multiline?: boolean;
+  // Link properties (url, email, phone) as links with a pencil to edit
+  // (records, list editors, table cells); forms keep the plain input.
+  links?: boolean;
+  // With links: open in the input, focused (a table cell that was clicked).
+  editing?: boolean;
+  // With links: the edit ended without a change (Escape and the like).
+  onCancel?: () => void;
+  // Uploads a file to the database page and returns its URL.
+  upload?: (file: File) => Promise<string>;
+  files?: CellFile[];
+  // Text fields: what an empty field says (default "Empty", as in a table).
+  placeholder?: string;
+  commit?: "change" | "blur";
+  field: Field;
+  value: unknown;
+  members: User[];
+  related: Record<string, Row[]>;
+  disabled?: boolean;
+  onChange: (v: unknown) => void | Promise<unknown>;
+}) {
+  const t = useT();
+  const sprints = useSprints();
+  const inCell = useInlineCell();
+  const rich = useRichTextEditor(f.type === "text" && !!formatted);
+  const [draft, setDraft] = useState(cellText(value));
+  // What was typed into a plain field (commit "blur") and not saved yet.
+  const unsaved = useRef<{ value: unknown } | null>(null);
+  useEffect(() => {
+    setDraft(cellText(value));
+    unsaved.current = null;
+  }, [value]);
+  // Plain fields saved on blur: Enter saves too and, without a change, ends
+  // the edit (a table cell closes) – as in the other cell editors.
+  // Escape in an edited cell (#711) drops what was typed and ends the edit.
+  const discarded = useRef(false);
+  const enterSaves = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.nativeEvent.isComposing) return;
+    // The cell's editor (modules/databases/ui/inline-cell-editor.tsx) closes on it.
+    if (e.key === "Escape" && inCell) {
+      discarded.current = true;
+      unsaved.current = null;
+      return;
+    }
+    if (e.key !== "Enter" || commit !== "blur") return;
+    e.preventDefault();
+    e.currentTarget.blur();
+    if (draft === cellText(value)) onCancel?.();
+  };
+  // They also save when they unmount: a record closed with Escape or a
+  // click outside removes the field without a blur.
+  const latestChange = useRef(onChange);
+  useEffect(() => {
+    latestChange.current = onChange;
+  });
+  useEffect(
+    () => () => {
+      if (unsaved.current) void latestChange.current(unsaved.current.value);
+    },
+    [],
+  );
+  const blurred = (v: unknown) => {
+    unsaved.current = null;
+    if (discarded.current) return;
+    if (commit === "blur") onChange(v);
+  };
+  if (f.type === "date")
+    return (
+      <DateInput
+        name={f.name}
+        value={value}
+        disabled={disabled}
+        onChange={onChange}
+        commit={commit}
+        allowTime={!f.noTime}
+      />
+    );
+  if (f.type === "number" && f.rollupDisplay === "rating") {
+    const max = ratingMax(f),
+      current = typeof value === "number" ? value : 0;
+    return (
+      <span className="rating-input" role="radiogroup" aria-label={f.name}>
+        {Array.from({ length: max }, (_, i) => i + 1).map((n) => (
+          <button
+            key={n}
+            type="button"
+            role="radio"
+            aria-checked={current === n}
+            aria-label={n === 1 ? t("1 Stern", "1 star") : t(`${n} Sterne`, `${n} stars`)}
+            className={n <= current ? "on" : ""}
+            disabled={disabled}
+            // Choosing the current rating again clears it.
+            onClick={() => void onChange(current === n ? null : n)}
+          >
+            ★
+          </button>
+        ))}
+      </span>
+    );
+  }
+  if (f.type === "checkbox")
+    return (
+      <input
+        type="checkbox"
+        aria-label={f.name}
+        disabled={disabled}
+        checked={!!value}
+        onChange={(e) => onChange(e.target.checked)}
+      />
+    );
+  if (f.type === "files")
+    return (
+      <FilesInput
+        name={f.name}
+        value={value}
+        disabled={disabled}
+        upload={upload}
+        files={files}
+        onChange={onChange}
+      />
+    );
+  if (f.type === "relation") {
+    return (
+      <RelationPicker
+        key={f.id}
+        name={f.name}
+        rows={related[f.relationPage || ""]}
+        value={Array.isArray(value) ? (value as string[]) : []}
+        disabled={disabled}
+        single={!!f.parent}
+        onChange={onChange}
+      />
+    );
+  }
+  if (f.type === "sprint")
+    return (
+      <Select aria-label={f.name} disabled={disabled} autoFocus={!!editing} value={cellText(value)} onChange={(e) => onChange(e.target.value)}>
+        <option value="">{t("Backlog (kein Sprint)", "Backlog (no sprint)")}</option>
+        {sprints
+          .filter((s) => s.state !== "closed" || s.id === value)
+          .map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.name}
+              {s.state === "active" ? t(" (läuft)", " (active)") : ""}
+            </option>
+          ))}
+      </Select>
+    );
+  // "Mehrere Personen" (#535): the members as chips with ✕ and a search.
+  if (isMultiPerson(f))
+    return (
+      <OptionInput
+        field={f}
+        value={value}
+        disabled={disabled}
+        editing={editing}
+        keep={keep}
+        people={members.map((u) => ({ id: u.id, name: u.name }))}
+        onChange={onChange}
+        onCancel={onCancel}
+      />
+    );
+  if (optionPicker && (f.type === "select" || (f.type === "multiselect" && !f.tagOptions)))
+    return (
+      <OptionInput
+        field={f}
+        value={value}
+        disabled={disabled}
+        editing={editing}
+        create={optionPicker.create}
+        keep={keep}
+        onChange={onChange}
+        onCancel={onCancel}
+      />
+    );
+  if (["select", "person"].includes(f.type)) {
+    const options =
+      f.type === "person"
+        ? members.map((u) => ({ id: u.id, name: u.name }))
+        : (f.options || []).map((s) => ({ id: s, name: s }));
+    return (
+      <Select
+        aria-label={f.name}
+        disabled={disabled}
+        autoFocus={!!editing}
+        value={f.type === "person" ? (personIds(value)[0] ?? "") : cellText(value)}
+        onChange={(e) => onChange(e.target.value)}
+      >
+        {!keep && <option value="">{t("Auswählen …", "Select …")}</option>}
+        {options.map((o) => (
+          <option key={o.id} value={o.id}>
+            {o.name}
+          </option>
+        ))}
+      </Select>
+    );
+  }
+  // The workspace's tags as options (#79).
+  if (f.type === "multiselect" && f.tagOptions)
+    return <TagCellInput field={f} value={value} disabled={disabled} onChange={onChange} />;
+  if (f.type === "multiselect")
+    return (
+      <div className="multi-options">
+        {(f.options || []).map((o) => (
+          <label className="checkbox-label" key={o}>
+            <input
+              type="checkbox"
+              disabled={disabled}
+              checked={Array.isArray(value) && value.includes(o)}
+              onChange={(e) =>
+                onChange(
+                  e.target.checked
+                    ? [...(Array.isArray(value) ? value : []), o]
+                    : (Array.isArray(value) ? value : []).filter(
+                        (s) => s !== o,
+                      ),
+                )
+              }
+            />
+            {/* A coloured option as its chip (#242). */}
+            {optionColor(f, o) ? <span className={choiceChipClass(f, o)}>{o}</span> : o}
+          </label>
+        ))}
+      </div>
+    );
+  // Aliases: other names, separated by commas.
+  if (f.type === "aliases")
+    return (
+      <input
+        aria-label={f.name}
+        disabled={disabled}
+        autoFocus={!!editing}
+        value={draft}
+        placeholder={placeholder ?? t("z. B. PAC, Pompe à chaleur", "e.g. PAC, heat pump")}
+        title={t("Andere Namen, durch Kommas getrennt – @-Erwähnungen und die Suche finden den Eintrag auch darüber.", "Other names, separated by commas – @ mentions and search find the record by them too.")}
+        onChange={(e) => {
+          setDraft(e.target.value);
+          if (commit === "change") onChange(aliasList(e.target.value));
+          else unsaved.current = { value: aliasList(e.target.value) };
+        }}
+        onKeyDown={enterSaves}
+        onBlur={() => blurred(aliasList(draft))}
+      />
+    );
+  if (f.type === "checklist") {
+    const items = Array.isArray(value)
+      ? (value as { text: string; done: boolean }[])
+      : [];
+    return (
+      <div className="cell-checklist">
+        {items.map((item, i) => (
+          <label className="checkbox-label" key={i}>
+            <input
+              type="checkbox"
+              disabled={disabled}
+              checked={item.done}
+              onChange={(e) =>
+                onChange(
+                  items.map((x, j) =>
+                    i === j ? { ...x, done: e.target.checked } : x,
+                  ),
+                )
+              }
+            />
+            {item.text}
+          </label>
+        ))}
+        {!disabled && (
+          <input
+            placeholder={t("Punkt hinzufügen, dann Enter", "Add an item, then Enter")}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                if (e.currentTarget.value)
+                  onChange([
+                    ...items,
+                    { text: e.currentTarget.value, done: false },
+                  ]);
+                e.currentTarget.value = "";
+              }
+            }}
+          />
+        )}
+      </div>
+    );
+  }
+  if (f.type === "text" && formatted && !rich.failed)
+    return rich.editor ? (
+      <rich.editor
+        value={typeof value === "string" ? value : cellText(value)}
+        label={f.name}
+        placeholder={placeholder ?? t("Leer", "Empty")}
+        disabled={disabled}
+        commit={commit}
+        multiline={multiline}
+        autoFocus={!!editing}
+        onChange={onChange}
+        onCancel={onCancel}
+      />
+    ) : (
+      <span className="rich-text-input loading">
+        <InlineText value={value} links={false} />
+      </span>
+    );
+  if (links && isLinkField(f.type))
+    return (
+      <LinkInput
+        type={f.type}
+        name={f.name}
+        value={value}
+        disabled={disabled}
+        placeholder={placeholder}
+        editing={editing}
+        onChange={onChange}
+        onCancel={onCancel}
+      />
+    );
+  // Own unit of a number property (#522): shown after the input, never
+  // typed; "12 kg" pasted into it reads as 12.
+  const unit = f.type === "number" ? fieldUnit(f) : "";
+  const input = (
+    <input
+      aria-label={unit ? `${f.name} (${unit})` : f.name}
+      onPaste={
+        unit
+          ? (e) => {
+              const text = e.clipboardData.getData("text");
+              const stripped = stripUnit(text, f);
+              const n = stripped === text ? null : parseNumber(stripped);
+              if (n === null) return;
+              e.preventDefault();
+              setDraft(String(n));
+              if (commit === "change") onChange(n);
+              else unsaved.current = { value: n };
+            }
+          : undefined
+      }
+      type={
+        f.type === "number"
+          ? "number"
+          : f.type === "email"
+            ? "email"
+            : f.type === "url"
+              ? "url"
+              : f.type === "phone"
+                ? "tel"
+                : "text"
+      }
+      step={f.type === "number" ? "any" : undefined}
+      disabled={disabled}
+      autoFocus={!!editing}
+      value={draft}
+      placeholder={placeholder ?? t("Leer", "Empty")}
+      onChange={(e) => {
+        setDraft(e.target.value);
+        const next =
+          f.type === "number"
+            ? e.target.value === ""
+              ? null
+              : Number(e.target.value)
+            : e.target.value;
+        if (commit === "change") onChange(next);
+        else unsaved.current = { value: next };
+      }}
+      onKeyDown={enterSaves}
+      onBlur={() =>
+        blurred(
+          f.type === "number" ? (draft === "" ? null : Number(draft)) : draft,
+        )
+      }
+    />
+  );
+  if (!unit) return input;
+  return (
+    <span className="number-unit-input">
+      {input}
+      <span className="number-unit" aria-hidden="true">
+        {unit}
+      </span>
+    </span>
+  );
+}
+
+function RelationPicker({
+  name,
+  rows,
+  value,
+  disabled,
+  single = false,
+  onChange,
+}: {
+  name: string;
+  rows?: Row[];
+  value: string[];
+  disabled?: boolean;
+  // One record only (parent record of subtasks).
+  single?: boolean;
+  onChange: (value: string[]) => void | Promise<unknown>;
+}) {
+  const t = useT();
+  const [query, setQuery] = useState(""),
+    [limit, setLimit] = useState(50);
+  const [selection, setSelection] = useState(value),
+    [pending, setPending] = useState(false);
+  useEffect(() => setSelection(value), [value]);
+  async function change(next: string[]) {
+    setSelection(next);
+    setPending(true);
+    try {
+      const result = await onChange(next);
+      if (result === null || result === false) setSelection(value);
+    } catch {
+      setSelection(value);
+    } finally {
+      setPending(false);
+    }
+  }
+  const filtered = (rows || []).filter((r) =>
+    cellText(r.cells.title)
+      .toLocaleLowerCase("de")
+      .includes(query.toLocaleLowerCase("de")),
+  );
+  return (
+    <div className="relation-picker">
+      <input
+        type="search"
+        aria-label={t(`${name}: Einträge suchen`, `${name}: search records`)}
+        placeholder={t("Einträge suchen …", "Search records …")}
+        value={query}
+        disabled={disabled || pending || !rows}
+        onChange={(e) => {
+          setQuery(e.target.value);
+          setLimit(50);
+        }}
+      />
+      <small>
+        {selection.length} {t("ausgewählt", "selected")}
+        {rows
+          ? ` · ${filtered.length === 1 ? t("1 Treffer", "1 match") : t(`${filtered.length} Treffer`, `${filtered.length} matches`)}`
+          : t(" · Datenbank nicht zugänglich", " · database not accessible")}
+      </small>
+      <div className="relation-options">
+        {filtered.slice(0, limit).map((r) => (
+          <label className="checkbox-label" key={r.id}>
+            <input
+              type="checkbox"
+              disabled={disabled || pending}
+              checked={selection.includes(r.id)}
+              onChange={(e) =>
+                change(
+                  e.target.checked
+                    ? single
+                      ? [r.id]
+                      : [...selection, r.id]
+                    : selection.filter((v) => v !== r.id),
+                )
+              }
+            />
+            {/* The record's own icon, as in the relation cell (#190). */}
+            {r.icon && <PageIcon name={r.icon} size={15} className="relation-icon" />}
+            {cellText(r.cells.title) || t("Ohne Titel", "Untitled")}
+          </label>
+        ))}
+        {rows && !filtered.length && (
+          <p className="muted">{t("Keine passenden Einträge.", "No matching records.")}</p>
+        )}
+      </div>
+      {filtered.length > limit && (
+        <button
+          className="button"
+          type="button"
+          onClick={() => setLimit(limit + 50)}
+        >
+          {t("Weitere Einträge anzeigen", "Show more records")}
+        </button>
+      )}
+      {selection.length > 0 && (
+        <button
+          className="button"
+          type="button"
+          disabled={disabled || pending || !rows}
+          onClick={() => change([])}
+        >
+          {t("Auswahl leeren", "Clear selection")}
+        </button>
+      )}
+    </div>
+  );
+}
+
+function FilesInput({
+  name,
+  value,
+  disabled,
+  upload,
+  files,
+  onChange,
+}: {
+  name: string;
+  value: unknown;
+  disabled?: boolean;
+  upload?: (file: File) => Promise<string>;
+  files: CellFile[];
+  onChange: (v: unknown) => void | Promise<unknown>;
+}) {
+  const t = useT();
+  const urls = fileUrls(value);
+  const [link, setLink] = useState(""),
+    [busy, setBusy] = useState(false),
+    [error, setError] = useState("");
+  const names = new Map(files.map((file) => [file.url, file.name]));
+  const image = (url: string) =>
+    files.find((file) => file.url === url)?.mime.startsWith("image/") ||
+    (!fileIdOf(url) && /\.(png|jpe?g|gif|webp|avif)$/i.test(url));
+  const full = urls.length >= MAX_CELL_FILES;
+  const fileInput = useRef<HTMLInputElement>(null);
+  async function add() {
+    const parsed = fileRefSchema.safeParse(link.trim());
+    if (!parsed.success) {
+      setError(t("Bitte einen vollständigen http(s)-Link eingeben.", "Please enter a complete http(s) link."));
+      return;
+    }
+    setError("");
+    setLink("");
+    if (!urls.includes(parsed.data)) await onChange([...urls, parsed.data]);
+  }
+  return (
+    <div className="files-input" role="group" aria-label={name}>
+      {urls.length > 0 && (
+        <ul>
+          {urls.map((url) => (
+            <li key={url}>
+              {image(url) && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={url} alt="" className="file-thumb" />
+              )}
+              {/* A 3D file (#384): the link opens the 3D viewer. */}
+              {!image(url) && isModelName(fileLabel(url, names)) && <Cube size={16} aria-hidden className="file-model-icon" />}
+              {/* An uploaded image opens the in-app viewer (#928, file-image-viewer.tsx). */}
+              <a href={url} target="_blank" rel="noreferrer noopener" {...(fileIdOf(url) ? fileImageProps(files.find((file) => file.url === url)?.mime) : {})}>
+                {fileLabel(url, names)}
+              </a>
+              {/* An HTML file (#398): its sandboxed preview (the link opens it too). */}
+              {fileIdOf(url) && isHtmlName(fileLabel(url, names)) && (
+                <button
+                  type="button"
+                  className="file-preview-button"
+                  onClick={() => openHtml(url, fileLabel(url, names))}
+                  aria-label={t(`Vorschau von ${fileLabel(url, names)}`, `Preview of ${fileLabel(url, names)}`)}
+                >
+                  <Eye size={13} aria-hidden />
+                  {t("Vorschau", "Preview")}
+                </button>
+              )}
+              {/* A spreadsheet (#402): the read-only table viewer (the link opens it too). */}
+              {fileIdOf(url) && isPreviewableSheet(fileLabel(url, names)) && (
+                <button
+                  type="button"
+                  className="file-preview-button"
+                  onClick={() => openSheet(url, fileLabel(url, names))}
+                  aria-label={t(`Vorschau von ${fileLabel(url, names)}`, `Preview of ${fileLabel(url, names)}`)}
+                >
+                  <Eye size={13} aria-hidden />
+                  {t("Vorschau", "Preview")}
+                </button>
+              )}
+              {/* A presentation or text document (#562): the content preview (the link opens it too). */}
+              {fileIdOf(url) && isPreviewableOffice(fileLabel(url, names)) && (
+                <button
+                  type="button"
+                  className="file-preview-button"
+                  onClick={() => openOffice(url, fileLabel(url, names))}
+                  aria-label={t(`Vorschau von ${fileLabel(url, names)}`, `Preview of ${fileLabel(url, names)}`)}
+                >
+                  <Eye size={13} aria-hidden />
+                  {t("Vorschau", "Preview")}
+                </button>
+              )}
+              {!disabled && (
+                <button
+                  type="button"
+                  className="icon-button"
+                  aria-label={t(`${fileLabel(url, names)} entfernen`, `Remove ${fileLabel(url, names)}`)}
+                  onClick={() => onChange(urls.filter((u) => u !== url))}
+                >
+                  ×
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {!disabled && !full && (
+        <div className="files-actions">
+          {upload && (
+            <>
+              {/* A real button (#712): the hidden file input in a <label>
+                  could not be reached with the keyboard. */}
+              <button
+                type="button"
+                className="button compact"
+                disabled={busy}
+                onClick={() => fileInput.current?.click()}
+              >
+                {busy ? t("Wird hochgeladen …", "Uploading …") : t("Datei hochladen", "Upload file")}
+              </button>
+              <input
+                ref={fileInput}
+                type="file"
+                multiple
+                hidden
+                tabIndex={-1}
+                disabled={busy}
+                aria-label={t(`${name}: Datei hochladen`, `${name}: upload file`)}
+                onChange={async (event) => {
+                  const chosen = [...(event.target.files || [])].slice(
+                    0,
+                    MAX_CELL_FILES - urls.length,
+                  );
+                  event.target.value = "";
+                  if (!chosen.length) return;
+                  setBusy(true);
+                  setError("");
+                  const added: string[] = [];
+                  try {
+                    for (const file of chosen) added.push(await upload(file));
+                  } catch (e) {
+                    setError((e as Error).message);
+                  } finally {
+                    setBusy(false);
+                  }
+                  if (added.length) await onChange([...urls, ...added]);
+                }}
+              />
+            </>
+          )}
+          <input
+            type="url"
+            aria-label={t(`${name}: Link einfügen`, `${name}: insert link`)}
+            placeholder={t("Link einfügen (https://…)", "Insert link (https://…)")}
+            value={link}
+            onChange={(e) => setLink(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                void add();
+              }
+            }}
+          />
+          <button
+            type="button"
+            className="button compact"
+            disabled={!link.trim()}
+            onClick={() => void add()}
+          >
+            {t("Hinzufügen", "Add")}
+          </button>
+        </div>
+      )}
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}

@@ -1,4 +1,4 @@
-// Sub-spaces (#818, lib/subspaces.ts, lib/permissions.ts spaceRole()):
+// Sub-spaces (#818, modules/workspaces/subspaces.ts, modules/workspaces/permissions.ts spaceRole()):
 // inherited and own access (narrower than the parent's), three levels and
 // no more, and that nothing of a sub-space someone may not see reaches
 // them – page access, the bootstrap's sidebar, search, backlinks, the
@@ -9,17 +9,17 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity, Page, Space } from "../lib/types";
+import type { Identity, Page, Space } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-subspaces-"));
-const { id, run, one, all } = await import("../lib/db");
-const { command, bootstrap, pageData } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { pageRole, requirePage, spaceRole, workspaceRoles } = await import("../lib/permissions");
-const { searchWorkspace } = await import("../lib/search-index");
-const { textBacklinks } = await import("../lib/text-backlinks");
-const { exportArchive, readZip } = await import("../lib/archive");
-const { withReadMemo } = await import("../lib/read-memo");
-const { rootSpaces, spaceAncestors, spaceDescendants, subtreeHeight, parseSubspaceHash, subspaceHash, pinnedIds, sortOverviewPages } = await import("../lib/subspace-tree");
+const { id, run, one, all } = await import("../modules/platform/db");
+const { command, bootstrap, pageData } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { pageRole, requirePage, spaceRole, workspaceRoles } = await import("../modules/workspaces/permissions");
+const { searchWorkspace } = await import("../modules/search/search-index");
+const { textBacklinks } = await import("../modules/documents/text-backlinks");
+const { exportArchive, readZip } = await import("../modules/import-export/archive");
+const { withReadMemo } = await import("../modules/platform/read-memo");
+const { rootSpaces, spaceAncestors, spaceDescendants, subtreeHeight, parseSubspaceHash, subspaceHash, pinnedIds, sortOverviewPages } = await import("../modules/workspaces/subspace-tree");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();
@@ -279,7 +279,7 @@ test("emptying the trash removes a space with its sub-spaces, in any order", asy
 test("a space closed to the AI closes its sub-spaces too", async () => {
   const f = await fixture();
   const inner = (await act(f.alice, { action: "space.create", workspaceId: f.wid, name: "Intern", parentId: f.personal })).id;
-  const { withSubspaces } = await import("../lib/subspaces");
+  const { withSubspaces } = await import("../modules/workspaces/subspaces");
   const blocked = await withSubspaces(new Set([f.firma]));
   for (const sid of [f.firma, f.handbuch, f.personal, inner]) assert.ok(blocked.has(sid), sid);
   assert.ok(!(await withSubspaces(new Set([f.handbuch]))).has(f.personal));

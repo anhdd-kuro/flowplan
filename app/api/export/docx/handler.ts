@@ -1,5 +1,5 @@
-import { exportDocx } from "@/lib/export-docx";
-import { attachment, exportRoute, uuid } from "@/lib/export-route";
+import { exportDocx } from "@/modules/import-export/export-docx";
+import { attachment, exportRoute, uuid } from "@/modules/import-export/export-route";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 // A page (?page=<id>) or one record of a database (&row=<id>) as a Word

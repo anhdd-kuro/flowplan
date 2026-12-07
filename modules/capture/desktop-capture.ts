@@ -1,0 +1,516 @@
+// Quick capture of the desktop app (flowplan-desktop), with the person's
+// browser session like the web app:
+//
+//   GET  /api/capture/targets  where a capture can go: the inbox, every
+//                              database and document the person may add
+//                              to, today's journal entry – with the
+//                              properties the shorthand can fill and what
+//                              the instance offers (voice notes, AI)
+//   POST /api/capture/preview  the shorthand of a text as chips for a target
+//                              (modules/capture/capture-parse.ts, nothing is saved)
+//   GET  /api/capture/fields   the properties "+ Eigenschaft" can set, and
+//   GET  /api/capture/records  records for a relation (modules/capture/capture-fields.ts)
+//   POST /api/capture/save     text (parsed again), a link with its preview,
+//                              images, PDFs, text files and a voice note as a
+//                              record, appended to a page or today's journal
+//   POST /api/capture/undo     takes a capture back within a few minutes:
+//                              a record or sub page to the trash (row.delete,
+//                              page.delete), appended blocks removed again
+//
+// Saving goes through the same commands and target checks as the mobile
+// apps' capture (modules/mobile/mobile-capture.ts, captureTarget): pages of end-to-end
+// encrypted spaces are never targets – the server cannot write into them,
+// and the desktop window has no keys – nor journals behind a PIN.
+// Idempotency-Key (modules/platform/idempotency.ts) makes the offline queue's retries safe.
+import { createHash } from "node:crypto";
+import { z } from "zod";
+import { Fragment, type Node as PMNode } from "@tiptap/pm/model";
+import { all, one, transaction } from "@/modules/platform/db";
+import { HttpError } from "@/modules/auth/auth";
+import { command, database } from "@/modules/platform/api";
+import { ct } from "@/modules/i18n/content-locale";
+import { cleanHtml, escaped, htmlJson } from "@/modules/documents/document-server";
+import { rewriteDocument, rewriteSchema } from "@/modules/documents/document-rewrite";
+import { readableDatabase, readOnlyFieldIds, visibleFields } from "@/modules/databases/field-access";
+import { writableDueField } from "@/modules/databases/database-settings-schema";
+import { enforceQuota } from "@/modules/admin/instance-ops";
+import { localToInstant, validZone } from "@/modules/shared/date-values";
+import { markdownToHtml } from "@/modules/import-export/markdown-import";
+import { captureTarget, type UploadFile } from "@/modules/mobile/mobile-widget-actions";
+import { captureTargetList, pageAccess, writableJournals, writerOf } from "@/modules/mobile/mobile-widgets";
+import { contentNodes, inboxTarget, MAX_CAPTURE_FILES, mediaHtml, prepareCaptureFiles, storeCaptureFiles, type Prepared } from "@/modules/mobile/mobile-capture";
+import { recordPageEdit } from "@/modules/documents/page-activity";
+import { pageLocationHash } from "@/modules/documents/page-location";
+import { rowTemplates } from "@/modules/databases/row-documents";
+import { syncDocTasks } from "@/modules/tasks/doc-tasks";
+import { transcribe, transcriptionEnabled } from "@/modules/transcription/transcribe";
+import { enforceUserStorage, maxUploadMbFor } from "@/modules/admin/user-limits";
+import { parseCapture, type CaptureMember, type CaptureProperty } from "./capture-parse";
+import { captureFieldCells, captureFieldsOf, captureRecordsOf, relationProperties } from "./capture-fields";
+import { captureSuggestMode } from "@/modules/ai/capture-suggest";
+import { captureImproveMode } from "@/modules/ai/capture-improve";
+import type { Field, Identity, Page, View } from "@/modules/shared/types";
+import { mapAsync } from "@/modules/shared/each-async";
+
+const url = (pageId: string, rowId?: string | null) => `/${pageLocationHash({ pageId, ...(rowId ? { rowId } : {}) })}`;
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+// Text and Markdown files dropped into the capture window: their text.
+export const MAX_TEXT_FILE = 1_000_000;
+const PROPERTY_TYPES = ["date", "select", "multiselect", "person", "url", "files"];
+
+// ---- Targets ----
+
+// The properties of a database the shorthand may fill: those the person may
+// write. A date goes into the database's due date (writableDueField(),
+// #248): date properties carry `due`, none of them true for "no due date"
+// or when the chosen property is hidden or read-only for the person.
+export async function captureProperties(user: Identity, page: Page): Promise<CaptureProperty[]> {
+  const stored = await database(page.id);
+  const fields = (await readableDatabase(user, page, stored)).fields;
+  const readOnly = new Set(await readOnlyFieldIds(user, page, fields));
+  const writable = fields.filter((f) => PROPERTY_TYPES.includes(f.type) && !readOnly.has(f.id) && !f.ai);
+  const due = writableDueField(stored.fields, stored.settings, writable);
+  return writable.map((f) => {
+    const end = f.type === "date" ? endFieldOf(stored.views || [], f.id, writable) : undefined;
+    const start = f.type === "date" && f.id === due?.id ? startFieldOf(stored.views || [], f.id, writable) : undefined;
+    return {
+      id: f.id,
+      name: f.name,
+      type: f.type,
+      ...(f.options ? { options: f.options.slice(0, 200) } : {}),
+      ...(f.type === "date" ? { due: f.id === due?.id, ...(f.noTime ? { noTime: true } : {}), ...(end ? { end } : {}), ...(start ? { start } : {}) } : {}),
+    };
+  });
+}
+// The end date property a calendar or timeline view pairs with a start date
+// property (#834): the default view first, then calendar views, then the
+// others in their order – only one the person may write.
+export function endFieldOf(views: View[], startId: string, writable: { id: string; type: string }[]) {
+  const rank = (v: View) => (v.default ? 0 : v.type === "calendar" ? 1 : 2);
+  return views
+    .filter((v) => (v.type === "calendar" || v.type === "timeline") && v.dateField === startId && v.endDateField && v.endDateField !== startId)
+    .map((v, index) => ({ v, index }))
+    .sort((a, b) => rank(a.v) - rank(b.v) || a.index - b.index)
+    .map(({ v }) => v.endDateField!)
+    .find((id) => writable.some((f) => f.id === id && f.type === "date"));
+}
+// The start date property of a range whose end is `endId` (#866): when the
+// due date is the end of a calendar or timeline view's range, a captured
+// range fills that start and the due date – same order as endFieldOf().
+export function startFieldOf(views: View[], endId: string, writable: { id: string; type: string }[]) {
+  const rank = (v: View) => (v.default ? 0 : v.type === "calendar" ? 1 : 2);
+  return views
+    .filter((v) => (v.type === "calendar" || v.type === "timeline") && v.endDateField === endId && v.dateField && v.dateField !== endId)
+    .map((v, index) => ({ v, index }))
+    .sort((a, b) => rank(a.v) - rank(b.v) || a.index - b.index)
+    .map(({ v }) => v.dateField!)
+    .find((id) => writable.some((f) => f.id === id && f.type === "date"));
+}
+async function members(workspaceId: string): Promise<CaptureMember[]> {
+  return await all<CaptureMember>(
+    "SELECT u.id,u.name,u.email FROM members m JOIN users u ON u.id=m.user_id WHERE m.workspace_id=? AND COALESCE(u.disabled,0)=0 ORDER BY u.name LIMIT 500",
+    workspaceId,
+  );
+}
+const encryptedCount = async (user: Identity) =>
+  (await one<{ n: number }>(
+    `SELECT COUNT(*) n FROM pages p JOIN spaces s ON s.id=p.space_id JOIN members m ON m.workspace_id=p.workspace_id AND m.user_id=?
+     WHERE p.deleted_at IS NULL AND s.deleted_at IS NULL AND COALESCE(s.encrypted,0)=1 AND p.kind IN ('database','document','journal')`,
+    user.id,
+  ))?.n || 0;
+
+export async function desktopCaptureTargets(user: Identity) {
+  const inbox = await inboxTarget(user);
+  const targets = await mapAsync(await captureTargetList(user), async (t) => {
+    if (t.kind !== "database") return t;
+    const page = (await one<Page>("SELECT * FROM pages WHERE id=?", t.id))!;
+    const properties = await captureProperties(user, page);
+    const named = (type: string) => properties.find((p) => p.type === type)?.name || null;
+    return {
+      ...t,
+      // What the shorthand can fill here (the chips say it per text).
+      fills: { date: properties.find((p) => p.type === "date" && p.due)?.name || null, tags: properties.some((p) => p.type === "multiselect" || p.type === "select"), person: named("person") },
+      templates: (await rowTemplates(t.id)).slice(0, 20).map((r) => ({ id: r.id, name: r.name, default: !!r.is_default })),
+    };
+  });
+  const journals = (await writableJournals(user)).map((j) => ({ id: j.id, name: j.title || ct("Journal", "Journal"), icon: j.icon || "", kind: "journal" as const, space: j.space_name, workspace: j.workspace_name }));
+  return {
+    inbox,
+    targets: [...targets, ...journals],
+    // Pages of end-to-end encrypted spaces are left out (and how many).
+    encryptedExcluded: await encryptedCount(user),
+    voice: transcriptionEnabled(),
+    suggest: await captureSuggestMode(user),
+    // "Text verbessern" (#172): POST /api/ai/capture/improve.
+    improve: await captureImproveMode(user),
+    maxFiles: MAX_CAPTURE_FILES,
+    maxUploadMb: await maxUploadMbFor(user),
+  };
+}
+
+// "inbox", "journal:<id>" or a page id → the page to write to.
+type Resolved = { page: Page; journal: Page | null; properties: CaptureProperty[] };
+async function resolveTarget(user: Identity, targetId: string, today: string, create: boolean): Promise<Resolved> {
+  if (targetId === "inbox") {
+    const inbox = await inboxTarget(user);
+    if (!inbox) throw new HttpError(409, ct("Kein Eingang festgelegt. Bitte wähle, wohin.", "No inbox set. Please choose where to save."));
+    targetId = inbox.id;
+  }
+  const access = await pageAccess(user, targetId);
+  if (access?.page.kind === "journal") {
+    if (access.encrypted) throw new HttpError(409, ct("Für verschlüsselte Seiten nicht verfügbar.", "Not available for encrypted pages."));
+    if (access.locked) throw new HttpError(423, ct("Dieses Journal ist gesperrt.", "This journal is locked."));
+    if (!(await writableJournals(user)).some((j) => j.id === access.page.id)) throw new HttpError(403, ct("Keine Berechtigung für diese Seite.", "No permission for this page."));
+    if (!create) return { page: access.page, journal: access.page, properties: [] };
+    const { dayId } = (await command(writerOf(user), { action: "journal.roll", pageId: access.page.id, date: today, write: true }, true)) as { dayId: string };
+    return { page: (await captureTarget(user, dayId)).page, journal: access.page, properties: [] };
+  }
+  const { page } = await captureTarget(user, targetId);
+  return { page, journal: null, properties: page.kind === "database" ? (await captureProperties(user, page)) : [] };
+}
+
+// The person's own page "Aufgaben" of My tasks (modules/tasks/personal-tasks.ts,
+// personal_task_pages): a capture into it is always a task, with "As a
+// task" ticked or not – a plain paragraph there never shows under My tasks.
+async function ownTaskPage(user: Identity, page: Page) {
+  return page.kind === "document" && !!(await one("SELECT 1 FROM personal_task_pages WHERE user_id=? AND page_id=?", user.id, page.id));
+}
+
+// ---- "+ Eigenschaft" (#821) ----
+
+const targetSchema = z.union([z.uuid(), z.literal("inbox")]).default("inbox");
+// The properties a capture into the target can set (none for a page or a
+// journal): only a target the person may capture into.
+export async function captureFields(user: Identity, raw: unknown) {
+  const targetId = targetSchema.parse((raw as { target?: unknown })?.target ?? undefined);
+  const { page } = await resolveTarget(user, targetId, "", false);
+  return { target: { id: page.id, kind: page.kind }, ...(await captureFieldsOf(user, page, () => members(page.workspace_id))) };
+}
+// Records of a relation property's database by title (`q`; empty: the most
+// recently changed), only those the person may read.
+export async function captureRecords(user: Identity, raw: unknown) {
+  const input = raw as { target?: unknown; field?: unknown; q?: unknown };
+  const { page } = await resolveTarget(user, targetSchema.parse(input?.target ?? undefined), "", false);
+  return await captureRecordsOf(user, page, { field: input?.field, q: input?.q ?? "" });
+}
+
+// ---- Preview ----
+
+const literalSchema = z.array(z.string().max(300)).max(50).default([]);
+export const previewSchema = z.object({
+  targetId: z.union([z.uuid(), z.literal("inbox")]).default("inbox"),
+  text: z.string().max(20_000),
+  today: z.string().regex(DAY),
+  literal: literalSchema,
+  task: z.boolean().default(false),
+  locale: z.enum(["de", "en", "fr"]).optional(),
+});
+
+export async function capturePreview(user: Identity, raw: unknown) {
+  const input = previewSchema.parse(raw);
+  const { page, properties } = await resolveTarget(user, input.targetId, input.today, false);
+  const task = input.task || (await ownTaskPage(user, page));
+  const parsed = parseCapture(input.text, {
+    today: input.today,
+    locale: input.locale,
+    literal: input.literal,
+    // ">Title": the relations with the records the text may mean (#821).
+    properties: [...properties, ...(await relationProperties(user, page, input.text))],
+    members: await members(page.workspace_id),
+    task,
+  });
+  return {
+    target: { id: page.id, kind: page.kind },
+    // Whether it is saved as a task (the own task page: always).
+    task,
+    title: parsed.title,
+    text: parsed.text,
+    chips: parsed.chips.map((c) => ({
+      id: c.id,
+      kind: c.kind,
+      raw: c.raw,
+      start: c.start,
+      end: c.end,
+      label: c.label,
+      field: c.field,
+      applies: !!c.field,
+      // ">" that may mean more than one record: those to pick from.
+      ...(c.candidates ? { candidates: c.candidates } : {}),
+    })),
+  };
+}
+
+// ---- Saving ----
+
+// Multipart fields arrive as text.
+const flag = z.union([z.boolean(), z.string().transform((v) => v === "1" || v === "true")]);
+const jsonList = z.union([literalSchema, z.string().transform((v, ctx) => {
+  try {
+    return literalSchema.parse(JSON.parse(v || "[]"));
+  } catch {
+    ctx.addIssue({ code: "custom", message: "literal" });
+    return z.NEVER;
+  }
+})]);
+const cellsSchema = z.union([
+  z.record(z.string().max(200), z.unknown()),
+  z.string().max(20_000).transform((v) => z.record(z.string().max(200), z.unknown()).parse(JSON.parse(v || "{}"))),
+]);
+export const desktopSaveSchema = z.object({
+  targetId: z.union([z.uuid(), z.literal("inbox")]).default("inbox"),
+  text: z.string().max(20_000).default(""),
+  // The text as it is, without the shorthand.
+  parse: flag.default(true),
+  literal: jsonList.default([]),
+  task: flag.default(false),
+  // The capturing computer's day and time zone (the queue may send later).
+  today: z.string().regex(DAY),
+  timeZone: z.string().max(100).optional(),
+  locale: z.enum(["de", "en", "fr"]).optional(),
+  // A link and what its preview (GET /api/embed) said about it.
+  url: z.string().trim().max(2000).optional(),
+  linkTitle: z.string().trim().max(300).optional(),
+  linkDescription: z.string().trim().max(500).optional(),
+  linkProvider: z.string().trim().max(100).optional(),
+  linkImage: z.string().trim().max(2000).optional(),
+  // A record template of the target database (quick actions); "none": none.
+  templateId: z.union([z.uuid(), z.literal("none")]).optional(),
+  // A recording among the files: its transcript becomes the text.
+  transcribe: flag.default(false),
+  // Property values the person accepted from the AI suggestion (by property id).
+  cells: cellsSchema.optional(),
+  // Property values the person set with "+ Eigenschaft" (#821, by property
+  // id), checked with their rights (modules/capture/capture-fields.ts).
+  fields: cellsSchema.optional(),
+});
+
+const isHttps = (value: string | undefined) => !!value && /^https:\/\/\S+$/i.test(value);
+const taskHtml = (title: string, due: string, mention: { id: string; name: string } | null) =>
+  `<ul data-type="taskList"><li data-type="taskItem" data-checked="false" data-due="${due}"><p>${escaped(title)}${
+    mention ? ` <span data-mention="${mention.id}" class="mention">@${escaped(mention.name)}</span>` : ""
+  }</p></li></ul>`;
+const paragraphs = (text: string) =>
+  text
+    .split(/\n{2,}/)
+    .map((p) => p.trim())
+    .filter(Boolean)
+    .map((p) => `<p>${escaped(p).replace(/\n/g, "<br>")}</p>`)
+    .join("");
+const digest = (nodes: PMNode[]) => createHash("sha256").update(JSON.stringify(nodes.map((n) => n.toJSON()))).digest("hex").slice(0, 32);
+
+type TextFile = { name: string; html: string; text: string };
+// Markdown and plain text files: their content, not a file.
+function textFiles(files: UploadFile[]) {
+  const texts: TextFile[] = [];
+  const rest: UploadFile[] = [];
+  for (const file of files) {
+    const kind = /\.(md|markdown)$/i.test(file.name) || /markdown/.test(file.type) ? "markdown" : /\.txt$/i.test(file.name) || file.type === "text/plain" ? "text" : null;
+    if (!kind) {
+      rest.push(file);
+      continue;
+    }
+    if (file.bytes.length > MAX_TEXT_FILE) throw new HttpError(413, ct("Textdateien bis 1 MB.", "Text files up to 1 MB."));
+    const value = file.bytes.toString("utf8");
+    if (value.includes("\u0000")) throw new HttpError(400, ct("Das ist keine Textdatei.", "This is not a text file."));
+    texts.push({ name: file.name, text: value, html: kind === "markdown" ? markdownToHtml(value) : paragraphs(value) });
+  }
+  return { texts, rest };
+}
+
+export async function desktopCaptureSave(user: Identity, raw: unknown, files: UploadFile[] = []) {
+  const input = desktopSaveSchema.parse(raw);
+  const writer = writerOf(user);
+  const { texts, rest } = textFiles(files);
+  if (texts.length + rest.length > MAX_CAPTURE_FILES)
+    throw new HttpError(413, ct(`Höchstens ${MAX_CAPTURE_FILES} Dateien auf einmal.`, `At most ${MAX_CAPTURE_FILES} files at once.`));
+  const prepared = await prepareCaptureFiles(user, rest, { audio: true });
+  // A voice note: the transcript is the text; without a service (or when it
+  // fails) the recording is kept on its own.
+  let text = input.text.replace(/\r\n?/g, "\n");
+  let transcribed: boolean | null = null;
+  const recording = prepared.find((f) => f.audio);
+  if (recording && input.transcribe && transcriptionEnabled()) {
+    try {
+      const transcript = (await transcribe(new Blob([new Uint8Array(recording.content)], { type: recording.mime }), recording.name, { user })).text.trim();
+      if (transcript) text = text.trim() ? `${text.trim()}\n\n${transcript}` : transcript;
+      transcribed = true;
+    } catch {
+      transcribed = false;
+    }
+  }
+  const link = isHttps(input.url) || /^http:\/\/\S+$/i.test(input.url || "") ? input.url! : "";
+  if (!text.trim() && !link && !prepared.length && !texts.length) throw new HttpError(400, ct("Nichts zum Speichern.", "Nothing to save."));
+  const size = prepared.reduce((sum, f) => sum + f.content.length, 0);
+
+  let publish: () => void = () => {};
+  const result = await transaction(async () => {
+    const { page, journal, properties } = await resolveTarget(user, input.targetId, input.today, true);
+    const task = input.task || (await ownTaskPage(user, page));
+    if (size) {
+      await enforceQuota(page.workspace_id, size);
+      await enforceUserStorage(user, size);
+    }
+    const relations = input.parse ? await relationProperties(user, page, text) : [];
+    const parsed = input.parse
+      ? parseCapture(text, { today: input.today, locale: input.locale, literal: input.literal, properties: [...properties, ...relations], members: await members(page.workspace_id), task })
+      : { chips: [], cells: {}, title: text.trim().split("\n")[0].trim().slice(0, 300), text: text.trim().split("\n").slice(1).join("\n").trim(), due: undefined, assignee: undefined };
+    // Times as the instant they mean in the capturing computer's zone.
+    const zone = input.timeZone && validZone(input.timeZone) ? input.timeZone : null;
+    const cells: Record<string, unknown> = {};
+    // Accepted suggestions first; what the text itself says wins.
+    for (const [key, value] of Object.entries(input.cells || {}).slice(0, 30)) if (properties.some((p) => p.id === key && p.type !== "files")) cells[key] = value;
+    for (const [key, value] of Object.entries(parsed.cells)) {
+      if (typeof value === "string" && /T\d{2}:\d{2}$/.test(value)) {
+        try {
+          cells[key] = zone ? localToInstant(value, zone, "earlier") : value.slice(0, 10);
+        } catch {
+          cells[key] = value.slice(0, 10);
+        }
+      } else cells[key] = value;
+    }
+    // "+ Eigenschaft" last: set on purpose; records and options of a list
+    // join those of the text.
+    const set = await captureFieldCells(user, page, input.fields || {}, zone);
+    for (const [key, value] of Object.entries(set.cells))
+      cells[key] = Array.isArray(value) && Array.isArray(cells[key]) ? [...new Set([...(cells[key] as unknown[]), ...value])] : value;
+    const title =
+      parsed.title ||
+      input.linkTitle ||
+      (link ? new URL(link).hostname : "") ||
+      texts[0]?.name.replace(/\.[a-z0-9]+$/i, "") ||
+      (recording ? ct("Sprachnotiz", "Voice note") : prepared[0]?.name.replace(/\.[a-z0-9]+$/i, "")) ||
+      ct("Notiz", "Note");
+    const body = parsed.text;
+    const people = await members(page.workspace_id);
+    const assignee = parsed.assignee ? people.find((m) => m.id === parsed.assignee) || null : null;
+    // The task's day: the parsed date (of the page, or the record's date property), else today.
+    // The start, not an end (#834).
+    const dateChip = parsed.chips.find((c) => c.kind === "date" && c.field && typeof parsed.cells[c.field.id] === "string");
+    const due = parsed.due || (dateChip ? String(parsed.cells[dateChip.field!.id]).slice(0, 10) : input.today);
+    const me = people.find((m) => m.id === user.id);
+    const card =
+      link && isHttps(link) && input.linkTitle
+        ? `<div data-link-card="${escaped(link)}" data-link-title="${escaped(input.linkTitle)}" data-link-provider="${escaped(input.linkProvider || new URL(link).hostname)}" data-link-description="${escaped(input.linkDescription || "")}" data-link-image="${isHttps(input.linkImage) ? escaped(input.linkImage!) : ""}"></div>`
+        : "";
+    const extraHtml = texts.map((t) => t.html).join("");
+
+    if (page.kind === "database") {
+      await storeCaptureFiles(user, prepared, page.id);
+      const article = [
+        task ? taskHtml(title, due, assignee || (me ? { id: me.id, name: me.name } : null)) : "",
+        task ? paragraphs(body) : "",
+        card,
+        extraHtml,
+        mediaHtml(prepared),
+      ].join("");
+      const created = (await command(
+        writer,
+        {
+          action: "capture.record",
+          pageId: page.id,
+          title,
+          text: task ? "" : body,
+          url: link || undefined,
+          article: article || undefined,
+          ...(input.templateId ? { templateId: input.templateId === "none" ? null : input.templateId } : {}),
+        },
+        true,
+      )) as { rowId: string };
+      const filesField = (await visibleFields(user, page, JSON.parse((await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", page.id))!.fields) as Field[])).find(
+        (f) => f.type === "files" && !f.access?.write,
+      );
+      const patch = { ...cells, ...(filesField && prepared.length ? { [filesField.id]: prepared.map((f) => f.url) } : {}) };
+      if (Object.keys(patch).length) {
+        const version = (await one<{ version: number }>("SELECT version FROM rows WHERE id=?", created.rowId))!.version;
+        await command(writer, { action: "row.update", pageId: page.id, rowId: created.rowId, version, cells: patch }, true);
+      }
+      return { kind: "record" as const, pageId: page.id, rowId: created.rowId, url: url(page.id, created.rowId), title, target: page.title, skipped: set.skipped };
+    }
+
+    // A page or today's journal entry: the content appended as blocks.
+    await storeCaptureFiles(user, prepared, page.id);
+    const schema = rewriteSchema();
+    const html = cleanHtml(
+      [
+        task ? taskHtml(title, due, assignee) : paragraphs([title, body].filter(Boolean).join("\n\n")),
+        task ? paragraphs(body) : "",
+        card,
+        !card && link ? `<p><a href="${escaped(link)}">${escaped(link)}</a></p>` : "",
+        extraHtml,
+      ].join(""),
+    );
+    const nodes: PMNode[] = [...htmlNodes(html, schema), ...contentNodes("", "", prepared)];
+    const changed = await rewriteDocument(page.id, null, writer.id, (doc) => doc.type.create(doc.attrs, doc.content.append(Fragment.fromArray(nodes)), doc.marks));
+    if (changed) {
+      publish = changed.publish;
+      if (task) await syncDocTasks(writer, page, null, changed.ydoc);
+    }
+    await recordPageEdit(writer, page.id);
+    return {
+      kind: "append" as const,
+      pageId: page.id,
+      url: url(page.id),
+      title,
+      target: journal ? journal.title : page.title,
+      undo: { blocks: nodes.length, digest: digest(nodes) },
+    };
+  }, writer);
+  publish();
+  return { ok: true, ...result, transcribed, files: prepared.map((f) => f.url), at: Date.now() };
+}
+
+// Sanitized HTML as top-level nodes of the document schema.
+function htmlNodes(html: string, schema: Awaited<ReturnType<typeof rewriteSchema>>): PMNode[] {
+  if (!html) return [];
+  const json = htmlJson(html) as { content?: Record<string, unknown>[] };
+  return (json.content || []).map((node) => schema.nodeFromJSON(node));
+}
+
+// ---- Undo ----
+
+export const undoSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("record"), pageId: z.uuid(), rowId: z.uuid() }),
+  z.object({ kind: z.literal("append"), pageId: z.uuid(), blocks: z.number().int().min(1).max(200), digest: z.string().regex(/^[a-f0-9]{32}$/) }),
+]);
+
+// A record goes to the trash (row.delete – "Rückgängig" in the trash brings
+// it back); appended blocks are removed while they are still the last ones,
+// unchanged. Anything edited since stays.
+export async function captureUndo(user: Identity, raw: unknown) {
+  const input = undoSchema.parse(raw);
+  const writer = writerOf(user);
+  if (input.kind === "record") {
+    const { page } = await captureTarget(user, input.pageId);
+    const row = await one<{ created_by: string; created_at: string }>("SELECT created_by,created_at FROM rows WHERE id=? AND page_id=?", input.rowId, page.id);
+    if (!row) return { undone: false, reason: "gone" as const };
+    if (row.created_by !== user.id) throw new HttpError(403, ct("Nur eigene Einträge.", "Only your own records."));
+    await command(writer, { action: "row.delete", pageId: page.id, rowId: input.rowId });
+    return { undone: true };
+  }
+  const { page } = await captureTarget(user, input.pageId);
+  let undone = false;
+  let publish: () => void = () => {};
+  await transaction(async () => {
+    const changed = await rewriteDocument(page.id, null, writer.id, (doc) => {
+      if (doc.childCount < input.blocks) return null;
+      const tail: PMNode[] = [];
+      for (let i = doc.childCount - input.blocks; i < doc.childCount; i++) tail.push(doc.child(i));
+      if (digest(tail) !== input.digest) return null;
+      const kept: PMNode[] = [];
+      for (let i = 0; i < doc.childCount - input.blocks; i++) kept.push(doc.child(i));
+      // A document keeps at least an empty paragraph.
+      if (!kept.length) kept.push(rewriteSchema().nodes.paragraph.create());
+      undone = true;
+      return doc.type.create(doc.attrs, Fragment.fromArray(kept), doc.marks);
+    });
+    if (changed) {
+      publish = changed.publish;
+      await syncDocTasks(writer, page, null, changed.ydoc);
+      await recordPageEdit(writer, page.id);
+    }
+  }, writer);
+  publish();
+  return undone ? { undone: true } : { undone: false, reason: "changed" as const };
+}
+
+export type { Prepared };

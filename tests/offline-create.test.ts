@@ -18,12 +18,12 @@ import {
   uploadRoom,
   withLocalPages,
   type FailedChange,
-} from "../lib/offline-create";
-import { localDatabase } from "../lib/offline-local-database";
-import { applyQueue, type OfflinePageChange, type QueuedChange } from "../lib/offline-queue";
-import { templateCatalog } from "../lib/template-catalog";
-import { databaseSetup } from "../lib/database-setup";
-import type { Page } from "../lib/types";
+} from "../modules/offline/offline-create";
+import { localDatabase } from "../modules/offline/offline-local-database";
+import { applyQueue, type OfflinePageChange, type QueuedChange } from "../modules/offline/offline-queue";
+import { templateCatalog } from "../modules/templates/template-catalog";
+import { databaseSetup } from "../modules/databases/database-setup";
+import type { Page } from "../modules/shared/types";
 
 // Issue #370: pages, databases, whiteboards, notebooks, pages from a
 // template and uploads made offline wait in the ordered offline queue.

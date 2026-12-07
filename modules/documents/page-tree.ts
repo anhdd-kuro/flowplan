@@ -1,0 +1,401 @@
+import { copyWorkflow } from "@/modules/workflows/store";
+import { reconcileTagFields } from "@/modules/databases/tag-fields";
+import { ct } from "@/modules/i18n/content-locale";
+import { copyWhiteboard } from "@/modules/whiteboards/whiteboard";
+import { visibleRows } from "@/modules/databases/row-access";
+import { mapFileCell } from "@/modules/databases/file-cells";
+import { quotaCheckpoint } from "@/modules/admin/instance-ops";
+import { remapViewReferences } from "@/modules/databases/view-references";
+import { remapLinkedAttributes } from "@/modules/databases/linked-view-references";
+import { copyFileSync, mkdirSync, unlinkSync } from "node:fs";
+import { resolve } from "node:path";
+import { AsyncLocalStorage } from "node:async_hooks";
+import { all, one, run, id, onTransactionRollback } from "@/modules/platform/db";
+import { requirePage } from "@/modules/workspaces/permissions";
+import { requireUnlocked } from "@/modules/journal/journal-extras";
+import { hiddenFileIds } from "@/modules/databases/row-files";
+import { createPage } from "@/modules/workspaces/seed";
+import { hiddenRecordPageIds } from "@/modules/databases/record-pages";
+import { htmlState, cleanHtml } from "./document-server";
+import { relationPairs, insertRelationPair } from "@/modules/databases/relation-sync";
+import { copyDashboard, dashboardTiles } from "@/modules/home/dashboard";
+import { copyNotebook } from "@/modules/notebooks/notebook";
+import { copyPageInk, copyRecordInk } from "@/modules/notebooks/page-ink-store";
+import { claimTicketPrefix } from "@/modules/databases/ticket-refs";
+import { copyPageMeta } from "./page-properties-server";
+import { readableTemplateCells } from "@/modules/databases/row-documents";
+import type { Identity, Page, Field, Row } from "@/modules/shared/types";
+import { flatMapAsync, forEachAsync } from "@/modules/shared/each-async";
+import { localUpload, publishUpload } from "@/modules/files/storage";
+// Called inside the command transaction. Permission-check the complete source
+// tree before copying anything; never silently copy a restricted descendant.
+export async function duplicatePageTree(user: Identity, root: Page) {
+  const tree = await all<Page & { depth: number }>(
+    `WITH RECURSIVE tree(id,depth) AS (SELECT id,0 FROM pages WHERE id=? UNION ALL SELECT p.id,t.depth+1 FROM pages p JOIN tree t ON p.parent_id=t.id WHERE p.deleted_at IS NULL) SELECT p.*,t.depth FROM pages p JOIN tree t ON p.id=t.id ORDER BY t.depth,p.position`,
+    root.id,
+  );
+  const copied = await duplicatePages(
+    user,
+    tree,
+    root.workspace_id,
+    root.space_id,
+    root,
+  );
+  const copy = copied.pageIds.get(root.id)!;
+  // The copy goes right after its source; renumbered as page.move does, so
+  // several copies of one page do not tie. Inside pages.bulk once for all
+  // copies at the end (withDeferredCopyPlacement).
+  const pending = deferredPlacement.getStore();
+  if (pending) pending.push({ source: root, copy });
+  else await placeCopies([{ source: root, copy }]);
+  return { id: copy, pages: tree.length };
+}
+type CopyPlacement = { source: Page; copy: string };
+const deferredPlacement = new AsyncLocalStorage<CopyPlacement[]>();
+// Duplicating a selection (pages.bulk, #675): the copies made inside `f`
+// are put after their sources in one renumbering per list at the end,
+// instead of renumbering the whole list for every copy (quadratic for
+// thousands of pages).
+export async function withDeferredCopyPlacement<T>(f: () => Promise<T>): Promise<T> {
+  const pending: CopyPlacement[] = [];
+  const result = await deferredPlacement.run(pending, f);
+  await placeCopies(pending);
+  return result;
+}
+async function placeCopies(placements: CopyPlacement[]) {
+  const lists = new Map<string, CopyPlacement[]>();
+  for (const placement of placements) {
+    const key = `${placement.source.space_id}\0${placement.source.parent_id ?? ""}`;
+    lists.set(key, [...(lists.get(key) ?? []), placement]);
+  }
+  for (const group of lists.values()) {
+    const { space_id, parent_id } = group[0].source;
+    const copies = new Map(group.map((x) => [x.source.id, x.copy]));
+    const isCopy = new Set(copies.values());
+    const rows = await all<{ id: string; position: number }>(
+      "SELECT id,position FROM pages WHERE space_id=? AND parent_id IS NOT DISTINCT FROM ? AND deleted_at IS NULL ORDER BY position,id",
+      space_id,
+      parent_id,
+    );
+    const positionOf = new Map(rows.map((x) => [x.id, x.position]));
+    const siblings: string[] = [];
+    for (const row of rows) {
+      if (isCopy.has(row.id)) continue;
+      siblings.push(row.id);
+      const copy = copies.get(row.id);
+      if (copy) siblings.push(copy), copies.delete(row.id);
+    }
+    siblings.push(...copies.values());
+    // Only the positions that change are written.
+    await forEachAsync(siblings, async (sibling, i) => {
+      if (positionOf.get(sibling) !== i) await run("UPDATE pages SET position=? WHERE id=?", i, sibling);
+    });
+  }
+}
+// All roots share one reference map, so links and relations between roots also copy.
+// The caller owns the destination and SQL transaction; every source is read-checked.
+// `owner` is who the copy belongs to in the destination (the copier unless
+// someone else's starter content is copied, modules/workspaces/starter-content.ts): pages,
+// records, files and tags are made by them, while every source is still
+// read-checked as `user`.
+export async function duplicatePages(
+  user: Identity,
+  tree: Page[],
+  workspaceId: string,
+  spaceId: string,
+  root?: Page,
+  owner: Identity = user,
+) {
+  // Pages below records hidden from the copier stay out with their records (#231).
+  const hiddenBelow = await hiddenRecordPageIds(user, tree);
+  if (hiddenBelow.size) tree = tree.filter((p) => p.id === root?.id || !hiddenBelow.has(p.id));
+  // Every page must be readable, journals behind a PIN unlocked.
+  await forEachAsync(tree, async (p) => await requireUnlocked(user, await requirePage(user, p.id)));
+  const hiddenFiles = new Set(await flatMapAsync(tree, async (p) => [...await hiddenFileIds(user, p)]));
+  const quota = await quotaCheckpoint(workspaceId);
+  const pageIds = new Map<string, string>(),
+    rowIds = new Map<string, string>(),
+    fileIds = new Map<string, string>(),
+    createdFiles: string[] = [];
+  const sourceRows = new Map<
+    string,
+    (Omit<Row, "cells"> & { cells: string })[]
+  >();
+  const sourceFields = new Map<string, Field[]>();
+  for (const p of tree) {
+    pageIds.set(
+      p.id,
+      await createPage(
+        workspaceId,
+        spaceId,
+        owner.id,
+        p.id === root?.id ? `${p.title} ${ct("(Kopie)", "(copy)")}` : p.title,
+        p.kind,
+      ),
+    );
+    // Tags and property values (modules/documents/page-properties-server.ts).
+    await copyPageMeta(owner, p.id, { id: pageIds.get(p.id)!, workspace_id: workspaceId, space_id: spaceId });
+    if (p.journal_date)
+      await run(
+        "UPDATE pages SET journal_date=? WHERE id=?",
+        p.journal_date,
+        pageIds.get(p.id)!,
+      );
+    if (p.kind === "database") {
+      // Records hidden from the copier are not copied.
+      const rs = await visibleRows(
+        user,
+        p,
+        await all<Omit<Row, "cells"> & { cells: string }>(
+          "SELECT * FROM rows WHERE page_id=? ORDER BY position",
+          p.id,
+        ),
+      );
+      sourceRows.set(p.id, rs);
+      for (const r of rs) rowIds.set(r.id, id());
+      // For linked views of it in the copied documents (read ahead: the
+      // HTML is rewritten synchronously below).
+      const d = await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", p.id);
+      if (d) sourceFields.set(p.id, JSON.parse(d.fields));
+    }
+    for (const f of await all<{ id: string }>(
+      "SELECT id FROM files WHERE page_id=?",
+      p.id,
+    ))
+      if (!hiddenFiles.has(f.id)) fileIds.set(f.id, id());
+  }
+  const rewrite = (value: string) =>
+    value
+      .replace(/(\/api\/files\/)([\w-]+)/g, (match, prefix, fid) =>
+        fileIds.has(fid) ? prefix + fileIds.get(fid) : match,
+      )
+      .replace(/(\/?#page=)([\w-]+)/g, (match, prefix, pid) =>
+        pageIds.has(pid) ? prefix + pageIds.get(pid) : match,
+      );
+  const rewriteCells = (value: string, fields: Field[]) =>
+    JSON.stringify(
+      Object.fromEntries(
+        Object.entries(JSON.parse(value)).map(([key, cell]) => {
+          const field = fields.find((f) => f.id === key);
+          if (field?.type === "relation" && Array.isArray(cell))
+            return [key, cell.map((rid) => rowIds.get(rid) || rid)];
+          if (field?.type === "files") return [key, mapFileCell(cell, rewrite)];
+          return [key, cell];
+        }),
+      ),
+    );
+  const rewriteHtml = (value: string) =>
+    cleanHtml(value, (tagName, attributes) => {
+      const attribs = remapLinkedAttributes(
+        { ...attributes },
+        pageIds,
+        rowIds,
+        (source) => {
+          const fields = sourceFields.get(source);
+          return fields ? { fields, rows: sourceRows.get(source) || [] } : undefined;
+        },
+      );
+      for (const key of ["href", "src"])
+        if (attribs[key]) attribs[key] = rewrite(attribs[key]);
+      return { tagName, attribs };
+    });
+  onTransactionRollback(() => {
+    for (const path of createdFiles) {
+      try {
+        unlinkSync(path);
+      } catch {}
+    }
+  });
+  try {
+    for (const p of tree) {
+      const target = pageIds.get(p.id)!;
+      await run(
+        "UPDATE pages SET parent_id=?,parent_row_id=?,icon=?,cover=?,cover_position=?,position=?,full_width=?,caption_numbers=?,font=?,icon_size=? WHERE id=?",
+        p.id === root?.id ? root.parent_id : pageIds.get(p.parent_id!) || null,
+        // Below a record: the copy of the record in the copied database (#231).
+        p.id === root?.id
+          ? (root.parent_row_id ?? null)
+          : p.parent_row_id && pageIds.has(p.parent_id!)
+            ? (rowIds.get(p.parent_row_id) ?? null)
+            : null,
+        rewrite(p.icon),
+        rewrite(p.cover),
+        p.cover_position ?? 50,
+        p.id === root?.id ? p.position + 0.5 : p.position,
+        p.full_width,
+        p.caption_numbers || 0,
+        p.font,
+        p.icon_size || "",
+        target,
+      );
+      for (const f of await all<{
+        id: string;
+        name: string;
+        mime: string;
+        size: number;
+      }>("SELECT * FROM files WHERE page_id=?", p.id)) {
+        if (hiddenFiles.has(f.id)) continue;
+        const fid = fileIds.get(f.id)!,
+          dir = resolve(process.env.FLOWPLAN_DATA_DIR || "./data", "uploads");
+        mkdirSync(dir, { recursive: true });
+        const destination = resolve(dir, fid);
+        // Through the storage layer: the source may live only in the bucket.
+        copyFileSync((await localUpload(f.id)) ?? resolve(dir, f.id), destination);
+        createdFiles.push(destination);
+        await publishUpload(fid);
+        await run(
+          "INSERT INTO files(id,page_id,name,mime,size,created_by) VALUES(?,?,?,?,?,?)",
+          fid,
+          target,
+          f.name,
+          f.mime,
+          f.size,
+          owner.id,
+        );
+      }
+      if (p.kind === "workflow") {
+        // The draft as a draft, never active (modules/workflows/store.ts).
+        await copyWorkflow(p.id, target, workspaceId, owner.id);
+      } else if (p.kind === "whiteboard") {
+        await copyWhiteboard(p.id, target, pageIds, rewrite);
+      } else if (p.kind === "dashboard") {
+        await copyDashboard(await dashboardTiles(p.id), target, pageIds);
+        // Tile titles and texts for search, as saved with the tiles.
+        await run("UPDATE documents SET html=(SELECT html FROM documents WHERE page_id=?) WHERE page_id=?", p.id, target);
+      } else if (p.kind === "notebook") {
+        // Sheets, paper and ink; PDF backgrounds point to the copied files.
+        await copyNotebook(p.id, target, fileIds, owner.id);
+      } else if (p.kind === "document" || p.kind === "journal") {
+        const source = await one<{ html: string }>(
+          "SELECT html FROM documents WHERE page_id=?",
+          p.id,
+        );
+        const html = rewriteHtml(source?.html || "");
+        await run(
+          "UPDATE documents SET html=?,state=? WHERE page_id=?",
+          html,
+          htmlState(html),
+          target,
+        );
+        // Drawing blocks keep their ids: the copy gets their ink.
+        await copyPageInk(p.id, target, undefined, owner.id, fileIds);
+      } else {
+        const source = (await one<{
+          fields: string;
+          views: string;
+          record_layout: string;
+        }>(
+          "SELECT fields,views,record_layout FROM databases WHERE page_id=?",
+          p.id,
+        ))!;
+        await run(
+          "UPDATE databases SET record_layout=? WHERE page_id=?",
+          source.record_layout || "{}",
+          target,
+        );
+        const fields = JSON.parse(source.fields) as Field[];
+        await run(
+          "UPDATE databases SET fields=?,views=? WHERE page_id=?",
+          JSON.stringify(
+            fields.map((f) => ({
+              ...f,
+              ...(f.relationPage
+                ? {
+                    relationPage: pageIds.get(f.relationPage) || f.relationPage,
+                  }
+                : {}),
+            })),
+          ),
+          JSON.stringify(
+            remapViewReferences(
+              JSON.parse(source.views),
+              JSON.parse(source.fields),
+              rowIds,
+              sourceRows.get(p.id) || [],
+            ),
+          ),
+          target,
+        );
+        // The copy gets a prefix of its own (WEB → WEB2).
+        await claimTicketPrefix(target);
+        for (const r of sourceRows.get(p.id) || []) {
+          await run(
+            "INSERT INTO rows(id,page_id,cells,position,created_by,updated_by,content,icon,cover,recurrence,access,repeat) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+            rowIds.get(r.id)!,
+            target,
+            rewriteCells(r.cells, fields),
+            r.position,
+            owner.id,
+            owner.id,
+            rewriteHtml(r.content || ""),
+            rewrite(r.icon || ""),
+            rewrite(r.cover || ""),
+            r.recurrence || "",
+            r.access || "inherit",
+            r.repeat || "",
+          );
+          if (workspaceId === p.workspace_id)
+            await run(
+              "INSERT INTO row_grants(row_id,user_id,group_id,role) SELECT ?,user_id,group_id,role FROM row_grants WHERE row_id=?",
+              rowIds.get(r.id)!,
+              r.id,
+            );
+          // Drawing blocks of the record's document keep their ids (#812).
+          await copyRecordInk({ page: p.id, row: r.id }, { page: target, row: rowIds.get(r.id)! }, null, owner.id, fileIds);
+        }
+        for (const t of await all<{
+          name: string;
+          cells: string;
+          html: string;
+          is_default: number;
+        }>("SELECT * FROM row_templates WHERE page_id=?", p.id))
+          await run(
+            "INSERT INTO row_templates(id,page_id,name,cells,html,is_default,created_by) VALUES(?,?,?,?,?,?,?)",
+            id(),
+            target,
+            t.name,
+            // Without the values of properties hidden from the copier.
+            rewriteCells(JSON.stringify(await readableTemplateCells(user, p, t.cells)), fields),
+            rewriteHtml(t.html),
+            t.is_default,
+            owner.id,
+          );
+        // Copied into another workspace: tag-backed properties use its tags (#79).
+        if (workspaceId !== p.workspace_id) await reconcileTagFields(owner, target);
+        const form = await one<{
+          config: string;
+          internal: number;
+          anonymous: number;
+        }>("SELECT config,internal,anonymous FROM forms WHERE page_id=?", p.id);
+        if (form)
+          await run(
+            "INSERT INTO forms(page_id,token,enabled,internal,anonymous,config) VALUES(?,?,0,?,?,?)",
+            target,
+            id(),
+            form.internal,
+            form.anonymous,
+            form.config,
+          );
+      }
+    }
+    for (const pair of await relationPairs())
+      if (pageIds.has(pair.left_page) && pageIds.has(pair.right_page)) {
+        const copied = {
+          ...pair,
+          id: id(),
+          left_page: pageIds.get(pair.left_page)!,
+          right_page: pageIds.get(pair.right_page)!,
+        };
+        await insertRelationPair(copied);
+      }
+    await quota();
+    return { pageIds, pages: tree.length };
+  } catch (error) {
+    for (const path of createdFiles) {
+      try {
+        unlinkSync(path);
+      } catch {}
+    }
+    throw error;
+  }
+}

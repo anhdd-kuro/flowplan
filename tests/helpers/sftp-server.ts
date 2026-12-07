@@ -1,5 +1,5 @@
 // A small SFTP server for tests (ssh2's Server on 127.0.0.1 with a generated
-// host key), serving one folder: enough for what lib/sftp.ts does – open,
+// host key), serving one folder: enough for what modules/admin/sftp.ts does – open,
 // read, write, stat, list, mkdir, rename, remove. Password and public key
 // sign-in; paths are kept inside the folder.
 import { closeSync, fstatSync, mkdirSync, openSync, readdirSync, readSync, renameSync, rmdirSync, statSync, unlinkSync, writeSync, existsSync } from "node:fs";

@@ -3,17 +3,17 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Field, Identity } from "../lib/types";
+import type { Field, Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-desk-"));
 process.env.SMTP_HOST = "smtp.test.invalid";
 process.env.APP_URL = "https://flowplan.test";
-const { id, run, all, one, transaction } = await import("../lib/db");
-const { command, database, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { formSettings, getForm, saveFormSubmission } = await import("../lib/forms");
-const { createTicket, customerTicket, customerReply, teamThread, teamReply } = await import("../lib/service-desk");
-const { withContentLocale } = await import("../lib/content-locale");
+const { id, run, all, one, transaction } = await import("../modules/platform/db");
+const { command, database, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { formSettings, getForm, saveFormSubmission } = await import("../modules/forms/forms");
+const { createTicket, customerTicket, customerReply, teamThread, teamReply } = await import("../modules/forms/service-desk");
+const { withContentLocale } = await import("../modules/i18n/content-locale");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();

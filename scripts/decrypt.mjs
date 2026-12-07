@@ -12,7 +12,7 @@
 // FLOWPLAN_ENCRYPTION_KEY, FLOWPLAN_ENCRYPTION_KEY_FILE and
 // FLOWPLAN_ENCRYPTION_KEY_PREVIOUS. In the Docker image:
 //   docker exec flowplan node decrypt.mjs data/backups/flowplan-….sqlite.enc
-// Format (lib/encryption.ts): "FPE1" | key id (8) | IV (12) | data | tag (16).
+// Format (modules/platform/encryption.ts): "FPE1" | key id (8) | IV (12) | data | tag (16).
 import { createDecipheriv, createHash, randomBytes } from "node:crypto";
 import { closeSync, createReadStream, createWriteStream, openSync, readFileSync, readSync, renameSync, rmSync, statSync } from "node:fs";
 import { Readable } from "node:stream";

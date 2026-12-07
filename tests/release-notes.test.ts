@@ -1,23 +1,23 @@
 // Curated release notes (#223): the files in release-notes/, the release
 // script (scripts/release-notes.mjs: GitHub release and CHANGELOG.md), which
-// versions "Neu in Flowplan" shows for a person (lib/release-notes.ts,
-// lib/user-update-notes.ts) and the setting with its three levels.
+// versions "Neu in Flowplan" shows for a person (modules/admin/release-notes.ts,
+// modules/admin/user-update-notes.ts) and the setting with its three levels.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
-import type { ReleaseNotes } from "../lib/update-notes-pref";
+import type { Identity } from "../modules/shared/types";
+import type { ReleaseNotes } from "../modules/admin/update-notes-pref";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-release-notes-"));
-const { run, id, one } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap } = await import("../lib/api");
-const { commandActionNames } = await import("../lib/openapi");
-const { saveInstanceSettings } = await import("../lib/instance-settings");
-const notesLib = await import("../lib/release-notes");
-const userNotes = await import("../lib/user-update-notes");
-const pref = await import("../lib/update-notes-pref");
+const { run, id, one } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { commandActionNames } = await import("../modules/platform/openapi");
+const { saveInstanceSettings } = await import("../modules/admin/instance-settings");
+const notesLib = await import("../modules/admin/release-notes");
+const userNotes = await import("../modules/admin/user-update-notes");
+const pref = await import("../modules/admin/update-notes-pref");
 const script = await import("../scripts/release-notes.mjs");
 
 const DIR = join(process.cwd(), "release-notes");

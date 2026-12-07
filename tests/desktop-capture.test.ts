@@ -4,19 +4,19 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createHash, randomUUID } from "node:crypto";
-import type { Field, Identity } from "../lib/types";
+import type { Field, Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-desktop-capture-"));
 process.env.FLOWPLAN_OCR = "0";
 delete process.env.WHISPER_URL;
-const { id, one, all, run } = await import("../lib/db");
-const { command, bootstrap, database } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { withContentLocale } = await import("../lib/content-locale");
-const { identityFromRequest, HttpError } = await import("../lib/auth");
-const I = await import("../lib/idempotency");
-const D = await import("../lib/desktop-capture");
-const S = await import("../lib/ai/capture-suggest");
+const { id, one, all, run } = await import("../modules/platform/db");
+const { command, bootstrap, database } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { withContentLocale } = await import("../modules/i18n/content-locale");
+const { identityFromRequest, HttpError } = await import("../modules/auth/auth");
+const I = await import("../modules/platform/idempotency");
+const D = await import("../modules/capture/desktop-capture");
+const S = await import("../modules/ai/capture-suggest");
 
 const sha = (value: string) => createHash("sha256").update(value).digest("hex");
 async function account(name: string) {
@@ -262,7 +262,7 @@ test("today's journal: the day is created, the entry appended; undo removes it w
 });
 
 test("today's journal as a task: a task item due that day (or the parsed one), in My tasks at once – the day made or already there", async () => {
-  const { myTasks } = await import("../lib/doc-tasks");
+  const { myTasks } = await import("../modules/tasks/doc-tasks");
   const diary = ((await command(O, { action: "page.create", workspaceId: wid, spaceId: sid, title: "Tagebuch", kind: "journal" })) as { id: string }).id;
   const dayOf = async () => (await one<{ id: string }>("SELECT id FROM pages WHERE parent_id=? AND journal_date=?", diary, TODAY))?.id;
   assert.equal(await dayOf(), undefined, "no day yet");

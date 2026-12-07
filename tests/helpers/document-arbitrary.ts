@@ -22,7 +22,7 @@ const inline = ({ markdown = false, marks = true }: Options): fc.Arbitrary<Inlin
       let text = run.text;
       if (!markdown) return run;
       // Not the property's business: a Markdown delimiter cannot follow or
-      // precede white space inside it, so lib/markdown.ts moves spaces at a
+      // precede white space inside it, so modules/import-export/markdown.ts moves spaces at a
       // mark's edges out of it ("<s>a </s>" → "~~a~~ ") by design.
       if (run.marks.length) text = text.trim();
       // Known limitation, reported: marked does not give code inside a link's
@@ -102,7 +102,7 @@ const blocks = (options: Options) => {
         ),
     },
     { weight: 1, arbitrary: quote },
-    // Columns (lib/columns-block.ts), some resized; not in Markdown, which
+    // Columns (modules/documents/columns-block.ts), some resized; not in Markdown, which
     // shows them one after another.
     ...(markdown
       ? []

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Writes feature-catalog.json in the repository root from
-// lib/feature-assistant/catalog.ts (#836) – the building blocks, the
+// modules/feature-modules/feature-assistant/catalog.ts (#836) – the building blocks, the
 // assistant's questions and rules, every text in every language. Run it
 // after changing a block, a question, a rule or their translations
 // (after `pnpm run i18n`):
@@ -14,7 +14,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const target = fileURLToPath(new URL("../feature-catalog.json", import.meta.url));
-const { featureCatalogJson } = await import("../lib/feature-assistant/catalog.ts");
+const { featureCatalogJson } = await import("../modules/feature-modules/feature-assistant/catalog.ts");
 const next = featureCatalogJson();
 let current = "";
 try {

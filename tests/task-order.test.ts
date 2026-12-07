@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { compareTasks, dueGroup, priorityField, priorityRank, sortTasks, type OrderedTask } from "../lib/task-order";
-import type { Field } from "../lib/types";
+import { compareTasks, dueGroup, priorityField, priorityRank, sortTasks, type OrderedTask } from "../modules/tasks/task-order";
+import type { Field } from "../modules/shared/types";
 
 const TODAY = "2026-10-24";
 type Named = OrderedTask & { name: string };

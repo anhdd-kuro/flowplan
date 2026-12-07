@@ -1,5 +1,5 @@
-// The live panels of the settings' start page (#532, lib/admin-monitoring.ts
-// monitoringStart, components/settings/admin/live-panels.tsx): accounts per
+// The live panels of the settings' start page (#532, modules/admin/admin-monitoring.ts
+// monitoringStart, modules/settings/ui/admin/live-panels.tsx): accounts per
 // day, sign-ins per hour, the backup runs, the AI people count – real data
 // only, numbers without names.
 import { test, after } from "node:test";
@@ -10,11 +10,11 @@ import { join } from "node:path";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-start-glance-"));
 delete process.env.FLOWPLAN_METRICS;
-const { run, id, one } = await import("../lib/db");
-const metrics = await import("../lib/metrics");
-const { accountsGlance, signinsGlance, backupsGlance, monitoringGlance, monitoringStart, forgetMonitoringGlance } = await import("../lib/admin-monitoring");
-const { backupRuns, runScheduledBackup, BACKUP_RUNS_KEEP } = await import("../lib/scheduled-backup");
-const { aiDaily } = await import("../lib/ai-statistics");
+const { run, id, one } = await import("../modules/platform/db");
+const metrics = await import("../modules/admin/metrics");
+const { accountsGlance, signinsGlance, backupsGlance, monitoringGlance, monitoringStart, forgetMonitoringGlance } = await import("../modules/admin/admin-monitoring");
+const { backupRuns, runScheduledBackup, BACKUP_RUNS_KEEP } = await import("../modules/admin/scheduled-backup");
+const { aiDaily } = await import("../modules/ai/ai-statistics");
 const { localDay } = metrics;
 
 const HOUR = 3_600_000,

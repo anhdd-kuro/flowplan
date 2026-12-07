@@ -1,4 +1,4 @@
-// The database's Import button (#931, components/database-import-menu.tsx):
+// The database's Import button (#931, modules/databases/ui/database-import-menu.tsx):
 // a menu with the table import and "Dateien (je ein Eintrag)", which opens
 // a file picker for several files and hands them to the drop flow (#905,
 // DatabaseView's onFilesPick → the workspace's dropFilesOnDatabase). A
@@ -37,7 +37,7 @@ Object.assign(globalThis, {
 const React = await import("react");
 const { act } = React;
 const { createRoot } = await import("react-dom/client");
-const { DatabaseImportMenu } = await import("../components/database-import-menu");
+const { DatabaseImportMenu } = await import("../modules/databases/ui/database-import-menu");
 
 async function mount(props: Parameters<typeof DatabaseImportMenu>[0]) {
   const host = document.createElement("div");

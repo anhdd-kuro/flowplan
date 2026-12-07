@@ -4,17 +4,17 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as Y from "yjs";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(
   join(tmpdir(), "flowplan-shared-live-"),
 );
-const { id, run, one } = await import("../lib/db");
-const { command, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
+const { id, run, one } = await import("../modules/platform/db");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
 const { mutateSharedContent, sharedContent } =
-  await import("../lib/shared-content");
-const { applyHtml } = await import("../lib/shared-live");
-const { htmlState, stateHtml } = await import("../lib/document-server");
+  await import("../modules/publishing/shared-content");
+const { applyHtml } = await import("../modules/publishing/shared-live");
+const { htmlState, stateHtml } = await import("../modules/documents/document-server");
 async function user(name: string): Promise<Identity> {
   const uid = id();
   await run(
@@ -173,7 +173,7 @@ test("live guest edits keep hidden links and mentions and refuse unshared refere
 });
 
 test("a link may not grow a document without bound: size cap, daily byte budget, fat projections start afresh", async () => {
-  const { MAX_GUEST_DOCUMENT } = await import("../lib/shared-content");
+  const { MAX_GUEST_DOCUMENT } = await import("../modules/publishing/shared-content");
   const { pid, token } = await setup("<p>Start</p>");
   const g = guest(token, pid);
   await g.sync();
@@ -191,7 +191,7 @@ test("a link may not grow a document without bound: size cap, daily byte budget,
   await reset.sync();
   assert.equal(reset.html(), "<p>Start</p>");
   // The bytes of every accepted change count against the link's daily budget.
-  const { anonymousBytesToday } = await import("../lib/anonymous-budget");
+  const { anonymousBytesToday } = await import("../modules/platform/anonymous-budget");
   const before = await anonymousBytesToday(`live:${token}`);
   const g2 = guest(token, pid);
   await g2.sync();
@@ -208,7 +208,7 @@ test("a link may not grow a document without bound: size cap, daily byte budget,
   await fails(async () => await g2.sync(), 413);
   await run("DELETE FROM anonymous_uploads WHERE scope=?", `live:${token}`);
   // A stored projection past 8 MB is rebuilt: guests get a reset.
-  const key = (await import("../lib/shared-live")).liveKey(token, pid);
+  const key = (await import("../modules/publishing/shared-live")).liveKey(token, pid);
   await run("UPDATE share_live SET state=? WHERE key=?", Buffer.alloc(8_000_001), key);
   const g3 = guest(token, pid);
   await g3.sync();
@@ -253,8 +253,8 @@ test("readers cannot edit live and a restored version resets guest projections",
 
 test("updates that change nothing visible are counted and not kept; revoking a link removes its projections", async () => {
   const { pid, token } = await setup("<p>Start</p>");
-  const { liveKey } = await import("../lib/shared-live");
-  const { anonymousBytesToday } = await import("../lib/anonymous-budget");
+  const { liveKey } = await import("../modules/publishing/shared-live");
+  const { anonymousBytesToday } = await import("../modules/platform/anonymous-budget");
   const key = liveKey(token, pid);
   const g = guest(token, pid);
   await g.sync();

@@ -1,4 +1,4 @@
-/* ---------- The columns block (lib/columns-block.ts, lib/columns-view.ts) ----------
+/* ---------- The columns block (modules/documents/columns-block.ts, modules/documents/columns-view.ts) ----------
    Two or three columns side by side. Stored and published HTML has the
    columns right inside .editor-columns; the editor puts them in a row of
    their own (.editor-columns-row) next to the resize handles. A column's

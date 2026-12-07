@@ -1,20 +1,20 @@
 // "An diesem Tag erledigt" (#169): records that became done on a journal
-// day, computed from the status log (lib/journal-completed.ts).
+// day, computed from the status log (modules/journal/journal-completed.ts).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity, Page } from "../lib/types";
+import type { Identity, Page } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-journal-completed-"));
-const { id, run, one } = await import("../lib/db");
-const { command, database, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { rollJournal } = await import("../lib/journal");
-const { completedOn, dayBounds, journalDayCompleted, completedMineChoice } = await import("../lib/journal-completed");
-const { rowChanged } = await import("../lib/automations");
-const { databaseSettings, storeSettings } = await import("../lib/database-settings");
+const { id, run, one } = await import("../modules/platform/db");
+const { command, database, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { rollJournal } = await import("../modules/journal/journal");
+const { completedOn, dayBounds, journalDayCompleted, completedMineChoice } = await import("../modules/journal/journal-completed");
+const { rowChanged } = await import("../modules/workflows/automations");
+const { databaseSettings, storeSettings } = await import("../modules/databases/database-settings");
 
 async function account(name: string): Promise<Identity> {
   const uid = id();

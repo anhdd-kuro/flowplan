@@ -1,11 +1,11 @@
-// The CSV of a database view (lib/database-csv.ts): the view's columns, names
+// The CSV of a database view (modules/databases/database-csv.ts): the view's columns, names
 // instead of ids, and an import that finds the same people and records again.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import Papa from "papaparse";
-import { csvImportText } from "../lib/cell-text";
-import { type CsvContext, csvImporter, databaseCsv, parseCsvFile, viewCsvFields } from "../lib/database-csv";
-import type { Field } from "../lib/types";
+import { csvImportText } from "../modules/databases/cell-text";
+import { type CsvContext, csvImporter, databaseCsv, parseCsvFile, viewCsvFields } from "../modules/databases/database-csv";
+import type { Field } from "../modules/shared/types";
 
 const fields: Field[] = [
   { id: "title", name: "Name", type: "text" },

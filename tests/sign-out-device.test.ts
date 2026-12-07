@@ -1,4 +1,4 @@
-// Signing out on this device (#501, #505, components/sign-out.ts): every
+// Signing out on this device (#501, #505, modules/auth/ui/sign-out.ts): every
 // way out removes the offline copy and what the tab keeps of the person,
 // the server answers with Clear-Site-Data: "cache" (never "storage", which
 // would wipe changes made offline that are not sent yet), and notebook
@@ -31,7 +31,7 @@ function memoryStorage() {
 }
 
 test("the central step removes the offline copy and the tab's keys of the person", () => {
-  const step = source("components/sign-out.ts");
+  const step = source("modules/auth/ui/sign-out.ts");
   assert.match(step, /export async function clearAccountData\(\) \{\s*await disableOffline\(\)[^\n]*\n\s*clearAppCache\(\);/);
   // Nothing that holds changes not sent yet is dropped here.
   for (const unsynced of ["clearPendingReviews", "deleteDatabase", "removeSession", "dropUpload", "localStorage"])
@@ -39,14 +39,14 @@ test("the central step removes the offline copy and the tab's keys of the person
 });
 
 test("every sign-out on this device runs it (account menu, demo, signed-in devices, two-factor screen, account deletion)", () => {
-  const app = source("components/workspace-app.tsx");
+  const app = source("modules/app-shell/ui/workspace-app.tsx");
   assert.match(block(app, "const signOut = async () => {", 200), /await clearAccountData\(\);\s*const done = await fetch\("\/api\/auth\/logout"/);
   assert.match(block(app, "onClick={async () => {\n                await clearAccountData();", 200), /\/api\/auth\/trial-end/);
-  assert.match(block(source("components/my-sessions.tsx"), "if (result.current) {", 200), /await clearAccountData\(\);\s*location\.reload\(\)/);
-  assert.match(block(source("components/two-factor.tsx"), "As every sign-out on this device", 300), /clearAccountData\(\)[\s\S]*\/api\/auth\/logout/);
-  assert.match(block(source("components/delete-own-account.tsx"), "Signed out: nothing of the account", 200), /await clearAccountData\(\);\s*window\.location\.replace/);
+  assert.match(block(source("modules/auth/ui/my-sessions.tsx"), "if (result.current) {", 200), /await clearAccountData\(\);\s*location\.reload\(\)/);
+  assert.match(block(source("modules/auth/ui/two-factor.tsx"), "As every sign-out on this device", 300), /clearAccountData\(\)[\s\S]*\/api\/auth\/logout/);
+  assert.match(block(source("modules/auth/ui/delete-own-account.tsx"), "Signed out: nothing of the account", 200), /await clearAccountData\(\);\s*window\.location\.replace/);
   // No sign-out request without the step before it.
-  for (const file of ["components/workspace-app.tsx", "components/two-factor.tsx"]) {
+  for (const file of ["modules/app-shell/ui/workspace-app.tsx", "modules/auth/ui/two-factor.tsx"]) {
     const text = source(file);
     for (let at = text.indexOf('"/api/auth/logout"'); at >= 0; at = text.indexOf('"/api/auth/logout"', at + 1))
       assert.match(text.slice(Math.max(0, at - 400), at), /clearAccountData\(\)/, file);
@@ -54,7 +54,7 @@ test("every sign-out on this device runs it (account menu, demo, signed-in devic
 });
 
 test("the server's sign-out answers carry Clear-Site-Data: \"cache\", never \"storage\"", async () => {
-  const { SIGNED_OUT_HEADERS } = await import("../lib/sign-out");
+  const { SIGNED_OUT_HEADERS } = await import("../modules/auth/sign-out");
   assert.equal(SIGNED_OUT_HEADERS["Clear-Site-Data"], '"cache"');
   const auth = source("app/api/auth/[action]/handler.ts");
   assert.match(block(auth, 'if (action === "logout") {', 1200), /NextResponse\.json\([\s\S]*\{ headers: SIGNED_OUT_HEADERS \}\);/);
@@ -69,8 +69,8 @@ test("clearAppCache drops the Ask-AI conversation, the history titles, the visit
   const storage = memoryStorage();
   (globalThis as { sessionStorage?: unknown }).sessionStorage = storage;
   try {
-    const { clearAppCache } = await import("../lib/swr-cache");
-    const { ASK_STORAGE_PREFIX, HISTORY_TITLES_KEY, RECENT_PLACES_KEY, isAccountTabKey } = await import("../lib/tab-storage");
+    const { clearAppCache } = await import("../modules/shared/swr-cache");
+    const { ASK_STORAGE_PREFIX, HISTORY_TITLES_KEY, RECENT_PLACES_KEY, isAccountTabKey } = await import("../modules/shared/tab-storage");
     storage.setItem(`${ASK_STORAGE_PREFIX}ws-1`, JSON.stringify({ messages: [{ role: "user", text: "DUMMY-QUESTION" }] }));
     storage.setItem(HISTORY_TITLES_KEY, JSON.stringify({ a: { title: "DUMMY-TITLE" } }));
     storage.setItem(RECENT_PLACES_KEY, JSON.stringify(["settings/account"]));
@@ -78,8 +78,8 @@ test("clearAppCache drops the Ask-AI conversation, the history titles, the visit
     storage.setItem("flowplan-frame-tabs", "[]");
     clearAppCache();
     assert.deepEqual([...storage.map.keys()], ["flowplan-frame-tabs"]);
-    // The sign-in page clears the same keys (components/login.tsx).
-    assert.match(source("components/login.tsx"), /isAccountTabKey\(key\)\) sessionStorage\.removeItem\(key\)/);
+    // The sign-in page clears the same keys (modules/auth/ui/login.tsx).
+    assert.match(source("modules/auth/ui/login.tsx"), /isAccountTabKey\(key\)\) sessionStorage\.removeItem\(key\)/);
     assert.ok(isAccountTabKey("flowplan-ask:x") && !isAccountTabKey("flowplan-offline-queue:user-a"));
   } finally {
     delete (globalThis as { sessionStorage?: unknown }).sessionStorage;
@@ -87,7 +87,7 @@ test("clearAppCache drops the Ask-AI conversation, the history titles, the visit
 });
 
 test("a notebook recording left on the device is offered only to the account that made it (#505)", async () => {
-  const store = await import("../components/notebook/audio-store");
+  const store = await import("../modules/notebooks/ui/audio-store");
   const base = { mime: "audio/webm", name: "Recording", startedAt: 1, durationMs: 1000, updatedAt: 1, bytes: 0, chunks: 0, state: "stopped" as const };
   await store.saveSession({ ...base, id: "s-a", userId: "user-a", pageId: "page-1" });
   await store.saveSession({ ...base, id: "s-b", userId: "user-b", pageId: "page-1", startedAt: 2 });
@@ -101,9 +101,9 @@ test("a notebook recording left on the device is offered only to the account tha
   await store.saveSession({ ...base, id: "s-old", pageId: "page-3" });
   assert.deepEqual((await store.pendingSessions("user-c", "page-3")).map((s) => s.id), ["s-old"]);
   // The recorder stores who recorded and the list asks for the signed-in person.
-  const audio = source("components/notebook/notebook-audio.tsx");
+  const audio = source("modules/notebooks/ui/notebook-audio.tsx");
   assert.match(audio, /pendingSessions\(userId, pageId\)/);
   assert.match(block(audio, "const session: StoredSession = {", 120), /userId,/);
-  for (const [file, value] of [["components/workspace-app.tsx", "boot.user.id"], ["components/split-pane.tsx", "userId"]] as const)
+  for (const [file, value] of [["modules/app-shell/ui/workspace-app.tsx", "boot.user.id"], ["modules/app-shell/ui/split-pane.tsx", "userId"]] as const)
     assert.match(source(file), new RegExp(`<NotebookView key=\\{data\\.page\\.id\\} pageId=\\{data\\.page\\.id\\} userId=\\{${value.replace(".", "\\.")}\\}`), file);
 });

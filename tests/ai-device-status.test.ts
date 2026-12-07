@@ -15,14 +15,14 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-ai-device-"
 process.env.APP_URL = "https://flowplan.example.test";
 delete process.env.FLOWPLAN_AI;
 delete process.env.FLOWPLAN_AI_DEVICE;
-const { run, one, id } = await import("../lib/db");
-const { createWorkspace, createPage } = await import("../lib/seed");
-const { identityFromToken } = await import("../lib/auth");
-const { command } = await import("../lib/api");
-const { identityFromApiToken } = await import("../lib/api-tokens");
-const { aiStatus, deviceGate, resolveAi } = await import("../lib/ai/resolve");
-const { instanceAiSettings, userAiSettings } = await import("../lib/ai/settings");
-import type { Identity } from "../lib/types";
+const { run, one, id } = await import("../modules/platform/db");
+const { createWorkspace, createPage } = await import("../modules/workspaces/seed");
+const { identityFromToken } = await import("../modules/auth/auth");
+const { command } = await import("../modules/platform/api");
+const { identityFromApiToken } = await import("../modules/auth/api-tokens");
+const { aiStatus, deviceGate, resolveAi } = await import("../modules/ai/resolve");
+const { instanceAiSettings, userAiSettings } = await import("../modules/ai/settings");
+import type { Identity } from "../modules/shared/types";
 
 async function person(name: string): Promise<Identity> {
   const uid = id();

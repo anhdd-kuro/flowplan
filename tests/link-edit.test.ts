@@ -1,11 +1,11 @@
 // The link dialog edits a link's text and address together (#530,
-// lib/link-edit.ts).
+// modules/documents/link-edit.ts).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { EditorState, TextSelection } from "@tiptap/pm/state";
 import type { Node } from "@tiptap/pm/model";
-import { documentSchema } from "../lib/document-schema";
-import { applyLinkEdit, linkTarget, removeLink, targetFits } from "../lib/link-edit";
+import { documentSchema } from "../modules/documents/document-schema";
+import { applyLinkEdit, linkTarget, removeLink, targetFits } from "../modules/documents/link-edit";
 
 const s = documentSchema();
 const link = (href: string) => s.marks.link.create({ href });

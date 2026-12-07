@@ -32,7 +32,7 @@ ARG FLOWPLAN_CHANNEL=""
 ARG FLOWPLAN_SKIP_TYPECHECK=""
 # Next's build cache survives between builds as well.
 # FLOWPLAN_E2E_BUILD emptied: an image is never the browser specs' build,
-# whose server takes the demo sign-in (lib/e2e-build.ts) – whatever a build
+# whose server takes the demo sign-in (modules/platform/e2e-build.ts) – whatever a build
 # argument or a later ENV says.
 RUN --mount=type=cache,target=/app/.next/cache FLOWPLAN_E2E_BUILD= pnpm run build
 # The draw.io editor Flowplan ships (#454): the web app of the jgraph/drawio
@@ -53,7 +53,7 @@ COPY --from=build /app/.next/standalone /out
 COPY scripts/standalone-arch.mjs /tmp/standalone-arch.mjs
 RUN --mount=type=cache,target=/root/.npm node /tmp/standalone-arch.mjs /out "$TARGETARCH"
 # The PostgreSQL client tools (pg_dump, pg_restore, psql) for the backups of
-# an instance on PostgreSQL (lib/pg-backup.ts): from the PostgreSQL project's
+# an instance on PostgreSQL (modules/admin/pg-backup.ts): from the PostgreSQL project's
 # own repository (Debian's are older), the newest major version – a client
 # dumps servers up to its own version, never newer ones. Only the three
 # programs and the packages of the libraries they link go into the image:
@@ -159,7 +159,7 @@ RUN mkdir /app/data && chown node:node /app/data
 COPY --from=standalone --chown=node:node /out ./
 COPY --from=build --chown=node:node /app/.next/static ./.next/static
 COPY --from=build --chown=node:node /app/public ./public
-# The shipped draw.io (lib/drawio-bundle.ts reads /app/vendor/drawio), owned
+# The shipped draw.io (modules/drawio/drawio-bundle.ts reads /app/vendor/drawio), owned
 # by root and read-only for the app like its code.
 COPY --from=drawio /out/drawio ./vendor/drawio
 # The curated release notes for "Neu in Flowplan" (#223; next.config.ts also
@@ -177,14 +177,14 @@ COPY --chmod=644 scripts/decrypt.mjs /app/decrypt.mjs
 # Instance move without the web interface (docs: Instanz umziehen):
 # node /app/move.mjs --from <old instance> --token <move token>.
 COPY --chmod=644 scripts/move.mjs /app/move.mjs
-COPY --chmod=644 lib/instance-move-pull.ts /app/instance-move-pull.ts
+COPY --chmod=644 modules/admin/instance-move-pull.ts /app/instance-move-pull.ts
 # Database tools (docs: Datenbank wechseln): the migration between SQLite and
 # PostgreSQL, node /app/scripts/db-migrate.mjs, with the schema it reads, the
 # rebuild of the search index, node /app/scripts/db-search-rebuild.mjs, and
 # the schema step of a deployment (cluster mode, the Helm chart's migration
 # Job), node /app/scripts/db-schema.mjs.
 COPY --chmod=644 scripts/db-migrate.mjs scripts/db-search-rebuild.mjs scripts/db-schema.mjs /app/scripts/
-COPY --chmod=644 lib/db-driver/pg-ddl.mjs lib/db-driver/postgres-schema.json /app/lib/db-driver/
+COPY --chmod=644 modules/platform/db-driver/pg-ddl.mjs modules/platform/db-driver/postgres-schema.json /app/modules/platform/db-driver/
 # The rebuild of a stuck Litestream replica (docker/entrypoint.sh, marker
 # litestream-reset with "remote"): deletes <S3_PREFIX>/db/ in the bucket,
 # signed with the app's S3 library (bundled into the app, so copied here).
@@ -198,7 +198,7 @@ COPY --from=build --chown=node:node /app/node_modules/aws4fetch /app/node_module
 # logs (docker/entrypoint.sh, ls_log_open); without them it is not saved.
 RUN setpriv --version && flock --version && awk 'BEGIN { srand(); exit !(srand() > 0) }' && mkfifo --version > /dev/null && tee -i -p --version > /dev/null \
   && mkdir -p /app/.next/cache && chown node:node /app/.next/cache && chmod 1777 /app/.next/cache \
-  && chmod 755 /app/scripts /app/lib /app/lib/db-driver \
+  && chmod 755 /app/scripts /app/modules /app/modules/platform /app/modules/platform/db-driver \
   && setpriv --reuid=1000 --regid=1000 --clear-groups -- test -r /app/scripts/litestream-replica-reset.mjs
 # Helper scripts started with docker exec (as root, see below) continue as
 # PUID:PGID before they write anything (scripts/drop-root.mjs).

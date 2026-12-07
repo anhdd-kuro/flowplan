@@ -1,5 +1,5 @@
 // Indent / outdent from the block menu and the toolbar (#302,
-// lib/block-indent.ts): they press Tab / Shift+Tab, and say beforehand
+// modules/documents/block-indent.ts): they press Tab / Shift+Tab, and say beforehand
 // exactly when the keys would move something – list and task items,
 // paragraphs and headings, blocks after a toggle; not code or tables.
 import { test, after } from "node:test";
@@ -23,9 +23,9 @@ after(async () => {
   await win.happyDOM.close();
 });
 
-const { documentExtensions } = await import("../lib/document-schema");
-const { canShiftText, canShiftBlocks, followBlocks, pressTab } = await import("../lib/block-indent");
-const { documentBlocks } = await import("../lib/document-blocks");
+const { documentExtensions } = await import("../modules/documents/document-schema");
+const { canShiftText, canShiftBlocks, followBlocks, pressTab } = await import("../modules/documents/block-indent");
+const { documentBlocks } = await import("../modules/documents/document-blocks");
 const { Editor } = await import("@tiptap/core");
 
 function editorWith(html: string) {

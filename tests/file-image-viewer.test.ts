@@ -1,4 +1,4 @@
-// Images of a Files property (#928, components/file-image-viewer.tsx): a
+// Images of a Files property (#928, modules/databases/ui/file-image-viewer.tsx): a
 // plain click on the link to an uploaded image opens the in-app viewer
 // instead of a tab (in the desktop app the bare image replaced the window).
 // Inside a modal record the viewer is rendered in that dialog, so it takes
@@ -22,7 +22,7 @@ Object.assign(globalThis, {
 const React = await import("react");
 const { act } = React;
 const { createRoot } = await import("react-dom/client");
-const { FileImageHost, fileImageAt, fileImageProps, isViewableImage } = await import("../components/file-image-viewer");
+const { FileImageHost, fileImageAt, fileImageProps, isViewableImage } = await import("../modules/databases/ui/file-image-viewer");
 
 const FILE = "/api/files/0b7c2a8e-4c1d-4e5f-9a6b-1c2d3e4f5a6b";
 const link = (href: string, text: string, attrs: Record<string, string> = {}) => {
@@ -68,9 +68,9 @@ test("in a modal record: the viewer opens in it, Escape and a click beside it cl
   document.body.append(host);
   const root = createRoot(host);
   await act(async () => root.render(React.createElement(FileImageHost)));
-  // The record, as components/ui.tsx renders it, with a key handler like
+  // The record, as modules/ui/ui/ui.tsx renders it, with a key handler like
   // Radix's (on the document, before the viewer's) that keeps the dialog
-  // for a layer inside it (components/layer-host.ts).
+  // for a layer inside it (modules/ui/ui/layer-host.ts).
   const record = document.createElement("div");
   record.setAttribute("role", "dialog");
   record.setAttribute("aria-modal", "true");

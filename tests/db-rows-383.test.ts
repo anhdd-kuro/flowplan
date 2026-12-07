@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { sqliteOnly } from "./helpers/backend";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-rows-383-"));
-const { sqliteAll, sqliteOne, sqliteRun } = await import("../lib/db");
+const { sqliteAll, sqliteOne, sqliteRun } = await import("../modules/platform/db");
 
 // The SQLite helpers hand out plain objects (Object's prototype), one per
 // row and call, without copying them (#383).
@@ -65,7 +65,7 @@ test("rows keep the columns' order, names and values", { skip: sqliteOnly }, () 
 });
 
 test("a cached SELECT * follows a column added later", { skip: sqliteOnly }, async () => {
-  const { db } = await import("../lib/db");
+  const { db } = await import("../modules/platform/db");
   sqliteRun("CREATE TABLE IF NOT EXISTS t383c(id TEXT)");
   sqliteRun("INSERT INTO t383c VALUES('a')");
   assert.deepStrictEqual(sqliteOne("SELECT * FROM t383c"), { id: "a" });

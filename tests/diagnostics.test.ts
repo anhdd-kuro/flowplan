@@ -1,6 +1,6 @@
 // "Für Bug-Report kopieren" (#630): the installation details in one line
-// (lib/diagnostics-text.ts), the backend part filtered by the reader's
-// rights (lib/diagnostics.ts), GET /api/diagnostics and the MCP tool
+// (modules/admin/diagnostics-text.ts), the backend part filtered by the reader's
+// rights (modules/admin/diagnostics.ts), GET /api/diagnostics and the MCP tool
 // get_diagnostics.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -16,16 +16,16 @@ process.env.FLOWPLAN_BUILT_AT = "2026-11-27T12:10:28.014Z";
 process.env.FLOWPLAN_CHANNEL = "beta";
 delete process.env.FLOWPLAN_INSTALL_METHOD;
 
-const text = await import("../lib/diagnostics-text");
-const { backendDiagnostics, detectInstallMethod, installMethod } = await import("../lib/diagnostics");
+const text = await import("../modules/admin/diagnostics-text");
+const { backendDiagnostics, detectInstallMethod, installMethod } = await import("../modules/admin/diagnostics");
 const { inRequestScope } = await import("./helpers/next-request");
-const { run, id } = await import("../lib/db");
-const { createSession, cookieName, adminGroup } = await import("../lib/auth");
-const { command } = await import("../lib/api");
-const { identityFromApiToken } = await import("../lib/api-tokens");
-const { handleMcpMessage, mcpToolNames } = await import("../lib/mcp");
+const { run, id } = await import("../modules/platform/db");
+const { createSession, cookieName, adminGroup } = await import("../modules/auth/auth");
+const { command } = await import("../modules/platform/api");
+const { identityFromApiToken } = await import("../modules/auth/api-tokens");
+const { handleMcpMessage, mcpToolNames } = await import("../modules/mcp/mcp");
 const general = await import("../app/api/[...path]/handler");
-import type { Probe } from "../lib/diagnostics";
+import type { Probe } from "../modules/admin/diagnostics";
 
 const ADMIN_ONLY = ["node", "database", "databaseVersion", "storage", "mode", "installMethod", "installMethodSource"];
 const probe = (over: Partial<Probe> = {}): Probe => ({
@@ -183,7 +183,7 @@ test("GET /api/diagnostics: the member view for members, the instance details fo
 });
 
 test("the MCP tool get_diagnostics: read tokens may use it and get the member view", async () => {
-  const adminIdentity = (await (await import("../lib/auth")).identityFromToken(adminToken))!;
+  const adminIdentity = (await (await import("../modules/auth/auth")).identityFromToken(adminToken))!;
   assert.equal(adminIdentity.isAdmin, true);
   const { token } = (await command(adminIdentity, { action: "token.create", name: "MCP read", scope: "read" })) as { token: string };
   const client = (await identityFromApiToken(`Bearer ${token}`))!;

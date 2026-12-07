@@ -73,7 +73,7 @@ test("a deck studied offline: ratings wait on the device and are sent when the c
   const pageId = await deck(command, boot, page, `Offline lernen ${info.project.name}`);
   await page.goto(`/#page=${pageId}`);
   await expect(page.getByRole("button", { name: "Lernen starten" })).toBeEnabled();
-  // The offline copy keeps the deck (what components/offline.ts stores for
+  // The offline copy keeps the deck (what modules/offline/ui/offline.ts stores for
   // decks studied in the last 14 days).
   await page.evaluate(async (id) => {
     const url = `/api/pages/${id}/study?offline=1`;

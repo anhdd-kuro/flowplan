@@ -34,7 +34,7 @@ import { hasBuild, seedAccount, startProductionServer } from "./production-serve
 // 1652.4 KB, its editor (about 10 KB) loads only when customizing. LCP on localhost: sign-in 140–280 ms,
 // database 250–500 ms, document 1.0–1.7 s. The JS budgets are about 10 %
 // above the measured values. Since the French catalogue left the shared
-// JavaScript (2026-10-31, lib/i18n-catalogs.ts) sign-in and registration
+// JavaScript (2026-10-31, modules/i18n/i18n-catalogs.ts) sign-in and registration
 // measure 262.1 KB, the signed-in pages about 170 KB less than before.
 // 2026-11-14: a document 2221.5 KB after the editor gained the Tabs block,
 // block selection/copy/paste rules, meeting time chips and the motion
@@ -76,12 +76,12 @@ import { hasBuild, seedAccount, startProductionServer } from "./production-serve
 // the page's data and on hover (-121 KB on every other page); an embedded
 // whiteboard loads its renderer with the first board (-43 KB in a
 // document); the root page's sign-in and second-factor screen load only
-// for visitors (components/sign-in-entry.tsx, -15 KB). Measured: document
+// for visitors (modules/auth/ui/sign-in-entry.tsx, -15 KB). Measured: document
 // 1227.8, database 883.9, workflow 998.2, home 764.7, settings 777.7,
 // settings section 854.1, administration 785.3, monitoring 812.8, push
 // 793.7 KB (before: 1497.8, 977.4, 1214.2, 977.4, 993.5, 1065.8, 1001.3,
 // 1029.6, 1010.1). The offline copy still holds every chunk; what stays in
-// the shell for offline use (components/offline-local-data.ts, the new-page
+// the shell for offline use (modules/offline/ui/offline-local-data.ts, the new-page
 // dialog and the built-in templates) stayed. The budgets are about 3 %
 // above.
 // 2026-11-23 again, 0.11.3: the tab bar with pinned tabs and tab groups
@@ -96,7 +96,7 @@ import { hasBuild, seedAccount, startProductionServer } from "./production-serve
 // about 2 KB to the workspace: 1074 KB, monitoring 901 KB.
 // 2026-11-27: after #610/#612/#613 monitoring measured 901.0 KB: 905 KB.
 // The quick capture start screen renders the workspace look (#626), which
-// puts lib/workspace-theme into the shared start chunk: measured workflow
+// puts modules/appearance/workspace-theme into the shared start chunk: measured workflow
 // 1073.7, settings 868.1, settings section 955.1, instance 868.1, push
 // 876.0 KB; each budget +4 KB.
 // 2026-11-28: issue link previews (#654), the forward swipe and history list
@@ -122,15 +122,15 @@ import { hasBuild, seedAccount, startProductionServer } from "./production-serve
 // 2026-12-03: the building blocks and the feature assistant (#836-#839) –
 // the cards, the assistant, the setup link dialog and the hint on a hidden
 // block load when shown; what stays in every signed-in page is the
-// blocks' dependency graph and names (lib/feature-block-graph.ts), the
-// three levels instance/workspace/person (lib/feature-levels.ts, the
-// workspace's switches in lib/feature-modules-client.ts), the opening of
-// a #setup link (components/workspace-app.tsx), the new settings search
+// blocks' dependency graph and names (modules/feature-modules/feature-block-graph.ts), the
+// three levels instance/workspace/person (modules/feature-modules/feature-levels.ts, the
+// workspace's switches in modules/feature-modules/feature-modules-client.ts), the opening of
+// a #setup link (modules/app-shell/ui/workspace-app.tsx), the new settings search
 // entries and the checks at the new entry points (about 3 KB). Measured
 // document 1378.5, database 1028.0, workflow 1115.9, home 868.6 KB (main:
 // 1375.5, 1024.9, 1112.2, 865.5); these four budgets +3-5 KB, the settings pages
 // stayed within theirs.
-// 2026-12-05: pages of every kind and dropped files into a database (#905, its dialogs load when they open: components/page-to-record.tsx) and the upload limit message (#907) leave in the shell the drop and undo handling of files on a database, the upload panel's record texts and the English of the new server messages (lib/i18n-errors.ts, loaded while idle after the start of a page not in German): document 1387.2, database 1035.4, workflow 1123.4, home 875.1, settings 909.2, settings section 997.7, instance 908.7, monitoring 942.4, push status 917.6 KB (before #905: 1385.2, 1033.0, 1121.1, 873.1, 907.2, 995.7, 906.7, 940.5, 915.7); each budget about 1 KB above.
+// 2026-12-05: pages of every kind and dropped files into a database (#905, its dialogs load when they open: modules/databases/ui/page-to-record.tsx) and the upload limit message (#907) leave in the shell the drop and undo handling of files on a database, the upload panel's record texts and the English of the new server messages (modules/i18n/i18n-errors.ts, loaded while idle after the start of a page not in German): document 1387.2, database 1035.4, workflow 1123.4, home 875.1, settings 909.2, settings section 997.7, instance 908.7, monitoring 942.4, push status 917.6 KB (before #905: 1385.2, 1033.0, 1121.1, 873.1, 907.2, 995.7, 906.7, 940.5, 915.7); each budget about 1 KB above.
 // 2026-12-05: the budgets became measured value + 2 % (JS_HEADROOM, see the
 // header) instead of a hand-set value 0-1 KB above the measurement, which
 // turned CI red with every feature: measured login/register 255.1, document
@@ -162,7 +162,7 @@ const PAGES = [
   // database/home 958.5, workflow 1194.5, settings 974.6, settings section
   // 1046.7, administration 982.2, monitoring 1010.4, push 990.9 KB.
   // Raised again the same day: the builder of pages made offline
-  // (components/offline-local-data.ts) has to be in the shell – loaded on
+  // (modules/offline/ui/offline-local-data.ts) has to be in the shell – loaded on
   // demand its chunk is missing once the connection is gone
   // (offline-create.spec) – and the features switch (#378) reads in every
   // view. Measured: document 1494.5, database/home 970.0, workflow 1206.0,
@@ -179,7 +179,7 @@ const PAGES = [
   // as a select) and the limits notice in the shell. Measured: database
   // 920.3, settings section 884.3 KB; both budgets are about 3 % above.
   { path: (ids) => `/#page=${ids.databaseId}`, name: "database", signedIn: true, measuredKb: 1035.4 },
-  // A workflow page with its canvas (@xyflow/react, components/workflow):
+  // A workflow page with its canvas (@xyflow/react, modules/workflows/ui):
   // at most a database page + 120 KB (docs/specs/workflows.md §10.1);
   // 1830 since 0.9.6: measured 1818.7 KB with tabs and frames (#279) and
   // the inactivity message (#282) in the workspace bundle; 1860 since 0.9.7;
@@ -190,18 +190,18 @@ const PAGES = [
   // the margin the other pages have).
   { path: (ids) => `/#page=${ids.workflowId}`, name: "workflow", signedIn: true, measuredKb: 1123.4, ready: ".react-flow__node, .wf-list-node" },
   // The landing pages of the settings and the administration (tiles), and a
-  // settings section on a phone (components/settings/shell.tsx).
+  // settings section on a phone (modules/settings/ui/shell.tsx).
   // The start page with its widgets; customizing loads on demand
-  // (components/home/home-editor.tsx).
+  // (modules/home/ui/home-editor.tsx).
   { path: "/#home", name: "home", signedIn: true, measuredKb: 875.1, ready: ".home-grid" },
   { path: "/#settings", name: "settings", signedIn: true, measuredKb: 909.2, ready: ".sv-start .sv-start-ring, .sv-start .sv-start-setup a" },
   { path: "/#settings/account", name: "settings section", signedIn: true, measuredKb: 997.7, ready: ".settings-detail .setting-group" },
   // The start page of an admin: the instance at a glance (#532, the former
   // administration landing page).
   { path: "/#settings/instance", name: "settings: instance", signedIn: true, measuredKb: 908.7, ready: ".sv-glance-grid:not(.placeholder)" },
-  // The live dashboard with every chart (components/settings/admin/monitoring.tsx).
+  // The live dashboard with every chart (modules/settings/ui/admin/monitoring.tsx).
   { path: "/#settings/instance/monitoring", name: "monitoring", signedIn: true, measuredKb: 942.4, ready: ".mon-health" },
-  // The push relay's state (components/settings/admin/push.tsx).
+  // The push relay's state (modules/settings/ui/admin/push.tsx).
   { path: "/#settings/instance/push", name: "push status", signedIn: true, measuredKb: 917.6, ready: "#relay" },
 ];
 const BUDGET = { jsKb: 255, lcpMs: 2500 };

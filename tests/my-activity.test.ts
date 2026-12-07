@@ -4,21 +4,21 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
-// "My activity" on the start page (#114, lib/my-activity.ts): pages the
+// "My activity" on the start page (#114, modules/home/my-activity.ts): pages the
 // person created and edited per week, month or year, from what Flowplan
 // stores anyway – once per page and day, the person's own days, only pages
 // they can still open, never anyone else's numbers.
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-mine-"));
-const { all, id, run } = await import("../lib/db");
-const { command, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { withContentLocale } = await import("../lib/content-locale");
-const { homeLayout } = await import("../lib/home-layout");
-const { homeData } = await import("../lib/home-widgets");
-const S = await import("../lib/home-layout-schema");
-const { periodRange, offsetSpans, myActivity } = await import("../lib/my-activity");
+const { all, id, run } = await import("../modules/platform/db");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { withContentLocale } = await import("../modules/i18n/content-locale");
+const { homeLayout } = await import("../modules/home/home-layout");
+const { homeData } = await import("../modules/home/home-widgets");
+const S = await import("../modules/home/home-layout-schema");
+const { periodRange, offsetSpans, myActivity } = await import("../modules/home/my-activity");
 
 async function account(name: string) {
   const uid = id();

@@ -1,5 +1,5 @@
 // Ink of a page's surfaces: notebook sheets and drawing blocks
-// (lib/page-ink-store.ts, lib/ink/README.md).
+// (modules/notebooks/page-ink-store.ts, modules/notebooks/ink/README.md).
 //   GET                              { versions: { surface: version } } (following others' changes)
 //   GET ?surface=S[&from=P/S2]       the ink, its version, whether this person may change it
 //   GET ?surface=S&versions=1        the saved versions (newest first)
@@ -8,14 +8,14 @@
 //   PUT or POST ?surface=S {version, recognized}     text recognised on the device for that version
 // `&row=R` on each: a drawing block of record R's document (a database
 // page; #812, through the record's permissions).
-import { readTextLimited } from "@/lib/request-body";
-import { serverError } from "@/lib/request-context";
+import { readTextLimited } from "@/modules/platform/request-body";
+import { serverError } from "@/modules/platform/request-context";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { HttpError, checkOrigin, requireUser } from "@/lib/auth";
-import { withRequestLocale } from "@/lib/content-locale";
-import { pageInkHistory, pageInkVersion, pageInkVersions, readPageInk, savePageInk, savePageRecognized } from "@/lib/page-ink-store";
-import { INK_LIMITS } from "@/lib/ink/model";
+import { HttpError, checkOrigin, requireUser } from "@/modules/auth/auth";
+import { withRequestLocale } from "@/modules/i18n/content-locale";
+import { pageInkHistory, pageInkVersion, pageInkVersions, readPageInk, savePageInk, savePageRecognized } from "@/modules/notebooks/page-ink-store";
+import { INK_LIMITS } from "@/modules/notebooks/ink/model";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

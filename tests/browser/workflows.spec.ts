@@ -172,7 +172,7 @@ test("phones: the flow as a list, the switch and the runs, no editor", async ({ 
   await expect(page.getByText(/Noch keine Läufe/)).toBeVisible();
 });
 
-// A webhook's body choosing whom to notify (lib/workflows/provenance.ts).
+// A webhook's body choosing whom to notify (modules/workflows/provenance.ts).
 const untrustedGraph = () => {
   const hook = { id: "n_hook0001", type: "trigger.webhook", typeVersion: 1, label: "Webhook", note: "", position: { x: 0, y: 0 }, disabled: false, config: { mode: "signed" } };
   const tell = { id: "n_tell0001", type: "notify.person", typeVersion: 1, label: "Melden", note: "", position: { x: 300, y: 0 }, disabled: false, config: { to: ["{{n_hook0001.body.who}}"], title: "Hallo", message: "", channels: ["inbox"] } };

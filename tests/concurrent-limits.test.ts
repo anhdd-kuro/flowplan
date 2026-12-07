@@ -4,23 +4,23 @@
 // an owner (and spaces owned by people no longer in it); parallel requests
 // passed the per-account workspace limit, storage and quota, and the
 // limits on share links, API tokens and SCIM tokens. Each now takes turns
-// (lib/db.ts lockMembership, lockFor). Run with DATABASE_URL against
+// (modules/platform/db.ts lockMembership, lockFor). Run with DATABASE_URL against
 // PostgreSQL to see the race; on SQLite transactions already take turns.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-concurrent-limits-"));
-const { run, id, all, one } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap } = await import("../lib/api");
-const { setUserLimits, ownedWorkspaces, userBytes } = await import("../lib/user-limits");
-const { setWorkspaceQuota } = await import("../lib/instance-ops");
-const { storeUpload } = await import("../lib/page-upload");
-const { createScimToken } = await import("../lib/scim");
+const { run, id, all, one } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { setUserLimits, ownedWorkspaces, userBytes } = await import("../modules/admin/user-limits");
+const { setWorkspaceQuota } = await import("../modules/admin/instance-ops");
+const { storeUpload } = await import("../modules/files/page-upload");
+const { createScimToken } = await import("../modules/auth/scim");
 
 const backend = process.env.DATABASE_URL ? "postgres" : "sqlite";
 async function person(name: string) {

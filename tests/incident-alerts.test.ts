@@ -1,5 +1,5 @@
 // Incidents of the instance for administrators (notification kind
-// "incident", lib/notification-kinds.ts): only administrators get them, each
+// "incident", modules/notifications/notification-kinds.ts): only administrators get them, each
 // through the channels and from the severity they chose; the notification
 // leads to the incident's page; earlier choices for "security" carry over.
 import { sqliteOnly } from "./helpers/backend";
@@ -8,22 +8,22 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-incident-alerts-"));
 process.env.APP_URL = "https://flow.example.test";
 process.env.SMTP_HOST = "smtp.example.test";
 process.env.SMTP_FROM = "flowplan@example.test";
 delete process.env.FLOWPLAN_MESSENGER_ALLOW_PRIVATE;
-const { run, one, all, id } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap } = await import("../lib/api");
-const { openIncident } = await import("../lib/security-detect");
-const { queueNotificationDigests } = await import("../lib/mail");
-const { notificationUrl, loginReturnPath } = await import("../lib/page-location");
-const { englishMessage } = await import("../lib/i18n-errors");
-const { securityOverview } = await import("../lib/security-admin");
-const M = await import("../lib/messengers");
+const { run, one, all, id } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { openIncident } = await import("../modules/auth/security-detect");
+const { queueNotificationDigests } = await import("../modules/notifications/mail");
+const { notificationUrl, loginReturnPath } = await import("../modules/documents/page-location");
+const { englishMessage } = await import("../modules/i18n/i18n-errors");
+const { securityOverview } = await import("../modules/auth/security-admin");
+const M = await import("../modules/notifications/messengers");
 
 async function person(name: string, admin = false): Promise<Identity> {
   const uid = id();
@@ -222,7 +222,7 @@ test("the inbox item leads to the incident; only in-app routes are honoured as t
   assert.equal(notificationUrl(item), `/#settings/instance/threats/incident/${incidentId}`);
   assert.equal(notificationUrl({ page_id: null, link: `#admin/threats/incident/${incidentId}` }), `/#admin/threats/incident/${incidentId}`);
   // The desktop app's feed and the push payload use the same target.
-  const { notificationFeed } = await import("../lib/notification-feed");
+  const { notificationFeed } = await import("../modules/notifications/notification-feed");
   assert.equal((await notificationFeed(root, null)).notifications.find((x) => x.kind === "incident")?.url, `/#settings/instance/threats/incident/${incidentId}`);
   for (const link of [
     "https://evil.example.test/#admin",
@@ -244,7 +244,7 @@ test("the inbox item leads to the incident; only in-app routes are honoured as t
 });
 
 test("incident notices stored with the old wording name the settings (#535)", async () => {
-  const { dataSteps, INCIDENT_NOTICE_STEP } = await import("../lib/data-steps");
+  const { dataSteps, INCIDENT_NOTICE_STEP } = await import("../modules/platform/data-steps");
   const old = id(),
     other = id(),
     incidentId = "5aa9f3fa-1912-4c2b-9e8a-0123456789ab";

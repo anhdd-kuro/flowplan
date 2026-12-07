@@ -2,7 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 
 const origin = process.env.TEST_BASE_URL || "http://127.0.0.1:3000";
 
-// The start page fills gaps (#218, lib/masonry.ts, components/use-masonry.ts):
+// The start page fills gaps (#218, modules/home/masonry.ts, modules/home/ui/use-masonry.ts):
 // a tall "Meine Aktivität" next to short widgets no longer leaves a hole –
 // each column stacks upward, the widgets keep their configured order in the
 // DOM (keyboard and screen reader), phones keep one column, and editing

@@ -1,4 +1,4 @@
-// Unexpected-restart detection (lib/restarts/): the redaction of saved log
+// Unexpected-restart detection (modules/platform/restarts/): the redaction of saved log
 // lines, the rotating log file and the capture of this process's output,
 // the container's memory from cgroup v1/v2 files, the classification of the
 // previous run (clean, crash, likely OOM, killed without trace, first
@@ -10,19 +10,19 @@ import assert from "node:assert/strict";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { hostname, tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-restarts-"));
 delete process.env.FLOWPLAN_LOG_FILE;
 delete process.env.FLOWPLAN_INSTANCE_ID;
 const data = process.env.FLOWPLAN_DATA_DIR;
 const logs = join(data, "logs");
-const { run, id, one, all } = await import("../lib/db");
-const { logSecrets, redactLogLine, maskAddresses } = await import("../lib/restarts/redact");
-const logFile = await import("../lib/restarts/log-file");
-const tracker = await import("../lib/restarts/tracker");
-const history = await import("../lib/restarts/history");
-const { activeAlerts, checkHealthAlerts, sweepOpsEvents } = await import("../lib/admin-ops");
+const { run, id, one, all } = await import("../modules/platform/db");
+const { logSecrets, redactLogLine, maskAddresses } = await import("../modules/platform/restarts/redact");
+const logFile = await import("../modules/platform/restarts/log-file");
+const tracker = await import("../modules/platform/restarts/tracker");
+const history = await import("../modules/platform/restarts/history");
+const { activeAlerts, checkHealthAlerts, sweepOpsEvents } = await import("../modules/admin/admin-ops");
 after(() => rmSync(data, { recursive: true, force: true }));
 
 const MIN = 60_000,
@@ -35,7 +35,7 @@ async function account(name: string, isAdmin: boolean): Promise<Identity> {
   await run("INSERT INTO users(id,subject,name,email) VALUES(?,?,?,?)", uid, uid, name, `${name}@example.test`);
   return { id: uid, name, email: `${name}@example.test`, groups: [], isAdmin, disabled: 0, created_at: "" };
 }
-const beat = (over: Partial<import("../lib/restarts/tracker").Heartbeat> = {}): import("../lib/restarts/tracker").Heartbeat => ({
+const beat = (over: Partial<import("../modules/platform/restarts/tracker").Heartbeat> = {}): import("../modules/platform/restarts/tracker").Heartbeat => ({
   v: 1,
   key: "host-a",
   run: "abc123",
@@ -250,7 +250,7 @@ test("taking over runs: this key's at once, another container's only once it end
 
 /* ---------- History, pruning, alert ---------- */
 
-const previous = (over: Partial<import("../lib/restarts/tracker").Heartbeat> = {}, exit: import("../lib/restarts/tracker").ExitMarker | null = null, lines = ["2026-11-18T10:00:00.000Z [err] boom"]) => ({
+const previous = (over: Partial<import("../modules/platform/restarts/tracker").Heartbeat> = {}, exit: import("../modules/platform/restarts/tracker").ExitMarker | null = null, lines = ["2026-11-18T10:00:00.000Z [err] boom"]) => ({
   key: "host-a",
   heartbeat: beat(over),
   exit,
@@ -369,7 +369,7 @@ test("the alert: one per incident – a crash at once, two unexpected restarts w
   });
   await new Promise<void>((done) => hook.listen(0, "127.0.0.1", done));
   process.env.FLOWPLAN_WEBHOOK_ALLOW_PRIVATE = "true";
-  const { saveAlertSettings, alertSettingsForAdmin } = await import("../lib/admin-ops");
+  const { saveAlertSettings, alertSettingsForAdmin } = await import("../modules/admin/admin-ops");
   const admin = await account("alert-admin-restarts", true);
   const incidents = async () => (await all<{ action: string }>("SELECT action FROM audit WHERE action='instance.restart.incident'")).length;
   try {

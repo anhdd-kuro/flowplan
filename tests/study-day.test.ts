@@ -3,7 +3,7 @@
 // and does not depend on the server's TZ.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { addDays, daysBetween, studyClock, studyDay, studyDayStart, studyZone, virtualDay, virtualTime } from "../lib/study-day";
+import { addDays, daysBetween, studyClock, studyDay, studyDayStart, studyZone, virtualDay, virtualTime } from "../modules/study/study-day";
 
 const at = (iso: string) => Date.parse(iso);
 const local = (ms: number, zone: string) =>

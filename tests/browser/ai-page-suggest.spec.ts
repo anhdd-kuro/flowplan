@@ -62,7 +62,7 @@ async function setup(page: Page, mock: Mock) {
   await command({ action: "admin.ai", settings: { enabled: true, provider: { kind: "openai", baseUrl: mock.base, model: "mock-model", embeddingModel: "" } } });
   await command({ action: "ai.settings", enabled: true });
   const stack = await command({ action: "page.create", spaceId: boot.spaces[0].id, title: `Compose Stack ${Date.now()}`, kind: "document" });
-  const { htmlState } = await import("../../lib/document-server");
+  const { htmlState } = await import("../../modules/documents/document-server");
   const generation = (await (await page.request.get(`/api/pages/${stack.id}`)).json()).generation;
   const html = `<p>Unser Stack für die Datenbank.</p><pre><code class="language-yaml">${COMPOSE}</code></pre>`;
   await command({ action: "document.sync", pageId: stack.id, generation, update: Buffer.from(htmlState(html)).toString("base64") });

@@ -11,24 +11,24 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-study5-"));
-const { id, run, one, all } = await import("../lib/db");
-const { command, database, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { studyOffline } = await import("../lib/study");
-const { studyDueEverywhere } = await import("../lib/study-stats");
-const { reminderStep, reminderText, processStudyReminders, PAUSED_TEXT } = await import("../lib/study-reminders");
-const { studyDay, studyDayStart, reminderMoment } = await import("../lib/study-day");
-const { mobileSummary } = await import("../lib/mobile-devices");
-const W = await import("../lib/mobile-widgets");
-const { offlineChanges } = await import("../lib/offline-changes");
-const { localQueue, reviewBatches } = await import("../lib/study-offline");
-const { needsServer, needsServerRequest } = await import("../lib/offline-actions");
-const { notificationUrl } = await import("../lib/page-location");
-const { englishMessage } = await import("../lib/i18n-errors");
-const { fsrsCardId, replay } = await import("../lib/fsrs");
+const { id, run, one, all } = await import("../modules/platform/db");
+const { command, database, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { studyOffline } = await import("../modules/study/study");
+const { studyDueEverywhere } = await import("../modules/study/study-stats");
+const { reminderStep, reminderText, processStudyReminders, PAUSED_TEXT } = await import("../modules/study/study-reminders");
+const { studyDay, studyDayStart, reminderMoment } = await import("../modules/study/study-day");
+const { mobileSummary } = await import("../modules/mobile/mobile-devices");
+const W = await import("../modules/mobile/mobile-widgets");
+const { offlineChanges } = await import("../modules/offline/offline-changes");
+const { localQueue, reviewBatches } = await import("../modules/study/study-offline");
+const { needsServer, needsServerRequest } = await import("../modules/offline/offline-actions");
+const { notificationUrl } = await import("../modules/documents/page-location");
+const { englishMessage } = await import("../modules/i18n/i18n-errors");
+const { fsrsCardId, replay } = await import("../modules/study/fsrs");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();
@@ -195,7 +195,7 @@ test("app summary and widget: due cards across workspaces, within 2 KB", async (
   assert.ok(summary.study!.due >= 3);
   assert.ok(summary.study!.new >= 3);
   assert.equal(summary.study!.streak, 0);
-  // Added after the kinds before it (later kinds follow it: lib/mobile-widget-schema.ts).
+  // Added after the kinds before it (later kinds follow it: modules/mobile/mobile-widget-schema.ts).
   assert.equal(W.widgetKinds.indexOf("study"), 13);
   const ctx = W.widgetContext(learner, undefined, zone);
   const data = (await W.widgetData(ctx, "study", {})) as any;

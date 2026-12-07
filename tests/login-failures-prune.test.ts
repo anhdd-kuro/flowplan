@@ -1,4 +1,4 @@
-// Journal PIN attempts count over a day (lib/journal-extras.ts); the
+// Journal PIN attempts count over a day (modules/journal/journal-extras.ts); the
 // sign-in limits' cleanup (15 minutes) must not wipe them.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -6,8 +6,8 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-prune-"));
-const { run, one } = await import("../lib/db");
-const { pruneLoginFailures } = await import("../lib/local-auth");
+const { run, one } = await import("../modules/platform/db");
+const { pruneLoginFailures } = await import("../modules/auth/local-auth");
 
 test("old sign-in failures go, journal PIN failures stay for a day", async () => {
   const now = Date.now();

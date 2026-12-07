@@ -4,15 +4,15 @@ import { createServer } from "node:http";
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-avatars-"));
 // The picture server of this test runs on 127.0.0.1 (see the last test for
 // the protection that normally refuses it).
 process.env.OIDC_ALLOW_LOCAL_HTTP = "true";
-const { run, id, one } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { syncAvatar, avatarFor, sniffImage } = await import("../lib/avatars");
+const { run, id, one } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { syncAvatar, avatarFor, sniffImage } = await import("../modules/auth/avatars");
 
 const png = Buffer.from(
   "89504e470d0a1a0a0000000d4948445200000001000000010806000000" +
@@ -96,7 +96,7 @@ test("pictures from internal addresses are refused without the local test switch
 });
 
 // Own pictures of local accounts (#559): POST/DELETE /api/avatars.
-const { uploadAvatar, deleteAvatar, AVATAR_MAX_BYTES } = await import("../lib/avatars");
+const { uploadAvatar, deleteAvatar, AVATAR_MAX_BYTES } = await import("../modules/auth/avatars");
 const local = await person("Lea");
 await run("INSERT INTO local_accounts(user_id,email,password_hash,created_at) VALUES(?,?,?,?)", local.id, `${local.id}@example.test`, "x", Date.now());
 await run("INSERT INTO members VALUES(?,?,?)", wid, local.id, "editor");

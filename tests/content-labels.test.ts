@@ -2,9 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const { contentLabelsCss, cssString } = await import("../lib/content-labels");
-const { translate } = await import("../lib/i18n");
-const { ensureCatalog } = await import("../lib/i18n-catalogs-server");
+const { contentLabelsCss, cssString } = await import("../modules/documents/content-labels");
+const { translate } = await import("../modules/i18n/i18n");
+const { ensureCatalog } = await import("../modules/i18n/i18n-catalogs-server");
 
 // #695: the labels the style sheets draw come from the translations, one
 // root rule per language – no :lang() rule with a fixed text any more.

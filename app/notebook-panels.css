@@ -1,7 +1,7 @@
-/* ===== Ink tool panels (components/ink/ink-panel.tsx) =====
+/* ===== Ink tool panels (modules/notebooks/ui/ink/ink-panel.tsx) =====
    Opened from the ink toolbar (.ink-toolbar), so its button rules reach in
    here: each control states its own size and colours. The panel is an
-   .ink-menu (placed by components/ink/menu-placement.ts). */
+   .ink-menu (placed by modules/notebooks/ui/ink/menu-placement.ts). */
 .ink-menu.ink-panel {
   display: block;
   width: min(360px, calc(100vw - 16px - var(--safe-left, 0px) - var(--safe-right, 0px)));
@@ -585,7 +585,7 @@
   gap: 8px;
 }
 
-/* ===== Paper dialog (components/notebook/paper-dialog.tsx) =====
+/* ===== Paper dialog (modules/notebooks/ui/paper-dialog.tsx) =====
    One column below 800 px, the preview on the left from there on, a bottom
    sheet on phones. The buttons stick to the bottom edge. */
 .modal-subtitle {
@@ -1021,7 +1021,7 @@
   margin: 0;
 }
 
-/* The shape tool's panel (components/ink/shape-panel.tsx): the kinds in a
+/* The shape tool's panel (modules/notebooks/ui/ink/shape-panel.tsx): the kinds in a
    grid of icon tiles, the fill's "same as the line" swatch, the ruler. */
 .ink-segmented.ink-panel-kinds {
   grid-auto-flow: row;

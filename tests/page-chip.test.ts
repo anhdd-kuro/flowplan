@@ -8,20 +8,20 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { EditorState, NodeSelection, TextSelection } from "@tiptap/pm/state";
 import { prosemirrorJSONToYDoc, yDocToProsemirrorJSON } from "y-prosemirror";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-page-chip-"));
 process.env.APP_URL = "https://flowplan.example.test";
-const { id, one, run } = await import("../lib/db");
-const { createWorkspace, createPage } = await import("../lib/seed");
-const { bootstrap, command, pageData } = await import("../lib/api");
-const { cleanHtml, htmlJson, jsonHtml } = await import("../lib/document-server");
-const { documentSchema } = await import("../lib/document-schema");
-const chip = await import("../lib/page-chip");
-const { retitleLinks } = await import("../lib/link-titles");
-const { htmlToMarkdown } = await import("../lib/markdown");
-const { markdownToHtml } = await import("../lib/markdown-import");
-const { documentNode } = await import("../lib/export-content");
-const tabs = await import("../lib/frame-tabs");
+const { id, one, run } = await import("../modules/platform/db");
+const { createWorkspace, createPage } = await import("../modules/workspaces/seed");
+const { bootstrap, command, pageData } = await import("../modules/platform/api");
+const { cleanHtml, htmlJson, jsonHtml } = await import("../modules/documents/document-server");
+const { documentSchema } = await import("../modules/documents/document-schema");
+const chip = await import("../modules/documents/page-chip");
+const { retitleLinks } = await import("../modules/documents/link-titles");
+const { htmlToMarkdown } = await import("../modules/import-export/markdown");
+const { markdownToHtml } = await import("../modules/import-export/markdown-import");
+const { documentNode } = await import("../modules/import-export/export-content");
+const tabs = await import("../modules/app-shell/frame-tabs");
 const Y = await import("yjs");
 
 const A = "11111111-2222-4333-8444-555555555555";
@@ -157,7 +157,7 @@ test("renames: chips with the old title get the new one, block chips keep their 
 
 test("keys: arrows pass a chip in one step, Backspace deletes it whole", async () => {
   const { Editor } = await import("@tiptap/core");
-  const { documentExtensions } = await import("../lib/document-schema");
+  const { documentExtensions } = await import("../modules/documents/document-schema");
   // The keyboard handlers of the node, without a browser: run them on a state.
   const ext = documentExtensions.find((e) => e.name === "pageLink")!;
   const doc = parse(`<p>ab<a href="/#page=${A}">Plan</a>cd</p>`);

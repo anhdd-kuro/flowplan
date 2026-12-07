@@ -1,4 +1,4 @@
-// Apple Pages documents (.pages, #799): the reader (lib/pages-reader.ts –
+// Apple Pages documents (.pages, #799): the reader (modules/viewers/pages-reader.ts –
 // paragraphs, headings from the paragraph styles, bulleted and numbered
 // lists with levels, pictures anchored in the text, the single file and
 // the zipped package with Index.zip, text boxes of a page layout document,
@@ -13,24 +13,24 @@ import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 import { LETTER, iwaChunk, iwaFile, pagesFile, pagesParts, pb, snappyLiterals, varint, zipOf } from "./helpers/pages-fixture";
 import { diagramPng } from "./helpers/png";
 
 const dir = mkdtempSync(join(tmpdir(), "flowplan-pages-"));
 process.env.FLOWPLAN_DATA_DIR = dir;
-const { run, id, one } = await import("../lib/db");
-const { command, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { readableFile } = await import("../lib/file-access");
-const { readOffice, officePreviewResponse, officeImageResponse, shownImages } = await import("../lib/office-preview");
-const { PAGES_LIMITS, PagesError, fields, headingLevel, pagesPackage, pagesText, readPages, unsnappy } = await import("../lib/pages-reader");
-const { importFromSource, parseImport, detectSource, zipEntries } = await import("../lib/importers");
-const { PAGES_LOCKED, PAGES_OLD } = await import("../lib/importers/pages");
-const { englishMessage } = await import("../lib/i18n-errors");
-const { extractPendingFileTexts } = await import("../lib/file-text");
-const files = await import("../lib/office-files");
-const { HttpError } = await import("../lib/auth");
+const { run, id, one } = await import("../modules/platform/db");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { readableFile } = await import("../modules/files/file-access");
+const { readOffice, officePreviewResponse, officeImageResponse, shownImages } = await import("../modules/viewers/office-preview");
+const { PAGES_LIMITS, PagesError, fields, headingLevel, pagesPackage, pagesText, readPages, unsnappy } = await import("../modules/viewers/pages-reader");
+const { importFromSource, parseImport, detectSource, zipEntries } = await import("../modules/import-export/importers");
+const { PAGES_LOCKED, PAGES_OLD } = await import("../modules/import-export/importers/pages");
+const { englishMessage } = await import("../modules/i18n/i18n-errors");
+const { extractPendingFileTexts } = await import("../modules/files/file-text");
+const files = await import("../modules/viewers/office-files");
+const { HttpError } = await import("../modules/auth/auth");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();

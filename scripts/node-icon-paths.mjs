@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// Writes lib/workflows/node-icon-paths.ts: the SVG path data (Phosphor,
+// Writes modules/workflows/node-icon-paths.ts: the SVG path data (Phosphor,
 // "regular" weight, viewBox 0 0 256 256) of every symbol the node catalogue
 // names, plus the fallback circle. The marketplace draws node symbols from
-// these paths (payload/workflow-meta.json, lib/marketplace-workflow-meta.ts)
+// these paths (payload/workflow-meta.json, modules/marketplace/marketplace-workflow-meta.ts)
 // without loading any script or icon font.
 //
 //   node --import tsx scripts/node-icon-paths.mjs
@@ -13,7 +13,7 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const root = new URL("..", import.meta.url).pathname;
-const { NODE_TYPES } = await import("../lib/workflows/catalog.ts");
+const { NODE_TYPES } = await import("../modules/workflows/catalog.ts");
 
 export async function iconPath(name) {
   const mod = await import(join(root, "node_modules/@phosphor-icons/react/dist/defs", `${name}.es.js`));
@@ -35,6 +35,6 @@ export const NODE_ICON_PATHS: Record<string, string> = {
 ${lines.join("\n")}
 };
 `;
-  writeFileSync(join(root, "lib/workflows/node-icon-paths.ts"), out);
-  console.log(`${names.length} icons → lib/workflows/node-icon-paths.ts`);
+  writeFileSync(join(root, "modules/workflows/node-icon-paths.ts"), out);
+  console.log(`${names.length} icons → modules/workflows/node-icon-paths.ts`);
 }

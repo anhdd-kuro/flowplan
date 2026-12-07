@@ -5,19 +5,19 @@ and – for admins – the instance (formerly the separate "Administration"):
 one sidebar, a graphical start page and one page per section. Restyling
 the remaining panels onto the building blocks below is ongoing (phase 2).
 
-Code: `lib/settings-sections.ts` (registry data, addresses, old links,
-search), `components/settings/registry.tsx` (icons and components),
-`components/settings.tsx` (the screen: route, sidebar, start page or
-section, the instance's summary), `components/settings/nav.tsx` (the
-sidebar), `components/settings/start.tsx` (the start page),
-`components/settings/previews.tsx` (rings, the page preview, the example
+Code: `modules/settings/settings-sections.ts` (registry data, addresses, old links,
+search), `modules/settings/ui/registry.tsx` (icons and components),
+`modules/settings/ui/settings.tsx` (the screen: route, sidebar, start page or
+section, the instance's summary), `modules/settings/ui/nav.tsx` (the
+sidebar), `modules/settings/ui/start.tsx` (the start page),
+`modules/settings/ui/previews.tsx` (rings, the page preview, the example
 notification, the feature tiles, the storage bar),
-`components/settings/shell.tsx` (detail page, tiles of search results,
+`modules/settings/ui/shell.tsx` (detail page, tiles of search results,
 route hook), `app/settings-screen.css` (prefix `sv-`),
-`components/settings-ui.tsx` (building blocks), `components/settings/user/*`
-and `components/settings/admin/*` (one file per section),
-`components/settings/user-context.tsx` / `admin-context.tsx` (shared data),
-`lib/admin-summary.ts` + `app/api/admin/summary/handler.ts` (tile facts),
+`modules/settings/ui/settings-ui.tsx` (building blocks), `modules/settings/ui/user/*`
+and `modules/settings/ui/admin/*` (one file per section),
+`modules/settings/ui/user-context.tsx` / `admin-context.tsx` (shared data),
+`modules/admin/admin-summary.ts` + `app/api/admin/summary/handler.ts` (tile facts),
 `app/globals.css` ("Settings shell" block). Tests:
 `tests/settings-sections.test.ts`, `tests/admin-summary.test.ts`, the browser
 specs that open settings (they use the addresses below;
@@ -42,7 +42,7 @@ and phones), `pnpm run quality` (axe, overflow and JS budget of `#settings`,
   `#settings/instance/ai`). `instance` is reserved: never a personal
   section id. `settingsHash()` and `parseSettingsHash()` are the only
   places that know the address format; `redirectedSettingsHash()` gives the
-  new address of an old one (`components/workspace-app.tsx` replaces
+  new address of an old one (`modules/app-shell/ui/workspace-app.tsx` replaces
   `#admin…` before it picks the screen, the screen corrects old tab ids).
 - For non-admins the instance's addresses show the start page (`#settings`).
 
@@ -56,15 +56,15 @@ and phones), `pnpm run quality` (axe, overflow and JS budget of `#settings`,
   → `#settings/api`, `#admin/operations` → `#settings/instance/monitoring`,
   `#admin/instance` → `#settings/instance/general`. A removed or renamed section keeps an
   entry there.
-- `components/workspace-app.tsx` only decides the screen (`settings`) via
+- `modules/app-shell/ui/workspace-app.tsx` only decides the screen (`settings`) via
   `parseSettingsHash`; everything after the first `/` belongs to the screen.
 - Server-made links (notifications, alerts, e-mails) use the new addresses;
-  stored ones with `#admin/…` keep working (`lib/page-location.ts` accepts
+  stored ones with `#admin/…` keep working (`modules/documents/page-location.ts` accepts
   both).
 
 ## The registry
 
-`lib/settings-sections.ts` is plain data (no React), used by routing, tests
+`modules/settings/settings-sections.ts` is plain data (no React), used by routing, tests
 and search:
 
 ```ts
@@ -84,7 +84,7 @@ Texts are `{ de, en }` objects: `pnpm run i18n` picks them up, French comes
 from `locales/fr.json` (keep it at 100 %). The search matches every word in
 the reader's language plus German and English, accents ignored.
 
-`components/settings/registry.tsx` maps each id to its component
+`modules/settings/ui/registry.tsx` maps each id to its component
 (`USER_COMPONENTS`, `ADMIN_COMPONENTS`) and the icon names to Phosphor icons.
 A section without a component is not shown (useful while building one); the
 test `every section is wired to a component` fails until it has one.
@@ -98,7 +98,7 @@ Settings (`#settings/…`):
 | Persönlich | `account` Konto & Sicherheit · `appearance` Darstellung & Sprache · `notifications` Benachrichtigungen · `ai` KI · `devices` Offline & Geräte |
 | Verbindungen | `api` API & KI-Assistenten · `webhooks` Webhooks (one page per webhook: `#settings/webhooks/<id>`, `#settings/webhooks/new`) · `connections` Kalender & Issues · `clipper` Web-Clipper |
 | Arbeitsbereich „…“ | `workspace` Allgemein · `members` Mitglieder · `groups` Gruppen & Rechte · `spaces` Bereiche · `extensions` Block-Erweiterungen · `data` Import & Export · `time` Zeiten |
-| Hilfe & Info | `about` Über Flowplan (version, licence and source – `FLOWPLAN_SOURCE_URL` –, links; lib/about.ts; "Für Bug-Report kopieren", lib/diagnostics.ts and lib/diagnostics-text.ts) |
+| Hilfe & Info | `about` Über Flowplan (version, licence and source – `FLOWPLAN_SOURCE_URL` –, links; modules/admin/about.ts; "Für Bug-Report kopieren", modules/admin/diagnostics.ts and modules/admin/diagnostics-text.ts) |
 
 Instance (`#settings/instance/…`, admins only, under the heading "Instanz" in the sidebar):
 
@@ -114,7 +114,7 @@ Every instance setting has one home: registration, two-factor and inactive
 accounts in `signin`, quotas, uploads and versions in `limits`, backups in
 `storage`, the notice in `maintenance`, plugins and domains in `extensions`,
 name and demo in `general`. Instance sections start with
-`<AdminStatus>` (components/settings/admin/parts.tsx: badges, one sentence,
+`<AdminStatus>` (modules/settings/ui/admin/parts.tsx: badges, one sentence,
 a link to the fix) and save single instance settings with `InstanceSwitch`,
 `InstanceSelect`, `InstanceNumber` and `InstanceText` (saved on change, the
 state next to the control).
@@ -156,12 +156,12 @@ Planned: `settings/webhooks` (Webhooks out of `api`).
 ## Live overview and monitoring
 
 - The start page's "Instanz auf einen Blick" starts with the live panels
-  (`components/settings/admin/live-panels.tsx`): one state line (problems
+  (`modules/settings/ui/admin/live-panels.tsx`): one state line (problems
   and notices of the sections, linked; "Live" badge) and a grid of panels
   visible at once (three a row on wide screens, one on phones, where the
   first four show and "Alle Diagramme" the rest, remembered on the device
   in `flowplan-admin-live-expanded`). Each panel: its key number, a small
-  chart of real data (`components/charts.tsx`) and its title as the link
+  chart of real data (`modules/ui/ui/charts.tsx`) and its title as the link
   into its section. In this order, each only when its data or feature is
   there: first, across the whole grid width (below the state line on
   phones), "Aktive Personen und Serverlast" (`monitoring/people`): active
@@ -176,7 +176,7 @@ Planned: `settings/webhooks` (Webhooks out of `api`).
   new accounts per day of 30 days (`users`), sign-ins per hour of 24 hours
   (`monitoring/signins`; successful ones only with the statistics), the
   size of the last backup runs (`storage/backup`, when the scheduled backup
-  is on or has run; `lib/scheduled-backup.ts` keeps the last 30 runs in
+  is on or has run; `modules/admin/scheduled-backup.ts` keeps the last 30 runs in
   `instance_state.scheduledBackupRuns`) and the deliveries of 7 days with
   the queues and background services (`monitoring/queues`). Data from
   `/api/admin/monitoring?view=live` (`monitoringStart`: the live answer
@@ -186,78 +186,78 @@ Planned: `settings/webhooks` (Webhooks out of `api`).
   Tiles may carry a
   figure, a sparkline or a meter (`TileSummary.value/valueLabel/spark/meter`,
   series from `adminSummary().charts`).
-- `#settings/instance/monitoring` is the full dashboard (`components/settings/admin/monitoring.tsx`,
-  data from `lib/admin-monitoring.ts`): health, KPIs, charts, queues, events
+- `#settings/instance/monitoring` is the full dashboard (`modules/settings/ui/admin/monitoring.tsx`,
+  data from `modules/admin/admin-monitoring.ts`): health, KPIs, charts, queues, events
   with filters, quick actions, workers, alerts by webhook and the
   statistics switch.
-- `#settings/instance/push` (`components/settings/admin/push.tsx`, `/api/admin/push`,
-  `lib/push-status.ts`): the push relay in use (official or
+- `#settings/instance/push` (`modules/settings/ui/admin/push.tsx`, `/api/admin/push`,
+  `modules/notifications/push-status.ts`): the push relay in use (official or
   `PUSH_RELAY_URL`), on/off with the reason, `APP_URL`, whether
   `/.well-known/flowplan-push` is published, the signing keys (rotation with
   confirmation), live checks cached a minute (`GET <relay>/healthz` and the
   instance's own key document at `APP_URL` – 5 s, no redirects, a few KB;
   unreachable from inside is a warning), the Expo fallback, Web Push and the
   deliveries of 24 hours (`metrics_push`, schema 64, via `notePushResult` in
-  `lib/metrics.ts`). The landing page's tile and the monitoring's health
+  `modules/admin/metrics.ts`). The landing page's tile and the monitoring's health
   tile show the last check without making one (`pushSummary`); the summary
   route warms it for at most 1.5 s.
-- `#settings/instance/messengers` (`components/settings/admin/messengers.tsx`,
-  `/api/admin/messengers`, `lib/messengers.ts`): which chat apps people may
+- `#settings/instance/messengers` (`modules/settings/ui/admin/messengers.tsx`,
+  `/api/admin/messengers`, `modules/notifications/messengers.ts`): which chat apps people may
   connect (Telegram, Gotify, ntfy, Matrix; default `FLOWPLAN_MESSENGERS`),
   the instance's Telegram bot (token checked with getMe, sealed, shown as
   "…abcd"; default `FLOWPLAN_TELEGRAM_BOT_TOKEN` / `FLOWPLAN_TELEGRAM_API_URL`),
   the server addresses people may use and the deliveries of 24 hours. The
   person's side is the card `#settings/notifications/messengers`
-  (`components/messenger-settings.tsx`, `/api/messengers`) plus the
+  (`modules/notifications/ui/messenger-settings.tsx`, `/api/messengers`) plus the
   "Chat-Apps" column of the kinds matrix.
-- Charts: `components/charts.tsx` (line/area with crosshair, stacked columns,
-  donut, legend, `ChartTable`) and `components/sparkline.tsx` – plain SVG,
+- Charts: `modules/ui/ui/charts.tsx` (line/area with crosshair, stacked columns,
+  donut, legend, `ChartTable`) and `modules/ui/ui/sparkline.tsx` – plain SVG,
   colours `--chart-1…5`/`--chart-other`, axis text `--chart-text` (light and
   dark), keyboard (arrow keys) and touch, a table under every chart. Classes
   `vz-*` (the database charts own `chart-*`).
-- Collected numbers: `lib/metrics.ts` (requests, 5xx and latency per minute
-  from `lib/request-metrics.ts` via Node's `diagnostics_channel` – no
-  database write per request; people per hour from `lib/auth.ts`; AI tokens
-  from `lib/ai/run.ts`; storage per day), written once a minute by
-  `lib/metrics-worker.ts`. Kept 48 h / 35 d / 400 d. `FLOWPLAN_METRICS=off`
+- Collected numbers: `modules/admin/metrics.ts` (requests, 5xx and latency per minute
+  from `modules/platform/request-metrics.ts` via Node's `diagnostics_channel` – no
+  database write per request; people per hour from `modules/auth/auth.ts`; AI tokens
+  from `modules/ai/run.ts`; storage per day), written once a minute by
+  `modules/admin/metrics-worker.ts`. Kept 48 h / 35 d / 400 d. `FLOWPLAN_METRICS=off`
   or the switch in the section turns it off. Tests: `tests/metrics.test.ts`.
 - Error details (`#settings/instance/monitoring/errors`,
-  `components/settings/admin/monitoring-errors.tsx`,
+  `modules/settings/ui/admin/monitoring-errors.tsx`,
   `/api/admin/monitoring?view=errors`, POST `errors.clear`):
-  `lib/error-details.ts` groups every 5xx (and failing workers, jobs, MCP
+  `modules/admin/error-details.ts` groups every 5xx (and failing workers, jobs, MCP
   tools) by route, command, error name and top app frame in `error_groups`
   (14 days, 500 groups, the last 20 occurrences). The request's context
-  (`lib/request-context.ts`: request id, route pattern, command, role, the
-  exception) starts in `lib/request-metrics.ts` and travels by
+  (`modules/platform/request-context.ts`: request id, route pattern, command, role, the
+  exception) starts in `modules/platform/request-metrics.ts` and travels by
   AsyncLocalStorage; route handlers' catches note the exception with
   `serverError(e)`, Next's own with `onRequestError` (instrumentation.ts).
   Every answer carries `X-Request-Id`. Tests: `tests/error-details.test.ts`.
 - Errors from external services (`#settings/instance/monitoring/upstream`,
   `UpstreamFailuresCard`, `/api/admin/monitoring?view=upstream`, #514): an
   `HttpError` made with an `upstream` mark (`{ service, host }`, or
-  `upstreamError()` in `lib/auth.ts`) reports a failing third-party service
+  `upstreamError()` in `modules/auth/auth.ts`) reports a failing third-party service
   (AI provider, linked site, image search, calendar server, Git provider,
   SFTP/S3, LDAP …). Made inside a request it notes itself on the request's
   context; when the answer has its status (and no exception made it a 500)
-  `lib/request-metrics.ts` counts it as a request but not as a 5xx (chart,
+  `modules/platform/request-metrics.ts` counts it as a request but not as a 5xx (chart,
   KPI "Fehler 24 Std.", recommendations, time per endpoint) and
-  `lib/error-details.ts` keeps it in `upstream_failures` (per place, service
+  `modules/admin/error-details.ts` keeps it in `upstream_failures` (per place, service
   and host: count, first/last time; 14 days, 200 rows) instead of
   `error_groups`. Failing workers and jobs with such an error go there too.
   Mark only failures of the other service, never Flowplan's own.
 - Restarts (`#settings/instance/monitoring/restarts`,
-  `components/settings/admin/monitoring-restarts.tsx`,
+  `modules/settings/ui/admin/monitoring-restarts.tsx`,
   `/api/admin/monitoring?view=restarts&offset=&limit=&only=unexpected` –
   newest first, 20 a page with "Weitere laden", "Alle"/"Nur unerwartete"
   with counts, `total`/`more`/`counts` in the answer –, `?view=restart&id=…`
-  when a row is opened): `lib/restarts/tracker.ts` writes a heartbeat every 30 s and an
-  exit marker (clean on SIGTERM/SIGINT via `lib/cluster/runtime.ts`, crash on
+  when a row is opened): `modules/platform/restarts/tracker.ts` writes a heartbeat every 30 s and an
+  exit marker (clean on SIGTERM/SIGINT via `modules/platform/cluster/runtime.ts`, crash on
   an exit with another code) to `<data>/logs/`; the next start classifies
-  the previous run (clean, crash, oom, killed) and `lib/restarts/history.ts`
+  the previous run (clean, crash, oom, killed) and `modules/platform/restarts/history.ts`
   keeps it in `restart_events` (30 days) with the run's last 200 log lines
-  from `lib/restarts/log-file.ts` (the app's stdout/stderr) and
+  from `modules/platform/restarts/log-file.ts` (the app's stdout/stderr) and
   `docker/entrypoint.sh` (Litestream's output), both redacted by
-  `lib/restarts/redact.ts`. A crash or two unexpected restarts within an
+  `modules/platform/restarts/redact.ts`. A crash or two unexpected restarts within an
   hour raise `ops.unexpected_restart` once per incident. Tests:
   `tests/restarts.test.ts`, `tests/docker-data-lock.test.ts`.
 
@@ -265,7 +265,7 @@ Planned: `settings/webhooks` (Webhooks out of `api`).
 
 1. Add the metadata to `SETTINGS_SECTIONS` (group, icon, `{de,en}` texts,
    keywords). Choose a short English id.
-2. Create `components/settings/<user|admin>/<id>.tsx` with a default export
+2. Create `modules/settings/ui/<user|admin>/<id>.tsx` with a default export
    that takes no props. Read shared data from the context:
    - settings: `useUserSettings()` → `boot`, `mutate`, `onError`,
      `onRefresh`, `theme`/`setTheme`, `owner`, `workspace` (/api/settings,
@@ -278,7 +278,7 @@ Planned: `settings/webhooks` (Webhooks out of `api`).
 3. Register it in `USER_COMPONENTS` / `ADMIN_COMPONENTS` (and the icon in
    `ICONS` if new).
 4. If it has something to say on its tile: settings – `user/tiles.ts` (from
-   the bootstrap); administration – add the facts to `lib/admin-summary.ts`
+   the bootstrap); administration – add the facts to `modules/admin/admin-summary.ts`
    (numbers and states only, no texts; extend `tests/admin-summary.test.ts`)
    and word them in `admin/tiles.ts`.
 5. If it replaces an old location, add the old id to `LEGACY_SECTIONS` and
@@ -291,7 +291,7 @@ Planned: `settings/webhooks` (Webhooks out of `api`).
 ## Migrating a panel (phase 2)
 
 A panel today is often a `<section className="settings-section">` with its
-own headings, forms and CSS. Migrate it onto `components/settings-ui.tsx`:
+own headings, forms and CSS. Migrate it onto `modules/settings/ui/settings-ui.tsx`:
 
 - **Card** – `<SettingGroup title description id actions>`: a titled group
   of rows. One card per topic; no cards inside cards. `id` makes it an anchor
@@ -333,7 +333,7 @@ own headings, forms and CSS. Migrate it onto `components/settings-ui.tsx`:
   (buttons in panels may wrap on phones).
 - Touch targets ≥ 44 px: tiles, back, search, buttons, inputs and selects in
   panels (the shell enforces min-heights; don't undo them).
-- Dialogs: use `Modal` from `components/ui.tsx`; it fits the screen. No fixed
+- Dialogs: use `Modal` from `modules/ui/ui/ui.tsx`; it fits the screen. No fixed
   widths above 320 px inside panels.
 - Check with screenshots at 390 px light and dark, and the overflow check of
   `pnpm run quality` (it covers `#settings`, `#settings/account`,

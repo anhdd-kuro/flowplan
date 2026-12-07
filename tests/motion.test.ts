@@ -8,8 +8,8 @@ import {
   prefersReducedMotion,
   sameRelativeOrder,
   tween,
-} from "../lib/motion";
-import { snippetHit, textIncludes } from "../lib/jump";
+} from "../modules/ui/motion";
+import { snippetHit, textIncludes } from "../modules/app-shell/jump";
 
 test("FLIP deltas: where each element was, relative to where it is", () => {
   const before = new Map([

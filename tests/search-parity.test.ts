@@ -1,20 +1,20 @@
 // The full-text search gives the same hits in the same order on SQLite (FTS5,
 // trigram tokenizer, bm25) and on PostgreSQL (pg_trgm, BM25 in SQL,
-// lib/search-store.ts): one corpus, one set of expectations, run on
+// modules/search/search-store.ts): one corpus, one set of expectations, run on
 // whichever database the test run uses (docs/architecture/database.md §5a).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-search-parity-"));
-const { run, id, one } = await import("../lib/db");
+const { run, id, one } = await import("../modules/platform/db");
 const { onPostgres } = await import("./helpers/backend");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap } = await import("../lib/api");
-const { searchWorkspace, termMatches, refreshSearchIndex, MARK_START, MARK_END } = await import("../lib/search-index");
-const { searchStoreInfo, refreshSearchStats } = await import("../lib/search-store");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { searchWorkspace, termMatches, refreshSearchIndex, MARK_START, MARK_END } = await import("../modules/search/search-index");
+const { searchStoreInfo, refreshSearchStats } = await import("../modules/search/search-store");
 
 const uid = id();
 await run("INSERT INTO users(id,subject,name,email) VALUES(?,?,?,?)", uid, uid, "Parity", "parity@example.test");
@@ -104,9 +104,9 @@ test("several phrases: the rarer one weighs more (IDF)", async () => {
 });
 
 test("title-only matches (duplicate titles, related pages)", async () => {
-  const { textMatch } = await import("../lib/search-store");
+  const { textMatch } = await import("../modules/search/search-store");
   const match = textMatch(["planung", "notiz"], { titleOnly: true });
-  const { all } = await import("../lib/db");
+  const { all } = await import("../modules/platform/db");
   const rows = await all<{ title: string }>(
     `SELECT s.title FROM search_index s JOIN pages p ON p.id=s.page_id WHERE ${match.where} AND p.workspace_id=? ORDER BY ${match.rank}`,
     ...match.whereArgs,

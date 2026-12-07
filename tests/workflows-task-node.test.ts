@@ -1,5 +1,5 @@
 // The workflow node "Aufgabe erstellen" (#208, action.task.create in
-// lib/workflows/nodes/pages.ts): a task with placeholders, a person and a
+// modules/workflows/nodes/pages.ts): a task with placeholders, a person and a
 // due date in a chosen page or the own task page of the person it runs as,
 // with that person's rights; dry runs change nothing; locked pages,
 // journals behind a PIN and encrypted spaces are refused.
@@ -8,18 +8,18 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-workflow-task-"));
-const { id, run, one, all } = await import("../lib/db");
-const { command, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { drainWorkflows } = await import("../lib/workflows/queue");
-const { workflowGet } = await import("../lib/workflows/commands");
-const { withReadMemo } = await import("../lib/read-memo");
-const { myTasks } = await import("../lib/doc-tasks");
-const { personalTaskPage } = await import("../lib/personal-tasks");
-const { nodeSpec } = await import("../lib/workflows/catalog");
+const { id, run, one, all } = await import("../modules/platform/db");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { drainWorkflows } = await import("../modules/workflows/queue");
+const { workflowGet } = await import("../modules/workflows/commands");
+const { withReadMemo } = await import("../modules/platform/read-memo");
+const { myTasks } = await import("../modules/tasks/doc-tasks");
+const { personalTaskPage } = await import("../modules/tasks/personal-tasks");
+const { nodeSpec } = await import("../modules/workflows/catalog");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();

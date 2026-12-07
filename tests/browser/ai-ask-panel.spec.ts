@@ -8,7 +8,7 @@ import { join } from "node:path";
 
 keepInstanceAi();
 
-// "KI fragen" as a side panel (#59, components/ai-ask.tsx) against a mock
+// "KI fragen" as a side panel (#59, modules/ai/ui/ai-ask.tsx) against a mock
 // OpenAI-compatible provider that streams its answer slowly: no dialog and
 // no backdrop, the page narrows beside the panel, the answer keeps streaming
 // while the person writes in the document and opens other pages, a source
@@ -154,7 +154,7 @@ test("Ask AI is a side panel: the page stays usable while the answer streams", a
     await expect(field).toBeFocused();
     await expect(panel.locator(".ai-ask-answer").last()).toContainText("Hauptbahnhof um 9 Uhr");
     // … and from inside the panel the shortcut closes it again (a separate
-    // press: one within 250 ms counts as the same, lib/app-shortcuts.ts).
+    // press: one within 250 ms counts as the same, modules/mobile/app-shortcuts.ts).
     await page.waitForTimeout(300);
     await page.keyboard.press("Control+Alt+KeyA");
     await expect(panel).toBeHidden();

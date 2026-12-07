@@ -1,11 +1,11 @@
-import { readTextLimited } from "@/lib/request-body";
-import { serverError } from "@/lib/request-context";
+import { readTextLimited } from "@/modules/platform/request-body";
+import { serverError } from "@/modules/platform/request-context";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { checkOrigin, HttpError, requireUser } from "@/lib/auth";
-import { withRequestLocale } from "@/lib/content-locale";
-import { withIdempotency } from "@/lib/idempotency";
-import { issueLinkOf, issueSyncDatabase, issueSyncOverview, runIssueSync, testIssueConnection } from "@/lib/issue-sync";
+import { checkOrigin, HttpError, requireUser } from "@/modules/auth/auth";
+import { withRequestLocale } from "@/modules/i18n/content-locale";
+import { withIdempotency } from "@/modules/platform/idempotency";
+import { issueLinkOf, issueSyncDatabase, issueSyncOverview, runIssueSync, testIssueConnection } from "@/modules/issues/issue-sync";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -20,7 +20,7 @@ function failure(e: unknown) {
 }
 const noStore = { headers: { "Cache-Control": "no-store" } };
 
-// GitHub/GitLab/Forgejo issue sync (lib/issue-sync.ts):
+// GitHub/GitLab/Forgejo issue sync (modules/issues/issue-sync.ts):
 //   ?workspace=<id>         connections (owners and administrators)
 //   ?page=<id>              mapping and sync status of a database
 //   ?page=<id>&row=<id>     the issue linked to a record

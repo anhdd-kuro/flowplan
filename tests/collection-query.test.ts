@@ -16,7 +16,7 @@ import {
   splitPropValue,
   toBuilder,
   type QueryNode,
-} from "../lib/collection-query";
+} from "../modules/search/collection-query";
 
 const tree = (q: string) => parseQuery(q).node;
 

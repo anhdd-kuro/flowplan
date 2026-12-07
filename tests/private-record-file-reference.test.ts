@@ -2,19 +2,19 @@
 // record used them. An editor who knew the id of a private record's file
 // wrote `/api/files/<id>` into a record they can see and downloaded it
 // (GET /api/files checks hiddenFileIds). Now a reference in a visible record
-// does not open a file uploaded for a hidden one (lib/row-files.ts).
+// does not open a file uploaded for a hidden one (modules/databases/row-files.ts).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-private-file-ref-"));
-const { run, id } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap, database, pageData } = await import("../lib/api");
-const { requirePage } = await import("../lib/permissions");
-const { hiddenFileIds } = await import("../lib/row-files");
+const { run, id } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap, database, pageData } = await import("../modules/platform/api");
+const { requirePage } = await import("../modules/workspaces/permissions");
+const { hiddenFileIds } = await import("../modules/databases/row-files");
 
 async function account(name: string) {
   const uid = id();
@@ -125,7 +125,7 @@ test("a file of a record template appears in private and visible records made fr
 // Re-homing or duplicating by reference (rows.transfer move, record.toPage,
 // template.save) must not hand over a hidden record's file either.
 const { mkdirSync, writeFileSync } = await import("node:fs");
-const { one, all } = await import("../lib/db");
+const { one, all } = await import("../modules/platform/db");
 async function stored(u: Identity, name: string) {
   const fid = await upload(u, name);
   mkdirSync(join(process.env.FLOWPLAN_DATA_DIR!, "uploads"), { recursive: true });

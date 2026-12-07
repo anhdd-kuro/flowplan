@@ -1,5 +1,5 @@
-// Flowplan's own blocks over MCP (#920, lib/markdown-directives.ts,
-// lib/mcp-blocks.ts): read_page and get_record write mentions, badges,
+// Flowplan's own blocks over MCP (#920, modules/import-export/markdown-directives.ts,
+// modules/mcp/mcp-blocks.ts): read_page and get_record write mentions, badges,
 // spoilers, link cards, columns, embeds, the table of contents and sub-page
 // lists as directives, placeholders for synced, query and linked database
 // blocks; writing them back (whole text or one section) keeps every block,
@@ -13,17 +13,17 @@ import { join } from "node:path";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-mcp-blocks-"));
 process.env.APP_URL = "https://flowplan.example.test";
-const { run, one, id } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { identityFromToken } = await import("../lib/auth");
-const { command, bootstrap } = await import("../lib/api");
-const { identityFromApiToken } = await import("../lib/api-tokens");
-const { handleMcpMessage } = await import("../lib/mcp");
-const { htmlState } = await import("../lib/document-server");
-const { htmlToMarkdown } = await import("../lib/markdown");
-const { markdownToHtml } = await import("../lib/markdown-import");
-const { parseAttributes, formatAttributes, scanContainer } = await import("../lib/markdown-directives");
-import type { Identity } from "../lib/types";
+const { run, one, id } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { identityFromToken } = await import("../modules/auth/auth");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { identityFromApiToken } = await import("../modules/auth/api-tokens");
+const { handleMcpMessage } = await import("../modules/mcp/mcp");
+const { htmlState } = await import("../modules/documents/document-server");
+const { htmlToMarkdown } = await import("../modules/import-export/markdown");
+const { markdownToHtml } = await import("../modules/import-export/markdown-import");
+const { parseAttributes, formatAttributes, scanContainer } = await import("../modules/import-export/markdown-directives");
+import type { Identity } from "../modules/shared/types";
 
 async function person(name: string) {
   const uid = id();

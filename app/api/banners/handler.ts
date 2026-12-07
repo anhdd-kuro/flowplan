@@ -1,10 +1,10 @@
-// Banners people click away once (lib/instance-banners.ts): the ones for the
+// Banners people click away once (modules/admin/instance-banners.ts): the ones for the
 // signed-in person, and closing one (`{ action: "dismiss", id, clicked }`;
 // clicked: its link was followed). Not with API tokens.
-import { serverError } from "@/lib/request-context";
+import { serverError } from "@/modules/platform/request-context";
 import { z } from "zod";
-import { checkOrigin, HttpError, requireUser } from "@/lib/auth";
-import { bannersFor, dismissBanner } from "@/lib/instance-banners";
+import { checkOrigin, HttpError, requireUser } from "@/modules/auth/auth";
+import { bannersFor, dismissBanner } from "@/modules/admin/instance-banners";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 

@@ -1,5 +1,5 @@
 /* Workshop facilitation on whiteboards: private mode, planning poker, timer
-   music and "Alle zu mir holen" (components/whiteboard/facilitation.tsx).
+   music and "Alle zu mir holen" (modules/whiteboards/ui/facilitation.tsx).
    Colours come from the theme tokens, so light and dark mode follow. */
 
 /* ---- banners below the timer ---- */

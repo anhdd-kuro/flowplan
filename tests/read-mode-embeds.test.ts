@@ -2,8 +2,8 @@
 // in documents (a view preference on this device, not a permission).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { linkedDatabaseAccess } from "../lib/embed-access";
-import { onEditableChange } from "../components/editor-editable";
+import { linkedDatabaseAccess } from "../modules/databases/embed-access";
+import { onEditableChange } from "../modules/documents/ui/editor-editable";
 import type { Editor } from "@tiptap/core";
 
 test("reading mode locks a linked database on a page one may edit", () => {

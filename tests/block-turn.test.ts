@@ -24,13 +24,13 @@ after(async () => {
   await win.happyDOM.close();
 });
 
-const { documentSchema } = await import("../lib/document-schema");
-const { toggleToBlock, blockToToggle, blockToMath, blocksToColumns, setBlockColors } = await import("../lib/block-turn");
-const { blockColor } = await import("../lib/block-colors");
-const itemTurn = await import("../lib/block-turn");
-const { htmlState, stateHtml, cleanHtml } = await import("../lib/document-server");
-const { htmlToMarkdown } = await import("../lib/markdown");
-const { markdownToHtml } = await import("../lib/markdown-import");
+const { documentSchema } = await import("../modules/documents/document-schema");
+const { toggleToBlock, blockToToggle, blockToMath, blocksToColumns, setBlockColors } = await import("../modules/documents/block-turn");
+const { blockColor } = await import("../modules/documents/block-colors");
+const itemTurn = await import("../modules/documents/block-turn");
+const { htmlState, stateHtml, cleanHtml } = await import("../modules/documents/document-server");
+const { htmlToMarkdown } = await import("../modules/import-export/markdown");
+const { markdownToHtml } = await import("../modules/import-export/markdown-import");
 
 const schema = documentSchema();
 const p = (text: string, attrs: Record<string, unknown> | null = null) => schema.nodes.paragraph.create(attrs, text ? schema.text(text) : undefined);

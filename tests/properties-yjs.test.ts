@@ -1,5 +1,5 @@
 // Property-based tests (fast-check, tests/helpers/properties.ts) of the
-// stored document (lib/document-server.ts): edits of several editors, merged
+// stored document (modules/documents/document-server.ts): edits of several editors, merged
 // by the server (applyDocumentUpdate) in any order, give the same document;
 // and HTML → Yjs → HTML is stable for random documents.
 import { test } from "node:test";
@@ -8,7 +8,7 @@ import fc from "fast-check";
 import * as Y from "yjs";
 import { check } from "./helpers/properties";
 import { documentHtml } from "./helpers/document-arbitrary";
-import { applyDocumentUpdate, htmlState, stateHtml } from "../lib/document-server";
+import { applyDocumentUpdate, htmlState, stateHtml } from "../modules/documents/document-server";
 
 const load = (state: Uint8Array) => {
   const doc = new Y.Doc();
@@ -198,7 +198,7 @@ test("property: text typed into a blank page survives content written from scrat
         // One save: the editor's first sends its whole state, later ones
         // the changes since the last (merged). What it sends in a later
         // save into text the server re-attached already is a known limit
-        // (lib/document-server.ts).
+        // (modules/documents/document-server.ts).
         const sent = [fullState ? Y.encodeStateAsUpdate(editor) : Y.mergeUpdates(typed)];
         const writer = new Y.Doc();
         writer.clientID = scratchClient;

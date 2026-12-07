@@ -1,12 +1,12 @@
-// Daily byte budgets of visitors without an account (lib/anonymous-budget.ts).
+// Daily byte budgets of visitors without an account (modules/platform/anonymous-budget.ts).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-anonymous-budget-"));
-const { one } = await import("../lib/db");
-const { takeAnonymousBudget, anonymousBytesToday, anonymousInstanceMb, ANONYMOUS_UPLOAD_MB } = await import("../lib/anonymous-budget");
+const { one } = await import("../modules/platform/db");
+const { takeAnonymousBudget, anonymousBytesToday, anonymousInstanceMb, ANONYMOUS_UPLOAD_MB } = await import("../modules/platform/anonymous-budget");
 
 const MB = 1024 * 1024;
 const fails = async (fn: () => unknown, status: number, text: RegExp) =>

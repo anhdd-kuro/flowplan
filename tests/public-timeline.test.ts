@@ -3,10 +3,10 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import type { Field, Row, View } from "../lib/types";
+import type { Field, Row, View } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-public-timeline-"));
-const { publicTimelineData } = await import("../lib/public-timeline");
-const { dateDay } = await import("../lib/database-timeline");
+const { publicTimelineData } = await import("../modules/publishing/public-timeline");
+const { dateDay } = await import("../modules/databases/database-timeline");
 
 const fields: Field[] = [
   { id: "title", name: "Name", type: "text" },

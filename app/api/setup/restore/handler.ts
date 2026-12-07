@@ -1,5 +1,5 @@
 // "Restore from a backup" on the setup screen of a new instance
-// (lib/setup-restore.ts, #128). Only while no account exists and, with
+// (modules/admin/setup-restore.ts, #128). Only while no account exists and, with
 // FLOWPLAN_SETUP_TOKEN, only with the setup token (header
 // X-Flowplan-Setup). Never API tokens.
 //   GET                      status of a running or finished restore
@@ -7,16 +7,16 @@
 //                            disk; key in X-Flowplan-Backup-Key, file name in
 //                            X-Flowplan-File-Name)
 //   POST application/json { action: "probe-sftp" | "s3" | "sftp", … }
-import { serverError } from "@/lib/request-context";
+import { serverError } from "@/modules/platform/request-context";
 import { createWriteStream, rmSync } from "node:fs";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { z } from "zod";
-import { checkOrigin, HttpError } from "@/lib/auth";
-import { allow } from "@/lib/action-limits";
-import { clientAddress } from "@/lib/client-address";
-import { securityEvent } from "@/lib/security-events";
-import { setupAllowed } from "@/lib/local-auth";
+import { checkOrigin, HttpError } from "@/modules/auth/auth";
+import { allow } from "@/modules/platform/action-limits";
+import { clientAddress } from "@/modules/platform/client-address";
+import { securityEvent } from "@/modules/auth/security-events";
+import { setupAllowed } from "@/modules/auth/local-auth";
 import {
   KeyRequired,
   SETUP_RESTORE_LIMIT,
@@ -26,7 +26,7 @@ import {
   sharedSetupRestoreStatus,
   startRemoteRestore,
   uploadTarget,
-} from "@/lib/setup-restore";
+} from "@/modules/admin/setup-restore";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 

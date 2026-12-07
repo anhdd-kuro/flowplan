@@ -37,7 +37,7 @@ async function setup(page: Page) {
 // The sidebar is rendered on the server: its rows show before the workspace
 // has hydrated, and drag events dispatched on them before then reach no
 // handler (React replays no dragover). The workspace counts its renders in
-// the specs' build (components/workspace-app.tsx) from hydration on.
+// the specs' build (modules/app-shell/ui/workspace-app.tsx) from hydration on.
 async function hydrated(page: Page) {
   await expect
     .poll(() => page.evaluate(() => (window as unknown as { __flowplanWorkspaceRenders?: number }).__flowplanWorkspaceRenders ?? -1), { timeout: 20_000 })

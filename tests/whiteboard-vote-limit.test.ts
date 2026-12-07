@@ -5,10 +5,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { collapseMembers, foldView } from "../lib/whiteboard-collapse";
-import type { WhiteboardItem } from "../lib/whiteboard-model";
+import { collapseMembers, foldView } from "../modules/whiteboards/whiteboard-collapse";
+import type { WhiteboardItem } from "../modules/whiteboards/whiteboard-model";
 
-const board = readFileSync(join(import.meta.dirname, "..", "components/whiteboard/whiteboard.tsx"), "utf8");
+const board = readFileSync(join(import.meta.dirname, "..", "modules/whiteboards/ui/whiteboard.tsx"), "utf8");
 
 test("votes in a collapsed frame still count against the limit", () => {
   const frame: WhiteboardItem = { id: "F", type: "frame", x: 0, y: 0, w: 400, h: 300, z: -1 };

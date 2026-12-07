@@ -11,10 +11,10 @@ import {
   viewHiddenFields,
   viewRecordOpenMode,
   visibleViewTabs,
-} from "../lib/view-toolbar";
-import { view as viewSchema } from "../lib/database-schema";
-import type { Field, FilterGroup, View } from "../lib/types";
-import { translate } from "../lib/i18n";
+} from "../modules/databases/view-toolbar";
+import { view as viewSchema } from "../modules/databases/database-schema";
+import type { Field, FilterGroup, View } from "../modules/shared/types";
+import { translate } from "../modules/i18n/i18n";
 
 const en = translate("en");
 const de = (de: string) => de;

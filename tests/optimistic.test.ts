@@ -1,12 +1,12 @@
-// Optimistic changes (lib/optimistic.ts, lib/optimistic-commands.ts): shown
+// Optimistic changes (modules/tasks/optimistic.ts, modules/app-shell/optimistic-commands.ts): shown
 // at once, taken back when the server refuses, concurrent changes of the
 // same thing do not undo each other, and the command layers show what the
 // server will store.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { applyOverlays, createOverlays, optimistic, withOverlay } from "../lib/optimistic";
-import { applyRowMove, commandOverlay, movePages, type PageLike } from "../lib/optimistic-commands";
-import type { Bootstrap, Database, Page, Row } from "../lib/types";
+import { applyOverlays, createOverlays, optimistic, withOverlay } from "../modules/tasks/optimistic";
+import { applyRowMove, commandOverlay, movePages, type PageLike } from "../modules/app-shell/optimistic-commands";
+import type { Bootstrap, Database, Page, Row } from "../modules/shared/types";
 
 const deferred = <T>() => {
   let resolve!: (v: T) => void, reject!: (e: unknown) => void;

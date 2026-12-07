@@ -5,10 +5,10 @@ import {
   formatFieldDate,
   displayText,
   numberFormats,
-} from "../lib/field-format";
-import { formatDateValue } from "../lib/date-values";
-import { summaryText } from "../lib/database-summary";
-import { field as fieldSchema } from "../lib/database-schema";
+} from "../modules/databases/field-format";
+import { formatDateValue } from "../modules/shared/date-values";
+import { summaryText } from "../modules/databases/database-summary";
+import { field as fieldSchema } from "../modules/databases/database-schema";
 
 const nbsp = (s: string) => s.replace(/ | /g, " ");
 
@@ -125,9 +125,9 @@ test("fixed decimals apply to plain numbers, currencies and summaries", () => {
 });
 
 test("star ratings store whole values within the configured maximum", async () => {
-  const { numberCell, ratingMax } = await import("../lib/field-format");
+  const { numberCell, ratingMax } = await import("../modules/databases/field-format");
   const { validateFormValues, formConfigSchema } =
-    await import("../lib/form-settings");
+    await import("../modules/forms/form-settings");
   const rating = {
     id: "score",
     name: "Bewertung",

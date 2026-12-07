@@ -11,16 +11,16 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-wf-push-"));
-const { run, one, id } = await import("../lib/db");
-const { drainWorkflows } = await import("../lib/workflows/queue");
-const { flushPushQueue } = await import("../lib/push");
-const { registerMobileDevice, deviceFromToken, unregisterMobileDevice } = await import("../lib/mobile-devices");
-const { notificationAction } = await import("../lib/notification-actions");
-const { decideApprovalOnDevice, DEVICE_APPROVAL_IDLE_MS } = await import("../lib/workflows/actions");
-const { NOTIFICATION_CATEGORIES } = await import("../lib/notification-targets");
+const { run, one, id } = await import("../modules/platform/db");
+const { drainWorkflows } = await import("../modules/workflows/queue");
+const { flushPushQueue } = await import("../modules/notifications/push");
+const { registerMobileDevice, deviceFromToken, unregisterMobileDevice } = await import("../modules/mobile/mobile-devices");
+const { notificationAction } = await import("../modules/notifications/notification-actions");
+const { decideApprovalOnDevice, DEVICE_APPROVAL_IDLE_MS } = await import("../modules/workflows/actions");
+const { NOTIFICATION_CATEGORIES } = await import("../modules/notifications/notification-targets");
 const S = await import("./helpers/workflow-setup");
 const { act, owner, editor, viewer, node, edge, workflow, runsOf, outputOf, manual } = S;
 

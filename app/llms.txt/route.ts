@@ -1,4 +1,4 @@
-import { llmsText } from "@/lib/seo";
+import { llmsText } from "@/modules/publishing/seo";
 
 export function GET() {
   return new Response(llmsText(), {

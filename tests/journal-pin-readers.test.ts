@@ -10,37 +10,37 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-journal-pin-readers-"));
 process.env.APP_URL = "https://flowplan.example.test";
 process.env.SMTP_HOST = "smtp.example.invalid";
 // Only so a 127.0.0.1 dummy webhook target is accepted; nothing listens there.
 process.env.FLOWPLAN_WEBHOOK_ALLOW_PRIVATE = "true";
-const { run, id, one, all } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const api = await import("../lib/api");
-const { htmlState } = await import("../lib/document-server");
-const { computeMetric, metricSources } = await import("../lib/dashboard-metric");
-const { sprintCharts } = await import("../lib/sprints");
-const { queryPluginDatabase } = await import("../lib/plugins");
-const { databasePermission } = await import("../lib/plugin-protocol");
-const { linkedDatabaseData } = await import("../lib/linked-databases");
-const { recordBacklinks } = await import("../lib/relation-backlinks");
-const { linkTargets } = await import("../lib/link-targets");
-const { readablePrefixes, resolveTicket } = await import("../lib/ticket-refs");
-const { timeReportData } = await import("../lib/time-reports");
-const { timeReport } = await import("../lib/time-tracking");
-const { listSyncedBlocks } = await import("../lib/synced-blocks");
-const { exportVCards } = await import("../lib/contacts-io");
-const { createCardDavAccess } = await import("../lib/carddav");
-const { documentAuthors } = await import("../lib/document-authors");
-const { syncWhiteboard, whiteboardData } = await import("../lib/whiteboard");
-const { facilitationState } = await import("../lib/whiteboard-facilitation");
-const { saveCalendarMapping, syncCalendarMapping } = await import("../lib/calendar-sync");
-const { syncIssues } = await import("../lib/issue-sync");
-const { createWebhook } = await import("../lib/webhooks");
-const { notificationFeed } = await import("../lib/notification-feed");
-const { queueNotificationDigests } = await import("../lib/mail");
+const { run, id, one, all } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const api = await import("../modules/platform/api");
+const { htmlState } = await import("../modules/documents/document-server");
+const { computeMetric, metricSources } = await import("../modules/home/dashboard-metric");
+const { sprintCharts } = await import("../modules/databases/sprints");
+const { queryPluginDatabase } = await import("../modules/marketplace/plugins");
+const { databasePermission } = await import("../modules/marketplace/plugin-protocol");
+const { linkedDatabaseData } = await import("../modules/databases/linked-databases");
+const { recordBacklinks } = await import("../modules/databases/relation-backlinks");
+const { linkTargets } = await import("../modules/documents/link-targets");
+const { readablePrefixes, resolveTicket } = await import("../modules/databases/ticket-refs");
+const { timeReportData } = await import("../modules/timetracking/time-reports");
+const { timeReport } = await import("../modules/timetracking/time-tracking");
+const { listSyncedBlocks } = await import("../modules/documents/synced-blocks");
+const { exportVCards } = await import("../modules/contacts/contacts-io");
+const { createCardDavAccess } = await import("../modules/contacts/carddav");
+const { documentAuthors } = await import("../modules/documents/document-authors");
+const { syncWhiteboard, whiteboardData } = await import("../modules/whiteboards/whiteboard");
+const { facilitationState } = await import("../modules/whiteboards/whiteboard-facilitation");
+const { saveCalendarMapping, syncCalendarMapping } = await import("../modules/calendar/calendar-sync");
+const { syncIssues } = await import("../modules/issues/issue-sync");
+const { createWebhook } = await import("../modules/notifications/webhooks");
+const { notificationFeed } = await import("../modules/notifications/notification-feed");
+const { queueNotificationDigests } = await import("../modules/notifications/mail");
 
 async function account(name: string) {
   const uid = id();
@@ -220,7 +220,7 @@ test("without the PIN nothing below the journal comes through these ways", async
   // The inbox says why instead.
   assert.ok((await api.bootstrap(member, wid)).notifications.some((n) => n.body === "Dieses Journal ist gesperrt."));
   // Publishing the parent with its sub-pages leaves a journal with a PIN
-  // out, with all its days (lib/publication.ts).
+  // out, with all its days (modules/publishing/publication.ts).
   assert.equal(await status(async () => await act({ action: "page.publish", pageId: parent, enabled: true, includeChildren: true }, member)), 200);
   assert.deepEqual((await all<{ page_id: string }>("SELECT page_id FROM publication_pages WHERE root_id=?", parent)).map((p) => p.page_id), [parent]);
   await act({ action: "page.publish", pageId: parent, enabled: false }, member);

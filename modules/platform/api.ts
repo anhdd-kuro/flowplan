@@ -1,0 +1,5298 @@
+import { MAX_PROPERTIES } from "@/modules/documents/page-properties";
+import { fillPagePlaceholders } from "@/modules/templates/page-placeholders";
+import { withReadMemo } from "./read-memo";
+import { duplicateNewOptions } from "@/modules/databases/option-search";
+import { sidebarPages, withKeptParts, workspaceMembers } from "@/modules/workspaces/bootstrap-pages";
+import { noteRequestAction } from "./request-context";
+import { noteCommand } from "@/modules/admin/metrics";
+import { shiftArea } from "./server-metrics";
+import { setUserTextMenu, userTextMenu } from "@/modules/documents/user-text-menu";
+import { setUserPageIcon, userPageIcon } from "@/modules/documents/user-page-icon";
+import { setUserExternalLinkIcon, userExternalLinkIcon } from "@/modules/documents/user-external-link-icon";
+import { setUserQuoteShortcut, userQuoteShortcut } from "@/modules/documents/user-quote-shortcut";
+import { setUserFormattingToolbar, userFormattingToolbar } from "@/modules/documents/user-formatting-toolbar";
+import { setUserToolbarLayout, userToolbarLayoutState } from "@/modules/documents/user-toolbar-layout";
+import { setUserMotion, userMotion } from "@/modules/appearance/user-motion";
+import { setUserFullWidthPages, userFullWidthPages } from "@/modules/documents/user-page-width";
+import { setUserCommentMargin, userCommentMargin } from "@/modules/comments/user-comment-margin";
+import { setUserStrikeDoneTasks, userStrikeDoneTasks } from "@/modules/documents/user-done-strike";
+import { setUserWhiteboardCanvas, userWhiteboardCanvas } from "@/modules/whiteboards/user-whiteboard-canvas";
+import { setUserPageOpen, userPageOpen } from "@/modules/documents/user-page-open";
+import { setUserFont, userFont } from "@/modules/appearance/user-font";
+import { setUserTextSize, userTextSize } from "@/modules/appearance/user-text-size";
+import { setUserHiddenSidebarTools, userHiddenSidebarTools } from "@/modules/app-shell/user-sidebar-tools";
+import { setUserNotificationSound, userNotificationSound } from "@/modules/notifications/user-notification-sound";
+import { setUserStartScreen, userStartScreen } from "@/modules/mobile/user-start-screen";
+import { adminSetUpdateNotes, recentReleaseNotes, setUserUpdateNotes, userUpdateNotes } from "@/modules/admin/user-update-notes";
+import { adminSetSettingsLevel, setUserSettingsLevel, userSettingsLevel } from "@/modules/settings/user-settings-level";
+import { adminResetFeatureModules, applyModulesToAll, setUserFeatureModules, userFeatureModules } from "@/modules/feature-modules/user-feature-modules";
+import { addedOffFields, addedOffViews, kindModule, moduleOff, moduleOffError, modulesOff, pageModule, refuseOffCommand, requireModule } from "@/modules/feature-modules/instance-modules";
+import { moduleOffIn, refuseWorkspaceOffCommand, requireModuleIn, setWorkspaceModules, storedWorkspaceModules, workspaceModuleOffError, workspaceModulesOff } from "@/modules/feature-modules/workspace-modules";
+import { featureContentCounts } from "@/modules/feature-modules/feature-content";
+import { deleteWorkspaceFont, importLook, renameWorkspaceFont, saveWorkspaceTheme, setPersonalLook, setPlainLook, userLook, workspaceLook } from "@/modules/appearance/workspace-fonts";
+import { importLinkRules, saveWorkspaceLinkRules, workspaceLinkRules } from "@/modules/documents/auto-link-rules";
+import { importNavigation, saveWorkspaceNavigation, workspaceNavigation } from "@/modules/workspaces/workspace-navigation-server";
+import { spacesAsShown } from "@/modules/workspaces/workspace-navigation";
+import { importPrintPresets, saveWorkspacePrintPresets, setUserPrintSettings, userPrintSettings, workspacePrintPresets } from "@/modules/import-export/print-settings";
+import { requireDocumentSize } from "@/modules/documents/document-size";
+import { patchStillApplies } from "@/modules/databases/row-patch";
+import { bannersFor } from "@/modules/admin/instance-banners";
+import type { TransactionHook } from "./idempotency";
+import { teamReply } from "@/modules/forms/service-desk";
+import { deletePlugin, updatePlugin } from "@/modules/marketplace/plugins";
+import { addDomain, removeDomain, savePublicationTheme } from "@/modules/publishing/custom-domains";
+import { afterEncryptedPageCreate, e2eeCommand, encryptedPageData, guardEncryptedCommand, isEncryptedPage, makeSpaceEncrypted, requirePlaintext } from "@/modules/auth/e2ee-server";
+import { emergencyCommand } from "@/modules/auth/emergency-access";
+import { deadmanCommand } from "@/modules/auth/dead-man-switch";
+import { saveInstanceAi, saveUserAiPrefs, saveUserAiProvider, setUserAiPolicy } from "@/modules/ai/settings";
+import { saveImageLibraryKey } from "@/modules/files/image-library";
+import { saveQuotaConfig } from "@/modules/ai/quota";
+import { saveAiRule } from "@/modules/ai/admin-rule";
+import { setAiBlock, setAiRule } from "@/modules/ai/access";
+import { aiStatus } from "@/modules/ai/resolve";
+import { markdownSource } from "@/modules/import-export/markdown";
+import { markdownToHtml } from "@/modules/import-export/markdown-import";
+import { legalLinks } from "./legal-links";
+import { aboutInfo } from "@/modules/admin/about";
+import { backendDiagnostics } from "@/modules/admin/diagnostics";
+import { checkUpdateNow, knownUpdate, putOffUpdate, updateHintFor } from "@/modules/admin/update-check";
+import { deleteAccount, deleteOwnAccount, deletionPlan, ownDeletionPlan, setUserDisabled } from "@/modules/auth/account-deletion";
+import { mergeAccounts, mergePreview } from "@/modules/auth/account-merge";
+import { confirmAddress } from "@/modules/auth/local-auth";
+import { cancelUnconfirmed, markUnconfirmed, pendingDeletionOf, resendKeepLink, unconfirmedPlan } from "@/modules/auth/unconfirmed-deletion";
+import { addToDirectoryGroup, directoryGroupMembers, directoryGroupNames, personDirectoryGroups, removeFromDirectoryGroup } from "@/modules/auth/directory-groups";
+import { transcriptionQuota } from "@/modules/transcription/transcription-quota";
+import { importEnvMb, importLimitMb } from "@/modules/import-export/importers/upload";
+import { assertMayCreateWorkspace, MAX_RECORDING_MINUTES, limitGroupNames, ownedWorkspaces, setGroupLimits, setUserLimits, userBytes, userLimitDetails, userStorageCheckpoint } from "@/modules/admin/user-limits";
+import { exportLimitsFile, importLimitsFile } from "@/modules/admin/limits-file";
+import { exportSettingsFile, importSettingsFile } from "@/modules/admin/settings-file";
+import { instanceSettingsChanged } from "@/modules/admin/instance-settings-events";
+import { fixedLanguage, setFixedLanguage } from "@/modules/i18n/user-locale";
+import { validateTicketPrefix } from "@/modules/databases/ticket-refs";
+import { prepareSubtaskFields } from "@/modules/databases/subtasks-server";
+import { timeCommand } from "@/modules/timetracking/time-tracking";
+import { sprintCommand } from "@/modules/databases/sprints";
+import { saveStudySettings, studyCommand, studyOptimize } from "@/modules/study/study";
+import { clearHtmlScripts, htmlScriptsHash, setHtmlScripts } from "@/modules/viewers/html-scripts-trust";
+import { gitSetup } from "@/modules/issues/git-integration";
+import { gitAccessCommand } from "@/modules/issues/git-backlinks";
+import { issueSyncCommand } from "@/modules/issues/issue-sync";
+import { queueIssuePush } from "@/modules/issues/issue-sync-queue";
+import { deleteRecordView, saveRecordView } from "@/modules/tasks/cross-records";
+import { createCalDavAccess, revokeCalDavAccess } from "@/modules/calendar/caldav";
+import { deleteCalendarMapping, disconnectCalendar, saveCalendarMapping } from "@/modules/calendar/calendar-sync";
+import { createMeetingNote } from "@/modules/meetings/meeting-notes";
+import { createMonthSummary, saveAiSummary } from "@/modules/journal/journal-summary";
+import { restoreBlock } from "@/modules/documents/restore-block";
+import { saveSurvey } from "@/modules/forms/survey-server";
+import { transferRows } from "@/modules/databases/row-transfer";
+import { clientSettings, databaseSettings, updateDatabaseSettings } from "@/modules/databases/database-settings";
+import {
+  restoreWhiteboardSnapshot,
+  syncWhiteboard,
+  whiteboardData,
+} from "@/modules/whiteboards/whiteboard";
+import { journalDate, openJournalDay, rollJournal, rollJournals } from "@/modules/journal/journal";
+import { journalDayLink, journalZone, pageCounts, removeEmptyJournalDays } from "@/modules/journal/journal-days";
+import { OFFLINE_JOURNAL_MAX, offlineEntryHasText } from "@/modules/journal/journal-offline";
+import { recentVisits, recordPageEdit, setFollowing } from "@/modules/documents/page-activity";
+import { commentRecipients, commentTextMentions, mayHearComment } from "@/modules/comments/comment-recipients";
+import { MAX_ARCHIVE_ROWS } from "@/modules/import-export/archive-limits";
+import { propertiesCollapsed, recordPropertiesCollapsed, recordRelatedCollapsed, setPropertiesCollapsed, setRecordPropertiesCollapsed, setRecordRelatedCollapsed } from "@/modules/documents/page-view-prefs";
+import { saveSidebarState, sidebarState } from "@/modules/app-shell/sidebar-state";
+import { changeDocTask, deleteDocTask, indexPageTasks, markTasksSeen, reindexRowTasks, restoreDocTask, syncDocTasks, taskBadges } from "@/modules/tasks/doc-tasks";
+import { addPersonalTask } from "@/modules/tasks/personal-tasks";
+import { setMyTaskTarget } from "@/modules/tasks/my-task-target";
+import { setUserUnassignedTasks } from "@/modules/tasks/unassigned-tasks-pref";
+import { setTaskProperties } from "@/modules/tasks/my-task-properties";
+import { syncedUsage } from "@/modules/documents/synced-blocks";
+import { linkMention } from "@/modules/documents/page-graph";
+import { followRename } from "@/modules/documents/link-titles";
+import { captureRecord, setCaptureTarget } from "@/modules/capture/capture";
+import { deleteInboundAddress, rotateInboundToken, saveInboundAddress } from "@/modules/capture/inbound-mail";
+import { pageToRecord, pagesToRecords, pagesToRecordsPlan } from "@/modules/databases/page-to-record";
+import { fileFieldChoiceSchema } from "@/modules/files/file-records";
+import { recordToPage } from "@/modules/databases/record-to-page";
+import { textBacklinks } from "@/modules/documents/text-backlinks";
+import { notePresence, pagePresence } from "@/modules/documents/page-presence";
+import { hiddenFileIds } from "@/modules/databases/row-files";
+import { addBookmarks, bookmarksDatabase, parseBookmarksHtml } from "@/modules/capture/web-clip";
+import { transcriptionEnabled } from "@/modules/transcription/transcribe";
+import { drawioServerConfig } from "@/modules/drawio/drawio-bundle";
+import {
+  dayEntry,
+  inPinJournal,
+  PIN_JOURNAL_NOT_SHARED,
+  journalDayDetails,
+  journalLocked,
+  lockingJournal,
+  mayResetJournalLock,
+  journalOf,
+  journalSettings,
+  journalSidebarModes,
+  journalDayTitleFormats,
+  lockJournalNow,
+  pinAttemptKey,
+  pinSchema,
+  requireUnlocked,
+  saveDayEntry,
+  setJournalCalendar,
+  setJournalLock,
+  setJournalOptions,
+  setJournalTemplate,
+  setJournalTrackers,
+  templateFromDay,
+  trackerSchema,
+  unlockJournal,
+} from "@/modules/journal/journal-extras";
+import { setCompletedMine } from "@/modules/journal/journal-completed";
+import { templateFromSaved } from "@/modules/journal/journal-saved-template";
+import { transferPages } from "@/modules/documents/page-transfer";
+import { demoAllows } from "@/modules/auth/demo";
+import { adminResetLink, isLocalAccount, setLocalAdmin } from "@/modules/auth/local-auth";
+import { adminCreateAccount, adminResendWelcome } from "@/modules/auth/account-create";
+import { adminChangeEmail } from "@/modules/auth/email-change";
+import { cleanDefaults, creationTime, withDefaults } from "@/modules/databases/field-defaults";
+import { cleanRequired } from "@/modules/databases/field-required";
+import { isLdapAccount } from "@/modules/auth/ldap-auth";
+import { validWorkspaceIcon } from "@/modules/workspaces/workspace-icon";
+import { cleanRecordLayout, parseRecordLayout, recordLayoutSchema } from "@/modules/databases/record-layout";
+import { afterContactWrite, contactCellsFor, contactsPageData } from "@/modules/contacts/contacts";
+import {
+  assertRowAccess,
+  canManageRow,
+  hiddenRowIds,
+  rowGrants,
+  setRowAccess,
+  visibleRows,
+} from "@/modules/databases/row-access";
+import {
+  assertFieldsWritable,
+  hasFieldAccess,
+  hiddenFieldsFor,
+  mergeHiddenFields,
+  publicHiddenFieldIds,
+  readOnlyFieldIds,
+  stripCells,
+  unwritableFieldIds,
+  validateFieldAccess,
+  visibleFields,
+} from "@/modules/databases/field-access";
+import { cellText } from "@/modules/databases/cell-text";
+import { scheduleRow, cascadeTimeline, linkTimeline, restoreTimeline, unlinkTimeline } from "@/modules/databases/row-schedule";
+import { recordDocumentAuthors } from "@/modules/documents/document-authors";
+import { importBibliography, removeFromBibliography } from "@/modules/documents/citations-server";
+import { rewriteFormulaReferences } from "@/modules/databases/formula";
+import { validateCalculations } from "@/modules/databases/database-summary";
+import { spaceColorSchema, spaceIconSchema } from "@/modules/workspaces/space-appearance";
+import { mutateLinkedDatabase } from "@/modules/databases/linked-databases";
+import { notesToRecords } from "@/modules/whiteboards/whiteboard-to-records";
+import { tasksToDatabase, undoTasksToDatabase } from "@/modules/tasks/tasks-to-database";
+import {
+  manageSpace,
+  duplicateSpace,
+  manageWorkspace,
+  canManageSpace,
+  requireSpaceManager,
+  removeFromWorkspace,
+} from "@/modules/workspaces/workspace-lifecycle";
+import { saveSpaceGitExport, sweepSpaceGitCopies } from "@/modules/import-export/space-git-export";
+import { reorderChildSpaces, reorderSpaces, SPACE_ORDER, visibleSpaces } from "@/modules/workspaces/space-order";
+import { moveSubspace, saveSpaceOverview, subspaceParent } from "@/modules/workspaces/subspaces";
+import {
+  coverSchema,
+  appearanceSchema,
+  pageAppearance,
+  pageIconSchema,
+  iconSizeSchema,
+} from "@/modules/documents/page-appearance";
+import {
+  pageImages,
+  pageFiles,
+  validateCover,
+  validateIcon,
+  applyAppearance,
+  snapshotAppearance,
+} from "@/modules/documents/page-covers";
+import { NOTIFICATION_FIELDS, NOTIFICATION_FIELD_VALUES, notificationFields } from "@/modules/notifications/notification-fields";
+import { inboxNotifications, notificationBulk, unreadNotifications } from "@/modules/notifications/notification-inbox";
+import { documentPreview } from "@/modules/documents/document-preview";
+import { recordPreviews } from "@/modules/databases/record-previews";
+import {
+  moveRow,
+  maintainRowOrders,
+  validateViewRowOrders,
+} from "@/modules/databases/row-order-server";
+import { remapViewReferences } from "@/modules/databases/view-references";
+import { remapLinkedAttributes } from "@/modules/databases/linked-view-references";
+import { transformFilterGroup } from "@/modules/databases/database-filters";
+import type { Filter } from "@/modules/shared/types";
+import { captureTemplateFiles } from "@/modules/templates/template-files";
+import { detachOccurrence } from "@/modules/calendar/recurrence-detach";
+import { instanceSettings, saveInstanceSettings } from "@/modules/admin/instance-settings";
+import { starterSettingsInput } from "@/modules/workspaces/starter-content";
+import { feedbackFor, feedbackSettingsInput } from "@/modules/admin/feedback-target";
+import { marketplaceConfig } from "@/modules/marketplace/marketplace-config";
+import { incidentThreshold, notificationPrefs, resetNotificationPrefs, setEmailForAll, setNotificationPref } from "@/modules/notifications/notification-prefs";
+import { setWeeklyDigest, weeklyDigestPrefs } from "@/modules/notifications/weekly-digest";
+import { saveShortcuts, userShortcuts } from "@/modules/app-shell/user-shortcuts";
+import { homeLayout, resetHomeLayout, saveHomeConfig, saveHomeLayout, saveHomeNote, setTeamDefault } from "@/modules/home/home-layout";
+import { sharePage, updatePageShare } from "@/modules/workspaces/page-share";
+import { decideShareRequest, requestShare, withdrawShareRequest } from "@/modules/workspaces/share-requests";
+import { limitInviter, mailAllowed } from "./action-limits";
+import { templateCategoryIds } from "@/modules/templates/template-categories";
+import {
+  createCollection,
+  deleteCollection,
+  duplicateCollection,
+  listCollections,
+  reorderCollections,
+  restoreCollection,
+  saveSearchAsCollection,
+  updateCollection,
+} from "@/modules/search/collections";
+import {
+  requireTemplate,
+  applyPageTemplate,
+  databaseTemplateExtras,
+  managePageTemplate,
+  copyPageTemplate,
+  pageTemplateDependencies,
+  pageTemplateProperties,
+  requireTemplateScope,
+  spaceRefsMessage,
+  stripSpaceRefs,
+  templateSpaceRefs,
+} from "@/modules/templates/page-templates";
+import { formSettings, saveFormSubmission } from "@/modules/forms/forms";
+import { withBlockedAnswers } from "@/modules/forms/form-protection";
+import { formConfigSchema } from "@/modules/forms/form-settings";
+import { cleanFormConfigTexts } from "@/modules/forms/form-text";
+import {
+  bulkRows,
+  databaseSnapshot,
+  autoDatabaseSnapshot,
+  validateCellPatch,
+  validFilterCells,
+  validateImportedCells,
+  addImportedOptions,
+  importNewFields,
+  assertNoNewTimes,
+  assertEditableTitle,
+} from "@/modules/databases/database-operations";
+import { cleanNoTime, validZone, withoutNewTimes } from "@/modules/shared/date-values";
+import { cleanMultiPerson, personCell, personIds } from "@/modules/databases/person-values";
+import { convertPersonValues } from "@/modules/databases/person-values-server";
+import { field, view } from "@/modules/databases/database-schema";
+import { publishPage, publicationSettings, protectPublication } from "@/modules/publishing/publication";
+import { publicAppearanceSchema } from "@/modules/publishing/public-appearance";
+import { protectionChanges } from "@/modules/publishing/share-access";
+import { adminResetTwoFactor } from "@/modules/auth/two-factor";
+import { manageShareLink, listShareLinks } from "@/modules/publishing/share-links";
+import { assertMayPublish } from "@/modules/publishing/public-sharing";
+import { recordShareCommand, recordShares } from "@/modules/publishing/record-share";
+import { relatedForView, validateDatabaseRelations } from "@/modules/databases/related-data";
+import { configureRelation } from "@/modules/databases/two-way-relations";
+import { relationPairs, restoreRelationPairs } from "@/modules/databases/relation-sync";
+import { duplicatePageTree, withDeferredCopyPlacement } from "@/modules/documents/page-tree";
+import { PAGES_BULK_MAX } from "@/modules/shared/bulk-limits";
+import { applyStarterTemplate, starterTemplates } from "@/modules/templates/starter-templates";
+import { catalogFor } from "@/modules/templates/template-catalogs";
+import { templateKeys } from "@/modules/templates/template-catalog";
+import { catalogRows } from "@/modules/templates/template-rows";
+import { claimPageId, claimRowIds, claimSheetId } from "@/modules/offline/client-ids";
+import {
+  requireRow,
+  rowTemplates,
+  selectedRowTemplate,
+  replaceRowDocument,
+  syncRowDocument,
+  snapshotRow,
+  restoreRow,
+  saveRowTemplate,
+  manageRowTemplate,
+} from "@/modules/databases/row-documents";
+import { applyTemplate, fillNewRecord, prepareManualApply, rawTemplate, storeTemplateNames } from "@/modules/templates/record-template-apply";
+import { z } from "zod";
+import * as Y from "yjs";
+import { todayFavoriteIds, setTodayFavorite } from "@/modules/journal/today-favorites";
+import { all, one, run, id, transaction, transactionKeepingRefusals, audit, db, nowText, sql, lockMembership } from "./db";
+import { convertFormattedValues } from "@/modules/databases/formatted-text";
+import { applyOptionRenames } from "@/modules/databases/option-renames-server";
+import { optionRenamesSchema } from "@/modules/databases/option-renames";
+import { colorOptions, fillOptionColors, withOptionColors } from "@/modules/databases/option-colors";
+import { restoreVersionSettings } from "@/modules/databases/database-version-settings";
+import { securityEvent } from "@/modules/auth/security-events";
+import { noteDangerousHtml } from "@/modules/auth/security-events";
+import { deleteGroup, groupUsage, renameGroup, spaceAccess } from "@/modules/workspaces/workspace-groups";
+import { HttpError, acceptInvite, acceptPendingInvites, inviteToken, type Invite } from "@/modules/auth/auth";
+import { chosenInviteGroups } from "@/modules/workspaces/invite-groups";
+import { createInviteLink, revokeInviteLink } from "@/modules/workspaces/invite-links";
+import { documentRevision } from "@/modules/documents/document-revision";
+import { upgradePageChips } from "@/modules/documents/page-chip-upgrade";
+import {
+  applyDocumentUpdate,
+  cleanHtml,
+  htmlState,
+  stateHtml,
+  markdownHtml,
+  escaped,
+} from "@/modules/documents/document-server";
+import { importDocument, importedDocument, type ImportFormat } from "@/modules/import-export/document-import";
+import { assertDocumentFits } from "@/modules/import-export/document-limits";
+import {
+  isGuest,
+  requireAdmin,
+  requireMember,
+  requirePage,
+  spaceRole,
+  pageRole,
+  workspaceRoles,
+  canJoinGroup,
+  writableSpaceIds,
+} from "@/modules/workspaces/permissions";
+import {
+  createPage,
+  databaseKinds,
+} from "@/modules/workspaces/seed";
+import type {
+  Identity,
+  Page,
+  Space,
+  Database,
+  Row,
+  Field,
+  View,
+} from "@/modules/shared/types";
+const str = z.string().min(1).max(500),
+  uuid = z.string().uuid();
+export async function database(pid: string): Promise<Database> {
+  const raw = await one<{
+    page_id: string;
+    fields: string;
+    views: string;
+    version: number;
+    record_layout?: string;
+    settings?: string;
+  }>("SELECT * FROM databases WHERE page_id=?", pid);
+  if (!raw) throw new HttpError(404, "Datenbank nicht gefunden.");
+  const { record_layout, settings: _settings, ...rest } = raw;
+  return {
+    ...rest,
+    fields: JSON.parse(raw.fields),
+    views: JSON.parse(raw.views),
+    recordLayout: parseRecordLayout(record_layout),
+    settings: clientSettings(await databaseSettings(pid)),
+  };
+}
+export async function rows(pid: string): Promise<Row[]> {
+  return (await all<Row & { cells: string }>(
+    "SELECT * FROM rows WHERE page_id=? ORDER BY position",
+    pid,
+  )).map((r) => ({ ...r, cells: JSON.parse(r.cells) }));
+}
+// Records visible on public pages and share links: private ones stay hidden.
+// Cells of properties with a read rule are left out (modules/databases/field-access.ts).
+export async function publicRows(pid: string): Promise<Row[]> {
+  const hidden = publicHiddenFieldIds((await database(pid)).fields);
+  return (await rows(pid))
+    .filter((r) => r.access !== "private")
+    .map((r) => ({ ...r, cells: stripCells(r.cells, hidden) }));
+}
+// Settings → Speicher & KI (and its tile): what applies, where it comes from
+// (the names of the person's own groups only), the instance's link for more
+// and the person's storage per workspace they belong to. Administrators are
+// not limited (modules/admin/user-limits.ts): 0 = unlimited, the instance's largest
+// upload, no sources.
+async function myLimits(user: Identity, memberOf: { id: string; name: string }[]) {
+  const settings = await instanceSettings();
+  const usage = {
+    moreUrl: settings.moreLimitsUrl || null,
+    usedBytes: await userBytes(user.id),
+    ownedWorkspaces: await ownedWorkspaces(user.id),
+    byWorkspace: await bytesPerWorkspace(user.id, memberOf),
+    // Transcription minutes this month (#817); null without a service.
+    transcription: transcriptionEnabled() ? await transcriptionQuota(user) : null,
+  };
+  // The largest import (modules/import-export/importers/upload.ts, #855): the import page
+  // refuses a larger file before uploading it.
+  const imports = (uploadMb: number) => ({ importMb: importLimitMb(uploadMb), importMbFixed: importEnvMb() !== null });
+  if (user.isAdmin)
+    return { storageMb: 0, workspaces: 0, uploadMb: settings.maxUploadMb, transcriptionMinutes: 0, recordingMaxMinutes: MAX_RECORDING_MINUTES, liveTranscription: true, publicMinAgeDays: 0, publicDaily: 0, admin: true, groupNames: {}, ...imports(settings.maxUploadMb), ...usage };
+  const { values, sources } = await userLimitDetails(user.id);
+  const groups = Object.values(sources).flatMap((s) => [...(s.group ? [s.group] : []), ...(s.addons || []).map((a) => a.group)]);
+  return { ...values, sources, groupNames: groups.length ? await limitGroupNames(groups) : {}, ...imports(values.uploadMb), ...usage };
+}
+// The person's files per workspace they are a member of (names they see
+// anyway); everything else – other workspaces, stickers, fonts – is not
+// listed. Only when files lie in more than one workspace.
+async function bytesPerWorkspace(userId: string, memberOf: { id: string; name: string }[]) {
+  const rows = await all<{ workspace_id: string | null; n: number | null }>(
+    "SELECT p.workspace_id, SUM(f.size) n FROM files f JOIN pages p ON p.id=f.page_id WHERE f.created_by=? GROUP BY p.workspace_id",
+    userId,
+  );
+  const names = new Map(memberOf.map((w) => [w.id, w.name]));
+  const list = rows.filter((r) => r.workspace_id && names.has(r.workspace_id) && Number(r.n) > 0).map((r) => ({ id: r.workspace_id!, name: names.get(r.workspace_id!)!, bytes: Number(r.n) }));
+  return list.length > 1 ? list.sort((a, b) => b.bytes - a.bytes) : [];
+}
+export async function bootstrap(user: Identity, wid?: string) {
+  if (!user.demo && !user.apiScope) await acceptPendingInvites(user.id);
+  const workspaces = (await all<{
+    id: string;
+    name: string;
+    icon: string;
+    role: string;
+    guest: number;
+    theme?: string | null;
+    link_rules?: string | null;
+    print_presets?: string | null;
+    navigation?: string | null;
+  }>(
+    "SELECT w.*,m.role,EXISTS(SELECT 1 FROM workspace_guests g WHERE g.workspace_id=w.id AND g.user_id=m.user_id) guest FROM workspaces w JOIN members m ON m.workspace_id=w.id WHERE m.user_id=? ORDER BY w.created_at",
+    user.id,
+    // The look and the link rules come once, parsed, for the open
+    // workspace (`look` and `linkRules` below).
+  )).map(({ theme: _theme, link_rules: _rules, print_presets: _print, navigation: _navigation, ...w }) => w);
+  const workspace = workspaces.find((w) => w.id === wid) || workspaces[0];
+  if (!workspace) throw new HttpError(404, "Kein Arbeitsbereich.");
+  // Workflow pages are not for guests (#168).
+  const guestHere = !!workspace.guest;
+  // The roles of all pages at once (#383); pageRole() below and in the
+  // parts of the answer takes them from there. The readable pages are kept
+  // across requests while nothing changed them (modules/workspaces/bootstrap-pages.ts).
+  await workspaceRoles(user, workspace.id);
+  const { pages, stored: storedPages, tag: pagesTag } = await sidebarPages(user, workspace.id, guestHere);
+  const visibleSpaceIds = new Set(pages.map((p) => p.space_id));
+  // Guests only see themselves; members see who is a guest.
+  const { members, tag: membersTag } = await workspaceMembers(user, workspace.id, guestHere);
+  // The workspace as a library and its hidden places (#564).
+  const navigation = await workspaceNavigation(workspace.id);
+  return withKeptParts({
+    user,
+    // Signs in with e-mail and password (and passkeys) rather than SSO.
+    localAccount: await isLocalAccount(user.id),
+    // Sign-in methods (#101): a local account may have removed its
+    // password; whether an SSO identity is connected.
+    hasPassword: !!(await one("SELECT 1 FROM local_accounts WHERE user_id=? AND password_hash<>''", user.id)),
+    ssoLinked: !!(await one("SELECT 1 FROM user_identities WHERE user_id=?", user.id)),
+    ldapAccount: await isLdapAccount(user.id),
+    workspaces,
+    workspace,
+    // The workspace's look (#196, modules/appearance/workspace-theme.ts) and whether this
+    // person chose Flowplan's own look or their own colours instead (#796:
+    // lookChoice, plainLook, personalLook).
+    look: await workspaceLook(workspace.id),
+    ...(await userLook(user.id)),
+    // "Schriftart" (#512, modules/settings/personal-font.ts): this person's typeface,
+    // over the workspace's interface font.
+    uiFont: await userFont(user.id),
+    // "Textgröße" (#857, modules/appearance/text-size-pref.ts): how large this person
+    // reads the text of pages, records and comments.
+    textSize: await userTextSize(user.id),
+    // "Symbole unten in der Seitenleiste" (#589, modules/app-shell/sidebar-tools-pref.ts):
+    // the symbols this person hid from the sidebar's bottom row.
+    hiddenSidebarTools: await userHiddenSidebarTools(user.id),
+    // Automatic links (#202, modules/documents/auto-link.ts) for the editors.
+    linkRules: await workspaceLinkRules(workspace.id),
+    // "Menü bei Textauswahl" (#200, modules/documents/text-menu-pref.ts).
+    textMenu: await userTextMenu(user.id),
+    // Print options (#215, modules/import-export/print-options.ts): the person's last choice
+    // and own presets, the workspace's presets.
+    print: await userPrintSettings(user.id),
+    printPresets: await workspacePrintPresets(workspace.id),
+    // "Seitensymbol" (#214, modules/documents/page-icon-pref.ts).
+    pageIcon: await userPageIcon(user.id),
+    // "Symbol bei externen Links" (#217, modules/documents/external-link-icon-pref.ts).
+    externalLinkIcon: await userExternalLinkIcon(user.id),
+    // "`>` erzeugt" (#230, modules/documents/quote-shortcut-pref.ts).
+    quoteShortcut: await userQuoteShortcut(user.id),
+    // "Formatierungsleiste" (#235, modules/documents/toolbar-pref.ts).
+    formattingToolbar: await userFormattingToolbar(user.id),
+    // "Formatierungsleiste anpassen" (#292, modules/documents/toolbar-layout.ts).
+    // The layout, the default it falls back to (the instance's, else the
+    // built-in one) and whether it is the person's own.
+    ...(await userToolbarLayoutState(user.id).then(({ layout, standard, custom }) => ({ toolbarLayout: layout, toolbarLayoutDefault: standard, toolbarLayoutCustom: custom }))),
+    // "Animationen" (#260, modules/ui/motion-pref.ts).
+    motion: await userMotion(user.id),
+    // "Seiten in voller Breite anzeigen" (#257, modules/documents/page-width-pref.ts).
+    fullWidthPages: await userFullWidthPages(user.id),
+    // "Textkommentare: am Rand / unter dem Dokument" (#387, modules/comments/comment-margin-pref.ts).
+    commentMargin: await userCommentMargin(user.id),
+    // "Erledigte Aufgaben durchstreichen" (#458, modules/documents/done-strike-pref.ts).
+    strikeDoneTasks: await userStrikeDoneTasks(user.id),
+    // "Whiteboard-Fläche: folgt dem Farbschema / immer hell" (#399, modules/whiteboards/whiteboard-canvas-pref.ts).
+    whiteboardCanvas: await userWhiteboardCanvas(user.id),
+    // "Seiten öffnen: ganz / in der Mitte / daneben" (#859, modules/app-shell/page-open-pref.ts).
+    pageOpen: await userPageOpen(user.id),
+    // "Ton bei neuen Benachrichtigungen" (#401, modules/notifications/notification-sound.ts).
+    notificationSound: await userNotificationSound(user.id),
+    // "Beim Öffnen auf dem Handy" (modules/app-shell/start-screen.ts).
+    startScreen: await userStartScreen(user.id),
+    // "Neuigkeiten nach Updates" (#223, modules/admin/user-update-notes.ts): the level
+    // and, once after an update, the release notes to show.
+    updateNotes: await userUpdateNotes(user),
+    // The settings level (#294, modules/settings/settings-level.ts).
+    settingsLevel: await userSettingsLevel(user.id),
+    // The features the person switched off (#378, modules/feature-modules/feature-modules.ts).
+    modules: await userFeatureModules(user.id, workspace.id),
+    pages,
+    // The records pages sit under (#231, modules/databases/record-pages.ts): the sidebar
+    // shows them in their database, the breadcrumb and the record its pages.
+    recordParents: await recordParents(user, pages),
+    pageCounts: await pageCounts(user, workspace.id, pages),
+    // "Tage in der Seitenleiste" of journals that differ from the default.
+    journalSidebar: await journalSidebarModes(workspace.id),
+    // "Titel des Tages" of journals whose new days get another form than
+    // the long one, and their custom patterns (#560, #571).
+    ...(await journalDayTitleFormats(workspace.id).then(({ formats, patterns }) => ({ journalDayTitle: formats, journalDayTitleCustom: patterns }))),
+    // Pages owned by me whose review date has passed (modules/documents/page-review.ts).
+    reviewsDue: reviewsDue(user, pages),
+    // The workspace as a library (#564, modules/workspaces/workspace-navigation.ts): every
+    // space shown as one, its own choice in own_library; the sidebar's
+    // places the workspace hides.
+    navigation,
+    // In the workspace's order (modules/workspaces/space-order.ts).
+    spaces: spacesAsShown(await visibleSpaces(user, workspace.id, visibleSpaceIds), navigation),
+    trashedSpaces: await filterAsync(await all<Space>(
+      `SELECT * FROM spaces WHERE workspace_id=? AND deleted_at IS NOT NULL ORDER BY ${SPACE_ORDER}`,
+      workspace.id,
+    ), async (s) => await canManageSpace(user, s)),
+    // Days pages stay in the trash (0 = until emptied; modules/documents/trash.ts).
+    trashDays: await trashDays(),
+    managedSpaces: await filterAsync(await all<Space>(
+      `SELECT * FROM spaces WHERE workspace_id=? AND deleted_at IS NULL ORDER BY ${SPACE_ORDER}`,
+      workspace.id,
+    ), async (s) => await canManageSpace(user, s)),
+    // The spaces the person may write in (modules/workspaces/permissions.ts spaceRole):
+    // a sub-space's menu and dragging offer only what is allowed (#909).
+    writableSpaces: await writableSpaceIds(user, workspace.id, await all<Space>(
+      "SELECT * FROM spaces WHERE workspace_id=? AND deleted_at IS NULL",
+      workspace.id,
+    )),
+    favorites: (await all<{ page_id: string }>(
+      "SELECT page_id FROM favorites WHERE user_id=?",
+      user.id,
+    )).map((f) => f.page_id),
+    // Journals with a "Heute" favourite (#537, modules/journal/today-favorites.ts).
+    todayFavorites: await todayFavoriteIds(user.id, pages),
+    // Own and shared collections, in the person's order (modules/search/collections.ts).
+    collections: await listCollections(user, workspace.id),
+    // Tags and property definitions, and the tags of the pages shown
+    // (modules/documents/page-properties-server.ts).
+    taxonomy: await workspaceTaxonomy(user, workspace.id, pages),
+    recentVisits: await recentVisits(user, workspace.id, 8),
+    ...(await taskBadges(user, workspace.id).then((b) => ({ dueTasks: b.due, newTasks: b.fresh }))),
+    notificationPrefs: await notificationPrefs(user),
+    ...(user.isAdmin ? { incidentThreshold: await incidentThreshold(user.id) } : {}),
+    weeklyDigest: await weeklyDigestPrefs(user),
+    // Own keyboard shortcuts (modules/app-shell/keymap.ts), only those that differ.
+    shortcuts: await userShortcuts(user),
+    // What this person folded and unfolded in the sidebar (#97,
+    // modules/app-shell/sidebar-state.ts); null: nothing yet.
+    sidebar: await sidebarState(user, workspace.id),
+    // The start page of this workspace (modules/home/home-layout.ts).
+    home: await homeLayout(user, workspace.id),
+    instance: {
+      name: (await instanceSettings()).name,
+      announcement: (await instanceSettings()).announcement,
+      // Banners to click away once (modules/admin/instance-banners.ts).
+      banners: await bannersFor(user),
+      allowWorkspaceCreation:
+        (await instanceSettings()).allowWorkspaceCreation || user.isAdmin,
+      transcription: transcriptionEnabled() && !user.demo,
+      // The draw.io editor (DRAWIO_URL or the shipped copy, modules/drawio/drawio.ts); null when the
+      // address set is not usable, or while draw.io is switched off for the
+      // instance (#386): diagrams stay as pictures, the editor does not open.
+      drawio: (await moduleOffIn("drawio", workspace.id)) ? null : drawioServerConfig(),
+      mail: !!mailConfig(),
+      legal: legalLinks(),
+      // The marketplace's origin and this version (modules/marketplace/marketplace-config.ts); null: off.
+      marketplace: (await moduleOffIn("marketplace", workspace.id)) ? null : await marketplaceConfig(),
+      // Settings → Über Flowplan; a newer release for administrators.
+      // `diagnostics`: the backend part of "Für Bug-Report kopieren" (#630,
+      // modules/admin/diagnostics.ts), with the instance details for administrators.
+      about: { ...aboutInfo(), diagnostics: await backendDiagnostics(user), ...(user.isAdmin ? { update: await knownUpdate().catch(() => null) } : {}) },
+      // Where the Feedback entries lead (#846, modules/admin/feedback-target.ts).
+      feedback: await feedbackFor(user),
+    },
+    // What applies to me: limits with my usage, and my fixed language.
+    myLimits: await myLimits(user, workspaces),
+    language: await fixedLanguage(user.id),
+    // Marked for deletion because the address is unconfirmed (#436): the
+    // notice after signing in, with the day.
+    pendingDeletion: user.demo || user.apiScope ? null : await pendingDeletionOf(user.id),
+    // New accounts see the introduction once (modules/onboarding/ui/onboarding.tsx).
+    onboarding: !user.demo && !(await one<{ onboarded_at: number | null }>("SELECT onboarded_at FROM users WHERE id=?", user.id))?.onboarded_at,
+    // The checklist "Erste Schritte" after the introduction (null: none)
+    // and the person's "Beispielbereich" (modules/onboarding/getting-started.ts,
+    // modules/workspaces/sample-space.ts).
+    gettingStarted: await gettingStarted(user, workspace.id),
+    sampleSpace: user.demo ? null : await sampleSpaceOf(user, workspace.id),
+    // Favourite records of readable databases in this workspace.
+    favoriteRows: (await filterAsync(await all<Page & { row_id: string; row_icon: string | null; cells: string; fields: string }>(
+      `SELECT p.*,r.id row_id,r.icon row_icon,r.cells,d.fields FROM row_favorites f
+       JOIN rows r ON r.id=f.row_id JOIN pages p ON p.id=f.page_id
+       JOIN databases d ON d.page_id=p.id
+       WHERE f.user_id=? AND p.workspace_id=? AND p.deleted_at IS NULL`,
+      user.id,
+      workspace.id,
+    ), async (p) => await pageRole(user, p)))
+      .map((p) => ({
+        pageId: p.id,
+        rowId: p.row_id,
+        // The record's own icon (the sidebar shows the file icon without one).
+        icon: p.row_icon || "",
+        title:
+          cellText(
+            JSON.parse(p.cells)[
+              (JSON.parse(p.fields) as Field[])[0]?.id || "title"
+            ],
+          ) || "Ohne Titel",
+      })),
+    members,
+    // Behind a journal PIN not entered: only that the journal is locked.
+    // The newest 100 (older ones: GET /api/notifications/inbox) and
+    // how many are unread in all, for the badges.
+    ...(await (async () => {
+      const { notifications, more } = await inboxNotifications(user);
+      return { notifications, notificationsMore: more, notificationsUnread: await unreadNotifications(user.id) };
+    })()),
+    // Which AI features work here, with which provider, and which pages the
+    // AI may not read (modules/ai). Never keys or addresses beyond the host.
+    ai: await aiStatus(user, workspace.id, pages, { workspaceId: workspace.id, pages: storedPages }),
+  }, { pages: pagesTag, members: membersTag });
+}
+// What a page's template holds (template.save, template.content #461):
+// its content, appearance, tags and property values as this person sees
+// them.
+async function pageTemplatePayload(user: Identity, p: Page): Promise<string> {
+  // Workflows start from the gallery's templates (modules/workflows/templates.ts)
+  // or an export (modules/workflows/portable.ts), not from saved page templates.
+  if (p.kind === "workflow") throw new HttpError(409, "Workflow-Seiten lassen sich noch nicht als Vorlage speichern.");
+  return (
+    p.kind === "database"
+      ? JSON.stringify({
+          appearance: pageAppearance(p),
+          database: await (async () => {
+            // Of the settings only the card mapping (flashcards §8.4).
+            const { settings, ...rest } = await database(p.id);
+            return { ...rest, ...(settings?.study ? { settings: { study: settings.study } } : {}) };
+          })(),
+          // Only the records this person sees go into the template.
+          rows: await visibleRows(user, p, await rows(p.id)),
+          ...(await databaseTemplateExtras(user, p)),
+          // Tags and property values (modules/documents/page-properties-server.ts).
+          meta: await portableMeta(p.id),
+        })
+      : JSON.stringify({
+          appearance: pageAppearance(p),
+          html:
+            (await one<{ html: string }>(
+              "SELECT html FROM documents WHERE page_id=?",
+              p.id,
+            ))?.html || "",
+          // Notebooks: their sheets' paper and handwriting.
+          ...(p.kind === "notebook" ? { notebook: await notebookArchive(p.id) } : {}),
+          meta: await portableMeta(p.id),
+        })
+  );
+}
+export async function pageData(user: Identity, pid: string, options: { presence?: boolean } = {}) {
+  const data = await pageContent(user, pid, options);
+  // Tags and property values (#70); none behind a journal PIN or for
+  // encrypted pages.
+  if ((data as { locked?: unknown }).locked) return data;
+  // Whether this person folds the properties of the records (#186), per
+  // kind of device, so a record opens in the right state without a jump.
+  // Likewise "Verwandte Seiten" below them (null: never chosen, folded).
+  const records =
+    "database" in data && data.database
+      ? { recordPropertiesCollapsed: await recordPropertiesCollapsed(user, data.page.id), recordRelatedCollapsed: await recordRelatedCollapsed(user, data.page.id) }
+      : {};
+  const properties = await pageMetaFor(data.page);
+  // A draft of a saved page template (#461): which one, for its bar.
+  const draft = data.page.template_draft ? { templateDraft: await templateDraftInfo(user, data.page) } : {};
+  // Whether this person collapsed the bar (#83; null: the default applies),
+  // so the bar opens in the right state without a jump.
+  return properties ? { ...data, ...records, ...draft, properties, propertiesCollapsed: await propertiesCollapsed(user, data.page.id) } : { ...data, ...records, ...draft };
+}
+async function pageContent(user: Identity, pid: string, options: { presence?: boolean } = {}) {
+  const p = await requirePage(user, pid);
+  const role = await pageRole(user, p);
+  // Behind a journal PIN: only what the lock screen needs.
+  // Any page below the journal shows the lock screen of that journal.
+  const lockedBy = await lockingJournal(user, p);
+  if (lockedBy)
+    return {
+      page: p,
+      role,
+      // Owners of the workspace may reset the PIN from the lock screen.
+      locked: { journalId: lockedBy, canReset: await mayResetJournalLock(user, (await one<Page>("SELECT * FROM pages WHERE id=?", lockedBy))!) },
+      comments: [],
+      snapshots: [],
+      present: [],
+      backlinks: [],
+      images: [],
+      shareLinks: [],
+      html: "",
+      state: null,
+      generation: "1",
+    };
+  // End-to-end encrypted: the content comes as ciphertext through its own
+  // log (modules/auth/e2ee-server.ts); here only what the page shell needs.
+  if (await isEncryptedPage(p)) return { ...(await encryptedPageData(user, p)) };
+  // Pages and records whose text links here.
+  const backlinks = await textBacklinks(user, p);
+  const hidden = p.kind === "database" ? (await hiddenRowIds(user, p)) : new Set();
+  // Formatted comments (#450) as this person sees them: page mentions with
+  // the titles they may read, missing files marked (modules/comments/comment-extras.ts).
+  const presentComment = commentPresenter(user, p.workspace_id);
+  const comments = await mapAsync((await all<{ id: string; row_id: string | null; body: string; rich_body: string | null }>(
+    `SELECT c.id,c.page_id,c.row_id,c.author_id,c.body,c.rich_body,c.resolved,c.created_at,u.name,c.version,c.edited_at FROM comments c JOIN users u ON u.id=c.author_id WHERE page_id=?
+     UNION ALL SELECT id,page_id,row_id,NULL author_id,body,NULL rich_body,resolved,created_at,name || ' (Gast)' name,1 version,NULL edited_at FROM shared_comments WHERE page_id=? ORDER BY created_at`,
+    pid,
+    pid,
+  ))
+    .filter((c) => !c.row_id || !hidden.has(c.row_id)), async ({ rich_body, ...c }) => ({
+      ...c,
+      ...(await presentComment(rich_body ? richCommentSchema.parse(JSON.parse(rich_body)) : null, c.body)),
+      reactions: await commentReactions(user, c.id),
+    }));
+  const snapshots = await all(
+    "SELECT id,title,created_at,kind FROM snapshots WHERE page_id=? ORDER BY created_at DESC,seq DESC LIMIT 50",
+    pid,
+  );
+  // Who else has the page open (modules/documents/page-presence.ts: in memory, #383).
+  const present = await pagePresence(pid, Date.now(), user.id);
+  if (options.presence !== false) await notePresence(pid, user.id);
+  if (p.kind === "database") {
+    const data = await database(pid);
+    // This database's own rows are already in rows (the client adds them);
+    // of related databases only what the view needs (#383).
+    const relations = await relatedForView(user, p);
+    const records = await rows(pid);
+    // Kept previews of the records' texts (modules/databases/record-previews.ts).
+    const { previews } = await recordPreviews(pid, records);
+    return {
+      page: p,
+      images: await pageImages(pid),
+      files: await pageFiles(pid, await hiddenFileIds(user, p)),
+      publication: await publicationSettings(pid),
+      shareLinks: role === "viewer" ? [] : (await listShareLinks(user, pid)),
+      role,
+      comments,
+      snapshots,
+      present,
+      backlinks,
+      // Properties hidden from this person are left out (modules/databases/field-access.ts).
+      database: { ...data, fields: await visibleFields(user, p, data.fields) },
+      // Visible properties this person may not change.
+      readOnlyFields: await readOnlyFieldIds(user, p, data.fields),
+      relationPairs: await relationPairs(pid),
+      // Each record carries the viewer's role; hidden ones are left out.
+      // `content` stays: saving a record document keeps the text there as
+      // well, and API callers (and the browser specs) read it.
+      rows: await mapAsync(await visibleRows(user, p, records), async (r) =>
+        // (`r` is a copy of its own already.)
+        Object.assign(r, {
+          preview: previews.get(r.id) ?? documentPreview(""),
+          ...(r.access !== "inherit" && await canManageRow(user, p, r)
+            ? { grants: await rowGrants(r.id) }
+            : {}),
+        })),
+      rowTemplates: await rowTemplates(pid),
+      // Groups for record permissions.
+      groups:
+        role === "viewer"
+          ? []
+          : (await all<{ id: string; name: string }>(
+              "SELECT id,name FROM groups WHERE workspace_id=? ORDER BY name",
+              p.workspace_id,
+            )),
+      reminders: await listDateReminders(user, pid),
+      ...relations,
+      form: await withBlockedAnswers(await formSettings(pid), role),
+      // Contacts databases: records kept by the LDAP directory (modules/contacts/contacts.ts).
+      contacts: await contactsPageData(pid),
+    };
+  }
+  if (p.kind === "dashboard")
+    return {
+      page: p,
+      images: await pageImages(pid),
+      publication: await publicationSettings(pid),
+      shareLinks: role === "viewer" ? [] : (await listShareLinks(user, pid)),
+      role,
+      comments,
+      snapshots,
+      present,
+      backlinks,
+      dashboard: await dashboardData(user, p, role),
+      html: "",
+    };
+  // Workflow pages (#168): their state, draft and check (modules/workflows/store.ts);
+  // never for guests, never shared or published.
+  if (p.kind === "workflow")
+    return {
+      page: p,
+      images: [],
+      publication: null,
+      shareLinks: [],
+      role,
+      comments,
+      snapshots,
+      present,
+      backlinks,
+      workflow: await workflowState(user, pid),
+      html: "",
+    };
+  if (p.kind === "notebook")
+    return {
+      page: p,
+      images: await pageImages(pid),
+      publication: await publicationSettings(pid),
+      shareLinks: role === "viewer" ? [] : (await listShareLinks(user, pid)),
+      role,
+      comments,
+      snapshots,
+      present,
+      backlinks,
+      notebook: await notebookData(user, p),
+      html: "",
+    };
+  if (p.kind === "whiteboard")
+    return {
+      page: p,
+      images: await pageImages(pid),
+      publication: await publicationSettings(pid),
+      shareLinks: role === "viewer" ? [] : (await listShareLinks(user, pid)),
+      role,
+      comments,
+      snapshots,
+      present,
+      backlinks,
+      whiteboard: await whiteboardData(p),
+      // Texts on the board, for search and previews.
+      html: String(
+        (await one("SELECT html FROM documents WHERE page_id=?", pid))?.html || "",
+      ),
+    };
+  let doc = await one<{ state: Uint8Array | null; html: string; generation: string }>(
+    "SELECT * FROM documents WHERE page_id=?",
+    pid,
+  );
+  // Page links stored as link marks become chips (#466, modules/documents/page-chip-upgrade.ts).
+  if (doc?.state && await upgradePageChips(pid, null, doc.html))
+    doc = await one<{ state: Uint8Array | null; html: string; generation: string }>("SELECT * FROM documents WHERE page_id=?", pid);
+  if (doc && !doc.state) {
+    const state = htmlState(doc.html);
+    await run(
+      "UPDATE documents SET state=? WHERE page_id=? AND state IS NULL",
+      state,
+      pid,
+    );
+    doc = await one<{ state: Uint8Array | null; html: string; generation: string }>(
+      "SELECT * FROM documents WHERE page_id=?",
+      pid,
+    );
+  }
+  return {
+    page: p,
+    images: await pageImages(pid),
+    publication: await publicationSettings(pid),
+    shareLinks: role === "viewer" ? [] : (await listShareLinks(user, pid)),
+    role,
+    comments,
+    snapshots,
+    present,
+    backlinks,
+    ...(p.kind === "journal"
+      ? {
+          journal: {
+            days: await journalDayDetails(p.id),
+            settings: (({ icsUrl, ...rest }) =>
+              role === "viewer" ? rest : { ...rest, icsUrl })(
+              await journalSettings(p.id),
+            ),
+          },
+        }
+      : {}),
+    ...(p.synced ? { syncedUsage: await syncedUsage(user, p) } : {}),
+    ...(p.journal_date && await journalOf(p)
+      ? {
+          journalDay: {
+            journalId: p.parent_id,
+            date: p.journal_date,
+            trackers: (await journalSettings(p.parent_id!)).trackers,
+            options: (await journalSettings(p.parent_id!)).options,
+            entry: await dayEntry(p.id),
+          },
+        }
+      : {}),
+    state: doc?.state ? Buffer.from(doc.state).toString("base64") : null,
+    html: doc?.html || "",
+    generation: doc?.generation || "1",
+  };
+}
+// Where page.move (and page.moveCheck) puts a page.
+async function moveDestination(user: Identity, p: Page, b: Record<string, unknown>) {
+  const placement = z
+    .enum(["before", "after", "inside"])
+    .parse(b.placement || "inside");
+  const target = b.targetId
+    ? (await requirePage(user, uuid.parse(b.targetId), true))
+    : null;
+  const parent = target
+    ? placement === "inside"
+      ? target.id
+      : target.parent_id
+    : b.parentId
+      ? uuid.parse(b.parentId)
+      : null;
+  const destinationParent = parent
+    ? (await requirePage(user, parent, true))
+    : null;
+  // Not into a journal (or below one) behind a PIN the person has not entered.
+  if (destinationParent) await requireUnlocked(user, destinationParent);
+  // Below a record of the destination database (#231): asked for with
+  // `parentRowId` (inside), or next to a page that sits below one.
+  const parentRow: string | null =
+    target && placement !== "inside"
+      ? (target.parent_row_id ?? null)
+      : b.parentRowId
+        ? uuid.parse(b.parentRowId)
+        : null;
+  if (parentRow) {
+    if (!destinationParent) throw new HttpError(400, "Ungültiges Verschieben.");
+    await requireRecordParent(user, destinationParent, parentRow);
+  }
+  const sid: string =
+    destinationParent?.space_id ||
+    target?.space_id ||
+    (b.spaceId ? uuid.parse(b.spaceId) : p.space_id);
+  const destination = await one<Space>("SELECT * FROM spaces WHERE id=?", sid);
+  return { placement, target, parent, parentRow, destinationParent, sid, destination };
+}
+async function descendants(pid: string): Promise<string[]> {
+  return (await all<{ id: string }>(
+    "WITH RECURSIVE tree(id) AS (SELECT id FROM pages WHERE id=? UNION ALL SELECT p.id FROM pages p JOIN tree t ON p.parent_id=t.id) SELECT id FROM tree",
+    pid,
+  )).map((p) => p.id);
+}
+// The pages above a page, nearest first.
+async function pageAncestors(pid: string): Promise<string[]> {
+  return (await all<{ id: string }>(
+    "WITH RECURSIVE up(id,depth) AS (SELECT parent_id,1 FROM pages WHERE id=? AND parent_id IS NOT NULL UNION ALL SELECT p.parent_id,u.depth+1 FROM pages p JOIN up u ON p.id=u.id WHERE p.parent_id IS NOT NULL AND u.depth<100) SELECT id FROM up ORDER BY depth",
+    pid,
+  )).map((p) => p.id);
+}
+// Snapshot images whose file was removed meanwhile are dropped, not restored.
+async function restorableImage(
+  pageId: string,
+  value: unknown,
+  validate: (pageId: string, value: string) => void | Promise<void>,
+) {
+  const parsed = pageIconSchema.safeParse(value);
+  if (!parsed.success || !parsed.data) return "";
+  try {
+    await validate(pageId, parsed.data);
+    return parsed.data;
+  } catch {
+    return "";
+  }
+}
+const GIT_EXPORT_ENDS = new Set([
+  "space.gitExport",
+  "space.delete",
+  "space.purge",
+  "trash.empty",
+  "workspace.delete",
+  "workspace.leave",
+  "member.role",
+  "member.guest",
+  "account.delete",
+  "admin.deleteUser",
+  "admin.mergeUsers",
+]);
+export async function command(
+  user: Identity,
+  input: unknown,
+  withinTransaction = false,
+  // An Idempotency-Key, reserved and answered in the action's transaction
+  // (modules/platform/idempotency.ts idempotencyHook).
+  keyed?: TransactionHook,
+): Promise<unknown> {
+  // Time per action and the CPU of live sync for the monitoring
+  // (modules/admin/metrics.ts, modules/platform/server-metrics.ts): two counters, no I/O.
+  const action = typeof (input as { action?: unknown })?.action === "string" ? (input as { action: string }).action : "";
+  const started = performance.now();
+  const area = LIVE_ACTIONS.has(action) ? shiftArea("api", "live") : null;
+  // The command a failing request ran, for the error details (modules/platform/request-context.ts).
+  if (action) noteRequestAction(action);
+  let failed = false,
+    upstream = false;
+  try {
+    // Permission lookups are remembered until the next write (modules/platform/read-memo.ts).
+    return await withReadMemo(async () => await runCommand(user, input, withinTransaction, keyed));
+  } catch (error) {
+    failed = !(error instanceof HttpError) || error.status >= 500;
+    // A failing third-party service is not the command's error (#514).
+    upstream = error instanceof HttpError && !!error.upstream;
+    throw error;
+  } finally {
+    area?.();
+    if (action) noteCommand(action, performance.now() - started, failed && !upstream);
+    if (action && !failed) signalCommand(user, action, input);
+  }
+}
+// What a command changed, for the workspace's live signal
+// (modules/app-shell/workspace-live.ts): its page – tabs that have it open fetch it
+// again – and, for the notification commands, the person's notifications.
+// Changes of the tree and the permissions are found by their versions.
+// Typing and drawing (LIVE_ACTIONS) have their own channels – but for
+// a record's text. Tabs fetch a page at most every 5 s (modules/app-shell/ui/
+// use-workspace-signals.ts), so typing does not refetch it per keystroke.
+function signalCommand(user: Identity, action: string, input: unknown) {
+  // A record's text shows in its database too (previews, feeds); a
+  // document's own text reaches its editors live.
+  if ((LIVE_ACTIONS.has(action) && action !== "row.document.sync") || action === "presence") return;
+  // Text comment threads reach the open editors themselves (threadsChanged).
+  if (action.startsWith("thread.")) return;
+  const pageId = (input as { pageId?: unknown }).pageId;
+  if (typeof pageId === "string") pagesChanged([pageId]);
+  if (action.startsWith("notification.")) notificationsChanged([user.id]);
+}
+// "Jetzt prüfen" (modules/admin/update-check.ts): administrators only; asks GitHub
+// now, at most once a minute per instance; the hint with this
+// administrator's "Später".
+async function updateCheckNow(user: Identity) {
+  requireAdmin(user);
+  const checked = await checkUpdateNow();
+  return { ...checked, update: await updateHintFor(user.id, checked.update) };
+}
+const LIVE_ACTIONS = new Set(["document.sync", "row.document.sync", "whiteboard.sync", "e2ee.append"]);
+async function runCommand(
+  user: Identity,
+  input: unknown,
+  withinTransaction: boolean,
+  keyed: TransactionHook | undefined,
+): Promise<unknown> {
+  const base = z.object({ action: str }).passthrough().parse(input);
+  const action = base.action;
+  const b = base as Record<string, unknown>;
+  // Read tokens only read; tokens never administer the instance.
+  if (user.apiScope === "read")
+    throw new HttpError(403, "Dieses API-Token darf nur lesen.");
+  // Emergency access (modules/auth/emergency-access.ts) and the inactivity message
+  // (modules/auth/dead-man-switch.ts) are for the signed-in person only.
+  if (
+    user.apiScope &&
+    (action.startsWith("admin.") || action.startsWith("token.") || action.startsWith("ai.") || action.startsWith("emergency.") || action.startsWith("deadman."))
+  )
+    throw new HttpError(403, "Mit einem API-Token nicht erlaubt.");
+  if (user.demo && !demoAllows(action, b))
+    throw new HttpError(
+      403,
+      "In der Demo nicht verfügbar. Registriere dich, um das zu nutzen.",
+    );
+  // Features switched off for the instance (#386, modules/feature-modules/instance-modules.ts):
+  // their commands are refused, whoever sends them. Switched off for a
+  // workspace (#836, modules/feature-modules/workspace-modules.ts): nothing new of them there.
+  await refuseOffCommand(action);
+  await refuseWorkspaceOffCommand(action, b);
+  // Fitting FSRS parameters takes up to half a minute (#344): never inside
+  // a transaction – it reads, and stores its result in one of its own.
+  if (action === "study.optimize" && !withinTransaction) return await studyOptimize(user, b);
+  // "Jetzt prüfen" asks GitHub (up to 5 s): never inside a transaction.
+  if (action === "admin.updateCheck" && !withinTransaction) return await updateCheckNow(user);
+  // "Bei dieser Datei immer zulassen" (#425): the file's hash is read from
+  // disk before the transaction, not inside it.
+  const htmlHash = action === "profile.htmlScripts" && b.allow === true && !withinTransaction ? await htmlScriptsHash(user, b) : undefined;
+  // An imported text is converted before the transaction (#383): a long
+  // one in a worker thread, and the database is not held meanwhile.
+  const preImported = action === "page.import" && !withinTransaction ? await pageImportConversion(user, b) : undefined;
+  const pid = () => uuid.parse(b.pageId);
+  const wid = () => uuid.parse(b.workspaceId);
+  const write = async () => {
+    const p = await requirePage(user, pid(), true);
+    await requireUnlocked(user, p);
+    if (
+      p.locked &&
+      !["page.update", "page.delete", "page.snapshot"].includes(action)
+    )
+      throw new HttpError(409, "Diese Seite ist gesperrt.");
+    // A page whose kind is switched off for the instance (#386) is kept
+    // read-only: renaming, moving, deleting and versions stay.
+    if (!["page.update", "page.move", "page.delete", "page.snapshot"].includes(action)) await requireModule(pageModule(p));
+    return p;
+  };
+  // Work that must only happen once the transaction is committed.
+  const afterCommit: (() => unknown)[] = [];
+  // A page shared with a person (page.share, an approved request): the
+  // invitation or the e-mail goes out once committed.
+  const sharedWithMail = (shared: Awaited<ReturnType<typeof sharePage>>) => {
+    if (shared.status === "invited") {
+      const { mail, send, ...rest } = shared;
+      if (send)
+        afterCommit.push(async () => {
+          if (await queueInviteMail(mail)) void dispatchMail();
+        });
+      return rest;
+    }
+    if (shared.mailed) afterCommit.push(() => void dispatchMail());
+    return shared;
+  };
+  // Workflow events of a move, once the page is in its new place.
+  const afterMove: (() => Promise<unknown>)[] = [];
+  const execute = async () => {
+    let result: unknown = { ok: true };
+    // Pages of encrypted spaces: only what works without plaintext.
+    await guardEncryptedCommand(action, b);
+    switch (action) {
+      case "e2ee.identity.setup":
+      case "e2ee.identity.update":
+      case "e2ee.identity.reset":
+      case "e2ee.member.add":
+      case "e2ee.member.remove":
+      case "e2ee.rotate":
+      case "e2ee.append":
+      case "e2ee.compact":
+      case "e2ee.title":
+        result = await e2eeCommand(user, action, b, afterCommit);
+        break;
+      // Emergency access for trusted contacts (#281).
+      case "emergency.designate":
+      case "emergency.accept":
+      case "emergency.leave":
+      case "emergency.remove":
+      case "emergency.request":
+      case "emergency.cancel":
+      case "emergency.deny":
+      case "emergency.revoke":
+      case "emergency.keys":
+        result = await emergencyCommand(user, action, b);
+        break;
+      // Inactivity message per workspace ("dead man's switch", #282).
+      case "deadman.save":
+      case "deadman.remove":
+      case "deadman.checkin":
+      case "deadman.preview":
+        result = await deadmanCommand(user, action, b);
+        break;
+      case "workspace.create":
+        if (!(await instanceSettings()).allowWorkspaceCreation && !user.isAdmin)
+          throw new HttpError(
+            403,
+            "Neue Arbeitsbereiche legen auf dieser Instanz nur Admins an.",
+          );
+        await assertMayCreateWorkspace(user);
+        result = { id: await createWorkspaceInner(user.id, str.parse(b.name)) };
+        break;
+      case "admin.settings": {
+        requireAdmin(user);
+        const previous = await instanceSettings();
+        // Starter content (#381): only a space this administrator may read,
+        // recorded as chosen by them.
+        // The feedback form (#846): only an enabled form view this
+        // administrator can read.
+        result = await saveInstanceSettings(await feedbackSettingsInput(user, await starterSettingsInput(user, b.settings)));
+        await instanceSettingsChanged(user, previous, result as Awaited<ReturnType<typeof instanceSettings>>);
+        break;
+      }
+      // "Später" on the update hint (modules/admin/update-check.ts): this administrator
+      // puts off this version; a newer one shows again.
+      case "admin.updateLater":
+        requireAdmin(user);
+        result = await putOffUpdate(user.id, b.version);
+        break;
+      // "Jetzt prüfen" (modules/admin/update-check.ts); normally answered before the
+      // transaction (above), here only within a batch.
+      case "admin.updateCheck":
+        result = await updateCheckNow(user);
+        break;
+      // AI (modules/ai): administration, own settings, what the AI may read.
+      case "admin.ai":
+        result = await saveInstanceAi(user, b);
+        break;
+      // The Pexels key of the image library (#831, modules/files/image-library.ts).
+      case "admin.imageLibrary":
+        result = await saveImageLibraryKey(user, b);
+        break;
+      case "admin.aiUser":
+        result = await setUserAiPolicy(user, b);
+        break;
+      // AI quotas (#382, modules/ai/quota.ts): settings and limits.
+      case "admin.aiQuotas":
+        result = await saveQuotaConfig(user, b);
+        break;
+      // The model and the limits of one person, group or role (modules/ai/admin-rule.ts).
+      case "admin.aiRule":
+        result = await saveAiRule(user, b);
+        break;
+      case "ai.settings":
+        result = await saveUserAiPrefs(user, b);
+        break;
+      case "ai.provider":
+        result = await saveUserAiProvider(user, b);
+        break;
+      case "ai.rule":
+        result = await setAiRule(user, b);
+        break;
+      case "ai.block":
+        result = await setAiBlock(user, b);
+        break;
+      case "profile.onboarded":
+        await run("UPDATE users SET onboarded_at=? WHERE id=?", Date.now(), user.id);
+        result = { ok: true };
+        break;
+      // The checklist "Erste Schritte" (modules/onboarding/getting-started.ts).
+      case "gettingStarted.start":
+      case "gettingStarted.mark":
+      case "gettingStarted.hide":
+        result = await gettingStartedCommand(user, action, b);
+        break;
+      // The "Beispielbereich" of the introduction (modules/workspaces/sample-space.ts).
+      case "sample.create":
+      case "sample.remove":
+        result = await sampleSpaceCommand(user, action, b);
+        break;
+      case "notification.reset":
+        result = await resetNotificationPrefs(user);
+        break;
+      case "notification.email":
+        result = await setEmailForAll(user, b.email);
+        break;
+      // The weekly digest e-mail (modules/notifications/weekly-digest.ts).
+      case "notification.weekly":
+        result = await setWeeklyDigest(user, b);
+        break;
+      // Own keyboard shortcuts (modules/app-shell/user-shortcuts.ts).
+      case "shortcuts.save":
+        result = await saveShortcuts(user, b);
+        break;
+      // The personal start page (modules/home/home-layout.ts).
+      case "home.save":
+        result = await saveHomeLayout(user, b);
+        break;
+      case "home.reset":
+        result = await resetHomeLayout(user, b);
+        break;
+      case "home.note":
+        result = await saveHomeNote(user, b);
+        break;
+      case "home.config":
+        result = await saveHomeConfig(user, b);
+        break;
+      case "home.default":
+        result = await setTeamDefault(user, b);
+        break;
+      // Flowplan's own look instead of the workspaces' (#196).
+      case "profile.plainLook":
+        result = await setPlainLook(user, b.plain);
+        break;
+      // This person's own accent and background in every workspace (#796).
+      case "profile.personalLook":
+        result = await setPersonalLook(user, b.look);
+        break;
+      // The typeface this person reads Flowplan in (#512, modules/settings/personal-font.ts).
+      case "profile.font":
+        result = await setUserFont(user, b.font);
+        break;
+      // How large this person reads pages, records and comments (#857, modules/appearance/text-size-pref.ts).
+      case "profile.textSize":
+        result = await setUserTextSize(user, b.textSize);
+        break;
+      // The symbols hidden from the sidebar's bottom row (#589, modules/app-shell/sidebar-tools-pref.ts).
+      case "profile.sidebarTools":
+        result = await setUserHiddenSidebarTools(user, b.hidden);
+        break;
+      // The text menu on selecting text (#200, modules/documents/text-menu-pref.ts).
+      case "profile.textMenu":
+        result = await setUserTextMenu(user, b.textMenu);
+        break;
+      // Where the page icon sits in the page header (#214, modules/documents/page-icon-pref.ts).
+      case "profile.pageIcon":
+        result = await setUserPageIcon(user, b.pageIcon);
+        break;
+      // The arrow after links to the web (#217, modules/documents/external-link-icon-pref.ts).
+      case "profile.externalLinkIcon":
+        result = await setUserExternalLinkIcon(user, b.externalLinkIcon);
+        break;
+      // What "> " typed at the start of a line creates (#230,
+      // modules/documents/quote-shortcut-pref.ts).
+      case "profile.quoteShortcut":
+        result = await setUserQuoteShortcut(user, b.quoteShortcut);
+        break;
+      // The fixed formatting toolbar shown or hidden (#235, modules/documents/toolbar-pref.ts).
+      case "profile.formattingToolbar":
+        result = await setUserFormattingToolbar(user, b.formattingToolbar);
+        break;
+      // The toolbar's buttons chosen, ordered and grouped (#292,
+      // modules/documents/toolbar-layout.ts); null resets.
+      case "profile.toolbarLayout":
+        result = await setUserToolbarLayout(user, b.toolbarLayout);
+        break;
+      // "Animationen": normal, reduced or off (#260, modules/ui/motion-pref.ts).
+      case "profile.motion":
+        result = await setUserMotion(user, b.motion);
+        break;
+      // Every page at full width for the caller (#257, modules/documents/page-width-pref.ts).
+      case "profile.fullWidthPages":
+        result = await setUserFullWidthPages(user, b.fullWidthPages);
+        break;
+      // Text comments in the margin or below the document (#387, modules/comments/comment-margin-pref.ts).
+      case "profile.commentMargin":
+        result = await setUserCommentMargin(user, b.commentMargin);
+        break;
+      // Done tasks struck through or only ticked (#458, modules/documents/done-strike-pref.ts).
+      case "profile.strikeDoneTasks":
+        result = await setUserStrikeDoneTasks(user, b.strikeDoneTasks);
+        break;
+      // The whiteboard canvas dark in dark mode or always light (#399, modules/whiteboards/whiteboard-canvas-pref.ts).
+      case "profile.whiteboardCanvas":
+        result = await setUserWhiteboardCanvas(user, b.whiteboardCanvas);
+        break;
+      // How clicks in overviews, database views and the search open pages (#859, modules/app-shell/page-open-pref.ts).
+      case "profile.pageOpen":
+        result = await setUserPageOpen(user, b.pageOpen);
+        break;
+      // The sound for new notifications in the open app, or none (#401, modules/notifications/notification-sound.ts).
+      case "profile.notificationSound":
+        result = await setUserNotificationSound(user, b.notificationSound);
+        break;
+      // What a phone opens with (modules/app-shell/start-screen.ts).
+      case "profile.startScreen":
+        result = await setUserStartScreen(user, b.startScreen);
+        break;
+      // "Neuigkeiten nach Updates" and the dialog closed (#223,
+      // modules/admin/user-update-notes.ts).
+      case "profile.updateNotes":
+        result = await setUserUpdateNotes(user, { level: b.level, seen: b.seen });
+        break;
+      // The settings level: Einsteiger, Normal or Experte (#294,
+      // modules/settings/settings-level.ts).
+      case "profile.settingsLevel":
+        result = await setUserSettingsLevel(user, b.level);
+        break;
+      // Features switched off for a calmer interface, null for the
+      // instance's default (#378, modules/feature-modules/feature-modules.ts).
+      case "profile.modules":
+        result = await setUserFeatureModules(user, b.hidden);
+        break;
+      // Building blocks switched off for a workspace by its owners (#836,
+      // modules/feature-modules/workspace-modules.ts).
+      case "workspace.modules":
+        result = await setWorkspaceModules(user, b);
+        break;
+      // What exists of each block, for "Du hast 3 Stapel – trotzdem
+      // ausblenden?" (#836, modules/feature-modules/feature-content.ts): own, a workspace's
+      // (owners) or the instance's (administrators).
+      case "features.counts":
+        result = await featureContentCounts(user, b);
+        break;
+      // "Bei dieser Datei immer zulassen" in the HTML viewer (#425,
+      // modules/viewers/html-scripts-trust.ts): a file's scripts remembered or
+      // forgotten, or every remembered file forgotten.
+      case "profile.htmlScripts":
+        result = await setHtmlScripts(user, b, htmlHash);
+        break;
+      case "profile.htmlScriptsClear":
+        result = await clearHtmlScripts(user);
+        break;
+      // "Was ist neu": the latest release notes up to the running version.
+      case "releaseNotes.list":
+        result = recentReleaseNotes({ limit: b.limit });
+        break;
+      // A workspace's look: read by its members (the settings list every
+      // uploaded face), changed by its owners (modules/appearance/workspace-fonts.ts).
+      case "workspace.look":
+        await requireMember(user, wid());
+        result = await workspaceLook(wid(), true);
+        break;
+      case "workspace.theme":
+        result = await saveWorkspaceTheme(user, wid(), b.theme);
+        break;
+      // Automatic link rules (#202): owners replace the list.
+      case "workspace.linkRules":
+        result = await saveWorkspaceLinkRules(user, wid(), b.rules);
+        break;
+      // Print presets (#215): owners replace the workspace's list; everyone
+      // keeps their last choice and their own presets.
+      case "workspace.printPresets":
+        result = await saveWorkspacePrintPresets(user, wid(), { presets: b.presets, defaultId: b.defaultId });
+        break;
+      case "profile.print":
+        result = await setUserPrintSettings(user, { options: b.options, presets: b.presets });
+        break;
+      case "workspace.font.rename":
+        result = await renameWorkspaceFont(user, wid(), b.fontId, b.name);
+        break;
+      case "workspace.font.delete":
+        result = await deleteWorkspaceFont(user, wid(), b.fontId);
+        break;
+      case "profile.language":
+        result = { language: await setFixedLanguage(user.id, b.language) };
+        break;
+      case "account.deletePlan":
+        result = await ownDeletionPlan(user);
+        break;
+      case "account.delete":
+        result = await deleteOwnAccount(user, b);
+        break;
+      case "admin.deletePlan":
+        requireAdmin(user);
+        result = await deletionPlan(z.uuid().parse(b.userId));
+        break;
+      case "admin.deleteUser":
+        requireAdmin(user);
+        result = await deleteAccount(user, z.uuid().parse(b.userId));
+        break;
+      // Two accounts of one person (#101, modules/auth/account-merge.ts): the
+      // preview, then the merge in this transaction.
+      case "admin.mergePlan":
+        requireAdmin(user);
+        result = await mergePreview(user, z.uuid().parse(b.sourceId), z.uuid().parse(b.targetId));
+        break;
+      case "admin.mergeUsers": {
+        requireAdmin(user);
+        const merged = await mergeAccounts(user, z.uuid().parse(b.sourceId), z.uuid().parse(b.targetId));
+        afterCommit.push(...merged.publish);
+        result = merged.preview;
+        break;
+      }
+      case "admin.confirmEmail":
+        requireAdmin(user);
+        await confirmAddress(z.uuid().parse(b.userId));
+        break;
+      case "admin.userLimits":
+        requireAdmin(user);
+        result = await setUserLimits(z.uuid().parse(b.userId), b.limits);
+        break;
+      // Directory groups by hand (#451, modules/auth/directory-groups.ts): a
+      // person's groups, a group's members, adding and removing.
+      case "admin.directoryGroups":
+        requireAdmin(user);
+        result = { groups: await personDirectoryGroups(z.uuid().parse(b.userId)), ...(await directoryGroupNames()) };
+        break;
+      case "admin.directoryGroupMembers":
+        requireAdmin(user);
+        result = await directoryGroupMembers(b.name);
+        break;
+      case "admin.directoryGroupAdd":
+        requireAdmin(user);
+        result = await addToDirectoryGroup(user.id, z.uuid().parse(b.userId), b.name);
+        break;
+      case "admin.directoryGroupRemove":
+        requireAdmin(user);
+        result = await removeFromDirectoryGroup(user.id, z.uuid().parse(b.userId), b.name);
+        break;
+      // Limits per group (modules/admin/user-limits.ts): one workspace or directory group.
+      case "admin.groupLimits":
+        requireAdmin(user);
+        result = await setGroupLimits(user.id, b);
+        break;
+      // Export / import of the limits and AI settings as one file (modules/admin/limits-file.ts).
+      case "admin.limitsExport":
+        result = await exportLimitsFile(user);
+        break;
+      case "admin.limitsImport":
+        result = await importLimitsFile(user, { file: b.file, dryRun: b.dryRun });
+        break;
+      // The instance settings file (#447, modules/admin/settings-file.ts): instance,
+      // AI and limits in one file, without secrets.
+      case "admin.settingsExport":
+        result = await exportSettingsFile(user);
+        break;
+      case "admin.settingsImport":
+        result = await importSettingsFile(user, { file: b.file, dryRun: b.dryRun });
+        break;
+      // "Neuigkeiten nach Updates" of a person (#223): a level or null for
+      // the instance's default (modules/admin/user-update-notes.ts).
+      // The settings level of a person (#294): a level or null for the
+      // instance's default (modules/settings/user-settings-level.ts).
+      case "admin.settingsLevel": {
+        requireAdmin(user);
+        result = await adminSetSettingsLevel(b);
+        securityEvent("admin.user", { actorId: user.id, detail: `settings level ${(result as { level: string | null }).level ?? "default"} ${b.userId}` });
+        break;
+      }
+      // A person back on the instance's default features, or everyone
+      // (#378, modules/feature-modules/user-feature-modules.ts); both in the activity log.
+      case "admin.modules":
+        requireAdmin(user);
+        result = await adminResetFeatureModules(b);
+        break;
+      case "admin.modulesApplyAll":
+        requireAdmin(user);
+        result = await applyModulesToAll();
+        break;
+      case "admin.updateNotes": {
+        requireAdmin(user);
+        result = await adminSetUpdateNotes(b);
+        securityEvent("admin.user", { actorId: user.id, detail: `update notes ${(result as { level: string | null }).level ?? "default"} ${b.userId}` });
+        break;
+      }
+      case "workspace.update": {
+        await requireMember(user, wid(), "owner");
+        if (b.name !== undefined)
+          await run(
+            "UPDATE workspaces SET name=? WHERE id=?",
+            str.parse(b.name),
+            wid(),
+          );
+        if (b.icon !== undefined) {
+          const icon = validWorkspaceIcon(b.icon);
+          if (icon === null)
+            throw new HttpError(
+              400,
+              "Als Symbol sind ein Emoji, ein Bibliothekssymbol oder ein Bild (PNG, JPEG, WebP bis 100 KB) möglich.",
+            );
+          await run("UPDATE workspaces SET icon=? WHERE id=?", icon, wid());
+        }
+        // "Arbeitsbereich als Bibliothek" and the hidden places (#564).
+        if (b.library !== undefined || b.hidden !== undefined)
+          result = { ok: true, navigation: await saveWorkspaceNavigation(user, wid(), { library: b.library, hidden: b.hidden }) };
+        break;
+      }
+      case "workspace.delete":
+      case "workspace.leave":
+        result = await manageWorkspace(user, b);
+        break;
+      case "space.delete":
+      case "space.restore":
+      case "space.purge":
+        result = await manageSpace(user, b);
+        break;
+      case "page.import": {
+        await requireMember(user, wid(), "editor");
+        const sid = uuid.parse(b.spaceId),
+          space = await one<Space>(
+            "SELECT * FROM spaces WHERE id=? AND workspace_id=?",
+            sid,
+            wid(),
+          );
+        if (
+          !space ||
+          !["owner", "editor"].includes(await spaceRole(user, space) || "")
+        )
+          throw new HttpError(403, "Kein Zugriff");
+        const content = z.string().max(2_000_000).parse(b.content);
+        const title = str.parse(b.title);
+        // Markdown: tags and properties of the frontmatter (#70); a
+        // frontmatter with nothing else is not repeated in the text.
+        const front = b.format === "markdown" ? splitFrontmatter(content) : null;
+        const frontMeta = front
+          ? (await frontmatterMeta(front.data, wid(), await memberByName(wid()), { createDefinitions: await canManageScope(user, wid(), sid), spaceId: sid }))
+          : null;
+        const frontTaken =
+          !!front &&
+          Object.keys(front.data).length > 0 &&
+          Object.keys(front.data).every((key) => frontMeta!.consumed.includes(key) || ["aliases", "alias"].includes(key.trim().toLowerCase()));
+        if (b.format === "html") noteDangerousHtml(content, { actorId: user.id, detail: "page import" });
+        // Converted before the page is made (a text beyond the limits of
+        // modules/import-export/document-limits.ts leaves nothing behind), a long one in a
+        // worker thread.
+        const text = b.format === "markdown" && frontTaken ? front!.body : content;
+        const converted = preImported?.text === text ? preImported.converted : importedDocument(pageImportFormat(b.format), text);
+        const np = await createPage(wid(), sid, user.id, title);
+        if (front && frontMeta) {
+          await applyPortableMeta(user, { id: np, workspace_id: wid(), space_id: sid }, frontMeta.meta, { createDefinitions: await canManageScope(user, wid(), sid) });
+          const aliases = frontmatterAliases(front.data);
+          if (aliases.length) await run("UPDATE pages SET aliases=? WHERE id=?", storedAliases(aliases), np);
+        }
+        await run(
+          "UPDATE documents SET html=?,state=? WHERE page_id=?",
+          converted.html,
+          converted.state,
+          np,
+        );
+        // Tasks in the imported text appear under "Meine Aufgaben".
+        await indexPageTasks(np);
+        result = { id: np };
+        break;
+      }
+      case "workspace.import": {
+        await requireMember(user, wid(), "editor");
+        const sid = uuid.parse(b.spaceId),
+          space = await one<Space>(
+            "SELECT * FROM spaces WHERE id=? AND workspace_id=?",
+            sid,
+            wid(),
+          );
+        if (
+          !space ||
+          !["owner", "editor"].includes(await spaceRole(user, space) || "")
+        )
+          throw new HttpError(403, "Kein Zugriff");
+        const backup = z
+          .object({
+            format: z.literal("flowplan-1"),
+            // Look and link rules (#196, #202): exports from before have
+            // none; checked like the ZIP archive's further down.
+            workspace: z.object({ theme: z.unknown().optional(), linkRules: z.unknown().optional(), printPresets: z.unknown().optional(), navigation: z.unknown().optional() }).optional(),
+            pages: z
+              .array(
+                z.object({
+                  id: str,
+                  parent_id: z.string().nullable(),
+                  title: str,
+                  kind: z.enum(["document", "database"]),
+                  data: z.unknown(),
+                }),
+              )
+              .max(500),
+          })
+          .parse(b.backup);
+        const mapped = new Map<string, string>();
+        for (const p of backup.pages) {
+          if (mapped.has(p.id)) throw new HttpError(400, "Doppelte Seiten-ID");
+          const np = await createPage(wid(), sid, user.id, p.title, p.kind);
+          mapped.set(p.id, np);
+        }
+        const rowIds = new Map<string, string>();
+        for (const page of backup.pages)
+          if (page.kind === "database") {
+            const { rows } = z
+              .object({
+                rows: z
+                  .array(z.object({ id: z.string().optional() }))
+                  .max(MAX_ARCHIVE_ROWS),
+              })
+              .parse(page.data);
+            for (const [index, row] of rows.entries()) {
+              const key = row.id || `${page.id}:row:${index}`;
+              if (rowIds.has(key))
+                throw new HttpError(400, "Doppelte Datensatz-ID");
+              rowIds.set(key, id());
+            }
+          }
+        const rewriteHtml = (html: string) =>
+          cleanHtml(html, (tagName, attribs) => {
+            const attrs = remapLinkedAttributes(
+              { ...attribs },
+              mapped,
+              rowIds,
+              (source) => {
+                const p = backup.pages.find(
+                  (p) => p.id === source && p.kind === "database",
+                );
+                if (!p) return;
+                const data = z
+                  .object({
+                    database: z.object({ fields: z.array(field) }),
+                    rows: z.array(z.object({ id: z.string().optional() })),
+                  })
+                  .parse(p.data);
+                return {
+                  fields: data.database.fields,
+                  rows: data.rows.flatMap((r) => (r.id ? [{ id: r.id }] : [])),
+                };
+              },
+            );
+            if (attrs.href) {
+              // Page links and block links (#88) to copied pages.
+              const match = /^\/?#page=([^&]+)((?:&block=[\w-]{1,64})?)$/.exec(attrs.href);
+              if (match && mapped.has(match[1]))
+                attrs.href = `/#page=${mapped.get(match[1])}${match[2]}`;
+            }
+            return { tagName, attribs: attrs };
+          });
+        for (const p of backup.pages) {
+          const np = mapped.get(p.id)!;
+          if (p.parent_id && mapped.has(p.parent_id)) {
+            let parent = p.parent_id;
+            const seen = new Set([p.id]);
+            while (parent) {
+              if (seen.has(parent))
+                throw new HttpError(400, "Zyklischer Seitenbaum");
+              seen.add(parent);
+              parent =
+                backup.pages.find((x) => x.id === parent)?.parent_id || "";
+            }
+            await run(
+              "UPDATE pages SET parent_id=? WHERE id=?",
+              mapped.get(p.parent_id)!,
+              np,
+            );
+          }
+          if (p.kind === "document") {
+            const doc = z
+              .object({ html: z.string().max(2_000_000) })
+              .parse(p.data);
+            assertDocumentFits(doc.html);
+            const html = rewriteHtml(doc.html);
+            await run(
+              "UPDATE documents SET html=?,state=? WHERE page_id=?",
+              html,
+              htmlState(html),
+              np,
+            );
+          } else {
+            const d = z
+              .object({
+                database: z.object({
+                  fields: z.array(field).min(1).max(80),
+                  views: z.array(view).min(1).max(30),
+                  // The record layout (#449), read leniently: exports
+                  // from before have none.
+                  recordLayout: z.unknown().optional(),
+                }),
+                rows: z
+                  .array(
+                    z.object({
+                      id: z.string().optional(),
+                      cells: z.record(z.string(), z.unknown()),
+                      content: z.string().optional(),
+                    }),
+                  )
+                  .max(MAX_ARCHIVE_ROWS),
+              })
+              .parse(p.data);
+            const fields = d.database.fields.map((f) => ({
+              ...f,
+              relationPage: f.relationPage
+                ? mapped.get(f.relationPage)
+                : undefined,
+            }));
+            // Exports from before #868: their options get their colours.
+            fillOptionColors(fields);
+            await run(
+              "UPDATE databases SET fields=?,views=? WHERE page_id=?",
+              JSON.stringify(fields),
+              JSON.stringify(
+                remapViewReferences(
+                  d.database.views,
+                  d.database.fields,
+                  rowIds,
+                  d.rows.flatMap((r) => (r.id ? [{ id: r.id }] : [])),
+                ),
+              ),
+              np,
+            );
+            if (d.database.recordLayout !== undefined)
+              await run(
+                "UPDATE databases SET record_layout=? WHERE page_id=?",
+                JSON.stringify(cleanRecordLayout(parseRecordLayout(d.database.recordLayout), fields)),
+                np,
+              );
+            for (const [i, r] of d.rows.entries())
+              await run(
+                "INSERT INTO rows(id,page_id,cells,content,position,created_by,updated_by) VALUES(?,?,?,?,?,?,?)",
+                rowIds.get(r.id || `${p.id}:row:${i}`)!,
+                np,
+                JSON.stringify(
+                  Object.fromEntries(
+                    Object.entries(r.cells).map(([key, value]) => [
+                      key,
+                      d.database.fields.find((f) => f.id === key)?.type ===
+                      "relation"
+                        ? (Array.isArray(value)
+                            ? value
+                            : typeof value === "string"
+                              ? [value]
+                              : []
+                          )
+                            .map((v) => rowIds.get(String(v)))
+                            .filter(Boolean)
+                        : value,
+                    ]),
+                  ),
+                ),
+                rewriteHtml(r.content || ""),
+                i,
+                user.id,
+                user.id,
+              );
+            // Tag-backed properties use this workspace's tags (#79).
+            await reconcileTagFields(user, np);
+          }
+        }
+        // The look without uploaded faces (a JSON export has none: those
+        // slots stay at the default) and the link rules, as in the ZIP
+        // archive (modules/import-export/archive.ts): owners only, a look only into a
+        // workspace without one, rules added; invalid ones are counted.
+        const look = backup.workspace?.theme ? await importLook(user, wid(), { theme: backup.workspace.theme, fonts: [] }) : { droppedTheme: false };
+        // The workspace as a library (#564): like the look, into a
+        // workspace without one of its own.
+        await importNavigation(user, wid(), backup.workspace?.navigation);
+        result = {
+          pages: backup.pages.length,
+          pageIds: Object.fromEntries(mapped),
+          omittedSettings: {
+            linkRules: (await importLinkRules(user, wid(), backup.workspace?.linkRules)).dropped,
+            fonts: 0,
+            theme: look.droppedTheme ? 1 : 0,
+            printPresets: (await importPrintPresets(user, wid(), backup.workspace?.printPresets)).dropped,
+          },
+        };
+        break;
+      }
+      case "space.duplicate":
+        result = await duplicateSpace(user, b);
+        break;
+      // The overview page of a sub-space and moving one (#818, modules/workspaces/subspaces.ts).
+      case "space.overview":
+        result = await saveSpaceOverview(user, b);
+        break;
+      case "space.move": {
+        const s = await requireSpaceManager(user, uuid.parse(b.spaceId));
+        if (s.workspace_id !== wid()) throw new HttpError(404, "Bereich nicht gefunden.");
+        await requireMember(user, wid(), "editor");
+        result = await moveSubspace(user, s, b.parentId === null ? null : uuid.parse(b.parentId));
+        break;
+      }
+      // The order of the spaces in the sidebar (modules/workspaces/space-order.ts).
+      case "space.reorder":
+        result = await reorderSpaces(user, b);
+        break;
+      // The order of the sub-spaces in one space (#909).
+      case "space.reorderChildren":
+        result = await reorderChildSpaces(user, b);
+        break;
+      // Git export of the space, by its owner (modules/import-export/space-git-export.ts).
+      case "space.gitExport":
+        result = await saveSpaceGitExport(user, b);
+        break;
+      case "space.create": {
+        // Not while the creator is being removed: no space of a departed member.
+        await lockMembership(wid());
+        await requireMember(user, wid(), "editor");
+        // An encrypted space comes with its id chosen in the browser: the
+        // sealed space key names the space it belongs to.
+        const sid = b.encrypted && b.id !== undefined ? uuid.parse(b.id) : id();
+        // Pages and spaces share one id space (grants, links, trash): a
+        // chosen id must be new to both.
+        if (await one("SELECT 1 FROM spaces WHERE id=? UNION ALL SELECT 1 FROM pages WHERE id=?", sid, sid))
+          throw new HttpError(409, "Ungültige Eingabe.");
+        // A sub-space (#818, modules/workspaces/subspaces.ts): in a space the person may
+        // write in; it inherits the parent's access unless `private`.
+        const parent = b.parentId ? await subspaceParent(user, wid(), b.parentId) : null;
+        if (parent && b.encrypted) throw new HttpError(409, "Verschlüsselte Bereiche haben keine Unterbereiche.");
+        await run(
+          "INSERT INTO spaces(id,workspace_id,name,visibility,owner_id,icon,icon_color,parent_id) VALUES(?,?,?,?,?,?,?,?)",
+          sid,
+          wid(),
+          str.parse(b.name),
+          b.private ? "private" : "team",
+          user.id,
+          spaceIconSchema.parse(b.icon ?? "folder"),
+          spaceColorSchema.parse(b.iconColor ?? "none"),
+          parent?.id ?? null,
+        );
+        // "Verschlüsselter Bereich": the creator's sealed space key comes along.
+        if (b.encrypted) await makeSpaceEncrypted(user, sid, b.encrypted);
+        result = { id: sid };
+        break;
+      }
+      case "space.update": {
+        const sid = uuid.parse(b.spaceId);
+        const s = await requireSpaceManager(user, sid);
+        if (s.deleted_at)
+          throw new HttpError(409, "Den Bereich zuerst wiederherstellen.");
+        // Managing a space (#473) never opens it: only someone who can see a
+        // private space makes it visible to the whole team.
+        if (s.visibility === "private" && !b.private && !(await spaceRole(user, s)))
+          throw new HttpError(403, "Nur wer den Bereich sehen darf, kann ihn für das Team öffnen.");
+        if (b.version !== undefined && b.version !== s.version)
+          throw new HttpError(
+            409,
+            "Der Bereich wurde inzwischen geändert. Bitte neu laden.",
+          );
+        // "Als Bibliothek anzeigen" (#329): left as it is when not sent.
+        const library = b.library === undefined ? (s.library ? 1 : 0) : z.boolean().parse(b.library) ? 1 : 0;
+        await run(
+          "UPDATE spaces SET name=?,visibility=?,icon=?,icon_color=?,library=?,version=version+1 WHERE id=?",
+          str.parse(b.name),
+          b.private ? "private" : "team",
+          spaceIconSchema.parse(b.icon ?? s.icon),
+          spaceColorSchema.parse(b.iconColor ?? s.icon_color ?? "none"),
+          library,
+          sid,
+        );
+        break;
+      }
+      case "page.create": {
+        await requireMember(user, wid(), "editor");
+        const sid = uuid.parse(b.spaceId),
+          s = await one<Space>(
+            "SELECT * FROM spaces WHERE id=? AND workspace_id=?",
+            sid,
+            wid(),
+          );
+        if (!s || !["editor", "owner"].includes(await spaceRole(user, s) || ""))
+          throw new HttpError(403, "Kein Zugriff auf Bereich.");
+        const parent = b.parentId ? uuid.parse(b.parentId) : null;
+        // Below a record of the parent database (#231, modules/databases/record-pages.ts).
+        const parentRow = b.parentRowId ? uuid.parse(b.parentRowId) : null;
+        if (parentRow && !parent) throw new HttpError(400, "Die Datenbank des Eintrags fehlt.");
+        if (parent) {
+          const p = await requirePage(user, parent, true);
+          // Nothing new below a journal behind a PIN not entered.
+          await requireUnlocked(user, p);
+          if (p.space_id !== sid)
+            throw new HttpError(
+              400,
+              "Übergeordnete Seite liegt in anderem Bereich.",
+            );
+          if (parentRow) await requireRecordParent(user, p, parentRow);
+        }
+        const savedTemplate = b.templateId
+          ? (await requireTemplate(user, b.templateId, wid()))
+          : undefined;
+        // The new page's property values, by property id or name (#653).
+        const initialValues =
+          b.properties === undefined || b.properties === null
+            ? undefined
+            : z
+                .record(z.string().max(200), z.unknown())
+                .refine((values) => Object.keys(values).length <= MAX_PROPERTIES, "Zu viele Eigenschaften.")
+                .parse(b.properties);
+        const kind =
+          savedTemplate?.kind ||
+          z
+            .enum(["document", "database", "whiteboard", "journal", "dashboard", "notebook", "workflow"])
+            .parse(b.kind || "document");
+        // Workflows (#168): not when switched off on the instance; no kind
+        // switched off for the instance (#386).
+        if (kind === "workflow") await assertWorkflowsEnabled();
+        // …nor switched off for this workspace (#836); a flashcard deck is
+        // a database of the kind "Lernkarten".
+        await requireModuleIn(kindModule(kind), wid());
+        if (kind === "database" && b.databaseKind === "flashcards") await requireModuleIn("flashcards", wid());
+        // From a template (#213): the given title wins; without one the
+        // template's name.
+        const givenTitle = typeof b.title === "string" && b.title.trim() ? b.title : undefined;
+        const starterName =
+          typeof b.starterTemplate === "string" && Object.hasOwn(starterTemplates, b.starterTemplate)
+            ? catalogFor(contentLocale())[b.starterTemplate]?.name
+            : undefined;
+        // Made offline (#370): the device's id, so what was made in the
+        // page meanwhile refers to it; the same page sent again is created
+        // once (modules/offline/client-ids.ts).
+        const claimed = b.pageId !== undefined ? await claimPageId(user, wid(), sid, b.pageId) : null;
+        if (claimed?.existing) {
+          result = { id: claimed.id };
+          break;
+        }
+        const exampleRows =
+          b.rowIds !== undefined && typeof b.starterTemplate === "string" && Object.hasOwn(starterTemplates, b.starterTemplate)
+            ? await claimRowIds(b.rowIds, catalogRows(b.starterTemplate, catalogFor(contentLocale())[b.starterTemplate], contentLocale()).length)
+            : undefined;
+        const firstSheet = kind === "notebook" && b.sheetId !== undefined ? await claimSheetId(b.sheetId) : undefined;
+        const created = await createPage(
+          wid(),
+          sid,
+          user.id,
+          str.parse(givenTitle ?? savedTemplate?.name ?? starterName ?? b.title),
+          kind,
+          parent,
+          b.aiDatabase !== undefined ? "empty" : z.enum(databaseKinds).default("tasks").parse(b.databaseKind ?? undefined),
+          claimed?.id,
+        );
+        if (firstSheet) await run("UPDATE notebook_sheets SET id=? WHERE page_id=?", firstSheet, created);
+        if (parentRow) await run("UPDATE pages SET parent_row_id=? WHERE id=?", parentRow, created);
+        // A new workflow runs in the creator's time zone (their browser's):
+        // "täglich · 23:55" and "today" mean their 23:55 and their day, not UTC's.
+        if (kind === "workflow" && !savedTemplate && typeof b.timeZone === "string" && b.timeZone.length <= 100 && validZone(b.timeZone))
+          await createWorkflowRecord(created, wid(), user.id, emptyGraph(b.timeZone));
+        if (savedTemplate)
+          await applyPageTemplate(
+            user,
+            await requirePage(user, created, true),
+            savedTemplate,
+            false,
+            // Tags and definitions of the template's space (#136).
+            parseMetaPlan(b.meta),
+          );
+        // Values typed in the "New page" dialog (#653): over the template's,
+        // before its placeholders are filled, checked like page.properties
+        // – with the same rights on the new page. All in this command's
+        // transaction: a refused value creates nothing.
+        if (initialValues && Object.keys(initialValues).length) {
+          const page = await requirePage(user, created, true);
+          if (await isEncryptedPage(page)) throw new HttpError(409, "Seiten verschlüsselter Bereiche haben keine Tags und Eigenschaften.");
+          await setPageValues(page, initialValues);
+        }
+        // Placeholders of a document template, filled once from the new
+        // page's title and properties (#653), in the creator's time zone.
+        if (savedTemplate?.kind === "document")
+          await fillPagePlaceholders(user, created, typeof b.timeZone === "string" && b.timeZone.length <= 100 ? b.timeZone : undefined);
+        // A database proposed by the AI and reviewed by the person: checked
+        // again here like any input (modules/ai/database-fields.ts).
+        if (b.aiDatabase !== undefined) {
+          if (kind !== "database" || savedTemplate || b.starterTemplate)
+            throw new HttpError(400, "Ein KI-Vorschlag gilt nur für eine neue, leere Datenbank.");
+          await applyDatabaseProposal(created, user.id, b.aiDatabase, { all: ct("Alle Einträge", "All records"), board: "Board" });
+        }
+        if (b.starterTemplate && savedTemplate)
+          throw new HttpError(400, "Nur eine Vorlage auswählen.");
+        if (b.starterTemplate) {
+          const key = z.enum(templateKeys).parse(b.starterTemplate);
+          if (starterTemplates[key].kind !== kind)
+            throw new HttpError(400, "Vorlage passt nicht zum Seitentyp.");
+          await applyStarterTemplate(created, user.id, key, exampleRows);
+        }
+        await afterEncryptedPageCreate(created, b);
+        await pageCreatedEvent(created, user.id);
+        result = { id: created };
+        break;
+      }
+      case "page.update": {
+        const p = await write();
+        const data = z
+          .object({
+            title: str.optional(),
+            icon: pageIconSchema.optional(),
+            cover: coverSchema.optional(),
+            cover_position: z.number().finite().min(0).max(100).optional(),
+            locked: z.boolean().optional(),
+            full_width: z.boolean().optional(),
+            caption_numbers: z.boolean().optional(),
+            font: z.enum(["sans", "serif", "mono"]).optional(),
+            icon_size: iconSizeSchema.optional(),
+          })
+          .parse(b.patch);
+        if (data.cover !== undefined || data.cover_position !== undefined) {
+          if (p.locked && data.locked !== false)
+            throw new HttpError(409, "Diese Seite ist gesperrt.");
+          if (
+            b.coverBase &&
+            JSON.stringify(appearanceSchema.parse(b.coverBase)) !==
+              JSON.stringify(pageAppearance(p))
+          )
+            throw new HttpError(
+              409,
+              "Das Cover wurde inzwischen geändert. Bitte neu öffnen.",
+            );
+          await validateCover(p.id, data.cover ?? p.cover);
+          if (p.kind === "database") await databaseSnapshot(user, p);
+          else
+            await run(
+              "INSERT INTO snapshots(id,page_id,state,html,title,created_by) SELECT ?,page_id,state,html,?,? FROM documents WHERE page_id=?",
+              id(),
+              p.title,
+              user.id,
+              p.id,
+            );
+        }
+        if (data.icon !== undefined) await validateIcon(p.id, data.icon);
+        if (data.title !== undefined && data.title !== p.title)
+          afterCommit.push(...await followRename(user, p.workspace_id, { pageId: p.id }, p.title, data.title));
+        for (const [key, val] of Object.entries(data))
+          await run(
+            `UPDATE pages SET ${key}=?,updated_at=? WHERE id=?`,
+            typeof val === "boolean" ? Number(val) : val, nowText(),
+            p.id,
+          );
+        break;
+      }
+      case "pages.bulk": {
+        // Runs the single-page actions inside this transaction: all or nothing.
+        const operation = z
+          .enum(["delete", "duplicate", "move", "lock", "unlock", "favorite", "unfavorite", "archive", "unarchive", "owner", "review"])
+          .parse(b.operation);
+        // Up to PAGES_BULK_MAX pages in one go (#675); more is refused with
+        // a message that says so (the browser disables the actions first).
+        if (Array.isArray(b.pageIds) && b.pageIds.length > PAGES_BULK_MAX)
+          throw new HttpError(400, "Höchstens 1000 Seiten auf einmal.");
+        const ids = [
+          ...new Set(z.array(uuid).min(1).max(PAGES_BULK_MAX).parse(b.pageIds)),
+        ];
+        // The content manager's actions (#806) and archiving a selection
+        // from the sidebar: page by page with the single command (its rights,
+        // checks and audit entry); pages the person may not change are
+        // skipped and counted. Archiving and restoring take the sub-pages
+        // along, so pages below another selected one are left to it.
+        if (operation === "archive" || operation === "unarchive" || operation === "owner" || operation === "review") {
+          const extra =
+            operation === "owner"
+              ? { ownerId: z.string().min(1).max(60).nullable().parse(b.ownerId) }
+              : operation === "review"
+                ? {
+                    ...(b.reviewAt !== undefined ? { reviewAt: b.reviewAt } : {}),
+                    ...(b.everyDays !== undefined ? { everyDays: b.everyDays } : {}),
+                  }
+                : {};
+          const chosen = new Set(ids);
+          let count = 0,
+            skipped = 0;
+          for (const pageId of ids) {
+            const p = await one<Page>("SELECT * FROM pages WHERE id=?", pageId);
+            if (!p || p.workspace_id !== wid()) {
+              if (p && (await pageRole(user, p))) throw new HttpError(400, "Seiten aus einem anderen Arbeitsbereich.");
+              skipped++;
+              continue;
+            }
+            if (operation === "archive" || operation === "unarchive") {
+              // Below another selected page: goes (or comes back) with it.
+              if ((await pageAncestors(p.id)).some((other) => other !== pageId && chosen.has(other))) continue;
+              if (operation === "archive" ? p.archived_at : !p.archived_at) continue;
+            }
+            try {
+              await command(
+                user,
+                {
+                  action: operation === "archive" ? "page.archive" : operation === "unarchive" ? "page.unarchive" : operation === "owner" ? "page.owner" : "page.review",
+                  pageId,
+                  ...extra,
+                },
+                true,
+              );
+              count++;
+            } catch (e) {
+              if (e instanceof HttpError && [400, 403, 404, 409, 423].includes(e.status)) {
+                // A person who may not be owner, a date that is not one: the
+                // same for every page, so the whole action is refused.
+                if (e.status === 400 && (operation === "owner" || operation === "review")) throw e;
+                skipped++;
+                continue;
+              }
+              throw e;
+            }
+          }
+          result = { ok: true, count, skipped, created: [] };
+          break;
+        }
+        if (operation === "lock" || operation === "unlock" || operation === "favorite" || operation === "unfavorite") {
+          // Locking and favourites of a selection (#275): page by page with
+          // the single command (its rights, checks and audit entry). Pages
+          // the person may not change are skipped and counted instead of
+          // refusing the whole selection; only the selected pages
+          // themselves change, not what is below them.
+          const locking = operation === "lock" || operation === "unlock";
+          let count = 0,
+            skipped = 0;
+          for (const pageId of ids) {
+            let p: Page;
+            try {
+              p = await requirePage(user, pageId, locking);
+              if (locking) await requireUnlocked(user, p);
+            } catch (e) {
+              if (e instanceof HttpError && [403, 404, 423].includes(e.status)) {
+                skipped++;
+                continue;
+              }
+              throw e;
+            }
+            if (p.workspace_id !== wid())
+              throw new HttpError(400, "Seiten aus einem anderen Arbeitsbereich.");
+            if (locking) {
+              const locked = operation === "lock";
+              if (!!p.locked === locked) continue;
+              await command(user, { action: "page.update", pageId, patch: { locked } }, true);
+            } else
+              await command(user, { action: "favorite", pageId, value: operation === "favorite" }, true);
+            count++;
+          }
+          result = { ok: true, count, skipped, created: [] };
+          break;
+        }
+        const pages = await mapAsync(ids, async (pid) => {
+          const p = await requirePage(user, pid, true);
+          if (p.workspace_id !== wid())
+            throw new HttpError(
+              400,
+              "Seiten aus einem anderen Arbeitsbereich.",
+            );
+          return p;
+        });
+        // Pages inside another selected page travel with their ancestor.
+        const covered = new Set<string>();
+        for (const p of pages)
+          for (const child of await descendants(p.id))
+            if (child !== p.id) covered.add(child);
+        const roots = pages.filter((p) => !covered.has(p.id));
+        const created: string[] = [];
+        let previous: string | undefined;
+        const each = async () => {
+          for (const p of roots) {
+            if (operation === "delete")
+              await command(user, { action: "page.delete", pageId: p.id }, true);
+            else if (operation === "duplicate")
+              created.push(
+                (
+                  (await command(
+                    user,
+                    { action: "page.duplicate", pageId: p.id },
+                    true,
+                  )) as { id: string }
+                ).id,
+              );
+            else {
+              // Keep the selection order: the first root goes to the target,
+              // every further root directly after the previous one.
+              await command(
+                user,
+                previous
+                  ? {
+                      action: "page.move",
+                      pageId: p.id,
+                      targetId: previous,
+                      placement: "after",
+                      ...(b.meta !== undefined ? { meta: b.meta } : {}),
+                    }
+                  : {
+                      action: "page.move",
+                      pageId: p.id,
+                      // Dropped before or after a page (#926): beside it.
+                      ...(b.targetId && (b.placement === "before" || b.placement === "after")
+                        ? { targetId: b.targetId, placement: b.placement }
+                        : b.parentId
+                        ? { targetId: b.parentId, placement: "inside", ...(b.parentRowId ? { parentRowId: b.parentRowId } : {}) }
+                        : { spaceId: b.spaceId, parentId: null }),
+                      ...(b.meta !== undefined ? { meta: b.meta } : {}),
+                    },
+                true,
+              );
+              previous = p.id;
+            }
+          }
+        };
+        // Copies are put after their sources once at the end (#675).
+        if (operation === "duplicate") await withDeferredCopyPlacement(each);
+        else await each();
+        result = { ok: true, count: roots.length, created };
+        break;
+      }
+      // What a move would bring that its destination lacks (#136): the
+      // source space's tags and definitions, to map, copy or remove first.
+      case "page.moveCheck": {
+        const p = await write();
+        const { sid, destination, destinationParent } = await moveDestination(user, p, b);
+        if (!destination || destination.deleted_at) throw new HttpError(400, "Ungültiges Verschieben.");
+        // The same destination rights as page.move: nothing about a space
+        // the person may not write in (its name, tags, workspace).
+        if (!destinationParent && !["editor", "owner"].includes(await spaceRole(user, destination) || ""))
+          throw new HttpError(403, "Keine Schreibrechte im Zielbereich.");
+        result = {
+          foreign: destination.id === p.space_id ? [] : (await moveForeignMeta(await descendants(p.id), { workspaceId: destination.workspace_id, spaceId: sid })),
+          target: { workspaceId: destination.workspace_id, spaceId: sid, spaceName: destination.name },
+        };
+        break;
+      }
+      case "page.move": {
+        const p = await write(),
+          subtree = await descendants(p.id);
+        afterMove.push(async () => await pageMovedEvent(p.id, user.id, p.parent_id, (await one<Page>("SELECT parent_id FROM pages WHERE id=?", p.id))?.parent_id ?? null));
+        const { placement, target, parent, parentRow, destinationParent, sid, destination } = await moveDestination(user, p, b);
+        if (
+          !destination ||
+          destination.deleted_at ||
+          target?.id === p.id ||
+          (parent && subtree.includes(parent))
+        )
+          throw new HttpError(400, "Ungültiges Verschieben.");
+        if (destinationParent?.locked)
+          throw new HttpError(409, "Zielseite ist gesperrt.");
+        if (
+          !destinationParent &&
+          !["editor", "owner"].includes(await spaceRole(user, destination) || "")
+        )
+          throw new HttpError(403, "Keine Schreibrechte im Zielbereich.");
+        // Every page that goes along: editable, and behind no journal PIN
+        // the person has not entered (a journal further down).
+        await forEachAsync(subtree, async (child) => await requireUnlocked(user, await requirePage(user, child, true, true)));
+        // Tags and definitions of the source space (or workspace) the
+        // pages carry: mapped, copied or removed as chosen (`meta`), never
+        // dropped silently (#136, modules/documents/meta-scope-server.ts).
+        const foreignMeta =
+          sid === p.space_id ? [] : (await moveForeignMeta(subtree, { workspaceId: destination.workspace_id, spaceId: sid }));
+        const metaPlan = parseMetaPlan(b.meta);
+        if (foreignMeta.some((item) => !choiceFor(item, metaPlan))) throw new HttpError(409, needsPlanMessage(foreignMeta));
+        // Into another workspace: rights, favourites and quota follow it.
+        // Only full members take pages out; a guest edits what was shared
+        // with them but cannot carry it off into a workspace of their own.
+        if (destination.workspace_id !== p.workspace_id) {
+          await requireMember(user, p.workspace_id, "editor");
+          await transferPages(user, subtree, p.workspace_id, destination.workspace_id);
+        }
+        for (const child of subtree)
+          await run("UPDATE pages SET space_id=? WHERE id=?", sid, child);
+        await applyMovePlan(user, subtree, foreignMeta, metaPlan, { workspaceId: destination.workspace_id, spaceId: sid });
+        await run(
+          "UPDATE pages SET parent_id=?,parent_row_id=?,updated_at=? WHERE id=?",
+          parent, parentRow, nowText(),
+          p.id,
+        );
+        const siblingRows = await all<{ id: string; position: number }>(
+          "SELECT id,position FROM pages WHERE space_id=? AND parent_id IS NOT DISTINCT FROM ? AND parent_row_id IS NOT DISTINCT FROM ? AND deleted_at IS NULL AND id!=? ORDER BY position,id",
+          sid,
+          parent,
+          parentRow,
+          p.id,
+        );
+        const siblings = siblingRows.map((x) => x.id);
+        const positionOf = new Map(siblingRows.map((x) => [x.id, x.position]));
+        const index =
+          target && placement !== "inside"
+            ? siblings.indexOf(target.id) + (placement === "after" ? 1 : 0)
+            : siblings.length;
+        siblings.splice(Math.max(0, index), 0, p.id);
+        // Only the positions that change are written: moving many pages
+        // one after the other to the end of a list (pages.bulk, #675)
+        // stays linear instead of renumbering every sibling each time.
+        await forEachAsync(siblings, async (sibling, i) => {
+          if (positionOf.get(sibling) !== i) await run("UPDATE pages SET position=? WHERE id=?", i, sibling);
+        });
+        for (const task of afterMove.splice(0)) await task();
+        break;
+      }
+      case "task.update": {
+        afterCommit.push(await changeDocTask(user, b));
+        if (typeof b.pageId === "string") await recordPageEdit(user, b.pageId);
+        break;
+      }
+      // "Aufgabe löschen" in My tasks and its "Rückgängig" (#882).
+      case "task.delete": {
+        const deleted = await deleteDocTask(user, b);
+        afterCommit.push(deleted.publish);
+        if (typeof b.pageId === "string") await recordPageEdit(user, b.pageId);
+        result = { removed: deleted.removed };
+        break;
+      }
+      case "task.restore": {
+        afterCommit.push(await restoreDocTask(user, b));
+        if (typeof b.pageId === "string") await recordPageEdit(user, b.pageId);
+        break;
+      }
+      // "Aufgabe hinzufügen" in My tasks (#208, modules/tasks/personal-tasks.ts).
+      case "task.add":
+        result = await addPersonalTask(user, b, afterCommit);
+        break;
+      // Where "Aufgabe hinzufügen" writes: the own page or a task database (#457).
+      case "task.target":
+        result = await setMyTaskTarget(user, b);
+        break;
+      // "Auch Aufgaben ohne Person aus meinen Seiten" in My tasks (#511).
+      case "tasks.unassigned":
+        result = await setUserUnassignedTasks(user, b.unassigned);
+        break;
+      // The properties My tasks shows per task database (#820).
+      case "tasks.properties":
+        result = await setTaskProperties(user, b);
+        break;
+      // My tasks opened: what was new is seen (#208).
+      case "tasks.seen":
+        result = await markTasksSeen(user);
+        break;
+      case "synced.create": {
+        // The content of a new synced block: a document under the page that
+        // first shows it (and so with its permissions). On a journal day
+        // under its journal instead (a day stays removable as empty), so
+        // the journal's PIN covers it too.
+        const host = await write();
+        const html = z.string().max(500_000).optional().parse(b.html) || "";
+        const sid = await createPage(
+          host.workspace_id,
+          host.space_id,
+          user.id,
+          "Synchronisierter Block",
+          "document",
+          host.journal_date ? host.parent_id : host.id,
+        );
+        await run("UPDATE pages SET synced=1 WHERE id=?", sid);
+        if (html)
+          await run(
+            "UPDATE documents SET html=?,state=? WHERE page_id=?",
+            cleanHtml(html),
+            htmlState(html),
+            sid,
+          );
+        result = { id: sid };
+        break;
+      }
+      case "table.toDatabase": {
+        // "In Datenbank umwandeln" (#118): a table of a document (or of a
+        // record's content) becomes a new database with its records; the
+        // browser then puts an embedded view of it in the table's place.
+        const limits = TABLE_DATABASE_LIMITS;
+        const cell = z.object({
+          text: z.string().max(limits.text),
+          href: z.string().max(limits.href).optional(),
+          // The cell's inline formatting (#126) for text properties.
+          markdown: z.string().max(limits.text * 2).optional(),
+        });
+        const table = z
+          .array(z.array(cell).max(limits.columns + 1))
+          .min(1)
+          .max(limits.rows + 1)
+          .parse(b.rows);
+        if (table.length > limits.rows + 1 || table.some((row) => row.length > limits.columns))
+          throw new HttpError(413, "Die Tabelle ist zu groß für eine Datenbank (höchstens 80 Spalten und 5.000 Zeilen).");
+        // The host: written to (the embed replaces the table) – a document,
+        // or a record whose database the person may change.
+        const rowId = b.rowId ? uuid.parse(b.rowId) : undefined;
+        const host = rowId ? (await requireRow(user, pid(), rowId, true)).page : (await write());
+        if (!rowId && host.kind !== "document") throw new HttpError(400, "Kein Dokument.");
+        // Created like any page (rights in the space, encrypted spaces …):
+        // below the document, or for a record at the top of its space.
+        const title = z.string().trim().max(200).optional().parse(b.title) || ct("Tabelle", "Table");
+        const created = (
+          (await command(
+            user,
+            {
+              action: "page.create",
+              workspaceId: host.workspace_id,
+              spaceId: host.space_id,
+              ...(rowId || host.journal_date ? {} : { parentId: host.id }),
+              title,
+              kind: "database",
+              databaseKind: "empty",
+            },
+            true,
+          )) as { id: string }
+        ).id;
+        const converted = tableToDatabase(table, (n) => ct(`Spalte ${n}`, `Column ${n}`));
+        const view: View = { id: id(), name: ct("Tabelle", "Table"), type: "table", filters: [], sorts: [] };
+        await run(
+          "UPDATE databases SET fields=?,views=?,version=version+1 WHERE page_id=?",
+          JSON.stringify(converted.fields),
+          JSON.stringify([view]),
+          created,
+        );
+        const now = Date.now();
+        await forEachAsync(converted.rows, async (cells, i) =>
+          await run(
+            "INSERT INTO rows(id,page_id,cells,position,created_by,updated_by) VALUES(?,?,?,?,?,?)",
+            id(),
+            created,
+            JSON.stringify(cells),
+            now + i,
+            user.id,
+            user.id,
+          ),
+        );
+        result = { id: created, view, fields: converted.fields.length, rows: converted.rows.length };
+        break;
+      }
+      // "Aufgaben in Datenbank verschieben" (#420, modules/tasks/tasks-to-database.ts):
+      // the document's tasks become records; "Rückgängig" takes it back.
+      case "page.tasksToDatabase":
+        result = await tasksToDatabase(user, b, afterCommit);
+        await recordPageEdit(user, pid());
+        break;
+      case "page.tasksToDatabase.undo":
+        result = await undoTasksToDatabase(user, b, afterCommit);
+        await recordPageEdit(user, pid());
+        break;
+      case "mention.link": {
+        afterCommit.push(
+          await linkMention(
+            user,
+            { pageId: pid(), rowId: b.rowId ? uuid.parse(b.rowId) : undefined },
+            { pageId: uuid.parse(b.targetId), rowId: b.targetRowId ? uuid.parse(b.targetRowId) : undefined },
+          ),
+        );
+        await recordPageEdit(user, pid());
+        break;
+      }
+      // Folded and unfolded in the sidebar (#97).
+      case "sidebar.state":
+        result = await saveSidebarState(user, b);
+        break;
+      // The bar with tags and properties, collapsed or open (#83).
+      case "page.collapseProperties":
+        result = await setPropertiesCollapsed(user, b);
+        break;
+      // The properties of a database's records, folded or open (#186).
+      case "database.collapseRecordProperties":
+        result = await setRecordPropertiesCollapsed(user, b);
+        break;
+      // "Verwandte Seiten" below a database's records, folded or open.
+      case "database.collapseRelated":
+        result = await setRecordRelatedCollapsed(user, b);
+        break;
+      // "Alle / Nur meine" below a journal day (#169), the reader's choice.
+      case "journal.completedMine":
+        result = await setCompletedMine(user, b);
+        break;
+      case "page.follow": {
+        const page = await requirePage(user, pid());
+        await setFollowing(user, page.id, z.boolean().parse(b.follow));
+        result = { following: z.boolean().parse(b.follow) };
+        break;
+      }
+      case "journal.settings": {
+        const journal = await write();
+        if (journal.kind !== "journal")
+          throw new HttpError(400, "Diese Seite ist kein Journal.");
+        if (typeof b.template === "string") await setJournalTemplate(journal, b.template);
+        if (b.options !== undefined) await setJournalOptions(journal, b.options);
+        if (b.templateFromDay) await templateFromDay(journal, uuid.parse(b.templateFromDay));
+        // A saved document template, copied (#316).
+        if (b.templateFromSaved) await templateFromSaved(user, journal, uuid.parse(b.templateFromSaved));
+        if (b.trackers !== undefined)
+          await setJournalTrackers(journal, z.array(trackerSchema).parse(b.trackers));
+        if (b.icsUrl !== undefined) {
+          // The server would load foreign addresses for anonymous guests.
+          if (user.demo)
+            throw new HttpError(403, "In der Demo nicht verfügbar. Registriere dich, um das zu nutzen.");
+          await setJournalCalendar(journal, z.string().parse(b.icsUrl));
+        }
+        result = await journalSettings(journal.id);
+        break;
+      }
+      case "journal.lock": {
+        // Not write(): its own PIN is checked by setJournalLock (the
+        // current one, or a reset by a workspace owner).
+        const journal = await requirePage(user, pid(), true);
+        if (journal.locked) throw new HttpError(409, "Diese Seite ist gesperrt.");
+        if (journal.kind !== "journal")
+          throw new HttpError(400, "Diese Seite ist kein Journal.");
+        // Setting a PIN revokes the journal's links and publications; the
+        // answer says how many.
+        result = await setJournalLock(
+          user,
+          journal,
+          b.pin === null ? null : pinSchema.parse(b.pin),
+          typeof b.current === "string" ? b.current : undefined,
+        );
+        break;
+      }
+      case "journal.unlock": {
+        const journal = await requirePage(user, pid());
+        if (journal.kind !== "journal")
+          throw new HttpError(400, "Diese Seite ist kein Journal.");
+        await unlockJournal(user, journal, z.string().max(20).parse(b.pin));
+        break;
+      }
+      case "journal.relock": {
+        const journal = await requirePage(user, pid());
+        await lockJournalNow(user, journal);
+        break;
+      }
+      case "journal.entry": {
+        const day = await write();
+        const journal = await journalOf(day);
+        if (!journal || day.kind === "journal")
+          throw new HttpError(400, "Diese Seite ist kein Journaltag.");
+        result = await saveDayEntry(journal, day, b.entry);
+        break;
+      }
+      case "journal.summary": {
+        // A normal sub page with the month's review (modules/journal/journal-summary.ts).
+        result = await createMonthSummary(user, await write(), b);
+        break;
+      }
+      case "journal.aiSummary": {
+        // The review's AI summary, saved on request (#170, modules/journal/journal-summary.ts).
+        result = await saveAiSummary(user, await write(), b);
+        break;
+      }
+      case "journal.roll": {
+        // The client sends its own date: a new day starts at local midnight.
+        const date = journalDate.parse(b.date);
+        // The person's time zone: which day "An diesem Tag erledigt" covers
+        // when the day before is judged empty (modules/journal/journal.ts).
+        const zone = typeof b.zone === "string" && b.zone.length <= 100 && validZone(b.zone) ? b.zone : undefined;
+        if (b.pageId && b.day !== undefined) {
+          // A day chosen in the day picker (#288): opened, or created
+          // without carried tasks; never after today.
+          result = await openJournalDay(user, await write(), journalDate.parse(b.day), date, undefined, zone);
+        } else if (b.pageId) {
+          const journal = await write();
+          // `write`: the first keystroke, task, tracker value or file in a
+          // draft day creates it (journals set to "beim ersten Schreiben").
+          result = await rollJournal(user, journal, date, undefined, b.recreate === true, { write: b.write === true, zone });
+        } else {
+          await requireMember(user, wid());
+          result = { changed: await rollJournals(user, wid(), date, zone) };
+        }
+        // Text written in the entry without a connection (#333,
+        // modules/journal/journal-offline.ts): appended to the day, sent like an edit.
+        const append = b.pageId ? z.string().max(OFFLINE_JOURNAL_MAX).optional().parse(b.append) : undefined;
+        const rolled = result as { dayId?: string; trashed?: boolean; draft?: boolean; changed?: boolean };
+        if (append && offlineEntryHasText(append) && rolled.dayId && !rolled.trashed && !rolled.draft) {
+          const { appendHtml } = await import("@/modules/ai/actions");
+          await appendHtml(user, rolled.dayId, append);
+          rolled.changed = true;
+        }
+        break;
+      }
+      // "@heute", "@gestern", "@2026-10-27": the journal day to link to.
+      // Block links (#88): ids for the blocks of an older document, for
+      // people who only read it (editors give a block its id themselves).
+      case "block.ids": {
+        const ensured = await ensureBlockIds(
+          user,
+          pid(),
+          b.rowId ? uuid.parse(b.rowId) : null,
+          z.number().int().min(0).max(100000).catch(0).parse(b.index),
+          z.string().max(500).catch("").parse(b.text ?? ""),
+        );
+        if ("publish" in ensured && ensured.publish) afterCommit.push(ensured.publish);
+        result = { blockId: ensured.blockId };
+        break;
+      }
+      case "journal.link": {
+        await requireMember(user, wid());
+        result = await journalDayLink(user, wid(), {
+          date: z.string().parse(b.date),
+          today: z.string().parse(b.today),
+          fromPageId: b.fromPageId ? uuid.parse(b.fromPageId) : null,
+        });
+        break;
+      }
+      // "Leere Tage entfernen": the days chosen from the preview go to the trash.
+      case "journal.removeEmpty": {
+        const journal = await write();
+        result = await removeEmptyJournalDays(
+          user,
+          journal,
+          z.array(uuid).max(5000).parse(b.dayIds),
+          journalDate.parse(b.today),
+          journalZone(b.zone),
+        );
+        break;
+      }
+      case "page.delete": {
+        const p = await write();
+        await trashPageTree(user, p.id);
+        break;
+      }
+      case "page.restore":
+        await restoreTrashedPage(user, b);
+        break;
+      // Archive (#806, modules/documents/page-archive.ts): rights as for moving or
+      // deleting the page, a locked page too.
+      case "page.archive":
+        result = await archivePageTree(user, b);
+        break;
+      case "page.unarchive":
+        result = await restoreArchivedPage(user, b);
+        break;
+      case "page.purge":
+        result = await purgeTrashedPage(user, b);
+        break;
+      case "trash.empty":
+        result = await emptyTrash(user, b);
+        break;
+      // Files in the trash (#164, modules/files/file-trash.ts): from the media
+      // library into the trash, back, or deleted for good.
+      case "file.delete":
+        result = await trashFiles(user, b);
+        break;
+      case "files.deleteUnused":
+        result = await trashUnusedFiles(user, b);
+        break;
+      case "file.restore":
+        result = await restoreFile(user, b);
+        break;
+      case "file.purge":
+        result = await purgeTrashedFile(user, b);
+        break;
+      case "page.duplicate": {
+        const source = await write();
+        // Nothing new of a kind switched off for the instance (#386) or
+        // for its workspace (#836).
+        await requireModuleIn(kindModule(source.kind), source.workspace_id);
+        result = await duplicatePageTree(user, source);
+        break;
+      }
+      case "favorite":
+        await requirePage(user, pid());
+        if (b.value)
+          await run("INSERT INTO favorites(user_id,page_id) VALUES(?,?) ON CONFLICT DO NOTHING", user.id, pid());
+        else
+          await run(
+            "DELETE FROM favorites WHERE user_id=? AND page_id=?",
+            user.id,
+            pid(),
+          );
+        break;
+      case "favorite.today":
+        await setTodayFavorite(user, pid(), z.boolean().parse(b.value));
+        break;
+      case "linked.command":
+        result = await mutateLinkedDatabase(user, b);
+        break;
+      case "document.sync": {
+        const p = await write();
+        if (p.kind !== "document") throw new HttpError(400, "Kein Dokument.");
+        const update = z.string().max(8_000_000).parse(b.update);
+        const d = new Y.Doc();
+        // Locked until the commit (PostgreSQL): a second save of the same
+        // document – another tab, another instance – waits and then merges
+        // into this result instead of overwriting it from an older base.
+        const existing = await one<{
+          state: Uint8Array | null;
+          html: string;
+          generation: string;
+        }>(`SELECT * FROM documents WHERE page_id=?${sql.forUpdate()}`, p.id);
+        if (b.generation !== existing?.generation)
+          throw new HttpError(
+            409,
+            "Eine neue Dokumentversion ist verfügbar. Die Seite wird neu geladen.",
+          );
+        // Writes without an editor (MCP update_page): based on the revision
+        // they read, checked under the lock – a change saved since (also
+        // from a collaborator's editor) refuses them (modules/documents/document-revision.ts).
+        if (typeof b.revision === "string" && b.revision !== documentRevision({ ...existing!, title: p.title, icon: p.icon }))
+          throw new HttpError(409, "Die Seite wurde inzwischen geändert. Bitte neu lesen und erneut versuchen.");
+        // Replacing text keeps the state before it as a version, however
+        // recent the last one is (`keepVersion`); otherwise one per 5 minutes.
+        if (
+          (existing?.state || (b.keepVersion === true && existing?.html)) &&
+          (b.keepVersion === true ||
+            !(await one(
+              "SELECT id FROM snapshots WHERE page_id=? AND created_at>?",
+              p.id, nowText(Date.now() - 300_000),
+            )))
+        ) {
+          await run(
+            "INSERT INTO snapshots(id,page_id,state,html,title,created_by) VALUES(?,?,?,?,?,?)",
+            id(),
+            p.id,
+            existing.state || htmlState(existing.html),
+            existing.html,
+            p.title,
+            user.id,
+          );
+        }
+        try {
+          if (existing?.state) Y.applyUpdate(d, existing.state);
+          const before = Y.encodeStateVector(d);
+          const written = applyDocumentUpdate(d, Buffer.from(update, "base64"));
+          // Who wrote what: the editor sessions in this update are this person's.
+          await recordDocumentAuthors(p.id, null, existing!.generation, user.id, before, written);
+          const merged = Y.encodeStateAsUpdate(d);
+          // Refused above the size cap (modules/documents/document-size.ts) – before the
+          // document is rendered or anything is written.
+          requireDocumentSize(merged, existing?.state?.byteLength || 0);
+          const canonical = stateHtml(d);
+          // Tasks: people given a task are told once (not also as mention).
+          const assigned = await syncDocTasks(user, p, null, d);
+          for (const match of canonical.matchAll(/data-mention="([^"]+)"/g)) {
+            const uid = match[1];
+            if (
+              uid !== user.id &&
+              !assigned.has(uid) &&
+              !existing?.html.includes('data-mention="' + uid + '"') &&
+              await pageRole({ ...user, id: uid }, p)
+            ) {
+              await run(
+                `INSERT INTO notifications(id,user_id,body,page_id,kind,${NOTIFICATION_FIELDS}) VALUES(?,?,?,?,'mention',${NOTIFICATION_FIELD_VALUES})`,
+                id(),
+                uid,
+                `${user.name} hat dich in „${p.title}“ erwähnt`,
+                p.id,
+                ...notificationFields({ actorId: user.id, subtype: "mention", params: { actor: user.name, page: p.title } }),
+              );
+              await mentionWebhook(p.workspace_id, p.id, null, uid, user.name, user.id);
+            }
+          }
+          await run(
+            "UPDATE documents SET state=?,html=?,updated_at=? WHERE page_id=?",
+            merged,
+            canonical, nowText(),
+            p.id,
+          );
+          await run("UPDATE pages SET updated_at=? WHERE id=?", nowText(), p.id);
+          result = { state: liveState(d, merged, b.vector) };
+          const key = documentKey(p.id, null, existing!.generation);
+          afterCommit.push(() => publishDocumentUpdate(key, update, liveClient(b.client)));
+        } finally {
+          d.destroy();
+        }
+        break;
+      }
+      // Source view (modules/documents/ui/markdown-source.tsx): the page as Markdown,
+      // with the blocks Markdown cannot hold kept aside. Reading suffices.
+      case "document.markdown": {
+        const p = await requirePage(user, pid());
+        await requireUnlocked(user, p);
+        if (p.kind !== "document") throw new HttpError(400, "Kein Dokument.");
+        const linked = (await linkedBlockIds(p.workspace_id)).get(p.id);
+        result = markdownSource(z.string().max(8_000_000).parse(b.html), (blockId) => !!linked?.has(blockId));
+        break;
+      }
+      // …and back: the HTML the editor puts in place of its content (one
+      // change, undoable there), and the kept blocks the text no longer
+      // names. With check, only that; otherwise the page's current state is
+      // kept as a version first.
+      case "document.markdown.apply": {
+        const p = await write();
+        if (p.kind !== "document") throw new HttpError(400, "Kein Dokument.");
+        const markdown = z.string().max(4_000_000).parse(b.markdown);
+        const blocks = z.array(z.string().max(4_000_000)).max(5000).parse(b.blocks ?? []);
+        const used = new Set<number>();
+        const html = markdownToHtml(markdown, (href) => href, {
+          source: true,
+          // Each kept block once; a copied marker stays empty.
+          blocks: (index) => {
+            if (used.has(index) || blocks[index] === undefined) return null;
+            used.add(index);
+            return blocks[index];
+          },
+        });
+        if (b.check !== true) {
+          const current = await one<{ state: Uint8Array | null; html: string }>(
+            "SELECT state,html FROM documents WHERE page_id=?",
+            p.id,
+          );
+          if (current)
+            await run(
+              "INSERT INTO snapshots(id,page_id,state,html,title,created_by) VALUES(?,?,?,?,?,?)",
+              id(),
+              p.id,
+              current.state || htmlState(current.html),
+              current.html,
+              p.title,
+              user.id,
+            );
+        }
+        result = { html, missing: blocks.map((_, index) => index).filter((index) => !used.has(index)) };
+        break;
+      }
+      case "page.snapshot": {
+        const p = await write(),
+          d = await one<{ state: Uint8Array | null; html: string }>(
+            "SELECT * FROM documents WHERE page_id=?",
+            p.id,
+          );
+        if (p.kind === "database") {
+          const sid = await databaseSnapshot(user, p);
+          await run("UPDATE snapshots SET kind='manual' WHERE id=?", sid);
+          result = { id: sid };
+          break;
+        }
+        const sid = id();
+        // Workflow pages: the draft's Yjs state (modules/workflows/store.ts).
+        const draft = p.kind === "workflow" ? await one<{ state: Uint8Array }>("SELECT state FROM workflow_drafts WHERE page_id=?", p.id) : undefined;
+        await run(
+          "INSERT INTO snapshots(id,page_id,state,html,title,created_by,kind) VALUES(?,?,?,?,?,?,'manual')",
+          sid,
+          p.id,
+          draft?.state || d?.state || null,
+          d?.html || "",
+          p.title,
+          user.id,
+        );
+        result = { id: sid };
+        break;
+      }
+      case "snapshot.restoreBlock":
+        // One paragraph from an older version back into the document.
+        afterCommit.push(await restoreBlock(user, b));
+        break;
+      case "snapshot.restore": {
+        const p = await write(),
+          s = await one<{
+            state: Uint8Array | null;
+            html: string;
+            title: string;
+            appearance: string | null;
+          }>(
+            "SELECT * FROM snapshots WHERE id=? AND page_id=?",
+            uuid.parse(b.snapshotId),
+            p.id,
+          );
+        if (!s) throw new HttpError(404, "Version nicht gefunden.");
+        const appearance = await snapshotAppearance(p.id, s.appearance);
+        if (appearance) await applyAppearance(p.id, appearance);
+        if (p.kind === "workflow") {
+          // Back into the draft, never the active version (#168).
+          if (!s.state) throw new HttpError(400, "Version ohne Inhalt.");
+          result = await restoreVersion(user, { pageId: p.id, versionId: uuid.parse(b.snapshotId) });
+        } else if (p.kind === "whiteboard") {
+          if (!s.state) throw new HttpError(400, "Version ohne Inhalt.");
+          await restoreWhiteboardSnapshot(p, s.state);
+        } else if (p.kind === "dashboard" || p.kind === "notebook") {
+          // Versions of a dashboard or notebook only hold its appearance
+          // (restored above); notebook sheets keep their own ink versions.
+        } else if (p.kind === "document") {
+          await run(
+            "UPDATE documents SET state=?,html=?,generation=? WHERE page_id=?",
+            htmlState(s.html),
+            s.html,
+            id(),
+            p.id,
+          );
+          documentChanged(p.id);
+        } else {
+          const data = JSON.parse(s.html);
+          // Versions with restricted records are restored by owners only.
+          if (
+            (await pageRole(user, p)) !== "owner" &&
+            (await one(
+              "SELECT 1 FROM rows WHERE page_id=? AND access!='inherit'",
+              p.id,
+            ) ||
+              data.rows.some(
+                (r: { access?: string }) => r.access && r.access !== "inherit",
+              ))
+          )
+            throw new HttpError(
+              403,
+              "Diese Version enthält Einträge mit eigenen Rechten. Nur Besitzer stellen sie wieder her.",
+            );
+          // Likewise with properties only some people read or write.
+          if (
+            (await pageRole(user, p)) !== "owner" &&
+            (hasFieldAccess((await database(p.id)).fields) ||
+              hasFieldAccess(data.database?.fields || []))
+          )
+            throw new HttpError(
+              403,
+              "Diese Version enthält Eigenschaften mit eigener Sichtbarkeit. Nur Besitzer stellen sie wieder her.",
+            );
+          await run(
+            "UPDATE databases SET fields=?,views=?,version=version+1 WHERE page_id=?",
+            // A version from before #868: its options get their colours.
+            JSON.stringify(withOptionColors(data.database.fields)),
+            JSON.stringify(data.database.views),
+            p.id,
+          );
+          if (data.database.recordLayout)
+            await run(
+              "UPDATE databases SET record_layout=? WHERE page_id=?",
+              JSON.stringify(parseRecordLayout(data.database.recordLayout)),
+              p.id,
+            );
+          if (Array.isArray(data.comments))
+            await run("DELETE FROM comments WHERE page_id=?", p.id);
+          await run("DELETE FROM rows WHERE page_id=?", p.id);
+          for (const r of data.rows)
+            await run(
+              "INSERT INTO rows(id,page_id,cells,position,created_by,updated_by,content,icon,cover,recurrence,access,repeat) VALUES(?,?,?,?,COALESCE((SELECT id FROM users WHERE id=?),?),?,?,?,?,?,?,?)",
+              r.id,
+              p.id,
+              JSON.stringify(r.cells),
+              r.position,
+              typeof r.created_by === "string" ? r.created_by : "",
+              user.id,
+              user.id,
+              r.content || "",
+              await restorableImage(p.id, r.icon, validateIcon),
+              await restorableImage(p.id, r.cover, validateCover),
+              typeof r.recurrence === "string" ? r.recurrence : "",
+              ["readonly", "private"].includes(r.access) ? r.access : "inherit",
+              typeof r.repeat === "string" && parseRepeat(r.repeat) ? r.repeat : "",
+            );
+          for (const r of data.rows)
+            for (const g of Array.isArray(r.grants) ? r.grants : [])
+              await run(
+                "INSERT INTO row_grants(row_id,user_id,group_id,role) SELECT ?,?,?,? WHERE ? IN ('viewer','editor') ON CONFLICT DO NOTHING",
+                r.id,
+                String(g.user_id || ""),
+                String(g.group_id || ""),
+                String(g.role),
+                String(g.role),
+              );
+          // The restored records' tasks (removed with the old rows).
+          await reindexRowTasks(user, p, data.rows.map((r: { id: string }) => r.id));
+          if (Array.isArray(data.rowTemplates)) {
+            await run("DELETE FROM row_templates WHERE page_id=?", p.id);
+            for (const t of data.rowTemplates)
+              await run(
+                "INSERT INTO row_templates(id,page_id,name,cells,html,is_default,created_by) VALUES(?,?,?,?,?,?,?)",
+                id(),
+                p.id,
+                t.name,
+                JSON.stringify(t.cells),
+                t.html,
+                t.is_default,
+                user.id,
+              );
+          }
+          if (Array.isArray(data.inlineThreads)) {
+            const restoredThreads = archivedThreadsSchema.parse(
+              data.inlineThreads,
+            );
+            const restoredRows = new Map<string, string>(
+              data.rows.map((r: { id: string }) => [r.id, r.id]),
+            );
+            for (const t of restoredThreads) {
+              if (!t.row_id || !restoredRows.has(t.row_id))
+                throw new HttpError(
+                  400,
+                  "Ungültiger Datensatzkommentar in der Version.",
+                );
+              await ensureRowDocument((await requireRow(user, p.id, t.row_id)).row);
+            }
+            await importInlineComments(p.id, restoredThreads, restoredRows, user.id);
+          }
+          if (data.formConfig)
+            await run(
+              "UPDATE forms SET config=? WHERE page_id=?",
+              JSON.stringify(cleanFormConfigTexts(formConfigSchema.parse(data.formConfig))),
+              p.id,
+            );
+          // Done rule, workflow, automations and the issue sync's status
+          // mapping as they were with these options (#173).
+          await restoreVersionSettings(user, p.id, data);
+          if (Array.isArray(data.comments))
+            for (const c of data.comments)
+              await run(
+                "INSERT INTO comments(id,page_id,row_id,author_id,body,resolved,created_at,rich_body,version,edited_at) VALUES(?,?,?,?,?,?,?,?,?,?)",
+                c.id,
+                p.id,
+                c.row_id,
+                c.author_id,
+                c.body,
+                c.resolved,
+                c.created_at,
+                // Formatted comments (#450); versions before schema 125 have none.
+                typeof c.rich_body === "string" ? c.rich_body : null,
+                // Edits (#450); versions before schema 126 have none.
+                Number(c.version) > 0 ? Number(c.version) : 1,
+                typeof c.edited_at === "string" ? c.edited_at : null,
+              );
+          await restoreRelationPairs(user, p.id, data.relationPairs);
+          // Tag-backed properties: values become tags again where allowed (#79).
+          await reconcileTagFields(user, p.id);
+        }
+        await run(
+          "UPDATE pages SET title=?,updated_at=? WHERE id=?",
+          s.title, nowText(),
+          p.id,
+        );
+        break;
+      }
+      case "database.update": {
+        await autoDatabaseSnapshot(user, await write());
+        const d = await database(pid());
+        if (b.version !== d.version)
+          throw new HttpError(
+            409,
+            "Die Datenbank wurde zwischenzeitlich geändert. Bitte neu laden.",
+          );
+        // Properties hidden from this person stay as they are; only owners
+        // change who reads and writes a property (modules/databases/field-access.ts).
+        const fields = await mergeHiddenFields(
+          user,
+          await write(),
+          z.array(field).min(1).max(80).parse(b.fields),
+          d.fields,
+        );
+        if (fields.length > 80)
+          throw new HttpError(400, "Zu viele Eigenschaften.");
+        // The title stays a property one can type (#463).
+        assertEditableTitle(fields, d.fields);
+        await validateFieldAccess(user, await write(), fields, d.fields);
+        // A new option written like another one of its property (case and
+        // accents aside) would be a second "Erledigt" (#423).
+        const twin = duplicateNewOptions(fields, d.fields);
+        if (twin)
+          throw new HttpError(
+            400,
+            `Die Option „${twin.option}“ gibt es in „${fields.find((f) => f.id === twin.field)?.name ?? ""}“ schon.`,
+          );
+        // "Mit Uhrzeit" off is stored as `noTime: true` on date properties only (#327).
+        cleanNoTime(fields);
+        // "Mehrere Personen" (#535) only on person properties.
+        cleanMultiPerson(fields);
+        // AI properties: references, output types, who automatic updates run as.
+        const aiChanges = await prepareAiFields(user, await write(), fields, d.fields);
+        if (
+          d.fields.some((old) =>
+            fields.some((next) => next.id === old.id && next.name !== old.name),
+          )
+        ) {
+          // Record templates saved before placeholders were stored by id:
+          // their "{{Old name}}" becomes the id, so the rename keeps them.
+          await storeTemplateNames(pid(), d.fields);
+          for (const next of fields) {
+            const old = d.fields.find((f) => f.id === next.id);
+            if (
+              next.type === "formula" &&
+              next.formula &&
+              next.formula === old?.formula
+            )
+              next.formula = field.shape.formula.parse(
+                rewriteFormulaReferences(next.formula, d.fields, "store"),
+              );
+          }
+        }
+        const currentFields = new Set(fields.map((f) => f.id)),
+          deletedFields = new Set(
+            d.fields.filter((f) => !currentFields.has(f.id)).map((f) => f.id),
+          );
+        // Conditions on properties hidden from this person: the ones a view
+        // already had stay (they are its owner's), new ones are left out –
+        // the person cannot see what they would select, and every read
+        // treats those properties as empty for them (modules/databases/field-access.ts).
+        const hiddenProps = await hiddenFieldsFor(user, await write(), d.fields);
+        const conditionKey = (f: Filter) =>
+          JSON.stringify([f.field, f.op, f.value, f.timeZone ?? null, f.days ?? null, f.values ?? null, f.to ?? null]);
+        const keptHidden = new Map<string, Set<string>>();
+        if (hiddenProps.size)
+          for (const old of d.views) {
+            const keys = new Set<string>();
+            const collect = (f: Filter) => {
+              if (hiddenProps.has(f.field)) keys.add(conditionKey(f));
+              return f;
+            };
+            (old.filters || []).forEach(collect);
+            if (old.filterGroup) transformFilterGroup(old.filterGroup, collect);
+            keptHidden.set(old.id, keys);
+          }
+        const cleanFilter = (viewId: string) => (f: Filter) => {
+          if (deletedFields.has(f.field)) return null;
+          if (!currentFields.has(f.field))
+            throw new HttpError(
+              400,
+              "Filter verweist auf eine unbekannte Eigenschaft.",
+            );
+          if (hiddenProps.has(f.field) && !keptHidden.get(viewId)?.has(conditionKey(f))) return null;
+          return f;
+        };
+        const views = z
+          .array(view)
+          .min(1)
+          .max(30)
+          .parse(b.views)
+          .map((v) => ({
+            ...v,
+            filters: v.filters.flatMap((f) => (cleanFilter(v.id)(f) ? [f] : [])),
+            sorts: v.sorts.filter((s) => !deletedFields.has(s.field)),
+            ...(v.groupLevels
+              ? {
+                  groupLevels: v.groupLevels.filter(
+                    (fid) => !deletedFields.has(fid),
+                  ),
+                }
+              : {}),
+            ...(v.filterGroup
+              ? {
+                  filterGroup: transformFilterGroup(v.filterGroup, cleanFilter(v.id)),
+                }
+              : {}),
+          }));
+        if (
+          new Set(fields.map((f) => f.id)).size !== fields.length ||
+          new Set(views.map((v) => v.id)).size !== views.length
+        )
+          throw new HttpError(400, "Doppelte Eigenschaft oder Ansicht.");
+        // No new view of a type switched off for the instance (#386); the
+        // views that exist stay as they are.
+        // Nor of a type switched off for the workspace, nor a property of a
+        // switched-off block (the time property, #836).
+        const dbWorkspace = (await write()).workspace_id;
+        const instanceOff = await modulesOff(),
+          workspaceOff = await workspaceModulesOff(dbWorkspace);
+        const offView = addedOffViews(instanceOff, d.views, views) ?? addedOffFields(instanceOff, d.fields, fields);
+        if (offView) throw moduleOffError(offView);
+        const workspaceOffView = addedOffViews(workspaceOff, d.views, views) ?? addedOffFields(workspaceOff, d.fields, fields);
+        if (workspaceOffView) throw workspaceModuleOffError(workspaceOffView);
+        if (fields.filter((f) => f.type === "aliases").length > 1)
+          throw new HttpError(400, "Eine Datenbank hat höchstens eine Alias-Eigenschaft.");
+        // Aliases weigh like the title in the search: index the records again
+        // when the aliases property changes.
+        if (aliasField(fields)?.id !== aliasField(d.fields)?.id)
+          await run("INSERT INTO search_dirty SELECT page_id,id FROM rows WHERE page_id=? ON CONFLICT DO NOTHING", pid());
+        // Renamed options: records, views, settings and forms follow
+        // (before the done rule is copied to progress properties).
+        afterCommit.push(...(await applyOptionRenames(user, await write(), d.fields, fields, views, b.optionRenames)));
+        prepareSubtaskFields(await write(), fields, await databaseSettings(pid()));
+        // Multi-selects with the workspace's tags as options (#79).
+        await prepareTagFields(user, await write(), fields, d.fields);
+        // Option colours (#242): new options get the next colour, renamed
+        // ones keep theirs.
+        colorOptions(fields, d.fields, optionRenamesSchema.parse(b.optionRenames ?? []));
+        // Defaults (#411): only where they fit the property; renamed
+        // options take theirs along.
+        cleanDefaults(fields, optionRenamesSchema.parse(b.optionRenames ?? []));
+        // "Pflichtfeld" (#443): only where the property can be required.
+        cleanRequired(fields);
+        await validateDatabaseRelations(user, await write(), fields, d.fields);
+        await validateTicketPrefix(await write(), fields);
+        for (const v of views) {
+          try {
+            if (v.calculations)
+              v.calculations = validateCalculations(
+                v.calculations,
+                fields,
+                d.fields,
+              );
+          } catch (error) {
+            throw new HttpError(400, (error as Error).message);
+          }
+          if (
+            v.gallery?.cover === "field" &&
+            !fields.some(
+              (f) => f.id === v.gallery!.fieldId && f.type === "files",
+            )
+          ) {
+            if (d.fields.some((f) => f.id === v.gallery!.fieldId))
+              v.gallery = { ...v.gallery, cover: "none", fieldId: undefined };
+            else
+              throw new HttpError(
+                400,
+                "Galerie verweist auf eine unbekannte Bildeigenschaft.",
+              );
+          }
+        }
+        await validateViewRowOrders(pid(), views);
+        // Changed read rules change what search may index.
+        if (
+          JSON.stringify(d.fields.map((f) => [f.id, f.access?.read ?? null])) !==
+          JSON.stringify(fields.map((f) => [f.id, f.access?.read ?? null]))
+        ) {
+          await run(
+            "INSERT INTO search_dirty(page_id,row_id) SELECT page_id,id FROM rows WHERE page_id=? ON CONFLICT DO NOTHING",
+            pid(),
+          );
+          await run(
+            "INSERT INTO ai_embed_dirty(page_id,row_id) SELECT page_id,id FROM rows WHERE page_id=? UNION ALL SELECT ?,'' WHERE true ON CONFLICT DO NOTHING",
+            pid(),
+            pid(),
+          );
+        }
+        // Formatted text (#126): a property that becomes or stops being
+        // formatted text keeps its values' text.
+        await convertFormattedValues(pid(), d.fields, fields);
+        // "Mehrere Personen" switched on or off (#535): lists or the first person.
+        await convertPersonValues(pid(), d.fields, fields);
+        await run(
+          "UPDATE databases SET fields=?,views=?,version=version+1 WHERE page_id=?",
+          JSON.stringify(fields),
+          JSON.stringify(views),
+          pid(),
+        );
+        await forgetAiFields(pid(), aiChanges.removed);
+        await configureRelation(user, pid(), d.version, b.relation);
+        break;
+      }
+      case "row.schedule":
+        result = await scheduleRow(user, pid(), b);
+        break;
+      case "timeline.cascade":
+        result = await cascadeTimeline(user, pid(), b);
+        break;
+      case "timeline.link":
+        result = await linkTimeline(user, pid(), b);
+        break;
+      case "timeline.unlink":
+        result = await unlinkTimeline(user, pid(), b);
+        break;
+      case "timeline.restore":
+        result = await restoreTimeline(user, pid(), b);
+        break;
+      // The workspace's bibliography (citations).
+      case "citation.import":
+        result = await importBibliography(user, b);
+        break;
+      case "citation.remove":
+        result = await removeFromBibliography(user, b);
+        break;
+      case "row.move":
+        result = await moveRow(user, pid(), b);
+        break;
+      case "rows.transfer": {
+        // Copy or move records into another database.
+        const p = await requirePage(user, pid());
+        await autoDatabaseSnapshot(user, p);
+        result = await transferRows(user, p.id, b);
+        break;
+      }
+      case "rows.bulk":
+        result = await bulkRows(user, pid(), b);
+        break;
+      case "row.create": {
+        await autoDatabaseSnapshot(user, await write());
+        const selectedTemplate = await selectedRowTemplate(pid(), b.templateId);
+        // A template opened for editing keeps its placeholders, with the
+        // properties' current names (modules/templates/record-template-apply.ts).
+        const template =
+          selectedTemplate && b.rawTemplate === true
+            ? { ...selectedTemplate, ...rawTemplate(selectedTemplate, (await database(pid())).fields) }
+            : selectedTemplate;
+        const given = z.record(z.string(), z.unknown()).parse(b.cells || {});
+        await assertFieldsWritable(user, await write(), (await database(pid())).fields, Object.keys(given));
+        // A date property without time takes no time (#327).
+        assertNoNewTimes((await database(pid())).fields, given);
+        // Tag-backed properties: tag names, new ones only where allowed (#79).
+        Object.assign(given, await tagCells(user, await write(), (await database(pid())).fields, given, true));
+        // Contacts: the display name from the names (modules/contacts/contacts.ts).
+        // A template fills only properties this person may change, like
+        // row.template.apply (modules/databases/field-access.ts).
+        // A template's date with a time keeps only its day for a property
+        // without time (#327).
+        const fromTemplate = template
+          ? withoutNewTimes(
+              (await database(pid())).fields,
+              stripCells(JSON.parse(template.cells) as Record<string, unknown>, await unwritableFieldIds(user, await write(), (await database(pid())).fields)),
+              typeof b.timeZone === "string" ? b.timeZone : undefined,
+            )
+          : {};
+        // Properties still without a value get their default (#411); a
+        // record made offline counts "Heute"/"Jetzt" from when it was made.
+        // "+ Neu" in a filtered view (#828): the values its filters ask for
+        // (modules/databases/filter-cells.ts, worked out by the app), each checked with
+        // this person's rights; one that does not pass is left out. Over the
+        // template's, under the ones given.
+        const fromFilters =
+          b.filterCells && typeof b.filterCells === "object" && !Array.isArray(b.filterCells)
+            ? await validFilterCells(
+                user,
+                await write(),
+                (await database(pid())).fields,
+                Object.fromEntries(Object.entries(b.filterCells as Record<string, unknown>).filter(([key]) => !(key in given))),
+              )
+            : {};
+        const withDefault = withDefaults((await database(pid())).fields, { ...fromTemplate, ...fromFilters, ...given }, {
+          creator: user.id,
+          timeZone: typeof b.timeZone === "string" ? b.timeZone : undefined,
+          now: creationTime(b.createdAt),
+        });
+        const cells = await contactCellsFor(pid(), (await database(pid())).fields, {}, withDefault, Object.keys(given));
+        // People in their property's shape (#535): a list with "Mehrere
+        // Personen", else one id – whatever the template or caller gave.
+        for (const f of (await database(pid())).fields)
+          if (f.type === "person" && cells[f.id] !== undefined && cells[f.id] !== null) cells[f.id] = personCell(f, personIds(cells[f.id]));
+        // Aliases follow their limits (modules/documents/aliases.ts).
+        const aliasProperty = aliasField((await database(pid())).fields);
+        if (aliasProperty && cells[aliasProperty.id] !== undefined)
+          cells[aliasProperty.id] = parseAliases(Array.isArray(cells[aliasProperty.id]) ? cells[aliasProperty.id] : aliasList(cells[aliasProperty.id]));
+        if (JSON.stringify(cells).length > 200000)
+          throw new HttpError(413, "Datensatz zu groß.");
+        // Records created offline bring their own id; a repeat is a no-op.
+        const rid = b.rowId ? uuid.parse(b.rowId) : id();
+        if (b.rowId) {
+          const existing = await one<{ page_id: string }>(
+            "SELECT page_id FROM rows WHERE id=?",
+            rid,
+          );
+          if (existing?.page_id === pid()) {
+            result = { id: rid };
+            break;
+          }
+          if (
+            existing ||
+            await one("SELECT 1 FROM row_trash WHERE id=?", rid)
+          )
+            throw new HttpError(409, "Diese Kennung ist bereits vergeben.");
+        }
+        await run(
+          "INSERT INTO rows(id,page_id,cells,position,created_by,updated_by) VALUES(?,?,?,?,?,?)",
+          rid,
+          pid(),
+          JSON.stringify(cells),
+          Date.now(),
+          user.id,
+          user.id,
+        );
+        if (template)
+          await replaceRowDocument(
+            rid,
+            b.rawTemplate === true
+              ? template.html
+              : (await fillNewRecord({ page: await write(), rowId: rid, template, actor: user, zone: typeof b.timeZone === "string" ? b.timeZone : undefined })),
+            user.id,
+          );
+        // A record made offline (#370): its document starts blank with the
+        // generation the device chose, so what was written in it offline
+        // (row.document.sync right after) and an editor still open there
+        // go on with the same document.
+        else if (b.rowId && b.documentGeneration !== undefined)
+          await run(
+            "INSERT INTO row_documents(row_id,state,html,generation) VALUES(?,?,?,?) ON CONFLICT DO NOTHING",
+            rid,
+            htmlState(""),
+            "<p></p>",
+            uuid.parse(b.documentGeneration),
+          );
+        await afterContactWrite(pid(), rid);
+        await rowCreated(user, await requirePage(user, pid()), rid);
+        result = { id: rid };
+        break;
+      }
+      case "row.document.sync": {
+        const synced = (await syncRowDocument(
+          user,
+          pid(),
+          uuid.parse(b.rowId),
+          b.generation,
+          b.update,
+          b.revision,
+        )) as { state: string };
+        {
+          const stored = await one<{ state: Uint8Array }>(
+            "SELECT state FROM row_documents WHERE row_id=?",
+            uuid.parse(b.rowId),
+          );
+          if (stored) {
+            const rowDoc = new Y.Doc();
+            Y.applyUpdate(rowDoc, stored.state);
+            await syncDocTasks(user, await requirePage(user, pid()), uuid.parse(b.rowId), rowDoc);
+            rowDoc.destroy();
+          }
+        }
+        result = { ...synced, state: liveDiff(synced.state, b.vector) };
+        const key = documentKey(pid(), uuid.parse(b.rowId), String(b.generation));
+        const update = String(b.update);
+        afterCommit.push(() => publishDocumentUpdate(key, update, liveClient(b.client)));
+        break;
+      }
+      case "row.snapshot":
+        result = await snapshotRow(user, pid(), uuid.parse(b.rowId));
+        break;
+      case "row.snapshot.restore":
+        await restoreRow(user, pid(), uuid.parse(b.rowId), b.snapshotId);
+        break;
+      case "row.template.save":
+        result = await saveRowTemplate(user, pid(), uuid.parse(b.rowId), b.name, b.replaceId);
+        break;
+      case "row.template.apply": {
+        // A record template on an existing record, by hand: fills empty
+        // properties and an empty document, or appends below the text.
+        const { input, page: p, row, template } = await prepareManualApply(user, pid(), b);
+        await autoDatabaseSnapshot(user, p);
+        const fieldsNow = (await database(pid())).fields;
+        const applied = await applyTemplate({
+          page: p,
+          row,
+          template,
+          actor: user,
+          mode: input.mode,
+          zone: input.timeZone,
+          snapshotId: input.snapshotId,
+          strict: true,
+          // Only properties this person may change, with values that fit.
+          keep: async (f, value) => {
+            try {
+              return (await validateCellPatch(user, p, fieldsNow, { [f.id]: value }))[f.id];
+            } catch {
+              return undefined;
+            }
+          },
+        });
+        if (Object.keys(applied.cells).length) {
+          const before = JSON.parse(String(row.cells));
+          const cells = await contactCellsFor(pid(), fieldsNow, before, { ...before, ...applied.cells }, Object.keys(applied.cells));
+          await run(
+            "UPDATE rows SET cells=?,updated_at=?,updated_by=?,version=version+1 WHERE id=?",
+            JSON.stringify(cells), nowText(),
+            user.id,
+            row.id,
+          );
+          await rowChanged(user, p, row.id, before, cells, fieldsNow);
+          await afterContactWrite(pid(), row.id);
+        }
+        result = { document: applied.document, cells: Object.keys(applied.cells) };
+        break;
+      }
+      case "row.template.default":
+        await manageRowTemplate(
+          user,
+          pid(),
+          b.templateId,
+          "default",
+          b.enabled === true,
+        );
+        break;
+      case "row.template.delete":
+        await manageRowTemplate(user, pid(), b.templateId, "delete");
+        break;
+      case "rows.import": {
+        await write();
+        const imported = z
+          .array(z.record(z.string(), z.unknown()))
+          .max(5000)
+          .parse(b.rows);
+        // Columns no property took become properties first (#779,
+        // modules/databases/import-mapping.ts) – with the right database.update needs to
+        // add one: writing the database page (above); an embedding never
+        // changes its source's properties (modules/databases/linked-databases.ts).
+        const newFields = importNewFields((await database(pid())).fields, b.newFields);
+        if (newFields.length) {
+          await autoDatabaseSnapshot(user, await write());
+          await run(
+            "UPDATE databases SET fields=?,version=version+1 WHERE page_id=?",
+            JSON.stringify([...(await database(pid())).fields, ...newFields]),
+            pid(),
+          );
+        }
+        await assertFieldsWritable(
+          user,
+          await write(),
+          (await database(pid())).fields,
+          new Set(imported.flatMap((cells) => Object.keys(cells))),
+        );
+        // Values missing from select properties become options (and a
+        // different letter case takes the option's spelling).
+        const options = addImportedOptions((await database(pid())).fields, imported);
+        const importFields = options.fields;
+        for (const cells of imported) validateImportedCells(importFields, cells, typeof b.timeZone === "string" ? b.timeZone : undefined);
+        if (options.added.length) {
+          await autoDatabaseSnapshot(user, await write());
+          await run(
+            "UPDATE databases SET fields=?,version=version+1 WHERE page_id=?",
+            JSON.stringify(importFields),
+            pid(),
+          );
+        }
+        // Optional: each record's document (HTML, sanitized), by the
+        // index of its record – the AI flashcards of a deck that reads a
+        // side from the documents (modules/ai/flashcards.ts, #342).
+        const documents = z
+          .array(z.string().max(200000).nullable())
+          .max(imported.length)
+          .optional()
+          .parse(b.documents);
+        result = { imported: imported.length, newOptions: options.added, ...(newFields.length ? { newFields: newFields.map((f) => f.id) } : {}) };
+        await forEachAsync(imported, async (cells, i) => {
+          const rid = id();
+          const html = documents?.[i] ? cleanHtml(documents[i]) : "";
+          await run(
+            "INSERT INTO rows(id,page_id,cells,position,created_by,updated_by,content) VALUES(?,?,?,?,?,?,?)",
+            rid,
+            pid(),
+            // Tag-backed properties create missing tags where allowed (#79);
+            // names that may not become tags are left out. Properties the
+            // file has no column for get their default (#411); an empty
+            // value of a column stays empty.
+            JSON.stringify(
+              withDefaults(importFields, await tagCells(user, await write(), importFields, cells, false), {
+                creator: user.id,
+                timeZone: typeof b.timeZone === "string" ? b.timeZone : undefined,
+                mode: "missing",
+              }),
+            ),
+            Date.now() + i,
+            user.id,
+            user.id,
+            html,
+          );
+          if (html) await run("INSERT INTO row_documents(row_id,state,html,generation) VALUES(?,?,?,?)", rid, htmlState(html), html, id());
+        });
+        break;
+      }
+      case "row.update": {
+        const p = await write();
+        const rid = uuid.parse(b.rowId),
+          row = await one<{
+            id: string;
+            version: number;
+            cells: string;
+            access: string;
+            created_by: string;
+          }>("SELECT * FROM rows WHERE id=? AND page_id=?", rid, pid());
+        if (!row) throw new HttpError(404, "Datensatz fehlt.");
+        await assertRowAccess(user, p, row, true);
+        await autoDatabaseSnapshot(user, p);
+        const before = JSON.parse(row.cells);
+        // An older version still applies when the properties it changes
+        // are as the person saw them (`base`, modules/databases/row-patch.ts): the newer
+        // version only changed others – e.g. their own save of the title
+        // a moment ago (#104).
+        if (
+          b.version !== row.version &&
+          !patchStillApplies(before, b.base, (b.cells as Record<string, unknown>) || {})
+        )
+          throw new HttpError(
+            409,
+            "Datensatz wurde geändert. Bitte neu laden.",
+          );
+        if (b.content !== undefined)
+          throw new HttpError(
+            400,
+            "Dokumentinhalt über den Dokumenteditor bearbeiten.",
+          );
+        const fieldsNow = (await database(pid())).fields;
+        const patch = await validateCellPatch(user, p, fieldsNow, b.cells || {}, before);
+        const cells = await contactCellsFor(pid(), fieldsNow, before, { ...before, ...patch }, Object.keys(patch));
+        if (JSON.stringify(cells).length > 200000)
+          throw new HttpError(413, "Datensatz zu groß.");
+        await run(
+          "UPDATE rows SET cells=?,content=COALESCE(?,content),updated_at=?,updated_by=?,version=version+1 WHERE id=?",
+          JSON.stringify(cells),
+          b.content === undefined
+            ? null
+            : z.string().max(200000).parse(b.content), nowText(),
+          user.id,
+          rid,
+        );
+        await rowChanged(user, p, rid, before, cells, fieldsNow);
+        await afterContactWrite(pid(), rid);
+        const titleField = fieldsNow[0]?.id || "title";
+        const [oldTitle, newTitle] = [cellText(before[titleField]), cellText(cells[titleField])];
+        if (oldTitle !== newTitle)
+          afterCommit.push(...await followRename(user, p.workspace_id, { pageId: p.id, rowId: rid }, oldTitle, newTitle));
+        break;
+      }
+      case "row.delete": {
+        const p = await write();
+        await requireRow(user, p.id, uuid.parse(b.rowId), true);
+        await autoDatabaseSnapshot(user, p);
+        await trashRow(user, p, uuid.parse(b.rowId));
+        await maintainRowOrders(pid());
+        break;
+      }
+      case "row.trash.restore":
+        result = await restoreTrashedRow(user, b);
+        break;
+      case "database.settings": {
+        // Optional settings (done rule, workflow, automations, sprints …).
+        const p = await write();
+        await autoDatabaseSnapshot(user, p);
+        const before = (await database(p.id)).fields;
+        const saved = await updateDatabaseSettings(user, p, before, b.settings);
+        // Progress properties follow the done rule.
+        const fieldsNow = prepareSubtaskFields(p, structuredClone(before), saved);
+        if (JSON.stringify(fieldsNow) !== JSON.stringify(before))
+          await run("UPDATE databases SET fields=? WHERE page_id=?", JSON.stringify(fieldsNow), p.id);
+        result = clientSettings(saved);
+        break;
+      }
+      case "database.recordLayout": {
+        const p = await write();
+        const fields = (await database(p.id)).fields;
+        // The title stays visible, unknown properties are dropped, the
+        // record page's order (#305) keeps known properties, each once.
+        const layout = cleanRecordLayout(recordLayoutSchema.parse(b.layout), fields);
+        // Kept in the database's versions like its other settings.
+        await autoDatabaseSnapshot(user, p);
+        await run(
+          "UPDATE databases SET record_layout=? WHERE page_id=?",
+          JSON.stringify(layout),
+          p.id,
+        );
+        await run("UPDATE pages SET updated_at=? WHERE id=?", nowText(), p.id);
+        result = layout;
+        break;
+      }
+      case "whiteboard.sync":
+        result = await syncWhiteboard(user, b);
+        break;
+      // Workflows (#168, modules/workflows/commands.ts).
+      case "workflow.sync":
+      case "workflow.draft":
+      case "workflow.validate":
+      case "workflow.activate":
+      case "workflow.pause":
+      case "workflow.test":
+      case "workflow.run":
+      case "workflow.run.cancel":
+      case "workflow.restore":
+      case "workflow.fromRule":
+      case "workflow.run.retry":
+      case "workflow.approve":
+      case "workflow.hook":
+      case "workflow.credential.set":
+      case "workflow.credential.remove":
+      case "workflow.import":
+      case "admin.workflowLimits":
+        result = await workflowCommand(user, action, b);
+        break;
+      // Sticky notes → database records (modules/whiteboards/whiteboard-to-records.ts).
+      case "whiteboard.toRecords":
+        result = await notesToRecords(user, b);
+        break;
+      case "dashboard.save":
+        result = await saveDashboard(await write(), b.tiles);
+        break;
+      // Notebooks: sheets, their order and paper, PDF import (modules/notebooks/notebook.ts).
+      case "notebook.paper":
+      case "notebook.sheet.add":
+      case "notebook.sheet.duplicate":
+      case "notebook.sheet.delete":
+      case "notebook.sheet.move":
+      case "notebook.sheet.paper":
+      case "notebook.import":
+      // PDFs kept beside the sheets (#392).
+      case "notebook.attach":
+      case "notebook.detach":
+      // The page overview (modules/notebooks/notebook-organize.ts).
+      case "notebook.sheet.meta":
+      case "notebook.sheet.links":
+      case "notebook.sheet.tapes":
+      case "notebook.outline":
+      case "notebook.outline.add":
+      case "notebook.sheets.duplicate":
+      case "notebook.sheets.delete":
+      case "notebook.trash.restore":
+        result = await notebookCommand(user, await write(), action, b);
+        break;
+      // Pictures, own stickers and paper templates of notebooks (modules/notebooks/notebook-library.ts).
+      case "notebook.pictures":
+        result = { pictures: await notebookPictures(user, b.pageId) };
+        break;
+      case "notebook.stickers":
+        result = { stickers: await listStickers(user, b.pageId) };
+        break;
+      case "notebook.sticker.save":
+        result = await saveSticker(user, b);
+        break;
+      case "notebook.sticker.rename":
+        result = await renameSticker(user, b);
+        break;
+      case "notebook.sticker.delete":
+        result = await deleteSticker(user, b);
+        break;
+      case "notebook.sticker.insert":
+        result = await insertSticker(user, b);
+        break;
+      case "notebook.templates":
+        result = { templates: await listTemplates(user, b.pageId) };
+        break;
+      case "notebook.template.update":
+        result = await updateTemplate(user, b);
+        break;
+      case "notebook.template.delete":
+        result = await deleteTemplate(user, b);
+        break;
+      // Copy or move sheets into another notebook: rights on both checked there.
+      case "notebook.sheets.transfer":
+        result = await transferSheets(user, b);
+        break;
+      case "row.access":
+        result = await setRowAccess(user, b);
+        break;
+      case "row.trash.purge":
+        result = await purgeTrashedRow(user, b);
+        break;
+      // Saved searches became collections (#86); the old actions stay.
+      case "search.save":
+        result = await saveSearchAsCollection(user, b);
+        break;
+      case "search.delete":
+        await deleteCollection(user, b.searchId);
+        break;
+      case "collection.create":
+        result = await createCollection(user, b);
+        break;
+      case "collection.update":
+        result = await updateCollection(user, b);
+        break;
+      case "collection.delete":
+        result = await deleteCollection(user, b.collectionId);
+        break;
+      case "collection.restore":
+        result = await restoreCollection(user, b.collectionId);
+        break;
+      case "collection.duplicate":
+        result = await duplicateCollection(user, b);
+        break;
+      case "collection.reorder":
+        await reorderCollections(user, b);
+        break;
+      case "favorite.row": {
+        const { row } = await requireRow(user, pid(), uuid.parse(b.rowId));
+        if (b.value)
+          await run(
+            "INSERT INTO row_favorites(user_id,row_id,page_id) VALUES(?,?,?) ON CONFLICT DO NOTHING",
+            user.id,
+            row.id,
+            pid(),
+          );
+        else
+          await run(
+            "DELETE FROM row_favorites WHERE user_id=? AND row_id=?",
+            user.id,
+            row.id,
+          );
+        break;
+      }
+      case "thread.create":
+      case "thread.reply":
+      case "thread.resolve":
+      case "thread.color":
+      case "thread.reanchor":
+      case "thread.edit":
+      case "thread.deleteMessage":
+      case "thread.react": {
+        result = await inlineCommentCommand(user, b);
+        // The open editors of the page or record fetch the threads (after the commit).
+        const threadPage = String(b.pageId),
+          threadRow = typeof b.rowId === "string" ? b.rowId : null;
+        afterCommit.push(() => threadsChanged(threadPage, threadRow));
+        break;
+      }
+      case "comment.react": {
+        const p = await requirePage(user, pid());
+        // Comments behind a journal PIN not entered stay as they are.
+        await requireUnlocked(user, p);
+        const commentId = uuid.parse(b.commentId);
+        const comment = await one<{ row_id: string | null }>(
+          "SELECT row_id FROM comments WHERE id=? AND page_id=?",
+          commentId,
+          p.id,
+        );
+        if (!comment) throw new HttpError(404, "Kommentar nicht gefunden.");
+        if (comment.row_id) await requireRow(user, p.id, comment.row_id);
+        const emoji = reactionEmoji.parse(b.emoji);
+        if (b.active === false)
+          await run(
+            "DELETE FROM comment_reactions WHERE comment_id=? AND user_id=? AND emoji=?",
+            commentId,
+            user.id,
+            emoji,
+          );
+        else {
+          if (
+            Number((await one<{ n: number }>("SELECT COUNT(DISTINCT emoji) n FROM comment_reactions WHERE comment_id=?", commentId))?.n || 0) >= 20 &&
+            !(await one("SELECT 1 FROM comment_reactions WHERE comment_id=? AND emoji=?", commentId, emoji))
+          )
+            throw new HttpError(400, "Zu viele verschiedene Reaktionen.");
+          await run(
+            "INSERT INTO comment_reactions(comment_id,user_id,emoji,created_at) VALUES(?,?,?,?) ON CONFLICT DO NOTHING",
+            commentId,
+            user.id,
+            emoji,
+            Date.now(),
+          );
+        }
+        result = { reactions: await commentReactions(user, commentId) };
+        break;
+      }
+      case "comment.create": {
+        const p = await requirePage(user, pid());
+        await requireUnlocked(user, p);
+        if (b.rowId) await requireRow(user, p.id, uuid.parse(b.rowId));
+        // Plain text, or formatted like text comments (#450): people and
+        // pages mentioned, attachments, link previews (modules/comments/comment-extras.ts).
+        const formatted = b.content == null ? null : await messageInput(b, p, user);
+        const body = formatted ? formatted.body : z.string().trim().min(1).max(5000).parse(b.body);
+        const commentId = id();
+        await run(
+          "INSERT INTO comments(id,page_id,row_id,author_id,body,rich_body) VALUES(?,?,?,?,?,?)",
+          commentId,
+          p.id,
+          b.rowId ? uuid.parse(b.rowId) : null,
+          user.id,
+          body,
+          formatted?.serialized ?? null,
+        );
+        result = { id: commentId };
+        const attachments = commentAttachments(formatted?.content).length;
+        await emitWebhook(p.workspace_id, "comment.created", { pageId: p.id, rowId: b.rowId ? uuid.parse(b.rowId) : null, text: body, ...(attachments ? { attachments } : {}) }, user.name);
+        await commentEvent(p.id, b.rowId ? uuid.parse(b.rowId) : null, user.id, { id: null, text: body, attachments });
+        if (b.rowId) await queueIssuePush(p.id, uuid.parse(b.rowId));
+        // Followers, the owner, the record's people, earlier commenters and
+        // whoever "@Name" names – not the whole workspace, and only who may
+        // read the page and the record (modules/comments/comment-recipients.ts). A
+        // mentioned person hears of it once, as a mention.
+        const commentRow = b.rowId ? uuid.parse(b.rowId) : null;
+        // Formatted: the mention nodes; plain: "@Name" in the text.
+        const mentioned = formatted
+          ? (await isGuest(user, p.workspace_id)) ? [] : commentMentions(formatted.content)
+          : await commentTextMentions(user, p, body);
+        const note = attachmentNote(formatted?.content);
+        // The comment's first words for the inbox – not from an encrypted space.
+        const excerpt = (await isEncryptedPage(p)) ? null : body;
+        for (const recipient of await commentRecipients(user, p, commentRow, mentioned)) {
+          const mention = mentioned.includes(recipient);
+          await run(
+            `INSERT INTO notifications(id,user_id,body,page_id,row_id,kind,${NOTIFICATION_FIELDS}) VALUES(?,?,?,?,?,?,${NOTIFICATION_FIELD_VALUES})`,
+            id(),
+            recipient,
+            (mention ? `${user.name} hat dich in einem Kommentar in „${p.title}“ erwähnt` : `${user.name} kommentiert „${p.title}“`) + note,
+            p.id,
+            commentRow,
+            mention ? "mention" : "comment",
+            ...notificationFields({ actorId: user.id, subtype: mention ? "comment_mention" : "comment", params: { actor: user.name, page: p.title }, excerpt }),
+          );
+          if (mention) await mentionWebhook(p.workspace_id, p.id, commentRow, recipient, user.name, user.id);
+        }
+        break;
+      }
+      case "comment.resolve": {
+        const p = await requirePage(user, pid(), true);
+        await requireUnlocked(user, p);
+        // A record's comment: only with access to the record (as react).
+        const commentId = uuid.parse(b.commentId);
+        const rowId =
+          (await one<{ row_id: string | null }>("SELECT row_id FROM comments WHERE id=? AND page_id=?", commentId, p.id))?.row_id ??
+          (await one<{ row_id: string | null }>("SELECT row_id FROM shared_comments WHERE id=? AND page_id=?", commentId, p.id))?.row_id;
+        if (rowId) await requireRow(user, p.id, rowId);
+        await run(
+          "UPDATE comments SET resolved=? WHERE id=? AND page_id=?",
+          b.resolved ? 1 : 0,
+          commentId,
+          p.id,
+        );
+        await run(
+          "UPDATE shared_comments SET resolved=? WHERE id=? AND page_id=?",
+          b.resolved ? 1 : 0,
+          commentId,
+          p.id,
+        );
+        break;
+      }
+      // Editing and deleting a page or record comment (#450), as text
+      // comments (modules/comments/inline-comments.ts thread.edit / thread.deleteMessage):
+      // only its author, with the version they saw; whoever may comment –
+      // read the page and the record – may do so. Newly mentioned people
+      // hear of an edit, nobody else; files the comment no longer has go
+      // to the file trash when nothing else uses them.
+      case "comment.edit":
+      case "comment.delete": {
+        const p = await requirePage(user, pid());
+        await requireUnlocked(user, p);
+        const commentId = uuid.parse(b.commentId);
+        const comment = await one<{ row_id: string | null; author_id: string | null; body: string; rich_body: string | null; version: number }>(
+          "SELECT row_id,author_id,body,rich_body,version FROM comments WHERE id=? AND page_id=?",
+          commentId,
+          p.id,
+        );
+        if (!comment) throw new HttpError(404, "Kommentar nicht gefunden.");
+        if (comment.row_id) await requireRow(user, p.id, comment.row_id);
+        if (comment.author_id !== user.id) throw new HttpError(403, "Nur eigene Kommentare können geändert werden.");
+        if (Number(comment.version) !== z.number().int().positive().parse(b.version))
+          throw new HttpError(409, "Dieser Kommentar wurde inzwischen geändert. Dein Entwurf bleibt erhalten.");
+        const stored = comment.rich_body ? richCommentSchema.parse(JSON.parse(comment.rich_body)) : null;
+        if (b.action === "comment.edit") {
+          const formatted = b.content == null ? null : await messageInput(b, p, user, stored);
+          const body = formatted ? formatted.body : z.string().trim().min(1).max(5000).parse(b.body);
+          await run(
+            "UPDATE comments SET body=?,rich_body=?,version=version+1,edited_at=? WHERE id=?",
+            body,
+            formatted?.serialized ?? null,
+            nowText(),
+            commentId,
+          );
+          // Only people the edit mentions anew, and only who may read the
+          // page and the record and do not hide comments
+          // (modules/comments/comment-recipients.ts mayHearComment).
+          const guest = await isGuest(user, p.workspace_id);
+          const mentionsOf = async (content: typeof stored, text: string) =>
+            content ? (guest ? [] : commentMentions(content)) : await commentTextMentions(user, p, text);
+          const before = new Set(await mentionsOf(stored, comment.body));
+          for (const recipient of new Set(await mentionsOf(formatted?.content ?? null, body)))
+            if (recipient !== user.id && !before.has(recipient) && await mayHearComment(recipient, p, comment.row_id)) {
+              await run(
+                `INSERT INTO notifications(id,user_id,body,page_id,row_id,kind,${NOTIFICATION_FIELDS}) VALUES(?,?,?,?,?,?,${NOTIFICATION_FIELD_VALUES})`,
+                id(),
+                recipient,
+                `${user.name} hat dich in einem Kommentar in „${p.title}“ erwähnt`,
+                p.id,
+                comment.row_id,
+                "mention",
+                ...notificationFields({ actorId: user.id, subtype: "comment_mention", params: { actor: user.name, page: p.title }, excerpt: (await isEncryptedPage(p)) ? null : body }),
+              );
+              await mentionWebhook(p.workspace_id, p.id, comment.row_id, recipient, user.name, user.id);
+            }
+          await trashDroppedAttachments(user, p, stored, formatted?.content ?? null);
+          result = { id: commentId, version: Number(comment.version) + 1 };
+        } else {
+          await run("DELETE FROM comment_reactions WHERE comment_id=?", commentId);
+          await run("DELETE FROM comments WHERE id=?", commentId);
+          await trashDroppedAttachments(user, p, stored, null);
+          result = { ok: true };
+        }
+        break;
+      }
+      case "row.appearance":
+        result = await setRowAppearance(user, b);
+        break;
+      case "row.recurrence":
+        result = await setRowRecurrence(user, b);
+        break;
+      case "row.repeat":
+        result = await setRowRepeat(user, b);
+        break;
+      case "page.owner":
+        result = await setPageOwner(user, b);
+        break;
+      case "page.review":
+        result = await setPageReview(user, b);
+        break;
+      case "page.aliases":
+        result = await setPageAliases(user, b);
+        break;
+      // Tags and custom properties (#70, modules/documents/page-properties-server.ts).
+      case "page.properties":
+      case "pages.tag":
+      case "tag.save":
+      case "tag.delete":
+      case "tag.merge":
+      case "tag.reorder":
+      case "property.save":
+      case "property.delete":
+      case "property.reorder":
+        result = await pagePropertiesCommand(user, action, b, write);
+        break;
+      // Scopes (#136, modules/documents/meta-scope-server.ts).
+      case "tag.scope":
+      case "property.scope":
+        result = await changeScope(user, action === "tag.scope" ? "tag" : "property", b);
+        break;
+      case "meta.usage":
+        result = await metaUsage(user, b);
+        break;
+      case "row.detachOccurrence":
+        result = await detachOccurrence(user, b);
+        break;
+      case "reminder.set":
+        result = await setDateReminder(user, b);
+        break;
+      // "Erinnern …" of a page or record (#810, modules/notifications/page-reminders.ts):
+      // the person's own, private reminders.
+      case "pageReminder.set":
+        result = await setPageReminder(user, b);
+        break;
+      case "pageReminder.delete":
+        result = await deletePageReminder(user, b);
+        break;
+      case "pageReminder.list":
+        result = await listPageReminders(user, b);
+        break;
+      case "notification.prefs":
+        result = await setNotificationPref(user, b);
+        break;
+      case "notification.read":
+        await run(
+          "UPDATE notifications SET read_at=? WHERE user_id=? AND read_at IS NULL", nowText(),
+          user.id,
+        );
+        break;
+      // Several at once: read, unread or remove; only your own.
+      case "notification.bulk":
+        result = await notificationBulk(user, b);
+        break;
+      // Single notifications: mark read/unread or remove; only your own.
+      case "notification.mark":
+      case "notification.delete": {
+        const nid = z.string().min(1).max(100).parse(b.notificationId);
+        const changed =
+          action === "notification.delete"
+            ? (await run(
+                "DELETE FROM notifications WHERE id=? AND user_id=?",
+                nid,
+                user.id,
+              )).changes
+            : (await run(
+                "UPDATE notifications SET read_at=? WHERE id=? AND user_id=?",
+                z.boolean().parse(b.read)
+                  ? new Date().toISOString().replace("T", " ").slice(0, 19)
+                  : null,
+                nid,
+                user.id,
+              )).changes;
+        if (!changed)
+          throw new HttpError(404, "Benachrichtigung nicht gefunden.");
+        break;
+      }
+      case "share.create":
+      case "share.revoke":
+      case "share.protect":
+        result = await manageShareLink(user, b);
+        break;
+      // Sharing and publishing a single record (#231, modules/publishing/record-share.ts).
+      case "record.shares":
+        result = await recordShares(user, b);
+        break;
+      case "record.share.create":
+      case "record.share.revoke":
+      case "record.share.protect":
+      case "record.share.fields":
+      case "record.publish":
+      case "record.publication.protect":
+        result = await recordShareCommand(user, action, b);
+        break;
+      case "publication.protect":
+        await protectPublication(await write(), protectionChanges(b));
+        break;
+      case "page.publish": {
+        const p = await write();
+        const enabled = z.boolean().parse(b.enabled);
+        await publishPage(
+          user,
+          p,
+          enabled,
+          z.boolean().optional().parse(b.includeChildren) ?? false,
+          z.boolean().optional().parse(b.allowCopy) ?? true,
+          z.boolean().optional().parse(b.autoChildren) ?? false,
+          z.boolean().optional().parse(b.externalLinkIcon),
+          // Page icon, font and done tasks for visitors (#526).
+          b.appearance === undefined ? undefined : publicAppearanceSchema.parse(b.appearance),
+        );
+        if (enabled) securityEvent("share.public", { actorId: user.id, detail: `page ${p.id}${b.includeChildren === true ? (b.autoChildren === true ? " with subpages, new ones automatically" : " with subpages") : ""}` });
+        break;
+      }
+      case "publication.copy":
+        result = await copyPublication(user, b);
+        break;
+      // The look of a publication and its own domain (modules/publishing/custom-domains.ts).
+      case "publication.theme":
+        result = await savePublicationTheme(user, b);
+        break;
+      case "domain.add":
+        result = await addDomain(user, b);
+        break;
+      case "domain.remove":
+        result = await removeDomain(user, b);
+        break;
+      // Block extensions (modules/marketplace/plugins.ts); registering is POST /api/plugins.
+      case "plugin.update":
+        result = await updatePlugin(user, b);
+        break;
+      case "plugin.delete":
+        result = await deletePlugin(user, b);
+        break;
+      case "form.update": {
+        const formPage = await write();
+        await database(pid());
+        const previous = await formSettings(pid()),
+          config =
+            b.config === undefined
+              ? previous?.config || formConfigSchema.parse({})
+              : cleanFormConfigTexts(formConfigSchema.parse(b.config));
+        const enabled = b.enabled === undefined ? previous?.enabled || 0 : b.enabled ? 1 : 0,
+          internal = b.internal === undefined ? (previous?.internal ?? 1) : b.internal ? 1 : 0;
+        // No public form in a journal with a PIN (modules/journal/journal-extras.ts).
+        if (enabled && !internal && await inPinJournal({ id: pid() })) throw new HttpError(423, PIN_JOURNAL_NOT_SHARED);
+        // A form that becomes public counts against who may share publicly
+        // (#819, modules/publishing/public-sharing.ts); one that stays public does not.
+        if (enabled && !internal && !(previous?.enabled && !previous.internal)) await assertMayPublish(user, formPage.workspace_id);
+        await run(
+          "INSERT INTO forms(page_id,token,enabled,internal,anonymous,config) VALUES(?,?,?,?,?,?) ON CONFLICT(page_id) DO UPDATE SET enabled=excluded.enabled,internal=excluded.internal,anonymous=excluded.anonymous,config=excluded.config",
+          pid(),
+          id(),
+          enabled,
+          internal,
+          b.anonymous === undefined
+            ? previous?.anonymous || 0
+            : b.anonymous
+              ? 1
+              : 0,
+          JSON.stringify(config),
+        );
+        break;
+      }
+      case "sprint.setup":
+      case "sprint.create":
+      case "sprint.update":
+      case "sprint.start":
+      case "sprint.complete":
+      case "sprint.delete":
+      case "sprint.points": {
+        const p = await write();
+        if (p.kind !== "database") throw new HttpError(400, "Keine Datenbank.");
+        await autoDatabaseSnapshot(user, p);
+        result = await sprintCommand(user, p, action, b);
+        break;
+      }
+      // Flashcards (docs/specs/flashcards.md, modules/study/study.ts): the card
+      // mapping needs write access; studying only read access – a rating
+      // changes the person's own learning state, not the database.
+      case "study.settings": {
+        const p = await write();
+        if (p.kind !== "database") throw new HttpError(400, "Keine Datenbank.");
+        result = await saveStudySettings(p, b);
+        break;
+      }
+      // Image occlusion cards from a notebook's tape (#814): a record in
+      // the deck, so write access to it.
+      case "study.occlusion.create":
+        result = await (await import("@/modules/study/study-tape-cards")).createTapeCards(user, await write(), b);
+        break;
+      case "study.queue":
+      case "study.review":
+      case "study.reviews":
+      case "study.reminder":
+      case "study.undo":
+      case "study.prefs":
+      case "study.history":
+      case "study.params":
+      case "study.optimize":
+      case "study.cards":
+      case "study.card":
+      case "study.card.undo":
+      case "study.info":
+      case "study.custom":
+      case "study.due":
+      case "study.stats":
+        result = await studyCommand(user, action, b);
+        break;
+      case "survey.save": {
+        // The survey builder saves questions (properties) and settings at once.
+        const p = await write();
+        if (p.kind !== "database") throw new HttpError(400, "Keine Datenbank.");
+        await autoDatabaseSnapshot(user, p);
+        result = await saveSurvey(p, b);
+        break;
+      }
+      case "recordView.save":
+        result = await saveRecordView(user, b);
+        break;
+      case "recordView.delete":
+        result = await deleteRecordView(user, b);
+        break;
+      case "git.setup":
+      case "git.disable":
+        result = await gitSetup(await write(), action);
+        break;
+      // Access token for the back-link comments (#184, modules/issues/git-backlinks.ts).
+      case "git.token":
+        result = await gitAccessCommand(user, await write(), b);
+        break;
+      // GitHub/GitLab/Forgejo issue sync: connections and database mappings.
+      case "issueSync.connect":
+      case "issueSync.disconnect":
+      case "issueSync.map":
+      case "issueSync.unmap":
+        result = await issueSyncCommand(user, action, b);
+        break;
+      case "time.start":
+      case "time.stop":
+      case "time.add":
+      case "time.delete":
+        result = await timeCommand(user, await requirePage(user, pid()), action, b);
+        break;
+      case "ticket.reply":
+        // A team answer to a customer request; e-mailed to the customer.
+        await write();
+        result = await teamReply(user, pid(), uuid.parse(b.rowId), b.body);
+        break;
+      case "form.submit":
+        await write();
+        await database(pid());
+        result = await saveFormSubmission(
+          pid(),
+          user,
+          z.record(z.string(), z.unknown()).parse(b.cells),
+          true,
+        );
+        break;
+      // Changes to who belongs to a workspace take turns per workspace
+      // (lockMembership): first the lock, then every check – also of the
+      // actor's own role, which a parallel command may be changing.
+      case "member.invite": {
+        await lockMembership(wid());
+        await requireMember(user, wid(), "owner");
+        limitInviter(user.id);
+        const email = z.email().parse(b.email).toLowerCase(),
+          role = z.enum(["editor", "viewer"]).parse(b.role);
+        // Workspace groups that come with it (#861, modules/workspaces/invite-groups.ts):
+        // inviting the address again replaces them, like the role.
+        const groupIds = await chosenInviteGroups(wid(), b.groupIds);
+        await run(
+          "INSERT INTO invites(id,workspace_id,email,role,created_by,guest,created_at,token,group_ids) VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(workspace_id,email) DO UPDATE SET role=excluded.role,guest=excluded.guest,created_at=excluded.created_at,token=COALESCE(invites.token,excluded.token),group_ids=excluded.group_ids",
+          id(),
+          wid(),
+          email,
+          role,
+          user.id,
+          b.guest === true ? 1 : 0,
+          Date.now(),
+          inviteToken(),
+          groupIds,
+        );
+        securityEvent("invite.created", { actorId: user.id, subject: email, detail: `${role}${b.guest === true ? " guest" : ""} workspace ${wid()}${groupIds ? ` groups ${(JSON.parse(groupIds) as string[]).join(",")}` : ""}` });
+        // An account whose address is confirmed (the rule of the take-over at
+        // sign-in, modules/auth/auth.ts acceptPendingInvites) becomes a member right
+        // away (#320): the inbox says so with "Öffnen" and "Verlassen", the
+        // open app finds the workspace with its next refresh. The answer
+        // stays the same either way, so it does not tell whether the address
+        // has an account; other addresses keep the invitation.
+        const invited = (await one<Invite>("SELECT * FROM invites WHERE workspace_id=? AND email=?", wid(), email))!;
+        const target = await one<{ id: string }>(
+          "SELECT id FROM users WHERE lower(email)=? AND email_verified=1 AND disabled=0 AND demo_until IS NULL AND subject NOT LIKE 'deleted:%' ORDER BY created_at LIMIT 1",
+          email,
+        );
+        const added = !!target && (await acceptInvite(target, invited));
+        if (added) afterCommit.push(() => import("@/modules/notifications/push").then((m) => m.dispatchPush()));
+        // With SMTP configured the person hears about it by e-mail (once a
+        // member, without the invitation's own link, which is used up).
+        {
+          const ws = await one<{ name: string }>("SELECT name FROM workspaces WHERE id=?", wid());
+          const token = target ? undefined : (await one<{ token: string }>("SELECT token FROM invites WHERE workspace_id=? AND email=?", wid(), email))?.token;
+          const invite = { email, inviter: user.name, workspace: ws?.name || "Flowplan", guest: b.guest === true, token };
+          if (mailAllowed(email))
+            afterCommit.push(async () => {
+              if (await queueInviteMail(invite)) void dispatchMail();
+            });
+        }
+        break;
+      }
+      // Invitation links for several people (#320, modules/workspaces/invite-links.ts).
+      case "inviteLink.create":
+        await lockMembership(wid());
+        await requireMember(user, wid(), "owner");
+        result = await createInviteLink(user, wid(), b);
+        break;
+      case "inviteLink.revoke":
+        await lockMembership(wid());
+        await requireMember(user, wid(), "owner");
+        result = await revokeInviteLink(user, wid(), uuid.parse(b.linkId));
+        break;
+      // Open invitations: withdraw (with the pages waiting for them) or send again.
+      case "invite.cancel":
+      case "invite.resend": {
+        await lockMembership(wid());
+        await requireMember(user, wid(), "owner");
+        const invite = await one<{ email: string; guest: number }>("SELECT email,guest FROM invites WHERE id=? AND workspace_id=?", uuid.parse(b.inviteId), wid());
+        if (!invite) throw new HttpError(404, "Einladung nicht gefunden.");
+        if (action === "invite.cancel") {
+          await run("DELETE FROM invite_grants WHERE workspace_id=? AND lower(email)=lower(?)", wid(), invite.email);
+          await run("DELETE FROM invites WHERE id=?", uuid.parse(b.inviteId));
+        } else {
+          const ws = await one<{ name: string }>("SELECT name FROM workspaces WHERE id=?", wid());
+          const page = await one<{ title: string }>(
+            "SELECT p.title FROM invite_grants g JOIN pages p ON p.id=g.resource_id WHERE g.workspace_id=? AND lower(g.email)=lower(?) AND p.deleted_at IS NULL",
+            wid(),
+            invite.email,
+          );
+          let token = (await one<{ token: string | null }>("SELECT token FROM invites WHERE id=?", uuid.parse(b.inviteId)))?.token;
+          if (!token) {
+            token = inviteToken();
+            await run("UPDATE invites SET token=? WHERE id=?", token, uuid.parse(b.inviteId));
+          }
+          const mail = { email: invite.email, inviter: user.name, workspace: ws?.name || "Flowplan", guest: !!invite.guest, page: invite.guest ? page?.title : undefined, token };
+          limitInviter(user.id);
+          if (!mailAllowed(invite.email)) throw new HttpError(429, "Zu viele Einladungen in kurzer Zeit. Bitte später erneut versuchen.");
+          await run("UPDATE invites SET created_at=? WHERE id=?", Date.now(), uuid.parse(b.inviteId));
+          afterCommit.push(async () => {
+            if (await queueInviteMail(mail)) void dispatchMail();
+          });
+          result = { mail: !!mailConfig() };
+        }
+        break;
+      }
+      case "member.role": {
+        // "The last owner stays" is read, then written: two owners demoting
+        // each other at once would both pass on PostgreSQL – one at a time.
+        await lockMembership(wid());
+        await requireMember(user, wid(), "owner");
+        const target = uuid.parse(b.userId),
+          role = z.enum(["owner", "editor", "viewer", "remove"]).parse(b.role);
+        const old = await one<{ role: string }>(
+          "SELECT role FROM members WHERE workspace_id=? AND user_id=?",
+          wid(),
+          target,
+        );
+        if (
+          old?.role === "owner" &&
+          role !== "owner" &&
+          (await all(
+            "SELECT user_id FROM members WHERE workspace_id=? AND role=?",
+            wid(),
+            "owner",
+          )).length <= 1
+        )
+          throw new HttpError(400, "Der letzte Eigentümer muss bleiben.");
+        if (role === "owner" && await isGuest({ id: target }, wid()))
+          throw new HttpError(
+            400,
+            "Gäste zuerst zu Mitgliedern machen, bevor sie Eigentümer werden.",
+          );
+        if (role === "remove") {
+          // Grants, groups and spaces go too: re-inviting starts afresh.
+          await removeFromWorkspace(target, wid(), user.id);
+        } else {
+          await run(
+            "UPDATE members SET role=? WHERE workspace_id=? AND user_id=?",
+            role,
+            wid(),
+            target,
+          );
+          securityEvent("role.changed", { actorId: user.id, severity: role === "owner" ? "warn" : "info", detail: `${target} → ${role} in workspace ${wid()}` });
+          // An SSO-managed membership keeps its source: the next SSO
+          // sign-in sets the mapped role again (modules/auth/sso-mappings.ts).
+        }
+        break;
+      }
+      // SSO groups → membership and groups of this workspace (modules/auth/sso-mappings.ts).
+      // Only instance admins map SSO groups: a mapping brings people of the
+      // whole instance into a workspace (and shows their addresses there).
+      case "sso.mapping.add":
+        await requireMember(user, wid(), "owner");
+        requireAdmin(user);
+        result = await addSsoMapping(wid(), b, user.id);
+        break;
+      case "sso.mapping.delete":
+        await requireMember(user, wid(), "owner");
+        requireAdmin(user);
+        await deleteSsoMapping(wid(), b.id, user.id);
+        break;
+      // The same for any workspace, from the administration.
+      case "admin.ssoMapping.add":
+        requireAdmin(user);
+        result = await addSsoMapping(wid(), b, user.id);
+        break;
+      case "admin.ssoMapping.delete":
+        requireAdmin(user);
+        await deleteSsoMapping(wid(), b.id, user.id);
+        break;
+      case "member.guest": {
+        await lockMembership(wid());
+        await requireMember(user, wid(), "owner");
+        const target = uuid.parse(b.userId),
+          guest = z.boolean().parse(b.guest);
+        const member = await one<{ role: string }>(
+          "SELECT role FROM members WHERE workspace_id=? AND user_id=?",
+          wid(),
+          target,
+        );
+        if (!member) throw new HttpError(404, "Mitglied nicht gefunden.");
+        if (guest && member.role === "owner")
+          throw new HttpError(400, "Eigentümer können keine Gäste sein.");
+        // A guest manages no space: their spaces go to the owner acting.
+        if (guest)
+          await run("UPDATE spaces SET owner_id=?,version=version+1 WHERE workspace_id=? AND owner_id=?", user.id, wid(), target);
+        if (guest)
+          await run(
+            "INSERT INTO workspace_guests(workspace_id,user_id) VALUES(?,?) ON CONFLICT DO NOTHING",
+            wid(),
+            target,
+          );
+        else
+          await run(
+            "DELETE FROM workspace_guests WHERE workspace_id=? AND user_id=?",
+            wid(),
+            target,
+          );
+        break;
+      }
+      // One page with a person, without the whole workspace (modules/workspaces/page-share.ts).
+      case "page.share":
+        result = sharedWithMail(await sharePage(user, b));
+        break;
+      case "page.shareUpdate":
+        result = await updatePageShare(user, b);
+        break;
+      // "Zugang für jemanden anfragen" (#528, modules/workspaces/share-requests.ts): a
+      // reader asks, those who may share decide – approving is page.share.
+      case "share.request":
+        result = await requestShare(user, b);
+        break;
+      case "share.request.withdraw":
+        result = await withdrawShareRequest(user, b);
+        break;
+      case "share.request.decide": {
+        const { shared, ...decided } = await decideShareRequest(user, b);
+        if (shared) sharedWithMail(shared);
+        result = decided;
+        break;
+      }
+      case "grant.set": {
+        const resource = uuid.parse(b.resourceId);
+        const p = await one<Page>("SELECT * FROM pages WHERE id=?", resource),
+          s = await one<Space>("SELECT * FROM spaces WHERE id=?", resource);
+        if (!p && !s) throw new HttpError(404, "Ressource fehlt.");
+        await lockMembership((p || s)!.workspace_id);
+        // Own access of a sub-space (#818): also by who manages it.
+        if (s?.parent_id && !p && (await canManageSpace(user, s))) await requireMember(user, s.workspace_id, "editor");
+        else await requireMember(user, (p || s)!.workspace_id, "owner");
+        // Widening access needs read access, as for page.share (#473):
+        // managing a workspace never opens other members' private spaces.
+        // Removing a grant stays open to every owner.
+        if (b.role !== "remove" && !(p ? await pageRole(user, p) : await spaceRole(user, s!)))
+          throw new HttpError(403, "Rechte vergibt nur, wer die Seite oder den Bereich selbst sehen darf.");
+        const uid = b.userId ? uuid.parse(b.userId) : "",
+          gid = b.groupId ? uuid.parse(b.groupId) : "";
+        if (!uid && !gid)
+          throw new HttpError(400, "Mitglied oder Gruppe erforderlich.");
+        if (
+          uid &&
+          !(await one(
+            "SELECT 1 FROM members WHERE workspace_id=? AND user_id=?",
+            (p || s)!.workspace_id,
+            uid,
+          ))
+        )
+          throw new HttpError(400, "Mitglied fehlt.");
+        if (
+          gid &&
+          !(await one(
+            "SELECT 1 FROM groups WHERE id=? AND workspace_id=?",
+            gid,
+            (p || s)!.workspace_id,
+          ))
+        )
+          throw new HttpError(400, "Gruppe fehlt.");
+        await run(
+          "DELETE FROM grants WHERE resource_id=? AND user_id=? AND group_id=?",
+          resource,
+          uid,
+          gid,
+        );
+        // Bound to the resource it is for: the page (as checked above) or the space.
+        if (b.role !== "remove")
+          await run(
+            "INSERT INTO grants(resource_id,user_id,group_id,role,resource_kind,workspace_id) VALUES(?,?,?,?,?,?)",
+            resource,
+            uid,
+            gid,
+            z.enum(["editor", "viewer"]).parse(b.role),
+            p ? "page" : "space",
+            (p || s)!.workspace_id,
+          );
+        break;
+      }
+      case "group.create": {
+        await requireMember(user, wid(), "owner");
+        const gid = id();
+        await run("INSERT INTO groups VALUES(?,?,?)", gid, wid(), str.parse(b.name));
+        result = { id: gid };
+        break;
+      }
+      // Rename and delete a group, where it is used, and who has access to
+      // a space (#816, modules/workspaces/workspace-groups.ts).
+      case "group.rename":
+        result = await renameGroup(user, b);
+        break;
+      case "group.delete":
+        result = await deleteGroup(user, b);
+        break;
+      case "group.usage":
+        result = await groupUsage(user, b);
+        break;
+      case "space.access":
+        result = await spaceAccess(user, b);
+        break;
+      case "group.member": {
+        const gid = uuid.parse(b.groupId),
+          g = await one<{ workspace_id: string }>(
+            "SELECT * FROM groups WHERE id=?",
+            gid,
+          );
+        if (!g) throw new HttpError(404, "Gruppe fehlt");
+        await lockMembership(g.workspace_id);
+        await requireMember(user, g.workspace_id, "owner");
+        const uid = uuid.parse(b.userId);
+        if (
+          !(await one(
+            "SELECT 1 FROM members WHERE workspace_id=? AND user_id=?",
+            g.workspace_id,
+            uid,
+          ))
+        )
+          throw new HttpError(400, "Mitglied fehlt");
+        // Joining a group that holds grants on private content one cannot
+        // see would open it (#473): owners manage the members of every
+        // group, but add themselves only where it gives no new read access.
+        if (b.enabled && uid === user.id && !(await canJoinGroup(user, gid, g.workspace_id)))
+          throw new HttpError(403, "Diese Gruppe hat Rechte auf private Inhalte, die du nicht sehen darfst. Du kannst dich nicht selbst hinzufügen.");
+        if (b.enabled)
+          await run("INSERT INTO group_members VALUES(?,?) ON CONFLICT DO NOTHING", gid, uid);
+        else
+          await run(
+            "DELETE FROM group_members WHERE group_id=? AND user_id=?",
+            gid,
+            uid,
+          );
+        break;
+      }
+      case "template.save": {
+        const p = await write();
+        const payload = await pageTemplatePayload(user, p);
+        const templateId = id();
+        if (payload.length > 20_000_000)
+          throw new HttpError(413, "Vorlage zu groß.");
+        // The scope (#136): the page's space by default, `spaceId: null` the
+        // whole workspace – then only with the workspace's tags and
+        // definitions (refused, or without the space's: `spaceMeta: "remove"`).
+        const templateSpace = b.spaceId === null ? null : b.spaceId === undefined ? p.space_id : uuid.parse(b.spaceId);
+        if (templateSpace && templateSpace !== p.space_id)
+          throw new HttpError(400, "Eine Vorlage gehört zum Bereich ihrer Seite oder zum ganzen Arbeitsbereich.");
+        await requireTemplateScope(user, p.workspace_id, templateSpace, b.private ? "private" : "workspace");
+        let storedPayload = payload;
+        if (!templateSpace) {
+          const refs = await templateSpaceRefs(payload, p.workspace_id, p.space_id);
+          if (refs.length && b.spaceMeta !== "remove") throw new HttpError(409, spaceRefsMessage(refs));
+          if (refs.length) storedPayload = await stripSpaceRefs(payload, refs);
+        }
+        await run(
+          "INSERT INTO templates(id,workspace_id,space_id,name,kind,payload,created_by,visibility,category) VALUES(?,?,?,?,?,?,?,?,?)",
+          templateId,
+          p.workspace_id,
+          templateSpace,
+          str.parse(b.name),
+          p.kind,
+          storedPayload,
+          user.id,
+          b.private ? "private" : "workspace",
+          z
+            .enum(templateCategoryIds)
+            .or(z.literal(""))
+            .catch("")
+            .parse(b.category ?? ""),
+        );
+        const quota = await quotaCheckpoint(p.workspace_id);
+        await captureTemplateFiles(user, templateId, storedPayload);
+        await quota();
+        result = { id: templateId };
+        break;
+      }
+      // Editing a saved page template's content (#461, modules/templates/template-drafts.ts).
+      case "template.draft":
+        result = await openTemplateDraft(user, b);
+        break;
+      case "template.draft.discard":
+        result = await discardTemplateDraft(user, b);
+        break;
+      case "template.content": {
+        const template = await requireEditableTemplate(user, wid(), b.templateId, b.version);
+        const p = await write();
+        await requirePlaintext(p);
+        result = await replaceTemplateContent(user, template, p, await pageTemplatePayload(user, p), b);
+        break;
+      }
+      case "template.copy":
+        result = await copyPageTemplate(user, b);
+        break;
+      case "template.dependencies":
+        result = await pageTemplateDependencies(user, b);
+        break;
+      // The properties the "New page" dialog offers for a template (#653).
+      case "template.properties":
+        result = await pageTemplateProperties(user, b);
+        break;
+      case "template.purge":
+        result = await purgeTemplate(user, b);
+        break;
+      case "template.update":
+      case "template.delete":
+      case "template.restore":
+        result = await managePageTemplate(user, b);
+        break;
+      case "template.apply": {
+        const p = await write();
+        const template = await requireTemplate(user, b.templateId, p.workspace_id);
+        if (p.kind === "database" && b.version !== (await database(p.id)).version)
+          throw new HttpError(
+            409,
+            "Die Datenbank wurde zwischenzeitlich geändert. Bitte neu laden.",
+          );
+        result = await applyPageTemplate(user, p, template, true, parseMetaPlan(b.meta));
+        break;
+      }
+      case "page.fromShare": {
+        // "Teilen an Flowplan": text and link from another app as a page.
+        await requireMember(user, wid(), "editor");
+        const sid = uuid.parse(b.spaceId);
+        const shareSpace = await one<Space>("SELECT * FROM spaces WHERE id=? AND workspace_id=? AND deleted_at IS NULL", sid, wid());
+        if (!shareSpace) throw new HttpError(404, "Bereich nicht gefunden.");
+        // A page (or bookmark) lands in the space: only for those who may
+        // write there, as with page.create. A record goes into its database,
+        // whose rights requirePage checks below.
+        if (b.as !== "record" && !["editor", "owner"].includes(await spaceRole(user, shareSpace) || ""))
+          throw new HttpError(403, "Kein Zugriff auf Bereich.");
+        const shared = z
+          .object({
+            title: z.string().max(300).optional(),
+            text: z.string().max(20_000).optional(),
+            url: z.string().max(2000).optional(),
+          })
+          .parse(b);
+        const esc = (v: string) =>
+          v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+        // Apps often put the link into the text as well.
+        const link = shared.url || shared.text?.match(/https?:\/\/\S+/)?.[0] || "";
+        const text = (shared.text || "").replace(link, "").trim();
+        const safeLink = /^https?:\/\//.test(link) ? link : "";
+        const html = cleanHtml(
+          [
+            ...text.split(/\n{2,}/).filter(Boolean).map((p) => `<p>${esc(p).replace(/\n/g, "<br>")}</p>`),
+            safeLink ? `<p><a href="${esc(safeLink)}">${esc(safeLink)}</a></p>` : "",
+          ].join(""),
+        );
+        const title =
+          shared.title?.trim() ||
+          text.split("\n")[0].slice(0, 120) ||
+          (safeLink ? new URL(safeLink).hostname : "Geteilt");
+        // Clipped article text (from /api/clip) follows the link.
+        const article = typeof b.article === "string" ? cleanHtml(b.article.slice(0, 250_000)) : "";
+        const body = article ? `${html}<hr>${article}` : html;
+        if (b.as === "record") {
+          const target = await requirePage(user, uuid.parse(b.databaseId));
+          if (target.workspace_id !== wid()) throw new HttpError(400, "Nur innerhalb eines Arbeitsbereichs.");
+          result = await captureRecord(user, { pageId: target.id, title: shared.title, text: shared.text, url: shared.url, article: article || undefined });
+          break;
+        }
+        if (b.as === "bookmark") {
+          if (!safeLink) throw new HttpError(400, "Ein Lesezeichen braucht einen Link.");
+          const db = await bookmarksDatabase(wid(), sid, user.id);
+          // The bookmarks database may lie below a journal with a PIN, or
+          // be locked (as for every other write, see write() above).
+          const dbPage = await requirePage(user, db, true);
+          await requireUnlocked(user, dbPage);
+          if (dbPage.locked) throw new HttpError(409, "Diese Seite ist gesperrt.");
+          const saved = await addBookmarks(
+            db,
+            user.id,
+            [{ title: title.slice(0, 300), url: safeLink, note: text.slice(0, 2000), content: article }],
+            await hiddenRowIds(user, dbPage),
+          );
+          if (!saved.added) throw new HttpError(409, "Dieser Link ist schon unter den Lesezeichen.");
+          result = { id: db, rowId: saved.ids[0] };
+          break;
+        }
+        const created = await createPage(wid(), sid, user.id, title.slice(0, 200), "document");
+        await run("UPDATE documents SET html=?,state=? WHERE page_id=?", body, htmlState(body), created);
+        result = { id: created };
+        break;
+      }
+      case "page.toRecord": {
+        // A file page's file goes into a Files property (#905, modules/files/file-records.ts).
+        const moved = await pageToRecord(user, pid(), uuid.parse(b.databaseId), fileFieldChoiceSchema.parse({ fileField: b.fileField, createFileField: b.createFileField }));
+        afterCommit.push(...moved.publish);
+        result = moved.result;
+        break;
+      }
+      // Several pages into a database (#926): what changes, then the move.
+      case "pages.toRecordsPlan":
+      case "pages.toRecords": {
+        if (Array.isArray(b.pageIds) && b.pageIds.length > PAGES_BULK_MAX) throw new HttpError(400, "Höchstens 1000 Seiten auf einmal.");
+        const ids = [...new Set(z.array(uuid).min(1).max(PAGES_BULK_MAX).parse(b.pageIds))];
+        await requireMember(user, wid());
+        if (action === "pages.toRecordsPlan") {
+          result = await pagesToRecordsPlan(user, wid(), ids);
+          break;
+        }
+        const moved = await pagesToRecords(user, wid(), ids, uuid.parse(b.databaseId), fileFieldChoiceSchema.parse({ fileField: b.fileField, createFileField: b.createFileField }));
+        afterCommit.push(...moved.publish);
+        result = moved.result;
+        break;
+      }
+      case "record.toPage": {
+        // The reverse: a record becomes a page (modules/databases/record-to-page.ts).
+        const moved = await recordToPage(user, pid(), uuid.parse(b.rowId), {
+          spaceId: uuid.parse(b.spaceId),
+          parentId: b.parentId ? uuid.parse(b.parentId) : null,
+          keepProperties: b.keepProperties !== false,
+        });
+        afterCommit.push(...moved.publish);
+        result = moved.result;
+        break;
+      }
+      case "capture.record":
+        result = await captureRecord(user, b);
+        break;
+      case "capture.target":
+        result = await setCaptureTarget(user, wid(), b.pageId ? uuid.parse(b.pageId) : null);
+        break;
+      case "bookmarks.import": {
+        await requireMember(user, wid(), "editor");
+        const sid = uuid.parse(b.spaceId);
+        const importSpace = await one<Space>("SELECT * FROM spaces WHERE id=? AND workspace_id=? AND deleted_at IS NULL", sid, wid());
+        if (!importSpace) throw new HttpError(404, "Bereich nicht gefunden.");
+        // The bookmarks database is created in the space – rights first.
+        if (!["editor", "owner"].includes(await spaceRole(user, importSpace) || ""))
+          throw new HttpError(403, "Kein Zugriff auf Bereich.");
+        const items = parseBookmarksHtml(z.string().max(20_000_000).parse(b.html));
+        if (!items.length) throw new HttpError(400, "In der Datei wurden keine Lesezeichen gefunden.");
+        const db = await bookmarksDatabase(wid(), sid, user.id);
+        const dbPage = await requirePage(user, db, true);
+        await requireUnlocked(user, dbPage);
+        if (dbPage.locked) throw new HttpError(409, "Diese Seite ist gesperrt.");
+        const saved = await addBookmarks(db, user.id, items, await hiddenRowIds(user, dbPage));
+        result = { id: db, added: saved.added, skipped: saved.skipped };
+        break;
+      }
+      case "calendar.feed":
+        result = await createCalendarFeed(user, pid(), z.string().max(100).parse(b.viewId));
+        break;
+      case "calendar.feed.revoke":
+        await revokeCalendarFeed(user, pid(), z.string().max(100).parse(b.viewId));
+        break;
+      case "calendar.caldav":
+        result = await createCalDavAccess(user, pid(), z.string().max(100).parse(b.viewId));
+        break;
+      case "calendar.caldav.revoke":
+        await revokeCalDavAccess(user, pid(), z.string().max(100).parse(b.viewId));
+        break;
+      // Google / Microsoft 365 calendar sync, per person (modules/calendar/calendar-sync.ts).
+      case "calendarSync.map":
+        result = await saveCalendarMapping(user, b);
+        break;
+      case "calendarSync.unmap":
+        await deleteCalendarMapping(user, b);
+        break;
+      case "calendarSync.disconnect":
+        await disconnectCalendar(user, b);
+        break;
+      // A meeting note for an appointment of a journal day (modules/meetings/meeting-notes.ts).
+      case "meeting.note":
+        result = await createMeetingNote(user, b);
+        break;
+      case "token.create":
+        result = await createApiToken(user, b);
+        break;
+      case "token.revoke":
+        await revokeApiToken(user, b.id);
+        break;
+      case "webhook.delete":
+        await deleteWebhook(user, b);
+        break;
+      // E-mail inbound capture, by workspace owners (modules/capture/inbound-mail.ts).
+      case "inbound.save":
+        result = await saveInboundAddress(user, b);
+        break;
+      case "inbound.rotate":
+        result = await rotateInboundToken(user, b);
+        break;
+      case "inbound.delete":
+        result = await deleteInboundAddress(user, b);
+        break;
+      case "admin.user": {
+        requireAdmin(user);
+        const uid = uuid.parse(b.userId);
+        if (uid === user.id)
+          throw new HttpError(
+            400,
+            "Eigenes Konto kann nicht deaktiviert werden.",
+          );
+        await setUserDisabled(uid, !!b.disabled);
+        securityEvent("admin.user", { actorId: user.id, detail: `${b.disabled ? "disabled" : "enabled"} ${uid}` });
+        break;
+      }
+      case "admin.quota": {
+        requireAdmin(user);
+        const quota = z
+          .number()
+          .int()
+          .min(0)
+          .max(10_000_000)
+          .nullable()
+          .parse(b.quotaMb);
+        await setWorkspaceQuota(uuid.parse(b.workspaceId), quota);
+        break;
+      }
+      // Accounts with e-mail and password: admin right, reset link.
+      case "admin.localAdmin": {
+        requireAdmin(user);
+        const uid = uuid.parse(b.userId);
+        if (uid === user.id && !b.admin)
+          throw new HttpError(400, "Das eigene Admin-Recht kann nur eine andere Person entziehen.");
+        await setLocalAdmin(uid, b.admin === true);
+        securityEvent(b.admin === true ? "admin.granted" : "admin.revoked", { actorId: user.id, detail: `local account ${uid}` });
+        break;
+      }
+      // Lost phone: the authenticator app of an account is turned off.
+      case "admin.twoFactorReset":
+        requireAdmin(user);
+        await adminResetTwoFactor(uuid.parse(b.userId));
+        securityEvent("admin.user", { actorId: user.id, detail: `two-factor reset ${b.userId}` });
+        break;
+      // Without e-mail (#405, modules/auth/email-change.ts): the address of an
+      // account with e-mail and password, in the activity log with both.
+      case "admin.changeEmail":
+        requireAdmin(user);
+        result = await adminChangeEmail(user, uuid.parse(b.userId), b, contentLocale());
+        break;
+      case "admin.resetLink":
+        requireAdmin(user);
+        result = { url: await adminResetLink(uuid.parse(b.userId)) };
+        securityEvent("admin.user", { actorId: user.id, detail: `password reset link ${b.userId}` });
+        break;
+      // "Konto anlegen" (#433, modules/auth/account-create.ts): an account with
+      // e-mail and password for someone else, and its link once more.
+      case "admin.createAccount":
+        requireAdmin(user);
+        result = await adminCreateAccount(user, b, contentLocale());
+        break;
+      case "admin.accountLink":
+        requireAdmin(user);
+        result = await adminResendWelcome(user, uuid.parse(b.userId), contentLocale());
+        break;
+      // Accounts with an unconfirmed address (#436,
+      // modules/auth/unconfirmed-deletion.ts): the dialog's numbers, marking for
+      // deletion and cancelling; the person's own link once more.
+      case "admin.unconfirmedPlan":
+        requireAdmin(user);
+        result = await unconfirmedPlan(user, b, contentLocale());
+        break;
+      case "admin.unconfirmedMark":
+        requireAdmin(user);
+        result = await markUnconfirmed(user, b, contentLocale());
+        break;
+      case "admin.unconfirmedCancel":
+        requireAdmin(user);
+        await cancelUnconfirmed(user, uuid.parse(b.userId));
+        break;
+      case "account.keepLink":
+        result = await resendKeepLink(user, contentLocale());
+        break;
+      case "admin.revoke":
+        requireAdmin(user);
+        await run("DELETE FROM sessions WHERE user_id=?", uuid.parse(b.userId));
+        securityEvent("session.revoked", { actorId: user.id, detail: `all sessions of ${b.userId}` });
+        break;
+      default:
+        throw new HttpError(400, "Unbekannte Aktion.");
+    }
+    // A change of one record answers with the record's version after it –
+    // automations included –, so the next change of the same record can
+    // carry it right away (modules/databases/row-queue.ts, #104).
+    if (rowVersionActions.has(action) && typeof b.rowId === "string" && result && typeof result === "object" && !Array.isArray(result)) {
+      const changed = await one<{ version: number }>("SELECT version FROM rows WHERE id=?", b.rowId);
+      if (changed) result = { ...result, rowVersion: changed.version };
+    }
+    // Content changes: who edited, and followers are told.
+    if (editActions.has(action) && typeof b.pageId === "string")
+      await recordPageEdit(user, b.pageId);
+    // A changed record is a change of its database: "Recently updated" on
+    // the start page and the page lists sort by the database's time (#369).
+    if (recordEditActions.has(action) && typeof b.pageId === "string")
+      await run("UPDATE pages SET updated_at=? WHERE id=? AND kind='database'", nowText(), b.pageId);
+    // Workflows: a page's content or title changed (debounced, modules/workflows/hooks.ts).
+    if ((action === "document.sync" || action === "whiteboard.sync") && typeof b.pageId === "string" && b.update)
+      await pageChangedEvent(b.pageId, user.id, ["content"]);
+    if (action === "page.update" && typeof b.pageId === "string" && (b.patch as { title?: unknown } | undefined)?.title !== undefined)
+      await pageChangedEvent(b.pageId, user.id, ["title"]);
+    // Whoever creates a page follows it.
+    const createdId = (result as { id?: unknown } | null)?.id;
+    if (action === "page.create" && typeof createdId === "string" && !user.apiScope)
+      await setFollowing(user, createdId, true);
+    if (
+      ![
+        // Written with the old and new address (modules/auth/email-change.ts).
+        "admin.changeEmail",
+        // Written with the new account and its address (modules/auth/account-create.ts).
+        "admin.createAccount",
+        // Written as approved or declined (modules/workspaces/share-requests.ts).
+        "share.request.decide",
+        // Written per account with the address and the day (modules/auth/unconfirmed-deletion.ts).
+        "admin.unconfirmedPlan",
+        "admin.unconfirmedMark",
+        "admin.unconfirmedCancel",
+        // Written per change (modules/admin/limits-file.ts); a dry run changes nothing.
+        "admin.limitsImport",
+        // Written with the names and what went (modules/workspaces/workspace-groups.ts);
+        // the other two only read.
+        "group.rename",
+        "group.delete",
+        "group.usage",
+        "space.access",
+        // Only reads what a template would bring (#653).
+        "template.properties",
+        // Only reads what moving pages into a database would change (#926).
+        "pages.toRecordsPlan",
+        // Written once per import (modules/admin/settings-file.ts); a dry run changes nothing.
+        "admin.settingsImport",
+        "document.sync",
+        "document.markdown",
+        "row.document.sync",
+        "whiteboard.sync",
+        "workflow.sync",
+        "workflow.validate",
+        "notification.read",
+        "favorite",
+        "favorite.today",
+        // Studying is private (docs/specs/flashcards.md §13.3): no trace in
+        // the activity log.
+        "study.queue",
+        "study.review",
+        "study.reviews",
+        "study.reminder",
+        "study.undo",
+        // Own reminders are private (#810): no trace in the activity log.
+        "pageReminder.set",
+        "pageReminder.delete",
+        "pageReminder.list",
+        "study.prefs",
+        "study.history",
+        "study.params",
+        "study.optimize",
+        "study.cards",
+        "study.card",
+        "study.card.undo",
+        "study.info",
+        "study.custom",
+        "study.due",
+        "study.stats",
+      ].includes(action) &&
+      // Favourites of a selection: as unaudited as a single favourite.
+      !(action === "pages.bulk" && (b.operation === "favorite" || b.operation === "unfavorite"))
+    )
+      await audit(
+        user.id,
+        action,
+        // The first id the input names – ids are strings: String() of
+        // another value from the body ({"toString":0}) would throw.
+        [b.pageId, b.spaceId, b.workspaceId, b.userId].find((value): value is string => typeof value === "string" && value !== "") ?? "",
+      );
+    return result;
+  };
+  // Files copied by a command count towards the person's storage.
+  const checked = async () => {
+    const check = await userStorageCheckpoint(user);
+    const value = await execute();
+    await check();
+    return value;
+  };
+  // Commands that may end the Git export of a space: its working copy goes
+  // once the settings are gone.
+  if (GIT_EXPORT_ENDS.has(action)) afterCommit.push(sweepSpaceGitCopies);
+  const applied = async () => {
+    await keyed?.begin(action);
+    const value = await checked();
+    await keyed?.end(value, action);
+    return value;
+  };
+  // Commands that check a secret (a journal PIN) keep the count of wrong
+  // ones although they refuse (modules/platform/db.ts refuseKeeping).
+  const keeps = KEEPS_REFUSALS.get(action);
+  const result = withinTransaction
+    ? await applied()
+    : keeps
+      ? await transactionKeepingRefusals(applied, user, keeps(user, b))
+      : await transaction(applied, user);
+  try {
+    await commandWebhooks(action, b, result, user.name);
+  } catch (error) {
+    console.error("Webhook-Ereignis fehlgeschlagen", error);
+  }
+  // What it means for the checklist "Erste Schritte" (modules/onboarding/getting-started.ts).
+  try {
+    await gettingStartedAfterCommand(user, action, b, result);
+  } catch (error) {
+    console.error("Checkliste „Erste Schritte“ nicht aktualisiert", error);
+  }
+  for (const task of afterCommit)
+    try {
+      await task();
+    } catch (error) {
+      console.error("Nachlauf eines Befehls fehlgeschlagen", error);
+    }
+  return result;
+}
+// page.import: the text's format, and its conversion ahead of the
+// transaction – of the text the command will most likely take (the
+// Markdown without its frontmatter when it has one; the command converts
+// again in the rare case it keeps the frontmatter as text).
+function pageImportFormat(format: unknown): ImportFormat {
+  return format === "html" ? "html" : format === "markdown" ? "markdown" : "text";
+}
+async function pageImportConversion(user: Identity, b: Record<string, unknown>) {
+  await requireMember(user, uuid.parse(b.workspaceId), "editor");
+  const content = z.string().max(2_000_000).parse(b.content);
+  str.parse(b.title);
+  const front = b.format === "markdown" ? splitFrontmatter(content) : null;
+  const text = front && Object.keys(front.data).length > 0 ? front.body : content;
+  return { text, converted: await importDocument(pageImportFormat(b.format), text, { owner: user.id }) };
+}
+// One emoji (with modifiers and joiners), nothing else.
+const reactionEmoji = z
+  .string()
+  .max(32)
+  .regex(/^(?:\p{Extended_Pictographic}|\p{Emoji_Presentation}|\p{Regional_Indicator}|\p{Emoji_Modifier}|\u200d|\ufe0f)+$/u, "Nur ein Emoji.");
+export async function commentReactions(user: Identity, commentId: string) {
+  const rows = await all<{ emoji: string; user_id: string; name: string }>(
+    "SELECT r.emoji,r.user_id,u.name FROM comment_reactions r JOIN users u ON u.id=r.user_id WHERE r.comment_id=? ORDER BY r.created_at",
+    commentId,
+  );
+  const byEmoji = new Map<string, { emoji: string; count: number; mine: boolean; names: string[] }>();
+  for (const row of rows) {
+    const entry = byEmoji.get(row.emoji) || { emoji: row.emoji, count: 0, mine: false, names: [] };
+    entry.count++;
+    entry.names.push(row.name);
+    if (row.user_id === user.id) entry.mine = true;
+    byEmoji.set(row.emoji, entry);
+  }
+  return [...byEmoji.values()];
+}
+// Commands whose refusals keep their bookkeeping (wrong PINs counted,
+// modules/journal/journal-extras.ts): run in transactionKeepingRefusals, with the locks
+// their checks take (held until the count is committed).
+const pinLocks = (user: Identity, b: Record<string, unknown>) => (typeof b.pageId === "string" ? [pinAttemptKey(user, b.pageId)] : []);
+const KEEPS_REFUSALS = new Map<string, (user: Identity, b: Record<string, unknown>) => string[]>([
+  ["journal.unlock", pinLocks],
+  ["journal.lock", pinLocks],
+]);
+// Commands that change one record (`rowId`) under its version.
+const rowVersionActions = new Set([
+  "row.update",
+  "row.appearance",
+  "row.recurrence",
+  "row.repeat",
+  "row.detachOccurrence",
+  "row.move",
+  "row.schedule",
+]);
+// Commands that change a page's content (`pageId`): recorded as an edit
+// (modules/documents/page-activity.ts); "My activity" counts them from the activity log
+// (modules/home/my-activity.ts).
+// Actions that change a database's records (#369).
+const recordEditActions = new Set([
+  "row.create",
+  "row.update",
+  "row.delete",
+  "row.document.sync",
+  "row.move",
+  "row.schedule",
+  "rows.bulk",
+  "rows.transfer",
+  "rows.import",
+]);
+export const editActions = new Set([
+  "document.sync",
+  "database.update",
+  "database.settings",
+  "study.settings",
+  "survey.save",
+  "row.schedule",
+  "timeline.cascade",
+  "timeline.link",
+  "timeline.unlink",
+  "timeline.restore",
+  "row.move",
+  "rows.bulk",
+  "rows.transfer",
+  "row.create",
+  "row.document.sync",
+  "rows.import",
+  "row.update",
+  "row.delete",
+  "whiteboard.sync",
+  "notebook.sheet.add",
+  "notebook.sheet.duplicate",
+  "notebook.sheet.delete",
+  "notebook.sheet.move",
+  "notebook.sheet.paper",
+  "notebook.paper",
+  "notebook.import",
+  "notebook.sheet.meta",
+  "notebook.sheet.links",
+  "notebook.sheet.tapes",
+  "notebook.outline",
+  "notebook.outline.add",
+  "notebook.sheets.duplicate",
+  "notebook.sheets.delete",
+  "notebook.trash.restore",
+  "notebook.sheets.transfer",
+  "row.recurrence",
+  "row.repeat",
+  "row.detachOccurrence",
+  "row.appearance",
+  "snapshot.restore",
+  "row.snapshot.restore",
+  "page.update",
+]);
+// Webhooks for records and pages changed through commands.
+async function commandWebhooks(action: string, b: Record<string, unknown>, result: unknown, actor?: string) {
+  const created = (result as { id?: unknown } | null)?.id;
+  // Shared or captured as a record (or bookmark): a new record, not a page.
+  const capturedRow = (result as { rowId?: unknown } | null)?.rowId;
+  if ((action === "page.fromShare" || action === "capture.record") && typeof capturedRow === "string")
+    return await commandWebhooks("row.create", b, { id: capturedRow }, actor);
+  if ((action === "page.create" || action === "page.fromShare") && typeof created === "string") {
+    const page = await one<{ workspace_id: string; title: string; kind: string; parent_id: string | null }>(
+      "SELECT workspace_id,title,kind,parent_id FROM pages WHERE id=?",
+      created,
+    );
+    if (page)
+      await emitWebhook(page.workspace_id, "page.created", {
+        pageId: created,
+        title: page.title,
+        kind: page.kind,
+        parentId: page.parent_id,
+      }, actor);
+    return;
+  }
+  const rowId = action === "row.create" ? created : action === "row.update" ? b.rowId : null;
+  if (typeof rowId !== "string") return;
+  const row = await one<{ page_id: string; cells: string; workspace_id: string }>(
+    "SELECT r.page_id,r.cells,p.workspace_id FROM rows r JOIN pages p ON p.id=r.page_id WHERE r.id=?",
+    rowId,
+  );
+  if (!row) return;
+  await emitWebhook(row.workspace_id, action === "row.create" ? "row.created" : "row.updated", {
+    pageId: row.page_id,
+    rowId,
+    cells: JSON.parse(row.cells),
+    ...(action === "row.update" ? { changed: Object.keys((b.cells as object) || {}) } : {}),
+  }, actor);
+}
+// Live editing: clients send their state vector, so the answer only holds
+// what they are missing instead of the whole document.
+function liveVector(vector: unknown) {
+  if (typeof vector !== "string" || !vector || vector.length > 200_000) return null;
+  return Buffer.from(vector, "base64");
+}
+function liveState(doc: Y.Doc, merged: Uint8Array, vector: unknown) {
+  const v = liveVector(vector);
+  return Buffer.from(v ? Y.encodeStateAsUpdate(doc, v) : merged).toString("base64");
+}
+function liveDiff(state: string, vector: unknown) {
+  const v = liveVector(vector);
+  if (!v) return state;
+  const doc = new Y.Doc();
+  try {
+    Y.applyUpdate(doc, Buffer.from(state, "base64"));
+    return Buffer.from(Y.encodeStateAsUpdate(doc, v)).toString("base64");
+  } finally {
+    doc.destroy();
+  }
+}
+const liveClient = (client: unknown) =>
+  typeof client === "string" && client.length <= 64 ? client : undefined;
+async function createWorkspaceInner(user: string, name: string) {
+  const wid = id(),
+    sid = id();
+  await run(
+    "INSERT INTO workspaces(id,name,created_by) VALUES(?,?,?)",
+    wid,
+    name,
+    user,
+  );
+  await run("INSERT INTO members VALUES(?,?,?)", wid, user, "owner");
+  await run(
+    "INSERT INTO spaces(id,workspace_id,name,owner_id) VALUES(?,?,?,?)",
+    sid,
+    wid,
+    "Teamspace",
+    user,
+  );
+  await createPage(wid, sid, user, "Willkommen");
+  return wid;
+}
+import { inlineCommentCommand, messageInput } from "@/modules/comments/inline-comments";
+import { commentAttachments, commentMentions, richCommentSchema } from "@/modules/comments/comment-content";
+import { attachmentNote, commentPresenter, trashDroppedAttachments } from "@/modules/comments/comment-extras";
+import { gettingStarted, gettingStartedAfterCommand, gettingStartedCommand } from "@/modules/onboarding/getting-started";
+import { sampleSpaceCommand, sampleSpaceOf } from "@/modules/workspaces/sample-space";
+import {
+  archivedThreadsSchema,
+  importInlineComments,
+} from "@/modules/comments/inline-comment-archive";
+import { ensureRowDocument } from "@/modules/databases/row-documents";
+import { createCalendarFeed, revokeCalendarFeed } from "@/modules/calendar/calendar-feed";
+import { createApiToken, revokeApiToken } from "@/modules/auth/api-tokens";
+import { deleteWebhook, emitWebhook, mentionWebhook } from "@/modules/notifications/webhooks";
+import { addSsoMapping, deleteSsoMapping } from "@/modules/auth/sso-mappings";
+import { dispatchMail, mailConfig, queueInviteMail } from "@/modules/notifications/mail";
+import { documentChanged, documentKey, publishDocumentUpdate, threadsChanged } from "@/modules/documents/document-live";
+import { notificationsChanged, pagesChanged } from "@/modules/app-shell/workspace-live";
+import { listDateReminders, setDateReminder } from "@/modules/databases/date-reminders";
+import { deletePageReminder, listPageReminders, setPageReminder } from "@/modules/notifications/page-reminders";
+import { setRowAppearance, setRowRecurrence } from "@/modules/databases/row-appearance";
+import { setRowRepeat } from "@/modules/databases/repeat-records";
+import { parseRepeat } from "@/modules/calendar/recurrence";
+import { reviewsDue, setPageOwner, setPageReview } from "@/modules/documents/page-review";
+import { parseAliases, setPageAliases } from "@/modules/documents/page-aliases";
+import {
+  applyPortableMeta,
+  canManageScope,
+  frontmatterMeta,
+  memberByName,
+  pageMetaFor,
+  pagePropertiesCommand,
+  setPageValues,
+  portableMeta,
+  workspaceTaxonomy,
+} from "@/modules/documents/page-properties-server";
+import { prepareTagFields, reconcileTagFields, tagCells } from "@/modules/databases/tag-fields";
+import { applyMovePlan, changeScope, metaUsage, moveForeignMeta, needsPlanMessage, parseMetaPlan } from "@/modules/documents/meta-scope-server";
+import { choiceFor } from "@/modules/documents/meta-scope";
+import { splitFrontmatter } from "@/modules/import-export/frontmatter";
+import { frontmatterAliases, storedAliases } from "@/modules/documents/aliases";
+import { aliasField, aliasList } from "@/modules/documents/aliases";
+import { copyPublication } from "@/modules/publishing/publication-copy";
+import { purgeTrashedRow, restoreTrashedRow, trashRow } from "@/modules/databases/row-trash";
+import { purgeTrashedFile, restoreFile, trashFiles, trashUnusedFiles } from "@/modules/files/file-trash";
+import { emptyTrash, purgeTemplate, purgeTrashedPage, restoreTrashedPage, trashDays } from "@/modules/documents/trash";
+import { dashboardData, saveDashboard } from "@/modules/home/dashboard";
+import { notebookArchive, notebookCommand, notebookData } from "@/modules/notebooks/notebook";
+import { discardTemplateDraft, openTemplateDraft, replaceTemplateContent, requireEditableTemplate, templateDraftInfo } from "@/modules/templates/template-drafts";
+import { deleteSticker, deleteTemplate, insertSticker, listStickers, listTemplates, notebookPictures, renameSticker, saveSticker, updateTemplate } from "@/modules/notebooks/notebook-library";
+import { transferSheets } from "@/modules/notebooks/notebook-organize";
+import { quotaCheckpoint, setWorkspaceQuota } from "@/modules/admin/instance-ops";
+import { rowChanged, rowCreated } from "@/modules/workflows/automations";
+import { workflowCommand } from "@/modules/workflows/commands";
+import { commentEvent, pageChangedEvent, pageCreatedEvent, pageMovedEvent } from "@/modules/workflows/hooks";
+import { assertWorkflowsEnabled, createWorkflowRecord, restoreVersion, workflowState } from "@/modules/workflows/store";
+import { emptyGraph } from "@/modules/workflows/graph";
+import { applyDatabaseProposal, forgetAiFields, prepareAiFields } from "@/modules/ai/database-fields";
+import { ct, contentLocale } from "@/modules/i18n/content-locale";
+import { TABLE_DATABASE_LIMITS, tableToDatabase } from "@/modules/databases/table-database";
+import { ensureBlockIds, linkedBlockIds } from "@/modules/documents/block-links";
+import { filterAsync, forEachAsync, mapAsync } from "@/modules/shared/each-async";
+import { trashPageTree } from "@/modules/documents/page-trash";
+import { archivePageTree, restoreArchivedPage } from "@/modules/documents/page-archive";
+import { recordParents, requireRecordParent } from "@/modules/databases/record-pages";

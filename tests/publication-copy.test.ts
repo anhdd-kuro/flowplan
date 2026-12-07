@@ -3,13 +3,13 @@ import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, writeFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(
   join(tmpdir(), "flowplan-pubcopy-"),
 );
-const { all, one, run, id } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap, database, rows } = await import("../lib/api");
+const { all, one, run, id } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap, database, rows } = await import("../modules/platform/api");
 
 async function account(name: string) {
   const uid = id();
@@ -221,12 +221,12 @@ test("copying requires a publication that allows it and write access to the targ
   );
 });
 
-// The notice under a published page's title (components/public-page.tsx):
+// The notice under a published page's title (modules/publishing/ui/public-page.tsx):
 // the date, and copying offered only when allowed and without a password.
 // The query combined the integer allow_copy with AND – an error on
 // PostgreSQL, where every published page then failed to render.
 test("the publication notice offers copying only when allowed and not behind a password", async () => {
-  const { publicationNotice } = await import("../lib/publication");
+  const { publicationNotice } = await import("../modules/publishing/publication");
   const page = await create("Notiz");
   assert.equal(await publicationNotice(page), undefined);
   await act({ action: "page.publish", pageId: page, enabled: true, allowCopy: true });

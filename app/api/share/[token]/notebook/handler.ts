@@ -1,17 +1,17 @@
-// A shared notebook edited by guests of an edit link (#280, lib/share-canvas.ts).
+// A shared notebook edited by guests of an edit link (#280, modules/publishing/share-canvas.ts).
 //   GET ?pageId=P                 paper, sheets, their ink and versions
 //   GET ?pageId=P&versions=1      { versions: { sheet: version } } (following others)
 //   GET ?pageId=P&surface=S       the ink of one sheet
 //   POST ?pageId=P&surface=S {base, doc}            saves a sheet's ink (merged)
 //   POST {pageId, op, ...}        sheet.add | sheet.duplicate | sheet.delete | sheet.move
-import { readTextLimited } from "@/lib/request-body";
-import { serverError } from "@/lib/request-context";
+import { readTextLimited } from "@/modules/platform/request-body";
+import { serverError } from "@/modules/platform/request-context";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { checkOrigin, HttpError } from "@/lib/auth";
-import { withShareRequest } from "@/lib/share-access";
-import { INK_LIMITS } from "@/lib/ink/model";
-import { saveSharedInk, sharedInk, sharedInkVersions, sharedNotebook, sharedNotebookCommand } from "@/lib/share-canvas";
+import { checkOrigin, HttpError } from "@/modules/auth/auth";
+import { withShareRequest } from "@/modules/publishing/share-access";
+import { INK_LIMITS } from "@/modules/notebooks/ink/model";
+import { saveSharedInk, sharedInk, sharedInkVersions, sharedNotebook, sharedNotebookCommand } from "@/modules/publishing/share-canvas";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const headers = { "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer" };

@@ -37,7 +37,7 @@ async function fixture(page: Page, title: string, html: string) {
     html = html.replaceAll("{IMG}", (await upload.json()).url);
   }
   const read = async () => (await page.request.get(`/api/pages/${host.id}`)).json();
-  const { htmlState } = await import("../../lib/document-server");
+  const { htmlState } = await import("../../modules/documents/document-server");
   await command(page, { action: "document.sync", pageId: host.id, generation: (await read()).generation, update: Buffer.from(htmlState(html)).toString("base64") });
   return host;
 }

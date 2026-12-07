@@ -1,5 +1,5 @@
 import { test, expect, type Locator, type Page } from "@playwright/test";
-// The language picker (components/code-language-picker.tsx): a button with
+// The language picker (modules/documents/ui/code-language-picker.tsx): a button with
 // the full name, a search in a list below it.
 const languageButton = (scope: Locator) => scope.getByRole("button", { name: /^Code-Sprache: / });
 async function pickLanguage(scope: Locator, query: string) {
@@ -156,7 +156,7 @@ test("record code appears highlighted in feeds and public pages and remains edit
   });
   const readRow = async () =>
     (await page.request.get(`/api/pages/${f.host.id}/rows/${row.id}`)).json();
-  const { htmlState } = await import("../../lib/document-server");
+  const { htmlState } = await import("../../modules/documents/document-server");
   await f.command({
     action: "row.document.sync",
     pageId: f.host.id,

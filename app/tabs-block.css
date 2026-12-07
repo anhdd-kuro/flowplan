@@ -1,4 +1,4 @@
-/* The tabs block (#272, lib/tabs-block.ts, lib/tabs-view.ts).
+/* The tabs block (#272, modules/documents/tabs-block.ts, modules/documents/tabs-view.ts).
    Stored, published and exported: every tab one after another with its
    title as a heading. In the editor: a tab strip and one tab at a time. */
 .editor-tabs {

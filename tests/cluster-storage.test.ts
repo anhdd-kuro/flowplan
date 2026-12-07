@@ -1,4 +1,4 @@
-// Files in cluster mode (lib/storage.ts, lib/staging.ts): the bucket is the
+// Files in cluster mode (modules/files/storage.ts, modules/files/staging.ts): the bucket is the
 // truth – a stored file is in it before the request answers, every reader
 // goes through the storage layer, the parts of uploads that span several
 // requests wait in the bucket, the local cache stays below its limit and a
@@ -22,16 +22,16 @@ process.env.S3_BUCKET = "bucket";
 process.env.S3_ACCESS_KEY_ID = "key";
 process.env.S3_SECRET_ACCESS_KEY = "secret";
 process.env.FLOWPLAN_ENCRYPTION_KEY = randomBytes(32).toString("base64");
-const { run, id, one, all } = await import("../lib/db");
-const storage = await import("../lib/storage");
-const { staging } = await import("../lib/staging");
-const { isEncrypted } = await import("../lib/encryption");
-const { storeUpload } = await import("../lib/page-upload");
-const { createWorkspace, createPage } = await import("../lib/seed");
-const { command } = await import("../lib/api");
-const audio = await import("../lib/notebook-audio");
-const imports = await import("../lib/importers/upload");
-import type { Identity } from "../lib/types";
+const { run, id, one, all } = await import("../modules/platform/db");
+const storage = await import("../modules/files/storage");
+const { staging } = await import("../modules/files/staging");
+const { isEncrypted } = await import("../modules/platform/encryption");
+const { storeUpload } = await import("../modules/files/page-upload");
+const { createWorkspace, createPage } = await import("../modules/workspaces/seed");
+const { command } = await import("../modules/platform/api");
+const audio = await import("../modules/notebooks/notebook-audio");
+const imports = await import("../modules/import-export/importers/upload");
+import type { Identity } from "../modules/shared/types";
 
 const uid = id();
 await run("INSERT INTO users(id,subject,name,email) VALUES(?,?,?,?)", uid, uid, "Kim", "kim@example.test");
@@ -224,7 +224,7 @@ test("every file that is read goes through the storage layer (no direct reads of
       }
     }
   };
-  walk("lib");
+  walk("modules");
   walk("app");
   assert.deepEqual(offenders, []);
   assert.ok((await all("SELECT id FROM files")).length > 0);

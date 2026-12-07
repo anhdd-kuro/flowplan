@@ -126,7 +126,7 @@ jobs:
         env:
           QUALITY_OPTIONAL: ${{ runner.environment == 'github-hosted' && '0' || '1' }}
 
-  # The AI help (lib/ai/help-docs.json) is generated from flowplan-docs
+  # The AI help (modules/ai/help-docs.json) is generated from flowplan-docs
   # (scripts/help-docs.mjs) and easily forgotten after a docs change. This
   # regenerates it from flowplan-docs main and compares. The docs change on
   # their own schedule, so on a pull request a difference is only a warning
@@ -155,17 +155,17 @@ jobs:
           EVENT: ${{ github.event_name }}
         run: |
           node scripts/help-docs.mjs
-          if git diff --quiet -- lib/ai/help-docs.json; then
-            echo "lib/ai/help-docs.json matches flowplan-docs main ($(git -C .flowplan-docs rev-parse --short HEAD))."
+          if git diff --quiet -- modules/ai/help-docs.json; then
+            echo "modules/ai/help-docs.json matches flowplan-docs main ($(git -C .flowplan-docs rev-parse --short HEAD))."
             exit 0
           fi
-          git diff --stat -- lib/ai/help-docs.json
-          msg="lib/ai/help-docs.json is out of date with flowplan-docs main ($(git -C .flowplan-docs rev-parse --short HEAD)). With flowplan-docs main checked out, run: FLOWPLAN_DOCS_DIR=/path/to/flowplan-docs pnpm run help-docs – then commit lib/ai/help-docs.json."
+          git diff --stat -- modules/ai/help-docs.json
+          msg="modules/ai/help-docs.json is out of date with flowplan-docs main ($(git -C .flowplan-docs rev-parse --short HEAD)). With flowplan-docs main checked out, run: FLOWPLAN_DOCS_DIR=/path/to/flowplan-docs pnpm run help-docs – then commit modules/ai/help-docs.json."
           if [ "$EVENT" = push ]; then
-            echo "::error file=lib/ai/help-docs.json::$msg"
+            echo "::error file=modules/ai/help-docs.json::$msg"
             exit 1
           fi
-          echo "::warning file=lib/ai/help-docs.json::$msg"
+          echo "::warning file=modules/ai/help-docs.json::$msg"
 
   # The result of the tests on SQLite, the build and the budgets, under the
   # job's old name.
@@ -241,7 +241,7 @@ jobs:
           docker restart ${{ job.services.postgres.id }}
           for i in $(seq 1 60); do pg_isready -h localhost -p 5432 -U postgres && break; sleep 1; done
           psql "$DATABASE_URL" -tAc "SHOW max_locks_per_transaction" | grep -qx 256
-      # pg_dump/pg_restore/psql for the backups (lib/pg-backup.ts): the
+      # pg_dump/pg_restore/psql for the backups (modules/admin/pg-backup.ts): the
       # runner's client must be at least the server's version.
       - name: PostgreSQL client tools
         run: |

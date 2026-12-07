@@ -5,7 +5,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 process.env.APP_URL = "https://flowplan.example.test";
-const { openApiDocument, commandActionNames, commandActions, commandSchemaName, tokenRefusedActionPrefixes, routesOutsideSpec } = await import("../lib/openapi");
+const { openApiDocument, commandActionNames, commandActions, commandSchemaName, tokenRefusedActionPrefixes, routesOutsideSpec } = await import("../modules/platform/openapi");
 const { generateSdks, outputs } = await import("../scripts/generate-sdk.mjs");
 
 type Json = Record<string, unknown>;
@@ -60,8 +60,8 @@ test("every operation has a unique operationId, a known tag, responses and resol
 });
 
 test("the command endpoint describes every action a token may send", () => {
-  // The names come from the switch in lib/api.ts command().
-  const source = readFileSync("lib/api.ts", "utf8");
+  // The names come from the switch in modules/platform/api.ts command().
+  const source = readFileSync("modules/platform/api.ts", "utf8");
   const body = source.slice(source.indexOf("export async function command("));
   const inCode = new Set([...body.matchAll(/case "([a-zA-Z0-9.]+)":/g)].map((m) => m[1]).filter((name) => !tokenRefusedActionPrefixes.some((p) => name.startsWith(p))));
   assert.ok(inCode.size > 100);
@@ -92,7 +92,7 @@ test("every route handler under app/api (behind its one catch-all route) is desc
     const prefix = url.split("/[")[0] + (url.includes("/[") ? "/" : "");
     assert.ok(
       specPaths.some((p) => p === prefix || p.startsWith(prefix)),
-      `${file} is neither described in lib/openapi.ts nor listed in routesOutsideSpec`,
+      `${file} is neither described in modules/platform/openapi.ts nor listed in routesOutsideSpec`,
     );
   }
   for (const file of Object.keys(routesOutsideSpec)) assert.ok(files.includes(file), `${file} no longer exists`);

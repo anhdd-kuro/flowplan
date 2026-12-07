@@ -1,10 +1,10 @@
-// A publication's own accent (#732, lib/workspace-theme.ts
+// A publication's own accent (#732, modules/appearance/workspace-theme.ts
 // withPublicationAccent): derived like a workspace's, so a dark or a light
 // accent gives readable buttons and links in light and dark – never the raw
 // colour on the page root.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { contrast, themeCss, themeVariables, withPublicationAccent, type WorkspaceLook } from "../lib/workspace-theme";
+import { contrast, themeCss, themeVariables, withPublicationAccent, type WorkspaceLook } from "../modules/appearance/workspace-theme";
 
 const PAGE = { light: "#ffffff", dark: "#191919" };
 

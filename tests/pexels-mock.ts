@@ -1,7 +1,7 @@
-// A local stand-in for Pexels (#831, lib/image-library.ts): answers the
+// A local stand-in for Pexels (#831, modules/files/image-library.ts): answers the
 // image library's requests in place of api.pexels.com and images.pexels.com
 // (setPexelsFetch), records every request and never touches the network.
-import type { PexelsFetch } from "../lib/image-library";
+import type { PexelsFetch } from "../modules/files/image-library";
 
 // A 1×1 PNG with an eXIf chunk (metadata the upload path strips).
 const PNG_1X1 = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg==", "base64");

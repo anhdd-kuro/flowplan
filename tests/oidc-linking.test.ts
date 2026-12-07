@@ -6,28 +6,28 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { randomBytes } from "node:crypto";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-oidc-linking-"));
 process.env.APP_URL = "https://flowplan.example.test";
 delete process.env.SMTP_HOST;
 delete process.env.OIDC_LINKED_SSO_ONLY;
 delete process.env.OIDC_NEW_ACCOUNTS;
-const { one, all, run, id, migrateIdentities } = await import("../lib/db");
-const { runDataSteps, IDENTITIES_STEP } = await import("../lib/data-steps");
+const { one, all, run, id, migrateIdentities } = await import("../modules/platform/db");
+const { runDataSteps, IDENTITIES_STEP } = await import("../modules/platform/data-steps");
 const { sqliteOnly } = await import("./helpers/backend");
-const auth = await import("../lib/local-auth");
-const { hash, adminGroup } = await import("../lib/auth");
-const ids = await import("../lib/identities");
-const link = await import("../lib/oidc-link");
-const step = await import("../lib/step-up");
-const merge = await import("../lib/account-merge");
-const tf = await import("../lib/two-factor");
-const totp = await import("../lib/totp");
-const { confirmsWithPassword } = await import("../lib/account-deletion");
-const { saveInstanceSettings } = await import("../lib/instance-settings");
-const { createWorkspace } = await import("../lib/seed");
-const { command } = await import("../lib/api");
-const { createApiToken } = await import("../lib/api-tokens");
+const auth = await import("../modules/auth/local-auth");
+const { hash, adminGroup } = await import("../modules/auth/auth");
+const ids = await import("../modules/auth/identities");
+const link = await import("../modules/auth/oidc-link");
+const step = await import("../modules/auth/step-up");
+const merge = await import("../modules/auth/account-merge");
+const tf = await import("../modules/auth/two-factor");
+const totp = await import("../modules/auth/totp");
+const { confirmsWithPassword } = await import("../modules/auth/account-deletion");
+const { saveInstanceSettings } = await import("../modules/admin/instance-settings");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command } = await import("../modules/platform/api");
+const { createApiToken } = await import("../modules/auth/api-tokens");
 
 await saveInstanceSettings({ allowSignup: true });
 const ISSUER = "https://idp.example.test/realms/flowplan";
@@ -37,7 +37,7 @@ async function localAccount(name = `person${++n}`) {
   const { user } = await auth.register({ name, email: `${name}@example.test`, password: `${name}-passwort-123` }, "de");
   return user;
 }
-const sso = (subject: string, email: string, emailVerified = true): import("../lib/oidc-link").OidcProfile => ({
+const sso = (subject: string, email: string, emailVerified = true): import("../modules/auth/oidc-link").OidcProfile => ({
   issuer: ISSUER,
   subject,
   email,
@@ -69,7 +69,7 @@ test("migration: existing SSO subjects become identities, once", async () => {
   const uids = users.map(() => id());
   for (const [i, [subject, name, email, last]] of users.entries())
     await run("INSERT INTO users(id,subject,name,email,last_login_at) VALUES(?,?,?,?,?)", uids[i], subject, name, email, last);
-  // The data step (lib/data-steps.ts) as on a database that just got
+  // The data step (modules/platform/data-steps.ts) as on a database that just got
   // user_identities (schema 88), on both databases.
   await run("DELETE FROM data_migrations WHERE name=?", IDENTITIES_STEP);
   await runDataSteps([IDENTITIES_STEP]);
@@ -311,7 +311,7 @@ test("every table that refers to accounts is handled by the merge", async () => 
     .userReferenceColumns())
     .map((c) => `${c.table}.${c.column}`)
     .filter((key) => !known.has(key));
-  assert.deepEqual(missing, [], `Add these to USER_REFERENCES in lib/account-merge.ts: ${missing.join(", ")}`);
+  assert.deepEqual(missing, [], `Add these to USER_REFERENCES in modules/auth/account-merge.ts: ${missing.join(", ")}`);
   // …and nothing listed there is gone from the schema.
   const live = new Set((await merge.userReferenceColumns()).map((c) => `${c.table}.${c.column}`));
   assert.deepEqual([...known].filter((key) => !live.has(key)), []);

@@ -1,19 +1,19 @@
-// The facts behind the administration's tiles (lib/admin-summary.ts).
+// The facts behind the administration's tiles (modules/admin/admin-summary.ts).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-admin-summary-"));
 delete process.env.SMTP_HOST;
 delete process.env.OIDC_ISSUER;
-const { run, id, audit } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { setWorkspaceQuota } = await import("../lib/instance-ops");
-const { noteWorkerRun } = await import("../lib/ops-events");
-const { adminSummary, adminSummaryFor } = await import("../lib/admin-summary");
+const { run, id, audit } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { setWorkspaceQuota } = await import("../modules/admin/instance-ops");
+const { noteWorkerRun } = await import("../modules/admin/ops-events");
+const { adminSummary, adminSummaryFor } = await import("../modules/admin/admin-summary");
 
 async function account(name: string, isAdmin = false): Promise<Identity> {
   const uid = id();
@@ -69,13 +69,13 @@ test("services, monitoring and the activity of the last day", async () => {
   // The start page's stacked bar (#532): the two parts add up.
   assert.equal(s.storage.databaseBytes + s.storage.uploadBytes, s.storage.bytes);
   assert.ok(s.storage.databaseBytes > 0);
-  // Reports of public content (lib/content-reports.ts): on by default.
+  // Reports of public content (modules/publishing/content-reports.ts): on by default.
   assert.deepEqual(s.reports, { open: 0, critical: 0, enabled: true });
   assert.deepEqual(Object.keys(s).sort(), ["ai", "audit", "charts", "export", "extensions", "general", "limits", "mail", "maintenance", "monitoring", "push", "reports", "security", "securityCenter", "signin", "storage", "users", "workspaces"]);
 });
 
 test("limits, extensions and the maintenance notice", async () => {
-  const { saveMaintenance } = await import("../lib/admin-ops");
+  const { saveMaintenance } = await import("../modules/admin/admin-ops");
   const s = await adminSummary();
   assert.equal(typeof s.limits.uploadMb, "number");
   assert.ok(s.limits.exceptions >= 1);

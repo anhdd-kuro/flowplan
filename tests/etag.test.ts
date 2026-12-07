@@ -1,8 +1,8 @@
-// Conditional answers for the app's 10 s refresh (lib/etag.ts): the same
+// Conditional answers for the app's 10 s refresh (modules/platform/etag.ts): the same
 // content gets the same weak ETag and, asked with it, a 304 without body.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { contentTag, jsonWithTag, tagMatches } from "../lib/etag";
+import { contentTag, jsonWithTag, tagMatches } from "../modules/platform/etag";
 
 const request = (tag?: string) => new Request("http://x/api/bootstrap", tag ? { headers: { "If-None-Match": tag } } : {});
 

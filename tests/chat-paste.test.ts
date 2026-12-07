@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { chatTextToHtml, looksLikeChatText, plainLines } from "../lib/chat-paste";
+import { chatTextToHtml, looksLikeChatText, plainLines } from "../modules/documents/chat-paste";
 
 const sample = `Grundlagen: Was ist ein Vektor?
 Ein Vektor beschreibt eine Richtung und eine Länge.

@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
-import { legalLinks } from "@/lib/legal-links";
-import { sourceUrl } from "@/lib/about";
+import { legalLinks } from "@/modules/platform/legal-links";
+import { sourceUrl } from "@/modules/admin/about";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
-import { clientAddress } from "@/lib/client-address";
-import { currentUser } from "@/lib/auth";
-import Login from "@/components/login";
-import { loginOptions } from "@/lib/local-auth";
-import { instanceSettings } from "@/lib/instance-settings";
-import { serverT } from "@/lib/i18n-server";
+import { clientAddress } from "@/modules/platform/client-address";
+import { currentUser } from "@/modules/auth/auth";
+import Login from "@/modules/auth/ui/login";
+import { loginOptions } from "@/modules/auth/local-auth";
+import { instanceSettings } from "@/modules/admin/instance-settings";
+import { serverT } from "@/modules/i18n/i18n-server";
 export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> {
   const t = await serverT();

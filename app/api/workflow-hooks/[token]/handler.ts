@@ -1,11 +1,11 @@
-// Inbound workflow webhooks (lib/workflows/inbound.ts, docs/specs/workflows.md
+// Inbound workflow webhooks (modules/workflows/inbound.ts, docs/specs/workflows.md
 // §9.6): POST /api/workflow-hooks/<token>, signed (X-Flowplan-Timestamp,
 // X-Flowplan-Signature) or – chosen deliberately – by the token alone.
 // Answers 202 with the run's id, 200 for a repeated delivery.
-import { serverError } from "@/lib/request-context";
+import { serverError } from "@/modules/platform/request-context";
 import { NextResponse } from "next/server";
-import { HttpError, refuseWhileReadOnly } from "@/lib/auth";
-import { HOOK_BODY_BYTES, receiveWorkflowHook } from "@/lib/workflows/inbound";
+import { HttpError, refuseWhileReadOnly } from "@/modules/auth/auth";
+import { HOOK_BODY_BYTES, receiveWorkflowHook } from "@/modules/workflows/inbound";
 
 export const dynamic = "force-dynamic";
 

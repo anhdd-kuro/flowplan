@@ -18,13 +18,13 @@ import { join } from "node:path";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-wf-ext-"));
 process.env.SMTP_HOST = "smtp.test.invalid";
 process.env.FLOWPLAN_WORKFLOW_HTTP_ALLOW_PRIVATE = "true";
-const { run, one, all, id } = await import("../lib/db");
-const { drainWorkflows } = await import("../lib/workflows/queue");
-const { receiveWorkflowHook, hookSignature } = await import("../lib/workflows/inbound");
-const { receiveInboundMail, parseInboundPayload } = await import("../lib/inbound-mail");
-const { mailVerdict, parseAuthResults, verdictFromResults, sendgridVerdict } = await import("../lib/mail-auth");
-const { securityWritesSettled } = await import("../lib/security-events");
-const { workflowArchive } = await import("../lib/workflows/archive");
+const { run, one, all, id } = await import("../modules/platform/db");
+const { drainWorkflows } = await import("../modules/workflows/queue");
+const { receiveWorkflowHook, hookSignature } = await import("../modules/workflows/inbound");
+const { receiveInboundMail, parseInboundPayload } = await import("../modules/capture/inbound-mail");
+const { mailVerdict, parseAuthResults, verdictFromResults, sendgridVerdict } = await import("../modules/capture/mail-auth");
+const { securityWritesSettled } = await import("../modules/auth/security-events");
+const { workflowArchive } = await import("../modules/workflows/archive");
 const S = await import("./helpers/workflow-setup");
 const { act, get, owner, editor, viewer, node, edge, chain, workflow, runsOf, stepsOf, outputOf, manual, makeDatabase, wid, space } = S;
 
@@ -197,8 +197,8 @@ test("http: JSON bodies typed, headers without CR/LF, retries keep the Idempoten
 });
 
 test("MCP: test_workflow is an offline dry run – no GET “also in dry runs”, no e-mail, no real test run", async () => {
-  const { identityFromApiToken } = await import("../lib/api-tokens");
-  const { handleMcpMessage } = await import("../lib/mcp");
+  const { identityFromApiToken } = await import("../modules/auth/api-tokens");
+  const { handleMcpMessage } = await import("../modules/mcp/mcp");
   const { token } = (await act({ action: "token.create", name: "MCP", scope: "write" })) as { token: string };
   const client = (await identityFromApiToken(`Bearer ${token}`))!;
   let n = 0;
@@ -566,8 +566,8 @@ test("notify.email: members and addresses, escaped HTML, at most N a day, outsid
 });
 
 test("update to 0.10.0: an instance whose active workflows mail addresses from placeholders keeps that, and the administration says which", async () => {
-  const { runDataSteps, WORKFLOW_DYNAMIC_MAIL_STEP } = await import("../lib/data-steps");
-  const { adminWorkflows } = await import("../lib/workflows/commands");
+  const { runDataSteps, WORKFLOW_DYNAMIC_MAIL_STEP } = await import("../modules/platform/data-steps");
+  const { adminWorkflows } = await import("../modules/workflows/commands");
   const rerun = async () => {
     await run("DELETE FROM data_migrations WHERE name=?", WORKFLOW_DYNAMIC_MAIL_STEP);
     await runDataSteps([WORKFLOW_DYNAMIC_MAIL_STEP]);
@@ -604,7 +604,7 @@ test("update to 0.10.0: an instance whose active workflows mail addresses from p
 });
 
 test("http: redirects – 307/308 keep the body only on the node's own origin; its headers never go to another host", async () => {
-  const { redirectHop } = await import("../lib/safe-fetch");
+  const { redirectHop } = await import("../modules/platform/safe-fetch");
   const a = new URL("https://api.example.com/x"),
     same = new URL("https://api.example.com/y"),
     elsewhere = new URL("https://evil.example/z");
@@ -640,7 +640,7 @@ test("http: redirects – 307/308 keep the body only on the node's own origin; i
 });
 
 test("http: only hosts written in the version's HTTP nodes – a value filled in later adds none", async () => {
-  const { pinnedHosts } = await import("../lib/workflows/nodes/http");
+  const { pinnedHosts } = await import("../modules/workflows/nodes/http");
   const graph = { nodes: [{ type: "http.request", config: { url: "https://API.example.com:443/a/{{x}}" } }, { type: "http.request", config: { url: "https://{{host}}/b" } }, { type: "notify.email", config: {} }] } as never;
   assert.deepEqual([...pinnedHosts(graph)], ["api.example.com"]);
   // A placeholder right after the host is no fixed host: the check refuses it before it runs.
@@ -649,7 +649,7 @@ test("http: only hosts written in the version's HTTP nodes – a value filled in
   const { issues } = await workflow("HTTP host", chain(t, h), owner, false);
   assert.ok(issues.some((i) => i.code === "http_host" && i.level === "error"));
   // At run time the host must be one of the version's: a graph that names another is refused.
-  const { httpRequest } = await import("../lib/workflows/nodes/http");
+  const { httpRequest } = await import("../modules/workflows/nodes/http");
   const ctx = { config: { method: "GET", url: "https://api.example.com/x", query: [], headers: [], bodyKind: "none", body: "", credential: "", timeoutSeconds: 5, failOnStatus: true, runInDry: false }, scope: { values: {} }, graph: { nodes: [{ type: "http.request", config: { url: "https://other.example/x" } }] }, run: { id: "r", pageId: "p", workspaceId: wid, mode: "live", depth: 0 }, node: { id: "n" }, iteration: "" };
   await assert.rejects(httpRequest(ctx as never), /steht in keinem HTTP-Knoten/);
 });

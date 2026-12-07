@@ -1,6 +1,6 @@
-/* Settings → Speicher & KI (components/settings/user/usage.tsx), its tile on
-   the settings' landing page (components/settings/shell.tsx, "bars") and the
-   notice at 80 % (components/limits-notice.tsx). Native <progress> carries
+/* Settings → Speicher & KI (modules/settings/ui/user/usage.tsx), its tile on
+   the settings' landing page (modules/settings/ui/shell.tsx, "bars") and the
+   notice at 80 % (modules/admin/ui/limits-notice.tsx). Native <progress> carries
    the shares – no style attribute. */
 .usage-bar progress,
 .settings-tile-bar progress {

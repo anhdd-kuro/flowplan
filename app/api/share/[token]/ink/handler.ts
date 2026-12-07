@@ -1,11 +1,11 @@
 // A drawing block on a shared or published page as a picture, read-only
-// (lib/ink-export.ts): ?page=P&block=B&height=H&paper=X → { svg, text }.
-import { serverError } from "@/lib/request-context";
+// (modules/notebooks/ink-export.ts): ?page=P&block=B&height=H&paper=X → { svg, text }.
+import { serverError } from "@/modules/platform/request-context";
 import { NextResponse } from "next/server";
-import { HttpError } from "@/lib/auth";
-import { withShareRequest } from "@/lib/share-access";
-import { publicPage } from "@/lib/publication";
-import { inkPicture } from "@/lib/ink-export";
+import { HttpError } from "@/modules/auth/auth";
+import { withShareRequest } from "@/modules/publishing/share-access";
+import { publicPage } from "@/modules/publishing/publication";
+import { inkPicture } from "@/modules/notebooks/ink-export";
 
 export const dynamic = "force-dynamic";
 

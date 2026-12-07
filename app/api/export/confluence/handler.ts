@@ -1,5 +1,5 @@
-import { exportConfluence } from "@/lib/export-confluence";
-import { attachment, exportRoute, uuid } from "@/lib/export-route";
+import { exportConfluence } from "@/modules/import-export/export-confluence";
+import { attachment, exportRoute, uuid } from "@/modules/import-export/export-route";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 // A page (?page=<id>) or one record of a database (&row=<id>) in

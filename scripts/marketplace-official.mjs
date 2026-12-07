@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // The templates that come with Flowplan as Flowplan Marketplace packages
-// (lib/marketplace-official.ts): one `<kind>-<id>.flowplan-template` per
+// (modules/marketplace/marketplace-official.ts): one `<kind>-<id>.flowplan-template` per
 // document and database template, whiteboard and workflow gallery template.
 //
 //   pnpm run marketplace-official <target-dir> [--previews <dir>]
@@ -10,7 +10,7 @@
 // preview/1.png. The output is deterministic: a file is only written when
 // its content changed, files of templates that no longer exist are listed
 // (not deleted). Every package is checked with the server's own reader
-// (lib/marketplace-package.ts readPackage) before it is written.
+// (modules/marketplace/marketplace-package.ts readPackage) before it is written.
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -26,8 +26,8 @@ const previewDir = args.includes("--previews") ? resolve(args[args.indexOf("--pr
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-official-"));
 const root = new URL("..", import.meta.url).pathname;
 const { version } = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
-const { officialPackages } = await import("../lib/marketplace-official.ts");
-const { readPackage } = await import("../lib/marketplace-package.ts");
+const { officialPackages } = await import("../modules/marketplace/marketplace-official.ts");
+const { readPackage } = await import("../modules/marketplace/marketplace-package.ts");
 
 const previews = new Map();
 if (previewDir)

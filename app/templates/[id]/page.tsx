@@ -1,18 +1,18 @@
-import { serverT } from "@/lib/i18n-server";
+import { serverT } from "@/modules/i18n/i18n-server";
 import { notFound } from "next/navigation";
-import { publicTemplate } from "@/lib/public-templates";
-import { ReadOnlyDocument } from "@/components/read-only-document";
-import { publicField } from "@/lib/shared-content";
-import { displayText } from "@/lib/field-format";
-import { cellText } from "@/lib/cell-text";
-import { HttpError } from "@/lib/auth";
-import { resolveCatalogDates } from "@/lib/template-catalog";
-import { catalogFor } from "@/lib/template-catalogs";
-import { catalogRows } from "@/lib/template-rows";
-import { requestLocale } from "@/lib/i18n-server";
-import { computedCells } from "@/lib/database";
-import type { Row } from "@/lib/types";
-import { templateCategories } from "@/lib/template-categories";
+import { publicTemplate } from "@/modules/templates/public-templates";
+import { ReadOnlyDocument } from "@/modules/documents/ui/read-only-document";
+import { publicField } from "@/modules/publishing/shared-content";
+import { displayText } from "@/modules/databases/field-format";
+import { cellText } from "@/modules/databases/cell-text";
+import { HttpError } from "@/modules/auth/auth";
+import { resolveCatalogDates } from "@/modules/templates/template-catalog";
+import { catalogFor } from "@/modules/templates/template-catalogs";
+import { catalogRows } from "@/modules/templates/template-rows";
+import { requestLocale } from "@/modules/i18n/i18n-server";
+import { computedCells } from "@/modules/databases/database";
+import type { Row } from "@/modules/shared/types";
+import { templateCategories } from "@/modules/templates/template-categories";
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {

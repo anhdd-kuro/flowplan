@@ -3,7 +3,7 @@ import { DatabaseSync } from "node:sqlite";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { join } from "node:path";
 
-// The split view stacked top and bottom (#910, lib/split-layout.ts): a tab
+// The split view stacked top and bottom (#910, modules/app-shell/split-layout.ts): a tab
 // dragged to the bottom edge opens below, the tab menu switches between
 // stacked and side by side, the divider resizes with ↑/↓ (its share kept
 // per direction), and a reload keeps the direction.

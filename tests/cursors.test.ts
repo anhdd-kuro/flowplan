@@ -9,14 +9,14 @@ import {
   relativePositionSchema,
   CURSOR_LEASE_MS,
   HEARTBEAT_WITH_PEERS_MS,
-} from "../lib/cursor-protocol";
-import type { Identity } from "../lib/types";
+} from "../modules/documents/cursor-protocol";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(
   join(tmpdir(), "flowplan-cursors-"),
 );
-const { run, one, id } = await import("../lib/db");
-const { editorPresence } = await import("../lib/editor-presence");
-const { HttpError } = await import("../lib/auth");
+const { run, one, id } = await import("../modules/platform/db");
+const { editorPresence } = await import("../modules/documents/editor-presence");
+const { HttpError } = await import("../modules/auth/auth");
 const position = { tname: "default" as const, item: null, assoc: 0 };
 const cursor = { anchor: position, head: position };
 async function fixture() {
@@ -213,8 +213,8 @@ test("stale requests and departures cannot resurrect cursors; leases expire", as
   );
 });
 test("a closed live channel takes its tab's cursor along; the tab, if still there, shows it again", async () => {
-  const { editorLeft } = await import("../lib/editor-presence");
-  const { documentKey } = await import("../lib/document-live");
+  const { editorLeft } = await import("../modules/documents/editor-presence");
+  const { documentKey } = await import("../modules/documents/document-live");
   const f = await fixture(),
     a = f.request(),
     b = f.request({ cursor: null });
@@ -353,8 +353,8 @@ test("presence: every accepted update brings the cursor for the others' editors;
 
 test("presence: a heartbeat while alone, moves of the others by signal", async () => {
   // Imported here: the plugin module touches no DOM at import time.
-  const { presenceDelay, peerSignature } = await import("../lib/collaboration-cursors");
-  const { HEARTBEAT_ALONE_MS } = await import("../lib/cursor-protocol");
+  const { presenceDelay, peerSignature } = await import("../modules/documents/collaboration-cursors");
+  const { HEARTBEAT_ALONE_MS } = await import("../modules/documents/cursor-protocol");
   // Alone with the live channel open: a heartbeat of 15–30 s.
   assert.equal(presenceDelay(true, false), HEARTBEAT_ALONE_MS);
   assert.ok(HEARTBEAT_ALONE_MS >= 15_000 && HEARTBEAT_ALONE_MS <= 30_000);
@@ -372,7 +372,7 @@ test("presence: a heartbeat while alone, moves of the others by signal", async (
 });
 
 test("presence: moves stay home while nobody else has the document open; pushed cursors and answers merge", async () => {
-  const { sendsMoves, mergeAnswer, mergePushed } = await import("../lib/collaboration-cursors");
+  const { sendsMoves, mergeAnswer, mergePushed } = await import("../modules/documents/collaboration-cursors");
   // Alone with the live channel: no moves. Someone there (the channel says
   // so, or their cursor is shown), or no channel: as before.
   assert.equal(sendsMoves(true, false, 0), false);
@@ -395,7 +395,7 @@ test("presence: moves stay home while nobody else has the document open; pushed 
 });
 
 test("audience: each live stream hears whether anyone else is in its room", async () => {
-  const { joinAudience, audienceOthers } = await import("../lib/live-audience");
+  const { joinAudience, audienceOthers } = await import("../modules/platform/live-audience");
   const room = `doc:${id()}:`;
   const heard: Record<"a" | "b" | "a2", boolean[]> = { a: [], b: [], a2: [] };
   const leaveA = joinAudience(room, "a", (o) => heard.a.push(o));
@@ -415,7 +415,7 @@ test("audience: each live stream hears whether anyone else is in its room", asyn
 });
 
 test("audience: streams on other instances count (cluster bus); a stale instance is forgotten", async () => {
-  const { joinAudience } = await import("../lib/live-audience");
+  const { joinAudience } = await import("../modules/platform/live-audience");
   const bus = (globalThis as unknown as { flowplanBus?: { handlers: Map<string, Set<(p: unknown, o: string) => void>> } }).flowplanBus;
   const deliver = (payload: unknown, origin: string) => {
     for (const handler of bus?.handlers.get("audience") ?? []) handler(payload, origin);
@@ -449,11 +449,11 @@ test("audience: streams on other instances count (cluster bus); a stale instance
   leave();
 });
 
-// #418: the editor's cursor carried in its save (lib/cursor-ride.ts).
+// #418: the editor's cursor carried in its save (modules/documents/cursor-ride.ts).
 test("a save carries the cursor: presence updated and sent to the others like a request of its own", async () => {
-  const { carriedPresence, presenceAfterSync } = await import("../lib/editor-presence");
-  const { command } = await import("../lib/api");
-  const { documentKey, watchDocument } = await import("../lib/document-live");
+  const { carriedPresence, presenceAfterSync } = await import("../modules/documents/editor-presence");
+  const { command } = await import("../modules/platform/api");
+  const { documentKey, watchDocument } = await import("../modules/documents/document-live");
   const f = await fixture();
   const base = new Y.Doc();
   await run("UPDATE documents SET state=? WHERE page_id=?", Y.encodeStateAsUpdate(base), f.page);
@@ -503,7 +503,7 @@ test("a save carries the cursor: presence updated and sent to the others like a 
   }
 });
 test("a carried cursor is checked like a presence request: invalid ones refuse the save, rights and session still count", async () => {
-  const { carriedPresence, presenceAfterSync } = await import("../lib/editor-presence");
+  const { carriedPresence, presenceAfterSync } = await import("../modules/documents/editor-presence");
   const f = await fixture();
   const sync = (presence: unknown, extra = {}) => ({ action: "document.sync", pageId: f.page, generation: "g1", update: "", presence, ...extra });
   const refused = (body: unknown, status = 400) =>
@@ -537,7 +537,7 @@ test("a carried cursor is checked like a presence request: invalid ones refuse t
   assert.equal((await f.send(f.bob, f.request({ cursor: null }))).peers.length, 0);
 });
 test("a guest's cursor rides along its live save, checked like its presence request", async () => {
-  const { carriedGuestPresence, guestPresenceAfterSync } = await import("../lib/share-presence");
+  const { carriedGuestPresence, guestPresenceAfterSync } = await import("../modules/publishing/share-presence");
   const clientId = id(),
     pageId = "00000000-0000-4000-8000-000000000001",
     text = { anchor: { b: 0, o: 1 }, head: { b: 0, o: 3 } };
@@ -552,7 +552,7 @@ test("a guest's cursor rides along its live save, checked like its presence requ
   assert.equal(await guestPresenceAfterSync("no-such-link", { action: "presence", pageId, clientId, text }), undefined);
 });
 test("cursor rides: a save due soon takes the waiting cursor; registrations belong to their editor", async () => {
-  const { registerSave, registerRider, savePending, takeRide, RIDE_WINDOW_MS } = await import("../lib/cursor-ride");
+  const { registerSave, registerRider, savePending, takeRide, RIDE_WINDOW_MS } = await import("../modules/documents/cursor-ride");
   const tab = id();
   let due = Infinity;
   const unsave = registerSave(tab, () => due);

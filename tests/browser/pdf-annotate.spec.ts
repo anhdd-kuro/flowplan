@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { PDFDocument } from "pdf-lib";
 import { samplePdf } from "../helpers/pdf";
 
-// Writing on a PDF in the viewer (components/ink, lib/ink): pen with
+// Writing on a PDF in the viewer (modules/notebooks/ui/ink, modules/notebooks/ink): pen with
 // pressure, pen-only drawing (fingers scroll), saving as a version, the ink
 // after reloading, download with annotations. Pen and touch come from the
 // browser itself (DevTools protocol), as on a tablet.
@@ -14,7 +14,7 @@ const origin = process.env.TEST_BASE_URL || "http://127.0.0.1:3000";
 const shots = process.env.INK_SCREENSHOTS || "";
 type Point = { x: number; y: number };
 
-// The document state for some HTML (lib/document-server.ts), built in a
+// The document state for some HTML (modules/documents/document-server.ts), built in a
 // child process: Playwright's own module loader cannot load sanitize-html.
 const htmlUpdate = (html: string) =>
   execFileSync(
@@ -24,7 +24,7 @@ const htmlUpdate = (html: string) =>
       "tsx",
       "--input-type=module",
       "-e",
-      `import { htmlState } from "./lib/document-server.ts"; process.stdout.write(Buffer.from(htmlState(${JSON.stringify(html)})).toString("base64"));`,
+      `import { htmlState } from "./modules/documents/document-server.ts"; process.stdout.write(Buffer.from(htmlState(${JSON.stringify(html)})).toString("base64"));`,
     ],
     { cwd: new URL("../..", import.meta.url).pathname, stdio: ["ignore", "pipe", "ignore"] },
   ).toString();
@@ -224,7 +224,7 @@ test("holding the pen snaps a line; the lasso moves and recolours it; ⌘S saves
   for (const p of ring.slice(1)) await page.mouse.move(p.x, p.y, { steps: 5 });
   await page.mouse.up();
   // The snapped line is a shape: one shape in the loop gets the shape's own
-  // bar and handles (components/ink/shape-editor.tsx), not the selection bar.
+  // bar and handles (modules/notebooks/ui/ink/shape-editor.tsx), not the selection bar.
   const bar = page.getByRole("toolbar", { name: "Form bearbeiten" });
   await expect(bar).toBeVisible();
   await page.mouse.move(start.x + 150, start.y);
@@ -242,7 +242,7 @@ test("holding the pen snaps a line; the lasso moves and recolours it; ⌘S saves
   expect(versions.versions.length).toBe(2);
 });
 
-// Two fingers zoom the pages as in notebooks (components/notebook/use-pinch-zoom.ts):
+// Two fingers zoom the pages as in notebooks (modules/notebooks/ui/use-pinch-zoom.ts):
 // live while they move, continuously (not in 25 % steps), anchored at the
 // pinch centre, also with pen-only drawing on; the ink stays on its spot of
 // the page and the pen still draws after it. On phones too, without jumping

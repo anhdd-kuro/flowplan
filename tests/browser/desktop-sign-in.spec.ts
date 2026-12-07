@@ -250,7 +250,7 @@ test("the mobile app signs in with password and two-factor code through the brow
   test.skip(!process.env.FLOWPLAN_DATA_DIR, "Needs the test server data directory.");
   test.skip(testInfo.project.name !== "mobile", "One run covers it; the instance setting is global.");
   const origin = process.env.TEST_BASE_URL || "http://127.0.0.1:3000";
-  const { totpCode } = await import("../../lib/totp");
+  const { totpCode } = await import("../../modules/auth/totp");
   const { DatabaseSync } = await import("node:sqlite");
   const { join } = await import("node:path");
   const db = new DatabaseSync(join(process.env.FLOWPLAN_DATA_DIR!, "flowplan.sqlite"));

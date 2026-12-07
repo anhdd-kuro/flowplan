@@ -1,5 +1,5 @@
-// Where "Aufgabe hinzufügen" of My tasks writes (#457, lib/my-task-target.ts,
-// lib/personal-tasks.ts): the own page by default, or a task database the
+// Where "Aufgabe hinzufügen" of My tasks writes (#457, modules/tasks/my-task-target.ts,
+// modules/tasks/personal-tasks.ts): the own page by default, or a task database the
 // person chose – the task becomes a record there (title, due date, person,
 // "open" status; defaults and templates apply) – with a fallback to the own
 // page when the database can no longer take tasks.
@@ -8,16 +8,16 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Field, Identity } from "../lib/types";
+import type { Field, Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-my-task-target-"));
-const { id, run, one } = await import("../lib/db");
-const { command, bootstrap, database } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { myTaskTarget, taskTargetDatabases } = await import("../lib/my-task-target");
-const { personalTaskPage } = await import("../lib/personal-tasks");
-const { crossRecords } = await import("../lib/cross-records");
-const { commandActionNames } = await import("../lib/openapi");
+const { id, run, one } = await import("../modules/platform/db");
+const { command, bootstrap, database } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { myTaskTarget, taskTargetDatabases } = await import("../modules/tasks/my-task-target");
+const { personalTaskPage } = await import("../modules/tasks/personal-tasks");
+const { crossRecords } = await import("../modules/tasks/cross-records");
+const { commandActionNames } = await import("../modules/platform/openapi");
 
 async function account(name: string): Promise<Identity> {
   const uid = id();

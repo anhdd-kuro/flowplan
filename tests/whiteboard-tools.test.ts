@@ -1,4 +1,4 @@
-import { penPolygons } from "../lib/pen-outline";
+import { penPolygons } from "../modules/notebooks/pen-outline";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -16,8 +16,8 @@ import {
   boardCopyText,
   pastesBoardItems,
   clampResize,
-} from "../lib/whiteboard-tools";
-import type { WhiteboardItem } from "../lib/whiteboard-model";
+} from "../modules/whiteboards/whiteboard-tools";
+import type { WhiteboardItem } from "../modules/whiteboards/whiteboard-model";
 
 test("moving boxes snap to edges and centres of others, else to the grid", () => {
   const other = { x: 100, y: 100, w: 100, h: 50 };

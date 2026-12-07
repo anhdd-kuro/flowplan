@@ -5,16 +5,16 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Field, Row } from "../lib/types";
+import type { Field, Row } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-flow-"));
 const { parseAmount, parseFlow, flowGraph, layoutFlow, flowSvg, flowSourceSvg, flowFormat, flowFenceMeta, flowFenceUnit, isFlowSource, cleanFlowSource, MAX_FLOWS, MAX_FLOW_SOURCE } = await import(
-  "../lib/flow-diagram"
+  "../modules/documents/flow-diagram"
 );
-const { cleanHtml, htmlState } = await import("../lib/document-server");
-const { htmlToMarkdown } = await import("../lib/markdown");
-const { markdownToRawHtml } = await import("../lib/markdown-html");
-const { chartConfigError, chartFlows, chartSchema, defaultChart } = await import("../lib/database-chart");
+const { cleanHtml, htmlState } = await import("../modules/documents/document-server");
+const { htmlToMarkdown } = await import("../modules/import-export/markdown");
+const { markdownToRawHtml } = await import("../modules/import-export/markdown-html");
+const { chartConfigError, chartFlows, chartSchema, defaultChart } = await import("../modules/databases/database-chart");
 
 const de = (text: string) => text;
 const SALARY = "Hauptjob -> Budget: 2.750,00\nNebenjob → Budget: 550\nBudget -> Fixkosten: 1.100\nBudget -> Sparen: 1250\nBudget -> Konsum: 950\nFixkosten #f5c542";

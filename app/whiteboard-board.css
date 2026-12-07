@@ -1,5 +1,5 @@
 /* Whiteboard: navigation, structure, content and presentation features
-   (components/whiteboard/board-extras.tsx and the files it uses). Panels
+   (modules/whiteboards/ui/board-extras.tsx and the files it uses). Panels
    and dialogs follow the theme through the usual variables; the canvas
    follows it too unless the person keeps it light (#399, "Dark canvas" at
    the end of this file). */
@@ -33,7 +33,7 @@
 .wb-link:hover {
   text-decoration-color: currentColor;
 }
-/* Mentions in board texts (#567, components/whiteboard/rich-text.tsx): a
+/* Mentions in board texts (#567, modules/whiteboards/ui/rich-text.tsx): a
    page, record or person as a chip in the text's own colour, so it reads
    on every fill and on the dark canvas. */
 .wb-mention {
@@ -1012,7 +1012,7 @@ p.wb-frame-notes {
   right: 6px;
   background: var(--bg) !important;
 }
-/* Beside the delete button (components/marketplace.tsx). */
+/* Beside the delete button (modules/marketplace/ui/marketplace.tsx). */
 .wb-template-publish {
   position: absolute;
   top: 6px;
@@ -1084,9 +1084,9 @@ p.wb-frame-notes {
 
 /* ---------- Dark canvas (#399) ----------
    In dark mode the canvas is dark unless the person keeps it light
-   (Settings → Appearance & language, lib/whiteboard-canvas-pref.ts); the
-   class comes from components/whiteboard/board-colors.tsx. The elements'
-   own colours are mapped in script (lib/whiteboard-display-colors.ts);
+   (Settings → Appearance & language, modules/whiteboards/whiteboard-canvas-pref.ts); the
+   class comes from modules/whiteboards/ui/board-colors.tsx. The elements'
+   own colours are mapped in script (modules/whiteboards/whiteboard-display-colors.ts);
    these rules give the canvas, its grid and the parts styled here the
    theme's colours. Exports draw a light copy. */
 .wb-connector-label {

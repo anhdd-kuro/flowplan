@@ -1,19 +1,19 @@
-// Google Calendar, Microsoft 365 and CalDAV sync (lib/calendar-sync.ts),
+// Google Calendar, Microsoft 365 and CalDAV sync (modules/calendar/calendar-sync.ts),
 // browser only: connecting an account (OAuth redirect and callback; CalDAV
 // with server address, username and app password), the person's
 // connections and mappings, the calendars of a connection, and "Jetzt
 // synchronisieren". Changing mappings goes through /api/command.
-import { serverError } from "@/lib/request-context";
+import { serverError } from "@/modules/platform/request-context";
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { z } from "zod";
-import { HttpError, appUrl, checkOrigin, requireUser } from "@/lib/auth";
-import { withRequestLocale } from "@/lib/content-locale";
-import { requireModule } from "@/lib/instance-modules";
-import { requestLocale } from "@/lib/i18n-server";
-import { translate } from "@/lib/i18n";
-import { localizedMessage } from "@/lib/i18n-errors";
-import { desktopPage } from "@/lib/desktop-sign-in";
+import { HttpError, appUrl, checkOrigin, requireUser } from "@/modules/auth/auth";
+import { withRequestLocale } from "@/modules/i18n/content-locale";
+import { requireModule } from "@/modules/feature-modules/instance-modules";
+import { requestLocale } from "@/modules/i18n/i18n-server";
+import { translate } from "@/modules/i18n/i18n";
+import { localizedMessage } from "@/modules/i18n/i18n-errors";
+import { desktopPage } from "@/modules/auth/desktop-sign-in";
 import {
   calendarSyncStatus,
   connectCalDav,
@@ -22,7 +22,7 @@ import {
   providerSchema,
   startCalendarConnection,
   syncOwnMapping,
-} from "@/lib/calendar-sync";
+} from "@/modules/calendar/calendar-sync";
 
 export const dynamic = "force-dynamic";
 const FLOW_COOKIE = "flowplan_calendar_oauth";

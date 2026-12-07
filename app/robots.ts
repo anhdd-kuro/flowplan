@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { siteUrl } from "@/lib/seo";
+import { siteUrl } from "@/modules/publishing/seo";
 
 // Addresses come from APP_URL at runtime.
 export const dynamic = "force-dynamic";

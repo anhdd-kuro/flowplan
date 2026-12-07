@@ -12,22 +12,22 @@ import { join } from "node:path";
 import { pipeline } from "node:stream/promises";
 import { randomBytes } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 import { startSftpServer } from "./helpers/sftp-server";
 
 const old = mkdtempSync(join(tmpdir(), "flowplan-setup-restore-old-"));
 process.env.FLOWPLAN_DATA_DIR = old;
-const { SCHEMA_VERSION, id, one, reopenDatabase, run } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap } = await import("../lib/api");
-const { runScheduledBackup, startBackupWorker } = await import("../lib/scheduled-backup");
-const { databaseCopy } = await import("../lib/backup-copy");
-const { instanceBackupStream } = await import("../lib/instance-backup");
-const { sealStream } = await import("../lib/encryption");
-const sftpBackup = await import("../lib/sftp-backup");
-const restore = await import("../lib/setup-restore");
-const { firstAccount } = await import("../lib/local-auth");
-const { ensureLocal } = await import("../lib/storage");
+const { SCHEMA_VERSION, id, one, reopenDatabase, run } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { runScheduledBackup, startBackupWorker } = await import("../modules/admin/scheduled-backup");
+const { databaseCopy } = await import("../modules/admin/backup-copy");
+const { instanceBackupStream } = await import("../modules/admin/instance-backup");
+const { sealStream } = await import("../modules/platform/encryption");
+const sftpBackup = await import("../modules/admin/sftp-backup");
+const restore = await import("../modules/admin/setup-restore");
+const { firstAccount } = await import("../modules/auth/local-auth");
+const { ensureLocal } = await import("../modules/files/storage");
 
 // The old instance: an account, a page and a file.
 const uid = id();
@@ -74,10 +74,10 @@ test("round trip: scheduled backup → fresh instance → restore → data prese
   const file = join(keep, result.name);
   copyFileSync(join(old, "backups", result.name), file);
   // The schema version travels with the copy (PostgreSQL: a pg_dump archive,
-  // lib/pg-backup.ts, restored into a schema of another name here).
+  // modules/admin/pg-backup.ts, restored into a schema of another name here).
   if (onPostgres) {
     assert.match(result.name, /\.dump$/);
-    assert.equal((await (await import("../lib/pg-backup")).dumpSummary(file)).version, SCHEMA_VERSION);
+    assert.equal((await (await import("../modules/admin/pg-backup")).dumpSummary(file)).version, SCHEMA_VERSION);
   } else {
     const copy = new DatabaseSync(file, { readOnly: true });
     assert.equal((copy.prepare("PRAGMA user_version").get() as { user_version: number }).user_version, SCHEMA_VERSION);
@@ -145,7 +145,7 @@ test("refuses while an account exists, and backups from a newer version", async 
 
 test("a pg_dump with a function Flowplan does not make is refused, nothing is staged", { skip: !onPostgres && "PostgreSQL only" }, async () => {
   // A trigger on users calling a function of the archive: on a restore it
-  // would run as Flowplan's database role (lib/pg-backup.ts restoreDump).
+  // would run as Flowplan's database role (modules/admin/pg-backup.ts restoreDump).
   await run("CREATE FUNCTION fremd() RETURNS trigger LANGUAGE plpgsql AS $f$ BEGIN RETURN NULL; END $f$");
   await run("CREATE TRIGGER fremd_users AFTER INSERT ON users FOR EACH ROW EXECUTE FUNCTION fremd()");
   const result = await runScheduledBackup(Date.UTC(2026, 10, 6, 5, 0)).finally(async () => {
@@ -286,7 +286,7 @@ test("from S3: a file deleted after the backup comes from .deleted/", async () =
     const made = await databaseCopy(Date.UTC(2026, 10, 8, 3, 0), copy);
     objects.set(`/bucket/flowplan/backups/${made.name}`, readFileSync(copy));
     rmSync(copy);
-    // Deleted after that backup: lib/storage.ts moved it aside.
+    // Deleted after that backup: modules/files/storage.ts moved it aside.
     objects.set(`/bucket/flowplan/.deleted/uploads/${fid}.${Date.UTC(2026, 10, 8, 9, 0)}`, readFileSync(join(old, "uploads", fid)));
     const dir = await freshInstance();
     const input = { endpoint: `http://127.0.0.1:${(s3.address() as { port: number }).port}`, bucket: "bucket", accessKeyId: "a", secretAccessKey: "b" };

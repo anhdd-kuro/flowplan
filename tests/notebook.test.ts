@@ -1,5 +1,5 @@
-// Notebooks (lib/notebook.ts, lib/notebook-paper.ts) and the ink of page
-// surfaces (lib/page-ink-store.ts): paper geometry, sheet order, storage
+// Notebooks (modules/notebooks/notebook.ts, modules/notebooks/notebook-paper.ts) and the ink of page
+// surfaces (modules/notebooks/page-ink-store.ts): paper geometry, sheet order, storage
 // and migration, merging of concurrent saves, recognised text in search,
 // PDF import and export, copies and archives.
 import { test } from "node:test";
@@ -8,30 +8,30 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PDFDocument } from "pdf-lib";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 import { samplePdf } from "./helpers/pdf";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-notebook-"));
-const { run, id, one, all, tableNames, tableColumns } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap, pageData } = await import("../lib/api");
-const paper = await import("../lib/notebook-paper");
-const { notebookData, notebookSheets, pdfImportSheets, placeSheets, sheetPlace, notebookArchive, importNotebook, notebookText, MAX_SHEETS } = await import("../lib/notebook");
-const store = await import("../lib/page-ink-store");
-const { saveFileInk, saveFileRecognized, readFileInk } = await import("../lib/ink-store");
-const { processSearchIndex, searchWorkspace } = await import("../lib/search-index");
-const { emptyInk, withPage } = await import("../lib/ink/model");
-const { mergeInk, mergePage } = await import("../lib/ink/merge");
-const { cleanRecognizedText, cleanRecognizedMap } = await import("../lib/ink/recognized");
-const { recognitionRequest, parseRecognition, convertedTextPlacement } = await import("../lib/ink/recognition");
-const { notebookPdf, notebookPdfSheets } = await import("../lib/ink/notebook-pdf");
-const { inkSvg } = await import("../lib/ink/svg");
-const { duplicatePageTree } = await import("../lib/page-tree");
-const { freshLinkedIds } = await import("../lib/linked-paste");
-const { htmlState, cleanHtml } = await import("../lib/document-server");
-const { exportMarkdown } = await import("../lib/markdown-export");
-const { exportPrintHtml } = await import("../lib/export-pdf");
+const { run, id, one, all, tableNames, tableColumns } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap, pageData } = await import("../modules/platform/api");
+const paper = await import("../modules/notebooks/notebook-paper");
+const { notebookData, notebookSheets, pdfImportSheets, placeSheets, sheetPlace, notebookArchive, importNotebook, notebookText, MAX_SHEETS } = await import("../modules/notebooks/notebook");
+const store = await import("../modules/notebooks/page-ink-store");
+const { saveFileInk, saveFileRecognized, readFileInk } = await import("../modules/pdf/ink-store");
+const { processSearchIndex, searchWorkspace } = await import("../modules/search/search-index");
+const { emptyInk, withPage } = await import("../modules/notebooks/ink/model");
+const { mergeInk, mergePage } = await import("../modules/notebooks/ink/merge");
+const { cleanRecognizedText, cleanRecognizedMap } = await import("../modules/notebooks/ink/recognized");
+const { recognitionRequest, parseRecognition, convertedTextPlacement } = await import("../modules/notebooks/ink/recognition");
+const { notebookPdf, notebookPdfSheets } = await import("../modules/notebooks/ink/notebook-pdf");
+const { inkSvg } = await import("../modules/notebooks/ink/svg");
+const { duplicatePageTree } = await import("../modules/documents/page-tree");
+const { freshLinkedIds } = await import("../modules/documents/linked-paste");
+const { htmlState, cleanHtml } = await import("../modules/documents/document-server");
+const { exportMarkdown } = await import("../modules/import-export/markdown-export");
+const { exportPrintHtml } = await import("../modules/import-export/export-pdf");
 const { readExportZip } = await import("./helpers/read-export-zip");
-const { withInkPictures } = await import("../lib/ink-export");
+const { withInkPictures } = await import("../modules/notebooks/ink-export");
 
 async function account(name: string) {
   const uid = id();
@@ -314,7 +314,7 @@ test("drawing blocks: ink keyed by the block, searched while the block is in the
 });
 
 test("pasting a drawing block gives it a fresh id and its source", async () => {
-  const { documentSchema: schema } = await import("../lib/document-schema");
+  const { documentSchema: schema } = await import("../modules/documents/document-schema");
   const { Slice, Fragment } = await import("@tiptap/pm/model");
   const s = schema();
   const node = s.nodes.drawBlock.create({ id: "ink-old", page: "11111111-1111-1111-1111-111111111111", height: 400, paper: "grid" });
@@ -513,7 +513,7 @@ test("duplicating a notebook copies sheets, paper and ink; archives carry them",
   const [first] = await notebookSheets(pid);
   await nb(owner, { action: "notebook.sheet.add", pageId: pid, paper: { template: "cornell" } });
   await store.writeSurface(pid, first.id, on(first.id, pen(1), pen(2)), "Handschrift", owner.id);
-  const page = (await one<import("../lib/types").Page>("SELECT * FROM pages WHERE id=?", pid))!;
+  const page = (await one<import("../modules/shared/types").Page>("SELECT * FROM pages WHERE id=?", pid))!;
   const copy = ((await command(owner, { action: "page.duplicate", pageId: pid })) as { id?: string }).id ?? (await duplicatePageTree(owner, page)).id;
   const sheets = await notebookSheets(copy);
   assert.equal(sheets.length, 2);
@@ -533,7 +533,7 @@ test("duplicating a notebook copies sheets, paper and ink; archives carry them",
 });
 
 test("PDFs attached to a notebook stay whole: attach, order, detach, copies and archives (#392)", async () => {
-  const { copyNotebook, parseAttachmentIds, remapAttachments } = await import("../lib/notebook");
+  const { copyNotebook, parseAttachmentIds, remapAttachments } = await import("../modules/notebooks/notebook");
   const pid = await create("Seminar");
   const pdf = async (name: string, mime = "application/pdf", page = pid) => {
     const fid = id();
@@ -557,7 +557,7 @@ test("PDFs attached to a notebook stay whole: attach, order, detach, copies and 
   await assert.rejects(async () => await nb(owner, { action: "notebook.attach", pageId: pid, fileId: await pdf("Fremd.pdf", "application/pdf", await create("Andere")) }), { status: 404 });
   await assert.rejects(async () => await nb(viewer, { action: "notebook.attach", pageId: pid, fileId: reader }), { status: 403 });
   // The page data carries them; readers see them.
-  const page = (await one<import("../lib/types").Page>("SELECT * FROM pages WHERE id=?", pid))!;
+  const page = (await one<import("../modules/shared/types").Page>("SELECT * FROM pages WHERE id=?", pid))!;
   assert.deepEqual((await notebookData(viewer, page)).attachments?.map((a) => a.id), [slides, reader]);
   // A file in the trash is not shown (and comes back with it).
   await run("UPDATE files SET deleted_at=CURRENT_TIMESTAMP WHERE id=?", slides);
@@ -567,14 +567,14 @@ test("PDFs attached to a notebook stay whole: attach, order, detach, copies and 
   const copy = await create("Kopie");
   const copiedReader = await pdf("Reader.pdf", "application/pdf", copy);
   await copyNotebook(pid, copy, new Map([[reader, copiedReader]]), owner.id);
-  const copyPage = (await one<import("../lib/types").Page>("SELECT * FROM pages WHERE id=?", copy))!;
+  const copyPage = (await one<import("../modules/shared/types").Page>("SELECT * FROM pages WHERE id=?", copy))!;
   assert.deepEqual((await notebookData(owner, copyPage)).attachments?.map((a) => a.id), [copiedReader]);
   const archive = JSON.parse(JSON.stringify(await notebookArchive(pid)));
   assert.deepEqual(archive.attachments, [slides, reader]);
   const target = await create("Wiederhergestellt");
   const restoredSlides = await pdf("Folien.pdf", "application/pdf", target);
   await importNotebook(target, archive, new Map([[slides, restoredSlides]]), owner.id);
-  const targetPage = (await one<import("../lib/types").Page>("SELECT * FROM pages WHERE id=?", target))!;
+  const targetPage = (await one<import("../modules/shared/types").Page>("SELECT * FROM pages WHERE id=?", target))!;
   assert.deepEqual((await notebookData(owner, targetPage)).attachments?.map((a) => a.id), [restoredSlides]);
   // Detached: gone from the list, the file stays on the page.
   const detached = (await nb(owner, { action: "notebook.detach", pageId: pid, fileId: slides })) as Answer;

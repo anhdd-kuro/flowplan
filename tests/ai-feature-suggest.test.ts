@@ -1,5 +1,5 @@
 // The feature assistant on the server (#838): the AI free text
-// (lib/ai/feature-suggest.ts, AI feature "assistant") and what applying a
+// (modules/ai/feature-suggest.ts, AI feature "assistant") and what applying a
 // proposal does through the existing commands.
 //   - the prompt: a fixed system prompt (the same for every request, no
 //     token, no language in it), the block list and the person's text as
@@ -33,22 +33,22 @@ process.env.APP_URL = "https://flowplan.example.test";
 process.env.FLOWPLAN_AI_REQUESTS_PER_HOUR = "100000";
 delete process.env.FLOWPLAN_AI;
 delete process.env.FLOWPLAN_AI_FEATURES;
-const { run, one, all } = await import("../lib/db");
+const { run, one, all } = await import("../modules/platform/db");
 const { onPostgres } = await import("./helpers/backend");
 // Insertion order on both databases (as tests/dead-man-switch.test.ts).
 const INSERT_ORDER = onPostgres ? "xmin::text::bigint,ctid" : "rowid";
-const { id } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { identityFromToken } = await import("../lib/auth");
-const { command, bootstrap } = await import("../lib/api");
-const { suggestFeatures, featurePrompt, parseFeatureBlocks, cleanReason, FEATURE_SUGGEST_SYSTEM, FEATURE_SUGGEST_LIMITS } = await import("../lib/ai/feature-suggest");
-const { aiStatus } = await import("../lib/ai/resolve");
-const { instanceSettings } = await import("../lib/instance-settings");
-const { userFeatureModules } = await import("../lib/user-feature-modules");
-const { confirmedSettings, instanceChange, personChange, proposeFeatures, protectiveChecklist, proposalOff } = await import("../lib/feature-assistant");
-const quota = await import("../lib/ai/quota");
+const { id } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { identityFromToken } = await import("../modules/auth/auth");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { suggestFeatures, featurePrompt, parseFeatureBlocks, cleanReason, FEATURE_SUGGEST_SYSTEM, FEATURE_SUGGEST_LIMITS } = await import("../modules/ai/feature-suggest");
+const { aiStatus } = await import("../modules/ai/resolve");
+const { instanceSettings } = await import("../modules/admin/instance-settings");
+const { userFeatureModules } = await import("../modules/feature-modules/user-feature-modules");
+const { confirmedSettings, instanceChange, personChange, proposeFeatures, protectiveChecklist, proposalOff } = await import("../modules/feature-modules/feature-assistant");
+const quota = await import("../modules/ai/quota");
 const { startOllamaMock } = await import("./helpers/ai-mock");
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 async function person(name: string, groups: string[] = []): Promise<Identity> {
   const uid = id();
@@ -170,7 +170,7 @@ test("one model call: the text goes as data, the checked blocks come back, the q
   const row = await one<{ tokens_in: number; tokens_out: number }>("SELECT * FROM ai_quota_usage WHERE user_id=?", ben.id);
   assert.ok(row && row.tokens_in > 0 && row.tokens_out > 0, "the budget counts the call");
   // The proposal over the questionnaire's: forms and calendar (with views) on.
-  const { mergeAiBlocks } = await import("../lib/feature-assistant");
+  const { mergeAiBlocks } = await import("../modules/feature-modules/feature-assistant");
   const off = mergeAiBlocks(proposalOff(proposeFeatures({ purpose: ["personal"] })), result.blocks);
   assert.ok(!off.includes("forms") && !off.includes("calendar") && !off.includes("views") && off.includes("flashcards"));
 });

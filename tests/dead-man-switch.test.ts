@@ -1,5 +1,5 @@
 // Inactivity message per workspace ("dead man's switch", #282,
-// lib/dead-man-switch.ts): arming and its limits, what counts as a sign of
+// modules/auth/dead-man-switch.ts): arming and its limits, what counts as a sign of
 // life (account-wide or one workspace), the warnings 7/3/1 days before, the
 // "Ich bin da" link, sending once per arming, re-arming, the coupling to
 // emergency access (#281), the instance's switch and mail delivery, API
@@ -10,20 +10,20 @@ import { onPostgres } from "./helpers/backend";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-deadman-"));
 process.env.APP_URL = "https://flowplan.example.test";
 process.env.SMTP_HOST = "smtp.example.test";
 process.env.SMTP_FROM = "Flowplan <noreply@flowplan.example.test>";
-const { id, run, one, all } = await import("../lib/db");
-const { command } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const dm = await import("../lib/dead-man-switch");
-const { deadmanHerePage, deadmanHere } = await import("../lib/dead-man-page");
-const { recordWorkspaceActivity, recordActivity } = await import("../lib/user-activity");
-const { securityWritesSettled } = await import("../lib/security-events");
-const { saveInstanceSettings } = await import("../lib/instance-settings");
-const { setMailSender, flushMailQueue } = await import("../lib/mail");
+const { id, run, one, all } = await import("../modules/platform/db");
+const { command } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const dm = await import("../modules/auth/dead-man-switch");
+const { deadmanHerePage, deadmanHere } = await import("../modules/auth/dead-man-page");
+const { recordWorkspaceActivity, recordActivity } = await import("../modules/admin/user-activity");
+const { securityWritesSettled } = await import("../modules/auth/security-events");
+const { saveInstanceSettings } = await import("../modules/admin/instance-settings");
+const { setMailSender, flushMailQueue } = await import("../modules/notifications/mail");
 
 const DAY = 86_400_000;
 const NOTE = "Die Zugangsdaten liegen im Ordner „Haus“. Ruft bitte Tante Inge an.";
@@ -37,7 +37,7 @@ async function user(name: string): Promise<Identity> {
 const act = async (who: Identity, input: Record<string, unknown>) => (await command(who, input)) as Record<string, unknown>;
 const arm = async (who: Identity, workspaceId: string, extra: Record<string, unknown> = {}) =>
   await act(who, { action: "deadman.save", workspaceId, enabled: true, periodDays: 90, note: NOTE, recipients: ["kim@family.example", "Lou@Family.example"], ...extra });
-const row = async (switchId: string) => (await one<import("../lib/dead-man-switch").SwitchRow>("SELECT * FROM deadman_switches WHERE id=?", switchId))!;
+const row = async (switchId: string) => (await one<import("../modules/auth/dead-man-switch").SwitchRow>("SELECT * FROM deadman_switches WHERE id=?", switchId))!;
 const mailsTo = async (to: string) =>
   await all<{ subject: string; text: string; html: string; from_name: string | null }>("SELECT subject,text,html,from_name FROM mail_queue WHERE recipient=? ORDER BY seq", to);
 // audit has no seq column: insertion order is SQLite's rowid, or on
@@ -105,7 +105,7 @@ test("arming: validated, limited, listed back; guests, tokens and demos refused"
   }
   await assert.rejects(act({ ...alice, apiScope: "write" }, { action: "deadman.checkin" }), /API-Token/);
   await assert.rejects(dm.deadmanCommand({ ...alice, demo: true }, "deadman.save", {}), /Demo/);
-  const { tokenRefusedActionPrefixes } = await import("../lib/openapi");
+  const { tokenRefusedActionPrefixes } = await import("../modules/platform/openapi");
   assert.ok((tokenRefusedActionPrefixes as readonly string[]).includes("deadman."));
 });
 
@@ -193,7 +193,7 @@ test("never sent without a last warning a day before (after a pause of the worke
 
 test("an account disabled by the administration keeps its switch: it still goes off", async () => {
   const { alice, switchId, start } = await armed();
-  const { setUserDisabled } = await import("../lib/account-deletion");
+  const { setUserDisabled } = await import("../modules/auth/account-deletion");
   await setUserDisabled(alice.id, true);
   for (const d of [83, 87, 89]) await dm.processDeadman(start + d * DAY);
   await dm.processDeadman(start + 90 * DAY + 60_000);
@@ -330,7 +330,7 @@ test("#281: “grant emergency access” lets accepted trusted contacts in at on
   assert.match((await mailsTo(alice.email)).at(-1)!.text, /Notfallzugriff bekommen haben: /);
   assert.match((await one<{ detail: string }>("SELECT detail FROM audit WHERE resource_id=? AND action='deadman.fire'", switchId))!.detail, /emergency:2/);
   // Bob can read now, without waiting.
-  const em = await import("../lib/emergency-access");
+  const em = await import("../modules/auth/emergency-access");
   assert.ok(await em.emergencyContent(bob, lb));
 
   // Without the option nobody gets access.
@@ -440,7 +440,7 @@ test("the preview renders the e-mail without sending anything", async () => {
   const alice = await user("alice");
   const wid = await createWorkspace(alice.id, "Zuhause");
   const before = Number((await one<{ n: number }>("SELECT COUNT(*) n FROM mail_queue"))!.n);
-  const preview = (await act(alice, { action: "deadman.preview", workspaceId: wid, periodDays: 60, note: NOTE, recipients: ["kim@family.example"] })) as unknown as import("../lib/dead-man-kinds").DeadmanPreview;
+  const preview = (await act(alice, { action: "deadman.preview", workspaceId: wid, periodDays: 60, note: NOTE, recipients: ["kim@family.example"] })) as unknown as import("../modules/auth/dead-man-kinds").DeadmanPreview;
   assert.equal(preview.from, `${alice.name} via Flowplan (flowplan.example.test)`);
   assert.deepEqual(preview.to, ["kim@family.example"]);
   assert.equal(preview.subject, `Eine Nachricht von ${alice.name}`);
@@ -460,8 +460,8 @@ test("leaving the workspace removes the switch; an account deleted for inactivit
   assert.equal(await one("SELECT 1 FROM deadman_switches WHERE id=?", theirs), undefined);
   assert.ok(await one("SELECT 1 FROM deadman_switches WHERE id=?", switchId));
   // Deleted for inactivity: armed messages go out right before.
-  const { saveInstanceSettings: save } = await import("../lib/instance-settings");
-  const { deleteInactiveAccounts } = await import("../lib/inactive-accounts");
+  const { saveInstanceSettings: save } = await import("../modules/admin/instance-settings");
+  const { deleteInactiveAccounts } = await import("../modules/auth/inactive-accounts");
   await save({ deleteInactiveDays: 90 });
   try {
     const T = Date.now() + 400 * DAY;

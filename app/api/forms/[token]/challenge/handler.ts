@@ -1,16 +1,16 @@
 // The proof-of-work challenge of an anonymous public form (#847,
-// lib/form-protection.ts): fetched by the form page, solved in the browser
+// modules/forms/form-protection.ts): fetched by the form page, solved in the browser
 // while the person fills in the form, sent back with the answer. Other
 // forms need none (`challenge: null`). Internal to the form page, outside
 // the token API.
 import { NextResponse } from "next/server";
-import { serverError } from "@/lib/request-context";
-import { activeUserFromRequest, HttpError } from "@/lib/auth";
-import { withRequestLocale } from "@/lib/content-locale";
-import { getForm } from "@/lib/forms";
-import { issueChallenge, protectedForm } from "@/lib/form-protection";
-import { allow } from "@/lib/action-limits";
-import { clientAddress } from "@/lib/client-address";
+import { serverError } from "@/modules/platform/request-context";
+import { activeUserFromRequest, HttpError } from "@/modules/auth/auth";
+import { withRequestLocale } from "@/modules/i18n/content-locale";
+import { getForm } from "@/modules/forms/forms";
+import { issueChallenge, protectedForm } from "@/modules/forms/form-protection";
+import { allow } from "@/modules/platform/action-limits";
+import { clientAddress } from "@/modules/platform/client-address";
 
 async function handleGET(req: Request, { params }: { params: Promise<{ token: string }> }) {
   const headers = { "cache-control": "no-store" };

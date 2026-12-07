@@ -1,18 +1,18 @@
-import { nowText, daysAgoText } from "../lib/db-driver/dialect";
+import { nowText, daysAgoText } from "../modules/platform/db-driver/dialect";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(
   join(tmpdir(), "flowplan-history-"),
 );
-const { all, one, run, id } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap, database } = await import("../lib/api");
+const { all, one, run, id } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap, database } = await import("../modules/platform/api");
 const { snapshotChanges, pruneSnapshots, htmlParagraphs, retentionDays } =
-  await import("../lib/version-history");
+  await import("../modules/documents/version-history");
 
 async function account(name: string) {
   const uid = id();
@@ -199,8 +199,8 @@ test("retention thins and expires automatic versions but keeps manual ones", asy
 });
 
 test("two saved versions compare with each other, also for record documents", async () => {
-  const { rowSnapshotChanges } = await import("../lib/version-history");
-  const { replaceRowDocument } = await import("../lib/row-documents");
+  const { rowSnapshotChanges } = await import("../modules/documents/version-history");
+  const { replaceRowDocument } = await import("../modules/databases/row-documents");
   const page = await create("Zwei Versionen");
   const save = async () =>
     (

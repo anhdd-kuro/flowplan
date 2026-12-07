@@ -1,24 +1,24 @@
 // Tape in notebooks (#814): strips stored per sheet beside the ink
-// (notebook.sheet.tapes, lib/notebook-organize-model.ts), kept by copies,
+// (notebook.sheet.tapes, modules/notebooks/notebook-organize-model.ts), kept by copies,
 // the trash and archives, and image occlusion cards made from them
-// (study.occlusion.create, lib/study-tape-cards.ts). Runs on SQLite and
+// (study.occlusion.create, modules/study/study-tape-cards.ts). Runs on SQLite and
 // PostgreSQL (test:db).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-tape-"));
-const { run, id, all } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap } = await import("../lib/api");
-const { notebookSheets, notebookArchive, importNotebook } = await import("../lib/notebook");
-const { cleanTapes, tapeMasks, MAX_TAPES } = await import("../lib/notebook-organize-model");
-const { occlusionRecord } = await import("../lib/study-tape-cards");
-const { parseOcclusion } = await import("../lib/study-occlusion");
-const { studySettingsSchema } = await import("../lib/study-schema");
+const { run, id, all } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { notebookSheets, notebookArchive, importNotebook } = await import("../modules/notebooks/notebook");
+const { cleanTapes, tapeMasks, MAX_TAPES } = await import("../modules/notebooks/notebook-organize-model");
+const { occlusionRecord } = await import("../modules/study/study-tape-cards");
+const { parseOcclusion } = await import("../modules/study/study-occlusion");
+const { studySettingsSchema } = await import("../modules/study/study-schema");
 
 async function account(name: string) {
   const uid = id();

@@ -1,4 +1,4 @@
-// Charts of one colour follow the accent (#590, lib/chart-colors.ts,
+// Charts of one colour follow the accent (#590, modules/ui/chart-colors.ts,
 // --chart-accent in app/globals.css): sparklines, charts of a single series
 // and usage rings and meters take the workspace's accent; charts of several
 // series keep the colour-blind-safe palette. The accent the look sets is
@@ -6,8 +6,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { ACCENT_SERIES, SERIES, seriesColor } from "../lib/chart-colors";
-import { BACKGROUND_PRESETS, contrast, derivePalette, themeVariables } from "../lib/workspace-theme";
+import { ACCENT_SERIES, SERIES, seriesColor } from "../modules/ui/chart-colors";
+import { BACKGROUND_PRESETS, contrast, derivePalette, themeVariables } from "../modules/appearance/workspace-theme";
 
 test("one series in the first colour takes the accent; several series and chosen colours keep the palette", () => {
   assert.equal(seriesColor(undefined, 0, 1), ACCENT_SERIES);
@@ -44,7 +44,7 @@ test("--chart-accent is the look's accent, else Flowplan's --chart-1; the palett
   // Two-part bars keep the palette.
   assert.match(rule("app/settings-screen.css", ".sv-stack-a"), /var\(--chart-1\)/);
   // The sparkline uses the shared colours.
-  assert.match(readFileSync("components/sparkline.tsx", "utf8"), /seriesColor\(tone - 1, 0, 1\)/);
+  assert.match(readFileSync("modules/ui/ui/sparkline.tsx", "utf8"), /seriesColor\(tone - 1, 0, 1\)/);
 });
 
 test("the accent a look sets is readable as a chart colour (3:1) on every background, also a very light or very dark one", () => {

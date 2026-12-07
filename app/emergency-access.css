@@ -1,5 +1,5 @@
 /* Settings → Konto & Sicherheit → Notfallzugriff (#281,
-   components/emergency-access.tsx): the lists of trusted contacts and the
+   modules/auth/ui/emergency-access.tsx): the lists of trusted contacts and the
    read-only view of a holder's content. */
 .emergency-list {
   display: grid;

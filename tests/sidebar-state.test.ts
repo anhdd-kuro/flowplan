@@ -9,13 +9,13 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-sidebar-"));
-const { one, run, id, SCHEMA_VERSION, tableNames } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap } = await import("../lib/api");
-const { commandActionNames, commandActions } = await import("../lib/openapi");
-const folds = await import("../lib/sidebar-folds");
+const { one, run, id, SCHEMA_VERSION, tableNames } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { commandActionNames, commandActions } = await import("../modules/platform/openapi");
+const folds = await import("../modules/app-shell/sidebar-folds");
 
 async function account(name: string) {
   const uid = id();

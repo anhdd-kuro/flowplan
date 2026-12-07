@@ -163,7 +163,7 @@
   font-size: var(--text-sm-plus);
 }
 /* "KI" in a person's details (Administration → Benutzer) and in a group's
-   dialog (components/settings/admin/ai-rule.tsx). */
+   dialog (modules/settings/ui/admin/ai-rule.tsx). */
 .ai-rule {
   display: grid;
   gap: 2px;
@@ -290,7 +290,7 @@
     min-height: 44px;
   }
 }
-/* The group pickers (components/settings/admin/group-picker.tsx) and the
+/* The group pickers (modules/settings/ui/admin/group-picker.tsx) and the
    limits per group (Grenzen & Aufbewahrung). */
 .group-picker-name {
   display: inline-flex;

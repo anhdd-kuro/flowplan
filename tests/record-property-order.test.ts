@@ -7,16 +7,16 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-record-order-"));
-const { id, run, all } = await import("../lib/db");
-const { command, database, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { orderRecordFields, cleanRecordOrder, moveRecordField } = await import("../lib/record-layout");
-const { recordScope } = await import("../lib/record-share");
-const { collectExportContent } = await import("../lib/export-content");
-const { commandOverlay } = await import("../lib/optimistic-commands");
+const { id, run, all } = await import("../modules/platform/db");
+const { command, database, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { orderRecordFields, cleanRecordOrder, moveRecordField } = await import("../modules/databases/record-layout");
+const { recordScope } = await import("../modules/publishing/record-share");
+const { collectExportContent } = await import("../modules/import-export/export-content");
+const { commandOverlay } = await import("../modules/app-shell/optimistic-commands");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();

@@ -1,4 +1,4 @@
-// Quick capture suggestions (lib/ai/capture-suggest.ts): databases of a
+// Quick capture suggestions (modules/ai/capture-suggest.ts): databases of a
 // workspace where the AI may not run for the person – e.g. one they are a
 // guest in while "no AI for guests" is set – never reach the model, also
 // when they are not the first candidate. Stub provider (tests/helpers/ai-mock.ts).
@@ -13,14 +13,14 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-ai-capture-
 process.env.APP_URL = "https://flowplan.example.test";
 process.env.FLOWPLAN_AI_REQUESTS_PER_HOUR = "100000";
 delete process.env.FLOWPLAN_AI;
-const { run, one, id } = await import("../lib/db");
-const { createWorkspace, createPage } = await import("../lib/seed");
-const { identityFromToken } = await import("../lib/auth");
-const { command } = await import("../lib/api");
-const { suggestCapture, checkDeviceSuggestion } = await import("../lib/ai/capture-suggest");
-const { resolveAi } = await import("../lib/ai/resolve");
+const { run, one, id } = await import("../modules/platform/db");
+const { createWorkspace, createPage } = await import("../modules/workspaces/seed");
+const { identityFromToken } = await import("../modules/auth/auth");
+const { command } = await import("../modules/platform/api");
+const { suggestCapture, checkDeviceSuggestion } = await import("../modules/ai/capture-suggest");
+const { resolveAi } = await import("../modules/ai/resolve");
 const { startOllamaMock } = await import("./helpers/ai-mock");
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 async function person(name: string): Promise<Identity> {
   const uid = id();

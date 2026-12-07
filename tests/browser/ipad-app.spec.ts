@@ -2,7 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 
 // The page in the iPad app (flowplan-app): the app's window.FlowplanApp takes
 // the shortcuts for its key commands (holding ⌘ lists them) and opens pages
-// in new windows (lib/app-shortcuts.ts, lib/native-app.ts). A stand-in
+// in new windows (modules/mobile/app-shortcuts.ts, modules/mobile/native-app.ts). A stand-in
 // records what the page hands it.
 type Calls = { shortcuts: { action: string; title: string; input: string; modifiers: string[]; hidden?: boolean }[][]; windows: string[] };
 

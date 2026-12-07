@@ -6,7 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { NODE_TYPES } from "../lib/workflows/catalog";
+import { NODE_TYPES } from "../modules/workflows/catalog";
 
 const dir = process.env.FLOWPLAN_DOCS_DIR;
 test("the documentation's node reference names every node of the catalogue", { skip: !dir && "FLOWPLAN_DOCS_DIR is not set" }, () => {
@@ -18,7 +18,7 @@ test("the documentation's node reference names every node of the catalogue", { s
   }
 });
 test("the in-app help knows the workflow pages", () => {
-  const help = readFileSync("lib/ai/help-docs.json", "utf8");
+  const help = readFileSync("modules/ai/help-docs.json", "utf8");
   assert.ok(help.includes("workflow-nodes"));
   assert.ok(help.includes("Workflow-Knopf") || help.includes("Workflow button"));
 });

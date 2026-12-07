@@ -10,7 +10,7 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 import {
   MAX_MASKS,
   fromAnkiOcclusion,
@@ -22,18 +22,18 @@ import {
   toAnkiOcclusion,
   withoutOccludedImages,
   type Occlusion,
-} from "../lib/study-occlusion";
-import { deriveCards, needsDocument } from "../lib/study-content";
-import { studySettingsSchema } from "../lib/study-schema";
+} from "../modules/study/study-occlusion";
+import { deriveCards, needsDocument } from "../modules/study/study-content";
+import { studySettingsSchema } from "../modules/study/study-schema";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-study6-"));
-const { id, run, one } = await import("../lib/db");
-const { command, database, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { studyOffline, studyExport } = await import("../lib/study");
-const { studyDue } = await import("../lib/study-stats");
-const { localQueue } = await import("../lib/study-offline");
-const { cleanHtml, htmlState } = await import("../lib/document-server");
+const { id, run, one } = await import("../modules/platform/db");
+const { command, database, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { studyOffline, studyExport } = await import("../modules/study/study");
+const { studyDue } = await import("../modules/study/study-stats");
+const { localQueue } = await import("../modules/study/study-offline");
+const { cleanHtml, htmlState } = await import("../modules/documents/document-server");
 
 const A = "11111111-1111-4111-8111-111111111111",
   B = "22222222-2222-4222-8222-222222222222",

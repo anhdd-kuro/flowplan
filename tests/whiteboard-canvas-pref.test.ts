@@ -1,5 +1,5 @@
-// "Whiteboard-Fläche" (#399, lib/whiteboard-canvas-pref.ts,
-// lib/user-whiteboard-canvas.ts): the canvas follows the colour scheme by
+// "Whiteboard-Fläche" (#399, modules/whiteboards/whiteboard-canvas-pref.ts,
+// modules/whiteboards/user-whiteboard-canvas.ts): the canvas follows the colour scheme by
 // default or always stays light – saved per person on the server,
 // validated and delivered with the bootstrap; boards' colours stay as stored.
 import { test } from "node:test";
@@ -7,14 +7,14 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-wb-canvas-"));
-const { run, id, one } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap } = await import("../lib/api");
-const pref = { ...(await import("../lib/whiteboard-canvas-pref")), ...(await import("../lib/whiteboard-canvas-pref-client")) };
-const { commandActions } = await import("../lib/openapi");
-const { SETTINGS_SECTIONS } = await import("../lib/settings-sections");
+const { run, id, one } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap } = await import("../modules/platform/api");
+const pref = { ...(await import("../modules/whiteboards/whiteboard-canvas-pref")), ...(await import("../modules/whiteboards/whiteboard-canvas-pref-client")) };
+const { commandActions } = await import("../modules/platform/openapi");
+const { SETTINGS_SECTIONS } = await import("../modules/settings/settings-sections");
 
 async function account(name: string) {
   const uid = id();

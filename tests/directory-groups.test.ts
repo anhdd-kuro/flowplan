@@ -1,4 +1,4 @@
-// Directory groups by hand (#451, lib/directory-groups.ts): administrators
+// Directory groups by hand (#451, modules/auth/directory-groups.ts): administrators
 // add people to SCIM, LDAP and SSO groups and remove them – stored in
 // scim_group_members (marked) for SCIM groups, apart for LDAP/SSO groups,
 // a new name becomes a SCIM group; limits and AI rules apply at once;
@@ -11,17 +11,17 @@ import { join } from "node:path";
 import { randomUUID } from "node:crypto";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-directory-groups-"));
 process.env.APP_URL = "https://flowplan.example.com";
-const { run, one, all, id } = await import("../lib/db");
-const { command } = await import("../lib/api");
-const { saveInstanceSettings, instanceSettings } = await import("../lib/instance-settings");
-const limits = await import("../lib/user-limits");
-const quota = await import("../lib/ai/quota");
-const { chooseModel } = await import("../lib/ai/model-policy");
-const { handleScim, createScimToken } = await import("../lib/scim");
-const { personGroupKeys, groupChoices } = await import("../lib/person-groups");
-const { directoryGroupName } = await import("../lib/directory-groups");
-import type { Identity } from "../lib/types";
-import type { DirectoryGroupInfo, DirectoryMembership } from "../lib/directory-groups";
+const { run, one, all, id } = await import("../modules/platform/db");
+const { command } = await import("../modules/platform/api");
+const { saveInstanceSettings, instanceSettings } = await import("../modules/admin/instance-settings");
+const limits = await import("../modules/admin/user-limits");
+const quota = await import("../modules/ai/quota");
+const { chooseModel } = await import("../modules/ai/model-policy");
+const { handleScim, createScimToken } = await import("../modules/auth/scim");
+const { personGroupKeys, groupChoices } = await import("../modules/auth/person-groups");
+const { directoryGroupName } = await import("../modules/auth/directory-groups");
+import type { Identity } from "../modules/shared/types";
+import type { DirectoryGroupInfo, DirectoryMembership } from "../modules/auth/directory-groups";
 
 type Json = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 const person = async (isAdmin = false, name = "Test") => {

@@ -11,7 +11,7 @@ const fakeStorage = {
 };
 const fakeWindow = new EventTarget();
 Object.assign(globalThis, { localStorage: fakeStorage, window: fakeWindow });
-const { discoveryPanelsShown, setDiscoveryPanelsShown, onDiscoveryPanelsShown } = await import("../lib/discovery-panels-prefs");
+const { discoveryPanelsShown, setDiscoveryPanelsShown, onDiscoveryPanelsShown } = await import("../modules/documents/discovery-panels-prefs");
 const KEY = "flowplan.discovery-panels-hidden";
 
 test("on by default", () => {

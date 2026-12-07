@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 
-// View transitions of the shell (lib/view-transition.ts): opening a page
+// View transitions of the shell (modules/app-shell/view-transition.ts): opening a page
 // cross-fades the main pane – opacity only, nothing flies from the page tree
 // and no card grows into its record (#260). Quick successive changes and
 // taps never wait for an animation. document.startViewTransition is observed

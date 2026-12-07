@@ -11,17 +11,17 @@ import { join } from "node:path";
 import * as Y from "yjs";
 import { Fragment, Slice } from "@tiptap/pm/model";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-linked-options-"));
-const { documentSchema } = await import("../lib/document-schema");
-const { freshLinkedIds } = await import("../lib/linked-paste");
-const { cleanHtml, escaped, htmlJson, htmlState, jsonHtml, stateHtml } = await import("../lib/document-server");
-const { linkedBlockOptions } = await import("../lib/linked-block-options");
-const { id, run, one, all } = await import("../lib/db");
-const { command, database, bootstrap } = await import("../lib/api");
-const { linkedDatabaseData } = await import("../lib/linked-databases");
-const { createWorkspace } = await import("../lib/seed");
-const { exportArchive, importArchive } = await import("../lib/archive");
-const { withPublicEmbeds } = await import("../lib/public-embeds");
-import type { Field, Identity, Page, View } from "../lib/types";
+const { documentSchema } = await import("../modules/documents/document-schema");
+const { freshLinkedIds } = await import("../modules/documents/linked-paste");
+const { cleanHtml, escaped, htmlJson, htmlState, jsonHtml, stateHtml } = await import("../modules/documents/document-server");
+const { linkedBlockOptions } = await import("../modules/databases/linked-block-options");
+const { id, run, one, all } = await import("../modules/platform/db");
+const { command, database, bootstrap } = await import("../modules/platform/api");
+const { linkedDatabaseData } = await import("../modules/databases/linked-databases");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { exportArchive, importArchive } = await import("../modules/import-export/archive");
+const { withPublicEmbeds } = await import("../modules/publishing/public-embeds");
+import type { Field, Identity, Page, View } from "../modules/shared/types";
 
 const schema = documentSchema();
 const block = (source: string, blockId: string, views: unknown, extra = "") =>

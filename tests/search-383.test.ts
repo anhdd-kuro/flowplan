@@ -4,12 +4,12 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { sqliteOnly } from "./helpers/backend";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-search-383-"));
-const { all, run, id } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap } = await import("../lib/api");
-const { searchWorkspace, refreshSearchIndex, drainSearchIndex, SEARCH_LIMIT, MARK_START, MARK_END } = await import("../lib/search-index");
+const { all, run, id } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { searchWorkspace, refreshSearchIndex, drainSearchIndex, SEARCH_LIMIT, MARK_START, MARK_END } = await import("../modules/search/search-index");
 
 // The search (#383): candidates without snippets and page columns, the
 // snippets of the returned hits only, the record icons in one query – the

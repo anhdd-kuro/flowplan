@@ -1,5 +1,5 @@
 /* Sections of a record page's properties (#646,
-   components/record-property-order.tsx): a heading that folds its
+   modules/databases/ui/record-property-order.tsx): a heading that folds its
    properties, and – with "Layout anpassen" open – tools to rename, move
    and delete it. */
 .record-section {

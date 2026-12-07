@@ -8,16 +8,16 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-link-icons-"));
-const { run, id } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap } = await import("../lib/api");
-const { linkTargets, parseTargetKey, LINK_TARGETS_LIMIT } = await import("../lib/link-targets");
-const { textBacklinks } = await import("../lib/text-backlinks");
-const { searchWorkspace } = await import("../lib/search-index");
-const { publishedLinkPages } = await import("../lib/publication");
-const { hasOwnIcon, iconType, linkLocation, shownPageIcon, targetKey } = await import("../lib/page-link-icons");
+const { run, id } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { linkTargets, parseTargetKey, LINK_TARGETS_LIMIT } = await import("../modules/documents/link-targets");
+const { textBacklinks } = await import("../modules/documents/text-backlinks");
+const { searchWorkspace } = await import("../modules/search/search-index");
+const { publishedLinkPages } = await import("../modules/publishing/publication");
+const { hasOwnIcon, iconType, linkLocation, shownPageIcon, targetKey } = await import("../modules/documents/page-link-icons");
 
 test("the icon to show: own icon, else the kind's", () => {
   assert.equal(shownPageIcon("🚀", "document"), "🚀");
@@ -158,8 +158,8 @@ test("published pages: uploads through the share, unpublished uploads left out",
 });
 
 test("the tab's store and the editor's icons", async () => {
-  const icons = await import("../components/page-link-icons");
-  const { documentSchema } = await import("../lib/document-schema");
+  const icons = await import("../modules/documents/ui/page-link-icons");
+  const { documentSchema } = await import("../modules/documents/document-schema");
   const schema = documentSchema();
   const a = "0b7c6a4e-1d2f-4a3b-9c8d-7e6f5a4b3c2d",
     b = "2b7c6a4e-1d2f-4a3b-9c8d-7e6f5a4b3c2d",

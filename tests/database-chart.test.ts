@@ -9,10 +9,10 @@ import {
   chartConfigError,
   defaultChart,
   type ChartConfig,
-} from "../lib/database-chart";
-import { queryRows } from "../lib/database";
-import { view as viewSchema } from "../lib/database-schema";
-import type { Field, Row, View, Identity } from "../lib/types";
+} from "../modules/databases/database-chart";
+import { queryRows } from "../modules/databases/database";
+import { view as viewSchema } from "../modules/databases/database-schema";
+import type { Field, Row, View, Identity } from "../modules/shared/types";
 const fields: Field[] = [
   { id: "title", name: "Name", type: "text" },
   { id: "status", name: "Status", type: "select", options: ["Open", "Done"] },
@@ -240,10 +240,10 @@ test("charts consume common search/filter/computed results and diagnose removed 
 });
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-chart-"));
-const { id, run, one } = await import("../lib/db");
-const { command, database, rows, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { exportArchive, importArchive } = await import("../lib/archive");
+const { id, run, one } = await import("../modules/platform/db");
+const { command, database, rows, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { exportArchive, importArchive } = await import("../modules/import-export/archive");
 async function user(name: string): Promise<Identity> {
   const uid = id();
   await run(
@@ -396,7 +396,7 @@ test("chart configuration and results survive duplication, templates, JSON/ZIP a
 
 test("data series split groups, merge long tails, keep multi-values per series and validate configuration", async () => {
   const { chartSeries, canStack, MAX_SERIES, OTHER_SERIES } =
-    await import("../lib/database-chart");
+    await import("../modules/databases/database-chart");
   const rows = [
     row("a", { status: "Open", tags: ["X", "Y"], amount: 2 }),
     row("b", { status: "Open", tags: ["X"], amount: 3 }),
@@ -489,7 +489,7 @@ test("chart style options validate palettes and grid visibility", () => {
 });
 
 test("fixed value ranges and axis titles validate and clip to the plot", async () => {
-  const { chartDomain, chartSchema } = await import("../lib/database-chart");
+  const { chartDomain, chartSchema } = await import("../modules/databases/database-chart");
   const base = {
     kind: "bar" as const,
     aggregate: "count" as const,

@@ -1,10 +1,10 @@
-// The logic behind the tool panels: eraser kinds (lib/ink/eraser.ts),
-// favourite pens (lib/ink/favorites.ts) and small paper previews
-// (lib/notebook-paper-thumb.ts).
+// The logic behind the tool panels: eraser kinds (modules/notebooks/ink/eraser.ts),
+// favourite pens (modules/notebooks/ink/favorites.ts) and small paper previews
+// (modules/notebooks/notebook-paper-thumb.ts).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import type { InkItem, InkStroke, InkText } from "../lib/ink/model";
-import { ERASER_SIZE, clampEraserSize, cleanEraserSetting, eraseHighlighter, eraseWith } from "../lib/ink/eraser";
+import type { InkItem, InkStroke, InkText } from "../modules/notebooks/ink/model";
+import { ERASER_SIZE, clampEraserSize, cleanEraserSetting, eraseHighlighter, eraseWith } from "../modules/notebooks/ink/eraser";
 import {
   DEFAULT_FAVORITES,
   MAX_FAVORITES,
@@ -18,9 +18,9 @@ import {
   sameFavorite,
   saveFavorites,
   type InkFavorite,
-} from "../lib/ink/favorites";
-import { paperLayout } from "../lib/notebook-paper";
-import { thumbLayout } from "../lib/notebook-paper-thumb";
+} from "../modules/notebooks/ink/favorites";
+import { paperLayout } from "../modules/notebooks/notebook-paper";
+import { thumbLayout } from "../modules/notebooks/notebook-paper-thumb";
 
 const stroke = (id: string, type: "pen" | "highlighter", pts: [number, number][], width = type === "pen" ? 1.6 : 14): InkStroke => ({
   id,

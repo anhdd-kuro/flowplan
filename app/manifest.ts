@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { cookies, headers } from "next/headers";
-import { LOCALE_COOKIE, pickLocale, translate } from "@/lib/i18n";
-import { ensureCatalog } from "@/lib/i18n-catalogs-server";
+import { LOCALE_COOKIE, pickLocale, translate } from "@/modules/i18n/i18n";
+import { ensureCatalog } from "@/modules/i18n/i18n-catalogs-server";
 
 // The web app manifest in the reader's language: name, description and the
 // shortcuts of the installed app (long press on its icon).

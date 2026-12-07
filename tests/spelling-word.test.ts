@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { wordAt } from "../lib/spelling-word";
+import { wordAt } from "../modules/documents/spelling-word";
 
 test("the word under the pointer, with apostrophes and hyphens inside", () => {
   assert.deepEqual(wordAt("Ein Tesst hier", 6), { word: "Tesst", start: 4, end: 9 });

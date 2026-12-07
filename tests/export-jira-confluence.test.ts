@@ -6,18 +6,18 @@ import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-export-jira-"));
 process.env.APP_URL = "https://flowplan.example.test";
-const { run, id, all } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, database } = await import("../lib/api");
-const { htmlState } = await import("../lib/document-server");
-const { replaceRowDocument } = await import("../lib/row-documents");
-const { documentJira, jiraText, codeLanguage, exportJira } = await import("../lib/export-jira");
-const { documentConfluence, cdata, exportConfluence } = await import("../lib/export-confluence");
+const { run, id, all } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, database } = await import("../modules/platform/api");
+const { htmlState } = await import("../modules/documents/document-server");
+const { replaceRowDocument } = await import("../modules/databases/row-documents");
+const { documentJira, jiraText, codeLanguage, exportJira } = await import("../modules/import-export/export-jira");
+const { documentConfluence, cdata, exportConfluence } = await import("../modules/import-export/export-confluence");
 const { assertWellFormedXml } = await import("./helpers/xml-check");
-const { exportName } = await import("../lib/export-name");
+const { exportName } = await import("../modules/import-export/export-name");
 
 const BASE = "https://flowplan.example.test";
 // Links and pictures as the export keeps them: absolute, files of the instance.

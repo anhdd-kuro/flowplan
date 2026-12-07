@@ -1,22 +1,22 @@
-// Who a comment notifies (lib/comment-recipients.ts): followers, the page's
+// Who a comment notifies (modules/comments/comment-recipients.ts): followers, the page's
 // owner, a record's creator and assigned people, earlier commenters and
 // mentioned people – never every member of the workspace. And old
-// notifications are pruned (lib/notification-retention.ts).
+// notifications are pruned (modules/notifications/notification-retention.ts).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
-import { daysAgoText } from "../lib/db-driver/dialect";
+import type { Identity } from "../modules/shared/types";
+import { daysAgoText } from "../modules/platform/db-driver/dialect";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-comment-recipients-"));
-const { one, all, run, id } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command } = await import("../lib/api");
-const { htmlState } = await import("../lib/document-server");
-const { withCommentDocument } = await import("../lib/inline-comments");
-const { commentAnchor } = await import("../lib/comment-positions");
-const { pruneNotifications } = await import("../lib/notification-retention");
+const { one, all, run, id } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command } = await import("../modules/platform/api");
+const { htmlState } = await import("../modules/documents/document-server");
+const { withCommentDocument } = await import("../modules/comments/inline-comments");
+const { commentAnchor } = await import("../modules/comments/comment-positions");
+const { pruneNotifications } = await import("../modules/notifications/notification-retention");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();

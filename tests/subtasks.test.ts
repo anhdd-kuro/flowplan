@@ -3,14 +3,14 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Field, Identity, Row } from "../lib/types";
+import type { Field, Identity, Row } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-subtasks-"));
-const { id, run, one } = await import("../lib/db");
-const { command, database, bootstrap, rows } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { computedCells } = await import("../lib/database");
-const { treeOrder } = await import("../lib/subtasks");
+const { id, run, one } = await import("../modules/platform/db");
+const { command, database, bootstrap, rows } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { computedCells } = await import("../modules/databases/database");
+const { treeOrder } = await import("../modules/databases/subtasks");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();

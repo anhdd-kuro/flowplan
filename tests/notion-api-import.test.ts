@@ -5,15 +5,15 @@ import { mkdtempSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { AddressInfo } from "node:net";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-notion-api-"));
-const { all, one, run, id } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { bootstrap, rows } = await import("../lib/api");
-const { launchJob, jobOutcome } = await import("../lib/background-jobs");
-const { listNotionRoots, parseNotionApi, notionClient, checkNotionToken } = await import("../lib/importers/notion-api");
-const { importNotion, listNotion } = await import("../lib/importers/notion-import");
-const { writeImport } = await import("../lib/importers/write");
+const { all, one, run, id } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { bootstrap, rows } = await import("../modules/platform/api");
+const { launchJob, jobOutcome } = await import("../modules/platform/background-jobs");
+const { listNotionRoots, parseNotionApi, notionClient, checkNotionToken } = await import("../modules/import-export/importers/notion-api");
+const { importNotion, listNotion } = await import("../modules/import-export/importers/notion-import");
+const { writeImport } = await import("../modules/import-export/importers/write");
 
 // A mock of Notion's API (https://api.notion.com/v1, Notion-Version
 // 2022-06-28) on a local port: the sandbox cannot reach Notion, and the
@@ -576,7 +576,7 @@ test("what stops the import: a refused token, a failed listing, nothing delivere
   );
   assert.ok(!seen.slice(before).some((r) => r.path.endsWith(bare(PAGE_A))), "stopped before page A");
   faults.clear();
-  const { englishMessage } = await import("../lib/i18n-errors");
+  const { englishMessage } = await import("../modules/i18n/i18n-errors");
   assert.equal(
     englishMessage("Notion hat die Liste der geteilten Seiten nicht geliefert (HTTP 502). Bitte versuche es später erneut."),
     "Notion did not deliver the list of shared pages (HTTP 502). Please try again later.",

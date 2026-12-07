@@ -1,4 +1,4 @@
-// PostgreSQL behind one address that can fail over (lib/db-driver/postgres.ts,
+// PostgreSQL behind one address that can fail over (modules/platform/db-driver/postgres.ts,
 // docs/architecture/database.md §14c): which failures drop a connection,
 // which statements are tried once more, and how a read-only server (the old
 // primary after a failover) empties the pool – with a stand-in for pg.Pool,
@@ -13,9 +13,9 @@ import pg from "pg";
 import { onPostgres } from "./helpers/backend";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-pg-failover-"));
-const { createPostgresDb, isConnectionError, isReadOnlyError, postgresConnectionOptions, retrySafe } = await import("../lib/db-driver/postgres");
-const { dbContext, postgresSchema } = await import("../lib/db-driver/context");
-// The app's hook before each commit (two-way relations, lib/db.ts) would
+const { createPostgresDb, isConnectionError, isReadOnlyError, postgresConnectionOptions, retrySafe } = await import("../modules/platform/db-driver/postgres");
+const { dbContext, postgresSchema } = await import("../modules/platform/db-driver/context");
+// The app's hook before each commit (two-way relations, modules/platform/db.ts) would
 // run its own statements on the stand-in.
 dbContext.hooks.beforeCommit = undefined;
 

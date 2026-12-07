@@ -12,7 +12,7 @@ async function setup(page: Page) {
   await page.addLocatorHandler(page.getByRole("dialog", { name: "Willkommen bei Flowplan" }), (intro) =>
     intro.getByRole("button", { name: "Überspringen" }).click(),
   );
-  // The hint that Flowplan is also an app (components/app-promo.tsx) has
+  // The hint that Flowplan is also an app (modules/mobile/ui/app-promo.tsx) has
   // been seen.
   await page.addInitScript(() => localStorage.setItem("flowplan-app-promo", "1"));
   await page.request.post("/api/auth/demo", { headers: { origin } });

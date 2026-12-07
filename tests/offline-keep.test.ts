@@ -17,7 +17,7 @@ import {
   toggleKeep,
   usageBySpace,
   type BudgetEntry,
-} from "../lib/offline-keep";
+} from "../modules/offline/offline-keep";
 
 const id = (n: number) => `${String(n).repeat(8)}-${String(n).repeat(4)}-4${String(n).repeat(3)}-8${String(n).repeat(3)}-${String(n).repeat(12)}`;
 const [s1, s2, s3] = ["space-1", "space-2", "space-secret"];

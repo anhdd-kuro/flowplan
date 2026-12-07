@@ -3,13 +3,13 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity, Page } from "../lib/types";
+import type { Identity, Page } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-derived-access-"));
-const { one, run, id } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap, database } = await import("../lib/api");
-const { rowDocumentData, replaceRowDocument } = await import("../lib/row-documents");
-const { rowRole } = await import("../lib/row-access");
+const { one, run, id } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap, database } = await import("../modules/platform/api");
+const { rowDocumentData, replaceRowDocument } = await import("../modules/databases/row-documents");
+const { rowRole } = await import("../modules/databases/row-access");
 
 // Records derived from another record (a detached occurrence, the next
 // occurrence of a repeating task) keep its creator and record permissions.

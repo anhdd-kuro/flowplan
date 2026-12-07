@@ -1,8 +1,8 @@
-// The dependency-free MIME parser for incoming e-mail (lib/mime-parse.ts).
+// The dependency-free MIME parser for incoming e-mail (modules/capture/mime-parse.ts).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { addresses, decodeQuotedPrintable, decodeWords, parseDate, parseMime, parseParams } from "../lib/mime-parse";
+import { addresses, decodeQuotedPrintable, decodeWords, parseDate, parseMime, parseParams } from "../modules/capture/mime-parse";
 
 const fixture = (name: string) => readFileSync(new URL(`./fixtures/mail/${name}`, import.meta.url));
 

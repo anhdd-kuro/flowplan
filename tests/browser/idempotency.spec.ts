@@ -1,7 +1,7 @@
 import { test, expect, type APIRequestContext } from "@playwright/test";
 import { openPageMenu, phoneTopBar } from "./page-top-bar";
 
-// Idempotency keys (lib/idempotency.ts): a double submit – the same request
+// Idempotency keys (modules/platform/idempotency.ts): a double submit – the same request
 // with the same key, also at the same time – applies the change once.
 const origin = process.env.TEST_BASE_URL || "http://127.0.0.1:3000";
 

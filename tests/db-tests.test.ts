@@ -9,7 +9,7 @@ import { execFileSync } from "node:child_process";
 const chosen = execFileSync(process.execPath, ["scripts/db-tests.mjs"], { encoding: "utf8" }).trim().split("\n");
 
 test("database tests are chosen through their imports", () => {
-  // lib/db directly, the SQLite → PostgreSQL migration (pg), the cluster
+  // modules/platform/db directly, the SQLite → PostgreSQL migration (pg), the cluster
   // with the job's Redis, a route test that reaches the database through
   // the app's modules.
   for (const file of ["tests/db-migrate.test.ts", "tests/cluster.test.ts", "tests/pgvector.test.ts"]) assert.ok(chosen.includes(file), file);

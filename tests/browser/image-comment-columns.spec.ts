@@ -77,7 +77,7 @@ test("image comments in columns keep border, number, card and their passage (#88
   expect(upload.ok(), await upload.text()).toBe(true);
   const { url } = await upload.json();
   // Imported here, not at the top: see playwright.config.ts.
-  const { htmlState } = await import("../../lib/document-server");
+  const { htmlState } = await import("../../modules/documents/document-server");
   // The second column holds only its image, as Aurelie's did.
   const html =
     `<p>Einleitung</p><div data-columns="true">` +

@@ -1,20 +1,20 @@
 // Rename and delete workspace groups, where a group is used, and who has
-// access to a space (#816, lib/workspace-groups.ts).
+// access to a space (#816, modules/workspaces/workspace-groups.ts).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity, Space } from "../lib/types";
+import type { Identity, Space } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-workspace-groups-"));
-const { id, run, one, all } = await import("../lib/db");
-const { command } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { spaceRole } = await import("../lib/permissions");
-const { effectiveUserLimits } = await import("../lib/user-limits");
-const { personGroupKeys } = await import("../lib/person-groups");
-const { syncSsoMemberships } = await import("../lib/sso-mappings");
-const { exportLimitsFile } = await import("../lib/limits-file");
+const { id, run, one, all } = await import("../modules/platform/db");
+const { command } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { spaceRole } = await import("../modules/workspaces/permissions");
+const { effectiveUserLimits } = await import("../modules/admin/user-limits");
+const { personGroupKeys } = await import("../modules/auth/person-groups");
+const { syncSsoMemberships } = await import("../modules/auth/sso-mappings");
+const { exportLimitsFile } = await import("../modules/admin/limits-file");
 
 async function user(name: string, isAdmin = false): Promise<Identity> {
   const uid = id();
@@ -176,7 +176,7 @@ test("deleting removes what the group granted and its references; other access s
 });
 
 test("a property rule naming a deleted group lets nobody through but owners", async () => {
-  const { ruleAllows } = await import("../lib/field-access");
+  const { ruleAllows } = await import("../modules/databases/field-access");
   const gid = await newGroup("Feld", [vera]);
   const rule = { groups: [gid] };
   await act(olga, { action: "group.delete", groupId: gid });

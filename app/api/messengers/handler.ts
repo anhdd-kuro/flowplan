@@ -1,14 +1,14 @@
-// Settings → Benachrichtigungen → Chat-Apps (lib/messengers.ts): the
+// Settings → Benachrichtigungen → Chat-Apps (modules/notifications/messengers.ts): the
 // person's connections to Telegram, Gotify, ntfy and Matrix. GET lists them
 // (where messages go, "…abcd" of a token – never a token); POST connects,
 // changes, removes, switches on again, sends a test message, changes the
 // person's choices or makes a Telegram connection link. Signed-in people in
 // the browser only; API tokens never (they are about credentials).
-import { readTextLimited } from "@/lib/request-body";
-import { serverError } from "@/lib/request-context";
+import { readTextLimited } from "@/modules/platform/request-body";
+import { serverError } from "@/modules/platform/request-context";
 import { z } from "zod";
-import { checkOrigin, HttpError, requireUser } from "@/lib/auth";
-import { withRequestLocale } from "@/lib/content-locale";
+import { checkOrigin, HttpError, requireUser } from "@/modules/auth/auth";
+import { withRequestLocale } from "@/modules/i18n/content-locale";
 import {
   connectMessenger,
   createTelegramLink,
@@ -17,7 +17,7 @@ import {
   removeMessenger,
   setMessengerSettings,
   testMessenger,
-} from "@/lib/messengers";
+} from "@/modules/notifications/messengers";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 

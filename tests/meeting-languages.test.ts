@@ -14,7 +14,7 @@ import {
   meetingPrompt,
   pickMeetingLanguage,
   type MeetingLanguage,
-} from "../lib/meeting-core";
+} from "../modules/meetings/meeting-core";
 
 // A few sentences of a meeting in each language, as a recogniser writes them.
 const SAMPLES: Record<MeetingLanguage, string[]> = {

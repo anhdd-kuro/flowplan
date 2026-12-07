@@ -8,7 +8,7 @@ import { join } from "node:path";
 
 keepInstanceAi();
 
-// The writing assistant links existing pages (lib/ai/links.ts) against a
+// The writing assistant links existing pages (modules/ai/links.ts) against a
 // mock OpenAI-compatible provider: the prompt lists pages by handle, the
 // answer's handles show as links in the preview with "Verlinkt: …", and
 // "Einfügen" puts real page links into the document. Invented handles and

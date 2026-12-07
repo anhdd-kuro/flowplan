@@ -1,4 +1,4 @@
-// The dark whiteboard canvas (#399, lib/whiteboard-display-colors.ts): how
+// The dark whiteboard canvas (#399, modules/whiteboards/whiteboard-display-colors.ts): how
 // stored colours are shown on it – very dark ink light, light fills toned
 // down, text readable (WCAG AA) on the shown fill, mid colours unchanged –
 // and that the maps are idempotent and leave invalid input alone.
@@ -20,8 +20,8 @@ import {
   luminance,
   parseColor,
   readableOn,
-} from "../lib/whiteboard-display-colors";
-import { fillColors, stickyColors, strokeColors } from "../lib/whiteboard-model";
+} from "../modules/whiteboards/whiteboard-display-colors";
+import { fillColors, stickyColors, strokeColors } from "../modules/whiteboards/whiteboard-model";
 
 const lum = (c: string) => luminance(parseColor(c)!);
 // Every colour of a coarse RGB grid, with and without alpha.

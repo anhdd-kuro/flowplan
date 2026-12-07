@@ -1,5 +1,5 @@
-// Card actions and deck options of flashcards (#811, lib/study-cards.ts,
-// lib/study-actions.ts): suspend, bury, flag, reset, due date, leeches,
+// Card actions and deck options of flashcards (#811, modules/study/study-cards.ts,
+// modules/study/study-actions.ts): suspend, bury, flag, reset, due date, leeches,
 // card info, the card list, undo, own deck options, and who may do what.
 // Every action is the person's own learning state. Runs on SQLite and
 // PostgreSQL (test:db).
@@ -9,11 +9,11 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-study-actions-"));
 // As tests/study.test.ts: at least six hours before a study day ends.
-const { studyClock, studyDay, addDays } = await import("../lib/study-day");
+const { studyClock, studyDay, addDays } = await import("../modules/study/study-day");
 const RealDate = Date;
 const studyClockOffset = (() => {
   const now = RealDate.now(),
@@ -32,13 +32,13 @@ if (studyClockOffset) {
   }
   globalThis.Date = StudyDate as DateConstructor;
 }
-const { id, run, one, all } = await import("../lib/db");
-const { command, database, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { isLeech, isBuried, foldCard, withDueDay, dueDayOf } = await import("../lib/study-actions");
-const { parseSteps, formatSteps, deckOptions, ownOptions } = await import("../lib/study-schema");
-const { localQueue } = await import("../lib/study-offline");
-const { schedule } = await import("../lib/fsrs");
+const { id, run, one, all } = await import("../modules/platform/db");
+const { command, database, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { isLeech, isBuried, foldCard, withDueDay, dueDayOf } = await import("../modules/study/study-actions");
+const { parseSteps, formatSteps, deckOptions, ownOptions } = await import("../modules/study/study-schema");
+const { localQueue } = await import("../modules/study/study-offline");
+const { schedule } = await import("../modules/study/fsrs");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();

@@ -6,16 +6,16 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-md-import-blocks-"));
-const { all, one, run, id } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { bootstrap } = await import("../lib/api");
-const { writeZip } = await import("../lib/archive");
-const { importFromSource } = await import("../lib/importers");
-const { markdownToHtml } = await import("../lib/markdown-import");
-const { htmlToMarkdown, markdownSource } = await import("../lib/markdown");
-const { htmlState, stateHtml } = await import("../lib/document-server");
+const { all, one, run, id } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { bootstrap } = await import("../modules/platform/api");
+const { writeZip } = await import("../modules/import-export/archive");
+const { importFromSource } = await import("../modules/import-export/importers");
+const { markdownToHtml } = await import("../modules/import-export/markdown-import");
+const { htmlToMarkdown, markdownSource } = await import("../modules/import-export/markdown");
+const { htmlState, stateHtml } = await import("../modules/documents/document-server");
 const Y = await import("yjs");
 
 const canonical = (html: string) => {

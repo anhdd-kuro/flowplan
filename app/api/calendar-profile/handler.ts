@@ -1,15 +1,15 @@
-import { readTextLimited } from "@/lib/request-body";
-import { serverError } from "@/lib/request-context";
+import { readTextLimited } from "@/modules/platform/request-body";
+import { serverError } from "@/modules/platform/request-context";
 import { NextResponse } from "next/server";
 import { ZodError } from "zod";
-import { activeUser, checkOrigin, HttpError } from "@/lib/auth";
-import { withRequestLocale } from "@/lib/content-locale";
-import { createProfileLink, profileCalendars, redeemProfileLink } from "@/lib/caldav-profile";
+import { activeUser, checkOrigin, HttpError } from "@/modules/auth/auth";
+import { withRequestLocale } from "@/modules/i18n/content-locale";
+import { createProfileLink, profileCalendars, redeemProfileLink } from "@/modules/calendar/caldav-profile";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-// CalDAV for Apple devices as configuration profile (lib/caldav-profile.ts):
+// CalDAV for Apple devices as configuration profile (modules/calendar/caldav-profile.ts):
 // GET  /api/calendar-profile           the person's calendar views (session)
 // POST /api/calendar-profile           { calendars: [{ pageId, viewId }] } → a link (session)
 // GET  /api/calendar-profile?token=…   the profile, once (Safari has no session)

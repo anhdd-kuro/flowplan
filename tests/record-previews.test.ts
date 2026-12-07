@@ -1,5 +1,5 @@
 // Previews of record texts kept in the database (#383, schema 110,
-// lib/record-previews.ts): opening a database shows the same preview as
+// modules/databases/record-previews.ts): opening a database shows the same preview as
 // one made from the text (record document, else legacy content), keeps it,
 // makes it anew after any change of the text – also one written past the
 // app (triggers).
@@ -8,12 +8,12 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity, Row } from "../lib/types";
+import type { Identity, Row } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-record-previews-"));
-const { id, run, one, all } = await import("../lib/db");
-const { bootstrap, command, pageData } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { documentPreview } = await import("../lib/document-preview");
+const { id, run, one, all } = await import("../modules/platform/db");
+const { bootstrap, command, pageData } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { documentPreview } = await import("../modules/documents/document-preview");
 
 const uid = id();
 await run("INSERT INTO users(id,subject,name,email) VALUES(?,?,?,?)", uid, uid, "Owner", "owner@example.com");

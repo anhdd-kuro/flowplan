@@ -1,5 +1,5 @@
 // The official templates that exist only in the Flowplan Marketplace
-// (lib/marketplace-official-extra/, packaged by lib/marketplace-official.ts):
+// (modules/marketplace/marketplace-official-extra/, packaged by modules/marketplace/marketplace-official.ts):
 // every one is read back by the server's package reader and imported
 // through its kind's own import, workflows check without errors once their
 // gaps are filled, looks keep the contrast in light and dark, link rules
@@ -16,22 +16,22 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-official-ex
 delete process.env.FLOWPLAN_MARKETPLACE_URL;
 const setup = await import("./helpers/workflow-setup");
 const { owner, wid, space, act, makeDatabase } = setup;
-const { one, all } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { readZip } = await import("../lib/archive");
-const pkgs = await import("../lib/marketplace-package");
-const { officialPackages } = await import("../lib/marketplace-official");
-const { extraOfficial } = await import("../lib/marketplace-official-extra");
-const { templateCategoryIds } = await import("../lib/template-categories");
-const { stateHtml } = await import("../lib/document-server");
-const { fillTokens } = await import("../lib/workflows/templates");
-const { checkGraph, parseGraph } = await import("../lib/workflows/graph");
-const { nodeSpec } = await import("../lib/workflows/catalog");
-const { drainWorkflows } = await import("../lib/workflows/queue");
-const theme = await import("../lib/workspace-theme");
-const { BUNDLED_FONT_IDS } = await import("../lib/theme-fonts");
-const { ruleProblems, compileRules, findAutoLinks } = await import("../lib/auto-link");
-import type { Field } from "../lib/types";
+const { one, all } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { readZip } = await import("../modules/import-export/archive");
+const pkgs = await import("../modules/marketplace/marketplace-package");
+const { officialPackages } = await import("../modules/marketplace/marketplace-official");
+const { extraOfficial } = await import("../modules/marketplace/marketplace-official-extra");
+const { templateCategoryIds } = await import("../modules/templates/template-categories");
+const { stateHtml } = await import("../modules/documents/document-server");
+const { fillTokens } = await import("../modules/workflows/templates");
+const { checkGraph, parseGraph } = await import("../modules/workflows/graph");
+const { nodeSpec } = await import("../modules/workflows/catalog");
+const { drainWorkflows } = await import("../modules/workflows/queue");
+const theme = await import("../modules/appearance/workspace-theme");
+const { BUNDLED_FONT_IDS } = await import("../modules/appearance/theme-fonts");
+const { ruleProblems, compileRules, findAutoLinks } = await import("../modules/documents/auto-link");
+import type { Field } from "../modules/shared/types";
 
 const root = new URL("..", import.meta.url).pathname;
 const all1 = await officialPackages("0.9.4");
@@ -265,9 +265,9 @@ test("no client code imports the marketplace-only templates", () => {
     files
       .filter((f) => needle.test(readFileSync(f, "utf8")))
       .map((f) => relative(root, f))
-      .filter((f) => !f.startsWith("lib/marketplace-official-extra/"))
+      .filter((f) => !f.startsWith("modules/marketplace/marketplace-official-extra/"))
       .sort();
-  assert.deepEqual(importers(/["'][./]*(?:lib\/)?marketplace-official-extra(?:\/[\w-]+)?["']/), ["lib/marketplace-official.ts"]);
+  assert.deepEqual(importers(/["'][./]*(?:modules\/marketplace\/)?marketplace-official-extra(?:\/[\w-]+)?["']/), ["modules/marketplace/marketplace-official.ts"]);
   // And that module itself is for the generator script only.
-  assert.deepEqual(importers(/["'][./]*(?:lib\/)?marketplace-official["']/), []);
+  assert.deepEqual(importers(/["'][./]*(?:modules\/marketplace\/)?marketplace-official["']/), []);
 });

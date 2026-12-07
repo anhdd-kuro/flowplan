@@ -1,14 +1,14 @@
 // Every note an importer adds to the preview (`warnings.add/push`,
 // `ctx.warn`) is written in German and must have an English translation in
-// lib/i18n-errors.ts; otherwise it shows in German in an English interface
+// modules/i18n/i18n-errors.ts; otherwise it shows in German in an English interface
 // (#906). Template values are replaced with a sample.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { englishMessage } from "../lib/i18n-errors";
+import { englishMessage } from "../modules/i18n/i18n-errors";
 
-const dir = join(import.meta.dirname, "..", "lib", "importers");
+const dir = join(import.meta.dirname, "..", "modules", "import-export", "importers");
 const call = /(?:warnings\.(?:add|push)|\bwarn)\(\s*(["`])((?:\\.|(?!\1).)*)\1/g;
 
 test("importer notes have an English translation", () => {

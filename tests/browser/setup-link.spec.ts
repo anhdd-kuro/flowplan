@@ -3,11 +3,11 @@ import { randomUUID, randomBytes, createHash } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { decodeSetupConfig, encodeSetupConfig, setupCodeOf, type SetupConfig } from "../../lib/feature-assistant/setup-link";
+import { decodeSetupConfig, encodeSetupConfig, setupCodeOf, type SetupConfig } from "../../modules/feature-modules/feature-assistant/setup-link";
 import { openPasswordForm } from "./sign-in-form";
 
 // #839: the setup link "#setup?config=v1.…" – a proposal of the feature
-// assistant carried in the link (lib/feature-assistant/setup-link.ts).
+// assistant carried in the link (modules/feature-modules/feature-assistant/setup-link.ts).
 //
 // Test plan
 //   1. An administrator opens a link (desktop and phone): the address loses

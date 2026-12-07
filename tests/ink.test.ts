@@ -1,7 +1,7 @@
-// The ink engine (lib/ink): coordinates, the stored format, geometry
+// The ink engine (modules/notebooks/ink): coordinates, the stored format, geometry
 // (erasers, lasso, snapping), undo/redo, the Pencil setting and writing ink
 // into a PDF.
-import { penPolygons } from "../lib/pen-outline";
+import { penPolygons } from "../modules/notebooks/pen-outline";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { PDFDocument, PDFName, degrees } from "pdf-lib";
@@ -15,8 +15,8 @@ import {
   pageToDevice,
   viewSize,
   viewToPdfMatrix,
-} from "../lib/ink/coords";
-import { INK_FORMAT, INK_LIMITS, emptyInk, hasInk, inkText, parseInk, serializeInk, withPage, type InkStroke, type InkText } from "../lib/ink/model";
+} from "../modules/notebooks/ink/coords";
+import { INK_FORMAT, INK_LIMITS, emptyInk, hasInk, inkText, parseInk, serializeInk, withPage, type InkStroke, type InkText } from "../modules/notebooks/ink/model";
 import {
   copyItems,
   eraseItems,
@@ -31,13 +31,13 @@ import {
   strokePath,
   strokePoints,
   transformItems,
-} from "../lib/ink/geometry";
-import { emptyHistory, record, redo, undo } from "../lib/ink/history";
-import { WIDTH_RANGES, clampWidth, pencilResult, rememberColor } from "../lib/ink/presets";
-import { inkFontFamily, inkPdfFont } from "../lib/ink/fonts";
-import { inkSvg } from "../lib/ink/svg";
-import { hexToHsv, hsvToHex, normalizeHex } from "../lib/ink/color";
-import { flattenInk } from "../lib/ink/pdf-export";
+} from "../modules/notebooks/ink/geometry";
+import { emptyHistory, record, redo, undo } from "../modules/notebooks/ink/history";
+import { WIDTH_RANGES, clampWidth, pencilResult, rememberColor } from "../modules/notebooks/ink/presets";
+import { inkFontFamily, inkPdfFont } from "../modules/notebooks/ink/fonts";
+import { inkSvg } from "../modules/notebooks/ink/svg";
+import { hexToHsv, hsvToHex, normalizeHex } from "../modules/notebooks/ink/color";
+import { flattenInk } from "../modules/notebooks/ink/pdf-export";
 
 const pen = (id: string, points: [number, number, number?][], extra: Partial<InkStroke> = {}): InkStroke => ({
   id,

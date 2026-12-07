@@ -6,14 +6,14 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-collapse-"));
-const { one, run, id, tableNames } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap, pageData } = await import("../lib/api");
-const { commandActionNames, commandActions } = await import("../lib/openapi");
-const { isBarCollapsed, summaryTags, propertyCountLabel, visibleProperties, COLLAPSE_AFTER } = await import("../lib/page-properties");
-const { deleteInactiveAccount } = await import("../lib/account-deletion");
+const { one, run, id, tableNames } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap, pageData } = await import("../modules/platform/api");
+const { commandActionNames, commandActions } = await import("../modules/platform/openapi");
+const { isBarCollapsed, summaryTags, propertyCountLabel, visibleProperties, COLLAPSE_AFTER } = await import("../modules/documents/page-properties");
+const { deleteInactiveAccount } = await import("../modules/auth/account-deletion");
 
 async function account(name: string) {
   const uid = id();

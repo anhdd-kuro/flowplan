@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseTitleInput, parseTypedDate, titleDisplayText, titleEditText, titleMode, titlePlaceholder } from "../lib/title-input";
-import type { Field } from "../lib/types";
+import { parseTitleInput, parseTypedDate, titleDisplayText, titleEditText, titleMode, titlePlaceholder } from "../modules/databases/title-input";
+import type { Field } from "../modules/shared/types";
 
 type T = (d: string, e: string) => string;
 const de: T = (d) => d;

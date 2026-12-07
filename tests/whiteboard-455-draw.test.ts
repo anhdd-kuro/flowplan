@@ -1,14 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cleanOpacity, cleanPenSettings, DEFAULT_PEN, HIGHLIGHTER_OPACITY, strokeLook, strokeProps } from "../lib/whiteboard-pen";
-import { ownColorProps, ownColorSet, ownColorsFor, withOwnColor, withOwnColors } from "../lib/whiteboard-own-colors";
-import { COLLAPSED_HEIGHT, collapseMembers, foldersOf, foldView, isCollapsed, unfoldForCopy } from "../lib/whiteboard-collapse";
-import { DARK_PALETTE, LIGHT_PALETTE } from "../lib/whiteboard-display-colors";
-import { whiteboardSvg } from "../lib/whiteboard-svg";
-import { boardExtras } from "../lib/whiteboard-embeds";
-import { cleanTemplateItems } from "../lib/whiteboard-user-templates";
-import { exportPages, frameBox } from "../lib/whiteboard-pdf";
-import type { WhiteboardItem } from "../lib/whiteboard-model";
+import { cleanOpacity, cleanPenSettings, DEFAULT_PEN, HIGHLIGHTER_OPACITY, strokeLook, strokeProps } from "../modules/whiteboards/whiteboard-pen";
+import { ownColorProps, ownColorSet, ownColorsFor, withOwnColor, withOwnColors } from "../modules/whiteboards/whiteboard-own-colors";
+import { COLLAPSED_HEIGHT, collapseMembers, foldersOf, foldView, isCollapsed, unfoldForCopy } from "../modules/whiteboards/whiteboard-collapse";
+import { DARK_PALETTE, LIGHT_PALETTE } from "../modules/whiteboards/whiteboard-display-colors";
+import { whiteboardSvg } from "../modules/whiteboards/whiteboard-svg";
+import { boardExtras } from "../modules/whiteboards/whiteboard-embeds";
+import { cleanTemplateItems } from "../modules/whiteboards/whiteboard-user-templates";
+import { exportPages, frameBox } from "../modules/whiteboards/whiteboard-pdf";
+import type { WhiteboardItem } from "../modules/whiteboards/whiteboard-model";
 
 // #455: pen opacity and highlighter, own colours with the colour wheel,
 // collapsible frames.

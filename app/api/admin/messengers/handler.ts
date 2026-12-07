@@ -1,13 +1,13 @@
-// Administration → Chat-Apps (lib/messengers.ts): which services people may
+// Administration → Chat-Apps (modules/notifications/messengers.ts): which services people may
 // connect, which server addresses they may use, the instance's Telegram bot
 // and the deliveries of 24 hours. Administrators in the browser only; API
 // tokens never. The answer carries "…abcd" of the bot token, never the token.
-import { serverError } from "@/lib/request-context";
+import { serverError } from "@/modules/platform/request-context";
 import { z } from "zod";
-import { checkOrigin, HttpError, requireUser } from "@/lib/auth";
-import { withRequestLocale } from "@/lib/content-locale";
-import { requireOpsAdmin } from "@/lib/admin-ops";
-import { messengerAdminStatusFresh, removeMessengerBot, saveMessengerAdmin, saveMessengerBot } from "@/lib/messengers";
+import { checkOrigin, HttpError, requireUser } from "@/modules/auth/auth";
+import { withRequestLocale } from "@/modules/i18n/content-locale";
+import { requireOpsAdmin } from "@/modules/admin/admin-ops";
+import { messengerAdminStatusFresh, removeMessengerBot, saveMessengerAdmin, saveMessengerBot } from "@/modules/notifications/messengers";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 

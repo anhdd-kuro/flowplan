@@ -24,7 +24,7 @@ test.afterEach(async ({ page }) => {
 test("a personal accent and background replace the workspace's look for one person only", async ({ page, browser }, info) => {
   test.setTimeout(120_000);
   // Imported here, not at the top: see playwright.config.ts.
-  const { derivePalette, backgroundPreset } = await import("../../lib/workspace-theme");
+  const { derivePalette, backgroundPreset } = await import("../../modules/appearance/workspace-theme");
   await page.emulateMedia({ colorScheme: "light" });
   await page.request.post("/api/auth/demo", { headers: { origin } });
   await command(page, { action: "profile.onboarded" });

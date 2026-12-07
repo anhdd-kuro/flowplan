@@ -1,4 +1,4 @@
-// All tasks of a checklist at once (#309, lib/task-bulk.ts).
+// All tasks of a checklist at once (#309, modules/tasks/task-bulk.ts).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
@@ -7,11 +7,11 @@ import { join } from "node:path";
 import { EditorState, TextSelection, type Transaction } from "@tiptap/pm/state";
 import type { Node } from "@tiptap/pm/model";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-task-bulk-"));
-const { documentSchema } = await import("../lib/document-schema");
-const { tidyTaskStatus } = await import("../lib/task-status-commands");
-const { checkSubtasks } = await import("../lib/task-subtasks");
-const { statusAttrs, taskStatusOf } = await import("../lib/task-status");
-const { blockMenuTasks, bulkTasks, canBulkTasks, checklistTasks, selectionTasks, tasksInBlocks } = await import("../lib/task-bulk");
+const { documentSchema } = await import("../modules/documents/document-schema");
+const { tidyTaskStatus } = await import("../modules/tasks/task-status-commands");
+const { checkSubtasks } = await import("../modules/tasks/task-subtasks");
+const { statusAttrs, taskStatusOf } = await import("../modules/tasks/task-status");
+const { blockMenuTasks, bulkTasks, canBulkTasks, checklistTasks, selectionTasks, tasksInBlocks } = await import("../modules/tasks/task-bulk");
 
 const schema = documentSchema();
 const p = (text: string) => schema.nodes.paragraph.create(null, schema.text(text));

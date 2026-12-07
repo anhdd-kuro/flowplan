@@ -4,10 +4,10 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-locale-"));
-const { run, id, all, one } = await import("../lib/db");
-const { ensureWorkspace } = await import("../lib/seed");
-const { withContentLocale, localeOfRequest } = await import("../lib/content-locale");
-const { isAutoDayTitle, dayTitle } = await import("../lib/journal-title");
+const { run, id, all, one } = await import("../modules/platform/db");
+const { ensureWorkspace } = await import("../modules/workspaces/seed");
+const { withContentLocale, localeOfRequest } = await import("../modules/i18n/content-locale");
+const { isAutoDayTitle, dayTitle } = await import("../modules/journal/journal-title");
 
 const user = async (name: string) => {
   const uid = id();
@@ -52,7 +52,7 @@ test("journal days keep their automatic title in both languages", () => {
 });
 
 test("Titel des Tages: long by default, the ISO date on request, both count as automatic (#560)", async () => {
-  const { automaticDayTitle } = await import("../lib/journal-title");
+  const { automaticDayTitle } = await import("../modules/journal/journal-title");
   assert.equal(dayTitle("2026-11-26", "en"), "Thursday, 26 November 2026");
   assert.equal(dayTitle("2026-11-26", "en", "long"), "Thursday, 26 November 2026");
   assert.equal(dayTitle("2026-11-26", "de", "iso"), "2026-11-26");
@@ -69,8 +69,8 @@ test("Titel des Tages: long by default, the ISO date on request, both count as a
 });
 
 test("the English template catalog matches the German one", async () => {
-  const { templateCatalog } = await import("../lib/template-catalog");
-  const { templateCatalogEn } = await import("../lib/template-catalog-en");
+  const { templateCatalog } = await import("../modules/templates/template-catalog");
+  const { templateCatalogEn } = await import("../modules/templates/template-catalog-en");
   assert.deepEqual(Object.keys(templateCatalogEn).sort(), Object.keys(templateCatalog).sort());
   for (const [key, de] of Object.entries(templateCatalog)) {
     const en = templateCatalogEn[key];
@@ -91,8 +91,8 @@ test("the English template catalog matches the German one", async () => {
 });
 
 test("the demo workspace is in English for English visitors", async () => {
-  const { createWorkspace } = await import("../lib/seed");
-  const { seedDemoShowcase } = await import("../lib/demo-content");
+  const { createWorkspace } = await import("../modules/workspaces/seed");
+  const { seedDemoShowcase } = await import("../modules/auth/demo-content");
   const uid = await user("Guest");
   await withContentLocale("en", async () => {
     const wid = await createWorkspace(uid, "Demo workspace");

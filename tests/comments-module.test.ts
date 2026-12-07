@@ -1,4 +1,4 @@
-// Comments as a feature (#794, lib/feature-modules.ts "comments"): switched
+// Comments as a feature (#794, modules/feature-modules/feature-modules.ts "comments"): switched
 // off for the instance the server takes no new comments, answers, edits,
 // reactions or guest comments (403 with a clear message), offers no "Lesen
 // und kommentieren" link and treats existing such links as read-only;
@@ -10,24 +10,24 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-comments-module-"));
 process.env.APP_URL = "https://flowplan.example.test";
 delete process.env.OIDC_ISSUER;
-const { id, one, all, run } = await import("../lib/db");
-const { command, bootstrap, pageData } = await import("../lib/api");
-const { HttpError } = await import("../lib/auth");
-const { createWorkspace } = await import("../lib/seed");
-const { saveInstanceSettings } = await import("../lib/instance-settings");
-const { FEATURE_MODULES, isFeatureModule } = await import("../lib/feature-modules");
-const { hiddenModulesSchema } = await import("../lib/feature-modules-schema");
-const modules = await import("../lib/instance-modules");
-const { hidesModule } = await import("../lib/user-feature-modules");
-const { sharedContent, mutateSharedContent } = await import("../lib/shared-content");
-const { searchWorkspace } = await import("../lib/search-index");
-const { englishMessage } = await import("../lib/i18n-errors");
-const { handleMcpMessage } = await import("../lib/mcp");
+const { id, one, all, run } = await import("../modules/platform/db");
+const { command, bootstrap, pageData } = await import("../modules/platform/api");
+const { HttpError } = await import("../modules/auth/auth");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { saveInstanceSettings } = await import("../modules/admin/instance-settings");
+const { FEATURE_MODULES, isFeatureModule } = await import("../modules/feature-modules/feature-modules");
+const { hiddenModulesSchema } = await import("../modules/feature-modules/feature-modules-schema");
+const modules = await import("../modules/feature-modules/instance-modules");
+const { hidesModule } = await import("../modules/feature-modules/user-feature-modules");
+const { sharedContent, mutateSharedContent } = await import("../modules/publishing/shared-content");
+const { searchWorkspace } = await import("../modules/search/search-index");
+const { englishMessage } = await import("../modules/i18n/i18n-errors");
+const { handleMcpMessage } = await import("../modules/mcp/mcp");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();

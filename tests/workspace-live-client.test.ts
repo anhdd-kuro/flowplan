@@ -1,16 +1,16 @@
 // The workspace's live signal in the browser (#383,
-// components/workspace-live.ts, components/use-workspace-signals.ts): one
+// modules/app-shell/ui/workspace-live.ts, modules/app-shell/ui/use-workspace-signals.ts): one
 // stream per browser shared by the tabs through a Web Lock and a
 // BroadcastChannel, the fallback to the timed refresh while no signals
 // arrive (no connection, an error answer, revoked) and what a signal makes
 // a tab fetch.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { followWorkspace, noticesLive, onInstanceNotices, openLiveSource, MAX_RETRY_MS, RETRY_MS, retryDelay, type LiveEnv, type LiveEvent } from "../components/workspace-live";
-import { startActivityPing, EVERY_MS, GATHER_MS, ROLE_WAIT_MS, SILENT_MS } from "../components/activity-share";
-import { createNoticeStore, FALLBACK_POLL_MS, MOVE_POLL_MS, READY_FRESH_MS, type NoticeEnv } from "../components/instance-notices";
-import type { NoticeSignal } from "../components/workspace-live";
-import { BOOT_GAP_MS, LIVE_REFRESH_MS, nextAllowed, PAGE_GAP_MS, POLL_REFRESH_MS, wantedFor } from "../components/use-workspace-signals";
+import { followWorkspace, noticesLive, onInstanceNotices, openLiveSource, MAX_RETRY_MS, RETRY_MS, retryDelay, type LiveEnv, type LiveEvent } from "../modules/app-shell/ui/workspace-live";
+import { startActivityPing, EVERY_MS, GATHER_MS, ROLE_WAIT_MS, SILENT_MS } from "../modules/auth/ui/activity-share";
+import { createNoticeStore, FALLBACK_POLL_MS, MOVE_POLL_MS, READY_FRESH_MS, type NoticeEnv } from "../modules/admin/ui/instance-notices";
+import type { NoticeSignal } from "../modules/app-shell/ui/workspace-live";
+import { BOOT_GAP_MS, LIVE_REFRESH_MS, nextAllowed, PAGE_GAP_MS, POLL_REFRESH_MS, wantedFor } from "../modules/app-shell/ui/use-workspace-signals";
 
 type FakeSource = { url: string; onmessage: ((e: { data: string }) => void) | null; onerror: (() => void) | null; readyState: number; closed: boolean; close(): void };
 // A browser: EventSource, timers, and (optionally) locks and channels shared
@@ -221,10 +221,10 @@ test("what a signal makes a tab fetch", () => {
 
 test("a signed-out tab stops its background requests (#513)", async () => {
   const { readFileSync } = await import("node:fs");
-  const ping = readFileSync(new URL("../components/activity-share.ts", import.meta.url), "utf8");
+  const ping = readFileSync(new URL("../modules/auth/ui/activity-share.ts", import.meta.url), "utf8");
   assert.match(ping, /status !== 401/, "the activity ping notices a 401");
   assert.match(ping, /stopTimers\(\)/, "and stops its timers");
-  const app = readFileSync(new URL("../components/workspace-app.tsx", import.meta.url), "utf8");
+  const app = readFileSync(new URL("../modules/app-shell/ui/workspace-app.tsx", import.meta.url), "utf8");
   assert.match(app, /\{!signedOut && <ActivityPing /, "no ping behind the signed-out banner");
   assert.match(app, /useWorkspaceSignals\([^)]*!signedOut\)/, "no live stream behind the banner");
 });
@@ -489,7 +489,7 @@ test("the banners: asked on a signal, polled slowly only while the stream is not
 test("the banners use the stream: no more polling every minute (#515)", async () => {
   const { readFileSync } = await import("node:fs");
   for (const file of ["move-banner.tsx", "maintenance-banner.tsx"]) {
-    const src = readFileSync(new URL(`../components/${file}`, import.meta.url), "utf8");
+    const src = readFileSync(new URL(`../modules/admin/ui/${file}`, import.meta.url), "utf8");
     assert.match(src, /useInstanceNotices\(/, file);
     assert.doesNotMatch(src, /setInterval|fetch\(/, file);
   }

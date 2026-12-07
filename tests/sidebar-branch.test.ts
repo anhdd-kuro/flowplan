@@ -2,7 +2,7 @@
 // it, "←", leaving it for a page outside, and the copy on the device.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { branchKey, branchPath, branchUp, inBranch, leavesBranch, readBranch, writeBranch } from "../lib/sidebar-branch";
+import { branchKey, branchPath, branchUp, inBranch, leavesBranch, readBranch, writeBranch } from "../modules/app-shell/sidebar-branch";
 
 const page = (id: string, parent_id: string | null, deleted_at: string | null = null) => ({ id, parent_id, space_id: "s", deleted_at });
 // a ─ b ─ c       x (another top-level page)

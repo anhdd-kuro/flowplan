@@ -1,18 +1,18 @@
-import { readTextLimited } from "@/lib/request-body";
+import { readTextLimited } from "@/modules/platform/request-body";
 import { NextResponse } from "next/server";
-import { HttpError } from "@/lib/auth";
-import { withContentLocale } from "@/lib/content-locale";
-import { pickLocale } from "@/lib/i18n";
-import { deviceFromToken } from "@/lib/mobile-devices";
-import { notificationAction } from "@/lib/notification-actions";
-import { widgetLocale } from "@/lib/mobile-widgets";
-import { withIdempotency } from "@/lib/idempotency";
-import { deviceFailure, refuseDeviceWrite } from "@/lib/mobile-device-route";
+import { HttpError } from "@/modules/auth/auth";
+import { withContentLocale } from "@/modules/i18n/content-locale";
+import { pickLocale } from "@/modules/i18n/i18n";
+import { deviceFromToken } from "@/modules/mobile/mobile-devices";
+import { notificationAction } from "@/modules/notifications/notification-actions";
+import { widgetLocale } from "@/modules/mobile/mobile-widgets";
+import { withIdempotency } from "@/modules/platform/idempotency";
+import { deviceFailure, refuseDeviceWrite } from "@/modules/mobile/mobile-device-route";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-// The buttons on the apps' push notifications (lib/notification-actions.ts),
+// The buttons on the apps' push notifications (modules/notifications/notification-actions.ts),
 // only with the device token (Bearer fpd_…):
 // POST /api/mobile/notifications  { action: "done" | "tomorrow" | "reply" | "read", notificationId, text?, today? }
 //                                 { action: "approve", notificationId, approvalId, confirmation }

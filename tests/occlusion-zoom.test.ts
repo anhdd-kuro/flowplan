@@ -1,10 +1,10 @@
 // Zooming the picture of an image occlusion card inside its frame (#343,
-// lib/pinch-zoom.ts "frame" functions, components/study/occlusion-zoom.ts):
+// modules/shared/pinch-zoom.ts "frame" functions, modules/study/ui/occlusion-zoom.ts):
 // the point under the fingers stays there, the picture always covers the
 // frame, a small zoom settles back, double taps are near in time and place.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { FRAME_VIEW, clampPan, framePan, framePinch, isDoubleTap, settleView } from "../lib/pinch-zoom";
+import { FRAME_VIEW, clampPan, framePan, framePinch, isDoubleTap, settleView } from "../modules/shared/pinch-zoom";
 
 const size = { width: 400, height: 300 };
 const limits = { min: 1, max: 5 };

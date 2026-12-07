@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 
-// "Instanz wechseln …" (lib/native-app.ts profileSwitcherWay): inside the
+// "Instanz wechseln …" (modules/mobile/native-app.ts profileSwitcherWay): inside the
 // iPhone, iPad and Android app the workspace menu and a long press on the
 // own account row open the app's own profile sheet (openProfileSwitcher),
 // older apps' profile screen (openProfiles) where the sheet is missing, and

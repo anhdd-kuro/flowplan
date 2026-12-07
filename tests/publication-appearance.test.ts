@@ -1,5 +1,5 @@
 // Shared and published pages follow the appearance of the person who shares
-// or publishes them (#526, lib/public-appearance.ts): page icon placement,
+// or publishes them (#526, modules/publishing/public-appearance.ts): page icon placement,
 // font and struck-through done tasks – stored with the publication or link,
 // preset from that person's settings, a publication's changeable in the
 // share dialog, and applied with classes and the font's style element.
@@ -8,16 +8,16 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-publication-appearance-"));
 process.env.APP_URL = "https://flowplan.example.test";
-const { id, run, one } = await import("../lib/db");
-const { command, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { publicationSettings, shareAppearance } = await import("../lib/publication");
-const { publicPageClass } = await import("../lib/public-page-class");
-const look = await import("../lib/public-appearance");
-const { DONE_TASKS_PLAIN_CLASS } = await import("../lib/done-strike-pref");
+const { id, run, one } = await import("../modules/platform/db");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { publicationSettings, shareAppearance } = await import("../modules/publishing/publication");
+const { publicPageClass } = await import("../modules/publishing/public-page-class");
+const look = await import("../modules/publishing/public-appearance");
+const { DONE_TASKS_PLAIN_CLASS } = await import("../modules/documents/done-strike-pref");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();

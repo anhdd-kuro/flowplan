@@ -1,14 +1,14 @@
-// Administration → Speicher & Sicherung → Instanz umziehen (lib/instance-move.ts),
+// Administration → Speicher & Sicherung → Instanz umziehen (modules/admin/instance-move.ts),
 // admins only. GET: both sides of a move. POST { action }:
 //   source: prepare (step-up: password or a fresh sign-in), revoke,
 //           unfreeze, redirect
 //   target: start { url, token, confirm }, resume, preflight, final,
 //           apply, cancel
-import { serverError } from "@/lib/request-context";
+import { serverError } from "@/modules/platform/request-context";
 import { z } from "zod";
-import { checkOrigin, HttpError, requireUser } from "@/lib/auth";
-import { requireAdmin } from "@/lib/permissions";
-import { requestLocale } from "@/lib/i18n-server";
+import { checkOrigin, HttpError, requireUser } from "@/modules/auth/auth";
+import { requireAdmin } from "@/modules/workspaces/permissions";
+import { requestLocale } from "@/modules/i18n/i18n-server";
 import {
   applyIncoming,
   cancelIncoming,
@@ -24,7 +24,7 @@ import {
   startIncoming,
   stepUpKind,
   unfreezeSource,
-} from "@/lib/instance-move";
+} from "@/modules/admin/instance-move";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 

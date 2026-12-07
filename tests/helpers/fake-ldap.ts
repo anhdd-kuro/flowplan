@@ -1,10 +1,10 @@
-// A small in-process LDAP directory speaking the BER subset of lib/ldap.ts
+// A small in-process LDAP directory speaking the BER subset of modules/auth/ldap.ts
 // over TCP (bind, search with base / one level / subtree, unbind), for the
 // contacts tests. Values may be Buffers (photos, objectGUID). `delayMs`
 // holds back search answers (timeouts), `sizeLimit` is honoured like a real
 // server (sizeLimitExceeded after that many entries).
 import { createServer, type Socket } from "node:net";
-import { ber, children, decodeFilter, readInt, readTlv, type LdapFilter } from "../../lib/ldap";
+import { ber, children, decodeFilter, readInt, readTlv, type LdapFilter } from "../../modules/auth/ldap";
 
 export type FakeEntry = { password?: string; attrs: Record<string, (string | Buffer)[]> };
 export type FakeDirectory = {

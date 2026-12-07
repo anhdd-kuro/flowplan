@@ -1,5 +1,5 @@
 /* Rack planning on whiteboards (#90): device library, details panel, ports
-   and cables, NetBox import (components/whiteboard/rack-panels.tsx) and the
+   and cables, NetBox import (modules/whiteboards/ui/rack-panels.tsx) and the
    racks, devices and cables on the board. Panels follow the theme tokens;
    the drawing keeps its own colours like every board item. */
 

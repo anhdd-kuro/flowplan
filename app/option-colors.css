@@ -1,4 +1,4 @@
-/* Options of select and multi-select properties (#242, lib/option-colors.ts):
+/* Options of select and multi-select properties (#242, modules/databases/option-colors.ts):
    the chip of a value in cells, cards, board columns, groups, filters and
    records (`tag tag-choice`), coloured with `opt-<colour>`, and the colour
    pickers in the property settings and the option's menu.
@@ -112,7 +112,7 @@
   color: var(--secondary);
 }
 /* The chosen colour in its menu. */
-/* Block menus (components/block-menu.tsx) and the task states (components/
+/* Block menus (modules/documents/ui/block-menu.tsx) and the task states (modules/tasks/ui/
    task-status-menu.tsx, their indicator) draw their own check. */
 .dropdown-item:not(.block-menu-item, .task-status-item)[role="menuitemradio"][aria-checked="true"]::after {
   content: "✓";
@@ -124,7 +124,7 @@
 }
 
 /* Finding and creating options in a cell or record (#423,
-   components/option-picker.tsx): the value as its chip(s), the search field
+   modules/databases/ui/option-picker.tsx): the value as its chip(s), the search field
    and its list (the styled select's, .fp-select-list). */
 .option-input {
   display: inline-flex;
@@ -228,7 +228,7 @@
   min-width: max(var(--option-list-width, 0px), 220px);
   max-width: min(360px, calc(100vw - 24px));
   /* On a touch screen no taller than the room to the visible edge, the
-     on-screen keyboard's included (components/option-picker.tsx, #625). */
+     on-screen keyboard's included (modules/databases/ui/option-picker.tsx, #625). */
   max-height: min(320px, 50vh, var(--option-list-max, 100vh));
 }
 /* In a sheet on a touch screen: below the search in the sheet itself, as

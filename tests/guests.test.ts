@@ -3,14 +3,14 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-guests-"));
-const { run, id, one } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap, pageData } = await import("../lib/api");
-const { acceptInvites } = await import("../lib/auth");
-const { requirePage } = await import("../lib/permissions");
-const { searchWorkspace } = await import("../lib/search-index");
+const { run, id, one } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap, pageData } = await import("../modules/platform/api");
+const { acceptInvites } = await import("../modules/auth/auth");
+const { requirePage } = await import("../modules/workspaces/permissions");
+const { searchWorkspace } = await import("../modules/search/search-index");
 
 async function account(name: string) {
   const uid = id();

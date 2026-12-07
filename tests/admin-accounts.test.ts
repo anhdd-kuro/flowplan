@@ -1,4 +1,4 @@
-// The administration's account commands through command() (lib/api.ts):
+// The administration's account commands through command() (modules/platform/api.ts):
 // only admins, never on the own account where that would lock them out,
 // and each takes effect on sign-in – deactivating, ending sessions, the
 // reset link, the admin right, and the previews before deleting or merging.
@@ -8,17 +8,17 @@ import { createHash, randomBytes } from "node:crypto";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-admin-accounts-"));
 process.env.APP_URL = "https://flowplan.example.test";
 delete process.env.SMTP_HOST;
 delete process.env.OIDC_ISSUER;
-const { id, one, run } = await import("../lib/db");
-const { command } = await import("../lib/api");
-const { identityFromToken, HttpError } = await import("../lib/auth");
-const { createWorkspace } = await import("../lib/seed");
-const { hashPassword, passwordLogin, resetPassword } = await import("../lib/local-auth");
+const { id, one, run } = await import("../modules/platform/db");
+const { command } = await import("../modules/platform/api");
+const { identityFromToken, HttpError } = await import("../modules/auth/auth");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { hashPassword, passwordLogin, resetPassword } = await import("../modules/auth/local-auth");
 
 // An account with e-mail and password and one signed-in session.
 async function account(name: string, admin = false) {
@@ -146,8 +146,8 @@ test("previews before deleting or merging an account change nothing", async () =
 // "Neuigkeiten nach Updates" per person (#223): an admin sets the level or
 // the instance's default (null) where the person's own setting lives.
 test("an admin sets a person's what's-new level, the person sees and changes it", async () => {
-  const { saveInstanceSettings } = await import("../lib/instance-settings");
-  const { bootstrap } = await import("../lib/api");
+  const { saveInstanceSettings } = await import("../modules/admin/instance-settings");
+  const { bootstrap } = await import("../modules/platform/api");
   const target = await account("Notes");
   const wid = await createWorkspace(target.identity.id, "Neuigkeiten");
   const stored = async () => (await one<{ update_notes: string | null }>("SELECT update_notes FROM users WHERE id=?", target.identity.id))!.update_notes;

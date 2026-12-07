@@ -1,5 +1,5 @@
-// Spam protection of anonymous public forms (#847, lib/form-protection.ts,
-// lib/form-pow.ts): the challenge (signature, validity, the form it is for,
+// Spam protection of anonymous public forms (#847, modules/forms/form-protection.ts,
+// modules/forms/form-pow.ts): the challenge (signature, validity, the form it is for,
 // difficulty, single use), the honeypot, the minimum time, the limits per
 // sender (keyed hashes only) and per hour, the counters of blocked answers
 // and that forms for members or with a sign-in are not affected.
@@ -9,19 +9,19 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createHash, randomUUID } from "node:crypto";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-form-protection-"));
 process.env.APP_URL = "https://flowplan.example.test";
 delete process.env.FLOWPLAN_TRUSTED_PROXIES;
-const { all, id, one, run, SCHEMA_VERSION, tableColumns } = await import("../lib/db");
-const { command, bootstrap, database, pageData } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { formSettings } = await import("../lib/forms");
-const { formConfigSchema } = await import("../lib/form-settings");
-const { sha256, leadingZeroBits, solveSlice } = await import("../lib/form-pow");
-const protection = await import("../lib/form-protection");
-const { englishMessage } = await import("../lib/i18n-errors");
+const { all, id, one, run, SCHEMA_VERSION, tableColumns } = await import("../modules/platform/db");
+const { command, bootstrap, database, pageData } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { formSettings } = await import("../modules/forms/forms");
+const { formConfigSchema } = await import("../modules/forms/form-settings");
+const { sha256, leadingZeroBits, solveSlice } = await import("../modules/forms/form-pow");
+const protection = await import("../modules/forms/form-protection");
+const { englishMessage } = await import("../modules/i18n/i18n-errors");
 const { solveChallenge, solvedProof } = await import("./helpers/form-proof");
 const route = await import("../app/api/forms/[token]/handler");
 const challengeRoute = await import("../app/api/forms/[token]/challenge/handler");
@@ -431,7 +431,7 @@ test("schema 158 adds the three tables, without any column for accounts or addre
   assert.deepEqual(await columns("form_challenges"), ["expires", "id"]);
   assert.deepEqual(await columns("form_senders"), ["at", "form_token", "sender"]);
   assert.deepEqual(await columns("form_blocked"), ["day", "form_token", "n", "reason"]);
-  const schema = JSON.parse(await import("node:fs").then((fs) => fs.readFileSync(new URL("../lib/db-driver/postgres-schema.json", import.meta.url), "utf8")));
+  const schema = JSON.parse(await import("node:fs").then((fs) => fs.readFileSync(new URL("../modules/platform/db-driver/postgres-schema.json", import.meta.url), "utf8")));
   for (const table of ["form_challenges", "form_senders", "form_blocked"]) assert.ok(schema.tables.some((t: { name: string }) => t.name === table), table);
 });
 

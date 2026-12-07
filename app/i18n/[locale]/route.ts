@@ -1,7 +1,7 @@
 // /i18n/<code>?v=<version>: the catalogue of one language as a script that
-// registers it in the page (lib/i18n-catalogs-server.ts). Public – the
+// registers it in the page (modules/i18n/i18n-catalogs-server.ts). Public – the
 // sign-in page needs it too – and cached for a year under its version.
-import { catalogScript } from "@/lib/i18n-catalogs-server";
+import { catalogScript } from "@/modules/i18n/i18n-catalogs-server";
 export const runtime = "nodejs";
 
 export async function GET(req: Request, { params }: { params: Promise<{ locale: string }> }) {

@@ -14,7 +14,7 @@ async function setup(page: Page) {
   await command({ action: "profile.settingsLevel", level: "expert" });
   const boot = await (await page.request.get("/api/bootstrap")).json();
   const host = await command({ action: "page.create", workspaceId: boot.workspace.id, spaceId: boot.spaces[0].id, title: `Leiste anpassen ${Date.now()}`, kind: "document" });
-  const { htmlState } = await import("../../lib/document-server");
+  const { htmlState } = await import("../../modules/documents/document-server");
   const generation = (await (await page.request.get(`/api/pages/${host.id}`)).json()).generation;
   await command({ action: "document.sync", pageId: host.id, generation, update: Buffer.from(htmlState("<p>Ein Absatz für die Liste.</p>")).toString("base64") });
   return { command, host };

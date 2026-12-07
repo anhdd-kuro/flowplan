@@ -3,7 +3,7 @@
 // search only while records take part and not in "Alle Arbeitsbereiche".
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { activeTaskFilters } from "../lib/task-filter-count";
+import { activeTaskFilters } from "../modules/tasks/task-filter-count";
 
 const base = {
   everywhere: false,

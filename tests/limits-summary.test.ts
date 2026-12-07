@@ -1,4 +1,4 @@
-// Settings → Speicher & KI (lib/limits-summary.ts): the tile's texts, the
+// Settings → Speicher & KI (modules/admin/limits-summary.ts): the tile's texts, the
 // source label, the AI states and the notice at 80 % / 100 % with its
 // dismissal, plus the old addresses that lead to the page.
 import { test } from "node:test";
@@ -17,10 +17,10 @@ import {
   storageText,
   type MyLimits,
   type NoticeMemory,
-} from "../lib/limits-summary";
-import { parseSettingsHash, findSection, SETTINGS_SECTIONS } from "../lib/settings-sections";
-import type { AiStatus } from "../lib/ai/features";
-import type { QuotaStatus } from "../lib/ai/quota-shared";
+} from "../modules/admin/limits-summary";
+import { parseSettingsHash, findSection, SETTINGS_SECTIONS } from "../modules/settings/settings-sections";
+import type { AiStatus } from "../modules/ai/features";
+import type { QuotaStatus } from "../modules/ai/quota-shared";
 
 const de = (d: string) => d;
 const en = (_: string, e: string) => e;

@@ -12,11 +12,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-wf-logic-"));
-const { run, one, all } = await import("../lib/db");
-const { drainWorkflows, claimSteps } = await import("../lib/workflows/queue");
-const { executeStep } = await import("../lib/workflows/engine");
-const { waitTarget } = await import("../lib/workflows/nodes/logic");
-const { flushNotices, checkFailureRate } = await import("../lib/workflows/notices");
+const { run, one, all } = await import("../modules/platform/db");
+const { drainWorkflows, claimSteps } = await import("../modules/workflows/queue");
+const { executeStep } = await import("../modules/workflows/engine");
+const { waitTarget } = await import("../modules/workflows/nodes/logic");
+const { flushNotices, checkFailureRate } = await import("../modules/workflows/notices");
 const S = await import("./helpers/workflow-setup");
 const { act, get, owner, editor, viewer, guest, node, edge, chain, workflow, runsOf, stepsOf, outputOf, manual, opsNotices, makeDatabase, cells } = S;
 
@@ -333,7 +333,7 @@ test("pause with “cancel running runs” cancels waiting runs and their approv
 });
 
 test("conditions: date and yes/no placeholders as compare value, decimal comma (If, Switch, Find records)", async () => {
-  const { evaluateConditions } = await import("../lib/workflows/nodes/logic");
+  const { evaluateConditions } = await import("../modules/workflows/nodes/logic");
   const scope = { values: { n_a: { due: "2026-11-01", flag: true, off: false, price: 1234.5, name: "Ann" }, $today: "2026-11-09", $now: "2026-11-09T10:00:00.000Z" }, timeZone: "Europe/Berlin", locale: "de" as const };
   const c = (left: string, op: string, value?: string, extra: object = {}) =>
     evaluateConditions({ kind: "group", join: "and", rules: [{ kind: "condition", left, op, value, ...extra } as never] }, scope as never, scope.timeZone);

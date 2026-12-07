@@ -19,7 +19,7 @@ import {
   modelTooLarge,
   modelUnit,
   modelUploadMime,
-} from "../lib/model-formats";
+} from "../modules/viewers/model-formats";
 import {
   FACE_VIEWS,
   VIEW_KEYS,
@@ -42,8 +42,8 @@ import {
   zoomDistance,
   type CubeKey,
   type Vec3,
-} from "../lib/model-geometry";
-import { uploadMime } from "../lib/upload-safety";
+} from "../modules/viewers/model-geometry";
+import { uploadMime } from "../modules/files/upload-safety";
 import { stepBox, stlCube } from "./helpers/model-fixtures";
 
 test("3D files are recognised by their extension, in any case", () => {
@@ -385,7 +385,7 @@ test("fitting: the whole model in the view, also on a narrow phone screen", () =
 });
 
 test("a 3D file block survives cleaning and saving as a document", async () => {
-  const { cleanHtml, htmlState, stateHtml } = await import("../lib/document-server");
+  const { cleanHtml, htmlState, stateHtml } = await import("../modules/documents/document-server");
   const id = "0f5c6a1e-2b3c-4d5e-8f90-123456789abc";
   const block = `<div data-model="/api/files/${id}" data-title="Halter.step" class="model-block"><a href="/api/files/${id}">Halter.step</a></div>`;
   const clean = cleanHtml(`<p>Vorher</p>${block}<p>Nachher</p>`);

@@ -7,17 +7,17 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Bootstrap, Identity } from "../lib/types";
+import type { Bootstrap, Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-notification-inbox-"));
-const { one, all, run, id, db } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap } = await import("../lib/api");
-const { translate } = await import("../lib/i18n");
-const { notificationLine, notificationActionLabel, similarKey } = await import("../lib/notification-display");
-const { notificationCategory } = await import("../lib/notification-kinds");
-const { notificationFields, notificationExcerpt } = await import("../lib/notification-fields");
-const { inboxNotifications, unreadNotifications } = await import("../lib/notification-inbox");
-const { commandOverlay } = await import("../lib/optimistic-commands");
+const { one, all, run, id, db } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { translate } = await import("../modules/i18n/i18n");
+const { notificationLine, notificationActionLabel, similarKey } = await import("../modules/notifications/notification-display");
+const { notificationCategory } = await import("../modules/notifications/notification-kinds");
+const { notificationFields, notificationExcerpt } = await import("../modules/notifications/notification-fields");
+const { inboxNotifications, unreadNotifications } = await import("../modules/notifications/notification-inbox");
+const { commandOverlay } = await import("../modules/app-shell/optimistic-commands");
 
 type Note = Bootstrap["notifications"][number];
 async function user(name: string): Promise<Identity> {
@@ -35,7 +35,7 @@ const rowsOf = async (uid: string) =>
   await all<Note & { kind: string | null }>("SELECT * FROM notifications WHERE user_id=? ORDER BY created_at DESC,seq DESC", uid);
 const de = (d: string, _e: string) => d;
 const en = translate("en");
-await (await import("../lib/i18n-catalogs-server")).ensureCatalog("fr");
+await (await import("../modules/i18n/i18n-catalogs-server")).ensureCatalog("fr");
 const fr = translate("fr");
 
 test("schema 136 adds the structured columns to notifications", async () => {

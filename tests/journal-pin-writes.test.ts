@@ -10,15 +10,15 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity, Page } from "../lib/types";
+import type { Identity, Page } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-journal-pin-writes-"));
-const { run, id, one } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const api = await import("../lib/api");
-const { htmlState } = await import("../lib/document-server");
-const { listSyncedBlocks } = await import("../lib/synced-blocks");
-const { journalLocked } = await import("../lib/journal-extras");
-const { runDataSteps, SYNCED_JOURNAL_STEP } = await import("../lib/data-steps");
+const { run, id, one } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const api = await import("../modules/platform/api");
+const { htmlState } = await import("../modules/documents/document-server");
+const { listSyncedBlocks } = await import("../modules/documents/synced-blocks");
+const { journalLocked } = await import("../modules/journal/journal-extras");
+const { runDataSteps, SYNCED_JOURNAL_STEP } = await import("../modules/platform/data-steps");
 
 async function account(name: string) {
   const uid = id();

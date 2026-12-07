@@ -28,7 +28,7 @@ async function imagePage(page: Page, color: string) {
   const upload = await page.request.post("/api/upload", { headers: { origin }, multipart: { pageId, file: { name: "foto.png", mimeType: "image/png", buffer: png } } });
   expect(upload.ok(), await upload.text()).toBe(true);
   const src = (await upload.json()).url as string;
-  const { htmlState } = await import("../../lib/document-server");
+  const { htmlState } = await import("../../modules/documents/document-server");
   const generation = (await (await page.request.get(`/api/pages/${pageId}`)).json()).generation;
   const sync = await page.request.post("/api/command", {
     headers: { origin },

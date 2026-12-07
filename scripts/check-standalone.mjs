@@ -57,7 +57,7 @@ async function start(dataDir, processes = 1) {
       NEXT_TELEMETRY_DISABLED: "1",
       FLOWPLAN_METRICS_TOKEN: metricsToken,
       // Both halves of the browser specs' switch for the demo sign-in
-      // (lib/e2e-build.ts) set at runtime: a normal build has no lookup of
+      // (modules/platform/e2e-build.ts) set at runtime: a normal build has no lookup of
       // FLOWPLAN_E2E_BUILD left and refuses it all the same.
       FLOWPLAN_E2E_BUILD: "1",
       FLOWPLAN_E2E_DEMO: "1",
@@ -144,8 +144,8 @@ try {
   check("Kein Build für die Browser-Specs", serverFiles.config?.env?.FLOWPLAN_E2E_BUILD === "", JSON.stringify(serverFiles.config?.env?.FLOWPLAN_E2E_BUILD));
   const anonymous = await fetch(`${origin}/api/bootstrap`);
   check("API verlangt Anmeldung", anonymous.status === 401);
-  // Every answer names its request id (lib/request-context.ts) for the
-  // error details; the specs' failing endpoint (lib/e2e-failure.ts) is not
+  // Every answer names its request id (modules/platform/request-context.ts) for the
+  // error details; the specs' failing endpoint (modules/platform/e2e-failure.ts) is not
   // in this build.
   check("Antwort mit X-Request-Id", /^[A-Za-z0-9]{12}$/.test(anonymous.headers.get("x-request-id") || ""), anonymous.headers.get("x-request-id"));
   const e2eFail = await fetch(`${origin}/api/e2e/fail?kind=uncaught`);
@@ -267,7 +267,7 @@ try {
     console.log(server.log?.slice(-3000));
   }
 
-  // Exports run in worker threads (lib/worker-pool.ts): the bundled worker
+  // Exports run in worker threads (modules/platform/worker-pool.ts): the bundled worker
   // chunk is part of the build, reads the database on its own connection
   // and gives the files back.
   const word = await fetch(`${origin}/api/export/docx?page=${created.id}`, { headers });
@@ -288,7 +288,7 @@ try {
   check("Exporte liefen in Worker-Threads", workerJobs >= 3, `${workerJobs} Jobs`);
   if (workerJobs < 3) console.log(server.log?.slice(-3000));
 
-  // Graceful stop (lib/cluster/runtime.ts): Next.js's exit waits for
+  // Graceful stop (modules/platform/cluster/runtime.ts): Next.js's exit waits for
   // Flowplan's shutdown tasks, then the process ends with 143.
   const stopped = await stop(server);
   check(

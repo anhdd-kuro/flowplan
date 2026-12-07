@@ -1,8 +1,8 @@
-/* The settings screen (#532, components/settings.tsx, docs/
+/* The settings screen (#532, modules/settings/ui/settings.tsx, docs/
    settings-architecture.md): one sidebar for the personal settings and the
-   instance (components/settings/nav.tsx), the start page
-   (components/settings/start.tsx) and the previews in sections
-   (components/settings/previews.tsx). Class prefix sv- ("settings view").
+   instance (modules/settings/ui/nav.tsx), the start page
+   (modules/settings/ui/start.tsx) and the previews in sections
+   (modules/settings/ui/previews.tsx). Class prefix sv- ("settings view").
    No style attributes (CSP): sizes come from SVG attributes, <progress>
    and classes. */
 
@@ -1108,7 +1108,7 @@
   background: var(--hover);
   box-shadow: inset 0 0 0 1px var(--border);
 }
-/* The instance's state and live panels (components/settings/admin/live-panels.tsx). */
+/* The instance's state and live panels (modules/settings/ui/admin/live-panels.tsx). */
 .sv-glance {
   display: grid;
   gap: 12px;

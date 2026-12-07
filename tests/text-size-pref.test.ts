@@ -1,4 +1,4 @@
-// "Textgröße" (#857, lib/text-size-pref.ts, lib/user-text-size.ts): how
+// "Textgröße" (#857, modules/appearance/text-size-pref.ts, modules/appearance/user-text-size.ts): how
 // large one person reads pages, records and comments – saved on the server,
 // validated, delivered with the bootstrap and applied as --text-scale,
 // which only the text rules of documents and comments use.
@@ -7,15 +7,15 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-text-size-"));
-const { run, id, one, SCHEMA_VERSION } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap } = await import("../lib/api");
-const size = await import("../lib/text-size-pref");
-const client = await import("../lib/text-size-pref-client");
-const { commandActions } = await import("../lib/openapi");
-const { SETTINGS_SECTIONS } = await import("../lib/settings-sections");
+const { run, id, one, SCHEMA_VERSION } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap } = await import("../modules/platform/api");
+const size = await import("../modules/appearance/text-size-pref");
+const client = await import("../modules/appearance/text-size-pref-client");
+const { commandActions } = await import("../modules/platform/openapi");
+const { SETTINGS_SECTIONS } = await import("../modules/settings/settings-sections");
 
 async function account(name: string) {
   const uid = id();
@@ -61,7 +61,7 @@ test("the browser's copy: the bootstrap's until set, then the choice", () => {
 
 test("each person saves the choice; it comes with the bootstrap and is validated", async () => {
   assert.ok(SCHEMA_VERSION >= 160);
-  assert.match(readFileSync("lib/db-driver/postgres-schema.json", "utf8"), /text_size TEXT/, "also in the PostgreSQL schema");
+  assert.match(readFileSync("modules/platform/db-driver/postgres-schema.json", "utf8"), /text_size TEXT/, "also in the PostgreSQL schema");
   const anna = await account("size-anna"),
     ben = await account("size-ben");
   const wid = await createWorkspace(anna.id, "Lesen");
@@ -83,12 +83,12 @@ test("each person saves the choice; it comes with the bootstrap and is validated
 
 test("documented in the API and found by the settings search", () => {
   const doc = commandActions.find((a) => a.action === "profile.textSize");
-  assert.ok(doc, "profile.textSize in lib/openapi.ts");
+  assert.ok(doc, "profile.textSize in modules/platform/openapi.ts");
   assert.equal(doc!.input.safeParse({ action: "profile.textSize", textSize: "large" }).success, true);
   assert.equal(doc!.input.safeParse({ action: "profile.textSize", textSize: "huge" }).success, false);
   const entries = SETTINGS_SECTIONS.flatMap((s) => (s.entries || []).map((e) => ({ section: s.id, ...e })));
   const entry = entries.find((e) => e.anchor === "text-size");
-  assert.ok(entry, "the row's anchor is in lib/settings-sections.ts");
+  assert.ok(entry, "the row's anchor is in modules/settings/settings-sections.ts");
   assert.equal(entry!.title.en, "Text size");
 });
 

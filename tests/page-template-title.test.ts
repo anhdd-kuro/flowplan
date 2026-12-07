@@ -6,15 +6,15 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-template-title-"));
-const { id, one, run } = await import("../lib/db");
-const { command, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { drainWorkflows } = await import("../lib/workflows/queue");
-const { catalogFor } = await import("../lib/template-catalogs");
-const { contentLocale } = await import("../lib/content-locale");
+const { id, one, run } = await import("../modules/platform/db");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { drainWorkflows } = await import("../modules/workflows/queue");
+const { catalogFor } = await import("../modules/templates/template-catalogs");
+const { contentLocale } = await import("../modules/i18n/content-locale");
 
 const uid = id();
 await run("INSERT INTO users(id,subject,name,email) VALUES(?,?,?,?)", uid, uid, "owner", "owner@test.invalid");

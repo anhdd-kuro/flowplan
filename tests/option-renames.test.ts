@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Field, Identity, View } from "../lib/types";
-import { cleanOptions, hasOwnSettings, mergesOf, optionRenames } from "../lib/option-renames";
-import { groupKey, pathCollapseKey } from "../lib/database-groups";
+import type { Field, Identity, View } from "../modules/shared/types";
+import { cleanOptions, hasOwnSettings, mergesOf, optionRenames } from "../modules/databases/option-renames";
+import { groupKey, pathCollapseKey } from "../modules/databases/database-groups";
 
 test("the options text: renames and merges in place; additions, removals and moves stay what they are", () => {
   const list = ["Offen", "In Arbeit", "Erledigt"];
@@ -50,10 +50,10 @@ test("the options text: renames and merges in place; additions, removals and mov
 });
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-option-renames-"));
-const { id, run, one, all } = await import("../lib/db");
-const { command, database, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { databaseSettings } = await import("../lib/database-settings");
+const { id, run, one, all } = await import("../modules/platform/db");
+const { command, database, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { databaseSettings } = await import("../modules/databases/database-settings");
 async function user(name: string): Promise<Identity> {
   const uid = id();
   await run("INSERT INTO users(id,subject,name,email) VALUES(?,?,?,?)", uid, uid, name, `${name}@example.test`);
@@ -352,9 +352,9 @@ test("restoring the version from before a rename brings the settings back with t
 });
 
 test("linked views on other pages and in records follow, also where the renaming person cannot edit", async () => {
-  const { escaped, htmlState } = await import("../lib/document-server");
-  const { replaceRowDocument } = await import("../lib/row-documents");
-  const { linkedDatabaseData } = await import("../lib/linked-databases");
+  const { escaped, htmlState } = await import("../modules/documents/document-server");
+  const { replaceRowDocument } = await import("../modules/databases/row-documents");
+  const { linkedDatabaseData } = await import("../modules/databases/linked-databases");
   const { pageId, working } = await setup();
   const linked: View = {
     id: "linked",
@@ -396,7 +396,7 @@ test("linked views on other pages and in records follow, also where the renaming
 });
 
 test("collapsed groups below the first level follow with the property of their level", async () => {
-  const { renameInViews, renameMaps } = await import("../lib/option-renames");
+  const { renameInViews, renameMaps } = await import("../modules/databases/option-renames");
   const view: View = {
     id: "v",
     name: "V",

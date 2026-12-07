@@ -1,12 +1,12 @@
 // The values a record created through a filtered view gets (#828,
-// lib/filter-cells.ts): only "and" conditions, one value per property,
+// modules/databases/filter-cells.ts): only "and" conditions, one value per property,
 // nothing computed, read-only, dated, relative or negated.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cellsFromFilters } from "../lib/filter-cells";
-import { matchesFilterGroup, effectiveFilterGroup } from "../lib/database-filters";
-import { THIS_RECORD } from "../lib/this-record";
-import type { Field, Filter, FilterGroup, FilterNode, View } from "../lib/types";
+import { cellsFromFilters } from "../modules/databases/filter-cells";
+import { matchesFilterGroup, effectiveFilterGroup } from "../modules/databases/database-filters";
+import { THIS_RECORD } from "../modules/databases/this-record";
+import type { Field, Filter, FilterGroup, FilterNode, View } from "../modules/shared/types";
 
 const fields: Field[] = [
   { id: "title", name: "Title", type: "text" },

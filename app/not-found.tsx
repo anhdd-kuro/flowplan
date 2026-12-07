@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { BrandMark } from "@/components/brand-mark";
-import { serverT } from "@/lib/i18n-server";
-import { currentUser } from "@/lib/auth";
-import { HistoryBackLink } from "@/components/history-back-link";
+import { BrandMark } from "@/modules/ui/ui/brand-mark";
+import { serverT } from "@/modules/i18n/i18n-server";
+import { currentUser } from "@/modules/auth/auth";
+import { HistoryBackLink } from "@/modules/app-shell/ui/history-back-link";
 
 // Shown for unknown addresses and whenever a page calls notFound(), e.g. a
 // published page that is no longer public.
@@ -66,7 +66,7 @@ export default async function NotFound() {
                 {t("Zur Startseite", "Go to the start page")}
               </a>
               <HistoryBackLink className="button">{t("Zurück", "Back")}</HistoryBackLink>
-              {/* The app opens its search for #search (components/workspace-app.tsx). */}
+              {/* The app opens its search for #search (modules/app-shell/ui/workspace-app.tsx). */}
               <a className="button" href="/#search">
                 {t("Suchen", "Search")}
               </a>

@@ -1,5 +1,5 @@
-/* Flashcards: the view "Lernen" (components/database-study.tsx) and the
-   focus mode of a session (components/study/focus.tsx). Colours of the
+/* Flashcards: the view "Lernen" (modules/study/ui/database-study.tsx) and the
+   focus mode of a session (modules/study/ui/focus.tsx). Colours of the
    ratings are tokens with a dark variant; a colour never stands alone –
    every button and swipe label has its word. */
 :root {
@@ -700,7 +700,7 @@
 }
 
 /* ---- Card types (phase 2) ---- */
-/* The editor's cloze mark (lib/cloze-mark.ts) outside a session: covered
+/* The editor's cloze mark (modules/study/cloze-mark.ts) outside a session: covered
    like a spoiler until clicked; while writing tinted, with its number. */
 [data-cloze] {
   border-radius: 4px;
@@ -989,7 +989,7 @@
   padding-left: 20px;
 }
 
-/* ---- Anki import (components/study/anki-import.tsx) ---- */
+/* ---- Anki import (modules/study/ui/anki-import.tsx) ---- */
 .study-anki-file,
 .study-anki-type,
 .study-ai-options {
@@ -1085,7 +1085,7 @@
   margin-left: auto;
 }
 
-/* ---- AI flashcards (components/study/ai-cards.tsx) ---- */
+/* ---- AI flashcards (modules/study/ui/ai-cards.tsx) ---- */
 .study-ai-source,
 .study-ai-pages,
 .study-ai-types {
@@ -1509,7 +1509,7 @@
   flex-wrap: wrap;
 }
 
-/* ---- Image occlusion (phase 6, lib/study-occlusion.ts) ---- */
+/* ---- Image occlusion (phase 6, modules/study/study-occlusion.ts) ---- */
 /* The picture with an SVG layer of its masks: geometry in SVG attributes,
    the look here. Masks asked are covered in the signal colour, the others
    (cover all) in a quiet one; opened masks keep an outline. A colour never
@@ -1557,7 +1557,7 @@
   height: 100%;
   overflow: visible;
 }
-/* Zooming the picture with two fingers (components/study/occlusion-zoom.ts):
+/* Zooming the picture with two fingers (modules/study/ui/occlusion-zoom.ts):
    the frame clips, the picture and its layers scale from the top left. */
 .occlusion-zoom {
   position: relative;
@@ -1611,7 +1611,7 @@
   margin-top: 6px;
 }
 
-/* The mask editor (components/study/occlusion-editor.tsx). */
+/* The mask editor (modules/study/ui/occlusion-editor.tsx). */
 .occlusion-editor {
   display: grid;
   gap: 12px;
@@ -1825,7 +1825,7 @@ polyline.occlusion-draft {
   }
 }
 
-/* ---- Public link: browse and practise (components/public-study.tsx) ---- */
+/* ---- Public link: browse and practise (modules/study/ui/public-study.tsx) ---- */
 .public-study {
   margin-top: 8px;
 }
@@ -1947,7 +1947,7 @@ polyline.occlusion-draft {
   margin-left: auto;
 }
 
-/* ---- FSRS parameters (components/study/optimize.tsx, "Meine Einstellungen") ---- */
+/* ---- FSRS parameters (modules/study/ui/optimize.tsx, "Meine Einstellungen") ---- */
 .study-model {
   border-top: 1px solid var(--border);
   margin-top: 14px;
@@ -2397,7 +2397,7 @@ body:has(.modal.study-over) .modal-overlay {
     min-width: 0;
   }
 }
-/* "Notizzettel" (#812, components/study/scratchpad.tsx): a transparent
+/* "Notizzettel" (#812, modules/study/ui/scratchpad.tsx): a transparent
    sheet over the card to write on; the card grows a little to give room.
    No touch gesture of the browser on it (a finger writes, the card does
    not scroll under it). */

@@ -1,18 +1,18 @@
-import { serverT } from "@/lib/i18n-server";
-import { moduleOff } from "@/lib/instance-modules";
-import { PublicLegalFooter } from "@/components/legal-footer-server";
-import { ExternalLinkGuard } from "@/components/external-link-guard";
-import { activeUser, HttpError } from "@/lib/auth";
-import { getForm } from "@/lib/forms";
-import { formPrefill } from "@/lib/feedback";
-import FormClient from "@/components/form-client";
-import { surveyClosed } from "@/lib/survey";
-import { one } from "@/lib/db";
-import { workspaceLook } from "@/lib/workspace-fonts";
-import { WorkspaceThemeStyle } from "@/components/workspace-theme-style";
+import { serverT } from "@/modules/i18n/i18n-server";
+import { moduleOff } from "@/modules/feature-modules/instance-modules";
+import { PublicLegalFooter } from "@/modules/ui/ui/legal-footer-server";
+import { ExternalLinkGuard } from "@/modules/publishing/ui/external-link-guard";
+import { activeUser, HttpError } from "@/modules/auth/auth";
+import { getForm } from "@/modules/forms/forms";
+import { formPrefill } from "@/modules/app-shell/feedback";
+import FormClient from "@/modules/forms/ui/form-client";
+import { surveyClosed } from "@/modules/forms/survey";
+import { one } from "@/modules/platform/db";
+import { workspaceLook } from "@/modules/appearance/workspace-fonts";
+import { WorkspaceThemeStyle } from "@/modules/appearance/ui/workspace-theme-style";
 import { redirect } from "next/navigation";
-import { appOrigin, publicPagesOrigin } from "@/lib/public-pages";
-import { servedOnPublicHost } from "@/lib/public-pages-server";
+import { appOrigin, publicPagesOrigin } from "@/modules/publishing/public-pages";
+import { servedOnPublicHost } from "@/modules/publishing/public-pages-server";
 export const dynamic = "force-dynamic";
 export default async function FormPage({
   params,
@@ -63,13 +63,13 @@ export default async function FormPage({
         internal={!!form.internal}
         members={form.members}
         related={form.related}
-        // Opened from "Feedback" (#846, lib/feedback.ts): the diagnostic
+        // Opened from "Feedback" (#846, modules/app-shell/feedback.ts): the diagnostic
         // fields where the form has matching text or select properties.
         prefill={formPrefill(form.fields, query, { bug: t("Fehler", "Bug"), idea: t("Idee", "Idea") })}
       />
       {/* Links to other sites ask first on public forms (#819). */}
       {!form.internal && <ExternalLinkGuard />}
-      {/* "Inhalt melden" (lib/content-reports.ts): public forms only. */}
+      {/* "Inhalt melden" (modules/publishing/content-reports.ts): public forms only. */}
       <PublicLegalFooter report={form.internal ? undefined : { form: token }} userContent={!form.internal} />
       </>
     );

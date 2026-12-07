@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { area, penPath, penPieces, penPolygons, type PenPoint } from "../lib/pen-outline";
-import { strokeOutline, type Pt } from "../lib/ink/geometry";
-import { pressurePieces } from "../lib/whiteboard-tools";
+import { area, penPath, penPieces, penPolygons, type PenPoint } from "../modules/notebooks/pen-outline";
+import { strokeOutline, type Pt } from "../modules/notebooks/ink/geometry";
+import { pressurePieces } from "../modules/whiteboards/whiteboard-tools";
 
 // #548: Apple Pencil strokes had gaps – pressure strokes are filled shapes
 // (finger strokes are plain lines), and one outline around the centre line

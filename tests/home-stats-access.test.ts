@@ -1,18 +1,18 @@
 // The start page's stats widget (#499): "recordsDone" counts only records
 // the reader may see, in databases whose done property they may read – as
-// the journal's "Erledigt" list (lib/journal-completed.ts).
+// the journal's "Erledigt" list (modules/journal/journal-completed.ts).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-home-stats-"));
-const { id, one, run } = await import("../lib/db");
-const { command, database, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { homeData } = await import("../lib/home-widgets");
+const { id, one, run } = await import("../modules/platform/db");
+const { command, database, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { homeData } = await import("../modules/home/home-widgets");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();

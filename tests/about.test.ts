@@ -1,9 +1,9 @@
-// Settings → Über Flowplan (lib/about.ts): the source link (FLOWPLAN_SOURCE_URL)
+// Settings → Über Flowplan (modules/admin/about.ts): the source link (FLOWPLAN_SOURCE_URL)
 // and the search entry.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { GITHUB_URL, aboutInfo, releaseChannel, sourceUrl } from "../lib/about";
-import { SETTINGS_SECTIONS, findSection, matchesQuery } from "../lib/settings-sections";
+import { GITHUB_URL, aboutInfo, releaseChannel, sourceUrl } from "../modules/admin/about";
+import { SETTINGS_SECTIONS, findSection, matchesQuery } from "../modules/settings/settings-sections";
 
 test("the source link: the official repository unless FLOWPLAN_SOURCE_URL names another", () => {
   assert.equal(sourceUrl({}), "https://github.com/anhdd-kuro/flowplan");

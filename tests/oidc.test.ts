@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { generateKeyPairSync, sign, createHash } from "node:crypto";
 import * as oidc from "openid-client";
-import { oidcConfig } from "../lib/oidc";
-import { extractGroups } from "../lib/auth";
+import { oidcConfig } from "../modules/auth/oidc";
+import { extractGroups } from "../modules/auth/auth";
 test("OIDC discovery, PKCE, signed ID token and nonce verification", async () => {
   const { privateKey, publicKey } = generateKeyPairSync("rsa", {
     modulusLength: 2048,
@@ -154,7 +154,7 @@ test("OIDC discovery, PKCE, signed ID token and nonce verification", async () =>
 // secret (HS256), no keys published. Sign-in works; the alg is still checked.
 test("OIDC with an HS256-only provider (Authentik without a signing key)", async () => {
   const { createHmac } = await import("node:crypto");
-  const { symmetricOnly, oidcFailure } = await import("../lib/oidc");
+  const { symmetricOnly, oidcFailure } = await import("../modules/auth/oidc");
   assert.equal(symmetricOnly(["HS256"]), true);
   assert.equal(symmetricOnly(["RS256", "HS256"]), false);
   assert.equal(symmetricOnly(undefined), false);

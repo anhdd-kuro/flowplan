@@ -1,8 +1,8 @@
-import { readJsonLimited } from "@/lib/request-body";
+import { readJsonLimited } from "@/modules/platform/request-body";
 import { NextResponse } from "next/server";
-import { checkOrigin, HttpError } from "@/lib/auth";
-import { clientAddress } from "@/lib/client-address";
-import { unlockCookies, unlockShare } from "@/lib/share-access";
+import { checkOrigin, HttpError } from "@/modules/auth/auth";
+import { clientAddress } from "@/modules/platform/client-address";
+import { unlockCookies, unlockShare } from "@/modules/publishing/share-access";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const headers = {
@@ -11,7 +11,7 @@ const headers = {
 };
 
 // The password of a protected link: the right one sets the unlock cookie
-// for this link only (lib/share-access.ts); wrong ones are limited.
+// for this link only (modules/publishing/share-access.ts); wrong ones are limited.
 export async function POST(req: Request, { params }: { params: Promise<{ token: string }> }) {
   try {
     await checkOrigin(req);

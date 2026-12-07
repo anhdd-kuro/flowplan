@@ -16,7 +16,7 @@ import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { onPostgres } from "./helpers/backend";
 import { startFakeRedis } from "./helpers/fake-redis";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-wfcluster-"));
 const needsPostgres = !onPostgres && "needs DATABASE_URL=postgres://… (cluster mode)";
@@ -88,10 +88,10 @@ test("three instances, one killed hard: every run ends, every effect exactly onc
   fake = process.env.FLOWPLAN_TEST_REDIS_URL ? null : await startFakeRedis();
   const redisUrl = process.env.FLOWPLAN_TEST_REDIS_URL || fake!.url;
   const prefix = `flowplan-wftest-${randomBytes(4).toString("hex")}:`;
-  const { id, run, one, all, transaction } = await import("../lib/db");
-  const { command, bootstrap } = await import("../lib/api");
-  const { createWorkspace } = await import("../lib/seed");
-  const { emitWorkflowEvent } = await import("../lib/workflows/events");
+  const { id, run, one, all, transaction } = await import("../modules/platform/db");
+  const { command, bootstrap } = await import("../modules/platform/api");
+  const { createWorkspace } = await import("../modules/workspaces/seed");
+  const { emitWorkflowEvent } = await import("../modules/workflows/events");
   const uid = id();
   await run("INSERT INTO users(id,subject,name,email) VALUES(?,?,?,?)", uid, uid, "owner", "owner@test.invalid");
   const owner = { id: uid, name: "owner", email: "owner@test.invalid", groups: [], isAdmin: false, disabled: 0, created_at: "" } as Identity;

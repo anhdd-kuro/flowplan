@@ -3,14 +3,14 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-review-"));
-const { id, run, one, all } = await import("../lib/db");
-const { command, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { processPageReviews } = await import("../lib/page-review");
-const { englishMessage } = await import("../lib/i18n-errors");
+const { id, run, one, all } = await import("../modules/platform/db");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { processPageReviews } = await import("../modules/documents/page-review");
+const { englishMessage } = await import("../modules/i18n/i18n-errors");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();

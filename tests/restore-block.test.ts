@@ -3,14 +3,14 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-restore-"));
-const { id, run, one } = await import("../lib/db");
-const { command, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { htmlState } = await import("../lib/document-server");
-const { snapshotChanges } = await import("../lib/version-history");
+const { id, run, one } = await import("../modules/platform/db");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { htmlState } = await import("../modules/documents/document-server");
+const { snapshotChanges } = await import("../modules/documents/version-history");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();
@@ -41,7 +41,7 @@ test("single paragraphs come back from an older version", async () => {
   await assert.rejects(async () => await act({ action: "snapshot.restoreBlock", pageId, snapshotId, text: "Never there" }), /nicht in dieser Version/);
 });
 
-// What the version history sends for a change (components/version-changes.tsx).
+// What the version history sends for a change (modules/documents/ui/version-changes.tsx).
 type Change = { type: string; text?: string; parts?: { type: string; text: string }[] };
 const oldText = (c: Change) => (c.type === "changed" ? c.parts!.filter((p) => p.type !== "added").map((p) => p.text).join("") : c.type === "added" ? null : c.text!);
 const newText = (c: Change) => (c.type === "changed" ? c.parts!.filter((p) => p.type !== "removed").map((p) => p.text).join("") : null);
@@ -87,7 +87,7 @@ test("versions saved within one second are listed newest first", async () => {
     made.push((await act({ action: "page.snapshot", pageId: page })).id);
   }
   await run("UPDATE snapshots SET created_at='2026-11-07 12:00:00' WHERE page_id=?", page);
-  const { pageData } = await import("../lib/api");
+  const { pageData } = await import("../modules/platform/api");
   const listed = ((await pageData(owner, page)) as { snapshots: { id: string }[] }).snapshots.map((s) => s.id);
   assert.deepEqual(listed, [...made].reverse());
 });

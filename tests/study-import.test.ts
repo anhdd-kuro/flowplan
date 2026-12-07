@@ -3,9 +3,9 @@
 // properties, errors per line, duplicates and limits.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { MAX_IMPORT_CARDS, MAX_IMPORT_VALUE, detectDelimiters, looksLikeHeader, planImport, splitRows, splitTags, suggestMapping } from "../lib/study-import";
-import { studySettingsSchema } from "../lib/study-schema";
-import type { Field } from "../lib/types";
+import { MAX_IMPORT_CARDS, MAX_IMPORT_VALUE, detectDelimiters, looksLikeHeader, planImport, splitRows, splitTags, suggestMapping } from "../modules/study/study-import";
+import { studySettingsSchema } from "../modules/study/study-schema";
+import type { Field } from "../modules/shared/types";
 
 const fields: Field[] = [
   { id: "title", name: "Wort", type: "text" },

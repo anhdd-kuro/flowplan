@@ -1,7 +1,7 @@
-// Planning poker maths and visibility (lib/whiteboard-estimation.ts).
+// Planning poker maths and visibility (modules/whiteboards/whiteboard-estimation.ts).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { DECKS, deckOf, estimateStats, estimationView, parseCustomDeck, type Estimation } from "../lib/whiteboard-estimation";
+import { DECKS, deckOf, estimateStats, estimationView, parseCustomDeck, type Estimation } from "../modules/whiteboards/whiteboard-estimation";
 
 const fib = [...DECKS.fibonacci];
 test("numbers: distribution in deck order, average, median, nearest card", () => {

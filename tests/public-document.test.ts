@@ -1,19 +1,19 @@
 // The content of a shared or published page, of a record's page and of each
 // entry of a database's Feed view goes through one pipeline (#899,
-// lib/public-document.ts): block extensions not allowed on published pages
+// modules/publishing/public-document.ts): block extensions not allowed on published pages
 // keep only their text, links get the short addresses on a custom domain.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity, Page } from "../lib/types";
+import type { Identity, Page } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-public-document-"));
-const { one, run, id } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command } = await import("../lib/api");
-const { publicPage } = await import("../lib/publication");
-const { publicDocumentHtml } = await import("../lib/public-document");
+const { one, run, id } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command } = await import("../modules/platform/api");
+const { publicPage } = await import("../modules/publishing/publication");
+const { publicDocumentHtml } = await import("../modules/publishing/public-document");
 
 const uid = id();
 await run("INSERT INTO users(id,subject,name,email) VALUES(?,?,?,?)", uid, uid, "Owner", "owner@example.test");
@@ -44,7 +44,7 @@ test("record content: disallowed block extensions keep their text, links get sho
 });
 
 test("the Feed view renders its entries like a record's page, with the share's token (#899)", () => {
-  const source = readFileSync(new URL("../components/public-page.tsx", import.meta.url), "utf8");
+  const source = readFileSync(new URL("../modules/publishing/ui/public-page.tsx", import.meta.url), "utf8");
   const feed = source.slice(source.indexOf('activeView?.type === "feed"'), source.indexOf("public-feed-entry") + 2000);
   const entry = /<ReadOnlyDocument[^>]*\/>/.exec(feed.slice(feed.indexOf("body.trim()")))?.[0] || "";
   assert.match(entry, /shareToken=\{token\}/);

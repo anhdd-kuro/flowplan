@@ -1,4 +1,4 @@
-/* The feature assistant (#838, components/feature-assistant.tsx): "Was
+/* The feature assistant (#838, modules/feature-modules/ui/feature-assistant.tsx): "Was
    brauchst du?" in the introduction, Settings → Funktionen and
    Administration → Instanz. Questions as large tiles (radios and
    checkboxes inside labels), progress dots, the AI's free text beside the
@@ -247,7 +247,7 @@
 .assistant-checklist .assistant-hint {
   margin-top: 0;
 }
-/* The reasons on the cards (components/feature-cards.tsx notes). */
+/* The reasons on the cards (modules/feature-modules/ui/feature-cards.tsx notes). */
 .feature-card-notes {
   display: grid;
   gap: 3px;

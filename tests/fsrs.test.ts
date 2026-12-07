@@ -1,12 +1,12 @@
-// FSRS behind lib/fsrs (docs/specs/flashcards.md §4, §14.1): the pinned
+// FSRS behind modules/study/fsrs (docs/specs/flashcards.md §4, §14.1): the pinned
 // ts-fsrs (6, FSRS-6 model) checked against the FSRS-6 formulas written out
 // here (§4.2), its default weights, the intervals of ts-fsrs 5 without fuzz
 // (golden values), the clipping of weights, deterministic fuzz within its
 // range, study days and the replay of a log.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { clipWeights, defaultParams, defaultWeights, fsrsCardId, intervalOf, preview, replay, retrievability, schedule, type FsrsParams, type Memory } from "../lib/fsrs";
-import { studyDayStart, addDays } from "../lib/study-day";
+import { clipWeights, defaultParams, defaultWeights, fsrsCardId, intervalOf, preview, replay, retrievability, schedule, type FsrsParams, type Memory } from "../modules/study/fsrs";
+import { studyDayStart, addDays } from "../modules/study/study-day";
 import { getFuzzRange } from "ts-fsrs";
 
 const w = defaultWeights;

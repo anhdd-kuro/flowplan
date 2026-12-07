@@ -43,8 +43,8 @@ globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
   return plain(input, init);
 }) as typeof fetch;
 
-await import("../lib/db");
-const { runScheduledBackup, errorText } = await import("../lib/scheduled-backup");
+await import("../modules/platform/db");
+const { runScheduledBackup, errorText } = await import("../modules/admin/scheduled-backup");
 
 test("the backup PUT carries Content-Length and is not chunked (#518)", async () => {
   const result = await runScheduledBackup(Date.UTC(2026, 10, 24, 3));

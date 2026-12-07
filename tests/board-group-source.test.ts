@@ -7,14 +7,14 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Field, Identity, View } from "../lib/types";
+import type { Field, Identity, View } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-board-group-source-"));
-const { run, id } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap, database, pageData } = await import("../lib/api");
-const { addGroupSource, freeFieldName, GROUP_SOURCE_NAME } = await import("../lib/board-group-source");
-const { groupingField, databaseGroups, configuredGroups } = await import("../lib/database-groups");
+const { run, id } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap, database, pageData } = await import("../modules/platform/api");
+const { addGroupSource, freeFieldName, GROUP_SOURCE_NAME } = await import("../modules/databases/board-group-source");
+const { groupingField, databaseGroups, configuredGroups } = await import("../modules/databases/database-groups");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();

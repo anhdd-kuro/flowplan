@@ -7,8 +7,8 @@
 // awaited (callbacks of map/filter/sort/…, getters, constructors, module
 // top level).
 //
-//   node scripts/db-async-impact.mjs lib/db.ts:one,all,run,transaction
-//   node scripts/db-async-impact.mjs lib/permissions.ts:requirePage lib/permissions.ts:pageRole
+//   node scripts/db-async-impact.mjs modules/platform/db.ts:one,all,run,transaction
+//   node scripts/db-async-impact.mjs modules/workspaces/permissions.ts:requirePage modules/workspaces/permissions.ts:pageRole
 //   … --json   (machine-readable)
 //   … --list   (the functions, file by file)
 import { createRequire } from "node:module";

@@ -51,7 +51,7 @@ test("images are resized by their handle and keep the size", async ({
     },
   });
   const { url } = await upload.json();
-  const { htmlState } = await import("../../lib/document-server");
+  const { htmlState } = await import("../../modules/documents/document-server");
   await command({
     action: "document.sync",
     pageId: p.id,

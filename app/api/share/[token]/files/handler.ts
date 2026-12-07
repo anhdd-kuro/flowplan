@@ -1,11 +1,11 @@
-import { readFormData } from "@/lib/request-body";
-import { serverError } from "@/lib/request-context";
+import { readFormData } from "@/modules/platform/request-body";
+import { serverError } from "@/modules/platform/request-context";
 import { NextResponse } from "next/server";
-import { requireBodySize } from "@/lib/upload-safety";
+import { requireBodySize } from "@/modules/files/upload-safety";
 import { z } from "zod";
-import { checkOrigin, HttpError } from "@/lib/auth";
-import { guestUpload, MAX_GUEST_UPLOAD } from "@/lib/shared-uploads";
-import { withShareRequest } from "@/lib/share-access";
+import { checkOrigin, HttpError } from "@/modules/auth/auth";
+import { guestUpload, MAX_GUEST_UPLOAD } from "@/modules/publishing/shared-uploads";
+import { withShareRequest } from "@/modules/publishing/share-access";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const headers = {

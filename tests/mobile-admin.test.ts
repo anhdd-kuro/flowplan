@@ -1,4 +1,4 @@
-// The administrators' widgets of the apps (lib/mobile-admin.ts,
+// The administrators' widgets of the apps (modules/mobile/mobile-admin.ts,
 // GET /api/mobile/admin-summary): only for devices of instance
 // administrators, re-checked on every call, numbers and codes only, and
 // without live numbers when the statistics are off.
@@ -8,15 +8,15 @@ import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-mobile-admin-"));
 delete process.env.SMTP_HOST;
 delete process.env.OIDC_ADMIN_GROUP;
-const { id, run } = await import("../lib/db");
-const { registerMobileDevice, identityFromDeviceToken, mobileSummary } = await import("../lib/mobile-devices");
-const { isInstanceAdmin, mobileAdminSummary } = await import("../lib/mobile-admin");
-const { saveMetricsSetting } = await import("../lib/metrics");
+const { id, run } = await import("../modules/platform/db");
+const { registerMobileDevice, identityFromDeviceToken, mobileSummary } = await import("../modules/mobile/mobile-devices");
+const { isInstanceAdmin, mobileAdminSummary } = await import("../modules/mobile/mobile-admin");
+const { saveMetricsSetting } = await import("../modules/admin/metrics");
 
 async function account(name: string, groups: string[]) {
   const uid = id(),

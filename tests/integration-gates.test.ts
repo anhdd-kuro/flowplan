@@ -1,5 +1,5 @@
 // The doors next to /api/command honour the same gates: while an instance
-// move has frozen the source (lib/instance-read-only.ts) MCP write tools,
+// move has frozen the source (modules/admin/instance-read-only.ts) MCP write tools,
 // the browser extension and SCIM provisioning answer 423 and change
 // nothing; an address the administrators blocked (Administration →
 // Sicherheit) is signed out on /api/mcp and the extension's endpoints too.
@@ -13,15 +13,15 @@ import { join } from "node:path";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-gates-"));
 process.env.APP_URL = "https://flowplan.example.test";
 process.env.FLOWPLAN_TRUSTED_PROXIES = "1";
-const { run, one, id } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { identityFromToken, checkOrigin } = await import("../lib/auth");
-const { command } = await import("../lib/api");
-const { MOVE_KEY } = await import("../lib/instance-read-only");
-const { handleMcpMessage } = await import("../lib/mcp");
-const { identityFromApiToken } = await import("../lib/api-tokens");
-const { createScimToken, handleScim } = await import("../lib/scim");
-const { securityAction } = await import("../lib/security-admin");
+const { run, one, id } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { identityFromToken, checkOrigin } = await import("../modules/auth/auth");
+const { command } = await import("../modules/platform/api");
+const { MOVE_KEY } = await import("../modules/admin/instance-read-only");
+const { handleMcpMessage } = await import("../modules/mcp/mcp");
+const { identityFromApiToken } = await import("../modules/auth/api-tokens");
+const { createScimToken, handleScim } = await import("../modules/auth/scim");
+const { securityAction } = await import("../modules/auth/security-admin");
 const mcpRoute = await import("../app/api/mcp/handler");
 const clipperRoute = await import("../app/api/clipper/[action]/handler");
 

@@ -1,6 +1,6 @@
 // The swipe from the left edge on touch screens (#285): who owns the edge
-// (lib/edge-swipe.ts), the person's choice in the iOS app and what the page
-// tells the app (lib/edge-swipe-pref.ts), and the width of the sidebar over
+// (modules/app-shell/edge-swipe.ts), the person's choice in the iOS app and what the page
+// tells the app (modules/app-shell/edge-swipe-pref.ts), and the width of the sidebar over
 // the page, kept apart from the docked width.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -25,9 +25,9 @@ const {
   parseEdgeSwipePref,
   readOverlayWidth,
   writeOverlayWidth,
-} = await import("../lib/edge-swipe");
-const { edgeSwipeChoosable, edgeSwipePref, onEdgeSwipePref, reportEdgeSwipe, setEdgeSwipePref } = await import("../lib/edge-swipe-pref");
-const { SIDEBAR_WIDTH_KEY } = await import("../lib/layout-cookie");
+} = await import("../modules/app-shell/edge-swipe");
+const { edgeSwipeChoosable, edgeSwipePref, onEdgeSwipePref, reportEdgeSwipe, setEdgeSwipePref } = await import("../modules/app-shell/edge-swipe-pref");
+const { SIDEBAR_WIDTH_KEY } = await import("../modules/app-shell/layout-cookie");
 const KEY = "flowplan.edge-swipe";
 
 type Env = Parameters<typeof backOwnsEdge>[0];

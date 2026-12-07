@@ -8,8 +8,8 @@ import { join } from "node:path";
 
 keepInstanceAi();
 
-// "KI fragen" redesigned ("Chat mit Vorschlägen", components/ai-ask.tsx,
-// lib/ai/ask-suggestions.ts): before the first question a greeting with the
+// "KI fragen" redesigned ("Chat mit Vorschlägen", modules/ai/ui/ai-ask.tsx,
+// modules/ai/ask-suggestions.ts): before the first question a greeting with the
 // first name and questions that fit what is open; a suggestion is sent at
 // once, looking where it belongs (the open page goes along for a summary,
 // the help for the help question). The composer is one box: the page as an

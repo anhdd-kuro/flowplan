@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { clampScheduleDays, NEW_TIMELINE, rowRange, schedulePatch, timelineSchema } from "../lib/database-timeline";
-import { clipRange, milestoneDay, RESIZE_MIN_WIDTH, SCALE_DAY_WIDTH } from "../lib/timeline-scale";
-import type { Field, View } from "../lib/types";
+import { clampScheduleDays, NEW_TIMELINE, rowRange, schedulePatch, timelineSchema } from "../modules/databases/database-timeline";
+import { clipRange, milestoneDay, RESIZE_MIN_WIDTH, SCALE_DAY_WIDTH } from "../modules/databases/timeline-scale";
+import type { Field, View } from "../modules/shared/types";
 
 const fields = [
   { id: "start", name: "Beginn", type: "date" },

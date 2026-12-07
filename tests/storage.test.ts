@@ -57,9 +57,9 @@ process.env.S3_ENDPOINT = `http://127.0.0.1:${port}`;
 process.env.S3_BUCKET = "bucket";
 process.env.S3_ACCESS_KEY_ID = "key";
 process.env.S3_SECRET_ACCESS_KEY = "secret";
-const { run, id, one, transaction } = await import("../lib/db");
-const { ensureLocal, storageStatus, kickStorage } = await import("../lib/storage");
-const { createWorkspace, createPage } = await import("../lib/seed");
+const { run, id, one, transaction } = await import("../modules/platform/db");
+const { ensureLocal, storageStatus, kickStorage } = await import("../modules/files/storage");
+const { createWorkspace, createPage } = await import("../modules/workspaces/seed");
 const user = id();
 await run("INSERT INTO users(id,subject,name,email) VALUES(?,?,?,?)", user, user, "S", "s@example.test");
 const workspace = await createWorkspace(user, "Speicher");
@@ -145,7 +145,7 @@ test("failed uploads are retried with backoff instead of lost", async () => {
 });
 
 test("deleted files leave the bucket once no kept backup refers to them", async () => {
-  const { runScheduledBackup } = await import("../lib/scheduled-backup");
+  const { runScheduledBackup } = await import("../modules/admin/scheduled-backup");
   const now = Date.now();
   const trash = (fid: string, at: number) => `/bucket/flowplan/.deleted/uploads/${fid}.${at}`;
   // Moved before the oldest kept backup: goes.

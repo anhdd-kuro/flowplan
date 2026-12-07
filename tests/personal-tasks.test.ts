@@ -1,4 +1,4 @@
-// Personal tasks (#208, lib/personal-tasks.ts): "Aufgabe hinzufügen" in My
+// Personal tasks (#208, modules/tasks/personal-tasks.ts): "Aufgabe hinzufügen" in My
 // tasks writes into the person's own private page (made once), the tasks
 // are marked as their own, tasks given by others are new until My tasks is
 // opened again, and tasks ticked off show below the journal day.
@@ -7,17 +7,17 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity, Page } from "../lib/types";
+import type { Identity, Page } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-personal-tasks-"));
-const { id, run, one, all } = await import("../lib/db");
-const { command, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { htmlState } = await import("../lib/document-server");
-const { myTasks, openTasksEverywhere } = await import("../lib/doc-tasks");
-const { personalTaskPage } = await import("../lib/personal-tasks");
-const { completedOn } = await import("../lib/journal-completed");
-const { pageRole } = await import("../lib/permissions");
+const { id, run, one, all } = await import("../modules/platform/db");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { htmlState } = await import("../modules/documents/document-server");
+const { myTasks, openTasksEverywhere } = await import("../modules/tasks/doc-tasks");
+const { personalTaskPage } = await import("../modules/tasks/personal-tasks");
+const { completedOn } = await import("../modules/journal/journal-completed");
+const { pageRole } = await import("../modules/workspaces/permissions");
 
 async function account(name: string): Promise<Identity> {
   const uid = id();

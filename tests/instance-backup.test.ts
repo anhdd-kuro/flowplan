@@ -14,20 +14,20 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pipeline } from "node:stream/promises";
 import { DatabaseSync } from "node:sqlite";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 const dir = mkdtempSync(join(tmpdir(), "flowplan-instance-backup-"));
 process.env.FLOWPLAN_DATA_DIR = dir;
-const { run, id } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap } = await import("../lib/api");
-const { writeZip } = await import("../lib/archive");
+const { run, id } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { writeZip } = await import("../modules/import-export/archive");
 const {
   instanceBackupStream,
   stageInstanceRestore,
   pendingRestore,
   cancelRestore,
-} = await import("../lib/instance-backup");
-const { applyPendingRestore } = await import("../lib/instance-restore-apply");
+} = await import("../modules/admin/instance-backup");
+const { applyPendingRestore } = await import("../modules/admin/instance-restore-apply");
 
 test("instance backups restore database and uploads on the next start", async () => {
   const uid = id();
@@ -74,7 +74,7 @@ test("instance backups restore database and uploads on the next start", async ()
   );
   assert.deepEqual(pendingRestore(), summary);
   const previous = applyPendingRestore(dir)!;
-  // (On Postgres there is no database file to put aside here; lib/db-restore.ts
+  // (On Postgres there is no database file to put aside here; modules/platform/db-restore.ts
   // writes the state before as one when it loads the backup.)
   if (!onPostgres) assert.ok(existsSync(join(previous, "flowplan.sqlite")));
   const restored = new DatabaseSync(join(dir, "flowplan.sqlite"), {

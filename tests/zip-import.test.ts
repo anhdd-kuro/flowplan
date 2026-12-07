@@ -4,17 +4,17 @@ import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomBytes } from "node:crypto";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(
   join(tmpdir(), "flowplan-zipimport-"),
 );
-const { all, one, run, id } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { bootstrap, database, rows } = await import("../lib/api");
-const { writeZip } = await import("../lib/archive");
+const { all, one, run, id } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { bootstrap, database, rows } = await import("../modules/platform/api");
+const { writeZip } = await import("../modules/import-export/archive");
 const { importZip, inferField, importDate, exportTitle } =
-  await import("../lib/zip-import");
-const { markdownToHtml } = await import("../lib/markdown-import");
+  await import("../modules/import-export/zip-import");
+const { markdownToHtml } = await import("../modules/import-export/markdown-import");
 
 async function account(name: string) {
   const uid = id();
@@ -158,7 +158,7 @@ test("Notion exports become nested pages, databases with record pages and attach
 });
 
 test("files above 10 MB: nested ZIPs always, attachments up to the upload limit", async () => {
-  const { saveInstanceSettings } = await import("../lib/instance-settings");
+  const { saveInstanceSettings } = await import("../modules/admin/instance-settings");
   // Notion's large exports: a Part ZIP above 10 MB of smaller files.
   const parts: Record<string, string | Buffer> = { [`Ordner ${hex(5)}.md`]: "# Ordner\n\n" };
   for (let i = 0; i < 11; i++) {
@@ -183,9 +183,9 @@ test("files above 10 MB: nested ZIPs always, attachments up to the upload limit"
 });
 
 test("Flowplan's own Markdown export comes back with its tree, titles and databases", async () => {
-  const { command } = await import("../lib/api");
-  const { exportMarkdown } = await import("../lib/markdown-export");
-  const { htmlState } = await import("../lib/document-server");
+  const { command } = await import("../modules/platform/api");
+  const { exportMarkdown } = await import("../modules/import-export/markdown-export");
+  const { htmlState } = await import("../modules/documents/document-server");
   const act = async (b: Record<string, unknown>) => (await command(owner, { workspaceId: wid, ...b })) as { id: string };
   const write = async (pid: string, html: string) => await run("UPDATE documents SET html=?,state=? WHERE page_id=?", html, htmlState(html), pid);
   const source = (await act({ action: "space.create", name: "Quelle" })).id;

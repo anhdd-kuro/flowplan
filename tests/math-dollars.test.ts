@@ -1,12 +1,12 @@
-// Formulas written with dollars (#446): the rule (lib/math-dollars.ts), the
+// Formulas written with dollars (#446): the rule (modules/math/math-dollars.ts), the
 // Markdown import and pasted text that follow it, and the editor's input
-// rule (lib/math-input.ts).
+// rule (modules/math/math-input.ts).
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { Window } from "happy-dom";
-import { findDollarMath, dollarMathAtEnd } from "../lib/math-dollars";
-import { markdownToHtml } from "../lib/markdown-import";
-import { chatTextToHtml, looksLikeChatText } from "../lib/chat-paste";
+import { findDollarMath, dollarMathAtEnd } from "../modules/math/math-dollars";
+import { markdownToHtml } from "../modules/import-export/markdown-import";
+import { chatTextToHtml, looksLikeChatText } from "../modules/documents/chat-paste";
 
 // [text, the formulas found as [expression, display]]
 const CASES: [string, [string, boolean][]][] = [
@@ -102,8 +102,8 @@ after(async () => {
 
 async function editorWith(content: string) {
   const { Editor } = await import("@tiptap/core");
-  const { documentExtensions } = await import("../lib/document-schema");
-  const { MathDollars, outsideDollarMath } = await import("../lib/math-input");
+  const { documentExtensions } = await import("../modules/documents/document-schema");
+  const { MathDollars, outsideDollarMath } = await import("../modules/math/math-input");
   const { default: Typography } = await import("@tiptap/extension-typography");
   const element = win.document.createElement("div");
   win.document.body.appendChild(element);

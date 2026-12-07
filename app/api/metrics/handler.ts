@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { metricsAuthorized, prometheusMetrics } from "@/lib/instance-ops";
+import { metricsAuthorized, prometheusMetrics } from "@/modules/admin/instance-ops";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

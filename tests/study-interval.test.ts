@@ -2,7 +2,7 @@
 // out, one spelling, German and English.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { intervalText, minutesText } from "../lib/study-interval";
+import { intervalText, minutesText } from "../modules/study/study-interval";
 
 const de = (d: string) => d;
 const en = (_: string, e: string) => e;

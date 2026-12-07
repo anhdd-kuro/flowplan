@@ -1,9 +1,9 @@
-// The recommendation rules (lib/recommendations.ts): pure functions of a
+// The recommendation rules (modules/admin/recommendations.ts): pure functions of a
 // snapshot – each one triggers, stays quiet, and its edge cases.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import * as r from "../lib/recommendations";
-import type { DayLoad, RecommendationInput, Thresholds } from "../lib/recommendations";
+import * as r from "../modules/admin/recommendations";
+import type { DayLoad, RecommendationInput, Thresholds } from "../modules/admin/recommendations";
 
 const DAY = 86_400_000;
 const NOW = Date.UTC(2026, 10, 16, 12);

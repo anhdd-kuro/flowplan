@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { rankCommands, slashSections, rememberSlashCommand, readSlashRecents, SUB_PAGE_KEYWORDS, type SlashCommand } from "../lib/slash-commands";
+import { rankCommands, slashSections, rememberSlashCommand, readSlashRecents, SUB_PAGE_KEYWORDS, type SlashCommand } from "../modules/documents/slash-commands";
 
 const commands = [
   { name: "Text", description: "Einfach losschreiben", keywords: ["p"] },
@@ -78,7 +78,7 @@ test("recently used blocks are kept, newest first, at most five; without storage
 });
 
 test("/page, /newpage, /subpage, /seite, /unterseite and /neue seite find the new sub-page first (#444)", () => {
-  // The neighbours that share words with it, as in components/editor.tsx.
+  // The neighbours that share words with it, as in modules/documents/ui/editor.tsx.
   const menu = (de: boolean): SlashCommand[] => [
     { id: "subpage", group: "blocks", name: de ? "Seite" : "Page", description: de ? "Neue Unterseite anlegen und hier verlinken" : "Create a sub-page and link it here", keywords: SUB_PAGE_KEYWORDS },
     { id: "mention", group: "database", name: de ? "Seite, Eintrag oder Person erwähnen" : "Mention a page, record or person", description: "", keywords: ["mention", "link", "@", "seite", "person", "eintrag", "record"] },

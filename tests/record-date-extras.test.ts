@@ -6,9 +6,9 @@
 // back with them. And the labels of the reminder rows.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { recordDateExtras, reminderRowLabel } from "../lib/record-properties";
-import { doneRule } from "../lib/database-settings-schema";
-import type { Field } from "../lib/types";
+import { recordDateExtras, reminderRowLabel } from "../modules/databases/record-properties";
+import { doneRule } from "../modules/databases/database-settings-schema";
+import type { Field } from "../modules/shared/types";
 
 const none = { hasRecurrence: false, hasRepeat: false };
 

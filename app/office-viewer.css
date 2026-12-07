@@ -1,4 +1,4 @@
-/* ---------- Office preview (#562, components/office-viewer-dialog.tsx) ----------
+/* ---------- Office preview (#562, modules/viewers/ui/office-viewer-dialog.tsx) ----------
    Loaded with the viewer, on top of the 3D viewer's frame (viewer3d.css).
    A presentation: one slide at a time on a card in the proportions of a
    slide (taller when its text needs it), the list of slides beside it on

@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 
-// The top bar of an open page (components/workspace-app.tsx): on phones
+// The top bar of an open page (modules/app-shell/ui/workspace-app.tsx): on phones
 // (≤ 767 px) it holds the sidebar button, the title and ⋯; follow,
 // favourite, share and reading mode are at the top of the ⋯ menu there.
 export const phoneTopBar = (page: Page) => (page.viewportSize()?.width ?? 1440) <= 767;

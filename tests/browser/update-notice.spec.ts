@@ -4,7 +4,7 @@ import { DatabaseSync } from "node:sqlite";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-// The hint on a newer release (lib/update-check.ts, components/settings/
+// The hint on a newer release (modules/admin/update-check.ts, modules/settings/ui/
 // admin/update-hint.tsx). The test server asks a local stand-in for
 // GitHub's Releases API (scripts/e2e-server.mjs): this spec writes the
 // release it answers with into <data dir>.release.json and reads the
@@ -60,9 +60,9 @@ test("instance administrators see a newer release, its security notes and can pu
   try {
     const page = admin.page;
     const { build, installMethod } = await (await page.request.get(`${origin}/api/admin`)).json();
-    // The command fits the way the test server runs (lib/update-howto.ts):
+    // The command fits the way the test server runs (modules/admin/update-howto.ts):
     // Docker Compose in a container, none without one.
-    const { updateHowTo } = await import("../../lib/update-howto");
+    const { updateHowTo } = await import("../../modules/admin/update-howto");
     const command = updateHowTo(installMethod).command;
     await page.goto(`${origin}/#settings/instance`);
     const hint = page.locator(".update-hint");

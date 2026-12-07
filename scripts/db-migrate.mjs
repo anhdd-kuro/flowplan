@@ -12,7 +12,7 @@
 //
 // Stop Flowplan first (or use a copy of the database): the tool reads a
 // consistent state only when nothing writes. The schema comes from
-// lib/db-driver/postgres-schema.json (the version that wrote the source
+// modules/platform/db-driver/postgres-schema.json (the version that wrote the source
 // must be this one: PRAGMA user_version / flowplan_meta). Into Postgres the
 // target tables must be empty; into SQLite the file must not exist yet.
 // Each table is copied in batches in the order of its primary key (seq
@@ -22,7 +22,7 @@
 // is compared by row count and an order-independent checksum of its
 // canonical values. Derived data is not copied but rebuilt by Flowplan at
 // its first start: the search index (FTS5 / the trigram table), pgvector's
-// table (from ai_embeddings, lib/ai/vector-store.ts).
+// table (from ai_embeddings, modules/ai/vector-store.ts).
 // First: started with docker exec as root, continue as PUID:PGID (#193).
 import "./drop-root.mjs";
 import { DatabaseSync } from "node:sqlite";
@@ -30,7 +30,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname } from "node:path";
 import pg from "pg";
-import { ensurePostgresSchema, ensurePostgresTriggers, quoteIdent } from "../lib/db-driver/pg-ddl.mjs";
+import { ensurePostgresSchema, ensurePostgresTriggers, quoteIdent } from "../modules/platform/db-driver/pg-ddl.mjs";
 
 const SLICE = ["users", "sessions", "local_accounts", "api_tokens", "auth_tokens", "login_failures", "passkeys", "workspaces", "spaces", "members", "page_tags"];
 
@@ -48,7 +48,7 @@ if (!from || !to) {
 const batchSize = Number(option("batch", "1000"));
 const pgSchemaName = option("schema", "public");
 const verifyOnly = args.includes("--verify-only");
-const schema = JSON.parse(readFileSync(new URL("../lib/db-driver/postgres-schema.json", import.meta.url), "utf8"));
+const schema = JSON.parse(readFileSync(new URL("../modules/platform/db-driver/postgres-schema.json", import.meta.url), "utf8"));
 const tablesOption = option("tables", "all");
 const quiet = args.includes("--quiet");
 // The search index (FTS5 in SQLite, a plain table in Postgres) is rebuilt.

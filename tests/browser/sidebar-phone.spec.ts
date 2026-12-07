@@ -120,7 +120,7 @@ async function onlyMarked(page: Page, id: string, placement: "before" | "after" 
 async function liftAndMove(page: Page, hand: ReturnType<typeof finger>, from: string, x: number, y: number) {
   const handle = await center(page, `.page-nav[data-page-id="${from}"] .nav-drag`);
   await hand.down(handle.x, handle.y);
-  // Held past the long press (lib/pointer-drag.ts LONG_PRESS_MS).
+  // Held past the long press (modules/ui/pointer-drag.ts LONG_PRESS_MS).
   await page.waitForTimeout(450);
   // The row fades in place and a copy of it follows the finger (#637).
   await expect(page.locator(`.page-nav[data-page-id="${from}"][data-drag-source]`)).toHaveCount(1);

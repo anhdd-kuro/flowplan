@@ -9,9 +9,9 @@ import {
   redirectTarget,
   validRedirect,
   type LogicItem,
-} from "../lib/form-logic";
-import { formConfigSchema, formItems, formLogic, formRedirect, validateFormValues } from "../lib/form-settings";
-import type { Field } from "../lib/types";
+} from "../modules/forms/form-logic";
+import { formConfigSchema, formItems, formLogic, formRedirect, validateFormValues } from "../modules/forms/form-settings";
+import type { Field } from "../modules/shared/types";
 
 test("conditions compare answers", () => {
   const v = { choice: "Ja", multi: ["A", "B"], n: 7, text: "Der Drucker brennt", empty: "", flag: true, off: false };

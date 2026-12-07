@@ -1,4 +1,4 @@
-// The PDF question in the import preview (#936, components/import-sources.tsx):
+// The PDF question in the import preview (#936, modules/import-export/ui/import-sources.tsx):
 // a PDF the server only recognised (the source "auto") gets a preview with
 // `pdfAs`, and the preview asks "Als Datei-Seite" (chosen) or "Als Notizbuch
 // zum Beschriften". Another answer previews the kept upload again with
@@ -81,7 +81,7 @@ Object.assign(globalThis, {
 const React = await import("react");
 const { act } = React;
 const { createRoot } = await import("react-dom/client");
-const { ImportSources } = await import("../components/import-sources");
+const { ImportSources } = await import("../modules/import-export/ui/import-sources");
 
 let mounts = 0;
 async function mount() {

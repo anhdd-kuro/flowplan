@@ -1,11 +1,11 @@
 // The feature media's consistency (#837): the files in public/features/,
-// the list in lib/feature-media.ts (FEATURE_MEDIA), feature-catalog.json
+// the list in modules/feature-modules/feature-media.ts (FEATURE_MEDIA), feature-catalog.json
 // and the size budget. Used by `pnpm run feature-media --check` and
 // tests/feature-media.test.ts; pure apart from reading files.
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
-import { FEATURE_BLOCKS, type BlockId } from "../../lib/feature-blocks";
-import { FEATURE_MEDIA, LOOP_SECONDS, STILL_MAX_BYTES, STILL_SIZE, TOTAL_MAX_BYTES, VIDEO_MAX_BYTES, VIDEO_SIZE, featureMediaFiles } from "../../lib/feature-media";
+import { FEATURE_BLOCKS, type BlockId } from "../../modules/feature-modules/feature-blocks";
+import { FEATURE_MEDIA, LOOP_SECONDS, STILL_MAX_BYTES, STILL_SIZE, TOTAL_MAX_BYTES, VIDEO_MAX_BYTES, VIDEO_SIZE, featureMediaFiles } from "../../modules/feature-modules/feature-media";
 
 export const MEDIA_DIR = "public/features";
 
@@ -31,7 +31,7 @@ export function completeBlocks(root: string): BlockId[] {
   return FEATURE_BLOCKS.filter((b) => featureMediaFiles(b.id).every((f) => files.has(f))).map((b) => b.id);
 }
 
-// The generated part of lib/feature-media.ts for these blocks.
+// The generated part of modules/feature-modules/feature-media.ts for these blocks.
 export function mediaListSource(blocks: readonly BlockId[]): string {
   const lines = FEATURE_BLOCKS.filter((b) => blocks.includes(b.id)).map((b) => `  ${b.id}: { still: true, video: true },`);
   return lines.length
@@ -43,7 +43,7 @@ export const GENERATED_END = "// ---- end of generated part\n";
 export function withMediaList(source: string, blocks: readonly BlockId[]): string {
   const start = source.indexOf(GENERATED_START),
     end = source.indexOf(GENERATED_END);
-  if (start < 0 || end < start) throw new Error("lib/feature-media.ts has no generated part");
+  if (start < 0 || end < start) throw new Error("modules/feature-modules/feature-media.ts has no generated part");
   return source.slice(0, start + GENERATED_START.length) + mediaListSource(blocks) + source.slice(end);
 }
 
@@ -72,8 +72,8 @@ export function checkFeatureMedia(root: string, { requireAll = true } = {}): Med
   if (total > TOTAL_MAX_BYTES) problems.push(`all media together ${kb(total)} – over the budget of ${kb(TOTAL_MAX_BYTES)}`);
   const complete = completeBlocks(root);
   const listed = FEATURE_BLOCKS.filter((b) => FEATURE_MEDIA[b.id]).map((b) => b.id);
-  for (const id of listed) if (!complete.includes(id)) problems.push(`${id}: listed in lib/feature-media.ts, but files are missing: ${featureMediaFiles(id).filter((p) => !onDisk.includes(p)).join(", ")}`);
-  for (const id of complete) if (!listed.includes(id)) problems.push(`${id}: has all its files, but lib/feature-media.ts does not list it (run pnpm run feature-media)`);
+  for (const id of listed) if (!complete.includes(id)) problems.push(`${id}: listed in modules/feature-modules/feature-media.ts, but files are missing: ${featureMediaFiles(id).filter((p) => !onDisk.includes(p)).join(", ")}`);
+  for (const id of complete) if (!listed.includes(id)) problems.push(`${id}: has all its files, but modules/feature-modules/feature-media.ts does not list it (run pnpm run feature-media)`);
   for (const id of listed) {
     const m = FEATURE_MEDIA[id]!;
     if (!m.still || !m.video) problems.push(`${id}: listed without still or video`);

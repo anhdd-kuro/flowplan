@@ -1,5 +1,5 @@
 // Builds AFFiNE workspace exports for the tests the way AFFiNE writes them
-// (see lib/importers/affine-read.ts for the format and where it is
+// (see modules/import-export/importers/affine-read.ts for the format and where it is
 // verified): Y.Docs with a "blocks" map ("sys:*" / "prop:*" keys, Y.Text
 // with deltas, boxed surface elements), a root document with "meta" and
 // "setting", the ORM tables as "db$folders" / "db$docProperties" /

@@ -7,8 +7,8 @@ import assert from "node:assert/strict";
 import { EditorState, TextSelection } from "@tiptap/pm/state";
 import type { Node } from "@tiptap/pm/model";
 import { history, undo, undoDepth } from "@tiptap/pm/history";
-import { documentSchema } from "../lib/document-schema";
-import { adjacentBlockTarget, changeBlocks, selectedDocumentBlock } from "../lib/document-blocks";
+import { documentSchema } from "../modules/documents/document-schema";
+import { adjacentBlockTarget, changeBlocks, selectedDocumentBlock } from "../modules/documents/document-blocks";
 
 const schema = documentSchema();
 const p = (text: string) => schema.nodes.paragraph.create(null, schema.text(text));
@@ -38,7 +38,7 @@ const textPos = (doc: Node, text: string) => {
   assert.ok(found > 0, `“${text}” is there`);
   return found;
 };
-// What ⌘⇧↑ / ⌘⇧↓ does with the caret in `text` (lib/block-shortcuts.ts).
+// What ⌘⇧↑ / ⌘⇧↓ does with the caret in `text` (modules/documents/block-shortcuts.ts).
 function press(state: EditorState, text: string, direction: -1 | 1) {
   const at = textPos(state.doc, text);
   const s = state.apply(state.tr.setSelection(TextSelection.create(state.doc, at)));

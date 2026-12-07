@@ -7,15 +7,15 @@ import {
   relativeDateWindow,
   relativeCellDay,
   validTimeZone,
-} from "../lib/relative-dates";
+} from "../modules/databases/relative-dates";
 import {
   filterSchema,
   filterGroupSchema,
   matches,
   matchesFilterGroup,
   hasRelativeFilters,
-} from "../lib/database-filters";
-import { queryRows } from "../lib/database";
+} from "../modules/databases/database-filters";
+import { queryRows } from "../modules/databases/database";
 import type {
   Field,
   Filter,
@@ -23,7 +23,7 @@ import type {
   View,
   Row,
   Identity,
-} from "../lib/types";
+} from "../modules/shared/types";
 const date: Field = { id: "date", name: "Termin", type: "date" };
 const fields: Field[] = [{ id: "title", name: "Name", type: "text" }, date];
 const relative = (value = "today", extra: Partial<Filter> = {}): Filter => ({
@@ -228,10 +228,10 @@ const view: View = {
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(
   join(tmpdir(), "flowplan-relative-"),
 );
-const { id, run, one } = await import("../lib/db");
-const { command, database, rows, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { exportArchive, importArchive } = await import("../lib/archive");
+const { id, run, one } = await import("../modules/platform/db");
+const { command, database, rows, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { exportArchive, importArchive } = await import("../modules/import-export/archive");
 async function user(name: string): Promise<Identity> {
   const uid = id();
   await run(

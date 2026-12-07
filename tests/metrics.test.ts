@@ -1,5 +1,5 @@
-// Usage statistics (lib/metrics.ts, lib/request-metrics.ts) and the
-// monitoring dashboard (lib/admin-monitoring.ts, app/api/admin/monitoring).
+// Usage statistics (modules/admin/metrics.ts, modules/platform/request-metrics.ts) and the
+// monitoring dashboard (modules/admin/admin-monitoring.ts, app/api/admin/monitoring).
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync } from "node:fs";
@@ -7,18 +7,18 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
-import type { Identity } from "../lib/types";
-import { mapAsync } from "../lib/each-async";
+import type { Identity } from "../modules/shared/types";
+import { mapAsync } from "../modules/shared/each-async";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-metrics-"));
 delete process.env.FLOWPLAN_METRICS;
-const { run, id, one, all, tableNames, tableColumns } = await import("../lib/db");
-const metrics = await import("../lib/metrics");
-const { startRequestMetrics, countedPath } = await import("../lib/request-metrics");
-const { recordOpsEvent, flushOpsEvents } = await import("../lib/ops-events");
-const { monitoringFor, monitoringOverview, monitoringLive, monitoringEvents } = await import("../lib/admin-monitoring");
-const { adminSummary } = await import("../lib/admin-summary");
-const { streamChat } = await import("../lib/ai/providers");
+const { run, id, one, all, tableNames, tableColumns } = await import("../modules/platform/db");
+const metrics = await import("../modules/admin/metrics");
+const { startRequestMetrics, countedPath } = await import("../modules/platform/request-metrics");
+const { recordOpsEvent, flushOpsEvents } = await import("../modules/admin/ops-events");
+const { monitoringFor, monitoringOverview, monitoringLive, monitoringEvents } = await import("../modules/admin/admin-monitoring");
+const { adminSummary } = await import("../modules/admin/admin-summary");
+const { streamChat } = await import("../modules/ai/providers");
 
 const MINUTE = 60_000,
   HOUR = 3_600_000,
@@ -131,7 +131,7 @@ test("active people per hour: each person once, never stored by name", async () 
   assert.equal((await one<{ active: number }>("SELECT active FROM metrics_hour WHERE at=?", base + HOUR))?.active, 1);
   const tables = (await mapAsync((await tableNames())
     // The AI details name the person by id on purpose (administrators see AI
-    // use per person, lib/ai-statistics.ts); the request and activity tables
+    // use per person, modules/ai/ai-statistics.ts); the request and activity tables
     // never do.
     .filter((name) => name.startsWith("metrics_") && name !== "metrics_ai_usage"), async (name) => `${name}(${(await tableColumns(name)).join(",")})`))
     .join(" ");

@@ -7,20 +7,20 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as Y from "yjs";
-import type { Identity, Page } from "../lib/types";
-import { mapAsync } from "../lib/each-async";
+import type { Identity, Page } from "../modules/shared/types";
+import { mapAsync } from "../modules/shared/each-async";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-journal-days-"));
-const { run, id, one, all } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap, pageData } = await import("../lib/api");
-const { htmlState, stateHtml } = await import("../lib/document-server");
-const { rollJournal, rollJournals } = await import("../lib/journal");
+const { run, id, one, all } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap, pageData } = await import("../modules/platform/api");
+const { htmlState, stateHtml } = await import("../modules/documents/document-server");
+const { rollJournal, rollJournals } = await import("../modules/journal/journal");
 const { journalDraftPage, journalDayLink, emptyJournalDays, removeEmptyJournalDays, pageCounts, dayTemplateHtml } = await import(
-  "../lib/journal-days"
+  "../modules/journal/journal-days"
 );
-const { searchWorkspace } = await import("../lib/search-index");
-const { pageGraph } = await import("../lib/page-graph");
-const { journalDayQuery } = await import("../lib/journal-links");
+const { searchWorkspace } = await import("../modules/search/search-index");
+const { pageGraph } = await import("../modules/documents/page-graph");
+const { journalDayQuery } = await import("../modules/journal/journal-links");
 
 async function person(name: string): Promise<Identity> {
   const uid = id();

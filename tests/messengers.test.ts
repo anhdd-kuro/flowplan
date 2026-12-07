@@ -1,4 +1,4 @@
-// Notifications to chat apps (#63, lib/messengers.ts): the channel in the
+// Notifications to chat apps (#63, modules/notifications/messengers.ts): the channel in the
 // matrix and its defaults, the request each service gets (with a mocked
 // transport), text or only a hint, end-to-end encrypted spaces, retries,
 // throttling and turning a refused target off, the Telegram bot's one-time
@@ -9,21 +9,21 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-messengers-"));
 process.env.APP_URL = "https://flow.example.test";
 delete process.env.FLOWPLAN_WEBHOOK_ALLOW_PRIVATE;
 delete process.env.FLOWPLAN_MESSENGER_ALLOW_PRIVATE;
 delete process.env.FLOWPLAN_TELEGRAM_BOT_TOKEN;
-const { run, one, all, id } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap } = await import("../lib/api");
-const M = await import("../lib/messengers");
-const S = await import("../lib/messenger-send");
-const ops = await import("../lib/admin-ops");
-type Request = import("../lib/messenger-send").HttpRequest;
-type Response = import("../lib/messenger-send").HttpResponse;
+const { run, one, all, id } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap } = await import("../modules/platform/api");
+const M = await import("../modules/notifications/messengers");
+const S = await import("../modules/notifications/messenger-send");
+const ops = await import("../modules/admin/admin-ops");
+type Request = import("../modules/notifications/messenger-send").HttpRequest;
+type Response = import("../modules/notifications/messenger-send").HttpResponse;
 
 async function person(name: string, admin = false): Promise<Identity> {
   const uid = id();
@@ -279,7 +279,7 @@ test("repeated 401/404: the target is turned off and the person told in the inbo
   const view = (await M.messengerOverview(ben)).targets[0];
   assert.equal(view.enabled, false);
   // English for people who read English.
-  const { englishMessage } = await import("../lib/i18n-errors");
+  const { englishMessage } = await import("../modules/i18n/i18n-errors");
   assert.match(englishMessage(told.body), /^Chat app Telegram switched off: refused repeatedly \(HTTP 401\)/);
   // Nothing is queued for it any more; on again by the person.
   await notify(ben, "mention", "Noch eine Erwähnung");
@@ -317,7 +317,7 @@ test("test message: the outcome right away, with a clear reason", async () => {
     throw new Error("connect ECONNREFUSED");
   };
   assert.equal(((await M.testMessenger(ben, { id: target.id })) as { error: string }).error, "unreachable");
-  const { messengerErrorText } = await import("../lib/messenger-services");
+  const { messengerErrorText } = await import("../modules/notifications/messenger-services");
   const en = (de: string, enText: string) => enText;
   assert.match(messengerErrorText("auth:401", en), /Credentials refused \(HTTP 401\)/);
   assert.match(messengerErrorText("notfound:404", en), /Not found \(HTTP 404\)/);
@@ -503,7 +503,7 @@ test("operations alerts reach administrators' chat apps; security incidents are 
 });
 
 test("deleting the account removes its connections", async () => {
-  const { deleteAccount } = await import("../lib/account-deletion");
+  const { deleteAccount } = await import("../modules/auth/account-deletion");
   const gone = await person("Gone");
   await M.connectMessenger(gone, { service: "ntfy", topic: "gone-topic" });
   await run("UPDATE users SET disabled=1 WHERE id=?", gone.id);

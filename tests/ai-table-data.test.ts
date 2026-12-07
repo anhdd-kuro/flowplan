@@ -11,17 +11,17 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-ai-table-da
 process.env.APP_URL = "https://flowplan.example.test";
 process.env.FLOWPLAN_AI_REQUESTS_PER_HOUR = "100000";
 delete process.env.FLOWPLAN_AI;
-const { run, one, id } = await import("../lib/db");
-const { createWorkspace, createPage } = await import("../lib/seed");
-const { identityFromToken } = await import("../lib/auth");
-const { command } = await import("../lib/api");
-const { proposeActions, ACTIONS_SYSTEM } = await import("../lib/ai/actions");
-const { aiWriteResponse } = await import("../lib/ai/write");
-const { prepareAsk } = await import("../lib/ai/ask");
-const { namedDatabases, linkedPageIds, databaseContext, DATABASE_CONTEXT_LIMITS } = await import("../lib/ai/database-context");
-const { DATABASES_HEADER, decodeDatabaseNotes } = await import("../lib/ai/database-note");
+const { run, one, id } = await import("../modules/platform/db");
+const { createWorkspace, createPage } = await import("../modules/workspaces/seed");
+const { identityFromToken } = await import("../modules/auth/auth");
+const { command } = await import("../modules/platform/api");
+const { proposeActions, ACTIONS_SYSTEM } = await import("../modules/ai/actions");
+const { aiWriteResponse } = await import("../modules/ai/write");
+const { prepareAsk } = await import("../modules/ai/ask");
+const { namedDatabases, linkedPageIds, databaseContext, DATABASE_CONTEXT_LIMITS } = await import("../modules/ai/database-context");
+const { DATABASES_HEADER, decodeDatabaseNotes } = await import("../modules/ai/database-note");
 const { startOllamaMock } = await import("./helpers/ai-mock");
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 async function person(name: string): Promise<Identity> {
   const uid = id();

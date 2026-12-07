@@ -1,4 +1,4 @@
-// "Seitensymbol" (#214, lib/page-icon-pref.ts, lib/user-page-icon.ts): the
+// "Seitensymbol" (#214, modules/documents/page-icon-pref.ts, modules/documents/user-page-icon.ts): the
 // page icon above the title (default) or small next to it. The choice is
 // saved per person on the server, validated, comes with the bootstrap and
 // leaves the pages themselves alone.
@@ -7,13 +7,13 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-page-icon-"));
-const { run, id, one } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap } = await import("../lib/api");
-const { commandActionNames } = await import("../lib/openapi");
-const pref = { ...(await import("../lib/page-icon-pref")), ...(await import("../lib/page-icon-pref-client")) };
+const { run, id, one } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { commandActionNames } = await import("../modules/platform/openapi");
+const pref = { ...(await import("../modules/documents/page-icon-pref")), ...(await import("../modules/documents/page-icon-pref-client")) };
 
 async function account(name: string) {
   const uid = id();

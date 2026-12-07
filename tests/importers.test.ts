@@ -3,16 +3,16 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-importers-"));
-const { all, one, run, id } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { bootstrap } = await import("../lib/api");
-const { writeZip } = await import("../lib/archive");
-const { importFromSource, parseImport, detectSource, zipEntries } = await import("../lib/importers");
-const { convertWikilinks, noteTags } = await import("../lib/importers/obsidian");
-const { unwrapGoogleLink } = await import("../lib/importers/google-docs");
-const { docxEntriesToHtml } = await import("../lib/importers/docx");
+const { all, one, run, id } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { bootstrap } = await import("../modules/platform/api");
+const { writeZip } = await import("../modules/import-export/archive");
+const { importFromSource, parseImport, detectSource, zipEntries } = await import("../modules/import-export/importers");
+const { convertWikilinks, noteTags } = await import("../modules/import-export/importers/obsidian");
+const { unwrapGoogleLink } = await import("../modules/import-export/importers/google-docs");
+const { docxEntriesToHtml } = await import("../modules/import-export/importers/docx");
 
 async function account(name: string) {
   const uid = id();

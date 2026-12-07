@@ -1,6 +1,6 @@
 // The SMTP test e-mail (#793): the "sending failed" prefix follows the
 // reader's language, and a refused login gets advice next to the
-// certificate hint (lib/mail.ts smtpAuthHint). The SMTP connection is
+// certificate hint (modules/notifications/mail.ts smtpAuthHint). The SMTP connection is
 // replaced by a function that fails like nodemailer does.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -12,8 +12,8 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-smtp-hint-"
 process.env.SMTP_HOST = "smtp.example.test";
 process.env.SMTP_PORT = "587";
 process.env.SMTP_USER = "flowplan@example.test";
-const { sendTestMail, setMailSender, smtpAuthHint, smtpHint } = await import("../lib/mail");
-const { withContentLocale } = await import("../lib/content-locale");
+const { sendTestMail, setMailSender, smtpAuthHint, smtpHint } = await import("../modules/notifications/mail");
+const { withContentLocale } = await import("../modules/i18n/content-locale");
 const en = <T>(fn: () => T) => withContentLocale("en", fn);
 
 const METHOD = "Invalid login: 504 5.7.4 Unrecognized authentication type [AM0PR01CA0001.eurprd01.prod.exchangelabs.com]";

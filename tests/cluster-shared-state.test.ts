@@ -1,7 +1,7 @@
 // State that every instance of a cluster must see alike (docs/architecture/
 // database.md §14c): the outcome of a background import and "an import is
-// already running" (in the database, lib/background-jobs.ts), and the
-// parallel AI answers per person (Redis, lib/ai/concurrency.ts – per
+// already running" (in the database, modules/platform/background-jobs.ts), and the
+// parallel AI answers per person (Redis, modules/ai/concurrency.ts – per
 // instance when Redis is away). Print views: tests/print-snapshots.test.ts.
 // Runs on SQLite and PostgreSQL; Redis: FLOWPLAN_TEST_REDIS_URL, else the
 // in-process double.
@@ -17,11 +17,11 @@ import { startFakeRedis } from "./helpers/fake-redis";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-cluster-shared-"));
 process.env.FLOWPLAN_REDIS_PREFIX = `flowplan-test-${randomBytes(4).toString("hex")}:`;
 const fake = process.env.FLOWPLAN_TEST_REDIS_URL ? null : await startFakeRedis();
-const { run, one, id } = await import("../lib/db");
-const jobs = await import("../lib/background-jobs");
-const { HttpError } = await import("../lib/auth");
-const { takeAiSlot, SLOT_TTL_MS } = await import("../lib/ai/concurrency");
-const { closeBus } = await import("../lib/cluster/bus");
+const { run, one, id } = await import("../modules/platform/db");
+const jobs = await import("../modules/platform/background-jobs");
+const { HttpError } = await import("../modules/auth/auth");
+const { takeAiSlot, SLOT_TTL_MS } = await import("../modules/ai/concurrency");
+const { closeBus } = await import("../modules/platform/cluster/bus");
 after(async () => {
   await closeBus();
   await fake?.close();

@@ -1,9 +1,9 @@
 // Spreadsheets as databases, part two (#779): a .csv or .xlsx from "Neue
 // Seite" with the kind "Datenbank" becomes a new database
-// (lib/sheet-database.ts uploadedSheetToDatabase, POST
+// (modules/import-export/sheet-database.ts uploadedSheetToDatabase, POST
 // /api/import/sheet-database), and the import into an existing database
 // maps each column to a property – the one of its name, a new one typed by
-// its values, or none (lib/import-mapping.ts) – and makes the new ones in
+// its values, or none (modules/databases/import-mapping.ts) – and makes the new ones in
 // the same rows.import (`newFields`), only for whoever may change the
 // properties. Also: a sheet whose table does not start at A1 (the header
 // row was missed and every record came in empty).
@@ -13,19 +13,19 @@ import { mkdtempSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ZipFile } from "yazl";
-import type { Field, Identity } from "../lib/types";
+import type { Field, Identity } from "../modules/shared/types";
 
 const dir = mkdtempSync(join(tmpdir(), "flowplan-sheet-database-import-"));
 process.env.FLOWPLAN_DATA_DIR = dir;
-const { all, one, run, id } = await import("../lib/db");
-const { command, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { readSheet } = await import("../lib/sheet-preview");
-const { sheetRecords, sheetDatabase, trimSheet } = await import("../lib/sheet-records");
-const { uploadedSheetToDatabase } = await import("../lib/sheet-database");
-const { csvImporter, parseCsvFile } = await import("../lib/database-csv");
-const { applyMapping, chooseTarget, mappingNeeded, proposeMapping } = await import("../lib/import-mapping");
-const { HttpError } = await import("../lib/auth");
+const { all, one, run, id } = await import("../modules/platform/db");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { readSheet } = await import("../modules/viewers/sheet-preview");
+const { sheetRecords, sheetDatabase, trimSheet } = await import("../modules/import-export/sheet-records");
+const { uploadedSheetToDatabase } = await import("../modules/import-export/sheet-database");
+const { csvImporter, parseCsvFile } = await import("../modules/databases/database-csv");
+const { applyMapping, chooseTarget, mappingNeeded, proposeMapping } = await import("../modules/databases/import-mapping");
+const { HttpError } = await import("../modules/auth/auth");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();

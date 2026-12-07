@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 
-// The sidebar's dragged width is kept in a cookie (lib/layout-cookie.ts),
+// The sidebar's dragged width is kept in a cookie (modules/app-shell/layout-cookie.ts),
 // so the server renders the page with it: after a reload the very first
 // paint already has that width – no jump from the stylesheet's default
 // after hydration.

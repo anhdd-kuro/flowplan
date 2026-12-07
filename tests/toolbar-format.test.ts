@@ -12,8 +12,8 @@ const g = globalThis as Record<string, unknown>;
 for (const key of ["window", "document", "navigator", "Node", "HTMLElement", "Element", "getComputedStyle", "DOMParser"]) {
   if (!(key in g)) g[key] = key === "window" ? win : (win as unknown as Record<string, unknown>)[key];
 }
-const { documentExtensions } = await import("../lib/document-schema");
-const { alignmentAt, blockStyleAt, blockStyleShort, blockStyleShortcut, listKindAt, ALIGNMENTS, ALIGN_SHORTCUTS, BLOCK_STYLES, LIST_KINDS, LIST_SHORTCUTS } = await import("../lib/toolbar-format");
+const { documentExtensions } = await import("../modules/documents/document-schema");
+const { alignmentAt, blockStyleAt, blockStyleShort, blockStyleShortcut, listKindAt, ALIGNMENTS, ALIGN_SHORTCUTS, BLOCK_STYLES, LIST_KINDS, LIST_SHORTCUTS } = await import("../modules/documents/toolbar-format");
 const schema = getSchema(documentExtensions);
 
 function state(html: string, text: string) {

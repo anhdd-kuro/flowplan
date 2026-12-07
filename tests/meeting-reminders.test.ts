@@ -1,5 +1,5 @@
 // The reminder when a meeting block's calendar event starts (#199,
-// lib/meeting-reminders.ts): once per event occurrence, only while the
+// modules/meetings/meeting-reminders.ts): once per event occurrence, only while the
 // block still has that event and the person may read the page, respecting
 // the inbox setting, and opening the page at the block.
 import { test } from "node:test";
@@ -11,15 +11,15 @@ import { join } from "node:path";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-meeting-reminders-"));
 process.env.APP_URL = "https://flowplan.example.test";
-const { run, one, all, id } = await import("../lib/db");
-const { createWorkspace, createPage } = await import("../lib/seed");
-const { identityFromToken } = await import("../lib/auth");
-const { htmlState } = await import("../lib/document-server");
-const { meetingHtml } = await import("../lib/meeting-schema");
-const reminders = await import("../lib/meeting-reminders");
-const { notificationUrl } = await import("../lib/page-location");
-const { meetingStatusOrNew } = await import("../lib/meetings");
-import type { Identity } from "../lib/types";
+const { run, one, all, id } = await import("../modules/platform/db");
+const { createWorkspace, createPage } = await import("../modules/workspaces/seed");
+const { identityFromToken } = await import("../modules/auth/auth");
+const { htmlState } = await import("../modules/documents/document-server");
+const { meetingHtml } = await import("../modules/meetings/meeting-schema");
+const reminders = await import("../modules/meetings/meeting-reminders");
+const { notificationUrl } = await import("../modules/documents/page-location");
+const { meetingStatusOrNew } = await import("../modules/meetings/meetings");
+import type { Identity } from "../modules/shared/types";
 
 async function person(name: string): Promise<Identity> {
   const uid = id();

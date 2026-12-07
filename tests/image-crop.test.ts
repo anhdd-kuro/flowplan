@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import sharp from "sharp";
 import * as Y from "yjs";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-image-crop-"));
 process.env.APP_URL = "https://flowplan.example.test";
 const {
@@ -30,22 +30,22 @@ const {
   viewOf,
   viewPlacement,
   viewSource,
-} = await import("../lib/image-view");
-type ImageView = import("../lib/image-view").ImageView;
-const { drawImageView, exportPicture, turnedJpeg } = await import("../lib/image-view-render");
-const { cleanHtml, htmlJson, htmlState, stateHtml } = await import("../lib/document-server");
-const { coverSchema, imageFileId } = await import("../lib/page-appearance");
-const { run, id } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command } = await import("../lib/api");
-const { exportDocx, imageSize } = await import("../lib/export-docx");
-const { exportEpub } = await import("../lib/export-epub");
-const { exportPrintHtml } = await import("../lib/export-pdf");
-const { exportMarkdown } = await import("../lib/markdown-export");
+} = await import("../modules/files/image-view");
+type ImageView = import("../modules/files/image-view").ImageView;
+const { drawImageView, exportPicture, turnedJpeg } = await import("../modules/files/image-view-render");
+const { cleanHtml, htmlJson, htmlState, stateHtml } = await import("../modules/documents/document-server");
+const { coverSchema, imageFileId } = await import("../modules/documents/page-appearance");
+const { run, id } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command } = await import("../modules/platform/api");
+const { exportDocx, imageSize } = await import("../modules/import-export/export-docx");
+const { exportEpub } = await import("../modules/import-export/export-epub");
+const { exportPrintHtml } = await import("../modules/import-export/export-pdf");
+const { exportMarkdown } = await import("../modules/import-export/markdown-export");
 const { readExportZip } = await import("./helpers/read-export-zip");
-const { fileResponse } = await import("../lib/file-response");
-const { computePlaceholder } = await import("../lib/image-placeholders");
-const { uprightImage } = await import("../lib/ocr");
+const { fileResponse } = await import("../modules/files/file-response");
+const { computePlaceholder } = await import("../modules/files/image-placeholders");
+const { uprightImage } = await import("../modules/files/ocr");
 
 // A picture of four colours: red top left, green top right, blue bottom
 // left, white bottom right (40 × 20).
@@ -78,7 +78,7 @@ async function colourAt(bytes: Buffer, u: number, v: number) {
     y = Math.min(info.height - 1, Math.floor(v * info.height));
   return colourOf(data.subarray((y * info.width + x) * 3, (y * info.width + x) * 3 + 3));
 }
-// What the CSS shows at (u, v) of the box (lib/image-view-dom.ts, app/
+// What the CSS shows at (u, v) of the box (modules/files/image-view-dom.ts, app/
 // globals.css): the inverse of translate(-50%, -50%) scale(sx, sy)
 // rotate(r) around the image's centre, as a share of the image.
 function cssColourAt(view: ImageView, width: number, height: number, u: number, v: number): Colour {

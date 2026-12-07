@@ -1,7 +1,7 @@
 // SQLite, two containers on one data folder (docker/entrypoint.sh): the one
 // waiting for the lock writes .flowplan-waiting, and Administration →
 // Überwachung shows it as a warning on both containers
-// (lib/cluster/data-dir-lock.ts, lib/cluster/system.ts) until the file goes
+// (modules/platform/cluster/data-dir-lock.ts, modules/platform/cluster/system.ts) until the file goes
 // or is no longer rewritten. PostgreSQL has its own guard.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -11,9 +11,9 @@ import { join } from "node:path";
 import { onPostgres } from "./helpers/backend";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-data-dir-lock-"));
-const { waitingContainer } = await import("../lib/cluster/data-dir-lock");
-const { SINGLE_INSTANCE_STALE_MS } = await import("../lib/cluster/single-instance");
-const { systemOverview } = await import("../lib/cluster/system");
+const { waitingContainer } = await import("../modules/platform/cluster/data-dir-lock");
+const { SINGLE_INSTANCE_STALE_MS } = await import("../modules/platform/cluster/single-instance");
+const { systemOverview } = await import("../modules/platform/cluster/system");
 const marker = join(process.env.FLOWPLAN_DATA_DIR, ".flowplan-waiting");
 
 test("no marker: no warning", { skip: onPostgres && "PostgreSQL" }, async () => {
@@ -62,7 +62,7 @@ test("PostgreSQL: the data folder marker is not used", { skip: !onPostgres && "n
 });
 
 test("Überwachung shows it with the existing conflict warning and links the docs", () => {
-  const ui = readFileSync("components/settings/admin/monitoring.tsx", "utf8");
+  const ui = readFileSync("modules/settings/ui/admin/monitoring.tsx", "utf8");
   const warning = ui.slice(ui.indexOf("function SecondInstanceWarning"), ui.indexOf("function System("));
   assert.match(warning, /s\.waitingContainer/);
   assert.match(warning, /className="mon-note warn" role="alert"/);

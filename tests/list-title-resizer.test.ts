@@ -1,4 +1,4 @@
-// The handle on a list's title edge (#932, components/list-title-width.tsx)
+// The handle on a list's title edge (#932, modules/databases/ui/list-title-width.tsx)
 // in a small DOM: a drag moves the edge with the pointer from where the
 // handle is – also when the titles are shorter than the least width.
 import { test } from "node:test";
@@ -21,7 +21,7 @@ Object.assign(globalThis, {
 const React = await import("react");
 const { act } = React;
 const { createRoot } = await import("react-dom/client");
-const { ListTitleResizer } = await import("../components/list-title-width");
+const { ListTitleResizer } = await import("../modules/databases/ui/list-title-width");
 
 // A list whose titles are `widths` px wide, starting 20 px from the window's edge.
 function setup(widths: number[], width: number | undefined) {

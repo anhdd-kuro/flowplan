@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { clampSplit, parseSplitDirection, parseSplitRatio, splitAtPointer, splitKeyValue, splitRatioKey, SPLIT_MAX, SPLIT_MIN } from "../lib/split-layout";
+import { clampSplit, parseSplitDirection, parseSplitRatio, splitAtPointer, splitKeyValue, splitRatioKey, SPLIT_MAX, SPLIT_MIN } from "../modules/app-shell/split-layout";
 
 // The split view side by side or stacked (#910): the stored preferences,
 // the divider's keys and its pointer, per direction.

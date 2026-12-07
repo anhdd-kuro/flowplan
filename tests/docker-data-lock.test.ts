@@ -328,7 +328,7 @@ test("litestream-reset in the data folder: `litestream reset` runs under the loc
   await run.exit;
 });
 
-// The rebuild of a stuck replica (lib/litestream-health.ts writes the
+// The rebuild of a stuck replica (modules/admin/litestream-health.ts writes the
 // marker with "remote"): the bucket's db/ goes first, then the local state,
 // then replication starts – all under the lock.
 const RESET_SCRIPT = "node /app/scripts/litestream-replica-reset.mjs";
@@ -349,7 +349,7 @@ test("marker 'remote': the delete script, then the local reset, then replicate; 
   assert.match(run.output(), /deleting the replica in the bucket \(flowplan\/db\/\)/);
   // Litestream replicates here from now on: the app's check may run. On
   // the exec path Litestream keeps the entrypoint's PID: the app reads its
-  // memory there (lib/litestream-memory.ts).
+  // memory there (modules/admin/litestream-memory.ts).
   assert.match(readFileSync(join(b.data, ".flowplan-replicating"), "utf8"), new RegExp(`^since=\\d+\nhost=.+\npid=${run.child.pid}\n$`));
   assert.ok(has(b, new RegExp(`^node server\\.js pid=${run.child.pid}$`)), "the app runs under that PID after the exec chain");
   assert.equal(readFileSync(join(b.data, "flowplan.sqlite"), "utf8"), "db", "the database is never touched");

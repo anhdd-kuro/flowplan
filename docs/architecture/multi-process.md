@@ -49,9 +49,9 @@ lever on one host.
 ### 3.1 Primary process, reusing the leader
 
 The cluster mode's "leader" already gates every singleton duty:
-`leaderDuty()` and `isLeader()` (lib/cluster/leader.ts). Outside cluster
+`leaderDuty()` and `isLeader()` (modules/platform/cluster/leader.ts). Outside cluster
 mode they used to be always true; now they are true in process 1 only
-(`primaryProcess()`, lib/cluster/processes.ts). On top, the processes 2…n
+(`primaryProcess()`, modules/platform/cluster/processes.ts). On top, the processes 2…n
 skip the whole block of timed workers in instrumentation.ts, so they poll
 nothing. What a request kicks on demand (`dispatchPush`, `dispatchMail`,
 webhooks, chat apps, the workflow queue's wake) still runs in the process
@@ -70,15 +70,15 @@ Once per host (process 1 only):
 
 | What | Where | How |
 |---|---|---|
-| Migrations, data steps, staged restore at start | lib/db.ts open, `startOpening` | process 1 first, the others after `ready`; a respawned process never applies a staged restore (`restoreAtThisStart`) |
+| Migrations, data steps, staged restore at start | modules/platform/db.ts open, `startOpening` | process 1 first, the others after `ready`; a respawned process never applies a staged restore (`restoreAtThisStart`) |
 | Date/task/study/meeting reminders, automations, page reviews, emergency access, inactivity message, retention, inactive accounts, journal tidying, LDAP and contacts sync, calendar sync, issue sync, inbound IMAP, AI worker, file text, search indexing, digests, Telegram links, ops sweeps, scheduled backup, workflow schedules | their `start…Worker` | timers started in process 1 only, and `leaderDuty` is false elsewhere |
-| Push/mail/webhook/chat queues (timers) | lib/push.ts, mail.ts, webhooks.ts, messengers.ts | timers in process 1; on-demand dispatch anywhere (atomic claims) |
-| Workflow queue and lease sweep | lib/workflows/queue.ts | process 1; others publish `workflow:wake` |
-| Litestream health and memory | lib/litestream-health.ts | process 1 |
-| Restart history (heartbeat files, previous runs) | lib/restarts/* | process 1; the others keep their own log file (`app-<host>-p<n>.log`) and their crashes show in the supervisor's table |
+| Push/mail/webhook/chat queues (timers) | modules/notifications/push.ts, mail.ts, webhooks.ts, messengers.ts | timers in process 1; on-demand dispatch anywhere (atomic claims) |
+| Workflow queue and lease sweep | modules/workflows/queue.ts | process 1; others publish `workflow:wake` |
+| Litestream health and memory | modules/admin/litestream-health.ts | process 1 |
+| Restart history (heartbeat files, previous runs) | modules/platform/restarts/* | process 1; the others keep their own log file (`app-<host>-p<n>.log`) and their crashes show in the supervisor's table |
 | Setup warnings, TLS warnings | instrumentation.ts | process 1 |
-| Second-instance guard on PostgreSQL | lib/cluster/single-instance.ts | process 1 (one advisory lock per host, not N) |
-| Meeting audio sweep | lib/meetings.ts | process 1 |
+| Second-instance guard on PostgreSQL | modules/platform/cluster/single-instance.ts | process 1 (one advisory lock per host, not N) |
+| Meeting audio sweep | modules/meetings/meetings.ts | process 1 |
 
 Per process (unchanged, harmless or necessary):
 
@@ -114,7 +114,7 @@ reverse proxy a pool – enough connections for an even spread in practice.
 
 ### 3.4 The bus over IPC
 
-`publish()`/`onBus()` (lib/cluster/bus.ts) keep their semantics: the hub
+`publish()`/`onBus()` (modules/platform/cluster/bus.ts) keep their semantics: the hub
 delivers to its own listeners first, then publishes; the others' handlers
 get `(payload, origin)`; messages are signals, best effort. Without cluster
 mode and with several processes, `publish()` sends `{fp:"bus", o, t, p}`
@@ -136,7 +136,7 @@ N× PostgreSQL pools per pod (documented).
 
 - Driver: `node:sqlite` (`DatabaseSync`), synchronous. WAL mode, foreign
   keys and `busy_timeout=5000` are set on every connection already; write
-  transactions are `BEGIN IMMEDIATE` (lib/db-driver/sqlite.ts), so two
+  transactions are `BEGIN IMMEDIATE` (modules/platform/db-driver/sqlite.ts), so two
   processes never deadlock on a read-to-write upgrade: the second waits for
   the lock (up to 5 s) at BEGIN.
 - The wait is synchronous: a process waiting for another's write lock
@@ -161,12 +161,12 @@ N× PostgreSQL pools per pod (documented).
 - Restores that swap the file: a staged restore is applied only by
   process 1 at the host's start (`restoreAtThisStart`), never by a process
   the supervisor started again while the others hold the file open. The
-  restore during setup (lib/setup-restore.ts) asks for a container restart
+  restore during setup (modules/admin/setup-restore.ts) asks for a container restart
   with several processes, as it already does with Litestream.
 
 ### 3.6 State that must be per host
 
-- **Rate limits** (lib/action-limits.ts: invitations, mail, AI, sign-up,
+- **Rate limits** (modules/platform/action-limits.ts: invitations, mail, AI, sign-up,
   reset, form suggestions, workflow hooks, move requests): the decision
   stays synchronous and local; each allowed action is also counted in a
   sliding window in the supervisor (same answer as the Redis Lua script).
@@ -175,10 +175,10 @@ N× PostgreSQL pools per pod (documented).
   per process in flight – not N × the limit (test: 15 tries, 5 allowed).
 - **Sign-in brute-force counters** are rows (`login_failures`, reserved in a
   transaction) – shared already.
-- **AI parallel answers** (lib/ai/concurrency.ts): slots in the supervisor,
+- **AI parallel answers** (modules/ai/concurrency.ts): slots in the supervisor,
   with the same expiry and renewal as in Redis; the slots of a process that
   ends go back at once.
-- **Page presence** (lib/page-presence.ts, in memory since wave 1): what a
+- **Page presence** (modules/documents/page-presence.ts, in memory since wave 1): what a
   process sees goes over the bus (`presence`) at most every 15 s per person
   and page; the others keep it alongside their own. No table writes (they
   would bump `data_version` and empty every process's kept answers).
@@ -196,7 +196,7 @@ N× PostgreSQL pools per pod (documented).
 
 SIGTERM/SIGINT reach the supervisor (PID 1's child under Litestream, or PID
 1). It signals the processes 2…n first; each runs the graceful shutdown of
-lib/cluster/runtime.ts (readiness 503, SSE streams closed so browsers
+modules/platform/cluster/runtime.ts (readiness 503, SSE streams closed so browsers
 reconnect, Next.js drains, shutdown tasks); once they ended (or 60 % of the
 budget passed), process 1 gets the signal and drains the same way, its
 timed jobs running until then; the supervisor exits with 143/130. Bounded

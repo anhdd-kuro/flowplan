@@ -8,7 +8,7 @@ import { testServers } from "./tests/browser/test-servers";
 //   PLAYWRIGHT_CHROMIUM_EXECUTABLE=/opt/pw-browsers/chromium pnpm exec playwright test
 const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined;
 
-// Specs import app modules (lib/document-server → sanitize-html, a CommonJS
+// Specs import app modules (modules/documents/document-server → sanitize-html, a CommonJS
 // package that require()s the ES module htmlparser2). Under Playwright's
 // synchronous loader hooks (module.registerHooks(), used where Node has it)
 // that require() fails – "request for './Parser.js' is from a module not been
@@ -57,7 +57,7 @@ export default defineConfig({
     baseURL,
     // Every test's browser is a new device, where people who went through
     // the introduction get the card "Auf diesem Gerät auch offline
-    // arbeiten?" (#295, components/offline-offer.tsx) over the page. The
+    // arbeiten?" (#295, modules/offline/ui/offline-offer.tsx) over the page. The
     // specs start with it answered; onboarding-migration.spec.ts goes
     // through the question itself.
     storageState: { cookies: [], origins: [{ origin: new URL(baseURL).origin, localStorage: [{ name: "flowplan-offline-offer", value: "never" }] }] },

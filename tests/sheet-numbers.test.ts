@@ -1,5 +1,5 @@
 // Apple Numbers files (.numbers, #790) wherever an .xlsx works: the reader
-// (lib/sheet-numbers.ts – sheets, text, numbers, dates, booleans, formulas'
+// (modules/viewers/sheet-numbers.ts – sheets, text, numbers, dates, booleans, formulas'
 // saved values, empty cells, a table not at A1, the caps), its guard before
 // SheetJS (zip bombs counted by their real bytes, Snappy bombs, entry
 // counts, other zips, corrupt and password-protected files), and the ways
@@ -14,22 +14,22 @@ import { deflateRawSync } from "node:zlib";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ZipFile } from "yazl";
-import type { Field, Identity } from "../lib/types";
+import type { Field, Identity } from "../modules/shared/types";
 import { NUMBERS_BOOK, numbersFile } from "./helpers/numbers-fixture";
 
 const dir = mkdtempSync(join(tmpdir(), "flowplan-sheet-numbers-"));
 process.env.FLOWPLAN_DATA_DIR = dir;
-const { all, one, run, id } = await import("../lib/db");
-const { command, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { readableFile } = await import("../lib/file-access");
-const { readSheet, sheetPreviewResponse } = await import("../lib/sheet-preview");
-const { NUMBERS_LIMITS, isoDate, numbersCellText, numbersRows, numbersText, readNumbers, snappyLength } = await import("../lib/sheet-numbers");
-const { canMakeDatabase, importSheetCells, sheetToDatabase, uploadedSheetToDatabase } = await import("../lib/sheet-database");
-const { sheetRecords } = await import("../lib/sheet-records");
-const files = await import("../lib/sheet-files");
-const { fileBlock } = await import("../lib/file-blocks");
-const { HttpError } = await import("../lib/auth");
+const { all, one, run, id } = await import("../modules/platform/db");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { readableFile } = await import("../modules/files/file-access");
+const { readSheet, sheetPreviewResponse } = await import("../modules/viewers/sheet-preview");
+const { NUMBERS_LIMITS, isoDate, numbersCellText, numbersRows, numbersText, readNumbers, snappyLength } = await import("../modules/viewers/sheet-numbers");
+const { canMakeDatabase, importSheetCells, sheetToDatabase, uploadedSheetToDatabase } = await import("../modules/import-export/sheet-database");
+const { sheetRecords } = await import("../modules/import-export/sheet-records");
+const files = await import("../modules/viewers/sheet-files");
+const { fileBlock } = await import("../modules/files/file-blocks");
+const { HttpError } = await import("../modules/auth/auth");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();
@@ -120,7 +120,7 @@ test("the reader: sheets, text, numbers, a formula's saved value, dates with and
   const preview = await readSheet(NUMBERS_BOOK, "Haushalt.numbers", 1);
   assert.equal(preview.kind, "numbers");
   assert.deepEqual(preview.limits, { rows: files.SHEET_MAX_ROWS, columns: files.SHEET_MAX_COLUMNS });
-  // The table at C3 becomes records with their header (lib/sheet-records.ts trimSheet).
+  // The table at C3 becomes records with their header (modules/import-export/sheet-records.ts trimSheet).
   assert.deepEqual(sheetRecords(preview.rows), { columns: ["Name", "Seit"], rows: [{ Name: "Acme", Seit: "2023-03-15" }] });
 });
 
@@ -296,10 +296,10 @@ test("the search text: every sheet's cells", async () => {
   assert.match(text, /Miete\t1200\.5\t2026-01-15/);
   assert.match(text, /Kunden\nName\tSeit\nAcme\t2023-03-15/);
   assert.equal((await numbersText(NUMBERS_BOOK, 10)).length, 10);
-  // Picked up by the search's text extraction like an .xlsx (lib/file-text.ts).
+  // Picked up by the search's text extraction like an .xlsx (modules/files/file-text.ts).
   const fid = await file("Suche.numbers", NUMBERS_BOOK);
   const broken = await file("Kaputt.numbers", Buffer.from("nope"));
-  const { extractPendingFileTexts } = await import("../lib/file-text");
+  const { extractPendingFileTexts } = await import("../modules/files/file-text");
   while (await extractPendingFileTexts()) {}
   const stored = await one<{ text: string; status: string }>("SELECT text,status FROM file_texts WHERE file_id=?", fid);
   assert.equal(stored?.status, "ok");

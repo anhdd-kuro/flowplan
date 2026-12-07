@@ -7,13 +7,13 @@ import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 const dir = mkdtempSync(join(tmpdir(), "flowplan-transfer-scope-"));
 process.env.FLOWPLAN_DATA_DIR = dir;
-const { id, run, one, nowText } = await import("../lib/db");
-const { command, database, bootstrap, rows } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
+const { id, run, one, nowText } = await import("../modules/platform/db");
+const { command, database, bootstrap, rows } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();

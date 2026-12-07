@@ -1,10 +1,10 @@
 // Earlier answers for a form's text question while typing (#374,
-// lib/form-suggestions.ts). Internal to the form page, outside the token API.
+// modules/forms/form-suggestions.ts). Internal to the form page, outside the token API.
 import { NextResponse } from "next/server";
-import { serverError } from "@/lib/request-context";
-import { activeUserFromRequest, HttpError } from "@/lib/auth";
-import { withRequestLocale } from "@/lib/content-locale";
-import { formSuggestions } from "@/lib/form-suggestions";
+import { serverError } from "@/modules/platform/request-context";
+import { activeUserFromRequest, HttpError } from "@/modules/auth/auth";
+import { withRequestLocale } from "@/modules/i18n/content-locale";
+import { formSuggestions } from "@/modules/forms/form-suggestions";
 
 async function handleGET(req: Request, { params }: { params: Promise<{ token: string }> }) {
   const headers = { "cache-control": "no-store" };

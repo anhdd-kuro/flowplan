@@ -2,7 +2,7 @@
 // keyboard; the tallest height starts over with a new width.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { keyboardViewport, softKeyboardOpen } from "../lib/soft-keyboard";
+import { keyboardViewport, softKeyboardOpen } from "../modules/app-shell/soft-keyboard";
 
 const at = (width: number, height: number, coarse = true, typing = false) => ({ width, height, coarse, typing });
 

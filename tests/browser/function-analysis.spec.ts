@@ -1,6 +1,6 @@
 import { test, expect, type Locator, type Page } from "@playwright/test";
 
-// A written function gets its calculus in the text menu (lib/math-analysis.ts):
+// A written function gets its calculus in the text menu (modules/math/math-analysis.ts):
 // f′, the extreme points and an integral are inserted after the selection,
 // "f′(2) =" is answered by the hint, and the graph switches f′, the marked
 // points and a hatched area on. SCREENSHOTS=<dir> saves pictures of the graph.

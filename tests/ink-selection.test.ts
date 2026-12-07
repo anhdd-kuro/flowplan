@@ -1,4 +1,4 @@
-// The lasso's selection (lib/ink/selection.ts): picking, moving, scaling,
+// The lasso's selection (modules/notebooks/ink/selection.ts): picking, moving, scaling,
 // turning (text keeps its turn in `rotation`), order, widths, placing next
 // to it, pasting onto a page – and that turned text survives storage, SVG
 // and merges, and older readers just drop the turn.
@@ -23,12 +23,12 @@ import {
   transformSelected,
   translation,
   applyPoint,
-} from "../lib/ink/selection";
-import { itemBounds, textBox } from "../lib/ink/geometry";
-import { normalRotation, parseInk, serializeInk, type InkItem, type InkStroke, type InkText } from "../lib/ink/model";
-import { mergePage } from "../lib/ink/merge";
-import { inkSvg } from "../lib/ink/svg";
-import { HIGHLIGHTER_WIDTHS, PEN_WIDTHS, TEXT_SIZES } from "../lib/ink/presets";
+} from "../modules/notebooks/ink/selection";
+import { itemBounds, textBox } from "../modules/notebooks/ink/geometry";
+import { normalRotation, parseInk, serializeInk, type InkItem, type InkStroke, type InkText } from "../modules/notebooks/ink/model";
+import { mergePage } from "../modules/notebooks/ink/merge";
+import { inkSvg } from "../modules/notebooks/ink/svg";
+import { HIGHLIGHTER_WIDTHS, PEN_WIDTHS, TEXT_SIZES } from "../modules/notebooks/ink/presets";
 
 const pen = (id: string, pts: number[][], width = 1.6): InkStroke => ({ id, type: "pen", color: "#1f1f1f", width, points: pts.flatMap(([x, y]) => [x, y, 0.5]) });
 const hl = (id: string, pts: number[][]): InkStroke => ({ id, type: "highlighter", color: "#ffd43b", width: 14, points: pts.flatMap(([x, y]) => [x, y, 0.5]) });

@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 
-// The search of "Seite verschieben" (#929, components/move-target-picker.tsx):
+// The search of "Seite verschieben" (#929, modules/documents/ui/move-target-picker.tsx):
 // typing finds a page by its title (case and accents aside) with its path,
 // Enter moves the page there, and the next move offers the destination
 // under "Zuletzt benutzt". Escape first empties the search, then closes.

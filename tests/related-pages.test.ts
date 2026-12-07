@@ -1,4 +1,4 @@
-import { nowText } from "../lib/db-driver/dialect";
+import { nowText } from "../modules/platform/db-driver/dialect";
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { createHash, randomBytes } from "node:crypto";
@@ -10,14 +10,14 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-related-"))
 process.env.APP_URL = "https://flowplan.example.test";
 process.env.FLOWPLAN_AI_REQUESTS_PER_HOUR = "100000";
 delete process.env.FLOWPLAN_AI;
-const { run, one, id } = await import("../lib/db");
-const { createWorkspace, createPage } = await import("../lib/seed");
-const { identityFromToken } = await import("../lib/auth");
-const { command } = await import("../lib/api");
-const { relatedPages, similarTitles, titleSimilarity, normalizeTitle } = await import("../lib/related-pages");
-const { processEmbeddings } = await import("../lib/ai/semantic");
+const { run, one, id } = await import("../modules/platform/db");
+const { createWorkspace, createPage } = await import("../modules/workspaces/seed");
+const { identityFromToken } = await import("../modules/auth/auth");
+const { command } = await import("../modules/platform/api");
+const { relatedPages, similarTitles, titleSimilarity, normalizeTitle } = await import("../modules/documents/related-pages");
+const { processEmbeddings } = await import("../modules/ai/semantic");
 const { startOllamaMock } = await import("./helpers/ai-mock");
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 async function person(name: string): Promise<Identity> {
   const uid = id();
@@ -152,7 +152,7 @@ test("titles in Chinese relate by their words, two-character ones too", async ()
 
 test("records: a multi-select property hidden by a read rule never makes records related", async () => {
   const hiddenDb = await createPage(wid, space, admin.id, "Kandidaten", "database");
-  const { database } = await import("../lib/api");
+  const { database } = await import("../modules/platform/api");
   const d = await database(hiddenDb);
   await command(admin, {
     action: "database.update",

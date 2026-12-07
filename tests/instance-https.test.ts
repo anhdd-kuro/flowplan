@@ -11,7 +11,7 @@ import { join } from "node:path";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-https-"));
 delete process.env.APP_URL;
-const { httpsInstance, loopbackHost, plainHttpInstance, upgradeInsecureRequests } = await import("../lib/instance-https");
+const { httpsInstance, loopbackHost, plainHttpInstance, upgradeInsecureRequests } = await import("../modules/platform/instance-https");
 const { NextRequest } = await import("next/server");
 const { contentSecurityPolicy, proxy } = await import("../proxy");
 

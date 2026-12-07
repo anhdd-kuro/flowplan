@@ -1,4 +1,4 @@
-// My tasks → search (#865, components/my-tasks.tsx, lib/task-search.ts): the
+// My tasks → search (#865, modules/tasks/ui/my-tasks.tsx, modules/tasks/task-search.ts): the
 // search field narrows the list and the board ("/" goes to it, Esc empties
 // it, phones open it from a button), and "Aufgabe hinzufügen …" shows the
 // open tasks like the one being typed.

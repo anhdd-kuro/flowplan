@@ -1,5 +1,5 @@
-// Audio recordings of notebooks (lib/notebook-audio.ts, lib/ink/audio-sync.ts,
-// lib/webm-duration.ts): time marks on ink, the format a browser records,
+// Audio recordings of notebooks (modules/notebooks/notebook-audio.ts, modules/notebooks/ink/audio-sync.ts,
+// modules/notebooks/webm-duration.ts): time marks on ink, the format a browser records,
 // chunked uploads with resume, limits (three hours, size, quota), rights,
 // rename/delete via the trash, copies, archives, exports, and serving the
 // audio with range requests.
@@ -8,24 +8,24 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import type { Identity, Page } from "../lib/types";
+import type { Identity, Page } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-nb-audio-"));
-const { run, id, one } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap } = await import("../lib/api");
-const audio = await import("../lib/notebook-audio");
-const sync = await import("../lib/ink/audio-sync");
-const { webmDurationPatch, webmDurationMs } = await import("../lib/webm-duration");
-const { recordingMime } = await import("../lib/upload-safety");
-const { cleanItem, emptyInk, parseInk, serializeInk, withPage } = await import("../lib/ink/model");
-const { notebookArchive, importNotebook, notebookSheets } = await import("../lib/notebook");
-const { duplicatePageTree } = await import("../lib/page-tree");
-const { usedFileIds } = await import("../lib/file-usage");
-const { setWorkspaceQuota } = await import("../lib/instance-ops");
-const { fileResponse } = await import("../lib/file-response");
-const { exportMarkdown } = await import("../lib/markdown-export");
+const { run, id, one } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap } = await import("../modules/platform/api");
+const audio = await import("../modules/notebooks/notebook-audio");
+const sync = await import("../modules/notebooks/ink/audio-sync");
+const { webmDurationPatch, webmDurationMs } = await import("../modules/notebooks/webm-duration");
+const { recordingMime } = await import("../modules/files/upload-safety");
+const { cleanItem, emptyInk, parseInk, serializeInk, withPage } = await import("../modules/notebooks/ink/model");
+const { notebookArchive, importNotebook, notebookSheets } = await import("../modules/notebooks/notebook");
+const { duplicatePageTree } = await import("../modules/documents/page-tree");
+const { usedFileIds } = await import("../modules/files/file-usage");
+const { setWorkspaceQuota } = await import("../modules/admin/instance-ops");
+const { fileResponse } = await import("../modules/files/file-response");
+const { exportMarkdown } = await import("../modules/import-export/markdown-export");
 const { readExportZip } = await import("./helpers/read-export-zip");
-const store = await import("../lib/page-ink-store");
+const store = await import("../modules/notebooks/page-ink-store");
 
 async function account(name: string) {
   const uid = id();
@@ -61,8 +61,8 @@ function webm({ seekHead = false, segmentSize }: { seekHead?: boolean; segmentSi
   return Buffer.concat([header, Buffer.from("18538067", "hex"), size, body]);
 }
 
-// The recordings route loads lib/notebook-audio.ts first; through
-// e2ee-server → workspace-lifecycle → page-tree it reaches lib/notebook.ts,
+// The recordings route loads modules/notebooks/notebook-audio.ts first; through
+// e2ee-server → workspace-lifecycle → page-tree it reaches modules/notebooks/notebook.ts,
 // whose archive schema must not read notebook-audio's schema before that
 // module has run ("Cannot access 'recordingsArchiveSchema' before
 // initialization", every request to /api/pages/…/recordings).
@@ -70,7 +70,7 @@ test("notebook-audio loads first, as the recordings route does", async () => {
   const { execFileSync } = await import("node:child_process");
   const out = execFileSync(
     process.execPath,
-    ["--import", "tsx", "--input-type=module", "-e", 'await import("./lib/notebook-audio.ts"); const { notebookArchiveSchema } = await import("./lib/notebook.ts"); process.stdout.write(String(notebookArchiveSchema.shape.recordings.safeParse([{ id: "r1", file: "f", name: "a", durationMs: 1 }]).success));'],
+    ["--import", "tsx", "--input-type=module", "-e", 'await import("./modules/notebooks/notebook-audio.ts"); const { notebookArchiveSchema } = await import("./modules/notebooks/notebook.ts"); process.stdout.write(String(notebookArchiveSchema.shape.recordings.safeParse([{ id: "r1", file: "f", name: "a", durationMs: 1 }]).success));'],
     { cwd: resolve(import.meta.dirname, ".."), env: { ...process.env, FLOWPLAN_DATA_DIR: mkdtempSync(join(tmpdir(), "flowplan-nb-audio-order-")) }, stdio: ["ignore", "pipe", "pipe"] },
   ).toString();
   assert.equal(out, "true");
@@ -347,7 +347,7 @@ test("copies, archives and exports carry the recordings; ink keeps pointing at t
 });
 
 test("a workspace archive brings notebooks back with their recordings", async () => {
-  const { exportArchive, importArchive } = await import("../lib/archive");
+  const { exportArchive, importArchive } = await import("../modules/import-export/archive");
   const space = await createWorkspace(owner.id, "Archiv-Hefte");
   const spaceId = (await bootstrap(owner, space)).spaces[0].id;
   const pid = ((await command(owner, { action: "page.create", workspaceId: space, spaceId, title: "Kurs", kind: "notebook" })) as { id: string }).id;
@@ -406,6 +406,6 @@ test("marks on every kind of item; copies into another notebook and stickers dro
   await command(owner, { action: "notebook.sheets.delete", pageId: pid, sheetIds: [sheets[1].id] });
   assert.equal((await audio.listRecordings(owner, pid)).recordings.length, 1);
   // A selection saved as a sticker carries no marks.
-  const { stickerInk } = await import("../lib/notebook-library");
+  const { stickerInk } = await import("../modules/notebooks/notebook-library");
   assert.ok(stickerInk([shape, turned]).items.every((i) => !i.rec));
 });

@@ -7,15 +7,15 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Field, Identity, Page } from "../lib/types";
+import type { Field, Identity, Page } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-clipper-rules-"));
 process.env.APP_URL = "https://flowplan.example.test";
-const { run, id, one } = await import("../lib/db");
-const { createWorkspace, createPage } = await import("../lib/seed");
-const { bootstrap, command } = await import("../lib/api");
-const { createApiToken } = await import("../lib/api-tokens");
-const { clipperUser, saveClip } = await import("../lib/clipper");
-const { addBookmarks } = await import("../lib/web-clip");
+const { run, id, one } = await import("../modules/platform/db");
+const { createWorkspace, createPage } = await import("../modules/workspaces/seed");
+const { bootstrap, command } = await import("../modules/platform/api");
+const { createApiToken } = await import("../modules/auth/api-tokens");
+const { clipperUser, saveClip } = await import("../modules/capture/clipper");
+const { addBookmarks } = await import("../modules/capture/web-clip");
 
 async function account(name: string) {
   const uid = id();
@@ -114,7 +114,7 @@ test("no clipped bookmark through the space into a database behind a PIN or lock
 // of the database – also another member's private ones, so "already there"
 // told whether a hidden record quotes a passage or has a link.
 test("a hidden private highlight or bookmark of another member neither blocks nor flags a clip", async () => {
-  const { hiddenRowIds } = await import("../lib/row-access");
+  const { hiddenRowIds } = await import("../modules/databases/row-access");
   const ws = await createWorkspace(owner.id, "Privat");
   await run("INSERT INTO members VALUES(?,?,?)", ws, editor.id, "editor");
   const home = (await bootstrap(owner, ws)).spaces[0].id;

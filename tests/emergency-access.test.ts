@@ -1,4 +1,4 @@
-// Emergency access for trusted contacts (#281, lib/emergency-access.ts):
+// Emergency access for trusted contacts (#281, modules/auth/emergency-access.ts):
 // designation, requests, the waiting period, read-only access to the
 // holder's own private spaces, export, ending it, the administration's
 // switch, API tokens, the log and security events, and the zero-knowledge
@@ -10,17 +10,17 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as Y from "yjs";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-emergency-"));
-const { id, run, one, all } = await import("../lib/db");
-const { command, pageData, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const em = await import("../lib/emergency-access");
-const { securityWritesSettled } = await import("../lib/security-events");
-const { saveInstanceSettings } = await import("../lib/instance-settings");
+const { id, run, one, all } = await import("../modules/platform/db");
+const { command, pageData, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const em = await import("../modules/auth/emergency-access");
+const { securityWritesSettled } = await import("../modules/auth/security-events");
+const { saveInstanceSettings } = await import("../modules/admin/instance-settings");
 const { readExportZip } = await import("./helpers/read-export-zip");
-const { emergencyDenyPage, emergencyDenied } = await import("../lib/emergency-deny-page");
-const e2ee = await import("../lib/e2ee");
+const { emergencyDenyPage, emergencyDenied } = await import("../modules/auth/emergency-deny-page");
+const e2ee = await import("../modules/auth/e2ee");
 
 const PRIVATE = "Privat-Marker-91ac";
 const TEAM = "Team-Marker-55de";
@@ -293,7 +293,7 @@ test("API tokens (and MCP through them) can neither request nor use emergency ac
   await assert.rejects(em.emergencyKeys(token, linkId), /API-Token/);
   await assert.rejects(em.emergencyLog(token, linkId, w.privatePage, 0), /API-Token/);
   // The documented command list leaves them out like admin.* and ai.*.
-  const { tokenRefusedActionPrefixes } = await import("../lib/openapi");
+  const { tokenRefusedActionPrefixes } = await import("../modules/platform/openapi");
   assert.ok((tokenRefusedActionPrefixes as readonly string[]).includes("emergency."));
 });
 
@@ -427,7 +427,7 @@ test("encrypted spaces: keys sealed in the holder's browser, released to the con
   for (const u of log.updates) Y.applyUpdate(read, await e2ee.decryptContent(key, e2ee.fromBase64(u.data), e2ee.contentContext("update", pageId, u.version)));
   assert.equal(read.getText("t").toString(), SECRET);
   // Still no membership: the space's own routes stay closed to Bob.
-  const { spaceKeys } = await import("../lib/e2ee-server");
+  const { spaceKeys } = await import("../modules/auth/e2ee-server");
   await assert.rejects(spaceKeys(w.bob, spaceId));
   // Ending the access after the keys went out: the space gets a new key.
   await act(w.alice, { action: "emergency.revoke", linkId });
@@ -467,7 +467,7 @@ test("emergency export: no relation, rollup or formula values from other databas
   assert.ok([...entries.keys()].some((k) => k.endsWith(".csv")), "the table is exported");
   for (const [name, bytes] of entries) assert.doesNotMatch(bytes.toString("utf8"), new RegExp(REL), name);
   // Control: Alice's own export still shows the related title.
-  const { exportMarkdown } = await import("../lib/markdown-export");
+  const { exportMarkdown } = await import("../modules/import-export/markdown-export");
   const own = await exportMarkdown(w.alice, { pageId: privDb, format: "markdown", includeSubpages: false });
   assert.match(own.bytes.toString("utf8"), new RegExp(REL));
 });

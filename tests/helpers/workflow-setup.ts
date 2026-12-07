@@ -4,13 +4,13 @@
 // runs. Import it after FLOWPLAN_DATA_DIR is set (the database opens on
 // first use).
 import assert from "node:assert/strict";
-import type { Field, Identity } from "../../lib/types";
+import type { Field, Identity } from "../../modules/shared/types";
 
-const { id, run, one, all } = await import("../../lib/db");
-const { command, database, bootstrap } = await import("../../lib/api");
-const { createWorkspace } = await import("../../lib/seed");
-const { workflowGet } = await import("../../lib/workflows/commands");
-const { withReadMemo } = await import("../../lib/read-memo");
+const { id, run, one, all } = await import("../../modules/platform/db");
+const { command, database, bootstrap } = await import("../../modules/platform/api");
+const { createWorkspace } = await import("../../modules/workspaces/seed");
+const { workflowGet } = await import("../../modules/workflows/commands");
+const { withReadMemo } = await import("../../modules/platform/read-memo");
 
 export async function user(name: string): Promise<Identity> {
   const uid = id();

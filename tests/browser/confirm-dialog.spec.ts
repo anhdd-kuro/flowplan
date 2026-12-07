@@ -3,7 +3,7 @@ import { test, expect, type Page } from "@playwright/test";
 const origin = process.env.TEST_BASE_URL || "http://127.0.0.1:3000";
 
 // Destructive actions ask in the app's own alert dialog (#696,
-// components/confirm-dialog.tsx), never in the browser's window.
+// modules/ui/ui/confirm-dialog.tsx), never in the browser's window.
 async function setup(page: Page) {
   await page.request.post("/api/auth/demo", { headers: { origin } });
   const boot = await (await page.request.get("/api/bootstrap")).json();

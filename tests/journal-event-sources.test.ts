@@ -6,13 +6,13 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity, Page } from "../lib/types";
+import type { Identity, Page } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-journal-event-sources-"));
-const { id, run, one } = await import("../lib/db");
-const { command, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { databaseEvents, calendarEvents, journalEventChoice, journalEventSources, journalSettings, EVENTS_ICS } = await import("../lib/journal-extras");
+const { id, run, one } = await import("../modules/platform/db");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { databaseEvents, calendarEvents, journalEventChoice, journalEventSources, journalSettings, EVENTS_ICS } = await import("../modules/journal/journal-extras");
 
 async function account(name: string): Promise<Identity> {
   const uid = id();

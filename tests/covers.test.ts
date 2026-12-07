@@ -7,21 +7,21 @@ import {
   coverSchema,
   appearanceSchema,
   pageAppearance,
-} from "../lib/page-appearance";
+} from "../modules/documents/page-appearance";
 import {
   defaultGallery,
   galleryImage,
   gallerySchema,
-} from "../lib/database-gallery";
-import type { Identity, Row, Field } from "../lib/types";
+} from "../modules/databases/database-gallery";
+import type { Identity, Row, Field } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-covers-"));
-const { id, run, one, all } = await import("../lib/db");
-const { command, bootstrap, pageData, database } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { publicFile } = await import("../lib/publication");
+const { id, run, one, all } = await import("../modules/platform/db");
+const { command, bootstrap, pageData, database } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { publicFile } = await import("../modules/publishing/publication");
 const { exportArchive, importArchive, readZip, writeZip } =
-  await import("../lib/archive");
-const { replaceRowDocument } = await import("../lib/row-documents");
+  await import("../modules/import-export/archive");
+const { replaceRowDocument } = await import("../modules/databases/row-documents");
 async function user(name: string): Promise<Identity> {
   const uid = id();
   await run(
@@ -433,7 +433,7 @@ test("document templates and archived cover snapshots retain images, while forei
   );
 });
 test("page image icons require own raster images and survive copies, publication and ZIP restoration", async () => {
-  const { pageIconSchema } = await import("../lib/page-appearance");
+  const { pageIconSchema } = await import("../modules/documents/page-appearance");
   assert.equal(pageIconSchema.safeParse("🚀").success, true);
   assert.equal(pageIconSchema.safeParse("file").success, true);
   for (const bad of [
@@ -493,7 +493,7 @@ test("page image icons require own raster images and survive copies, publication
   );
 });
 test("record icons and covers are versioned, use database images and survive duplication, copies, snapshots and ZIP", async () => {
-  const { galleryImage } = await import("../lib/database-gallery");
+  const { galleryImage } = await import("../modules/databases/database-gallery");
   const p = await create("database"),
     other = await create(),
     image = await file(p),
@@ -604,8 +604,8 @@ test("record icons and covers are versioned, use database images and survive dup
   );
 });
 test("files cells hold several own uploads or links and keep them through copies, templates and ZIP", async () => {
-  const { galleryImage } = await import("../lib/database-gallery");
-  const { fileUrls, mapFileCell } = await import("../lib/file-cells");
+  const { galleryImage } = await import("../modules/databases/database-gallery");
+  const { fileUrls, mapFileCell } = await import("../modules/databases/file-cells");
   assert.deepEqual(fileUrls("/api/files/x"), ["/api/files/x"]);
   assert.deepEqual(fileUrls(["a", 3, "", "b"]), ["a", "b"]);
   assert.deepEqual(fileUrls(null), []);

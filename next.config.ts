@@ -27,7 +27,7 @@ const pkg = JSON.parse(readFileSync("./package.json", "utf8")) as { version: str
 // known (GIT_COMMIT/SOURCE_COMMIT or the checkout), else none. Not for the
 // development server. Next.js does not route by it: a file an instance does
 // not have is still a 404 – Flowplan's own check of the build (X-Flowplan-
-// Build, lib/stale-copy.ts) heals such a page.
+// Build, modules/platform/stale-copy.ts) heals such a page.
 function deploymentId(): string | undefined {
   if (process.env.NODE_ENV === "development") return undefined;
   const given = (process.env.FLOWPLAN_DEPLOYMENT_ID || process.env.NEXT_DEPLOYMENT_ID || "").trim();
@@ -38,7 +38,7 @@ function deploymentId(): string | undefined {
 }
 const deployment = deploymentId();
 
-// The browser specs' build (lib/e2e-build.ts, scripts/build-e2e.mjs) takes
+// The browser specs' build (modules/platform/e2e-build.ts, scripts/build-e2e.mjs) takes
 // the demo sign-in. Never in an image: every image build sets
 // FLOWPLAN_CHANNEL (docker.yml), and the two together stop the build.
 const e2eBuild = process.env.FLOWPLAN_E2E_BUILD === "1";
@@ -54,8 +54,8 @@ const config: NextConfig = {
     ? {
         deploymentId: deployment,
         // With a deployment id Next.js would name every build alike
-        // ("build-…" constant); the stale-copy check (lib/stale-copy.ts,
-        // lib/offline-assets-server.ts) tells builds apart by BUILD_ID, so
+        // ("build-…" constant); the stale-copy check (modules/platform/stale-copy.ts,
+        // modules/offline/offline-assets-server.ts) tells builds apart by BUILD_ID, so
         // each build keeps a random one of its own (null: Next.js's default).
         generateBuildId: async () => null,
       }
@@ -66,13 +66,13 @@ const config: NextConfig = {
     FLOWPLAN_VERSION: pkg.version,
     FLOWPLAN_COMMIT: gitCommit(),
     // The deployment id above ("" without one): the offline copy's file list
-    // names the app's files as the page asks for them (lib/offline-assets-server.ts).
+    // names the app's files as the page asks for them (modules/offline/offline-assets-server.ts).
     FLOWPLAN_DEPLOYMENT_ID: deployment || "",
     FLOWPLAN_BUILT_AT: new Date().toISOString(),
     // "beta" or "release" from the image build (Settings → Über Flowplan).
     FLOWPLAN_CHANNEL: process.env.FLOWPLAN_CHANNEL || "",
     // Always defined, also as "" – then the server's code holds the literal,
-    // not a lookup of the variable at runtime (lib/e2e-build.ts).
+    // not a lookup of the variable at runtime (modules/platform/e2e-build.ts).
     FLOWPLAN_E2E_BUILD: e2eBuild ? "1" : "",
   },
   // A second development server (e.g. for isolated browser tests) needs its
@@ -91,7 +91,7 @@ const config: NextConfig = {
       },
     },
   },
-  // Server chunks for dynamic imports (await import(…) in lib/, the
+  // Server chunks for dynamic imports (await import(…) in modules/, the
   // workers of instrumentation.ts …) leave out what the importing code has
   // already loaded. Without it, every such import got its own copy of what
   // it shares with the rest – the core (database, permissions, rate limits,
@@ -100,15 +100,15 @@ const config: NextConfig = {
   // chunks do this by default.
   experimental: { turbopackServerSideNestedAsyncChunking: true },
   // next/image is not used: no image optimisation on the server. sharp is
-  // used only to draw the pictures of link cards anew (lib/link-pictures.ts,
+  // used only to draw the pictures of link cards anew (modules/whiteboards/link-pictures.ts,
   // #455) – its glibc build goes into the image (scripts/standalone-arch.mjs
   // swaps it for the target CPU), the musl and WebAssembly builds stay out.
   images: { unoptimized: true },
   // CalDAV collections end in "/"; proxy.ts redirects pages itself.
   skipTrailingSlashRedirect: true,
-  // ssh2 (SFTP backups, lib/sftp.ts) loads its optional native helpers at
+  // ssh2 (SFTP backups, modules/admin/sftp.ts) loads its optional native helpers at
   // runtime and falls back to JavaScript when they are missing.
-  // pg (DATABASE_URL=postgres://…, lib/db-driver) loads its optional native
+  // pg (DATABASE_URL=postgres://…, modules/platform/db-driver) loads its optional native
   // binding at runtime and falls back to JavaScript.
   // yjs: bundled, every server layer (instrumentation and its workers, route
   // handlers, server components, server rendering) evaluated its own copy –
@@ -131,7 +131,7 @@ const config: NextConfig = {
     "@simplewebauthn/server",
     "isomorphic-git",
     "emojibase-data",
-    // SheetJS (1 MB, only lib/sheet-numbers.ts, loaded on demand): once from
+    // SheetJS (1 MB, only modules/viewers/sheet-numbers.ts, loaded on demand): once from
     // node_modules instead of a copy in each route's chunks.
     "xlsx",
   ],
@@ -141,17 +141,17 @@ const config: NextConfig = {
   outputFileTracingIncludes: {
     "/*": [
       "./node_modules/pdfjs-dist/legacy/build/{pdf,pdf.worker}.mjs",
-      // Its worker thread (lib/pdf-text.ts), plain JavaScript run as it is.
-      "./lib/workers/*.mjs",
+      // Its worker thread (modules/pdf/pdf-text.ts), plain JavaScript run as it is.
+      "./modules/platform/workers/*.mjs",
       // OCR: worker script, WebAssembly core and bundled language data.
       "./node_modules/tesseract.js/src/**/*",
-      // Only the LSTM cores (lib/ocr.ts asks for OEM 1) as .js and .wasm;
+      // Only the LSTM cores (modules/files/ocr.ts asks for OEM 1) as .js and .wasm;
       // the *.wasm.js copies are the browser's.
       "./node_modules/tesseract.js-core/index.js",
       "./node_modules/tesseract.js-core/tesseract-core-lstm.{js,wasm}",
       "./node_modules/tesseract.js-core/tesseract-core-simd-lstm.{js,wasm}",
       "./node_modules/tesseract.js-core/tesseract-core-relaxedsimd-lstm.{js,wasm}",
-      // The language data lib/ocr.ts copies (4.0.0, not 4.0.0_best_int).
+      // The language data modules/files/ocr.ts copies (4.0.0, not 4.0.0_best_int).
       "./node_modules/@tesseract.js-data/deu/4.0.0/*",
       "./node_modules/@tesseract.js-data/eng/4.0.0/*",
       "./node_modules/@tesseract.js-data/fra/4.0.0/*",
@@ -175,9 +175,9 @@ const config: NextConfig = {
       "./node_modules/@typst-wasm/fonts/dist/files/LibertinusSerif-*.otf",
       "./node_modules/@typst-wasm/fonts/dist/files/NewCMMath-Regular.otf",
       "./node_modules/@typst-wasm/fonts/dist/files/DejaVuSansMono*.ttf",
-      // The PostgreSQL schema, read from its file (lib/db-driver/pg-schema-file.ts).
-      "./lib/db-driver/postgres-schema.json",
-      // The curated release notes for "Neu in Flowplan" (#223, lib/release-notes.ts).
+      // The PostgreSQL schema, read from its file (modules/platform/db-driver/pg-schema-file.ts).
+      "./modules/platform/db-driver/postgres-schema.json",
+      // The curated release notes for "Neu in Flowplan" (#223, modules/admin/release-notes.ts).
       "./release-notes/*.json",
     ],
   },
@@ -192,8 +192,7 @@ const config: NextConfig = {
   outputFileTracingExcludes: {
     "next-server": ["**/node_modules/sharp/**/*", "**/node_modules/@img/**/*"],
     "/*": [
-      "./lib/**/*.{ts,tsx}",
-      "./components/**/*",
+      "./modules/**/*.{ts,tsx}",
       "./app/**/*.{ts,tsx}",
       "./tests/**/*",
       "./docs/**/*",
@@ -218,7 +217,7 @@ const config: NextConfig = {
       "./node_modules/pdfjs-dist/legacy/build/pdf.sandbox.mjs",
       "./node_modules/pdfjs-dist/legacy/image_decoders/**/*",
       "./node_modules/pdfjs-dist/image_decoders/**/*",
-      // Unused OCR files: the other model of the language data (lib/ocr.ts
+      // Unused OCR files: the other model of the language data (modules/files/ocr.ts
       // reads 4.0.0) and the browser worker's helpers (see above).
       "./node_modules/@tesseract.js-data/*/4.0.0_best_int/**/*",
       "./node_modules/zlibjs/**/*",
@@ -246,7 +245,7 @@ const config: NextConfig = {
           { key: "X-Frame-Options", value: "SAMEORIGIN" },
         ],
       },
-      // The HTML preview (#398, lib/html-preview.ts) sends no referrer at
+      // The HTML preview (#398, modules/viewers/html-preview.ts) sends no referrer at
       // all; a later rule wins over the one above (a route's own header
       // would not).
       ...["/api/files/:id/html", "/api/share/:token/files/:fileId/html"].map((source) => ({

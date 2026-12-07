@@ -61,7 +61,7 @@ test("DXF and DWG drawings open the drawing viewer: layers, fit, measuring, pape
   expect(dwg.mime).toBe("model/vnd.dwg");
   const sample = process.env.FLOWPLAN_DWG_SAMPLE ? await upload("Muster.dwg", readFileSync(process.env.FLOWPLAN_DWG_SAMPLE)) : null;
   const data = await (await page.request.get(`/api/pages/${p.id}`)).json();
-  const { htmlState } = await import("../../lib/document-server");
+  const { htmlState } = await import("../../modules/documents/document-server");
   const block = (url: string, name: string) => `<div data-model="${url}" data-title="${name}" class="model-block"><a href="${url}">${name}</a></div>`;
   await command({
     action: "document.sync",

@@ -1,10 +1,10 @@
-import { readTextLimited } from "@/lib/request-body";
-import { serverError } from "@/lib/request-context";
+import { readTextLimited } from "@/modules/platform/request-body";
+import { serverError } from "@/modules/platform/request-context";
 import { NextResponse } from "next/server";
 import { cookies, headers } from "next/headers";
 import { ZodError } from "zod";
-import { activeUser, checkOrigin, cookieName, hash, HttpError, refuseWhileReadOnly } from "@/lib/auth";
-import { withRequestLocale } from "@/lib/content-locale";
+import { activeUser, checkOrigin, cookieName, hash, HttpError, refuseWhileReadOnly } from "@/modules/auth/auth";
+import { withRequestLocale } from "@/modules/i18n/content-locale";
 import {
   identityFromDeviceToken,
   mobilePushEnabled,
@@ -16,14 +16,14 @@ import {
   setWidgetPushToken,
   unregisterByDeviceToken,
   unregisterMobileDevice,
-} from "@/lib/mobile-devices";
-import { isInstanceAdmin, mobileAdminSummary } from "@/lib/mobile-admin";
-import { updateStatus } from "@/lib/update-check";
+} from "@/modules/mobile/mobile-devices";
+import { isInstanceAdmin, mobileAdminSummary } from "@/modules/mobile/mobile-admin";
+import { updateStatus } from "@/modules/admin/update-check";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-// The apps for iPhone, iPad and Android (lib/mobile-devices.ts):
+// The apps for iPhone, iPad and Android (modules/mobile/mobile-devices.ts):
 // POST /api/mobile/register    from the app's web view, with the session cookie
 // POST /api/mobile/unregister  likewise, or with the device token (Bearer fpd_…)
 //                              when the app leaves the instance
@@ -40,7 +40,7 @@ export const dynamic = "force-dynamic";
 //                              widgets only, no notifications)
 // GET  /api/mobile/summary     in the background, with the device token
 // GET  /api/mobile/admin-summary  likewise, for the administrators' widgets
-//                              (lib/mobile-admin.ts): 403 for everyone else
+//                              (modules/mobile/mobile-admin.ts): 403 for everyone else
 function failure(e: unknown) {
   const status = e instanceof HttpError ? e.status : e instanceof ZodError || e instanceof SyntaxError ? 400 : serverError(e);
   return NextResponse.json(

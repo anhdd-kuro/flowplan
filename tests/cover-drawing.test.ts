@@ -1,9 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { deflateSync } from "node:zlib";
-import { COVER_DRAWING, COVER_DRAWING_NAME, coverSvg, crc32, inkFromPng, isCoverDrawing, pngWithInk } from "../lib/cover-drawing";
-import { emptyInk, parseInk, type InkDoc } from "../lib/ink/model";
-import { stripLocation } from "../lib/upload-safety";
+import { COVER_DRAWING, COVER_DRAWING_NAME, coverSvg, crc32, inkFromPng, isCoverDrawing, pngWithInk } from "../modules/documents/cover-drawing";
+import { emptyInk, parseInk, type InkDoc } from "../modules/notebooks/ink/model";
+import { stripLocation } from "../modules/files/upload-safety";
 
 // "Draw your own cover" (design review): the drawing becomes a PNG of the
 // whole canvas, with its ink inside so it can be changed again.

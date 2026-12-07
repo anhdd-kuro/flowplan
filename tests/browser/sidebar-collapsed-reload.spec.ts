@@ -2,7 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 
 // #331: the sidebar the person hid stays hidden after the app restarts or
 // the page reloads (after a server update) – kept per device in the layout
-// cookie (lib/layout-cookie.ts), so the server's first paint already has it
+// cookie (modules/app-shell/layout-cookie.ts), so the server's first paint already has it
 // hidden, no flash of the sidebar. Shown again, it stays shown. Phones have
 // the drawer instead: closing it is not a choice to keep.
 

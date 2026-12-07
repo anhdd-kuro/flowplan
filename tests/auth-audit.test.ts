@@ -9,10 +9,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createHash, randomBytes } from "node:crypto";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-auth-audit-"));
-const { run, id } = await import("../lib/db");
-const { hash } = await import("../lib/auth");
-const { createDesktopCode, redeemDesktopCode } = await import("../lib/desktop-sign-in");
-const { sessionStartedAt, stepUpMethods } = await import("../lib/step-up");
+const { run, id } = await import("../modules/platform/db");
+const { hash } = await import("../modules/auth/auth");
+const { createDesktopCode, redeemDesktopCode } = await import("../modules/auth/desktop-sign-in");
+const { sessionStartedAt, stepUpMethods } = await import("../modules/auth/step-up");
 
 const uid = id();
 await run("INSERT INTO users(id,subject,name,email) VALUES(?,?,?,?)", uid, `https://idp|${uid}`, "Sam", "sam@example.test");
@@ -61,7 +61,7 @@ test("turning on the authenticator app or removing a passkey ends the other sess
 });
 
 test("deletePasskey tells whether a passkey was removed", async () => {
-  const { deletePasskey } = await import("../lib/local-auth");
+  const { deletePasskey } = await import("../modules/auth/local-auth");
   await run("INSERT INTO passkeys(id,user_id,public_key,counter,transports,name,created_at) VALUES(?,?,?,?,?,?,?)", "pk-1", uid, Buffer.from([1]), 0, "[]", "Key", Date.now());
   assert.equal(await deletePasskey(uid, "pk-1"), true);
   assert.equal(await deletePasskey(uid, "pk-1"), false, "gone already");

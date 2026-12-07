@@ -5,8 +5,8 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Field, Identity } from "../lib/types";
-import { MAX_FIELD_OPTIONS, duplicateNewOptions, foldOption, searchOptions } from "../lib/option-search";
+import type { Field, Identity } from "../modules/shared/types";
+import { MAX_FIELD_OPTIONS, duplicateNewOptions, foldOption, searchOptions } from "../modules/databases/option-search";
 
 const options = ["Offen", "In Arbeit", "Erledigt", "Café", "Arbeitsgruppe"];
 
@@ -49,10 +49,10 @@ test("duplicateNewOptions: a new second spelling, not an old one", () => {
 });
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-option-search-"));
-const { id, run } = await import("../lib/db");
-const { command, database, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { englishMessage } = await import("../lib/i18n-errors");
+const { id, run } = await import("../modules/platform/db");
+const { command, database, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { englishMessage } = await import("../modules/i18n/i18n-errors");
 
 test("database.update: a new option of another spelling is refused, a new one stored with a colour", async () => {
   const uid = id();

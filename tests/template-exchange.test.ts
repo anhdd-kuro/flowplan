@@ -3,14 +3,14 @@ import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-tplx-"));
-const { one, all, run, id } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap, rows } = await import("../lib/api");
+const { one, all, run, id } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap, rows } = await import("../modules/platform/api");
 const { exportTemplate, importTemplate } =
-  await import("../lib/template-exchange");
-const { readZip, writeZip } = await import("../lib/archive");
+  await import("../modules/templates/template-exchange");
+const { readZip, writeZip } = await import("../modules/import-export/archive");
 
 async function account(name: string) {
   const uid = id();

@@ -5,12 +5,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-email-change-"));
 process.env.APP_URL = "https://flowplan.example.test";
-const { one, all, run, id } = await import("../lib/db");
-const auth = await import("../lib/local-auth");
-const mail = await import("../lib/mail");
-const change = await import("../lib/email-change");
-const events = await import("../lib/security-events");
-const { mySecurity } = await import("../lib/my-security");
+const { one, all, run, id } = await import("../modules/platform/db");
+const auth = await import("../modules/auth/local-auth");
+const mail = await import("../modules/notifications/mail");
+const change = await import("../modules/auth/email-change");
+const events = await import("../modules/auth/security-events");
+const { mySecurity } = await import("../modules/auth/my-security");
 
 // Changing the e-mail address of an account with e-mail and password (#405).
 const sent: { to: string; subject: string; text: string }[] = [];
@@ -166,7 +166,7 @@ test("an address of another account is never taken over, and the answer does not
   }
   // Even with the token in hand the change is refused.
   const token = "versuch-0123456789";
-  await run("INSERT INTO auth_tokens(id,user_id,kind,expires,email) VALUES(?,?,'email-change',?,?)", (await import("../lib/auth")).hash(token), cem, Date.now() + 60_000, "dora@example.test");
+  await run("INSERT INTO auth_tokens(id,user_id,kind,expires,email) VALUES(?,?,'email-change',?,?)", (await import("../modules/auth/auth")).hash(token), cem, Date.now() + 60_000, "dora@example.test");
   await assert.rejects(change.confirmEmailChange(token, "de"), /anderen Konto/);
   assert.equal((await emailOf(cem)).local, "cem@example.test");
   // An address another account waits to change to is not free either.

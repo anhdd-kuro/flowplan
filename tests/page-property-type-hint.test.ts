@@ -4,9 +4,9 @@
 // The note's button opens a database with "&properties=1".
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isDatabaseOnlyTypeQuery, matchesTypeQuery, PAGE_PROPERTY_TYPES, DATABASE_ONLY_TYPE_WORDS, foldTypeQuery } from "../lib/page-properties";
-import { pageLocationHash, parsePageLocation } from "../lib/page-location";
-import { stepOf } from "../lib/history-nav";
+import { isDatabaseOnlyTypeQuery, matchesTypeQuery, PAGE_PROPERTY_TYPES, DATABASE_ONLY_TYPE_WORDS, foldTypeQuery } from "../modules/documents/page-properties";
+import { pageLocationHash, parsePageLocation } from "../modules/documents/page-location";
+import { stepOf } from "../modules/app-shell/history-nav";
 
 test("formulas, relations and rollups are recognised in every language of the interface", () => {
   for (const query of [

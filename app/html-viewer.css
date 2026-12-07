@@ -1,4 +1,4 @@
-/* ---------- HTML viewer (#398, components/html-viewer-dialog.tsx) ----------
+/* ---------- HTML viewer (#398, modules/viewers/ui/html-viewer-dialog.tsx) ----------
    Loaded with the viewer, on top of the 3D viewer's frame (viewer3d.css).
    The page in the frame keeps its own look: a white sheet, as a browser
    shows a page without a background of its own, in light and dark mode. */

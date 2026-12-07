@@ -1,10 +1,10 @@
-// The Typst preview of code blocks (#92, lib/typst-render.ts) in the
+// The Typst preview of code blocks (#92, modules/documents/typst-render.ts) in the
 // browser: the compiler and renderer as WebAssembly and the default fonts,
 // served from their packages – loaded only when a Typst block is previewed,
 // never from a CDN.
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { TYPST_FONTS } from "@/lib/typst-assets";
+import { TYPST_FONTS } from "@/modules/documents/typst-assets";
 
 export const runtime = "nodejs";
 const FILES: Record<string, string[]> = {

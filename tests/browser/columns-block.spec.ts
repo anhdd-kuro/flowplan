@@ -30,7 +30,7 @@ async function setup(page: Page, title: string) {
 const box = async (page: Page, selector: string, index: number) => (await page.locator(selector).nth(index).boundingBox())!;
 // Whether a PDF card's preview is drawn at its size. A canvas is 300 px wide
 // before anything is drawn on it, so its width alone says nothing; the
-// drawing sets the page's aspect ratio (components/pdf-viewer.tsx
+// drawing sets the page's aspect ratio (modules/pdf/ui/pdf-viewer.tsx
 // renderPage), and with it the card's final height.
 const drawn = (canvas: HTMLCanvasElement) => canvas.style.aspectRatio !== "" && canvas.getBoundingClientRect().height > 0;
 
@@ -142,7 +142,7 @@ test("a PDF dropped at the edge of another PDF goes beside it", async ({ page },
   page.on("pageerror", (e) => errors.push(e.message));
   const { id, command, upload, read } = await setup(page, "PDFs nebeneinander");
   const [first, second] = [await upload("Angebot.pdf", "Erstes Dokument"), await upload("Rechnung.pdf", "Zweites Dokument")];
-  const { htmlState } = await import("../../lib/document-server");
+  const { htmlState } = await import("../../modules/documents/document-server");
   const pdf = (url: string, name: string) => `<div data-pdf="${url}" data-title="${name}" class="pdf-block"><a href="${url}">${name}</a></div>`;
   await command({
     action: "document.sync",

@@ -7,17 +7,17 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Window } from "happy-dom";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-print-options-"));
 process.env.APP_URL = "https://flowplan.example.test";
-const { run, id, one } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap } = await import("../lib/api");
-const { htmlState } = await import("../lib/document-server");
-const { exportArchive, importArchive, jsonExportWorkspace } = await import("../lib/archive");
-const { exportPrintHtml } = await import("../lib/export-pdf");
-const { workspacePrintPresets, userPrintSettings } = await import("../lib/print-settings");
-const P = await import("../lib/print-options");
+const { run, id, one } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { htmlState } = await import("../modules/documents/document-server");
+const { exportArchive, importArchive, jsonExportWorkspace } = await import("../modules/import-export/archive");
+const { exportPrintHtml } = await import("../modules/import-export/export-pdf");
+const { workspacePrintPresets, userPrintSettings } = await import("../modules/import-export/print-settings");
+const P = await import("../modules/import-export/print-options");
 
 async function account(name: string) {
   const uid = id();

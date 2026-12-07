@@ -1,4 +1,4 @@
-// Default values per database property (#411, lib/field-defaults.ts): new
+// Default values per database property (#411, modules/databases/field-defaults.ts): new
 // records without a value get the property's default – made in a view, by
 // the API, a form (hidden or empty questions too), an automation, an
 // import (only for properties the file does not carry) or offline;
@@ -8,17 +8,17 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Field, Identity } from "../lib/types";
+import type { Field, Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-field-defaults-"));
-const { run, id } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap, database, rows } = await import("../lib/api");
-const { field } = await import("../lib/database-schema");
-const defaults = await import("../lib/field-defaults");
-const { applyQueue } = await import("../lib/offline-queue");
-const { saveFormSubmission } = await import("../lib/forms");
-const { openApiDocument } = await import("../lib/openapi");
+const { run, id } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap, database, rows } = await import("../modules/platform/api");
+const { field } = await import("../modules/databases/database-schema");
+const defaults = await import("../modules/databases/field-defaults");
+const { applyQueue } = await import("../modules/offline/offline-queue");
+const { saveFormSubmission } = await import("../modules/forms/forms");
+const { openApiDocument } = await import("../modules/platform/openapi");
 
 const uid = id();
 await run("INSERT INTO users(id,subject,name,email) VALUES(?,?,?,?)", uid, uid, "Ada", "ada@example.test");

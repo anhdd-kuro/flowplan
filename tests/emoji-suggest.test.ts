@@ -1,14 +1,14 @@
 // Emoji suggestions after ":" (#388): when the trigger opens
-// (lib/emoji-trigger.ts) and which emojis it suggests in which order
-// (lib/emoji-rank.ts).
+// (modules/ui/emoji-trigger.ts) and which emojis it suggests in which order
+// (modules/ui/emoji-rank.ts).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { EditorState, TextSelection } from "@tiptap/pm/state";
 import type { Mark, Node } from "@tiptap/pm/model";
-import { documentSchema } from "../lib/document-schema";
-import { closedShortcode, closedShortcodeAt, emojiQuery, emojiTriggerAt } from "../lib/emoji-trigger";
-import { loadEmojiEntries } from "../lib/emoji-data";
-import { exactEmoji, matchTier, rankEmojis } from "../lib/emoji-rank";
+import { documentSchema } from "../modules/documents/document-schema";
+import { closedShortcode, closedShortcodeAt, emojiQuery, emojiTriggerAt } from "../modules/ui/emoji-trigger";
+import { loadEmojiEntries } from "../modules/ui/emoji-data";
+import { exactEmoji, matchTier, rankEmojis } from "../modules/ui/emoji-rank";
 
 const schema = documentSchema();
 const text = (value: string, marks: Mark[] = []) => schema.text(value, marks);

@@ -4,15 +4,15 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-search-drain-"));
-const { all, one, run, id } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap, database } = await import("../lib/api");
-const { searchWorkspace, refreshSearchIndex, drainSearchIndex } = await import("../lib/search-index");
+const { all, one, run, id } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap, database } = await import("../modules/platform/api");
+const { searchWorkspace, refreshSearchIndex, drainSearchIndex } = await import("../modules/search/search-index");
 
 // A large backlog (an import) is indexed in batches between other work;
-// a search refreshes only part of it itself (lib/search-index.ts).
+// a search refreshes only part of it itself (modules/search/search-index.ts).
 
 const uid = id();
 await run("INSERT INTO users(id,subject,name,email) VALUES(?,?,?,?)", uid, uid, "Drain", "drain@example.test");

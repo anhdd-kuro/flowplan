@@ -10,11 +10,11 @@ import { join } from "node:path";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-caldav-token-"));
 process.env.APP_URL = "https://flowplan.test";
-const { id, run, one } = await import("../lib/db");
-const { command, database, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { identityFromToken } = await import("../lib/auth");
-const { identityFromApiToken } = await import("../lib/api-tokens");
+const { id, run, one } = await import("../modules/platform/db");
+const { command, database, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { identityFromToken } = await import("../modules/auth/auth");
+const { identityFromApiToken } = await import("../modules/auth/api-tokens");
 
 const uid = id();
 await run("INSERT INTO users(id,subject,name,email) VALUES(?,?,?,?)", uid, uid, "owner", "owner@test.invalid");
@@ -53,7 +53,7 @@ test("a write API token cannot create a CalDAV access or a calendar feed", async
 });
 
 test("a new feed link replaces the old one; revoking ends it", async () => {
-  const { calendarFeed } = await import("../lib/calendar-feed");
+  const { calendarFeed } = await import("../modules/calendar/calendar-feed");
   const token = (url: string) => decodeURIComponent(url.split("/").pop()!.replace(/\.ics$/, ""));
   const first = token(((await command(owner, { action: "calendar.feed", pageId, viewId: "cal" })) as { url: string }).url);
   assert.ok(await calendarFeed(first));

@@ -1,4 +1,4 @@
-// Opening a database in a worker thread (#383 wave 3, lib/page-open.ts):
+// Opening a database in a worker thread (#383 wave 3, modules/databases/page-open.ts):
 // the answer is byte for byte the request thread's own (so its ETag is the
 // same), presence and the visit stay with the request thread, and
 // anything that is not the plain answer of a database is built as before.
@@ -8,20 +8,20 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-page-open-"));
 process.env.FLOWPLAN_WORKERS = "2";
-const { run, id, one } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, database, pageData } = await import("../lib/api");
-const { replaceRowDocument } = await import("../lib/row-documents");
-const { withActivity } = await import("../lib/page-activity");
-const { notePresence } = await import("../lib/page-presence");
-const { withReadMemo } = await import("../lib/read-memo");
-const { openDatabase } = await import("../lib/page-open");
-const { contentTag } = await import("../lib/etag");
-const { HttpError } = await import("../lib/auth");
-const pool = await import("../lib/worker-pool");
+const { run, id, one } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, database, pageData } = await import("../modules/platform/api");
+const { replaceRowDocument } = await import("../modules/databases/row-documents");
+const { withActivity } = await import("../modules/documents/page-activity");
+const { notePresence } = await import("../modules/documents/page-presence");
+const { withReadMemo } = await import("../modules/platform/read-memo");
+const { openDatabase } = await import("../modules/databases/page-open");
+const { contentTag } = await import("../modules/platform/etag");
+const { HttpError } = await import("../modules/auth/auth");
+const pool = await import("../modules/platform/worker-pool");
 
 async function person(name: string): Promise<Identity> {
   const uid = id();
@@ -40,7 +40,7 @@ const table = await page("Aufgaben", "database"),
 const schema = await database(table);
 await command(owner, { action: "database.update", pageId: table, version: schema.version, fields: [...schema.fields, { id: "amount", name: "Betrag", type: "number" }], views: schema.views });
 await command(owner, { action: "rows.import", pageId: table, rows: Array.from({ length: 40 }, (_, i) => ({ [schema.fields[0].id]: `Aufgabe ${i} „Anführung“   ${"x".repeat(i)}`, amount: i })) });
-const records = await (await import("../lib/db")).all<{ id: string }>("SELECT id FROM rows WHERE page_id=? ORDER BY position", table);
+const records = await (await import("../modules/platform/db")).all<{ id: string }>("SELECT id FROM rows WHERE page_id=? ORDER BY position", table);
 // A record document (its preview), a private record, a comment.
 await replaceRowDocument(records[0].id, "<h2>Plan</h2><p>Mit Text.</p>", owner.id);
 await run("UPDATE rows SET access='private' WHERE id=?", records[1].id);

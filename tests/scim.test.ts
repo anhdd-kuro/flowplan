@@ -1,19 +1,19 @@
-// SCIM 2.0 provisioning (lib/scim.ts) with Okta- and Entra-style payloads
+// SCIM 2.0 provisioning (modules/auth/scim.ts) with Okta- and Entra-style payloads
 // and the examples of RFC 7643/7644.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 const dir = mkdtempSync(join(tmpdir(), "flowplan-scim-"));
 process.env.FLOWPLAN_DATA_DIR = dir;
 process.env.APP_URL = "https://flowplan.example.com";
-const { run, id, one } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command } = await import("../lib/api");
-const { handleScim, createScimToken, revokeScimToken, claimProvisionedAccount, scimOverview } = await import("../lib/scim");
-const { parseFilter, matches } = await import("../lib/scim-filter");
+const { run, id, one } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command } = await import("../modules/platform/api");
+const { handleScim, createScimToken, revokeScimToken, claimProvisionedAccount, scimOverview } = await import("../modules/auth/scim");
+const { parseFilter, matches } = await import("../modules/auth/scim-filter");
 
 type Json = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 const admin = id();

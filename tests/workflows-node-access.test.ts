@@ -9,11 +9,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-wf-node-access-"));
-const { run, one, all } = await import("../lib/db");
-const { database } = await import("../lib/api");
-const { drainWorkflows } = await import("../lib/workflows/queue");
-const { rollJournal } = await import("../lib/journal");
-const { htmlState } = await import("../lib/document-server");
+const { run, one, all } = await import("../modules/platform/db");
+const { database } = await import("../modules/platform/api");
+const { drainWorkflows } = await import("../modules/workflows/queue");
+const { rollJournal } = await import("../modules/journal/journal");
+const { htmlState } = await import("../modules/documents/document-server");
 const S = await import("./helpers/workflow-setup");
 const { act, owner, editor, node, chain, workflow, runsOf, outputOf, get, fields, makeDatabase, wid, space } = S;
 

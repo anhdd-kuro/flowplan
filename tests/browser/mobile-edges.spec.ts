@@ -32,8 +32,8 @@ async function openDocument(page: Page) {
   await expect(page.getByLabel("Dokumentinhalt", { exact: true })).toBeVisible({ timeout: 30_000 });
 }
 
-// A toast and the save pill as the app renders them (components/toast.tsx
-// into its live region, components/offline-refresh.tsx into .main): only
+// A toast and the save pill as the app renders them (modules/ui/ui/toast.tsx
+// into its live region, modules/offline/ui/offline-refresh.tsx into .main): only
 // their place is measured.
 async function showNotes(page: Page) {
   await page.evaluate(() => {
@@ -88,7 +88,7 @@ test("the comments panel pads the home indicator once", async ({ page }, info) =
   test.skip(info.project.name !== "mobile", "The tab bar and the home indicator are a phone matter.");
   await insets(page, `:root{--safe-bottom:${SAFE_BOTTOM}px!important}`);
   await openDocument(page);
-  // The panel as the page layout renders it (components/workspace-app.tsx).
+  // The panel as the page layout renders it (modules/app-shell/ui/workspace-app.tsx).
   const panel = async () =>
     page.evaluate(() => {
       document.querySelector(".test-panel")?.remove();
@@ -107,7 +107,7 @@ test("the comments panel pads the home indicator once", async ({ page }, info) =
 });
 
 // Fields as they stand in the app: the record search of "Meine Aufgaben"
-// (components/my-records.tsx), a saved view's name, and a record's property
+// (modules/tasks/ui/my-records.tsx), a saved view's name, and a record's property
 // in a dialog.
 async function fieldSizes(page: Page) {
   return page.evaluate(() => {

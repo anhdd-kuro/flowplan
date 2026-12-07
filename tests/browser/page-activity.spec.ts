@@ -20,7 +20,7 @@ test("follow a page, see changes since the last visit and recently viewed pages"
   const pageId = (
     await command({ action: "page.create", workspaceId: boot.workspace.id, spaceId: boot.spaces[0].id, title, kind: "document" })
   ).id;
-  const { htmlState } = await import("../../lib/document-server");
+  const { htmlState } = await import("../../modules/documents/document-server");
   const sync = async (html: string) => {
     const data = await (await page.request.get(`/api/pages/${pageId}`)).json();
     await command({

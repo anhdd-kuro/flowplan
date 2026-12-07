@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { reportError, setErrorToaster, showError, type ShownError } from "../components/ui";
+import { reportError, setErrorToaster, showError, type ShownError } from "../modules/ui/ui/ui";
 
 // #332: a background request (a kept page copy brought up to date) that
 // failed only because the device is offline shows no toast – the offline

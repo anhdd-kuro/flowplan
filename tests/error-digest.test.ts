@@ -1,4 +1,4 @@
-// The weekly error digest (lib/error-digest.ts): which error signatures it
+// The weekly error digest (modules/admin/error-digest.ts): which error signatures it
 // names (new, back after four quiet weeks, thresholds, exclusions, at most
 // 10, muted and reported ones left out), when it runs, what the notification
 // carries – and the administrators' actions on a signature
@@ -9,16 +9,16 @@ import { mkdtempSync, readFileSync } from "node:fs";
 import { ZodError } from "zod";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-error-digest-"));
 process.env.APP_URL = "https://flowplan.example.test";
-const { run, one, all, id } = await import("../lib/db");
-const { hash } = await import("../lib/auth");
-const { requireOpsAdmin } = await import("../lib/admin-ops");
-const details = await import("../lib/error-details");
-const digest = await import("../lib/error-digest");
-const { englishMessage } = await import("../lib/i18n-errors");
+const { run, one, all, id } = await import("../modules/platform/db");
+const { hash } = await import("../modules/auth/auth");
+const { requireOpsAdmin } = await import("../modules/admin/admin-ops");
+const details = await import("../modules/admin/error-details");
+const digest = await import("../modules/admin/error-digest");
+const { englishMessage } = await import("../modules/i18n/i18n-errors");
 
 const HOUR = 3_600_000,
   DAY = 86_400_000,
@@ -55,7 +55,7 @@ const reset = async () => {
 const notices = () => all<{ user_id: string; body: string; link: string }>("SELECT user_id,body,link FROM notifications WHERE kind='error_digest'");
 
 test("the notification kind: admin-only, inbox on, e-mail off; its text in English", async () => {
-  const kinds = await import("../lib/notification-kinds");
+  const kinds = await import("../modules/notifications/notification-kinds");
   assert.ok(kinds.adminOnlyKinds.includes("error_digest"));
   assert.deepEqual(kinds.notificationDefaults.error_digest, { inbox: true, push: false, email: false, messenger: false });
   assert.ok(!kinds.kindsFor(false).includes("error_digest"));
@@ -171,7 +171,7 @@ test("the actions on a signature: administrators in the browser only, validated"
   const { groups } = await details.errorDetails(now, "24h");
   const signature = groups[0].signature;
   // The route: the origin checked, then an administrator in the browser
-  // (never an API token), before any mark is applied (lib/admin-ops.ts).
+  // (never an API token), before any mark is applied (modules/admin/admin-ops.ts).
   const route = readFileSync(join(import.meta.dirname, "../app/api/admin/monitoring/handler.ts"), "utf8");
   assert.match(route, /const admin = async \(\) => requireOpsAdmin\(await requireUser\(\)\)/);
   const postPart = route.slice(route.indexOf("export const POST"));

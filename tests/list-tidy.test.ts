@@ -1,10 +1,10 @@
-// Lists stay whole (lib/list-tidy.ts): Backspace in an empty item and lists
+// Lists stay whole (modules/documents/list-tidy.ts): Backspace in an empty item and lists
 // that end up side by side.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { EditorState, TextSelection } from "@tiptap/pm/state";
-import { documentSchema } from "../lib/document-schema";
-import { deleteEmptyItemBackward, joinAdjacentLists, listTidyPlugin } from "../lib/list-tidy";
+import { documentSchema } from "../modules/documents/document-schema";
+import { deleteEmptyItemBackward, joinAdjacentLists, listTidyPlugin } from "../modules/documents/list-tidy";
 
 const schema = documentSchema();
 const p = (text = "") => schema.nodes.paragraph.create(null, text ? schema.text(text) : undefined);

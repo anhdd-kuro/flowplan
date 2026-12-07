@@ -7,13 +7,13 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Field, Identity, Row, View } from "../lib/types";
+import type { Field, Identity, Row, View } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-dashboard-chart-readers-"));
-const { id, run, one } = await import("../lib/db");
-const { command, database, bootstrap, pageData } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { chartCsvRows, chartPoints, chartSeries } = await import("../lib/database-chart");
+const { id, run, one } = await import("../modules/platform/db");
+const { command, database, bootstrap, pageData } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { chartCsvRows, chartPoints, chartSeries } = await import("../modules/databases/database-chart");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();

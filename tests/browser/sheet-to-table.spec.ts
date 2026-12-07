@@ -84,7 +84,7 @@ test("Convert to table: keep the file (table below the card), then replace it (t
   expect(upload.ok(), await upload.text()).toBe(true);
   const { url } = await upload.json();
   const read = async () => (await page.request.get(`/api/pages/${doc}`)).json();
-  const { htmlState } = await import("../../lib/document-server");
+  const { htmlState } = await import("../../modules/documents/document-server");
   await command({
     action: "document.sync",
     pageId: doc,
@@ -185,7 +185,7 @@ test("a right click on a spreadsheet card opens its block menu", async ({ page }
   const upload = await page.request.post("/api/upload", { headers: { origin }, multipart: { pageId: doc, file: { name: "liste.csv", mimeType: "text/csv", buffer: Buffer.from("Name;Wert\nA;1\n") } } });
   expect(upload.ok(), await upload.text()).toBe(true);
   const { url } = await upload.json();
-  const { htmlState } = await import("../../lib/document-server");
+  const { htmlState } = await import("../../modules/documents/document-server");
   const generation = (await (await page.request.get(`/api/pages/${doc}`)).json()).generation;
   await command({
     action: "document.sync",

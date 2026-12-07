@@ -3,7 +3,7 @@ import { keepInstanceAi } from "./instance-ai";
 
 keepInstanceAi();
 
-// On-device AI (lib/ai/device.ts) through a stubbed window.FlowplanApp.ai –
+// On-device AI (modules/ai/device.ts) through a stubbed window.FlowplanApp.ai –
 // the contract of the iPhone/iPad app (and of window.FlowplanDesktop.ai):
 // in the demo, without any AI on the server, the writing assistant and the
 // page summary run on the "device" with the chip "Auf diesem Gerät",

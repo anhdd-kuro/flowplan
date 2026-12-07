@@ -2,8 +2,8 @@
 // value; empty ones and the footer date take no slot.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cardFields } from "../lib/card-fields";
-import type { Field } from "../lib/types";
+import { cardFields } from "../modules/databases/card-fields";
+import type { Field } from "../modules/shared/types";
 
 const f = (id: string, type: Field["type"] = "text"): Field => ({ id, name: id, type });
 const fields = [f("title"), f("empty"), f("due", "date"), f("a"), f("b"), f("count", "number"), f("done", "checkbox"), f("tags", "multiselect"), f("c")];

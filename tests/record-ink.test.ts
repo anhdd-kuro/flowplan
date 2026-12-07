@@ -1,5 +1,5 @@
 // Handwriting in record documents and on flashcards (#812,
-// lib/page-ink-store.ts, lib/study-content.ts, lib/study.ts withCardInk):
+// modules/notebooks/page-ink-store.ts, modules/study/study-content.ts, modules/study/study.ts withCardInk):
 // drawing blocks of a record's document are read and written through the
 // record (record permissions hold), with a document's limits per record; a
 // surface stays with its record; duplicates, search, the trash and exports
@@ -10,11 +10,11 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity, Page } from "../lib/types";
+import type { Identity, Page } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-record-ink-"));
 // As tests/study.test.ts: at least six hours before a study day ends.
-const { studyClock } = await import("../lib/study-day");
+const { studyClock } = await import("../modules/study/study-day");
 const RealDate = Date;
 const studyClockOffset = (() => {
   const now = RealDate.now(),
@@ -33,18 +33,18 @@ if (studyClockOffset) {
   }
   globalThis.Date = StudyDate as DateConstructor;
 }
-const { id, run, one, all } = await import("../lib/db");
-const { command, database, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const store = await import("../lib/page-ink-store");
-const { emptyInk, withPage } = await import("../lib/ink/model");
-const { htmlState } = await import("../lib/document-server");
-const { processSearchIndex, searchWorkspace } = await import("../lib/search-index");
-const { inkPicture, withInkPictures } = await import("../lib/ink-export");
-const content = await import("../lib/study-content");
-const { handwritingText, HANDWRITING_MARK } = await import("../lib/study-handwriting");
-const { purgeTrashedRow } = await import("../lib/row-trash");
-const { exportArchive, importArchive } = await import("../lib/archive");
+const { id, run, one, all } = await import("../modules/platform/db");
+const { command, database, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const store = await import("../modules/notebooks/page-ink-store");
+const { emptyInk, withPage } = await import("../modules/notebooks/ink/model");
+const { htmlState } = await import("../modules/documents/document-server");
+const { processSearchIndex, searchWorkspace } = await import("../modules/search/search-index");
+const { inkPicture, withInkPictures } = await import("../modules/notebooks/ink-export");
+const content = await import("../modules/study/study-content");
+const { handwritingText, HANDWRITING_MARK } = await import("../modules/study/study-handwriting");
+const { purgeTrashedRow } = await import("../modules/databases/row-trash");
+const { exportArchive, importArchive } = await import("../modules/import-export/archive");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();

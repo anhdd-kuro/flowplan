@@ -11,7 +11,7 @@
 // supervisor (node:cluster's primary) and starts that many copies of
 // server.js. It does not load Flowplan itself (about 45 MB):
 //   - Process 1 ("primary") starts alone, opens and migrates the database
-//     and says "ready" (lib/cluster/processes.ts announceReady); then the
+//     and says "ready" (modules/platform/cluster/processes.ts announceReady); then the
 //     others ("worker") start. Process 1 runs what must run once per host
 //     (timed jobs, Litestream's checks, the restart history); all of them
 //     answer requests.
@@ -84,7 +84,7 @@ export function workersPerProcess(env = process.env, cores = usableCores(), n = 
 
 /* ---------- Shared state answered here ---------- */
 
-// Sliding windows of the rate limits (lib/action-limits.ts): the same
+// Sliding windows of the rate limits (modules/platform/action-limits.ts): the same
 // answer as the Lua script in Redis – 0 while there is room, else the time
 // until which the key is full.
 export function createLimits(maxKeys = 50_000) {
@@ -106,7 +106,7 @@ export function createLimits(maxKeys = 50_000) {
     size: () => windows.size,
   };
 }
-// Parallel AI answers per person (lib/ai/concurrency.ts): slots with an
+// Parallel AI answers per person (modules/ai/concurrency.ts): slots with an
 // expiry, given back when the answer ends or its process does.
 export function createSlots() {
   const keys = new Map();

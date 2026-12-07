@@ -3,7 +3,7 @@
    in balance. Kept apart from globals.css (loaded after it, app/layout.tsx),
    so the rules are found in one place. */
 
-/* ===== Sheets (components/sheet-drag.ts, Modal `sheet` in components/ui.tsx).
+/* ===== Sheets (modules/ui/ui/sheet-drag.ts, Modal `sheet` in modules/ui/ui/ui.tsx).
    Up to 600 px a dialog with `sheet` rises from the bottom edge with a grab
    handle; it follows the finger down and closes when let go far or fast
    enough. The handle stays at the top while the content scrolls. ===== */
@@ -32,7 +32,7 @@
     /* Backwards only: a held translate would capture fixed children (#75). */
     animation: sheet-in var(--motion-slow) var(--ease-standard) backwards;
   }
-  /* Room at the end for "Tastatur ausblenden" (components/hide-keyboard-
+  /* Room at the end for "Tastatur ausblenden" (modules/app-shell/ui/hide-keyboard-
      button.tsx) while it shows: it sat on the sheet's main button at the
      bottom right ("Erfassen", "Speichern", …). */
   html.hide-keyboard-fab-shown .modal.modal-sheet {
@@ -73,7 +73,7 @@
   /* A record's formatting toolbar, docked at the screen's bottom edge or
      above the keyboard (globals.css, #648), stays there while the sheet is
      moved and goes along with it: shifted back by how far the moved sheet's
-     box lies from the screen (components/sheet-gesture.ts, pin). */
+     box lies from the screen (modules/ui/ui/sheet-gesture.ts, pin). */
   .modal.modal-sheet[data-sheet-moved] .editor-toolbar.record-toolbar {
     translate: var(--sheet-pin-x, 0px) var(--sheet-pin-bottom, 0px);
   }
@@ -272,7 +272,7 @@ label.hit-check {
     position: relative;
   }
   /* "+" after the last column of a table: the whole header cell (44 px,
-     its <col> in components/database-view.tsx). */
+     its <col> in modules/databases/ui/database-view.tsx). */
   .data-table .add-property {
     padding: 0;
   }
@@ -881,7 +881,7 @@ label.hit-check {
 }
 
 /* ===== The sidebar's less used places on phones (#185,
-   components/sidebar-tools.tsx): in the drawer (up to 767 px, the phone
+   modules/app-shell/ui/sidebar-tools.tsx): in the drawer (up to 767 px, the phone
    layout of app/globals.css) one small "Mehr" button at the left of the
    row where wider screens show the symbols opens them as a list in a
    sheet – one compact row, no bar of its own (#613), the page tree keeps
@@ -922,7 +922,7 @@ label.hit-check {
 }
 /* ===== The drawer's list on a phone in the hand (#629): "Mehr" is its
    last entry, right below the spaces and "Bereich hinzufügen" – no bar of
-   its own above the tab bar (components/workspace-app.tsx renders no
+   its own above the tab bar (modules/app-shell/ui/workspace-app.tsx renders no
    .sidebar-bottom there; "Erste Schritte" follows "Mehr"). Every entry –
    Startseite, Posteingang, Meine Aufgaben, Favoriten, Sammlungen, the
    spaces and their pages, "Bereich hinzufügen" and "Mehr" – is 16 px, as
@@ -1029,7 +1029,7 @@ label.hit-check {
 .sidebar-more-account a {
   text-decoration: none;
 }
-/* Feedback below the places (#846, components/help-menu.tsx). */
+/* Feedback below the places (#846, modules/app-shell/ui/help-menu.tsx). */
 .sidebar-more-heading {
   margin: 0 0 4px;
   font-size: 13px;
@@ -1071,7 +1071,7 @@ label.hit-check {
   }
 }
 
-/* ===== The page's top bar on phones (components/workspace-app.tsx): the
+/* ===== The page's top bar on phones (modules/app-shell/ui/workspace-app.tsx): the
    sidebar button, the title and ⋯. Follow, favourite, share and reading
    mode are at the top of the ⋯ menu; comments show only when there are
    open ones (with their count, else "Kommentare" in the menu); the saving
@@ -1145,7 +1145,7 @@ label.hit-check {
   }
 }
 
-/* ===== The page's ⋯ menu as a bottom sheet (components/page-menu.tsx, up
+/* ===== The page's ⋯ menu as a bottom sheet (modules/documents/ui/page-menu.tsx, up
    to 600 px): rows of at least 44 px, the symbols in line with the title,
    the whole list scrolls to its last entry above the home indicator. ===== */
 .page-menu-sheet-list {
@@ -1211,7 +1211,7 @@ label.hit-check {
   }
 }
 
-/* ===== My tasks (components/my-tasks.tsx, #314, #612): on phones and
+/* ===== My tasks (modules/tasks/ui/my-tasks.tsx, #314, #612): on phones and
    touch screens "Filter", its choices, the chips of the filters set and
    the tools for records are at least 40 px high to hit. ===== */
 @media (max-width: 600px), (pointer: coarse) {
@@ -1288,7 +1288,7 @@ label.hit-check {
 }
 
 /* My tasks on phones (design review, #612): "Filter (n)" next to "Liste /
-   Board", its choices in a bottom sheet (components/my-tasks.tsx). */
+   Board", its choices in a bottom sheet (modules/tasks/ui/my-tasks.tsx). */
 .toolbar-chip.my-tasks-more {
   display: inline-flex;
   align-items: center;

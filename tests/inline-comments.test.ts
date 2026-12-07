@@ -5,25 +5,25 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as Y from "yjs";
 import { updateYFragment } from "@tiptap/y-tiptap";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 import {
   commentAnchor,
   commentRange,
   commentQuote,
-} from "../lib/comment-positions";
+} from "../modules/comments/comment-positions";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(
   join(tmpdir(), "flowplan-inline-comments-"),
 );
-const { one, all, run, id } = await import("../lib/db");
-const { runDataSteps, REACTION_EMOJI_STEP } = await import("../lib/data-steps");
-const { command } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { htmlState } = await import("../lib/document-server");
+const { one, all, run, id } = await import("../modules/platform/db");
+const { runDataSteps, REACTION_EMOJI_STEP } = await import("../modules/platform/data-steps");
+const { command } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { htmlState } = await import("../modules/documents/document-server");
 const { inlineThreads, withCommentDocument } =
-  await import("../lib/inline-comments");
+  await import("../modules/comments/inline-comments");
 const { exportArchive, importArchive, readZip, writeZip } =
-  await import("../lib/archive");
-const { rowDocumentData } = await import("../lib/row-documents");
+  await import("../modules/import-export/archive");
+const { rowDocumentData } = await import("../modules/databases/row-documents");
 async function fixture() {
   async function user(name: string): Promise<Identity> {
     const uid = id();
@@ -59,7 +59,7 @@ async function fixture() {
     title: "Thread source",
   })).id;
   // The reader follows the page: new comments reach followers, not the
-  // whole workspace (lib/comment-recipients.ts).
+  // whole workspace (modules/comments/comment-recipients.ts).
   await act({ action: "page.follow", pageId, follow: true }, viewer);
   const html =
     "<p>Alpha Bravo Charlie</p><ul><li><p>Nested words</p></li></ul>";
@@ -239,7 +239,7 @@ test("emoji reactions are distinct per member and reject arbitrary text; summari
     300,
   );
 });
-// The stored reactions move by a SQLite migration step (lib/db.ts).
+// The stored reactions move by a SQLite migration step (modules/platform/db.ts).
 test("reactions with a redundant U+FE0F (emojibase-data 17) are read and stored as the picker's form", async () => {
   const f = await fixture(),
     c = await f.create(f.owner),
@@ -254,7 +254,7 @@ test("reactions with a redundant U+FE0F (emojibase-data 17) are read and stored 
   await run("INSERT INTO inline_reactions VALUES(?,?,?)", c.messageId, f.viewer.id, "👍️");
   await run("INSERT INTO inline_reactions VALUES(?,?,?)", c.messageId, f.owner.id, "⌚️");
   await run("INSERT INTO inline_reactions VALUES(?,?,?)", c.messageId, f.owner.id, "⌚");
-  // The data step (lib/data-steps.ts) as on a server that has not had it yet.
+  // The data step (modules/platform/data-steps.ts) as on a server that has not had it yet.
   await run("DELETE FROM data_migrations WHERE name=?", REACTION_EMOJI_STEP);
   await runDataSteps([REACTION_EMOJI_STEP]);
   // An older client still sends 👍️; the heart keeps its FE0F.
@@ -504,7 +504,7 @@ test("database snapshots recover row threads after deletion with visible histori
 });
 test("comment draft storage scopes users and documents, expires stale drafts and reports quota failures", async () => {
   const { readCommentDrafts, saveCommentDrafts } =
-    await import("../lib/comment-drafts");
+    await import("../modules/comments/comment-drafts");
   const previous = Object.getOwnPropertyDescriptor(
       globalThis,
       "sessionStorage",
@@ -790,7 +790,7 @@ test("formatted messages preserve marks across retries and edits; plain text rem
 });
 test("mention lookup and submission enforce current page access, active accounts and server-derived names", async () => {
   const f = await fixture();
-  const { inlineMentionCandidates } = await import("../lib/inline-comments");
+  const { inlineMentionCandidates } = await import("../modules/comments/inline-comments");
   const content = {
     type: "doc",
     content: [
@@ -976,7 +976,7 @@ test("archives retain rich comments while imported mentions become historical an
 
 test("rich comment drafts preserve formatting and mentions separately for new messages and replies", async () => {
   const { saveCommentDrafts, readCommentDrafts } =
-    await import("../lib/comment-drafts");
+    await import("../modules/comments/comment-drafts");
   const previous = Object.getOwnPropertyDescriptor(
       globalThis,
       "sessionStorage",
@@ -1095,7 +1095,7 @@ test("thread.reanchor moves a thread to its moved passage, only for editors, the
   }
 });
 test("thread colours (#450): chosen at creation, changed by the author or editors, counted, kept in archives; old threads stay yellow", async () => {
-  const { commentColorOf, storedCommentColor } = await import("../lib/comment-colors");
+  const { commentColorOf, storedCommentColor } = await import("../modules/comments/comment-colors");
   assert.equal(storedCommentColor("blue"), "blue");
   assert.equal(storedCommentColor("yellow"), null, "the default is stored as NULL");
   assert.equal(storedCommentColor("#ff0000"), null);

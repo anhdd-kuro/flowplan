@@ -1,4 +1,4 @@
-// Back-link comments of the Git connection (#184, lib/git-backlinks.ts):
+// Back-link comments of the Git connection (#184, modules/issues/git-backlinks.ts):
 // a stub API per provider (GitHub, GitLab, Gitea/Forgejo) behind the issue
 // sync's transport.
 import { test } from "node:test";
@@ -7,8 +7,8 @@ import { createHmac } from "node:crypto";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
-import type { IssueHttpRequest, IssueHttpResponse } from "../lib/issue-sync";
+import type { Identity } from "../modules/shared/types";
+import type { IssueHttpRequest, IssueHttpResponse } from "../modules/issues/issue-sync";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-backlinks-"));
 process.env.APP_URL = "https://flowplan.example";
@@ -25,12 +25,12 @@ for (const level of ["log", "info", "warn", "error"] as const) {
   };
 }
 
-const { id, run, one, transaction } = await import("../lib/db");
-const { command, database, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { receiveGitWebhook, gitConfig } = await import("../lib/git-integration");
-const { setIssueSyncTransport } = await import("../lib/issue-sync");
-const { gitBackLinksSettled, gitBackLinksWaiting, setGitBackLinkLimit, renderComment } = await import("../lib/git-backlinks");
+const { id, run, one, transaction } = await import("../modules/platform/db");
+const { command, database, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { receiveGitWebhook, gitConfig } = await import("../modules/issues/git-integration");
+const { setIssueSyncTransport } = await import("../modules/issues/issue-sync");
+const { gitBackLinksSettled, gitBackLinksWaiting, setGitBackLinkLimit, renderComment } = await import("../modules/issues/git-backlinks");
 
 /* ---------- A comment API in memory ---------- */
 

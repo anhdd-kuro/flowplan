@@ -4,9 +4,9 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { runInNewContext } from "node:vm";
-import * as assets from "../lib/offline-assets";
-import { buildOfflineAssets, distDir, listStaticAssets, readBuildId } from "../lib/offline-assets-server";
-import { storeApp, type OfflineApp } from "../components/offline";
+import * as assets from "../modules/offline/offline-assets";
+import { buildOfflineAssets, distDir, listStaticAssets, readBuildId } from "../modules/offline/offline-assets-server";
+import { storeApp, type OfflineApp } from "../modules/offline/ui/offline";
 
 // A build directory like .next: static files, a source map, a font in
 // three formats and one only as .ttf, the build's manifest folder.
@@ -165,7 +165,7 @@ type Store = (
 ) => Promise<OfflineApp | undefined>;
 
 
-// components/offline.ts (the open app) …
+// modules/offline/ui/offline.ts (the open app) …
 const fromPage: Store = async (list, shell, env) => {
   const g = globalThis as Record<string, unknown>;
   const saved = { caches: g.caches, fetch: g.fetch };

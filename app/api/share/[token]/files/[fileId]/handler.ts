@@ -1,8 +1,8 @@
-import { serverError } from "@/lib/request-context";
-import { publicFile } from "@/lib/publication";
-import { fileResponse } from "@/lib/file-response";
-import { HttpError } from "@/lib/auth";
-import { withShareRequest } from "@/lib/share-access";
+import { serverError } from "@/modules/platform/request-context";
+import { publicFile } from "@/modules/publishing/publication";
+import { fileResponse } from "@/modules/files/file-response";
+import { HttpError } from "@/modules/auth/auth";
+import { withShareRequest } from "@/modules/publishing/share-access";
 export const dynamic = "force-dynamic";
 export async function GET(
   req: Request,

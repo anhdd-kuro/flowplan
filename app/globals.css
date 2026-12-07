@@ -1,5 +1,5 @@
 :root {
-  /* The app's styles arrived (the check in lib/stale-copy.ts, #61). */
+  /* The app's styles arrived (the check in modules/platform/stale-copy.ts, #61). */
   --flowplan-styles: 1;
   /* Paper and ink: warm neutrals, one confident ultramarine accent. */
   --bg: #fcfbf8;
@@ -16,14 +16,14 @@
   --accent-strong: #2c2fb5;
   --on-accent: #ffffff;
   /* Focus of fields and the selected table cells: from the accent too, so
-     a workspace's own accent (#196, lib/workspace-theme.ts) changes them. */
+     a workspace's own accent (#196, modules/appearance/workspace-theme.ts) changes them. */
   --focus-border: #8ab4f4;
   --focus-ring: #3b3fd81a;
   --cell-selection: #3b3fd81f;
   /* A selected row, column or block of cells (#240): clearly marked. */
   --cell-selection-strong: #3b3fd833;
   /* The hovered primary button darkens the same hue (DESIGN.md), as a
-     workspace's own accent does (lib/workspace-theme.ts). */
+     workspace's own accent does (modules/appearance/workspace-theme.ts). */
   --primary-hover: var(--accent-strong);
   --signal: #f0663a;
   /* Destructive actions and errors (#678): --danger for text and lines
@@ -49,12 +49,12 @@
   /* Inline code (#241): an accent colour on a light grey, as in Notion;
      the colour darker than Notion's #eb5757 for 4.5:1 on every background
      preset (tests/workspace-theme.test.ts). Highlight without a colour:
-     the palette's yellow (lib/text-marks.ts). */
+     the palette's yellow (modules/documents/text-marks.ts). */
   --code-inline-fg: #bd2931;
   --code-inline-bg: rgba(135, 131, 120, 0.15);
   --mark-bg: #ffec99;
   --mark-fg: var(--text);
-  /* The current match of find on the page (components/find-in-page.tsx). */
+  /* The current match of find on the page (modules/app-shell/ui/find-in-page.tsx). */
   --find-current-bg: #f59e0b;
   --find-current-fg: #1c1917;
   --shadow: 0 12px 40px #1d1a1414;
@@ -89,7 +89,7 @@
     monospace;
   /* Pages set in "Serif"; a workspace's heading face takes its place. */
   --font-page-serif: Georgia, serif;
-  /* Default avatars (components/ui.tsx Avatar): four pastels by name, the
+  /* Default avatars (modules/ui/ui/ui.tsx Avatar): four pastels by name, the
      initials in --avatar-text. */
   --avatar-tint-0: #e5edff;
   --avatar-tint-1: #f1e8fb;
@@ -195,7 +195,7 @@ input:is([type="checkbox"], [type="radio"]):focus-visible {
   outline: 2px solid var(--blue);
   outline-offset: 2px;
 }
-/* Used with a mouse, finger or pen (components/input-modality.ts): no focus
+/* Used with a mouse, finger or pen (modules/ui/ui/input-modality.ts): no focus
    ring on controls that menus and popovers focus by script – the hovered
    menu item and the "⋯" a closed menu gives the focus back to. Text fields
    keep theirs; with the keyboard every ring shows as before. */
@@ -380,7 +380,7 @@ kbd,
   font-family: inherit;
   white-space: nowrap;
 }
-/* Shortcut hints only where a keyboard is (lib/keyboard-hints.ts sets
+/* Shortcut hints only where a keyboard is (modules/ui/keyboard-hints.ts sets
    data-keyboard-hints; before that, touch-only screens hide them). The
    shortcut overview itself always lists the keys. */
 :root[data-keyboard-hints="off"] :is(kbd, .keycap, .kbd-hint):not(.shortcuts-dialog *) {
@@ -473,7 +473,7 @@ kbd,
   display: grid;
   grid-template-columns: var(--sidebar-width, 246px) minmax(0, 1fr);
   /* Safari on iPhone and iPad: the visual viewport's height, set from
-     script while no keyboard is open (lib/shell-viewport.ts, #777). */
+     script while no keyboard is open (modules/app-shell/shell-viewport.ts, #777). */
   height: var(--shell-height, 100dvh);
   overflow: hidden;
   /* Not even scrollable by script or focus: something sticking out below
@@ -1109,9 +1109,9 @@ kbd,
   border-radius: 50%;
   font-size: 11px;
   font-weight: 600;
-  /* Initials on the pastel of the name (components/ui.tsx Avatar), or on a
+  /* Initials on the pastel of the name (modules/ui/ui/ui.tsx Avatar), or on a
      workspace's accent with white or dark text, whichever reaches 4.5:1
-     (#277, lib/workspace-theme.ts readableOn). */
+     (#277, modules/appearance/workspace-theme.ts readableOn). */
   background-color: var(--avatar-bg, var(--avatar-tint));
   color: var(--avatar-ink, var(--avatar-text));
   flex-shrink: 0;
@@ -1121,8 +1121,8 @@ kbd,
   height: 23px;
   font-size: 9px;
 }
-/* Profile pictures from the identity provider (components/ui.tsx Avatar):
-   the picture and its blurred placeholder (components/image-placeholder.ts)
+/* Profile pictures from the identity provider (modules/ui/ui/ui.tsx Avatar):
+   the picture and its blurred placeholder (modules/files/ui/image-placeholder.ts)
    fill exactly the same circle, so nothing shifts or shows through while
    it loads. The thin ring in the pastel colour (outlineColor, set inline)
    is an outline drawn over the edge of both, so it looks the same before
@@ -1256,7 +1256,7 @@ kbd,
   overscroll-behavior: contain;
 }
 /* Where scrollbars take room (Windows, Linux; html.classic-scrollbars,
-   components/classic-scrollbars.ts), the page keeps the room of its
+   modules/app-shell/ui/classic-scrollbars.ts), the page keeps the room of its
    vertical scrollbar whether it scrolls or not (#870). Otherwise, when a
    page only just fits – a table searched or filtered down to a few rows –
    that scrollbar and the table's own horizontal one depend on each other:
@@ -1277,7 +1277,7 @@ kbd,
   pointer-events: none;
 }
 /* The workspace scrolls its panes, never the document (useShellDocument in
-   components/mobile-tab-bar.tsx sets the class while the workspace shows):
+   modules/app-shell/ui/mobile-tab-bar.tsx sets the class while the workspace shows):
    no document scrolling and no rubber band, which on phones slid the layout
    under the status bar and left an empty gap above the tab bar. Public
    pages, forms and sign-in scroll the document as before; printing too. */
@@ -1656,7 +1656,7 @@ kbd,
   margin: 0 0 21px;
   border-radius: 0;
   box-shadow: none !important;
-  /* A <textarea> (components/page-title-field.tsx) that grows with its
+  /* A <textarea> (modules/documents/ui/page-title-field.tsx) that grows with its
      lines: a title longer than the column wraps instead of being cut off
      (#643). */
   display: block;
@@ -1769,10 +1769,10 @@ kbd,
   background: var(--border);
   margin: 0 5px;
 }
-/* Text size (#857, lib/text-size-pref.ts): the sizes of the text of
+/* Text size (#857, modules/appearance/text-size-pref.ts): the sizes of the text of
    documents (body, headings, code, captions, also on phones and in
    records) and of comments are multiplied by --text-scale – set on the
-   root by components/text-size-style.tsx for this person only, absent (1,
+   root by modules/appearance/ui/text-size-style.tsx for this person only, absent (1,
    today's sizes exactly) by default and on shared and published pages.
    Line heights are relative and follow; em and % sizes inside follow too.
    Menus, the sidebar and toolbars keep their sizes. */
@@ -1830,7 +1830,7 @@ kbd,
    item around, of any kind (a numbered list below a bullet or a task on
    level 2 counts a., b.). Written with :where() so lists that hide their
    markers keep doing so. The same rules for the combined print view and
-   e-books come from lib/list-levels.ts (tests/list-levels.test.ts keeps
+   e-books come from modules/import-export/list-levels.ts (tests/list-levels.test.ts keeps
    both alike). */
 .document-editor :where(ol) { list-style-type: decimal; }
 .document-editor :where(li) :where(ol) { list-style-type: lower-alpha; }
@@ -1934,7 +1934,7 @@ kbd,
 /* What reacts to a click shows the pointer (#87): task checkboxes, and links
    and people in the text – inside editable text browsers otherwise keep the
    text cursor, though a click opens the page, the link or the card
-   (components/link-preview.tsx). */
+   (modules/documents/ui/link-preview.tsx). */
 .document-editor ul[data-type="taskList"] > li > label,
 .document-editor ul[data-type="taskList"] > li > label input[type="checkbox"],
 [contenteditable="true"] a[href],
@@ -1953,7 +1953,7 @@ kbd,
    task has no strike-through at all – not even a transparent one: Chrome and
    Edge paint the decorations of a word the spell checker marks in the text
    colour, which struck through misspelled words of open tasks. Ticking off
-   fades it in once the drawn line (lib/motion.ts) has crossed the text. */
+   fades it in once the drawn line (modules/ui/motion.ts) has crossed the text. */
 .document-editor ul[data-type="taskList"] > li > div > :not(ul, ol) {
   transition: color 0.2s ease;
 }
@@ -1972,7 +1972,7 @@ kbd,
     text-decoration-color: transparent;
   }
 }
-/* The further states of a task (#201, lib/task-status.ts): in progress a
+/* The further states of a task (#201, modules/tasks/task-status.ts): in progress a
    half-filled box, cancelled a grey box with ×, deferred a box with →, an
    unknown Obsidian symbol ("[?]") small in an open box. The same boxes in
    the state menu and "My tasks" (.task-status-icon). Long presses open the
@@ -2084,13 +2084,13 @@ span.task-status-icon[data-status="done"]::after {
   text-decoration-color: var(--muted);
   opacity: 0.8;
 }
-/* "Erledigte Aufgaben durchstreichen" off (#458, lib/done-strike-pref.ts):
+/* "Erledigte Aufgaben durchstreichen" off (#458, modules/documents/done-strike-pref.ts):
    done tasks keep their ticked box and the faded colour, without the line –
    in documents, journals and records (the editor), My tasks, the start
    page's task widget, a record's subtasks, sprint rows and the date chip of
    a done task. Cancelled tasks keep their line: it tells them from done.
    On a shared or published page the class sits on its root and follows the
-   person who shared or published it (#526, lib/public-appearance.ts). */
+   person who shared or published it (#526, modules/publishing/public-appearance.ts). */
 :root.done-tasks-plain .document-editor li[data-checked="true"] > div > :not(ul, ol),
 :root.done-tasks-plain .document-editor ul[data-type="taskList"] > li[data-checked="true"] > div > :not(ul, ol),
 :root.done-tasks-plain .my-tasks-group li .my-task-text,
@@ -2214,7 +2214,7 @@ span.task-status-icon[data-status="done"]::after {
   border-top: 1px solid var(--border);
   margin-top: 4px;
 }
-/* The corner toolbar of images (#240, components/image-tools.tsx): on a
+/* The corner toolbar of images (#240, modules/documents/ui/image-tools.tsx): on a
    layer over the editor's content, inside the picture's top right corner. */
 .editor-content-holder > .image-tools-layer {
   position: relative;
@@ -2418,10 +2418,10 @@ span.task-status-icon[data-status="done"]::after {
 .document-editor .tableWrapper table {
   table-layout: auto;
 }
-/* Captions below images, tables and code blocks (#84, lib/block-captions.ts):
+/* Captions below images, tables and code blocks (#84, modules/documents/block-captions.ts):
    small and muted. Read-only views show the stored <figcaption> and table
    <caption>; the editor its own line below the block
-   (components/block-captions-view.ts) and hides the stored ones. */
+   (modules/documents/ui/block-captions-view.ts) and hides the stored ones. */
 .document-editor figure.block-figure {
   margin: 0 0 14px;
 }
@@ -2559,7 +2559,7 @@ span.task-status-icon[data-status="done"]::after {
 }
 /* Callouts in the five kinds of GitHub alerts: a tinted box, a
    light background and a title line with icon, in the reader's language
-   (--callout-label-* on the root from the translations, lib/content-labels.ts,
+   (--callout-label-* on the root from the translations, modules/documents/content-labels.ts,
    #695; English without them). */
 .editor-callout,
 aside[data-callout] {
@@ -2700,7 +2700,7 @@ aside[data-callout][data-callout-color="red"] { --callout: #e03131; }
   margin-bottom: 0;
 }
 /* What belongs to a toggle, while its arrow or its block handle is under
-   the mouse (components/document-block-controls.tsx): title and content
+   the mouse (modules/documents/ui/document-block-controls.tsx): title and content
    lightly tinted, a little beyond its edges. */
 .document-editor .toggle-block.toggle-scope {
   --toggle-scope: color-mix(in srgb, var(--text) 5%, transparent);
@@ -2715,7 +2715,7 @@ aside[data-callout][data-callout-color="red"] { --callout: #e03131; }
     box-shadow: 0 0 0 4px var(--toggle-scope);
   }
 }
-/* The editor's toggle (lib/toggle-view.ts, #137): an arrow of its own that
+/* The editor's toggle (modules/documents/toggle-view.ts, #137): an arrow of its own that
    opens and closes, the title edited in place. */
 .document-editor summary.toggle-summary {
   display: flex;
@@ -2803,7 +2803,7 @@ aside[data-callout][data-callout-color="red"] { --callout: #e03131; }
   border-radius: 6px;
   margin: 15px 0;
 }
-/* The controls of tables (#240, components/table-controls.tsx): a layer
+/* The controls of tables (#240, modules/documents/ui/table-controls.tsx): a layer
    over the editor's content with the row and column handles on the
    table's edges, the "+" bars outside its bottom and right edge, the
    selection's outline and the drop line while dragging. */
@@ -2941,7 +2941,7 @@ aside[data-callout][data-callout-color="red"] { --callout: #e03131; }
   color: var(--muted);
   margin-top: 9px;
 }
-/* A record's sub-pages (#231, components/record-sub-pages.tsx). */
+/* A record's sub-pages (#231, modules/databases/ui/record-sub-pages.tsx). */
 .record-subpages {
   margin-top: 28px;
   border-radius: 8px;
@@ -3135,7 +3135,7 @@ aside[data-callout][data-callout-color="red"] { --callout: #e03131; }
   position: relative;
 }
 /* Horizontal scrollers (tables, boards): a scrollbar that stays visible and,
-   while more lies to the right, a fade at the edge (components/scroll-fade.tsx). */
+   while more lies to the right, a fade at the edge (modules/databases/ui/scroll-fade.tsx). */
 .data-table-scroll,
 .board {
   scrollbar-gutter: stable;
@@ -3756,7 +3756,7 @@ tr:hover .row-open,
   font-size: 12px;
 }
 /* A table cell's date editor floats next to the cell (#607,
-   components/cell-popover.tsx); the list styles of .fp-select-list give it
+   modules/databases/ui/cell-popover.tsx); the list styles of .fp-select-list give it
    its frame, shadow and placement above the cell. */
 .fp-select-list.cell-popover {
   top: var(--cell-popover-top, 0);
@@ -4218,7 +4218,7 @@ tr:hover .row-open,
   background: var(--hover);
   color: var(--text);
 }
-/* The settings (components/database-timeline.tsx, #390): a card below
+/* The settings (modules/databases/ui/database-timeline.tsx, #390): a card below
    the header line, in the flow. */
 .timeline-settings {
   flex-basis: 100%;
@@ -4273,7 +4273,7 @@ tr:hover .row-open,
   font-size: 20px;
   line-height: 1;
 }
-/* Zoom (components/timeline-frame.tsx, #390): − slider + Einpassen. */
+/* Zoom (modules/databases/ui/timeline-frame.tsx, #390): − slider + Einpassen. */
 .timeline-zoom,
 .timeline-range-fields {
   display: inline-flex;
@@ -4310,7 +4310,7 @@ tr:hover .row-open,
   width: calc(200px + var(--timeline-width));
   --timeline-label: 200px;
   /* A title beside its bar keeps clear of the arrows' 10 px stubs and
-     their corners (lib/timeline-scale.ts ARROW_STUB). */
+     their corners (modules/databases/timeline-scale.ts ARROW_STUB). */
   --timeline-label-gap: 17px;
 }
 .timeline-dependencies {
@@ -4571,7 +4571,7 @@ tr:hover .row-open,
   min-width: 0;
   display: block;
   /* The title follows the left edge of the lanes while the bar's start is
-     scrolled away (--timeline-scroll: components/timeline-frame.tsx). */
+     scrolled away (--timeline-scroll: modules/databases/ui/timeline-frame.tsx). */
   padding: 3px 13px 3px clamp(13px, calc(13px + var(--timeline-scroll, 0px) - var(--bar-left, 0px)), calc(100% - 13px));
   color: var(--text);
   overflow: hidden;
@@ -4580,10 +4580,10 @@ tr:hover .row-open,
   text-align: left;
   font-size: 11px;
   user-select: none;
-  /* Held to move it (components/database-timeline.tsx): no callout. */
+  /* Held to move it (modules/databases/ui/database-timeline.tsx): no callout. */
   -webkit-touch-callout: none;
 }
-/* A short bar's title beside it (components/database-timeline.tsx, #346),
+/* A short bar's title beside it (modules/databases/ui/database-timeline.tsx, #346),
    clear of the dependency handle on the bar's right edge. */
 .timeline-range-label {
   position: absolute;
@@ -4700,7 +4700,7 @@ tr:hover .row-open,
   padding-top: 20px;
 }
 /* "Formularlink kopieren" and "QR-Code" side by side; the QR code of the
-   form's link (components/form-qr.tsx, #415): dark on a white tile, in dark
+   form's link (modules/forms/ui/form-qr.tsx, #415): dark on a white tile, in dark
    mode too, printed as a sheet with the title and the link. */
 .form-link-actions {
   display: flex;
@@ -4896,7 +4896,7 @@ tr:hover .row-open,
 .admin-build a:hover code {
   color: var(--blue);
 }
-/* A newer release is available (lib/update-check.ts). */
+/* A newer release is available (modules/admin/update-check.ts). */
 .admin-page .admin-update {
   flex-wrap: wrap;
   color: var(--text);
@@ -4915,7 +4915,7 @@ tr:hover .row-open,
   color: var(--blue);
   font-weight: 500;
 }
-/* "Flowplan X.Y.Z ist verfügbar" (components/settings/admin/update-hint.tsx):
+/* "Flowplan X.Y.Z ist verfügbar" (modules/settings/ui/admin/update-hint.tsx):
    on the instance's overview and in Instanz → Name & Version. A security
    update gets the warning colour on its edge. */
 .update-hint {
@@ -4981,7 +4981,7 @@ tr:hover .row-open,
   color: var(--secondary);
   font-size: var(--text-sm-plus);
 }
-/* "Jetzt prüfen" next to the version's state (components/settings/admin/update-check-now.tsx). */
+/* "Jetzt prüfen" next to the version's state (modules/settings/ui/admin/update-check-now.tsx). */
 .update-check-now {
   display: flex;
   flex-wrap: wrap;
@@ -5017,7 +5017,7 @@ tr:hover .row-open,
   z-index: var(--z-modal-overlay);
   animation: fade-in 0.12s ease;
 }
-/* A sheet dragged down (components/sheet-gesture.ts): the tint moves to a
+/* A sheet dragged down (modules/ui/ui/sheet-gesture.ts): the tint moves to a
    layer of its own without a filter, which fades with the drag; the blurred
    layer keeps its opacity, so the blur is not composited again on every
    move (#777). */
@@ -5104,7 +5104,7 @@ tr:hover .row-open,
    above or beside it (the side shadows cover the side padding without
    widening the scroll area). Its own bottom padding plus margin keep the
    old gap to the content. A thin line below appears once the content has
-   scrolled (data-stuck, components/ui.tsx). Menus, popovers and the outline
+   scrolled (data-stuck, modules/ui/ui/ui.tsx). Menus, popovers and the outline
    in a dialog have higher z-indices and stay above it. */
 .modal-heading {
   --modal-heading-cover: -80px 0 0 var(--modal-bg), 80px 0 0 var(--modal-bg);
@@ -5165,7 +5165,7 @@ tr:hover .row-open,
   height: 1px;
   pointer-events: none;
 }
-/* An alert or notice at the top of the content (components/ui.tsx) is
+/* An alert or notice at the top of the content (modules/ui/ui/ui.tsx) is
    scrolled into view when it appears: below the sticky heading, not under
    it – there a tap meant for its ✕ hit the dialog's ✕ and closed it. The
    heading's lower edge counts from the content edge, the scrollport starts
@@ -5189,7 +5189,7 @@ tr:hover .row-open,
   font-weight: 600;
 }
 /* The footer of dialogs; .dialog-actions is the calendar's period dialog
-   (components/database-calendar.tsx, #714), which had no rule. */
+   (modules/databases/ui/database-calendar.tsx, #714), which had no rule. */
 .modal-actions,
 .dialog-actions {
   display: flex;
@@ -5236,7 +5236,7 @@ tr:hover .row-open,
   background: var(--hover);
   color: var(--text);
 }
-/* The page's "⋯" menu (components/page-menu.tsx): labelled sections with a
+/* The page's "⋯" menu (modules/documents/ui/page-menu.tsx): labelled sections with a
    line above, appearance as a submenu (design review). */
 .page-menu-section:not(:first-child) {
   margin-top: 4px;
@@ -5936,7 +5936,7 @@ td:hover .link-cell-edit,
   text-decoration: line-through;
   border-radius: 2px;
 }
-/* Blocks keep the structure they came from (lib/text-diff.ts). */
+/* Blocks keep the structure they came from (modules/documents/text-diff.ts). */
 .version-diff .diff-kind-heading {
   font-weight: 600;
   font-size: 15px;
@@ -6412,7 +6412,7 @@ mark[data-color],
   box-decoration-break: clone;
 }
 /* Dark theme: the light tints glared as bright boxes with dark letters.
-   Each palette colour (lib/text-marks.ts) gets a muted, see-through
+   Each palette colour (modules/documents/text-marks.ts) gets a muted, see-through
    counterpart with the theme's light text; the stored colour stays the same. */
 [data-theme="dark"] mark[data-color="#e2e1dd"] { background-color: rgba(190, 186, 178, 0.26) !important; color: var(--text) !important; }
 [data-theme="dark"] mark[data-color="#efd9c7"] { background-color: rgba(180, 120, 80, 0.32) !important; color: var(--text) !important; }
@@ -6696,7 +6696,7 @@ mark[data-color],
 .history-list {
   margin-top: 23px;
 }
-/* Version history (components/workspace-app.tsx): a medium dialog; each
+/* Version history (modules/app-shell/ui/workspace-app.tsx): a medium dialog; each
    row the title on one line, date and kind on one line below it, the
    buttons at the right end (below the text on phones), the line below the
    row across the whole width. */
@@ -6912,7 +6912,7 @@ mark[data-color],
   font-size: var(--text-sm-plus);
 }
 
-/* Settings pages: groups of rows (components/settings-ui.tsx). */
+/* Settings pages: groups of rows (modules/settings/ui/settings-ui.tsx). */
 .limits-overview {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -7046,7 +7046,7 @@ mark[data-color],
     flex-direction: column;
   }
 }
-/* Settings → Über Flowplan (components/settings/user/about.tsx). */
+/* Settings → Über Flowplan (modules/settings/ui/user/about.tsx). */
 .about-version {
   display: flex;
   flex-wrap: wrap;
@@ -7106,7 +7106,7 @@ mark[data-color],
   color: var(--blue);
   font-weight: 500;
 }
-/* "Für Bug-Report kopieren" (#630, components/settings/diagnostics-copy.tsx). */
+/* "Für Bug-Report kopieren" (#630, modules/settings/ui/diagnostics-copy.tsx). */
 .about-diagnostics {
   display: flex;
   flex-direction: column;
@@ -7515,7 +7515,7 @@ h2:has(> .row-title-editor) .row-title-icon {
 .row-property > * {
   min-width: 0;
 }
-/* A record's own properties, compact (#519, components/record-property-value.tsx):
+/* A record's own properties, compact (#519, modules/databases/ui/record-property-value.tsx):
    the type's icon and the name in a narrow column, the value as text or
    chips on a button that opens its editor. Rows about 32 px high; 44 px
    touch targets on phones. */
@@ -7763,16 +7763,16 @@ button.record-value:focus-visible {
   align-content: start;
 }
 /* The on-screen keyboard is open over a sheet whose options stand below
-   their search (#625, components/option-picker.tsx): the sheet ends right
+   their search (#625, modules/databases/ui/option-picker.tsx): the sheet ends right
    at the keyboard, at most up to just below the status bar, so the search
    and its list lie in the visible area – from the bottom edge iOS left the
    sheet behind the keyboard, with the search near its upper edge. Placed
    from the top like the new-page dialog (app/new-page-dialog.css), since
    iOS resolves bottom: against the height from before the keyboard (#120);
    the frame runs from --keyboard-visible-top to --keyboard-visible-end
-   (components/mobile-tab-bar.tsx). The list inside needs no fixed
+   (modules/app-shell/ui/mobile-tab-bar.tsx). The list inside needs no fixed
    positioning, so the translate does no harm (#75); `translate`, not
-   `transform`, which dragging the sheet down sets (components/sheet-
+   `transform`, which dragging the sheet down sets (modules/ui/ui/sheet-
    gesture.ts). */
 @media (max-width: 600px) {
   html.keyboard-docked .modal.modal-sheet.meeting-popover-sheet:has(.option-picker-list.inline) {
@@ -7857,7 +7857,7 @@ input:is([type="date"], [type="datetime-local"], [type="time"])::-webkit-date-an
   min-height: 1.5em;
 }
 /* An empty date field on touch screens: iOS shows a blank box, so a hint
-   ("Pick a date") sits in it like a placeholder (components/date-input.tsx
+   ("Pick a date") sits in it like a placeholder (modules/databases/ui/date-input.tsx
    sets data-placeholder while the field is empty). Laid over the field in
    the same grid cell; taps go through to the field. */
 @media (pointer: coarse) {
@@ -8017,7 +8017,7 @@ input:is([type="date"], [type="datetime-local"], [type="time"])::-webkit-date-an
 .mobile-scrim {
   display: none;
 }
-/* Back and forward at the top left (#125, components/history-buttons.tsx):
+/* Back and forward at the top left (#125, modules/app-shell/ui/history-buttons.tsx):
    on phones only back, whose long press lists the places visited (#647) –
    forward is the swipe from the right edge there. */
 .history-nav {
@@ -8101,7 +8101,7 @@ input:is([type="date"], [type="datetime-local"], [type="time"])::-webkit-date-an
     display: none;
   }
 }
-/* The swipe from the right edge (#647, components/forward-swipe.ts): a
+/* The swipe from the right edge (#647, modules/app-shell/ui/forward-swipe.ts): a
    round chevron comes in with the finger, like the app's back swipe on
    iOS; --forward-swipe-x is how far, --forward-swipe-y where. */
 .forward-swipe-chevron {
@@ -8198,7 +8198,7 @@ input:is([type="date"], [type="datetime-local"], [type="time"])::-webkit-date-an
   --shadow: 0 12px 50px #0007;
   /* The light theme's alphas hardly show on the dark page: the ring and
      the selection at those of a workspace's dark accent
-     (lib/workspace-theme.ts derivePalette). */
+     (modules/appearance/workspace-theme.ts derivePalette). */
   --focus-ring: #959bff33;
   --cell-selection: #959bff33;
   --cell-selection-strong: #959bff52;
@@ -8399,7 +8399,7 @@ input:is([type="date"], [type="datetime-local"], [type="time"])::-webkit-date-an
     bottom: 0;
     /* As wide as the screen (#622): a fringe of the page beside it was too
        narrow to use; "× Navigation" in the bottom bar, a swipe to the left
-       (components/drawer-swipe.ts) or Esc lead back to the page. Tablets
+       (modules/app-shell/ui/drawer-swipe.ts) or Esc lead back to the page. Tablets
        keep a width of their own over the page (#285, below). */
     width: 100%;
     /* The browser scrolls the tree up and down; sideways moves are the
@@ -8411,7 +8411,7 @@ input:is([type="date"], [type="datetime-local"], [type="time"])::-webkit-date-an
     /* Closed, it takes no taps – it is not only moved out of view. WebKit
        (iOS, Safari and the app) can lose track of the slide when a page
        change's view transition captures the page meanwhile
-       (lib/view-transition.ts): the screen-wide drawer then took taps
+       (modules/app-shell/view-transition.ts): the screen-wide drawer then took taps
        while out of sight – the sidebar and back buttons at the top left
        stopped reacting. It stays visible to scripts and focus (the search
        field in it is focused from elsewhere), only the pointer goes
@@ -8454,7 +8454,7 @@ input:is([type="date"], [type="datetime-local"], [type="time"])::-webkit-date-an
      a record opened on its own: in its dialog (a bottom sheet, which covers
      the tab bar) and on its page (#648: it sat between "Inhalt" and the
      text). Records written inline in a feed keep theirs in place (one
-     toolbar per record, components/database-feed.tsx). A sheet that is
+     toolbar per record, modules/databases/ui/database-feed.tsx). A sheet that is
      dragged takes the toolbar along (app/mobile-ux.css). */
   .page-layout .editor-toolbar,
   :is(.record-dialog, .record-page) .editor-toolbar.record-toolbar {
@@ -8462,7 +8462,7 @@ input:is([type="date"], [type="datetime-local"], [type="time"])::-webkit-date-an
     top: auto;
     /* Right above the on-screen keyboard where it only covers the page
        (iOS: Safari and the app's web view), see useSoftKeyboard
-       (components/mobile-tab-bar.tsx); 0 where the page ends at it. */
+       (modules/app-shell/ui/mobile-tab-bar.tsx); 0 where the page ends at it. */
     bottom: var(--keyboard-inset, 0px);
     /* Clear of the side insets: on a closed iPhone Duo the status bar and
        camera sit in a column along the side (the row scrolls, so padding
@@ -9107,7 +9107,7 @@ input:is([type="date"], [type="datetime-local"], [type="time"])::-webkit-date-an
   padding: 2px 5px;
   white-space: nowrap;
 }
-/* Table of contents (components/document-outline.tsx): fixed beside the
+/* Table of contents (modules/documents/ui/document-outline.tsx): fixed beside the
    text while the page has room for both – flat from 1194 px of main area,
    a card for which the text makes room below that. When the text column
    gets narrower than 768 px (a narrow window, "KI fragen" docked beside the
@@ -9174,7 +9174,7 @@ input:is([type="date"], [type="datetime-local"], [type="time"])::-webkit-date-an
 }
 /* In a dialog (a record): at the dialog's right edge instead of the
    window's, always as a card, and the text makes room for it. The dialog's
-   box comes from components/document-outline.tsx (--dialog-*). Phones keep
+   box comes from modules/documents/ui/document-outline.tsx (--dialog-*). Phones keep
    the card above the bottom edge. */
 @media (min-width: 901px) {
   /* --dialog-top and -bottom are the edges of the scroll area: less the
@@ -9460,8 +9460,8 @@ input:is([type="date"], [type="datetime-local"], [type="time"])::-webkit-date-an
 .inline-cell .multi-options {
   min-width: 220px;
 }
-/* Formatted text properties (#126): the editor (components/rich-text-editor.tsx)
-   looks like an input; values render with components/inline-text.tsx. */
+/* Formatted text properties (#126): the editor (modules/databases/ui/rich-text-editor.tsx)
+   looks like an input; values render with modules/databases/ui/inline-text.tsx. */
 .rich-text-field {
   position: relative;
   min-width: 0;
@@ -9538,7 +9538,7 @@ input:is([type="date"], [type="datetime-local"], [type="time"])::-webkit-date-an
   font-size: 12px;
 }
 /* Form descriptions (#306): the palette of the document editor as classes
-   (lib/text-colors.ts) – published forms allow no style attributes. */
+   (modules/documents/text-colors.ts) – published forms allow no style attributes. */
 .text-color-gray { color: #8b8a92; }
 .text-color-brown { color: #b5703c; }
 .text-color-orange { color: #ec6c0e; }
@@ -9948,7 +9948,7 @@ body:has(.public-page:not(.public-wide) .public-embed) {
   touch-action: none;
   border-right: 2px solid transparent;
 }
-/* While a column's content is measured (#796, components/column-header-menu.tsx):
+/* While a column's content is measured (#796, modules/databases/ui/column-header-menu.tsx):
    one line per cell, so the widest line counts. */
 .column-fitting :is(th, td),
 .column-fitting :is(th, td) * {
@@ -10056,7 +10056,7 @@ body:has(.public-page:not(.public-wide) .public-embed) {
 .form-question :is(select, .fp-select) {
   width: 100%;
 }
-/* Earlier answers under a text question (#374, components/form-suggest-input.tsx). */
+/* Earlier answers under a text question (#374, modules/forms/ui/form-suggest-input.tsx). */
 .form-suggest {
   position: relative;
 }
@@ -10102,7 +10102,7 @@ body:has(.public-page:not(.public-wide) .public-embed) {
   font-weight: 650;
 }
 /* Why earlier answers are off, next to the switch, with the way to turn
-   the form members-only (#385, components/database-form.tsx). */
+   the form members-only (#385, modules/forms/ui/database-form.tsx). */
 .form-suggest-locked {
   display: flex;
   flex-wrap: wrap;
@@ -10235,7 +10235,7 @@ body:has(.public-page:not(.public-wide) .public-embed) {
   }
 }
 /* The content of a saved template (#461): edit it in a draft or take a
-   page's (components/saved-templates.tsx, components/template-draft-bar.tsx). */
+   page's (modules/templates/ui/saved-templates.tsx, modules/templates/ui/template-draft-bar.tsx). */
 .template-content-edit {
   display: grid;
   gap: 8px;
@@ -10298,7 +10298,7 @@ body:has(.public-page:not(.public-wide) .public-embed) {
 }
 
 /* Whiteboards and notebooks edited through an edit link (#280,
-   components/shared-canvas.tsx): the editor gets the room of the window. */
+   modules/publishing/ui/shared-canvas.tsx): the editor gets the room of the window. */
 .shared-canvas-start {
   display: flex;
   flex-wrap: wrap;
@@ -10524,7 +10524,7 @@ tr.order-drop-before > td {
 tr.order-drop-after > td {
   box-shadow: inset 0 -3px var(--blue);
 }
-/* The record page's property order (#305, components/record-property-order.tsx):
+/* The record page's property order (#305, modules/databases/ui/record-property-order.tsx):
    a handle before each property for those who may change it. */
 .row-property-sortable {
   display: grid;
@@ -10626,7 +10626,7 @@ tr.order-drop-after > td {
   gap: 8px;
   margin: 18px 0;
 }
-/* A list's title width (#932, components/list-title-width.tsx): the titles
+/* A list's title width (#932, modules/databases/ui/list-title-width.tsx): the titles
    take --list-title-width (less where the row is narrower) and the
    properties follow right after them. The handle sits on the titles' edge
    (--list-title-edge) over the whole list. */
@@ -11248,7 +11248,7 @@ tr.order-drop-after > td {
 /* The grouped table scrolled sideways (#718): a group's toggle, name,
    summary and buttons – and the footer's "New row" and count – stay in
    view, as wide as what is visible (--table-scroll-width, set from
-   components/table-scroll-width.ts), while their row still spans every
+   modules/databases/ui/table-scroll-width.ts), while their row still spans every
    column. */
 /* The cell may not clip (overflow: hidden makes it the box the header
    would stick in). */
@@ -11408,7 +11408,7 @@ tr.order-drop-after > td {
   bottom: 12px;
   background: var(--bg);
 }
-/* Who made a cover from the image library (#831, components/cover-credit.tsx):
+/* Who made a cover from the image library (#831, modules/documents/ui/cover-credit.tsx):
    small at the bottom left, shown on hover and focus; always on touch
    screens, on public pages and in the cover dialog. */
 .cover-credit {
@@ -11451,8 +11451,8 @@ tr.order-drop-after > td {
     opacity: 1;
   }
 }
-/* "Zeichnen" in the cover dialog (components/cover-draw.tsx): the canvas
-   on the drawing's proportions (lib/cover-drawing.ts, 1200 × 400), white
+/* "Zeichnen" in the cover dialog (modules/documents/ui/cover-draw.tsx): the canvas
+   on the drawing's proportions (modules/documents/cover-drawing.ts, 1200 × 400), white
    like the picture it becomes. */
 .cover-draw .ink-toolbar {
   position: static;
@@ -11634,7 +11634,7 @@ tr.order-drop-after > td {
     min-height: 36px;
   }
 }
-/* The file field as a button (components/cover-picker.tsx): the input
+/* The file field as a button (modules/documents/ui/cover-picker.tsx): the input
    is visually hidden, its label looks like a secondary button, the chosen
    file's name beside it. */
 .file-pick {
@@ -11962,7 +11962,7 @@ tr.order-drop-after > td {
   margin: 0;
   color: var(--muted);
 }
-/* Syntax highlighting (Shiki, lib/code-highlighter-core.ts): token classes
+/* Syntax highlighting (Shiki, modules/documents/code-highlighter-core.ts): token classes
    from the theme's colour roles, in the app's code colours. */
 .document-editor .tok-keyword {
   color: #8544a7;
@@ -12005,7 +12005,7 @@ tr.order-drop-after > td {
   color: #a2acbf;
 }
 
-/* The language picker of code blocks (components/code-language-picker.tsx). */
+/* The language picker of code blocks (modules/documents/ui/code-language-picker.tsx). */
 .code-block-language {
   display: flex;
   align-items: center;
@@ -12106,7 +12106,7 @@ tr.order-drop-after > td {
   line-height: 1;
 }
 
-/* Code block extras (components/code-block.tsx, code-block-static.ts):
+/* Code block extras (modules/documents/ui/code-block.tsx, code-block-static.ts):
    view switch and preview (#92), line numbers and highlighted lines (#93),
    collapsing (#94). */
 .code-block-view {
@@ -12315,7 +12315,7 @@ tr.order-drop-after > td {
 .code-block-view .code-block-expand[hidden] {
   display: none;
 }
-/* The options of a block (components/code-block-menu.tsx). */
+/* The options of a block (modules/documents/ui/code-block-menu.tsx). */
 .code-block-options {
   position: fixed;
   z-index: 1000;
@@ -12509,7 +12509,7 @@ tr.order-drop-after > td {
 .mermaid-preview {
   max-height: 360px;
 }
-/* Dark mode (#241): Mermaid's dark theme (lib/mermaid-render.ts) on the
+/* Dark mode (#241): Mermaid's dark theme (modules/documents/mermaid-render.ts) on the
    page's dark card instead of a white box; drawn again on a switch.
    Printed, the page is light (see @media print): the dark drawing is
    turned back into light colours there. */
@@ -12527,7 +12527,7 @@ tr.order-drop-after > td {
   color: #a32d36;
   font-size: 13px;
 }
-/* draw.io diagrams (#110, lib/drawio-preview.ts): the stored picture on a
+/* draw.io diagrams (#110, modules/drawio/drawio-preview.ts): the stored picture on a
    light card, in dark mode too (it is drawn once, in light colours; Mermaid
    is drawn for the theme, #241). color-scheme keeps
    pictures with light-dark() colours light. */
@@ -12604,7 +12604,7 @@ tr.order-drop-after > td {
   height: 100%;
   border: 0;
 }
-/* Maximized (components/drawio-editor.tsx): the whole window, with the
+/* Maximized (modules/drawio/ui/drawio-editor.tsx): the whole window, with the
    heading and draw.io's own bars kept out of notch and home indicator.
    Phones always show it like that, so they have no toggle. */
 .drawio-dialog.modal.drawio-maximized {
@@ -12679,7 +12679,7 @@ tr.order-drop-after > td {
    inset and only the editor (with the handles' room) reaches back into the
    page's margin, as in Notion. Only on a page whose editor shows handles
    (.with-block-room, set by the page while it is editable,
-   components/workspace-app.tsx and split-pane.tsx): a page without them
+   modules/app-shell/ui/workspace-app.tsx and split-pane.tsx): a page without them
    (read-only, reading mode) has its text at the column's edge already.
    Records and guests' editors are framed boxes (above) and keep their
    gutter inside. A class, not :has(): the page's children change while a
@@ -12888,7 +12888,7 @@ tr.order-drop-after > td {
     transition: none;
   }
 }
-/* Block colours (#238, lib/block-colors.ts): a text or background colour
+/* Block colours (#238, modules/documents/block-colors.ts): a text or background colour
    for a whole block, by name, shaded by the theme. */
 :root {
   --block-gray: #8b8a92;
@@ -13063,7 +13063,7 @@ li[data-block-color]:not([data-block-color$="-background"]) li:not([data-block-c
 details[data-heading] > summary {
   font-weight: 700;
 }
-/* The menu of a block (components/block-menu.tsx). */
+/* The menu of a block (modules/documents/ui/block-menu.tsx). */
 .block-menu {
   width: 260px;
   max-width: calc(100vw - 16px);
@@ -13872,7 +13872,7 @@ img.inline-comment-mark {
   margin-bottom: 4px;
   border-bottom: 1px solid var(--border);
 }
-/* Embedded media in a quoted passage (components/comment-quote.tsx). */
+/* Embedded media in a quoted passage (modules/comments/ui/comment-quote.tsx). */
 .comment-quote-object {
   display: inline-block;
   margin: 0 2px;
@@ -14268,7 +14268,7 @@ img.inline-comment-mark {
   min-width: 0;
 }
 /* A narrow record (up to 640 px) shows the properties above the text.
-   Measured in components/database-view.tsx (data-narrow), not with a
+   Measured in modules/databases/ui/database-view.tsx (data-narrow), not with a
    container query: a size container is the containing block of its fixed
    children, the "/" menu, text menu and outline of the record's text
    (#75). The printed copy has no such children and keeps the query. */
@@ -14368,7 +14368,7 @@ body:not(.print-view) .row-detail[data-narrow] .row-columns.properties-side .row
   border-left-color: var(--comment-line);
 }
 /* Replies to a text comment right in the panel (#450,
-   components/comment-hub-reply.tsx). */
+   modules/comments/ui/comment-hub-reply.tsx). */
 .comment-hub-reply {
   display: grid;
   gap: 6px;
@@ -14593,7 +14593,7 @@ body:not(.print-view) .row-detail[data-narrow] .row-columns.properties-side .row
     animation: none;
   }
 }
-/* Styled dropdowns (components/select.tsx) */
+/* Styled dropdowns (modules/ui/ui/select.tsx) */
 .fp-select {
   position: relative;
   display: inline-flex;
@@ -14667,7 +14667,7 @@ body:not(.print-view) .row-detail[data-narrow] .row-columns.properties-side .row
   animation: menu-in var(--motion-fast) var(--ease-standard) both;
 }
 /* In a dialog: against the window, so it neither scrolls the dialog nor is
-   cut off by it (#219, components/select.tsx). */
+   cut off by it (#219, modules/ui/ui/select.tsx). */
 .fp-select-list.fixed {
   position: fixed;
 }
@@ -14806,7 +14806,7 @@ tr.row-sliding > td {
 /* ---------- Motion (#260) ----------
    One standard for the whole app:
    - Opening a page, a record or another screen: a short cross-fade of the
-     main pane only (lib/view-transition.ts) – nothing travels.
+     main pane only (modules/app-shell/view-transition.ts) – nothing travels.
    - Menus, popovers, the text menu, tooltips: opacity and a scale from
      98 % at their anchor (transform-origin), --motion-fast in, closing at
      once.
@@ -14817,7 +14817,7 @@ tr.row-sliding > td {
    Opening animations change only opacity and scale – never translate or
    transform, which many of these elements use for their position – so a
    keyframe cannot move an element away from its place.
-   "Animationen" (Settings → Appearance, lib/motion-pref.ts) sets
+   "Animationen" (Settings → Appearance, modules/ui/motion-pref.ts) sets
    data-motion on <html> and the app's root: "reduced" keeps short fades
    (no scale, no slide: --motion-scale and --motion-move), "off" – like the
    system's "reduce motion" – lets nothing animate. --ease-spring stays
@@ -14863,11 +14863,11 @@ a {
   }
 }
 /* Under a finger the press answers through data-pressing instead (#777,
-   components/touch-feedback.tsx), set after a short delay and gone on a
+   modules/ui/ui/touch-feedback.tsx), set after a short delay and gone on a
    scroll. Compact controls (icon buttons, chips, toolbar and tab bar
    buttons) shrink around their own centre, so their middle stays put; rows
    (sidebar pages, list rows, menu items, records, settings rows – by class
-   or wider than 60 % of the window, lib/touch-press.ts) only dim and never
+   or wider than 60 % of the window, modules/ui/touch-press.ts) only dim and never
    scale: scaled, a wide row moved its icon and title sideways (#377). A
    tap quicker than the delay flashes "row" whatever it pressed: that flash
    comes after the finger lifted, when the control's box must stay put.
@@ -15044,7 +15044,7 @@ textarea {
   transition-delay: 0s !important;
   scroll-behavior: auto !important;
 }
-/* ---------- Purposeful motion (lib/motion.ts, components/motion.tsx) ----------
+/* ---------- Purposeful motion (modules/ui/motion.ts, modules/ui/ui/motion.tsx) ----------
    Shows what moved, where a jump landed and what just changed. Only
    transform and opacity animate (height where content folds); everything
    is off with the system setting "reduce motion" (rules below and JS
@@ -15111,7 +15111,7 @@ textarea {
 }
 
 /* Uploaded images fade in over their blurred placeholder, which already
-   holds their place (components/image-placeholder.ts). */
+   holds their place (modules/files/ui/image-placeholder.ts). */
 .fp-fade {
   opacity: 0;
   transition: opacity 0.28s var(--ease-out);
@@ -15273,7 +15273,7 @@ textarea {
   line-height: 0;
   border-radius: 7px;
 }
-/* A cropped, turned or mirrored picture (#804, lib/image-view-dom.ts): a
+/* A cropped, turned or mirrored picture (#804, modules/files/image-view-dom.ts): a
    box with the shown aspect; the image inside is placed by the custom
    properties set from script – centre and size as shares of the box, then
    turned and mirrored. The file itself stays the original. */
@@ -15342,7 +15342,7 @@ textarea {
 ::view-transition-old(.db-view-out) {
   animation: fade-out var(--motion-fast) ease both;
 }
-/* Opening a page or another screen (lib/view-transition.ts): the main
+/* Opening a page or another screen (modules/app-shell/view-transition.ts): the main
    pane cross-fades – opacity only, about 100 ms. Nothing travels: the
    title and icon appear where they end (#260). The page below stays
    usable – a tap ends the transition. */
@@ -15362,7 +15362,7 @@ html[data-view-transition="page"] .split-primary > .main-scroll {
   animation: fade-in var(--motion-fast) var(--ease-standard) both;
 }
 /* Without the View Transitions API (iOS before 18) the new view fades in
-   briefly instead of a hard cut (#777, lib/view-transition.ts FADE_MS);
+   briefly instead of a hard cut (#777, modules/app-shell/view-transition.ts FADE_MS);
    nothing with "reduce motion" or "Animationen: Aus". */
 html[data-view-fade="page"] .split-primary > .main-scroll {
   animation: fade-in 120ms var(--ease-standard) backwards;
@@ -16269,9 +16269,9 @@ html[data-view-fade="page"] .split-primary > .main-scroll {
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M5 3h8v8M13 3 3 13' stroke='black' stroke-width='2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
     center / contain no-repeat;
 }
-/* "Symbol bei externen Links" off (#217, lib/external-link-icon-pref.ts):
+/* "Symbol bei externen Links" off (#217, modules/documents/external-link-icon-pref.ts):
    no arrow; colour and underline stay. On a published page the class sits
-   on its root and follows the publication's choice (lib/publication.ts). Screen only – print replaces the
+   on its root and follows the publication's choice (modules/publishing/publication.ts). Screen only – print replaces the
    arrow with the address anyway (@media print below). */
 @media screen {
   html.hide-external-link-icon :is(.document-editor, .shared-rich-editor, .inline-comment-panel) a[href^="http"]::after,
@@ -16315,7 +16315,7 @@ html[data-view-fade="page"] .split-primary > .main-scroll {
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 1.5h5.5L13 5v9.5H4z M9.5 1.5V5H13 M6 8h5 M6 11h5' stroke='black' stroke-width='1.4' fill='none' stroke-linejoin='round'/%3E%3C/svg%3E")
     center / contain no-repeat;
 }
-/* A page link as a chip (#466, lib/page-chip.ts): one piece of the text –
+/* A page link as a chip (#466, modules/documents/page-chip.ts): one piece of the text –
    selected whole (arrows, a click) and dragged whole. */
 :is(.document-editor, .shared-rich-editor) a[data-page-link] {
   cursor: pointer;
@@ -16332,7 +16332,7 @@ html[data-view-fade="page"] .split-primary > .main-scroll {
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M9 2.5v11M12 2.5v11M13.5 2.5H7a3 3 0 0 0 0 6h2' stroke='black' stroke-width='1.4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
     center / contain no-repeat;
 }
-/* The linked page's or record's own icon (#96, components/page-link-icons.tsx)
+/* The linked page's or record's own icon (#96, modules/documents/ui/page-link-icons.tsx)
    takes the place of the plain link symbol. A real element, not ::before
    content: emoji keep their colour font in Safari too. */
 :is(.document-editor, .shared-rich-editor, .inline-comment-panel)
@@ -16413,7 +16413,7 @@ html[data-view-fade="page"] .split-primary > .main-scroll {
 }
 .wb-comment-popover {
   position: absolute;
-  /* Set from script (components/whiteboard/board-comment.tsx). */
+  /* Set from script (modules/whiteboards/ui/board-comment.tsx). */
   left: var(--wb-comment-left, 8px);
   top: var(--wb-comment-top, 8px);
   z-index: 6;
@@ -17388,7 +17388,7 @@ html[data-view-fade="page"] .split-primary > .main-scroll {
 .settings-loading {
   color: var(--muted);
 }
-/* Building blocks (components/settings-ui.tsx) */
+/* Building blocks (modules/settings/ui/settings-ui.tsx) */
 .setting-group-actions {
   display: flex;
   flex-wrap: wrap;
@@ -17682,13 +17682,13 @@ html[data-view-fade="page"] .split-primary > .main-scroll {
   }
 }
 
-/* ---------- Charts (components/charts.tsx, components/sparkline.tsx) ----------
+/* ---------- Charts (modules/ui/ui/charts.tsx, modules/ui/ui/sparkline.tsx) ----------
    Categorical colours in fixed order, validated for colour-blind separation
    against both page backgrounds (light: #fcfbf8, dark: #16151b). Axis text
    and grid lines have their own tokens so they stay readable in dark mode.
    --chart-accent (#590) colours charts of one colour – sparklines, charts
    of a single series, usage rings and meters: a workspace's accent (--accent,
-   set by its look in lib/workspace-theme.ts, already moved per mode to at
+   set by its look in modules/appearance/workspace-theme.ts, already moved per mode to at
    least 4.5:1 on every page background, so light accents read as well),
    else --chart-1. Charts of several series keep the palette. */
 :root {
@@ -18203,7 +18203,7 @@ html[data-view-fade="page"] .split-primary > .main-scroll {
   width: 100%;
   min-width: 0;
 }
-/* Administration → KI → Preise (components/ai-settings.tsx). */
+/* Administration → KI → Preise (modules/ai/ui/ai-settings.tsx). */
 .ai-price-row {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) auto;
@@ -18301,7 +18301,7 @@ html[data-view-fade="page"] .split-primary > .main-scroll {
   background: rgba(235, 110, 110, 0.18);
   color: var(--danger);
 }
-/* A tile with a figure and a trend or meter (lib/admin-summary.ts). */
+/* A tile with a figure and a trend or meter (modules/admin/admin-summary.ts). */
 .settings-tile.rich {
   grid-template-columns: auto minmax(0, 1fr) auto;
   grid-template-areas: "icon text caret" "foot foot foot";
@@ -18906,7 +18906,7 @@ pre,
   border-radius: 28%;
   box-shadow: 0 1px 2px #1d1a4a26, 0 4px 12px -4px var(--logo-glow, #4146e659);
 }
-/* A workspace's accent (#277, lib/workspace-theme.ts logoColors); CSS wins
+/* A workspace's accent (#277, modules/appearance/workspace-theme.ts logoColors); CSS wins
    over the SVG's presentation attributes, the fallbacks equal them. */
 .brand-mark .brand-mark-from {
   stop-color: var(--logo-from, #4146e6);
@@ -19024,7 +19024,7 @@ pre,
   --drop-tint: color-mix(in srgb, var(--blue) 11%, transparent);
 }
 /* "Ohne Gruppe" without cards: shown only while a card is dragged or lifted
-   with the keyboard, as a place to drop it (components/database-view.tsx). */
+   with the keyboard, as a place to drop it (modules/databases/ui/database-view.tsx). */
 .board > .board-column.ungrouped-empty {
   display: none;
 }
@@ -19034,7 +19034,7 @@ pre,
   animation: fade-in var(--motion-base, 0.16s) ease both;
 }
 /* With swimlanes, its head and its cells in every lane; cards there are
-   dragged with components/pointer-drag.ts. */
+   dragged with modules/ui/ui/pointer-drag.ts. */
 .board-swimlanes .ungrouped-empty {
   display: none;
 }
@@ -19114,7 +19114,7 @@ html.pointer-dragging .board-swimlanes .ungrouped-empty {
   background: var(--bg);
   transform-origin: 30% 50%;
 }
-/* ---------- Dragging with the pointer (components/pointer-drag.ts, #100) ----------
+/* ---------- Dragging with the pointer (modules/ui/ui/pointer-drag.ts, #100) ----------
    The closed hand over everything while something is dragged: the browser's
    own drag and drop took the cursor away (Safari showed the arrow). */
 html.pointer-dragging,
@@ -20211,7 +20211,7 @@ li[data-journal-since] > label::after {
   }
 }
 
-/* Due dates on tasks (lib/task-due-plugin.ts) and "Meine Aufgaben". */
+/* Due dates on tasks (modules/tasks/task-due-plugin.ts) and "Meine Aufgaben". */
 .task-due {
   display: inline-flex;
   /* Also as a <label> (the date picker in "Meine Aufgaben"): the global
@@ -20301,7 +20301,7 @@ label.task-due {
   background: var(--bg);
   box-shadow: var(--shadow);
 }
-/* The picker with the repeat of a task (#810, lib/task-due-picker.ts). */
+/* The picker with the repeat of a task (#810, modules/tasks/task-due-picker.ts). */
 .task-due-popover:has(.task-repeat) {
   flex-direction: column;
   align-items: stretch;
@@ -20635,7 +20635,7 @@ label.task-due {
   font-weight: 600;
 }
 /* "Gruppieren": the properties as choices, the options of a grouping
-   below them (components/database-toolbar.tsx). */
+   below them (modules/databases/ui/database-toolbar.tsx). */
 .group-chip-popover {
   min-width: 240px;
 }
@@ -20746,7 +20746,7 @@ label.task-due {
   line-height: 1;
   cursor: default;
 }
-/* "Meine Erinnerungen" above My tasks (#810, components/my-reminders.tsx). */
+/* "Meine Erinnerungen" above My tasks (#810, modules/tasks/ui/my-reminders.tsx). */
 .my-reminders {
   margin: 4px 0 18px;
   padding: 10px 12px;
@@ -20796,7 +20796,7 @@ label.task-due {
   gap: 2px;
   margin-left: auto;
 }
-/* "Erinnern …" (#810, components/page-reminder.tsx). */
+/* "Erinnern …" (#810, modules/notifications/ui/page-reminder.tsx). */
 .page-reminder-choices {
   display: flex;
   flex-wrap: wrap;
@@ -20911,7 +20911,7 @@ label.task-due {
   }
 }
 
-/* Moving a row to another due group (#864, components/my-tasks.tsx): the
+/* Moving a row to another due group (#864, modules/tasks/ui/my-tasks.tsx): the
    handle in the margin left of the row shows on hover (mouse and pen; phones
    use "Verschieben nach …"), the group it would go to is outlined, those
    that take none fade – as on the board. Outlines and opacity only, so
@@ -20978,7 +20978,7 @@ label.task-due {
     opacity: 0;
   }
 }
-/* The menu of a task (#882, components/my-task-menu.tsx): its row or card
+/* The menu of a task (#882, modules/tasks/ui/my-task-menu.tsx): its row or card
    stays marked while it is open; a long press shows no callout or text
    selection of the browser's own. */
 .my-tasks-group li[data-menu-open],
@@ -21178,7 +21178,7 @@ label.task-due {
 }
 
 
-/* "/" block menu next to the caret (components/slash-menu.tsx). */
+/* "/" block menu next to the caret (modules/documents/ui/slash-menu.tsx). */
 .slash-menu {
   position: fixed;
   z-index: 400;
@@ -21259,7 +21259,7 @@ label.task-due {
   }
 }
 
-/* Emoji suggestions after ":" (components/emoji-suggest-menu.tsx, #388):
+/* Emoji suggestions after ":" (modules/ui/ui/emoji-suggest-menu.tsx, #388):
    one row of emojis next to the caret, the chosen one's name below; on
    phones the row scrolls sideways. */
 .emoji-suggest {
@@ -21409,7 +21409,7 @@ label.task-due {
 }
 /* The parts' colours (#713): the themed chart palette, then quieter mixes
    of it with --muted – readable in light and dark. data-part is the part's
-   place modulo 10 (components/admin-storage.tsx). */
+   place modulo 10 (modules/admin/ui/admin-storage.tsx). */
 .storage-breakdown [data-part="0"] { background: var(--chart-1); }
 .storage-breakdown [data-part="1"] { background: var(--chart-2); }
 .storage-breakdown [data-part="2"] { background: var(--chart-3); }
@@ -21897,7 +21897,7 @@ button.board-add-group:hover {
   gap: 6px;
 }
 
-/* Reactions on paragraphs and headings (lib/block-reactions.ts). */
+/* Reactions on paragraphs and headings (modules/documents/block-reactions.ts). */
 .block-reactions {
   position: relative;
   display: inline-flex;
@@ -21980,7 +21980,7 @@ h3 .block-reactions {
   vertical-align: middle;
 }
 
-/* Synced blocks (components/synced-block.tsx). */
+/* Synced blocks (modules/documents/ui/synced-block.tsx). */
 .synced-block {
   position: relative;
   margin: 10px 0;
@@ -22201,7 +22201,7 @@ h3 .block-reactions {
   }
 }
 
-/* Graph of page links (components/page-graph.tsx). */
+/* Graph of page links (modules/documents/ui/page-graph.tsx). */
 .page-graph {
   display: flex;
   flex-direction: column;
@@ -22422,7 +22422,7 @@ h3 .block-reactions {
   border-style: dashed;
 }
 
-/* Voice notes (components/voice-recorder.tsx). */
+/* Voice notes (modules/transcription/ui/voice-recorder.tsx). */
 .voice-recorder {
   display: grid;
   justify-items: center;
@@ -22492,7 +22492,7 @@ h3 .block-reactions {
   color: var(--danger);
 }
 
-/* Notebook audio (components/notebook/notebook-audio.tsx): the recording
+/* Notebook audio (modules/notebooks/ui/notebook-audio.tsx): the recording
    and player bars under the notebook bar, the list of recordings, and the
    ink playback has not reached yet. */
 .ink-layer svg .ink-unspoken {
@@ -23163,7 +23163,7 @@ h3 .block-reactions {
   background: var(--hover);
 }
 
-/* Suggested changes (lib/suggestions.ts). */
+/* Suggested changes (modules/documents/suggestions.ts). */
 .suggestion-insert {
   color: #1b7a43;
   background: color-mix(in srgb, #2f9e62 12%, transparent);
@@ -23775,7 +23775,7 @@ h3 .block-reactions {
   color: var(--blue);
 }
 
-/* Text menu (components/text-menu.tsx): after selecting or on right click. */
+/* Text menu (modules/documents/ui/text-menu.tsx): after selecting or on right click. */
 .text-menu {
   position: fixed;
   z-index: 80;
@@ -24018,7 +24018,7 @@ h3 .block-reactions {
   max-width: 320px;
 }
 /* An existing formula's editor at the formula (#541,
-   components/math-editor.tsx): below it, above where there is no room;
+   modules/math/ui/math-editor.tsx): below it, above where there is no room;
    placed by script with --popover-left / --popover-top (CSSOM). Hidden
    until placed. On phones the dialog instead. */
 .math-popover {
@@ -24361,7 +24361,7 @@ h3 .block-reactions {
     translate: 0 calc(8px * var(--motion-move));
   }
 }
-/* A page link that leads nowhere (components/page-missing.tsx). */
+/* A page link that leads nowhere (modules/documents/ui/page-missing.tsx). */
 .page-missing {
   max-width: 520px;
   margin: 0 auto;
@@ -24424,8 +24424,8 @@ h3 .block-reactions {
   font-weight: 650;
   color: var(--text);
 }
-/* DE · EN on the sign-in page (components/i18n.tsx). */
-/* Language menu on the sign-in page (LanguageSwitch in components/i18n.tsx). */
+/* DE · EN on the sign-in page (modules/i18n/ui/i18n.tsx). */
+/* Language menu on the sign-in page (LanguageSwitch in modules/i18n/ui/i18n.tsx). */
 .language-switch {
   display: inline-flex;
   align-items: center;
@@ -24473,7 +24473,7 @@ h3 .block-reactions {
 .language-select {
   min-width: 220px;
 }
-/* Sign-in form (components/login.tsx). */
+/* Sign-in form (modules/auth/ui/login.tsx). */
 .login-form {
   display: grid;
   gap: 12px;
@@ -24623,12 +24623,12 @@ h3 .block-reactions {
   font-size: 13px;
   text-align: left;
 }
-/* A dormant account without e-mail (lib/dormant-accounts.ts): "Reaktivierung beantragen". */
+/* A dormant account without e-mail (modules/auth/dormant-accounts.ts): "Reaktivierung beantragen". */
 .login-notice .login-request {
   display: flex;
   margin-top: 8px;
 }
-/* Plain http (components/plain-http-note.tsx): one quiet note, no alarm. */
+/* Plain http (modules/admin/ui/plain-http-note.tsx): one quiet note, no alarm. */
 .login-card .login-http-note {
   display: flex;
   gap: 8px;
@@ -24651,7 +24651,7 @@ h3 .block-reactions {
 .login-http-note a {
   color: var(--blue);
 }
-/* Settings → profile: name, password, passkeys (components/account-security.tsx). */
+/* Settings → profile: name, password, passkeys (modules/auth/ui/account-security.tsx). */
 .account-status {
   color: var(--blue);
   font-size: var(--text-md);
@@ -24681,7 +24681,7 @@ h3 .block-reactions {
   font-size: 12px;
 }
 /* The language switch stays in the footer on phones too. */
-/* ---------- PDF preview and viewer (components/pdf-viewer.tsx) ---------- */
+/* ---------- PDF preview and viewer (modules/pdf/ui/pdf-viewer.tsx) ---------- */
 .pdf-block {
   margin: 12px 0;
   max-width: 100%;
@@ -24744,7 +24744,7 @@ h3 .block-reactions {
   color: #d92d20;
 }
 /* A 3D file in a document (#384): a card that opens the 3D viewer
-   (components/model-viewer.tsx); read-only and published pages show the
+   (modules/viewers/ui/model-viewer.tsx); read-only and published pages show the
    link inside it as the card. */
 .model-block {
   margin: 12px 0;
@@ -24822,7 +24822,7 @@ h3 .block-reactions {
   color: var(--blue);
 }
 /* An HTML file in a document (#398): the 3D card's look with its own
-   icon; a click opens the sandboxed preview (components/html-viewer.tsx).
+   icon; a click opens the sandboxed preview (modules/viewers/ui/html-viewer.tsx).
    Read-only and published pages show the link inside it as the card. */
 .html-block {
   margin: 12px 0;
@@ -24859,7 +24859,7 @@ h3 .block-reactions {
 }
 /* A spreadsheet in a document (#402): the 3D card's look with a table
    icon; a .csv or .xlsx opens the read-only viewer
-   (components/sheet-viewer.tsx), an .xls is downloaded. Read-only and
+   (modules/viewers/ui/sheet-viewer.tsx), an .xls is downloaded. Read-only and
    published pages show the link inside it as the card. */
 .sheet-block {
   margin: 12px 0;
@@ -24900,7 +24900,7 @@ h3 .block-reactions {
 }
 /* A presentation or text document in a document (#562): the 3D card's
    look with a slide or page icon; a .pptx, .odp, .docx or .odt opens the
-   read-only content preview (components/office-viewer.tsx), a .ppt or
+   read-only content preview (modules/viewers/ui/office-viewer.tsx), a .ppt or
    .doc is downloaded. Read-only and published pages show the link inside
    it as the card. */
 .office-block {
@@ -25385,7 +25385,7 @@ h3 .block-reactions {
   cursor: default;
 }
 
-/* ---------- Ink: handwriting on pages (components/ink, lib/ink) ---------- */
+/* ---------- Ink: handwriting on pages (modules/notebooks/ui/ink, modules/notebooks/ink) ---------- */
 /* The layer lies over a positioned page box. No z-index or opacity here:
    the highlighter layer multiplies with the page below it. */
 .ink-layer {
@@ -25491,8 +25491,8 @@ h3 .block-reactions {
   color: #b3afbd;
 }
 /* Lasso selection: corner and rotation handles, the bar's style menu,
-   "In Text umwandeln" with the AI (components/ink/ink-selection-bar.tsx,
-   components/ink/ai-convert.tsx). */
+   "In Text umwandeln" with the AI (modules/notebooks/ui/ink/ink-selection-bar.tsx,
+   modules/notebooks/ui/ink/ai-convert.tsx). */
 .ink-rotate-stem {
   stroke: var(--blue);
   stroke-width: 1.5;
@@ -25749,7 +25749,7 @@ h3 .block-reactions {
 .ink-menu-anchor {
   position: relative;
 }
-/* Placed under its button by components/ink/menu-placement.ts, inside the
+/* Placed under its button by modules/notebooks/ui/ink/menu-placement.ts, inside the
    window whichever way the toolbar wraps. */
 .ink-menu {
   position: fixed;
@@ -25775,7 +25775,7 @@ h3 .block-reactions {
   font-size: 12px;
   color: var(--secondary);
 }
-/* Own colour (components/ink/ink-style-picker.tsx, components/ink/color-picker.tsx),
+/* Own colour (modules/notebooks/ui/ink/ink-style-picker.tsx, modules/notebooks/ui/ink/color-picker.tsx),
    in an .ink-menu; the tool panels are in app/notebook-panels.css. */
 .ink-toolbar .ink-swatch-custom {
   display: grid;
@@ -26031,7 +26031,7 @@ h3 .block-reactions {
   }
 }
 
-/* ---------- Function graphs (lib/function-plot.ts) ---------- */
+/* ---------- Function graphs (modules/math/function-plot.ts) ---------- */
 .function-plot {
   position: relative;
   margin: 12px 0;
@@ -26219,7 +26219,7 @@ h3 .block-reactions {
   background: var(--hover);
   color: var(--text);
 }
-/* The analysis of a function (lib/math-analysis.ts): f′ dashed, f″
+/* The analysis of a function (modules/math/math-analysis.ts): f′ dashed, f″
    dotted, marked points, the hatched area; the options below its input. */
 .plot-derivative {
   stroke-width: 2;
@@ -26306,7 +26306,7 @@ h3 .block-reactions {
   color: var(--text);
 }
 
-/* ---------- Flow diagrams (lib/flow-diagram.ts, #427) ---------- */
+/* ---------- Flow diagrams (modules/documents/flow-diagram.ts, #427) ---------- */
 .flow-diagram {
   margin: 12px 0;
   padding: 10px;
@@ -26419,7 +26419,7 @@ h3 .block-reactions {
   font-size: 12px;
 }
 
-/* ---------- Dashboard metrics (components/metric-view.ts) ---------- */
+/* ---------- Dashboard metrics (modules/home/ui/metric-view.ts) ---------- */
 .metric-block {
   margin: 8px 0;
   border: 1px solid var(--border);
@@ -26516,7 +26516,7 @@ h3 .block-reactions {
   outline-offset: 2px;
 }
 
-/* ---------- Customer portal (app/ticket, components/ticket-*.tsx) ---------- */
+/* ---------- Customer portal (app/ticket, modules/issues/ui/ticket-*.tsx) ---------- */
 .ticket-page {
   max-width: 680px;
 }
@@ -26664,7 +26664,7 @@ h3 .block-reactions {
   font-size: 12.5px;
 }
 
-/* ---------- Citations (lib/citation-nodes.ts) ---------- */
+/* ---------- Citations (modules/documents/citation-nodes.ts) ---------- */
 .citation {
   color: var(--blue);
   white-space: nowrap;
@@ -26756,7 +26756,7 @@ h3 .block-reactions {
   font-size: 12.5px;
 }
 
-/* ---------- Who wrote what (lib/authorship-plugin.ts) ---------- */
+/* ---------- Who wrote what (modules/documents/authorship-plugin.ts) ---------- */
 .author-mark {
   border-radius: 2px;
   box-decoration-break: clone;
@@ -26835,7 +26835,7 @@ h3 .block-reactions {
   }
 }
 
-/* ---------- Ticket numbers in text (lib/ticket-ref-plugin.ts) ---------- */
+/* ---------- Ticket numbers in text (modules/databases/ticket-ref-plugin.ts) ---------- */
 .ticket-ref {
   padding: 0 3px;
   border-radius: 4px;
@@ -26979,7 +26979,7 @@ h3 .block-reactions {
   cursor: pointer;
 }
 
-/* ---------- Subtasks (lib/subtasks.ts) ---------- */
+/* ---------- Subtasks (modules/databases/subtasks.ts) ---------- */
 .tree-toggle {
   display: inline-flex;
   align-items: center;
@@ -27057,7 +27057,7 @@ h3 .block-reactions {
   min-width: 0;
 }
 
-/* ---------- Board WIP limits (components/board-wip.tsx) ---------- */
+/* ---------- Board WIP limits (modules/databases/ui/board-wip.tsx) ---------- */
 .wip-count {
   padding: 1px 6px;
   border-radius: 6px;
@@ -27207,7 +27207,7 @@ h3 .block-reactions {
   margin: 18px 0 8px;
 }
 
-/* ---------- Sprints (components/database-sprints.tsx) ---------- */
+/* ---------- Sprints (modules/databases/ui/database-sprints.tsx) ---------- */
 .sprint-setup {
   display: grid;
   justify-items: start;
@@ -27615,7 +27615,7 @@ h3 .block-reactions {
   gap: 4px;
 }
 
-/* ---------- Records in My tasks (components/my-records.tsx, #314) ----------
+/* ---------- Records in My tasks (modules/tasks/ui/my-records.tsx, #314) ----------
    The tools that only apply to records (database, search, saved views)
    below the shared filter row, then the records among the tasks. */
 .my-tasks-records {
@@ -27830,7 +27830,7 @@ h3 .block-reactions {
   }
 }
 
-/* ---------- CalDAV (components/calendar-subscribe.tsx) ---------- */
+/* ---------- CalDAV (modules/calendar/ui/calendar-subscribe.tsx) ---------- */
 .caldav-sync {
   display: grid;
   gap: 10px;
@@ -27847,7 +27847,7 @@ h3 .block-reactions {
   gap: 4px;
   font-size: 13px;
 }
-/* Settings → Calendars on iPhone, iPad and Mac (components/caldav-profile.tsx). */
+/* Settings → Calendars on iPhone, iPad and Mac (modules/calendar/ui/caldav-profile.tsx). */
 .caldav-profile {
   display: grid;
   gap: 12px;
@@ -27884,7 +27884,7 @@ h3 .block-reactions {
   font-size: 12px;
 }
 
-/* ---------- Surveys (components/survey-*.tsx) ---------- */
+/* ---------- Surveys (modules/forms/ui/survey-*.tsx) ---------- */
 .survey {
   --survey: var(--blue);
   --survey-soft: var(--blue-light);
@@ -28967,7 +28967,7 @@ h3 .block-reactions {
   line-height: 1.3;
 }
 
-/* ---------- Copy / move records (components/record-transfer.tsx) ---------- */
+/* ---------- Copy / move records (modules/databases/ui/record-transfer.tsx) ---------- */
 .record-menu {
   z-index: 80;
   min-width: 210px;
@@ -29117,7 +29117,7 @@ h3 .block-reactions {
    itself, with bars of its own around the web view – newer Android System
    WebViews report the system bars as safe areas all the same, which doubled
    the room at the top and bottom (#61). There the page's own insets are
-   zero (data-app-bars: lib/app-safe-areas.ts, before the first paint),
+   zero (data-app-bars: modules/mobile/app-safe-areas.ts, before the first paint),
    unless the app hands the safe areas to the page and draws no bars
    (data-app-safe-areas="page", set by the app's bridge). */
 :root[data-app-bars]:not([data-app-safe-areas="page"]) {
@@ -29254,7 +29254,7 @@ html:not(.keyboard-docked) body:has(.app-shell.focus-mode) .toast {
 .pdf-viewer-bar {
   padding-top: calc(6px + var(--safe-top));
 }
-/* Focused when it opens (components/use-viewer-dialog.ts, #727). */
+/* Focused when it opens (modules/viewers/ui/use-viewer-dialog.ts, #727). */
 .pdf-viewer:focus {
   outline: none;
 }
@@ -29314,7 +29314,7 @@ html:not(.keyboard-docked) body:has(.app-shell.focus-mode) .toast {
   max-width: calc(100vw - var(--safe-left) - var(--safe-right) - 2 * var(--modal-margin));
 }
 /* Menus never run under the home indicator or the notch (Radix measures
-   the room to the window edge; components/safe-area.ts adds the insets to
+   the room to the window edge; modules/ui/ui/safe-area.ts adds the insets to
    its collision padding, here the height follows). */
 .dropdown {
   max-height: min(
@@ -29567,7 +29567,7 @@ html:not(.keyboard-docked) body:has(.app-shell.focus-mode) .toast {
 /* ---------- Settings: personal & connections (phase 2, package A) ----------
    Konto & Sicherheit, Benachrichtigungen, Offline & Geräte, API &
    KI-Assistenten, Webhooks, Kalender & Issues, Web-Clipper – on the building
-   blocks of components/settings-ui.tsx. Only what the blocks do not cover. */
+   blocks of modules/settings/ui/settings-ui.tsx. Only what the blocks do not cover. */
 .settings-body .setting-row[id],
 .settings-body .setting-group[id] {
   scroll-margin-top: 72px;
@@ -29827,7 +29827,7 @@ html:not(.keyboard-docked) body:has(.app-shell.focus-mode) .toast {
 .notif-head > span:not(:first-child) {
   text-align: center;
 }
-/* With chat apps (lib/messengers.ts): a fourth column. */
+/* With chat apps (modules/notifications/messengers.ts): a fourth column. */
 .notif-matrix[data-columns="4"] :is(.notif-head, .notif-kind) {
   grid-template-columns: minmax(0, 1fr) repeat(4, 84px);
 }
@@ -30458,7 +30458,7 @@ html:not(.keyboard-docked) body:has(.app-shell.focus-mode) .toast {
   margin-left: 4px;
 }
 
-/* Introduction after creating an account (components/onboarding.tsx). */
+/* Introduction after creating an account (modules/onboarding/ui/onboarding.tsx). */
 .onboarding.modal {
   max-width: 760px;
 }
@@ -30660,7 +30660,7 @@ html:not(.keyboard-docked) body:has(.app-shell.focus-mode) .toast {
 
 
 
-/* AI settings (components/ai-settings.tsx) */
+/* AI settings (modules/ai/ui/ai-settings.tsx) */
 .ai-test {
   display: flex;
   flex-wrap: wrap;
@@ -30773,7 +30773,7 @@ html:not(.keyboard-docked) body:has(.app-shell.focus-mode) .toast {
   margin: 6px 0 0;
   font-size: 12.5px;
 }
-/* Space settings → Git export (components/space-git-export.tsx). */
+/* Space settings → Git export (modules/import-export/ui/space-git-export.tsx). */
 .space-git-export {
   margin: 14px 0;
 }
@@ -30802,7 +30802,7 @@ html:not(.keyboard-docked) body:has(.app-shell.focus-mode) .toast {
   margin: 0 0 22px;
   font-size: 12.5px;
 }
-/* The page in front of a protected or expired link (components/public-page.tsx). */
+/* The page in front of a protected or expired link (modules/publishing/ui/public-page.tsx). */
 .share-gate-card {
   max-width: 420px;
   margin: 10vh auto 0;
@@ -30836,7 +30836,7 @@ html:not(.keyboard-docked) body:has(.app-shell.focus-mode) .toast {
   justify-self: start;
 }
 
-/* ---------- Two-factor sign-in (components/two-factor.tsx) ---------- */
+/* ---------- Two-factor sign-in (modules/auth/ui/two-factor.tsx) ---------- */
 .two-factor,
 .totp-setup,
 .totp-enabled {
@@ -30902,7 +30902,7 @@ html:not(.keyboard-docked) body:has(.app-shell.focus-mode) .toast {
   min-height: 44px;
   margin-top: 4px;
 }
-/* Footnotes (lib/footnotes.ts): the number comes from the order of the
+/* Footnotes (modules/documents/footnotes.ts): the number comes from the order of the
    markers, the notes are listed at the end of the document. */
 .document-editor sup.footnote-ref {
   font-size: 0.72em;
@@ -30949,7 +30949,7 @@ html:not(.keyboard-docked) body:has(.app-shell.focus-mode) .toast {
   margin: 3px 0;
   border-radius: 4px;
 }
-/* The footnote dialog's hints (components/editor.tsx). */
+/* The footnote dialog's hints (modules/documents/ui/editor.tsx). */
 .footnote-format-hint {
   margin: 6px 0 0;
   font-size: 12.5px;
@@ -30957,7 +30957,7 @@ html:not(.keyboard-docked) body:has(.app-shell.focus-mode) .toast {
 .footnote-format-hint + .footnote-format-hint {
   margin-top: 2px;
 }
-/* Formatting inside a note (lib/footnote-format.ts). */
+/* Formatting inside a note (modules/documents/footnote-format.ts). */
 .footnotes .footnote-text code {
   padding: 0 3px;
   border-radius: 4px;
@@ -30996,7 +30996,7 @@ html:not(.keyboard-docked) body:has(.app-shell.focus-mode) .toast {
   display: none;
 }
 
-/* "Als Markdown bearbeiten" (components/markdown-source.tsx). */
+/* "Als Markdown bearbeiten" (modules/documents/ui/markdown-source.tsx). */
 .markdown-source {
   display: grid;
   gap: 8px;
@@ -31077,7 +31077,7 @@ html:not(.keyboard-docked) body:has(.app-shell.focus-mode) .toast {
   border-color: var(--blue);
 }
 
-/* Right-to-left blocks (lib/text-direction.ts): bullets, numbers, checkboxes,
+/* Right-to-left blocks (modules/documents/text-direction.ts): bullets, numbers, checkboxes,
    quote bars and callout icons on the side the text starts on. The editor
    and read-only pages put dir="rtl" on such blocks (also when found from
    the text); a block inside one that goes the other way gets dir="ltr".
@@ -31117,8 +31117,8 @@ html:not(.keyboard-docked) body:has(.app-shell.focus-mode) .toast {
 .block-editor-surface.with-block-handles.with-rtl-blocks {
   padding-right: var(--block-editor-inset, 26px);
 }
-/* AI writing assistant and summaries (components/ai-writer.tsx,
-   components/ai-summary.tsx). */
+/* AI writing assistant and summaries (modules/ai/ui/ai-writer.tsx,
+   modules/ai/ui/ai-summary.tsx). */
 .text-menu-actions .text-menu-ai {
   color: var(--blue);
   font-weight: 550;
@@ -31266,7 +31266,7 @@ html:not(.keyboard-docked) body:has(.app-shell.focus-mode) .toast {
   gap: 4px;
   padding: 0 9px 4px;
 }
-/* The pages the answer links (lib/ai/links.ts), under the preview. */
+/* The pages the answer links (modules/ai/links.ts), under the preview. */
 .ai-writer-linked {
   margin: 0;
   font-size: 12px;
@@ -31430,7 +31430,7 @@ html:not(.keyboard-docked) body:has(.app-shell.focus-mode) .toast {
   color: var(--blue);
 }
 /* "Auf diesem Gerät": the result came from Apple's model on this device
-   (lib/ai/device.ts). */
+   (modules/ai/device.ts). */
 .ai-device-chip {
   display: inline-flex;
   flex: none;
@@ -31449,8 +31449,8 @@ html:not(.keyboard-docked) body:has(.app-shell.focus-mode) .toast {
   margin-left: auto;
 }
 /* "Besseren Titel vorschlagen?" next to a file-like title and the popover
-   of "Titel mit KI vorschlagen" below it (#805, components/page-chrome.tsx,
-   components/ai-title-suggest.tsx). */
+   of "Titel mit KI vorschlagen" below it (#805, modules/documents/ui/page-chrome.tsx,
+   modules/ai/ui/ai-title-suggest.tsx). */
 .title-hint {
   display: inline-flex;
   align-items: center;
@@ -31593,7 +31593,7 @@ html:not(.keyboard-docked) body:has(.app-shell.focus-mode) .toast {
     min-height: 40px;
   }
 }
-/* "Text verbessern" in quick capture (components/quick-capture.tsx): the
+/* "Text verbessern" in quick capture (modules/capture/ui/quick-capture.tsx): the
    button under the text, the answer as a preview in the writing
    assistant's style – as plain text, the way it is captured. */
 .quick-capture-ai-row {
@@ -31645,7 +31645,7 @@ html:not(.keyboard-docked) body:has(.app-shell.focus-mode) .toast {
   margin: 0 0 6px;
 }
 /* The text the assistant works on, and what it has just inserted (a soft
-   accent background fading out; decorations only, lib/ai/insert.ts). */
+   accent background fading out; decorations only, modules/ai/insert.ts). */
 .ProseMirror .ai-target {
   background: var(--blue-light);
   border-radius: 2px;
@@ -31742,7 +31742,7 @@ html:not(.keyboard-docked) body:has(.app-shell.focus-mode) .toast {
   align-items: center;
   gap: 8px;
 }
-/* "KI fragen" as a panel (#59, components/ai-ask.tsx): from 768 px the app
+/* "KI fragen" as a panel (#59, modules/ai/ui/ai-ask.tsx): from 768 px the app
    shell's third column on the right – the page narrows beside it, nothing is
    covered, no backdrop; on phones a bottom sheet above the tab bar that is
    swiped down to a pill while the answer keeps coming in. */
@@ -32276,7 +32276,7 @@ html:not(.keyboard-docked) body:has(.app-shell.focus-mode) .toast {
   color: var(--bg);
 }
 /* Small things that show more above them: the model's details, the full
-   privacy note (components/ai-ask.tsx Disclosure). */
+   privacy note (modules/ai/ui/ai-ask.tsx Disclosure). */
 .ask-disclosure-body {
   position: absolute;
   z-index: 30;
@@ -32326,7 +32326,7 @@ html:not(.keyboard-docked) body:has(.app-shell.focus-mode) .toast {
   padding-top: 8px;
   border-top: 1px solid var(--border);
 }
-/* Choosing the model (#538, components/ai-model-choice.tsx): in the model
+/* Choosing the model (#538, modules/ai/ui/ai-model-choice.tsx): in the model
    details of the AI panel, beside the provider line of the writer and the
    actions, and in Settings → AI. */
 .ai-model-choice {
@@ -32505,7 +32505,7 @@ html:not(.keyboard-docked) body:has(.app-shell.focus-mode) .toast {
     display: none;
   }
 }
-/* A plan in the conversation (components/ai-plan.tsx, #462). */
+/* A plan in the conversation (modules/ai/ui/ai-plan.tsx, #462). */
 .ai-ask-plan-summary {
   margin: 0 0 8px;
 }
@@ -32732,7 +32732,7 @@ html:not(.keyboard-docked) body:has(.app-shell.focus-mode) .toast {
   color: var(--secondary);
   font-size: 12.5px;
 }
-/* After running AI actions (components/ai-actions.tsx, #754): the summary
+/* After running AI actions (modules/ai/ui/ai-actions.tsx, #754): the summary
    as a quiet status line like .ai-plan-done, the results below it. */
 .ai-action-results {
   display: grid;
@@ -32753,7 +32753,7 @@ html:not(.keyboard-docked) body:has(.app-shell.focus-mode) .toast {
 .ai-plan-error {
   margin: 0;
 }
-/* The handle on the panel's left edge (components/sidebar-resize.tsx). */
+/* The handle on the panel's left edge (modules/app-shell/ui/sidebar-resize.tsx). */
 .sidebar-resize.sidebar-resize-start {
   right: auto;
   left: -4px;
@@ -32768,7 +32768,7 @@ html:not(.keyboard-docked) body:has(.app-shell.focus-mode) .toast {
   }
 }
 /* Its width: 420 px or as dragged, between 320 px and 45 % of the window
-   (lib/ask-panel.ts). From 1100 px it is the shell's third column and the
+   (modules/ai/ask-panel.ts). From 1100 px it is the shell's third column and the
    page narrows beside it – the page's layout follows the room it has left
    (the "main" container below), not the window. Between 768 and 1099 px it
    lies over the page with a shadow (no backdrop, the page is not squeezed)
@@ -32885,7 +32885,7 @@ html:not(.keyboard-docked) body:has(.app-shell.focus-mode) .toast {
     font-size: 16px;
   }
   /* The on-screen keyboard: the sheet fills what it leaves visible (the
-     variables come from components/ai-ask.tsx). */
+     variables come from modules/ai/ui/ai-ask.tsx). */
   .ask-keyboard .ask-panel {
     top: calc(var(--ask-vv-top, 0px) + max(var(--safe-top), 10px));
     bottom: auto;
@@ -32984,7 +32984,7 @@ html:not(.keyboard-docked) body:has(.app-shell.focus-mode) .toast {
   border-color: var(--blue-light);
   background: var(--blue-light);
 }
-/* AI answers as Markdown (components/ai-markdown.tsx). */
+/* AI answers as Markdown (modules/ai/ui/ai-markdown.tsx). */
 .ai-md {
   line-height: 1.55;
 }
@@ -33140,7 +33140,7 @@ html:not(.keyboard-docked) body:has(.app-shell.focus-mode) .toast {
 .ai-ask-sources-toggle[aria-expanded="true"] svg {
   transform: rotate(180deg);
 }
-/* AI actions: the preview with checkboxes (components/ai-actions.tsx). */
+/* AI actions: the preview with checkboxes (modules/ai/ui/ai-actions.tsx). */
 .ai-action-list {
   display: grid;
   gap: 8px;
@@ -33217,7 +33217,7 @@ html:not(.keyboard-docked) body:has(.app-shell.focus-mode) .toast {
   gap: 6px;
   align-items: center;
 }
-/* Related pages and the duplicate hint (components/related-pages.tsx). */
+/* Related pages and the duplicate hint (modules/documents/ui/related-pages.tsx). */
 .related-pages {
   margin: 18px 0 8px;
 }
@@ -33910,7 +33910,7 @@ td.ai-filled {
 .sidebar-tools .sidebar-help {
   color: var(--muted);
 }
-/* The sidebar's draggable right edge (components/sidebar-resize.tsx): an
+/* The sidebar's draggable right edge (modules/app-shell/ui/sidebar-resize.tsx): an
    8 px strip over the border that shows a line on hover and while dragged. */
 @media (min-width: 768px) {
   .sidebar {
@@ -33963,7 +33963,7 @@ td.ai-filled {
 .desktop-collapsed > .sidebar .sidebar-resize {
   display: none;
 }
-/* The sidebar over the page (#285, components/drawer-swipe.ts): on phones,
+/* The sidebar over the page (#285, modules/app-shell/ui/drawer-swipe.ts): on phones,
    and on tablets and computers whose sidebar is collapsed – there a swipe
    from the left edge pulls it in over the page, with a width of its own
    (--overlay-width, default 400px) and the dimmed page beside it. It stays
@@ -34122,7 +34122,7 @@ td.ai-filled {
 .push-ios-hint p {
   margin-top: 6px;
 }
-/* "/" block menu rebuilt as a listbox in sections (components/slash-menu.tsx):
+/* "/" block menu rebuilt as a listbox in sections (modules/documents/ui/slash-menu.tsx):
    section headings, "Recently used" first, a second level for the callout
    kinds. Overrides the earlier .slash-menu rules above. */
 .slash-menu {
@@ -34131,7 +34131,7 @@ td.ai-filled {
      sideways pan of the page, and (below) no scrolling handed on to the
      document at the list's ends – on iPhones that moved the page, the caret
      and the menu with it instead of the entries. The height comes from the
-     room on screen (components/slash-menu.tsx). */
+     room on screen (modules/documents/ui/slash-menu.tsx). */
   touch-action: pan-y;
 }
 .slash-menu-list {
@@ -34232,7 +34232,7 @@ td.ai-filled {
 /* ---------------------------------------------------------------------------
    Database toolbar chips and popovers, "more views" tab, pinned first column,
    row keyboard navigation and the title link of table rows
-   (components/database-toolbar.tsx, chip-popover.tsx, database-view.tsx). */
+   (modules/databases/ui/database-toolbar.tsx, chip-popover.tsx, database-view.tsx). */
 .toolbar-chips {
   flex-wrap: wrap;
   gap: 6px;
@@ -34334,7 +34334,7 @@ td.ai-filled {
   min-width: 300px;
   width: max-content;
   max-width: min(560px, calc(100vw - 16px));
-  /* No taller than the room below the chip (components/chip-popover.tsx),
+  /* No taller than the room below the chip (modules/ui/ui/chip-popover.tsx),
      at most 70 % of the window, and never a sliver (#694): the content
      scrolls inside. */
   display: flex;
@@ -34494,7 +34494,7 @@ td.ai-filled {
 }
 /* Sticky header row (#287): while the table's top has scrolled past the
    top of its pane, the header cells move down with it (--sticky-head-y,
-   components/sticky-table-head.ts) – above the rows and the pinned column,
+   modules/databases/ui/sticky-table-head.ts) – above the rows and the pinned column,
    below menus and dialogs. Collapsed borders stay where the row was, so the
    line under the header and a soft shadow come from the cells themselves.
    Unscrolled, nothing of this applies. */
@@ -34527,7 +34527,7 @@ td.ai-filled {
    of the table's width (of the screen where container units are missing),
    so a swipe sideways always shows the other columns moving (#98; 60 % left
    too little of them in portrait, design review). The title column is cut
-   short with an ellipsis (its width, lib/pinned-column.ts) and the
+   short with an ellipsis (its width, modules/databases/pinned-column.ts) and the
    selection column scrolls away. */
 @media (max-width: 767.98px), (pointer: coarse) and (max-height: 500px) {
   .pinned-table-scroll {
@@ -34690,8 +34690,8 @@ tr:hover .row-open-mark,
 }
 
 /* ---- Page owners and reviews, scheduled rules, repeating records ----
-   components/page-review.tsx, components/automation-schedule.tsx,
-   components/record-repeat.tsx */
+   modules/documents/ui/page-review.tsx, modules/workflows/ui/automation-schedule.tsx,
+   modules/databases/ui/record-repeat.tsx */
 .page-review-banner {
   display: flex;
   flex-wrap: wrap;
@@ -34712,7 +34712,7 @@ tr:hover .row-open-mark,
   flex: 1 1 220px;
   min-width: 0;
 }
-/* Archived and verified pages (#806, components/page-review.tsx). */
+/* Archived and verified pages (#806, modules/documents/ui/page-review.tsx). */
 .page-archived-banner {
   display: flex;
   flex-wrap: wrap;
@@ -34801,8 +34801,8 @@ tr:hover .row-open-mark,
   align-items: center;
   gap: 8px;
 }
-/* Forms with logic and pages (components/form-flow.tsx) and their
-   settings (components/form-logic-editor.tsx). */
+/* Forms with logic and pages (modules/forms/ui/form-flow.tsx) and their
+   settings (modules/forms/ui/form-logic-editor.tsx). */
 .form-flow {
   --survey: var(--blue);
   display: grid;
@@ -34859,7 +34859,7 @@ tr:hover .row-open-mark,
 .automation-row > .automation-word {
   flex: none;
 }
-/* The placeholder picker (components/placeholder-picker.tsx): workflows
+/* The placeholder picker (modules/workflows/ui/placeholder-picker.tsx): workflows
    and the database rules (#413). Options below a parent are indented. */
 .wf-picker {
   position: absolute;
@@ -34947,7 +34947,7 @@ tr:hover .row-open-mark,
 .automation-task > p.error {
   margin: 0;
 }
-/* A rule's text with the placeholder picker (#413, components/rule-text-
+/* A rule's text with the placeholder picker (#413, modules/workflows/ui/rule-text-
    input.tsx): like the labels above, the {} button beside the field, the
    picker below it. */
 .automation-create .automation-text > span {
@@ -35009,7 +35009,7 @@ tr:hover .row-open-mark,
 .record-repeat-choice small {
   flex-basis: 100%;
 }
-/* ---- Dashboard pages (components/dashboard-view.tsx) ----
+/* ---- Dashboard pages (modules/home/ui/dashboard-view.tsx) ----
    A 12-column grid on wide screens, one column on phones; tile sizes span
    3, 6, 8 or 12 columns. */
 .dashboard {
@@ -35271,10 +35271,10 @@ tr:hover .row-open-mark,
 }
 /* ===================================================================   Unified error presentation and the mobile shell
    - .error-alert: inline alert at the top of an open dialog (ErrorAlert in
-     components/ui.tsx), the same copy as the error toast; .dialog-notice
+     modules/ui/ui/ui.tsx), the same copy as the error toast; .dialog-notice
      the neutral confirmation in the same place (showNotice).
    - .toast-text / .toast-action: error toast with a detail line and "Retry".
-   - .mobile-tab-bar: bottom bar on phones (components/mobile-tab-bar.tsx);
+   - .mobile-tab-bar: bottom bar on phones (modules/app-shell/ui/mobile-tab-bar.tsx);
      --tab-bar-space is the room it takes (0 while the keyboard is open).
    ========================================================================== */
 .error-alert {
@@ -35418,7 +35418,7 @@ tr:hover .row-open-mark,
   }
   /* With the keyboard open or in focus mode it slides down out of view, as
      the drawer slides (#777), instead of vanishing in one frame; once out,
-     it is invisible (inert and aria-hidden as well, components/mobile-tab-bar.tsx).
+     it is invisible (inert and aria-hidden as well, modules/app-shell/ui/mobile-tab-bar.tsx).
      The content takes the room at once (--tab-bar-space is 0). */
   .mobile-tab-bar[data-hidden] {
     transform: translateY(100%);
@@ -35525,7 +35525,7 @@ tr:hover .row-open-mark,
   }
   /* The sidebar button stays at the top left, where people look for it;
      swiping from the left edge opens the sidebar too
-     (components/drawer-swipe.ts). */
+     (modules/app-shell/ui/drawer-swipe.ts). */
   .main {
     height: calc(var(--shell-height, 100dvh) - var(--tab-bar-space));
   }
@@ -35559,7 +35559,7 @@ tr:hover .row-open-mark,
     padding-bottom: 4px;
   }
   /* With the keyboard open, placed from the top: the visible area's end
-     minus the toolbar (components/mobile-tab-bar.tsx, #120). iOS 26 places
+     minus the toolbar (modules/app-shell/ui/mobile-tab-bar.tsx, #120). iOS 26 places
      bottom: against the height from before the keyboard, top: right. */
   html.keyboard-docked .app-shell.keyboard-open .page-layout .editor-toolbar {
     top: var(--keyboard-visible-end);
@@ -35634,9 +35634,9 @@ tr:hover .row-open-mark,
   }
   /* While another field of an opened record has the keyboard – its title, a
      property, a comment – the record's toolbar steps aside: the floating
-     "Hide keyboard" takes over (components/hide-keyboard-button.tsx) and
+     "Hide keyboard" takes over (modules/app-shell/ui/hide-keyboard-button.tsx) and
      the toolbar covers nothing above the keyboard. .focus-inside also holds
-     while one of the toolbar's own menus has the focus (components/
+     while one of the toolbar's own menus has the focus (modules/documents/ui/
      editor.tsx). */
   html.keyboard-docked :is(.record-dialog, .record-page) .editor-wrapper:not(.focus-inside) .editor-toolbar.record-toolbar {
     display: none;
@@ -35660,7 +35660,7 @@ tr:hover .row-open-mark,
   html.keyboard-docked .row-document .editor-wrapper:focus-within {
     padding-bottom: calc(56px + max(var(--keyboard-inset, 0px), var(--keyboard-cover, 0px)));
   }
-  /* "Hide keyboard" for every other text field (components/
+  /* "Hide keyboard" for every other text field (modules/app-shell/ui/
      hide-keyboard-button.tsx): a round button at the right edge, right
      above the keyboard – placed from the top, like the docked toolbar. Above
      dialogs and menus. */
@@ -35708,12 +35708,12 @@ html.hide-keyboard-fab-shown .modal {
 }
 /* With the keyboard open, iOS (Safari and the app's web view) keeps the
    layout at its full height and, to show the caret, moves the visible area
-   down the page (--keyboard-visible-top, components/mobile-tab-bar.tsx) –
+   down the page (--keyboard-visible-top, modules/app-shell/ui/mobile-tab-bar.tsx) –
    the whole app with it: the top bar went out of view above the screen
    while writing (#307, iPad with the docked keyboard). The top bar, the
    banners above it and the tab bars above a pane follow the visible area's
    top instead, over the pane's upper part, which is out of view there
-   anyway; components/keep-caret.ts keeps the caret below them. Relative
+   anyway; modules/documents/ui/keep-caret.ts keeps the caret below them. Relative
    offsets, not transforms: menus fixed inside the bar keep the screen as
    their containing block. Below dialogs and menus, above the text. */
 /* iPads and tablets only: on phones the bar keeps scrolling away with the
@@ -35791,7 +35791,7 @@ html.hide-keyboard-fab-shown .modal {
 }
 /* ======================= end of error presentation / mobile shell ======== */
 
-/* ---------- GitHub/GitLab issue sync (components/issue-sync-*.tsx) ---------- */
+/* ---------- GitHub/GitLab issue sync (modules/issues/ui/issue-sync-*.tsx) ---------- */
 .issue-sync-dialog > p svg {
   vertical-align: -2px;
 }
@@ -35832,7 +35832,7 @@ html.hide-keyboard-fab-shown .modal {
   border-color: var(--accent-strong);
   color: var(--accent-strong);
 }
-/* Aliases of a page (components/page-aliases.tsx) and the alias a search
+/* Aliases of a page (modules/documents/ui/page-aliases.tsx) and the alias a search
    or mention hit was found by. */
 .page-aliases-form {
   display: grid;
@@ -35864,9 +35864,9 @@ html.hide-keyboard-fab-shown .modal {
   font-weight: 400;
 }
 
-/* ---------- Time reports (components/time-report.tsx) and the operations
-   dashboard with the maintenance banner (components/admin-operations.tsx,
-   components/maintenance-banner.tsx) ---------- */
+/* ---------- Time reports (modules/timetracking/ui/time-report.tsx) and the operations
+   dashboard with the maintenance banner (modules/admin/ui/admin-operations.tsx,
+   modules/admin/ui/maintenance-banner.tsx) ---------- */
 .time-report .time-report-bar {
   flex-wrap: wrap;
   justify-content: flex-start;
@@ -36029,7 +36029,7 @@ html.hide-keyboard-fab-shown .modal {
   }
 }
 /* ===== Presentation mode, presenter view, split view and editable
-   keyboard shortcuts (components/presentation.tsx, presenter-view.tsx,
+   keyboard shortcuts (modules/documents/ui/presentation.tsx, presenter-view.tsx,
    split-pane.tsx, keyboard-shortcuts.tsx). ===== */
 /* Presentation: the slide is laid out at a fixed width and scaled to fit. */
 .presentation {
@@ -36166,7 +36166,7 @@ html.hide-keyboard-fab-shown .modal {
   background: var(--border);
 }
 /* All slides for printing: off screen in the app, one landscape page each
-   in the print copy (components/print-page.ts). */
+   in the print copy (modules/import-export/ui/print-page.ts). */
 body:not(.print-view) .presentation-print {
   position: fixed;
   top: 0;
@@ -36335,7 +36335,7 @@ body:not(.print-view) .presentation-print {
 .split-row.split-active .split-primary {
   flex: 0 0 calc(var(--split, 50%) - 4px);
 }
-/* Tabs (#279, components/frame-tabs.tsx): one bar per frame, from two tabs on. */
+/* Tabs (#279, modules/app-shell/ui/frame-tabs.tsx): one bar per frame, from two tabs on. */
 .frame-tabs {
   display: flex;
   flex: none;
@@ -36618,9 +36618,9 @@ html.split-resizing * {
 .split-row.split-active .document-outline {
   display: none;
 }
-/* A page in the middle (#859, components/center-page.tsx): a large window
+/* A page in the middle (#859, modules/app-shell/ui/center-page.tsx): a large window
    over the page one is on – most of the height, the page's own layout
-   inside (components/split-pane.tsx, variant "center"); the dialog is the
+   inside (modules/app-shell/ui/split-pane.tsx, variant "center"); the dialog is the
    scroll box. On phones it fills the screen. */
 .modal.center-page {
   width: min(980px, calc(100% - 48px));
@@ -36735,7 +36735,7 @@ html.split-resizing * {
   width: auto;
   height: 45%;
 }
-/* Stacked (#910, lib/split-layout.ts): the frames top and bottom, --split the
+/* Stacked (#910, modules/app-shell/split-layout.ts): the frames top and bottom, --split the
    upper one's share of the height; each scrolls on its own. */
 .split-row.split-stacked {
   flex-direction: column;
@@ -36889,9 +36889,9 @@ html.split-resizing.split-resizing-stacked * {
 }
 /* ===== End of presentation, split view and shortcuts. ===== */
 
-/* Block extensions (components/plugin-block.ts, components/plugin-settings.tsx)
+/* Block extensions (modules/marketplace/ui/plugin-block.ts, modules/marketplace/ui/plugin-settings.tsx)
    and the look and custom domain of publications
-   (components/publication-domain.tsx, components/public-page.tsx). */
+   (modules/publishing/ui/publication-domain.tsx, modules/publishing/ui/public-page.tsx). */
 .plugin-block {
   margin: 8px 0;
 }
@@ -36974,7 +36974,7 @@ html.split-resizing.split-resizing-stacked * {
   font-size: 14px;
   text-align: center;
 }
-/* ===== End-to-end encrypted spaces (components/e2ee.tsx, encrypted-editor.tsx). ===== */
+/* ===== End-to-end encrypted spaces (modules/auth/ui/e2ee.tsx, encrypted-editor.tsx). ===== */
 .e2ee-gate {
   display: flex;
   flex-direction: column;
@@ -37143,7 +37143,7 @@ html.split-resizing.split-resizing-stacked * {
 }
 /* ===== End of end-to-end encrypted spaces. ===== */
 
-/* ===== Imports from Confluence, Evernote, Google Docs, Microsoft Word and Obsidian (components/import-sources.tsx). ===== */
+/* ===== Imports from Confluence, Evernote, Google Docs, Microsoft Word and Obsidian (modules/import-export/ui/import-sources.tsx). ===== */
 .import-sources-progress {
   display: flex;
   align-items: center;
@@ -37260,7 +37260,7 @@ html.split-resizing.split-resizing-stacked * {
   height: 18px;
   margin-top: 1px;
 }
-/* Notion through its API (components/import-notion.tsx): the shared
+/* Notion through its API (modules/import-export/ui/import-notion.tsx): the shared
    pages and databases to choose from. */
 .import-notion {
   margin-top: 10px;
@@ -37292,7 +37292,7 @@ html.split-resizing.split-resizing-stacked * {
   color: var(--muted);
   font-size: 12px;
 }
-/* BookStack through its API (components/import-bookstack.tsx): shelves
+/* BookStack through its API (modules/import-export/ui/import-bookstack.tsx): shelves
    with their books below them, then the books on no shelf. */
 .import-bookstack > .ws-form {
   margin-top: 12px;
@@ -37310,9 +37310,9 @@ html.split-resizing.split-resizing-stacked * {
 }
 /* ===== End of imports from other tools. ===== */
 
-/* ===== Administration sections (components/settings/admin/*): the status
+/* ===== Administration sections (modules/settings/ui/admin/*): the status
    line at the top, lists of users and workspaces, the user sheet. Built on
-   the setting groups of components/settings-ui.tsx. ===== */
+   the setting groups of modules/settings/ui/settings-ui.tsx. ===== */
 .admin-status {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -37441,7 +37441,7 @@ html.split-resizing.split-resizing-stacked * {
 .admin-details[open] > summary {
   margin-bottom: 8px;
 }
-/* Administration → Push-Benachrichtigungen (components/settings/admin/push.tsx). */
+/* Administration → Push-Benachrichtigungen (modules/settings/ui/admin/push.tsx). */
 .push-status-value,
 .push-status-links {
   display: inline-flex;
@@ -37748,7 +37748,7 @@ html.split-resizing.split-resizing-stacked * {
   white-space: normal;
 }
 
-/* ===== Workspace settings (components/settings/user/workspace, members,
+/* ===== Workspace settings (modules/settings/ui/user/workspace, members,
    groups, spaces, extensions, data, time and their panels): lists of
    items inside setting groups, small forms with visible labels, file
    buttons, the bottom sheet on phones. Prefix ws-. ===== */
@@ -37821,7 +37821,7 @@ html.split-resizing.split-resizing-stacked * {
   font-size: 11.5px;
   font-weight: 500;
 }
-/* "Formatierungsleiste anpassen" (#292, components/settings/user/
+/* "Formatierungsleiste anpassen" (#292, modules/settings/ui/user/
    toolbar-layout-editor.tsx): the toolbar's buttons as a list to show or
    hide, drag or move up and down, with dividers between groups. */
 .toolbar-layout {
@@ -37920,7 +37920,7 @@ html.split-resizing.split-resizing-stacked * {
   overflow-wrap: anywhere;
 }
 /* "Symbole unten in der Seitenleiste" (#589,
-   components/settings/user/sidebar-tools-settings.tsx): the symbols with a
+   modules/settings/ui/user/sidebar-tools-settings.tsx): the symbols with a
    checkbox each, in columns as wide as the names need. */
 .sidebar-tools-choice {
   display: grid;
@@ -38239,7 +38239,7 @@ label.ws-search input {
   justify-content: flex-end;
   padding: 0 22px 10px;
 }
-/* SSO groups → role and group (components/sso-mappings.tsx), in the
+/* SSO groups → role and group (modules/auth/ui/sso-mappings.tsx), in the
    administration and in Groups & permissions: the fields in a grid that
    follows the card's width (one column on phones, two, then all in one
    row), the add button below them on the left; the mappings as a table
@@ -38522,7 +38522,7 @@ label.ws-search input {
   }
 }
 /* ===== End of workspace settings. ===== */
-/* ===== Notebooks (components/notebook) and drawing blocks (components/ink/draw-block.tsx). ===== */
+/* ===== Notebooks (modules/notebooks/ui) and drawing blocks (modules/notebooks/ui/ink/draw-block.tsx). ===== */
 .page-content.notebook-page {
   max-width: none;
 }
@@ -38930,7 +38930,7 @@ label.ws-search input {
 }
 
 /* Page overview, contents, links and presenting of notebooks
-   (components/notebook/notebook-overview.tsx, notebook-outline.tsx,
+   (modules/notebooks/ui/notebook-overview.tsx, notebook-outline.tsx,
    sheet-links.tsx, notebook-presentation.tsx). */
 .notebook-body {
   position: relative;
@@ -39846,7 +39846,7 @@ label.ws-search input {
   font-size: 13px;
   line-height: normal;
 }
-/* The hovering Apple Pencil (#315, components/ink/pen-hover.ts): iPadOS
+/* The hovering Apple Pencil (#315, modules/notebooks/ui/ink/pen-hover.ts): iPadOS
    reports (hover: none), so the control under the pen is marked by script
    – clearly, without the sticky hover a finger would leave. */
 .ink-block .ink-toolbar button.is-pen-hover:not(:disabled) {
@@ -39952,7 +39952,7 @@ label.ws-search input {
   outline: none;
 }
 /* The touch shield around a drawing block being edited with pen or finger
-   (components/ink/touch-shield.tsx): four panels around the block's
+   (modules/notebooks/ui/ink/touch-shield.tsx): four panels around the block's
    rectangle (--hole-*, window coordinates) swallow the resting hand. Over
    the top bar, sidebar and tab bar, under modals. */
 .ink-shield {
@@ -40077,7 +40077,7 @@ label.ws-search input {
   }
 }
 
-/* ---------- Start page (components/home) ----------
+/* ---------- Start page (modules/home/ui) ----------
    A grid of widgets: 4 columns where there is room, 3, 2, and one on
    phones – measured on the content's own width (container queries), so
    the sidebar and split view count. Widgets are cards, except the greeting,
@@ -40087,7 +40087,7 @@ label.ws-search input {
   --home-gap: 20px;
   --home-pad: 18px;
 }
-/* A reload on another place than the start page (lib/route-pending.ts):
+/* A reload on another place than the start page (modules/app-shell/route-pending.ts):
    the server rendered the start page, which never shows – a placeholder of
    the coming place lies over it until the app draws that place and removes
    <html data-route-pending>. Should the app's scripts never get there, the
@@ -41080,7 +41080,7 @@ html[data-route-pending] .mobile-tab[aria-current="page"] > span:last-child {
   }
 }
 /* The test notification in Settings → Notifications → Push
-   (components/push-test.tsx): the button, then one line per device. */
+   (modules/notifications/ui/push-test.tsx): the button, then one line per device. */
 .push-test {
   display: grid;
   gap: 10px;
@@ -41186,7 +41186,7 @@ html[data-route-pending] .mobile-tab[aria-current="page"] > span:last-child {
   color: #f2c27a;
 }
 /* ==========================================================================
-   Feeling instant (components/toast.tsx, components/skeleton.tsx)
+   Feeling instant (modules/ui/ui/toast.tsx, modules/ui/ui/skeleton.tsx)
    - .toast-live: the two live regions of the toast (polite / assertive);
      they take no room, the toast inside is fixed as before.
    - .toast-undo: "… gelöscht · Rückgängig" with the shortcut on the button.
@@ -41629,7 +41629,7 @@ html[data-route-pending] .mobile-tab[aria-current="page"] > span:last-child {
     padding: 0 8px;
   }
 }
-/* AI on whiteboards and notes → records (components/whiteboard/ai-panel.tsx). */
+/* AI on whiteboards and notes → records (modules/whiteboards/ui/ai-panel.tsx). */
 .wb-ai-dialog .wb-ai-body,
 .wb-ai-dialog .wb-ai-body form {
   display: grid;
@@ -41808,7 +41808,7 @@ html[data-route-pending] .mobile-tab[aria-current="page"] > span:last-child {
     display: none;
   }
 }
-/* Who is here (Administration → Users, components/settings/admin/users.tsx):
+/* Who is here (Administration → Users, modules/settings/ui/admin/users.tsx):
    a dot – green while in use, amber while open but idle (with how long),
    grey when closed – and the time. The green dot breathes. */
 .presence {
@@ -41933,13 +41933,13 @@ html[data-route-pending] .mobile-tab[aria-current="page"] > span:last-child {
   }
 }
 
-/* Find on the page (components/find-in-page.tsx). */
+/* Find on the page (modules/app-shell/ui/find-in-page.tsx). */
 .find-bar {
   position: fixed;
   z-index: 60;
   /* Below the top bar, so sharing and the page menu stay reachable – also
      when banners push it down (#706): its bottom edge is set from script
-     (components/find-in-page.tsx); never into the safe area. */
+     (modules/app-shell/ui/find-in-page.tsx); never into the safe area. */
   top: calc(max(var(--topbar-bottom, calc(57px + var(--safe-top, 0px))), var(--safe-top, 0px)) + 5px);
   right: calc(16px + var(--safe-right, 0px));
   display: flex;
@@ -41996,7 +41996,7 @@ html[data-route-pending] .mobile-tab[aria-current="page"] > span:last-child {
   color: var(--find-current-fg);
 }
 
-/* Banners to click away once (components/instance-banners.tsx). */
+/* Banners to click away once (modules/admin/ui/instance-banners.tsx). */
 .instance-banners {
   display: grid;
 }
@@ -42140,7 +42140,7 @@ html[data-route-pending] .mobile-tab[aria-current="page"] > span:last-child {
   resize: vertical;
 }
 
-/* ---------- Administration → Sicherheit (components/settings/admin/security-center.tsx) ---------- */
+/* ---------- Administration → Sicherheit (modules/settings/ui/admin/security-center.tsx) ---------- */
 .security-center {
   display: grid;
   gap: 18px;
@@ -42621,7 +42621,7 @@ html[data-route-pending] .mobile-tab[aria-current="page"] > span:last-child {
   }
 }
 
-/* ---------- Settings → Sicherheitscheck (components/settings/user/security.tsx) ---------- */
+/* ---------- Settings → Sicherheitscheck (modules/settings/ui/user/security.tsx) ---------- */
 .my-security {
   display: grid;
   gap: 18px;
@@ -42714,7 +42714,7 @@ html[data-route-pending] .mobile-tab[aria-current="page"] > span:last-child {
   }
 }
 
-/* Chat apps (components/messenger-settings.tsx): one row per connection,
+/* Chat apps (modules/notifications/ui/messenger-settings.tsx): one row per connection,
    the form of a new one below; the link for the instance's Telegram bot. */
 .messenger-target-detail {
   display: grid;
@@ -42798,7 +42798,7 @@ html[data-route-pending] .mobile-tab[aria-current="page"] > span:last-child {
   font-size: var(--text-sm-plus);
 }
 /* Export / import of the limits (Administration → Grenzen & Aufbewahrung,
-   components/settings/admin/limits-file.tsx). */
+   modules/settings/ui/admin/limits-file.tsx). */
 .setting-row.limits-file {
   gap: 10px;
 }
@@ -42838,7 +42838,7 @@ html[data-route-pending] .mobile-tab[aria-current="page"] > span:last-child {
 .limits-file-notes {
   color: var(--muted);
 }
-/* Folding headings (#71, lib/heading-folds-plugin.ts): the arrow before a
+/* Folding headings (#71, modules/documents/heading-folds-plugin.ts): the arrow before a
    top-level heading – left of the block handle while editing, in the
    handle's place while reading, on the right in right-to-left text – and
    the folded parts hidden on screen only: printing shows everything.
@@ -42922,7 +42922,7 @@ html[data-route-pending] .mobile-tab[aria-current="page"] > span:last-child {
   background: var(--surface);
 }
 /* Touch: the block menu and the outline copy the link. The editor leaves
-   the symbol out there (lib/block-ids-plugin.ts, #789); this covers a
+   the symbol out there (modules/documents/block-ids-plugin.ts, #789); this covers a
    pointer that changes while the page is open. */
 @media (pointer: coarse) {
   .heading-link {
@@ -43022,7 +43022,7 @@ html[data-route-pending] .mobile-tab[aria-current="page"] > span:last-child {
 }
 
 /* Record templates: "Vorlage anwenden" and the placeholder menu
-   (components/apply-template.tsx, components/placeholder-menu.tsx). */
+   (modules/databases/ui/apply-template.tsx, modules/templates/ui/placeholder-menu.tsx). */
 .apply-template {
   display: grid;
   gap: 14px;
@@ -43058,8 +43058,8 @@ html[data-route-pending] .mobile-tab[aria-current="page"] > span:last-child {
   font-size: 13px;
 }
 /* ---------- Sign-in methods, connecting SSO, merging accounts (#101,
-   components/sign-in-methods.tsx, components/link-account.tsx,
-   components/settings/admin/users.tsx) ---------- */
+   modules/auth/ui/sign-in-methods.tsx, modules/auth/ui/link-account.tsx,
+   modules/settings/ui/admin/users.tsx) ---------- */
 .sign-in-note {
   margin: 0;
 }
@@ -43219,7 +43219,7 @@ html.native-app body {
   touch-action: pan-x pan-y;
 }
 
-/* The workflow button on a page (lib/workflow-button-node.ts, docs/specs/workflows.md §10.8); here, not in workflow.css, because it sits in documents. */
+/* The workflow button on a page (modules/workflows/workflow-button-node.ts, docs/specs/workflows.md §10.8); here, not in workflow.css, because it sits in documents. */
 .workflow-button-block {
   display: flex;
   flex-direction: column;
@@ -43260,8 +43260,8 @@ html.native-app body {
   border-radius: 8px;
 }
 
-/* ---------- Notebooks: pictures, stickers, own paper (components/ink/ink-picture.tsx,
-   components/notebook/notebook-insert.tsx, sticker-panel.tsx, custom-paper.tsx) ---------- */
+/* ---------- Notebooks: pictures, stickers, own paper (modules/notebooks/ui/ink/ink-picture.tsx,
+   modules/notebooks/ui/notebook-insert.tsx, sticker-panel.tsx, custom-paper.tsx) ---------- */
 .ink-image-frame {
   position: absolute;
   box-sizing: border-box;
@@ -43564,7 +43564,7 @@ html.native-app body {
 .notebook-template-chosen .notebook-pdf {
   position: static;
 }
-/* ---------- Ink: shapes and the ruler (components/ink/shape-editor.tsx,
+/* ---------- Ink: shapes and the ruler (modules/notebooks/ui/ink/shape-editor.tsx,
    ink-ruler.tsx, shape-toolbar.tsx) ---------- */
 .ink-layer > svg.ink-ruler-layer,
 .ink-layer > svg.ink-shape-edit {
@@ -43741,8 +43741,8 @@ html.native-app body {
   stroke: #1d1c23;
 }
 
-/* ===== Sign-in: split layout (components/auth-layout.tsx) and the fastest
-   way first (components/login.tsx). Phones and narrow windows show one
+/* ===== Sign-in: split layout (modules/auth/ui/auth-layout.tsx) and the fastest
+   way first (modules/auth/ui/login.tsx). Phones and narrow windows show one
    column: the mark and the greeting above, the ways at the bottom in reach
    of the thumb. From 960 px a panel in Flowplan's colours takes the left
    45 % with the logo and one line; the column sits centred on the right. */
@@ -44081,7 +44081,7 @@ html.native-app body {
     box-shadow: none;
   }
 }
-/* The other pages before signing in (components/auth-screen.tsx, #737):
+/* The other pages before signing in (modules/auth/ui/auth-screen.tsx, #737):
    the sign-in's column. A heading that is a whole sentence is set smaller
    than the greeting; text in the column reads like the lines under it. */
 .login-head h1[data-long] {
@@ -44099,7 +44099,7 @@ html.native-app body {
   margin: 0;
 }
 
-/* ---- Meeting block (#199, components/meeting-block.tsx) ---- */
+/* ---- Meeting block (#199, modules/meetings/ui/meeting-block.tsx) ---- */
 .meeting-block {
   position: relative;
   margin: 12px 0;
@@ -44896,7 +44896,7 @@ sup.meeting-cite:hover,
   }
 }
 
-/* The path of the open page in the top bar (#231, components/page-breadcrumb.tsx):
+/* The path of the open page in the top bar (#231, modules/documents/ui/page-breadcrumb.tsx):
    ancestors, database and record as links; "…" folds the middle. */
 .breadcrumb a.breadcrumb-workspace {
   color: var(--muted);
@@ -45062,7 +45062,7 @@ a.favorite-nav.selected {
   color: var(--text);
 }
 
-/* ---------- Settings levels (#294, components/settings-level.tsx) ----------
+/* ---------- Settings levels (#294, modules/settings/ui/settings-level.tsx) ----------
    The mark of a setting's level: shape and colour together – a green circle
    (Einsteiger), a yellow diamond (Normal), a red triangle (Experte) – with
    the name as label and tooltip. Colours keep 3:1 against the background in
@@ -45218,7 +45218,7 @@ a.favorite-nav.selected {
   }
 }
 
-/* ---------- Password fields with an eye button (components/password-input.tsx, #372) ---------- */
+/* ---------- Password fields with an eye button (modules/ui/ui/password-input.tsx, #372) ---------- */
 .password-field {
   position: relative;
   display: block;
@@ -45256,7 +45256,7 @@ a.favorite-nav.selected {
 .password-field > input::-ms-reveal {
   display: none;
 }
-/* The published timeline (components/public-timeline.tsx): links instead
+/* The published timeline (modules/publishing/ui/public-timeline.tsx): links instead
    of buttons, otherwise the app's layout. */
 .public-timeline-app a.timeline-name,
 .public-timeline-app a.timeline-range-body {
@@ -45272,7 +45272,7 @@ a.favorite-nav.selected {
 .public-timeline-app a:is(.timeline-name, .timeline-range-body):hover {
   text-decoration: underline;
 }
-/* "Standardwert" in a property's settings (#411, components/field-default-editor.tsx). */
+/* "Standardwert" in a property's settings (#411, modules/databases/ui/field-default-editor.tsx). */
 .field-default {
   display: grid;
   gap: 8px;
@@ -45295,7 +45295,7 @@ a.favorite-nav.selected {
 }
 
 /* Marked for deletion while the address is unconfirmed (#436,
-   components/unconfirmed-deletion-notice.tsx). */
+   modules/auth/ui/unconfirmed-deletion-notice.tsx). */
 .unconfirmed-deletion-banner {
   display: flex;
   flex-wrap: wrap;
@@ -45321,7 +45321,7 @@ a.favorite-nav.selected {
   padding: 6px 12px;
   font-size: 13px;
 }
-/* "Pflichtfeld" (#443, components/field-required.tsx): the switch in a
+/* "Pflichtfeld" (#443, modules/databases/ui/field-required.tsx): the switch in a
    property's settings, the mark of a required property without a value,
    the refused clearing of a cell and the empty group that needs values. */
 :root {
@@ -45420,7 +45420,7 @@ td > span > .required-missing:only-child {
     max-width: none;
   }
 }
-/* The workspace as a library (#564, components/settings/user/workspace-library.tsx):
+/* The workspace as a library (#564, modules/settings/ui/user/workspace-library.tsx):
    the places' heading, the question when it is switched on, and the note in
    a space's settings while the workspace overrides its choice. */
 .setting-rows > .setting-note.ws-library-places {
@@ -45451,8 +45451,8 @@ td > span > .required-missing:only-child {
 /* ---------- My tasks: all workspaces and the board (#564) ----------
    "Filter (n)" and "Liste / Board" in one row (#612), the chips of the
    filters set and the workspace chips below them; a small workspace
-   label after the text of every task (components/my-tasks.tsx). The board
-   (components/my-tasks-board.tsx): one column per due group, side by side;
+   label after the text of every task (modules/tasks/ui/my-tasks.tsx). The board
+   (modules/tasks/ui/my-tasks-board.tsx): one column per due group, side by side;
    on phones the columns scroll sideways, one and a bit in view. */
 .my-tasks-modes {
   margin-bottom: 12px;
@@ -45473,7 +45473,7 @@ td > span > .required-missing:only-child {
   padding: 0 14px;
   font-size: var(--text-md);
 }
-/* "Suchen …" (#865, components/my-tasks.tsx): a field as tall as "Filter"
+/* "Suchen …" (#865, modules/tasks/ui/my-tasks.tsx): a field as tall as "Filter"
    in the same row; on phones a button that opens it on a row of its own. */
 .my-tasks-search {
   display: inline-flex;
@@ -45921,7 +45921,7 @@ td > span > .required-missing:only-child {
   border-radius: 8px;
   background: var(--blue-light);
 }
-/* Files uploaded as pages (#569, components/file-page-uploads.tsx): one
+/* Files uploaded as pages (#569, modules/files/ui/file-page-uploads.tsx): one
    line per file at the window's bottom corner, in the look of the upload
    placeholders of documents (#561). */
 .file-page-uploads {
@@ -45988,7 +45988,7 @@ td > span > .required-missing:only-child {
 }
 
 /* ---------- Properties of task records in My tasks (#820,
-   components/task-properties.tsx) ---------- */
+   modules/tasks/ui/task-properties.tsx) ---------- */
 /* Below the record's title and meta, in the column of the title (the row)
    or under the card's meta; the chips are those of the board's cards
    (.card-properties). */

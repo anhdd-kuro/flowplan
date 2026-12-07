@@ -10,19 +10,19 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 import { ankiPackage, sampleFixture, BASIC, CLOZE, OCCLUSION, REVERSED, TYPED, VOCAB, PNG } from "./helpers/anki-fixture";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-anki-"));
-const { id, run, one, all } = await import("../lib/db");
-const { command, database, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { readAnkiPackage, protoFields } = await import("../lib/importers/anki-read");
-const { ankiKind, suggestNotetype, planAnki, sanitizeAnkiHtml, ankiDocumentHtml, ankiText, templateRefs, cardSub } = await import("../lib/importers/anki");
-const { importFromSource } = await import("../lib/importers");
-const { studyQueue, studyAnkiExport } = await import("../lib/study");
-const { ankiFieldHtml } = await import("../lib/study-anki-export");
-const { ankiOptionsSchema } = await import("../lib/anki-mapping");
+const { id, run, one, all } = await import("../modules/platform/db");
+const { command, database, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { readAnkiPackage, protoFields } = await import("../modules/import-export/importers/anki-read");
+const { ankiKind, suggestNotetype, planAnki, sanitizeAnkiHtml, ankiDocumentHtml, ankiText, templateRefs, cardSub } = await import("../modules/import-export/importers/anki");
+const { importFromSource } = await import("../modules/import-export/importers");
+const { studyQueue, studyAnkiExport } = await import("../modules/study/study");
+const { ankiFieldHtml } = await import("../modules/study/study-anki-export");
+const { ankiOptionsSchema } = await import("../modules/study/anki-mapping");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();
@@ -86,7 +86,7 @@ test("a legacy package: decks as databases, sub-decks as Deck, media, tags and t
   assert.equal(pkg.notes.length, 8);
   assert.equal(pkg.media.size, 3);
   const preview = await importFromSource(owner, wid, space, { name: "Sprachen.apkg", bytes }, { dryRun: true });
-  const anki = (preview as unknown as { anki: import("../lib/anki-mapping").AnkiPreview }).anki;
+  const anki = (preview as unknown as { anki: import("../modules/study/anki-mapping").AnkiPreview }).anki;
   assert.deepEqual(anki.decks.map((d) => [d.name, d.notes, d.subdecks]), [
     ["Spanisch", 4, ["Lektion 1"]],
     ["Biologie", 4, []],
@@ -229,7 +229,7 @@ test("the .apkg export reads back as the same cards", async () => {
 // Anki versions, the learning state per mask, and back as Anki's note type.
 test("image occlusion: masks, groups, pixels, the learning state and the export", async () => {
   const { diagramPng } = await import("./helpers/png");
-  const { occludedImages, occlusionTargets } = await import("../lib/study-occlusion");
+  const { occludedImages, occlusionTargets } = await import("../modules/study/study-occlusion");
   const start = Date.UTC(2026, 9, 1, 8);
   const fixture = {
     notetypes: [OCCLUSION],
@@ -338,7 +338,7 @@ test("sub-decks as databases of their own (#341) and suspended new cards", async
   };
   const bytes = await ankiPackage(fixture);
   const preview = await importFromSource(owner, wid2, space2, { name: "Sammlung.apkg", bytes }, { dryRun: true });
-  const anki = (preview as unknown as { anki: import("../lib/anki-mapping").AnkiPreview }).anki;
+  const anki = (preview as unknown as { anki: import("../modules/study/anki-mapping").AnkiPreview }).anki;
   assert.deepEqual(anki.decks.map((d) => [d.name, d.notes, d.subdecks]), [
     ["Sprachen", 3, ["Spanisch", "Spanisch::Lektion 1"]],
     ["Physik", 1, []],
@@ -384,7 +384,7 @@ test("sub-decks as databases of their own (#341) and suspended new cards", async
   const queue = (await studyQueue(owner, { pageId: lessonId, zone, limit: 50 })) as { total: number; cards: { rowId: string }[] };
   assert.equal(queue.total, 1, "only perro");
   assert.ok(!queue.cards.some((c) => c.rowId === gato));
-  const { studyStats } = await import("../lib/study-stats");
+  const { studyStats } = await import("../modules/study/study-stats");
   const stats = (await studyStats(owner, { pageId: lessonId, zone })) as { states: { new: number; suspended: number } };
   assert.deepEqual([stats.states.new, stats.states.suspended], [1, 1]);
   // Rated anyway (the API) and undone: the suspension stays.
@@ -399,7 +399,7 @@ test("sub-decks as databases of their own (#341) and suspended new cards", async
 
 test("schema 105: an older card_states takes suspended new cards (state 0)", async () => {
   const { DatabaseSync } = await import("node:sqlite");
-  const { migrateSuspendedNewCards } = await import("../lib/db");
+  const { migrateSuspendedNewCards } = await import("../modules/platform/db");
   const d = new DatabaseSync(":memory:");
   d.exec(`CREATE TABLE users(id TEXT PRIMARY KEY); CREATE TABLE workspaces(id TEXT PRIMARY KEY); CREATE TABLE pages(id TEXT PRIMARY KEY);
     CREATE TABLE members(workspace_id TEXT,user_id TEXT,PRIMARY KEY(workspace_id,user_id));

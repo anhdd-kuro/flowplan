@@ -1,4 +1,4 @@
-// An indented list (lib/list-indent.ts) keeps its indent wherever the
+// An indented list (modules/documents/list-indent.ts) keeps its indent wherever the
 // document goes, as an indented paragraph does: the shared Yjs document,
 // the sanitizer of published and pasted HTML, the HTML export; Markdown
 // names it among what it cannot hold.
@@ -9,9 +9,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as Y from "yjs";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-list-indent-"));
-const { cleanHtml, htmlState, stateHtml } = await import("../lib/document-server");
-const { markdownSource } = await import("../lib/markdown");
-const { documentXhtml } = await import("../lib/export-xhtml");
+const { cleanHtml, htmlState, stateHtml } = await import("../modules/documents/document-server");
+const { markdownSource } = await import("../modules/import-export/markdown");
+const { documentXhtml } = await import("../modules/import-export/export-xhtml");
 
 const LISTS =
   '<ul data-indent="1"><li><p>bullet</p></li></ul>' +

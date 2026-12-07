@@ -4,16 +4,16 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-mobile-"));
-const { id, one, run } = await import("../lib/db");
-const { command, bootstrap, database } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { htmlState } = await import("../lib/document-server");
-const { flushPushQueue, PushGoneError } = await import("../lib/push");
+const { id, one, run } = await import("../modules/platform/db");
+const { command, bootstrap, database } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { htmlState } = await import("../modules/documents/document-server");
+const { flushPushQueue, PushGoneError } = await import("../modules/notifications/push");
 const { registerMobileDevice, unregisterMobileDevice, unregisterByDeviceToken, identityFromDeviceToken, mobileSummary } = await import(
-  "../lib/mobile-devices"
+  "../modules/mobile/mobile-devices"
 );
 
 async function account(name: string) {
@@ -144,7 +144,7 @@ test("notifications reach the app through Expo, with the badge and without conte
   const page = (await bootstrap(owner.user, wid)).pages[0];
   const token = pushToken();
   await registerMobileDevice(reader.user, reader.token, { installationId: randomUUID(), platform: "ios", pushToken: token });
-  // Comments reach the page's followers (lib/comment-recipients.ts).
+  // Comments reach the page's followers (modules/comments/comment-recipients.ts).
   await command(reader.user, { action: "page.follow", pageId: page.id, follow: true });
   await command(owner.user, { action: "comment.create", pageId: page.id, body: "Confidential document text" });
   const sent: { to: string; body: string; badge: number; data: { url: string } }[] = [];

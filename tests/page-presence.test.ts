@@ -3,14 +3,14 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity, Page } from "../lib/types";
+import type { Identity, Page } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-page-presence-"));
-const { id, run, one, writeGeneration, transaction } = await import("../lib/db");
-const { purgePages } = await import("../lib/workspace-lifecycle");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap, pageData } = await import("../lib/api");
-const { withReadMemo } = await import("../lib/read-memo");
-const { notePresence, pagePresence, PRESENT_MS } = await import("../lib/page-presence");
+const { id, run, one, writeGeneration, transaction } = await import("../modules/platform/db");
+const { purgePages } = await import("../modules/workspaces/workspace-lifecycle");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap, pageData } = await import("../modules/platform/api");
+const { withReadMemo } = await import("../modules/platform/read-memo");
+const { notePresence, pagePresence, PRESENT_MS } = await import("../modules/documents/page-presence");
 
 // Who has a page open (#383): kept in memory, no write per page GET; in
 // cluster mode also in the presence table, at most every 15 s.
@@ -85,7 +85,7 @@ test("cluster mode: the table as well, at most every 15 s", async () => {
 });
 
 test("a tab with the live signal still asks for its page within the presence window", async () => {
-  // components/use-workspace-signals.ts: the bootstrap every 60 s, the page every 30 s.
-  const { PRESENCE_REFRESH_MS } = await import("../components/use-workspace-signals");
+  // modules/app-shell/ui/use-workspace-signals.ts: the bootstrap every 60 s, the page every 30 s.
+  const { PRESENCE_REFRESH_MS } = await import("../modules/app-shell/ui/use-workspace-signals");
   assert.ok(PRESENCE_REFRESH_MS < PRESENT_MS, "the person stays present between refreshes");
 });

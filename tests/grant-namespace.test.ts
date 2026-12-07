@@ -7,15 +7,15 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-grant-namespace-"));
-const { id, run, one, all, db } = await import("../lib/db");
-const { command, pageData, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { requirePage, spaceRole } = await import("../lib/permissions");
-const { makeSpaceEncrypted } = await import("../lib/e2ee-server");
-const { runDataSteps, GRANT_KINDS_STEP } = await import("../lib/data-steps");
-const e2ee = await import("../lib/e2ee");
+const { id, run, one, all, db } = await import("../modules/platform/db");
+const { command, pageData, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { requirePage, spaceRole } = await import("../modules/workspaces/permissions");
+const { makeSpaceEncrypted } = await import("../modules/auth/e2ee-server");
+const { runDataSteps, GRANT_KINDS_STEP } = await import("../modules/platform/data-steps");
+const e2ee = await import("../modules/auth/e2ee");
 
 const onPostgres = /^postgres(ql)?:\/\//i.test(process.env.DATABASE_URL || "");
 
@@ -133,7 +133,7 @@ test("page grants (direct, inherited, by group) and space grants still work", as
   assert.equal(await status(() => requirePage(lea, victim, true)), 200);
   await act(alex, { action: "grant.set", resourceId: privateSpace, groupId: gid, role: "remove" });
   assert.equal(await status(() => requirePage(lea, victim)), 403);
-  // Sharing a page with a person (lib/page-share.ts).
+  // Sharing a page with a person (modules/workspaces/page-share.ts).
   await run("UPDATE users SET email_verified=1 WHERE id=?", lea.id);
   await act(alex, { action: "page.share", pageId: victim, email: lea.email, role: "viewer" });
   assert.deepEqual(await one("SELECT resource_kind,workspace_id FROM grants WHERE resource_id=? AND user_id=?", victim, lea.id), { resource_kind: "page", workspace_id: wsA });

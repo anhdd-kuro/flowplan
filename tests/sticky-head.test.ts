@@ -1,8 +1,8 @@
-// The sticky header row of database tables (#287, lib/sticky-head.ts): how
+// The sticky header row of database tables (#287, modules/databases/sticky-head.ts): how
 // far the header cells move down, and the line they stick to.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { stickLine, stickyHeadOffset } from "../lib/sticky-head";
+import { stickLine, stickyHeadOffset } from "../modules/databases/sticky-head";
 
 const offset = (headTop: number, line = 0, bodyEnd = headTop + 2000, headHeight = 36) =>
   stickyHeadOffset({ headTop, headHeight, bodyEnd, line });

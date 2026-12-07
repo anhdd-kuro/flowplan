@@ -75,7 +75,7 @@ test("an HTML file opens in a sandboxed preview: content shown, script not run",
     // Stored as a plain download, never as a page.
     expect(uploaded.mime).toBe("application/octet-stream");
     const data = await (await page.request.get(`/api/pages/${p.id}`)).json();
-    const { htmlState } = await import("../../lib/document-server");
+    const { htmlState } = await import("../../modules/documents/document-server");
     await command({
       action: "document.sync",
       workspaceId: boot.workspace.id,

@@ -3,15 +3,15 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-notion-html-"));
-const { all, one, run, id } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { bootstrap, rows } = await import("../lib/api");
-const { writeZip } = await import("../lib/archive");
-const { importZip } = await import("../lib/zip-import");
-const { notionHtmlPage, isNotionHtml } = await import("../lib/importers/notion-html");
-const { cleanHtml } = await import("../lib/document-server");
+const { all, one, run, id } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { bootstrap, rows } = await import("../modules/platform/api");
+const { writeZip } = await import("../modules/import-export/archive");
+const { importZip } = await import("../modules/import-export/zip-import");
+const { notionHtmlPage, isNotionHtml } = await import("../modules/import-export/importers/notion-html");
+const { cleanHtml } = await import("../modules/documents/document-server");
 
 // Notion's HTML export (#234): synthetic samples shaped like "Export →
 // HTML" (tests/fixtures/import/notion-html): every list item a list of its

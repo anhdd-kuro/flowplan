@@ -13,19 +13,19 @@ import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as Y from "yjs";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 import { docx, odp, odt, pptx, zip } from "./helpers/office-fixtures";
 import { diagramPng } from "./helpers/png";
 
 const dir = mkdtempSync(join(tmpdir(), "flowplan-office-preview-"));
 process.env.FLOWPLAN_DATA_DIR = dir;
-const { run, id } = await import("../lib/db");
-const { command, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { readableFile } = await import("../lib/file-access");
-const { readOffice, officePreviewLimit, officePreviewResponse, officeImageResponse, shownImages } = await import("../lib/office-preview");
-const files = await import("../lib/office-files");
-const { HttpError } = await import("../lib/auth");
+const { run, id } = await import("../modules/platform/db");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { readableFile } = await import("../modules/files/file-access");
+const { readOffice, officePreviewLimit, officePreviewResponse, officeImageResponse, shownImages } = await import("../modules/viewers/office-preview");
+const files = await import("../modules/viewers/office-files");
+const { HttpError } = await import("../modules/auth/auth");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();
@@ -337,7 +337,7 @@ test("published pages: the preview and its pictures have the checks of the publi
 });
 
 test("the document block survives cleaning and saving; only Flowplan files", async () => {
-  const { cleanHtml, htmlState, stateHtml } = await import("../lib/document-server");
+  const { cleanHtml, htmlState, stateHtml } = await import("../modules/documents/document-server");
   const fid = "0f5c6a1e-2b3c-4d5e-8f90-123456789abc";
   const block = `<div data-office-file="true" data-title="vortrag.pptx" class="office-block"><a href="/api/files/${fid}">vortrag.pptx</a></div>`;
   const clean = cleanHtml(`<p>Vorher</p>${block}<p>Nachher</p>`);

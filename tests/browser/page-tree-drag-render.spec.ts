@@ -1,7 +1,7 @@
 import { test, expect, type CDPSession, type Page } from "@playwright/test";
 
 // #777: dragging a page in the sidebar's tree. A new drop target re-renders
-// only the row it leaves and the row it enters (components/page-tree-row.tsx:
+// only the row it leaves and the row it enters (modules/app-shell/ui/page-tree-row.tsx:
 // memoized rows that read the target from a store; by the handle the target
 // is marked on the element without a render at all), the copy of the row
 // follows the finger while the row stays behind faded, the hints switch
@@ -215,7 +215,7 @@ test("phone: a held page follows the finger as a copy, the hints switch without 
   test.skip(info.project.name !== "mobile", "Touch screens.");
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  // The app's bridge, recording the haptics (lib/native-app.ts).
+  // The app's bridge, recording the haptics (modules/mobile/native-app.ts).
   await page.addInitScript(() => {
     const haptics: string[] = [];
     (window as unknown as { __haptics: string[] }).__haptics = haptics;

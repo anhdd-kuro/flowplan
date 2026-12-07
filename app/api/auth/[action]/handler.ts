@@ -1,11 +1,11 @@
-import { serverError } from "@/lib/request-context";
+import { serverError } from "@/modules/platform/request-context";
 import { z } from "zod";
-import { withRequestLocale } from "@/lib/content-locale";
-import { DEMO_MAX_MS, demoSessionExpiry, endDemo, startDemo } from "@/lib/demo";
-import { syncAvatar } from "@/lib/avatars";
-import { loginReturnPath } from "@/lib/page-location";
+import { withRequestLocale } from "@/modules/i18n/content-locale";
+import { DEMO_MAX_MS, demoSessionExpiry, endDemo, startDemo } from "@/modules/auth/demo";
+import { syncAvatar } from "@/modules/auth/avatars";
+import { loginReturnPath } from "@/modules/documents/page-location";
 import { after, NextResponse } from "next/server";
-import { dispatchPush } from "@/lib/push";
+import { dispatchPush } from "@/modules/notifications/push";
 import { cookies } from "next/headers";
 import * as oidc from "openid-client";
 import { randomBytes } from "node:crypto";
@@ -23,15 +23,15 @@ import {
   currentUser,
   endOtherSessions,
   HttpError,
-} from "@/lib/auth";
-import { one, run, transaction } from "@/lib/db";
-import { ensureWorkspace } from "@/lib/seed";
-import { syncSsoMemberships } from "@/lib/sso-mappings";
-import { command } from "@/lib/api";
-import { confirmsWithPassword, deleteOwnAccount } from "@/lib/account-deletion";
-import { sweepSpaceGitCopies } from "@/lib/space-git-export";
-import { directoryPasswordLogin } from "@/lib/ldap-auth";
-import type { User } from "@/lib/types";
+} from "@/modules/auth/auth";
+import { one, run, transaction } from "@/modules/platform/db";
+import { ensureWorkspace } from "@/modules/workspaces/seed";
+import { syncSsoMemberships } from "@/modules/auth/sso-mappings";
+import { command } from "@/modules/platform/api";
+import { confirmsWithPassword, deleteOwnAccount } from "@/modules/auth/account-deletion";
+import { sweepSpaceGitCopies } from "@/modules/import-export/space-git-export";
+import { directoryPasswordLogin } from "@/modules/auth/ldap-auth";
+import type { User } from "@/modules/shared/types";
 import {
   PENDING_LINK_SECONDS,
   cancelPending,
@@ -46,18 +46,18 @@ import {
   separateFromPending,
   startPendingLink,
   type OidcProfile,
-} from "@/lib/oidc-link";
-import { appSignInReportLine } from "@/lib/app-sign-in-report";
-import { DormantSignIn, dormantSignIn, isDormant, requestReactivation, useAccountLink } from "@/lib/dormant-accounts";
-import { readJsonLimited, readTextLimited } from "@/lib/request-body";
-import { provesApp } from "@/lib/app-devices";
-import { acceptWelcome } from "@/lib/account-create";
-import { refuseSsoOnly, removeIdentity, removePassword, signInOverview, ssoOnlyAccount } from "@/lib/identities";
-import { confirmStep, sessionStartedAt, stepUpMethods } from "@/lib/step-up";
-import { cancelEmailChange, cancelEmailChangeByLink, confirmEmailChange, emailChangeStatus, requestEmailChange } from "@/lib/email-change";
-import { portalAddress, proxyAuthConfig } from "@/lib/proxy-auth-config";
+} from "@/modules/auth/oidc-link";
+import { appSignInReportLine } from "@/modules/auth/app-sign-in-report";
+import { DormantSignIn, dormantSignIn, isDormant, requestReactivation, useAccountLink } from "@/modules/auth/dormant-accounts";
+import { readJsonLimited, readTextLimited } from "@/modules/platform/request-body";
+import { provesApp } from "@/modules/auth/app-devices";
+import { acceptWelcome } from "@/modules/auth/account-create";
+import { refuseSsoOnly, removeIdentity, removePassword, signInOverview, ssoOnlyAccount } from "@/modules/auth/identities";
+import { confirmStep, sessionStartedAt, stepUpMethods } from "@/modules/auth/step-up";
+import { cancelEmailChange, cancelEmailChangeByLink, confirmEmailChange, emailChangeStatus, requestEmailChange } from "@/modules/auth/email-change";
+import { portalAddress, proxyAuthConfig } from "@/modules/auth/proxy-auth-config";
 export const runtime = "nodejs";
-import { oidcConfig as config, oidcFailure } from "@/lib/oidc";
+import { oidcConfig as config, oidcFailure } from "@/modules/auth/oidc";
 import {
   changePassword,
   updateLocalProfile,
@@ -83,8 +83,8 @@ import {
   finishAppPasskeyRegistration,
   appPasskeyLinkStatus,
   APP_PASSKEY_LINK_MS,
-} from "@/lib/local-auth";
-import { appPasskeyLink } from "@/lib/app-passkey";
+} from "@/modules/auth/local-auth";
+import { appPasskeyLink } from "@/modules/auth/app-passkey";
 import {
   PENDING_MAX_AGE,
   afterPasskey,
@@ -96,10 +96,10 @@ import {
   regenerateRecoveryCodes,
   startTotpSetup,
   twoFactorStatus,
-} from "@/lib/two-factor";
-import { totpEnabled } from "@/lib/two-factor-policy";
-import { requestLocale } from "@/lib/i18n-server";
-import { translate } from "@/lib/i18n";
+} from "@/modules/auth/two-factor";
+import { totpEnabled } from "@/modules/auth/two-factor-policy";
+import { requestLocale } from "@/modules/i18n/i18n-server";
+import { translate } from "@/modules/i18n/i18n";
 import {
   createDesktopCode,
   desktopPage,
@@ -107,7 +107,7 @@ import {
   escapeHtml,
   isDesktopChallenge,
   redeemDesktopCode,
-} from "@/lib/desktop-sign-in";
+} from "@/modules/auth/desktop-sign-in";
 
 // The pending passkey ceremony of this browser (5 minutes).
 const WEBAUTHN_COOKIE = "flowplan_webauthn";
@@ -126,7 +126,7 @@ async function takeChallengeCookie() {
   jar.delete(WEBAUTHN_COOKIE);
   return token;
 }
-// A sign-in waiting for its second step (lib/two-factor.ts): a signed
+// A sign-in waiting for its second step (modules/auth/two-factor.ts): a signed
 // token, not a session, for five minutes and only for /api/auth.
 const PENDING_COOKIE = "flowplan_2fa";
 async function rememberPending(token: string) {
@@ -139,10 +139,10 @@ async function rememberPending(token: string) {
   });
 }
 // app: the desktop or mobile app proved this sign-in its own
-// (lib/app-devices.ts) – it then lasts as long as the app's.
+// (modules/auth/app-devices.ts) – it then lasts as long as the app's.
 async function signIn(userId: string, groups: string[], remember = false, app = false, authenticatedAt?: number | null) {
   const user = await one<{ disabled: number; disabled_reason: string | null }>("SELECT disabled,disabled_reason FROM users WHERE id=?", userId);
-  // Dormant (lib/dormant-accounts.ts): the credentials were right – no
+  // Dormant (modules/auth/dormant-accounts.ts): the credentials were right – no
   // session, the reactivation link goes out instead.
   if (isDormant(user)) throw await dormantSignIn(userId, await requestLocale());
   if (!user || user.disabled) throw new HttpError(403, "Dieses Konto ist deaktiviert.");
@@ -182,10 +182,10 @@ async function finishSsoSignIn(userId: string, sso: OidcProfile, remember: boole
 const LINK_COOKIE = "flowplan_link";
 // "Stay signed in on this device" from the sign-in form.
 const wantsRemember = (input: unknown) => !!input && typeof input === "object" && (input as { remember?: unknown }).remember === true;
-import { clientAddress } from "@/lib/client-address";
-import { groupsClaimMissing, groupsClaimName, recordSsoGroups } from "@/lib/sso-group-report";
-import { demoSignInAllowed } from "@/lib/e2e-build";
-import { SIGNED_OUT_HEADERS } from "@/lib/sign-out";
+import { clientAddress } from "@/modules/platform/client-address";
+import { groupsClaimMissing, groupsClaimName, recordSsoGroups } from "@/modules/auth/sso-group-report";
+import { demoSignInAllowed } from "@/modules/platform/e2e-build";
+import { SIGNED_OUT_HEADERS } from "@/modules/auth/sign-out";
 export const GET = withRequestLocale(handleGET);
 async function handleGET(
   req: Request,
@@ -246,7 +246,7 @@ async function handleGET(
         }),
       );
     }
-    // The desktop and mobile apps sign in through the browser (lib/desktop-sign-in.ts).
+    // The desktop and mobile apps sign in through the browser (modules/auth/desktop-sign-in.ts).
     // The browser does not reveal which app asked, so the pages name neither.
     if (action === "desktop") {
       const params = new URL(req.url).searchParams,
@@ -284,7 +284,7 @@ async function handleGET(
       const token = new URL(req.url).searchParams.get("token") || "";
       const jar = await cookies();
       // Only the browser that signed up keeps its password; elsewhere the
-      // owner sets one now (lib/local-auth.ts).
+      // owner sets one now (modules/auth/local-auth.ts).
       const confirmed = await verifyEmail(token, jar.get("flowplan_verify")?.value);
       if (confirmed?.setPassword) return NextResponse.redirect(new URL(`/reset?token=${confirmed.setPassword}&confirmed=1`, appUrl()));
       const userId = confirmed?.userId;
@@ -419,14 +419,14 @@ async function handlePOST(
     }
     await checkOrigin(req);
     // The app's sign-in page: a hand-off to the app that failed or went
-    // unanswered (lib/app-sign-in.ts, #109) – a line for whoever runs it.
+    // unanswered (modules/auth/app-sign-in.ts, #109) – a line for whoever runs it.
     if (action === "app-sign-in-report") {
       const line = appSignInReportLine(await readJsonLimited(req, 16_000).catch(() => null));
       if (line) console.warn(line);
       return new Response(null, { status: 204 });
     }
     if (action === "demo") {
-      // Development only – and the browser specs' own build (lib/e2e-build.ts).
+      // Development only – and the browser specs' own build (modules/platform/e2e-build.ts).
       if (!demoSignInAllowed())
         throw new HttpError(
           403,
@@ -506,11 +506,11 @@ async function handlePOST(
       // The desktop and mobile apps are a device of their own: they stay
       // signed in unless the instance says otherwise. Only the app holding
       // the verifier gets here – the hand-off is its proof
-      // (lib/app-devices.ts), for every app version.
+      // (modules/auth/app-devices.ts), for every app version.
       await signIn(handoff.userId, handoff.groups, true, await provesApp({ via: "handoff" }), handoff.authenticatedAt);
       return NextResponse.json({ ok: true });
     }
-    // Read with a limit (lib/request-body.ts): an oversized body is a 413,
+    // Read with a limit (modules/platform/request-body.ts): an oversized body is a 413,
     // anything unreadable an empty input as before.
     const body = () =>
       readJsonLimited(req, 64_000).catch((e) => {
@@ -555,7 +555,7 @@ async function handlePOST(
         await rememberPending(next.pending);
         return NextResponse.json({ ok: true, twoFactor: true });
       }
-      // In the app with its device key: as long as the app's (lib/app-devices.ts).
+      // In the app with its device key: as long as the app's (modules/auth/app-devices.ts).
       await signIn(userId, groups, wantsRemember(input), await provesApp({ via: "form", userId, input, agent }));
       return NextResponse.json({ ok: true });
     }
@@ -578,7 +578,7 @@ async function handlePOST(
       return NextResponse.json({ ok: true });
     }
     // The link of an account an administrator created (#433,
-    // lib/account-create.ts): the first password, then signed in.
+    // modules/auth/account-create.ts): the first password, then signed in.
     if (action === "welcome") {
       const input = await body();
       const { userId, groups } = await acceptWelcome(input, locale);
@@ -600,7 +600,7 @@ async function handlePOST(
     if (action === "email-cancel") {
       return NextResponse.json({ ok: true, cancelled: await cancelEmailChangeByLink(((await body()) as { token?: unknown }).token) });
     }
-    // ---- Dormant accounts (lib/dormant-accounts.ts): the links of the
+    // ---- Dormant accounts (modules/auth/dormant-accounts.ts): the links of the
     // e-mails (app/reactivate), and "Reaktivierung beantragen" after a
     // sign-in without e-mail delivery ----
     if (action === "reactivate") {
@@ -629,7 +629,7 @@ async function handlePOST(
       await signIn(userId, groups, wantsRemember(input), await provesApp({ via: "form", userId, input, agent }));
       return NextResponse.json({ ok: true });
     }
-    // ---- A passkey added in the app's sign-in sheet (lib/app-passkey.ts):
+    // ---- A passkey added in the app's sign-in sheet (modules/auth/app-passkey.ts):
     // no session there – the one-time token from passkey-app-link stands in
     // for it, for this ceremony only ----
     if (action === "passkey-app-options") {
@@ -678,7 +678,7 @@ async function handlePOST(
     }
     // ---- Sign-in methods of the signed-in person (#101): SSO identities,
     // removing or setting the password; sensitive steps are confirmed
-    // again (lib/step-up.ts) ----
+    // again (modules/auth/step-up.ts) ----
     if (["sign-in-methods", "confirm-passkey-options", "sso-link-start", "sso-unlink", "password-remove", "password-set", "journal-pin-reset", "email-change-status", "email-change", "email-change-cancel"].includes(action)) {
       const user = await currentUser();
       if (!user || user.demo || user.twoFactorSetup) throw new HttpError(401, translate(locale)("Bitte melde dich an.", "Please sign in."));
@@ -692,7 +692,7 @@ async function handlePOST(
         await rememberChallenge(token);
         return NextResponse.json(options);
       }
-      // Profile → "E-Mail ändern …" (#405, lib/email-change.ts): the pending
+      // Profile → "E-Mail ändern …" (#405, modules/auth/email-change.ts): the pending
       // change, a new one after the confirmation, or cancelling it.
       if (action === "email-change-status")
         return NextResponse.json({ ...(await emailChangeStatus(user.id)), confirm: await stepUpMethods(user.id, sessionStart) }, { headers: { "Cache-Control": "no-store" } });
@@ -737,7 +737,7 @@ async function handlePOST(
         return NextResponse.json({ ok: true, url: url.href });
       }
       // A workspace owner removes a journal PIN nobody knows any more
-      // (lib/journal-extras.ts): only after confirming once more.
+      // (modules/journal/journal-extras.ts): only after confirming once more.
       if (action === "journal-pin-reset") {
         const { pageId } = z.object({ pageId: z.uuid() }).passthrough().parse(input);
         await confirm();
@@ -838,7 +838,7 @@ async function handlePOST(
       }
       const result = await transaction(async () => await deleteOwnAccount(user, { confirm, successors: input.successors }, !!local && !user.demo && await confirmsWithPassword(user.id)));
       // The Git exports of their spaces ended with the account: their
-      // working copies go with them (lib/space-git-export.ts).
+      // working copies go with them (modules/import-export/space-git-export.ts).
       await sweepSpaceGitCopies();
       (await cookies()).delete(cookieName);
       return NextResponse.json(result, { headers: SIGNED_OUT_HEADERS });
@@ -848,7 +848,7 @@ async function handlePOST(
       if (demoUser?.demo) await endDemo(demoUser.id);
       const jar = await cookies(),
         token = jar.get(cookieName)?.value;
-      // A session from the reverse proxy (lib/proxy-auth.ts): the portal
+      // A session from the reverse proxy (modules/auth/proxy-auth.ts): the portal
       // signs out too (AUTH_PROXY_LOGOUT_URL) – else the next page would
       // sign the person in again.
       const proxied = token ? !!(await one<{ proxy_user: string | null }>("SELECT proxy_user FROM sessions WHERE token=?", hash(token)))?.proxy_user : false;

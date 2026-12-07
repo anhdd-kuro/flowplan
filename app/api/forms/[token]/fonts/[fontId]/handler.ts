@@ -1,10 +1,10 @@
 // A face uploaded for the look of the workspace a form belongs to (#196,
-// lib/workspace-fonts.ts): only that workspace's faces, and only to whoever
+// modules/appearance/workspace-fonts.ts): only that workspace's faces, and only to whoever
 // may open the form (internal forms: members of the workspace).
-import { serverError } from "@/lib/request-context";
-import { activeUserFromRequest, HttpError } from "@/lib/auth";
-import { getForm } from "@/lib/forms";
-import { fontResponse, workspaceFontFile } from "@/lib/workspace-fonts";
+import { serverError } from "@/modules/platform/request-context";
+import { activeUserFromRequest, HttpError } from "@/modules/auth/auth";
+import { getForm } from "@/modules/forms/forms";
+import { fontResponse, workspaceFontFile } from "@/modules/appearance/workspace-fonts";
 export const dynamic = "force-dynamic";
 export async function GET(req: Request, { params }: { params: Promise<{ token: string; fontId: string }> }) {
   try {

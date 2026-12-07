@@ -3,14 +3,14 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity, Page } from "../lib/types";
+import type { Identity, Page } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-journal-summary-"));
-const { run, id, one } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap } = await import("../lib/api");
-const { rollJournal } = await import("../lib/journal");
-const { journalSettings } = await import("../lib/journal-extras");
-const { existingSummary } = await import("../lib/journal-summary");
+const { run, id, one } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { rollJournal } = await import("../modules/journal/journal");
+const { journalSettings } = await import("../modules/journal/journal-extras");
+const { existingSummary } = await import("../modules/journal/journal-summary");
 
 // "Tage in der Seitenleiste" and the month summary of a journal (#49).
 const person = async (name: string) => {

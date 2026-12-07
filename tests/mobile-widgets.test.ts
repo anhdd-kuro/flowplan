@@ -1,24 +1,24 @@
-import { nowText } from "../lib/db-driver/dialect";
+import { nowText } from "../modules/platform/db-driver/dialect";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
-import type { Field, Identity, View } from "../lib/types";
-import { mapAsync } from "../lib/each-async";
+import type { Field, Identity, View } from "../modules/shared/types";
+import { mapAsync } from "../modules/shared/each-async";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-widgets-"));
 delete process.env.WHISPER_URL;
-const { id, one, all, run } = await import("../lib/db");
-const { command, bootstrap, database } = await import("../lib/api");
-const { createWorkspace, createPage } = await import("../lib/seed");
-const { htmlState } = await import("../lib/document-server");
-const { registerMobileDevice, mobileSummary } = await import("../lib/mobile-devices");
-const { withContentLocale } = await import("../lib/content-locale");
-const W = await import("../lib/mobile-widgets");
-const { widgetAction } = await import("../lib/mobile-widget-actions");
-const { trackJob, jobProgress } = await import("../lib/background-jobs");
+const { id, one, all, run } = await import("../modules/platform/db");
+const { command, bootstrap, database } = await import("../modules/platform/api");
+const { createWorkspace, createPage } = await import("../modules/workspaces/seed");
+const { htmlState } = await import("../modules/documents/document-server");
+const { registerMobileDevice, mobileSummary } = await import("../modules/mobile/mobile-devices");
+const { withContentLocale } = await import("../modules/i18n/content-locale");
+const W = await import("../modules/mobile/mobile-widgets");
+const { widgetAction } = await import("../modules/mobile/mobile-widget-actions");
+const { trackJob, jobProgress } = await import("../modules/platform/background-jobs");
 const route = await import("../app/api/mobile/widgets/[action]/handler");
 
 const NOW = Date.now();
@@ -415,7 +415,7 @@ test("checking off from the phone: long tasks, mentions with a due date, records
     { id: "done", name: "Erledigt", type: "checkbox" },
   ]);
   const record = await addRow(owner.user, db, { title: "Order paper", due: TODAY });
-  const { rowDocumentData } = await import("../lib/row-documents");
+  const { rowDocumentData } = await import("../modules/databases/row-documents");
   const Y = await import("yjs");
   const initial = await rowDocumentData(owner.user, db, record);
   const rowDoc = new Y.Doc();
@@ -468,7 +468,7 @@ test("my tasks include open records I am assigned to, with the web's rights", as
     ((await one_(M, "tasks", { source: "mine", filter: "open", max: 10, ...config })).items as Record<string, any>[]).filter((t) => t.pageId === db);
   const open = await records();
   // Overdue first, then today, then the ones without a date in the
-  // database's order (lib/task-order.ts).
+  // database's order (modules/tasks/task-order.ts).
   assert.deepEqual(open.map((t) => t.text), ["Late invoice", "Fix login", "Write docs", "Look only"]);
   const first = open.find((t) => t.rowId === fix)!;
   // The due date is the property named like one, not simply the first date.
@@ -479,7 +479,7 @@ test("my tasks include open records I am assigned to, with the web's rights", as
   assert.deepEqual((await records({ filter: "today" })).map((t) => t.text), ["Fix login"]);
   assert.deepEqual((await records({ filter: "overdue" })).map((t) => t.text), ["Late invoice"]);
   // The same records as "Records from databases" on the web page.
-  const { crossRecords } = await import("../lib/cross-records");
+  const { crossRecords } = await import("../modules/tasks/cross-records");
   assert.deepEqual(
     (await crossRecords(me.user, wid, {})).records.map((r) => r.rowId).sort(),
     open.map((t) => t.rowId).sort(),
@@ -492,7 +492,7 @@ test("my tasks include open records I am assigned to, with the web's rights", as
   assert.deepEqual([summary.tasks.due, summary.tasks.overdue, summary.tasks.open], [2, 1, 4]);
   assert.match(summary.tasks.items[1].url, new RegExp(fix));
   // Spotlight.
-  const { spotlightItems } = await import("../lib/mobile-capture");
+  const { spotlightItems } = await import("../modules/mobile/mobile-capture");
   const spotlight = (await spotlightItems(me.user)).tasks;
   assert.deepEqual(spotlight.map((t) => t.text), ["Late invoice", "Fix login", "Write docs", "Look only"]);
   assert.deepEqual(spotlight[1], { id: `${db}:${fix}:row`, text: "Fix login", page: "Tickets", due: TODAY, url: first.url });

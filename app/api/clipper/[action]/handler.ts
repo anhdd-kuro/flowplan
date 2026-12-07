@@ -1,15 +1,15 @@
-// Endpoints of the browser extension (lib/clipper.ts): GET targets lists
+// Endpoints of the browser extension (modules/capture/clipper.ts): GET targets lists
 // where the person may save, POST save stores a clip. Bearer tokens only
 // (scope "clipper" or "write"); CORS answers name browser-extension
 // origins only and never allow credentials.
-import { readTextLimited } from "@/lib/request-body";
-import { serverError } from "@/lib/request-context";
+import { readTextLimited } from "@/modules/platform/request-body";
+import { serverError } from "@/modules/platform/request-context";
 import { z } from "zod";
-import { HttpError, refuseWhileReadOnly } from "@/lib/auth";
-import { clipInputError, clipperCors, clipperTargets, clipperUser, saveClip } from "@/lib/clipper";
-import { localeOfRequest, withRequestLocale } from "@/lib/content-locale";
-import { localizedMessage } from "@/lib/i18n-errors";
-import { withIdempotency } from "@/lib/idempotency";
+import { HttpError, refuseWhileReadOnly } from "@/modules/auth/auth";
+import { clipInputError, clipperCors, clipperTargets, clipperUser, saveClip } from "@/modules/capture/clipper";
+import { localeOfRequest, withRequestLocale } from "@/modules/i18n/content-locale";
+import { localizedMessage } from "@/modules/i18n/i18n-errors";
+import { withIdempotency } from "@/modules/platform/idempotency";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -50,7 +50,7 @@ export const POST = withRequestLocale(
       const { action } = await params;
       if (action !== "save") throw new HttpError(404, "Nicht gefunden.");
       const user = await clipperUser(req.headers);
-      // Not while the instance moves (lib/instance-read-only.ts).
+      // Not while the instance moves (modules/admin/instance-read-only.ts).
       await refuseWhileReadOnly(req);
       const text = await readTextLimited(req, MAX_BODY, "Die Seite ist zu groß zum Speichern (höchstens 3 MB).");
       return answer(req, 200, await saveClip(user, JSON.parse(text)));

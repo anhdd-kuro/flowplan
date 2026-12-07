@@ -2,7 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 
 const origin = process.env.TEST_BASE_URL || "http://127.0.0.1:3000";
 
-// "Drucken / PDF" with options (#215, components/print-dialog.tsx) and the
+// "Drucken / PDF" with options (#215, modules/import-export/ui/print-dialog.tsx) and the
 // page break block (#216). Nothing is really printed: the print frame's
 // print() is replaced as soon as the frame is there, and the test reads the
 // copy inside it.

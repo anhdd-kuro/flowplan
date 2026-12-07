@@ -1,4 +1,4 @@
-// The roles of all pages of a workspace at once (#383, lib/permissions.ts
+// The roles of all pages of a workspace at once (#383, modules/workspaces/permissions.ts
 // workspaceRoles()) must equal pageRole() page by page: over generated
 // workspaces with groups, guests, private and deleted spaces, an encrypted
 // space, page and space grants (direct, inherited, through groups), records
@@ -11,11 +11,11 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity, Page } from "../lib/types";
+import type { Identity, Page } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-workspace-roles-"));
-const { id, run, all, one } = await import("../lib/db");
-const { pageRole, workspaceRoles } = await import("../lib/permissions");
-const { withReadMemo } = await import("../lib/read-memo");
+const { id, run, all, one } = await import("../modules/platform/db");
+const { pageRole, workspaceRoles } = await import("../modules/workspaces/permissions");
+const { withReadMemo } = await import("../modules/platform/read-memo");
 
 // A small deterministic random source (mulberry32), so a failure repeats.
 function random(seed: number) {
@@ -277,7 +277,7 @@ test("after changes (moves, grants, memberships, groups, record access) both sti
   const pick = <T,>(list: T[]) => list[Math.floor(rnd() * list.length)];
   for (let round = 0; round < 6; round++) {
     await run("UPDATE pages SET parent_id=? WHERE id=?", pick(w.pages), pick(w.pages));
-    // Pages of the encrypted space stay there (lib/db.ts refuses the move).
+    // Pages of the encrypted space stay there (modules/platform/db.ts refuses the move).
     await run("UPDATE pages SET space_id=? WHERE id=? AND COALESCE((SELECT encrypted FROM spaces WHERE id=pages.space_id),0)=0", pick(w.spaces.filter((_, i) => i !== 5)), pick(w.pages));
     // A sub-space into another space (#818).
     await run("UPDATE spaces SET parent_id=? WHERE id=?", pick(w.spaces.slice(0, 5)), pick(w.spaces.slice(6)));

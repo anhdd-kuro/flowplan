@@ -1,7 +1,7 @@
 /* The introduction's steps for moving from another tool, the goal, the
-   sample space and the administrators' setup (components/onboarding.tsx,
-   components/onboarding-import.tsx, components/onboarding-admin.tsx), and
-   the sidebar list "Erste Schritte" (components/getting-started.tsx). */
+   sample space and the administrators' setup (modules/onboarding/ui/onboarding.tsx,
+   modules/onboarding/ui/onboarding-import.tsx, modules/onboarding/ui/onboarding-admin.tsx), and
+   the sidebar list "Erste Schritte" (modules/onboarding/ui/getting-started.tsx). */
 .onboarding-sources {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
@@ -415,7 +415,7 @@
   margin-top: 6px;
 }
 
-/* Offline use offered per device (#295, components/offline-offer.tsx): the
+/* Offline use offered per device (#295, modules/offline/ui/offline-offer.tsx): the
    introduction's step and the card on further devices. */
 .offline-offer-panel > p {
   line-height: 1.55;

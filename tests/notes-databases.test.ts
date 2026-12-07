@@ -3,16 +3,16 @@ import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Field, Identity, View } from "../lib/types";
+import type { Field, Identity, View } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-notes-"));
 process.env.APP_URL = "https://flowplan.example.test";
-const { one, run, id } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap } = await import("../lib/api");
-const { splitFrontmatter, toFrontmatter } = await import("../lib/frontmatter");
-const { exportMarkdown } = await import("../lib/markdown-export");
-const { importMarkdownRecords, markdownEntries, guessType } = await import("../lib/markdown-records");
-const { captureTargets } = await import("../lib/capture");
+const { one, run, id } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { splitFrontmatter, toFrontmatter } = await import("../modules/import-export/frontmatter");
+const { exportMarkdown } = await import("../modules/import-export/markdown-export");
+const { importMarkdownRecords, markdownEntries, guessType } = await import("../modules/import-export/markdown-records");
+const { captureTargets } = await import("../modules/capture/capture");
 const { readExportZip } = await import("./helpers/read-export-zip");
 
 async function person(name: string): Promise<Identity> {
@@ -135,7 +135,7 @@ test("records are exported with frontmatter and come back with their properties"
   assert.deepEqual(plan.missing, []);
   assert.ok(plan.skipped.length === 0 || plan.skipped.every((name) => ["Erstellt", "Bearbeitet"].includes(name)));
   await importMarkdownRecords(anna, notes, files, {});
-  const copies = await (await import("../lib/db")).all<{ cells: string }>("SELECT cells FROM rows WHERE page_id=? ORDER BY position", notes);
+  const copies = await (await import("../modules/platform/db")).all<{ cells: string }>("SELECT cells FROM rows WHERE page_id=? ORDER BY position", notes);
   assert.equal(copies.length, 2);
   const [first, second] = copies.map((c) => JSON.parse(c.cells));
   for (const key of ["title", "para", "tags", "area"]) assert.deepEqual(second[key], first[key], key);
@@ -187,7 +187,7 @@ test("captured items become records in the chosen or default database", async ()
 
   // A task captured by the desktop app ("As a task for today", assigned to
   // the person): under "My tasks" right away, without opening the record.
-  const { myTasks } = await import("../lib/doc-tasks");
+  const { myTasks } = await import("../modules/tasks/doc-tasks");
   await act(anna, {
     action: "capture.record",
     pageId: inbox,
@@ -202,7 +202,7 @@ test("captured items become records in the chosen or default database", async ()
 });
 
 test("one record is exported with frontmatter, and a re-import updates it", async () => {
-  const [row] = await (await import("../lib/db")).all<{ id: string }>("SELECT id FROM rows WHERE page_id=? ORDER BY position LIMIT 1", notes);
+  const [row] = await (await import("../modules/platform/db")).all<{ id: string }>("SELECT id FROM rows WHERE page_id=? ORDER BY position LIMIT 1", notes);
   const single = await exportMarkdown(anna, { pageId: notes, format: "markdown", includeSubpages: false, rowId: row.id });
   assert.match(single.name, /^Heating . maintenance\.md$/);
   const text = single.bytes.toString("utf8");
@@ -239,7 +239,7 @@ test("a page moves into a database with its content, links and comments", async 
   const guide = await create("Heizung entlüften", parent);
   const child = await create("Fotos", guide);
   const other = await create("Übersicht");
-  const { htmlState } = await import("../lib/document-server");
+  const { htmlState } = await import("../modules/documents/document-server");
   const write = async (pageId: string, html: string) => await run("UPDATE documents SET html=?,state=? WHERE page_id=?", html, htmlState(html), pageId);
   await write(guide, "<p>Ventil <strong>vorsichtig</strong> öffnen.</p>");
   await write(other, `<p>Siehe <a href="/#page=${guide}">Heizung entlüften</a>.</p>`);
@@ -249,7 +249,7 @@ test("a page moves into a database with its content, links and comments", async 
   await run("INSERT INTO grants(resource_id,user_id,role) VALUES(?,?,?)", guide, ben.id, "editor");
   await run("INSERT INTO favorites(user_id,page_id) VALUES(?,?)", anna.id, guide);
 
-  const { pageToRecordPlan } = await import("../lib/page-to-record");
+  const { pageToRecordPlan } = await import("../modules/databases/page-to-record");
   const plan = await pageToRecordPlan(anna, guide);
   assert.equal(plan.subpages, 1);
   assert.equal(plan.grants, 1);
@@ -281,9 +281,9 @@ test("a page moves into a database with its content, links and comments", async 
 });
 
 test("a record turns into a page with its content, links, comments and versions", async () => {
-  const { htmlState } = await import("../lib/document-server");
-  const { recordToPagePlan } = await import("../lib/record-to-page");
-  const { all } = await import("../lib/db");
+  const { htmlState } = await import("../modules/documents/document-server");
+  const { recordToPagePlan } = await import("../modules/databases/record-to-page");
+  const { all } = await import("../modules/platform/db");
   const parent = String((await act(anna, { action: "page.create", spaceId: space, title: "Wissen", kind: "document" })).id);
   await run("UPDATE pages SET parent_id=? WHERE id=?", parent, notes);
   const make = async (title: string) =>

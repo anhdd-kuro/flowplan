@@ -3,15 +3,15 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Field, Identity } from "../lib/types";
+import type { Field, Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-auto-"));
-const { id, run, one, all, transaction } = await import("../lib/db");
-const { command, database, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { processOverdueAutomations, processScheduledAutomations } = await import("../lib/automations");
-const { latestSlot } = await import("../lib/automation-schedule");
-const { doneRule } = await import("../lib/database-settings-schema");
+const { id, run, one, all, transaction } = await import("../modules/platform/db");
+const { command, database, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { processOverdueAutomations, processScheduledAutomations } = await import("../modules/workflows/automations");
+const { latestSlot } = await import("../modules/workflows/automation-schedule");
+const { doneRule } = await import("../modules/databases/database-settings-schema");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();

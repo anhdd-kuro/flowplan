@@ -1,4 +1,4 @@
-// Private mode on whiteboards, in the browser's document (lib/whiteboard-
+// Private mode on whiteboards, in the browser's document (modules/whiteboards/whiteboard-
 // private-mode.ts): which changes go under the private client, and that the
 // shared sync never carries them.
 import { test } from "node:test";
@@ -14,7 +14,7 @@ import {
   sharedUpdate,
   updateClients,
   withoutClients,
-} from "../lib/whiteboard-private-mode";
+} from "../modules/whiteboards/whiteboard-private-mode";
 
 const LOCAL = "local";
 function board() {

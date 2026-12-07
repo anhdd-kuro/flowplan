@@ -5,7 +5,7 @@ Status: **freigegeben**; Wellen 1–3 gebaut auf dem Branch
 Welle 2: Abschnitt 11.6, Welle 3: Abschnitt 11.7). Die offenen Fragen (Abschnitt 18) sind entschieden.
 Issue: [#168](https://github.com/yannicschuller/flowplan/issues/168) („Visual
 Workflow Builder / Native Automation Engine“). Stand des Codes: `main` bei
-Schema 95 (`lib/db.ts`, `SCHEMA_VERSION = 95`), Next.js 16.
+Schema 95 (`modules/platform/db.ts`, `SCHEMA_VERSION = 95`), Next.js 16.
 
 Diese Spezifikation baut auf den festen Entscheidungen 1–16 des Maintainers
 auf (unten jeweils als „E1“ … „E16“ zitiert). Sie beschreibt, *was* gebaut
@@ -75,7 +75,7 @@ Inhalt
   (Statusübergänge, Pflichtfelder, WIP-Grenzen, „nur Verantwortliche“),
   bleiben in „Workflow und Erledigt“ bzw. den Board-Einstellungen und laufen
   weiter synchron vor allem anderen (E1, `checkWorkflow`, `checkWipLimits` in
-  `lib/automations.ts`).
+  `modules/workflows/automations.ts`).
 - Keine Workflows in Ende-zu-Ende-verschlüsselten Bereichen (der Server
   müsste Inhalte lesen; siehe `docs/e2ee-design.md`).
 - Keine Freigaben für Gäste, keine öffentlichen Freigabelinks oder
@@ -83,7 +83,7 @@ Inhalt
 - Bearbeiten auf dem Telefon (nur Ansehen, Läufe, Ein/Aus, Freigaben – E12).
 - Kein Marktplatz für Knoten/Plugins von Dritten.
 - Keine eigenen Modelle oder Anbieter für KI-Knoten: es gilt die vorhandene
-  KI-Konfiguration (`lib/ai/settings.ts`, `lib/ai/resolve.ts`).
+  KI-Konfiguration (`modules/ai/settings.ts`, `modules/ai/resolve.ts`).
 
 ---
 
@@ -91,13 +91,13 @@ Inhalt
 
 ### Was es heute gibt
 
-- `lib/database-settings-schema.ts`: `automationSchema` – je Datenbank bis zu
+- `modules/databases/database-settings-schema.ts`: `automationSchema` – je Datenbank bis zu
   50 Regeln in `databases.settings.automations`; Auslöser `created`, `form`,
   `changed` (Feld, optional Zielwert), `overdue` (Datumsfeld), `schedule`
   (täglich/wöchentlich/monatlich mit Zeitzone); Bedingungen als Filter
-  (`filterSchema`, Operatoren aus `lib/database-filters.ts`); Aktionen
+  (`filterSchema`, Operatoren aus `modules/databases/database-filters.ts`); Aktionen
   `set`, `notify`, `create` (nur Zeitplan), `template`.
-- `lib/automations.ts`: `rowChanged()`/`rowCreated()` laufen **in der
+- `modules/workflows/automations.ts`: `rowChanged()`/`rowCreated()` laufen **in der
   Transaktion** des Schreibvorgangs; `checkWorkflow`, `checkParent`,
   `checkWipLimits` werfen und machen die Änderung rückgängig;
   `runAutomations()` sammelt `set`-Werte in *einem* `UPDATE`, eigene
@@ -105,15 +105,15 @@ Inhalt
   Überfällig- und Zeitplanregeln prüft ein Leader-Takt alle 5 Minuten
   (`startAutomationWorker`, `isLeader()`); „einmal je Regel und Schlüssel“
   sichert `automation_runs(automation_id,row_id,key)`.
-- `lib/automation-schedule.ts`: `latestSlot()` – verpasste Termine werden
+- `modules/workflows/automation-schedule.ts`: `latestSlot()` – verpasste Termine werden
   nicht einzeln nachgeholt, der letzte läuft einmal.
-- `components/database-automations.tsx` (+ `components/automation-schedule.tsx`):
+- `modules/workflows/ui/database-automations.tsx` (+ `modules/workflows/ui/automation-schedule.tsx`):
   das Formular „Wenn …, nur wenn …, dann …“ mit Vorschlägen, erreichbar über
-  `components/database-tools.tsx` → „Automationen“.
+  `modules/databases/ui/database-tools.tsx` → „Automationen“.
 
 ### Prinzip: ein Graph-Modell, zwei Ausführungsarten
 
-Die neue Engine (`lib/workflows/`) kennt nur **Graphen** (Abschnitt 5). Eine
+Die neue Engine (`modules/workflows/`) kennt nur **Graphen** (Abschnitt 5). Eine
 einfache Regel ist ein kleiner, linearer Graph:
 
 ```
@@ -128,7 +128,7 @@ Graph:  [trigger.record.changed {db, field: Status, to: "Erledigt"}]
         [notify.person {to: @creator, message: …, channels: [inbox]}]
 ```
 
-`lib/workflows/legacy.ts` enthält die reine Funktion
+`modules/workflows/legacy.ts` enthält die reine Funktion
 `automationToGraph(automation, fields)` (und für die Formularansicht
 `graphToAutomation(graph)`, die `null` liefert, sobald der Graph mehr kann
 als das Formular). Abbildung:
@@ -154,7 +154,7 @@ als das Formular). Abbildung:
   `action.record.update` **nur auf den auslösenden Eintrag**,
   `action.record.template` auf den auslösenden Eintrag, `notify.person`.
   (Push, E-Mail und Chat-Apps fächern ohnehin asynchron über die Trigger von
-  `notifications` auf – `queue_notification_push` in `lib/db.ts`.)
+  `notifications` auf – `queue_notification_push` in `modules/platform/db.ts`.)
 - Der **Sofortteil** eines Graphen ist alles, was vom Auslöser aus nur über
   inline-fähige Knoten erreichbar ist. Er läuft wie heute **synchron in der
   Transaktion** des Schreibvorgangs (in `runAutomations`), mit denselben
@@ -199,23 +199,23 @@ als das Formular). Abbildung:
 
 ## 3. Seitentyp „Workflow“
 
-- `PageKind` in `lib/types.ts` bekommt `"workflow"`; `pages.kind` ist ein
-  freies `TEXT` ohne CHECK (`lib/db.ts`), also keine Spaltenänderung.
+- `PageKind` in `modules/shared/types.ts` bekommt `"workflow"`; `pages.kind` ist ein
+  freies `TEXT` ohne CHECK (`modules/platform/db.ts`), also keine Spaltenänderung.
 - Anlegen wie andere Typen über `page.create` mit `kind: "workflow"`
-  (`lib/api.ts`, Zod-Enum dort und in `lib/openapi.ts` ergänzen), Symbol in
-  `createPage()` (`lib/seed.ts`), Zeile `workflows` wird angelegt.
+  (`modules/platform/api.ts`, Zod-Enum dort und in `modules/platform/openapi.ts` ergänzen), Symbol in
+  `createPage()` (`modules/workspaces/seed.ts`), Zeile `workflows` wird angelegt.
 - Berührte Stellen (Muster: wie `notebook`/`dashboard` dazukamen):
-  `lib/page-tree.ts`, `lib/page-link-icons.ts`, `lib/search-index.ts`
+  `modules/documents/page-tree.ts`, `modules/documents/page-link-icons.ts`, `modules/search/search-index.ts`
   (Zusammenfassung aus Knotentiteln und Notizen wie `whiteboardSummary` in
-  `lib/whiteboard.ts`), `lib/archive.ts` (Entwurf + Versionen, keine Läufe,
-  keine Zugangsdaten), `lib/markdown-export.ts`/`lib/export-content.ts`
-  (Graph als `.flowplan-workflow.json`), `lib/page-templates.ts`,
-  `lib/publication.ts` und `lib/page-share.ts` (lehnen ab),
-  `lib/offline-kind.ts` (nicht offline), `components/workspace-app.tsx`
+  `modules/whiteboards/whiteboard.ts`), `modules/import-export/archive.ts` (Entwurf + Versionen, keine Läufe,
+  keine Zugangsdaten), `modules/import-export/markdown-export.ts`/`modules/import-export/export-content.ts`
+  (Graph als `.flowplan-workflow.json`), `modules/templates/page-templates.ts`,
+  `modules/publishing/publication.ts` und `modules/workspaces/page-share.ts` (lehnen ab),
+  `modules/offline/offline-kind.ts` (nicht offline), `modules/app-shell/ui/workspace-app.tsx`
   (`dynamic(() => import("./workflow/workflow-view"), { ssr: false })` – wie
-  `Whiteboard`/`NotebookView`), `components/prefetch.ts`.
+  `Whiteboard`/`NotebookView`), `modules/app-shell/ui/prefetch.ts`.
 - **Rechte**: die normalen Seitenrechte (`pageRole`/`requirePage` in
-  `lib/permissions.ts`). Ansehen: wer die Seite lesen darf – aber **keine
+  `modules/workspaces/permissions.ts`). Ansehen: wer die Seite lesen darf – aber **keine
   Gäste** (`isGuest`): Workflow-Seiten erscheinen für Gäste nicht im Baum und
   werden mit 404 abgewiesen. Bauen, Testen, Aktivieren, Pausieren: Rolle
   `editor`/`owner` auf der Seite und Vollmitglied (`requireMember(…,
@@ -231,10 +231,10 @@ als das Formular). Abbildung:
 - **Duplizieren**: kopiert den Entwurf als Entwurf (nie aktiv), ohne
   Zugangsdaten und ohne Webhook-Adressen (neue werden erzeugt).
 - **Live-Zusammenarbeit** (E14): der Entwurf ist ein Yjs-Dokument wie ein
-  Whiteboard (`lib/whiteboard.ts`: `stored()`/`syncWhiteboard()` mit
+  Whiteboard (`modules/whiteboards/whiteboard.ts`: `stored()`/`syncWhiteboard()` mit
   `generation`, Zusammenführen unter `sql.forUpdate()`), synchronisiert über
-  die Aktion `workflow.sync` und den Live-Kanal (`lib/document-live.ts`,
-  Präsenz wie `lib/whiteboard-presence.ts`, im Cluster über `lib/cluster/bus.ts`).
+  die Aktion `workflow.sync` und den Live-Kanal (`modules/documents/document-live.ts`,
+  Präsenz wie `modules/whiteboards/whiteboard-presence.ts`, im Cluster über `modules/platform/cluster/bus.ts`).
   Sicher, weil nur der Entwurf gemeinsam bearbeitet wird; was läuft, ändert
   sich erst mit „Aktivieren“.
 - **Versionsverlauf**: Entwurfsstände landen wie bei Whiteboards höchstens
@@ -254,8 +254,8 @@ als das Formular). Abbildung:
 
 Konventionen wie im Bestand: IDs `TEXT` (UUID bzw. `id()`), Zeitpunkte als
 `INTEGER` Millisekunden, JSON als `TEXT`. Neue Tabellen werden in `migrate()`
-von `lib/db.ts` angelegt; das PostgreSQL-Schema wird daraus übersetzt
-(`scripts/db-pg-schema.mjs` → `lib/db-driver/postgres-schema.json`,
+von `modules/platform/db.ts` angelegt; das PostgreSQL-Schema wird daraus übersetzt
+(`scripts/db-pg-schema.mjs` → `modules/platform/db-driver/postgres-schema.json`,
 `ensurePostgresSchema` fügt hinzu). Keine partiellen Indizes (der Übersetzer
 soll nichts Neues können müssen). Tabellen mit Einfügereihenfolge kommen in
 `SEQ_TABLES`.
@@ -264,7 +264,7 @@ soll nichts Neues können müssen). Tabellen mit Einfügereihenfolge kommen in
 freie beim Merge in `main`. `main` hat 96 inzwischen selbst vergeben
 (`row_status_log.user_id`, `page_view_prefs.completed_mine`); auf dem Branch
 steht der Block deshalb als **„Schema 97 – Workflows (#168)“**
-(`migrateWorkflows()` in `lib/db.ts`, eigenständig, damit er sich sauber auf
+(`migrateWorkflows()` in `modules/platform/db.ts`, eigenständig, damit er sich sauber auf
 96 setzen lässt). Auf dem Branch wächst der Block mit jeder Welle; alles ist
 `CREATE TABLE/INDEX IF NOT EXISTS`, Testdatenbanken früherer Wellen werden
 also nachgezogen. Hebt `main` vorher selbst auf 96, wird beim nächsten
@@ -373,7 +373,7 @@ CREATE TABLE workflow_steps(
   due_at INTEGER NOT NULL,             -- wann ausführbar (Warten, Backoff)
   lease_until INTEGER NOT NULL DEFAULT 0,
   lease_token TEXT,                    -- Fencing-Token des haltenden Workers
-  claimed_by TEXT,                     -- instanceId() (lib/cluster/config.ts)
+  claimed_by TEXT,                     -- instanceId() (modules/platform/cluster/config.ts)
   open_children INTEGER NOT NULL DEFAULT 0,  -- „Für jedes“: offene Durchläufe
   port TEXT,                           -- genommener Ausgang
   input TEXT, output TEXT,             -- JSON, gekürzt gespeichert (Abschnitt 8.9)
@@ -405,7 +405,7 @@ CREATE TABLE workflow_hooks(
   page_id TEXT NOT NULL REFERENCES pages(id) ON DELETE CASCADE,
   node_id TEXT NOT NULL,
   token_hash TEXT NOT NULL UNIQUE,     -- sha256 des Tokens im Pfad (wie gitTokenHash)
-  sealed TEXT NOT NULL,                -- Token + Signiergeheimnis, versiegelt (lib/sealed-values.ts)
+  sealed TEXT NOT NULL,                -- Token + Signiergeheimnis, versiegelt (modules/platform/sealed-values.ts)
   mode TEXT NOT NULL DEFAULT 'signed' CHECK(mode IN ('signed','token')),
   created_at INTEGER NOT NULL, rotated_at INTEGER, last_used_at INTEGER, last_error TEXT,
   UNIQUE(page_id,node_id));
@@ -438,8 +438,8 @@ Bestehende Tabellen, die mitgenutzt werden:
 - `notifications` (neue `kind`-Werte, Abschnitt 6.4), `mail_queue`,
   `webhook_deliveries` (Chat-Nachrichten über bestehende Chat-Webhooks).
 - `inbound_addresses`: Ziel darf künftig auch eine Workflow-Seite sein
-  (`targetKinds` in `lib/inbound-mail.ts`).
-- `replay_guard` (`lib/replay-guard.ts`) für eingehende Webhooks.
+  (`targetKinds` in `modules/capture/inbound-mail.ts`).
+- `replay_guard` (`modules/platform/replay-guard.ts`) für eingehende Webhooks.
 - `audit`, `security_events`.
 
 ### 4.2 Aufbewahrung
@@ -512,7 +512,7 @@ Bestehende Tabellen, die mitgenutzt werden:
 }
 ```
 
-Regeln (`lib/workflows/graph.ts`, Zod-Schema + Prüffunktion, client-safe):
+Regeln (`modules/workflows/graph.ts`, Zod-Schema + Prüffunktion, client-safe):
 
 - `id`: `n_` + 6–12 Zeichen `[a-z0-9]`, eindeutig. Kanten `e_…`.
 - `type` aus dem Katalog (Abschnitt 6); `typeVersion` je Typ ganzzahlig.
@@ -538,7 +538,7 @@ Regeln (`lib/workflows/graph.ts`, Zod-Schema + Prüffunktion, client-safe):
   Prüffehler).
 - Referenzen auf Seiten, Datenbanken, Felder, Personen, Vorlagen werden
   **immer per ID** gespeichert, im UI mit aktuellem Namen gezeigt (wie
-  `{{field:abc}}` in `lib/record-placeholders.ts`).
+  `{{field:abc}}` in `modules/templates/record-placeholders.ts`).
 
 ### 5.2 Prüfung beim Aktivieren
 
@@ -575,18 +575,18 @@ Zwischenstände sind im Entwurf erlaubt (die Prüfung zeigt sie an).
 
 ## 6. Knotenkatalog v1
 
-Der Katalog (`lib/workflows/catalog.ts`, client-safe) beschreibt je Typ:
+Der Katalog (`modules/workflows/catalog.ts`, client-safe) beschreibt je Typ:
 Name/Beschreibung [de, en], Symbol (Phosphor), Kategorie, `inline`,
 Konfigurationsschema (Zod), Ausgänge, **Ausgabeschema** (typisierter Baum für
 den Platzhalter-Picker) und Beispielausgabe. Ausführung je Familie in
-`lib/workflows/nodes/*.ts`. Das Ausgabeschema hängt von der Konfiguration ab
+`modules/workflows/nodes/*.ts`. Das Ausgabeschema hängt von der Konfiguration ab
 (z. B. Felder der gewählten Datenbank).
 
 Gemeinsame Typen der Ausgaben:
 
 - **Eintrag** `{ id, url, title, number, database: {id,title,url}, fields: {<feldId>: Wert}, createdAt, createdBy: Person, updatedAt }`
   – nur Felder, die die ausführende Person lesen darf (`hiddenFieldsFor` /
-  `stripCells` in `lib/field-access.ts`).
+  `stripCells` in `modules/databases/field-access.ts`).
 - **Seite** `{ id, url, title, link, kind, parent: Seite-Ref, space: {id,name}, tags: [..], text, createdAt, createdBy, updatedAt }`
   – `link` rendert in Dokumenten als echter Seitenlink, in Text als Titel,
   in URLs als `url`; `text` ist Klartext (bis 50 000 Zeichen).
@@ -602,7 +602,7 @@ Gemeinsame Typen der Ausgaben:
 | `trigger.record.done` | Datenbank | `record`, `actor` | „Erledigt“ laut `doneRule()`; inline-fähig |
 | `trigger.record.date` | Datenbank, Datumsfeld, Versatz in Tagen (−30…+30), Uhrzeit; Modus „Datum erreicht“ oder „überfällig und offen“ | `record`, `date` | Leader-Takt jede Minute (Uhrzeit) bzw. wie heute alle 5 Min.; einmal je Eintrag+Datum+Knoten (`automation_runs`). Deckt „Erinnerung 2 Tage vor Fälligkeit“ ab |
 | `trigger.form.submitted` | Formular (Datenbank) | `record`, `answers` (Feldname → Wert), `respondent` (Person oder `null`) | inline-fähig |
-| `trigger.schedule` | `ScheduleTrigger` aus `lib/database-settings-schema.ts` (täglich/wöchentlich/monatlich, Intervall, Uhrzeit, Zeitzone) | `slot` (Datum, Zeit) | `latestSlot()` unverändert wiederverwendet; ab Aktivierung, verpasste nicht einzeln nachgeholt |
+| `trigger.schedule` | `ScheduleTrigger` aus `modules/databases/database-settings-schema.ts` (täglich/wöchentlich/monatlich, Intervall, Uhrzeit, Zeitzone) | `slot` (Datum, Zeit) | `latestSlot()` unverändert wiederverwendet; ab Aktivierung, verpasste nicht einzeln nachgeholt |
 | `trigger.page.created` | Bereich: Arbeitsbereich / Bereich / unter Seite X (nur direkte Unterseiten oder alle darunter); Seitentypen | `page`, `actor` | „Unterseite angelegt“ = unter Seite X, direkt |
 | `trigger.page.changed` | Bereich wie oben; „Titel“ und/oder „Inhalt“ | `page`, `actor`, `changes` (`title`/`content`) | entprellt: feuert 2 Min. nach der letzten Änderung (Abschnitt 8.2) |
 | `trigger.page.moved` | Bereich; optional Ziel-Eltern | `page`, `from`, `to`, `actor` | |
@@ -611,13 +611,13 @@ Gemeinsame Typen der Ausgaben:
 | `trigger.mention` | Bereich; erwähnte Person (beliebig / bestimmte / ich) | `page`, `record?`, `mentioned`, `actor` | Quellen wie `mentionWebhook` |
 | `trigger.webhook` | Modus „signiert“ (Standard) oder „nur Token“; erwartete Felder (optional, für den Picker) | `body` (JSON), `query`, `headers` (Allowlist), `receivedAt` | Abschnitt 9.6 |
 | `trigger.manual` | Eingabefelder (Name, Typ, Pflicht) für das Startformular; wer starten darf | `inputs`, `startedBy` (Person), `source` (`workflow`/`block`/`api`) | auch als Block „Workflow-Knopf“ auf einer Seite |
-| `trigger.journal.day` | Journal (eins oder alle sichtbaren) | `day` (Seite), `date`, `journal`, `completed` (#273: Liste „Titel (Seite oder Datenbank)“ dessen, was das Journal unter dem Tag als „An diesem Tag erledigt“ zeigt – für die ausführende Person, „Nur meine“/„Alle“ nach ihrer Wahl, nur was auch die KI lesen darf, höchstens 200; etwa `{{trigger.completed \| join: "\n"}}`) | feuert, wenn die Tagesseite angelegt wird (`rollJournal` in `lib/journal.ts`) – also beim ersten Öffnen/Schreiben des Tages, nicht um Mitternacht; dafür gibt es den Zeitplan |
+| `trigger.journal.day` | Journal (eins oder alle sichtbaren) | `day` (Seite), `date`, `journal`, `completed` (#273: Liste „Titel (Seite oder Datenbank)“ dessen, was das Journal unter dem Tag als „An diesem Tag erledigt“ zeigt – für die ausführende Person, „Nur meine“/„Alle“ nach ihrer Wahl, nur was auch die KI lesen darf, höchstens 200; etwa `{{trigger.completed \| join: "\n"}}`) | feuert, wenn die Tagesseite angelegt wird (`rollJournal` in `modules/journal/journal.ts`) – also beim ersten Öffnen/Schreiben des Tages, nicht um Mitternacht; dafür gibt es den Zeitplan |
 | `trigger.mail.received` | E-Mail-Adresse (aus `inbound_addresses` mit Ziel = diese Workflow-Seite) | `mail {from, to, subject, text, html, date, messageId, attachments[{name,size,file}]}`, `authenticated` (`pass`/`fail`/`unknown`) | Abschnitt 9.7 |
 
 ### 6.2 Aktionen auf Einträgen und Seiten
 
 Alle Schreibaktionen laufen durch dieselben Wege wie ein Klick im Browser
-(`command()` in `lib/api.ts` als ausführende Person, mit
+(`command()` in `modules/platform/api.ts` als ausführende Person, mit
 `withinTransaction`): Rechte, Sperren, Feldregeln, Versionen,
 Aktivitätsprotokoll, Webhooks, Sofortteile anderer Regeln, weitere
 Benachrichtigungen. Kein Direktschreiben an `rows`/`documents` vorbei.
@@ -632,21 +632,21 @@ Benachrichtigungen. Kein Direktschreiben an `rows`/`documents` vorbei.
 | `action.page.append` | Zielseite; Position: Ende / Anfang / unter Überschrift „…“ (erste passende, sonst Ende); Blöcke: Absatz, Überschrift, Aufzählung, Aufgabe, Link-Karte, Trennlinie; „nicht doppelt“ (überspringen, wenn ein Link auf dieselbe Seite schon da ist) | `page`, `appended` (Anzahl) | nein |
 | `action.page.tag` | Seite, hinzufügen/entfernen, Tags | `page` | nein |
 | `action.page.move` | Seite, neue Elternseite, Position (Anfang/Ende) | `page` | nein |
-| `action.task.create` (#208) | Ziel: eine Seite (ID/Platzhalter) oder die eigene Aufgabenseite der ausführenden Person (`lib/personal-tasks.ts`, beim ersten Mal angelegt); Text (Platzhalter), Person (eine; nur wer die Zielseite öffnen kann – die eigene Seite nur für die ausführende Person selbst), Fälligkeit (Datum/Platzhalter), Überschrift (darunter anhängen, fehlt sie: am Ende angelegt). Gesperrte Seiten, Journale mit PIN und verschlüsselte Bereiche werden abgelehnt; ein Probelauf ändert nichts und legt keine Seite an | `page`, `task` (`text`, `due`, `assignee`) | nein |
-| `action.journal.append` (#250) | Journal (ID); Tag: heute / gestern (in der Zeitzone des Workflows, wie `$today`: der Tag, an dem der Lauf begann – nach Warten oder Freigabe: an dem er weiterlief –, sodass ein Lauf über Mitternacht in einem Tag bleibt) / Datum (Datum oder Platzhalter darauf, keine künftigen Tage); Inhalt: Markdown mit Platzhaltern – die Platzhalter werden vor dem Parsen herausgenommen und ihre Werte danach als Textknoten eingesetzt (Seiten-Werte als Seitenlinks, Adressen nur nach festem Schema), ein Wert wird nie zu Markup (7.4); Stelle: Ende des Tages oder Ende des Abschnitts unter einer Überschrift (ohne sie: Ende; `lib/journal-place.ts`, dieselbe Platzierung wie übernommene Aufgaben, #247). Fehlt der Tag, wird er angelegt (`ensureJournalDay` in `lib/journal.ts`): der neueste Tag wie beim Öffnen (Vorlage, übernommene Aufgaben nach der Einstellung des Journals, auch bei „beim ersten Schreiben“), ein Tag vor einem späteren nur mit der Vorlage. Andere Tage entfernt, verschiebt oder benennt der Schritt nie um: der Vortag bleibt auch dann, wenn er nur übernommene Aufgaben hatte (sie ziehen wie gewohnt weiter). Als ausführende Person: sie muss das Journal bearbeiten dürfen; Journale mit PIN, gesperrte Seiten und verschlüsselte Bereiche abgelehnt; ein Tag im Papierkorb bleibt dort – außer einem leeren Tag, den `rollJournal` selbst dorthin gelegt hat (Audit-Eintrag `journal.dayTrashed`): der kommt zurück (`created` true) | `day`, `date`, `journal`, `created`, `completed` (wie bei `trigger.journal.day`, nach dem Anhängen) | nein |
-| `action.journal.read` (#273) | Journal (ID); Tag wie bei `action.journal.append` (heute / gestern / Datum). Liest nur: der Text des Tages (`day.text`) und seine Liste „An diesem Tag erledigt“ (`lib/ai/journal-completed.ts`) – für die ausführende Person, nur was auch die KI lesen darf –, zusammen als `content` (Text, dann `## An diesem Tag erledigt` mit `- [x] Titel (Seite oder Datenbank)`), damit ein KI-Schritt ohne Journal-Auslöser (manuell, Zeitplan) den Tag kennt. Ein noch nicht angelegter Tag: `found` false, leerer Text, die Liste des Datums trotzdem. Die ausführende Person muss das Journal lesen dürfen; Journale mit PIN (auch entsperrt) und verschlüsselte Bereiche abgelehnt; der KI-Schritt prüft Tag bzw. Journal als Quelle erneut (`aiMayRead`) | `content`, `completed`, `day`, `date`, `journal`, `found` | nein |
+| `action.task.create` (#208) | Ziel: eine Seite (ID/Platzhalter) oder die eigene Aufgabenseite der ausführenden Person (`modules/tasks/personal-tasks.ts`, beim ersten Mal angelegt); Text (Platzhalter), Person (eine; nur wer die Zielseite öffnen kann – die eigene Seite nur für die ausführende Person selbst), Fälligkeit (Datum/Platzhalter), Überschrift (darunter anhängen, fehlt sie: am Ende angelegt). Gesperrte Seiten, Journale mit PIN und verschlüsselte Bereiche werden abgelehnt; ein Probelauf ändert nichts und legt keine Seite an | `page`, `task` (`text`, `due`, `assignee`) | nein |
+| `action.journal.append` (#250) | Journal (ID); Tag: heute / gestern (in der Zeitzone des Workflows, wie `$today`: der Tag, an dem der Lauf begann – nach Warten oder Freigabe: an dem er weiterlief –, sodass ein Lauf über Mitternacht in einem Tag bleibt) / Datum (Datum oder Platzhalter darauf, keine künftigen Tage); Inhalt: Markdown mit Platzhaltern – die Platzhalter werden vor dem Parsen herausgenommen und ihre Werte danach als Textknoten eingesetzt (Seiten-Werte als Seitenlinks, Adressen nur nach festem Schema), ein Wert wird nie zu Markup (7.4); Stelle: Ende des Tages oder Ende des Abschnitts unter einer Überschrift (ohne sie: Ende; `modules/journal/journal-place.ts`, dieselbe Platzierung wie übernommene Aufgaben, #247). Fehlt der Tag, wird er angelegt (`ensureJournalDay` in `modules/journal/journal.ts`): der neueste Tag wie beim Öffnen (Vorlage, übernommene Aufgaben nach der Einstellung des Journals, auch bei „beim ersten Schreiben“), ein Tag vor einem späteren nur mit der Vorlage. Andere Tage entfernt, verschiebt oder benennt der Schritt nie um: der Vortag bleibt auch dann, wenn er nur übernommene Aufgaben hatte (sie ziehen wie gewohnt weiter). Als ausführende Person: sie muss das Journal bearbeiten dürfen; Journale mit PIN, gesperrte Seiten und verschlüsselte Bereiche abgelehnt; ein Tag im Papierkorb bleibt dort – außer einem leeren Tag, den `rollJournal` selbst dorthin gelegt hat (Audit-Eintrag `journal.dayTrashed`): der kommt zurück (`created` true) | `day`, `date`, `journal`, `created`, `completed` (wie bei `trigger.journal.day`, nach dem Anhängen) | nein |
+| `action.journal.read` (#273) | Journal (ID); Tag wie bei `action.journal.append` (heute / gestern / Datum). Liest nur: der Text des Tages (`day.text`) und seine Liste „An diesem Tag erledigt“ (`modules/ai/journal-completed.ts`) – für die ausführende Person, nur was auch die KI lesen darf –, zusammen als `content` (Text, dann `## An diesem Tag erledigt` mit `- [x] Titel (Seite oder Datenbank)`), damit ein KI-Schritt ohne Journal-Auslöser (manuell, Zeitplan) den Tag kennt. Ein noch nicht angelegter Tag: `found` false, leerer Text, die Liste des Datums trotzdem. Die ausführende Person muss das Journal lesen dürfen; Journale mit PIN (auch entsperrt) und verschlüsselte Bereiche abgelehnt; der KI-Schritt prüft Tag bzw. Journal als Quelle erneut (`aiMayRead`) | `content`, `completed`, `day`, `date`, `journal`, `found` | nein |
 
 `action.page.append` ist der Kern des Issues. Er schreibt über den
-Yjs-Pfad der Dokumente (wie `append_to_page` in `lib/mcp.ts` / `htmlState`
-in `lib/document-server.ts`), damit offene Editoren die Änderung live sehen
-(`documentChanged()` aus `lib/document-live.ts`). Platzhalterwerte werden als
+Yjs-Pfad der Dokumente (wie `append_to_page` in `modules/mcp/mcp.ts` / `htmlState`
+in `modules/documents/document-server.ts`), damit offene Editoren die Änderung live sehen
+(`documentChanged()` aus `modules/documents/document-live.ts`). Platzhalterwerte werden als
 Text eingefügt, nie als HTML (Abschnitt 7.4).
 
 ### 6.3 Logik
 
 | Typ | Konfiguration | Ausgänge / Ausgabe |
 |---|---|---|
-| `logic.if` | Bedingungsgruppe (und/oder, verschachtelt bis 2): links Platzhalter, Operator aus `filterOperators` (`lib/database-filters.ts`), rechts Wert(e) mit Platzhaltern; Zeitzone der Datumsvergleiche = Workflow-Zeitzone | `true` / `false`; Ausgabe `{ matched }` |
+| `logic.if` | Bedingungsgruppe (und/oder, verschachtelt bis 2): links Platzhalter, Operator aus `filterOperators` (`modules/databases/database-filters.ts`), rechts Wert(e) mit Platzhaltern; Zeitzone der Datumsvergleiche = Workflow-Zeitzone | `true` / `false`; Ausgabe `{ matched }` |
 | `logic.switch` | Wert (Platzhalter); Fälle (bis 20) mit Operator + Wert; erster Treffer gewinnt | `case:<id>` … / `default` |
 | `logic.foreach` | Liste (Platzhalter auf eine Liste, z. B. `records` von „Finden“); Obergrenze (Standard 100, max. Admin-Wert); nacheinander oder parallel (bis 5) | `item` je Element mit `{{$item}}`, `{{$index}}`; `done` mit `{ count, results[] }` (Ausgaben des letzten Körperknotens je Durchlauf, gekürzt) |
 | `logic.wait` | Dauer (Minuten/Stunden/Tage) **oder** bis Zeitpunkt (Platzhalter auf Datum/Datumzeit + optional Uhrzeit) **oder** bis nächste Uhrzeit (z. B. „nächster Werktag 9:00“); max. 365 Tage | `out`; Ausgabe `{ waitedUntil }`; liegt das Ziel in der Vergangenheit, sofort weiter |
@@ -658,9 +658,9 @@ Text eingefügt, nie als HTML (Abschnitt 7.4).
 
 | Typ | Konfiguration | Anmerkung |
 |---|---|---|
-| `notify.person` | Empfänger (Personen, Personenfeld, Gruppe, `@actor`, `@creator`, `@runner`); Titel, Text (Platzhalter, ≤ 2000 Zeichen; formatiert wie Formularbeschreibungen plus Erwähnungen und Formeln, #330 – `lib/notify-text.ts`: Werte von Platzhaltern bleiben Text, Erwähnungen benachrichtigen niemanden, Posteingang und E-Mail formatiert, Push/Chat-Apps/API Klartext), Link (Seite/Eintrag); Kanäle: In-App, Push, E-Mail, Chat-Apps (Telegram, Gotify, ntfy, Matrix – `lib/messengers.ts`) | Neue Benachrichtigungsart `workflow` in `lib/notification-kinds.ts` (Standard: In-App + Push an, E-Mail + Chat-Apps an); der Knoten wählt Kanäle aus, die Person kann jede Art je Kanal abschalten – die Person gewinnt. Empfänger müssen Mitglieder sein; ein Link wird nur mitgeschickt, wenn der Empfänger die Seite/den Eintrag sehen darf (wie `notify()` in `lib/automations.ts`). Inline-fähig (In-App-Zeile in der Transaktion, Fan-out wie gehabt) |
-| `notify.email` | An: Personen (deren Adresse) und/oder Adressen (Platzhalter erlaubt); Betreff, Text (Klartext/Markdown-light) | über `queueMail()` (`lib/mail.ts`, `mail_queue`); Absender = Instanz; `Reply-To` optional; Grenzen Abschnitt 12 |
-| `notify.chat` | Chat-Webhook des Arbeitsbereichs (Slack, Matrix, Teams, Discord – `chatFormats` in `lib/notification-templates.ts`), Text | nur Webhooks, die ein Eigentümer „für Workflows freigegeben“ hat (neues Feld `config.workflows` in `hookConfigSchema`); Zustellung über `webhook_deliveries` mit Ereignis `workflow.message` – Wiederholungen, versiegelte Zugangsdaten und Rate-Limits von `lib/webhooks.ts` gelten |
+| `notify.person` | Empfänger (Personen, Personenfeld, Gruppe, `@actor`, `@creator`, `@runner`); Titel, Text (Platzhalter, ≤ 2000 Zeichen; formatiert wie Formularbeschreibungen plus Erwähnungen und Formeln, #330 – `modules/notifications/notify-text.ts`: Werte von Platzhaltern bleiben Text, Erwähnungen benachrichtigen niemanden, Posteingang und E-Mail formatiert, Push/Chat-Apps/API Klartext), Link (Seite/Eintrag); Kanäle: In-App, Push, E-Mail, Chat-Apps (Telegram, Gotify, ntfy, Matrix – `modules/notifications/messengers.ts`) | Neue Benachrichtigungsart `workflow` in `modules/notifications/notification-kinds.ts` (Standard: In-App + Push an, E-Mail + Chat-Apps an); der Knoten wählt Kanäle aus, die Person kann jede Art je Kanal abschalten – die Person gewinnt. Empfänger müssen Mitglieder sein; ein Link wird nur mitgeschickt, wenn der Empfänger die Seite/den Eintrag sehen darf (wie `notify()` in `modules/workflows/automations.ts`). Inline-fähig (In-App-Zeile in der Transaktion, Fan-out wie gehabt) |
+| `notify.email` | An: Personen (deren Adresse) und/oder Adressen (Platzhalter erlaubt); Betreff, Text (Klartext/Markdown-light) | über `queueMail()` (`modules/notifications/mail.ts`, `mail_queue`); Absender = Instanz; `Reply-To` optional; Grenzen Abschnitt 12 |
+| `notify.chat` | Chat-Webhook des Arbeitsbereichs (Slack, Matrix, Teams, Discord – `chatFormats` in `modules/notifications/notification-templates.ts`), Text | nur Webhooks, die ein Eigentümer „für Workflows freigegeben“ hat (neues Feld `config.workflows` in `hookConfigSchema`); Zustellung über `webhook_deliveries` mit Ereignis `workflow.message` – Wiederholungen, versiegelte Zugangsdaten und Rate-Limits von `modules/notifications/webhooks.ts` gelten |
 
 Für Fehler, Pausen und Freigabeanfragen gibt es zusätzlich die Art
 `workflow_ops` (Standard: alle Kanäle an), damit eine Person
@@ -670,9 +670,9 @@ Workflow-Nachrichten stummschalten kann, ohne Freigaben zu verpassen.
 
 Alle KI-Knoten nutzen die vorhandene Konfiguration: `resolveAi(runner,
 "workflows", { workspaceId })` mit einer **neuen KI-Funktion `workflows`** in
-`lib/ai/features.ts` (Admin kann sie abschalten, Person auch für sich), den
-Aufruf über `aiComplete`/`aiJson` (`lib/ai/run.ts`, `lib/ai/json.ts`),
-Zugriffsprüfung `aiMayRead` (`lib/ai/access.ts`) für jede Quelle im Prompt
+`modules/ai/features.ts` (Admin kann sie abschalten, Person auch für sich), den
+Aufruf über `aiComplete`/`aiJson` (`modules/ai/run.ts`, `modules/ai/json.ts`),
+Zugriffsprüfung `aiMayRead` (`modules/ai/access.ts`) für jede Quelle im Prompt
 (Abschnitt 9.8), Geheimnis-Schwärzung `redactSecrets`.
 
 | Typ | Konfiguration | Ausgabe |
@@ -681,10 +681,10 @@ Zugriffsprüfung `aiMayRead` (`lib/ai/access.ts`) für jede Quelle im Prompt
 | `ai.classify` | Text; Kategorien (2–50, optional mit Beschreibung; oder „Optionen eines Auswahlfelds“); eine/mehrere | `category` (bzw. `categories[]`), `confidence` (`hoch`/`mittel`/`niedrig`); Ausgang `out` und optional `unclear` |
 | `ai.extract` | Text; Felder (Name, Typ Text/Zahl/Datum/Ja-Nein/Auswahl, Beschreibung; oder „Felder der Datenbank X“) | `fields` (typisiert, ungültige Werte = leer), `missing[]` |
 | `ai.prompt` | Systemhinweis (optional), Prompt, Antwort als Text oder JSON mit Schema (Felder wie bei extract), max. Tokens (≤ `AI_LIMITS.maxTokens`), Temperatur | `text` oder `json` |
-| `ai.title` (#845) | Ziel: Eintrag (leer: der auslösende, sonst Platzhalter/ID) oder Seite (Platzhalter/ID); Quelle bei Einträgen: Dokument (ohne Text: die Eigenschaften), Eigenschaften (Auswahl, leer: alle außer dem Titel) oder beides; höchstens Zeichen (10–200, Standard `TITLE_LIMITS.title`); Sprache wie der Inhalt oder fest; Muster mit `…` für den erzeugten Teil, `{Eigenschaft}` und `{{…}}` (`lib/workflows/title-pattern.ts`, unbekannte Eigenschaften sind ein Fehler der Prüfung); ersetzen: nur wenn leer oder Standardtitel (Standard) oder immer | `title`, `changed`, `before` |
+| `ai.title` (#845) | Ziel: Eintrag (leer: der auslösende, sonst Platzhalter/ID) oder Seite (Platzhalter/ID); Quelle bei Einträgen: Dokument (ohne Text: die Eigenschaften), Eigenschaften (Auswahl, leer: alle außer dem Titel) oder beides; höchstens Zeichen (10–200, Standard `TITLE_LIMITS.title`); Sprache wie der Inhalt oder fest; Muster mit `…` für den erzeugten Teil, `{Eigenschaft}` und `{{…}}` (`modules/workflows/title-pattern.ts`, unbekannte Eigenschaften sind ein Fehler der Prüfung); ersetzen: nur wenn leer oder Standardtitel (Standard) oder immer | `title`, `changed`, `before` |
 
 `ai.title` nutzt die Titel-KI von #805 (`TITLE_STYLE`, `parseTitles`/`cleanTitle`
-aus `lib/ai/titles.ts`/`lib/ai/title-shared.ts`) über die KI-Funktion
+aus `modules/ai/titles.ts`/`modules/ai/title-shared.ts`) über die KI-Funktion
 `workflows` wie die anderen KI-Knoten – nicht den persönlichen Schalter
 „Titel vorschlagen“ (`titles`), der nur das Vorschlags-Popover betrifft. In den
 Prompt kommt nur der Inhalt des Ziels (das `aiMayRead` bestehen muss),
@@ -713,7 +713,7 @@ liefert Daten, nie Aktionen.
   enthalten (Pfad und Query schon, URL-kodiert). So kann kein Eingabewert
   (Webhook, E-Mail, KI-Antwort) das Ziel umlenken.
 - Nur HTTPS; interne Adressen gesperrt über `safeFetch`/`safeSend` und
-  `pinnedLookup` (`lib/safe-fetch.ts`, je Hop geprüft, Ereignis
+  `pinnedLookup` (`modules/platform/safe-fetch.ts`, je Hop geprüft, Ereignis
   `blocked.ssrf`); Ausnahme nur mit `FLOWPLAN_WORKFLOW_HTTP_ALLOW_PRIVATE=true`
   (wie `FLOWPLAN_WEBHOOK_ALLOW_PRIVATE`). Weiterleitungen: höchstens 3, jede
   geprüft; Zugangsdaten gehen nie an einen anderen Host als den
@@ -760,7 +760,7 @@ arg         := "\"" (zeichen | "\\\"" | "\\\\")* "\"" | zahl | pfad
 
 - Der Editor übersetzt in beide Richtungen; Feld- und Knotennamen werden
   ohne Rücksicht auf Groß-/Kleinschreibung aufgelöst (wie
-  `placeholderTarget()` in `lib/record-placeholders.ts`), eingebaute Namen
+  `placeholderTarget()` in `modules/templates/record-placeholders.ts`), eingebaute Namen
   auf Deutsch, Englisch, Französisch (`Auslöser/Trigger/Déclencheur`,
   `Heute/Today/Aujourd’hui` …). Feldnamen mit Leerzeichen oder Sonderzeichen
   in `["…"]`.
@@ -828,10 +828,10 @@ reist mit (für die KI-Prüfung, Abschnitt 9.8).
 
 | Ziel | Behandlung |
 |---|---|
-| Seiten-/Eintragsinhalt (Dokument) | Werte werden als **Textknoten** in den ProseMirror-Baum gesetzt, nie als HTML/Markdown geparst – ein Wert wird nie zu Markup (gleiche Regel wie `lib/record-placeholders.ts`). Seiten-Werte werden echte Links |
+| Seiten-/Eintragsinhalt (Dokument) | Werte werden als **Textknoten** in den ProseMirror-Baum gesetzt, nie als HTML/Markdown geparst – ein Wert wird nie zu Markup (gleiche Regel wie `modules/templates/record-placeholders.ts`). Seiten-Werte werden echte Links |
 | Eintragsfeld | typisierte Umwandlung (7.3) |
 | Benachrichtigung, E-Mail-Text | Text; E-Mail-HTML wird aus Text erzeugt und escaped (`mailEscape`) |
-| Chat-Nachricht | Text; die Formatierer der Plattform escapen (`renderPayload` u. a. in `lib/notification-templates.ts`) |
+| Chat-Nachricht | Text; die Formatierer der Plattform escapen (`renderPayload` u. a. in `modules/notifications/notification-templates.ts`) |
 | URL (Pfad/Query) | automatisch `encodeURIComponent`; Schema/Host keine Platzhalter |
 | HTTP-Header | CR/LF und Steuerzeichen entfernt, ≤ 8 KB |
 | JSON-Körper | ganzer Wert = Platzhalter → JSON-Wert (Zahl bleibt Zahl); in einem String → JSON-String-escaped |
@@ -857,7 +857,7 @@ rowChanged / page.create / …
                                                Grenzen)                        in einer Transaktion
 ```
 
-Code: `lib/workflows/events.ts` (Outbox, Verteiler), `queue.ts`
+Code: `modules/workflows/events.ts` (Outbox, Verteiler), `queue.ts`
 (Claim, Lease, Wecken), `engine.ts` (Schritt ausführen, Nachfolger),
 `inline.ts` (Sofortteil), `runner.ts` (Identität, Rechte),
 `schedules.ts` (Leader-Takt), Start in `instrumentation.ts` neben
@@ -866,19 +866,19 @@ Code: `lib/workflows/events.ts` (Outbox, Verteiler), `queue.ts`
 ### 8.2 Ereignisse
 
 - `emitWorkflowEvent(kind, data)` wird an den Stellen gerufen, die heute
-  schon `emitWebhook`/`mentionWebhook` rufen (`lib/api.ts` page.create,
-  comment.create, Erwähnungen; `lib/forms.ts`; `lib/inbound-mail.ts`;
-  `lib/automations.ts` row.done), plus `page.move`, Tag-Verknüpfungen
-  (`lib/page-properties-server.ts`), `recordPageEdit` (`lib/page-activity.ts`)
-  und `rollJournal` (`lib/journal.ts`). Möglichst eine Zeile je Stelle
+  schon `emitWebhook`/`mentionWebhook` rufen (`modules/platform/api.ts` page.create,
+  comment.create, Erwähnungen; `modules/forms/forms.ts`; `modules/capture/inbound-mail.ts`;
+  `modules/workflows/automations.ts` row.done), plus `page.move`, Tag-Verknüpfungen
+  (`modules/documents/page-properties-server.ts`), `recordPageEdit` (`modules/documents/page-activity.ts`)
+  und `rollJournal` (`modules/journal/journal.ts`). Möglichst eine Zeile je Stelle
   (wenig Konfliktfläche beim Branch).
 - **Billig, wenn niemand zuhört**: vor dem Insert prüft ein indexierter
   `SELECT 1 FROM workflow_triggers WHERE workspace_id=? AND kind=? AND
   scope_id IN (?, '') LIMIT 1` (gemerkt pro Request über
-  `lib/read-memo.ts`). Ohne aktive Workflows kostet ein Schreibvorgang einen
+  `modules/platform/read-memo.ts`). Ohne aktive Workflows kostet ein Schreibvorgang einen
   Index-Lookup.
 - Ereignisse aus Ende-zu-Ende-verschlüsselten Bereichen tragen nur IDs
-  (`metadataOnly` aus `lib/e2ee-server.ts`), Inhaltsaktionen auf solchen
+  (`metadataOnly` aus `modules/auth/e2ee-server.ts`), Inhaltsaktionen auf solchen
   Seiten werden abgelehnt.
 - **Entprellung** `page.changed` (#829): ein Ereignis je Seite und
   Auslöser, gezielt an ihn (`payload.workflow`/`node`), mit `dedupe_key =
@@ -892,11 +892,11 @@ Code: `lib/workflows/events.ts` (Outbox, Verteiler), `queue.ts`
   Getipptes. Der Timer der Warteschlange weckt zum frühesten `due_at`.
 - **Kaskade**: Schreibt ein Workflow-Schritt, trägt der Kontext
   (`AsyncLocalStorage`, nicht eine globale Variable wie `quietly()` in
-  `lib/webhooks.ts`) `origin_run_id` und `depth = Lauf.depth + 1` in jedes
+  `modules/notifications/webhooks.ts`) `origin_run_id` und `depth = Lauf.depth + 1` in jedes
   Ereignis. Eigene Änderungen lösen den eigenen Workflow nicht aus, außer
   `settings.triggerOnOwnChanges`.
 - **Verteiler** (jede Instanz, geweckt): claimt Ereignisse wie die
-  Speicher-Warteschlange (`claimStorageJobs` in `lib/storage.ts`:
+  Speicher-Warteschlange (`claimStorageJobs` in `modules/files/storage.ts`:
   `UPDATE … WHERE id IN (SELECT … ORDER BY due_at LIMIT n` +
   `sql.skipLocked()` `) RETURNING`, Lease 2 Min.), sucht passende Auslöser
   (`workflow_triggers`), prüft Konfiguration (Felder, Werte, Bereich),
@@ -925,19 +925,19 @@ Code: `lib/workflows/events.ts` (Outbox, Verteiler), `queue.ts`
   Auf SQLite gibt es einen Schreiber; der Claim ist ein einziges Statement.
   Auf PostgreSQL verhindert `SKIP LOCKED`, dass zwei Instanzen denselben
   Schritt nehmen. Identisch in beiden Datenbanken bis auf
-  `sql.skipLocked()` (`lib/db-driver/dialect.ts`).
+  `sql.skipLocked()` (`modules/platform/db-driver/dialect.ts`).
 - **Lease** 2 Minuten (KI/HTTP: Zeitlimit + 1 Min.); lange Schritte
   verlängern alle 30 s. Ein Kehrer (jede Instanz, jede Minute) setzt
   abgelaufene `running`-Schritte auf `queued`, `attempt+1`, `due_at` mit
   Backoff.
 - **Wecken**: lokal sofort (`queueMicrotask`, wie `dispatchWebhooks`); im
-  Cluster über den Bus (`publish("workflow:wake")`, `lib/cluster/bus.ts`,
+  Cluster über den Bus (`publish("workflow:wake")`, `modules/platform/cluster/bus.ts`,
   Redis). Ohne Redis/Weckruf: Polling alle 5 s, und ein Timer auf das
   nächste `due_at` (wartende Schritte). Redis ist nie nötig für
   Korrektheit (E13).
 - **Neustart**: nichts lebt nur im Speicher. Laufende Schritte eines
   beendeten Prozesses kommen über die Lease zurück. Beim geordneten
-  Herunterfahren (`lib/cluster/health.ts`) gibt eine Instanz ihre Leases
+  Herunterfahren (`modules/platform/cluster/health.ts`) gibt eine Instanz ihre Leases
   frei (`lease_until=0`), statt 2 Minuten zu warten.
 
 ### 8.4 Ein Schritt
@@ -1020,7 +1020,7 @@ Begründung:
 
 - **Warten**: Schritt `waiting` mit `due_at` = Ziel; kein Worker hält ihn.
   Fällig → `queued` (der Claim nimmt `waiting` mit `due_at<=jetzt` mit). Ziel
-  in der Workflow-Zeitzone berechnet (Temporal, `lib/date-values.ts`;
+  in der Workflow-Zeitzone berechnet (Temporal, `modules/shared/date-values.ts`;
   Sommerzeit wie in `latestSlot`). Überlebt Neustarts, Versionswechsel,
   Updates.
 - **Freigabe**: Erreichen des Knotens legt `workflow_approvals` an, löst die
@@ -1051,18 +1051,18 @@ Begründung:
   5“, die ausführende Person eine Meldung (einmal je Stunde).
 - **Läufe je Minute und Workflow**: 60 (gleitendes Fenster über
   `workflow_runs_page`, gezählt im Verteiler unter `lockFor('wf-rate:<page>')`
-  – auf PostgreSQL ein Advisory-Lock, `lib/db.ts`). Darüber werden
+  – auf PostgreSQL ein Advisory-Lock, `modules/platform/db.ts`). Darüber werden
   Ereignisse verworfen, `workflows.throttled` gezählt, Meldung höchstens
   stündlich. Zusätzlich je Arbeitsbereich 600/min und höchstens 10 parallel
   laufende Läufe je Workflow (weitere bleiben `queued`).
 - **Testläufe**: 10 je Minute und Person.
 - **KI-Tokens je Workflow und Tag**: Standard 100 000 (Eingabe + Ausgabe).
-  Vor dem Aufruf Schätzung (`estimateTokens`, `lib/metrics.ts`) +
+  Vor dem Aufruf Schätzung (`estimateTokens`, `modules/admin/metrics.ts`) +
   `maxTokens` gegen den Rest; danach tatsächlicher Verbrauch
-  (`TokenUsage` aus `lib/ai/providers.ts`) in `workflow_ai_usage` und
+  (`TokenUsage` aus `modules/ai/providers.ts`) in `workflow_ai_usage` und
   `workflow_runs.ai_tokens`. Erschöpft → Schritt `failed`, Art `limit`, keine
   Wiederholung, eine Meldung pro Tag. Eigener Rate-Schlüssel
-  `ai:workflow:<page>` in `lib/action-limits.ts`, damit Workflows nicht das
+  `ai:workflow:<page>` in `modules/platform/action-limits.ts`, damit Workflows nicht das
   persönliche Stundenlimit der Person aufbrauchen.
 
 ### 8.9 Ein- und Ausgaben speichern
@@ -1080,7 +1080,7 @@ Begründung:
 
 - `runnerIdentity(userId)` lädt die Person frisch (`disabled=0`), ohne
   Adminrechte (`isAdmin: false`), ohne API-Scope, ohne Demo – wie
-  `hookReader` in `lib/webhooks.ts`.
+  `hookReader` in `modules/notifications/webhooks.ts`.
 - Vor **jedem** Schritt: Person existiert und ist aktiv; Vollmitglied des
   Arbeitsbereichs (kein Gast); Rolle `editor`/`owner` auf der
   Workflow-Seite. Sonst: Workflow `paused` mit Grund („Läuft als Anna, die
@@ -1091,7 +1091,7 @@ Begründung:
   (`requirePage`, `rowRoleResolver`, Feldregeln). Fehlt ein Recht im
   Einzelfall (privater Eintrag), schlägt nur der Schritt fehl (Art
   `permission`, keine Wiederholung).
-- Konto gelöscht (`lib/account-deletion.ts`): `runner_id` → `NULL` (FK),
+- Konto gelöscht (`modules/auth/account-deletion.ts`): `runner_id` → `NULL` (FK),
   Workflows pausiert wie oben.
 
 ### 8.11 Deaktivieren, Bearbeiten, Löschen
@@ -1114,19 +1114,19 @@ Benachrichtigungen bleiben, die Freigabeansicht sagt „nicht mehr nötig“.
 ### 8.12 Zeitzonen
 
 - Jeder Workflow hat `settings.timeZone` (Standard: Zeitzone des Browsers
-  der anlegenden Person, wie `browserZone()` in `components/database-automations.tsx`;
+  der anlegenden Person, wie `browserZone()` in `modules/workflows/ui/database-automations.tsx`;
   `page.create` mit `timeZone` für `kind: "workflow"`, ohne gültige Zone UTC).
   Ändern lässt sie sich in den Einstellungen des Workflows; ein Zeitplan
   zeigt seine Zone („täglich · 23:55 (UTC)“), wenn sie nicht die eigene ist.
 - Gilt für: Zeitpläne (Standard, je Auslöser überschreibbar wie heute),
   Datums-Auslöser mit Uhrzeit, `$today`/`$now`-Darstellung, Filter `date`,
   Warten bis Uhrzeit, Datumsvergleiche in Bedingungen (wie
-  `conditionTimeZone` in `lib/database-filters.ts`).
+  `conditionTimeZone` in `modules/databases/database-filters.ts`).
 - Gespeichert wird immer UTC; Datumswerte ohne Zeit bleiben `YYYY-MM-DD`.
 
 ### 8.13 Zeitgesteuerte Auslöser
 
-Leader-Takt jede Minute (`isLeader()`, `lib/cluster/leader.ts`): Zeitpläne
+Leader-Takt jede Minute (`isLeader()`, `modules/platform/cluster/leader.ts`): Zeitpläne
 (`latestSlot`) und Datums-Auslöser; jeder Treffer → Ereignis mit
 `dedupe_key` (`wf:<page>:<node>:<slot>` bzw. `…:<row>:<date>`) **und**
 `automation_runs`-Sperre. Ein Leader-Wechsel kann einen Takt doppelt
@@ -1140,19 +1140,19 @@ laufen lassen, ein Ereignis entsteht trotzdem nur einmal.
 
 - Ein Workflow kann **genau das, was die ausführende Person kann** – nicht
   mehr (E4). Das ist das Modell der Webhooks („spricht für die Person, die
-  ihn eingerichtet hat“, `lib/webhooks.ts`) und der E-Mail-Eingänge („acts
-  with the rights of the person who created it“, `lib/inbound-mail.ts`).
+  ihn eingerichtet hat“, `modules/notifications/webhooks.ts`) und der E-Mail-Eingänge („acts
+  with the rights of the person who created it“, `modules/capture/inbound-mail.ts`).
 - Ereignisse werden nur verteilt, wenn die ausführende Person die Seite /
   den Eintrag sehen darf: dieselbe Prüfung wie `readerMaySee()` in
-  `lib/webhooks.ts` (Seitenrolle, Journal-Sperre, `rowRoleResolver`), als
+  `modules/notifications/webhooks.ts` (Seitenrolle, Journal-Sperre, `rowRoleResolver`), als
   gemeinsame Funktion `mayObserve(identity, pageId, rowId)` herausgezogen und
   von Webhooks und Workflows genutzt.
-- Felder mit Leseregel (`lib/field-access.ts`) fehlen in der Auslöser-Ausgabe,
+- Felder mit Leseregel (`modules/databases/field-access.ts`) fehlen in der Auslöser-Ausgabe,
   wenn die Person sie nicht lesen darf; Schreiben auf Felder mit
   Schreibregel scheitert wie im Browser (`unwritableFieldIds`).
 - **Journal mit PIN**: Seiten unter einem Journal mit PIN sind für Workflows
   **immer** gesperrt, auch wenn die Person es gerade entsperrt hat (gleiche
-  Regel wie die KI, `lib/ai/access.ts` Punkt 3) – eine Hintergrundausführung
+  Regel wie die KI, `modules/ai/access.ts` Punkt 3) – eine Hintergrundausführung
   hat keine Sitzung, die entsperrt sein könnte. `trigger.journal.day` gilt
   nur für Journale ohne PIN.
 - **Private Einträge** (`row-access`): unsichtbar → kein Lauf; „Finden“
@@ -1186,12 +1186,12 @@ angeboten, wenn die testende Person es sehen darf (erneute
   (ausführende bzw. testende Person). Andere sehen „Inhalte sieht nur
   ‹Name›“ und Fehlermeldungen ohne Daten. (Siehe offene Frage 1.)
 - Fehlermeldungen werden vor dem Speichern geschwärzt (`redactSecrets`
-  aus `lib/ai/redact.ts`, auch für HTTP).
+  aus `modules/ai/redact.ts`, auch für HTTP).
 
 ### 9.4 SSRF
 
 HTTP-Knoten ausschließlich über `safeFetch`/`safeSend` mit `pinnedLookup`
-(`lib/safe-fetch.ts`): jede Adresse jedes Hops geprüft, private, Loopback-,
+(`modules/platform/safe-fetch.ts`): jede Adresse jedes Hops geprüft, private, Loopback-,
 Link-Local-, CGNAT- und IPv4-in-IPv6-Adressen gesperrt, keine
 Keep-Alive-Wiederverwendung, `blocked.ssrf` als Sicherheitsereignis. Host
 fest (6.6). Admin-Schalter `FLOWPLAN_WORKFLOW_HTTP=off` schaltet den Knoten
@@ -1201,30 +1201,30 @@ instanzweit ab; optional Allowlist `FLOWPLAN_WORKFLOW_HTTP_HOSTS`.
 
 - Zugangsdaten (`workflow_credentials`) und Webhook-Token/-Geheimnis
   (`workflow_hooks.sealed`) werden mit `sealSecret`/`openSecret`
-  (`lib/secret-box.ts`) versiegelt, AAD `workflow-credential:<id>` bzw.
-  `workflow-hook:<id>` – neue Helfer in `lib/sealed-values.ts` neben den
+  (`modules/platform/secret-box.ts`) versiegelt, AAD `workflow-credential:<id>` bzw.
+  `workflow-hook:<id>` – neue Helfer in `modules/platform/sealed-values.ts` neben den
   Webhook-Helfern.
 - Geschrieben, nie zurückgelesen von einer Ansicht (wie KI-Schlüssel,
-  `lib/ai/settings.ts`): das UI zeigt Name, Art, Host, „gesetzt am“.
+  `modules/ai/settings.ts`): das UI zeigt Name, Art, Host, „gesetzt am“.
 - Gebunden an den Host: eine Zugangsangabe wird nur an ihren Host gesendet;
   Ändern des Hosts löscht das Geheimnis.
 - Nie in Graph-JSON, Export, Archiv, Duplikat, Laufdaten oder Logs; im
-  Graphen steht nur die ID. `containsSecret()` aus `lib/idempotency.ts` als
+  Graphen steht nur die ID. `containsSecret()` aus `modules/platform/idempotency.ts` als
   zusätzliche Bremse beim Speichern von Ausgaben (Header-Allowlist).
 - Für Cluster gilt wie überall: gemeinsamer Schlüssel nötig
-  (`clusterConfigProblems` in `lib/cluster/config.ts`).
+  (`clusterConfigProblems` in `modules/platform/cluster/config.ts`).
 
 ### 9.6 Eingehender Webhook
 
 - Adresse `POST /api/workflow-hooks/<token>`; Token 32 Byte base64url,
   gefunden über `token_hash` (Muster `gitTokenHash` in
-  `lib/sealed-values.ts`), nie im Klartext gespeichert.
+  `modules/platform/sealed-values.ts`), nie im Klartext gespeichert.
 - **Signiert** (Standard): Header `X-Flowplan-Timestamp: <unix-sekunden>` und
   `X-Flowplan-Signature: sha256=<hex HMAC-SHA256(geheimnis, timestamp + "." + body)>`
   – gleiche Header-Familie wie unsere ausgehenden Webhooks, plus Zeitstempel.
   Prüfung mit `timingSafeEqual`; Zeitstempel ±5 Min.; Wiederholschutz über
   `claimOnce('wf-hook:<id>:<signature>', sha256(body), 10 Min.)`
-  (`lib/replay-guard.ts`): `same` → `200` mit der früheren Lauf-ID (Retry des
+  (`modules/platform/replay-guard.ts`): `same` → `200` mit der früheren Lauf-ID (Retry des
   Senders), `other` → `409`.
 - **Nur Token** (bewusst gewählt, mit Warnhinweis): für Dienste, die nicht
   signieren können; Rate-Limit strenger (10/min).
@@ -1236,8 +1236,8 @@ instanzweit ab; optional Allowlist `FLOWPLAN_WORKFLOW_HTTP_HOSTS`.
 
 ### 9.7 E-Mail-Auslöser und Fälschung
 
-- Nutzt die bestehenden E-Mail-Eingänge (`lib/inbound-mail.ts`,
-  `components/inbound-mail-settings.tsx`): Eigentümer legen Adressen an,
+- Nutzt die bestehenden E-Mail-Eingänge (`modules/capture/inbound-mail.ts`,
+  `modules/capture/ui/inbound-mail-settings.tsx`): Eigentümer legen Adressen an,
   Ziel kann jetzt eine Workflow-Seite sein; Absender-Allowlist, 60 Mails/h,
   Message-ID einmalig, Anhänge mit Kontingent und `verifiedMime` gelten
   unverändert. Das Ablegen als Seite/Eintrag entfällt – der Workflow
@@ -1280,13 +1280,13 @@ Eingaben aus Webhooks, E-Mails, Formularen, Kommentaren und Seiten sind
 
 ### 9.9 Audit und Sicherheitsereignisse
 
-- `audit()` (`lib/db.ts`): `workflow.activated` (Version, Graph-Hash,
+- `audit()` (`modules/platform/db.ts`): `workflow.activated` (Version, Graph-Hash,
   ausführende Person), `workflow.paused`/`resumed`/`auto_paused`,
   `workflow.runner_changed`, `workflow.credential.set`/`removed`,
   `workflow.hook.created`/`rotated`, `workflow.imported`, `workflow.approved`/
   `rejected` (aus der App mit `app:‹Geräte-ID›`, 11.8),
   `workflow.run.cancelled`, `workflow.run.retried`.
-- Neue Arten in `lib/security-kinds.ts`: `workflow.hook.refused` (warn),
+- Neue Arten in `modules/auth/security-kinds.ts`: `workflow.hook.refused` (warn),
   `workflow.auto_paused` (info), `workflow.limit` (warn – Kaskade/Rate
   dauerhaft am Limit), `workflow.approval.refused` (warn – Freigabe aus der
   App abgewiesen, 11.8). `blocked.ssrf` wird wiederverwendet.
@@ -1299,15 +1299,15 @@ Webhook-Limits, Benachrichtigungen ≤ 50 Empfänger je Schritt),
 Datenbankwachstum (Ausgabegrößen, Laufanzahl, Aufbewahrung) und
 Fremdlast (HTTP-Rate je Workflow 60/min, je Host 120/min instanzweit).
 Höchstens 100 aktive Workflows je Arbeitsbereich. Das Admin-Monitoring
-(`lib/admin-monitoring.ts`) zeigt Läufe/min, Warteschlangenlänge, älteste
+(`modules/admin/admin-monitoring.ts`) zeigt Läufe/min, Warteschlangenlänge, älteste
 fällige Schritte, Fehlerquote, KI-Tokens der Workflows.
 
 ---
 
 ## 10. Oberfläche
 
-Code unter `components/workflow/`, geladen nur auf Workflow-Seiten
-(`dynamic(..., { ssr: false })` in `components/workspace-app.tsx`).
+Code unter `modules/workflows/ui/`, geladen nur auf Workflow-Seiten
+(`dynamic(..., { ssr: false })` in `modules/app-shell/ui/workspace-app.tsx`).
 Gestaltung nach `DESIGN.md` („Papier und Tinte“): Knotenkarten auf `--bg`
 mit `--border`, Auswahl und Kanten-Hover in `--blue`, keine festen Farben;
 Kategorien unterscheiden sich durch Symbol und eine schmale Farbkante aus
@@ -1330,7 +1330,7 @@ vorhandenen Tokens, nicht durch bunte Flächen.
   eigenem JS-Budget (Datenbankseite heute ≈ 1535 KB gzip gesamt; Ziel
   Workflow-Seite ≤ Datenbankseite + 120 KB inkl. Canvas, Panels, Picker).
 - Automatisches Anordnen („Aufräumen“, auch für KI-Entwürfe und Importe)
-  mit dem vorhandenen Sugiyama-Layout `lib/whiteboard-autolayout.ts` (links →
+  mit dem vorhandenen Sugiyama-Layout `modules/whiteboards/whiteboard-autolayout.ts` (links →
   rechts), keine weitere Abhängigkeit.
 
 ### 10.2 Aufbau der Seite
@@ -1376,9 +1376,9 @@ vorhandenen Tokens, nicht durch bunte Flächen.
   ⚡ für Sofortteil, beschriftete Ausgänge (ja/nein, Fälle, Element/fertig,
   Fehler). Im Test/Lauf: Statusring (grün/rot/grau/wartend) und Dauer.
 - **Seitenpanel** rechts: Formular des Knotens aus seinem Zod-Schema mit
-  Flowplan-Bausteinen (`components/settings-ui.tsx`, `Select`), Auswahl von
+  Flowplan-Bausteinen (`modules/settings/ui/settings-ui.tsx`, `Select`), Auswahl von
   Datenbanken/Feldern/Seiten/Personen mit den vorhandenen Pickern
-  (Link-Ziele `lib/link-targets.ts`), Bedingungen mit dem
+  (Link-Ziele `modules/documents/link-targets.ts`), Bedingungen mit dem
   Filter-Editor der Datenbankansichten, Abschnitt „Bei Fehler“, Notiz,
   „Ein-/Ausgabe des letzten Tests“ (aufklappbar, JSON-Baum).
 - **Platzhalter-Picker**: in jedem Textfeld ein `{}`-Knopf, oder `{{`
@@ -1435,7 +1435,7 @@ Konfigurationsfelder vorher/nachher), „Als Entwurf wiederherstellen“.
 ### 10.6 Vorlagen
 
 Neue Workflow-Seite → Auswahl „Leer“ oder Vorlage (Galerie wie der
-Vorlagendialog, `lib/template-catalog.ts`/`template-catalog-en.ts`, neue
+Vorlagendialog, `modules/templates/template-catalog.ts`/`template-catalog-en.ts`, neue
 Kategorie „Workflows“). Eine Vorlage ist ein Graph mit **Lücken**
 (`"pageId": {"$ask": "Übersichtsseite"}`); ein kurzer Assistent fragt die
 Lücken ab (Seite, Datenbank, Feld, Person) und legt den Entwurf an. v1:
@@ -1465,15 +1465,15 @@ Lücken ab (Seite, Datenbank, Feld, Person) und legt den Entwurf an. v1:
   darf (`aiFilter`): Namen und IDs von Datenbanken, Feldern, Optionen,
   Bereichen und Seiten (Titel), keine Inhalte. Antwort per `aiJson` gegen
   das Graph-Schema, unbekannte Referenzen werden zu Lücken, Positionen per
-  Autolayout. Muster wie `lib/whiteboard-ai.ts`/`lib/ai/whiteboard.ts`.
+  Autolayout. Muster wie `modules/whiteboards/whiteboard-ai.ts`/`modules/ai/whiteboard.ts`.
 - Ergebnis wird **als Entwurf eingefügt** (Yjs-Update, rückgängig machbar),
   Lücken und Warnungen markiert; nie automatisch aktiviert. Kostet Tokens
   der Person (persönliches KI-Limit), nicht das Workflow-Budget.
 
 ### 10.8 Workflow-Knopf auf Seiten
 
-- Block „Workflow-Knopf“ im Editor (Slash-Menü, `lib/slash-commands.ts`;
-  Knoten nach dem Muster `lib/metric-node.ts`/`lib/plugin-node.ts`): wählt
+- Block „Workflow-Knopf“ im Editor (Slash-Menü, `modules/documents/slash-commands.ts`;
+  Knoten nach dem Muster `modules/home/metric-node.ts`/`modules/marketplace/plugin-node.ts`): wählt
   einen Workflow mit manuellem Auslöser, Beschriftung.
 - Klick: hat der Auslöser Eingabefelder, ein kleines Formular; dann Start,
   Rückmeldung „Gestartet“ + Link auf den Lauf (für Bearbeitende).
@@ -1493,7 +1493,7 @@ mobilen Ansichten sind also responsive Web-Ansichten.
   Canvas-Editor; Hinweis „Bearbeiten auf Tablet oder Computer“.
 - **Freigaben**: Benachrichtigung öffnet die Freigabeansicht (Nachricht,
   Kontext-Links, Kommentar, [Ablehnen] [Genehmigen]). Push-Knöpfe direkt in
-  der Benachrichtigung über `lib/notification-actions.ts` (neue Kategorie
+  der Benachrichtigung über `modules/notifications/notification-actions.ts` (neue Kategorie
   `workflow-approval`) – braucht ein App-Update (offene Frage 5).
 - **Tablet** (≥ 768 px, Touch): voller Editor; Palette als ausklappbare
   Leiste, Seitenpanel als Blatt von unten bzw. rechts; Verbinden per Tippen
@@ -1510,7 +1510,7 @@ mobilen Ansichten sind also responsive Web-Ansichten.
   Knoten an (Palette als Befehlsliste), `C` „Verbinden mit …“ (Listbox der
   möglichen Ziele und Ausgänge), Strg/Cmd+Z/Y, Strg/Cmd+D duplizieren,
   `L` Listenansicht, `F` Ansicht einpassen. Eintrag in
-  `lib/keyboard-hints.ts`/`lib/keymap.ts`.
+  `modules/ui/keyboard-hints.ts`/`modules/app-shell/keymap.ts`.
 - Die Listenansicht ist die gleichwertige Alternative zur Fläche (alles,
   was die Fläche kann, außer Positionen).
 - Kontrast und Fokusring nach Tokens; `prefers-reduced-motion` schaltet
@@ -1524,7 +1524,7 @@ mobilen Ansichten sind also responsive Web-Ansichten.
 ### 11.1 REST und Befehle
 
 Die Oberfläche nutzt Befehle über `POST /api/command` (wie alles andere,
-`lib/api.ts`); für Skripte und Integrationen gibt es zusätzlich Routen.
+`modules/platform/api.ts`); für Skripte und Integrationen gibt es zusätzlich Routen.
 Alles mit persönlichem API-Token, Lese-Tokens nur lesend (`apiScope`).
 
 | Route / Aktion | Zweck | Rechte |
@@ -1544,13 +1544,13 @@ Alles mit persönlichem API-Token, Lese-Tokens nur lesend (`apiScope`).
 | `GET /api/workflows/catalog` | Knotenkatalog mit Konfig- und Ausgabeschemas (JSON Schema) | Mitglieder |
 | `POST /api/workflow-hooks/{token}` | eingehender Webhook | Signatur/Token |
 
-`lib/openapi.ts` beschreibt alles; Graph und Katalog kommen als Zod →
+`modules/platform/openapi.ts` beschreibt alles; Graph und Katalog kommen als Zod →
 JSON-Schema-Komponenten (`WorkflowGraph`, `WorkflowNode`, `WorkflowRun`,
 `WorkflowStep`) hinein. `tests/openapi.test.ts` hält Routen, Aktionen und
 SDKs im Gleichschritt. `Idempotency-Key` für `activate`, `run`, `import`
-über `withIdempotency` (`lib/idempotency.ts`).
+über `withIdempotency` (`modules/platform/idempotency.ts`).
 
-### 11.2 MCP (`lib/mcp.ts`)
+### 11.2 MCP (`modules/mcp/mcp.ts`)
 
 Neue Werkzeuge: `list_workflows`, `get_workflow`, `get_workflow_catalog`,
 `save_workflow_draft` (Graph-JSON → Entwurf, mit Prüfergebnis),
@@ -1577,23 +1577,23 @@ testen, aktivieren.
 - Import: legt eine Workflow-Seite als **Entwurf** an. Referenzen werden
   über ID (gleicher Arbeitsbereich) oder Titel zugeordnet; ein Dialog zeigt
   ungelöste Referenzen zur Auswahl. Nie automatisch aktiv.
-- Archiv (`lib/archive.ts`) und Instanzumzug nehmen Workflows mit
+- Archiv (`modules/import-export/archive.ts`) und Instanzumzug nehmen Workflows mit
   (Entwurf, Versionen, Status → nach Import **pausiert**, damit nichts auf
   einer neuen Instanz unbeabsichtigt loslegt), ohne Läufe und Geheimnisse.
 
 ### 11.5 Vertrag Welle 1 (Server, für die Oberfläche)
 
 Stand des Branches `workflows`. Alle Befehle gehen an `POST /api/command`
-(`command()` in `lib/api.ts` → `lib/workflows/commands.ts`), alle Lesewege an
+(`command()` in `modules/platform/api.ts` → `modules/workflows/commands.ts`), alle Lesewege an
 `GET /api/…` (`app/api/[...path]/handler.ts` → `workflowGet()`). Fehler wie
 überall: HTTP-Status + `{ error }` (deutscher Text, Übersetzung über
-`lib/i18n-errors.ts`). **Keine Fehler, sondern Antworten** sind ein nicht
+`modules/i18n/i18n-errors.ts`). **Keine Fehler, sondern Antworten** sind ein nicht
 bestandener Prüflauf: `workflow.activate` und `workflow.test` antworten dann
 `{ ok: false, issues }` und schreiben nichts.
 
 **Prüfergebnis** (`issues`, überall gleich): `[{ level: "error" | "warning",
 code, nodeId?, edgeId?, params?, message }]` – `message` in der Sprache der
-Anfrage; die Codes stehen in `ISSUE_TEXT` (`lib/workflows/graph.ts`),
+Anfrage; die Codes stehen in `ISSUE_TEXT` (`modules/workflows/graph.ts`),
 `issueMessage(issue, locale)` ist client-safe.
 
 **Seite anlegen**: `page.create { kind: "workflow", workspaceId, spaceId,
@@ -1640,12 +1640,12 @@ Datumswerte in **Text** erscheinen in der Sprache des Workflows
 (`05.03.2026`); ganze Platzhalter bleiben ISO; `| date: "yyyy-MM-dd"` gibt
 die Form vor.
 
-Der Yjs-Entwurf (`lib/workflows/draft.ts`, client-safe): `graphDoc()`,
+Der Yjs-Entwurf (`modules/workflows/draft.ts`, client-safe): `graphDoc()`,
 `writeGraph(doc, graph)` (als Änderungen), `draftGraph(doc)`; `message`,
 `text`, `prompt` einer Knotenkonfiguration sind `Y.Text`. Platzhalter:
-`toDisplay()`/`fromDisplay()` (`lib/workflows/placeholders.ts`, mit
+`toDisplay()`/`fromDisplay()` (`modules/workflows/placeholders.ts`, mit
 `keyName`/`keyId` für Ausgabe- und Feldnamen), Katalog und Ausgabeschemas in
-`lib/workflows/catalog.ts`, `legacy.ts` (`graphToAutomation` für „Als einfache
+`modules/workflows/catalog.ts`, `legacy.ts` (`graphToAutomation` für „Als einfache
 Regel speichern“).
 
 #### Abweichungen in Welle 1 (bewusst)
@@ -1654,7 +1654,7 @@ Regel speichern“).
   11.1) gibt es noch nicht; dieselben Aktionen laufen über `POST
   /api/command` (auch mit Schreib-Token). Die Leserouten oben gibt es; sie
   stehen in Welle 3 mit OpenAPI-Pfaden/SDK-Methoden im Dokument. Die
-  Befehlsnamen sind bereits in `commandActionNames` (`lib/openapi.ts`).
+  Befehlsnamen sind bereits in `commandActionNames` (`modules/platform/openapi.ts`).
 - **Testläufe** pinnen den Entwurf als `version_id = "test:<runId>"`; der
   Graph liegt in `input` des Auslöserschritts (keine Spalte mehr nötig).
 - **Präsenz** im Entwurf nutzt die Tabelle `whiteboard_presence` (gleiche
@@ -1670,7 +1670,7 @@ Regel speichern“).
   `FLOWPLAN_WORKFLOW_TEST_RUNS_PER_MINUTE` (10), `…_PARALLEL_RUNS` (10),
   `…_RUNS_KEPT` (10 000); für Tests `…_LEASE_MS`, `…_SWEEP_MS`, `…_POLL_MS`.
 - Admin-Grenzen liegen als `instance_settings.workflowLimits` (eigener
-  Befehl `admin.workflowLimits`), der Abschnitt in `lib/settings-sections.ts`
+  Befehl `admin.workflowLimits`), der Abschnitt in `modules/settings/settings-sections.ts`
   (Anker `workflows`) kommt mit der Oberfläche (der Test der Abschnitte
   verlangt das Ziel-Element).
 - Kaskadenstopp und Drosselung zählen (`workflows.throttled`,
@@ -1695,7 +1695,7 @@ decision, comment}` (nur angemeldet, nie mit Token/MCP), `workflow.hook
 `GET /api/workflow-approvals/{id}`; `…/runs` nimmt `q` (Suche in ID und
 Fehlern) und `status=waiting`; die Laufansicht liefert `errorKind` und
 `approvals`. Eingehender Webhook: `POST /api/workflow-hooks/{token}`
-(`lib/workflows/inbound.ts`). Schema 97 wächst um `workflow_mail_usage`,
+(`modules/workflows/inbound.ts`). Schema 97 wächst um `workflow_mail_usage`,
 `workflow_notices` und `workflow_runs.error_kind`.
 
 Abweichungen und Präzisierungen der Welle 2 (bewusst):
@@ -1741,38 +1741,38 @@ Abweichungen und Präzisierungen der Welle 2 (bewusst):
 
 ### 11.7 Welle 3 (Stand des Branches)
 
-- **Vorlagen** (`lib/workflows/templates.ts`, client-safe): die sechs aus
+- **Vorlagen** (`modules/workflows/templates.ts`, client-safe): die sechs aus
   10.6 als Funktionen `build(answers, ctx)` mit Lücken (`page`, `database`,
   `field` mit Typen, `option`, `routing` = Person je Option eines
   Auswahlfelds, `person`, `chatHook`, `address`, `toggle`). Die Oberfläche
-  (`components/workflow/start.tsx`) zeigt auf leerem Entwurf „Leer
+  (`modules/workflows/ui/start.tsx`) zeigt auf leerem Entwurf „Leer
   beginnen“, die Galerie, „Mit KI entwerfen“ und „Aus Datei importieren“;
   das Ergebnis geht als **eine** Yjs-Änderung in den Entwurf (rückgängig
   machbar). Eigentümer legen die E-Mail-Adresse der Mail-Vorlage direkt im
   Assistenten an (`inbound.save`).
 - **KI-Builder**: `POST /api/ai/workflow/draft {pageId, prompt, locale}` →
-  `{graph, title, explanation, dropped, gaps, issues}` (`lib/workflows/
+  `{graph, title, explanation, dropped, gaps, issues}` (`modules/workflows/
   ai-builder.ts`); nur angemeldet (KI-Routen lehnen Tokens ab), KI-Funktion
   `workflows`, persönliches Kontingent; schreibt nichts.
-- **REST** (`lib/workflows/rest.ts`): `POST /api/workflows/{id}/draft|
+- **REST** (`modules/workflows/rest.ts`): `POST /api/workflows/{id}/draft|
   validate|activate|pause|run|test|restore`, `POST /api/workflow-runs/{id}/
   retry|cancel`, `POST /api/workflow-approvals/{id}` (nie mit Token),
   `GET /api/workflows/{id}/export`, `GET …/start?host=`, `POST /api/workflows/
   import`; alle über `command()`. Neue Aktion `workflow.import {pageId, data,
   mapping, preview, replace}` → `{unresolved, mapped?, issues}`.
-- **MCP** (`lib/workflows/mcp-tools.ts`): die acht Werkzeuge aus 11.2;
+- **MCP** (`modules/workflows/mcp-tools.ts`): die acht Werkzeuge aus 11.2;
   `save_workflow_draft` legt mit `workspaceId/spaceId/title` auch eine neue
   Seite an; `get_workflow_catalog` liefert Ausgaben als Pfade.
-- **Export/Import** (`lib/workflows/portable.ts`): Referenzen nur mit Titel,
+- **Export/Import** (`modules/workflows/portable.ts`): Referenzen nur mit Titel,
   wenn die exportierende Person sie lesen darf; Eigenschaften werden nur
   zugeordnet, wo der Graph sie nennt; Ungelöstes wird geleert (nie eine
   fremde ID behalten).
-- **Workflow-Knopf**: Knoten `workflowButton` (`lib/workflow-button-node.ts`,
+- **Workflow-Knopf**: Knoten `workflowButton` (`modules/workflows/workflow-button-node.ts`,
   gespeichert als leeres `<div data-workflow-button data-label>`),
-  Darstellung `components/workflow-button.ts`; Start mit `workflow.run
+  Darstellung `modules/workflows/ui/workflow-button.ts`; Start mit `workflow.run
   {source:"block", host}`.
 - **Instanzumzug**: `pauseMovedWorkflows()` in `stageMove`
-  (`lib/instance-move-pull.ts`).
+  (`modules/admin/instance-move-pull.ts`).
 
 Abweichungen der Welle 3 (bewusst):
 
@@ -1880,8 +1880,8 @@ App die Freigabeansicht; dort entscheidet die angemeldete Sitzung.
 ## 12. Grenzen und Einstellungen
 
 Feste Standards, änderbar per Umgebungsvariable und in der Administration
-(`lib/instance-settings.ts`: gespeicherte Werte gehen vor, Variablen sind
-die Standards; Admin-Abschnitt `limits` in `lib/settings-sections.ts`, neuer
+(`modules/admin/instance-settings.ts`: gespeicherte Werte gehen vor, Variablen sind
+die Standards; Admin-Abschnitt `limits` in `modules/settings/settings-sections.ts`, neuer
 Anker `workflows`). Bearbeitende können je Workflow **niedrigere** Werte
 setzen, nie höhere.
 
@@ -1907,7 +1907,7 @@ setzen, nie höhere.
 Die Administration zeigt daneben Auslastung (Monitoring) und je Arbeitsbereich
 die Workflows mit den meisten Läufen/Fehlern/Tokens. Die KI-Funktion
 `workflows` erscheint automatisch in Administration → KI und den
-persönlichen KI-Einstellungen (`lib/ai/features.ts`).
+persönlichen KI-Einstellungen (`modules/ai/features.ts`).
 
 ---
 
@@ -1918,18 +1918,18 @@ persönlichen KI-Einstellungen (`lib/ai/features.ts`).
   `locales/zh.json` werden ergänzt (`--check` in CI ohne Lücken bei
   Freigabe; Skill `/language`).
 - Knotenkatalog, Filter, eingebaute Platzhalter als Tabellen mit
-  [de, en]-Paaren und `// i18n-table`-Marker wie `lib/ai/features.ts`.
+  [de, en]-Paaren und `// i18n-table`-Marker wie `modules/ai/features.ts`.
 - Gespeichert wird sprachneutral (IDs, kanonische Filter- und
   Wurzelnamen); angezeigt in der Sprache der Person. Ein deutscher Workflow
   ist für eine englische Kollegin lesbar: `{{Trigger.Title | truncate: 140}}`.
 - Texte, die der Server erzeugt (Benachrichtigungen über Fehler, Pausen,
   Freigaben; Probelauf-Beschreibungen), in der Sprache der Empfängerin
-  (`lib/user-locale.ts`). Inhalte, die ein Workflow schreibt, sind die
+  (`modules/i18n/user-locale.ts`). Inhalte, die ein Workflow schreibt, sind die
   Texte der Bauenden – keine Übersetzung.
 - Filter `date`/`number` formatieren nach der Sprache der Workflow-Einstellung
   (Standard: Sprache der aktivierenden Person), nicht der Server-Locale.
 - Fehlermeldungen der Engine auf Deutsch mit Eintrag in
-  `lib/i18n-errors.ts` (wie die übrigen Serverfehler).
+  `modules/i18n/i18n-errors.ts` (wie die übrigen Serverfehler).
 - Vorlagen je Sprache (`template-catalog.ts` / `template-catalog-en.ts`),
   KI-Builder antwortet in der Sprache der Person.
 
@@ -1962,7 +1962,7 @@ Ergänzen (jeweils DE + EN):
   Leases, Wecken, was beim Neustart passiert), `workspaces-and-permissions.md`
   (Gäste, „läuft als“), `keyboard-shortcuts.md`, `offline-and-apps.md`
   (Telefonansicht, Freigaben).
-- `lib/ai/help-docs.json` neu erzeugen (`pnpm run help-docs`), damit „Frag
+- `modules/ai/help-docs.json` neu erzeugen (`pnpm run help-docs`), damit „Frag
   die Hilfe“ Workflows kennt; `CHANGELOG.md`, README-Funktionsliste
   (`pnpm run i18n:readme`), `facts.json` (`pnpm run facts`) beim Merge.
 
@@ -2048,7 +2048,7 @@ grob, ±30 %.
 Liefergegenstände:
 
 - Schema-Block (alle Tabellen aus 4.1), Postgres-Schema-JSON neu erzeugt.
-- `lib/workflows/`: Katalog-Gerüst, Graph-Schema/Prüfung, Platzhalter +
+- `modules/workflows/`: Katalog-Gerüst, Graph-Schema/Prüfung, Platzhalter +
   alle Filter, Typumwandlung, Outbox + Verteiler, Warteschlange (Claim,
   Lease, Fencing, Kehrer, Wecken lokal + Bus), Engine (intern/extern,
   Nachfolger, Laufabschluss), Sofortteil, ausführende Person + Rechteprüfung,
@@ -2156,10 +2156,10 @@ erst am Ende nach `main`.
 - \+ Bewährt: `db-refactor`, `db-cluster`, `db-search`, `pg-spike` liefen
   genau so (`docs/architecture/database.md` §12–14).
 - − Merge-Konflikte. Brennpunkte, gemessen an dem, was das Feature
-  berührt: `lib/db.ts` (Migrationsende, `SCHEMA_VERSION`, `SEQ_TABLES`),
-  `lib/db-driver/postgres-schema.json`, `locales/*.json`, `lib/openapi.ts`,
-  `sdk/*` (generiert), `lib/api.ts` (`page.create`-Enum, neue Aktionen),
-  `lib/automations.ts`, `components/workspace-app.tsx`.
+  berührt: `modules/platform/db.ts` (Migrationsende, `SCHEMA_VERSION`, `SEQ_TABLES`),
+  `modules/platform/db-driver/postgres-schema.json`, `locales/*.json`, `modules/platform/openapi.ts`,
+  `sdk/*` (generiert), `modules/platform/api.ts` (`page.create`-Enum, neue Aktionen),
+  `modules/workflows/automations.ts`, `modules/app-shell/ui/workspace-app.tsx`.
 - − CI läuft auf Pushes nur für `main` (`ci.yml`: `push: branches:
   [main]`), sonst über Pull Requests.
 
@@ -2183,7 +2183,7 @@ erst am Ende nach `main`.
 2. **Mindestens wöchentlich** `main` in `workflows` mergen (nicht rebasen –
    die Geschichte bleibt nachvollziehbar, wie bei `db-*`).
 3. **Konfliktfläche klein halten**: neue Dateien statt Änderungen
-   (`lib/workflows/*`, `components/workflow/*`, `tests/workflows-*`); in
+   (`modules/workflows/*`, `modules/workflows/ui/*`, `tests/workflows-*`); in
    geteilten Dateien je Stelle eine Zeile (`emitWorkflowEvent(…)`, ein
    `case` in `command()`, ein `dynamic()`); der Schema-Block steht als **ein**
    zusammenhängender Abschnitt am Ende von `migrate()`.
@@ -2198,7 +2198,7 @@ erst am Ende nach `main`.
    eigenes Tag `:workflows` (kleine Erweiterung von `docker.yml` per Eingabe,
    auf dem Branch).
 7. Kleine, eigenständig nützliche Vorarbeiten, die nichts zeigen, dürfen
-   vorher nach `main` (z. B. `mayObserve()` aus `lib/webhooks.ts`
+   vorher nach `main` (z. B. `mayObserve()` aus `modules/notifications/webhooks.ts`
    herausziehen, `automationToGraph` als reine Funktion mit Tests) – das
    verkleinert die Konfliktfläche, ohne etwas sichtbar zu machen.
 8. Bugfixes an Automationen/Webhooks immer auf `main`, dann in den Branch
@@ -2225,7 +2225,7 @@ erst am Ende nach `main`.
    aber Spam-/Abfluss-Risiko. *Empfehlung: erlauben mit 100/Tag je Workflow,
    Admin-Schalter `FLOWPLAN_WORKFLOW_EXTERNAL_MAIL`, Absender immer die
    Instanz, Audit je Versand an Fremdadresse nicht nötig (Zähler genügt).*
-   **Entschieden:** wie empfohlen – erlaubt, 100/Tag je Workflow (`FLOWPLAN_WORKFLOW_MAILS_PER_DAY`), Admin-Schalter `FLOWPLAN_WORKFLOW_EXTERNAL_MAIL` (beide in `lib/workflows/limits.ts`; der Knoten folgt in Welle 2).
+   **Entschieden:** wie empfohlen – erlaubt, 100/Tag je Workflow (`FLOWPLAN_WORKFLOW_MAILS_PER_DAY`), Admin-Schalter `FLOWPLAN_WORKFLOW_EXTERNAL_MAIL` (beide in `modules/workflows/limits.ts`; der Knoten folgt in Welle 2).
 4. **Wer darf einen Workflow-Knopf auf einer Seite auslösen?**
    *Empfehlung: Standard „Bearbeitende des Workflows“, je Auslöser
    umschaltbar auf „alle Mitglieder, die die Seite mit dem Knopf sehen“ (nie
@@ -2243,10 +2243,10 @@ erst am Ende nach `main`.
    MCP noch Token, nur angemeldet.*
    **Entschieden:** wie empfohlen – über REST/`POST /api/command` mit Schreib-Token ja, über MCP nein; Freigaben nur angemeldet.
 7. **Namenskollision** mit „Workflow und Erledigt“ in den
-   Datenbankwerkzeugen (`components/database-tools.tsx`). *Empfehlung: beim
+   Datenbankwerkzeugen (`modules/databases/ui/database-tools.tsx`). *Empfehlung: beim
    Merge umbenennen in „Statusregeln und Erledigt“ (Docs-Anker als
    Weiterleitung behalten).*
-   **Entschieden:** wie empfohlen – umbenannt in „Statusregeln und Erledigt“ (auf dem Branch schon umgesetzt, `components/database-tools.tsx`; Docs-Anker bleiben als Weiterleitung).
+   **Entschieden:** wie empfohlen – umbenannt in „Statusregeln und Erledigt“ (auf dem Branch schon umgesetzt, `modules/databases/ui/database-tools.tsx`; Docs-Anker bleiben als Weiterleitung).
 8. **Pausieren: laufende Läufe anhalten oder weiterlaufen lassen?**
    *Empfehlung: anhalten (wie spezifiziert), im Dialog „abbrechen“
    anbieten; „weiterlaufen lassen“ nicht anbieten – Pausieren soll

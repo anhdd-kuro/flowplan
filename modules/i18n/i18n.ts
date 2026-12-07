@@ -1,0 +1,85 @@
+// Languages of the interface. German and English sit next to each other in
+// the code – t("Anmelden", "Sign in") – and every further language is a
+// catalogue in locales/<code>.json keyed by the English text, maintained
+// with `pnpm run i18n` and any translation tool (docs: Translations). A text
+// missing from a catalogue shows in English. The language comes from the
+// "flowplan-lang" cookie (the reader's or the profile's choice) or the
+// browser; English for languages Flowplan does not speak.
+import { translateCatalog } from "./i18n-catalogs";
+
+// To add a language: its catalogue in locales/, an entry here and a loader
+// in modules/i18n/i18n-catalogs-server.ts. `tag` formats dates and numbers; `flag` stands for
+// the language in the language menus (the country of `tag`). A regional
+// variant ("en-US") needs no catalogue: it shows the texts of its language
+// (textLocale) and differs only in `tag` – dates, numbers, the first day of
+// the week.
+export const LANGUAGES = {
+  de: { name: "Deutsch", tag: "de-DE", flag: "🇩🇪" },
+  en: { name: "English", tag: "en-GB", flag: "🇬🇧" },
+  "en-US": { name: "English (US)", tag: "en-US", flag: "🇺🇸" },
+  fr: { name: "Français", tag: "fr-FR", flag: "🇫🇷" },
+  pl: { name: "Polski", tag: "pl-PL", flag: "🇵🇱" },
+  pt: { name: "Português", tag: "pt-PT", flag: "🇵🇹" },
+  zh: { name: "简体中文", tag: "zh-CN", flag: "🇨🇳" },
+  ru: { name: "Русский", tag: "ru-RU", flag: "🇷🇺" },
+} as const;
+export type Locale = keyof typeof LANGUAGES;
+// Catalogues being translated at translate.flowplan.org that are not offered
+// yet: their file in locales/ gets every new text (pnpm run i18n), but the
+// language joins LANGUAGES only once most of it is translated (about 80 %) –
+// until then nobody sees a half-English interface. Russian joined in #422.
+export const IN_TRANSLATION: readonly string[] = [];
+// The language of the texts: "en-US" → "en".
+export type TextLocale = Exclude<Locale, `${string}-${string}`>;
+// The language path of docs.flowplan.org for a UI language (#367): German,
+// English, and French and Chinese (a translated first-steps page, the
+// rest in English with a note); Russian and others read the English docs.
+export const docsLanguage = (locale: string): "de" | "en" | "fr" | "zh" => (locale === "de" || locale === "fr" || locale === "zh" ? locale : "en");
+export const textLocale = (locale: Locale) => locale.split("-")[0] as TextLocale;
+export const LOCALES = Object.keys(LANGUAGES) as Locale[];
+export const LOCALE_COOKIE = "flowplan-lang";
+
+export function isLocale(value: unknown): value is Locale {
+  return typeof value === "string" && Object.hasOwn(LANGUAGES, value);
+}
+export const localeTag = (locale: Locale) => LANGUAGES[locale].tag;
+// Numbers with a decimal comma (2,5) rather than a point (2.5).
+export const decimalComma = (locale: Locale) => (1.5).toLocaleString(localeTag(locale)).includes(",");
+// The first column of calendars: Sunday in the US, Monday elsewhere (ISO 8601).
+export const weekStart = (locale: Locale): "monday" | "sunday" => (localeTag(locale) === "en-US" ? "sunday" : "monday");
+
+// The first supported language of an Accept-Language header, by weight: a
+// regional variant for its own region ("en-US"), else the language ("en-AU" → "en").
+export function pickLocale(cookie?: string | null, acceptLanguage?: string | null): Locale {
+  if (isLocale(cookie)) return cookie;
+  const wanted = (acceptLanguage || "")
+    .split(",")
+    .map((part, index) => {
+      const [tag, ...params] = part.trim().split(";");
+      const q = Number(params.find((p) => p.trim().startsWith("q="))?.split("=")[1] ?? 1);
+      return { tag: tag.trim().toLowerCase(), q: Number.isFinite(q) ? q : 0, index };
+    })
+    .filter((x) => x.tag && x.q > 0)
+    .sort((a, b) => b.q - a.q || a.index - b.index);
+  for (const { tag } of wanted) {
+    const variant = LOCALES.find((l) => l.includes("-") && l.toLowerCase() === tag.replace("_", "-"));
+    if (variant) return variant;
+    const lang = tag.slice(0, 2);
+    if (isLocale(lang)) return lang;
+  }
+  return "en";
+}
+
+// An English text may carry a context after "||" ("Open||status"): English
+// shows the part before it, the catalogues use the whole text as the key. So
+// one English word with two meanings ("Open" as a state and as an action)
+// gets two translations.
+export const englishText = (en: string) => {
+  const at = en.indexOf("||");
+  return at < 0 ? en : en.slice(0, at);
+};
+
+export const translate = (locale: Locale) => {
+  const lang = textLocale(locale);
+  return (de: string, en: string) => (lang === "de" ? de : englishText(lang === "en" ? en : translateCatalog(lang, en)));
+};

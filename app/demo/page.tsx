@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { currentUser } from "@/lib/auth";
-import { demoEnabled } from "@/lib/demo";
-import { serverT } from "@/lib/i18n-server";
-import { DemoStart } from "@/components/demo-start";
-import { authFrame } from "@/lib/auth-frame";
+import { currentUser } from "@/modules/auth/auth";
+import { demoEnabled } from "@/modules/auth/demo";
+import { serverT } from "@/modules/i18n/i18n-server";
+import { DemoStart } from "@/modules/auth/ui/demo-start";
+import { authFrame } from "@/modules/auth/auth-frame";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> {

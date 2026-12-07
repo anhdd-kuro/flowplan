@@ -1,4 +1,4 @@
-// payload/workflow-meta.json (lib/marketplace-workflow-meta.ts): the node
+// payload/workflow-meta.json (modules/marketplace/marketplace-workflow-meta.ts): the node
 // symbols are complete and match the icon package, the official workflow
 // packages carry a meta with exactly their node types and both languages of
 // their gaps, and no value of a node's settings ever goes in.
@@ -8,15 +8,15 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-wf-meta-"));
-const { NODE_TYPES } = await import("../lib/workflows/catalog");
-const { NODE_ICON_PATHS } = await import("../lib/workflows/node-icon-paths");
-const { workflowMeta, referenceGaps, WORKFLOW_META_PATH } = await import("../lib/marketplace-workflow-meta");
-const { officialPackages } = await import("../lib/marketplace-official");
-const { extraOfficial } = await import("../lib/marketplace-official-extra");
-const { TEMPLATE_IDS } = await import("../lib/workflows/templates");
-const { readZip } = await import("../lib/archive");
-const { readPackage } = await import("../lib/marketplace-package");
-const { parseGraph } = await import("../lib/workflows/graph");
+const { NODE_TYPES } = await import("../modules/workflows/catalog");
+const { NODE_ICON_PATHS } = await import("../modules/workflows/node-icon-paths");
+const { workflowMeta, referenceGaps, WORKFLOW_META_PATH } = await import("../modules/marketplace/marketplace-workflow-meta");
+const { officialPackages } = await import("../modules/marketplace/marketplace-official");
+const { extraOfficial } = await import("../modules/marketplace/marketplace-official-extra");
+const { TEMPLATE_IDS } = await import("../modules/workflows/templates");
+const { readZip } = await import("../modules/import-export/archive");
+const { readPackage } = await import("../modules/marketplace/marketplace-package");
+const { parseGraph } = await import("../modules/workflows/graph");
 const { iconPath } = await import("../scripts/node-icon-paths.mjs");
 
 const PATH_DATA = /^[MmZzLlHhVvCcSsQqTtAa0-9.,\s-]+$/;
@@ -31,7 +31,7 @@ test("every catalogue symbol has its path data, the same as the icon package", a
 
 test("official workflow packages: meta with exactly the node types used, gaps in both languages", async () => {
   const packages = (await officialPackages("0.9.4")).filter((p) => p.kind === "workflow");
-  // The gallery's and the marketplace-only ones (lib/marketplace-official-extra/workflows.ts).
+  // The gallery's and the marketplace-only ones (modules/marketplace/marketplace-official-extra/workflows.ts).
   assert.equal(packages.length, TEMPLATE_IDS.length + extraOfficial.filter((x) => x.kind === "workflow").length);
   for (const pkg of packages) {
     const entries = await readZip(pkg.bytes, { foreign: true });
@@ -47,7 +47,7 @@ test("official workflow packages: meta with exactly the node types used, gaps in
       assert.equal(n.group, NODE_TYPES.find((s) => s.type === type)!.category);
       assert.equal(!!n.ai, type.startsWith("ai."));
     }
-    // The gaps the import asks for (lib/marketplace-package.ts), each with an English label.
+    // The gaps the import asks for (modules/marketplace/marketplace-package.ts), each with an English label.
     const parsed = await readPackage(pkg.bytes);
     assert.deepEqual(meta.gaps.map((g: { id: string }) => g.id).sort(), parsed.payload.kind === "workflow" ? parsed.payload.gaps.map((g) => g.id).sort() : null, pkg.file);
     for (const g of meta.gaps) {

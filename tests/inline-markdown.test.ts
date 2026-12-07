@@ -14,8 +14,8 @@ import {
   serializeInline,
   toPlain,
   type InlineRun,
-} from "../lib/inline-markdown";
-import { htmlToInline } from "../lib/inline-markdown-html";
+} from "../modules/databases/inline-markdown";
+import { htmlToInline } from "../modules/import-export/inline-markdown-html";
 
 test("parses bold, italic, strike, code, links and line breaks", () => {
   assert.deepEqual(parseInline("a **b** _c_ *d* ~~e~~ `f` [g](https://x.test/)\nh"), [

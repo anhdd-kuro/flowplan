@@ -8,11 +8,11 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-journal-pin-owner-"));
-const { run, id, one } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const api = await import("../lib/api");
+const { run, id, one } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const api = await import("../modules/platform/api");
 
 async function account(name: string) {
   const uid = id();
@@ -62,7 +62,7 @@ test("a workspace owner resets a PIN nobody knows, and the creator hears of it",
   assert.equal((await locked(owner, journal))?.canReset, true);
   // Setting a new PIN over a lock still needs the old one.
   assert.equal(await status(async () => await act({ action: "journal.lock", pageId: journal, pin: "111111" })), 403);
-  // The reset is confirmed once more first (lib/step-up.ts; the route
+  // The reset is confirmed once more first (modules/auth/step-up.ts; the route
   // POST /api/auth/journal-pin-reset sets stepUp).
   assert.equal(await status(async () => await act({ action: "journal.lock", pageId: journal, pin: null })), 403);
   assert.equal(await status(async () => await act({ action: "journal.lock", pageId: journal, pin: null }, { ...owner, stepUp: true })), 200);

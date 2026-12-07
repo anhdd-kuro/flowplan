@@ -1,5 +1,5 @@
 // The asynchronous sweep of #127 (docs/architecture/database.md §4, §12):
-// the database helpers of lib/db.ts became async; this codemod follows
+// the database helpers of modules/platform/db.ts became async; this codemod follows
 // their callers through the whole program – with the TypeScript checker, so
 // imports, re-exports, methods and object members resolve – and
 //
@@ -8,7 +8,7 @@
 //     becomes Promise<T>) and follows *its* callers, to a fixpoint,
 //   - rewrites callbacks of array methods that became async
 //     (`xs.map(x => f(x))` → `await mapAsync(xs, async x => f(x))`,
-//     lib/each-async.ts; forEach, filter, flatMap, some, every, find,
+//     modules/shared/each-async.ts; forEach, filter, flatMap, some, every, find,
 //     findIndex, reduce likewise),
 //   - awaits calls of generic wrappers whose result is the callback's
 //     (`withRequestLocale(l, () => f())`) and lists them for review,
@@ -22,7 +22,7 @@
 // callback's result (timers, event handlers), functions passed as values.
 //
 //   TS_API=/path/to/typescript@5 node scripts/codemod-async-sweep.mjs \
-//     --seed lib/db.ts:one,all,run,transaction [--seed …] [--dry] [--report out.json]
+//     --seed modules/platform/db.ts:one,all,run,transaction [--seed …] [--dry] [--report out.json]
 //
 // TypeScript 7 (the project's compiler) has no JavaScript API: TS_API
 // points to a typescript@5 package (npm install --prefix /tmp/ts5 typescript@5).
@@ -53,7 +53,7 @@ const dry = argv.includes("--dry");
 const reportPath = opt("--report")[0];
 const seedSpecs = opt("--seed");
 // Files the codemod reads but never edits (hand-written async code).
-const frozen = [/\/lib\/db\.ts$/, /\/lib\/db-driver\//, /\/lib\/each-async\.ts$/, /\/node_modules\//, /\.d\.ts$/];
+const frozen = [/\/modules\/platform\/db\.ts$/, /\/modules\/platform\/db-driver\//, /\/modules\/shared\/each-async\.ts$/, /\/node_modules\//, /\.d\.ts$/];
 const editable = (f) => !frozen.some((r) => r.test(f));
 
 const config = ts.getParsedCommandLineOfConfigFile(resolve(root, "tsconfig.json"), {}, { ...ts.sys, onUnRecoverableConfigFileDiagnostic: () => {} });
@@ -600,7 +600,7 @@ for (const [file, list] of edits) {
   if (!dry) writeFileSync(file, removeParens(file, out));
 }
 function addImport(file, text, names) {
-  const from = relative(resolve(file, ".."), resolve(root, "lib/each-async")).replace(/\\/g, "/");
+  const from = relative(resolve(file, ".."), resolve(root, "modules/shared/each-async")).replace(/\\/g, "/");
   const spec = from.startsWith(".") ? from : `./${from}`;
   const existing = new RegExp(`import \\{([^}]*)\\} from "${spec.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")}";`);
   const m = text.match(existing);

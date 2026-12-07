@@ -10,7 +10,7 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 const arg = (name: string, fallback: number) => {
   const i = process.argv.indexOf(`--${name}`);
@@ -24,13 +24,13 @@ const dir = mkdtempSync(join(tmpdir(), "flowplan-bench-import-"));
 process.env.FLOWPLAN_DATA_DIR = dir;
 const postgres = /^postgres(ql)?:\/\//i.test(process.env.DATABASE_URL || "");
 if (postgres) await (await import("../tests/helpers/postgres-backend")).preparePostgres(process.env.DATABASE_URL!);
-await import("../lib/i18n-catalogs-server");
-const { run, id } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { bootstrap } = await import("../lib/api");
-const { importFromSource } = await import("../lib/importers");
-const { parseImportOffThread } = await import("../lib/importers/parse-transfer");
-const { writeImport } = await import("../lib/importers/write");
+await import("../modules/i18n/i18n-catalogs-server");
+const { run, id } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { bootstrap } = await import("../modules/platform/api");
+const { importFromSource } = await import("../modules/import-export/importers");
+const { parseImportOffThread } = await import("../modules/import-export/importers/parse-transfer");
+const { writeImport } = await import("../modules/import-export/importers/write");
 const { vaultZip } = await import("../tests/helpers/obsidian-vault");
 
 const uid = id();

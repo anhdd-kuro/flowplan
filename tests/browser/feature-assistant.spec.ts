@@ -5,7 +5,7 @@ import { mkdirSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { join } from "node:path";
-import { instanceChange, proposalOff, proposeFeatures } from "../../lib/feature-assistant";
+import { instanceChange, proposalOff, proposeFeatures } from "../../modules/feature-modules/feature-assistant";
 import { keepInstanceAi } from "./instance-ai";
 
 keepInstanceAi();
@@ -18,7 +18,7 @@ keepInstanceAi();
 //   1. A new account (desktop and phone): the goal "Studium & Schreiben"
 //      pre-ticks "Lernen"; one question answered by keyboard (focus on the
 //      question's heading, Tab, Space); the proposal shows "n von 20
-//      Funktionen für dich" (n as lib/feature-assistant computes it) and the
+//      Funktionen für dich" (n as modules/feature-modules/feature-assistant computes it) and the
 //      reasons ("Weil du „Lernen“ gewählt hast: Lernkarten an", "… KI aus");
 //      a switch changed says "Von dir umgestellt" and the count follows;
 //      "Übernehmen" saves only the own list and goes on; Settings →

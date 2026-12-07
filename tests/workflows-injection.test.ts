@@ -9,10 +9,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-wf-injection-"));
-const { one } = await import("../lib/db");
-const { drainWorkflows } = await import("../lib/workflows/queue");
-const { createWorkspace } = await import("../lib/seed");
-const { bootstrap } = await import("../lib/api");
+const { one } = await import("../modules/platform/db");
+const { drainWorkflows } = await import("../modules/workflows/queue");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { bootstrap } = await import("../modules/platform/api");
 const S = await import("./helpers/workflow-setup");
 const { act, owner, node, edge, chain, workflow, runsOf, stepsOf, makeDatabase, manual, cells } = S;
 
@@ -26,8 +26,8 @@ const otherRow = (await act({ action: "row.create", pageId: otherDb, cells: {} }
 const ownRow = (await act({ action: "row.create", pageId: dbId, cells: { title: "Eigen" } })).id as string;
 
 const lastRun = async (pageId: string) => (await runsOf(pageId)).at(-1)!;
-const { untrustedTargetIssues, untrustedOrigin, needsUntrustedSetting } = await import("../lib/workflows/provenance");
-const { parseGraph } = await import("../lib/workflows/graph");
+const { untrustedTargetIssues, untrustedOrigin, needsUntrustedSetting } = await import("../modules/workflows/provenance");
+const { parseGraph } = await import("../modules/workflows/graph");
 const graphOf = (g: { nodes: unknown[]; edges: unknown[] }, settings: Record<string, unknown> = {}) => parseGraph({ ...g, settings: { timeZone: "UTC", ...settings } });
 const codes = (g: ReturnType<typeof graphOf>) => untrustedTargetIssues(g).map((i) => `${i.level}:${i.code}:${i.nodeId}:${i.params?.node}`);
 const input = { inputs: [{ name: "ziel", type: "text", required: false }] };
@@ -116,7 +116,7 @@ test("the check: outside data as recipient keeps a workflow from being activated
   const { pageId: legacy } = await workflow("Vorher aktiviert", chain(old, oldTell));
   const graph = { format: "flowplan.workflow", version: 1, settings: { timeZone: "UTC", triggerOnOwnChanges: false, limits: {} }, ...chain(hook, hookTell) };
   const version = (await one<{ active_version_id: string }>("SELECT active_version_id FROM workflows WHERE page_id=?", legacy))!.active_version_id;
-  const { run } = await import("../lib/db");
+  const { run } = await import("../modules/platform/db");
   await run("UPDATE workflow_versions SET graph=? WHERE id=?", JSON.stringify(graph), version);
   const state = await S.get(`workflows/${legacy}`);
   assert.equal(state.status, "active");

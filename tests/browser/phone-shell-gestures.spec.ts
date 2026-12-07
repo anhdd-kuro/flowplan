@@ -69,7 +69,7 @@ async function finger(page: Page) {
 async function workspaceReady(page: Page) {
   await page.goto("/#home");
   await expect(tabBar(page)).toBeVisible();
-  // The swipe handler is listening once it told the app (lib/edge-swipe-pref.ts).
+  // The swipe handler is listening once it told the app (modules/app-shell/edge-swipe-pref.ts).
   await expect.poll(() => page.evaluate(() => (window as unknown as { __edge: string[] }).__edge.length)).toBeGreaterThan(0);
 }
 

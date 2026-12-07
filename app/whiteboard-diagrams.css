@@ -1,6 +1,6 @@
 /* Diagrams on whiteboards: shape library, Mermaid/PlantUML import,
    prototype player and links, timeline element and its editor
-   (components/whiteboard/{shape-library,diagram-panels,prototype-player,
+   (modules/whiteboards/ui/{shape-library,diagram-panels,prototype-player,
    timeline-item}.tsx). Colours come from the theme tokens, so light and dark
    mode follow; the drawing itself keeps its own colours like every board
    item. */

@@ -1,5 +1,5 @@
 // Several Flowplan processes behind one port (#383 wave 5,
-// scripts/processes.mjs, lib/cluster/processes.ts,
+// scripts/processes.mjs, modules/platform/cluster/processes.ts,
 // docs/architecture/multi-process.md): the settings, the shared windows and
 // slots the supervisor keeps, and a real supervisor with three processes –
 // process 1 first and alone, the bus between them (with the sender's
@@ -17,7 +17,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const supervisor = await import("../scripts/processes.mjs");
-const { processIndex, processTotal, multiProcess, primaryProcess, respawnedProcess, restoreAtThisStart } = await import("../lib/cluster/processes");
+const { processIndex, processTotal, multiProcess, primaryProcess, respawnedProcess, restoreAtThisStart } = await import("../modules/platform/cluster/processes");
 
 test("FLOWPLAN_PROCESSES: unset or 1 is one process, a number is capped, auto follows the usable cores", () => {
   assert.equal(supervisor.processCount({}, 4), 1);

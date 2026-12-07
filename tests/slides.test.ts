@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { planSlides } from "../lib/slides";
+import { planSlides } from "../modules/documents/slides";
 
 const b = (tag: string, extra: { callout?: string; empty?: boolean } = {}) => ({ tag, ...extra });
 

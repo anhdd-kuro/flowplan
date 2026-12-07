@@ -1,5 +1,5 @@
 // Custom study sessions and the search by learning state on the server
-// (#814, lib/study-custom.ts, lib/study-custom-session.ts, study.cards
+// (#814, modules/study/study-custom.ts, modules/study/study-custom-session.ts, study.cards
 // `query`). The guarantee: preview and cram never reschedule – study.custom
 // writes nothing, and the practice queue never computes a new memory.
 // Runs on SQLite and PostgreSQL (test:db).
@@ -9,11 +9,11 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-study-custom-"));
 // As tests/study.test.ts: at least six hours before a study day ends.
-const { studyClock } = await import("../lib/study-day");
+const { studyClock } = await import("../modules/study/study-day");
 const RealDate = Date;
 const studyClockOffset = (() => {
   const now = RealDate.now(),
@@ -32,10 +32,10 @@ if (studyClockOffset) {
   }
   globalThis.Date = StudyDate as DateConstructor;
 }
-const { id, run, all } = await import("../lib/db");
-const { command, database, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { selectCustom, sessionRate, sessionStart, reschedules, cardKey, PRACTICE_GAP } = await import("../lib/study-custom");
+const { id, run, all } = await import("../modules/platform/db");
+const { command, database, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { selectCustom, sessionRate, sessionStart, reschedules, cardKey, PRACTICE_GAP } = await import("../modules/study/study-custom");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();

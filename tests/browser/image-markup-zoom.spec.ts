@@ -1,7 +1,7 @@
 import { test, expect, type CDPSession, type Page } from "@playwright/test";
 
-// Zooming while marking up an image (#404, components/image-annotator.tsx,
-// lib/image-markup-view.ts): the "Markieren" button in the image bar opens
+// Zooming while marking up an image (#404, modules/documents/ui/image-annotator.tsx,
+// modules/documents/image-markup-view.ts): the "Markieren" button in the image bar opens
 // it; two fingers pinch to zoom around their centre, the pen writes where
 // it touches the zoomed image and the markings are saved in image pixels
 // (the same as drawn unzoomed); with pen-only drawing a finger pans and
@@ -83,7 +83,7 @@ async function worksheetPage(page: Page) {
   });
   expect(upload.ok(), await upload.text()).toBe(true);
   const src = (await upload.json()).url as string;
-  const { htmlState } = await import("../../lib/document-server");
+  const { htmlState } = await import("../../modules/documents/document-server");
   const generation = (await (await page.request.get(`/api/pages/${pageId}`)).json()).generation;
   const sync = await page.request.post("/api/command", {
     headers: { origin },

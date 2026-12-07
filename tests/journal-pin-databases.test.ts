@@ -8,18 +8,18 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-journal-pin-db-"));
-const { run, id, one } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const api = await import("../lib/api");
-const { rowDocumentData } = await import("../lib/row-documents");
-const { htmlState } = await import("../lib/document-server");
-const { whiteboardRowCards } = await import("../lib/whiteboard-cards");
-const { crossRecords } = await import("../lib/cross-records");
-const { listRowTrash } = await import("../lib/row-trash");
-const { createCalendarFeed, calendarFeed } = await import("../lib/calendar-feed");
-const { widgetsData } = await import("../lib/mobile-widgets");
+const { run, id, one } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const api = await import("../modules/platform/api");
+const { rowDocumentData } = await import("../modules/databases/row-documents");
+const { htmlState } = await import("../modules/documents/document-server");
+const { whiteboardRowCards } = await import("../modules/whiteboards/whiteboard-cards");
+const { crossRecords } = await import("../modules/tasks/cross-records");
+const { listRowTrash } = await import("../modules/databases/row-trash");
+const { createCalendarFeed, calendarFeed } = await import("../modules/calendar/calendar-feed");
+const { widgetsData } = await import("../modules/mobile/mobile-widgets");
 
 async function account(name: string) {
   const uid = id();
@@ -114,7 +114,7 @@ test("after journal.unlock the same ways work again", async () => {
 });
 
 test("hover previews count only the records the person sees", async () => {
-  const { pagePreview } = await import("../lib/page-preview");
+  const { pagePreview } = await import("../modules/documents/page-preview");
   const open = (await act({ action: "page.create", workspaceId: wid, spaceId: team, title: "Offen", kind: "database", databaseKind: "empty" })).id;
   const f = (await api.database(open)).fields[0].id;
   await act({ action: "row.create", pageId: open, cells: { [f]: "Sichtbar" } });

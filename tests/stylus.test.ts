@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createPalmGuard, drawsWith, forgetPen, isEraser, nearBox, notePenActivity, PALM_MS, PALM_SIZE, palmLikely, palmSized, penNear, pushPressure, SCRIBBLE_MARGIN, stylusTouch, writingInField, type PressureTrack } from "../lib/stylus";
-import { pressurePieces } from "../lib/whiteboard-tools";
-import { penPolygons } from "../lib/pen-outline";
+import { createPalmGuard, drawsWith, forgetPen, isEraser, nearBox, notePenActivity, PALM_MS, PALM_SIZE, palmLikely, palmSized, penNear, pushPressure, SCRIBBLE_MARGIN, stylusTouch, writingInField, type PressureTrack } from "../modules/notebooks/stylus";
+import { pressurePieces } from "../modules/whiteboards/whiteboard-tools";
+import { penPolygons } from "../modules/notebooks/pen-outline";
 
 const track = (): PressureTrack => ({ pressures: [], measured: false });
 
@@ -106,7 +106,7 @@ test("Scribble: a stylus touch is told from fingers (cancelled on a drawing bloc
 });
 
 test("a drawing block inserted from the slash menu starts drawing once, when its view is there", async () => {
-  const { queueDrawingStart, takeDrawingStart } = await import("../components/ink/drawing-start");
+  const { queueDrawingStart, takeDrawingStart } = await import("../modules/notebooks/ui/ink/drawing-start");
   assert.equal(takeDrawingStart("ink-a"), false, "not inserted: a block shown or loaded stays as it is");
   queueDrawingStart("ink-a");
   assert.equal(takeDrawingStart("ink-b"), false, "another block");

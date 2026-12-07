@@ -1,8 +1,8 @@
 // Imports and other writers side by side (0.12.3): the Markdown/Notion ZIP
-// (POST /api/import/zip, lib/zip-import.ts) is streamed to disk and read
+// (POST /api/import/zip, modules/import-export/zip-import.ts) is streamed to disk and read
 // from there, part ZIPs of a Notion export too, so memory stays flat; and
-// every import (lib/zip-import.ts, lib/importers/write.ts) writes in short
-// transactions (lib/importers/batches.ts), so a writer of another process
+// every import (modules/import-export/zip-import.ts, modules/import-export/importers/write.ts) writes in short
+// transactions (modules/import-export/importers/batches.ts), so a writer of another process
 // never runs into SQLite's busy timeout and one of this process waits
 // briefly. A failure – or a process that ended – leaves nothing of the
 // import behind.
@@ -15,7 +15,7 @@ import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { Worker } from "node:worker_threads";
 import { ZipFile } from "yazl";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 import { onPostgres, sqliteOnly } from "./helpers/backend";
 import { liveMemory } from "./helpers/live-memory";
 
@@ -23,15 +23,15 @@ const dataDir = mkdtempSync(join(tmpdir(), "flowplan-zip-batches-"));
 process.env.FLOWPLAN_DATA_DIR = dataDir;
 process.env.APP_URL = "https://flowplan.example.test";
 const { inRequestScope } = await import("./helpers/next-request");
-const { all, one, run, id, transaction } = await import("../lib/db");
-const { createSession, cookieName } = await import("../lib/auth");
-const { createWorkspace, createPage } = await import("../lib/seed");
-const { bootstrap } = await import("../lib/api");
-const { writeZip, ARCHIVE_LIMIT } = await import("../lib/archive");
-const { importZip } = await import("../lib/zip-import");
-const { writeImport } = await import("../lib/importers/write");
-const { importRun, sweepAbandonedImports, IMPORT_RUN_STALE_MS } = await import("../lib/importers/batches");
-const { uploadsDir } = await import("../lib/storage");
+const { all, one, run, id, transaction } = await import("../modules/platform/db");
+const { createSession, cookieName } = await import("../modules/auth/auth");
+const { createWorkspace, createPage } = await import("../modules/workspaces/seed");
+const { bootstrap } = await import("../modules/platform/api");
+const { writeZip, ARCHIVE_LIMIT } = await import("../modules/import-export/archive");
+const { importZip } = await import("../modules/import-export/zip-import");
+const { writeImport } = await import("../modules/import-export/importers/write");
+const { importRun, sweepAbandonedImports, IMPORT_RUN_STALE_MS } = await import("../modules/import-export/importers/batches");
+const { uploadsDir } = await import("../modules/files/storage");
 const general = await import("../app/api/[...path]/handler");
 
 const APP = "https://flowplan.example.test";

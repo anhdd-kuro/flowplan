@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { sqliteOnly } from "./helpers/backend";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-pragmas-"));
-const { db, one, sqliteCacheBytes } = await import("../lib/db");
+const { db, one, sqliteCacheBytes } = await import("../modules/platform/db");
 
 // How the SQLite file is used (#383): WAL with synchronous=NORMAL, a larger
 // page cache, memory-mapped reads, temporary data in memory, and the

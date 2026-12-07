@@ -1,4 +1,4 @@
-// Rows and columns of document tables (#240, lib/table-commands.ts): move,
+// Rows and columns of document tables (#240, modules/documents/table-commands.ts): move,
 // duplicate, insert, clear, delete, the header staying the header, cell
 // colours as names through storage, cleaning and Markdown, and the
 // keyboard's row selection.
@@ -25,11 +25,11 @@ after(async () => {
   await win.happyDOM.close();
 });
 
-const { documentSchema } = await import("../lib/document-schema");
-const commands = await import("../lib/table-commands");
-const { htmlState, stateHtml, cleanHtml } = await import("../lib/document-server");
-const { htmlToMarkdown } = await import("../lib/markdown");
-const { markdownToHtml } = await import("../lib/markdown-import");
+const { documentSchema } = await import("../modules/documents/document-schema");
+const commands = await import("../modules/documents/table-commands");
+const { htmlState, stateHtml, cleanHtml } = await import("../modules/documents/document-server");
+const { htmlToMarkdown } = await import("../modules/import-export/markdown");
+const { markdownToHtml } = await import("../modules/import-export/markdown-import");
 const { CellSelection } = await import("@tiptap/pm/tables");
 
 const schema = documentSchema();

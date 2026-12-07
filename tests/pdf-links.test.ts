@@ -1,4 +1,4 @@
-// Links and the outline of imported PDFs (#813, lib/pdf-links.ts): read
+// Links and the outline of imported PDFs (#813, modules/pdf/pdf-links.ts): read
 // with pdf.js from a PDF made at test time (tests/helpers/pdf-links.ts),
 // with the caps for untrusted PDFs, the address filter, the mapping of PDF
 // pages to notebook sheets and the merge into a notebook's contents.
@@ -19,8 +19,8 @@ import {
   resolveDest,
   safeExternalUrl,
   type PdfDocLike,
-} from "../lib/pdf-links";
-import { mergePdfOutline, type OutlineEntry } from "../lib/notebook-organize-model";
+} from "../modules/pdf/pdf-links";
+import { mergePdfOutline, type OutlineEntry } from "../modules/notebooks/notebook-organize-model";
 
 async function open(data: Uint8Array): Promise<PdfDocLike & { destroy(): Promise<void> }> {
   const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");

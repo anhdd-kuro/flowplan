@@ -1,9 +1,9 @@
-// The board of My tasks (#564, lib/board-due.ts): the date a card gets when
+// The board of My tasks (#564, modules/tasks/board-due.ts): the date a card gets when
 // it is moved to another column.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { canDrag, columnOf, dropDue, moveTargets, shiftDay, takesDrop, DROP_TARGETS } from "../lib/board-due";
-import { groupByDue } from "../lib/due-groups";
+import { canDrag, columnOf, dropDue, moveTargets, shiftDay, takesDrop, DROP_TARGETS } from "../modules/tasks/board-due";
+import { groupByDue } from "../modules/tasks/due-groups";
 
 const today = "2026-11-26";
 
@@ -37,7 +37,7 @@ test("a dropped card lands in the column it was dropped on, as the list groups i
       const next = dropDue(column, due, today);
       const after = next === undefined ? due : next;
       assert.equal(columnOf(after, today), column, `${due} → ${column}`);
-      // The same grouping as the list's (lib/due-groups.ts).
+      // The same grouping as the list's (modules/tasks/due-groups.ts).
       assert.equal(groupByDue([{ checked: false, due: after }], today)[0][0], column);
     }
 });

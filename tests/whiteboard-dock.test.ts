@@ -2,7 +2,7 @@
 // one opened last stays, the others close.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { diagramDock, dockToKeep } from "../lib/whiteboard-dock";
+import { diagramDock, dockToKeep } from "../modules/whiteboards/whiteboard-dock";
 
 test("the panel opened last stays", () => {
   assert.equal(dockToKeep(["frames"], ["frames", "library"]), "library");

@@ -1,4 +1,4 @@
-// Administration → Benutzer → "Konto anlegen" (#433, lib/account-create.ts):
+// Administration → Benutzer → "Konto anlegen" (#433, modules/auth/account-create.ts):
 // only administrators, the checks of sign-up, a link to set the password
 // (by e-mail or to hand over), once and for seven days, the workspace
 // option and the activity log.
@@ -8,20 +8,20 @@ import { createHash, randomBytes } from "node:crypto";
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-account-create-"));
 process.env.APP_URL = "https://flowplan.example.test";
 delete process.env.SMTP_HOST;
 delete process.env.OIDC_ISSUER;
 delete process.env.FLOWPLAN_LOCAL_LOGIN;
-const { id, one, all, run } = await import("../lib/db");
-const { command } = await import("../lib/api");
-const { identityFromToken, HttpError } = await import("../lib/auth");
-const mail = await import("../lib/mail");
-const local = await import("../lib/local-auth");
-const create = await import("../lib/account-create");
-const { instanceSettings } = await import("../lib/instance-settings");
+const { id, one, all, run } = await import("../modules/platform/db");
+const { command } = await import("../modules/platform/api");
+const { identityFromToken, HttpError } = await import("../modules/auth/auth");
+const mail = await import("../modules/notifications/mail");
+const local = await import("../modules/auth/local-auth");
+const create = await import("../modules/auth/account-create");
+const { instanceSettings } = await import("../modules/admin/instance-settings");
 
 const sent: { to: string; subject: string; text: string }[] = [];
 mail.setMailSender(async (m) => void sent.push(m));

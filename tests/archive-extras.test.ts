@@ -8,19 +8,19 @@ import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as Y from "yjs";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-archive-extras-"));
-const { one, all, run, id } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, database, rows } = await import("../lib/api");
-const { exportArchive, importArchive, readZip, writeZip } = await import("../lib/archive");
-const { htmlState } = await import("../lib/document-server");
-const { databaseSettings, storeSettings } = await import("../lib/database-settings");
-const { journalSettings, dayEntry } = await import("../lib/journal-extras");
-const { homeLayout } = await import("../lib/home-layout");
-const { saveFileInk, readFileInk } = await import("../lib/ink-store");
-const { writeWhiteboard, whiteboardData } = await import("../lib/whiteboard");
+const { one, all, run, id } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, database, rows } = await import("../modules/platform/api");
+const { exportArchive, importArchive, readZip, writeZip } = await import("../modules/import-export/archive");
+const { htmlState } = await import("../modules/documents/document-server");
+const { databaseSettings, storeSettings } = await import("../modules/databases/database-settings");
+const { journalSettings, dayEntry } = await import("../modules/journal/journal-extras");
+const { homeLayout } = await import("../modules/home/home-layout");
+const { saveFileInk, readFileInk } = await import("../modules/pdf/ink-store");
+const { writeWhiteboard, whiteboardData } = await import("../modules/whiteboards/whiteboard");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();

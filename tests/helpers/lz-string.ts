@@ -1,7 +1,7 @@
 // LZ-String's compressToBase64 (lz-string 1.5, MIT), as the Obsidian
 // Excalidraw plugin writes its ```compressed-json blocks – for building
 // fixtures at runtime (#935). The importer only decompresses
-// (lib/excalidraw-markdown.ts).
+// (modules/import-export/excalidraw-markdown.ts).
 const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=";
 
 export function lzCompressToBase64(input: string) {

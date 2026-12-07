@@ -1,40 +1,40 @@
-// Administration → Überwachung (lib/admin-monitoring.ts): the dashboard,
+// Administration → Überwachung (modules/admin/admin-monitoring.ts): the dashboard,
 // polled while the page is open. `?view=live` answers only the live panels
-// of the settings' start page (lib/admin-monitoring.ts monitoringStart), `?view=ai`
+// of the settings' start page (modules/admin/admin-monitoring.ts monitoringStart), `?view=ai`
 // the AI statistics (`&days=7|30|90`, per person too), `?view=errors` the
-// error details (lib/error-details.ts, with `range` for the counts and
+// error details (modules/admin/error-details.ts, with `range` for the counts and
 // trend), `?view=upstream` the failures of third-party services counted
 // apart from the server errors (#514, same `range`), `?view=restarts` the restart history (`&offset=&limit=&only=unexpected`, 20 a page) and `?view=restart&id=…`
-// one restart with its saved log lines (lib/restarts/history.ts, loaded
+// one restart with its saved log lines (modules/platform/restarts/history.ts, loaded
 // when the section opens and when a row is opened); `?range=1h|24h|7d` picks the request chart's span. POST switches the usage statistics on or
 // off (`metrics.save`), deletes them (`metrics.clear`) or the error
 // details (`errors.clear`, answers the empty list), marks an error
 // signature as reported (`errors.reported`, with the issue's address the
 // administrator pasted) or mutes it for some weeks (`errors.mute`), switches
-// the weekly error digest (`errors.digest`; lib/error-digest.ts – these
+// the weekly error digest (`errors.digest`; modules/admin/error-digest.ts – these
 // three answer the error details), checks the AI
 // provider again (`ai.ping`) or changes the recommendations
 // (`recommendation.hide|snooze|restore`, `recommendations.settings`), or
 // rebuilds a stuck Litestream replica on the next start
 // (`litestream.rebuild`, `litestream.cancel`, then `litestream.restart`;
-// lib/litestream-health.ts).
+// modules/admin/litestream-health.ts).
 // Administrators in the browser only; API tokens never.
-import { serverError } from "@/lib/request-context";
+import { serverError } from "@/modules/platform/request-context";
 import { z } from "zod";
-import { checkOrigin, HttpError, requireUser } from "@/lib/auth";
-import { audit } from "@/lib/db";
-import { withRequestLocale } from "@/lib/content-locale";
-import { requireOpsAdmin } from "@/lib/admin-ops";
-import { forgetMonitoringGlance, monitoringLive, monitoringOverview, monitoringStart } from "@/lib/admin-monitoring";
-import { aiStatistics } from "@/lib/ai-statistics";
-import { applyRecommendationAction, recommendationAction, recommendations } from "@/lib/recommendations-data";
-import { clearMetrics, metricsSetting, resetAiPing, saveMetricsSetting, REQUEST_RANGES, type RequestRange } from "@/lib/metrics";
-import { updateStatus } from "@/lib/update-check";
-import { warmPushChecks } from "@/lib/push-status";
-import { clearErrorDetails, upstreamFailures } from "@/lib/error-details";
-import { applyErrorMark, errorDetailsView, errorMarkActions } from "@/lib/error-digest";
-import { litestreamActions, litestreamAdminAction } from "@/lib/litestream-health";
-import { restartsForAdmin } from "@/lib/restarts/history";
+import { checkOrigin, HttpError, requireUser } from "@/modules/auth/auth";
+import { audit } from "@/modules/platform/db";
+import { withRequestLocale } from "@/modules/i18n/content-locale";
+import { requireOpsAdmin } from "@/modules/admin/admin-ops";
+import { forgetMonitoringGlance, monitoringLive, monitoringOverview, monitoringStart } from "@/modules/admin/admin-monitoring";
+import { aiStatistics } from "@/modules/ai/ai-statistics";
+import { applyRecommendationAction, recommendationAction, recommendations } from "@/modules/admin/recommendations-data";
+import { clearMetrics, metricsSetting, resetAiPing, saveMetricsSetting, REQUEST_RANGES, type RequestRange } from "@/modules/admin/metrics";
+import { updateStatus } from "@/modules/admin/update-check";
+import { warmPushChecks } from "@/modules/notifications/push-status";
+import { clearErrorDetails, upstreamFailures } from "@/modules/admin/error-details";
+import { applyErrorMark, errorDetailsView, errorMarkActions } from "@/modules/admin/error-digest";
+import { litestreamActions, litestreamAdminAction } from "@/modules/admin/litestream-health";
+import { restartsForAdmin } from "@/modules/platform/restarts/history";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
@@ -87,7 +87,7 @@ export const POST = withRequestLocale(async (req: Request) => {
     const user = await admin();
     const raw = await req.json().catch(() => ({}));
     // Recommendations: hide, remind in 30 days, bring back, thresholds and
-    // rules switched off (lib/recommendations-data.ts).
+    // rules switched off (modules/admin/recommendations-data.ts).
     if (typeof raw?.action === "string" && raw.action.startsWith("recommendation")) {
       const input = recommendationAction.parse(raw);
       await applyRecommendationAction(input);

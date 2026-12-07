@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 import { openPageMenu } from "./page-top-bar";
 
 // On a phone the page's top bar holds the sidebar button, the title and ⋯
-// (components/workspace-app.tsx); follow, favourite and share are at the top
+// (modules/app-shell/ui/workspace-app.tsx); follow, favourite and share are at the top
 // of the ⋯ menu, and the comments button shows once there is a comment.
 test("the phone top bar leaves the room to the title", async ({ page }, info) => {
   test.skip(info.project.name !== "mobile", "Phones only.");

@@ -1,8 +1,8 @@
-// SCIM 2.0 provisioning (lib/scim.ts): its own standard with its own bearer
+// SCIM 2.0 provisioning (modules/auth/scim.ts): its own standard with its own bearer
 // tokens, outside the Flowplan token API.
-import { HttpError } from "@/lib/auth";
-import { readTextLimited } from "@/lib/request-body";
-import { handleScim, SCIM_CONTENT_TYPE } from "@/lib/scim";
+import { HttpError } from "@/modules/auth/auth";
+import { readTextLimited } from "@/modules/platform/request-body";
+import { handleScim, SCIM_CONTENT_TYPE } from "@/modules/auth/scim";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 

@@ -1,0 +1,578 @@
+"use client";
+// The keyboard shortcuts of the app as one overlay: opened with "?" (outside
+// of inputs), ⌘/Ctrl + /, the command "Tastenkürzel", the "?" in the
+// sidebar tools and the link in Settings → Konto. The global shortcuts can
+// be changed here ("Ändern" records a new combination); they are stored per
+// person (command shortcuts.save) and applied by modules/app-shell/keymap.ts. Shortcuts of
+// the page tree, the editor, presentations and the split view are fixed and
+// listed for reference.
+import { useEffect, useRef, useState } from "react";
+import { ArrowCounterClockwise, MagnifyingGlass, PencilSimple, Warning, X } from "@phosphor-icons/react";
+import { useT } from "@/modules/i18n/ui/i18n";
+import { Modal, reportError } from "@/modules/ui/ui/ui";
+import {
+  actionsUsing,
+  cleanOverrides,
+  comboFromEvent,
+  conflictsOf,
+  DEFAULT_KEYMAP,
+  formatCombo,
+  isMacPlatform,
+  platformCombo,
+  resolveKeymap,
+  SHORTCUT_ACTIONS,
+  type Conflict,
+  type KeymapOverrides,
+  type ShortcutAction,
+} from "@/modules/app-shell/keymap";
+import { shortcutMatches } from "@/modules/app-shell/shortcut-search";
+import { desktopApp } from "@/modules/mobile/native-app";
+
+type T = (de: string, en: string) => string;
+// The German and English names as well, for the search (#204).
+const inGerman: T = (de) => de;
+const inEnglish: T = (_de, en) => en;
+
+export function actionLabel(action: ShortcutAction, t: T): string {
+  switch (action) {
+    case "search":
+      return t("Suchen und Befehle", "Search and commands");
+    case "find":
+      return t("Auf der Seite suchen", "Find on page");
+    case "newPage":
+      return t("Neue Seite", "New page");
+    case "capture":
+      return t("Schnell erfassen", "Quick capture");
+    case "shortcuts":
+      return t("Diese Übersicht", "This overview");
+    case "readMode":
+      return t("Lesen oder bearbeiten umschalten", "Switch between reading and editing");
+    case "sidebar":
+      return t("Seitenleiste ein- oder ausblenden", "Show or hide the sidebar");
+    case "focusMode":
+      return t("Fokusmodus ein oder aus", "Focus mode on or off");
+    case "comments":
+      return t("Kommentare ein- oder ausblenden", "Show or hide comments");
+    case "ask":
+      return t("KI fragen öffnen oder schließen", "Open or close Ask AI");
+    case "theme":
+      return t("Helles oder dunkles Design", "Light or dark theme");
+    case "splitView":
+      return t("Geteilte Ansicht öffnen oder schließen", "Open or close the split view");
+    case "present":
+      return t("Dokument präsentieren", "Present the document");
+    case "journalToday":
+      return t("Journal: heutigen Tag öffnen", "Journal: open today");
+    case "foldAll":
+      return t("Alle Abschnitte einklappen", "Collapse all sections");
+    case "unfoldAll":
+      return t("Alle Abschnitte ausklappen", "Expand all sections");
+    case "back":
+      return t("Zurück zur vorherigen Seite", "Back to the previous page");
+    case "forward":
+      return t("Vorwärts zur nächsten Seite", "Forward to the next page");
+    case "study":
+      return t("Lernen: fällige Karten öffnen", "Study: open the due cards");
+  }
+}
+
+// i18n-table: 1 – [German, English] pairs
+const editorLabels: Record<string, [string, string]> = {
+  underline: ["Unterstreichen", "Underline"],
+  strike: ["Durchstreichen", "Strikethrough"],
+  code: ["Code im Text", "Inline code"],
+  highlight: ["Markieren", "Highlight"],
+  spoiler: ["Verdecken", "Spoiler"],
+  cloze: ["Lücke (Lernkarte)", "Cloze (flashcard)"],
+  heading: ["Überschrift", "Heading"],
+  orderedList: ["Nummerierte Liste", "Numbered list"],
+  bulletList: ["Aufzählung", "Bulleted list"],
+  taskList: ["Aufgabenliste", "Task list"],
+  blockquote: ["Zitat", "Quote"],
+  codeBlock: ["Codeblock", "Code block"],
+  undo: ["Rückgängig", "Undo"],
+  redo: ["Wiederholen", "Redo"],
+  superscript: ["Hochgestellt", "Superscript"],
+  subscript: ["Tiefgestellt", "Subscript"],
+  moveBlock: ["Block verschieben", "Move the block"],
+  paragraph: ["Text", "Text"],
+  footnote: ["Fußnote", "Footnote"],
+  comment: ["Textkommentar", "Text comment"],
+  bold: ["Fett", "Bold"],
+  italic: ["Kursiv", "Italic"],
+  center: ["Text zentrieren", "Centre the text"],
+  ai: ["KI-Schreibassistent", "AI writing assistant"],
+  foldSection: ["Abschnitt (in der Überschrift) oder aufklappbaren Block ein- oder ausklappen", "Collapse or expand the section (in the heading) or the toggle"],
+  blockLink: ["Link zum Block kopieren", "Copy link to block"],
+  taskStatus: ["Aufgabe anlegen oder ihren Status wechseln", "Make a task or change its status"],
+};
+function conflictText(conflict: Conflict, t: T) {
+  if (conflict.kind === "action")
+    return t(`Auch belegt durch „${actionLabel(conflict.with, t)}“.`, `Also used by “${actionLabel(conflict.with, t)}”.`);
+  if (conflict.kind === "editor") {
+    const label = editorLabels[conflict.with];
+    const name = label ? t(label[0], label[1]) : "";
+    return name
+      ? t(`Im Editor schon belegt („${name}“) – dort gilt beides.`, `Already used in the editor (“${name}”) – both apply there.`)
+      : t("Im Editor schon belegt – dort gilt beides.", "Already used in the editor – both apply there.");
+  }
+  return t("Der Browser behält diese Kombination meist für sich.", "The browser usually keeps this combination for itself.");
+}
+
+export type ShortcutGroup = { title: string; items: { label: string; keys: string[] }[] };
+
+// The fixed shortcuts (not changeable), for this overview.
+export function fixedShortcutGroups(t: T, ai: boolean, mac: boolean): ShortcutGroup[] {
+  const k = (combo: string) => formatCombo(combo, mac);
+  const desktop = !!desktopApp();
+  return [
+    {
+      title: t("Seitenbaum", "Page tree"),
+      items: [
+        { label: t("Zwischen Seiten bewegen", "Move between pages"), keys: ["↑", "↓"] },
+        { label: t("Unterseiten öffnen oder schließen", "Expand or collapse sub-pages"), keys: ["→", "←"] },
+        { label: t("Seite öffnen", "Open the page"), keys: ["↵"] },
+        { label: t("In neuem Tab öffnen", "Open in a new tab"), keys: [mac ? t("⌘ + Klick", "⌘ + click") : t("Ctrl + Klick", "Ctrl + click"), t("Mittlere Maustaste", "Middle mouse button")] },
+        { label: t("In geteilter Ansicht öffnen", "Open in split view"), keys: [mac ? t("⌘ ⇧ + Klick", "⌘ ⇧ + click") : t("Ctrl + Shift + Klick", "Ctrl + Shift + click")] },
+        { label: t("Seiten auswählen", "Select pages"), keys: [mac ? t("⇧ + Klick", "⇧ + click") : t("Shift + Klick", "Shift + click")] },
+      ],
+    },
+    {
+      title: t("Editor", "Editor"),
+      items: [
+        { label: t("Blöcke und Befehle", "Blocks and commands"), keys: ["/"] },
+        { label: t("Personen, Seiten und Daten erwähnen", "Mention people, pages and dates"), keys: ["@"] },
+        { label: t("Fett / Kursiv / Unterstrichen", "Bold / italic / underline"), keys: [k("Mod+B"), k("Mod+I"), k("Mod+U")] },
+        { label: t("Durchstreichen", "Strikethrough"), keys: [k("Mod+Shift+S")] },
+        { label: t("Markieren", "Highlight"), keys: [k("Mod+Shift+H")] },
+        { label: t("Verdecken (Spoiler)", "Hide (spoiler)"), keys: [k("Mod+Alt+H")] },
+        { label: t("Lücke für Lernkarten: neue Nummer / gleiche Nummer wie die vorige", "Flashcard cloze: new number / same number as the one before"), keys: [k("Mod+Alt+G"), k("Mod+Alt+Shift+G")] },
+        { label: t("Überschrift 1–3", "Heading 1–3"), keys: [k("Mod+Alt+1"), k("Mod+Alt+2"), k("Mod+Alt+3")] },
+        { label: t("Text zentrieren", "Centre the text"), keys: [k("Mod+Shift+E")] },
+        { label: t("Fußnote", "Footnote"), keys: [k("Mod+Alt+F")] },
+        { label: t("Textkommentar", "Text comment"), keys: [k("Mod+Alt+M")] },
+        { label: t("Zeile zur Aufgabe machen, dann Status wechseln: offen → in Arbeit → erledigt", "Turn the line into a task, then change its status: open → in progress → done"), keys: [k("Mod+L")] },
+        { label: t("Block verschieben", "Move the block"), keys: [k("Mod+Shift+ArrowUp"), k("Mod+Shift+ArrowDown")] },
+        { label: t("Abschnitt (in der Überschrift) oder aufklappbaren Block ein- oder ausklappen", "Collapse or expand the section (in the heading) or the toggle"), keys: [k("Mod+Alt+Enter")] },
+        // Formulas (#446).
+        { label: t("Formel im Satz: zwischen Dollarzeichen schreiben", "Inline formula: write it between dollar signs"), keys: ["$x^2$"] },
+        { label: t("Formelblock: $$ in einer leeren Zeile, dann Leertaste oder Enter", "Formula block: $$ in an empty line, then Space or Enter"), keys: ["$$"] },
+        { label: t("Im Formeldialog einfügen oder speichern (Inline-Formel: auch Enter)", "Insert or save in the formula dialog (inline formula: Enter too)"), keys: [k("Mod+Enter")] },
+        { label: t("Rückgängig / Wiederholen", "Undo / redo"), keys: [k("Mod+Z"), k("Mod+Shift+Z")] },
+        { label: t("Seitenlink in neuem Tab öffnen", "Open a page link in a new tab"), keys: [mac ? t("⌘ + Klick", "⌘ + click") : t("Ctrl + Klick", "Ctrl + click")] },
+        { label: t("Seitenlink in geteilter Ansicht öffnen", "Open a page link in split view"), keys: [mac ? t("⌘ ⇧ + Klick", "⌘ ⇧ + click") : t("Ctrl + Shift + Klick", "Ctrl + Shift + click")] },
+        ...(ai ? [{ label: t("KI-Schreibassistent", "AI writing assistant"), keys: [k("Mod+J")] }] : []),
+      ],
+    },
+    {
+      // A flashcard session (modules/study/ui/focus.tsx, modules/app-shell/keymap.ts STUDY_KEYS).
+      title: t("Lernkarten", "Flashcards"),
+      items: [
+        { label: t("Antwort zeigen; aufgedeckt: Gut oder der Vorschlag", "Show the answer; revealed: Good or the suggestion"), keys: [t("Leertaste", "Space"), "↵"] },
+        { label: t("Nochmal / Schwer / Gut / Leicht", "Again / Hard / Good / Easy"), keys: ["1", "2", "3", "4"] },
+        { label: t("Multiple Choice: Antwort wählen", "Multiple choice: pick an answer"), keys: ["A", "…", "E"] },
+        { label: t("Hinweis zeigen", "Show the hint"), keys: ["H"] },
+        { label: t("Letzte Wertung rückgängig", "Undo the last rating"), keys: ["Z", k("Mod+Z")] },
+        { label: t("Sitzung beenden", "End the session"), keys: ["Esc"] },
+      ],
+    },
+    {
+      title: t("Präsentation", "Presentation"),
+      items: [
+        { label: t("Nächste Folie", "Next slide"), keys: ["→", "↓", t("Leertaste", "Space"), "↵", "Page Down"] },
+        { label: t("Vorherige Folie", "Previous slide"), keys: ["←", "↑", k("Backspace"), "Page Up"] },
+        { label: t("Erste / letzte Folie", "First / last slide"), keys: ["Home", "End"] },
+        { label: t("Präsentation beenden", "End the presentation"), keys: ["Esc"] },
+      ],
+    },
+    {
+      // The canvas of workflow pages (modules/workflows/ui/canvas.tsx).
+      title: t("Workflow-Fläche", "Workflow canvas"),
+      items: [
+        { label: t("Zwischen Knoten bewegen", "Move between nodes"), keys: ["Tab", k("Shift+Tab")] },
+        { label: t("Einstellungen des Knotens öffnen", "Open the node's settings"), keys: ["↵"] },
+        { label: t("Knoten verschieben (Umschalt: weiter)", "Move the node (Shift: further)"), keys: ["←", "→", "↑", "↓"] },
+        { label: t("Knoten dahinter anfügen / verbinden", "Append a node / connect"), keys: ["A", "C"] },
+        { label: t("Knoten duplizieren / löschen", "Duplicate / delete the node"), keys: [k("Mod+D"), t("Entf", "Delete")] },
+        { label: t("Liste / Ansicht einpassen", "List / fit the view"), keys: ["L", "F"] },
+        { label: t("Rückgängig / Wiederholen", "Undo / redo"), keys: [k("Mod+Z"), k("Mod+Y")] },
+      ],
+    },
+    {
+      // The timeline view of a database while it has the focus
+      // (modules/databases/ui/timeline-frame.tsx, #390).
+      title: t("Timeline", "Timeline"),
+      items: [
+        { label: t("Zu heute springen", "Jump to today"), keys: ["T"] },
+        { label: t("Alles einpassen", "Fit everything"), keys: ["F"] },
+        { label: t("Vergrößern / verkleinern", "Zoom in / out"), keys: ["+", "−"] },
+        { label: t("Zoomen um den Mauszeiger", "Zoom around the pointer"), keys: [mac ? t("⌘ + Mausrad", "⌘ + mouse wheel") : t("Ctrl + Mausrad", "Ctrl + mouse wheel"), t("Zwei Finger", "Two fingers")] },
+        { label: t("Eintrag um einen Tag verschieben (Umschalt: Ende, Strg: Beginn)", "Move the record by a day (Shift: end, Ctrl: start)"), keys: [k("Alt+ArrowLeft"), k("Alt+ArrowRight")] },
+      ],
+    },
+    {
+      // modules/app-shell/ui/frame-tabs.tsx (#279, #444). ⌘/Ctrl+W, ⌘/Ctrl+T, Ctrl+Tab
+      // and ⌘/Ctrl+1…9 belong to the browser's own tabs: only in the desktop app.
+      title: t("Tabs", "Tabs"),
+      items: [
+        { label: t("Neuer Tab (Seite suchen)", "New tab (find a page)"), keys: [k("Alt+T"), ...(desktop ? [k("Mod+T")] : [])] },
+        { label: t("Tab schließen (nicht angeheftete)", "Close the tab (unless pinned)"), keys: [k("Alt+W"), ...(desktop ? [k("Mod+W")] : []), t("Mittlere Maustaste", "Middle mouse button")] },
+        { label: t("Nächster / vorheriger Tab", "Next / previous tab"), keys: [k("Mod+Alt+PageDown"), k("Mod+Alt+PageUp"), ...(desktop ? [formatCombo("Ctrl+Tab", mac), formatCombo("Ctrl+Shift+Tab", mac)] : [])] },
+        { label: t("Tab nach rechts / links verschieben", "Move the tab right / left"), keys: [k("Mod+Alt+Shift+PageDown"), k("Mod+Alt+Shift+PageUp"), ...(desktop ? [formatCombo("Ctrl+Shift+PageDown", mac)] : [])] },
+        ...(desktop ? [{ label: t("Tab 1–8 / letzter Tab", "Tab 1–8 / last tab"), keys: [k("Mod+1"), "…", k("Mod+9")] }] : []),
+        { label: t("Zwischen Tabs bewegen (Tab fokussiert)", "Move between tabs (tab focused)"), keys: ["←", "→", "Home", "End"] },
+        { label: t("Fokussierten Tab verschieben", "Move the focused tab"), keys: [k("Alt+Shift+ArrowLeft"), k("Alt+Shift+ArrowRight")] },
+        { label: t("Fokussierten Tab schließen", "Close the focused tab"), keys: [t("Entf", "Delete")] },
+        { label: t("Tab-Gruppe ein- / ausklappen (Gruppe fokussiert)", "Collapse / expand a tab group (group focused)"), keys: ["↵", t("Leertaste", "Space")] },
+        { label: t("Tab-Gruppe umbenennen (Gruppe fokussiert)", "Rename a tab group (group focused)"), keys: ["F2"] },
+        { label: t("Tab-Gruppe verschieben (Gruppe fokussiert)", "Move a tab group (group focused)"), keys: [k("Alt+Shift+ArrowLeft"), k("Alt+Shift+ArrowRight")] },
+        { label: t("Menü des fokussierten Tabs oder der Gruppe", "Menu of the focused tab or group"), keys: [k("Shift+F10")] },
+      ],
+    },
+    {
+      title: t("Geteilte Ansicht", "Split view"),
+      items: [
+        { label: t("Trennlinie verschieben (fokussiert)", "Move the divider (focused)"), keys: ["←", "→"] },
+        { label: t("In großen Schritten", "In large steps"), keys: [k("Shift+ArrowLeft"), k("Shift+ArrowRight")] },
+        { label: t("Halbe-halbe", "Half and half"), keys: ["↵"] },
+      ],
+    },
+    {
+      title: t("Überall", "Everywhere"),
+      items: [{ label: t("Dialog oder Menü schließen", "Close a dialog or menu"), keys: ["Esc"] }],
+    },
+  ];
+}
+
+function Keys({ keys }: { keys: string[] }) {
+  const t = useT();
+  if (!keys.length) return <span className="muted small">{t("keins", "none")}</span>;
+  return (
+    <>
+      {keys.map((key, i) => (
+        <span key={`${key}-${i}`}>
+          {i > 0 && <span className="shortcut-or">{t("oder", "or")}</span>}
+          <kbd>{key}</kbd>
+        </span>
+      ))}
+    </>
+  );
+}
+
+export function KeyboardShortcuts({
+  open,
+  onClose,
+  ai,
+  overrides = {},
+  onSave,
+}: {
+  open: boolean;
+  onClose: () => void;
+  ai: boolean;
+  // The own shortcuts; without onSave the list is read-only.
+  overrides?: KeymapOverrides;
+  onSave?: (overrides: KeymapOverrides) => Promise<void>;
+}) {
+  const t = useT();
+  const [mac, setMac] = useState(false),
+    // The action whose new combination is being recorded.
+    [recording, setRecording] = useState<ShortcutAction | null>(null),
+    // A recorded combination that another action already uses.
+    [pending, setPending] = useState<{ action: ShortcutAction; combo: string; others: ShortcutAction[] } | null>(null),
+    [saving, setSaving] = useState(false),
+    [announce, setAnnounce] = useState(""),
+    [query, setQuery] = useState("");
+  const searchRef = useRef<HTMLInputElement>(null);
+  const recordRef = useRef(recording);
+  recordRef.current = recording;
+  useEffect(() => setMac(isMacPlatform()), []);
+  useEffect(() => {
+    if (!open) {
+      setRecording(null);
+      setPending(null);
+      setQuery("");
+    }
+  }, [open]);
+  const map = resolveKeymap(overrides);
+  const save = async (next: KeymapOverrides, message: string) => {
+    if (!onSave) return;
+    setSaving(true);
+    try {
+      await onSave(cleanOverrides(next));
+      setAnnounce(message);
+    } catch (e) {
+      reportError(e);
+    } finally {
+      setSaving(false);
+    }
+  };
+  const assign = (action: ShortcutAction, combo: string, takeFrom: ShortcutAction[] = []) => {
+    const next: KeymapOverrides = { ...overrides, [action]: [combo] };
+    for (const other of takeFrom) next[other] = map[other].filter((c) => platformCombo(c, mac) !== platformCombo(combo, mac));
+    void save(next, t(`${actionLabel(action, t)}: ${formatCombo(combo, mac)}`, `${actionLabel(action, t)}: ${formatCombo(combo, mac)}`));
+  };
+  // Recording: the next combination pressed (Escape cancels). Runs before
+  // the dialog and the app's own shortcuts.
+  useEffect(() => {
+    if (!recording) return;
+    const key = (e: KeyboardEvent) => {
+      if (e.isComposing) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.key === "Escape" && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey) {
+        setRecording(null);
+        setAnnounce(t("Aufnahme abgebrochen.", "Recording cancelled."));
+        return;
+      }
+      const combo = comboFromEvent(e, mac);
+      // Only modifiers so far: wait for the key.
+      if (!combo) return;
+      const action = recordRef.current;
+      if (!action) return;
+      setRecording(null);
+      const others = actionsUsing(map, combo, mac, action);
+      if (others.length) setPending({ action, combo, others });
+      else assign(action, combo);
+    };
+    window.addEventListener("keydown", key, true);
+    return () => window.removeEventListener("keydown", key, true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [recording, mac, overrides]);
+  const editable = !!onSave;
+  const changed = SHORTCUT_ACTIONS.some((a) => overrides[a] !== undefined);
+  // The search (#204): by name in the UI language, German and English, or
+  // by keys – the own combinations included (map).
+  const searching = query.trim() !== "";
+  const actions = SHORTCUT_ACTIONS.filter(
+    (action) =>
+      !searching ||
+      action === recording ||
+      action === pending?.action ||
+      shortcutMatches(query, {
+        labels: [
+          actionLabel(action, t),
+          actionLabel(action, inGerman),
+          actionLabel(action, inEnglish),
+          ...(overrides[action] !== undefined ? [t("eigene", "custom")] : []),
+        ],
+        keys: map[action].flatMap((c) => [formatCombo(c, mac), c]),
+      }),
+  );
+  const fixedGroups = fixedShortcutGroups(t, ai, mac),
+    germanGroups = searching ? fixedShortcutGroups(inGerman, ai, mac) : fixedGroups,
+    englishGroups = searching ? fixedShortcutGroups(inEnglish, ai, mac) : fixedGroups;
+  const groups = fixedGroups
+    .map((group, g) => ({
+      ...group,
+      items: group.items.filter(
+        (item, i) =>
+          !searching ||
+          shortcutMatches(query, {
+            labels: [item.label, germanGroups[g]?.items[i]?.label ?? "", englishGroups[g]?.items[i]?.label ?? ""],
+            keys: item.keys,
+          }),
+      ),
+    }))
+    .filter((group) => group.items.length > 0);
+  const nothing = searching && actions.length === 0 && groups.length === 0;
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title={t("Tastenkürzel", "Keyboard shortcuts")}
+      className="shortcuts-dialog"
+      wide
+      onOpenAutoFocus={(e) => {
+        // The search field on desktops; on touch screens the close button as
+        // before, so the on-screen keyboard does not pop up.
+        if (typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches) return;
+        e.preventDefault();
+        searchRef.current?.focus();
+      }}
+      onEscapeKeyDown={(e) => {
+        // Escape first empties the search field, the next one closes.
+        if (query && document.activeElement === searchRef.current) {
+          e.preventDefault();
+          setQuery("");
+        }
+      }}
+    >
+      <div className="shortcut-search">
+        <MagnifyingGlass size={15} aria-hidden="true" />
+        <input
+          ref={searchRef}
+          type="search"
+          aria-label={t("Tastenkürzel durchsuchen", "Search keyboard shortcuts")}
+          placeholder={t("Aktion oder Tasten suchen …", "Search actions or keys …")}
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          autoComplete="off"
+          spellCheck={false}
+        />
+      </div>
+      <div className="shortcuts-body">
+      {nothing && (
+        <p className="muted shortcut-empty" role="status">
+          {t("Keine Tastenkürzel gefunden", "No keyboard shortcuts found")}
+        </p>
+      )}
+      <div className="shortcut-groups">
+        {(actions.length > 0 || !searching) && (
+        <section className="shortcut-group shortcut-group-editable" aria-label={t("Überall", "Everywhere")}>
+          <h3>{t("Überall", "Everywhere")}</h3>
+          {editable && !searching && (
+            <p className="muted small shortcut-intro">
+              {t("Mit „Ändern“ legst du eine eigene Kombination fest – sie gilt für dein Konto auf allen Geräten.", "With “Change” you set a combination of your own – it applies to your account on all devices.")}
+            </p>
+          )}
+          <dl>
+            {actions.map((action) => {
+              const conflicts = conflictsOf(map, action, mac);
+              const own = overrides[action] !== undefined;
+              const isRecording = recording === action;
+              return (
+                <div key={action} className={`shortcut-row${isRecording ? " recording" : ""}${own ? " custom" : ""}`} data-action={action}>
+                  <dt>
+                    {actionLabel(action, t)}
+                    {own && <span className="shortcut-custom">{t("eigene", "custom")}</span>}
+                  </dt>
+                  <dd>
+                    {isRecording ? (
+                      <span className="shortcut-recording" role="status">
+                        {t("Drücke die neue Kombination … (Esc bricht ab)", "Press the new combination … (Esc cancels)")}
+                      </span>
+                    ) : (
+                      <Keys keys={map[action].map((c) => formatCombo(c, mac))} />
+                    )}
+                    {editable && (
+                      <span className="shortcut-actions">
+                        <button
+                          type="button"
+                          className="text-button"
+                          disabled={saving}
+                          aria-label={t(`${actionLabel(action, t)}: Kombination ändern`, `${actionLabel(action, t)}: change the combination`)}
+                          onClick={() => {
+                            setPending(null);
+                            setRecording(isRecording ? null : action);
+                          }}
+                        >
+                          <PencilSimple size={13} />
+                          {isRecording ? t("Abbrechen", "Cancel") : t("Ändern", "Change")}
+                        </button>
+                        {own && (
+                          <button
+                            type="button"
+                            className="icon-button"
+                            disabled={saving}
+                            aria-label={t(`${actionLabel(action, t)}: zurücksetzen`, `${actionLabel(action, t)}: reset`)}
+                            title={t(
+                              `Zurück zu ${DEFAULT_KEYMAP[action].map((c) => formatCombo(c, mac)).join(" / ") || t("keiner Kombination", "no combination")}`,
+                              `Back to ${DEFAULT_KEYMAP[action].map((c) => formatCombo(c, mac)).join(" / ") || t("keiner Kombination", "no combination")}`,
+                            )}
+                            onClick={() => {
+                              const next = { ...overrides };
+                              delete next[action];
+                              void save(next, t(`${actionLabel(action, t)} zurückgesetzt.`, `${actionLabel(action, t)} reset.`));
+                            }}
+                          >
+                            <ArrowCounterClockwise size={15} />
+                          </button>
+                        )}
+                        {map[action].length > 0 && (
+                          <button
+                            type="button"
+                            className="icon-button"
+                            disabled={saving}
+                            title={t("Kombination entfernen", "Remove the combination")}
+                            aria-label={t(`${actionLabel(action, t)}: Kombination entfernen`, `${actionLabel(action, t)}: remove the combination`)}
+                            onClick={() => void save({ ...overrides, [action]: [] }, t(`${actionLabel(action, t)}: keine Kombination.`, `${actionLabel(action, t)}: no combination.`))}
+                          >
+                            <X size={15} />
+                          </button>
+                        )}
+                      </span>
+                    )}
+                  </dd>
+                  {(pending?.action === action || (conflicts.length > 0 && !isRecording)) && (
+                    <dd className="shortcut-notes">
+                    {pending?.action === action && (
+                      <span className="shortcut-conflict-prompt" role="alert">
+                        <Warning size={14} aria-hidden="true" />
+                        {t(
+                          `${formatCombo(pending.combo, mac)} gehört schon zu „${pending.others.map((o) => actionLabel(o, t)).join("“, „")}“.`,
+                          `${formatCombo(pending.combo, mac)} already belongs to “${pending.others.map((o) => actionLabel(o, t)).join("”, “")}”.`,
+                        )}
+                        <button
+                          type="button"
+                          className="button compact primary"
+                          onClick={() => {
+                            assign(action, pending.combo, pending.others);
+                            setPending(null);
+                          }}
+                        >
+                          {t("Trotzdem verwenden", "Use it anyway")}
+                        </button>
+                        <button type="button" className="button compact" onClick={() => setPending(null)}>
+                          {t("Abbrechen", "Cancel")}
+                        </button>
+                      </span>
+                    )}
+                    {conflicts.length > 0 && !isRecording && (
+                      <span className="shortcut-conflicts">
+                        {conflicts.map((c, i) => (
+                          <span key={i} className="shortcut-conflict">
+                            <Warning size={13} aria-hidden="true" />
+                            {formatCombo(c.combo, mac)}: {conflictText(c, t)}
+                          </span>
+                        ))}
+                      </span>
+                    )}
+                    </dd>
+                  )}
+                </div>
+              );
+            })}
+          </dl>
+          {editable && changed && !searching && (
+            <button
+              type="button"
+              className="button compact shortcut-reset-all"
+              disabled={saving}
+              onClick={() => void save({}, t("Alle Tastenkürzel zurückgesetzt.", "All keyboard shortcuts reset."))}
+            >
+              <ArrowCounterClockwise size={14} />
+              {t("Alle zurücksetzen", "Reset all")}
+            </button>
+          )}
+        </section>
+        )}
+        {groups.map((group) => (
+          <section key={group.title} className="shortcut-group" aria-label={group.title}>
+            <h3>
+              {group.title} <span className="shortcut-fixed">{t("fest", "fixed")}</span>
+            </h3>
+            <dl>
+              {group.items.map((item) => (
+                <div key={item.label} className="shortcut-row">
+                  <dt>{item.label}</dt>
+                  <dd>
+                    <Keys keys={item.keys} />
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        ))}
+      </div>
+      <p className="sr-only" role="status" aria-live="polite">
+        {announce}
+      </p>
+      <p className="muted small shortcut-hint">
+        {mac
+          ? t("Angezeigt für Apple-Tastaturen: ⌘ Befehl, ⌥ Wahl, ⇧ Umschalt, ⌃ Control.", "Shown for Apple keyboards: ⌘ Command, ⌥ Option, ⇧ Shift, ⌃ Control.")
+          : t("Auf dem Mac gilt ⌘ statt Ctrl (Strg) und ⌥ statt Alt.", "On a Mac ⌘ applies instead of Ctrl and ⌥ instead of Alt.")}
+      </p>
+      </div>
+    </Modal>
+  );
+}

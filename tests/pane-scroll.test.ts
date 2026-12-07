@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { keepPosition, paneTarget } from "../lib/pane-scroll";
+import { keepPosition, paneTarget } from "../modules/app-shell/pane-scroll";
 
 // #262: a place starts at its top unless its own history entry kept a
 // position for it – never the position of another place.

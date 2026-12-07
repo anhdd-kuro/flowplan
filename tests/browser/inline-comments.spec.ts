@@ -56,7 +56,7 @@ async function fixture(page: Page, browser: Browser) {
   });
   await page.request.get(`/api/pages/${database.id}/rows/${row.id}`);
   // Imported here, not at the top: see playwright.config.ts.
-  const { htmlState } = await import("../../lib/document-server");
+  const { htmlState } = await import("../../modules/documents/document-server");
   const db = new DatabaseSync(
     join(process.env.FLOWPLAN_DATA_DIR, "flowplan.sqlite"),
   );
@@ -90,7 +90,7 @@ async function fixture(page: Page, browser: Browser) {
   );
   db.prepare("UPDATE users SET comment_margin=0 WHERE id=?").run(uid);
   // The reader follows both pages: new comments reach followers, not the
-  // whole workspace (lib/comment-recipients.ts).
+  // whole workspace (modules/comments/comment-recipients.ts).
   for (const followed of [doc.id, database.id])
     db.prepare("INSERT INTO page_follows(user_id,page_id,created_at) VALUES(?,?,?)").run(uid, followed, Date.now());
   db.prepare("INSERT INTO sessions(token,user_id,groups_json,expires) VALUES(?,?,?,?)").run(

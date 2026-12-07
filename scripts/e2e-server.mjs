@@ -26,7 +26,7 @@ if (!existsSync(join(app, "server.js"))) {
 rmSync(data, { recursive: true, force: true });
 mkdirSync(data, { recursive: true });
 const log = openSync(`${data}.log`, "w");
-// A local stand-in for GitHub's Releases API (lib/update-check.ts): the
+// A local stand-in for GitHub's Releases API (modules/admin/update-check.ts): the
 // server never asks GitHub itself. It answers with <data dir>.release.json
 // when a spec wrote one (404 otherwise) and notes each request's path and
 // headers in <data dir>.release-requests.jsonl (update-notice.spec.ts).
@@ -54,7 +54,7 @@ const child = spawn(process.execPath, several ? [join(root, "scripts/processes.m
     APP_URL: process.env.APP_URL || origin,
     FLOWPLAN_DATA_DIR: data,
     NEXT_TELEMETRY_DISABLED: "1",
-    // The runtime half of the demo sign-in's switch (lib/e2e-build.ts).
+    // The runtime half of the demo sign-in's switch (modules/platform/e2e-build.ts).
     FLOWPLAN_E2E_DEMO: "1",
     // The update check asks the stand-in above, never GitHub.
     FLOWPLAN_UPDATE_URL: process.env.FLOWPLAN_UPDATE_URL || releasesUrl,

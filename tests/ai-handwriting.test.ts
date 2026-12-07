@@ -1,4 +1,4 @@
-// Handwriting → text with the instance's AI (lib/ai/handwriting.ts): the
+// Handwriting → text with the instance's AI (modules/ai/handwriting.ts): the
 // PNG of a lasso selection reaches the model as a picture, the answer comes
 // back as plain text. Refused for readers, PIN journals, pages closed to the
 // AI, the feature switched off, and anything that is not a PNG. Stub
@@ -14,13 +14,13 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-ai-handwrit
 process.env.APP_URL = "https://flowplan.example.test";
 process.env.FLOWPLAN_AI_REQUESTS_PER_HOUR = "100000";
 delete process.env.FLOWPLAN_AI;
-const { run, one, id } = await import("../lib/db");
-const { createWorkspace, createPage } = await import("../lib/seed");
-const { identityFromToken } = await import("../lib/auth");
-const { command } = await import("../lib/api");
-const { recognizeHandwriting, cleanHandwriting, pngSize, checkedPng, HANDWRITING_LIMITS } = await import("../lib/ai/handwriting");
+const { run, one, id } = await import("../modules/platform/db");
+const { createWorkspace, createPage } = await import("../modules/workspaces/seed");
+const { identityFromToken } = await import("../modules/auth/auth");
+const { command } = await import("../modules/platform/api");
+const { recognizeHandwriting, cleanHandwriting, pngSize, checkedPng, HANDWRITING_LIMITS } = await import("../modules/ai/handwriting");
 const { startOllamaMock } = await import("./helpers/ai-mock");
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 async function person(name: string): Promise<Identity> {
   const uid = id();

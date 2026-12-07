@@ -7,9 +7,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-ai-providers-"));
-const { streamChat, complete, embed, listModels, testConnection, pullModel } = await import("../lib/ai/providers");
-const { redactSecrets } = await import("../lib/ai/redact");
-const { checkAiUrl } = await import("../lib/ai/transport");
+const { streamChat, complete, embed, listModels, testConnection, pullModel } = await import("../modules/ai/providers");
+const { redactSecrets } = await import("../modules/ai/redact");
+const { checkAiUrl } = await import("../modules/ai/transport");
 
 const KEY = "sk-test-SUPERSECRET-0123456789";
 type Seen = { url: string; headers: IncomingMessage["headers"]; body: string };

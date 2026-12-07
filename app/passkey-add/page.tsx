@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import AppPasskeyAdd from "@/components/app-passkey-add";
-import { serverT } from "@/lib/i18n-server";
-import { isAppPasskeyReturn } from "@/lib/app-passkey";
-import { appPasskeyTokenAccount } from "@/lib/local-auth";
-import { authFrame } from "@/lib/auth-frame";
+import AppPasskeyAdd from "@/modules/auth/ui/app-passkey-add";
+import { serverT } from "@/modules/i18n/i18n-server";
+import { isAppPasskeyReturn } from "@/modules/auth/app-passkey";
+import { appPasskeyTokenAccount } from "@/modules/auth/local-auth";
+import { authFrame } from "@/modules/auth/auth-frame";
 export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> {
   return {
@@ -13,7 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 // "Passkey hinzufügen" in the iPhone/iPad/Android app and the desktop app
-// (lib/app-passkey.ts): opened in the system's sign-in sheet with the app's
+// (modules/auth/app-passkey.ts): opened in the system's sign-in sheet with the app's
 // one-time token and its callback, or in the default browser without one. The token is only looked at here; the button uses it up.
 export default async function AppPasskeyAddPage({ searchParams }: { searchParams: Promise<{ token?: string | string[]; return?: string | string[] }> }) {
   const params = await searchParams;

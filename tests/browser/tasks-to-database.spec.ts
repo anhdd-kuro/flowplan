@@ -18,7 +18,7 @@ async function fixture(page: Page, suffix: string) {
   const host = await command({ ...base, action: "page.create", title: `Aufgabenliste ${suffix}`, kind: "document" });
   const database = await command({ ...base, action: "page.create", title: `Aufgaben ${suffix}`, kind: "database", databaseKind: "tasks" });
   const read = async (pid: string) => (await page.request.get(`/api/pages/${pid}`)).json();
-  const { htmlState } = await import("../../lib/document-server");
+  const { htmlState } = await import("../../modules/documents/document-server");
   const me = boot.user as { id: string; name: string };
   const html =
     "<p>Davor.</p>" +

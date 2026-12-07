@@ -5,8 +5,8 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { patchBase, patchStillApplies, sameCell } from "../lib/row-patch";
-import type { Identity } from "../lib/types";
+import { patchBase, patchStillApplies, sameCell } from "../modules/databases/row-patch";
+import type { Identity } from "../modules/shared/types";
 
 test("cells compare by value; empty values are alike", () => {
   assert.ok(sameCell(undefined, null));
@@ -43,9 +43,9 @@ test("the base holds the shown values of the changed properties", () => {
 
 test("row.update: answers with the version, applies an untouched patch, refuses a real conflict", async () => {
   process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-row-patch-"));
-  const { id, run } = await import("../lib/db");
-  const { bootstrap, command, pageData } = await import("../lib/api");
-  const { createWorkspace } = await import("../lib/seed");
+  const { id, run } = await import("../modules/platform/db");
+  const { bootstrap, command, pageData } = await import("../modules/platform/api");
+  const { createWorkspace } = await import("../modules/workspaces/seed");
   const uid = id();
   await run("INSERT INTO users(id,subject,name,email) VALUES(?,?,?,?)", uid, uid, "Alex", "alex@test.invalid");
   const owner: Identity = { id: uid, name: "Alex", email: "alex@test.invalid", groups: [], isAdmin: false, disabled: 0, created_at: "" };

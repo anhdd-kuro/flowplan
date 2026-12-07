@@ -8,8 +8,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-wf-skip-"));
-const { skipPort, nodeSpec } = await import("../lib/workflows/catalog");
-const { drainWorkflows } = await import("../lib/workflows/queue");
+const { skipPort, nodeSpec } = await import("../modules/workflows/catalog");
+const { drainWorkflows } = await import("../modules/workflows/queue");
 const S = await import("./helpers/workflow-setup");
 const { node, edge, workflow, runsOf, stepsOf, manual } = S;
 

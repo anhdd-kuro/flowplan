@@ -1,4 +1,4 @@
-// An own address for public pages (#819, PUBLIC_PAGES_URL, lib/public-pages.ts):
+// An own address for public pages (#819, PUBLIC_PAGES_URL, modules/publishing/public-pages.ts):
 // routing on both hosts, no session cookie on the public one, the origin
 // check, links built with it, the operator's note and the link question.
 import { test } from "node:test";
@@ -10,16 +10,16 @@ import { join } from "node:path";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-public-pages-"));
 process.env.APP_URL = "https://app.example.org";
 process.env.PUBLIC_PAGES_URL = "https://share.example.org/";
-const pages = await import("../lib/public-pages");
-const { externalTarget } = await import("../lib/external-links");
-const { checkOrigin } = await import("../lib/auth");
-const { reportHref } = await import("../lib/content-reports");
-const { loginReturnPath } = await import("../lib/page-location");
+const pages = await import("../modules/publishing/public-pages");
+const { externalTarget } = await import("../modules/publishing/external-links");
+const { checkOrigin } = await import("../modules/auth/auth");
+const { reportHref } = await import("../modules/publishing/content-reports");
+const { loginReturnPath } = await import("../modules/documents/page-location");
 const { NextRequest } = await import("next/server");
 const { proxy } = await import("../proxy");
 const { renderToStaticMarkup } = await import("react-dom/server");
 const { createElement } = await import("react");
-const { LegalFooter } = await import("../components/legal-footer");
+const { LegalFooter } = await import("../modules/ui/ui/legal-footer");
 
 const T = "0f8fad5b-d9cb-469f-a165-70867728950e";
 

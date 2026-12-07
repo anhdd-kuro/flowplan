@@ -1,5 +1,5 @@
 // Fixed suggestion lists for a form's text questions (#385,
-// lib/form-suggestion-list.ts): cleaning and limits, the order when merged
+// modules/forms/form-suggestion-list.ts): cleaning and limits, the order when merged
 // with earlier answers, validation on saving and what a public form page
 // gets – the lists of the questions it asks, nothing more.
 import { test } from "node:test";
@@ -10,11 +10,11 @@ import { join } from "node:path";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-form-lists-"));
 process.env.APP_URL = "https://flowplan.example.test";
-const { id, run } = await import("../lib/db");
-const { command, bootstrap, database } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { formSettings, getForm } = await import("../lib/forms");
-const { formConfigSchema, suggestionList } = await import("../lib/form-settings");
+const { id, run } = await import("../modules/platform/db");
+const { command, bootstrap, database } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { formSettings, getForm } = await import("../modules/forms/forms");
+const { formConfigSchema, suggestionList } = await import("../modules/forms/form-settings");
 const {
   cleanSuggestionList,
   matchSuggestionList,
@@ -23,7 +23,7 @@ const {
   suggestionListProblem,
   SUGGESTION_LIST_MAX,
   SUGGESTION_LIST_ITEM_MAX,
-} = await import("../lib/form-suggestion-list");
+} = await import("../modules/forms/form-suggestion-list");
 const route = await import("../app/api/forms/[token]/suggestions/handler");
 
 test("lists are trimmed, without empty lines and duplicates, the first spelling kept", () => {

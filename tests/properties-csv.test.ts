@@ -1,5 +1,5 @@
 // Property-based tests (fast-check, tests/helpers/properties.ts) of a
-// database's CSV export and import (lib/database-csv.ts): random tables of
+// database's CSV export and import (modules/databases/database-csv.ts): random tables of
 // text, numbers and multi-select values with quotes, commas, semicolons,
 // tabs, line breaks, formula-like text and a byte order mark come back as
 // they were. First the bug they found.
@@ -7,9 +7,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import fc from "fast-check";
 import { check, nastyText } from "./helpers/properties";
-import { type CsvContext, csvImporter, databaseCsv, parseCsvFile } from "../lib/database-csv";
-import { escapeInline } from "../lib/inline-markdown";
-import type { Field } from "../lib/types";
+import { type CsvContext, csvImporter, databaseCsv, parseCsvFile } from "../modules/databases/database-csv";
+import { escapeInline } from "../modules/databases/inline-markdown";
+import type { Field } from "../modules/shared/types";
 
 const ctx: CsvContext = { untitled: "Untitled", unavailable: "Not available" };
 

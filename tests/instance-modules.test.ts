@@ -1,4 +1,4 @@
-// Features switched off for the whole instance (#386, lib/instance-modules.ts):
+// Features switched off for the whole instance (#386, modules/feature-modules/instance-modules.ts):
 // stored strictly, audited, in the bootstrap next to the person's own
 // switches (#378); the server refuses their commands, routes and MCP tools,
 // their background work skips, and what exists is kept – read-only – and
@@ -9,31 +9,31 @@ import { createHash, randomBytes } from "node:crypto";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-instance-modules-"));
 process.env.APP_URL = "https://flowplan.example.test";
 process.env.FLOWPLAN_AI = "on";
 process.env.FLOWPLAN_WORKFLOW_POLL_MS = "50";
 delete process.env.OIDC_ISSUER;
-const { id, one, all, run, transaction } = await import("../lib/db");
-const { command, bootstrap, database, pageData } = await import("../lib/api");
-const { identityFromToken, HttpError } = await import("../lib/auth");
-const { createWorkspace } = await import("../lib/seed");
-const { saveInstanceSettings, instanceSettings } = await import("../lib/instance-settings");
-const modules = await import("../lib/instance-modules");
-const client = await import("../lib/feature-modules-client");
-const { effectiveHidden } = await import("../lib/feature-modules");
-const { emitWorkflowEvent } = await import("../lib/workflows/events");
-const { workflowSchedulesPaused } = await import("../lib/workflows/schedules");
-const { startWorkflowWorker, stopWorkflowWorker } = await import("../lib/workflows/queue");
-const { receiveWorkflowHook } = await import("../lib/workflows/inbound");
-const { aiWorkerRound } = await import("../lib/ai/database");
-const { resolveAi } = await import("../lib/ai/resolve");
-const { studyReminderRound } = await import("../lib/study-reminders");
-const { meetingReminderRound } = await import("../lib/meeting-reminders");
-const { getForm } = await import("../lib/forms");
-const { handleMcpMessage } = await import("../lib/mcp");
+const { id, one, all, run, transaction } = await import("../modules/platform/db");
+const { command, bootstrap, database, pageData } = await import("../modules/platform/api");
+const { identityFromToken, HttpError } = await import("../modules/auth/auth");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { saveInstanceSettings, instanceSettings } = await import("../modules/admin/instance-settings");
+const modules = await import("../modules/feature-modules/instance-modules");
+const client = await import("../modules/feature-modules/feature-modules-client");
+const { effectiveHidden } = await import("../modules/feature-modules/feature-modules");
+const { emitWorkflowEvent } = await import("../modules/workflows/events");
+const { workflowSchedulesPaused } = await import("../modules/workflows/schedules");
+const { startWorkflowWorker, stopWorkflowWorker } = await import("../modules/workflows/queue");
+const { receiveWorkflowHook } = await import("../modules/workflows/inbound");
+const { aiWorkerRound } = await import("../modules/ai/database");
+const { resolveAi } = await import("../modules/ai/resolve");
+const { studyReminderRound } = await import("../modules/study/study-reminders");
+const { meetingReminderRound } = await import("../modules/meetings/meeting-reminders");
+const { getForm } = await import("../modules/forms/forms");
+const { handleMcpMessage } = await import("../modules/mcp/mcp");
 
 async function account(name: string, admin = false) {
   const uid = id();
@@ -125,8 +125,8 @@ test("nothing new of a switched-off kind; their commands answer 403 with a clear
   assert.equal(await status(() => act({ action: "page.create", workspaceId: wid, spaceId: space, kind: "document", title: "Doc" })), 200);
   for (const action of ["study.settings", "study.review", "dashboard.save", "workflow.run", "workflow.draft", "notebook.sheet.add", "journal.entry", "whiteboard.sync", "form.update", "form.submit", "survey.save", "meeting.note"])
     assert.equal(await status(() => act({ action })), 403, action);
-  // The English of every refusal (lib/i18n-errors.ts).
-  const { localizedMessage } = await import("../lib/i18n-errors");
+  // The English of every refusal (modules/i18n/i18n-errors.ts).
+  const { localizedMessage } = await import("../modules/i18n/i18n-errors");
   for (const text of Object.values(modules.MODULE_OFF_TEXT)) assert.notEqual(localizedMessage(text, "en"), text, text);
   await saveInstanceSettings({ modulesOff: [] });
 });
@@ -251,9 +251,9 @@ test("forms off: every form is closed with a message", async () => {
 });
 
 test("capture (mobile, widget, desktop) into a journal day is refused while the journal is off (#500)", async () => {
-  const { saveCapture } = await import("../lib/mobile-capture");
-  const { widgetAction } = await import("../lib/mobile-widget-actions");
-  const { desktopCaptureSave } = await import("../lib/desktop-capture");
+  const { saveCapture } = await import("../modules/mobile/mobile-capture");
+  const { widgetAction } = await import("../modules/mobile/mobile-widget-actions");
+  const { desktopCaptureSave } = await import("../modules/capture/desktop-capture");
   const journal = (await act({ action: "page.create", workspaceId: wid, spaceId: space, kind: "journal", title: "Tagebuch" })).id as string;
   const today = new Date().toISOString().slice(0, 10);
   const { dayId } = (await act({ action: "journal.roll", pageId: journal, date: today, write: true })) as { dayId: string };

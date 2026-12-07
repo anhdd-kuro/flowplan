@@ -1,4 +1,4 @@
-// Task notifications (lib/doc-tasks.ts) reach only people who may read the
+// Task notifications (modules/tasks/doc-tasks.ts) reach only people who may read the
 // task: the assignment notice and the morning reminder leave out a page the
 // assignee cannot open and a private record hidden from them, like "My
 // tasks" (taskRows) and the mention notices already do.
@@ -7,13 +7,13 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-task-notice-"));
-const { run, id, all, one } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap } = await import("../lib/api");
-const { htmlState } = await import("../lib/document-server");
-const { myTasks, processDueTasks } = await import("../lib/doc-tasks");
+const { run, id, all, one } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { htmlState } = await import("../modules/documents/document-server");
+const { myTasks, processDueTasks } = await import("../modules/tasks/doc-tasks");
 
 const person = async (name: string) => {
   const uid = id();
@@ -53,7 +53,7 @@ test("a task in a private record: no notice and no morning reminder for a member
   const db = ((await command(anna, { action: "page.create", workspaceId: wid, spaceId: team, title: "Personal", kind: "database" })) as { id: string }).id;
   const rowId = ((await command(anna, { action: "row.create", pageId: db, cells: { title: "Gehälter" } })) as { id: string }).id;
   await command(anna, { action: "row.access", pageId: db, rowId, access: "private", grants: [] });
-  const { ensureRowDocument } = await import("../lib/row-documents");
+  const { ensureRowDocument } = await import("../modules/databases/row-documents");
   const row = (await one<{ id: string; page_id: string }>("SELECT * FROM rows WHERE id=?", rowId))!;
   const stored = await ensureRowDocument(row as never);
   const html = `<ul data-type="taskList">${task(`Gehalt Ben auf 99999 senken ${mention(ben)}`, today)}</ul>`;

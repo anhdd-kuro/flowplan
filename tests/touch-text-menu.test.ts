@@ -1,12 +1,12 @@
 // #917: a long press on Android (reported as a right click) is left to the
 // browser's selection; the text menu follows once the selection settled,
 // below the handles or above the system's selection bar
-// (lib/text-menu-pref.ts longPressContext, lib/text-menu-placement.ts
+// (modules/documents/text-menu-pref.ts longPressContext, modules/documents/text-menu-placement.ts
 // touchMenuTop).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { longPressContext, TOUCH_SETTLE_MS } from "../lib/text-menu-pref";
-import { TOUCH_HANDLE_ROOM, TOUCH_SYSTEM_BAR_ROOM, touchMenuTop } from "../lib/text-menu-placement";
+import { longPressContext, TOUCH_SETTLE_MS } from "../modules/documents/text-menu-pref";
+import { TOUCH_HANDLE_ROOM, TOUCH_SYSTEM_BAR_ROOM, touchMenuTop } from "../modules/documents/text-menu-placement";
 
 test("a context menu event is a long press for a finger or pen, a right click for a mouse", () => {
   assert.equal(longPressContext("touch", "mouse"), true);

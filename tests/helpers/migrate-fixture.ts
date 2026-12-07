@@ -7,21 +7,21 @@
 // Realistic: the example pages of a new workspace, documents in German,
 // English, French and Chinese, a database with records, comments, files,
 // tags and embeddings (two vector sizes, two workspaces).
-import type { Identity } from "../../lib/types";
+import type { Identity } from "../../modules/shared/types";
 
 const mode = process.argv[2];
-const { one, all, run, id, transaction } = await import("../../lib/db");
-const { closeDatabase } = await import("../../lib/db-driver");
-const { searchWorkspace, refreshSearchIndex, termMatches } = await import("../../lib/search-index");
-const { nearestChunks, toVector, fromVector } = await import("../../lib/ai/semantic");
-const vectors = await import("../../lib/ai/vector-store");
+const { one, all, run, id, transaction } = await import("../../modules/platform/db");
+const { closeDatabase } = await import("../../modules/platform/db-driver");
+const { searchWorkspace, refreshSearchIndex, termMatches } = await import("../../modules/search/search-index");
+const { nearestChunks, toVector, fromVector } = await import("../../modules/ai/semantic");
+const vectors = await import("../../modules/ai/vector-store");
 
 const vector = (seed: number, dims: number) => toVector(Array.from({ length: dims }, (_, i) => Math.sin(seed * 7.13 + i * 0.37) + Math.cos(seed * i * 0.011)));
 const QUERIES = ["planung", "Projekt", "kuhlschrank", "réunion", "eleve", "项目计划", "测试", "budget", "Angebot", "kommentar", "anhang", "ab", "zz-nichts"];
 
 if (mode === "seed") {
-  const { createWorkspace } = await import("../../lib/seed");
-  const { command, bootstrap, database } = await import("../../lib/api");
+  const { createWorkspace } = await import("../../modules/workspaces/seed");
+  const { command, bootstrap, database } = await import("../../modules/platform/api");
   const owner = async (name: string) => {
     const uid = id();
     await run("INSERT INTO users(id,subject,name,email) VALUES(?,?,?,?)", uid, `local:${uid}`, name, `${name.toLowerCase()}@example.test`);

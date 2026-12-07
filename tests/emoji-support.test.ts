@@ -1,8 +1,8 @@
-// Only emojis the device can draw are offered (#786, lib/emoji-support.ts).
+// Only emojis the device can draw are offered (#786, modules/ui/emoji-support.ts).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildEmojiEntries, loadEmojiEntries, searchEmojis } from "../lib/emoji-data";
-import { drawableEntries, maxEmojiVersion, VERSION_PROBES, type CanRender } from "../lib/emoji-support";
+import { buildEmojiEntries, loadEmojiEntries, searchEmojis } from "../modules/ui/emoji-data";
+import { drawableEntries, maxEmojiVersion, VERSION_PROBES, type CanRender } from "../modules/ui/emoji-support";
 
 // A device whose font knows the emojis up to `max` (as iOS 18: 16), and
 // draws the lone regional indicators only if `letters`.

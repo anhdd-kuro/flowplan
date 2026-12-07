@@ -1,5 +1,5 @@
 /* Settings → Konto & Sicherheit → Nachricht bei Inaktivität (#282,
-   components/dead-man-switch.tsx). The list itself uses the classes of
+   modules/auth/ui/dead-man-switch.tsx). The list itself uses the classes of
    app/emergency-access.css. */
 .deadman-form {
   display: grid;

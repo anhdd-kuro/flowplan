@@ -6,10 +6,10 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { PHONE_BELOW, PHONE_MEDIA, TABLET_UP_MEDIA, TOUCH_PHONE_MEDIA, isPhoneLayout, mediaMatches, mediaStore } from "../lib/phone-media";
-import { SIDE_SHEET_BELOW, SIDE_SHEET_MEDIA } from "../lib/side-panel";
-import { ASK_SHEET_BELOW } from "../lib/ask-panel";
-import { useMedia } from "../components/use-media";
+import { PHONE_BELOW, PHONE_MEDIA, TABLET_UP_MEDIA, TOUCH_PHONE_MEDIA, isPhoneLayout, mediaMatches, mediaStore } from "../modules/ui/phone-media";
+import { SIDE_SHEET_BELOW, SIDE_SHEET_MEDIA } from "../modules/app-shell/side-panel";
+import { ASK_SHEET_BELOW } from "../modules/ai/ask-panel";
+import { useMedia } from "../modules/ui/ui/use-media";
 
 // A window whose matchMedia answers by width, with change listeners.
 function fakeWindow(width: number) {
@@ -87,7 +87,7 @@ test("useMedia renders false on the server (hydration starts from it)", () => {
 });
 
 test("useMedia reads the value during render, not in an effect", () => {
-  const source = readFileSync("components/use-media.ts", "utf8");
+  const source = readFileSync("modules/ui/ui/use-media.ts", "utf8");
   assert.match(source, /useSyncExternalStore\(/);
   assert.doesNotMatch(source, /useState\(false\)/);
 });
@@ -100,10 +100,10 @@ function files(dir: string): string[] {
   });
 }
 
-test("scripts take the phone breakpoint from lib/phone-media.ts", () => {
+test("scripts take the phone breakpoint from modules/ui/phone-media.ts", () => {
   const spelled: string[] = [];
-  for (const file of [...files("components"), ...files("lib")]) {
-    if (file === join("lib", "phone-media.ts")) continue;
+  for (const file of files("modules")) {
+    if (file === join("modules", "ui", "phone-media.ts")) continue;
     readFileSync(file, "utf8")
       .split("\n")
       .forEach((line, i) => {
@@ -111,5 +111,5 @@ test("scripts take the phone breakpoint from lib/phone-media.ts", () => {
         if (/max-width:\s*767(\.98)?px|min-width:\s*768px|SHEET_BELOW\s*-\s*1\}px/.test(line)) spelled.push(`${file}:${i + 1}: ${line.trim()}`);
       });
   }
-  assert.deepEqual(spelled, [], "use PHONE_MEDIA / TABLET_UP_MEDIA / TOUCH_PHONE_MEDIA from lib/phone-media.ts");
+  assert.deepEqual(spelled, [], "use PHONE_MEDIA / TABLET_UP_MEDIA / TOUCH_PHONE_MEDIA from modules/ui/phone-media.ts");
 });

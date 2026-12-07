@@ -1,9 +1,9 @@
-import { serverT } from "@/lib/i18n-server";
-import { publicTemplates } from "@/lib/public-templates";
-import { templateCategories } from "@/lib/template-categories";
-import { PageIcon } from "@/components/ui";
-import { catalogFor } from "@/lib/template-catalogs";
-import { requestLocale } from "@/lib/i18n-server";
+import { serverT } from "@/modules/i18n/i18n-server";
+import { publicTemplates } from "@/modules/templates/public-templates";
+import { templateCategories } from "@/modules/templates/template-categories";
+import { PageIcon } from "@/modules/ui/ui/ui";
+import { catalogFor } from "@/modules/templates/template-catalogs";
+import { requestLocale } from "@/modules/i18n/i18n-server";
 export const dynamic = "force-dynamic";
 export async function generateMetadata() {
   const t = await serverT();

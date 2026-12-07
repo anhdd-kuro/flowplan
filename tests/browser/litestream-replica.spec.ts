@@ -4,9 +4,9 @@ import { DatabaseSync } from "node:sqlite";
 import { join } from "node:path";
 
 // Administration → Überwachung: the warning about a stuck Litestream
-// replica (components/settings/admin/monitoring-litestream.tsx). The specs'
+// replica (modules/settings/ui/admin/monitoring-litestream.tsx). The specs'
 // server runs without S3 and Litestream, so the dashboard's answer gets the
-// state of lib/litestream-health.ts put in, and the buttons' requests are
+// state of modules/admin/litestream-health.ts put in, and the buttons' requests are
 // answered here – a real restart would end the server. Checked: the
 // warning, "Replik jetzt neu aufbauen" (confirmed, then "wird beim nächsten
 // Neustart repariert" with "Jetzt neu starten"), the restart request, and

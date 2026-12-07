@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import AccountLink from "@/components/account-link";
-import { serverT } from "@/lib/i18n-server";
-import { authFrame } from "@/lib/auth-frame";
+import AccountLink from "@/modules/auth/ui/account-link";
+import { serverT } from "@/modules/i18n/i18n-server";
+import { authFrame } from "@/modules/auth/auth-frame";
 export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> {
   return {
@@ -9,7 +9,7 @@ export async function generateMetadata(): Promise<Metadata> {
     referrer: "no-referrer",
   };
 }
-// The links of the e-mails about a dormant account (lib/dormant-accounts.ts):
+// The links of the e-mails about a dormant account (modules/auth/dormant-accounts.ts):
 // the reactivation link after a sign-in, and "Konto behalten" (keep=1)
 // before a deletion. Opening the page changes nothing (mail scanners open
 // links too) – its button does.

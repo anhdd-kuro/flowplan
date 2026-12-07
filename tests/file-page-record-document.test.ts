@@ -1,4 +1,4 @@
-// A file page moved into a database (#930, lib/page-to-record.ts): the file
+// A file page moved into a database (#930, modules/databases/page-to-record.ts): the file
 // goes into a Files property, and the block the page showed it with – a
 // picture, a PDF card – also opens the record's document. Both refer to the
 // same stored file (same id, no copy, no second upload), so storage, the
@@ -8,18 +8,18 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Field, Identity } from "../lib/types";
+import type { Field, Identity } from "../modules/shared/types";
 
 const dir = mkdtempSync(join(tmpdir(), "flowplan-file-record-doc-"));
 process.env.FLOWPLAN_DATA_DIR = dir;
 process.env.FLOWPLAN_OCR = "0";
-const { all, id, one, run } = await import("../lib/db");
-const { command, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const F = await import("../lib/file-pages");
-const { pageToRecordPlan, shownFileBlock } = await import("../lib/page-to-record");
-const { usedFileIds } = await import("../lib/file-usage");
-const { replaceRowDocument } = await import("../lib/row-documents");
+const { all, id, one, run } = await import("../modules/platform/db");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const F = await import("../modules/files/file-pages");
+const { pageToRecordPlan, shownFileBlock } = await import("../modules/databases/page-to-record");
+const { usedFileIds } = await import("../modules/files/file-usage");
+const { replaceRowDocument } = await import("../modules/databases/row-documents");
 
 async function person(name: string): Promise<Identity> {
   const uid = id();

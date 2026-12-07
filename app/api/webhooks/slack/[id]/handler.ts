@@ -1,15 +1,15 @@
-import { readTextLimited } from "@/lib/request-body";
-import { serverError } from "@/lib/request-context";
+import { readTextLimited } from "@/modules/platform/request-body";
+import { serverError } from "@/modules/platform/request-context";
 import { NextResponse } from "next/server";
-import { HttpError, refuseWhileReadOnly } from "@/lib/auth";
-import { transaction } from "@/lib/db";
-import { receiveSlackEvent } from "@/lib/slack-replies";
+import { HttpError, refuseWhileReadOnly } from "@/modules/auth/auth";
+import { transaction } from "@/modules/platform/db";
+import { receiveSlackEvent } from "@/modules/comments/slack-replies";
 
 // Slack Event Subscriptions of a Slack webhook (no session: the signing
 // secret proves the sender); thread replies become record comments.
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    // Not during an instance move (lib/instance-read-only.ts): the sender retries.
+    // Not during an instance move (modules/admin/instance-read-only.ts): the sender retries.
     await refuseWhileReadOnly(req);
     const { id } = await params;
     const body = await readTextLimited(req, 1_000_000);

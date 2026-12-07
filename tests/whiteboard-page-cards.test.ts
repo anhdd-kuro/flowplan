@@ -6,13 +6,13 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-page-cards-"));
-const { run, id } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const api = await import("../lib/api");
-const { pagePreview } = await import("../lib/page-preview");
-const { fullPageCard, newPageCard, wheelScrollsCard, FULL_CARD_MIN } = await import("../lib/whiteboard-page-cards");
+const { run, id } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const api = await import("../modules/platform/api");
+const { pagePreview } = await import("../modules/documents/page-preview");
+const { fullPageCard, newPageCard, wheelScrollsCard, FULL_CARD_MIN } = await import("../modules/whiteboards/whiteboard-page-cards");
 
 const view = { x: 0, y: 0, w: 1200, h: 800, zoom: 1 };
 

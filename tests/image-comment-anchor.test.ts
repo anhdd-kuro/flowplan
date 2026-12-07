@@ -9,7 +9,7 @@
 //
 // In a column that holds only an image, the resize itself started the
 // paragraph: after every change in a columns layout, a column without a
-// paragraph gets an empty one at its end (tidyColumns, lib/columns-block.ts).
+// paragraph gets an empty one at its end (tidyColumns, modules/documents/columns-block.ts).
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
@@ -20,7 +20,7 @@ import * as Y from "yjs";
 import { NodeSelection } from "@tiptap/pm/state";
 import type { Node as PMNode } from "@tiptap/pm/model";
 import type { Editor as TiptapEditor } from "@tiptap/core";
-import type { InlineThread, CommentAnchor } from "../lib/inline-comment-types";
+import type { InlineThread, CommentAnchor } from "../modules/comments/inline-comment-types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-image-comment-"));
 process.env.APP_URL = "https://flowplan.example.test";
@@ -35,14 +35,14 @@ after(async () => {
   await win.happyDOM.close();
 });
 
-const { documentExtensions } = await import("../lib/document-schema");
-const { BlockIds } = await import("../lib/block-ids-plugin");
-const { htmlState } = await import("../lib/document-server");
-const { paragraphAtGap, paragraphOnEnter } = await import("../lib/block-gaps");
-const { commentAnchor, commentRange, commentQuote, QUOTE_OBJECT } = await import("../lib/comment-positions");
+const { documentExtensions } = await import("../modules/documents/document-schema");
+const { BlockIds } = await import("../modules/documents/block-ids-plugin");
+const { htmlState } = await import("../modules/documents/document-server");
+const { paragraphAtGap, paragraphOnEnter } = await import("../modules/documents/block-gaps");
+const { commentAnchor, commentRange, commentQuote, QUOTE_OBJECT } = await import("../modules/comments/comment-positions");
 const { absolutePositionToRelativePosition } = await import("@tiptap/y-tiptap");
-const { inlineCommentExtension, editorCommentBinding, setCommentHighlights, relocatedCommentAnchors } = await import("../lib/inline-comment-plugin");
-const { changeBlocks } = await import("../lib/document-blocks");
+const { inlineCommentExtension, editorCommentBinding, setCommentHighlights, relocatedCommentAnchors } = await import("../modules/comments/inline-comment-plugin");
+const { changeBlocks } = await import("../modules/documents/document-blocks");
 const G = "generation-1";
 
 async function editorOf(state: Uint8Array) {
@@ -80,7 +80,7 @@ function assertOnImage(editor: TiptapEditor, t: InlineThread, src: string) {
   assert.equal(marked.getAttribute("data-comment-count"), "2");
 }
 function resize(editor: TiptapEditor, src: string, width: number) {
-  // As the resize handles commit (components/image-view-node.ts).
+  // As the resize handles commit (modules/documents/ui/image-view-node.ts).
   editor.chain().setNodeSelection(imageAt(editor.state.doc, src)).updateAttributes("image", { width, height: Math.round(width / 2) }).run();
 }
 // The block after the image in its column.
@@ -88,7 +88,7 @@ const columnBelow = (editor: TiptapEditor, src: string) =>
   editor.state.doc.resolve(imageAt(editor.state.doc, src) + 1).nodeAfter?.type.name ?? null;
 function commentOn(editor: TiptapEditor, id: string, src: string) {
   const pos = imageAt(editor.state.doc, src);
-  // As the app: the selected image (components/inline-comments.tsx).
+  // As the app: the selected image (modules/comments/ui/inline-comments.tsx).
   editor.view.dispatch(editor.state.tr.setSelection(NodeSelection.create(editor.state.doc, pos)));
   const { from, to } = editor.state.selection;
   const anchor = commentAnchor(editorCommentBinding(editor)!, from, to, G);
@@ -224,12 +224,12 @@ test("an image moved into a column and out again takes its comment along", async
   const outside = () => editor.state.doc.content.size;
   for (const [target, parent] of [[inside, "column"], [outside, "doc"]] as const) {
     handed.length = 0;
-    // As a drag with the block handle (components/document-block-controls.tsx).
+    // As a drag with the block handle (modules/documents/ui/document-block-controls.tsx).
     editor.view.dispatch(changeBlocks(editor.state, [imageAt(editor.state.doc, "/api/files/a")], "move", target()));
     assert.equal(editor.state.doc.resolve(imageAt(editor.state.doc, "/api/files/a")).parent.type.name, parent);
     const fresh = handed.find((h) => h.id === "a");
     assert.ok(fresh, "the moved image's comment gets a fresh anchor");
-    // As components/inline-comments.tsx keeps it (and the server stores it).
+    // As modules/comments/ui/inline-comments.tsx keeps it (and the server stores it).
     t = thread("a", JSON.parse(JSON.stringify(fresh.anchor)));
     setCommentHighlights(editor, [t], null);
     assertOnImage(editor, t, "/api/files/a");

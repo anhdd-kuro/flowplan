@@ -4,17 +4,17 @@ import { createServer, type IncomingHttpHeaders } from "node:http";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
-// "Jetzt prüfen" (lib/update-check.ts checkUpdateNow, the command
+// "Jetzt prüfen" (modules/admin/update-check.ts checkUpdateNow, the command
 // admin.updateCheck) against a local mock of GitHub's Releases API – never
 // the network.
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-update-check-now-"));
-const { run, id, one } = await import("../lib/db");
-const { checkUpdateNow, knownUpdate, lastUpdateCheck, resetUpdateCheck, updateStatus, CHECK_NOW_MS, DAY_MS } = await import("../lib/update-check");
-const { updateHowTo, DOCKER_UPDATE_COMMAND, HELM_UPDATE_COMMAND } = await import("../lib/update-howto");
-const { saveInstanceSettings } = await import("../lib/instance-settings");
-const { command } = await import("../lib/api");
+const { run, id, one } = await import("../modules/platform/db");
+const { checkUpdateNow, knownUpdate, lastUpdateCheck, resetUpdateCheck, updateStatus, CHECK_NOW_MS, DAY_MS } = await import("../modules/admin/update-check");
+const { updateHowTo, DOCKER_UPDATE_COMMAND, HELM_UPDATE_COMMAND } = await import("../modules/admin/update-howto");
+const { saveInstanceSettings } = await import("../modules/admin/instance-settings");
+const { command } = await import("../modules/platform/api");
 
 let reply: { status: number; body: string } = { status: 404, body: "{}" };
 const requests: { url: string; headers: IncomingHttpHeaders }[] = [];

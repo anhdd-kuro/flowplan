@@ -4,9 +4,9 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-statement-cache-"));
-const { one, all, run, db, reopenDatabase, transaction } = await import("../lib/db");
+const { one, all, run, db, reopenDatabase, transaction } = await import("../modules/platform/db");
 
-// lib/db.ts keeps the prepared statements of one/all/run per connection.
+// modules/platform/db.ts keeps the prepared statements of one/all/run per connection.
 
 test("cached statements return current data and take new parameters", async () => {
   await run("CREATE TABLE IF NOT EXISTS cache_probe(id TEXT PRIMARY KEY,n INTEGER)");

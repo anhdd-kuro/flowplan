@@ -1,10 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cellLabel } from "../lib/cell-label";
-import { formatFieldDate, formatFieldNumber } from "../lib/field-format";
-import type { Field } from "../lib/types";
+import { cellLabel } from "../modules/databases/cell-label";
+import { formatFieldDate, formatFieldNumber } from "../modules/databases/field-format";
+import type { Field } from "../modules/shared/types";
 
-// The timeline's labels beside a bar (components/database-timeline.tsx via
+// The timeline's labels beside a bar (modules/databases/ui/database-timeline.tsx via
 // database-view's valueText): a person property showed the raw user id
 // ("FINISHING Gæt Landet · POST · cea38fa8-…") instead of the name.
 const anna = "cea38fa8-8e61-4144-aa88-90f1d0c0ffee";

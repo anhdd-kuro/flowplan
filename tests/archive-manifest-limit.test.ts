@@ -1,19 +1,19 @@
 // flowplan.json – pages, records, comments and versions without files – may
 // be 64 MB in a content archive (it was 30 MB). Export, import, restore from
 // a file and the room for database versions use the same limit
-// (lib/archive-limits.ts), and a larger one is refused with a clear message.
+// (modules/import-export/archive-limits.ts), and a larger one is refused with a clear message.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-archive-manifest-"));
-const { run, id } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { importArchive, readZip, readArchiveFile, writeZip } = await import("../lib/archive");
-const { MANIFEST_LIMIT, MANIFEST_LIMIT_MB, MANIFEST_TOO_LARGE } = await import("../lib/archive-limits");
-const { localizedMessage } = await import("../lib/i18n-errors");
+const { run, id } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { importArchive, readZip, readArchiveFile, writeZip } = await import("../modules/import-export/archive");
+const { MANIFEST_LIMIT, MANIFEST_LIMIT_MB, MANIFEST_TOO_LARGE } = await import("../modules/import-export/archive-limits");
+const { localizedMessage } = await import("../modules/i18n/i18n-errors");
 
 const uid = id();
 await run("INSERT INTO users(id,subject,name,email) VALUES(?,?,?,?)", uid, uid, "Olga", "olga@example.test");
@@ -25,7 +25,7 @@ const manifest = (bytes: number) => Buffer.from(`{"pad":"${" ".repeat(bytes - 10
 test("the limit is 64 MB, and archive.ts keeps no limit of its own", () => {
   assert.equal(MANIFEST_LIMIT_MB, 64);
   assert.equal(MANIFEST_LIMIT, 64 * 1024 * 1024);
-  const source = readFileSync(join(import.meta.dirname, "../lib/archive.ts"), "utf8");
+  const source = readFileSync(join(import.meta.dirname, "../modules/import-export/archive.ts"), "utf8");
   assert.doesNotMatch(source, /const MANIFEST_LIMIT\b/);
   assert.doesNotMatch(source, /30 \* 1024 \* 1024/);
   assert.match(MANIFEST_TOO_LARGE, /64 MB/);

@@ -2,8 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
-import { offlineKind } from "../lib/offline-kind";
-import { appOfflineFetch } from "../lib/offline-app";
+import { offlineKind } from "../modules/offline/offline-kind";
+import { appOfflineFetch } from "../modules/offline/offline-app";
 import {
   appStore,
   browserStore,
@@ -15,10 +15,10 @@ import {
   toBase64,
   type AppOfflineBridge,
   type StoredEntry,
-} from "../lib/offline-store";
-import { offlineMarker, refreshOffline, setOfflineBudget, setOfflineKeep, storeApp } from "../components/offline";
-import { appCopyHolds } from "../lib/offline-assets";
-import { GB } from "../lib/offline-keep";
+} from "../modules/offline/offline-store";
+import { offlineMarker, refreshOffline, setOfflineBudget, setOfflineKeep, storeApp } from "../modules/offline/ui/offline";
+import { appCopyHolds } from "../modules/offline/offline-assets";
+import { GB } from "../modules/offline/offline-keep";
 
 const ORIGIN = "https://flowplan.example";
 

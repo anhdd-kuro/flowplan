@@ -1,15 +1,15 @@
-// Administration → Push-Benachrichtigungen (lib/push-status.ts): the push
+// Administration → Push-Benachrichtigungen (modules/notifications/push-status.ts): the push
 // relay in use, its live checks (cached a minute), the Expo fallback, Web
 // Push and the deliveries of 24 hours. POST { action: "check" } checks the
 // relay and /.well-known/flowplan-push again at once. Administrators in the
 // browser only; API tokens never. Rate limited per person; the answer
 // carries addresses, codes and key ids – never a token, key or secret.
-import { serverError } from "@/lib/request-context";
+import { serverError } from "@/modules/platform/request-context";
 import { z } from "zod";
-import { checkOrigin, HttpError, requireUser } from "@/lib/auth";
-import { withRequestLocale } from "@/lib/content-locale";
-import { requireOpsAdmin } from "@/lib/admin-ops";
-import { pushStatusFor } from "@/lib/push-status";
+import { checkOrigin, HttpError, requireUser } from "@/modules/auth/auth";
+import { withRequestLocale } from "@/modules/i18n/content-locale";
+import { requireOpsAdmin } from "@/modules/admin/admin-ops";
+import { pushStatusFor } from "@/modules/notifications/push-status";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 

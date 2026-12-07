@@ -1,4 +1,4 @@
-// "Schriftart" (#512, lib/personal-font.ts, lib/user-font.ts): a typeface
+// "Schriftart" (#512, modules/settings/personal-font.ts, modules/appearance/user-font.ts): a typeface
 // per person for the interface and the text of documents – saved on the
 // server, validated, delivered with the bootstrap and set over the
 // workspace's interface font; headings and code keep theirs.
@@ -7,16 +7,16 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-personal-font-"));
-const { run, id, one } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap } = await import("../lib/api");
-const font = await import("../lib/personal-font");
-const { BUNDLED_FONTS, DEFAULT_FONTS, SYSTEM_FONT, fontStack } = await import("../lib/theme-fonts");
-const { themeCss } = await import("../lib/workspace-theme");
-const { commandActions } = await import("../lib/openapi");
-const { SETTINGS_SECTIONS } = await import("../lib/settings-sections");
+const { run, id, one } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap } = await import("../modules/platform/api");
+const font = await import("../modules/settings/personal-font");
+const { BUNDLED_FONTS, DEFAULT_FONTS, SYSTEM_FONT, fontStack } = await import("../modules/appearance/theme-fonts");
+const { themeCss } = await import("../modules/appearance/workspace-theme");
+const { commandActions } = await import("../modules/platform/openapi");
+const { SETTINGS_SECTIONS } = await import("../modules/settings/settings-sections");
 
 async function account(name: string) {
   const uid = id();
@@ -107,7 +107,7 @@ test("the command is documented in the API", () => {
 test("the setting can be found in the settings search and is rendered by the app", () => {
   const appearance = SETTINGS_SECTIONS.find((s) => s.id === "appearance");
   assert.ok(appearance?.entries?.some((e) => e.anchor === "font"));
-  const app = readFileSync(new URL("../components/workspace-app.tsx", import.meta.url), "utf8");
+  const app = readFileSync(new URL("../modules/app-shell/ui/workspace-app.tsx", import.meta.url), "utf8");
   assert.match(app, /<PersonalFontStyle font=\{boot\.uiFont\} \/>/);
   // Rendered after the workspace's look: the later rule wins as well.
   assert.ok(app.indexOf("<PersonalFontStyle") > app.indexOf("<WorkspaceThemeStyle"));

@@ -1,4 +1,4 @@
-// A committed write is noted again at its commit (lib/db.ts noteCommitted):
+// A committed write is noted again at its commit (modules/platform/db.ts noteCommitted):
 // under PostgreSQL other connections see it only then, so a read on another
 // connection between the statement and the COMMIT – the workspace live
 // signal's version check, a memoized read – got the old rows under the new
@@ -10,7 +10,7 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-commit-generation-"));
-const { id, run, one, transaction, writeGeneration } = await import("../lib/db");
+const { id, run, one, transaction, writeGeneration } = await import("../modules/platform/db");
 const { onPostgres } = await import("./helpers/backend");
 
 test("a transaction's writes count again once committed; a read-only one does not", { skip: !onPostgres && "PostgreSQL only: SQLite commits on the one connection" }, async () => {

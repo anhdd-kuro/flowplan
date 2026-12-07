@@ -4,16 +4,16 @@ import { createHmac } from "node:crypto";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
-import type { IssueHttpRequest, IssueHttpResponse } from "../lib/issue-sync";
+import type { Identity } from "../modules/shared/types";
+import type { IssueHttpRequest, IssueHttpResponse } from "../modules/issues/issue-sync";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-issues-"));
 delete process.env.ISSUE_SYNC_ALLOWED_HOSTS;
 delete process.env.ISSUE_SYNC_ALLOW_PRIVATE;
-const { id, run, one, all } = await import("../lib/db");
-const { command, database, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const sync = await import("../lib/issue-sync");
+const { id, run, one, all } = await import("../modules/platform/db");
+const { command, database, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const sync = await import("../modules/issues/issue-sync");
 const { setIssueSyncTransport, syncIssues, issueEndpoint, testIssueConnection, receiveIssueWebhook, issueSyncOverview, issueLinkOf, retryAfter, issueSyncDatabase } = sync;
 
 async function user(name: string): Promise<Identity> {
@@ -472,7 +472,7 @@ test("the record's document as Markdown body", async () => {
   const html = (await one<{ html: string }>("SELECT html FROM row_documents WHERE row_id=?", rid))!.html;
   assert.match(html, /<h2[^>]*>Goal<\/h2>/);
   assert.match(html, /<strong>it<\/strong>/);
-  const { replaceRowDocument } = await import("../lib/row-documents");
+  const { replaceRowDocument } = await import("../modules/databases/row-documents");
   await replaceRowDocument(rid, "<h2>Goal</h2><p>Ship <em>soon</em></p>", owner.id);
   await run("UPDATE rows SET updated_at='2099-01-01 00:00:00' WHERE id=?", rid);
   docs.requests = [];

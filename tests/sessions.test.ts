@@ -4,13 +4,13 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-sessions-"));
-const { run, one, id } = await import("../lib/db");
-const { hash, identityFromToken, rememberPolicy, carryOverSession } = await import("../lib/auth");
-const { registerMobileDevice, identityFromDeviceToken } = await import("../lib/mobile-devices");
-const { disableInactiveAccounts } = await import("../lib/inactive-accounts");
-const { saveInstanceSettings } = await import("../lib/instance-settings");
-const { mySessions, endMySessions, deviceName } = await import("../lib/my-sessions");
-const { sessionTerms, sessionSettings } = await import("../lib/session-policy");
+const { run, one, id } = await import("../modules/platform/db");
+const { hash, identityFromToken, rememberPolicy, carryOverSession } = await import("../modules/auth/auth");
+const { registerMobileDevice, identityFromDeviceToken } = await import("../modules/mobile/mobile-devices");
+const { disableInactiveAccounts } = await import("../modules/auth/inactive-accounts");
+const { saveInstanceSettings } = await import("../modules/admin/instance-settings");
+const { mySessions, endMySessions, deviceName } = await import("../modules/auth/my-sessions");
+const { sessionTerms, sessionSettings } = await import("../modules/auth/session-policy");
 
 const uid = id();
 await run("INSERT INTO users(id,subject,name,email) VALUES(?,?,?,?)", uid, uid, "Mara", "mara@example.test");
@@ -174,7 +174,7 @@ const DESKTOP = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Ch
 const BROWSER = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36";
 const MIN = 60_000;
 const DAY = 24 * HOUR;
-// app: the app proved the sign-in (lib/app-devices.ts: the hand-off, or the
+// app: the app proved the sign-in (modules/auth/app-devices.ts: the hand-off, or the
 // password form with its device key); the user agent alone does not.
 async function signedIn(token: string, input: { agent: string; app?: boolean; remember?: boolean; sso?: boolean }, at: number) {
   const terms = await sessionTerms({ app: !!input.app, remember: input.remember, sso: input.sso }, at);

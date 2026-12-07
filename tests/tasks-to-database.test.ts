@@ -1,4 +1,4 @@
-// "Aufgaben in Datenbank verschieben" (#420, lib/tasks-to-database.ts):
+// "Aufgaben in Datenbank verschieben" (#420, modules/tasks/tasks-to-database.ts):
 // the tasks of a document become records of a task database – status,
 // due date and person mapped – and the document links, loses or keeps
 // them; nested tasks, rights, field defaults and undo.
@@ -7,16 +7,16 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Field, Identity } from "../lib/types";
+import type { Field, Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-tasks-to-database-"));
-const { run, one, all, id } = await import("../lib/db");
-const { command, bootstrap, database } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { htmlState } = await import("../lib/document-server");
-const { collectTasks, replaceTasks, restoreTasks, taskSummary, tasksToDatabasePlan } = await import("../lib/tasks-to-database");
-const { myTasks } = await import("../lib/doc-tasks");
-const { undoFor } = await import("../lib/undo");
+const { run, one, all, id } = await import("../modules/platform/db");
+const { command, bootstrap, database } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { htmlState } = await import("../modules/documents/document-server");
+const { collectTasks, replaceTasks, restoreTasks, taskSummary, tasksToDatabasePlan } = await import("../modules/tasks/tasks-to-database");
+const { myTasks } = await import("../modules/tasks/doc-tasks");
+const { undoFor } = await import("../modules/app-shell/undo");
 
 const person = async (name: string) => {
   const uid = id();

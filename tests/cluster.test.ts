@@ -1,4 +1,4 @@
-// Cluster mode (lib/cluster, docs/architecture/database.md §14): the
+// Cluster mode (modules/platform/cluster, docs/architecture/database.md §14): the
 // configuration check, the Redis client, and – with PostgreSQL – several
 // instances as child processes on one database and one Redis: leader
 // election and failover, heartbeats, live document updates between
@@ -13,10 +13,10 @@ import { randomBytes } from "node:crypto";
 import { createInterface } from "node:readline";
 import { onPostgres } from "./helpers/backend";
 import { startFakeRedis } from "./helpers/fake-redis";
-import { clusterConfigProblems, clusterMode, requireClusterConfig } from "../lib/cluster/config";
-import { RedisClient, encodeCommand, parseReply, parseRedisUrl } from "../lib/cluster/redis";
-import { createPostgresDb, postgresPrepare, postgresTimeouts } from "../lib/db-driver/postgres";
-import { postgresSchema, postgresSessionUrl } from "../lib/db-driver/context";
+import { clusterConfigProblems, clusterMode, requireClusterConfig } from "../modules/platform/cluster/config";
+import { RedisClient, encodeCommand, parseReply, parseRedisUrl } from "../modules/platform/cluster/redis";
+import { createPostgresDb, postgresPrepare, postgresTimeouts } from "../modules/platform/db-driver/postgres";
+import { postgresSchema, postgresSessionUrl } from "../modules/platform/db-driver/context";
 
 const fake = process.env.FLOWPLAN_TEST_REDIS_URL ? null : await startFakeRedis();
 const redisUrl = process.env.FLOWPLAN_TEST_REDIS_URL || fake!.url;
@@ -84,7 +84,7 @@ test("PgBouncer: FLOWPLAN_PG_PREPARE=off sends statements unnamed; DATABASE_SESS
 });
 
 test("liveness answers without the database; readiness checks it and turns 503 while stopping; FLOWPLAN_READY_REQUIRE", async () => {
-  const { readinessRequires } = await import("../lib/cluster/health");
+  const { readinessRequires } = await import("../modules/platform/cluster/health");
   assert.deepEqual([...readinessRequires({})].sort(), ["database", "objectStorage", "redis"]);
   assert.deepEqual([...readinessRequires({ FLOWPLAN_READY_REQUIRE: "database, objectStorage" })], ["database", "objectStorage"]);
   const live = await (await import("../app/api/health/live/handler")).GET();
@@ -95,7 +95,7 @@ test("liveness answers without the database; readiness checks it and turns 503 w
   // The opening steps (schema, data steps) are done before it counts as ready.
   assert.deepEqual(await answer.json(), { service: "flowplan", status: "ok", checks: { opening: "ok", database: "ok" } });
   // Stopping: open live streams are closed, readiness says so.
-  const { onShutdown, stopInstance } = await import("../lib/cluster/runtime");
+  const { onShutdown, stopInstance } = await import("../modules/platform/cluster/runtime");
   let closed = 0;
   onShutdown(() => closed++);
   await stopInstance("test");
@@ -260,7 +260,7 @@ test("two instances: one leader, heartbeats of both, live updates and rate limit
   const event = await b.waitFor((m) => typeof m.event === "string" && (m.event as string).includes("AAEC"));
   assert.match(event.event as string, /"type":"update","update":"AAEC"/);
   // Who else has the document open counts across instances
-  // (lib/live-audience.ts): b's editor alone, then a's arrives.
+  // (modules/platform/live-audience.ts): b's editor alone, then a's arrives.
   assert.ok(b.messages.some((m) => m.event === 'data: {"type":"audience","others":false}'));
   await a.send({ op: "watch", key, client: "tab-on-a" });
   await a.waitFor((m) => m.event === 'data: {"type":"audience","others":true}');

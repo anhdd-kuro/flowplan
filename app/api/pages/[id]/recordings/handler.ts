@@ -1,4 +1,4 @@
-// Audio recordings of a notebook (lib/notebook-audio.ts).
+// Audio recordings of a notebook (modules/notebooks/notebook-audio.ts).
 //   GET                                        { recordings, canEdit, room, maxMs, maxBytes, chunkBytes }
 //   GET ?upload=R                              { size, finished, recording? } – how much of upload R the server has
 //   POST ?upload=R&offset=N&type=T  (raw bytes) { size } – one chunk (application/octet-stream)
@@ -7,12 +7,12 @@
 //   POST { action: "delete", recId }                      { ok } – into the trash with its file
 //   POST { action: "discard", recId }                     { ok } – drops an unfinished upload
 // The audio itself is served by /api/files/{fileId} (range requests).
-import { readJsonLimited } from "@/lib/request-body";
-import { serverError } from "@/lib/request-context";
+import { readJsonLimited } from "@/modules/platform/request-body";
+import { serverError } from "@/modules/platform/request-context";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { HttpError, checkOrigin, requireUser } from "@/lib/auth";
-import { withRequestLocale } from "@/lib/content-locale";
+import { HttpError, checkOrigin, requireUser } from "@/modules/auth/auth";
+import { withRequestLocale } from "@/modules/i18n/content-locale";
 import {
   deleteRecording,
   discardRecordingUpload,
@@ -22,7 +22,7 @@ import {
   renameRecording,
   RECORDING_CHUNK_BYTES,
   storeRecordingChunk,
-} from "@/lib/notebook-audio";
+} from "@/modules/notebooks/notebook-audio";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

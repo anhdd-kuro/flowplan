@@ -8,13 +8,13 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-guest-lists-"));
-const { run, id, one } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command } = await import("../lib/api");
-const { inlineMentionCandidates } = await import("../lib/inline-comments");
-const { getForm } = await import("../lib/forms");
+const { run, id, one } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command } = await import("../modules/platform/api");
+const { inlineMentionCandidates } = await import("../modules/comments/inline-comments");
+const { getForm } = await import("../modules/forms/forms");
 
 async function account(name: string) {
   const uid = id();

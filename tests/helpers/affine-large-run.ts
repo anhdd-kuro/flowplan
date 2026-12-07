@@ -1,5 +1,5 @@
 // A large synthetic AFFiNE workspace imported the way the import page does
-// it (#163): as a background job (lib/background-jobs.ts launchJob) that
+// it (#163): as a background job (modules/platform/background-jobs.ts launchJob) that
 // the page asks for its outcome, from the upload on disk – then the pages
 // deleted (into the trash) and the same file imported again. Run by
 // tests/affine-large-import.test.ts in a process with a small heap: before
@@ -10,7 +10,7 @@ import { copyFileSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import type { Identity } from "../../lib/types";
+import type { Identity } from "../../modules/shared/types";
 import { affineFileV2, note, page, para, PNG } from "./affine-fixture";
 
 // N documents with many paragraphs, a picture each and every tenth with a
@@ -34,11 +34,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
 
 async function importTwice(file: string) {
   process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-affine-large-"));
-  const { all, id, one, run } = await import("../../lib/db");
-  const { createWorkspace } = await import("../../lib/seed");
-  const { bootstrap, command } = await import("../../lib/api");
-  const { importFromSource } = await import("../../lib/importers");
-  const { launchJob, jobOutcome } = await import("../../lib/background-jobs");
+  const { all, id, one, run } = await import("../../modules/platform/db");
+  const { createWorkspace } = await import("../../modules/workspaces/seed");
+  const { bootstrap, command } = await import("../../modules/platform/api");
+  const { importFromSource } = await import("../../modules/import-export/importers");
+  const { launchJob, jobOutcome } = await import("../../modules/platform/background-jobs");
 
   const uid = id();
   await run("INSERT INTO users(id,subject,name,email) VALUES(?,?,?,?)", uid, uid, "Groß", "gross@example.test");

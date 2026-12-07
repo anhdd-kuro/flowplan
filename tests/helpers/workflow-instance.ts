@@ -8,14 +8,14 @@
 import { createInterface } from "node:readline";
 
 process.env.FLOWPLAN_CLUSTER = "1";
-const { startBus } = await import("../../lib/cluster/bus");
-const { startLeaderElection } = await import("../../lib/cluster/leader");
-const { startHeartbeat } = await import("../../lib/cluster/instances");
-const { stopInstance } = await import("../../lib/cluster/runtime");
-const { startWorkflowWorker, stopWorkflowWorker } = await import("../../lib/workflows/queue");
-const { processWorkflowSchedules } = await import("../../lib/workflows/schedules");
-const { command } = await import("../../lib/api");
-const { one } = await import("../../lib/db");
+const { startBus } = await import("../../modules/platform/cluster/bus");
+const { startLeaderElection } = await import("../../modules/platform/cluster/leader");
+const { startHeartbeat } = await import("../../modules/platform/cluster/instances");
+const { stopInstance } = await import("../../modules/platform/cluster/runtime");
+const { startWorkflowWorker, stopWorkflowWorker } = await import("../../modules/workflows/queue");
+const { processWorkflowSchedules } = await import("../../modules/workflows/schedules");
+const { command } = await import("../../modules/platform/api");
+const { one } = await import("../../modules/platform/db");
 
 const say = (message: unknown) => process.stdout.write(`${JSON.stringify(message)}\n`);
 await startBus();

@@ -2,7 +2,7 @@
 // "Dialect"). Reads the string and template literals of the source files,
 // keeps the ones that are SQL, and counts the patterns that do not run on
 // PostgreSQL as written. Fragments built with the dialect helpers
-// (lib/db-driver/dialect.ts) are not counted: the scan sees `${d.ieq(…)}`,
+// (modules/platform/db-driver/dialect.ts) are not counted: the scan sees `${d.ieq(…)}`,
 // not what it expands to on SQLite.
 //
 //   node scripts/db-dialect-scan.mjs            counts per pattern
@@ -10,8 +10,8 @@
 //   node scripts/db-dialect-scan.mjs --tests    include tests/
 //   node scripts/db-dialect-scan.mjs --json
 //
-// Not counted on purpose: lib/db.ts migrations (SQLite schema, translated by
-// lib/db-driver/pg-schema.ts), lib/db-driver itself (the dialect seam), and
+// Not counted on purpose: modules/platform/db.ts migrations (SQLite schema, translated by
+// modules/platform/db-driver/pg-schema.ts), modules/platform/db-driver itself (the dialect seam), and
 // code that only ever runs on SQLite (marked `// sqlite-only` on the line or
 // the line above, e.g. PRAGMA behind a backend check; a whole file with
 // `// db-dialect-scan: sqlite-only file` near its top).
@@ -23,8 +23,8 @@ const args = process.argv.slice(2);
 const withTests = args.includes("--tests");
 const list = args.includes("--list");
 const json = args.includes("--json");
-const dirs = ["app", "lib", "components", "scripts", "integrations", "instrumentation.ts", "proxy.ts", ...(withTests ? ["tests"] : [])];
-const SKIP = [/^lib\/db-driver\//, /^scripts\/db-dialect-scan\.mjs$/, /^scripts\/codemod-dialect\.mjs$/, /^scripts\/db-migrate\.mjs$/, /^scripts\/db-pg-schema\.mjs$/];
+const dirs = ["app", "modules", "scripts", "integrations", "instrumentation.ts", "proxy.ts", ...(withTests ? ["tests"] : [])];
+const SKIP = [/^modules\/platform\/db-driver\//, /^scripts\/db-dialect-scan\.mjs$/, /^scripts\/codemod-dialect\.mjs$/, /^scripts\/db-migrate\.mjs$/, /^scripts\/db-pg-schema\.mjs$/];
 
 // Patterns: [name, regex, onlyInSql]. onlyInSql: the string must look like
 // SQL (a keyword), else the word is too common (rowid, GLOB, max()).
@@ -206,10 +206,10 @@ for (const path of dirs.flatMap((d) => files(d))) {
   // A file that only reads or writes SQLite files of its own (an import
   // format, a check of the standalone build) says so near its top.
   if (lines.slice(0, 40).some((l) => /db-dialect-scan: sqlite-only file/.test(l))) continue;
-  const migrations = path === "lib/db.ts";
+  const migrations = path === "modules/platform/db.ts";
   for (const lit of literals(src)) {
     const sqlish = SQLISH.test(lit.text);
-    // lib/db.ts: the SQLite schema and its migrations stay SQLite; only its
+    // modules/platform/db.ts: the SQLite schema and its migrations stay SQLite; only its
     // query helpers are scanned (none carry SQL of their own).
     if (migrations) continue;
     const marked = /sqlite-only/.test(lines[lit.line - 1] || "") || /sqlite-only/.test(lines[lit.line - 2] || "");

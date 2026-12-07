@@ -9,18 +9,18 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity, Page, Row, Field } from "../lib/types";
+import type { Identity, Page, Row, Field } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(
   join(tmpdir(), "flowplan-archive-"),
 );
-const { one, all, run, id } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, pageData, rows, database } = await import("../lib/api");
+const { one, all, run, id } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, pageData, rows, database } = await import("../modules/platform/api");
 const { exportArchive, importArchive, readZip, writeZip } =
-  await import("../lib/archive");
+  await import("../modules/import-export/archive");
 const { replaceRowDocument, rowDocumentData } =
-  await import("../lib/row-documents");
-const { htmlState } = await import("../lib/document-server");
+  await import("../modules/databases/row-documents");
+const { htmlState } = await import("../modules/documents/document-server");
 async function user(name: string): Promise<Identity> {
   const uid = id();
   await run(
@@ -250,7 +250,7 @@ test("ZIP round trip preserves nested content, binary files, relations, template
   ))!;
   assert.equal(form.enabled, 0);
   assert.equal(form.anonymous, 1);
-  const restoredForm = (await (await import("../lib/forms")).formSettings(
+  const restoredForm = (await (await import("../modules/forms/forms")).formSettings(
     copiedTable.id,
   ))!;
   assert.equal(restoredForm.config.title, "Restored form");

@@ -1,4 +1,4 @@
-/* "Seite teilen" (components/share-dialog.tsx and the tabs' parts:
+/* "Seite teilen" (modules/publishing/ui/share-dialog.tsx and the tabs' parts:
    page-people, share-links, link-protection, publication-domain,
    share-hint). A summary line, three tabs, compact rows with switches,
    long explanations behind a small (i), and a footer that stays at the

@@ -1,4 +1,4 @@
-// "Send test notification" (lib/push-test.ts, POST /api/push { action:
+// "Send test notification" (modules/notifications/push-test.ts, POST /api/push { action:
 // "test" }): only for oneself, rate limited, sent through the push worker's
 // real channels with mocked senders, and the outcome per target – without a
 // token, key or push address in the answer and without an inbox entry.
@@ -9,7 +9,7 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createECDH, generateKeyPairSync, randomBytes, randomUUID } from "node:crypto";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-push-test-"));
 process.env.APP_URL = "https://app.example.test";
@@ -31,15 +31,15 @@ after(() => {
   relayServer.close();
 });
 
-const { one, run, all, id } = await import("../lib/db");
-const { flushPushQueue, subscribePush, PushGoneError, PUSH_TEST_URL } = await import("../lib/push");
-const { sendTestPush } = await import("../lib/push-test");
-const { registerMobileDevice } = await import("../lib/mobile-devices");
-const { setDeviceFocus } = await import("../lib/mobile-focus");
-const { sendToRelay } = await import("../lib/push-relay");
-type RelayMessage = import("../lib/push-relay").RelayMessage;
-type RelayResult = import("../lib/push-relay").RelayResult;
-type ExpoMessage = import("../lib/push").ExpoMessage;
+const { one, run, all, id } = await import("../modules/platform/db");
+const { flushPushQueue, subscribePush, PushGoneError, PUSH_TEST_URL } = await import("../modules/notifications/push");
+const { sendTestPush } = await import("../modules/notifications/push-test");
+const { registerMobileDevice } = await import("../modules/mobile/mobile-devices");
+const { setDeviceFocus } = await import("../modules/mobile/mobile-focus");
+const { sendToRelay } = await import("../modules/notifications/push-relay");
+type RelayMessage = import("../modules/notifications/push-relay").RelayMessage;
+type RelayResult = import("../modules/notifications/push-relay").RelayResult;
+type ExpoMessage = import("../modules/notifications/push").ExpoMessage;
 
 async function account(name: string, { groups = [] as string[], agent = "", locale = "de" } = {}) {
   const uid = id(),

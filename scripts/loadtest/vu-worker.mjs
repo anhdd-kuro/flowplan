@@ -6,24 +6,24 @@
 //   think time in between (bootstrap, opening pages and the database,
 //   filtered database queries, search, record edits, new pages, comments);
 // - "editors" keep a document open like the web editor does
-//   (components/editor.tsx): the live channel (server-sent events,
+//   (modules/documents/ui/editor.tsx): the live channel (server-sent events,
 //   /api/documents/live), keystrokes at a human rate as Yjs updates sent
 //   with document.sync 80 ms after typing (one request in flight, the rest
 //   batched), and cursor updates (/api/presence; --presence poll and push
-//   do what the web editor does, lib/collaboration-cursors.ts, before and
+//   do what the web editor does, modules/documents/collaboration-cursors.ts, before and
 //   since #383 wave 4). Editors of the same
 //   document run in the same worker, so the time from one editor's save to
 //   the update arriving at the others (fan-out) can be measured;
 // - "idle" users are a signed-in tab nobody touches
-//   (components/workspace-app.tsx): every 10 s the bootstrap and the open
+//   (modules/app-shell/ui/workspace-app.tsx): every 10 s the bootstrap and the open
 //   page (a document, every --idle-db-share-th one the task database), each
 //   with the ETag of the last answer (If-None-Match), so most answers are a
 //   304. With --idle-mode push they do what the app does with the
-//   workspace's live signal (/api/live, components/use-workspace-signals.ts):
+//   workspace's live signal (/api/live, modules/app-shell/ui/use-workspace-signals.ts):
 //   the stream open, the bootstrap or the page only when a signal names it,
 //   the bootstrap every 60 s as the safety net and the page every 30 s
 //   (it keeps the tab present on the page);
-// - "board" users have a whiteboard open (components/whiteboard): the live
+// - "board" users have a whiteboard open (modules/whiteboards/ui): the live
 //   cursors' stream (/api/whiteboards/:id/cursors) and their pointer moving
 //   in bursts, sent up to ~15 times a second (/api/whiteboards/:id/cursor;
 //   with --presence push only while someone else has the board open).
@@ -308,7 +308,7 @@ async function editorLoop(vu) {
     presenceBusy = false;
   };
   // --presence poll|push: the web editor's scheduling
-  // (lib/collaboration-cursors.ts), with the live channel open.
+  // (modules/documents/collaboration-cursors.ts), with the live channel open.
   const cursors = options.presenceMode === "poll" || options.presenceMode === "push" ? editorCursors(vu, state, cursorBody) : null;
   const moved = (text) => {
     cursorText = text;
@@ -343,7 +343,7 @@ async function editorLoop(vu) {
   doc.destroy();
 }
 
-// The cursors of the web editor (lib/collaboration-cursors.ts, the live
+// The cursors of the web editor (modules/documents/collaboration-cursors.ts, the live
 // channel open): a move goes out 40 ms later, at most every 80 ms, one
 // request in flight. poll (v0.11): every move; with others every second;
 // every "presence" signal asks. push (#383 wave 4): moves only while
@@ -417,7 +417,7 @@ function editorCursors(vu, state, body) {
 }
 
 // --- Whiteboards (live cursors) -------------------------------------------
-// components/whiteboard/whiteboard.tsx: the pointer goes out at most every
+// modules/whiteboards/ui/whiteboard.tsx: the pointer goes out at most every
 // 66 ms; with --presence push only while the stream says someone else has
 // the board open, and as it then is when someone arrives.
 async function boardLoop(vu) {
@@ -534,7 +534,7 @@ async function idleLoop(vu) {
   }
 }
 // The workspace's live signal of an idle tab: what a signal names is
-// fetched (counted as idle.signal.*), like components/use-workspace-signals.ts.
+// fetched (counted as idle.signal.*), like modules/app-shell/ui/use-workspace-signals.ts.
 async function workspaceSignals(vu, pageId, bootPath, pagePath) {
   while (vu.alive) {
     const controller = new AbortController();

@@ -1,7 +1,7 @@
-import { pushIdentityDocument } from "@/lib/push-identity";
-import { relayConfig } from "@/lib/push-relay";
+import { pushIdentityDocument } from "@/modules/notifications/push-identity";
+import { relayConfig } from "@/modules/notifications/push-relay";
 
-// The instance's public signing keys for the push relay (lib/push-identity.ts,
+// The instance's public signing keys for the push relay (modules/notifications/push-identity.ts,
 // PROTOCOL.md §1 of flowplan-push). Public and cacheable for an hour; nothing
 // else is in it. Without the relay (PUSH_RELAY=off) there is nothing to show.
 export const runtime = "nodejs";

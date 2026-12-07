@@ -9,7 +9,7 @@ import {
   localToInstant,
   localValue,
   formatDateValue,
-} from "../lib/date-values";
+} from "../modules/shared/date-values";
 import {
   calendarDays,
   calendarPatch,
@@ -17,17 +17,17 @@ import {
   rangeOnDay,
   daySegments,
   calendarClock,
-} from "../lib/database-calendar";
-import { formConfigSchema, validateFormValues } from "../lib/form-settings";
-import type { Field, View, Row, Identity } from "../lib/types";
-import { htmlState, escaped } from "../lib/document-server";
+} from "../modules/databases/database-calendar";
+import { formConfigSchema, validateFormValues } from "../modules/forms/form-settings";
+import type { Field, View, Row, Identity } from "../modules/shared/types";
+import { htmlState, escaped } from "../modules/documents/document-server";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(
   join(tmpdir(), "flowplan-calendar-"),
 );
-const { id, run, one } = await import("../lib/db");
-const { command, database, rows, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { exportArchive, importArchive } = await import("../lib/archive");
+const { id, run, one } = await import("../modules/platform/db");
+const { command, database, rows, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { exportArchive, importArchive } = await import("../modules/import-export/archive");
 const fields: Field[] = [
   { id: "title", name: "Name", type: "text" },
   { id: "start", name: "Beginn", type: "date" },
@@ -492,7 +492,7 @@ test("calendar preferences and timed values survive copies, templates, snapshots
 });
 
 test("exported repeat rules clamp month ends like the app and skip in the expansion's time", async () => {
-  const { icsRecurrenceLines, occurrenceDates } = await import("../lib/recurrence");
+  const { icsRecurrenceLines, occurrenceDates } = await import("../modules/calendar/recurrence");
   const monthly = { freq: "monthly" as const, interval: 1, count: 4 };
   assert.deepEqual(occurrenceDates("2026-01-31", monthly, "2026-02-01", "2026-12-31"), ["2026-02-28", "2026-03-31", "2026-04-30"]);
   assert.deepEqual(icsRecurrenceLines(monthly, "2026-01-31", false), ["RRULE:FREQ=MONTHLY;INTERVAL=1;BYMONTHDAY=28,29,30,31;BYSETPOS=-1;COUNT=4"]);

@@ -1,16 +1,16 @@
 // The content preview of an uploaded presentation or text document (#562,
-// lib/office-preview.ts): its slides or its headings, paragraphs, lists,
+// modules/viewers/office-preview.ts): its slides or its headings, paragraphs, lists,
 // tables and pictures as JSON for the read-only viewer. The same checks as
-// its download (GET /api/files/<id>, lib/file-access.ts).
+// its download (GET /api/files/<id>, modules/files/file-access.ts).
 //   GET  the content (413 above the preview limit, 415 for a .ppt, a .doc
 //        or a file that is no presentation or text document, 422 unreadable)
-import { serverError } from "@/lib/request-context";
+import { serverError } from "@/modules/platform/request-context";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { HttpError, requireUser } from "@/lib/auth";
-import { withRequestLocale } from "@/lib/content-locale";
-import { readableFile } from "@/lib/file-access";
-import { officePreviewResponse } from "@/lib/office-preview";
+import { HttpError, requireUser } from "@/modules/auth/auth";
+import { withRequestLocale } from "@/modules/i18n/content-locale";
+import { readableFile } from "@/modules/files/file-access";
+import { officePreviewResponse } from "@/modules/viewers/office-preview";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

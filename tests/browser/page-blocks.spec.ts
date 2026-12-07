@@ -20,7 +20,7 @@ test("table of contents, sub-pages, recently updated and a status badge from the
   const host = await create(`Handbuch ${stamp}`);
   await create(`Kind A ${stamp}`, host);
   await create(`Kind B ${stamp}`, host);
-  const { htmlState } = await import("../../lib/document-server");
+  const { htmlState } = await import("../../modules/documents/document-server");
   const generation = (await (await page.request.get(`/api/pages/${host}`)).json()).generation;
   await command({
     action: "document.sync",

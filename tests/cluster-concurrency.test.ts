@@ -15,16 +15,16 @@ import * as Y from "yjs";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-concurrency-"));
 process.env.APP_URL = "https://flowplan.example.test";
 delete process.env.SMTP_HOST;
-const { all, id, one, run, transaction } = await import("../lib/db");
-const { createWorkspace, createPage } = await import("../lib/seed");
-const { identityFromToken } = await import("../lib/auth");
-const { command } = await import("../lib/api");
-const { register, AccountExists } = await import("../lib/local-auth");
-const { saveInstanceSettings, instanceSettings } = await import("../lib/instance-settings");
-const { enforceQuota, setWorkspaceQuota } = await import("../lib/instance-ops");
-const { claimStorageJobs } = await import("../lib/storage");
-const { stateHtml } = await import("../lib/document-server");
-import type { Identity } from "../lib/types";
+const { all, id, one, run, transaction } = await import("../modules/platform/db");
+const { createWorkspace, createPage } = await import("../modules/workspaces/seed");
+const { identityFromToken } = await import("../modules/auth/auth");
+const { command } = await import("../modules/platform/api");
+const { register, AccountExists } = await import("../modules/auth/local-auth");
+const { saveInstanceSettings, instanceSettings } = await import("../modules/admin/instance-settings");
+const { enforceQuota, setWorkspaceQuota } = await import("../modules/admin/instance-ops");
+const { claimStorageJobs } = await import("../modules/files/storage");
+const { stateHtml } = await import("../modules/documents/document-server");
+import type { Identity } from "../modules/shared/types";
 
 async function person(name: string): Promise<Identity> {
   const uid = id();

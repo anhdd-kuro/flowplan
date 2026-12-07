@@ -4,19 +4,19 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-notification-actions-"));
-const { all, id, one, run } = await import("../lib/db");
-const { command, bootstrap, database } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { htmlState } = await import("../lib/document-server");
-const { processDueTasks } = await import("../lib/doc-tasks");
-const { processDateReminders } = await import("../lib/date-reminders");
-const { flushPushQueue } = await import("../lib/push");
-const { registerMobileDevice, identityFromDeviceToken } = await import("../lib/mobile-devices");
-const { notificationAction, nextDay } = await import("../lib/notification-actions");
-const { NOTIFICATION_CATEGORIES, notificationCategory } = await import("../lib/notification-targets");
+const { all, id, one, run } = await import("../modules/platform/db");
+const { command, bootstrap, database } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { htmlState } = await import("../modules/documents/document-server");
+const { processDueTasks } = await import("../modules/tasks/doc-tasks");
+const { processDateReminders } = await import("../modules/databases/date-reminders");
+const { flushPushQueue } = await import("../modules/notifications/push");
+const { registerMobileDevice, identityFromDeviceToken } = await import("../modules/mobile/mobile-devices");
+const { notificationAction, nextDay } = await import("../modules/notifications/notification-actions");
+const { NOTIFICATION_CATEGORIES, notificationCategory } = await import("../modules/notifications/notification-targets");
 
 async function account(name: string) {
   const uid = id(),
@@ -169,7 +169,7 @@ test("a record's date reminder: done sets the done state, tomorrow keeps the tim
 });
 
 test("“Reply” answers the comment thread or comments on the page", async () => {
-  // Ben follows the page: comments reach followers (lib/comment-recipients.ts).
+  // Ben follows the page: comments reach followers (modules/comments/comment-recipients.ts).
   await command(ben.user, { action: "page.follow", pageId: docId, follow: true });
   await command(anna.user, { action: "comment.create", pageId: docId, body: "Kannst du das prüfen?" });
   const [comment] = (await withContent(pushes)).filter((m) => m.categoryId === NOTIFICATION_CATEGORIES.comment);

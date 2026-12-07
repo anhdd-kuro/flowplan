@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { addressKey, clientAddress, resetClientAddressWarnings } from "../lib/client-address";
+import { addressKey, clientAddress, resetClientAddressWarnings } from "../modules/platform/client-address";
 
 const h = (xff?: string, real?: string) => {
   const headers = new Headers();

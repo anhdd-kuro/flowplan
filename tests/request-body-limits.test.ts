@@ -1,5 +1,5 @@
 // Bodies of requests that need no sign-in are read with a limit
-// (lib/request-body.ts): a large streamed body is refused with 413 after
+// (modules/platform/request-body.ts): a large streamed body is refused with 413 after
 // reading little more than the limit, also without Content-Length.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -9,7 +9,7 @@ import { join } from "node:path";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-request-body-"));
 process.env.APP_URL = "https://flowplan.example.test";
-const { readBodyLimited, readJsonLimited } = await import("../lib/request-body");
+const { readBodyLimited, readJsonLimited } = await import("../modules/platform/request-body");
 const tickets = await import("../app/api/tickets/[token]/handler");
 const auth = await import("../app/api/auth/[action]/handler");
 
@@ -96,7 +96,7 @@ const shareUnlock = await import(`${R}/share/[token]/unlock/handler`);
 const scim = await import(`${R}/scim/v2/[...path]/handler`);
 const general = await import(`${R}/[...path]/handler`);
 const clipper = await import(`${R}/clipper/[action]/handler`);
-const { limitedRequest } = await import("../lib/request-body");
+const { limitedRequest } = await import("../modules/platform/request-body");
 const P = (o: object) => ({ params: Promise.resolve(o) });
 
 // [name, path, content type, cap in MB the body may reach at most, call]
@@ -140,8 +140,8 @@ test("limitedRequest keeps a small body readable and stops a large chunked one",
 });
 
 test("the clipper's save stops a chunked body at its limit", async () => {
-  const { run, id } = await import("../lib/db");
-  const { createApiToken } = await import("../lib/api-tokens");
+  const { run, id } = await import("../modules/platform/db");
+  const { createApiToken } = await import("../modules/auth/api-tokens");
   const uid = id();
   await run("INSERT INTO users(id,subject,name,email) VALUES(?,?,?,?)", uid, uid, "clip", "clip@example.test");
   const user = { id: uid, name: "clip", email: "clip@example.test", groups: [], isAdmin: false, disabled: 0, created_at: "" };
@@ -153,7 +153,7 @@ test("the clipper's save stops a chunked body at its limit", async () => {
   assert.ok(counter.sent <= 3_000_000 + 4 * CHUNK, `read ${counter.sent} bytes`);
 });
 
-// Every handler reads its body through lib/request-body.ts or a stream
+// Every handler reads its body through modules/platform/request-body.ts or a stream
 // with its own count – never the whole body first.
 test("no API handler reads a whole body without a limit", () => {
   const files: string[] = [];

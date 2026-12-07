@@ -71,7 +71,7 @@ async function setup(page: Page, mock: Mock, tag: string) {
   await command({ action: "admin.ai", settings: { enabled: true, provider: { kind: "openai", baseUrl: mock.base, model: "mock-model", embeddingModel: "" }, features: { actions: true } } });
   await command({ action: "ai.settings", enabled: true });
   const spaceId = boot.spaces[0].id;
-  const { htmlState } = await import("../../lib/document-server");
+  const { htmlState } = await import("../../modules/documents/document-server");
   const create = async (title: string, html: string) => {
     const created = await command({ action: "page.create", spaceId, title: `${title} ${tag}`, kind: "document" });
     const generation = (await (await page.request.get(`/api/pages/${created.id}`)).json()).generation;

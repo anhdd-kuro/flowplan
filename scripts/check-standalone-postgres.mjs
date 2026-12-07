@@ -1,5 +1,5 @@
 // The standalone build on PostgreSQL: starts .next/standalone/server.js
-// against a fresh schema (created from lib/db-driver/postgres-schema.json)
+// against a fresh schema (created from modules/platform/db-driver/postgres-schema.json)
 // and checks that the bundle works on the asynchronous pool (pg) alone –
 // health, the first sign-up, bootstrap – with no trace of the blocking
 // bridge of phase 1 (#127) in the output, then drops the schema.
@@ -10,7 +10,7 @@ import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import pg from "pg";
-import { ensurePostgresSchema, quoteIdent } from "../lib/db-driver/pg-ddl.mjs";
+import { ensurePostgresSchema, quoteIdent } from "../modules/platform/db-driver/pg-ddl.mjs";
 
 const url = process.env.DATABASE_URL;
 if (!/^postgres(ql)?:\/\//.test(url || "")) {
@@ -30,7 +30,7 @@ const numbered = (sql) => {
   let n = 0;
   return sql.replace(/\?/g, () => `$${++n}`);
 };
-const schema = JSON.parse(readFileSync(join(root, "lib/db-driver/postgres-schema.json"), "utf8"));
+const schema = JSON.parse(readFileSync(join(root, "modules/platform/db-driver/postgres-schema.json"), "utf8"));
 await ensurePostgresSchema(
   {
     exec: (sql) => client.query(sql).then(() => {}),
@@ -97,7 +97,7 @@ try {
   const cookie = register.headers.get("set-cookie")?.split(";")[0] || "";
   const boot = await fetch(`${origin}/api/bootstrap`, { headers: { cookie } });
   check("bootstrap for the new account", boot.ok, String(boot.status));
-  // The search on PostgreSQL (lib/search-store.ts): its trigram indexes,
+  // The search on PostgreSQL (modules/search/search-store.ts): its trigram indexes,
   // made when the database opened, and a search through the bundle.
   const trigram = (await client.query("SELECT count(*)::int n FROM pg_indexes WHERE schemaname=$1 AND indexname LIKE 'search_index_%_trgm'", [schemaName])).rows[0].n;
   check("the search's trigram indexes", trigram === 2, String(trigram));
@@ -105,7 +105,7 @@ try {
   const search = await fetch(`${origin}/api/search?workspace=${encodeURIComponent(workspace || "")}&q=${encodeURIComponent("Willkommen")}`, { headers: { cookie } });
   check("a search", search.ok && Array.isArray(await search.json()), String(search.status));
   // "Back up now": a pg_dump archive when the client tools are there
-  // (lib/pg-backup.ts), else the portable SQLite copy.
+  // (modules/admin/pg-backup.ts), else the portable SQLite copy.
   const backup = await fetch(`${origin}/api/admin/backup-run`, { method: "POST", headers: { cookie, origin, "content-type": "application/json" }, body: "{}" });
   const made = backup.ok ? await backup.json() : null;
   check("a backup", !!made && made.error === null && /^flowplan-[\d-]+\.(dump|sqlite)$/.test(made.name), `${backup.status} ${JSON.stringify(made)}`);
@@ -118,7 +118,7 @@ try {
 }
 // The blocking bridge is gone: neither its worker in the bundle nor
 // SQLite-only SQL at runtime.
-for (const file of ["lib/db-driver/pg-sync-worker.mjs", "lib/db-driver/pg-sync.ts"])
+for (const file of ["modules/platform/db-driver/pg-sync-worker.mjs", "modules/platform/db-driver/pg-sync.ts"])
   check(`no ${file} in the standalone output`, !existsSync(join(root, ".next/standalone", file)));
 if (/SQLite-only SQL|Postgres bridge|Cannot find module|pg-sync|Atomics\.wait/.test(output)) {
   console.log(output.slice(-3000));

@@ -6,7 +6,7 @@ import { join } from "node:path";
 // Own file: the OCR worker loads its languages once per process.
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-ocr-chinese-"));
 process.env.FLOWPLAN_OCR_LANGS = "chi_sim,eng";
-const { ocrImage, stopOcr } = await import("../lib/ocr");
+const { ocrImage, stopOcr } = await import("../modules/files/ocr");
 after(() => stopOcr());
 
 test("Chinese scans are recognised without spaces between the characters", async () => {

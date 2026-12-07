@@ -1,7 +1,7 @@
 // Spreadsheets as databases (#779): an .xlsx sheet's rows as records – the
-// database import (lib/sheet-records.ts sheetRecords, then the CSV's
+// database import (modules/import-export/sheet-records.ts sheetRecords, then the CSV's
 // csvImporter and rows.import) and "As database" in the viewer
-// (lib/sheet-database.ts sheetToDatabase): header row, several sheets,
+// (modules/import-export/sheet-database.ts sheetToDatabase): header row, several sheets,
 // dates (with their time), numbers, formulas' cached values, booleans,
 // empty cells and rows, the preview's limits, formula-like text, who may,
 // and the file left as it was. The XLSX files are built here from minimal
@@ -12,18 +12,18 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ZipFile } from "yazl";
-import type { Field, Identity } from "../lib/types";
+import type { Field, Identity } from "../modules/shared/types";
 
 const dir = mkdtempSync(join(tmpdir(), "flowplan-sheet-database-"));
 process.env.FLOWPLAN_DATA_DIR = dir;
-const { all, one, run, id } = await import("../lib/db");
-const { command, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { readSheet } = await import("../lib/sheet-preview");
-const { sheetRecords, sheetDatabase, sheetDateValue } = await import("../lib/sheet-records");
-const { canMakeDatabase, importSheetCells, sheetToDatabase } = await import("../lib/sheet-database");
-const { csvImporter } = await import("../lib/database-csv");
-const { HttpError } = await import("../lib/auth");
+const { all, one, run, id } = await import("../modules/platform/db");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { readSheet } = await import("../modules/viewers/sheet-preview");
+const { sheetRecords, sheetDatabase, sheetDateValue } = await import("../modules/import-export/sheet-records");
+const { canMakeDatabase, importSheetCells, sheetToDatabase } = await import("../modules/import-export/sheet-database");
+const { csvImporter } = await import("../modules/databases/database-csv");
+const { HttpError } = await import("../modules/auth/auth");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();

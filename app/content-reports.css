@@ -1,6 +1,6 @@
-/* "Inhalt melden" (lib/content-reports.ts): the public report form
-   (app/report/page.tsx, components/report-form.tsx) and Administration →
-   Meldungen (components/settings/admin/reports.tsx). */
+/* "Inhalt melden" (modules/publishing/content-reports.ts): the public report form
+   (app/report/page.tsx, modules/publishing/ui/report-form.tsx) and Administration →
+   Meldungen (modules/settings/ui/admin/reports.tsx). */
 
 .public-page.report-page {
   max-width: 640px;

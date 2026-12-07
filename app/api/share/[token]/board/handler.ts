@@ -1,16 +1,16 @@
-// A shared whiteboard edited by guests of an edit link (#280, lib/share-canvas.ts).
+// A shared whiteboard edited by guests of an edit link (#280, modules/publishing/share-canvas.ts).
 //   GET ?pageId=P                               the board as the link shows it {state, generation}
 //   GET ?pageId=P&client=C (text/event-stream)  the others' pointers; a revoked link ends the stream
 //   POST {action:"sync", pageId, generation, update?}   merge and pull, like whiteboard.sync
 //   POST {action:"cursor", pageId, clientId, point}     the guest's pointer
-import { readTextLimited } from "@/lib/request-body";
-import { serverError } from "@/lib/request-context";
+import { readTextLimited } from "@/modules/platform/request-body";
+import { serverError } from "@/modules/platform/request-context";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { checkOrigin, HttpError } from "@/lib/auth";
-import { onShutdown } from "@/lib/cluster/runtime";
-import { shareCookieOf, withShareCookie, withShareRequest } from "@/lib/share-access";
-import { canvasAccess, sharedBoardCursor, syncSharedBoard, watchSharedBoard } from "@/lib/share-canvas";
+import { checkOrigin, HttpError } from "@/modules/auth/auth";
+import { onShutdown } from "@/modules/platform/cluster/runtime";
+import { shareCookieOf, withShareCookie, withShareRequest } from "@/modules/publishing/share-access";
+import { canvasAccess, sharedBoardCursor, syncSharedBoard, watchSharedBoard } from "@/modules/publishing/share-canvas";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const headers = { "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer" };

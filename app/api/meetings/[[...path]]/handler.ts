@@ -1,4 +1,4 @@
-// Meeting notes (#199, lib/meetings.ts):
+// Meeting notes (#199, modules/meetings/meetings.ts):
 //
 //   POST /api/meetings                       multipart: audio (one file with
 //        everyone) or me + others (separate tracks), title, pageId or
@@ -21,16 +21,16 @@
 //
 // Browser sessions and API tokens; tokens need "KI und Transkription" for
 // everything that records, transcribes or asks the AI.
-import { limitedRequest, readBodyLimited, readJsonLimited } from "@/lib/request-body";
-import { requireModule } from "@/lib/instance-modules";
-import { serverError } from "@/lib/request-context";
+import { limitedRequest, readBodyLimited, readJsonLimited } from "@/modules/platform/request-body";
+import { requireModule } from "@/modules/feature-modules/instance-modules";
+import { serverError } from "@/modules/platform/request-context";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { checkOrigin, HttpError, requireUser } from "@/lib/auth";
-import { withRequestLocale } from "@/lib/content-locale";
-import { requireMember } from "@/lib/permissions";
-import { databaseEvents } from "@/lib/journal-extras";
-import { transcribeMaxBytes } from "@/lib/transcribe";
+import { checkOrigin, HttpError, requireUser } from "@/modules/auth/auth";
+import { withRequestLocale } from "@/modules/i18n/content-locale";
+import { requireMember } from "@/modules/workspaces/permissions";
+import { databaseEvents } from "@/modules/journal/journal-extras";
+import { transcribeMaxBytes } from "@/modules/transcription/transcribe";
 import {
   askMeeting,
   audioMime,
@@ -51,9 +51,9 @@ import {
   startMeetingSession,
   storeMeetingChunk,
   type MeetingUpload,
-} from "@/lib/meetings";
-import type { MeetingTrack } from "@/lib/meeting-core";
-import { linkMeetingEvent } from "@/lib/meeting-reminders";
+} from "@/modules/meetings/meetings";
+import type { MeetingTrack } from "@/modules/meetings/meeting-core";
+import { linkMeetingEvent } from "@/modules/meetings/meeting-reminders";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -192,7 +192,7 @@ export const POST = withRequestLocale(async (req: Request, { params }: { params:
     // "Zuständige benachrichtigen": tasks of the AI summary told only now.
     if (path.length === 2 && action === "assignees") return NextResponse.json(await confirmMeetingAssignees(user, meetingId, await json(req)), noStore);
     if (path.length === 2 && action === "ask") return await askMeeting(user, meetingId, await json(req, 200_000), req.signal);
-    // The block's calendar event: its reminder (lib/meeting-reminders.ts).
+    // The block's calendar event: its reminder (modules/meetings/meeting-reminders.ts).
     if (path.length === 2 && action === "event") return NextResponse.json(await linkMeetingEvent(user, meetingId, await json(req)), noStore);
     if (path.length === 3 && action === "audio" && sub === "delete") return NextResponse.json(await deleteMeetingAudio(user, meetingId), noStore);
     throw new HttpError(404, "Nicht gefunden.");

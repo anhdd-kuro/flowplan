@@ -1,19 +1,19 @@
 // The groups of the latest OIDC sign-in per account (#289,
-// lib/sso-group-report.ts): stored bounded, replaced at the next sign-in,
+// modules/auth/sso-group-report.ts): stored bounded, replaced at the next sign-in,
 // the claim and whether it was missing, and only administrators read them.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-sso-groups-"));
 process.env.APP_URL = "https://flowplan.example.test";
 delete process.env.OIDC_GROUPS_CLAIM;
 delete process.env.OIDC_ADMIN_GROUP;
-const { id, one, run } = await import("../lib/db");
-const { HttpError, extractGroups } = await import("../lib/auth");
-const r = await import("../lib/sso-group-report");
+const { id, one, run } = await import("../modules/platform/db");
+const { HttpError, extractGroups } = await import("../modules/auth/auth");
+const r = await import("../modules/auth/sso-group-report");
 
 async function user(name: string) {
   const uid = id();

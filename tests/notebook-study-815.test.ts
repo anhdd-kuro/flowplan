@@ -2,16 +2,16 @@
 // aloud and FSRS load balancing / easy days. Pure functions only.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import * as paper from "../lib/notebook-paper";
-import { isScratchOut, scratchOut, scratchedItems, styledPressures } from "../lib/ink/pen-gestures";
-import { cleanFavorite, sameFavorite } from "../lib/ink/favorites";
-import type { InkItem } from "../lib/ink/model";
-import { balanceDays, balanceMemory, balanceWindow, keepLoggedDue, pickDay, seededUnit, weekdayOf } from "../lib/fsrs/balance";
-import { defaultParams, fsrsCardId, replay, schedule, type Memory } from "../lib/fsrs";
-import { foldCard } from "../lib/study-actions";
-import { addDays, daysBetween, studyDay, studyDayStart } from "../lib/study-day";
-import { DEFAULT_DECK_OPTIONS, deckOptions, ownOptions, studyPrefsInput, studySettingsSchema } from "../lib/study-schema";
-import { pickVoice, speaksAuto, speechLang, speechText } from "../lib/study-speech";
+import * as paper from "../modules/notebooks/notebook-paper";
+import { isScratchOut, scratchOut, scratchedItems, styledPressures } from "../modules/notebooks/ink/pen-gestures";
+import { cleanFavorite, sameFavorite } from "../modules/notebooks/ink/favorites";
+import type { InkItem } from "../modules/notebooks/ink/model";
+import { balanceDays, balanceMemory, balanceWindow, keepLoggedDue, pickDay, seededUnit, weekdayOf } from "../modules/study/fsrs/balance";
+import { defaultParams, fsrsCardId, replay, schedule, type Memory } from "../modules/study/fsrs";
+import { foldCard } from "../modules/study/study-actions";
+import { addDays, daysBetween, studyDay, studyDayStart } from "../modules/study/study-day";
+import { DEFAULT_DECK_OPTIONS, deckOptions, ownOptions, studyPrefsInput, studySettingsSchema } from "../modules/study/study-schema";
+import { pickVoice, speaksAuto, speechLang, speechText } from "../modules/study/study-speech";
 
 // ---- Paper ----
 

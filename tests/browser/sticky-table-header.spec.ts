@@ -4,7 +4,7 @@ import { test, expect, type Page } from "@playwright/test";
 // the document the database sits in) scrolls down, aligned with the columns
 // below it – also scrolled sideways – and leaves together with the table.
 // The table scrolls sideways in its own scroller, so the header cells are
-// moved down (components/sticky-table-head.ts) instead of `position: sticky`.
+// moved down (modules/databases/ui/sticky-table-head.ts) instead of `position: sticky`.
 const shots = process.env.STICKY_SHOTS;
 const origin = process.env.TEST_BASE_URL || "http://127.0.0.1:3000";
 
@@ -170,7 +170,7 @@ test("inline in a document: the header sticks while the table is in view and lea
   const { command, read, create, database } = await fixture(page);
   const source = await database();
   const host = await create("document", "Übersicht");
-  const { htmlState, escaped } = await import("../../lib/document-server");
+  const { htmlState, escaped } = await import("../../modules/documents/document-server");
   const views = (await read(source)).database.views;
   const filler = Array.from({ length: 12 }, (_, i) => `<p>Absatz ${i + 1} vor der Tabelle.</p>`).join("");
   const after = Array.from({ length: 30 }, (_, i) => `<p>Absatz ${i + 1} nach der Tabelle.</p>`).join("");
@@ -249,7 +249,7 @@ test("record dialog: the header of a database in the record sticks below the dia
   const host = await create("database", "Projekte");
   const record = await command({ action: "row.create", pageId: host, cells: { title: "Relaunch" } });
   const readRow = async () => (await page.request.get(`/api/pages/${host}/rows/${record.id}`)).json();
-  const { htmlState, escaped } = await import("../../lib/document-server");
+  const { htmlState, escaped } = await import("../../modules/documents/document-server");
   const views = (await read(source)).database.views;
   await command({
     action: "row.document.sync",

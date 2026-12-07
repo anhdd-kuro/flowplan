@@ -8,14 +8,14 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-markup-escaping-"));
-const { parseHtml, renderNodes } = await import("../lib/importers/html");
-const { cleanHtml } = await import("../lib/document-server");
-const { renderCode } = await import("../lib/code-highlight");
-const { numberedCode } = await import("../components/code-block-static");
-const { URL_PATTERN } = await import("../lib/footnotes");
-const { imageFileId } = await import("../lib/page-appearance");
-const { markdownToRawHtml } = await import("../lib/markdown-html");
-const { noteHtml, rowNoteText } = await import("../lib/contacts");
+const { parseHtml, renderNodes } = await import("../modules/import-export/importers/html");
+const { cleanHtml } = await import("../modules/documents/document-server");
+const { renderCode } = await import("../modules/documents/code-highlight");
+const { numberedCode } = await import("../modules/documents/ui/code-block-static");
+const { URL_PATTERN } = await import("../modules/documents/footnotes");
+const { imageFileId } = await import("../modules/documents/page-appearance");
+const { markdownToRawHtml } = await import("../modules/import-export/markdown-html");
+const { noteHtml, rowNoteText } = await import("../modules/contacts/contacts");
 
 const PAYLOADS = [
   "<scr<script>ipt>alert(1)</script >",

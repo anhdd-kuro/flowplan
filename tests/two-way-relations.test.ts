@@ -3,19 +3,19 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import type { Field, Identity } from "../lib/types";
-import { mapAsync } from "../lib/each-async";
+import type { Field, Identity } from "../modules/shared/types";
+import { mapAsync } from "../modules/shared/each-async";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(
   join(tmpdir(), "flowplan-two-way-"),
 );
-const { id, run, all, one } = await import("../lib/db");
+const { id, run, all, one } = await import("../modules/platform/db");
 const { command, database, rows, bootstrap, pageData } =
-  await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
+  await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
 const { relationPairs, validateRelationGraph } =
-  await import("../lib/relation-sync");
+  await import("../modules/databases/relation-sync");
 const { exportArchive, importArchive, readZip, writeZip } =
-  await import("../lib/archive");
+  await import("../modules/import-export/archive");
 async function user(name: string): Promise<Identity> {
   const uid = id();
   await run(

@@ -1,22 +1,22 @@
-import { nowText } from "../lib/db-driver/dialect";
+import { nowText } from "../modules/platform/db-driver/dialect";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createECDH, randomBytes } from "node:crypto";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-push-"));
-const { one, run, id } = await import("../lib/db");
+const { one, run, id } = await import("../modules/platform/db");
 const {
   subscribePush,
   unsubscribePush,
   validatePushSubscription,
   flushPushQueue,
   pushKeys,
-} = await import("../lib/push");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap } = await import("../lib/api");
+} = await import("../modules/notifications/push");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap } = await import("../modules/platform/api");
 async function account(name: string) {
   const uid = id(),
     token = id();
@@ -100,7 +100,7 @@ test("comments enqueue encrypted web push once, omit private content and recheck
   const page = (await bootstrap(owner.user, wid)).pages[0];
   const sub = subscription();
   await subscribePush(recipient.user, recipient.token, sub);
-  // Comments reach the page's followers (lib/comment-recipients.ts).
+  // Comments reach the page's followers (modules/comments/comment-recipients.ts).
   await command(recipient.user, { action: "page.follow", pageId: page.id, follow: true });
   await command(owner.user, {
     action: "comment.create",
@@ -195,10 +195,10 @@ test("push opens exact row threads and drops deleted or mismatched destinations"
     cells: { title: "Secret entry" },
   })) as { id: string };
   await command(recipient.user, { action: "page.follow", pageId: page.id, follow: true });
-  const { rowDocumentData } = await import("../lib/row-documents");
-  const { htmlState } = await import("../lib/document-server");
-  const { withCommentDocument } = await import("../lib/inline-comments");
-  const { commentAnchor } = await import("../lib/comment-positions");
+  const { rowDocumentData } = await import("../modules/databases/row-documents");
+  const { htmlState } = await import("../modules/documents/document-server");
+  const { withCommentDocument } = await import("../modules/comments/inline-comments");
+  const { commentAnchor } = await import("../modules/comments/comment-positions");
   await rowDocumentData(owner.user, page.id, row.id);
   const html = "<p>Review words</p>";
   await run(

@@ -1,18 +1,18 @@
-// Ink on PDF files (lib/ink-store.ts): who sees and changes it, versions,
+// Ink on PDF files (modules/pdf/ink-store.ts): who sees and changes it, versions,
 // last write wins with a conflict notice, search.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-ink-"));
-const { run, id, one } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap } = await import("../lib/api");
-const { readFileInk, saveFileInk, fileInkVersions, fileInkVersion, INK_VERSIONS_KEPT } = await import("../lib/ink-store");
-const { processSearchIndex, searchWorkspace } = await import("../lib/search-index");
-const { emptyInk, withPage } = await import("../lib/ink/model");
+const { run, id, one } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { readFileInk, saveFileInk, fileInkVersions, fileInkVersion, INK_VERSIONS_KEPT } = await import("../modules/pdf/ink-store");
+const { processSearchIndex, searchWorkspace } = await import("../modules/search/search-index");
+const { emptyInk, withPage } = await import("../modules/notebooks/ink/model");
 
 async function account(name: string) {
   const uid = id();
@@ -108,7 +108,7 @@ test("text written on the PDF is found by search", async () => {
 });
 
 test("shapes survive a save from a version that does not know them", async () => {
-  const { withShape } = await import("../lib/ink/geometry");
+  const { withShape } = await import("../modules/notebooks/ink/geometry");
   const shaped = withShape({ id: "shape1", type: "pen", color: "#1c5fd6", width: 2, points: [] }, { kind: "ellipse", box: [100, 100, 60, 60, 0], fill: "#1c5fd6" });
   let base = (await readFileInk(owner, pdf)).version;
   base = (await saveFileInk(owner, pdf, { base, doc: ink(shaped) })).version;

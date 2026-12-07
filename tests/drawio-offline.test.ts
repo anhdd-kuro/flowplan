@@ -1,13 +1,13 @@
-// The shipped draw.io offline (#454, lib/drawio-offline.ts): the service
+// The shipped draw.io offline (#454, modules/drawio/drawio-offline.ts): the service
 // worker keeps its files in a cache per version – only on a device with
 // offline use on, only the shipped copy's answers, older versions removed –
 // and answers from it without a connection. public/sw.js repeats the
-// plan of lib/drawio-offline.ts.
+// plan of modules/drawio/drawio-offline.ts.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
-import * as plan from "../lib/drawio-offline";
+import * as plan from "../modules/drawio/drawio-offline";
 
 const ORIGIN = "https://example.test";
 const keyOf = (r: string | Request) => {

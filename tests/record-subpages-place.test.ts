@@ -8,16 +8,16 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-subpages-place-"));
-const { id, run, one } = await import("../lib/db");
-const { command, database, rows, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { recordLayoutSchema, parseRecordLayout, defaultRecordLayout, cleanRecordLayout } = await import("../lib/record-layout");
-const { exportArchive, importArchive } = await import("../lib/archive");
-const { exportTemplate, importTemplate } = await import("../lib/template-exchange");
-const { recordSubPagesPlace } = await import("../lib/record-share");
+const { id, run, one } = await import("../modules/platform/db");
+const { command, database, rows, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { recordLayoutSchema, parseRecordLayout, defaultRecordLayout, cleanRecordLayout } = await import("../modules/databases/record-layout");
+const { exportArchive, importArchive } = await import("../modules/import-export/archive");
+const { exportTemplate, importTemplate } = await import("../modules/templates/template-exchange");
+const { recordSubPagesPlace } = await import("../modules/publishing/record-share");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();

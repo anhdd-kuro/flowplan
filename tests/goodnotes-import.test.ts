@@ -1,9 +1,9 @@
-// GoodNotes import (lib/importers/goodnotes.ts): PDF exports become notebooks
+// GoodNotes import (modules/import-export/importers/goodnotes.ts): PDF exports become notebooks
 // (GoodNotes chosen, or notebooks asked for when the PDFs were only
 // recognised – file pages otherwise: tests/pdf-import-choice.test.ts, #936)
 // whose sheets have the PDF pages as background (size, orientation, order,
 // title), several at once through a ZIP (folders as parent pages, also as
-// sent by the import page's multi-select, lib/stored-zip.ts), the PDF's text
+// sent by the import page's multi-select, modules/import-export/stored-zip.ts), the PDF's text
 // in search; GoodNotes' own format and unreadable PDFs are refused or
 // skipped with what to do; rights, quota and the page limit hold.
 import { test } from "node:test";
@@ -12,20 +12,20 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PDFDocument, degrees } from "pdf-lib";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 import { samplePdf } from "./helpers/pdf";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-goodnotes-"));
-const { one, all, run, id } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { bootstrap } = await import("../lib/api");
-const { writeZip, readZip } = await import("../lib/archive");
-const { importFromSource, detectSource, zipEntries } = await import("../lib/importers");
-const { GOODNOTES_REFUSAL, NO_PDF, PDF_EXPECTED, pdfSheetSizes } = await import("../lib/importers/goodnotes");
-const { notebookSheets } = await import("../lib/notebook");
-const { storedZip } = await import("../lib/stored-zip");
-const { englishMessage } = await import("../lib/i18n-errors");
-const { extractPendingFileTexts } = await import("../lib/file-text");
-const { processSearchIndex, searchWorkspace } = await import("../lib/search-index");
+const { one, all, run, id } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { bootstrap } = await import("../modules/platform/api");
+const { writeZip, readZip } = await import("../modules/import-export/archive");
+const { importFromSource, detectSource, zipEntries } = await import("../modules/import-export/importers");
+const { GOODNOTES_REFUSAL, NO_PDF, PDF_EXPECTED, pdfSheetSizes } = await import("../modules/import-export/importers/goodnotes");
+const { notebookSheets } = await import("../modules/notebooks/notebook");
+const { storedZip } = await import("../modules/import-export/stored-zip");
+const { englishMessage } = await import("../modules/i18n/i18n-errors");
+const { extractPendingFileTexts } = await import("../modules/files/file-text");
+const { processSearchIndex, searchWorkspace } = await import("../modules/search/search-index");
 
 const account = async (name: string) => {
   const uid = id();

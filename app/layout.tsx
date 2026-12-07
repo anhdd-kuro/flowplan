@@ -55,30 +55,30 @@ import "./confirm-dialog.css";
 import "./content-reports.css";
 import "./content-manager.css";
 import "./group-access.css";
-import { requestLocale } from "@/lib/i18n-server";
-import { localeTag, translate } from "@/lib/i18n";
-import { siteUrl } from "@/lib/seo";
-import { LocaleProvider } from "@/components/i18n";
-import { catalogScript } from "@/lib/i18n-catalogs-server";
-import { PdfViewerHost } from "@/components/pdf-viewer";
-import { FileImageHost } from "@/components/file-image-viewer";
-import { ModelViewerHost } from "@/components/model-viewer";
-import { HtmlViewerHost } from "@/components/html-viewer";
-import { SheetViewerHost } from "@/components/sheet-viewer";
-import { OfficeViewerHost } from "@/components/office-viewer";
-import { ClipboardFallback } from "@/components/clipboard-fallback";
-import { ConfirmHost } from "@/components/confirm-dialog";
+import { requestLocale } from "@/modules/i18n/i18n-server";
+import { localeTag, translate } from "@/modules/i18n/i18n";
+import { siteUrl } from "@/modules/publishing/seo";
+import { LocaleProvider } from "@/modules/i18n/ui/i18n";
+import { catalogScript } from "@/modules/i18n/i18n-catalogs-server";
+import { PdfViewerHost } from "@/modules/pdf/ui/pdf-viewer";
+import { FileImageHost } from "@/modules/databases/ui/file-image-viewer";
+import { ModelViewerHost } from "@/modules/viewers/ui/model-viewer";
+import { HtmlViewerHost } from "@/modules/viewers/ui/html-viewer";
+import { SheetViewerHost } from "@/modules/viewers/ui/sheet-viewer";
+import { OfficeViewerHost } from "@/modules/viewers/ui/office-viewer";
+import { ClipboardFallback } from "@/modules/ui/ui/clipboard-fallback";
+import { ConfirmHost } from "@/modules/ui/ui/confirm-dialog";
 import { headers } from "next/headers";
-import { THEME_SCRIPT } from "@/lib/theme";
-import { ROUTE_PENDING_SCRIPT } from "@/lib/route-pending";
-import { UUID_POLYFILL_SCRIPT } from "@/lib/uuid-polyfill";
-import { NativeAppZoomLock } from "@/components/native-app-zoom-lock";
-import { TouchFeedback } from "@/components/touch-feedback";
-import { APP_BARS_SCRIPT } from "@/lib/app-safe-areas";
-import { runningBuild } from "@/lib/offline-assets-server";
-import { BUILD_META, selfHealScript } from "@/lib/stale-copy";
-import { contentLabelsCss } from "@/lib/content-labels";
-import { PUBLIC_PAGES_META, publicPagesOrigin } from "@/lib/public-pages";
+import { THEME_SCRIPT } from "@/modules/appearance/theme";
+import { ROUTE_PENDING_SCRIPT } from "@/modules/app-shell/route-pending";
+import { UUID_POLYFILL_SCRIPT } from "@/modules/shared/uuid-polyfill";
+import { NativeAppZoomLock } from "@/modules/mobile/ui/native-app-zoom-lock";
+import { TouchFeedback } from "@/modules/ui/ui/touch-feedback";
+import { APP_BARS_SCRIPT } from "@/modules/mobile/app-safe-areas";
+import { runningBuild } from "@/modules/offline/offline-assets-server";
+import { BUILD_META, selfHealScript } from "@/modules/platform/stale-copy";
+import { contentLabelsCss } from "@/modules/documents/content-labels";
+import { PUBLIC_PAGES_META, publicPagesOrigin } from "@/modules/publishing/public-pages";
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await requestLocale();
   const say = translate(locale);
@@ -134,28 +134,28 @@ export default async function RootLayout({
   const catalog = await catalogScript(locale);
   const build = runningBuild();
   // The address for public pages (PUBLIC_PAGES_URL, #819): share dialogs
-  // build their links with it (lib/public-pages.ts clientPublicBase).
+  // build their links with it (modules/publishing/public-pages.ts clientPublicBase).
   const publicPages = publicPagesOrigin();
   return (
     <html lang={locale} suppressHydrationWarning>
       <head>
         {/* The build this page belongs to, and what the page does when its
-            files are gone – an outdated stored copy (lib/stale-copy.ts, #61). */}
+            files are gone – an outdated stored copy (modules/platform/stale-copy.ts, #61). */}
         <meta name={BUILD_META} content={build} />
         {publicPages && <meta name={PUBLIC_PAGES_META} content={publicPages} />}
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: selfHealScript(build) }} />
-        {/* Light or dark before the first paint (lib/theme.ts). */}
+        {/* Light or dark before the first paint (modules/appearance/theme.ts). */}
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
         {/* A reload on another place than the start page (#page=…,
             #settings/…): a placeholder instead of the server's start page
-            until the app shows that place (lib/route-pending.ts). */}
+            until the app shows that place (modules/app-shell/route-pending.ts). */}
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: ROUTE_PENDING_SCRIPT }} />
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: UUID_POLYFILL_SCRIPT }} />
         {/* The Android app's own bars instead of the page's safe areas
-            (lib/app-safe-areas.ts, #61). */}
+            (modules/mobile/app-safe-areas.ts, #61). */}
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: APP_BARS_SCRIPT }} />
         {/* The catalogue of a language beyond German and English, before the
-            app (lib/i18n-catalogs.ts) – only on such pages. */}
+            app (modules/i18n/i18n-catalogs.ts) – only on such pages. */}
         {catalog && <script nonce={nonce} src={`/i18n/${locale}?v=${catalog.version}`} />}
         <link
           rel="preload"
@@ -166,7 +166,7 @@ export default async function RootLayout({
         />
         <link rel="stylesheet" href="/fonts.css" />
         {/* The labels the style sheets draw (page break, callouts) in the
-            page's language, from the translations (lib/content-labels.ts). */}
+            page's language, from the translations (modules/documents/content-labels.ts). */}
         <style data-content-labels="" dangerouslySetInnerHTML={{ __html: contentLabelsCss(translate(locale)) }} />
       </head>
       <body>

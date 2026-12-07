@@ -1,6 +1,6 @@
 /* Instance move: Administration → Speicher & Sicherung → Instanz umziehen
-   (components/settings/admin/instance-move.tsx) and the banner of a
-   read-only or moved instance (components/move-banner.tsx). */
+   (modules/settings/ui/admin/instance-move.tsx) and the banner of a
+   read-only or moved instance (modules/admin/ui/move-banner.tsx). */
 .move-form,
 .move-step-up {
   display: grid;

@@ -1,4 +1,4 @@
-// "Text verbessern" in quick capture (#172, lib/capture-improve.ts): title
+// "Text verbessern" in quick capture (#172, modules/capture/capture-improve.ts): title
 // and text as one Markdown text for the writing assistant's "improve" and
 // the answer split back; the existing endpoint (POST /api/ai/write) with the
 // capture's target database as the page – refused where the AI may not read
@@ -16,13 +16,13 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-capture-imp
 process.env.APP_URL = "https://flowplan.example.test";
 delete process.env.FLOWPLAN_ENCRYPTION_KEY;
 delete process.env.FLOWPLAN_AI;
-const { run, one, all, id } = await import("../lib/db");
-const { createWorkspace, createPage } = await import("../lib/seed");
-const { identityFromToken } = await import("../lib/auth");
-const { command } = await import("../lib/api");
-const { aiWriteResponse } = await import("../lib/ai/write");
-const { captureImproveSource, parseCaptureImprove, captureImproveChanged, captureImprovable, CAPTURE_IMPROVE_LIMITS } = await import("../lib/capture-improve");
-import type { Identity } from "../lib/types";
+const { run, one, all, id } = await import("../modules/platform/db");
+const { createWorkspace, createPage } = await import("../modules/workspaces/seed");
+const { identityFromToken } = await import("../modules/auth/auth");
+const { command } = await import("../modules/platform/api");
+const { aiWriteResponse } = await import("../modules/ai/write");
+const { captureImproveSource, parseCaptureImprove, captureImproveChanged, captureImprovable, CAPTURE_IMPROVE_LIMITS } = await import("../modules/capture/capture-improve");
+import type { Identity } from "../modules/shared/types";
 
 test("source: the title as heading over the text; either alone", () => {
   assert.equal(captureImproveSource({ title: "  Einkauf  morgen ", text: "milch, brot\r\n\r\n\r\n\r\nund käse  " }), "# Einkauf morgen\n\nmilch, brot\n\nund käse");
@@ -121,10 +121,10 @@ test("refused where the AI may not run: feature off, database locked for the AI,
 
 // ---- The desktop capture window: one field with shorthand ----
 
-const { improveCapture, captureImproveMode, cleanImproved } = await import("../lib/ai/capture-improve");
-const { lostCaptureTokens } = await import("../lib/capture-improve");
-const { writePrompt } = await import("../lib/ai/prompts");
-const { deviceWritePrompt } = await import("../lib/ai/device-prompts");
+const { improveCapture, captureImproveMode, cleanImproved } = await import("../modules/ai/capture-improve");
+const { lostCaptureTokens } = await import("../modules/capture/capture-improve");
+const { writePrompt } = await import("../modules/ai/prompts");
+const { deviceWritePrompt } = await import("../modules/ai/device-prompts");
 const shorthand = "angebot schreiben morgen 15 Uhr #kunde @anna !hoch";
 const today = "2026-11-08";
 

@@ -1,5 +1,5 @@
-// "Symbole unten in der Seitenleiste" (#589, lib/sidebar-tools-pref.ts,
-// lib/user-sidebar-tools.ts): each person chooses which symbols the
+// "Symbole unten in der Seitenleiste" (#589, modules/app-shell/sidebar-tools-pref.ts,
+// modules/app-shell/user-sidebar-tools.ts): each person chooses which symbols the
 // sidebar's bottom row shows – saved on the server, validated, delivered
 // with the bootstrap; the phone's "Mehr" sheet always keeps Settings, and a
 // hidden Settings moves into the workspace menu.
@@ -8,15 +8,15 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-sidebar-tools-"));
-const { run, id, one } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap } = await import("../lib/api");
-const pref = await import("../lib/sidebar-tools-pref");
-const client = await import("../lib/sidebar-tools-pref-client");
-const { commandActions } = await import("../lib/openapi");
-const { SETTINGS_SECTIONS } = await import("../lib/settings-sections");
+const { run, id, one } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap } = await import("../modules/platform/api");
+const pref = await import("../modules/app-shell/sidebar-tools-pref");
+const client = await import("../modules/app-shell/sidebar-tools-pref-client");
+const { commandActions } = await import("../modules/platform/openapi");
+const { SETTINGS_SECTIONS } = await import("../modules/settings/settings-sections");
 
 async function account(name: string) {
   const uid = id();
@@ -98,12 +98,12 @@ test("documented as a command, found in the settings search, and the row has its
   assert.equal(doc!.input.safeParse({ action: "profile.sidebarTools", hidden: ["nope"] }).success, false);
   const entry = SETTINGS_SECTIONS.find((s) => s.id === "appearance")?.entries?.find((e) => e.anchor === "sidebar-tools");
   assert.ok(entry);
-  const row = readFileSync("components/sidebar-tools.tsx", "utf8");
+  const row = readFileSync("modules/app-shell/ui/sidebar-tools.tsx", "utf8");
   assert.match(row, /onContextMenu/);
   assert.match(row, /pointerType !== "touch"/, "a long press on touch screens");
   assert.match(row, /t\("Aus Leiste ausblenden", "Hide from toolbar"\)/);
   assert.match(row, /t\("Leiste anpassen …", "Customize toolbar…"\)/);
-  const app = readFileSync("components/workspace-app.tsx", "utf8");
+  const app = readFileSync("modules/app-shell/ui/workspace-app.tsx", "utf8");
   assert.match(app, /toolRowOf\(sidebarTools, hiddenTools\)/);
   assert.match(app, /moreSheetOf\(sidebarTools, hiddenTools\)/);
   assert.match(app, /settingsInMenu\(hiddenTools\)/);

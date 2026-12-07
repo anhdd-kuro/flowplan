@@ -1,5 +1,5 @@
 // My tasks → "Alle Arbeitsbereiche" and the board (#564,
-// components/my-tasks.tsx, components/my-tasks-board.tsx).
+// modules/tasks/ui/my-tasks.tsx, modules/tasks/ui/my-tasks-board.tsx).
 import { test, expect, type Page } from "@playwright/test";
 import { withTaskFilters } from "./my-tasks-filters";
 

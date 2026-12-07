@@ -4,7 +4,7 @@
 // moved within its target.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { dragMemo, dropCommitted, dropTicker, keepSame, sameHint } from "../lib/drag-feedback";
+import { dragMemo, dropCommitted, dropTicker, keepSame, sameHint } from "../modules/ui/drag-feedback";
 
 test("a tick per change of the drop target, never twice for the same one", () => {
   let ticks = 0;

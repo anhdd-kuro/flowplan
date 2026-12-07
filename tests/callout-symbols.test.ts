@@ -6,15 +6,15 @@ import { join } from "node:path";
 import * as Y from "yjs";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-callout-symbols-"));
 process.env.APP_URL = "https://flowplan.example.test";
-const { calloutIcon, calloutColor, calloutFill, CALLOUT_COLOR_NAMES } = await import("../lib/callout-types");
-const { cleanHtml, htmlState, stateHtml } = await import("../lib/document-server");
-const { htmlToMarkdown } = await import("../lib/markdown");
-const { markdownToHtml } = await import("../lib/markdown-import");
-const { markdownToRawHtml } = await import("../lib/markdown-html");
-const { documentXhtml } = await import("../lib/export-xhtml");
-const { buildDocx } = await import("../lib/export-docx");
+const { calloutIcon, calloutColor, calloutFill, CALLOUT_COLOR_NAMES } = await import("../modules/documents/callout-types");
+const { cleanHtml, htmlState, stateHtml } = await import("../modules/documents/document-server");
+const { htmlToMarkdown } = await import("../modules/import-export/markdown");
+const { markdownToHtml } = await import("../modules/import-export/markdown-import");
+const { markdownToRawHtml } = await import("../modules/import-export/markdown-html");
+const { documentXhtml } = await import("../modules/import-export/export-xhtml");
+const { buildDocx } = await import("../modules/import-export/export-docx");
 const { readExportZip } = await import("./helpers/read-export-zip");
-const { parseHtml, renderNodes } = await import("../lib/importers/html");
+const { parseHtml, renderNodes } = await import("../modules/import-export/importers/html");
 const htmlBlocks = (html: string) => renderNodes(parseHtml(html).children);
 
 // Callouts with their own emoji or symbol and colour (issue #72).

@@ -1,5 +1,5 @@
 // The device-token routes of the mobile apps (app/api/mobile, Bearer fpd_…)
-// during an instance move (lib/instance-read-only.ts): every change is
+// during an instance move (modules/admin/instance-read-only.ts): every change is
 // refused with 423 while the source is frozen or has moved, reads and the
 // widget data refresh keep working, and changes work again once unfrozen.
 import { test } from "node:test";
@@ -8,15 +8,15 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-mobile-read-only-"));
 process.env.FLOWPLAN_OCR = "0";
-const { id, one, run } = await import("../lib/db");
-const { bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { registerMobileDevice } = await import("../lib/mobile-devices");
-const { MOVE_KEY } = await import("../lib/instance-read-only");
+const { id, one, run } = await import("../modules/platform/db");
+const { bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { registerMobileDevice } = await import("../modules/mobile/mobile-devices");
+const { MOVE_KEY } = await import("../modules/admin/instance-read-only");
 const capture = await import("../app/api/mobile/capture/[action]/handler");
 const widgets = await import("../app/api/mobile/widgets/[action]/handler");
 const intents = await import("../app/api/mobile/intents/[action]/handler");

@@ -1,15 +1,15 @@
 // One picture of an uploaded presentation or text document (#562,
-// lib/office-preview.ts), with the same checks as its download
-// (GET /api/files/<id>, lib/file-access.ts).
+// modules/viewers/office-preview.ts), with the same checks as its download
+// (GET /api/files/<id>, modules/files/file-access.ts).
 //   GET ?name=<part>  the picture, only if a slide or the document shows it
 //                     (404 otherwise; 415 for anything but PNG, JPEG, GIF, WebP)
-import { serverError } from "@/lib/request-context";
+import { serverError } from "@/modules/platform/request-context";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { HttpError, requireUser } from "@/lib/auth";
-import { withRequestLocale } from "@/lib/content-locale";
-import { readableFile } from "@/lib/file-access";
-import { officeImageResponse } from "@/lib/office-preview";
+import { HttpError, requireUser } from "@/modules/auth/auth";
+import { withRequestLocale } from "@/modules/i18n/content-locale";
+import { readableFile } from "@/modules/files/file-access";
+import { officeImageResponse } from "@/modules/viewers/office-preview";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

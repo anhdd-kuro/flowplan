@@ -1,9 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as Y from "yjs";
-import { privateAddress, safeFetch } from "../lib/safe-fetch";
-import { previewCard, resolveEmbed } from "../lib/oembed";
-import { cleanHtml, htmlState, stateHtml } from "../lib/document-server";
+import { privateAddress, safeFetch } from "../modules/platform/safe-fetch";
+import { previewCard, resolveEmbed } from "../modules/documents/oembed";
+import { cleanHtml, htmlState, stateHtml } from "../modules/documents/document-server";
 
 const roundTrip = (html: string) => {
   const doc = new Y.Doc();

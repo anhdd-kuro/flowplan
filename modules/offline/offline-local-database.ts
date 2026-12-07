@@ -1,0 +1,35 @@
+// What a database made offline shows (#370), apart from the workspace
+// shell: loaded with modules/offline/ui/offline-local-data.ts when such a page opens.
+import type { OfflinePageChange } from "./offline-queue";
+import type { Field, Row, View } from "@/modules/shared/types";
+import type { CatalogTemplate } from "@/modules/templates/template-catalog";
+import { resolveCatalogDates } from "@/modules/templates/template-catalog";
+import { databaseKinds, databaseSetup, type DatabaseKind, type Translate } from "@/modules/databases/database-setup";
+
+// What a database made offline shows: the fields and views the server
+// will create (modules/databases/database-setup.ts, or the template's) and the
+// template's example records under the ids sent along.
+export function localDatabase(
+  change: OfflinePageChange,
+  tr: Translate,
+  template?: CatalogTemplate,
+): { fields: Field[]; views: View[]; settings?: object; recordLayout?: object; rows: Row[] } {
+  const at = new Date(change.at).toISOString();
+  if (template && change.starterTemplate) {
+    const rows = (template.rows || []).map((row, i) => ({
+      id: change.rowIds?.[i] || `${change.pageId}-${i}`,
+      page_id: change.pageId,
+      cells: resolveCatalogDates(row.cells),
+      position: i,
+      created_at: at,
+      updated_at: at,
+      created_by: "",
+      updated_by: "",
+      version: 1,
+      role: "editor" as const,
+    }));
+    return { fields: template.fields || [], views: template.views || [], settings: template.settings, rows };
+  }
+  const setup = databaseSetup((databaseKinds.includes(change.databaseKind as DatabaseKind) ? change.databaseKind : "tasks") as DatabaseKind, tr);
+  return { ...setup, rows: [] };
+}

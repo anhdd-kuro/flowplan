@@ -1,4 +1,4 @@
-// Captions of images, tables and code blocks (#84, lib/block-captions.ts):
+// Captions of images, tables and code blocks (#84, modules/documents/block-captions.ts):
 // the stored HTML, Yjs, Markdown both ways, numbering, the exports, the
 // page switch and the AFFiNE import.
 import { test } from "node:test";
@@ -7,26 +7,26 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as Y from "yjs";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-captions-"));
 process.env.APP_URL = "https://flowplan.example.test";
 const { generateHTML, generateJSON } = await import("@tiptap/html/server");
-const { documentExtensions, documentSchema } = await import("../lib/document-schema");
-const { cleanHtml, htmlState, stateHtml } = await import("../lib/document-server");
-const { captionNumbers, captionCounter, captionLabel, captionText, captionInput, numberedInFrontmatter } = await import("../lib/block-captions");
-const { htmlToMarkdown, markdownSource } = await import("../lib/markdown");
-const { markdownToHtml } = await import("../lib/markdown-import");
-const { documentXhtml } = await import("../lib/export-xhtml");
-const { documentText } = await import("../lib/search-index");
-const { translate } = await import("../lib/i18n");
-const { run, one, id } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command } = await import("../lib/api");
-const { exportDocx } = await import("../lib/export-docx");
-const { exportPrintHtml } = await import("../lib/export-pdf");
-const { exportMarkdown } = await import("../lib/markdown-export");
+const { documentExtensions, documentSchema } = await import("../modules/documents/document-schema");
+const { cleanHtml, htmlState, stateHtml } = await import("../modules/documents/document-server");
+const { captionNumbers, captionCounter, captionLabel, captionText, captionInput, numberedInFrontmatter } = await import("../modules/documents/block-captions");
+const { htmlToMarkdown, markdownSource } = await import("../modules/import-export/markdown");
+const { markdownToHtml } = await import("../modules/import-export/markdown-import");
+const { documentXhtml } = await import("../modules/import-export/export-xhtml");
+const { documentText } = await import("../modules/search/search-index");
+const { translate } = await import("../modules/i18n/i18n");
+const { run, one, id } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command } = await import("../modules/platform/api");
+const { exportDocx } = await import("../modules/import-export/export-docx");
+const { exportPrintHtml } = await import("../modules/import-export/export-pdf");
+const { exportMarkdown } = await import("../modules/import-export/markdown-export");
 const { readExportZip } = await import("./helpers/read-export-zip");
-const { parseImport } = await import("../lib/importers");
+const { parseImport } = await import("../modules/import-export/importers");
 const { affineFileV2, note, page: affinePage, para } = await import("./helpers/affine-fixture");
 const { sampleWorkspace, IDS } = await import("./helpers/affine-sample");
 
@@ -91,7 +91,7 @@ test("numbering: per kind in document order, only blocks with a caption, in the 
   const tree = doc(html);
   const numbers = [...captionNumbers(tree).values()].map((n) => `${n.kind} ${n.number}`);
   assert.deepEqual(numbers, ["figure 1", "table 1", "figure 2", "listing 1", "table 2"]);
-  await (await import("../lib/i18n-catalogs-server")).ensureCatalog("fr");
+  await (await import("../modules/i18n/i18n-catalogs-server")).ensureCatalog("fr");
   const de = translate("de"),
     en = translate("en"),
     fr = translate("fr");
@@ -206,7 +206,7 @@ test("the page switch: stored, copied, exported to Word, print and Markdown", as
   const file = (await exportMarkdown(owner, { pageId, format: "markdown", includeSubpages: false })).bytes.toString("utf8");
   assert.match(file, /^---\nflowplan:\n {2}captions: numbered\n---/);
   assert.match(file, /Table: Kosten 2026/);
-  const { splitFrontmatter } = await import("../lib/frontmatter");
+  const { splitFrontmatter } = await import("../modules/import-export/frontmatter");
   assert.equal(numberedInFrontmatter(splitFrontmatter(file).data), true);
   assert.equal(numberedInFrontmatter({ flowplan: { id: "x" } }), false);
 

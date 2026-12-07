@@ -12,8 +12,8 @@ import {
   readAskWidth,
   writeAskPinned,
   writeAskWidth,
-} from "../lib/ask-panel";
-import { OUTLINE_SIDE_MIN, outlineFits } from "../components/document-outline";
+} from "../modules/ai/ask-panel";
+import { OUTLINE_SIDE_MIN, outlineFits } from "../modules/documents/ui/document-outline";
 
 // A Storage stand-in; `broken` throws like a browser with blocked site data.
 function store(broken = false) {

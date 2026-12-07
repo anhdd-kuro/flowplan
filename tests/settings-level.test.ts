@@ -1,4 +1,4 @@
-// Settings levels (#294, lib/settings-level.ts): every personal setting has
+// Settings levels (#294, modules/settings/settings-level.ts): every personal setting has
 // a level or inherits one, a person sees the settings up to their level,
 // the search finds all of them, and the level is stored per person with
 // the instance's default and an administrator's override.
@@ -8,12 +8,12 @@ import { createHash, randomBytes } from "node:crypto";
 import { mkdtempSync, readdirSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-settings-level-"));
 process.env.APP_URL = "https://flowplan.example.test";
 delete process.env.OIDC_ISSUER;
-const { SETTINGS_SECTIONS, findSection, searchSettings } = await import("../lib/settings-sections");
+const { SETTINGS_SECTIONS, findSection, searchSettings } = await import("../modules/settings/settings-sections");
 const {
   SETTINGS_LEVELS,
   anchorLevel,
@@ -26,7 +26,7 @@ const {
   settingsLevelOf,
   suggestedLevel,
   withinLevel,
-} = await import("../lib/settings-level");
+} = await import("../modules/settings/settings-level");
 
 const section = (id: string) => findSection("settings", id)!;
 const pick = (text: { de: string; en: string }) => text.de;
@@ -72,16 +72,16 @@ test("inheritance: no level is beginner, entries take their section's", () => {
 
 test("every card in Settings shows its level's mark", () => {
   // SettingGroup marks its heading with its own level, else its parent's or
-  // its section's (components/settings-ui.tsx) – not only cards with a
+  // its section's (modules/settings/ui/settings-ui.tsx) – not only cards with a
   // registry entry, so the marks are consistent. Cards are SettingGroups: no
   // panel builds its own "setting-group" (the administration has no levels).
-  const ui = readFileSync("components/settings-ui.tsx", "utf8");
+  const ui = readFileSync("modules/settings/ui/settings-ui.tsx", "utf8");
   const group = ui.slice(ui.indexOf("export function SettingGroup"), ui.indexOf("export function DangerZone"));
   assert.match(group, /\{gate\.level && <LevelDot level=\{gate\.level\} \/>\}/, "the card shows the mark of the level it resolves to");
   const files = (dir: string): string[] =>
     readdirSync(dir, { withFileTypes: true }).flatMap((d) => (d.isDirectory() ? files(join(dir, d.name)) : d.name.endsWith(".tsx") ? [join(dir, d.name)] : []));
-  for (const file of files("components")) {
-    if (file === join("components", "settings-ui.tsx") || file.startsWith(join("components", "settings", "admin"))) continue;
+  for (const file of files("modules")) {
+    if (file === join("modules", "settings", "ui", "settings-ui.tsx") || file.startsWith(join("modules", "settings", "ui", "admin"))) continue;
     assert.doesNotMatch(readFileSync(file, "utf8"), /className=["{`][^"}`]*(?<![\w-])setting-group(?![\w-])/, `${file} builds a card without SettingGroup`);
   }
 });
@@ -143,12 +143,12 @@ test("the level onboarding suggests, and stored values", () => {
 });
 
 // ---- stored per person ----
-const { id, one, run } = await import("../lib/db");
-const { command, bootstrap } = await import("../lib/api");
-const { identityFromToken, HttpError } = await import("../lib/auth");
-const { createWorkspace } = await import("../lib/seed");
-const { saveInstanceSettings, instanceSettings } = await import("../lib/instance-settings");
-const { runDataSteps, SETTINGS_LEVEL_STEP } = await import("../lib/data-steps");
+const { id, one, run } = await import("../modules/platform/db");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { identityFromToken, HttpError } = await import("../modules/auth/auth");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { saveInstanceSettings, instanceSettings } = await import("../modules/admin/instance-settings");
+const { runDataSteps, SETTINGS_LEVEL_STEP } = await import("../modules/platform/data-steps");
 
 async function account(name: string, admin = false) {
   const uid = id();

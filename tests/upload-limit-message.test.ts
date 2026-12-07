@@ -1,11 +1,11 @@
 // The refusal of a file above the person's upload limit
-// (lib/upload-request.ts uploadTooLarge): it names the limit and who can
+// (modules/files/upload-request.ts uploadTooLarge): it names the limit and who can
 // raise it – an administrator learns where, everybody else that the
-// administration can – in German and, through lib/i18n-errors.ts, English.
+// administration can – in German and, through modules/i18n/i18n-errors.ts, English.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { uploadTooLarge } from "../lib/upload-request";
-import { englishMessage } from "../lib/i18n-errors";
+import { uploadTooLarge } from "../modules/files/upload-request";
+import { englishMessage } from "../modules/i18n/i18n-errors";
 
 test("a file above the upload limit: the limit, and who can raise it", () => {
   const member = uploadTooLarge(10, { isAdmin: false });

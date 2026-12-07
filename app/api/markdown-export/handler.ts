@@ -1,9 +1,9 @@
-import { serverError } from "@/lib/request-context";
+import { serverError } from "@/modules/platform/request-context";
 import { z } from "zod";
-import { requireUser, checkOrigin, HttpError } from "@/lib/auth";
-import { exportMarkdown } from "@/lib/markdown-export";
-import { withRequestLocale } from "@/lib/content-locale";
-import { trackJob } from "@/lib/background-jobs";
+import { requireUser, checkOrigin, HttpError } from "@/modules/auth/auth";
+import { exportMarkdown } from "@/modules/import-export/markdown-export";
+import { withRequestLocale } from "@/modules/i18n/content-locale";
+import { trackJob } from "@/modules/platform/background-jobs";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const options = z

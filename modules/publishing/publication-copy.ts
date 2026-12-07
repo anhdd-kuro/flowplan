@@ -1,0 +1,261 @@
+import { ct } from "@/modules/i18n/content-locale";
+import { embedPageId } from "@/modules/documents/page-embed";
+import { copyFileSync, mkdirSync, unlinkSync } from "node:fs";
+import { quotaCheckpoint } from "@/modules/admin/instance-ops";
+import { resolve } from "node:path";
+import { z } from "zod";
+import { all, id, one, onTransactionRollback, run } from "@/modules/platform/db";
+import { HttpError } from "@/modules/auth/auth";
+import { requireMember, spaceRole } from "@/modules/workspaces/permissions";
+import { publicFile, publicTree } from "./publication";
+import { publicField } from "./shared-content";
+import { publicHiddenFieldIds } from "@/modules/databases/field-access";
+import { cleanHtml, cleanHtmlAsync, htmlState } from "@/modules/documents/document-server";
+import { ensureRowDocument } from "@/modules/databases/row-documents";
+import { createPage } from "@/modules/workspaces/seed";
+import { imageFileId } from "@/modules/documents/page-appearance";
+import { fileIdOf } from "@/modules/databases/file-cells";
+import type { Field, Identity, Page, Row, Space, View } from "@/modules/shared/types";
+import { localUpload, publishUpload } from "@/modules/files/storage";
+import { pageModule, requireModule } from "@/modules/feature-modules/instance-modules";
+import { databaseSettings, storeSettings } from "@/modules/databases/database-settings";
+import { fittingStudySettings } from "@/modules/study/study-schema";
+import { splitViewSource, viewSource } from "@/modules/files/image-view";
+
+// Visitors may copy a publication into their own workspace. Only what the
+// publication shows is copied: published pages, public properties, published
+// files and record documents. Relations, people, computed properties, private
+// linked views, comments, versions and share settings stay behind.
+export async function copyPublication(user: Identity, input: unknown) {
+  const b = z
+    .object({
+      token: z.string().min(1).max(200),
+      workspaceId: z.string().uuid(),
+      spaceId: z.string().uuid(),
+    })
+    .parse(input);
+  const publication = await one<{ allow_copy: number; password_hash: string | null }>(
+    "SELECT p.allow_copy,p.password_hash FROM publications p JOIN pages g ON g.id=p.page_id WHERE g.public_token=? AND g.deleted_at IS NULL",
+    b.token,
+  );
+  // A publication behind a password stays with those who know it.
+  if (!publication || !publication.allow_copy || publication.password_hash)
+    throw new HttpError(
+      403,
+      "Diese Veröffentlichung darf nicht kopiert werden.",
+    );
+  const { root, pages } = await publicTree(b.token);
+  await requireMember(user, b.workspaceId, "editor");
+  const quota = await quotaCheckpoint(b.workspaceId);
+  const space = await one<Space>(
+    "SELECT * FROM spaces WHERE id=? AND workspace_id=? AND deleted_at IS NULL",
+    b.spaceId,
+    b.workspaceId,
+  );
+  if (!space || !["editor", "owner"].includes(await spaceRole(user, space) || ""))
+    throw new HttpError(403, "Keine Schreibrechte im Zielbereich.");
+  const pageIds = new Map<string, string>(),
+    fileIds = new Map<string, string>();
+  const dir = resolve(process.env.FLOWPLAN_DATA_DIR || "./data", "uploads");
+  // Copies a file only when the publication itself serves it.
+  const copyFile = async (url: string) => {
+    const fid = fileIdOf(url) || imageFileId(url);
+    if (!fid) return url;
+    if (fileIds.has(fid)) return `/api/files/${fileIds.get(fid)}`;
+    let file: { page_id: string; name: string; mime: string; size: number };
+    try {
+      file = (await publicFile(b.token, fid)) as unknown as typeof file;
+    } catch {
+      return "";
+    }
+    const target = pageIds.get(file.page_id);
+    if (!target) return "";
+    const nid = id();
+    // Through the storage layer: the source may live only in the bucket.
+    const source = await localUpload(fid);
+    if (!source) throw new HttpError(404, "Datei fehlt.");
+    mkdirSync(dir, { recursive: true });
+    copyFileSync(source, resolve(dir, nid));
+    onTransactionRollback(() => unlinkSync(resolve(dir, nid)));
+    await publishUpload(nid);
+    const meta = (await one<{ name: string; mime: string; size: number }>(
+      "SELECT name,mime,size FROM files WHERE id=?",
+      fid,
+    ))!;
+    await run(
+      "INSERT INTO files(id,page_id,name,mime,size,created_by) VALUES(?,?,?,?,?,?)",
+      nid,
+      target,
+      meta.name,
+      meta.mime,
+      meta.size,
+      user.id,
+    );
+    fileIds.set(fid, nid);
+    return `/api/files/${nid}`;
+  };
+  // A cover keeps its crop and turn (#804).
+  const copyCover = async (url: string) => {
+    const copied = await copyFile(url);
+    return copied ? viewSource(copied, splitViewSource(url).view, "#") : copied;
+  };
+  const rewriteHtml = (html: string) =>
+    cleanHtmlAsync(html, async (tagName, attribs) => {
+      const attrs = { ...attribs };
+      // Linked database blocks point at sources the visitor cannot read.
+      if (attrs["data-linked-database"]) {
+        delete attrs["data-linked-source"];
+        delete attrs["data-linked-views"];
+        delete attrs["data-linked-version"];
+      }
+      // A live embed (#809): of a copied page, the copy; else nothing.
+      if (attrs["data-page-embed"]) {
+        const source = embedPageId(attrs["data-page-embed"]);
+        if (pageIds.has(source)) attrs["data-page-embed"] = `/#page=${pageIds.get(source)}`;
+        else {
+          delete attrs["data-page-embed"];
+          delete attrs["data-embed-block"];
+          delete attrs["data-embed-heading"];
+        }
+      }
+      for (const key of ["src", "href", "data-pdf", "data-model"]) {
+        if (!attrs[key]) continue;
+        if (fileIdOf(attrs[key])) {
+          const copied = await copyFile(attrs[key]);
+          if (copied) attrs[key] = copied;
+          else delete attrs[key];
+        }
+        // Page and block links (#88): the copy's blocks keep their ids.
+        const link = /^\/?#page=([\w-]+)((?:&block=[\w-]{1,64})?)$/.exec(attrs[key] || "");
+        if (link) {
+          if (pageIds.has(link[1]))
+            attrs[key] = `/#page=${pageIds.get(link[1])}${link[2]}`;
+          else delete attrs[key];
+        }
+      }
+      return { tagName, attribs: attrs };
+    });
+  // Parents before children, so every copy can be attached immediately.
+  const ordered: Page[] = [];
+  const visit = (parent: string | null) => {
+    for (const p of pages.filter((x) =>
+      parent === null ? x.id === root.id : x.parent_id === parent,
+    )) {
+      ordered.push(p);
+      visit(p.id);
+    }
+  };
+  visit(null);
+  // Nothing of a kind switched off for the instance (#386).
+  for (const p of ordered) await requireModule(pageModule(p));
+  for (const p of ordered) {
+    const copy = await createPage(
+      b.workspaceId,
+      b.spaceId,
+      user.id,
+      p.id === root.id ? `${p.title} ${ct("(Kopie)", "(copy)")}` : p.title,
+      p.kind,
+      p.id === root.id ? null : pageIds.get(p.parent_id!) || null,
+    );
+    pageIds.set(p.id, copy);
+  }
+  for (const p of ordered) {
+    const copy = pageIds.get(p.id)!;
+    const icon = imageFileId(p.icon) ? (await copyFile(p.icon)) : p.icon;
+    const cover = imageFileId(p.cover) ? (await copyCover(p.cover)) : p.cover;
+    await run(
+      "UPDATE pages SET icon=?,cover=?,cover_position=?,full_width=?,caption_numbers=?,font=?,position=? WHERE id=?",
+      icon || "file",
+      cover,
+      p.cover_position ?? 50,
+      p.full_width,
+      p.caption_numbers || 0,
+      p.font,
+      p.position,
+      copy,
+    );
+    if (p.kind === "document") {
+      const html = await rewriteHtml(
+        (await one<{ html: string }>(
+          "SELECT html FROM documents WHERE page_id=?",
+          p.id,
+        ))?.html || "",
+      );
+      await run(
+        "UPDATE documents SET html=?,state=?,generation=? WHERE page_id=?",
+        html,
+        htmlState(html),
+        id(),
+        copy,
+      );
+      continue;
+    }
+    const stored = (await one<{ fields: string; views: string }>(
+      "SELECT fields,views FROM databases WHERE page_id=?",
+      p.id,
+    ))!;
+    // Public properties only, never one the field rules hide from public
+    // readers (an AI, progress or time property reading a restricted one).
+    const defined = JSON.parse(stored.fields) as Field[];
+    const hiddenByRule = publicHiddenFieldIds(defined);
+    const fields = defined.filter((f) => publicField(f) && !hiddenByRule.has(f.id));
+    const kept = new Set(fields.map((f) => f.id));
+    // Layouts may reference removed properties; the copy starts with a table.
+    const views: View[] = [
+      {
+        id: id(),
+        name: "Tabelle",
+        type: "table",
+        filters: [],
+        sorts: [],
+      },
+    ];
+    // A flashcard deck keeps its card mapping when every property it
+    // reads came along, with a study view (docs/specs/flashcards.md §7.3);
+    // nobody's learning state is copied.
+    const study = fittingStudySettings((await databaseSettings(p.id)).study, fields);
+    if (study) views.unshift({ id: id(), name: ct("Lernen", "Study"), type: "study", filters: [], sorts: [] });
+    await run(
+      "UPDATE databases SET fields=?,views=? WHERE page_id=?",
+      JSON.stringify(fields),
+      JSON.stringify(views),
+      copy,
+    );
+    if (study) await storeSettings(copy, { ...(await databaseSettings(copy)), study });
+    for (const row of await all<Row & { cells: string }>(
+      "SELECT * FROM rows WHERE page_id=? AND access!='private' ORDER BY position",
+      p.id,
+    )) {
+      const cells = Object.fromEntries(
+        Object.entries(JSON.parse(row.cells) as Record<string, unknown>).filter(
+          ([key]) => kept.has(key),
+        ),
+      );
+      const content = await rewriteHtml(
+        (await ensureRowDocument({ ...row, cells: JSON.parse(row.cells) })).html,
+      );
+      const rid = id();
+      await run(
+        "INSERT INTO rows(id,page_id,cells,position,created_by,updated_by,content,icon,cover) VALUES(?,?,?,?,?,?,?,?,?)",
+        rid,
+        copy,
+        JSON.stringify(cells),
+        row.position,
+        user.id,
+        user.id,
+        content,
+        imageFileId(row.icon || "") ? (await copyFile(row.icon!)) : row.icon || "",
+        imageFileId(row.cover || "") ? (await copyCover(row.cover!)) : row.cover || "",
+      );
+      await run(
+        "INSERT INTO row_documents(row_id,state,html,generation) VALUES(?,?,?,?)",
+        rid,
+        htmlState(content),
+        content,
+        id(),
+      );
+    }
+  }
+  await quota();
+  return { id: pageIds.get(root.id)!, pages: ordered.length };
+}

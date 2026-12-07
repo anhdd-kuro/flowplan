@@ -1,4 +1,4 @@
-// The destination picker of "Verschieben" (#929, components/move-target-picker.tsx)
+// The destination picker of "Verschieben" (#929, modules/documents/ui/move-target-picker.tsx)
 // in a small DOM: "Zuletzt benutzt" above the tree, typing filters with the
 // path and marks, the keys move and choose, Escape empties the search first.
 import { test } from "node:test";
@@ -19,8 +19,8 @@ Object.assign(globalThis, {
 const React = await import("react");
 const { act } = React;
 const { createRoot } = await import("react-dom/client");
-const { MoveTargetPicker, searchHoldsEscape } = await import("../components/move-target-picker");
-const { moveTargets, recentKey } = await import("../lib/move-targets");
+const { MoveTargetPicker, searchHoldsEscape } = await import("../modules/documents/ui/move-target-picker");
+const { moveTargets, recentKey } = await import("../modules/documents/move-targets");
 
 const options = moveTargets({
   spaces: [

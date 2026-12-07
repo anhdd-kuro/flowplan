@@ -1,0 +1,521 @@
+#!/usr/bin/env node
+// Deterministic mover: lib/ + components/ → modules/<module>/…
+//
+//   node scripts/modules/move.mjs [--repo DIR] [--map FILE] [--dry-run] [--verbose] <module…> | --all
+//   node scripts/modules/move.mjs --check            only the resolution self-check of the current tree
+//
+// 1. Builds the full old→new map for every tracked file under lib/ and
+//    components/ (modules.json + folder inference for unmapped siblings) and
+//    fails on any collision in the WHOLE map.
+// 2. For the selected modules: rewrites module specifiers (any quoted string
+//    that resolves to a moved file, or sits in a moved file), path strings and
+//    path mentions (plain, regex-escaped, join("lib", "x") segments), then
+//    renames the files (fs rename + git add, i.e. git mv) and stages the result.
+// 3. Self-check: every relative / @/ specifier in an import position resolves.
+// Idempotent: a module already moved has nothing left that resolves to an old path.
+import { readFileSync, writeFileSync, existsSync, mkdirSync, renameSync, rmdirSync, statSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import path from "node:path";
+
+const argv = process.argv.slice(2);
+const opt = (name, def) => {
+  const i = argv.indexOf(name);
+  if (i < 0) return def;
+  const v = argv[i + 1];
+  argv.splice(i, 2);
+  return v;
+};
+const flag = (name) => {
+  const i = argv.indexOf(name);
+  if (i < 0) return false;
+  argv.splice(i, 1);
+  return true;
+};
+const HERE = path.dirname(new URL(import.meta.url).pathname);
+const REPO = path.resolve(opt("--repo", process.cwd()));
+const MAP_FILE = opt("--map", path.join(HERE, "modules.json"));
+const DRY = flag("--dry-run");
+const VERBOSE = flag("--verbose");
+const CHECK_ONLY = flag("--check");
+const CATCH_UP = flag("--catch-up");
+const ALL = flag("--all");
+const selected = new Set(argv);
+process.chdir(REPO);
+
+const die = (msg) => {
+  console.error(`move: ${msg}`);
+  process.exit(1);
+};
+
+// ---------------------------------------------------------------- layout rules
+// Sub-folders of lib/ and components/: [module, keep the folder name?]
+const FOLDERS = {
+  "lib/ai": ["ai", false],
+  "lib/workflows": ["workflows", false],
+  "lib/fsrs": ["study", true],
+  "lib/ink": ["notebooks", true],
+  "lib/importers": ["import-export", true],
+  "lib/cluster": ["platform", true],
+  "lib/db-driver": ["platform", true],
+  "lib/restarts": ["platform", true],
+  "lib/workers": ["platform", true],
+  "lib/feature-assistant": ["feature-modules", true],
+  "lib/marketplace-official-extra": ["marketplace", true],
+  "components/study": ["study", false],
+  "components/whiteboard": ["whiteboards", false],
+  "components/workflow": ["workflows", false],
+  "components/home": ["home", false],
+  "components/settings": ["settings", false],
+  "components/notebook": ["notebooks", false],
+  "components/ink": ["notebooks", true],
+  "components/viewer2d": ["viewers", true],
+  "components/viewer3d": ["viewers", true],
+};
+// Never rewritten (contents), though files in them may still move.
+const EXCLUDE = [/^CHANGELOG\.md$/, /^release-notes\//, /^locales\//, /^lib\/ai\/help-docs\.json$/, /^modules\/ai\/help-docs\.json$/, /^tests\/fixtures\//, /(^|\/)node_modules\//, /^\.next/, /^pnpm-lock\.yaml$/, /^public\//];
+const CODE = /\.(ts|tsx|mts|cts|mjs|cjs|js|jsx|css)$/;
+const TEXT = /\.(ts|tsx|mts|cts|mjs|cjs|js|jsx|css|md|mdx|json|ya?ml|txt|sh|toml|html|svg|py|tpl|xml|csv|example)$|(^|\/)(Dockerfile|CODEOWNERS|Caddyfile|\.dockerignore|\.prettierignore|\.helmignore|\.gitignore)$/;
+// Importers that run under plain node/tsx keep relative specifiers.
+const BUNDLED_ROOTS = new Set(["app", "lib", "components", "modules"]);
+const PLAIN_NODE = /\.(mjs|cjs|js)$/;
+
+const git = (...args) => execFileSync("git", args, { encoding: "utf8", maxBuffer: 1 << 28 });
+const tracked = () => git("ls-files", "-z").split("\0").filter(Boolean).filter((f) => existsSync(f));
+
+// ---------------------------------------------------------------- the map
+function targetOf(file, mod) {
+  const parts = file.split("/");
+  const top = parts[0];
+  if (parts.length === 2) return top === "lib" ? `modules/${mod}/${parts[1]}` : `modules/${mod}/ui/${parts[1]}`;
+  const folder = `${top}/${parts[1]}`;
+  const rule = FOLDERS[folder];
+  if (!rule) throw new Error(`no folder rule for ${folder} (${file})`);
+  const [fmod, keep] = rule;
+  if (fmod !== mod) throw new Error(`${file} is assigned to "${mod}" but its folder ${folder} belongs to "${fmod}"`);
+  const rest = parts.slice(keep ? 1 : 2).join("/");
+  return `modules/${mod}/${top === "components" ? "ui/" : ""}${rest}`;
+}
+
+function buildMap(files) {
+  const assigned = JSON.parse(readFileSync(MAP_FILE, "utf8"));
+  const problems = [];
+  const unmapped = [];
+  const map = new Map(); // old → { to, mod }
+  for (const f of files) {
+    if (!/^(lib|components)\//.test(f)) continue;
+    let mod = assigned[f];
+    if (!mod) {
+      const parts = f.split("/");
+      const rule = parts.length > 2 && FOLDERS[`${parts[0]}/${parts[1]}`];
+      if (!rule) {
+        problems.push(`unmapped top-level file ${f} (add it to ${path.basename(MAP_FILE)})`);
+        continue;
+      }
+      mod = rule[0];
+      unmapped.push(`${f} → follows its folder (${mod})`);
+    }
+    try {
+      map.set(f, { to: targetOf(f, mod), mod });
+    } catch (e) {
+      problems.push(e.message);
+    }
+  }
+  for (const [k, mod] of Object.entries(assigned)) {
+    if (map.has(k) || existsSync(k)) continue;
+    let t = null;
+    try { t = targetOf(k, mod); } catch {}
+    if (!t || !existsSync(t)) problems.push(`modules.json names ${k}, which is neither tracked nor already moved`);
+  }
+  // Collisions over the whole map.
+  const byTarget = new Map();
+  for (const [from, { to }] of map) byTarget.set(to, [...(byTarget.get(to) ?? []), from]);
+  for (const [to, froms] of byTarget) if (froms.length > 1) problems.push(`collision: ${froms.join(" + ")} → ${to}`);
+  const finalFiles = new Set(files.filter((f) => !map.has(f)).concat([...map.values()].map((v) => v.to)));
+  for (const f of files) if (!map.has(f) && byTarget.has(f)) problems.push(`collision: ${byTarget.get(f).join(" + ")} → ${f} (already exists)`);
+  // Same folder, same stem, two extensions that "./x" could resolve to.
+  const RESOLVING = /\.(d\.ts|tsx?|jsx?|mjs|cjs)$/;
+  const stems = new Map();
+  for (const f of finalFiles) {
+    const m = f.match(RESOLVING);
+    if (!m) continue;
+    const stem = f.slice(0, -m[0].length);
+    stems.set(stem, [...(stems.get(stem) ?? []), f]);
+  }
+  const ambiguous = [];
+  for (const [stem, fs] of stems) if (fs.length > 1 && fs.some((f) => f.startsWith("modules/"))) {
+    const inverse = new Map([...map].map(([o, v]) => [v.to, o]));
+    const oldStems = fs.map((f) => { const o = inverse.get(f) ?? f; return o.slice(0, -o.match(RESOLVING)[0].length); });
+    const preexisting = oldStems.every((o) => o === oldStems[0]);
+    ambiguous.push(`${preexisting ? "pre-existing " : ""}extension ambiguity: ${fs.join(" + ")}`);
+  }
+  // A file and a folder with the same name ("./x" → x.ts, never x/index.ts).
+  const dirs = new Set();
+  for (const f of finalFiles) for (let d = path.posix.dirname(f); d !== "."; d = path.posix.dirname(d)) dirs.add(d);
+  const shadow = [];
+  for (const d of dirs) if (d.startsWith("modules/") && stems.has(d)) shadow.push(`file/folder name clash: ${stems.get(d).join(" + ")} next to folder ${d}/`);
+  return { map, problems, unmapped, ambiguous, shadow };
+}
+
+// ---------------------------------------------------------------- resolution
+const EXTS = [".ts", ".tsx", ".d.ts", ".js", ".jsx", ".mjs", ".cjs", ".json", ".css"];
+const INDEX = ["/index.ts", "/index.tsx", "/index.js", "/index.mjs"];
+function makeWorld(files) {
+  const set = new Set(files);
+  const dirs = new Set([""]);
+  for (const f of files) for (let d = path.posix.dirname(f); d !== "."; d = path.posix.dirname(d)) dirs.add(d);
+  return { set, dirs };
+}
+// → { target, how, query } | null. `how` rebuilds the specifier from a new target.
+function resolveSpec(world, from, spec, allowDir = false) {
+  const q = spec.search(/[?#]/);
+  const query = q >= 0 ? spec.slice(q) : "";
+  const bare = q >= 0 ? spec.slice(0, q) : spec;
+  let base;
+  if (bare.startsWith("@/")) base = bare.slice(2);
+  else if (bare === "." || bare === ".." || bare.startsWith("./") || bare.startsWith("../")) base = path.posix.join(path.posix.dirname(from), bare);
+  else return null;
+  if (base.startsWith("..")) return null;
+  const trail = bare.endsWith("/") && bare.length > 1;
+  const clean = base.replace(/\/$/, "").replace(/^\.$/, "");
+  if (!trail && world.set.has(clean)) return { target: clean, how: { kind: "exact" }, query };
+  if (!trail) {
+    for (const e of EXTS) if (world.set.has(clean + e)) return { target: clean + e, how: { kind: "ext", ext: e }, query };
+    const js = clean.match(/\.(m?)js$/);
+    if (js) for (const e of js[1] ? [".mts"] : [".ts", ".tsx"]) {
+      const c = clean.slice(0, -js[0].length) + e;
+      if (world.set.has(c)) return { target: c, how: { kind: "jsts", from: e, to: js[0] }, query };
+    }
+  }
+  for (const i of INDEX) if (world.set.has(clean + i)) return { target: clean + i, how: { kind: "index", index: i, trail }, query };
+  if (allowDir && world.dirs.has(clean)) return { target: clean, how: { kind: "dir", trail }, query, dir: true };
+  return null;
+}
+function rebuild(newTarget, how) {
+  switch (how.kind) {
+    case "exact": return newTarget;
+    case "ext": return newTarget.slice(0, -how.ext.length);
+    case "jsts": return newTarget.slice(0, -how.from.length) + how.to;
+    case "index": return newTarget.slice(0, -how.index.length) + (how.trail ? "/" : "");
+    case "dir": return newTarget + (how.trail ? "/" : "");
+  }
+}
+const relSpec = (fromFile, toPath, trailing) => {
+  let r = path.posix.relative(path.posix.dirname(fromFile), toPath || ".");
+  if (r === "") r = ".";
+  if (!r.startsWith(".")) r = `./${r}`;
+  if (trailing && !r.endsWith("/")) r += "/";
+  return r;
+};
+const moduleOf = (p) => (p.startsWith("modules/") ? p.split("/")[1] : null);
+
+// Quoted strings that could be specifiers: './…', '../…', '@/…', '.', '..'
+const STRING = /(["'`])((?:\.{1,2}\/|@\/|\.{1,2}(?=["'`]))[^"'`\n\\$]*)\1/g;
+// Import positions (for the self-check).
+const IMPORT_POS = /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+|\brequire\s*\(\s*|\brequire\.resolve\s*\(\s*|\bnew\s+URL\s*\(\s*|@import\s+(?:url\(\s*)?|reference\s+path=)$/;
+
+// ---------------------------------------------------------------- passes
+function specifierPass(file, newFile, text, world, oldToNew, stats) {
+  const fileMoved = newFile !== file;
+  let out = "";
+  let last = 0;
+  for (const m of text.matchAll(STRING)) {
+    const [whole, q, spec] = m;
+    const before = text.slice(Math.max(0, m.index - 40), m.index);
+    const inNewUrl = /\bnew\s+URL\s*\(\s*$/.test(before);
+    const r = resolveSpec(world, file, spec, inNewUrl);
+    if (!r) continue;
+    let newTarget;
+    if (r.dir) {
+      if (!inNewUrl) continue; // "./" elsewhere is more likely a URL than a folder
+      newTarget = dirMap.get(r.target) ?? r.target;
+    } else newTarget = oldToNew.get(r.target) ?? r.target;
+    const targetMoved = newTarget !== r.target;
+    if (!targetMoved && !fileMoved) continue;
+    const wasAlias = spec.startsWith("@/");
+    if (wasAlias && !targetMoved) continue; // @/x of a file that stays: valid anywhere
+    const rebuilt = rebuild(newTarget, r.how);
+    let next;
+    if (wasAlias) next = `@/${rebuilt}`;
+    else {
+      const top = newFile.split("/")[0];
+      const keepRelative =
+        inNewUrl || PLAIN_NODE.test(newFile) || !BUNDLED_ROOTS.has(top) || (moduleOf(newFile) && moduleOf(newFile) === moduleOf(newTarget));
+      next = keepRelative ? (r.how.kind === "dir" ? relSpec(newFile, newTarget, r.how.trail) : relSpec(newFile, rebuilt, false)) : `@/${rebuilt}`;
+      if (r.how.kind === "index" && r.how.trail && keepRelative && !next.endsWith("/")) next += "/";
+    }
+    next += r.query;
+    if (next === spec) continue;
+    out += text.slice(last, m.index) + q + next + q;
+    last = m.index + whole.length;
+    stats.specifiers++;
+    if (VERBOSE) console.log(`  spec  ${newFile}: ${spec} → ${next}`);
+  }
+  return last ? out + text.slice(last) : text;
+}
+
+let dirMap = new Map();
+function buildDirMap(allFiles, moving) {
+  const out = new Map();
+  const dirs = new Set();
+  for (const f of moving.keys()) for (let d = path.posix.dirname(f); d !== "."; d = path.posix.dirname(d)) dirs.add(d);
+  for (const d of dirs) {
+    const below = allFiles.filter((f) => f.startsWith(`${d}/`));
+    if (!below.length || !below.every((f) => moving.has(f))) continue;
+    const first = below[0];
+    const nd = moving.get(first).slice(0, moving.get(first).length - (first.length - d.length));
+    if (below.every((f) => moving.get(f) === nd + f.slice(d.length))) out.set(d, nd);
+  }
+  return out;
+}
+
+// Path mentions: plain (lib/x.ts, ./lib/x, @/lib/x, /lib/x), escaped (lib\/x\.ts), segments ("lib", "x.ts").
+function buildPathTable(moving, world) {
+  const files = new Map(moving); // with extension
+  const stems = new Map(); // extensionless (lib/x for lib/x.ts), never a folder's name
+  const stemCount = new Map();
+  for (const f of moving.keys()) {
+    const m = f.match(/\.(tsx?|mjs|js)$/);
+    if (m) stemCount.set(f.slice(0, -m[0].length), (stemCount.get(f.slice(0, -m[0].length)) ?? 0) + 1);
+  }
+  for (const [f, t] of moving) {
+    const m = f.match(/\.(tsx?|mjs|js)$/);
+    const stem = m && f.slice(0, -m[0].length);
+    if (m && stemCount.get(stem) === 1 && !world.dirs.has(stem)) stems.set(stem, t.slice(0, -m[0].length));
+  }
+  return { files, stems, moving, world };
+}
+function longest(run, table, boundaryOk) {
+  for (let i = run.length; i > 0; i--) {
+    const key = run.slice(0, i);
+    if (table.has(key) && boundaryOk(run, i)) return key;
+  }
+  return null;
+}
+const RIGHT_OK = (run, i) => i === run.length ? true : run[i] === "/" || (run[i] === "." && !/[\w]/.test(run[i + 1] ?? ""));
+const PLAIN = /(?<![\w@.\-\/\\:])(@\/|\/|(?:\.{1,2}\/)*)((?:lib|components)\/[\w\-.\/]*)/g;
+const GLOB = /(?<![\w@.\-\/\\:])(@\/|\/|(?:\.{1,2}\/)*)((?:lib|components)\/(?:[\w\-.]+\/)*)([\w\-.]*)\*/g;
+const WRAPPED = /(?<![\w@.\-\/\\:])(@\/|\/|(?:\.{1,2}\/)*)((?:lib|components)\/(?:[\w\-.\/]*[\-\/])?)(\n[ \t]*(?:\/\/+|\*|#)?[ \t]*)([\w\-.\/]+)/g;
+const ESCAPED = /(?<![\w@\-])((?:lib|components)\\\/(?:[\w\-]|\\\.|\\\/)*)/g;
+const SEGMENTS = /(["'])(lib|components)\1((?:\s*,\s*(["'])[\w.\-]+\4)+)/g;
+
+function pathPass(file, text, table, stats) {
+  const { files, stems } = table;
+  const lookup = (run, prefix) => {
+    const f = longest(run, files, RIGHT_OK);
+    const d = longest(run, dirMap, (r, i) => i === r.length || r[i] === "/" || (r[i] === "." && !/[\w]/.test(r[i + 1] ?? "")));
+    const s = longest(run, stems, (r, i) => i === r.length || !/[\w\-.\/*]/.test(r[i]) || (r[i] === "." && !/[\w]/.test(r[i + 1] ?? "")));
+    const cands = [f && [f, files.get(f)], d && [d, dirMap.get(d)], s && [s, stems.get(s)]].filter(Boolean).sort((a, b) => b[0].length - a[0].length);
+    return cands[0] ?? null;
+  };
+  // Globs: lib/x*.ts moves when every file it names moves to one folder.
+  let changed = text.replace(GLOB, (whole, prefix, dir, start) => {
+    const d = dir.replace(/\/$/, "");
+    const named = [...table.world.set].filter((f) => path.posix.dirname(f) === d && path.posix.basename(f).startsWith(start));
+    const to = new Set(named.map((f) => table.moving.has(f) && path.posix.dirname(table.moving.get(f))));
+    if (!named.length || to.size !== 1 || to.has(false)) return whole;
+    stats.globs++;
+    if (VERBOSE) console.log(`  glob  ${file}: ${whole} → ${prefix}${[...to][0]}/${start}*`);
+    return `${prefix}${[...to][0]}/${start}*`;
+  });
+  // A path wrapped at a dash onto the next comment line: "lib/comment-\n// margin.ts".
+  changed = changed.replace(WRAPPED, (whole, prefix, run, sep, token) => {
+    const cand = run + token;
+    const f = longest(cand, files, RIGHT_OK);
+    if (!f || f.length <= run.length || f.slice(run.length).includes("/")) return whole;
+    const to = files.get(f);
+    stats.wrapped++;
+    if (VERBOSE) console.log(`  wrap  ${file}: ${f} → ${to}`);
+    return prefix + to.slice(0, to.length - (f.length - run.length)) + sep + token;
+  });
+  changed = changed.replace(PLAIN, (whole, prefix, run, offset, all) => {
+    if (all[offset + whole.length] === "*") return whole; // a glob that does not move as one
+    const hit = lookup(run, prefix);
+    if (!hit) return whole;
+    stats.paths++;
+    if (VERBOSE) console.log(`  path  ${file}: ${prefix}${hit[0]} → ${prefix}${hit[1]}`);
+    return prefix + hit[1] + run.slice(hit[0].length);
+  });
+  if (CODE.test(file)) {
+    changed = changed.replace(ESCAPED, (whole, run) => {
+      const plain = run.replace(/\\(.)/g, "$1");
+      const hit = lookup(plain, "");
+      if (!hit) return whole;
+      stats.escaped++;
+      if (VERBOSE) console.log(`  esc   ${file}: ${run} → ${hit[1]}`);
+      const esc = (s) => s.replace(/[./]/g, (c) => `\\${c}`);
+      return esc(hit[1]) + esc(plain.slice(hit[0].length));
+    });
+    changed = changed.replace(SEGMENTS, (whole, q, head, rest) => {
+      const segs = [head, ...[...rest.matchAll(/(["'])([\w.\-]+)\1/g)].map((m) => m[2])];
+      for (let k = segs.length; k >= 2; k--) {
+        const key = segs.slice(0, k).join("/");
+        const to = files.get(key) ?? dirMap.get(key);
+        if (!to) continue;
+        stats.segments++;
+        if (VERBOSE) console.log(`  seg   ${file}: ${key} → ${to}`);
+        const sep = rest.match(/^\s*,\s*/)[0];
+        return [...to.split("/"), ...segs.slice(k)].map((s) => q + s + q).join(sep);
+      }
+      return whole;
+    });
+  }
+  return changed;
+}
+
+// A sorted list of paths in a canonical JSON file stays sorted after the rewrite.
+function resortJson(file, before, after, stats) {
+  let a, b;
+  try { a = JSON.parse(before); b = JSON.parse(after); } catch { return after; }
+  if (before !== `${JSON.stringify(a, null, 2)}\n`) return after;
+  const sorted = (xs) => xs.every((x, i) => i === 0 || xs[i - 1] <= x);
+  const walk = (x, y) => {
+    if (Array.isArray(x) && Array.isArray(y)) {
+      if (x.length > 1 && x.every((v) => typeof v === "string") && sorted(x) && !sorted(y)) {
+        y.sort();
+        stats.resorted++;
+        if (VERBOSE) console.log(`  sort  ${file}: a list of ${y.length}`);
+      } else x.forEach((v, i) => walk(v, y[i]));
+    } else if (x && y && typeof x === "object" && typeof y === "object") for (const k of Object.keys(x)) walk(x[k], y[k]);
+  };
+  walk(a, b);
+  return `${JSON.stringify(b, null, 2)}\n`;
+}
+
+// ---------------------------------------------------------------- self-check
+function selfCheck(files, label) {
+  const world = makeWorld(files);
+  const bad = [];
+  for (const f of files) {
+    if (!CODE.test(f) || EXCLUDE.some((r) => r.test(f))) continue;
+    const text = readFileSync(f, "utf8");
+    for (const m of text.matchAll(STRING)) {
+      const before = text.slice(Math.max(0, m.index - 40), m.index);
+      if (!IMPORT_POS.test(before)) continue;
+      if (!resolveSpec(world, f, m[2], /new\s+URL\s*\(\s*$/.test(before))) bad.push(`${f}: ${m[2]}`);
+    }
+  }
+  console.log(`self-check (${label}): ${bad.length} unresolved relative/@/ specifiers in import positions`);
+  for (const b of bad) console.log(`  ${b}`);
+  return bad;
+}
+
+// ---------------------------------------------------------------- main
+const files = tracked();
+if (CHECK_ONLY) process.exit(selfCheck(files, "current tree").length ? 1 : 0);
+if (CATCH_UP) {
+  // Path mentions of files moved by earlier runs (e.g. before the tool learnt a form).
+  const assigned = JSON.parse(readFileSync(MAP_FILE, "utf8"));
+  const full = new Map();
+  for (const [k, mod] of Object.entries(assigned)) {
+    const t = targetOf(k, mod);
+    if (!existsSync(k) && existsSync(t)) full.set(k, t);
+  }
+  dirMap = buildDirMap([...full.keys()], full);
+  const table = buildPathTable(full, makeWorld([...full.keys()]));
+  const stats = { specifiers: 0, paths: 0, globs: 0, wrapped: 0, escaped: 0, segments: 0, resorted: 0 };
+  const changedFiles = [];
+  for (const f of files) {
+    if (EXCLUDE.some((r) => r.test(f)) || !TEXT.test(f)) continue;
+    const text = readFileSync(f, "utf8");
+    if (text.includes("\0")) continue;
+    let next = pathPass(f, text, table, stats);
+    if (next !== text && f.endsWith(".json")) next = resortJson(f, text, next, stats);
+    if (next === text) continue;
+    changedFiles.push(f);
+    if (!DRY) writeFileSync(f, next);
+  }
+  console.log(`catch-up: ${stats.paths} plain, ${stats.globs} globs, ${stats.wrapped} wrapped, ${stats.escaped} escaped, ${stats.segments} segments in ${changedFiles.length} files${DRY ? " (dry run)" : ""}`);
+  if (!DRY && changedFiles.length) execFileSync("git", ["add", "--pathspec-from-file=-", "--pathspec-file-nul"], { input: changedFiles.join("\0") });
+  process.exit(0);
+}
+const { map, problems, unmapped, ambiguous, shadow } = buildMap(files);
+console.log(`map: ${map.size} files under lib/ and components/ still to place (of ${map.size} tracked there)`);
+for (const u of unmapped) console.log(`  unmapped: ${u}`);
+for (const a of ambiguous) console.log(`  warning: ${a}`);
+for (const s of shadow) console.log(`  warning: ${s}`);
+if (problems.length) {
+  for (const p of problems) console.error(`  ERROR: ${p}`);
+  die(`${problems.length} problem(s) in the full map – nothing moved`);
+}
+if (!ALL && !selected.size) die("name the module(s) to move, or --all");
+const mods = new Set([...map.values()].map((v) => v.mod));
+for (const m of selected) if (!mods.has(m) && !existsSync(`modules/${m}`)) die(`unknown module "${m}"`);
+const moving = new Map([...map].filter(([, v]) => ALL || selected.has(v.mod)).map(([k, v]) => [k, v.to]));
+console.log(`moving ${moving.size} file(s) of ${ALL ? "all modules" : [...selected].join(", ")}`);
+if (!moving.size) {
+  console.log("nothing to move (already done?)");
+  selfCheck(files, "current tree");
+  process.exit(0);
+}
+dirMap = buildDirMap(files, moving);
+const world = makeWorld(files);
+const table = buildPathTable(moving, world);
+const stats = { specifiers: 0, paths: 0, globs: 0, wrapped: 0, escaped: 0, segments: 0, resorted: 0, filesChanged: 0 };
+const writes = new Map(); // final path → content
+for (const f of files) {
+  if (EXCLUDE.some((r) => r.test(f)) || !TEXT.test(f)) continue;
+  const text = readFileSync(f, "utf8");
+  if (text.includes("\0")) continue;
+  const nf = moving.get(f) ?? f;
+  let next = CODE.test(f) ? specifierPass(f, nf, text, world, moving, stats) : text;
+  next = pathPass(f, next, table, stats);
+  if (next !== text && f.endsWith(".json")) next = resortJson(f, text, next, stats);
+  if (next !== text) {
+    writes.set(nf, next);
+    stats.filesChanged++;
+  }
+}
+// Template-literal paths that the tool cannot follow (checked on the rewritten text).
+const dynamic = [];
+const movedKeys = [...moving.keys(), ...dirMap.keys()];
+for (const f of files) {
+  if (!CODE.test(f) || EXCLUDE.some((r) => r.test(f))) continue;
+  const nf = moving.get(f) ?? f;
+  const text = writes.get(nf) ?? readFileSync(f, "utf8");
+  for (const m of text.matchAll(/`((?:\.{1,2}\/|@\/)[^`\n$?]*)[?$][^`\n]*`/g)) {
+    if (!m[0].includes("${")) continue;
+    const p = m[1].startsWith("@/") ? m[1].slice(2) : path.posix.join(path.posix.dirname(f), m[1]);
+    const stale = movedKeys.some((k) => p === k || p.startsWith(`${k}/`) || (p.length > 4 && k.startsWith(p)));
+    if (stale || (nf !== f && !m[1].startsWith("@/"))) dynamic.push(`${nf}: ${m[0]}`);
+  }
+}
+// Extensionless mentions (lib/x without .ts) are not rewritten: report them.
+const residual = [];
+{
+  const stems = [...moving.keys()].map((k) => k.replace(/\.(tsx?|mjs|js)$/, "")).filter((s) => !dirMap.has(s));
+  const esc = (x) => x.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
+  const re = stems.length ? new RegExp(`(?<![\\w@.\\-/])(?:\\.{1,2}/)*(${stems.map(esc).join("|")})(?![\\w\\-/]|\\.\\w)`, "g") : null;
+  if (re) for (const f of files) {
+    if (EXCLUDE.some((r) => r.test(f)) || !TEXT.test(f)) continue;
+    const nf = moving.get(f) ?? f;
+    const text = writes.get(nf) ?? readFileSync(f, "utf8");
+    if (text.includes("\0")) continue;
+    for (const m of text.matchAll(re)) residual.push(`${nf}:${text.slice(0, m.index).split("\n").length}: ${m[0]}`);
+  }
+}
+console.log(`planned: ${moving.size} moves; ${stats.specifiers} specifiers, ${stats.paths} plain paths, ${stats.globs} globs, ${stats.wrapped} wrapped, ${stats.escaped} regex-escaped paths, ${stats.segments} path segments, ${stats.resorted} JSON lists re-sorted; ${stats.filesChanged} files with changed contents`);
+if (dynamic.length) for (const d of dynamic) console.log(`  warning: template path (not rewritten): ${d}`);
+for (const r of residual) console.log(`  note: extensionless mention left as is: ${r}`);
+console.log(`folders moved whole: ${[...dirMap].map(([a, b]) => `${a} → ${b}`).join(", ") || "none"}`);
+if (DRY || VERBOSE) for (const [a, b] of moving) console.log(`  mv ${a} → ${b}`);
+if (DRY) process.exit(0);
+
+const baseline = selfCheck(files, "before the move (baseline)");
+// Apply: renames (= git mv), then the rewritten contents, then stage.
+for (const [a, b] of moving) {
+  mkdirSync(path.dirname(b), { recursive: true });
+  if (existsSync(b)) die(`refusing to overwrite ${b}`);
+  renameSync(a, b);
+}
+// Folders left empty by the renames go too.
+for (const a of moving.keys())
+  for (let d = path.dirname(a); d !== "."; d = path.dirname(d)) {
+    try { rmdirSync(d); } catch { break; }
+  }
+for (const [f, content] of writes) writeFileSync(f, content);
+const stage = [...moving.keys(), ...moving.values(), ...writes.keys()];
+execFileSync("git", ["add", "-A", "--pathspec-from-file=-", "--pathspec-file-nul"], { input: stage.join("\0") });
+const after = tracked();
+const bad = selfCheck(after, "after the move");
+if (bad.length > baseline.length) die("the move left unresolved specifiers");
+console.log("done");

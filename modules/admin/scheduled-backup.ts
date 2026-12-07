@@ -1,0 +1,223 @@
+// Scheduled backups: once a day a consistent copy of the database (VACUUM
+// INTO; on PostgreSQL pg_dump, modules/admin/backup-copy.ts). With S3 it goes to <prefix>/backups/ in the bucket, where the
+// uploads are mirrored anyway; without S3 to backups/ in the data folder.
+// The newest N copies are kept. Complements Litestream (continuous but
+// only for the database) and the manual instance backup.
+// With FLOWPLAN_ENCRYPTION_KEY the copy is encrypted (flowplan-….sqlite.enc,
+// modules/platform/encryption.ts), in the bucket and in the data folder alike. Daily, or
+// hourly when Litestream is off and the encrypted copies replace it.
+// An SFTP server (modules/admin/sftp-backup.ts, #128) receives the same copy as well.
+// Files deleted here stay in the bucket under .deleted/uploads/ as long as a
+// kept backup may refer to them (modules/admin/deleted-uploads.ts).
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { moveFile } from "./move-file";
+import { resolve } from "node:path";
+import { one, run } from "@/modules/platform/db";
+import { instanceSettings } from "./instance-settings";
+import { bucketFetch, storageConfig } from "@/modules/files/storage";
+import { lastMarkdownExport, runMarkdownExports } from "./scheduled-markdown-export";
+import { encryptionEnabled } from "@/modules/platform/encryption";
+import { backupName, beyondKeep, copyPath, databaseCopy } from "./backup-copy";
+import { DELETED_UPLOADS, oldestBackup, parseDeleted, purgeable } from "./deleted-uploads";
+import { sendToSftp, sftpBackupActive, sftpBackupStatus } from "./sftp-backup";
+import { runDueSpaceGitExports } from "@/modules/import-export/space-git-export";
+import { firstAccount } from "@/modules/auth/local-auth";
+import { leaderDuty } from "@/modules/platform/cluster/leader";
+import { workersPaused } from "./instance-read-only";
+
+const dataDir = () => resolve(/*turbopackIgnore: true*/ process.env.FLOWPLAN_DATA_DIR || "./data");
+const DAY_MS = 86400_000;
+const HOUR_MS = 3600_000;
+// Plain and encrypted copies count alike when old ones are removed, SQLite
+// copies and pg_dump archives as well (they sort by time all the same).
+const BACKUP_NAME = /flowplan-[\d-]+\.(sqlite|dump)(\.enc)?$/;
+
+export type BackupRun = { at: number; target: "s3" | "local"; name: string; bytes: number; error: string | null };
+
+async function lastRun(): Promise<BackupRun | null> {
+  const row = await one<{ value: string }>("SELECT value FROM instance_state WHERE key='scheduledBackup'");
+  return row ? (JSON.parse(row.value) as BackupRun) : null;
+}
+// The last runs, newest last (the start page's backup chart): the outcome
+// and size of each, no more – kept next to the last run in instance_state.
+export const BACKUP_RUNS_KEEP = 30;
+export async function backupRuns(): Promise<BackupRun[]> {
+  const row = await one<{ value: string }>("SELECT value FROM instance_state WHERE key='scheduledBackupRuns'");
+  try {
+    const runs = row ? (JSON.parse(row.value) as BackupRun[]) : [];
+    if (Array.isArray(runs) && runs.length) return runs;
+  } catch {}
+  // Before this version only the last run was kept.
+  const last = await lastRun();
+  return last ? [last] : [];
+}
+async function remember(result: BackupRun) {
+  const runs = [...(await backupRuns()).filter((r) => r.at !== result.at), result].sort((a, b) => a.at - b.at).slice(-BACKUP_RUNS_KEEP);
+  await run(
+    "INSERT INTO instance_state(key,value) VALUES('scheduledBackup',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+    JSON.stringify(result),
+  );
+  await run(
+    "INSERT INTO instance_state(key,value) VALUES('scheduledBackupRuns',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+    JSON.stringify(runs.map(({ at, target, name, bytes, error }) => ({ at, target, name, bytes, error }))),
+  );
+}
+
+// All keys under a prefix (1000 per page).
+async function listBucket(prefix: string) {
+  const keys: string[] = [];
+  let token = "";
+  for (let page = 0; page < 1000; page++) {
+    const response = await bucketFetch(
+      `?list-type=2&prefix=${encodeURIComponent(prefix)}${token ? `&continuation-token=${encodeURIComponent(token)}` : ""}`,
+      { method: "GET" },
+    );
+    if (!response.ok) throw new Error(`Liste der Sicherungen: HTTP ${response.status}`);
+    const xml = await response.text();
+    keys.push(...[...xml.matchAll(/<Key>([^<]+)<\/Key>/g)].map((m) => m[1]));
+    token = /<IsTruncated>true<\/IsTruncated>/.test(xml) ? (/<NextContinuationToken>([^<]+)<\/NextContinuationToken>/.exec(xml)?.[1] ?? "") : "";
+    if (!token) break;
+  }
+  return keys;
+}
+
+// Delayed deletion in the bucket (modules/admin/deleted-uploads.ts, modules/files/storage.ts
+// moves deleted files to .deleted/uploads/): removes the copies moved before
+// the oldest kept backup – and at least a day ago, Litestream's history in
+// the same bucket reaches that far back – and those of files that are back.
+async function purgeDeleted(prefix: string, oldest: number | null, now: number) {
+  let purged = 0;
+  for (const key of await listBucket(`${prefix}${DELETED_UPLOADS}/`)) {
+    const copy = parseDeleted(key.slice(`${prefix}${DELETED_UPLOADS}/`.length));
+    if (!copy) continue;
+    const back = !!(await one("SELECT 1 FROM files WHERE id=?", copy.file)) && !(await one("SELECT 1 FROM storage_queue WHERE key=?", copy.file));
+    if (!back && !(purgeable(copy, oldest) && copy.at < now - DAY_MS)) continue;
+    const response = await bucketFetch(key.slice(prefix.length), { method: "DELETE" });
+    if (response.ok || response.status === 404) purged++;
+  }
+  return purged;
+}
+
+// The message with its cause: "fetch failed" alone hides the reset, TLS or
+// timeout below it (#518).
+export function errorText(error: unknown): string {
+  const message = String((error as Error)?.message || error);
+  const cause = (error as { cause?: unknown })?.cause;
+  if (!cause) return message;
+  const detail = String((cause as Error)?.message || (cause as { code?: string })?.code || cause);
+  return detail && !message.includes(detail) ? `${message}: ${detail}` : message;
+}
+
+export async function runScheduledBackup(now = Date.now()): Promise<BackupRun> {
+  const keep = Math.max(1, (await instanceSettings()).backupKeep ?? 14);
+  let name = backupName(now, false);
+  const copy = copyPath();
+  const config = storageConfig();
+  let result: BackupRun;
+  let made: Awaited<ReturnType<typeof databaseCopy>> | null = null;
+  try {
+    made = await databaseCopy(now, copy);
+    name = made.name;
+    const { encrypted, bytes } = made;
+    if (config) {
+      const response = await bucketFetch(`backups/${name}`, {
+        method: "PUT",
+        body: new Uint8Array(readFileSync(copy)),
+        headers: { "Content-Type": encrypted || made.format === "pg_dump" ? "application/octet-stream" : "application/vnd.sqlite3" },
+      });
+      if (!response.ok) throw new Error(`Hochladen: HTTP ${response.status}`);
+      const prefix = config.prefix ? `${config.prefix}/` : "";
+      const keys = (await listBucket(`${prefix}backups/`)).filter((k) => BACKUP_NAME.test(k));
+      const old = beyondKeep(keys, keep);
+      for (const key of old) await bucketFetch(key.slice(prefix.length), { method: "DELETE" });
+      // Not a failed backup when this does not work; the next run tries again.
+      await purgeDeleted(prefix, oldestBackup(keys.filter((k) => !old.includes(k))), now).catch((error) =>
+        console.error("Gelöschte Dateien im Bucket aufräumen fehlgeschlagen", (error as Error)?.message),
+      );
+      result = { at: now, target: "s3", name, bytes, error: null };
+    } else {
+      const folder = resolve(dataDir(), "backups");
+      mkdirSync(folder, { recursive: true });
+      // A copy, not a move, when the SFTP target below still sends this one.
+      // A move that also works onto a mounted share (#161).
+      ((await sftpBackupActive()) ? copyFileSync : moveFile)(copy, resolve(folder, name));
+      for (const file of beyondKeep(readdirSync(folder).filter((f) => BACKUP_NAME.test(f)), keep)) rmSync(resolve(folder, file));
+      result = { at: now, target: "local", name, bytes, error: null };
+    }
+  } catch (error) {
+    result = { at: now, target: config ? "s3" : "local", name, bytes: 0, error: errorText(error).slice(0, 300) };
+  }
+  try {
+    await remember(result);
+    // The same copy also goes to the SFTP server when one is set up; its
+    // outcome is recorded on its own (modules/admin/sftp-backup.ts).
+    if (made && existsSync(copy) && await sftpBackupActive()) await sendToSftp(made, now);
+  } finally {
+    if (existsSync(copy)) rmSync(copy);
+  }
+  return result;
+}
+
+export async function scheduledBackupStatus() {
+  const settings = await instanceSettings();
+  return {
+    enabled: settings.backupSchedule !== false,
+    hourly: settings.backupInterval === "hourly",
+    encrypted: (() => {
+      try {
+        return encryptionEnabled();
+      } catch {
+        return false;
+      }
+    })(),
+    keep: settings.backupKeep ?? 14,
+    target: storageConfig() ? ("s3" as const) : ("local" as const),
+    last: await lastRun(),
+    // The additional SFTP target (modules/admin/sftp-backup.ts).
+    sftp: await sftpBackupStatus(),
+  };
+}
+
+const runtime = globalThis as unknown as { flowplanBackupTimer?: ReturnType<typeof setInterval>; flowplanBackupBusy?: boolean };
+// Checks every 10 minutes whether the next backup is due.
+export function startBackupWorker() {
+  if (runtime.flowplanBackupTimer) return;
+  const backupDue = async () => {
+    const status = await scheduledBackupStatus();
+    if (!status.enabled) return false;
+    // Not before the first account: a new instance pointed at the bucket of
+    // an old one would put its empty copy next to the old backups – as the
+    // newest, the one the setup restore picks – and push one of them out of
+    // the kept ones.
+    if (await firstAccount()) return false;
+    if (status.last && Date.now() - status.last.at < (status.hourly ? HOUR_MS - 5 * 60_000 : DAY_MS) && !status.last.error) return false;
+    return !(status.last?.error && Date.now() - status.last.at < 3600_000);
+  };
+  const tick = () => leaderDuty("scheduled-backup", round);
+  const round = async () => {
+    // Cluster mode: the leader only (modules/platform/cluster/leader.ts).
+    if (runtime.flowplanBackupBusy || (await workersPaused())) return;
+    runtime.flowplanBackupBusy = true;
+    try {
+      if (await backupDue()) {
+        await runScheduledBackup();
+        // The readable copy (Markdown, optionally into Git) comes along, once
+        // a day also with hourly backups.
+        const exported = await lastMarkdownExport();
+        if (!exported || Date.now() - exported >= DAY_MS - 30 * 60_000)
+          await runMarkdownExports().catch((error) => console.error("Markdown export failed", error));
+      }
+      // The Git export of spaces whose interval has passed, also when
+      // backups are off (modules/import-export/space-git-export.ts).
+      await runDueSpaceGitExports().catch((error) => console.error("Space Git export failed", error));
+    } catch (error) {
+      // Nothing here may become an unhandled rejection of the interval.
+      console.error("Scheduled backup check failed", error);
+    } finally {
+      runtime.flowplanBackupBusy = false;
+    }
+  };
+  runtime.flowplanBackupTimer = setInterval(() => void tick(), 10 * 60_000);
+  runtime.flowplanBackupTimer.unref?.();
+  setTimeout(() => void tick(), 60_000).unref?.();
+}

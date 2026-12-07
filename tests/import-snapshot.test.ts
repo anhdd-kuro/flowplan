@@ -18,12 +18,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as Y from "yjs";
 import { yDocToProsemirrorJSON } from "y-prosemirror";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-import-snapshot-"));
-const { all, run, id } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { bootstrap } = await import("../lib/api");
-const { importFromSource } = await import("../lib/importers");
+const { all, run, id } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { bootstrap } = await import("../modules/platform/api");
+const { importFromSource } = await import("../modules/import-export/importers");
 const { vaultZip } = await import("./helpers/obsidian-vault");
 
 const SNAPSHOT = join(import.meta.dirname, "fixtures", "import", "obsidian-synthetic.snapshot.json");

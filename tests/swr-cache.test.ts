@@ -1,9 +1,9 @@
-// The cache of recently loaded pages (lib/swr-cache.ts): keys and versions,
+// The cache of recently loaded pages (modules/shared/swr-cache.ts): keys and versions,
 // invalidation, one person at a time (sign-out and another account empty
 // it), encrypted pages never written to storage, journals never kept.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createSwrCache, pageCachePolicy, pageKey, recordCachePolicy, rowKey, STORAGE_PREFIX } from "../lib/swr-cache";
+import { createSwrCache, pageCachePolicy, pageKey, recordCachePolicy, rowKey, STORAGE_PREFIX } from "../modules/shared/swr-cache";
 
 function memoryStorage() {
   const map = new Map<string, string>();

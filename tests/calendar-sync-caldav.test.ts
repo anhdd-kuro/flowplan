@@ -1,28 +1,28 @@
-// Calendar sync with CalDAV servers (#460, lib/calendar-sync.ts and
-// lib/caldav-client.ts) against the local mock in tests/caldav-server-mock.ts:
+// Calendar sync with CalDAV servers (#460, modules/calendar/calendar-sync.ts and
+// modules/calendar/caldav-client.ts) against the local mock in tests/caldav-server-mock.ts:
 // connecting with discovery, sync-collection and ctag/etag, If-Match /
 // If-None-Match, conflicts, rejected credentials. Real requests through the
 // SSRF-safe transport, to 127.0.0.1 only (FLOWPLAN_CALDAV_ALLOW_PRIVATE).
-import { nowText } from "../lib/db-driver/dialect";
+import { nowText } from "../modules/platform/db-driver/dialect";
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomBytes } from "node:crypto";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 import { Temporal } from "@js-temporal/polyfill";
 import { CalDavMock } from "./caldav-server-mock";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-calendar-caldav-"));
 process.env.APP_URL = "https://flowplan.test";
 process.env.FLOWPLAN_CALDAV_ALLOW_PRIVATE = "true";
-const { id, run, one, all } = await import("../lib/db");
-const { command, database, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { openSecret } = await import("../lib/secret-box");
-const sync = await import("../lib/calendar-sync");
-const client = await import("../lib/caldav-client");
+const { id, run, one, all } = await import("../modules/platform/db");
+const { command, database, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { openSecret } = await import("../modules/platform/secret-box");
+const sync = await import("../modules/calendar/calendar-sync");
+const client = await import("../modules/calendar/caldav-client");
 
 // No waiting between retries.
 sync.calendarSyncTesting({ sleep: async () => {} });

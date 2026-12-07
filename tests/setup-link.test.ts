@@ -1,4 +1,4 @@
-// The setup link (#839, lib/feature-assistant/setup-link.ts), pure – the
+// The setup link (#839, modules/feature-modules/feature-assistant/setup-link.ts), pure – the
 // format a static website (#840) builds without a server:
 //   - round trip: every level, every block, every setting, every answer and
 //     each source come back as written; the wire form leaves out what is
@@ -18,11 +18,11 @@
 //     questions and answers are left out with a note each; an unknown
 //     source is not shown;
 //   - the fragment: "#setup?config=…" read, other fragments are no setup
-//     link; the sign-in keeps "/#setup?config=v1.…" (lib/page-location.ts
+//     link; the sign-in keeps "/#setup?config=v1.…" (modules/documents/page-location.ts
 //     loginReturnPath) and nothing else that looks like it;
 //   - a person's part: only "default-hidden" links, only hiding, with what
 //     needs a block, blocks off above left alone;
-//   - the administrator's start (lib/feature-assistant/apply.ts linkStart):
+//   - the administrator's start (modules/feature-modules/feature-assistant/apply.ts linkStart):
 //     the cards from the link, the target from its level, the protective
 //     settings as unticked lines – confirmedSettings sends nothing before a
 //     tick; the reasons from the link's answers where they agree;
@@ -32,9 +32,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { FEATURE_MODULES, type FeatureModule } from "../lib/feature-modules";
-import { QUESTIONS } from "../lib/feature-assistant/questions";
-import { confirmedSettings, exportedConfig, linkStart, protectiveChecklist } from "../lib/feature-assistant";
+import { FEATURE_MODULES, type FeatureModule } from "../modules/feature-modules/feature-modules";
+import { QUESTIONS } from "../modules/feature-modules/feature-assistant/questions";
+import { confirmedSettings, exportedConfig, linkStart, protectiveChecklist } from "../modules/feature-modules/feature-assistant";
 import {
   MAX_SETUP_CODE,
   SETUP_LINK_PREFIX,
@@ -47,8 +47,8 @@ import {
   setupLink,
   setupSettingsFile,
   type SetupConfig,
-} from "../lib/feature-assistant/setup-link";
-import { loginReturnPath } from "../lib/page-location";
+} from "../modules/feature-modules/feature-assistant/setup-link";
+import { loginReturnPath } from "../modules/documents/page-location";
 
 // The code of any JSON, as a tampered or foreign link would carry it.
 const raw = (value: unknown, prefix = SETUP_LINK_PREFIX) => prefix + Buffer.from(typeof value === "string" ? value : JSON.stringify(value), "utf8").toString("base64url");

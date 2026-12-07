@@ -10,7 +10,7 @@ import * as Y from "yjs";
 
 keepInstanceAi();
 
-// AI on whiteboards (components/whiteboard/ai-panel.tsx) against a mock
+// AI on whiteboards (modules/whiteboards/ui/ai-panel.tsx) against a mock
 // OpenAI-compatible provider: notes grouped by theme (one undo step), a
 // summary page, a mind map from a description, cancelling a slow request,
 // and notes → database records (with "Mit KI aufteilen") that a second

@@ -2,19 +2,19 @@
 // Mermaid and PlantUML import, prototype links, timelines and their export.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import type { WhiteboardItem } from "../lib/whiteboard-model";
-import { itemText } from "../lib/whiteboard-model";
-import { connectorEnds, markerProps, markerSvg } from "../lib/whiteboard-connector-markers";
-import { markerKinds, cleanDiagramFields, linkTarget, parseTimeline, publicTimeline, remapLink } from "../lib/whiteboard-diagram-model";
-import { drawLibraryShape, libraryDraft, libraryShapeSvg, libraryShapes, librarySetOrder, searchLibrary, compartments } from "../lib/whiteboard-shapes-library";
-import { autoLayoutItems, layeredLayout } from "../lib/whiteboard-autolayout";
-import { boardToMermaid, detectDiagramSource, importDiagram, parseDiagramText, DiagramImportError, DIAGRAM_LIMITS } from "../lib/whiteboard-diagram-import";
-import { followLink, frameContents, hotspots, prototypeFrames, startFrame } from "../lib/whiteboard-prototype";
-import { boundPatch, boundTimeline, changeBar, daysFor, defaultTimeline, isoWeek, laneAt, timelineColumns, timelineLayout, timelineSvg } from "../lib/whiteboard-timeline";
-import { placeDrafts } from "../lib/whiteboard-import";
-import { whiteboardSvg, type WhiteboardSvgContext } from "../lib/whiteboard-svg";
-import { dateDay } from "../lib/database-timeline";
-import type { Field, Row } from "../lib/types";
+import type { WhiteboardItem } from "../modules/whiteboards/whiteboard-model";
+import { itemText } from "../modules/whiteboards/whiteboard-model";
+import { connectorEnds, markerProps, markerSvg } from "../modules/whiteboards/whiteboard-connector-markers";
+import { markerKinds, cleanDiagramFields, linkTarget, parseTimeline, publicTimeline, remapLink } from "../modules/whiteboards/whiteboard-diagram-model";
+import { drawLibraryShape, libraryDraft, libraryShapeSvg, libraryShapes, librarySetOrder, searchLibrary, compartments } from "../modules/whiteboards/whiteboard-shapes-library";
+import { autoLayoutItems, layeredLayout } from "../modules/whiteboards/whiteboard-autolayout";
+import { boardToMermaid, detectDiagramSource, importDiagram, parseDiagramText, DiagramImportError, DIAGRAM_LIMITS } from "../modules/whiteboards/whiteboard-diagram-import";
+import { followLink, frameContents, hotspots, prototypeFrames, startFrame } from "../modules/whiteboards/whiteboard-prototype";
+import { boundPatch, boundTimeline, changeBar, daysFor, defaultTimeline, isoWeek, laneAt, timelineColumns, timelineLayout, timelineSvg } from "../modules/whiteboards/whiteboard-timeline";
+import { placeDrafts } from "../modules/whiteboards/whiteboard-import";
+import { whiteboardSvg, type WhiteboardSvgContext } from "../modules/whiteboards/whiteboard-svg";
+import { dateDay } from "../modules/databases/database-timeline";
+import type { Field, Row } from "../modules/shared/types";
 
 const de = (a: string) => a;
 const item = (props: Partial<WhiteboardItem> & { id: string; type: WhiteboardItem["type"] }): WhiteboardItem =>

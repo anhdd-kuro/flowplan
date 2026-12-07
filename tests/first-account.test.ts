@@ -6,8 +6,8 @@ import { join } from "node:path";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-first-account-"));
 process.env.APP_URL = "https://flowplan.example.test";
 delete process.env.FLOWPLAN_SETUP_TOKEN;
-const { all } = await import("../lib/db");
-const auth = await import("../lib/local-auth");
+const { all } = await import("../modules/platform/db");
+const auth = await import("../modules/auth/local-auth");
 
 test("without a setup token on a public address the setup is flagged", async () => {
   assert.equal(await auth.firstAccount(), true);

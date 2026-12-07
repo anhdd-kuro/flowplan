@@ -41,7 +41,7 @@ Object.assign(globalThis, {
 const React = await import("react");
 const { act } = React;
 const { createRoot } = await import("react-dom/client");
-const { MovePageDialog } = await import("../components/move-page-dialog");
+const { MovePageDialog } = await import("../modules/documents/ui/move-page-dialog");
 
 const page = (id: string, title: string, extra: Record<string, unknown> = {}) =>
   ({ id, title, space_id: "s1", parent_id: null, parent_row_id: null, kind: "document", position: 0, deleted_at: null, ...extra }) as never;

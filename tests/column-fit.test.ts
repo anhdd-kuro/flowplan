@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { fitColumnWidth, headerMenuOptions, sortByColumn } from "../lib/column-fit";
-import { COLUMN_MAX, COLUMN_MIN } from "../lib/column-widths";
+import { fitColumnWidth, headerMenuOptions, sortByColumn } from "../modules/databases/column-fit";
+import { COLUMN_MAX, COLUMN_MIN } from "../modules/databases/column-widths";
 
 // The menu of a table column's header (#796).
 

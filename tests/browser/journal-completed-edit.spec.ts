@@ -2,7 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 
 // #249: a task ticked off and then reworded in the editor stays in
 // "An diesem Tag erledigt" below the journal day – with its new text. The
-// editor gives the task a block id; the done log follows it (lib/doc-tasks.ts).
+// editor gives the task a block id; the done log follows it (modules/tasks/doc-tasks.ts).
 
 const origin = process.env.TEST_BASE_URL || "http://127.0.0.1:3000";
 const localDay = () => {

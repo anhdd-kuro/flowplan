@@ -1,5 +1,5 @@
-// Editing and deleting page and record comments (#450, lib/api.ts
-// comment.edit / comment.delete), as text comments (lib/inline-comments.ts
+// Editing and deleting page and record comments (#450, modules/platform/api.ts
+// comment.edit / comment.delete), as text comments (modules/comments/inline-comments.ts
 // thread.edit / thread.deleteMessage): only the author, with the version
 // they saw; `body` follows the formatted content; files the comment no
 // longer has go to the file trash; newly mentioned people are notified,
@@ -10,15 +10,15 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity, Page } from "../lib/types";
+import type { Identity, Page } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-comment-edit-"));
-const { one, all, run, id } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, pageData } = await import("../lib/api");
-const { storeUpload } = await import("../lib/page-upload");
-const { searchWorkspace } = await import("../lib/search-index");
-const { commandOverlay } = await import("../lib/optimistic-commands");
-const { englishMessage } = await import("../lib/i18n-errors");
+const { one, all, run, id } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, pageData } = await import("../modules/platform/api");
+const { storeUpload } = await import("../modules/files/page-upload");
+const { searchWorkspace } = await import("../modules/search/search-index");
+const { commandOverlay } = await import("../modules/app-shell/optimistic-commands");
+const { englishMessage } = await import("../modules/i18n/i18n-errors");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();

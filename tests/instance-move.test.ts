@@ -1,5 +1,5 @@
-// Instance move (lib/instance-move.ts, lib/instance-move-pull.ts,
-// lib/instance-read-only.ts, app/api/move): the move token's life, the
+// Instance move (modules/admin/instance-move.ts, modules/admin/instance-move-pull.ts,
+// modules/admin/instance-read-only.ts, app/api/move): the move token's life, the
 // token-only endpoints, the resumable transfer with checksums, the
 // configuration report (names and keyed hashes only), read-only mode,
 // apply on restart, and internal addresses.
@@ -12,22 +12,22 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import type { AddressInfo } from "node:net";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 const dir = mkdtempSync(join(tmpdir(), "flowplan-instance-move-"));
 process.env.FLOWPLAN_DATA_DIR = dir;
 process.env.APP_URL = "https://old.example.test";
-const { run, one, id } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap } = await import("../lib/api");
-const move = await import("../lib/instance-move");
-const pull = await import("../lib/instance-move-pull");
-const { readOnlyRefusal, readOnlyState, MOVE_KEY } = await import("../lib/instance-read-only");
-const { checkOrigin, HttpError, hash } = await import("../lib/auth");
-const { applyPendingRestore } = await import("../lib/instance-restore-apply");
-const { hashPassword } = await import("../lib/local-auth");
+const { run, one, id } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap } = await import("../modules/platform/api");
+const move = await import("../modules/admin/instance-move");
+const pull = await import("../modules/admin/instance-move-pull");
+const { readOnlyRefusal, readOnlyState, MOVE_KEY } = await import("../modules/admin/instance-read-only");
+const { checkOrigin, HttpError, hash } = await import("../modules/auth/auth");
+const { applyPendingRestore } = await import("../modules/admin/instance-restore-apply");
+const { hashPassword } = await import("../modules/auth/local-auth");
 const route = await import("../app/api/move/[...path]/handler");
-const { handleCalDav } = await import("../lib/caldav");
+const { handleCalDav } = await import("../modules/calendar/caldav");
 
 async function admin(name = "admin"): Promise<Identity> {
   const uid = id();
@@ -339,8 +339,8 @@ test("read-only mode refuses changes with 423 and lets reads and sign-in through
 });
 
 test("background workers pause while the instance is read-only", async () => {
-  const { workersPaused } = await import("../lib/instance-read-only");
-  const { flushWebhooks } = await import("../lib/webhooks");
+  const { workersPaused } = await import("../modules/admin/instance-read-only");
+  const { flushWebhooks } = await import("../modules/notifications/webhooks");
   const hook = id(),
     delivery = id();
   await run("INSERT INTO webhooks(id,workspace_id,url,events,secret,created_at) VALUES(?,?,?,?,?,?)", hook, wid, "https://hooks.example.test/x", "[]", "dummy-secret", Date.now());

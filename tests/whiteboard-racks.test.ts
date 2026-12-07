@@ -3,9 +3,9 @@
 // JSON export and import, the NetBox mapping and the drawings.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import type { WhiteboardItem } from "../lib/whiteboard-model";
-import { connectorPoint, itemText } from "../lib/whiteboard-model";
-import { connectorGeometry } from "../lib/whiteboard-geometry";
+import type { WhiteboardItem } from "../modules/whiteboards/whiteboard-model";
+import { connectorPoint, itemText } from "../modules/whiteboards/whiteboard-model";
+import { connectorGeometry } from "../modules/whiteboards/whiteboard-geometry";
 import {
   RACK_HEADER,
   RACK_U,
@@ -38,15 +38,15 @@ import {
   sourceLoads,
   RackJsonError,
   type DeviceData,
-} from "../lib/whiteboard-rack";
-import { deviceTemplates, rackItem, templateDevice, deviceItem } from "../lib/whiteboard-rack-library";
-import { netboxBase, fetchNetbox } from "../lib/whiteboard-rack-server";
-import { netboxCableType, netboxKind, netboxPortType, netboxToRacks } from "../lib/whiteboard-rack-netbox";
-import { deviceSvg, rackContext, rackSvg } from "../lib/whiteboard-rack-svg";
-import { whiteboardSvg } from "../lib/whiteboard-svg";
-import { placeDrafts } from "../lib/whiteboard-import";
-import { cleanTemplateItems } from "../lib/whiteboard-user-templates";
-import { templateDrafts } from "../lib/whiteboard-template-save";
+} from "../modules/whiteboards/whiteboard-rack";
+import { deviceTemplates, rackItem, templateDevice, deviceItem } from "../modules/whiteboards/whiteboard-rack-library";
+import { netboxBase, fetchNetbox } from "../modules/whiteboards/whiteboard-rack-server";
+import { netboxCableType, netboxKind, netboxPortType, netboxToRacks } from "../modules/whiteboards/whiteboard-rack-netbox";
+import { deviceSvg, rackContext, rackSvg } from "../modules/whiteboards/whiteboard-rack-svg";
+import { whiteboardSvg } from "../modules/whiteboards/whiteboard-svg";
+import { placeDrafts } from "../modules/whiteboards/whiteboard-import";
+import { cleanTemplateItems } from "../modules/whiteboards/whiteboard-user-templates";
+import { templateDrafts } from "../modules/whiteboards/whiteboard-template-save";
 
 const t = (de: string) => de;
 const en = (_de: string, en: string) => en;

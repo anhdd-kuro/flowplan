@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { APP_SIGN_IN_WAIT_MS, appSignInAction, appVersionOf, startAppSignIn, watchesAppSignIn, type AppSignInFailure } from "../lib/app-sign-in";
-import { appSignInReportLine, resetAppSignInReports } from "../lib/app-sign-in-report";
+import { APP_SIGN_IN_WAIT_MS, appSignInAction, appVersionOf, startAppSignIn, watchesAppSignIn, type AppSignInFailure } from "../modules/auth/app-sign-in";
+import { appSignInReportLine, resetAppSignInReports } from "../modules/auth/app-sign-in-report";
 
 // #109: "Mit SSO anmelden" in the Android app did nothing at all.
 const android = "Mozilla/5.0 (Linux; Android 15; SM-X710 Build/AP3A; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/141.0 Safari/537.36 FlowplanMobile/1.0.5";

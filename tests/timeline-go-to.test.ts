@@ -1,4 +1,4 @@
-// "Gehe zu" in the timeline (#934, components/timeline-frame.tsx): a
+// "Gehe zu" in the timeline (#934, modules/databases/ui/timeline-frame.tsx): a
 // timeline without valid date fields shows no scrolling grid, only its
 // header, its settings and the visible range. Going to a day inside the
 // window (today, say) set an anchor that only the grid's scroll position
@@ -25,8 +25,8 @@ Object.assign(globalThis, {
 const React = await import("react");
 const { act } = React;
 const { createRoot } = await import("react-dom/client");
-const { useTimelineFrame, GoToDate } = await import("../components/timeline-frame");
-const { keyDay } = await import("../lib/timeline-scale");
+const { useTimelineFrame, GoToDate } = await import("../modules/databases/ui/timeline-frame");
+const { keyDay } = await import("../modules/databases/timeline-scale");
 
 const t = (_de: string, en: string) => en;
 const TODAY = keyDay("2026-12-05")!;

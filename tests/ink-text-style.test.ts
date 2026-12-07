@@ -1,4 +1,4 @@
-// The look of typed text boxes (lib/ink/text-style.ts): the stored fields
+// The look of typed text boxes (modules/notebooks/ink/text-style.ts): the stored fields
 // (bold, italic, underline, align, lineHeight) and what older versions see,
 // a style applied to a selection (one change, mixed values), and the same
 // layout in the SVG and the PDF export.
@@ -6,13 +6,13 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { PDFDocument, PDFName } from "pdf-lib";
 import { samplePdf } from "./helpers/pdf";
-import { cleanItem, emptyInk, parseInk, serializeInk, withPage, type InkItem, type InkStroke, type InkText } from "../lib/ink/model";
-import { applyTextLook, baselineY, clampTextSize, movedTextBox, placedText, resizedTextSize, sharedTextLook, textAnchorX, textLook, textWidth, withTextLook } from "../lib/ink/text-style";
-import { textBox } from "../lib/ink/geometry";
-import { inkSvgElements } from "../lib/ink/svg";
-import { inkPdfFont } from "../lib/ink/fonts";
-import { flattenInk } from "../lib/ink/pdf-export";
-import { transformItem, translation, setItemsWidth } from "../lib/ink/selection";
+import { cleanItem, emptyInk, parseInk, serializeInk, withPage, type InkItem, type InkStroke, type InkText } from "../modules/notebooks/ink/model";
+import { applyTextLook, baselineY, clampTextSize, movedTextBox, placedText, resizedTextSize, sharedTextLook, textAnchorX, textLook, textWidth, withTextLook } from "../modules/notebooks/ink/text-style";
+import { textBox } from "../modules/notebooks/ink/geometry";
+import { inkSvgElements } from "../modules/notebooks/ink/svg";
+import { inkPdfFont } from "../modules/notebooks/ink/fonts";
+import { flattenInk } from "../modules/notebooks/ink/pdf-export";
+import { transformItem, translation, setItemsWidth } from "../modules/notebooks/ink/selection";
 
 const text = (id: string, extra: Partial<InkText> = {}): InkText => ({ id, type: "text", color: "#1f1f1f", size: 20, x: 100, y: 100, text: "Hallo\nWelt!", ...extra });
 const pen: InkStroke = { id: "p", type: "pen", color: "#1f1f1f", width: 2, points: [0, 0, 0.5, 10, 10, 0.5] };

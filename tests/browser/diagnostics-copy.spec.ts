@@ -6,7 +6,7 @@ import { join } from "node:path";
 // "Für Bug-Report kopieren" (#630): Settings → Über Flowplan shows the
 // installation details in one line and copies them; members get version
 // and build with their device, administrators also the instance details
-// (lib/diagnostics.ts) – there and under Instanz → Name & Version.
+// (modules/admin/diagnostics.ts) – there and under Instanz → Name & Version.
 const origin = process.env.TEST_BASE_URL || "http://127.0.0.1:3000";
 
 // A person of their own: the specs' demo sign-in administers the instance.

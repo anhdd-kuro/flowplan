@@ -8,11 +8,11 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(
 );
 process.env.APP_URL = "https://flowplan.example.test";
 delete process.env.SMTP_HOST;
-const { id, one, all, run } = await import("../lib/db");
-const { saveInstanceSettings } = await import("../lib/instance-settings");
+const { id, one, all, run } = await import("../modules/platform/db");
+const { saveInstanceSettings } = await import("../modules/admin/instance-settings");
 const { deleteInactiveAccounts, DELETION_NOTICE_DAYS } =
-  await import("../lib/inactive-accounts");
-const { setUserDisabled } = await import("../lib/account-deletion");
+  await import("../modules/auth/inactive-accounts");
+const { setUserDisabled } = await import("../modules/auth/account-deletion");
 
 const DAY = 86400_000;
 const T = Date.UTC(2026, 9, 28, 12, 0, 0);

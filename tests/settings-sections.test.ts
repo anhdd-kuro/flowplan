@@ -1,4 +1,4 @@
-// The registry of settings sections (lib/settings-sections.ts): addresses,
+// The registry of settings sections (modules/settings/settings-sections.ts): addresses,
 // old tab links and the search.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -12,7 +12,7 @@ import {
   parseSettingsHash,
   redirectedSettingsHash,
   settingsHash,
-} from "../lib/settings-sections";
+} from "../modules/settings/settings-sections";
 
 test("section ids are unique per area and belong to a group of that area", () => {
   for (const area of ["settings", "admin"] as const) {
@@ -88,8 +88,8 @@ test("search: every word in any language, accents ignored", () => {
 });
 
 test("every section is wired to a component", () => {
-  // components/settings/registry.tsx names each id once in its map.
-  const registry = readFileSync("components/settings/registry.tsx", "utf8");
+  // modules/settings/ui/registry.tsx names each id once in its map.
+  const registry = readFileSync("modules/settings/ui/registry.tsx", "utf8");
   for (const s of SETTINGS_SECTIONS) {
     const block = registry.slice(registry.indexOf(s.area === "admin" ? "ADMIN_COMPONENTS" : "USER_COMPONENTS"));
     assert.match(block, new RegExp(`\\b${s.id}:`), `${s.area}/${s.id} has no component`);
@@ -100,32 +100,32 @@ test("search targets of the personal and connection sections exist in their pane
   // Each anchor is the id of a card (SettingGroup id), a row (SettingRow
   // anchor) or an element of the panel; "new" is the page of a new webhook.
   const sources = [
-    "components/settings/user/account.tsx",
-    "components/account-security.tsx",
-    "components/sign-in-methods.tsx",
-    "components/two-factor.tsx",
-    "components/my-sessions.tsx",
-    "components/e2ee.tsx",
-    "components/emergency-access.tsx",
-    "components/dead-man-switch.tsx",
-    "components/notification-settings.tsx",
-    "components/notification-sound-settings.tsx",
-    "components/messenger-settings.tsx",
-    "components/weekly-digest-settings.tsx",
-    "components/push-settings.tsx",
-    "components/offline-settings.tsx",
-    "components/integration-settings.tsx",
-    "components/calendar-connections.tsx",
-    "components/caldav-profile.tsx",
-    "components/issue-sync-settings.tsx",
-    "components/clipper-settings.tsx",
-    "components/capture-target.tsx",
-    "components/settings/user/about.tsx",
-    "components/settings/user/appearance.tsx",
-    "components/settings/user/toolbar-layout-editor.tsx",
-    "components/settings/user/feature-modules.tsx",
-    "components/settings/user/sidebar-tools-settings.tsx",
-    "components/settings/user/usage.tsx",
+    "modules/settings/ui/user/account.tsx",
+    "modules/auth/ui/account-security.tsx",
+    "modules/auth/ui/sign-in-methods.tsx",
+    "modules/auth/ui/two-factor.tsx",
+    "modules/auth/ui/my-sessions.tsx",
+    "modules/auth/ui/e2ee.tsx",
+    "modules/auth/ui/emergency-access.tsx",
+    "modules/auth/ui/dead-man-switch.tsx",
+    "modules/notifications/ui/notification-settings.tsx",
+    "modules/notifications/ui/notification-sound-settings.tsx",
+    "modules/notifications/ui/messenger-settings.tsx",
+    "modules/notifications/ui/weekly-digest-settings.tsx",
+    "modules/notifications/ui/push-settings.tsx",
+    "modules/offline/ui/offline-settings.tsx",
+    "modules/auth/ui/integration-settings.tsx",
+    "modules/calendar/ui/calendar-connections.tsx",
+    "modules/calendar/ui/caldav-profile.tsx",
+    "modules/issues/ui/issue-sync-settings.tsx",
+    "modules/capture/ui/clipper-settings.tsx",
+    "modules/capture/ui/capture-target.tsx",
+    "modules/settings/ui/user/about.tsx",
+    "modules/settings/ui/user/appearance.tsx",
+    "modules/settings/ui/user/toolbar-layout-editor.tsx",
+    "modules/settings/ui/user/feature-modules.tsx",
+    "modules/settings/ui/user/sidebar-tools-settings.tsx",
+    "modules/settings/ui/user/usage.tsx",
   ]
     .map((file) => readFileSync(file, "utf8"))
     .join("\n");
@@ -138,7 +138,7 @@ test("search targets of the personal and connection sections exist in their pane
 test("search targets of the limits section exist in its panel", () => {
   // Administration → Grenzen & Aufbewahrung, with the workflow limits (#168)
   // and the export / import of the limits.
-  const sources = ["components/settings/admin/limits.tsx", "components/settings/admin/workflow-limits.tsx", "components/settings/admin/limits-file.tsx"].map((file) => readFileSync(file, "utf8")).join("\n");
+  const sources = ["modules/settings/ui/admin/limits.tsx", "modules/settings/ui/admin/workflow-limits.tsx", "modules/settings/ui/admin/limits-file.tsx"].map((file) => readFileSync(file, "utf8")).join("\n");
   const entries = findSection("admin", "limits")?.entries || [];
   assert.ok(entries.some((e) => e.anchor === "workflows"));
   for (const entry of entries) if (entry.anchor) assert.match(sources, new RegExp(`id="${entry.anchor}"`), `admin/limits/${entry.anchor} has no target`);

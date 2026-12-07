@@ -23,10 +23,10 @@ only in SQLite mode.
 
 ## 1. The interface
 
-`lib/db-driver/index.ts` exports `db` (and `database()`), one object for the
+`modules/platform/db-driver/index.ts` exports `db` (and `database()`), one object for the
 whole process:
 
-The helpers of `lib/db.ts` – `one`, `all`, `run`, `transaction(fn, actor)`,
+The helpers of `modules/platform/db.ts` – `one`, `all`, `run`, `transaction(fn, actor)`,
 `inSavepoint`, `lockFor`, `updateIgnoringConflicts`, `tableNames` … – are
 the same calls, asynchronous since phase 2, and what most code uses
 (`await one(…)`); `db` is the interface underneath:
@@ -42,11 +42,11 @@ await db.tx(async () => { await db.run(…); await helper(); }, { lock: "first-a
 db.inTransaction(); await db.columns("users"); db.backend; // "sqlite" | "postgres"
 ```
 
-| Method | SQLite (`lib/db-driver/sqlite.ts`) | Postgres (`lib/db-driver/postgres.ts`) |
+| Method | SQLite (`modules/platform/db-driver/sqlite.ts`) | Postgres (`modules/platform/db-driver/postgres.ts`) |
 |---|---|---|
-| `one/all/run` | the synchronous SQLite statements of `lib/db.ts` (`sqliteOne/sqliteAll/sqliteRun`: statement cache, write generation for `read-memo`, runtime metrics), run when called, result wrapped in a promise | `pg` pool; `?` numbered to `$1…`; each distinct SQL text a named prepared statement per connection (prepared anew after DDL) |
+| `one/all/run` | the synchronous SQLite statements of `modules/platform/db.ts` (`sqliteOne/sqliteAll/sqliteRun`: statement cache, write generation for `read-memo`, runtime metrics), run when called, result wrapped in a promise | `pg` pool; `?` numbered to `$1…`; each distinct SQL text a named prepared statement per connection (prepared anew after DDL) |
 | `tx(fn)` | `BEGIN IMMEDIATE` … `COMMIT` | `BEGIN` on one pooled connection … `COMMIT` |
-| both | relation sync before the commit (with the actor), upload cleanup after it, `onTransactionRollback` callbacks per transaction (`dbContext.hooks`, registered by `lib/db.ts`) | |
+| both | relation sync before the commit (with the actor), upload cleanup after it, `onTransactionRollback` callbacks per transaction (`dbContext.hooks`, registered by `modules/platform/db.ts`) | |
 | nested `tx` | `SAVEPOINT` | `SAVEPOINT` |
 | `tx(fn, { lock })` | nothing to do (one writer at a time) | `pg_advisory_xact_lock(hashtextextended(key))` |
 | values | as today | `bigint`/`numeric` → number (exact to 2^53, as node:sqlite), `boolean` → 1/0, `bytea` → Buffer |
@@ -77,7 +77,7 @@ SQLite. `pg` is a plain dependency (added by the spike, no ORM); it is in
   sign-ups), Yjs document merges (generation check → `FOR UPDATE` on the
   document row), row numbers (trigger), relation sync, quotas, tag/property
   names (unique indexes, ported: 409).
-- **After the transaction.** `afterTransaction(fn)` (`lib/db-driver/context.ts`)
+- **After the transaction.** `afterTransaction(fn)` (`modules/platform/db-driver/context.ts`)
   runs `fn` once the caller's transaction has committed or rolled back,
   outside of it. Security events and refusal counters used
   `queueMicrotask`/`setImmediate` on the assumption "transactions never span an
@@ -90,14 +90,14 @@ SQLite. `pg` is a plain dependency (added by the spike, no ORM); it is in
   parallel requests all passed the count (300 wrong codes at once, none
   refused). Sign-in passwords, codes, passkeys, step-up confirmations and
   share passwords reserve the attempt first (`reserveAttempt`/`beginAttempt`
-  in `lib/local-auth.ts`: a row `<key>#<nonce>` written outside any
+  in `modules/auth/local-auth.ts`: a row `<key>#<nonce>` written outside any
   transaction, then counted with every running attempt), so no more than the
   limit get checked. Checks inside a command (journal PINs) cannot write
   outside its transaction, and a throw would roll the count back: they refuse
   with `refuseKeeping(error, writes)`, and the command runs in
   `transactionKeepingRefusals` (savepoint undone, the writes committed under
   the check's advisory lock, then the error) – `KEEPS_REFUSALS` in
-  `lib/api.ts`. Tests: `tests/attempt-limits-parallel.test.ts`,
+  `modules/platform/api.ts`. Tests: `tests/attempt-limits-parallel.test.ts`,
   `tests/journal-pin-limits.test.ts` (run them with `DATABASE_URL`).
 - **One SQLite connection.** An async transaction holds it from `BEGIN` to
   `COMMIT`, also while it awaits. Calls from outside wait for it (taken
@@ -113,7 +113,7 @@ SQLite. `pg` is a plain dependency (added by the spike, no ORM); it is in
 - **Opening.** The first call waits for the opening steps
   (`dbContext.hooks.open`): on Postgres a staged restore and the object
   storage queue (what opening the SQLite file does), on both the data steps
-  (`lib/data-steps.ts`, §12).
+  (`modules/platform/data-steps.ts`, §12).
 
 ### The transitional bridge (phase 1, removed in phase 2)
 
@@ -132,8 +132,8 @@ two need different text, the fragment comes from the dialect;
 everything else is plain SQL both accept (SQLite ≥ 3.39 reads
 `IS [NOT] DISTINCT FROM`, `ON CONFLICT … DO NOTHING`, row values).
 
-- `sql` from `lib/db.ts` – the dialect of this process
-  (`sql.instr("d.html", "?")`) – or `db.dialect` (lib/db-driver); and
+- `sql` from `modules/platform/db.ts` – the dialect of this process
+  (`sql.instr("d.html", "?")`) – or `db.dialect` (modules/platform/db-driver); and
   `nowText()`/`daysAgoText()`.
 
 Values that SQLite computed in SQL are now computed in JavaScript and
@@ -147,8 +147,8 @@ became `?` with `nowText()` (`'YYYY-MM-DD HH:MM:SS'`, UTC – the same text);
 | `x=? COLLATE NOCASE`, `ORDER BY x COLLATE NOCASE` | `lower(x)=lower(?)`, `ORDER BY lower(x)` (also what `ieq`/`nocase` give on SQLite now) | – |
 | `INSERT OR IGNORE INTO …` | `INSERT INTO … ON CONFLICT DO NOTHING` (`… SELECT … WHERE true ON CONFLICT …`: SQLite's parsing rule) | – |
 | `INSERT OR REPLACE` | `ON CONFLICT(key) DO UPDATE SET` every other column `=excluded.…` (defaults included, as the replaced row had them); one case stays delete + insert because a trigger reacts to the insert (`file_texts`) | – |
-| `UPDATE OR IGNORE` | `updateIgnoringConflicts()` (lib/db.ts: all rows in a savepoint, on a unique violation row by row) | – |
-| `key>='<p>|' AND key<'<p>}'` (prefix as a range of text) | `substr(key,1,n)='<p>|'`: a range of text holds only in a byte-wise collation; Postgres' linguistic ones (`en_US.utf8`, ICU – the `postgres` image's default) ignore punctuation at first (`clearFailures`, lib/local-auth.ts) | – |
+| `UPDATE OR IGNORE` | `updateIgnoringConflicts()` (modules/platform/db.ts: all rows in a savepoint, on a unique violation row by row) | – |
+| `key>='<p>|' AND key<'<p>}'` (prefix as a range of text) | `substr(key,1,n)='<p>|'`: a range of text holds only in a byte-wise collation; Postgres' linguistic ones (`en_US.utf8`, ICU – the `postgres` image's default) ignore punctuation at first (`clearFailures`, modules/auth/local-auth.ts) | – |
 | `a IS ?`, `a IS NOT ?`, `a IS b` | `IS NOT DISTINCT FROM`, `IS DISTINCT FROM` | – |
 | `CURRENT_TIMESTAMP`, `datetime('now',…)` in queries | parameter `nowText(…)` / `daysAgoText(n)` | – |
 | `date(c,?)`, `date(ms/1000,'unixepoch',?)` | `sql.dayOf(c)`, `sql.dayOfMs(c)` | `to_char(c::timestamp+?::interval,'YYYY-MM-DD')` |
@@ -170,8 +170,8 @@ became `?` with `nowText()` (`'YYYY-MM-DD HH:MM:SS'`, UTC – the same text);
 | `AS userId` | `AS "userId"` (Postgres folds unquoted names) | – |
 | `?1` numbered parameters | one `?` per value | – |
 | `.lastInsertRowid` | `INSERT … RETURNING id` (2 places) | – |
-| `PRAGMA table_info` / `foreign_key_list`, `sqlite_master`, `dbstat` | `tableNames()`, `tableColumns()`, `tableKey()`, `foreignKeyColumns()`, `tableSizes()`, `databaseBytes()` (lib/db.ts) | `information_schema`, `pg_constraint`, `pg_total_relation_size` |
-| `VACUUM INTO` | `snapshotDatabase()` (lib/db-snapshot.ts, §3) | – |
+| `PRAGMA table_info` / `foreign_key_list`, `sqlite_master`, `dbstat` | `tableNames()`, `tableColumns()`, `tableKey()`, `foreignKeyColumns()`, `tableSizes()`, `databaseBytes()` (modules/platform/db.ts) | `information_schema`, `pg_constraint`, `pg_total_relation_size` |
+| `VACUUM INTO` | `snapshotDatabase()` (modules/platform/db-snapshot.ts, §3) | – |
 | `rowid` | `seq` or a key (§3) | – |
 | `time_entries.end` | `"end"` | – |
 | `? IS NULL` | as written; the Postgres driver casts such a parameter (`$1::text IS NULL`) – no type otherwise | – |
@@ -192,7 +192,7 @@ a small widening).
 
 **Writes whose failure is caught** inside a transaction (a delete of rows
 of a table that may not have the column, an account row still referenced)
-run in `inSavepoint()` (lib/db.ts): on Postgres a failed statement spoils
+run in `inSavepoint()` (modules/platform/db.ts): on Postgres a failed statement spoils
 the whole transaction otherwise. Outside a transaction it just runs.
 
 ### Counts
@@ -200,8 +200,8 @@ the whole transaction otherwise. Outside a transaction it just runs.
 `node scripts/db-dialect-scan.mjs [--list] [--tests]` reads the string and
 template literals of `app lib components scripts integrations
 instrumentation.ts proxy.ts`, keeps the SQL ones and counts the patterns
-that do not run on Postgres as written. Not counted: `lib/db.ts`'s
-migrations (the SQLite schema, translated), `lib/db-driver`, the
+that do not run on Postgres as written. Not counted: `modules/platform/db.ts`'s
+migrations (the SQLite schema, translated), `modules/platform/db-driver`, the
 substitutions themselves (`${sql.instr(…)}`), lines marked `// sqlite-only`
 (code that only touches SQLite files: backup checks, the SQLite branch of a
 helper) and files marked `db-dialect-scan: sqlite-only file` (the AFFiNE
@@ -243,12 +243,12 @@ on Postgres (below).
 ## 3. Schema
 
 **Decision: translate the SQLite schema; do not rewrite it in a neutral
-DSL.** `lib/db-driver/pg-schema.ts` runs on the schema *after* all SQLite
+DSL.** `modules/platform/db-driver/pg-schema.ts` runs on the schema *after* all SQLite
 migrations (`scripts/db-pg-schema.mjs` builds an empty database with
-`lib/db.ts`) and reads it structurally – `PRAGMA table_info`,
+`modules/platform/db.ts`) and reads it structurally – `PRAGMA table_info`,
 `foreign_key_list`, `index_list`/`index_xinfo` (including the collation of
 unique keys) and the `CREATE INDEX` texts – and writes
-`lib/db-driver/postgres-schema.json`. `ensurePostgresSchema()` adds what is
+`modules/platform/db-driver/postgres-schema.json`. `ensurePostgresSchema()` adds what is
 missing (tables, columns, indexes, foreign keys, triggers, the seed rows;
 never drops). A test checks that the JSON matches the current migrations.
 
@@ -258,7 +258,7 @@ never drops). A test checks that the JSON matches the current migrations.
   notification defaults, counters, offline log start; a creation time is
   stored as `"now"`).
 - **The SQLite schema stays as it is** – no risk for existing instances.
-  New migrations stay one place: a column added in `lib/db.ts` shows up in
+  New migrations stay one place: a column added in `modules/platform/db.ts` shows up in
   the JSON and `ensurePostgresSchema` adds it.
 - Tables that features used to create on first use (`background_jobs`,
   `caldav_profile_links`, `mobile_focus`, `widget_counter_days`,
@@ -296,7 +296,7 @@ never drops). A test checks that the JSON matches the current migrations.
 
 All SQLite triggers are inventoried in the translated schema: the 95 of
 before phase 1 plus the 14 `seq` triggers of schema 93. **Decision:
-translate them to PL/pgSQL** (lib/db-driver/pg-triggers.ts) rather than
+translate them to PL/pgSQL** (modules/platform/db-driver/pg-triggers.ts) rather than
 port them into application code: the writes they react to are spread over
 hundreds of statements (21 places insert notifications, every write of
 `rows`, `pages`, `documents` …), so code would have to repeat them at each
@@ -314,7 +314,7 @@ EXISTS` (READ COMMITTED lets two transactions pass the guard).
 
 | Group | Triggers | Decision |
 |---|---:|---|
-| Search queue (`search_*` → `search_dirty`) | 31 | PL/pgSQL; kept in phase 3 – the queue is how the index learns of changes on both databases, and what goes in is decided in JavaScript once (lib/search-index.ts) |
+| Search queue (`search_*` → `search_dirty`) | 31 | PL/pgSQL; kept in phase 3 – the queue is how the index learns of changes on both databases, and what goes in is decided in JavaScript once (modules/search/search-index.ts) |
 | Offline change log (`offline_*` → `offline_changes`) | 18 | PL/pgSQL |
 | End-to-end encryption guards (`e2ee_*`: refuse plaintext, drop keys of removed members) | 17 | PL/pgSQL (a guard must hold for every write path) |
 | AI queues (`ai_embed_*`, `ai_auto_*`) | 12 | PL/pgSQL |
@@ -324,9 +324,9 @@ EXISTS` (READ COMMITTED lets two transactions pass the guard).
 | Space Git exports (`space_git_*` end exports on owner/trash/member changes) | 4 | PL/pgSQL |
 | Record numbers (`rows_number_counter`: counter row update, serialises per database) | 1 | PL/pgSQL |
 | Snapshot appearance, page `created_at` (+ `seq` on SQLite), space position, home layouts, document tasks | 6 | PL/pgSQL; `spaces_position_insert` and `pages_created_at` hand-written (no rowid) |
-| Cache versions (`cache_*` → `cache_versions`, schema 109: a new random value per change of what the bootstrap keeps across requests – page roles, page lists, member lists; lib/cache-versions.ts) | 32 | PL/pgSQL (they must catch every writer, also other instances) |
-| Record previews (`row_previews_*` → `row_preview_dirty`, schema 110: records whose text changed; lib/record-previews.ts) | 4 | PL/pgSQL |
-| Object storage queue (`storage_file_*`, only with S3) | 2 | SQLite: calls a JS function; Postgres: a PL/pgSQL trigger fills the queue, the worker polls it every 0.5 s (lib/storage.ts) |
+| Cache versions (`cache_*` → `cache_versions`, schema 109: a new random value per change of what the bootstrap keeps across requests – page roles, page lists, member lists; modules/platform/cache-versions.ts) | 32 | PL/pgSQL (they must catch every writer, also other instances) |
+| Record previews (`row_previews_*` → `row_preview_dirty`, schema 110: records whose text changed; modules/databases/record-previews.ts) | 4 | PL/pgSQL |
+| Object storage queue (`storage_file_*`, only with S3) | 2 | SQLite: calls a JS function; Postgres: a PL/pgSQL trigger fills the queue, the worker polls it every 0.5 s (modules/files/storage.ts) |
 
 ### Backups, restores, instance moves
 
@@ -334,11 +334,11 @@ Two formats (phase 3):
 
 - **The portable SQLite file** – the instance backup (ZIP, Administration),
   the instance move, and the state kept before a restore of such a file.
-  `snapshotDatabase(path)` (lib/db-snapshot.ts) is `VACUUM INTO` on SQLite;
+  `snapshotDatabase(path)` (modules/platform/db-snapshot.ts) is `VACUUM INTO` on SQLite;
   on Postgres it writes the same file from the translated schema and the
   data (one `REPEATABLE READ` transaction, a cursor per table in key order,
   500 rows per round trip: bounded memory). A restore or move of such a
-  file on Postgres (lib/db-restore.ts `loadSqliteFile`) keeps the current
+  file on Postgres (modules/platform/db-restore.ts `loadSqliteFile`) keeps the current
   state as such a file (as SQLite keeps the swapped-out file), brings the
   backup up to this schema with the SQLite migrations and refills every
   table in one transaction (the file's rows iterated, 200 per INSERT;
@@ -346,8 +346,8 @@ Two formats (phase 3):
   identities moved on); the search index is rebuilt, pgvector's table
   filled in, the data steps run. A backup made on either database restores
   on either – the format for moving between them.
-- **`pg_dump` on Postgres** (lib/pg-backup.ts) – the scheduled backups and
-  "Back up now" (lib/backup-copy.ts): `flowplan-<time>.dump[.enc]` in the
+- **`pg_dump` on Postgres** (modules/admin/pg-backup.ts) – the scheduled backups and
+  "Back up now" (modules/admin/backup-copy.ts): `flowplan-<time>.dump[.enc]` in the
   custom format of the instance's schema, encrypted with
   `FLOWPLAN_ENCRYPTION_KEY`, uploaded to S3/SFTP or kept in the data folder
   and pruned exactly like the SQLite copies (both names count for the
@@ -385,14 +385,14 @@ Two formats (phase 3):
     put back all the same (without the object check: it is this instance's
     own). In cluster mode the leader also re-creates the file queue's
     trigger and the search's and pgvector's side after a restore
-    (lib/cluster/duties.ts).
+    (modules/platform/cluster/duties.ts).
   - **Restores run no SQL of the dump.** A dump is an upload (an instance
     administrator's, or anyone's on the setup screen without
     `FLOWPLAN_SETUP_TOKEN`), and pg_restore's script would run with the
     rights of Flowplan's database role – definitions of functions, triggers,
     rules, defaults, checks or index expressions are arbitrary SQL, and
     with a superuser role `COPY … TO PROGRAM` runs commands on the database
-    host. So (lib/pg-backup.ts):
+    host. So (modules/admin/pg-backup.ts):
     - the table of contents may hold only Flowplan's own objects, in the
       one schema: its tables (with data, constraints, foreign keys, indexes,
       defaults, identity sequences and their values), the trigger functions
@@ -435,7 +435,7 @@ Two formats (phase 3):
     restore on Postgres: it would have moved the staged file aside before
     the app could load it (a bug of phase 2 for SQLite files as well).
   - Extensions (pg_trgm, pgvector) are installed into a schema of their own,
-    `flowplan_ext`, unless they exist already (lib/pg-extensions.ts): a
+    `flowplan_ext`, unless they exist already (modules/platform/pg-extensions.ts): a
     restore empties the instance's schema, and a `pg_dump --schema` does not
     contain extensions.
 
@@ -474,13 +474,13 @@ installed so far stay usable.)
 
 ### What the spike ported
 
-- `lib/auth.ts`: `identityFromToken`, `touchSession`, `identityFromRequest`,
+- `modules/auth/auth.ts`: `identityFromToken`, `touchSession`, `identityFromRequest`,
   `sessionIdentityFromRequest`, `carryOverSession` (now one transaction),
   `upsertUser`; `issueSession`, `currentUser`, `endOtherSessions` use `db`.
-- `lib/api-tokens.ts`: `identityFromApiToken`, `listApiTokens`.
+- `modules/auth/api-tokens.ts`: `identityFromApiToken`, `listApiTokens`.
   `createApiToken`/`revokeApiToken` stay synchronous: they run inside
   `command()`.
-- `lib/local-auth.ts`: `register` (transaction with `lock`), `passwordLogin`,
+- `modules/auth/local-auth.ts`: `register` (transaction with `lock`), `passwordLogin`,
   `firstAccount` and its callers (`loginOptions`, `signupOpen`,
   `invitedEmail`, `setupWarning`, setup restore, scheduled backup),
   `resendVerification`, `requestPasswordReset`.
@@ -491,8 +491,8 @@ installed so far stay usable.)
 - `read-memo` stays correct on Postgres: writes and rollbacks through the
   bridge and the Postgres driver move `writeGeneration()` as SQLite writes do
   (`noteWriteOf`).
-- Out of the slice but on its way: `lib/inactive-accounts.ts` (dialect), one
-  `UNION` in `lib/api.ts`, `securityEvent`/`recordOpsEvent`
+- Out of the slice but on its way: `modules/auth/inactive-accounts.ts` (dialect), one
+  `UNION` in `modules/platform/api.ts`, `securityEvent`/`recordOpsEvent`
   (`afterTransaction`).
 
 Two patterns, both needed:
@@ -529,7 +529,7 @@ The full conversion by area: `lib` 7,869 call sites, `app/api` 584, app
 pages/RSC 25, components 28. Non-transaction callbacks: `map` 218, `filter`
 95 (a filter cannot be async: becomes a loop), `withRequestLocale` 71,
 `forEach` 45, `flatMap` 18, `quietly` 17, others ~100. Places where async is
-impossible: 2 constructors and 1 module top level (`lib/ai/access.ts`).
+impossible: 2 constructors and 1 module top level (`modules/ai/access.ts`).
 `permissions.ts` is the hub: almost every path reaches `pageRole`.
 
 ### Order and tooling for the full refactor
@@ -541,7 +541,7 @@ impossible: 2 constructors and 1 module top level (`lib/ai/access.ts`).
    SQLite-only refusal.
 2. **Dialect pass, synchronous – done (phase 1, §11).** All SQL runs on
    both databases; the whole suite passes on SQLite and on Postgres through
-   the bridge. Search keeps a dialect seam (`lib/search-store.ts`) until its
+   the bridge. Search keeps a dialect seam (`modules/search/search-store.ts`) until its
    `tsvector` design.
 3. **Async sweep – done (phase 2, §12)** with `scripts/codemod-async-sweep.mjs`
    (whole program, one run; the plan below was the spike's, with
@@ -556,11 +556,11 @@ impossible: 2 constructors and 1 module top level (`lib/ai/access.ts`).
    overlap so much (`pageRole` touches 196 files), the realistic shape is a
    short freeze with a few large, mechanical PRs (permissions+api, then
    features, then workers/integrations), not hundreds of small ones.
-4. **Callbacks – done (§12)**, mostly by the codemod (`lib/each-async.ts`): `map` → `Promise.all(map(async …))` only where
+4. **Callbacks – done (§12)**, mostly by the codemod (`modules/shared/each-async.ts`): `map` → `Promise.all(map(async …))` only where
    order and concurrency do not matter (inside a transaction: a `for` loop –
    statements of one connection run one after another anyway); `filter`,
    `sort` comparators, `some/every/find` → loops.
-5. **Bridge deleted (§12).** `lib/db.ts` keeps the SQLite connection, its
+5. **Bridge deleted (§12).** `modules/platform/db.ts` keeps the SQLite connection, its
    synchronous statements for the driver, the migrations, and the
    asynchronous helpers everything else calls.
 
@@ -600,7 +600,7 @@ Pitfalls the spike hit (all caught by tests or `tsc`, except the first):
   synchronous SQLite statements only in the SQLite driver.
 - CI: the job `postgres` runs the test files that reach the database
   (`pnpm run test:db`, chosen by `scripts/db-tests.mjs` through their
-  imports of `lib/db.ts`, `lib/db-driver/*`, the test backends, `node:sqlite`
+  imports of `modules/platform/db.ts`, `modules/platform/db-driver/*`, the test backends, `node:sqlite`
   or `pg`; a file that needs Postgres without such an import carries the
   comment `// db-test`) in two shards, and
   `scripts/check-standalone-postgres.mjs` on the build of the job `build`,
@@ -624,9 +624,9 @@ slots ("out of shared memory"), hence 256 above.
 
 ## 5a. Search on Postgres (phase 3)
 
-`lib/search-store.ts` is the one place that stores and matches search
-entries (lib/search-index.ts decides what goes in, lib/collections.ts and
-lib/related-pages.ts query it). SQLite: FTS5 with the trigram tokenizer,
+`modules/search/search-store.ts` is the one place that stores and matches search
+entries (modules/search/search-index.ts decides what goes in, modules/search/collections.ts and
+modules/documents/related-pages.ts query it). SQLite: FTS5 with the trigram tokenizer,
 BM25 with the title ten times the text – unchanged.
 
 **Decision: trigrams, not `tsvector`.** #127 planned `tsvector` per language
@@ -698,9 +698,9 @@ its non-immutable index expressions.
 
 ## 5b. pgvector for semantic search (phase 3)
 
-`lib/ai/vector-store.ts`. With the `vector` extension the nearest chunks are
+`modules/ai/vector-store.ts`. With the `vector` extension the nearest chunks are
 found by the database; without it (or `FLOWPLAN_PGVECTOR=off`) the
-JavaScript scan of lib/ai/semantic.ts answers, as on SQLite.
+JavaScript scan of modules/ai/semantic.ts answers, as on SQLite.
 
 - `ai_embeddings.vector` (4 bytes per dimension) stays what is stored,
   backed up, moved and restored on both databases. `ai_embedding_vectors`
@@ -830,7 +830,7 @@ process, Postgres 16 on the same machine over TCP:
 | Path | run 1 | run 2 | run 3 |
 |---|---:|---:|---:|
 | SQLite, synchronous `one()` (spike) / `sqliteOne()` (phase 2) | 10.8 | 11.7 | 11.6 |
-| SQLite, `await one()` of `lib/db.ts` (phase 2: what the code calls) | – | – | 12.9 |
+| SQLite, `await one()` of `modules/platform/db.ts` (phase 2: what the code calls) | – | – | 12.9 |
 | SQLite, async `db.one()` awaited one by one | 12.3 | 9.7 | 12.0 |
 | SQLite, async `db.one()` inside one `db.tx()` | 10.1 | 10.8 | 10.6 |
 | Postgres, async, one by one | 91.8 | 89.5 | 104.0 |
@@ -847,15 +847,15 @@ queries/s from one Node process with 16 in flight. Requests that issue many
 small sequential queries (permission checks per page) will feel it, which
 argues for batching those lookups (`read-memo` already helps) before cluster
 mode. Named prepared statements are worth 1.5×. The bridge cost 2× the
-async driver and blocked the event loop; it is gone. `one()` of `lib/db.ts`
+async driver and blocked the event loop; it is gone. `one()` of `modules/platform/db.ts`
 adds about a microsecond on SQLite (two promise layers) – a request with
 50 statements pays well under 0.1 ms.
 
 ### Worker threads that read (#383)
 
 Exports and the reading of imports run in worker threads
-(`lib/worker-pool.ts`, `FLOWPLAN_WORKERS`). A worker thread is a reader
-(`readerThread()` in `lib/db-driver/context.ts`, set by its `workerData`):
+(`modules/platform/worker-pool.ts`, `FLOWPLAN_WORKERS`). A worker thread is a reader
+(`readerThread()` in `modules/platform/db-driver/context.ts`, set by its `workerData`):
 on SQLite it opens the file read-only – a WAL reader beside the main
 thread's connection, whose `tx()` is a deferred `BEGIN` (a snapshot that
 never waits for, or blocks, the main thread's `BEGIN IMMEDIATE`); on
@@ -951,9 +951,9 @@ What changed, beyond the rules of §2 and §3:
 - **Driver.** The bridge no longer rewrites SQL; `? IS NULL` parameters get
   a type on Postgres; `transaction()` takes SQLite's steps on Postgres too;
   `inSavepoint`, `updateIgnoringConflicts`, `lockFor` and the schema
-  helpers in `lib/db.ts` work on both.
+  helpers in `modules/platform/db.ts` work on both.
 - **Things that wrote into the SQLite file in Postgres mode** – the object
-  storage queue (lib/storage.ts), the conversion of formatted text values,
+  storage queue (modules/files/storage.ts), the conversion of formatted text values,
   the upload cleanup – go through `one/all/run` now.
 - **Isolation.** Postgres runs `READ COMMITTED`. The synchronous path has
   one bridge connection per process, so its transactions are serialised as
@@ -979,7 +979,7 @@ What changed, beyond the rules of §2 and §3:
 - Migration tool: SQLite → Postgres → SQLite of an instance with five
   workspaces, every table verified by count and checksum both ways.
 - **`next build`** with `pg` and the bridge: the standalone output has `pg`
-  in `node_modules` and the worker (`lib/db-driver/pg-sync-worker.mjs` with
+  in `node_modules` and the worker (`modules/platform/db-driver/pg-sync-worker.mjs` with
   `pg-types.mjs`, traced by `outputFileTracingIncludes`; Turbopack also
   emits a hashed copy as an asset). `scripts/check-standalone-postgres.mjs`
   starts it against a fresh schema: health through the bridge, the first
@@ -995,7 +995,7 @@ What changed, beyond the rules of §2 and §3:
   shows as Postgres errors (`GROUP BY` bare columns, `x=x+1` in upserts,
   mixed-case aliases, `? IS NULL` without the driver's cast in hand-written
   `$n` SQL).
-- `sql` (lib/db.ts) picks the dialect per call from `DATABASE_URL`; in
+- `sql` (modules/platform/db.ts) picks the dialect per call from `DATABASE_URL`; in
   async code use `db.dialect`. `nowText()` is the timestamp parameter on
   both.
 - Caught failures inside transactions need a savepoint (`inSavepoint` now,
@@ -1009,7 +1009,7 @@ What changed, beyond the rules of §2 and §3:
   included), so they have nothing to do there today; the first data step
   after phase 1 must be written against `one/all/run` (or `Db`) and run on
   both, with a version marker in `flowplan_meta`.
-- `lib/db-restore.ts` and `lib/db-snapshot.ts` use the bridge (sync,
+- `modules/platform/db-restore.ts` and `modules/platform/db-snapshot.ts` use the bridge (sync,
   whole tables per batch); make them async and streaming for large
   instances. The Postgres search store is a stop-gap (§5a).
 - `storage.ts` polls the queue every 0.5 s on Postgres (no JS trigger);
@@ -1023,14 +1023,14 @@ What changed, beyond the rules of §2 and §3:
 ## 12. Phase 2: the asynchronous sweep (done)
 
 All data access is asynchronous. `one/all/run/transaction` and the other
-helpers of `lib/db.ts` return promises and go through the driver of
-`lib/db-driver` on both databases; on PostgreSQL that is the `pg` pool, with
+helpers of `modules/platform/db.ts` return promises and go through the driver of
+`modules/platform/db-driver` on both databases; on PostgreSQL that is the `pg` pool, with
 no blocking bridge left (deleted; `tests/no-sync-database.test.ts` keeps it
 out). SQLite runs the same statements on the same connection as before.
 
 ### How it was done
 
-1. **Driver and helpers by hand** (`lib/db.ts`, `lib/db-driver`): the
+1. **Driver and helpers by hand** (`modules/platform/db.ts`, `modules/platform/db-driver`): the
    helpers became asynchronous; the transaction steps both drivers take
    (relation sync before the commit with the actor, upload cleanup after
    it, rollback callbacks per transaction instead of a process-wide list,
@@ -1041,10 +1041,10 @@ out). SQLite runs the same statements on the same connection as before.
 2. **Codemod** (`scripts/codemod-async-sweep.mjs`, TypeScript 5 compiler
    API with the checker): from the helpers it follows every caller through
    the whole program – imports, re-exports, destructured dynamic imports
-   (`const { run } = await import("../lib/db")`), methods, object members,
+   (`const { run } = await import("../modules/platform/db")`), methods, object members,
    function aliases, IIFEs, parameters handed on – to a fixpoint, wraps
    each call in `await`, marks the functions `async` (`T` → `Promise<T>`),
-   rewrites array callbacks to `lib/each-async.ts` (sequential `mapAsync`,
+   rewrites array callbacks to `modules/shared/each-async.ts` (sequential `mapAsync`,
    `filterAsync`, `someAsync` …: order and side effects as before, one
    connection's statements one after another anyway), awaits generic
    wrappers whose result is the callback's (`withRequestLocale`,
@@ -1059,7 +1059,7 @@ out). SQLite runs the same statements on the same connection as before.
    `Awaited<ReturnType<typeof f>>` (perl).
 3. **By hand** (what the codemod listed, then `tsc`): ~60 places.
    Synchronous renderers whose lookups now read the database get the
-   answers ahead – `lib/resolve-ahead.ts` `withLookups` renders once noting
+   answers ahead – `modules/shared/resolve-ahead.ts` `withLookups` renders once noting
    the questions, resolves them, renders again (whiteboard SVG, Markdown
    export, EPUB/PDF/Word through `withExportLookups`, record placeholders
    through `withPlaceholders`, Markdown import through
@@ -1085,7 +1085,7 @@ out). SQLite runs the same statements on the same connection as before.
 
 ### Data steps on both databases
 
-`lib/data-steps.ts`: what migrations did to the *data* (saved searches →
+`modules/platform/data-steps.ts`: what migrations did to the *data* (saved searches →
 collections, schema 85; identities from SSO subjects, 88; formatted text
 escaped, 90; secrets sealed, 92; reaction emoji without a redundant
 U+FE0F) is written once against the asynchronous helpers and runs at the
@@ -1183,17 +1183,17 @@ What changed (details in §3, §5a, §5b, §6):
 - **Search on PostgreSQL**: pg_trgm GIN indexes on the folded title and
   text, FTS5's BM25 in SQL, FTS5's snippet window ported – instead of the
   `tsvector` of the plan, which cannot find parts of words or CJK text
-  (§5a). Same API (`lib/search-store.ts`); SQLite unchanged. The stop-gap
+  (§5a). Same API (`modules/search/search-store.ts`); SQLite unchanged. The stop-gap
   table of phase 2 is kept and extended in place (no data migration).
   `entryOrder()` makes equal ranks deterministic; the indexer drains its
   queue in key order.
 - **Fixes found on the way**: a rebuilt index (after a restore, a move, a
   migration) left out comments, messages and files; BM25's statistics
   stayed at their defaults after a rebuild.
-- **pgvector** (`lib/ai/vector-store.ts`): a trigger-maintained table, one
+- **pgvector** (`modules/ai/vector-store.ts`): a trigger-maintained table, one
   HNSW index per vector size, exact SQL where the index cannot serve, the
   JavaScript scan without the extension.
-- **pg_dump backups** (`lib/pg-backup.ts`): scheduled backups and "Back up
+- **pg_dump backups** (`modules/admin/pg-backup.ts`): scheduled backups and "Back up
   now" on PostgreSQL; restore of the dump's rows only, through psql, into a
   schema made from this code (§3, "Restores run no SQL of the dump"); setup restore from upload, S3 and SFTP; the Docker image has
   the PostgreSQL 18 client tools (without Perl); the container start leaves a pending restore to
@@ -1289,18 +1289,18 @@ there (`clusterMode()` is false, `isLeader()` true, `publish()` a no-op).
 `FLOWPLAN_CLUSTER=1` (or `FLOWPLAN_MODE=cluster`). Then `DATABASE_URL`
 must be PostgreSQL, `REDIS_URL` (`redis://` or `rediss://`) and `S3_BUCKET`
 (with endpoint and keys) must be set; an instance missing one exits at
-start with every problem listed (`lib/cluster/config.ts`,
+start with every problem listed (`modules/platform/cluster/config.ts`,
 `requireClusterConfig()` in `instrumentation.ts`). `REDIS_URL` without
 cluster mode is ignored with a warning. `FLOWPLAN_INSTANCE_ID` names the
 instance (default: host name and a random suffix; the Helm chart uses the
 pod name).
 
-### The pieces (`lib/cluster/`)
+### The pieces (`modules/platform/cluster/`)
 
 | File | What |
 |---|---|
 | `config.ts` | the switch, the requirement check, instance id, Redis key prefix (`FLOWPLAN_REDIS_PREFIX`) |
-| `redis.ts` | a small RESP2 client (commands, `EVAL`, pub/sub, reconnect with back-off, TLS, AUTH/SELECT from the URL) – written here, not a dependency, as `lib/storage.ts` signs its own S3 requests; it keeps the process alive only while it connects or waits for a reply |
+| `redis.ts` | a small RESP2 client (commands, `EVAL`, pub/sub, reconnect with back-off, TLS, AUTH/SELECT from the URL) – written here, not a dependency, as `modules/files/storage.ts` signs its own S3 requests; it keeps the process alive only while it connects or waits for a reply |
 | `bus.ts` | pub/sub between instances: one Redis channel, messages `{origin, topic, payload}`, own messages ignored |
 | `pg-session.ts` | one dedicated PostgreSQL connection per process outside the pool: `LISTEN` and the leader's session lock; reconnects and listens again |
 | `leader.ts` | leader election: `pg_try_advisory_lock` on that connection every `FLOWPLAN_LEADER_INTERVAL` (5 s); the lock dies with the connection, so a crashed leader is replaced within a round; `resignLeadership()` on shutdown |
@@ -1314,18 +1314,18 @@ pod name).
 The in-process hubs stay the delivery to the instance's own server-sent
 event streams; each signal is delivered locally first and then published,
 the other instances deliver what they receive to their listeners:
-`lib/document-live.ts` (Yjs updates, encrypted updates, members' cursors
+`modules/documents/document-live.ts` (Yjs updates, encrypted updates, members' cursors
 with every accepted presence update, presence, "check"),
-`lib/text-presence.ts` (cursors between members and guests, lease renewals
-included), `lib/whiteboard-presence.ts` (cursors, leaves, board signals),
-`lib/live-audience.ts` (which ids each instance has in a document's or
+`modules/documents/text-presence.ts` (cursors between members and guests, lease renewals
+included), `modules/whiteboards/whiteboard-presence.ts` (cursors, leaves, board signals),
+`modules/platform/live-audience.ts` (which ids each instance has in a document's or
 board's room – join, leave and every 20 s, forgotten after a minute; an
 instance answers a newcomer with its own ids at once) and the gathers of
-`lib/whiteboard-facilitation.ts`. Messages are signals,
+`modules/whiteboards/whiteboard-facilitation.ts`. Messages are signals,
 PostgreSQL stays the source of truth: a lost message is caught up by the
 clients' next "check". No sticky sessions are needed.
 
-Rate limits (`lib/action-limits.ts`) keep their synchronous signature (the
+Rate limits (`modules/platform/action-limits.ts`) keep their synchronous signature (the
 AI code calls them; no caller changed): the decision is local, each
 allowed action is also added to a sliding window in Redis (one Lua
 script), and when the shared count is over the limit the instance refuses
@@ -1344,13 +1344,13 @@ starts, MCP) were already shared.
   scheduled backups and Markdown exports, inactive accounts, LDAP account
   and contact sync, the AI worker, IMAP capture, calendar sync, the ops
   sweeps and health alerts. **Duties of the opening** wait for the
-  election (`lib/cluster/duties.ts`): a staged restore (SQLite file or
+  election (`modules/platform/cluster/duties.ts`): a staged restore (SQLite file or
   `pg_dump` archive) is applied only by the leader – it is staged in the
   data folder of the instance that received it, which applies it once it
   leads (a warning says so while another leads), then runs the data steps
   for the restored data; the SQLite refill also takes
   `lockFor("flowplan:restore")`. pgvector's filling of missing vectors
-  (`syncVectors`, lib/ai/vector-store.ts) runs on the leader – also when an
+  (`syncVectors`, modules/ai/vector-store.ts) runs on the leader – also when an
   instance becomes leader after the opening; the others only check whether
   nothing is missing and then answer from the vector index as well. Data
   steps keep their per-step advisory locks, wherever they start.
@@ -1379,13 +1379,13 @@ bridge had), `idle_in_transaction_session_timeout`
 (`FLOWPLAN_PG_IDLE_TX_TIMEOUT`, 60 s), a wait limit for a free connection
 (`FLOWPLAN_PG_CONNECT_TIMEOUT`, 30 s) and `application_name`
 `flowplan:<instance>`; `FLOWPLAN_PG_POOL` (default 10, max 500). `untimed()`
-(lib/db.ts) lifts the two limits for the rest of a transaction that is long
+(modules/platform/db.ts) lifts the two limits for the rest of a transaction that is long
 by nature: data steps, snapshots, restores, the schema step.
 
 ### Schema on PostgreSQL
 
 A new or older PostgreSQL database gets this version's schema at the first
-use of the database (`lib/db-driver/pg-current.ts`: `ensureSchemaVersion()`
+use of the database (`modules/platform/db-driver/pg-current.ts`: `ensureSchemaVersion()`
 of `pg-ddl.mjs` – adds, never drops – under an advisory lock, limits
 lifted); a current or newer one is left alone, so old and new instances run
 side by side during a rolling update. `scripts/db-schema.mjs` (in the image
@@ -1410,7 +1410,7 @@ PostgreSQL.
 | Usage metrics minute | read, add, overwrite | under `lockFor` | – |
 | Tags/properties, first account, issue connections, SSO mappings, rack templates, collection order | locked in phase 1 | unchanged | phase 1 tests |
 | Last owner (Nov 2026 audit) | `member.role`, `workspace.leave` counted the owners, then wrote: two owners demoting each other or leaving at once left none (and spaces owned by people who had left) | `lockMembership(workspace)` first – before the actor's own role is read – in `member.invite`, `invite.cancel`/`resend`, `member.role` (also remove), `member.guest`, `grant.set`, `group.member`, `space.create`, `manageWorkspace` (leave/delete), `removeFromWorkspace`, `e2ee.member.add`, SSO role sync (workspaces in sorted order), account deletion's hand-over (sorted) | `tests/concurrent-limits.test.ts`: mutual demotion, removal, leaving; owner and guest at once |
-| Per-person and per-workspace limits (Nov 2026 audit) | counted, then inserted: parallel requests all passed | `lockFor` per key before the count: `user-workspaces:<user>` (workspace limit), `user-storage:<user>` (`enforceUserStorage`, always after `enforceQuota`), `share-links:<page>`, `api-tokens:<user>`, `plugins:<workspace>`, `webhooks:<workspace>`, `inbound-addresses:<workspace>`, `mobile-devices:<user>`, `date-reminders:<user>`, `ai-access-rules:<user>`, `page-ink:<page>`, `scim-tokens`; uploads (`lib/page-upload.ts`, mobile and widget capture) check again inside the insert's transaction | `tests/concurrent-limits.test.ts`: workspace limit, storage, quota, share links, API and SCIM tokens |
+| Per-person and per-workspace limits (Nov 2026 audit) | counted, then inserted: parallel requests all passed | `lockFor` per key before the count: `user-workspaces:<user>` (workspace limit), `user-storage:<user>` (`enforceUserStorage`, always after `enforceQuota`), `share-links:<page>`, `api-tokens:<user>`, `plugins:<workspace>`, `webhooks:<workspace>`, `inbound-addresses:<workspace>`, `mobile-devices:<user>`, `date-reminders:<user>`, `ai-access-rules:<user>`, `page-ink:<page>`, `scim-tokens`; uploads (`modules/files/page-upload.ts`, mobile and widget capture) check again inside the insert's transaction | `tests/concurrent-limits.test.ts`: workspace limit, storage, quota, share links, API and SCIM tokens |
 
 Without the fixes the same tests fail on PostgreSQL (checked by disabling
 `forUpdate`/`skipLocked`/`lockFor`: 5 of 6 fail; record numbers pass on the
@@ -1433,7 +1433,7 @@ entry goes, then Redis and the session connection close.
 
 ### Administration
 
-Administration → Monitoring → **System** (`components/settings/admin/monitoring.tsx`,
+Administration → Monitoring → **System** (`modules/settings/ui/admin/monitoring.tsx`,
 data in the monitoring overview): mode, database kind/version/check, the
 pool of this instance and the time limits, Redis (host, version, messages
 sent/received/failed), object storage (host, bucket, check), the leader,
@@ -1514,7 +1514,7 @@ shared queues (files due/in flight, mail, push, webhooks, chat apps).
 - ~~Leader duties during a handover~~ – closed in §14b: fenced rounds (term
   and per-duty lock).
 - **Process-local state that is still per instance:** the setup restore
-  and instance move progress (`lib/setup-restore.ts`, `lib/instance-move.ts`),
+  and instance move progress (`modules/admin/setup-restore.ts`, `modules/admin/instance-move.ts`),
   their staged files in the local data folder (an `emptyDir` in Kubernetes:
   lost on a restart – run a restore with one instance), the in-memory
   "people active this hour" count (the hour row takes the maximum of the
@@ -1530,12 +1530,12 @@ shared queues (files due/in flight, mail, push, webhooks, chat apps).
 - **PgBouncer:** named prepared statements need ≥ 1.21 with
   `max_prepared_statements`; older ones, or without it:
   `FLOWPLAN_PG_PREPARE=off` (every statement unnamed, `postgresPrepare()`
-  in lib/db-driver/postgres.ts; costs about a third of the throughput,
+  in modules/platform/db-driver/postgres.ts; costs about a third of the throughput,
   §8). `LISTEN`, the leader's session-level advisory lock and
   `pg_dump`/`pg_restore`/`psql` need a session of their own:
   `DATABASE_SESSION_URL` (the server itself or a session-mode pool;
-  `postgresSessionUrl()` in lib/db-driver/context.ts, used by
-  lib/cluster/pg-session.ts and lib/pg-backup.ts) – without it they use
+  `postgresSessionUrl()` in modules/platform/db-driver/context.ts, used by
+  modules/platform/cluster/pg-session.ts and modules/admin/pg-backup.ts) – without it they use
   `DATABASE_URL`. Pool connections pass `search_path` and the timeouts as
   startup parameter `options`: a PgBouncer that refuses it needs
   `ignore_startup_parameters = options`, and then the schema `public` and
@@ -1559,7 +1559,7 @@ What the Helm chart (`deploy/helm/flowplan`, its README) and the app need
 for several pods that can come and go at any time:
 
 - **Files: the bucket is the truth (cluster mode).** `publishUpload()`
-  (lib/storage.ts) puts the object into the bucket – sealed, three tries –
+  (modules/files/storage.ts) puts the object into the bucket – sealed, three tries –
   before the request that stored the file answers; a failure is a 503 and
   rolls the transaction back. Every writer calls it after writing the file
   (`writeUpload`/`copyUpload` for new code), the queue's job then only
@@ -1584,7 +1584,7 @@ for several pods that can come and go at any time:
   the last ten minutes and files a whole-instance copy reads stay. The
   background restore of missing files (`hydrate`) does not run with a
   cache.
-- **Uploads in several requests** (lib/staging.ts): transcription chunks,
+- **Uploads in several requests** (modules/files/staging.ts): transcription chunks,
   meeting pieces with their live and transcript state, notebook recordings
   (chunks named by offset; a retry from inside a chunk cuts it there) and
   an import between preview and import (parts of 16 MB) keep their parts
@@ -1594,14 +1594,14 @@ for several pods that can come and go at any time:
   sticky sessions. Background jobs: a job running on another pod is marked
   alive every 15 s and counts as interrupted only when that stops for a
   minute (§14c).
-- **Fenced leader rounds** (lib/cluster/leader.ts, `leaderDuty(name, fn)`):
+- **Fenced leader rounds** (modules/platform/cluster/leader.ts, `leaderDuty(name, fn)`):
   taking the lock raises `flowplan_meta.leader_term`; a round starts only
   while the database's term is the instance's own and with the duty's own
   advisory lock on a second session connection (`flowplan-duties`), so a
   round of a leader that lost its session connection blocks the next
   leader's round of the same duty until it ends. Every timed worker runs
   through it. Test: tests/cluster.test.ts fencing.
-- **Graceful shutdown** (lib/cluster/runtime.ts): Next.js 16 keeps its own
+- **Graceful shutdown** (modules/platform/cluster/runtime.ts): Next.js 16 keeps its own
   SIGTERM handler (closes the server, awaits after() callbacks, then
   `process.exit(143)`); Flowplan's handler runs beside it (readiness 503,
   no new rounds, streams closed) and holds that exit until its tasks are
@@ -1632,7 +1632,7 @@ What was still kept per process although another instance may be asked,
 and what a PostgreSQL behind one address needs to survive a restart or a
 failover:
 
-- **Background imports** (lib/background-jobs.ts): `launchJob`'s outcome
+- **Background imports** (modules/platform/background-jobs.ts): `launchJob`'s outcome
   (the result, or the error as status and text / input messages / a plain
   failure) is in its `background_jobs` row (`outcome` JSON, `expires_at`
   an hour later; columns `launched`, `instance`), no longer in a process
@@ -1645,25 +1645,25 @@ failover:
   earlier process is interrupted at once (as before). Outcomes past their
   hour are emptied on every start of a job and in the leader's ops sweep;
   rows go after a day.
-- **Print views** (lib/print-snapshots.ts): a table `print_snapshots` (the
+- **Print views** (modules/import-export/print-snapshots.ts): a table `print_snapshots` (the
   SHA-256 of the secret token – the token itself is never stored –, the
   person, size, created, expires: 15 minutes, one per person). Views
   carry their pictures as data and may be up to 40 MB: up to 512 KB the
-  view sits in the row, larger ones in the staging area (lib/staging.ts,
+  view sits in the row, larger ones in the staging area (modules/files/staging.ts,
   area `print`: `data/tmp/print/` of a single container, `<prefix>/tmp/print/`
   in the bucket, sealed, in cluster mode), so the database does not carry
   tens of megabytes per print. Expired rows and their copies go when the
   next view is stored and in the leader's ops sweep (every 10 minutes),
   which also removes copies left without a row.
 - **Parallel AI answers per person** (`AI_LIMITS.concurrent` = 3,
-  lib/ai/concurrency.ts): in cluster mode a sorted set per person in Redis
+  modules/ai/concurrency.ts): in cluster mode a sorted set per person in Redis
   (`<prefix>ai-running:<user>`), one entry per running answer scored with
   the time it lapses (2 minutes, renewed every 30 s while it streams);
   taking a slot is one Lua script. A crashed instance's slots lapse by
   themselves (a counter with INCR/DECR would stay up). Redis away, slower
   than 1 s or failing: each instance counts in memory (logged once, Redis
   asked again after 15 s). Single container: in memory as before.
-- **PostgreSQL connections** (lib/db-driver/postgres.ts): TCP keepalive
+- **PostgreSQL connections** (modules/platform/db-driver/postgres.ts): TCP keepalive
   (`FLOWPLAN_PG_KEEPALIVE`, default 10000 ms before the first probe; `off`),
   a client-side limit per query (`FLOWPLAN_PG_QUERY_TIMEOUT`, default
   statement_timeout + 5000 ms; lifted with the server's limit in an
@@ -1684,7 +1684,7 @@ failover:
   split. Tests: tests/pg-failover.test.ts (a stand-in for `pg.Pool`;
   against a real server `pg_terminate_backend` and
   `SET LOCAL transaction_read_only`).
-- **Two instances without cluster mode** (lib/cluster/single-instance.ts):
+- **Two instances without cluster mode** (modules/platform/cluster/single-instance.ts):
   on PostgreSQL outside cluster mode each instance takes the session-level
   advisory lock `flowplan:single-instance:<schema>` on its session
   connection (no extra connection) and checks it every 30 s. One without it
@@ -1702,13 +1702,13 @@ failover:
   `/_next/static` (also fonts in style sheets and chunks loaded later) and
   reloads instead of navigating client-side when the server's id differs.
   It does not route by it: an instance still answers 404 for a file of
-  another build – Flowplan's own check (X-Flowplan-Build, lib/stale-copy.ts)
+  another build – Flowplan's own check (X-Flowplan-Build, modules/platform/stale-copy.ts)
   heals such a page as before. `generateBuildId` stays Next.js's random one
   (with a deployment id Next.js would make it constant), so that check
   still tells builds apart. The offline copy's list (`/api/offline/assets`)
   names the build's files with the same `?dpl=` as the page asks for them;
   unchanged files of a previous deployment are copied by name (public/sw.js
-  `ignoreSearch`, components/offline.ts).
+  `ignoreSearch`, modules/offline/ui/offline.ts).
 
 ## 15. Sizing (load test of cluster mode)
 

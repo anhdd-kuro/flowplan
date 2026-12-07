@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isCancelled, sendWithProgress, UploadCancelled } from "../lib/upload-progress";
+import { isCancelled, sendWithProgress, UploadCancelled } from "../modules/files/upload-progress";
 
-// The upload with progress (#561, lib/upload-progress.ts) against a fake
+// The upload with progress (#561, modules/files/upload-progress.ts) against a fake
 // XMLHttpRequest: the request as fetch() sent it (POST, the form, the
 // Idempotency-Key), progress reports, the answer read like fetch()'s
 // callers read it, a cancel that is no error.

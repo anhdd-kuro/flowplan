@@ -5,11 +5,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-accounts-"));
 process.env.APP_URL = "https://flowplan.test";
-const { one, all, run } = await import("../lib/db");
-const { register, passwordLogin, verifyEmail, resendVerification, AccountExists } = await import("../lib/local-auth");
-const { saveInstanceSettings, instanceSettings } = await import("../lib/instance-settings");
-const { command } = await import("../lib/api");
-const { deletionPlan, ownDeletionPlan, deleteOwnAccount } = await import("../lib/account-deletion");
+const { one, all, run } = await import("../modules/platform/db");
+const { register, passwordLogin, verifyEmail, resendVerification, AccountExists } = await import("../modules/auth/local-auth");
+const { saveInstanceSettings, instanceSettings } = await import("../modules/admin/instance-settings");
+const { command } = await import("../modules/platform/api");
+const { deletionPlan, ownDeletionPlan, deleteOwnAccount } = await import("../modules/auth/account-deletion");
 
 const mails = async () => await all<{ recipient: string; text: string }>("SELECT recipient,text FROM mail_queue ORDER BY seq");
 const linkIn = (text: string) => /verify\?token=([A-Za-z0-9_-]+)/.exec(text)?.[1] || "";

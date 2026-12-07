@@ -3,8 +3,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { toggleReadingMode } from "./page-top-bar";
 
-// Blurred placeholders of uploaded images (components/image-placeholder.ts,
-// lib/image-placeholders.ts): while an image loads, its box already has the
+// Blurred placeholders of uploaded images (modules/files/ui/image-placeholder.ts,
+// modules/files/image-placeholders.ts): while an image loads, its box already has the
 // final size and shows the blurred picture; the image then fades in over
 // it and nothing below moves. The image requests are held back here to
 // look at the state before.

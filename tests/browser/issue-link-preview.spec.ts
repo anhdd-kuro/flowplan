@@ -57,7 +57,7 @@ test("issue links show their state at the link and a card on hover", async ({ pa
     return response.json();
   };
   const doc = await command({ action: "page.create", workspaceId: boot.workspace.id, spaceId: boot.spaces[0].id, title: `Issue-Links ${Date.now()}`, kind: "document" });
-  const { htmlState } = await import("../../lib/document-server");
+  const { htmlState } = await import("../../modules/documents/document-server");
   const generation = (await (await page.request.get(`/api/pages/${doc.id}`)).json()).generation;
   await command({
     action: "document.sync",

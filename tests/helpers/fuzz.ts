@@ -4,7 +4,7 @@
 // A world of two workspaces is seeded: A (owner, an editor, a viewer and a
 // guest with one shared page) and B (an outsider's own). Then every
 // /api/command action – names and the input fields each one reads taken
-// from lib/api.ts itself – gets random and malformed payloads as the
+// from modules/platform/api.ts itself – gets random and malformed payloads as the
 // editor, the viewer, the guest and the outsider, through the real route
 // handler (app/api/[...path]/handler.ts, in a Next request scope from
 // tests/helpers/next-request.ts), as JSON text: wrong types, missing
@@ -32,7 +32,7 @@ import dns from "node:dns";
 import { syncBuiltinESMExports } from "node:module";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { Identity } from "../../lib/types";
+import type { Identity } from "../../modules/shared/types";
 import { inRequestScope } from "./next-request";
 
 // ---- Randomness ----
@@ -258,17 +258,17 @@ export class Gen {
 }
 export const PROTO_KEYS = ["__proto__", "constructor", "prototype", "toString", "valueOf", "hasOwnProperty", "__defineGetter__"];
 
-// ---- The actions of /api/command, read from lib/api.ts ----
+// ---- The actions of /api/command, read from modules/platform/api.ts ----
 
 // What the fuzzer knows of an action's input: the fields it reads, and per
 // field what its schema wants (learnt from the ZodErrors of plain payloads).
 export type Hint = { type?: string; values?: unknown[]; format?: string; nonEmpty?: boolean; keys?: Record<string, Hint> };
 export type ActionSpec = { action: string; fields: string[]; hints?: Record<string, Hint> };
 export function commandActions(root: string): ActionSpec[] {
-  const source = readFileSync(join(root, "lib/api.ts"), "utf8");
+  const source = readFileSync(join(root, "modules/platform/api.ts"), "utf8");
   const start = source.indexOf("const execute = async () => {");
   const end = source.indexOf('throw new HttpError(400, "Unbekannte Aktion.")', start);
-  if (start < 0 || end < 0) throw new Error("fuzz: the command switch of lib/api.ts was not found");
+  if (start < 0 || end < 0) throw new Error("fuzz: the command switch of modules/platform/api.ts was not found");
   const body = source.slice(start, end);
   const matches = [...body.matchAll(/case "([^"]+)":/g)];
   const specs: ActionSpec[] = [];
@@ -299,9 +299,11 @@ export function commandActions(root: string): ActionSpec[] {
 
 let libSources: { file: string; text: string }[] | null = null;
 function delegatedFields(root: string, name: string): string[] {
-  libSources ??= readdirSync(join(root, "lib"), { recursive: true, encoding: "utf8" })
-    .filter((f) => f.endsWith(".ts"))
-    .map((f) => ({ file: f, text: readFileSync(join(root, "lib", f), "utf8") }));
+  // Server code: modules/ without modules/<module>/ui/ (was components/).
+  libSources ??= ["modules"]
+    .flatMap((dir) => readdirSync(join(root, dir), { recursive: true, encoding: "utf8" }).map((f) => join(dir, f)))
+    .filter((f) => f.endsWith(".ts") && !/^modules[\\/][^\\/]+[\\/]ui[\\/]/.test(f))
+    .map((f) => ({ file: f, text: readFileSync(join(root, f), "utf8") }));
   const fields = new Set<string>();
   for (const { text } of libSources) {
     const at = text.search(new RegExp(`export async function ${name}\\s*\\(`));
@@ -353,15 +355,15 @@ export type World = {
   guests: string[];
 };
 
-type Db = typeof import("../../lib/db");
-type Api = typeof import("../../lib/api");
+type Db = typeof import("../../modules/platform/db");
+type Api = typeof import("../../modules/platform/api");
 let modules: {
   db: Db;
   api: Api;
-  auth: typeof import("../../lib/auth");
+  auth: typeof import("../../modules/auth/auth");
   general: typeof import("../../app/api/[...path]/handler");
   capture: typeof import("../../app/api/mobile/capture/[action]/handler");
-  devices: typeof import("../../lib/mobile-devices");
+  devices: typeof import("../../modules/mobile/mobile-devices");
 } | null = null;
 
 export const APP_URL = "https://flowplan.example.test";
@@ -369,13 +371,13 @@ export const APP_URL = "https://flowplan.example.test";
 // FLOWPLAN_DATA_DIR and APP_URL must be set before this is called.
 export async function createWorld(root: string): Promise<World> {
   blockNetwork();
-  const db = await import("../../lib/db");
-  const api = await import("../../lib/api");
-  const auth = await import("../../lib/auth");
-  const seed = await import("../../lib/seed");
+  const db = await import("../../modules/platform/db");
+  const api = await import("../../modules/platform/api");
+  const auth = await import("../../modules/auth/auth");
+  const seed = await import("../../modules/workspaces/seed");
   const general = await import("../../app/api/[...path]/handler");
   const capture = await import("../../app/api/mobile/capture/[action]/handler");
-  const devices = await import("../../lib/mobile-devices");
+  const devices = await import("../../modules/mobile/mobile-devices");
   modules = { db, api, auth, general, capture, devices };
   const { run, id } = db;
   const account = async (role: Role): Promise<Actor> => {
@@ -642,7 +644,7 @@ export function formatFinding(f: Finding) {
 // first frame in the app's code; forbidden writes per action.
 const signature = (f: Finding) => {
   const lines = f.detail.split("\n");
-  const frame = lines.find((l) => /^\s*at .*\/(lib|app)\//.test(l))?.replace(/:\d+\)?$/, "") ?? "";
+  const frame = lines.find((l) => /^\s*at .*\/(app|modules)\//.test(l))?.replace(/:\d+\)?$/, "") ?? "";
   const head = lines[0].replace(/[0-9a-f]{8}-[0-9a-f-]{27}/g, "<id>").replace(/\d+/g, "N");
   return f.kind === "forbidden-write" || f.kind === "left-behind" ? `${f.kind}|${f.target}|${f.role}` : `${f.kind}|${head}|${frame.trim()}`;
 };
@@ -738,7 +740,7 @@ function learnHint(hints: Record<string, Hint>, path: readonly PropertyKey[], is
   return JSON.stringify(hint) !== before;
 }
 
-// Plain payloads per action, called directly (lib/api.ts command) as the
+// Plain payloads per action, called directly (modules/platform/api.ts command) as the
 // editor: what their ZodErrors name becomes the action's hints, until the
 // payload passes the schemas or nothing new is learnt.
 export async function learnActions(world: World, specs: ActionSpec[], rng: Rng, report: (f: Finding) => void, rounds = 6) {
@@ -1084,7 +1086,7 @@ export async function fuzzUploads(world: World, options: { seed: number; count: 
       });
       answer = await timed(() => modules!.capture.POST(req, { params: Promise.resolve({ action: "save" }) }), options.timeoutMs ?? 10_000);
       // The phone routes allow 30 saves a minute and 20 uploads an hour per
-      // account (lib/mobile-widgets.ts): the next save comes from another
+      // account (modules/mobile/mobile-widgets.ts): the next save comes from another
       // phone of a twin account with the same role.
       if (answer.status === 429) delete phones[role];
     }

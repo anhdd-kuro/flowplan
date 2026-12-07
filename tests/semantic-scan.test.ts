@@ -11,15 +11,15 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-semantic-sc
 process.env.APP_URL = "https://flowplan.example.test";
 process.env.FLOWPLAN_AI_REQUESTS_PER_HOUR = "100000";
 delete process.env.FLOWPLAN_AI;
-const { run, one, id, transaction } = await import("../lib/db");
+const { run, one, id, transaction } = await import("../modules/platform/db");
 const { onPostgres } = await import("./helpers/backend");
-const { createWorkspace, createPage } = await import("../lib/seed");
-const { identityFromToken } = await import("../lib/auth");
-const { command } = await import("../lib/api");
-const { semanticNeighbours, toVector } = await import("../lib/ai/semantic");
-const { relatedPages } = await import("../lib/related-pages");
+const { createWorkspace, createPage } = await import("../modules/workspaces/seed");
+const { identityFromToken } = await import("../modules/auth/auth");
+const { command } = await import("../modules/platform/api");
+const { semanticNeighbours, toVector } = await import("../modules/ai/semantic");
+const { relatedPages } = await import("../modules/documents/related-pages");
 const { startOllamaMock } = await import("./helpers/ai-mock");
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 async function person(name: string): Promise<Identity> {
   const uid = id();

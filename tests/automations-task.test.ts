@@ -1,4 +1,4 @@
-// "Aufgabe erstellen" of the database rules (#380, lib/automation-task.ts):
+// "Aufgabe erstellen" of the database rules (#380, modules/workflows/automation-task.ts):
 // a task in the record's document or a record in a task database, with
 // placeholders, people, relative due dates, select values and a relation
 // back; as the rule's creator; once per record; no chains of tasks.
@@ -7,15 +7,15 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Field, Identity } from "../lib/types";
+import type { Field, Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-auto-task-"));
-const { id, run, one, all, transaction } = await import("../lib/db");
-const { command, database, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { processScheduledAutomations } = await import("../lib/automations");
-const { automationToGraph } = await import("../lib/workflows/legacy");
-const { englishMessage } = await import("../lib/i18n-errors");
+const { id, run, one, all, transaction } = await import("../modules/platform/db");
+const { command, database, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { processScheduledAutomations } = await import("../modules/workflows/automations");
+const { automationToGraph } = await import("../modules/workflows/legacy");
+const { englishMessage } = await import("../modules/i18n/i18n-errors");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();
@@ -120,7 +120,7 @@ test("people: who triggered it, the creator, a fixed member, nobody", async () =
 
 test("a template of the same rule still finds the document empty", async () => {
   const template = (await act({ action: "row.create", pageId: tickets, cells: { title: "Tpl" } })).id;
-  const { replaceRowDocument } = await import("../lib/row-documents");
+  const { replaceRowDocument } = await import("../modules/databases/row-documents");
   await replaceRowDocument(template, "<p>From the template</p>", owner.id);
   const tid = (await act({ action: "row.template.save", pageId: tickets, rowId: template, name: "Tpl" })).id;
   await rules([{ id: "both", name: "Both", trigger: { type: "created" }, actions: [{ type: "template", template: tid }, task({ text: "After the template" })] }]);

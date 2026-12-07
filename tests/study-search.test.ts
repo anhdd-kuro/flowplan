@@ -1,8 +1,8 @@
-// Searching cards by their learning state (#814, lib/study-search.ts): the
+// Searching cards by their learning state (#814, modules/study/study-search.ts): the
 // query language of the card list, study.cards `query` and "Pauken".
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { matchesCardQuery, parseCardQuery, sortCards, asksForSuspended, type SearchableCard } from "../lib/study-search";
+import { matchesCardQuery, parseCardQuery, sortCards, asksForSuspended, type SearchableCard } from "../modules/study/study-search";
 
 const card = (over: Partial<SearchableCard> = {}): SearchableCard => ({
   front: "Mitochondrium",

@@ -1,16 +1,16 @@
-// SSO groups → workspace membership and workspace groups (lib/sso-mappings.ts).
+// SSO groups → workspace membership and workspace groups (modules/auth/sso-mappings.ts).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 const dir = mkdtempSync(join(tmpdir(), "flowplan-sso-mappings-"));
 process.env.FLOWPLAN_DATA_DIR = dir;
-const { run, id, one, all } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command } = await import("../lib/api");
-const { syncSsoMemberships, ssoSources } = await import("../lib/sso-mappings");
+const { run, id, one, all } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command } = await import("../modules/platform/api");
+const { syncSsoMemberships, ssoSources } = await import("../modules/auth/sso-mappings");
 
 async function account(name: string, local = false) {
   const uid = id();

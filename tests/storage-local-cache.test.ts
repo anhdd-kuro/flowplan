@@ -1,4 +1,4 @@
-// S3_LOCAL_CACHE (#389, lib/storage.ts): with S3 on, the uploads folder is a
+// S3_LOCAL_CACHE (#389, modules/files/storage.ts): with S3 on, the uploads folder is a
 // bounded cache – the least recently used files confirmed in the bucket
 // leave it, every reader fetches them back on demand, the background
 // restore does not refill them, and whole-instance copies (instance backup,
@@ -30,19 +30,19 @@ process.env.FLOWPLAN_BACKUP_FORMAT = "sqlite";
 process.env.FLOWPLAN_METRICS_TOKEN = "metrics-token-0123456789";
 delete process.env.FLOWPLAN_CLUSTER;
 delete process.env.FLOWPLAN_ENCRYPTION_KEY;
-const { run, id, one } = await import("../lib/db");
-const storage = await import("../lib/storage");
-const { storeUpload } = await import("../lib/page-upload");
-const { createWorkspace, createPage } = await import("../lib/seed");
-const { fileResponse } = await import("../lib/file-response");
-const { backfillPlaceholder } = await import("../lib/image-placeholders");
-const { extractPendingFileTexts } = await import("../lib/file-text");
-const { instanceBackupStream } = await import("../lib/instance-backup");
-const { serveMoveUpload } = await import("../lib/instance-move");
-const sftp = await import("../lib/sftp-backup");
-const { storageOverview } = await import("../lib/storage-overview");
+const { run, id, one } = await import("../modules/platform/db");
+const storage = await import("../modules/files/storage");
+const { storeUpload } = await import("../modules/files/page-upload");
+const { createWorkspace, createPage } = await import("../modules/workspaces/seed");
+const { fileResponse } = await import("../modules/files/file-response");
+const { backfillPlaceholder } = await import("../modules/files/image-placeholders");
+const { extractPendingFileTexts } = await import("../modules/files/file-text");
+const { instanceBackupStream } = await import("../modules/admin/instance-backup");
+const { serveMoveUpload } = await import("../modules/admin/instance-move");
+const sftp = await import("../modules/admin/sftp-backup");
+const { storageOverview } = await import("../modules/admin/storage-overview");
 const healthRoute = await import("../app/api/health/handler");
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 const uid = id();
 await run("INSERT INTO users(id,subject,name,email) VALUES(?,?,?,?)", uid, uid, "Kim", "kim@example.test");
@@ -224,7 +224,7 @@ test("whole-instance copies read evicted files from the bucket, without caching 
 test("Admin → Storage & backup and /api/health show the cache", async () => {
   await storage.pruneUploadCache(Date.now(), 1024 ** 3);
   const sealed = (await one<{ n: number }>("SELECT COUNT(*) n FROM files f JOIN storage_sealed s ON s.key=f.id"))!;
-  const onlyThere = (await import("../lib/db")).all<{ id: string; size: number }>("SELECT f.id,f.size FROM files f JOIN storage_sealed s ON s.key=f.id");
+  const onlyThere = (await import("../modules/platform/db")).all<{ id: string; size: number }>("SELECT f.id,f.size FROM files f JOIN storage_sealed s ON s.key=f.id");
   const missing = (await onlyThere).filter((f) => !here(String(f.id)));
   assert.ok(missing.length >= 1 && missing.length < Number(sealed.n), JSON.stringify([missing.length, sealed.n]));
   const overview = await storageOverview();

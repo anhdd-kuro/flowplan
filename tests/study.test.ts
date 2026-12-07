@@ -7,17 +7,17 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-study-"));
-// A study day starts at 04:00 in the person's zone (lib/study-day.ts). A
+// A study day starts at 04:00 in the person's zone (modules/study/study-day.ts). A
 // learning card due in a few minutes, a sibling held back "for today" or the
 // streak belong to the next study day when the tests run just before 04:00
 // Berlin. So the whole file runs at least six hours before a study day ends:
 // close to that boundary, its clock jumps an hour past it. The clock keeps
 // running (cards keep their creation order) and never goes back, so rows the
 // database stamps with its own clock are never "from the future".
-const { studyClock } = await import("../lib/study-day");
+const { studyClock } = await import("../modules/study/study-day");
 const RealDate = Date;
 const studyClockOffset = (() => {
   const now = RealDate.now(),
@@ -36,11 +36,11 @@ if (studyClockOffset) {
   }
   globalThis.Date = StudyDate as DateConstructor;
 }
-const { id, run, one, all } = await import("../lib/db");
-const { command, database, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { studyDecks } = await import("../lib/study-stats");
-const { htmlState } = await import("../lib/document-server");
+const { id, run, one, all } = await import("../modules/platform/db");
+const { command, database, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { studyDecks } = await import("../modules/study/study-stats");
+const { htmlState } = await import("../modules/documents/document-server");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();

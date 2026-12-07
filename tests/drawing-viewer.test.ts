@@ -8,8 +8,8 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { MB, MODEL_LIMITS, isDrawingFormat, looksLikeModel, modelFormatOf, modelFormatOfFile, modelFormatOfMime, modelTooLarge, modelUploadMime } from "../lib/model-formats";
-import { uploadMime } from "../lib/upload-safety";
+import { MB, MODEL_LIMITS, isDrawingFormat, looksLikeModel, modelFormatOf, modelFormatOfFile, modelFormatOfMime, modelTooLarge, modelUploadMime } from "../modules/viewers/model-formats";
+import { uploadMime } from "../modules/files/upload-safety";
 import {
   SnapIndex,
   apply,
@@ -28,11 +28,11 @@ import {
   toWorld,
   zoomAt,
   type Pt,
-} from "../lib/drawing-geometry";
-import { BYBLOCK, BYLAYER, DWG_READABLE, INK, aciColor, drawingUnit, dwgVersion, mtextAnchor, plainMText, plainText, resolveColor, textAnchor } from "../lib/drawing-model";
-import { buildScene, initialVisibility, layerCounts, setAllLayers, shownBatches, shownBounds, shownTexts, toggleLayer, type DrawingScene } from "../lib/drawing-scene";
-import { decodeDxf, isBinaryDxf, readDxf } from "../lib/drawing-dxf";
-import { readDwgDatabase } from "../lib/drawing-dwg";
+} from "../modules/viewers/drawing-geometry";
+import { BYBLOCK, BYLAYER, DWG_READABLE, INK, aciColor, drawingUnit, dwgVersion, mtextAnchor, plainMText, plainText, resolveColor, textAnchor } from "../modules/viewers/drawing-model";
+import { buildScene, initialVisibility, layerCounts, setAllLayers, shownBatches, shownBounds, shownTexts, toggleLayer, type DrawingScene } from "../modules/viewers/drawing-scene";
+import { decodeDxf, isBinaryDxf, readDxf } from "../modules/viewers/drawing-dxf";
+import { readDwgDatabase } from "../modules/viewers/drawing-dwg";
 import { dxfPlan, fakeDwg } from "./helpers/drawing-fixtures";
 
 const near = (a: number, b: number, eps = 1e-6) => Math.abs(a - b) < eps;

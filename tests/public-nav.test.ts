@@ -1,4 +1,4 @@
-// Getting around a published database (#393, lib/public-nav.ts): the view's
+// Getting around a published database (#393, modules/publishing/public-nav.ts): the view's
 // state in a record's address, the link back to the view, and the record's
 // title as the last item of the path – only when visitors may read it.
 import { test } from "node:test";
@@ -11,9 +11,9 @@ import {
   viewScrollKey,
   viewStateOf,
   viewStateQuery,
-} from "../lib/public-nav";
-import { publicFieldIds } from "../lib/shared-content";
-import type { Field } from "../lib/types";
+} from "../modules/publishing/public-nav";
+import { publicFieldIds } from "../modules/publishing/shared-content";
+import type { Field } from "../modules/shared/types";
 
 test("a record opened from a view keeps the view's state in its address", () => {
   const state = viewStateOf({ view: "timeline", month: "2026-11", scale: "week", other: "x", row: "r0" });

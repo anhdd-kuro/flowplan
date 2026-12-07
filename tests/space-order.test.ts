@@ -1,21 +1,21 @@
-// The order of spaces (issue #48, lib/space-order.ts): "space.reorder",
+// The order of spaces (issue #48, modules/workspaces/space-order.ts): "space.reorder",
 // where new, restored, duplicated and imported spaces land, and the pure
-// helpers of the sidebar (lib/space-moves.ts, lib/optimistic-commands.ts).
+// helpers of the sidebar (modules/workspaces/space-moves.ts, modules/app-shell/optimistic-commands.ts).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Bootstrap, Identity } from "../lib/types";
-import { mapAsync } from "../lib/each-async";
+import type { Bootstrap, Identity } from "../modules/shared/types";
+import { mapAsync } from "../modules/shared/each-async";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-space-order-"));
-const { id, run, all, one } = await import("../lib/db");
-const { command, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { exportArchive, importArchive, readZip, writeZip } = await import("../lib/archive");
-const { reorderPositions } = await import("../lib/space-order");
-const { dropSpace, moveSpaceBy } = await import("../lib/space-moves");
-const { commandOverlay, reorderList } = await import("../lib/optimistic-commands");
+const { id, run, all, one } = await import("../modules/platform/db");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { exportArchive, importArchive, readZip, writeZip } = await import("../modules/import-export/archive");
+const { reorderPositions } = await import("../modules/workspaces/space-order");
+const { dropSpace, moveSpaceBy } = await import("../modules/workspaces/space-moves");
+const { commandOverlay, reorderList } = await import("../modules/app-shell/optimistic-commands");
 
 async function user(name = "Order Tester"): Promise<Identity> {
   const uid = id();

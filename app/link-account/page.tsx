@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
-import LinkAccount from "@/components/link-account";
-import { pendingLinkInfo } from "@/lib/oidc-link";
-import { serverT } from "@/lib/i18n-server";
-import { authFrame } from "@/lib/auth-frame";
+import LinkAccount from "@/modules/auth/ui/link-account";
+import { pendingLinkInfo } from "@/modules/auth/oidc-link";
+import { serverT } from "@/modules/i18n/i18n-server";
+import { authFrame } from "@/modules/auth/auth-frame";
 export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> {
   return {
@@ -12,7 +12,7 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 // A first SSO sign-in whose verified address belongs to an existing account
-// (#101, lib/oidc-link.ts): the person proves that account to connect it.
+// (#101, modules/auth/oidc-link.ts): the person proves that account to connect it.
 export default async function LinkAccountPage() {
   const info = await pendingLinkInfo((await cookies()).get("flowplan_link")?.value);
   return <LinkAccount info={info} {...await authFrame()} />;

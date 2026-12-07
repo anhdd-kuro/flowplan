@@ -4,9 +4,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { textEditable, whiteboardItemTypes, type WhiteboardItemType } from "../lib/whiteboard-model";
+import { textEditable, whiteboardItemTypes, type WhiteboardItemType } from "../modules/whiteboards/whiteboard-model";
 
-const board = readFileSync(join(import.meta.dirname, "..", "components/whiteboard/whiteboard.tsx"), "utf8");
+const board = readFileSync(join(import.meta.dirname, "..", "modules/whiteboards/ui/whiteboard.tsx"), "utf8");
 
 test("only unlocked, uncovered elements with a text of their own open for editing", () => {
   const withText: WhiteboardItemType[] = ["sticky", "text", "shape", "frame", "connector"];

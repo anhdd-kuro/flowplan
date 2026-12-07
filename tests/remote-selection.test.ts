@@ -1,4 +1,4 @@
-// The own selection through changes of others (lib/remote-selection.ts):
+// The own selection through changes of others (modules/documents/remote-selection.ts):
 // text typed by someone else in front of it, in the same paragraph, moves it
 // along instead of leaving it at its old offset on other text.
 import { test, after } from "node:test";
@@ -25,9 +25,9 @@ after(async () => {
   await win.happyDOM.close();
 });
 
-const { documentExtensions } = await import("../lib/document-schema");
-const { htmlState } = await import("../lib/document-server");
-const { RemoteSelection } = await import("../lib/remote-selection");
+const { documentExtensions } = await import("../modules/documents/document-schema");
+const { htmlState } = await import("../modules/documents/document-server");
+const { RemoteSelection } = await import("../modules/documents/remote-selection");
 
 // Two people on the same document; their changes reach each other as in
 // the app (Yjs updates with origin "remote").
@@ -107,6 +107,6 @@ test("without the plugin y-tiptap leaves the selection at its old offset (the bu
   b.commands.setTextSelection({ from: 7, to: 12 });
   a.commands.setTextSelection(1);
   a.commands.insertContent("New ");
-  // If this fails, y-tiptap fixed it: lib/remote-selection.ts can go.
+  // If this fails, y-tiptap fixed it: modules/documents/remote-selection.ts can go.
   assert.equal(selectedText(b), "pha B");
 });

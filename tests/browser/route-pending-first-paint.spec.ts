@@ -6,7 +6,7 @@ import { join } from "node:path";
 // A reload (or a link) on another place than the start page – #page=…,
 // #settings/…, #admin – never shows the start page the server rendered
 // (the server never sees the address's fragment): a placeholder stands in
-// until the app shows that place (lib/route-pending.ts). The start page
+// until the app shows that place (modules/app-shell/route-pending.ts). The start page
 // itself keeps the server's first paint.
 
 const origin = process.env.TEST_BASE_URL || "http://127.0.0.1:3000";

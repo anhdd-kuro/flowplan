@@ -1,4 +1,4 @@
-// My tasks → "Alle Arbeitsbereiche" (#564, lib/all-workspace-tasks.ts): the
+// My tasks → "Alle Arbeitsbereiche" (#564, modules/tasks/all-workspace-tasks.ts): the
 // tasks and task records of all the person's workspaces in one answer –
 // never of a workspace they left, never from a page they cannot read; the
 // workspace filter and the caps; and a constant number of statements per
@@ -8,17 +8,17 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 import { sqliteOnly } from "./helpers/backend";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-all-tasks-"));
-// Counts the SQL statements (lib/runtime-metrics.ts).
+// Counts the SQL statements (modules/platform/runtime-metrics.ts).
 process.env.FLOWPLAN_METRICS_LOOP = "1";
-const { run, id } = await import("../lib/db");
-const { startRuntimeMetrics } = await import("../lib/runtime-metrics");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap, database } = await import("../lib/api");
-const { allWorkspaceTasks, ALL_WORKSPACES_MAX } = await import("../lib/all-workspace-tasks");
-const { crossRecords } = await import("../lib/cross-records");
+const { run, id } = await import("../modules/platform/db");
+const { startRuntimeMetrics } = await import("../modules/platform/runtime-metrics");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap, database } = await import("../modules/platform/api");
+const { allWorkspaceTasks, ALL_WORKSPACES_MAX } = await import("../modules/tasks/all-workspace-tasks");
+const { crossRecords } = await import("../modules/tasks/cross-records");
 startRuntimeMetrics();
 
 const person = async (name: string) => {

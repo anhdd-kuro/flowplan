@@ -185,7 +185,7 @@ test("app: the toolbar sits above a keyboard that resizes the web view", async (
 
 // Every other text field (#120): titles, tags, properties, the new-page
 // dialog … get a round "Tastatur ausblenden" at the right edge right above
-// the keyboard (components/hide-keyboard-button.tsx); a record's content
+// the keyboard (modules/app-shell/ui/hide-keyboard-button.tsx); a record's content
 // docks its formatting toolbar above the keyboard like a document.
 const origin = process.env.TEST_BASE_URL || "http://127.0.0.1:3000";
 async function command(page: Page, data: Record<string, unknown>) {

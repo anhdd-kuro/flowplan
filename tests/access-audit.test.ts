@@ -7,25 +7,25 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createHmac } from "node:crypto";
 import * as Y from "yjs";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 const dir = mkdtempSync(join(tmpdir(), "flowplan-access-audit-"));
 process.env.FLOWPLAN_DATA_DIR = dir;
-const { run, id, one } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap, database, pageData } = await import("../lib/api");
-const { requirePage } = await import("../lib/permissions");
-const { searchWorkspace } = await import("../lib/search-index");
-const { exportArchive } = await import("../lib/archive");
+const { run, id, one } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap, database, pageData } = await import("../modules/platform/api");
+const { requirePage } = await import("../modules/workspaces/permissions");
+const { searchWorkspace } = await import("../modules/search/search-index");
+const { exportArchive } = await import("../modules/import-export/archive");
 const { readExportZip } = await import("./helpers/read-export-zip");
-const { myTasks, syncDocTasks } = await import("../lib/doc-tasks");
-const { htmlState } = await import("../lib/document-server");
-const { inlineThreads } = await import("../lib/inline-comments");
-const { exportMarkdown } = await import("../lib/markdown-export");
-const { handleCalDav } = await import("../lib/caldav");
-const { receiveGitWebhook } = await import("../lib/git-integration");
-const { hiddenFileIds } = await import("../lib/row-files");
-const { exportTemplate } = await import("../lib/template-exchange");
-const { listPageTemplates, requireTemplate } = await import("../lib/page-templates");
+const { myTasks, syncDocTasks } = await import("../modules/tasks/doc-tasks");
+const { htmlState } = await import("../modules/documents/document-server");
+const { inlineThreads } = await import("../modules/comments/inline-comments");
+const { exportMarkdown } = await import("../modules/import-export/markdown-export");
+const { handleCalDav } = await import("../modules/calendar/caldav");
+const { receiveGitWebhook } = await import("../modules/issues/git-integration");
+const { hiddenFileIds } = await import("../modules/databases/row-files");
+const { exportTemplate } = await import("../modules/templates/template-exchange");
+const { listPageTemplates, requireTemplate } = await import("../modules/templates/page-templates");
 
 async function account(name: string) {
   const uid = id();
@@ -233,7 +233,7 @@ test("attachments of a trashed private record stay hidden", async () => {
 // referenced only from meetings.audio; it is hidden with the record, also
 // once the record is in the trash.
 test("kept meeting audio of a private record is hidden", async () => {
-  const { readableFile } = await import("../lib/file-access");
+  const { readableFile } = await import("../modules/files/file-access");
   const audioOf = async (title: string) => {
     const row = ((await command(owner, { action: "row.create", pageId: dbId, cells: { title } })) as { id: string }).id;
     const audio = id();

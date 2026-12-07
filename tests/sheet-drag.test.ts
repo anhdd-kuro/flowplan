@@ -1,4 +1,4 @@
-// Dragging a sheet down to close it (lib/sheet-drag.ts): how far it follows,
+// Dragging a sheet down to close it (modules/ui/sheet-drag.ts): how far it follows,
 // when letting go closes it, how long it settles, and the preview of
 // Android's predictive back.
 import { test } from "node:test";
@@ -14,7 +14,7 @@ import {
   releaseVelocity,
   settleDuration,
   shouldDismiss,
-} from "../lib/sheet-drag";
+} from "../modules/ui/sheet-drag";
 
 test("down the sheet follows the finger, up it resists", () => {
   assert.equal(dragOffset(0), 0);

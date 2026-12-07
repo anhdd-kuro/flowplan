@@ -7,13 +7,13 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-task-repeat-"));
-const { run, id, one, all } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap } = await import("../lib/api");
-const { htmlState } = await import("../lib/document-server");
-const { myTasks } = await import("../lib/doc-tasks");
+const { run, id, one, all } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { htmlState } = await import("../modules/documents/document-server");
+const { myTasks } = await import("../modules/tasks/doc-tasks");
 
 const person = async (name: string) => {
   const uid = id();
@@ -89,8 +89,8 @@ test("'Aufgabe hinzufügen' reads a repeat in the text", async () => {
 });
 
 test("ticked off from a widget, a recurring task makes its next one too", async () => {
-  const { widgetAction } = await import("../lib/mobile-widget-actions");
-  const { taskKey } = await import("../lib/doc-tasks");
+  const { widgetAction } = await import("../modules/mobile/mobile-widget-actions");
+  const { taskKey } = await import("../modules/tasks/doc-tasks");
   const watering = (await myTasks(anna, wid)).find((t) => t.text === "Blumen gießen")!;
   await widgetAction(anna, { action: "task.complete", source: "doc", pageId: watering.pageId, rowId: null, index: watering.index, key: taskKey(watering.text), done: true });
   const after = (await myTasks(anna, wid)).filter((t) => t.text === "Blumen gießen");

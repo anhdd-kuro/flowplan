@@ -1,12 +1,12 @@
 import type { ReactNode } from "react";
-import { currentUser } from "@/lib/auth";
-import { serverT } from "@/lib/i18n-server";
-import { apiDocsAllowed } from "@/lib/instance-disclosure";
-import { openApiDocument } from "@/lib/openapi";
+import { currentUser } from "@/modules/auth/auth";
+import { serverT } from "@/modules/i18n/i18n-server";
+import { apiDocsAllowed } from "@/modules/admin/instance-disclosure";
+import { openApiDocument } from "@/modules/platform/openapi";
 
 export const dynamic = "force-dynamic";
 
-// Human-readable view of the OpenAPI document (lib/openapi.ts): every path
+// Human-readable view of the OpenAPI document (modules/platform/openapi.ts): every path
 // with its parameters, bodies and answers, then the schemas. Rendered on
 // the server without scripts, so it works everywhere the JSON does.
 type Json = Record<string, unknown>;

@@ -1,4 +1,4 @@
-// Building blocks switched off for a workspace (#836, lib/workspace-modules.ts)
+// Building blocks switched off for a workspace (#836, modules/feature-modules/workspace-modules.ts)
 // and the five blocks #836 added (PDF annotation, calendar sync, time
 // tracking, publishing, marketplace) at the instance's level:
 //   - schema 159: workspaces.modules_off and modules_off_by, in SQLite and
@@ -23,26 +23,26 @@ import { createHash, randomBytes } from "node:crypto";
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-workspace-modules-"));
 process.env.APP_URL = "https://flowplan.example.test";
 process.env.FLOWPLAN_AI = "on";
 delete process.env.OIDC_ISSUER;
-const { id, one, all, run, SCHEMA_VERSION } = await import("../lib/db");
-const { command, bootstrap, database } = await import("../lib/api");
-const { identityFromToken, HttpError } = await import("../lib/auth");
-const { createWorkspace } = await import("../lib/seed");
-const { saveInstanceSettings, instanceSettings } = await import("../lib/instance-settings");
-const { FEATURE_MODULES } = await import("../lib/feature-modules");
-const { MODULE_OFF_TEXT, commandModule } = await import("../lib/instance-modules");
-const ws = await import("../lib/workspace-modules");
-const { resolveAi } = await import("../lib/ai/resolve");
-const { registerPlugin } = await import("../lib/plugins");
-const { handleMcpMessage } = await import("../lib/mcp");
-const { localizedMessage } = await import("../lib/i18n-errors");
-const { exportSettingsFile, importSettingsFile } = await import("../lib/settings-file");
-const { USER_REFERENCES } = await import("../lib/account-merge");
+const { id, one, all, run, SCHEMA_VERSION } = await import("../modules/platform/db");
+const { command, bootstrap, database } = await import("../modules/platform/api");
+const { identityFromToken, HttpError } = await import("../modules/auth/auth");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { saveInstanceSettings, instanceSettings } = await import("../modules/admin/instance-settings");
+const { FEATURE_MODULES } = await import("../modules/feature-modules/feature-modules");
+const { MODULE_OFF_TEXT, commandModule } = await import("../modules/feature-modules/instance-modules");
+const ws = await import("../modules/feature-modules/workspace-modules");
+const { resolveAi } = await import("../modules/ai/resolve");
+const { registerPlugin } = await import("../modules/marketplace/plugins");
+const { handleMcpMessage } = await import("../modules/mcp/mcp");
+const { localizedMessage } = await import("../modules/i18n/i18n-errors");
+const { exportSettingsFile, importSettingsFile } = await import("../modules/admin/settings-file");
+const { USER_REFERENCES } = await import("../modules/auth/account-merge");
 
 async function account(name: string, admin = false) {
   const uid = id();
@@ -87,7 +87,7 @@ test("schema 159: the workspace's list and who set it, also in the PostgreSQL sc
   assert.ok(SCHEMA_VERSION >= 159);
   const row = await one<{ modules_off: unknown; modules_off_by: unknown }>("SELECT modules_off,modules_off_by FROM workspaces WHERE id=?", wid);
   assert.deepEqual(row, { modules_off: null, modules_off_by: null });
-  const pg = readFileSync("lib/db-driver/postgres-schema.json", "utf8");
+  const pg = readFileSync("modules/platform/db-driver/postgres-schema.json", "utf8");
   assert.match(pg, /modules_off TEXT/);
   assert.match(pg, /modules_off_by TEXT REFERENCES users\(id\) ON DELETE SET NULL/);
 });

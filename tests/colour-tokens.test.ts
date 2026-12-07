@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { contrast } from "../lib/workspace-theme";
+import { contrast } from "../modules/appearance/workspace-theme";
 
 const css = readFileSync("app/globals.css", "utf8");
 const light = css.slice(css.indexOf(":root {"), css.indexOf("}", css.indexOf(":root {")));

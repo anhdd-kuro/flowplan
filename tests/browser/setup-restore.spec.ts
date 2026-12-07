@@ -73,7 +73,7 @@ test("a new instance restores an encrypted backup on the setup screen", async ({
   // A file the database refers to: a scheduled backup does not bring it.
   db.prepare("INSERT INTO files(id,page_id,name,mime,size,created_by) VALUES(?,?,?,?,?,?)").run(randomUUID(), randomUUID(), "anhang.txt", "text/plain", 6, uid);
   db.close();
-  // Encrypted like a scheduled backup with FLOWPLAN_ENCRYPTION_KEY (lib/encryption.ts, "FPE1").
+  // Encrypted like a scheduled backup with FLOWPLAN_ENCRYPTION_KEY (modules/platform/encryption.ts, "FPE1").
   const secret = randomBytes(32);
   const keyId = createHash("sha256").update("flowplan-encryption-key-id\0").update(secret).digest().subarray(0, 8);
   const head = Buffer.concat([Buffer.from("FPE1"), keyId, randomBytes(12)]);

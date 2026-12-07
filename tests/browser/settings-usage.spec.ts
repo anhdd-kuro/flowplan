@@ -30,7 +30,7 @@ test("Speicher & KI: tile, page, notice at 80 % and the old addresses", async ({
   const token = randomBytes(32).toString("hex");
   db.prepare("INSERT INTO users(id,subject,name,email,onboarded_at) VALUES(?,?,?,?,?)").run(uid, `usage:${uid}`, name, `${uid}@example.test`, Date.now());
   db.prepare("INSERT INTO sessions(token,user_id,groups_json,expires) VALUES(?,?,?,?)").run(createHash("sha256").update(token).digest("hex"), uid, "[]", Date.now() + 600000);
-  // The directory pushed the group with Ida (lib/scim.ts); it gives 10 MB.
+  // The directory pushed the group with Ida (modules/auth/scim.ts); it gives 10 MB.
   const scimGroup = randomUUID();
   db.prepare("INSERT INTO scim_groups(id,display_name,version,created_at,updated_at) VALUES(?,?,1,?,?)").run(scimGroup, group, Date.now(), Date.now());
   db.prepare("INSERT INTO scim_group_members(group_id,user_id) VALUES(?,?)").run(scimGroup, uid);

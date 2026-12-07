@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
-import * as plan from "../lib/offline-plan";
+import * as plan from "../modules/offline/offline-plan";
 
 const [a, b, c, d] = [
   "11111111-1111-4111-8111-111111111111",

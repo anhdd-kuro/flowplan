@@ -3,17 +3,17 @@
 // count back, so the limits (5 per 5 minutes, 20 a day, the creator told
 // after the fifth) never applied. Changing a PIN checked the current one
 // without any limit. Now both keep their count although the command
-// refuses (lib/db.ts refuseKeeping), and parallel attempts take turns.
+// refuses (modules/platform/db.ts refuseKeeping), and parallel attempts take turns.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-journal-pin-limits-"));
-const { run, id, one } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const api = await import("../lib/api");
+const { run, id, one } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const api = await import("../modules/platform/api");
 
 async function account(name: string) {
   const uid = id();

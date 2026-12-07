@@ -1,4 +1,4 @@
-// E-mail inbound capture (lib/inbound-mail.ts, app/api/inbound-mail): the
+// E-mail inbound capture (modules/capture/inbound-mail.ts, app/api/inbound-mail): the
 // provider formats, sender rules, deduplication, page and database
 // targets, attachments, budgets, the hourly limit, token rotation, the
 // signing key and the IMAP poller.
@@ -14,11 +14,11 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-inbound-mai
 process.env.APP_URL = "https://flowplan.example.test";
 process.env.INBOUND_MAIL_DOMAIN = "mail.example.test";
 delete process.env.FLOWPLAN_ANONYMOUS_UPLOAD_MB;
-const { run, one, all, id } = await import("../lib/db");
-const { createWorkspace, createPage } = await import("../lib/seed");
-const { identityFromToken } = await import("../lib/auth");
-const { command } = await import("../lib/api");
-const inbound = await import("../lib/inbound-mail");
+const { run, one, all, id } = await import("../modules/platform/db");
+const { createWorkspace, createPage } = await import("../modules/workspaces/seed");
+const { identityFromToken } = await import("../modules/auth/auth");
+const { command } = await import("../modules/platform/api");
+const inbound = await import("../modules/capture/inbound-mail");
 const { POST } = await import("../app/api/inbound-mail/[token]/handler");
 
 const fixture = (name: string) => readFileSync(new URL(`./fixtures/mail/${name}`, import.meta.url));
@@ -55,7 +55,7 @@ await run(
 const save = async (input: Record<string, unknown>, user = ana) =>
   (await command(user, { action: "inbound.save", workspaceId: wid, ...input })) as { id: string };
 const tokenOf = async (addressId: string) => (await one<{ token: string }>("SELECT token FROM inbound_addresses WHERE id=?", addressId))!.token;
-const mail = (over: Partial<import("../lib/inbound-mail").InboundMail> = {}) => ({
+const mail = (over: Partial<import("../modules/capture/inbound-mail").InboundMail> = {}) => ({
   from: "ada@example.org",
   to: ["inbox@example.test"],
   subject: "Hallo",
@@ -527,7 +527,7 @@ test("the IMAP poller does not connect while the instance is read-only for a mov
   const { id: addressId } = await save({ pageId: inboxPage, senders: ["example.org"] });
   const token = await tokenOf(addressId);
   const imap = await fakeImap(new Map([[1, Buffer.from(`From: ada@example.org\r\nTo: inbox+${token}@example.test\r\nSubject: Umzug\r\n\r\nx`)]]));
-  const { MOVE_KEY } = await import("../lib/instance-read-only");
+  const { MOVE_KEY } = await import("../modules/admin/instance-read-only");
   const count = async () => Number((await one<{ n: number }>("SELECT COUNT(*) n FROM pages WHERE parent_id=?", inboxPage))!.n);
   const before = await count();
   try {

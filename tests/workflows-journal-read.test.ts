@@ -1,4 +1,4 @@
-// "Journaltag lesen" (#273, action.journal.read in lib/workflows/nodes/
+// "Journaltag lesen" (#273, action.journal.read in modules/workflows/nodes/
 // journal.ts): a workflow started by hand has no journal day of its own –
 // this node reads a day's text and its list "An diesem Tag erledigt" for the
 // steps after it, as the person the workflow runs as. The reporter's
@@ -9,18 +9,18 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity, Page } from "../lib/types";
+import type { Identity, Page } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-wf-journal-read-"));
 process.env.FLOWPLAN_AI_REQUESTS_PER_HOUR = "100000";
 delete process.env.FLOWPLAN_AI;
-const { run, one } = await import("../lib/db");
-const { database } = await import("../lib/api");
-const { rollJournal } = await import("../lib/journal");
-const { htmlState } = await import("../lib/document-server");
-const { drainWorkflows } = await import("../lib/workflows/queue");
-const { nodeSpec } = await import("../lib/workflows/catalog");
-const { compactCatalog } = await import("../lib/workflows/ai-builder");
+const { run, one } = await import("../modules/platform/db");
+const { database } = await import("../modules/platform/api");
+const { rollJournal } = await import("../modules/journal/journal");
+const { htmlState } = await import("../modules/documents/document-server");
+const { drainWorkflows } = await import("../modules/workflows/queue");
+const { nodeSpec } = await import("../modules/workflows/catalog");
+const { compactCatalog } = await import("../modules/workflows/ai-builder");
 const { startOllamaMock } = await import("./helpers/ai-mock");
 const S = await import("./helpers/workflow-setup");
 const { act, owner, editor, node, chain, workflow, runsOf, outputOf, manual, wid, space } = S;

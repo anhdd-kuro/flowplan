@@ -1,8 +1,8 @@
-// Default widths of a table's columns (lib/column-widths.ts, #523): the
+// Default widths of a table's columns (modules/databases/column-widths.ts, #523): the
 // title 280, most properties 180, a date as wide as its format needs.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { defaultColumnWidth, OTHER_COLUMN, TITLE_COLUMN } from "../lib/column-widths";
+import { defaultColumnWidth, OTHER_COLUMN, TITLE_COLUMN } from "../modules/databases/column-widths";
 
 test("title and other properties keep their widths", () => {
   assert.equal(defaultColumnWidth({ type: "text" }, true), TITLE_COLUMN);

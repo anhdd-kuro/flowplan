@@ -1,4 +1,4 @@
-// Per-person bounds of staged uploads (#493, #494, #495, lib/staging-quota.ts):
+// Per-person bounds of staged uploads (#493, #494, #495, modules/files/staging-quota.ts):
 // notebook recordings, meeting pieces and transcription chunks take turns
 // per person, at most three open uploads of a kind, the size of one upload,
 // and everything a person has staged counts against their storage room.
@@ -8,21 +8,21 @@ import { mkdtempSync, readdirSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { randomUUID } from "node:crypto";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-staging-quota-"));
 process.env.APP_URL = "https://flowplan.example.test";
 // Never contacted: no live transcription, nothing finished.
 process.env.WHISPER_URL = "http://127.0.0.1:9";
-const { run, id, one } = await import("../lib/db");
-const { createWorkspace, createPage } = await import("../lib/seed");
-const { command, bootstrap } = await import("../lib/api");
-const { setUserLimits } = await import("../lib/user-limits");
-const audio = await import("../lib/notebook-audio");
-const meetings = await import("../lib/meetings");
-const { storeTranscribeChunk } = await import("../lib/transcribe");
-const { meetingHtml } = await import("../lib/meeting-schema");
-const { htmlState } = await import("../lib/document-server");
+const { run, id, one } = await import("../modules/platform/db");
+const { createWorkspace, createPage } = await import("../modules/workspaces/seed");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { setUserLimits } = await import("../modules/admin/user-limits");
+const audio = await import("../modules/notebooks/notebook-audio");
+const meetings = await import("../modules/meetings/meetings");
+const { storeTranscribeChunk } = await import("../modules/transcription/transcribe");
+const { meetingHtml } = await import("../modules/meetings/meeting-schema");
+const { htmlState } = await import("../modules/documents/document-server");
 
 async function account(name: string) {
   const uid = id();

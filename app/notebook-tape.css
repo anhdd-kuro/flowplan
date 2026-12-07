@@ -1,4 +1,4 @@
-/* Tape on notebook sheets (#814, components/notebook/sheet-tapes.tsx):
+/* Tape on notebook sheets (#814, modules/notebooks/ui/sheet-tapes.tsx):
    strips that cover the handwriting until tapped. Placed from the strips'
    boxes (--tape-*, set from script, in percent of the sheet). Washi-tape
    colours with a faint stripe; a revealed strip turns see-through with a

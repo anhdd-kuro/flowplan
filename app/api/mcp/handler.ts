@@ -1,21 +1,21 @@
 // MCP endpoint (Streamable HTTP, JSON answers, no sessions). Only personal
 // API tokens sign in here, never the browser session: a site the person
 // visits cannot use it, and every call carries the token's own rights.
-import { currentRequestId, serverError } from "@/lib/request-context";
+import { currentRequestId, serverError } from "@/modules/platform/request-context";
 import { after } from "next/server";
-import { appUrl, HttpError, refuseWhileReadOnly } from "@/lib/auth";
-import { identityFromApiToken } from "@/lib/api-tokens";
-import { recordOpsEvent } from "@/lib/ops-events";
-import { withRequestLocale } from "@/lib/content-locale";
-import { dispatchPush } from "@/lib/push";
-import { handleMcpMessage, mcpChanges } from "@/lib/mcp";
-import { MCP_MAX_BODY } from "@/lib/mcp-files";
-import { blockedRequest } from "@/lib/security-events";
+import { appUrl, HttpError, refuseWhileReadOnly } from "@/modules/auth/auth";
+import { identityFromApiToken } from "@/modules/auth/api-tokens";
+import { recordOpsEvent } from "@/modules/admin/ops-events";
+import { withRequestLocale } from "@/modules/i18n/content-locale";
+import { dispatchPush } from "@/modules/notifications/push";
+import { handleMcpMessage, mcpChanges } from "@/modules/mcp/mcp";
+import { MCP_MAX_BODY } from "@/modules/mcp/mcp-files";
+import { blockedRequest } from "@/modules/auth/security-events";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-// upload_file's base64 content counts towards it (lib/mcp-files.ts).
+// upload_file's base64 content counts towards it (modules/mcp/mcp-files.ts).
 const MAX_BODY = MCP_MAX_BODY;
 // Per person and minute; AI clients call tools in quick bursts.
 const PER_MINUTE = 120;

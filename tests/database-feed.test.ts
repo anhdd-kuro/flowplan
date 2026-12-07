@@ -3,11 +3,11 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { documentPreview } from "../lib/document-preview";
-import { defaultFeed } from "../lib/database-feed";
-import { queryRows } from "../lib/database";
-import { view as viewSchema } from "../lib/database-schema";
-import type { Field, View, Identity, Row } from "../lib/types";
+import { documentPreview } from "../modules/documents/document-preview";
+import { defaultFeed } from "../modules/databases/database-feed";
+import { queryRows } from "../modules/databases/database";
+import { view as viewSchema } from "../modules/databases/database-schema";
+import type { Field, View, Identity, Row } from "../modules/shared/types";
 const fields: Field[] = [
   { id: "title", name: "Name", type: "text" },
   { id: "status", name: "Status", type: "select", options: ["Open", "Done"] },
@@ -92,12 +92,12 @@ test("feed view schema validates preferences and body search combines with filte
   );
 });
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-feed-"));
-const { id, run, one } = await import("../lib/db");
+const { id, run, one } = await import("../modules/platform/db");
 const { command, database, rows, bootstrap, pageData } =
-  await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { replaceRowDocument } = await import("../lib/row-documents");
-const { exportArchive, importArchive } = await import("../lib/archive");
+  await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { replaceRowDocument } = await import("../modules/databases/row-documents");
+const { exportArchive, importArchive } = await import("../modules/import-export/archive");
 async function user(name: string): Promise<Identity> {
   const uid = id();
   await run(

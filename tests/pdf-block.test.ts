@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cleanHtml, htmlState, stateHtml } from "../lib/document-server";
+import { cleanHtml, htmlState, stateHtml } from "../modules/documents/document-server";
 import * as Y from "yjs";
 
 const id = "0f5c6a1e-2b3c-4d5e-8f90-123456789abc";

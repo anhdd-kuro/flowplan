@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 
 // The sidebar's less used places (Vorlagen, Medien, Papierkorb,
-// Einstellungen …, components/sidebar-tools.tsx): a row of symbols, on
+// Einstellungen …, modules/app-shell/ui/sidebar-tools.tsx): a row of symbols, on
 // phones behind "Mehr", the last entry of the drawer's list, as a list in a
 // sheet (#185, #629). Opens one by its name the way the layout offers it; on phones the
 // drawer is open already.

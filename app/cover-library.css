@@ -1,4 +1,4 @@
-/* "Bildbibliothek" in the cover dialog (#831, components/cover-library.tsx):
+/* "Bildbibliothek" in the cover dialog (#831, modules/documents/ui/cover-library.tsx):
    search with "Zufällig", a grid of thumbnails, pages and the source. */
 .cover-library {
   display: grid;

@@ -1,19 +1,19 @@
-import { readFormData, readTextLimited } from "@/lib/request-body";
+import { readFormData, readTextLimited } from "@/modules/platform/request-body";
 import { NextResponse } from "next/server";
-import { HttpError } from "@/lib/auth";
-import { withDevice } from "@/lib/mobile-device-route";
-import { captureTargets, MAX_CAPTURE_FILES, saveCapture, spotlightItems } from "@/lib/mobile-capture";
-import { limitWidgets } from "@/lib/mobile-widgets";
-import type { UploadFile } from "@/lib/mobile-widget-actions";
-import { requireBodySize } from "@/lib/upload-safety";
-import { maxUploadMbFor } from "@/lib/user-limits";
-import { withIdempotency } from "@/lib/idempotency";
+import { HttpError } from "@/modules/auth/auth";
+import { withDevice } from "@/modules/mobile/mobile-device-route";
+import { captureTargets, MAX_CAPTURE_FILES, saveCapture, spotlightItems } from "@/modules/mobile/mobile-capture";
+import { limitWidgets } from "@/modules/mobile/mobile-widgets";
+import type { UploadFile } from "@/modules/mobile/mobile-widget-actions";
+import { requireBodySize } from "@/modules/files/upload-safety";
+import { maxUploadMbFor } from "@/modules/admin/user-limits";
+import { withIdempotency } from "@/modules/platform/idempotency";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 // Share extension, document scanner and Spotlight of the mobile apps
-// (lib/mobile-capture.ts), only with the device token (Bearer fpd_…):
+// (modules/mobile/mobile-capture.ts), only with the device token (Bearer fpd_…):
 // GET  /api/mobile/capture/targets
 // GET  /api/mobile/capture/spotlight
 // POST /api/mobile/capture/save   JSON, or multipart/form-data with the fields and up to 10 "file"

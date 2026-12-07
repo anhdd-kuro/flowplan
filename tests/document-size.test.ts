@@ -12,13 +12,13 @@ import * as Y from "yjs";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-document-size-"));
 process.env.APP_URL = "https://flowplan.example.test";
 process.env.FLOWPLAN_MAX_DOCUMENT_MB = "1";
-const { run, one, id } = await import("../lib/db");
-const { createWorkspace, createPage } = await import("../lib/seed");
-const { identityFromToken } = await import("../lib/auth");
-const { command } = await import("../lib/api");
-const { withContentLocale } = await import("../lib/content-locale");
-const { rowDocumentData } = await import("../lib/row-documents");
-import type { Identity } from "../lib/types";
+const { run, one, id } = await import("../modules/platform/db");
+const { createWorkspace, createPage } = await import("../modules/workspaces/seed");
+const { identityFromToken } = await import("../modules/auth/auth");
+const { command } = await import("../modules/platform/api");
+const { withContentLocale } = await import("../modules/i18n/content-locale");
+const { rowDocumentData } = await import("../modules/databases/row-documents");
+import type { Identity } from "../modules/shared/types";
 
 async function person(name: string): Promise<Identity> {
   const uid = id();

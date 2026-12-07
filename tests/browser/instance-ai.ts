@@ -1,6 +1,6 @@
 import { test, type APIRequestContext } from "@playwright/test";
 
-// The instance's AI settings (Administration → KI, lib/ai/settings.ts) are
+// The instance's AI settings (Administration → KI, modules/ai/settings.ts) are
 // one row for the whole server, and the files of a worker share their
 // server. A spec that switches AI on (or off) would leave it so for every
 // later file on the worker – notebook.spec.ts once failed because "In Text

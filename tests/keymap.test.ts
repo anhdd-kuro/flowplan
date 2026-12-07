@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 import {
   actionForEvent,
   actionsUsing,
@@ -21,7 +21,7 @@ import {
   resolveKeymap,
   shortcutLetter,
   type KeyLike,
-} from "../lib/keymap";
+} from "../modules/app-shell/keymap";
 
 const key = (k: string, mods: Partial<KeyLike> = {}, code?: string): KeyLike => ({
   key: k,
@@ -146,9 +146,9 @@ test("the action of an event; bare keys only outside of text", () => {
 
 test("shortcuts are stored per person (shortcuts.save)", async () => {
   process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-keymap-"));
-  const { run, id } = await import("../lib/db");
-  const { createWorkspace } = await import("../lib/seed");
-  const { command, bootstrap } = await import("../lib/api");
+  const { run, id } = await import("../modules/platform/db");
+  const { createWorkspace } = await import("../modules/workspaces/seed");
+  const { command, bootstrap } = await import("../modules/platform/api");
   const account = async (name: string) => {
     const uid = id();
     await run("INSERT INTO users(id,subject,name,email) VALUES(?,?,?,?)", uid, uid, name, `${name}@example.test`);

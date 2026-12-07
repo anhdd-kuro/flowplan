@@ -1,4 +1,4 @@
-// Calculus for school functions (lib/math-analysis.ts): derivatives, curve
+// Calculus for school functions (modules/math/math-analysis.ts): derivatives, curve
 // analysis, antiderivatives and integrals, tangents, intersections, limits
 // and asymptotes – exact where the algebra allows, otherwise marked "≈".
 // Abitur-style examples with known results, the maintainer's sheet, and
@@ -9,7 +9,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import fc from "fast-check";
 import { check } from "./helpers/properties";
-import { analysisHint, antiderivative, compileEx, derivative, functionActions, plotFunction, readExpression, readFunction, show, type Ex } from "../lib/math-analysis";
+import { analysisHint, antiderivative, compileEx, derivative, functionActions, plotFunction, readExpression, readFunction, show, type Ex } from "../modules/math/math-analysis";
 
 type L = "de" | "en";
 // The actions as "label: text".

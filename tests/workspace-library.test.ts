@@ -1,4 +1,4 @@
-// The workspace as a library (#564, lib/workspace-navigation.ts): owners
+// The workspace as a library (#564, modules/workspaces/workspace-navigation.ts): owners
 // switch it with workspace.update (`library`, `hidden`), every space then
 // shows as a library – spaces created later as well – without the spaces'
 // own choice changing, and switching off restores it; the hidden places
@@ -9,14 +9,14 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-workspace-library-"));
-const { id, one, run } = await import("../lib/db");
-const { bootstrap, command } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { libraryOverview, spaceLibrary } = await import("../lib/library-server");
-const { exportArchive, importArchive, jsonExportWorkspace, readZip } = await import("../lib/archive");
-const nav = await import("../lib/workspace-navigation");
+const { id, one, run } = await import("../modules/platform/db");
+const { bootstrap, command } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { libraryOverview, spaceLibrary } = await import("../modules/documents/library-server");
+const { exportArchive, importArchive, jsonExportWorkspace, readZip } = await import("../modules/import-export/archive");
+const nav = await import("../modules/workspaces/workspace-navigation");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();

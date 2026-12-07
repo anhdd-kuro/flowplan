@@ -12,21 +12,21 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-instance-alerts-"));
 process.env.FLOWPLAN_WEBHOOK_ALLOW_PRIVATE = "true";
-const { run, one, all, audit } = await import("../lib/db");
-const { command } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { adminGroup, createSession } = await import("../lib/auth");
-const { saveInstanceSettings } = await import("../lib/instance-settings");
-const localAuth = await import("../lib/local-auth");
-const tf = await import("../lib/two-factor");
-const totp = await import("../lib/totp");
-const events = await import("../lib/security-events");
-const ops = await import("../lib/admin-ops");
-const { securityIncident } = await import("../lib/security-admin");
+const { run, one, all, audit } = await import("../modules/platform/db");
+const { command } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { adminGroup, createSession } = await import("../modules/auth/auth");
+const { saveInstanceSettings } = await import("../modules/admin/instance-settings");
+const localAuth = await import("../modules/auth/local-auth");
+const tf = await import("../modules/auth/two-factor");
+const totp = await import("../modules/auth/totp");
+const events = await import("../modules/auth/security-events");
+const ops = await import("../modules/admin/admin-ops");
+const { securityIncident } = await import("../modules/auth/security-admin");
 
 await saveInstanceSettings({ allowSignup: true });
 async function account(name: string, admin = false): Promise<Identity> {

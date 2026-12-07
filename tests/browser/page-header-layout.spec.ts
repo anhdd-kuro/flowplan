@@ -36,7 +36,7 @@ async function openPage(page: Page, place: "above" | "inline", title = LONG_TITL
   const boot = await (await page.request.get("/api/bootstrap")).json();
   const created = await command({ action: "page.create", workspaceId: boot.workspace.id, spaceId: boot.spaces[0].id, kind: "document", title });
   await command({ action: "page.update", pageId: created.id, patch: { icon: "🔋" } });
-  const { htmlState } = await import("../../lib/document-server");
+  const { htmlState } = await import("../../modules/documents/document-server");
   await command({
     action: "document.sync",
     pageId: created.id,

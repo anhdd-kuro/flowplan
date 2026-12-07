@@ -13,17 +13,17 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-journal-ai-
 process.env.APP_URL = "https://flowplan.example.test";
 process.env.FLOWPLAN_AI_REQUESTS_PER_HOUR = "100000";
 delete process.env.FLOWPLAN_AI;
-const { run, one, id } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { identityFromToken } = await import("../lib/auth");
-const { command, bootstrap } = await import("../lib/api");
-const { rollJournal } = await import("../lib/journal");
-const { reviewPeriod, aiSummaryKey } = await import("../lib/journal-nav");
-const { journalSummaryPrompt } = await import("../lib/ai/prompts");
-const { aiJournalSummaryResponse } = await import("../lib/ai/journal-summary");
-const { existingAiSummary } = await import("../lib/journal-summary");
+const { run, one, id } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { identityFromToken } = await import("../modules/auth/auth");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { rollJournal } = await import("../modules/journal/journal");
+const { reviewPeriod, aiSummaryKey } = await import("../modules/journal/journal-nav");
+const { journalSummaryPrompt } = await import("../modules/ai/prompts");
+const { aiJournalSummaryResponse } = await import("../modules/ai/journal-summary");
+const { existingAiSummary } = await import("../modules/journal/journal-summary");
 const { startOllamaMock } = await import("./helpers/ai-mock");
-import type { Identity, Page } from "../lib/types";
+import type { Identity, Page } from "../modules/shared/types";
 
 async function person(name: string): Promise<Identity> {
   const uid = id();

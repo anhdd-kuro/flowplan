@@ -2,7 +2,7 @@
 // passwords counted first, checked the secret and wrote the failure
 // afterwards. On PostgreSQL parallel requests all read the same count before
 // any of them wrote one: 300 wrong codes at once, none refused. Now every
-// attempt is reserved before the secret is checked (lib/local-auth.ts
+// attempt is reserved before the secret is checked (modules/auth/local-auth.ts
 // reserveAttempt), so parallel attempts count against each other – on both
 // databases (DATABASE_URL=postgres://… pnpm test runs this on PostgreSQL).
 import { test } from "node:test";
@@ -10,20 +10,20 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-attempt-limits-"));
 process.env.APP_URL = "https://flowplan.example.test";
 delete process.env.FLOWPLAN_ENCRYPTION_KEY;
 delete process.env.FLOWPLAN_SECRETS_KEY;
-const { one, id, run } = await import("../lib/db");
-const auth = await import("../lib/local-auth");
-const tf = await import("../lib/two-factor");
-const totp = await import("../lib/totp");
-const { confirmStep } = await import("../lib/step-up");
-const { unlockShare } = await import("../lib/share-access");
-const { saveInstanceSettings } = await import("../lib/instance-settings");
-const { command, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
+const { one, id, run } = await import("../modules/platform/db");
+const auth = await import("../modules/auth/local-auth");
+const tf = await import("../modules/auth/two-factor");
+const totp = await import("../modules/auth/totp");
+const { confirmStep } = await import("../modules/auth/step-up");
+const { unlockShare } = await import("../modules/publishing/share-access");
+const { saveInstanceSettings } = await import("../modules/admin/instance-settings");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
 
 await saveInstanceSettings({ allowSignup: true });
 const PARALLEL = 40;

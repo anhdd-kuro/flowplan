@@ -23,10 +23,10 @@ after(async () => {
   await win.happyDOM.close();
 });
 
-const { documentExtensions } = await import("../lib/document-schema");
-const { BlockIds } = await import("../lib/block-ids-plugin");
-const { htmlState } = await import("../lib/document-server");
-const { moveSelectedBlock } = await import("../lib/block-shortcuts");
+const { documentExtensions } = await import("../modules/documents/document-schema");
+const { BlockIds } = await import("../modules/documents/block-ids-plugin");
+const { htmlState } = await import("../modules/documents/document-server");
+const { moveSelectedBlock } = await import("../modules/documents/block-shortcuts");
 const { yUndoPluginKey } = await import("@tiptap/y-tiptap");
 
 async function editorOf(html: string) {

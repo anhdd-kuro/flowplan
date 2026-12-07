@@ -75,7 +75,7 @@ spec:
             {{- toYaml . | nindent 12 }}
             {{- end }}
           env:
-            # Ends before Kubernetes kills the pod (lib/cluster/runtime.ts).
+            # Ends before Kubernetes kills the pod (modules/platform/cluster/runtime.ts).
             - name: FLOWPLAN_SHUTDOWN_SECONDS
               value: {{ include "flowplan.shutdownSeconds" . | quote }}
             {{- if and .Values.localLogin (or .Values.setupToken.existingSecret .Values.setupToken.generate) }}

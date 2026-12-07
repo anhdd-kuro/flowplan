@@ -1,7 +1,7 @@
-// vCard 3.0/4.0 reading and writing (lib/vcard.ts).
+// vCard 3.0/4.0 reading and writing (modules/contacts/vcard.ts).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { emptyContact, escapeText, foldLine, parseVCards, serializeVCard, serializeVCards, unescapeText } from "../lib/vcard";
+import { emptyContact, escapeText, foldLine, parseVCards, serializeVCard, serializeVCards, unescapeText } from "../modules/contacts/vcard";
 
 const sample = (over: Partial<Awaited<ReturnType<typeof emptyContact>>> = {}) => ({
   ...emptyContact(),

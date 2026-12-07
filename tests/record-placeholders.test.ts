@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Field, Identity } from "../lib/types";
+import type { Field, Identity } from "../modules/shared/types";
 import {
   mapHtmlPlaceholders,
   mapPlaceholders,
@@ -11,15 +11,15 @@ import {
   placeholderTarget,
   placeholderValue,
   type PlaceholderFormat,
-} from "../lib/record-placeholders";
-import { emptyDocument } from "../lib/record-template-apply";
-import { undoFor } from "../lib/undo";
+} from "../modules/templates/record-placeholders";
+import { emptyDocument } from "../modules/templates/record-template-apply";
+import { undoFor } from "../modules/app-shell/undo";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-placeholders-"));
-const { id, run, one, all } = await import("../lib/db");
-const { command, database, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { replaceRowDocument } = await import("../lib/row-documents");
+const { id, run, one, all } = await import("../modules/platform/db");
+const { command, database, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { replaceRowDocument } = await import("../modules/databases/row-documents");
 
 /* ---------- Parsing, escaping, formatting ---------- */
 

@@ -1,7 +1,7 @@
 // Failures of third-party services (#514): an HttpError marked `upstream`
-// (lib/auth.ts) is counted as a request but not as a server error
-// (lib/metrics.ts, the error chart, the KPI "Fehler 24 Std.", the
-// recommendations) and kept apart in lib/error-details.ts
+// (modules/auth/auth.ts) is counted as a request but not as a server error
+// (modules/admin/metrics.ts, the error chart, the KPI "Fehler 24 Std.", the
+// recommendations) and kept apart in modules/admin/error-details.ts
 // ("Fehler bei Fremddiensten"); an unmarked 500 stays a server error.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -13,15 +13,15 @@ import type { AddressInfo } from "node:net";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-upstream-"));
 delete process.env.FLOWPLAN_METRICS;
-const { all } = await import("../lib/db");
-const { HttpError, upstreamError, upstreamHost, isUpstreamError } = await import("../lib/auth");
-const { AiError } = await import("../lib/ai/transport");
-const details = await import("../lib/error-details");
-const metrics = await import("../lib/metrics");
-const context = await import("../lib/request-context");
-const { startRequestMetrics } = await import("../lib/request-metrics");
-const { serializeError, reviveError } = await import("../lib/worker-pool");
-const { storedError, restoredError } = await import("../lib/background-jobs");
+const { all } = await import("../modules/platform/db");
+const { HttpError, upstreamError, upstreamHost, isUpstreamError } = await import("../modules/auth/auth");
+const { AiError } = await import("../modules/ai/transport");
+const details = await import("../modules/admin/error-details");
+const metrics = await import("../modules/admin/metrics");
+const context = await import("../modules/platform/request-context");
+const { startRequestMetrics } = await import("../modules/platform/request-metrics");
+const { serializeError, reviveError } = await import("../modules/platform/worker-pool");
+const { storedError, restoredError } = await import("../modules/platform/background-jobs");
 
 // Like a route handler: HttpErrors answer with their status, anything else
 // with serverError() (500).

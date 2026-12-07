@@ -1,4 +1,4 @@
-// The import check of marketplace packages (lib/marketplace-check.ts,
+// The import check of marketplace packages (modules/marketplace/marketplace-check.ts,
 // POST /api/marketplace/check): tokens need the permission "Marketplace-
 // Prüfung" (off by default, never a real import), the check never keeps
 // anything, the dry run catches what only fails on insert, malicious
@@ -12,13 +12,13 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-marketplace
 delete process.env.FLOWPLAN_MARKETPLACE_URL;
 const setup = await import("./helpers/workflow-setup");
 const { owner, viewer, guest, wid, space, act, user, node, chain, workflow } = setup;
-const { one, run } = await import("../lib/db");
-const { command } = await import("../lib/api");
-const { readZip, writeZip } = await import("../lib/archive");
-const pkgs = await import("../lib/marketplace-package");
-const check = await import("../lib/marketplace-check");
-const { identityFromApiToken } = await import("../lib/api-tokens");
-const { saveWorkspaceLinkRules } = await import("../lib/auto-link-rules");
+const { one, run } = await import("../modules/platform/db");
+const { command } = await import("../modules/platform/api");
+const { readZip, writeZip } = await import("../modules/import-export/archive");
+const pkgs = await import("../modules/marketplace/marketplace-package");
+const check = await import("../modules/marketplace/marketplace-check");
+const { identityFromApiToken } = await import("../modules/auth/api-tokens");
+const { saveWorkspaceLinkRules } = await import("../modules/documents/auto-link-rules");
 
 const status = (code: number) => (e: unknown) => (e as { status?: number }).status === code;
 const meta = (title: string) => ({ titles: { en: title }, summary: { de: `${title}.`, en: `${title}.` }, category: "projects", tags: [], language: "multi" });
@@ -169,7 +169,7 @@ test("workspace: given ones need membership (not as a guest); without one the ca
 });
 
 test("official workflows with gaps pass: steps completed on import are hints, not errors", async () => {
-  const { officialPackages } = await import("../lib/marketplace-official");
+  const { officialPackages } = await import("../modules/marketplace/marketplace-official");
   const flows = (await officialPackages("0.9.4")).filter((p) => p.kind === "workflow");
   assert.ok(flows.length >= 6);
   let gapped = 0;

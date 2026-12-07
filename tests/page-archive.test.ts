@@ -4,19 +4,19 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-archive-"));
-const { id, run, one } = await import("../lib/db");
-const { command, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { searchWorkspace, termMatches, refreshSearchIndex, recentlyVisited } = await import("../lib/search-index");
-const { listContent } = await import("../lib/content-manager");
-const { archivedPageIds } = await import("../lib/page-archive");
-const { myTasks } = await import("../lib/doc-tasks");
-const { processPageReviews } = await import("../lib/page-review");
-const { verificationOf } = await import("../lib/page-verification");
-const { englishMessage } = await import("../lib/i18n-errors");
+const { id, run, one } = await import("../modules/platform/db");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { searchWorkspace, termMatches, refreshSearchIndex, recentlyVisited } = await import("../modules/search/search-index");
+const { listContent } = await import("../modules/documents/content-manager");
+const { archivedPageIds } = await import("../modules/documents/page-archive");
+const { myTasks } = await import("../modules/tasks/doc-tasks");
+const { processPageReviews } = await import("../modules/documents/page-review");
+const { verificationOf } = await import("../modules/documents/page-verification");
+const { englishMessage } = await import("../modules/i18n/i18n-errors");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();
@@ -230,8 +230,8 @@ test("archived pages get no review reminders", async () => {
 });
 
 test("archived pages leave the graph; the browser marks a page with its sub-pages at once", async () => {
-  const { pageGraph } = await import("../lib/page-graph");
-  const { commandOverlay } = await import("../lib/optimistic-commands");
+  const { pageGraph } = await import("../modules/documents/page-graph");
+  const { commandOverlay } = await import("../modules/app-shell/optimistic-commands");
   const ids = async () => new Set((await pageGraph(owner, wid)).nodes.map((n: { id: string }) => n.id));
   await act({ action: "page.unarchive", pageId: handbook });
   assert.ok((await ids()).has(chapter));
@@ -241,7 +241,7 @@ test("archived pages leave the graph; the browser marks a page with its sub-page
   assert.ok((await ids()).has(handbook));
   await act({ action: "page.unarchive", pageId: chapter });
   // Optimistic: the page and everything below it, back again with unarchive.
-  const boot = (await bootstrap(owner, wid)) as unknown as import("../lib/types").Bootstrap;
+  const boot = (await bootstrap(owner, wid)) as unknown as import("../modules/shared/types").Bootstrap;
   const archived = commandOverlay({ action: "page.archive", pageId: handbook }, { userId: owner.id, userName: "owner" })!.boot!(boot);
   assert.deepEqual(
     archived.pages.filter((p) => p.archived_at).map((p) => p.id).sort(),

@@ -12,7 +12,7 @@ import { join } from "node:path";
 // literal and the mark's gradient – with or without an alpha byte.
 const BRAND = /#(?:3b3fd8|959bff|2c2fb5|b9bcff|ecebfc|2a2a55|2468cf|4146e6|6a3fe0|2b2fb8|2f33b8|6371de|5561c7)(?:[0-9a-f]{2})?\b/gi;
 
-// Custom properties that define the default palette (lib/workspace-theme.ts
+// Custom properties that define the default palette (modules/appearance/workspace-theme.ts
 // overrides them) or are palettes of their own.
 const TOKENS = new Set(["--blue", "--blue-light", "--accent-strong", "--focus-ring", "--cell-selection", "--cell-selection-strong", "--primary-hover", "--chart-1", "--auth-panel"]);
 // Rules that keep Flowplan's colours on purpose.
@@ -68,22 +68,22 @@ test("no hard-coded brand blue in the style sheets outside the palette and the l
 // its defaults (whiteboards, plots, demo pages), palettes, e-mails and
 // images without a workspace, the brand itself.
 const CODE_ALLOWED: Record<string, string> = {
-  "lib/workspace-theme.ts": "the palette and the mark",
-  "components/brand-mark.tsx": "the mark's default colours (CSS variables override them)",
-  "components/settings/user/workspace-look.tsx": "Flowplan's own accent as a choice and in the preview",
-  "components/settings/user/look-pickers.tsx": "Flowplan's own accent as a choice (workspace and personal look)",
-  "components/publication-domain.tsx": "a custom domain's own accent setting",
-  "components/text-menu.tsx": "default colours of new function plots (content)",
-  "components/editor.tsx": "default colour of a new function plot (content)",
-  "lib/function-plot.ts": "plot palette (content)",
-  "lib/demo-content.ts": "demo text colour (content)",
-  "lib/mail.ts": "e-mails: no workspace look",
-  "lib/weekly-digest.ts": "e-mails: no workspace look",
+  "modules/appearance/workspace-theme.ts": "the palette and the mark",
+  "modules/ui/ui/brand-mark.tsx": "the mark's default colours (CSS variables override them)",
+  "modules/settings/ui/user/workspace-look.tsx": "Flowplan's own accent as a choice and in the preview",
+  "modules/settings/ui/user/look-pickers.tsx": "Flowplan's own accent as a choice (workspace and personal look)",
+  "modules/publishing/ui/publication-domain.tsx": "a custom domain's own accent setting",
+  "modules/documents/ui/text-menu.tsx": "default colours of new function plots (content)",
+  "modules/documents/ui/editor.tsx": "default colour of a new function plot (content)",
+  "modules/math/function-plot.ts": "plot palette (content)",
+  "modules/auth/demo-content.ts": "demo text colour (content)",
+  "modules/notifications/mail.ts": "e-mails: no workspace look",
+  "modules/notifications/weekly-digest.ts": "e-mails: no workspace look",
   "app/opengraph-image.tsx": "the brand's share image",
-  "lib/mobile-widget-theme.ts": "the app widgets' colours without a workspace look (sent to the app)",
+  "modules/mobile/mobile-widget-theme.ts": "the app widgets' colours without a workspace look (sent to the app)",
   "app/manifest.ts": "installed app: Flowplan's colours",
 };
-const CODE_ALLOWED_DIRS = ["components/whiteboard/", "lib/whiteboard", "lib/marketplace-official-extra/"];
+const CODE_ALLOWED_DIRS = ["modules/whiteboards/ui/", "modules/whiteboards/whiteboard", "modules/marketplace/marketplace-official-extra/"];
 
 function sources(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
@@ -93,7 +93,7 @@ function sources(dir: string): string[] {
 
 test("no hard-coded brand blue in components and libraries outside the listed content and brand places", () => {
   const found: string[] = [];
-  for (const file of ["app", "components", "lib"].flatMap(sources)) {
+  for (const file of ["app", "modules"].flatMap(sources)) {
     if (CODE_ALLOWED[file] || CODE_ALLOWED_DIRS.some((d) => file.startsWith(d))) continue;
     readFileSync(file, "utf8")
       .split("\n")

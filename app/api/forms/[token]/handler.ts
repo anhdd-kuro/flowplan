@@ -1,28 +1,28 @@
-import { serverError } from "@/lib/request-context";
+import { serverError } from "@/modules/platform/request-context";
 import { NextResponse } from "next/server";
-import { requireBodySize, sanitizeFileName, stripLocation, uploadMime } from "@/lib/upload-safety";
+import { requireBodySize, sanitizeFileName, stripLocation, uploadMime } from "@/modules/files/upload-safety";
 import { z } from "zod";
 import { mkdirSync, unlinkSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { activeUserFromRequest, checkOrigin, HttpError, hash, refuseReadToken } from "@/lib/auth";
-import { confirmFormAnswer, deleteFormDraft, formDraft, getForm, saveFormDraft, saveFormSubmission } from "@/lib/forms";
+import { activeUserFromRequest, checkOrigin, HttpError, hash, refuseReadToken } from "@/modules/auth/auth";
+import { confirmFormAnswer, deleteFormDraft, formDraft, getForm, saveFormDraft, saveFormSubmission } from "@/modules/forms/forms";
 import {
   FORM_FILE_BYTES,
   FORM_FILES_PER_QUESTION,
   FORM_TOTAL_BYTES,
-} from "@/lib/form-settings";
-import { one, run, id, transaction, onTransactionRollback } from "@/lib/db";
-import { enforceQuota } from "@/lib/instance-ops";
-import { takeAnonymousBudget } from "@/lib/anonymous-budget";
-import { enforceUserStorage } from "@/lib/user-limits";
-import { clientAddress } from "@/lib/client-address";
-import { accountKey, ipKey } from "@/lib/security-events";
-import { contentLocale, withRequestLocale } from "@/lib/content-locale";
-import { createTicket, mailTicketLink } from "@/lib/service-desk";
-import { surveyClosed } from "@/lib/survey";
-import { readFormData, readTextLimited } from "@/lib/request-body";
-import { mapAsync } from "../../../../lib/each-async";
-import { publishUpload } from "@/lib/storage";
+} from "@/modules/forms/form-settings";
+import { one, run, id, transaction, onTransactionRollback } from "@/modules/platform/db";
+import { enforceQuota } from "@/modules/admin/instance-ops";
+import { takeAnonymousBudget } from "@/modules/platform/anonymous-budget";
+import { enforceUserStorage } from "@/modules/admin/user-limits";
+import { clientAddress } from "@/modules/platform/client-address";
+import { accountKey, ipKey } from "@/modules/auth/security-events";
+import { contentLocale, withRequestLocale } from "@/modules/i18n/content-locale";
+import { createTicket, mailTicketLink } from "@/modules/forms/service-desk";
+import { surveyClosed } from "@/modules/forms/survey";
+import { readFormData, readTextLimited } from "@/modules/platform/request-body";
+import { mapAsync } from "@/modules/shared/each-async";
+import { publishUpload } from "@/modules/files/storage";
 import {
   BlockedAnswer,
   checkAnonymousAnswer,
@@ -32,7 +32,7 @@ import {
   recordBlocked,
   takeAnonymousAnswer,
   type AnswerGuard,
-} from "@/lib/form-protection";
+} from "@/modules/forms/form-protection";
 
 async function handlePOST(
   req: Request,
@@ -47,7 +47,7 @@ async function handlePOST(
     refuseReadToken(user);
     const form = await getForm(token, user);
     // Anonymous public forms: proof-of-work, honeypot, minimum time and
-    // limits per sender and hour (#847, lib/form-protection.ts).
+    // limits per sender and hour (#847, modules/forms/form-protection.ts).
     const guarded = protectedForm(form);
     blockedFor = guarded ? token : "";
     const perHour = guarded ? form.config.answerLimits.perHour : FORM_ANSWERS_PER_HOUR;

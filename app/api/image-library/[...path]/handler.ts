@@ -1,4 +1,4 @@
-// "Bildbibliothek" of the cover dialog (#831, lib/image-library.ts): photos
+// "Bildbibliothek" of the cover dialog (#831, modules/files/image-library.ts): photos
 // from Pexels, only through this server.
 // GET /api/image-library/status                        whether the tab shows
 // GET /api/image-library/search?pageId=…&q=…&resultPage=…
@@ -6,12 +6,12 @@
 // GET /api/image-library/thumb?pageId=…&src=/photos/…  a result's thumbnail
 // POST /api/image-library/import { pageId, rowId?, photoId }
 // Without a key or switched off: 404.
-import { serverError } from "@/lib/request-context";
+import { serverError } from "@/modules/platform/request-context";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { checkOrigin, HttpError, requireUser } from "@/lib/auth";
-import { withRequestLocale } from "@/lib/content-locale";
-import { importPhoto, libraryStatus, libraryThumbnail, randomPhoto, searchLibrary } from "@/lib/image-library";
+import { checkOrigin, HttpError, requireUser } from "@/modules/auth/auth";
+import { withRequestLocale } from "@/modules/i18n/content-locale";
+import { importPhoto, libraryStatus, libraryThumbnail, randomPhoto, searchLibrary } from "@/modules/files/image-library";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

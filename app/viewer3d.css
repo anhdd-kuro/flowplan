@@ -1,4 +1,4 @@
-/* ---------- 3D viewer (#384, components/viewer3d) ----------
+/* ---------- 3D viewer (#384, modules/viewers/ui/viewer3d) ----------
    Loaded with the viewer, not with the workspace. The canvas gets its size
    from here (the renderer never sets a style attribute); the scene is drawn
    transparent over the stage, whose background follows the theme.
@@ -17,7 +17,7 @@
   color: var(--text);
   animation: fade-in 0.15s ease both;
 }
-/* Focused when it opens (components/use-viewer-dialog.ts): no ring round
+/* Focused when it opens (modules/viewers/ui/use-viewer-dialog.ts): no ring round
    the whole screen. */
 .viewer3d:focus {
   outline: none;
@@ -198,7 +198,7 @@
 /* ---------- The view cube (#791) ----------
    A cube of six faces in the stage's top right corner that turns with the
    camera: the scene sets its rotation as --viewcube-transform (a
-   matrix3d(), components/viewer3d/scene.ts) after each picture – a custom
+   matrix3d(), modules/viewers/ui/viewer3d/scene.ts) after each picture – a custom
    property set from script, as the CSP allows no style attributes. Each
    face is a 3 × 3 grid: the middle is the face, the sides its edges, the
    corners the cube's corners. Decorative for screen readers: the View

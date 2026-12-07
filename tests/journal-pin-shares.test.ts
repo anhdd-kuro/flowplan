@@ -1,23 +1,23 @@
-// A journal PIN keeps the journal private (lib/journal-extras.ts):
+// A journal PIN keeps the journal private (modules/journal/journal-extras.ts):
 // setting one revokes the share links, publications and public forms of
 // the journal and every page below it – also the journal's pages in links
 // and publications of pages above – records it in the security log and
 // says how many. New links, publications and public forms are refused,
 // and nothing of it goes out through an older link. Removing a PIN nobody
-// knows (the owner's reset) needs a fresh confirmation (lib/step-up.ts).
+// knows (the owner's reset) needs a fresh confirmation (modules/auth/step-up.ts).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-journal-pin-shares-"));
-const { all, one, run, id } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command } = await import("../lib/api");
-const { publicTree } = await import("../lib/publication");
-const { getForm } = await import("../lib/forms");
-const { JOURNAL_RESET_STEP_UP } = await import("../lib/journal-extras");
+const { all, one, run, id } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command } = await import("../modules/platform/api");
+const { publicTree } = await import("../modules/publishing/publication");
+const { getForm } = await import("../modules/forms/forms");
+const { JOURNAL_RESET_STEP_UP } = await import("../modules/journal/journal-extras");
 
 async function account(name: string) {
   const uid = id();
@@ -144,7 +144,7 @@ test("the reset route confirms the step before it removes the PIN", () => {
   // Only that route sets stepUp.
   assert.equal((route.match(/stepUp: true/g) || []).length, 1);
   // The UI asks in the step-up dialog of the sign-in methods.
-  const ui = readFileSync(join(import.meta.dirname, "../components/journal-parts.tsx"), "utf8");
+  const ui = readFileSync(join(import.meta.dirname, "../modules/journal/ui/journal-parts.tsx"), "utf8");
   assert.match(ui, /StepUpDialog/);
   assert.match(ui, /post\("journal-pin-reset", \{ pageId: journalId, confirm \}\)/);
 });

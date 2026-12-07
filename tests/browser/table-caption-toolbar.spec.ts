@@ -21,7 +21,7 @@ test("the table caption is added from the handle menu and stays clear of the + b
     title: `Tabelle Beschriftung ${info.project.name} ${Date.now()}`,
     kind: "document",
   });
-  const { htmlState } = await import("../../lib/document-server");
+  const { htmlState } = await import("../../modules/documents/document-server");
   const html = "<table><tbody><tr><th><p>Aufgabe</p></th><th><p>x</p></th></tr><tr><td><p>a</p></td><td><p>1</p></td></tr><tr><td><p>b</p></td><td><p>2</p></td></tr></tbody></table><p>Danach.</p>";
   const generation = (await (await page.request.get(`/api/pages/${host.id}`)).json()).generation;
   await command({ action: "document.sync", pageId: host.id, generation, update: Buffer.from(htmlState(html)).toString("base64") });

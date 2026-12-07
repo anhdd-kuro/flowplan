@@ -9,20 +9,20 @@ import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
-import type { IssueHttpRequest, IssueHttpResponse } from "../lib/issue-sync";
+import type { Identity } from "../modules/shared/types";
+import type { IssueHttpRequest, IssueHttpResponse } from "../modules/issues/issue-sync";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-issue-preview-"));
 process.env.APP_URL = "https://flowplan.example.test";
 delete process.env.ISSUE_SYNC_ALLOWED_HOSTS;
 delete process.env.ISSUE_SYNC_ALLOW_PRIVATE;
-const { id, run } = await import("../lib/db");
-const { command } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { createApiToken } = await import("../lib/api-tokens");
-const { setIssueSyncTransport } = await import("../lib/issue-sync");
-const { parseIssueUrl, issueLinkShape } = await import("../lib/issue-link-url");
-const { issuePreviews, clearIssuePreviewCache, githubPreview, gitlabPreview, forgejoPreview, plainExcerpt } = await import("../lib/issue-preview");
+const { id, run } = await import("../modules/platform/db");
+const { command } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { createApiToken } = await import("../modules/auth/api-tokens");
+const { setIssueSyncTransport } = await import("../modules/issues/issue-sync");
+const { parseIssueUrl, issueLinkShape } = await import("../modules/issues/issue-link-url");
+const { issuePreviews, clearIssuePreviewCache, githubPreview, gitlabPreview, forgejoPreview, plainExcerpt } = await import("../modules/issues/issue-preview");
 const route = await import("../app/api/issue-sync/preview/handler");
 
 const sha = (value: string) => createHash("sha256").update(value).digest("hex");
@@ -281,8 +281,8 @@ test("a token is only used for the repositories its connection is configured for
   assert.equal(fake.requests.length, 1);
   assert.ok(fake.requests.every((r) => !r.headers.authorization), "no token for an unconfigured repository on the same host");
   // A database mapped to it makes it a configured repository.
-  const { id: cid } = (await (await import("../lib/db")).one<{ id: string }>("SELECT id FROM issue_connections WHERE workspace_id=? AND provider='github'", wid))!;
-  const { one } = await import("../lib/db");
+  const { id: cid } = (await (await import("../modules/platform/db")).one<{ id: string }>("SELECT id FROM issue_connections WHERE workspace_id=? AND provider='github'", wid))!;
+  const { one } = await import("../modules/platform/db");
   const sid = (await one<{ id: string }>("SELECT id FROM spaces WHERE workspace_id=?", wid))!.id;
   const mapPage = ((await command(owner.user, { action: "page.create", workspaceId: wid, spaceId: sid, kind: "database", title: "Other issues" })) as { id: string }).id;
   await run("INSERT INTO issue_sync_maps(page_id,connection_id,repo,config,state,created_by,created_at) VALUES(?,?,?,?,?,?,?)", mapPage, cid, "acme/other", "{}", "{}", owner.user.id, Date.now());

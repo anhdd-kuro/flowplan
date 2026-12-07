@@ -1,4 +1,4 @@
-// Limits per group (lib/user-limits.ts): storage, own workspaces and the
+// Limits per group (modules/admin/user-limits.ts): storage, own workspaces and the
 // largest upload for the members of a workspace group or a directory group
 // – the resolution order, the administration, and the way a hosted billing
 // service uses it: an existing account with e-mail and password, found by
@@ -12,15 +12,15 @@ import { join } from "node:path";
 import { randomUUID } from "node:crypto";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-group-limits-"));
 process.env.APP_URL = "https://flowplan.example.com";
-const { run, one, id } = await import("../lib/db");
-const { saveInstanceSettings, instanceSettings } = await import("../lib/instance-settings");
-const { command, bootstrap } = await import("../lib/api");
-const limits = await import("../lib/user-limits");
-const { explainStorage, storageSizeText } = await import("../lib/limit-explain");
-const { handleScim, createScimToken, claimProvisionedAccount } = await import("../lib/scim");
-const { hashPassword, passwordLogin } = await import("../lib/local-auth");
-import type { Identity } from "../lib/types";
-import type { GroupLimitsView, UserLimits } from "../lib/user-limits";
+const { run, one, id } = await import("../modules/platform/db");
+const { saveInstanceSettings, instanceSettings } = await import("../modules/admin/instance-settings");
+const { command, bootstrap } = await import("../modules/platform/api");
+const limits = await import("../modules/admin/user-limits");
+const { explainStorage, storageSizeText } = await import("../modules/admin/limit-explain");
+const { handleScim, createScimToken, claimProvisionedAccount } = await import("../modules/auth/scim");
+const { hashPassword, passwordLogin } = await import("../modules/auth/local-auth");
+import type { Identity } from "../modules/shared/types";
+import type { GroupLimitsView, UserLimits } from "../modules/admin/user-limits";
 
 type Json = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 const person = async (isAdmin = false, name = "Test") => {

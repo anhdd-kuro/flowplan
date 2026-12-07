@@ -1,10 +1,10 @@
 // #210: the text menu opens above a selection unless it would cover the
 // formatting toolbar, a bar at the top or leave the visible area – then
 // below; underline, strikethrough and highlight are in it only where the
-// toolbar is not shown (lib/text-menu-placement.ts).
+// toolbar is not shown (modules/documents/text-menu-placement.ts).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { textMenuMarks, textMenuSide } from "../lib/text-menu-placement";
+import { textMenuMarks, textMenuSide } from "../modules/documents/text-menu-placement";
 
 const menu = { left: 100, width: 560, height: 76 };
 const toolbar = { left: 284, top: 259, right: 960, bottom: 296 };

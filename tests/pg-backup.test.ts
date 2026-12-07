@@ -1,4 +1,4 @@
-// Backups of a PostgreSQL instance with pg_dump (lib/pg-backup.ts): the
+// Backups of a PostgreSQL instance with pg_dump (modules/admin/pg-backup.ts): the
 // scheduled backup is a custom-format dump (encrypted with the key), the
 // restore brings back exactly that state with pg_restore – search index
 // rebuilt, pgvector's table filled in, sequences and triggers working – and
@@ -10,23 +10,23 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdir
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomBytes } from "node:crypto";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 const dir = mkdtempSync(join(tmpdir(), "flowplan-pg-backup-"));
 process.env.FLOWPLAN_DATA_DIR = dir;
 delete process.env.FLOWPLAN_ENCRYPTION_KEY;
 const { onPostgres } = await import("./helpers/backend");
-const { id, one, all, run, reopenDatabase, transaction } = await import("../lib/db");
-const backup = await import("../lib/pg-backup");
+const { id, one, all, run, reopenDatabase, transaction } = await import("../modules/platform/db");
+const backup = await import("../modules/admin/pg-backup");
 const skip = !onPostgres ? "PostgreSQL only" : !(await backup.pgDumpAvailable()) ? "pg_dump/pg_restore are not installed" : false;
 
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap } = await import("../lib/api");
-const { runScheduledBackup } = await import("../lib/scheduled-backup");
-const { searchWorkspace, refreshSearchIndex } = await import("../lib/search-index");
-const { toVector } = await import("../lib/ai/semantic");
-const vectors = await import("../lib/ai/vector-store");
-const { unseal, parseKey } = await import("../lib/encryption");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { runScheduledBackup } = await import("../modules/admin/scheduled-backup");
+const { searchWorkspace, refreshSearchIndex } = await import("../modules/search/search-index");
+const { toVector } = await import("../modules/ai/semantic");
+const vectors = await import("../modules/ai/vector-store");
+const { unseal, parseKey } = await import("../modules/platform/encryption");
 
 const uid = id();
 await run("INSERT INTO users(id,subject,name,email) VALUES(?,?,?,?)", uid, `local:${uid}`, "Bea", "bea@example.test");
@@ -110,7 +110,7 @@ test("restore: the state of the dump comes back, the state before is kept", { sk
   const later = await page("Später angelegt", "<p>Nach der Sicherung</p>");
   await refreshSearchIndex();
   assert.deepEqual(await titles("planung"), []);
-  // Staged as the setup restore does (lib/setup-restore.ts), loaded when the
+  // Staged as the setup restore does (modules/admin/setup-restore.ts), loaded when the
   // database opens next.
   mkdirSync(join(dir, "restore-pending", "uploads"), { recursive: true });
   copyFileSync(dump, join(dir, "restore-pending", "flowplan.dump"));
@@ -152,7 +152,7 @@ test("restore: the state of the dump comes back, the state before is kept", { sk
 });
 
 test("Administration's restore takes a scheduled backup (.dump): only the database, the files stay", { skip }, async () => {
-  const { stageDumpRestore, pendingRestore } = await import("../lib/instance-backup");
+  const { stageDumpRestore, pendingRestore } = await import("../modules/admin/instance-backup");
   await run("UPDATE pages SET title='Umbenannt' WHERE id=?", kept);
   mkdirSync(join(dir, "uploads"), { recursive: true });
   writeFileSync(join(dir, "uploads", "datei-bleibt"), "Inhalt");
@@ -178,13 +178,13 @@ test("Administration's restore takes a scheduled backup (.dump): only the databa
 });
 
 test("a dump of a newer Flowplan version is refused, the data stays", { skip }, async () => {
-  const { SCHEMA_VERSION } = await import("../lib/db");
+  const { SCHEMA_VERSION } = await import("../modules/platform/db");
   await assert.rejects(backup.restoreDump(dump, { newestVersion: SCHEMA_VERSION - 1 }), /newer Flowplan version/);
   assert.equal((await one<{ title: string }>("SELECT title FROM pages WHERE id=?", kept))?.title, "Jahresplanung");
 });
 
 test("on SQLite a pg_dump backup is refused before anything is staged", { skip: onPostgres && "SQLite only" }, async () => {
-  const { stageDumpRestore, pendingRestore } = await import("../lib/instance-backup");
+  const { stageDumpRestore, pendingRestore } = await import("../modules/admin/instance-backup");
   const file = join(dir, "geplant.dump");
   writeFileSync(file, "PGDMP");
   await assert.rejects(stageDumpRestore(file), /nur in einer Instanz mit PostgreSQL/);
@@ -233,14 +233,14 @@ test("a dump with objects Flowplan does not make is refused before it is staged,
   const kinds = new Set((await backup.dumpEntries(foreignDump)).map((e) => `${e.type} ${e.name}`));
   assert.ok(kinds.has("FUNCTION evil_trigger()") && kinds.has("TRIGGER users") && kinds.has("RULE workspaces"), [...kinds].join(", "));
   // Administration's restore and the setup screen (checkDumpBackup): refused, nothing staged.
-  const { stageDumpRestore, checkDumpBackup, pendingRestore } = await import("../lib/instance-backup");
+  const { stageDumpRestore, checkDumpBackup, pendingRestore } = await import("../modules/admin/instance-backup");
   await assert.rejects(checkDumpBackup(foreignDump), /Datenbankobjekte, die Flowplan nicht selbst anlegt/);
   const upload = join(dir, "fremd-upload.dump");
   copyFileSync(foreignDump, upload);
   await assert.rejects(stageDumpRestore(upload), /Datenbankobjekte, die Flowplan nicht selbst anlegt/);
   assert.equal(pendingRestore(), null);
   // The restore refuses it too (a dump staged by an older version).
-  const { SCHEMA_VERSION } = await import("../lib/db");
+  const { SCHEMA_VERSION } = await import("../modules/platform/db");
   await assert.rejects(backup.restoreDump(foreignDump, { newestVersion: SCHEMA_VERSION }), (e: Error) => e instanceof backup.ForeignObjectsError && /evil_trigger/.test(e.message));
   assert.equal((await one<{ title: string }>("SELECT title FROM pages WHERE id=?", kept))?.title, "Jahresplanung");
   // Nothing of it ran or exists.
@@ -251,7 +251,7 @@ test("a dump with objects Flowplan does not make is refused before it is staged,
 });
 
 test("without the check (the state saved before a restore) only the rows of such a dump come back", { skip }, async () => {
-  const { SCHEMA_VERSION } = await import("../lib/db");
+  const { SCHEMA_VERSION } = await import("../modules/platform/db");
   await backup.restoreDump(foreignDump, { newestVersion: SCHEMA_VERSION, strict: false });
   assert.equal((await one<{ title: string }>("SELECT title FROM pages WHERE id=?", kept))?.title, "Jahresplanung");
   assert.deepEqual(
@@ -293,9 +293,9 @@ test("SQL after the end of a dump's rows is not run, and nothing of the restore 
   Buffer.from(injected.padEnd(placeholder.length, "-")).copy(bytes, at);
   writeFileSync(raw, bytes);
   await run("UPDATE pages SET title='Vor dem Versuch' WHERE id=?", pid);
-  const { SCHEMA_VERSION } = await import("../lib/db");
+  const { SCHEMA_VERSION } = await import("../modules/platform/db");
   // The check of the objects passes (it is a Flowplan dump); the rows are not.
-  await (await import("../lib/instance-backup")).checkDumpBackup(raw);
+  await (await import("../modules/admin/instance-backup")).checkDumpBackup(raw);
   // Refused at the first line that is neither a row nor one of the dump's
   // own statements (or, should psql be quicker, by the server for the cut row).
   await assert.rejects(backup.restoreDump(raw, { newestVersion: SCHEMA_VERSION }), (e: Error) =>
@@ -313,7 +313,7 @@ test("a dump of an older schema (a table or column missing) or with a column thi
   await run("ALTER TABLE pages ADD COLUMN legacy_note text DEFAULT 'alt'");
   await run("DROP TABLE ai_auto_dirty CASCADE");
   await backup.dumpDatabase(older);
-  const { SCHEMA_VERSION } = await import("../lib/db");
+  const { SCHEMA_VERSION } = await import("../modules/platform/db");
   // The restore makes the schema anew: the dropped table and column are back.
   await backup.restoreDump(older, { newestVersion: SCHEMA_VERSION });
   assert.equal((await one<{ title: string }>("SELECT title FROM pages WHERE id=?", kept))?.title, "Jahresplanung");

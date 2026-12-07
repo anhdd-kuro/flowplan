@@ -1,14 +1,14 @@
-import { nowText } from "../lib/db-driver/dialect";
+import { nowText } from "../modules/platform/db-driver/dialect";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-banners-"));
-const { id, run } = await import("../lib/db");
-const { adminGroup } = await import("../lib/auth");
-const { bannersFor, deleteBanner, dismissBanner, listBanners, safeBannerLink, saveBanner, showBannerAgain } = await import("../lib/instance-banners");
+const { id, run } = await import("../modules/platform/db");
+const { adminGroup } = await import("../modules/auth/auth");
+const { bannersFor, deleteBanner, dismissBanner, listBanners, safeBannerLink, saveBanner, showBannerAgain } = await import("../modules/admin/instance-banners");
 
 const person = async (isAdmin = false): Promise<Identity> => {
   const userId = id();

@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 
-// The motion standard (#260, app/globals.css "Motion", lib/motion-pref.ts):
+// The motion standard (#260, app/globals.css "Motion", modules/ui/motion-pref.ts):
 // menus and the text menu appear at their final place – opacity and a
 // scale from 98 % at their anchor, never a translate – and "Animationen:
 // Aus" (Settings → Appearance) lets nothing animate, like the system's
@@ -196,7 +196,7 @@ test("“Animationen: Aus” lets nothing animate; “Reduziert” only fades", 
   expect(await page.evaluate(() => (window as unknown as { __vt: number }).__vt)).toBe(0);
   // A menu opens and closes; its animation and transitions end at once.
   await page.getByRole("button", { name: "Seitenaktionen" }).first().click();
-  // On phones the page menu is a bottom sheet (components/page-menu.tsx).
+  // On phones the page menu is a bottom sheet (modules/documents/ui/page-menu.tsx).
   const menu = page.locator(".dropdown, .page-menu-sheet").first();
   await expect(menu).toBeVisible();
   const style = await menu.evaluate((el) => {

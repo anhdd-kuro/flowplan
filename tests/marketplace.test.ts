@@ -1,5 +1,5 @@
-// The Flowplan Marketplace on the server (lib/marketplace-package.ts,
-// lib/marketplace-config.ts, lib/marketplace-handover.ts): packages of every
+// The Flowplan Marketplace on the server (modules/marketplace/marketplace-package.ts,
+// modules/marketplace/marketplace-config.ts, modules/marketplace/marketplace-handover.ts): packages of every
 // kind are built permission-checked and read back, imports go through each
 // kind's own import, malicious packages are refused, the hand-over messages
 // are checked, and switching it off switches everything off.
@@ -14,17 +14,17 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-marketplace
 delete process.env.FLOWPLAN_MARKETPLACE_URL;
 const setup = await import("./helpers/workflow-setup");
 const { owner, editor, viewer, guest, wid, space, node, chain, workflow, user, act } = setup;
-const { one, all, run } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { bootstrap } = await import("../lib/api");
-const { readZip, writeZip } = await import("../lib/archive");
-const pkgs = await import("../lib/marketplace-package");
-const cfg = await import("../lib/marketplace-config");
-const hand = await import("../lib/marketplace-handover");
-const fonts = await import("../lib/workspace-fonts");
-const { saveInstanceSettings } = await import("../lib/instance-settings");
-const { saveWorkspaceLinkRules, workspaceLinkRules } = await import("../lib/auto-link-rules");
-const { saveBoardTemplate, listBoardTemplates } = await import("../lib/whiteboard-user-templates");
+const { one, all, run } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { bootstrap } = await import("../modules/platform/api");
+const { readZip, writeZip } = await import("../modules/import-export/archive");
+const pkgs = await import("../modules/marketplace/marketplace-package");
+const cfg = await import("../modules/marketplace/marketplace-config");
+const hand = await import("../modules/marketplace/marketplace-handover");
+const fonts = await import("../modules/appearance/workspace-fonts");
+const { saveInstanceSettings } = await import("../modules/admin/instance-settings");
+const { saveWorkspaceLinkRules, workspaceLinkRules } = await import("../modules/documents/auto-link-rules");
+const { saveBoardTemplate, listBoardTemplates } = await import("../modules/whiteboards/whiteboard-user-templates");
 
 const status = (code: number) => (e: unknown) => (e as { status?: number }).status === code;
 const meta = (title: string, extra: Record<string, unknown> = {}) => ({ titles: { en: title }, summary: { de: `${title} auf Deutsch.`, en: `${title} in English.` }, category: "projects", tags: ["test"], language: "multi", ...extra });
@@ -366,7 +366,7 @@ test("titles: the English one is required, the German one optional; `title` is t
   // Without an English title (what an older dialog or API caller sends): refused, with a message in both languages.
   for (const titles of [undefined, { de: "Wochenplan" }, { de: "Wochenplan", en: "  " }])
     await assert.rejects(() => pkgs.buildPackage(owner, source, { ...meta("x"), titles, title: "Wochenplan" }), (e: { status?: number; message?: string }) => e.status === 400 && e.message === "Bitte einen englischen Titel angeben.");
-  const { englishMessage } = await import("../lib/i18n-errors");
+  const { englishMessage } = await import("../modules/i18n/i18n-errors");
   assert.equal(englishMessage("Bitte einen englischen Titel angeben."), "Please enter an English title.");
 
   // German content with both: `title` German, `titles` both.
@@ -451,12 +451,12 @@ test("packages written with yazl by the builder read back identically", async ()
 /* ---------- The templates that come with Flowplan (scripts/marketplace-official.mjs) ---------- */
 
 test("official packages: every built-in template, deterministic, valid, and each kind imports", async () => {
-  const { officialPackages, OFFICIAL_SKIPPED } = await import("../lib/marketplace-official");
-  const { templateCatalog } = await import("../lib/template-catalog");
-  const { galleryTemplates } = await import("../lib/whiteboard-template-gallery");
-  const { TEMPLATE_IDS } = await import("../lib/workflows/templates");
-  const { draftOf } = await import("../lib/workflows/store");
-  const { extraOfficial } = await import("../lib/marketplace-official-extra");
+  const { officialPackages, OFFICIAL_SKIPPED } = await import("../modules/marketplace/marketplace-official");
+  const { templateCatalog } = await import("../modules/templates/template-catalog");
+  const { galleryTemplates } = await import("../modules/whiteboards/whiteboard-template-gallery");
+  const { TEMPLATE_IDS } = await import("../modules/workflows/templates");
+  const { draftOf } = await import("../modules/workflows/store");
+  const { extraOfficial } = await import("../modules/marketplace/marketplace-official-extra");
   const every = await officialPackages("0.9.4");
   const again = await officialPackages("0.9.4");
   assert.deepEqual(every.map((p) => p.bytes.toString("base64")), again.map((p) => p.bytes.toString("base64")), "byte for byte the same");
@@ -491,7 +491,7 @@ test("official packages: every built-in template, deterministic, valid, and each
     const result = await pkgs.importPackage(other, parsed, { workspaceId: target, spaceId: targetSpace });
     imported.add(pkg.kind);
     if (pkg.kind === "workflow") {
-      const page = (await one<import("../lib/types").Page>("SELECT * FROM pages WHERE id=?", result.pageId as string))!;
+      const page = (await one<import("../modules/shared/types").Page>("SELECT * FROM pages WHERE id=?", result.pageId as string))!;
       assert.doesNotMatch(JSON.stringify(await draftOf(page)), /\$ask:/, "open gaps are cleared");
       assert.ok((result.gaps ?? 0) > 0, "the gaps are counted");
       assert.ok((pkgs.packagePreview(parsed).creates.workflow?.gaps ?? []).length > 0, "and listed in the preview");

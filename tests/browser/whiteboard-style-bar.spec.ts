@@ -2,8 +2,8 @@ import { test, expect, type Locator, type Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import * as Y from "yjs";
 
-// The selection's style bar on a narrow board (components/whiteboard/
-// whiteboard.tsx, lib/whiteboard-style-bar.ts): wrapped to two or three
+// The selection's style bar on a narrow board (modules/whiteboards/ui/
+// whiteboard.tsx, modules/whiteboards/whiteboard-style-bar.ts): wrapped to two or three
 // rows, it lay on the connector or on the text being typed in, and near the
 // board's top it was pushed onto the element. It goes above the selection
 // when it fits, else below it, and stays on the board.

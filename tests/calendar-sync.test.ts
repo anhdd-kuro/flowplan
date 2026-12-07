@@ -1,10 +1,10 @@
-import { nowText } from "../lib/db-driver/dialect";
+import { nowText } from "../modules/platform/db-driver/dialect";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity, Page } from "../lib/types";
+import type { Identity, Page } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-calendar-sync-"));
 process.env.APP_URL = "https://flowplan.test";
@@ -12,16 +12,16 @@ process.env.GOOGLE_CALENDAR_CLIENT_ID = "google-client";
 process.env.GOOGLE_CALENDAR_CLIENT_SECRET = "google-secret";
 process.env.MS_CALENDAR_CLIENT_ID = "ms-client";
 process.env.MS_CALENDAR_CLIENT_SECRET = "ms-secret";
-const { id, run, one, all } = await import("../lib/db");
-const { command, database, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { hash } = await import("../lib/auth");
-const { rollJournal } = await import("../lib/journal");
-const { myTasks } = await import("../lib/doc-tasks");
-const { parseIcs, icsEventsOn } = await import("../lib/journal-extras");
-const { withMeetingNotes } = await import("../lib/meeting-notes");
-const sync = await import("../lib/calendar-sync");
-type CalendarRequest = import("../lib/calendar-sync").CalendarRequest;
+const { id, run, one, all } = await import("../modules/platform/db");
+const { command, database, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { hash } = await import("../modules/auth/auth");
+const { rollJournal } = await import("../modules/journal/journal");
+const { myTasks } = await import("../modules/tasks/doc-tasks");
+const { parseIcs, icsEventsOn } = await import("../modules/journal/journal-extras");
+const { withMeetingNotes } = await import("../modules/meetings/meeting-notes");
+const sync = await import("../modules/calendar/calendar-sync");
+type CalendarRequest = import("../modules/calendar/calendar-sync").CalendarRequest;
 
 async function user(name: string): Promise<Identity> {
   const uid = id();
@@ -272,7 +272,7 @@ test("Google: records go out, events come in, changes and deletions both ways", 
 });
 
 test("Google: a document with angle brackets or tag-like text survives its own echo", async () => {
-  const { replaceRowDocument } = await import("../lib/row-documents");
+  const { replaceRowDocument } = await import("../modules/databases/row-documents");
   const pageId = await calendarDatabase("Termine Klammern");
   const cid = (await one<{ id: string }>("SELECT id FROM calendar_connections WHERE user_id=? AND provider='google'", owner.id))!.id;
   await run("DELETE FROM calendar_sync_mappings WHERE connection_id=?", cid);
@@ -343,7 +343,7 @@ test("the sync worker pauses while the instance is read-only for a move", async 
   handlers = [tokenEndpoint(() => ""), google.handler];
   const mapping = (await act({ action: "calendarSync.map", connectionId: cid, pageId, viewId: "cal", calendarId: "primary" })).id;
   await run("UPDATE calendar_sync_mappings SET next_at=0,last_sync_at=NULL WHERE id=?", mapping);
-  const { MOVE_KEY } = await import("../lib/instance-read-only");
+  const { MOVE_KEY } = await import("../modules/admin/instance-read-only");
   await run("INSERT INTO instance_settings(key,value) VALUES(?,?)", MOVE_KEY, JSON.stringify({ readOnlyAt: Date.now() }));
   try {
     requests.length = 0;
@@ -405,7 +405,7 @@ test("an event that comes in takes the view's filter values and stays in the vie
   assert.deepEqual([result.created, result.pushed], [1, 0]);
   const rid = (await one<{ row_id: string }>("SELECT row_id FROM calendar_sync_items WHERE event_id='f1' AND mapping_id=?", mapping))!.row_id;
   assert.deepEqual([(await cells(rid)).title, (await cells(rid)).people], ["Workshop", owner.id]);
-  const { queryRows } = await import("../lib/database");
+  const { queryRows } = await import("../modules/databases/database");
   const stored = await all<{ id: string; cells: string }>("SELECT * FROM rows WHERE page_id=?", pageId);
   const view = (await database(pageId)).views.find((v) => v.id === "cal")!;
   assert.ok(queryRows(stored.map((r) => ({ ...r, cells: JSON.parse(r.cells) })) as never[], (await database(pageId)).fields, view).some((r) => (r as { id: string }).id === rid));
@@ -491,7 +491,7 @@ test("meeting notes from a synced record and from an ICS event", async () => {
   const date = "2026-10-06";
   const dayId = (await rollJournal(owner, journal, date, date)).dayId;
   const rowId = (await act({ action: "row.create", pageId, cells: { title: "Jour fixe", start: `${date}T08:00Z`, end: `${date}T09:00Z`, people: [owner.id] } })).id;
-  // Attendees known from the calendar (lib/calendar-sync.ts).
+  // Attendees known from the calendar (modules/calendar/calendar-sync.ts).
   const mid = id();
   const cid = (await one<{ id: string }>("SELECT id FROM calendar_connections WHERE user_id=?", owner.id))!.id;
   await run("INSERT INTO calendar_sync_mappings(id,connection_id,user_id,page_id,view_id,calendar_id,created_at) VALUES(?,?,?,?,?,?,?)", mid, cid, owner.id, pageId, "cal", "notes-cal", Date.now());
@@ -534,8 +534,8 @@ test("meeting notes from a synced record and from an ICS event", async () => {
     `<li data-type="taskItem" data-checked="false"><label><input type="checkbox"></label><div><p>Protokoll schicken <span data-mention="${viewer.id}" class="mention">@viewer</span></p></div></li>`,
   );
   assert.notEqual(withTask, html);
-  const { htmlState } = await import("../lib/document-server");
-  const { indexPageTasks } = await import("../lib/doc-tasks");
+  const { htmlState } = await import("../modules/documents/document-server");
+  const { indexPageTasks } = await import("../modules/tasks/doc-tasks");
   await run("UPDATE documents SET html=?,state=? WHERE page_id=?", withTask, htmlState(withTask), note.id);
   await indexPageTasks(note.id, false);
   assert.deepEqual((await myTasks(viewer, wid)).map((t) => t.text), ["Protokoll schicken @viewer"]);
@@ -571,8 +571,8 @@ test("meeting notes from a synced record and from an ICS event", async () => {
 });
 
 test("the template catalogue has the meeting note", async () => {
-  const { templateCatalog } = await import("../lib/template-catalog");
-  const { templateCatalogEn } = await import("../lib/template-catalog-en");
+  const { templateCatalog } = await import("../modules/templates/template-catalog");
+  const { templateCatalogEn } = await import("../modules/templates/template-catalog-en");
   assert.equal(templateCatalog.meetingNote.name, "Besprechungsnotiz");
   assert.equal(templateCatalogEn.meetingNote.name, "Meeting note");
   assert.match(templateCatalog.meetingNote.html!, /data-type="taskList"/);

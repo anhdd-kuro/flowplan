@@ -1,9 +1,9 @@
-// Folding the settings sidebar's groups (#744, lib/settings-nav-groups.ts):
+// Folding the settings sidebar's groups (#744, modules/settings/settings-nav-groups.ts):
 // the defaults, what is stored on the device and the open section's group.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { SETTINGS_GROUPS } from "../lib/settings-sections";
-import { allGroupsOpen, defaultOpen, isGroupOpen, navGroupKey, parseNavGroups, serializeNavGroups, setAllGroups, setGroupOpen } from "../lib/settings-nav-groups";
+import { SETTINGS_GROUPS } from "../modules/settings/settings-sections";
+import { allGroupsOpen, defaultOpen, isGroupOpen, navGroupKey, parseNavGroups, serializeNavGroups, setAllGroups, setGroupOpen } from "../modules/settings/settings-nav-groups";
 
 const group = (area: "settings" | "admin", id: string) => SETTINGS_GROUPS.find((g) => g.area === area && g.id === id)!;
 const personal = group("settings", "personal");

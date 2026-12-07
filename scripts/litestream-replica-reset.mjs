@@ -3,7 +3,7 @@
 // <S3_PREFIX>/db/ and nothing else – so that Litestream starts afresh with a
 // full snapshot. docker/entrypoint.sh runs it with the data folder lock held
 // and before `litestream replicate`, when <data>/litestream-reset says
-// "remote" (lib/litestream-health.ts). The uploads (<prefix>/uploads/) and
+// "remote" (modules/admin/litestream-health.ts). The uploads (<prefix>/uploads/) and
 // the scheduled backups (<prefix>/backups/) stay.
 //
 //   node /app/scripts/litestream-replica-reset.mjs
@@ -24,7 +24,7 @@ import { AwsClient } from "aws4fetch";
 const TIMEOUT_MS = 30_000;
 const MAX_PAGES = 10_000;
 
-/** The replica's prefix from S3_PREFIX (as lib/storage.ts reads it), or an error. */
+/** The replica's prefix from S3_PREFIX (as modules/files/storage.ts reads it), or an error. */
 export function replicaPrefixFrom(env) {
   const raw = env.S3_PREFIX ?? "flowplan";
   // eslint-disable-next-line no-control-regex

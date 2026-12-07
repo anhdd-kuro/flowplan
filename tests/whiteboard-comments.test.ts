@@ -1,5 +1,5 @@
-// Comment pins on whiteboards (#455, lib/whiteboard-comments.ts and
-// lib/whiteboard-comments-server.ts): formatted content read back safely,
+// Comment pins on whiteboards (#455, modules/whiteboards/whiteboard-comments.ts and
+// modules/whiteboards/whiteboard-comments-server.ts): formatted content read back safely,
 // page mentions stored without titles and resolved per reader, "@Name"
 // notifies once and only who may read the board, attachments of deleted
 // comments go to the file trash, and the pin's colour.
@@ -9,13 +9,13 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as Y from "yjs";
-import type { Identity, Page } from "../lib/types";
+import type { Identity, Page } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-whiteboard-comments-"));
-const { one, all, run, id } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, pageData } = await import("../lib/api");
-const { storeUpload } = await import("../lib/page-upload");
-const { englishMessage } = await import("../lib/i18n-errors");
+const { one, all, run, id } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, pageData } = await import("../modules/platform/api");
+const { storeUpload } = await import("../modules/files/page-upload");
+const { englishMessage } = await import("../modules/i18n/i18n-errors");
 const {
   boardCommentBadge,
   boardCommentColor,
@@ -29,11 +29,11 @@ const {
   storedBoardMessage,
   withMentionTitles,
   withoutBoardMessage,
-} = await import("../lib/whiteboard-comments");
+} = await import("../modules/whiteboards/whiteboard-comments");
 const { BOARD_MENTION_KEEP_DAYS, NOTIFY_WINDOW_MS, boardMentionTitles, notifyBoardMentions, trashBoardCommentFiles } = await import(
-  "../lib/whiteboard-comments-server"
+  "../modules/whiteboards/whiteboard-comments-server"
 );
-const { boardExtras } = await import("../lib/whiteboard-embeds");
+const { boardExtras } = await import("../modules/whiteboards/whiteboard-embeds");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();

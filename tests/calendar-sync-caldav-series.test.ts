@@ -1,6 +1,6 @@
 // Repeating CalDAV events in the calendar sync (#460): the RRULE expander
-// (lib/ical-recurrence.ts), occurrences with RDATE, EXDATE and RECURRENCE-ID
-// overrides (lib/caldav-client.ts), and against the local mock: series as
+// (modules/calendar/ical-recurrence.ts), occurrences with RDATE, EXDATE and RECURRENCE-ID
+// overrides (modules/calendar/caldav-client.ts), and against the local mock: series as
 // single records, an occurrence changed or deleted from Flowplan (override,
 // EXDATE), and FLOWPLAN_CALDAV_ALLOWED_HOSTS.
 import { test, after } from "node:test";
@@ -10,19 +10,19 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomBytes } from "node:crypto";
 import { Temporal } from "@js-temporal/polyfill";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 import { CalDavMock } from "./caldav-server-mock";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-caldav-series-"));
 process.env.APP_URL = "https://flowplan.test";
 process.env.FLOWPLAN_CALDAV_ALLOW_PRIVATE = "true";
 delete process.env.FLOWPLAN_CALDAV_ALLOWED_HOSTS;
-const { id, run, one, all } = await import("../lib/db");
-const { command, database, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const sync = await import("../lib/calendar-sync");
-const client = await import("../lib/caldav-client");
-const { expandRule } = await import("../lib/ical-recurrence");
+const { id, run, one, all } = await import("../modules/platform/db");
+const { command, database, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const sync = await import("../modules/calendar/calendar-sync");
+const client = await import("../modules/calendar/caldav-client");
+const { expandRule } = await import("../modules/calendar/ical-recurrence");
 
 sync.calendarSyncTesting({ sleep: async () => {} });
 // What the server logs (each test mocks console.error and fills this).

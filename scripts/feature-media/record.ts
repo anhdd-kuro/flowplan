@@ -7,7 +7,7 @@ import type { Locator, Page } from "@playwright/test";
 import { spawnSync } from "node:child_process";
 import { mkdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { STILL_SIZE, VIDEO_SIZE } from "../../lib/feature-media";
+import { STILL_SIZE, VIDEO_SIZE } from "../../modules/feature-modules/feature-media";
 
 // The demos' window: 832×520 CSS pixels (16:10) – just wide and high
 // enough for the app's desktop layout (up to 760 wide or 500 high it

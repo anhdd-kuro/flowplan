@@ -1,23 +1,23 @@
 // Contacts databases (issue #64): setup, display name, birthdays, the AI
-// lock, vCard import/export, the mention card and CardDAV (lib/contacts.ts,
-// lib/contacts-io.ts, lib/carddav.ts).
+// lock, vCard import/export, the mention card and CardDAV (modules/contacts/contacts.ts,
+// modules/contacts/contacts-io.ts, modules/contacts/carddav.ts).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-contacts-"));
 process.env.APP_URL = "https://flowplan.test";
-const { id, run, one } = await import("../lib/db");
-const { command, database, bootstrap, pageData } = await import("../lib/api");
-const { createWorkspace, databaseSetup } = await import("../lib/seed");
-const { aiMayRead, setAiBlock } = await import("../lib/ai/access");
-const { deriveContactCells, contactsSetup } = await import("../lib/contacts");
-const { exportVCards, importVCards, contactCard } = await import("../lib/contacts-io");
-const { handleCardDav, createCardDavAccess, createCardDavProfileLink, redeemCardDavProfileLink, hasCardDavAccess, revokeCardDavAccess } = await import("../lib/carddav");
-const { parseVCards } = await import("../lib/vcard");
+const { id, run, one } = await import("../modules/platform/db");
+const { command, database, bootstrap, pageData } = await import("../modules/platform/api");
+const { createWorkspace, databaseSetup } = await import("../modules/workspaces/seed");
+const { aiMayRead, setAiBlock } = await import("../modules/ai/access");
+const { deriveContactCells, contactsSetup } = await import("../modules/contacts/contacts");
+const { exportVCards, importVCards, contactCard } = await import("../modules/contacts/contacts-io");
+const { handleCardDav, createCardDavAccess, createCardDavProfileLink, redeemCardDavProfileLink, hasCardDavAccess, revokeCardDavAccess } = await import("../modules/contacts/carddav");
+const { parseVCards } = await import("../modules/contacts/vcard");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();

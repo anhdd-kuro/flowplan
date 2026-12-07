@@ -1,5 +1,5 @@
-// A person's own look (#796, lib/workspace-theme.ts shownLook,
-// lib/workspace-fonts.ts): their own accent colour and background tint
+// A person's own look (#796, modules/appearance/workspace-theme.ts shownLook,
+// modules/appearance/workspace-fonts.ts): their own accent colour and background tint
 // instead of the workspace's look, in every workspace – saved on the server,
 // validated, delivered with the bootstrap, derived like a workspace's look
 // (WCAG AA in light and dark) and only for that person. Precedence: own look
@@ -9,15 +9,15 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-personal-look-"));
-const { run, id, one } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap } = await import("../lib/api");
-const look = await import("../lib/workspace-theme");
-const { widgetThemes, FLOWPLAN_THEME } = await import("../lib/mobile-widget-theme");
-const { commandActions } = await import("../lib/openapi");
-const { SETTINGS_SECTIONS } = await import("../lib/settings-sections");
+const { run, id, one } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap } = await import("../modules/platform/api");
+const look = await import("../modules/appearance/workspace-theme");
+const { widgetThemes, FLOWPLAN_THEME } = await import("../modules/mobile/mobile-widget-theme");
+const { commandActions } = await import("../modules/platform/openapi");
+const { SETTINGS_SECTIONS } = await import("../modules/settings/settings-sections");
 
 async function account(name: string) {
   const uid = id();
@@ -135,8 +135,8 @@ test("the command is documented in the API; the setting is found and the app ren
   assert.equal(doc!.input.safeParse({ action: "profile.personalLook", look: { accent: "teal" } }).success, false);
   const appearance = SETTINGS_SECTIONS.find((s) => s.id === "appearance");
   assert.ok(appearance?.entries?.some((e) => e.anchor === "workspace-look"));
-  const app = readFileSync(new URL("../components/workspace-app.tsx", import.meta.url), "utf8");
+  const app = readFileSync(new URL("../modules/app-shell/ui/workspace-app.tsx", import.meta.url), "utf8");
   assert.match(app, /<WorkspaceThemeStyle look=\{shownLook\} \/>/);
   assert.match(app, /<WorkspaceFavicon theme=\{shownLook\?\.theme\} \/>/);
-  assert.match(readFileSync(new URL("../components/start-capture.tsx", import.meta.url), "utf8"), /<WorkspaceThemeStyle look=\{shownLook\(initial\)\} \/>/);
+  assert.match(readFileSync(new URL("../modules/capture/ui/start-capture.tsx", import.meta.url), "utf8"), /<WorkspaceThemeStyle look=\{shownLook\(initial\)\} \/>/);
 });

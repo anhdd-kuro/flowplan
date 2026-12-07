@@ -1,6 +1,6 @@
 // #547, second round: the automatic tidying of empty journal days and
 // "Leere Tage suchen" disagreed – days nobody opened stayed although the
-// search listed them as empty. One rule now decides both (lib/journal-days.ts
+// search listed them as empty. One rule now decides both (modules/journal/journal-days.ts
 // emptyJournalDay), and it runs whichever way the next day is made: opening
 // the journal, a workflow ("An Journaltag anhängen"), the day picker. Here
 // the reporter's journals – a template, carried tasks, days made without
@@ -10,15 +10,15 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity, Page } from "../lib/types";
+import type { Identity, Page } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-journal-empty-rule-"));
-const { id, run, one, all } = await import("../lib/db");
-const { command, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { htmlState } = await import("../lib/document-server");
-const { rollJournal, openJournalDay, ensureJournalDay } = await import("../lib/journal");
-const { emptyJournalDays } = await import("../lib/journal-days");
+const { id, run, one, all } = await import("../modules/platform/db");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { htmlState } = await import("../modules/documents/document-server");
+const { rollJournal, openJournalDay, ensureJournalDay } = await import("../modules/journal/journal");
+const { emptyJournalDays } = await import("../modules/journal/journal-days");
 
 async function account(name: string): Promise<Identity> {
   const uid = id();
@@ -141,7 +141,7 @@ test("the day before a person took back out of the trash stays when the next day
 // ---- "Tage mit erledigten Aufgaben behalten" ----
 
 test("keeping days with completed tasks is off by default, also for journals stored before it, and is saved", async () => {
-  const { journalSettings } = await import("../lib/journal-extras");
+  const { journalSettings } = await import("../modules/journal/journal-extras");
   const jid = await journal("", { carry: "copy" });
   assert.equal((await journalSettings(jid)).options.keepCompleted, false);
   // Options stored before the setting existed.

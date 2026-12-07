@@ -1,4 +1,4 @@
-// Web Push without the legacy url.parse() (#195): sendWebPush (lib/push.ts)
+// Web Push without the legacy url.parse() (#195): sendWebPush (modules/notifications/push.ts)
 // sends the same request as web-push's sendNotification – encrypted body,
 // TTL, urgency, VAPID for the endpoint's origin – and Node.js reports no
 // DEP0169 deprecation.
@@ -11,7 +11,7 @@ import { createServer, globalAgent } from "node:https";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-web-push-"));
-const { sendWebPush, pushKeys } = await import("../lib/push");
+const { sendWebPush, pushKeys } = await import("../modules/notifications/push");
 
 function certificate() {
   try {

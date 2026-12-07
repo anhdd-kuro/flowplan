@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { localeTag, pickLocale, textLocale, translate, weekStart } from "../lib/i18n";
+import { localeTag, pickLocale, textLocale, translate, weekStart } from "../modules/i18n/i18n";
 
 test("the language: the reader's choice first, then the browser, English otherwise", () => {
   assert.equal(pickLocale("en", "de-DE,de;q=0.9"), "en");
@@ -41,7 +41,7 @@ test("US English: chosen for US browsers, English texts with US dates and Sunday
 });
 
 test("server messages have an English version, with values kept", async () => {
-  const { englishMessage } = await import("../lib/i18n-errors");
+  const { englishMessage } = await import("../modules/i18n/i18n-errors");
   assert.equal(englishMessage("Seite nicht gefunden."), "Page not found.");
   assert.equal(
     englishMessage("Speicherkontingent des Arbeitsbereichs erschöpft (12,5 MB von 10 MB belegt)."),
@@ -52,8 +52,8 @@ test("server messages have an English version, with values kept", async () => {
 });
 
 test("storage messages carry their numbers in the reader's notation (#769)", async () => {
-  const { englishMessage, localizedMessage, localNumbers } = await import("../lib/i18n-errors");
-  const { registerCatalog } = await import("../lib/i18n-catalogs");
+  const { englishMessage, localizedMessage, localNumbers } = await import("../modules/i18n/i18n-errors");
+  const { registerCatalog } = await import("../modules/i18n/i18n-catalogs");
   const { readFileSync } = await import("node:fs");
   registerCatalog("fr", JSON.parse(readFileSync(new URL("../locales/fr.json", import.meta.url), "utf8")));
   assert.equal(localNumbers("1.234,5 MB", "en"), "1,234.5 MB");
@@ -78,7 +78,7 @@ test("storage messages carry their numbers in the reader's notation (#769)", asy
 });
 
 test("every German HttpError or Error message has an English version", async () => {
-  const { englishMessage } = await import("../lib/i18n-errors");
+  const { englishMessage } = await import("../modules/i18n/i18n-errors");
   const { readdirSync, readFileSync } = await import("node:fs");
   const { join } = await import("node:path");
   const files = (dir: string): string[] =>
@@ -86,7 +86,8 @@ test("every German HttpError or Error message has an English version", async () 
       e.isDirectory() ? files(join(dir, e.name)) : /\.tsx?$/.test(e.name) ? [join(dir, e.name)] : [],
     );
   const missing = [];
-  for (const file of [...files("lib"), ...files("app")])
+  // modules/<module>/ui/… is client code (was components/), the rest of a module server code (was lib/).
+  for (const file of [...files("modules").filter((f) => f.split(/[\\/]/)[2] !== "ui"), ...files("app")])
     // Plain Errors too: they reach the reader through API answers and job states.
     for (const [, text] of readFileSync(file, "utf8").matchAll(/new (?:HttpError\(\s*\d+,|Error\()\s*"([^"]+)"/g))
       if (
@@ -98,7 +99,7 @@ test("every German HttpError or Error message has an English version", async () 
 });
 
 test("notifications are shown in the reader's language", async () => {
-  const { englishMessage } = await import("../lib/i18n-errors");
+  const { englishMessage } = await import("../modules/i18n/i18n-errors");
   assert.equal(englishMessage("Ada hat dich in einem Kommentar in „Plan“ erwähnt"), "Ada mentioned you in a comment in “Plan”");
   assert.equal(englishMessage("Ada hat dich in „Plan“ erwähnt"), "Ada mentioned you in “Plan”");
   assert.equal(englishMessage("Ada kommentiert „Plan“"), "Ada commented on “Plan”");
@@ -106,8 +107,8 @@ test("notifications are shown in the reader's language", async () => {
 });
 
 test("server catalogues load on first use: English before, the language after, once", async () => {
-  const { ensureCatalog, catalogScript } = await import("../lib/i18n-catalogs-server");
-  const { registeredCatalog } = await import("../lib/i18n-catalogs");
+  const { ensureCatalog, catalogScript } = await import("../modules/i18n/i18n-catalogs-server");
+  const { registeredCatalog } = await import("../modules/i18n/i18n-catalogs");
   // Nothing loaded at start (cleanup.mjs only sets up the loader) …
   assert.equal(registeredCatalog("zh"), undefined);
   // … a synchronous text before the catalogue is English, not an error …
@@ -137,7 +138,7 @@ test("server catalogues load on first use: English before, the language after, o
 });
 
 test("further languages come from catalogues keyed by the English text", async () => {
-  const { ensureCatalog } = await import("../lib/i18n-catalogs-server");
+  const { ensureCatalog } = await import("../modules/i18n/i18n-catalogs-server");
   await ensureCatalog("fr");
   const t = translate("fr");
   assert.equal(t("Anmelden", "Sign in"), "Se connecter");
@@ -147,23 +148,23 @@ test("further languages come from catalogues keyed by the English text", async (
   // Not in the catalogue: English.
   assert.equal(t("Gibt es nicht", "Does not exist"), "Does not exist");
   // German server messages reach French readers through their English version.
-  const { localizedMessage } = await import("../lib/i18n-errors");
+  const { localizedMessage } = await import("../modules/i18n/i18n-errors");
   assert.equal(localizedMessage("Seite nicht gefunden.", "fr"), "Page introuvable.");
   assert.equal(localizedMessage("Eigenschaft „Status“ wurde nicht gefunden.", "fr"), "La propriété « Status » est introuvable.");
 });
 
 test("Russian is offered: its catalogue, ru-RU dates, the English docs", async () => {
-  const { LOCALES, LANGUAGES, IN_TRANSLATION, docsLanguage, isLocale } = await import("../lib/i18n");
+  const { LOCALES, LANGUAGES, IN_TRANSLATION, docsLanguage, isLocale } = await import("../modules/i18n/i18n");
   assert.ok(LOCALES.includes("ru") && isLocale("ru"));
   assert.equal(LANGUAGES.ru.name, "Русский");
   assert.equal(localeTag("ru"), "ru-RU");
   assert.equal(textLocale("ru"), "ru");
   assert.deepEqual([...IN_TRANSLATION], []);
   assert.equal(docsLanguage("ru"), "en");
-  await (await import("../lib/i18n-catalogs-server")).ensureCatalog("ru");
+  await (await import("../modules/i18n/i18n-catalogs-server")).ensureCatalog("ru");
   const t = translate("ru");
   assert.equal(t("Anmelden", "Sign in"), "Войти");
-  const { localizedMessage } = await import("../lib/i18n-errors");
+  const { localizedMessage } = await import("../modules/i18n/i18n-errors");
   assert.equal(localizedMessage("Seite nicht gefunden.", "ru"), "Страница не найдена.");
 });
 
@@ -201,11 +202,11 @@ test("the English texts carry no German words", async () => {
 test("label helpers rendered in English carry no German words", async () => {
   const en = translate("en");
   const german = /[äöüß]|\b(Uhrzeit|Gespeichert|Speichern|Ohne|offen|ziehen|vorher|Laden|Hinweis|Tipp|Wichtig|Warnung|Achtung|Zuletzt)\b/;
-  const { SAVE_STATUSES, saveStatusLabel, saveStatusOf } = await import("../lib/save-status");
-  const { reminderLabel, TIMED_OFFSETS, ALL_DAY_OFFSETS } = await import("../lib/date-reminder-options");
-  const { databaseGroups } = await import("../lib/database-groups");
-  const { templateCategoryLabels, templateCategoryIds } = await import("../lib/template-categories");
-  const { calloutLabels, calloutDescriptions } = await import("../lib/callout-types");
+  const { SAVE_STATUSES, saveStatusLabel, saveStatusOf } = await import("../modules/documents/save-status");
+  const { reminderLabel, TIMED_OFFSETS, ALL_DAY_OFFSETS } = await import("../modules/databases/date-reminder-options");
+  const { databaseGroups } = await import("../modules/databases/database-groups");
+  const { templateCategoryLabels, templateCategoryIds } = await import("../modules/templates/template-categories");
+  const { calloutLabels, calloutDescriptions } = await import("../modules/documents/callout-types");
   const rendered: string[] = [
     ...SAVE_STATUSES.map((status) => saveStatusLabel(status, en)),
     // Older callers still report German words; the label is English all the same.
@@ -222,9 +223,9 @@ test("label helpers rendered in English carry no German words", async () => {
   const person = { id: "p", name: "Owner", type: "person" as const };
   const relation = { id: "r", name: "Project", type: "relation" as const, relationPage: "x" };
   const row = (cells: Record<string, unknown>) =>
-    ({ id: "1", page_id: "p", cells, position: 0, created_at: "", updated_at: "" }) as unknown as import("../lib/types").Row;
+    ({ id: "1", page_id: "p", cells, position: 0, created_at: "", updated_at: "" }) as unknown as import("../modules/shared/types").Row;
   for (const field of [select, checkbox, person, relation])
-    for (const group of databaseGroups([row({ p: "ghost", r: "missing" })], field as import("../lib/types").Field, {}, [], en))
+    for (const group of databaseGroups([row({ p: "ghost", r: "missing" })], field as import("../modules/shared/types").Field, {}, [], en))
       rendered.push(group.label);
   assert.deepEqual(rendered.filter((text) => german.test(text)), []);
   assert.equal(saveStatusLabel("unsaved", en), "Unsaved changes");

@@ -1,15 +1,15 @@
-// Workshop facilitation on a whiteboard (lib/whiteboard-facilitation.ts):
+// Workshop facilitation on a whiteboard (modules/whiteboards/whiteboard-facilitation.ts):
 // private mode, planning poker and "Alle zu mir holen". Browser sessions
 // only – API tokens are refused; changes also need the origin check.
-import { readTextLimited } from "@/lib/request-body";
-import { requireModule } from "@/lib/instance-modules";
-import { serverError } from "@/lib/request-context";
+import { readTextLimited } from "@/modules/platform/request-body";
+import { requireModule } from "@/modules/feature-modules/instance-modules";
+import { serverError } from "@/modules/platform/request-context";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { checkOrigin, HttpError, sessionIdentityFromRequest } from "@/lib/auth";
-import { withRequestLocale } from "@/lib/content-locale";
-import { facilitate, facilitationState } from "@/lib/whiteboard-facilitation";
-import { PRIVATE_LIMITS } from "@/lib/whiteboard-private-mode";
+import { checkOrigin, HttpError, sessionIdentityFromRequest } from "@/modules/auth/auth";
+import { withRequestLocale } from "@/modules/i18n/content-locale";
+import { facilitate, facilitationState } from "@/modules/whiteboards/whiteboard-facilitation";
+import { PRIVATE_LIMITS } from "@/modules/whiteboards/whiteboard-private-mode";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

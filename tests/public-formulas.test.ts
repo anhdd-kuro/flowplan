@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { publicFieldIds } from "../lib/shared-content";
-import { formulaReferences } from "../lib/formula";
-import type { Field } from "../lib/types";
+import { publicFieldIds } from "../modules/publishing/shared-content";
+import { formulaReferences } from "../modules/databases/formula";
+import type { Field } from "../modules/shared/types";
 
 test("formulas are public only when everything they read is public", () => {
   const fields: Field[] = [

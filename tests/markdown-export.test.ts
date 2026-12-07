@@ -5,20 +5,20 @@ import { tmpdir } from "node:os";
 import { join, posix } from "node:path";
 import { marked } from "marked";
 import { Window } from "happy-dom";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(
   join(tmpdir(), "flowplan-markdown-"),
 );
 process.env.APP_URL = "https://flowplan.example.test";
-const { one, all, run, id } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, database } = await import("../lib/api");
-const { htmlState } = await import("../lib/document-server");
-const { replaceRowDocument } = await import("../lib/row-documents");
+const { one, all, run, id } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, database } = await import("../modules/platform/api");
+const { htmlState } = await import("../modules/documents/document-server");
+const { replaceRowDocument } = await import("../modules/databases/row-documents");
 const { readExportZip: readZip } = await import("./helpers/read-export-zip");
-const { exportMarkdown } = await import("../lib/markdown-export");
-const { htmlToMarkdown, markdownText } = await import("../lib/markdown");
-const { exportName } = await import("../lib/export-name");
+const { exportMarkdown } = await import("../modules/import-export/markdown-export");
+const { htmlToMarkdown, markdownText } = await import("../modules/import-export/markdown");
+const { exportName } = await import("../modules/import-export/export-name");
 const ctx = {
   url: (url: string) => (/^https?:|^\//.test(url) ? url : null),
   linked: () => null,
@@ -376,7 +376,7 @@ test("missing referenced files abort the ZIP without silently dropping attachmen
 // Callouts travel as GitHub alerts (issue #24): the kind survives export
 // and import; Obsidian's further kinds map to the nearest one.
 test("callout kinds round-trip as GitHub alerts", async () => {
-  const { markdownToHtml } = await import("../lib/markdown-import");
+  const { markdownToHtml } = await import("../modules/import-export/markdown-import");
   const context = { url: (url: string) => url, linked: () => null };
   for (const type of ["note", "tip", "important", "warning", "caution"]) {
     const markdown = htmlToMarkdown(`<aside data-callout="${type}"><p>Text ${type}</p></aside>`, context);

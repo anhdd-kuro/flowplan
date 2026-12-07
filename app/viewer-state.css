@@ -1,4 +1,4 @@
-/* ---------- A file viewer before its code is there (#725, components/viewer-state.tsx) ----------
+/* ---------- A file viewer before its code is there (#725, modules/viewers/ui/viewer-state.tsx) ----------
    In the shell (the hosts in the root layout mount it): the viewer's frame
    with the file's name and a close button, a spinner while the viewer's
    chunk loads, the "Try again" card (view-fallback.tsx) when it could not

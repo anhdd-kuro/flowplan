@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 import { DatabaseSync } from "node:sqlite";
 import { join } from "node:path";
 
-// Links to other sites on public pages (#819, components/external-link-guard.tsx):
+// Links to other sites on public pages (#819, modules/publishing/ui/external-link-guard.tsx):
 // a visitor's click shows where the link leads before it opens; Escape
 // cancels and gives the focus back; links on the instance open as before.
 const origin = process.env.TEST_BASE_URL || "http://127.0.0.1:3000";

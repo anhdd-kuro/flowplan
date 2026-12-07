@@ -3,23 +3,23 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 import {
   occurrenceDates,
   parseRecurrence,
   recurrenceText,
   shiftDateValue,
   recurrenceSchema,
-} from "../lib/recurrence";
-import { translate } from "../lib/i18n";
+} from "../modules/calendar/recurrence";
+import { translate } from "../modules/i18n/i18n";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(
   join(tmpdir(), "flowplan-recurrence-"),
 );
-const { one, run, id } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap, rows, database } = await import("../lib/api");
-const { exportArchive, importArchive } = await import("../lib/archive");
-const recurrenceModule = await import("../lib/recurrence");
+const { one, run, id } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap, rows, database } = await import("../modules/platform/api");
+const { exportArchive, importArchive } = await import("../modules/import-export/archive");
+const recurrenceModule = await import("../modules/calendar/recurrence");
 
 test("occurrences follow the rule, skip ahead, clamp month ends and stop at limits", () => {
   const weekly = { freq: "weekly" as const, interval: 2 };
@@ -205,7 +205,7 @@ test("skipped occurrences disappear and repeating reminders fire once per occurr
     ),
     ["2026-01-08", "2026-01-22", "2026-01-29"],
   );
-  const { processDateReminders } = await import("../lib/date-reminders");
+  const { processDateReminders } = await import("../modules/databases/date-reminders");
   const owner = await account("rec-reminder");
   const wid = await createWorkspace(owner.id, "Serienerinnerung");
   const page = (
@@ -217,7 +217,7 @@ test("skipped occurrences disappear and repeating reminders fire once per occurr
       kind: "database",
     })) as { id: string }
   ).id;
-  const d = await (await import("../lib/api")).database(page);
+  const d = await (await import("../modules/platform/api")).database(page);
   await command(owner, {
     action: "database.update",
     pageId: page,

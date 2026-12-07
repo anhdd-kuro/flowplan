@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-wf-find-hidden-"));
-const { drainWorkflows } = await import("../lib/workflows/queue");
+const { drainWorkflows } = await import("../modules/workflows/queue");
 const S = await import("./helpers/workflow-setup");
 const { act, editor, node, chain, workflow, runsOf, outputOf, manual, fields, makeDatabase } = S;
 

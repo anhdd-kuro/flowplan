@@ -47,7 +47,7 @@ test("the accent colours the mark, the tab's icon, default avatars, the info bad
   expect((await favicons(page)).some((h) => h.startsWith("data:"))).toBe(false);
 
   await command({ action: "workspace.theme", workspaceId, theme: { accent: ACCENT } });
-  const { derivePalette, logoColors, readableOn, faviconHref } = await import("../../lib/workspace-theme");
+  const { derivePalette, logoColors, readableOn, faviconHref } = await import("../../modules/appearance/workspace-theme");
   const logo = logoColors(ACCENT);
   const avatar = readableOn(ACCENT);
 

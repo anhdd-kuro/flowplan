@@ -1,12 +1,12 @@
 // Where a text comment's popover and the hover preview go (#450,
-// lib/comment-popover-layout.ts), and the count after a passage
-// (lib/inline-comment-plugin.ts).
+// modules/comments/comment-popover-layout.ts), and the count after a passage
+// (modules/comments/inline-comment-plugin.ts).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { placeCommentPopover, shortComment, unionBox } from "../lib/comment-popover-layout";
-import { commentCount, lastTextPosition } from "../lib/inline-comment-plugin";
-import { COMMENT_COLORS } from "../lib/comment-colors";
-import { BLOCK_COLOR_NAMES } from "../lib/block-colors";
+import { placeCommentPopover, shortComment, unionBox } from "../modules/comments/comment-popover-layout";
+import { commentCount, lastTextPosition } from "../modules/comments/inline-comment-plugin";
+import { COMMENT_COLORS } from "../modules/comments/comment-colors";
+import { BLOCK_COLOR_NAMES } from "../modules/documents/block-colors";
 import { getSchema } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 

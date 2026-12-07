@@ -1,0 +1,238 @@
+// A single shared or published record (#231, modules/publishing/record-share.ts): its
+// cover, icon, title, the properties chosen for visitors and its document –
+// no database, no views, no other records. The path above starts at the
+// record itself; links inside its document to other pages and records are
+// removed (publishedHtml with the share's pages, none yet).
+import { coloredChoices } from "./option-chips";
+import { requestLocale, serverT } from "@/modules/i18n/i18n-server";
+import { localeTag } from "@/modules/i18n/i18n";
+import { imageFileId } from "@/modules/documents/page-appearance";
+import { isPlainView, splitViewSource } from "@/modules/files/image-view";
+import { CoverView } from "@/modules/documents/ui/cover-frame";
+import { CoverCreditLine } from "@/modules/documents/ui/cover-credit";
+import { fileCredit } from "@/modules/files/file-credits";
+import { ReadOnlyDocument } from "@/modules/documents/ui/read-only-document";
+import { PublicOutline } from "@/modules/documents/ui/document-outline";
+import { PageIcon } from "@/modules/ui/ui/ui";
+import { publicFile, publishedHtml, publishedLinkPages, shareAppearance } from "@/modules/publishing/publication";
+import { publicAppearanceClasses } from "@/modules/publishing/public-appearance";
+import { PersonalFontStyle } from "@/modules/settings/ui/personal-font-style";
+import { recordHtml, recordReferenceNames, recordSharePages, recordSubPagesPlace, recordTitle, type RecordScope } from "@/modules/publishing/record-share";
+import { publicHiddenFieldIds, stripCells } from "@/modules/databases/field-access";
+import { computedCells } from "@/modules/databases/database";
+import { displayText } from "@/modules/databases/field-format";
+import { isFormattedText } from "@/modules/databases/inline-markdown";
+import { fileIdOf, fileUrls } from "@/modules/databases/file-cells";
+import { publicPluginIds } from "@/modules/marketplace/plugins";
+import { cleanHtml } from "@/modules/documents/document-server";
+import { workspaceLook } from "@/modules/appearance/workspace-fonts";
+import { one } from "@/modules/platform/db";
+import { sharedContent } from "@/modules/publishing/shared-content";
+import { mapAsync } from "@/modules/shared/each-async";
+import { withInkPictures } from "@/modules/notebooks/ink-export";
+import { InlineText } from "@/modules/databases/ui/inline-text";
+import { WorkspaceThemeStyle } from "@/modules/appearance/ui/workspace-theme-style";
+import { SharedInteractions } from "./shared-interactions";
+import { PublicThemeToggle } from "./public-theme-toggle";
+import { truncateTitle } from "@/modules/publishing/public-nav";
+import type { Field, Row } from "@/modules/shared/types";
+
+const empty = (value: unknown) =>
+  value === null || value === undefined || value === "" || value === false || (Array.isArray(value) && value.length === 0);
+
+// Called (not rendered as a component) inside withShareCookie(), like
+// renderPublishedPage: every check below needs the link's unlock cookie,
+// which lives in the request's async context.
+export async function renderPublicRecord(scope: RecordScope) {
+  const t = await serverT();
+  const { token, page, row } = scope;
+  // Images only through this share, and only the record's own.
+  const shareImage = async (value: string | undefined) => {
+    const fid = imageFileId(value || "");
+    if (!fid) return undefined;
+    try {
+      await publicFile(token, fid);
+      return `/api/share/${token}/files/${fid}`;
+    } catch {
+      return undefined;
+    }
+  };
+  const iconUrl = imageFileId(row.icon || "") ? (await shareImage(row.icon)) || "" : row.icon || "";
+  const coverColor = /^#[a-f\d]{3,8}$/i.test(row.cover || "") ? row.cover : undefined;
+  const coverUrl = coverColor ? undefined : await shareImage(row.cover);
+  // A cover from the image library (#831) names its photographer.
+  const coverCredit = coverUrl ? await fileCredit(imageFileId(row.cover || "")) : null;
+  const title = recordTitle(scope) || t("Ohne Titel", "Untitled");
+  // Formulas see the record's public cells; visitors see only the chosen ones.
+  const base = stripCells(JSON.parse(row.cells || "{}"), publicHiddenFieldIds(scope.fields)) as Record<string, unknown>;
+  const values = computedCells({ ...(row as unknown as Row), cells: base }, scope.fields);
+  const names = await recordReferenceNames(scope);
+  const shown = scope.shown.filter((f) =>
+    f.type === "relation" ? !!names.relations[f.id]?.length : ["person", "created_by", "updated_by"].includes(f.type) ? !!names.people[f.id]?.length : !empty(values[f.id]),
+  );
+  const pages = await recordSharePages(scope);
+  const children = pages.filter((p) => p.parent_id === page.id && p.parent_row_id === row.id);
+  // Links to the included sub-pages show their icons (#96).
+  const linkPages = await publishedLinkPages(token, pages);
+  const html = await recordHtml(scope);
+  // Its sub-pages, when the share includes them (#231): below the document
+  // or, as the database's record layout says (#449), above it.
+  const subPagesPlace = await recordSubPagesPlace(page.id);
+  const subPages = children.length > 0 && (
+    <nav className={`public-children${subPagesPlace === "top" ? " public-children-top" : ""}`} aria-label={t("Unterseiten", "Sub-pages")}>
+      <h2>{t("Unterseiten", "Sub-pages")}</h2>
+      {children.map((p) => (
+        <a key={p.id} href={`/share/${token}/${p.id}`}>
+          <PageIcon name={linkPages.find((l) => l.id === p.id)?.icon || "file"} /> {p.title}
+          <span>→</span>
+        </a>
+      ))}
+    </nav>
+  );
+  const shownPlugins = await publicPluginIds(page.workspace_id);
+  const withPlugins = (value: string) =>
+    value.includes("data-plugin")
+      ? cleanHtml(value, (tagName, attribs) => {
+          if (!attribs["data-plugin"] || shownPlugins.has(attribs["data-plugin"])) return { tagName, attribs };
+          const attrs = { ...attribs };
+          for (const key of ["data-plugin", "data-plugin-type", "data-plugin-data"]) delete attrs[key];
+          return { tagName, attribs: attrs };
+        })
+      : value;
+  const tag = localeTag(await requestLocale());
+  const look = await shareAppearance(token);
+  const date = (value: number | string | null | undefined) =>
+    value
+      ? new Date(typeof value === "number" ? value : value.replace(" ", "T") + "Z").toLocaleDateString(tag, {
+          day: "numeric",
+          month: "long",
+          year: "numeric",
+          timeZone: "UTC",
+        })
+      : "";
+  return (
+    <main className={["public-page", "public-record", page.full_width && "public-wide", ...publicAppearanceClasses(look)].filter(Boolean).join(" ")}>
+      <WorkspaceThemeStyle look={await workspaceLook(page.workspace_id)} fontUrl={(id) => `/api/share/${token}/fonts/${id}`} />
+      {/* The sharer's font, icon placement and done tasks (#526). */}
+      <PersonalFontStyle font={look.font} />
+      <header className="public-header">
+        <a href="/" className="public-brand">
+          flowplan{" "}
+          <span className="muted">
+            / {scope.publication ? t("Veröffentlichter Eintrag", "Published record") : t("Geteilter Eintrag", "Shared record")}
+          </span>
+        </a>
+        <PublicThemeToggle />
+      </header>
+      {scope.publication && (
+        <div className="publication-meta">
+          <span className="muted">
+            {t(`Veröffentlicht am ${date(scope.share.created_at)} · `, `Published on ${date(scope.share.created_at)} · `)}
+            {t("Zuletzt geändert am", "Last changed on")} {date(row.updated_at)}
+          </span>
+        </div>
+      )}
+      {/* The path starts at the shared record (its sub-pages follow it). */}
+      <nav className="public-breadcrumb" aria-label={t("Pfad", "Path")}>
+        <a href={`/share/${token}`} aria-current="page" className="public-breadcrumb-current" title={title}>
+          {truncateTitle(title)}
+        </a>
+      </nav>
+      {row.cover && (coverColor || coverUrl) && (
+        <div className="public-cover" style={{ backgroundColor: coverColor }}>
+          {coverUrl &&
+            (isPlainView(splitViewSource(row.cover || "").view) ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={coverUrl} alt={t("Cover des Eintrags", "Record cover")} />
+            ) : (
+              // Cropped or turned (#804).
+              <CoverView src={coverUrl} view={splitViewSource(row.cover || "").view} alt={t("Cover des Eintrags", "Record cover")} />
+            ))}
+          {coverCredit && <CoverCreditLine credit={coverCredit} t={t} />}
+        </div>
+      )}
+      {iconUrl && look.pageIcon === "inline" ? (
+        <div className="public-title">
+          <span className="public-title-icon">
+            <PageIcon name={iconUrl} size={40} />
+          </span>
+          <h1>{title}</h1>
+        </div>
+      ) : (
+        <>
+          {iconUrl && <PageIcon name={iconUrl} size={40} />}
+          <h1>{title}</h1>
+        </>
+      )}
+      {shown.length > 0 && (
+        <dl className="public-properties">
+          {await mapAsync(shown, async (f) => (
+            <div key={f.id}>
+              <dt>{f.name}</dt>
+              <dd>
+                {f.type === "relation" ? (
+                  <span className="public-relations">{names.relations[f.id].map((name, i) => <span key={i}>{name}</span>)}</span>
+                ) : ["person", "created_by", "updated_by"].includes(f.type) ? (
+                  names.people[f.id].join(", ")
+                ) : f.type === "files" ? (
+                  await recordFiles(values[f.id], token, page.id)
+                ) : f.type === "checkbox" ? (
+                  t("Ja", "Yes")
+                ) : (
+                  propertyValue(f, values[f.id], scope.fields)
+                )}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {subPagesPlace === "top" && subPages}
+      <PublicOutline />
+      <ReadOnlyDocument
+        className={`font-${page.font}`}
+        shareToken={token}
+        linkPages={linkPages}
+        title={title}
+        html={withPlugins(await withInkPictures(await publishedHtml(html, token, pages), page, { row: row.id }))}
+      />
+      {subPagesPlace === "bottom" && subPages}
+      {/* A publication only reads: no permission line, no guest comments. */}
+      {!scope.publication && <SharedInteractions key={row.id} token={token} initial={await sharedContent(token, page.id, row.id)} />}
+      <footer className="home-footnote">{t("Mit Flowplan geteilt", "Shared with Flowplan")}</footer>
+    </main>
+  );
+}
+function propertyValue(f: Field, value: unknown, fields: Field[]) {
+  const chips = coloredChoices(f, value);
+  if (chips) return chips;
+  if (!isFormattedText(f, fields)) return displayText(f, value, "UTC");
+  if (typeof value !== "string" || !value.trim()) return "";
+  return <InlineText value={value} links oneLine={false} />;
+}
+// The record's files through the share; web links stay external.
+async function recordFiles(value: unknown, token: string, pageId: string) {
+  return (
+    <span className="public-relations">
+      {await mapAsync(fileUrls(value), async (url) => {
+        const fid = fileIdOf(url);
+        if (!fid)
+          return (
+            <a key={url} href={url} rel="noopener noreferrer" target="_blank">
+              {url}
+            </a>
+          );
+        const file = await one<{ name: string }>("SELECT name FROM files WHERE id=? AND page_id=?", fid, pageId);
+        try {
+          await publicFile(token, fid);
+        } catch {
+          return null;
+        }
+        return file ? (
+          <a key={url} href={`/api/share/${token}/files/${fid}`}>
+            {file.name}
+          </a>
+        ) : null;
+      })}
+    </span>
+  );
+}

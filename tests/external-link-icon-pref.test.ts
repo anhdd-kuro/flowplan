@@ -1,5 +1,5 @@
-// "Symbol bei externen Links" (#217, lib/external-link-icon-pref.ts,
-// lib/user-external-link-icon.ts): the arrow after links to the web, on by
+// "Symbol bei externen Links" (#217, modules/documents/external-link-icon-pref.ts,
+// modules/documents/user-external-link-icon.ts): the arrow after links to the web, on by
 // default. The choice is saved per person on the server, validated and comes
 // with the bootstrap.
 import { test } from "node:test";
@@ -7,13 +7,13 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-link-icon-"));
-const { run, id, one } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap } = await import("../lib/api");
-const { commandActionNames } = await import("../lib/openapi");
-const pref = { ...(await import("../lib/external-link-icon-pref")), ...(await import("../lib/external-link-icon-pref-client")) };
+const { run, id, one } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { commandActionNames } = await import("../modules/platform/openapi");
+const pref = { ...(await import("../modules/documents/external-link-icon-pref")), ...(await import("../modules/documents/external-link-icon-pref-client")) };
 
 async function account(name: string) {
   const uid = id();

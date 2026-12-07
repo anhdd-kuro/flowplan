@@ -8,17 +8,17 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import type { Field, Identity } from "../lib/types";
-import { mapAsync } from "../lib/each-async";
+import type { Field, Identity } from "../modules/shared/types";
+import { mapAsync } from "../modules/shared/each-async";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-meta-scope-"));
-const { one, all, run, id, migrateMetaScopes, tableColumns } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap, pageData, database } = await import("../lib/api");
-const { searchWorkspace } = await import("../lib/search-index");
-const { listPageTemplates } = await import("../lib/page-templates");
-const { contextOf, inScope, parseSearchTokens } = await import("../lib/page-properties");
-const { choiceFor, defaultChoice, metaKey, planFrom } = await import("../lib/meta-scope");
-const { commandActionNames } = await import("../lib/openapi");
+const { one, all, run, id, migrateMetaScopes, tableColumns } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap, pageData, database } = await import("../modules/platform/api");
+const { searchWorkspace } = await import("../modules/search/search-index");
+const { listPageTemplates } = await import("../modules/templates/page-templates");
+const { contextOf, inScope, parseSearchTokens } = await import("../modules/documents/page-properties");
+const { choiceFor, defaultChoice, metaKey, planFrom } = await import("../modules/documents/meta-scope");
+const { commandActionNames } = await import("../modules/platform/openapi");
 
 async function account(name: string) {
   const uid = id();

@@ -1,8 +1,8 @@
 // Uploads of up to 10 GB (POST /api/upload): the multipart body is read as
-// a stream (lib/multipart-stream.ts) and the file goes to disk as it
+// a stream (modules/files/multipart-stream.ts) and the file goes to disk as it
 // arrives; idempotency keys hash large bodies on the way
-// (lib/idempotency.ts); large files go into the bucket as multipart uploads
-// and come back streamed (lib/storage.ts); photos lose their location on
+// (modules/platform/idempotency.ts); large files go into the bucket as multipart uploads
+// and come back streamed (modules/files/storage.ts); photos lose their location on
 // disk (stripLocationFile). Memory stays flat whatever the size.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -20,15 +20,15 @@ process.env.S3_BUCKET = "bucket";
 process.env.S3_ACCESS_KEY_ID = "key";
 process.env.S3_SECRET_ACCESS_KEY = "secret";
 
-const { readMultipartStream, sweepIncoming, incomingDir, HEAD_BYTES } = await import("../lib/multipart-stream");
-const { streamedHash } = await import("../lib/idempotency");
-const { stripLocation, stripLocationFile } = await import("../lib/upload-safety");
-const { putObject, ensureLocal, storageConfig, uploadsDir, PART_BYTES, SINGLE_PUT_BYTES } = await import("../lib/storage");
-const { HttpError } = await import("../lib/auth");
-const { MAX_UPLOAD_MB, IN_MEMORY_FILE_MB } = await import("../lib/upload-limit");
-const { instanceSettingsSchema } = await import("../lib/instance-settings");
-const { userLimitsSchema } = await import("../lib/user-limits");
-const { importLimitMb } = await import("../lib/importers/upload");
+const { readMultipartStream, sweepIncoming, incomingDir, HEAD_BYTES } = await import("../modules/files/multipart-stream");
+const { streamedHash } = await import("../modules/platform/idempotency");
+const { stripLocation, stripLocationFile } = await import("../modules/files/upload-safety");
+const { putObject, ensureLocal, storageConfig, uploadsDir, PART_BYTES, SINGLE_PUT_BYTES } = await import("../modules/files/storage");
+const { HttpError } = await import("../modules/auth/auth");
+const { MAX_UPLOAD_MB, IN_MEMORY_FILE_MB } = await import("../modules/files/upload-limit");
+const { instanceSettingsSchema } = await import("../modules/admin/instance-settings");
+const { userLimitsSchema } = await import("../modules/admin/user-limits");
+const { importLimitMb } = await import("../modules/import-export/importers/upload");
 
 const uploads = join(dir, "uploads");
 const boundary = "----flowplanTestBoundary7MA4YWxkTrZu0gW";
@@ -191,8 +191,8 @@ test("idempotency hashes a large body on the way, equal to the buffered hash", a
 });
 
 test("idempotency: an upload above the buffered limit is applied once, its retry replayed", async () => {
-  const { id, run } = await import("../lib/db");
-  const I = await import("../lib/idempotency");
+  const { id, run } = await import("../modules/platform/db");
+  const I = await import("../modules/platform/idempotency");
   const uid = id(),
     cookie = randomUUID();
   await run("INSERT INTO users(id,subject,name,email) VALUES(?,?,?,?)", uid, uid, "Big", "big@example.test");

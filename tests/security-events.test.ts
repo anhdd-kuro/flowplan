@@ -3,14 +3,14 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-security-"));
 process.env.FLOWPLAN_TRUSTED_PROXIES = "1";
-const { run, id, all, one, audit } = await import("../lib/db");
-const events = await import("../lib/security-events");
-const { noteRefusal, SECURITY_THRESHOLDS } = await import("../lib/security-detect");
-const { securityAction, securityOverview, securityExport, securityIncident, securityIncidents } = await import("../lib/security-admin");
-const { failed, limited } = await import("../lib/local-auth");
+const { run, id, all, one, audit } = await import("../modules/platform/db");
+const events = await import("../modules/auth/security-events");
+const { noteRefusal, SECURITY_THRESHOLDS } = await import("../modules/auth/security-detect");
+const { securityAction, securityOverview, securityExport, securityIncident, securityIncidents } = await import("../modules/auth/security-admin");
+const { failed, limited } = await import("../modules/auth/local-auth");
 
 // Events are written right after the current synchronous work.
 // The events are written after the current work; on Postgres over the network.
@@ -133,8 +133,8 @@ test("a new device is told to the person; two countries in two hours are impossi
   assert.match(notice?.body || "", /Neue Anmeldung/);
   assert.match(notice?.body || "", /iPhone/);
   // The inbox shows it in the person's language (#206).
-  const { englishMessage, localizedMessage } = await import("../lib/i18n-errors");
-  await (await import("../lib/i18n-catalogs-server")).ensureCatalog("fr");
+  const { englishMessage, localizedMessage } = await import("../modules/i18n/i18n-errors");
+  await (await import("../modules/i18n/i18n-catalogs-server")).ensureCatalog("fr");
   const english = englishMessage(notice!.body);
   assert.match(english, /^New sign-in to your account: .*iPhone.*\. Wasn't you\?/);
   assert.match(localizedMessage(notice!.body, "fr"), /^Nouvelle connexion à votre compte : .*iPhone/);
@@ -153,14 +153,14 @@ test("activity log entries that matter become events; admin rights are an incide
   assert.ok(await one("SELECT 1 FROM security_incidents WHERE rule='privilege_change'"));
 });
 
-// The production build evaluates lib/security-events.ts once per route
+// The production build evaluates modules/auth/security-events.ts once per route
 // bundle that includes it; every copy registered its listener again, and one
 // deleted account became four "account.deleted" events.
 test("a second copy of the module (another route bundle) does not write each event again", async () => {
   await reset();
   const admin = await person("Bundles");
-  await import(`../lib/security-events.ts?bundle=${Date.now()}`);
-  await import(`../lib/security-events.ts?bundle=${Date.now() + 1}`);
+  await import(`../modules/auth/security-events.ts?bundle=${Date.now()}`);
+  await import(`../modules/auth/security-events.ts?bundle=${Date.now() + 1}`);
   await audit(admin.id, "account.delete", admin.id);
   await settle();
   const kinds = (await all<{ kind: string }>("SELECT kind FROM security_events")).map((e) => e.kind);
@@ -336,9 +336,9 @@ test("old events go after the retention", async () => {
 });
 
 test("every rule has steps, and every link of a step leads to a real section", async () => {
-  const { securityPlaybooks } = await import("../lib/security-playbooks");
-  const { securityRules } = await import("../lib/security-kinds");
-  const { parseSettingsHash } = await import("../lib/settings-sections");
+  const { securityPlaybooks } = await import("../modules/auth/security-playbooks");
+  const { securityRules } = await import("../modules/auth/security-kinds");
+  const { parseSettingsHash } = await import("../modules/settings/settings-sections");
   for (const rule of Object.keys(securityRules)) {
     const p = securityPlaybooks[rule as keyof typeof securityPlaybooks];
     assert.ok(p && p.steps.length >= 2, rule);

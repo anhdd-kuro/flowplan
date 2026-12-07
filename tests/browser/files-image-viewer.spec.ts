@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 
-// An image in a Files property (#928, components/file-image-viewer.tsx):
+// An image in a Files property (#928, modules/databases/ui/file-image-viewer.tsx):
 // clicked in the record (here a table's record over the view, "side"), it
 // opens the in-app viewer – no tab, no navigation (in the desktop app the
 // bare image used to replace the window). Escape, a click beside the image

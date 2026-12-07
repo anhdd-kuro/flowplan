@@ -7,12 +7,12 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-archive-large-"));
-const { one, all, run, id, sql } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, database } = await import("../lib/api");
-const { exportArchive, importArchive, readZip, MAX_ARCHIVE_ROWS } = await import("../lib/archive");
+const { one, all, run, id, sql } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, database } = await import("../modules/platform/api");
+const { exportArchive, importArchive, readZip, MAX_ARCHIVE_ROWS } = await import("../modules/import-export/archive");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();
@@ -106,6 +106,6 @@ test("more records than the archive allows per database are refused with a clear
   p.snapshots = [];
   p.comments = [];
   // Only checked by the schema, so build the manifest without the ZIP size.
-  const { archiveSchema } = await import("../lib/archive");
+  const { archiveSchema } = await import("../modules/import-export/archive");
   assert.equal(archiveSchema.safeParse(data).success, false);
 });

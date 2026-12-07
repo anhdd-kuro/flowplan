@@ -8,8 +8,8 @@
 // The English text of t(de, en), tr(de, en), ct(de, en), translate(…)(…),
 // tr(…)(…) and (await serverT())(…) calls is the key; texts with variables get numbered placeholders
 // (`Group ${name}` → "Group {0}"). A context after "||" ("Open||status")
-// keeps two meanings of one English word apart. The tables of lib/i18n-errors.ts,
-// lib/i18n-labels.ts and the saving states in components/i18n.tsx count as
+// keeps two meanings of one English word apart. The tables of modules/i18n/i18n-errors.ts,
+// modules/i18n/i18n-labels.ts and the saving states in modules/i18n/ui/i18n.tsx count as
 // well. locales/en.json lists all keys (the source for translation tools);
 // every other locales/<code>.json maps them to its language, "" meaning not
 // translated yet (shown in English).
@@ -23,7 +23,7 @@ const root = new URL("..", import.meta.url).pathname;
 const localesDir = join(root, "locales");
 const TRANSLATORS = new Set(["t", "tr", "ct", "pick", "say", "bad"]);
 const CURRIED = new Set(["translate", "tr", "serverT"]);
-const TABLE_FILES = new Set(["lib/i18n-errors.ts", "lib/i18n-labels.ts", "components/i18n.tsx"]);
+const TABLE_FILES = new Set(["modules/i18n/i18n-errors.ts", "modules/i18n/i18n-labels.ts", "modules/i18n/ui/i18n.tsx"]);
 
 function files(dir) {
   return readdirSync(dir).flatMap((name) => {
@@ -41,11 +41,11 @@ function text(node) {
   return null;
 }
 const keys = new Map(); // key → first place it occurs
-const german = new Map(); // key → the German text next to it (first one found)
+const german = new Map(); // key → the German texts next to it, in the order found
 function add(key, file, node, de = null) {
   if (!key || !/\p{L}/u.test(key.replace(/\{\d+\}/g, ""))) return;
   if (!keys.has(key)) keys.set(key, `${relative(root, file)}:${node.loc.start.line}`);
-  if (de && !german.has(key)) german.set(key, de);
+  if (de) german.set(key, [...(german.get(key) ?? []), de]);
 }
 function walk(node, visit) {
   if (!node || typeof node.type !== "string") return;
@@ -57,7 +57,7 @@ function walk(node, visit) {
     else if (value && typeof value.type === "string") walk(value, visit);
   }
 }
-for (const file of ["components", "lib", "app"].flatMap((d) => files(join(root, d)))) {
+for (const file of ["modules", "app"].flatMap((d) => files(join(root, d)))) {
   const ast = parse(readFileSync(file, "utf8"), {
     sourceType: "module",
     plugins: ["typescript", ...(file.endsWith(".tsx") ? ["jsx"] : [])],
@@ -116,14 +116,19 @@ if (added && !/^[a-z]{2}(-[A-Z]{2})?$/.test(added)) {
   process.exit(1);
 }
 const write = (path, data) => writeFileSync(path, `${JSON.stringify(data, null, 2)}\n`);
-// "Open||status": the English text is the part before "||" (lib/i18n.ts).
+// "Open||status": the English text is the part before "||" (modules/i18n/i18n.ts).
 if (!check) write(join(localesDir, "en.json"), Object.fromEntries(sorted.map((k) => [k, k.split("||")[0]])));
 // The German text next to each key, for translators (translate.flowplan.org
 // shows it beside the English source); "" where the code has none, e.g.
 // English-only tables. Not a catalogue: generated, never edited by hand.
 if (!check) {
   mkdirSync(join(localesDir, "reference"), { recursive: true });
-  write(join(localesDir, "reference", "de.json"), Object.fromEntries(sorted.map((k) => [k, german.get(k) ?? ""])));
+  // A key with several German texts keeps the one it has (moving a file
+  // changes the order the files are read in); else the first one found.
+  const referencePath = join(localesDir, "reference", "de.json");
+  const previous = existsSync(referencePath) ? JSON.parse(readFileSync(referencePath, "utf8")) : {};
+  const reference = (k) => (german.get(k)?.includes(previous[k]) ? previous[k] : (german.get(k)?.[0] ?? ""));
+  write(referencePath, Object.fromEntries(sorted.map((k) => [k, reference(k)])));
 }
 if (added && !existsSync(join(localesDir, `${added}.json`))) write(join(localesDir, `${added}.json`), {});
 
@@ -144,4 +149,4 @@ for (const name of catalogs) {
     if (args.includes("--missing")) for (const k of missing) console.log(`  missing: ${JSON.stringify(k)}  (${keys.get(k)})`);
   } else write(path, next);
 }
-if (added) console.log(`\nNext: add "${added}" to LANGUAGES in lib/i18n.ts and to the loaders in lib/i18n-catalogs-server.ts.`);
+if (added) console.log(`\nNext: add "${added}" to LANGUAGES in modules/i18n/i18n.ts and to the loaders in modules/i18n/i18n-catalogs-server.ts.`);

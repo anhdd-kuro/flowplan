@@ -1,5 +1,5 @@
-// The menu of a task in My tasks (#882): what it offers (lib/my-task-menu.ts),
-// deleting a task from its document and putting it back (lib/doc-task-
+// The menu of a task in My tasks (#882): what it offers (modules/tasks/my-task-menu.ts),
+// deleting a task from its document and putting it back (modules/tasks/doc-task-
 // remove.ts), and the commands task.delete / task.restore with their rights
 // and the `editable` marks My tasks reads.
 import { test } from "node:test";
@@ -8,17 +8,17 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Node as PMNode } from "@tiptap/pm/model";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-task-menu-"));
-const { documentSchema } = await import("../lib/document-schema");
-const { removeTaskAt, restoreTask, taskItemPath } = await import("../lib/doc-task-remove");
-const { isMenuKey, menuSections, recordStatusChoices } = await import("../lib/my-task-menu");
-const { run, id, one } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap } = await import("../lib/api");
-const { htmlState } = await import("../lib/document-server");
-const { myTasks } = await import("../lib/doc-tasks");
-const { crossRecords } = await import("../lib/cross-records");
+const { documentSchema } = await import("../modules/documents/document-schema");
+const { removeTaskAt, restoreTask, taskItemPath } = await import("../modules/tasks/doc-task-remove");
+const { isMenuKey, menuSections, recordStatusChoices } = await import("../modules/tasks/my-task-menu");
+const { run, id, one } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { htmlState } = await import("../modules/documents/document-server");
+const { myTasks } = await import("../modules/tasks/doc-tasks");
+const { crossRecords } = await import("../modules/tasks/cross-records");
 
 const schema = documentSchema();
 type J = Record<string, unknown>;

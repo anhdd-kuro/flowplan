@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { helpCandidates, stem } from "../lib/ai/help";
+import { helpCandidates, stem } from "../modules/ai/help";
 
 const top = (locale: "de" | "en", question: string, n = 3) =>
   helpCandidates(locale, question.split(" ")).slice(0, n).map((s) => `${s.slug}#${s.heading}`);
@@ -30,7 +30,7 @@ test("help: topic questions keep their sections", () => {
 });
 
 test("help: version markers are part of neither a heading nor its link", async () => {
-  const docs = (await import("../lib/ai/help-docs.json", { with: { type: "json" } })).default as Record<
+  const docs = (await import("../modules/ai/help-docs.json", { with: { type: "json" } })).default as Record<
     "de" | "en",
     { heading: string; anchor: string }[]
   >;

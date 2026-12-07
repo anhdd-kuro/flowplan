@@ -7,10 +7,10 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-canvas-"));
-const { parseObsidian } = await import("../lib/importers/obsidian");
-const { canvasBoard, canvasText, readCanvas } = await import("../lib/importers/obsidian-canvas");
-const { BOARD_IMPORT_LIMITS } = await import("../lib/whiteboard-import");
-const { pageRef } = await import("../lib/importers/html");
+const { parseObsidian } = await import("../modules/import-export/importers/obsidian");
+const { canvasBoard, canvasText, readCanvas } = await import("../modules/import-export/importers/obsidian-canvas");
+const { BOARD_IMPORT_LIMITS } = await import("../modules/whiteboards/whiteboard-import");
+const { pageRef } = await import("../modules/import-export/importers/html");
 
 // The smallest PNG signature the importer accepts.
 const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(32)]);
@@ -143,11 +143,11 @@ test("canvas limits: elements, text length, file size", () => {
 
 test("writing the import: the board's cards name the imported pages, its image is a stored file", async () => {
   const Y = await import("yjs");
-  const { one, run, id } = await import("../lib/db");
-  const { createWorkspace } = await import("../lib/seed");
-  const { command } = await import("../lib/api");
-  const { writeImport } = await import("../lib/importers/write");
-  const { whiteboardItems } = await import("../lib/whiteboard");
+  const { one, run, id } = await import("../modules/platform/db");
+  const { createWorkspace } = await import("../modules/workspaces/seed");
+  const { command } = await import("../modules/platform/api");
+  const { writeImport } = await import("../modules/import-export/importers/write");
+  const { whiteboardItems } = await import("../modules/whiteboards/whiteboard");
   const uid = id();
   await run("INSERT INTO users(id,subject,name,email) VALUES(?,?,?,?)", uid, uid, "Olga", "olga@example.test");
   const owner = { id: uid, name: "Olga", email: "olga@example.test", groups: [], isAdmin: false, disabled: 0, created_at: "" };

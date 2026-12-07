@@ -1,4 +1,4 @@
-// Sharing and publishing a single record (#231, lib/record-share.ts): the
+// Sharing and publishing a single record (#231, modules/publishing/record-share.ts): the
 // link opens that record and nothing else – not its database, its sibling
 // records, relation targets, other records' files, the page tree, live
 // editing of other documents – and access ends with revoking, unpublishing,
@@ -8,19 +8,19 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-record-share-"));
-const { id, run, one, all } = await import("../lib/db");
-const { command, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { sharedContent, mutateSharedContent } = await import("../lib/shared-content");
-const { publicPage, publicTree, publicFile, publishedHtml } = await import("../lib/publication");
-const { recordScope, recordReferenceNames, recordShownFields } = await import("../lib/record-share");
-const { shareAccess, sharePresence } = await import("../lib/share-presence");
-const { guestUpload } = await import("../lib/shared-uploads");
-const { shareState, unlockShare, withShareCookie } = await import("../lib/share-access");
-const { publicPlugin } = await import("../lib/plugins");
-const { publicationMetadata } = await import("../lib/publication-meta");
+const { id, run, one, all } = await import("../modules/platform/db");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { sharedContent, mutateSharedContent } = await import("../modules/publishing/shared-content");
+const { publicPage, publicTree, publicFile, publishedHtml } = await import("../modules/publishing/publication");
+const { recordScope, recordReferenceNames, recordShownFields } = await import("../modules/publishing/record-share");
+const { shareAccess, sharePresence } = await import("../modules/publishing/share-presence");
+const { guestUpload } = await import("../modules/publishing/shared-uploads");
+const { shareState, unlockShare, withShareCookie } = await import("../modules/publishing/share-access");
+const { publicPlugin } = await import("../modules/marketplace/plugins");
+const { publicationMetadata } = await import("../modules/publishing/publication-meta");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();
@@ -334,7 +334,7 @@ test("record tokens open no member API, plugins of other workspaces, or other sh
   assert.equal(await one("SELECT 1 FROM share_links WHERE token=?", token), undefined);
   assert.equal(await one("SELECT 1 FROM pages WHERE public_token=?", token), undefined);
   // Not a session or API token.
-  const { identityFromToken, identityFromRequest } = await import("../lib/auth");
+  const { identityFromToken, identityFromRequest } = await import("../modules/auth/auth");
   assert.equal(await identityFromToken(token), null);
   assert.equal(await identityFromRequest(new Request("http://localhost/api/bootstrap", { headers: { authorization: `Bearer ${token}` } })).catch(() => null), null);
   await fails(() => publicPlugin(token, id()), 404);
@@ -354,7 +354,7 @@ test("a page publication returns no guest comments of the links", async () => {
   await mutateSharedContent(recordLink, { action: "comment", pageId: f.db, rowId: f.record, name: "GuestR", body: "RECORD-REMARK" });
   const pageLink = ((await command(owner, { action: "share.create", pageId: f.db, role: "commenter", name: "db" })) as { token: string }).token;
   await mutateSharedContent(pageLink, { action: "comment", pageId: f.db, name: "GuestP", body: "PAGE-REMARK" });
-  // The links still share their comments (components/share-links.tsx).
+  // The links still share their comments (modules/publishing/ui/share-links.tsx).
   assert.deepEqual((await sharedContent(pageLink, f.db)).comments.map((c) => c.body), ["PAGE-REMARK"]);
   assert.deepEqual((await sharedContent(pageLink, f.db, f.record)).comments.map((c) => c.body), ["RECORD-REMARK"]);
   await command(owner, { action: "page.publish", pageId: f.db, enabled: true });
@@ -367,12 +367,12 @@ test("a page publication returns no guest comments of the links", async () => {
 test("own and administrators' overviews list record links and revoke them", async () => {
   const f = await fixture();
   const token = await share(f.db, f.record, "editor");
-  const { mySecurity } = await import("../lib/my-security");
+  const { mySecurity } = await import("../modules/auth/my-security");
   const mine = await mySecurity(owner, undefined);
   const listed = mine.links.find((l) => l.token === token)!;
   assert.equal(listed.rowId, f.record);
   assert.equal(listed.role, "editor");
-  const { securityAction, securityOverview } = await import("../lib/security-admin");
+  const { securityAction, securityOverview } = await import("../modules/auth/security-admin");
   const overview = (await securityOverview()) as unknown as { links: { shares: { id: string }[] } };
   assert.ok(overview.links.shares.some((s) => s.id === token.slice(0, 12)));
   const admin = { ...owner, isAdmin: true };

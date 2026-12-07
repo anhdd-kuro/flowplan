@@ -8,15 +8,15 @@ import {
   DEFAULT_DIAGRAM,
   diagramSourceError,
   MAX_DIAGRAM_LENGTH,
-} from "../lib/mermaid-source";
+} from "../modules/documents/mermaid-source";
 import {
   htmlState,
   stateHtml,
   escaped,
   markdownHtml,
-} from "../lib/document-server";
-import { documentPreview } from "../lib/document-preview";
-import type { Identity } from "../lib/types";
+} from "../modules/documents/document-server";
+import { documentPreview } from "../modules/documents/document-preview";
+import type { Identity } from "../modules/shared/types";
 const source = DEFAULT_DIAGRAM + '\n  C --> D["Prüfen & abschließen"]';
 const html = `<div data-mermaid="${escaped(source)}" class="mermaid-block">${escaped(source).replaceAll("&quot;", '"')}</div>`;
 function canonical(input: string) {
@@ -71,13 +71,13 @@ test("Mermaid nodes roundtrip through HTML/Yjs and Markdown without storing gene
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(
   join(tmpdir(), "flowplan-mermaid-"),
 );
-const { run, id, one } = await import("../lib/db");
-const { command, bootstrap, pageData } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { exportArchive, importArchive } = await import("../lib/archive");
+const { run, id, one } = await import("../modules/platform/db");
+const { command, bootstrap, pageData } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { exportArchive, importArchive } = await import("../modules/import-export/archive");
 const { sharedContent, mutateSharedContent } =
-  await import("../lib/shared-content");
-const { replaceRowDocument } = await import("../lib/row-documents");
+  await import("../modules/publishing/shared-content");
+const { replaceRowDocument } = await import("../modules/databases/row-documents");
 const uid = id();
 await run(
   "INSERT INTO users(id,subject,name,email) VALUES(?,?,?,?)",

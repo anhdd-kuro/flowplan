@@ -7,10 +7,10 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-linear-"));
-const { writeZip } = await import("../lib/archive");
-const { officeText } = await import("../lib/office-text");
-const { sharedStrings, sheetRows, dateStyles, isDateFormat } = await import("../lib/sheet-xlsx");
-const { protoFields, MAX_PROTO_VALUES } = await import("../lib/importers/anki-read");
+const { writeZip } = await import("../modules/import-export/archive");
+const { officeText } = await import("../modules/viewers/office-text");
+const { sharedStrings, sheetRows, dateStyles, isDateFormat } = await import("../modules/viewers/sheet-xlsx");
+const { protoFields, MAX_PROTO_VALUES } = await import("../modules/import-export/importers/anki-read");
 
 // Generous for slow CI machines; the old code took several seconds per case.
 const BOUND_MS = 2000;

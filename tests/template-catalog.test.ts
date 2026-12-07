@@ -7,19 +7,19 @@ import { createHash, randomBytes } from "node:crypto";
 import * as Y from "yjs";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-catalog-"));
-const { run, one, all, id } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { identityFromToken } = await import("../lib/auth");
-const { command } = await import("../lib/api");
-const { templateCatalog } = await import("../lib/template-catalog");
-const { catalogRows } = await import("../lib/template-rows");
-const { templateCategoryIds } = await import("../lib/template-categories");
-const { stateHtml } = await import("../lib/document-server");
-const { startDemo } = await import("../lib/demo");
-const { saveInstanceSettings } = await import("../lib/instance-settings");
-const { computedCells } = await import("../lib/database");
-const { rollJournal } = await import("../lib/journal");
-const { whiteboardItems } = await import("../lib/whiteboard");
+const { run, one, all, id } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { identityFromToken } = await import("../modules/auth/auth");
+const { command } = await import("../modules/platform/api");
+const { templateCatalog } = await import("../modules/templates/template-catalog");
+const { catalogRows } = await import("../modules/templates/template-rows");
+const { templateCategoryIds } = await import("../modules/templates/template-categories");
+const { stateHtml } = await import("../modules/documents/document-server");
+const { startDemo } = await import("../modules/auth/demo");
+const { saveInstanceSettings } = await import("../modules/admin/instance-settings");
+const { computedCells } = await import("../modules/databases/database");
+const { rollJournal } = await import("../modules/journal/journal");
+const { whiteboardItems } = await import("../modules/whiteboards/whiteboard");
 
 async function session(uid: string) {
   const token = randomBytes(16).toString("hex");
@@ -73,7 +73,7 @@ test("every template creates a valid page", async () => {
 });
 
 test("the diagram page: full width, one empty draw.io diagram that opens right away (#110)", async () => {
-  const { templateCatalogEn } = await import("../lib/template-catalog-en");
+  const { templateCatalogEn } = await import("../modules/templates/template-catalog-en");
   for (const catalog of [templateCatalog, templateCatalogEn]) {
     const t = catalog.diagram;
     assert.equal(t.kind, "document");

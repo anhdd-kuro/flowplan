@@ -4,16 +4,16 @@ import { createServer, type IncomingHttpHeaders } from "node:http";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
-// The check for a newer release (lib/update-check.ts) against a local mock
+// The check for a newer release (modules/admin/update-check.ts) against a local mock
 // of GitHub's Releases API – never the network.
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-update-check-"));
-const { run, id } = await import("../lib/db");
-const { compareVersions, knownUpdate, releaseFrom, resetUpdateCheck, securityLines, updateFor, updateHintFor, updateStatus, DAY_MS, RELEASES_URL } = await import("../lib/update-check");
-const { saveInstanceSettings } = await import("../lib/instance-settings");
-const { command, bootstrap } = await import("../lib/api");
-const { adminSummaryFor } = await import("../lib/admin-summary");
+const { run, id } = await import("../modules/platform/db");
+const { compareVersions, knownUpdate, releaseFrom, resetUpdateCheck, securityLines, updateFor, updateHintFor, updateStatus, DAY_MS, RELEASES_URL } = await import("../modules/admin/update-check");
+const { saveInstanceSettings } = await import("../modules/admin/instance-settings");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { adminSummaryFor } = await import("../modules/admin/admin-summary");
 
 // The mock: answers with `reply` and notes every request (path and headers).
 let reply: { status: number; body: string } = { status: 404, body: "{}" };
@@ -235,7 +235,7 @@ test("only instance administrators get the hint; Später is per administrator an
   await assert.rejects(adminSummaryFor(person, Date.now(), update), { status: 403 });
   await assert.rejects(command(person, { action: "admin.updateLater", version: "0.12.4" }), { status: 403 });
   // Settings → Über Flowplan: only administrators see the known update.
-  const ws = (await import("../lib/seed")).createWorkspace;
+  const ws = (await import("../modules/workspaces/seed")).createWorkspace;
   await ws(person.id, "Update-Person");
   await ws(admin.id, "Update-Admin");
   assert.equal((await bootstrap(person)).instance.about?.update, undefined);

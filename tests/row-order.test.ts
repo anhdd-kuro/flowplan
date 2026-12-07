@@ -3,15 +3,15 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity, Field, View } from "../lib/types";
-import { queryRows } from "../lib/database";
-import { mapAsync } from "../lib/each-async";
+import type { Identity, Field, View } from "../modules/shared/types";
+import { queryRows } from "../modules/databases/database";
+import { mapAsync } from "../modules/shared/each-async";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-order-"));
-const { id, run, one } = await import("../lib/db");
-const { command, database, rows, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { exportArchive, importArchive } = await import("../lib/archive");
-const { relationPairs } = await import("../lib/relation-sync");
+const { id, run, one } = await import("../modules/platform/db");
+const { command, database, rows, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { exportArchive, importArchive } = await import("../modules/import-export/archive");
+const { relationPairs } = await import("../modules/databases/relation-sync");
 async function user(name: string): Promise<Identity> {
   const uid = id();
   await run(

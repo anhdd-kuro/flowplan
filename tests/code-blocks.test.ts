@@ -11,7 +11,7 @@ import {
   renderCode,
   renderCodeAsync,
   MAX_HIGHLIGHT_LENGTH,
-} from "../lib/code-highlight";
+} from "../modules/documents/code-highlight";
 import {
   canonicalLanguage,
   codeLanguages,
@@ -19,20 +19,20 @@ import {
   languageLabel,
   searchLanguages,
   SHIKI_LANGUAGE_IDS,
-} from "../lib/code-languages";
-import { detectLanguage } from "../lib/code-detect";
-import { markdownToHtml } from "../lib/markdown-import";
-import { htmlToMarkdown } from "../lib/markdown";
+} from "../modules/documents/code-languages";
+import { detectLanguage } from "../modules/documents/code-detect";
+import { markdownToHtml } from "../modules/import-export/markdown-import";
+import { htmlToMarkdown } from "../modules/import-export/markdown";
 import { EditorState } from "@tiptap/pm/state";
-import { documentSchema } from "../lib/document-schema";
-import { codeHighlightKey, codeHighlightPlugin } from "../lib/code-highlight-plugin";
+import { documentSchema } from "../modules/documents/document-schema";
+import { codeHighlightKey, codeHighlightPlugin } from "../modules/documents/code-highlight-plugin";
 import {
   htmlState,
   stateHtml,
   markdownHtml,
   escaped,
-} from "../lib/document-server";
-import type { Identity } from "../lib/types";
+} from "../modules/documents/document-server";
+import type { Identity } from "../modules/shared/types";
 const source =
   'const message = "<script>alert(1)</script>";\n  // /path @member\nconsole.log(message);\n';
 const html = `<pre data-code-wrap="true"><code class="language-javascript">${escaped(source).replaceAll("&quot;", '"')}</code></pre>`;
@@ -210,13 +210,13 @@ test("Markdown fenced imports preserve language, tabs and literal fences, includ
   );
 });
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-code-"));
-const { run, id, one } = await import("../lib/db");
-const { command, bootstrap, pageData } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { exportArchive, importArchive } = await import("../lib/archive");
+const { run, id, one } = await import("../modules/platform/db");
+const { command, bootstrap, pageData } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { exportArchive, importArchive } = await import("../modules/import-export/archive");
 const { sharedContent, mutateSharedContent } =
-  await import("../lib/shared-content");
-const { replaceRowDocument } = await import("../lib/row-documents");
+  await import("../modules/publishing/shared-content");
+const { replaceRowDocument } = await import("../modules/databases/row-documents");
 const uid = id();
 await run(
   "INSERT INTO users(id,subject,name,email) VALUES(?,?,?,?)",

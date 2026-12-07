@@ -1,18 +1,18 @@
-import { nowText } from "../lib/db-driver/dialect";
+import { nowText } from "../modules/platform/db-driver/dialect";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as Y from "yjs";
-import type { Identity, Page } from "../lib/types";
+import type { Identity, Page } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-journal-"));
-const { run, id, one } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap, pageData } = await import("../lib/api");
-const { htmlState } = await import("../lib/document-server");
-const { rollJournal, dayTitle, hasOwnEntry } = await import("../lib/journal");
-const { documentSchema } = await import("../lib/document-schema");
+const { run, id, one } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap, pageData } = await import("../modules/platform/api");
+const { htmlState } = await import("../modules/documents/document-server");
+const { rollJournal, dayTitle, hasOwnEntry } = await import("../modules/journal/journal");
+const { documentSchema } = await import("../modules/documents/document-schema");
 const { Node: PMNode } = await import("@tiptap/pm/model");
 const { yDocToProsemirrorJSON } = await import("y-prosemirror");
 
@@ -187,7 +187,7 @@ test("a deleted day is reported and can be created anew", async () => {
 });
 
 test("an invalid journal date is a validation error, not a crash", async () => {
-  const { journalDate } = await import("../lib/journal");
+  const { journalDate } = await import("../modules/journal/journal");
   for (const date of ["", "2026-13-45", "kein Datum"]) assert.equal(journalDate.safeParse(date).success, false, date);
   assert.equal(journalDate.safeParse("2028-02-29").success, true);
   await assert.rejects(
@@ -231,8 +231,8 @@ test("Titel des Tages: new days get the ISO date; existing and renamed days keep
 });
 
 test("Titel des Tages: the presets in every language, all count as automatic (#571)", async () => {
-  const { DAY_TITLE_FORMATS, dayTitle: localTitle, isAutoDayTitle, automaticDayTitle, dayTitleFormatOf } = await import("../lib/journal-title");
-  const { LOCALES } = await import("../lib/i18n");
+  const { DAY_TITLE_FORMATS, dayTitle: localTitle, isAutoDayTitle, automaticDayTitle, dayTitleFormatOf } = await import("../modules/journal/journal-title");
+  const { LOCALES } = await import("../modules/i18n/i18n");
   const date = "2026-11-26";
   const expected = {
     en: ["Thursday, 26 November 2026", "Thu, 26 Nov 2026", "2026-11-26", "2026-11-26 Thu", "Thu 2026-11-26"],
@@ -258,7 +258,7 @@ test("Titel des Tages: the presets in every language, all count as automatic (#5
 });
 
 test("Titel des Tages: a custom pattern of tokens, recognised as the journal stores it (#571)", async () => {
-  const { dayTitle: localTitle, isAutoDayTitle, automaticDayTitle, validDayTitlePattern } = await import("../lib/journal-title");
+  const { dayTitle: localTitle, isAutoDayTitle, automaticDayTitle, validDayTitlePattern } = await import("../modules/journal/journal-title");
   const date = "2026-03-05";
   const custom = (pattern: string, locale: "de" | "en" = "en") => localTitle(date, locale, "custom", pattern);
   assert.equal(custom("YYYY YY MMMM MMM MM M DD D dddd ddd"), "2026 26 March Mar 03 3 05 5 Thursday Thu");
@@ -282,7 +282,7 @@ test("Titel des Tages: a custom pattern of tokens, recognised as the journal sto
 });
 
 test("Titel des Tages: new presets and a custom pattern for new days, offline too (#571)", async () => {
-  const { emptyJournalDays } = await import("../lib/journal-days");
+  const { emptyJournalDays } = await import("../modules/journal/journal-days");
   const journalId = (
     (await command(user, { action: "page.create", workspaceId: wid, spaceId: space, title: "Muster-Journal", kind: "journal" })) as { id: string }
   ).id;

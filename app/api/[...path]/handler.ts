@@ -1,52 +1,52 @@
-import { currentRequestId, serverError } from "@/lib/request-context";
-import { requireModule } from "@/lib/instance-modules";
-import { e2eBuild } from "@/lib/e2e-build";
-import { e2eFailure, failForE2e } from "@/lib/e2e-failure";
-import { CSV_FORMULA } from "@/lib/cell-text";
-import { jsonTextWithTag, jsonWithTag } from "@/lib/etag";
-import { openDatabase } from "@/lib/page-open";
-import { bootstrapResponse } from "@/lib/bootstrap-pages";
-import { keepAnswer, keptNotModified, trackedAnswer } from "@/lib/kept-answers";
-import { linkTargets } from "@/lib/link-targets";
-import { contentLocale, withRequestLocale } from "@/lib/content-locale";
-import { notePresence } from "@/lib/page-presence";
-import { listPlugins, pluginsForPage, publicPlugin, queryPluginDatabase, registerPlugin } from "@/lib/plugins";
-import { domainAllowed, domainRobots, domainSettings, domainSitemap, verifyDomain } from "@/lib/custom-domains";
-import { aiAllowedUsers, instanceAiSettings } from "@/lib/ai/settings";
-import { teamThread } from "@/lib/service-desk";
-import { readablePrefixes, resolveTicket } from "@/lib/ticket-refs";
-import { recordTime, timeReport } from "@/lib/time-tracking";
-import { sprintCharts } from "@/lib/sprints";
-import { gitConfig, gitLinks } from "@/lib/git-integration";
-import { crossRecords, recordViews } from "@/lib/cross-records";
-import { hasCalDavAccess } from "@/lib/caldav";
-import { withMeetingNotes } from "@/lib/meeting-notes";
-import { transferTargets } from "@/lib/row-transfer";
-import { computeMetric, metricSchema, metricSources } from "@/lib/dashboard-metric";
-import { limitedRequest, readFormData, readJsonLimited, readTextLimited } from "@/lib/request-body";
-import { requireBodySize } from "@/lib/upload-safety";
-import { uploadsDir } from "@/lib/storage";
-import { readMultipartStream, sweepIncoming } from "@/lib/multipart-stream";
-import { boardCursors, moveCursor, watchBoard } from "@/lib/whiteboard-presence";
-import { notebookPeers, sheetTrash } from "@/lib/notebook-organize";
-import { storageOverview } from "@/lib/storage-overview";
-import { backendDiagnostics, installMethod } from "@/lib/diagnostics";
-import { offlineChanges, parseSince } from "@/lib/offline-changes";
-import { offlineAssets } from "@/lib/offline-assets-server";
-import { notificationFeed } from "@/lib/notification-feed";
-import { INBOX_PAGE, inboxNotifications } from "@/lib/notification-inbox";
-import { avatarFor, deleteAvatar, uploadAvatar } from "@/lib/avatars";
-import { mediaLibrary } from "@/lib/media-library";
-import { resolveEmbed } from "@/lib/oembed";
-import { instanceSettings } from "@/lib/instance-settings";
-import { publicSharingStatus } from "@/lib/public-sharing";
-import { pendingRestore } from "@/lib/instance-backup";
-import { linkedDatabaseData } from "@/lib/linked-databases";
-import { carriedPresence, editorLeft, editorPresence, presenceAfterSync, publishEditorPresence } from "@/lib/editor-presence";
-import { marketplaceOrigin, requireMarketplace } from "@/lib/marketplace-config";
-import { buildPackage, importPackage, packageDraft, packagePreview, readPackage, MARKETPLACE_KINDS } from "@/lib/marketplace-package";
-import { checkPackage, requireMarketplaceCheck } from "@/lib/marketplace-check";
-import { inlineThreads, inlineMentionCandidates } from "@/lib/inline-comments";
+import { currentRequestId, serverError } from "@/modules/platform/request-context";
+import { requireModule } from "@/modules/feature-modules/instance-modules";
+import { e2eBuild } from "@/modules/platform/e2e-build";
+import { e2eFailure, failForE2e } from "@/modules/platform/e2e-failure";
+import { CSV_FORMULA } from "@/modules/databases/cell-text";
+import { jsonTextWithTag, jsonWithTag } from "@/modules/platform/etag";
+import { openDatabase } from "@/modules/databases/page-open";
+import { bootstrapResponse } from "@/modules/workspaces/bootstrap-pages";
+import { keepAnswer, keptNotModified, trackedAnswer } from "@/modules/platform/kept-answers";
+import { linkTargets } from "@/modules/documents/link-targets";
+import { contentLocale, withRequestLocale } from "@/modules/i18n/content-locale";
+import { notePresence } from "@/modules/documents/page-presence";
+import { listPlugins, pluginsForPage, publicPlugin, queryPluginDatabase, registerPlugin } from "@/modules/marketplace/plugins";
+import { domainAllowed, domainRobots, domainSettings, domainSitemap, verifyDomain } from "@/modules/publishing/custom-domains";
+import { aiAllowedUsers, instanceAiSettings } from "@/modules/ai/settings";
+import { teamThread } from "@/modules/forms/service-desk";
+import { readablePrefixes, resolveTicket } from "@/modules/databases/ticket-refs";
+import { recordTime, timeReport } from "@/modules/timetracking/time-tracking";
+import { sprintCharts } from "@/modules/databases/sprints";
+import { gitConfig, gitLinks } from "@/modules/issues/git-integration";
+import { crossRecords, recordViews } from "@/modules/tasks/cross-records";
+import { hasCalDavAccess } from "@/modules/calendar/caldav";
+import { withMeetingNotes } from "@/modules/meetings/meeting-notes";
+import { transferTargets } from "@/modules/databases/row-transfer";
+import { computeMetric, metricSchema, metricSources } from "@/modules/home/dashboard-metric";
+import { limitedRequest, readFormData, readJsonLimited, readTextLimited } from "@/modules/platform/request-body";
+import { requireBodySize } from "@/modules/files/upload-safety";
+import { uploadsDir } from "@/modules/files/storage";
+import { readMultipartStream, sweepIncoming } from "@/modules/files/multipart-stream";
+import { boardCursors, moveCursor, watchBoard } from "@/modules/whiteboards/whiteboard-presence";
+import { notebookPeers, sheetTrash } from "@/modules/notebooks/notebook-organize";
+import { storageOverview } from "@/modules/admin/storage-overview";
+import { backendDiagnostics, installMethod } from "@/modules/admin/diagnostics";
+import { offlineChanges, parseSince } from "@/modules/offline/offline-changes";
+import { offlineAssets } from "@/modules/offline/offline-assets-server";
+import { notificationFeed } from "@/modules/notifications/notification-feed";
+import { INBOX_PAGE, inboxNotifications } from "@/modules/notifications/notification-inbox";
+import { avatarFor, deleteAvatar, uploadAvatar } from "@/modules/auth/avatars";
+import { mediaLibrary } from "@/modules/files/media-library";
+import { resolveEmbed } from "@/modules/documents/oembed";
+import { instanceSettings } from "@/modules/admin/instance-settings";
+import { publicSharingStatus } from "@/modules/publishing/public-sharing";
+import { pendingRestore } from "@/modules/admin/instance-backup";
+import { linkedDatabaseData } from "@/modules/databases/linked-databases";
+import { carriedPresence, editorLeft, editorPresence, presenceAfterSync, publishEditorPresence } from "@/modules/documents/editor-presence";
+import { marketplaceOrigin, requireMarketplace } from "@/modules/marketplace/marketplace-config";
+import { buildPackage, importPackage, packageDraft, packagePreview, readPackage, MARKETPLACE_KINDS } from "@/modules/marketplace/marketplace-package";
+import { checkPackage, requireMarketplaceCheck } from "@/modules/marketplace/marketplace-check";
+import { inlineThreads, inlineMentionCandidates } from "@/modules/comments/inline-comments";
 import { after } from "next/server";
 import { cookies } from "next/headers";
 import {
@@ -54,36 +54,36 @@ import {
   subscribePush,
   unsubscribePush,
   dispatchPush,
-} from "@/lib/push";
-import { sendTestPush } from "@/lib/push-test";
-import { listPageTemplates } from "@/lib/page-templates";
-import { fileResponse } from "@/lib/file-response";
-import { readableFile } from "@/lib/file-access";
-import { MAX_PLACEHOLDER_IDS, placeholderForUpload, placeholdersFor } from "@/lib/image-placeholders";
-import { publicFile } from "@/lib/publication";
-import { withShareRequest } from "@/lib/share-access";
-import { requireRow, rowDocumentData } from "@/lib/row-documents";
-import { documentKey, publishCursor, watchDocument } from "@/lib/document-live";
-import { watchWorkspace } from "@/lib/workspace-live";
-import { calendarFeed, hasCalendarFeed } from "@/lib/calendar-feed";
-import { listApiTokens } from "@/lib/api-tokens";
-import { createWebhook, listWebhooks, testWebhook, updateWebhook, webhookEvents } from "@/lib/webhooks";
-import { listSsoMappings, ssoSources } from "@/lib/sso-mappings";
-import { mailStatus, sendTestMail } from "@/lib/mail";
-import { runScheduledBackup, scheduledBackupStatus } from "@/lib/scheduled-backup";
-import { encryptExisting, encryptionOverview } from "@/lib/encryption-status";
-import { recordActivity, userActivity } from "@/lib/user-activity";
-import { pageShares } from "@/lib/page-share";
-import { documentLog, encryptedArchive, identityOf, requirePlaintext, requirePlaintextSpace, spaceKeys } from "@/lib/e2ee-server";
-import { exportablePages, markdownExportStatus, runMarkdownExports, setMarkdownExport } from "@/lib/scheduled-markdown-export";
-import { runSpaceGitExport, spaceGitOverview, spaceGitStatus } from "@/lib/space-git-export";
-import { libraryOverview, searchLibrary, spaceLibrary } from "@/lib/library-server";
+} from "@/modules/notifications/push";
+import { sendTestPush } from "@/modules/notifications/push-test";
+import { listPageTemplates } from "@/modules/templates/page-templates";
+import { fileResponse } from "@/modules/files/file-response";
+import { readableFile } from "@/modules/files/file-access";
+import { MAX_PLACEHOLDER_IDS, placeholderForUpload, placeholdersFor } from "@/modules/files/image-placeholders";
+import { publicFile } from "@/modules/publishing/publication";
+import { withShareRequest } from "@/modules/publishing/share-access";
+import { requireRow, rowDocumentData } from "@/modules/databases/row-documents";
+import { documentKey, publishCursor, watchDocument } from "@/modules/documents/document-live";
+import { watchWorkspace } from "@/modules/app-shell/workspace-live";
+import { calendarFeed, hasCalendarFeed } from "@/modules/calendar/calendar-feed";
+import { listApiTokens } from "@/modules/auth/api-tokens";
+import { createWebhook, listWebhooks, testWebhook, updateWebhook, webhookEvents } from "@/modules/notifications/webhooks";
+import { listSsoMappings, ssoSources } from "@/modules/auth/sso-mappings";
+import { mailStatus, sendTestMail } from "@/modules/notifications/mail";
+import { runScheduledBackup, scheduledBackupStatus } from "@/modules/admin/scheduled-backup";
+import { encryptExisting, encryptionOverview } from "@/modules/admin/encryption-status";
+import { recordActivity, userActivity } from "@/modules/admin/user-activity";
+import { pageShares } from "@/modules/workspaces/page-share";
+import { documentLog, encryptedArchive, identityOf, requirePlaintext, requirePlaintextSpace, spaceKeys } from "@/modules/auth/e2ee-server";
+import { exportablePages, markdownExportStatus, runMarkdownExports, setMarkdownExport } from "@/modules/admin/scheduled-markdown-export";
+import { runSpaceGitExport, spaceGitOverview, spaceGitStatus } from "@/modules/import-export/space-git-export";
+import { libraryOverview, searchLibrary, spaceLibrary } from "@/modules/documents/library-server";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { storeUpload } from "@/lib/page-upload";
-import { acceptUpload, checkUploadFields, uploadTooLarge } from "@/lib/upload-request";
-import { createTemplate, libraryFile } from "@/lib/notebook-library";
-import { FONT_LIMITS, fontResponse, uploadWorkspaceFont, workspaceFontFile } from "@/lib/workspace-fonts";
+import { storeUpload } from "@/modules/files/page-upload";
+import { acceptUpload, checkUploadFields, uploadTooLarge } from "@/modules/files/upload-request";
+import { createTemplate, libraryFile } from "@/modules/notebooks/notebook-library";
+import { FONT_LIMITS, fontResponse, uploadWorkspaceFont, workspaceFontFile } from "@/modules/appearance/workspace-fonts";
 import {
   requireUser,
   checkOrigin,
@@ -94,76 +94,76 @@ import {
   rememberPolicy,
   hash,
   inviteToken,
-} from "@/lib/auth";
-import { bootstrap, pageData, command, rows, database } from "@/lib/api";
-import { idempotencyHook, withIdempotency } from "@/lib/idempotency";
+} from "@/modules/auth/auth";
+import { bootstrap, pageData, command, rows, database } from "@/modules/platform/api";
+import { idempotencyHook, withIdempotency } from "@/modules/platform/idempotency";
 import {
   requirePage,
   requireMember,
   requireAdmin,
   pageRole,
-} from "@/lib/permissions";
-import { one, all, run, id, audit, sql, isUnstorableText } from "@/lib/db";
-import type { Page } from "@/lib/types";
-import { searchWorkspace, recentlyVisited, refreshSearchIndex } from "@/lib/search-index";
-import { listContent } from "@/lib/content-manager";
-import { offThread } from "@/lib/worker-pool";
-import { recordSearchVisit } from "@/lib/search-visits";
-import { COLLECTION_RESULTS, COLLECTION_RESULTS_MAX, listCollections, previewQuery, runCollection } from "@/lib/collections";
-import { queryBlockOptions, queryBlockParams, runQueryBlock } from "@/lib/query-block-server";
-import { pageList, pageListParams } from "@/lib/page-blocks-server";
-import { spaceCardValues } from "@/lib/subspaces";
-import { pageEmbed, pageEmbedParams } from "@/lib/page-embed-server";
-import { tagListing } from "@/lib/page-properties-server";
-import { rowSnapshotChanges, snapshotChanges } from "@/lib/version-history";
-import { importZip } from "@/lib/zip-import";
-import { noteGettingStarted } from "@/lib/getting-started";
-import { importWhiteboardFile } from "@/lib/whiteboard-import-server";
-import { documentAuthors } from "@/lib/document-authors";
-import { bibliography, bibliographyForDoi, resolveDoi } from "@/lib/citations-server";
-import { transaction } from "@/lib/db";
-import { BOARD_IMPORT_LIMITS } from "@/lib/whiteboard-import";
-import { importMarkdownRecords, markdownEntries } from "@/lib/markdown-records";
-import { captureTargets } from "@/lib/capture";
-import { captureFields, captureRecords, captureUndo, capturePreview, desktopCaptureSave, desktopCaptureTargets } from "@/lib/desktop-capture";
-import { MAX_CAPTURE_FILES } from "@/lib/mobile-capture";
-import { listInboundAddresses } from "@/lib/inbound-mail";
-import { endMySessions, mySessions } from "@/lib/my-sessions";
-import { SIGNED_OUT_HEADERS } from "@/lib/sign-out";
-import { sessionSettings } from "@/lib/session-policy";
-import { mySecurity } from "@/lib/my-security";
-import { pageToRecordPlan } from "@/lib/page-to-record";
-import { fileFieldOptions } from "@/lib/file-records";
-import { tasksToDatabasePlan } from "@/lib/tasks-to-database";
-import { recordToPagePlan } from "@/lib/record-to-page";
-import { importTracker } from "@/lib/tracker-import";
-import { trackJob } from "@/lib/background-jobs";
-import { recordBacklinks } from "@/lib/relation-backlinks";
-import { recordContext } from "@/lib/record-context";
-import { pagePreview } from "@/lib/page-preview";
-import { blockPreview, searchBlocks } from "@/lib/block-links";
-import { withActivity } from "@/lib/page-activity";
-import { myTasks, otherWorkspaceTasks } from "@/lib/doc-tasks";
-import { allWorkspaceTasks } from "@/lib/all-workspace-tasks";
-import { userUnassignedTasks } from "@/lib/unassigned-tasks-pref";
-import { canAddPersonalTask, personalTaskPage } from "@/lib/personal-tasks";
-import { myTaskTarget, taskTargetDatabases, taskTargetJournals } from "@/lib/my-task-target";
-import { homeAction, homeData, homeOptions } from "@/lib/home-widgets";
-import { localAccountInfo, localLoginEnabled } from "@/lib/local-auth";
-import { unconfirmedOverview } from "@/lib/unconfirmed-deletion";
-import { listSyncedBlocks } from "@/lib/synced-blocks";
-import { pageGraph, unlinkedMentions } from "@/lib/page-graph";
-import { clipArticle } from "@/lib/web-clip";
-import { downloadImage, searchImages } from "@/lib/image-search";
-import { imageLibraryAdminView } from "@/lib/image-library";
-import { GIF_MAX_BYTES, gifProvider, searchGifs } from "@/lib/gif-search";
-import { deleteBoardTemplate, listBoardTemplates, saveBoardTemplate } from "@/lib/whiteboard-user-templates";
-import { deleteRackTemplate, listRackTemplates, netboxImport, saveRackTemplate } from "@/lib/whiteboard-rack-server";
-import { whiteboardRowCards } from "@/lib/whiteboard-cards";
-import { transcribe } from "@/lib/transcribe";
-import { requireTokenAi } from "@/lib/ai/token-access";
-import { journalDate } from "@/lib/journal";
-import { dayOrDraft, emptyJournalDays, journalDraftPage, journalZone } from "@/lib/journal-days";
+} from "@/modules/workspaces/permissions";
+import { one, all, run, id, audit, sql, isUnstorableText } from "@/modules/platform/db";
+import type { Page } from "@/modules/shared/types";
+import { searchWorkspace, recentlyVisited, refreshSearchIndex } from "@/modules/search/search-index";
+import { listContent } from "@/modules/documents/content-manager";
+import { offThread } from "@/modules/platform/worker-pool";
+import { recordSearchVisit } from "@/modules/search/search-visits";
+import { COLLECTION_RESULTS, COLLECTION_RESULTS_MAX, listCollections, previewQuery, runCollection } from "@/modules/search/collections";
+import { queryBlockOptions, queryBlockParams, runQueryBlock } from "@/modules/documents/query-block-server";
+import { pageList, pageListParams } from "@/modules/documents/page-blocks-server";
+import { spaceCardValues } from "@/modules/workspaces/subspaces";
+import { pageEmbed, pageEmbedParams } from "@/modules/documents/page-embed-server";
+import { tagListing } from "@/modules/documents/page-properties-server";
+import { rowSnapshotChanges, snapshotChanges } from "@/modules/documents/version-history";
+import { importZip } from "@/modules/import-export/zip-import";
+import { noteGettingStarted } from "@/modules/onboarding/getting-started";
+import { importWhiteboardFile } from "@/modules/whiteboards/whiteboard-import-server";
+import { documentAuthors } from "@/modules/documents/document-authors";
+import { bibliography, bibliographyForDoi, resolveDoi } from "@/modules/documents/citations-server";
+import { transaction } from "@/modules/platform/db";
+import { BOARD_IMPORT_LIMITS } from "@/modules/whiteboards/whiteboard-import";
+import { importMarkdownRecords, markdownEntries } from "@/modules/import-export/markdown-records";
+import { captureTargets } from "@/modules/capture/capture";
+import { captureFields, captureRecords, captureUndo, capturePreview, desktopCaptureSave, desktopCaptureTargets } from "@/modules/capture/desktop-capture";
+import { MAX_CAPTURE_FILES } from "@/modules/mobile/mobile-capture";
+import { listInboundAddresses } from "@/modules/capture/inbound-mail";
+import { endMySessions, mySessions } from "@/modules/auth/my-sessions";
+import { SIGNED_OUT_HEADERS } from "@/modules/auth/sign-out";
+import { sessionSettings } from "@/modules/auth/session-policy";
+import { mySecurity } from "@/modules/auth/my-security";
+import { pageToRecordPlan } from "@/modules/databases/page-to-record";
+import { fileFieldOptions } from "@/modules/files/file-records";
+import { tasksToDatabasePlan } from "@/modules/tasks/tasks-to-database";
+import { recordToPagePlan } from "@/modules/databases/record-to-page";
+import { importTracker } from "@/modules/import-export/tracker-import";
+import { trackJob } from "@/modules/platform/background-jobs";
+import { recordBacklinks } from "@/modules/databases/relation-backlinks";
+import { recordContext } from "@/modules/databases/record-context";
+import { pagePreview } from "@/modules/documents/page-preview";
+import { blockPreview, searchBlocks } from "@/modules/documents/block-links";
+import { withActivity } from "@/modules/documents/page-activity";
+import { myTasks, otherWorkspaceTasks } from "@/modules/tasks/doc-tasks";
+import { allWorkspaceTasks } from "@/modules/tasks/all-workspace-tasks";
+import { userUnassignedTasks } from "@/modules/tasks/unassigned-tasks-pref";
+import { canAddPersonalTask, personalTaskPage } from "@/modules/tasks/personal-tasks";
+import { myTaskTarget, taskTargetDatabases, taskTargetJournals } from "@/modules/tasks/my-task-target";
+import { homeAction, homeData, homeOptions } from "@/modules/home/home-widgets";
+import { localAccountInfo, localLoginEnabled } from "@/modules/auth/local-auth";
+import { unconfirmedOverview } from "@/modules/auth/unconfirmed-deletion";
+import { listSyncedBlocks } from "@/modules/documents/synced-blocks";
+import { pageGraph, unlinkedMentions } from "@/modules/documents/page-graph";
+import { clipArticle } from "@/modules/capture/web-clip";
+import { downloadImage, searchImages } from "@/modules/files/image-search";
+import { imageLibraryAdminView } from "@/modules/files/image-library";
+import { GIF_MAX_BYTES, gifProvider, searchGifs } from "@/modules/files/gif-search";
+import { deleteBoardTemplate, listBoardTemplates, saveBoardTemplate } from "@/modules/whiteboards/whiteboard-user-templates";
+import { deleteRackTemplate, listRackTemplates, netboxImport, saveRackTemplate } from "@/modules/whiteboards/whiteboard-rack-server";
+import { whiteboardRowCards } from "@/modules/whiteboards/whiteboard-cards";
+import { transcribe } from "@/modules/transcription/transcribe";
+import { requireTokenAi } from "@/modules/ai/token-access";
+import { journalDate } from "@/modules/journal/journal";
+import { dayOrDraft, emptyJournalDays, journalDraftPage, journalZone } from "@/modules/journal/journal-days";
 import {
   calendarEvents,
   databaseEvents,
@@ -172,41 +172,41 @@ import {
   journalReview,
   requireUnlocked,
   lockedPageIds,
-} from "@/lib/journal-extras";
-import { journalDayCompleted } from "@/lib/journal-completed";
-import { existingAiSummary, existingSummary } from "@/lib/journal-summary";
-import { wholeMonth } from "@/lib/journal-nav";
-import { visibleRows } from "@/lib/row-access";
-import { readableDatabase } from "@/lib/field-access";
-import { listRowTrash } from "@/lib/row-trash";
-import { trashCounts, trashDays } from "@/lib/trash";
-import { listFileTrash } from "@/lib/file-trash";
-import { ARCHIVE_LIMIT, jsonExportWorkspace } from "@/lib/archive";
-import { buildInfo } from "@/lib/build-info";
-import { plainHttpInstance } from "@/lib/instance-https";
-import { lastUpdateCheck, updateCheckForcedOff, updateHintFor, updateStatus } from "@/lib/update-check";
-import { groupLimitsView, maxUploadMbFor, usersUsage } from "@/lib/user-limits";
-import { exportTemplate, importTemplate } from "@/lib/template-exchange";
+} from "@/modules/journal/journal-extras";
+import { journalDayCompleted } from "@/modules/journal/journal-completed";
+import { existingAiSummary, existingSummary } from "@/modules/journal/journal-summary";
+import { wholeMonth } from "@/modules/journal/journal-nav";
+import { visibleRows } from "@/modules/databases/row-access";
+import { readableDatabase } from "@/modules/databases/field-access";
+import { listRowTrash } from "@/modules/databases/row-trash";
+import { trashCounts, trashDays } from "@/modules/documents/trash";
+import { listFileTrash } from "@/modules/files/file-trash";
+import { ARCHIVE_LIMIT, jsonExportWorkspace } from "@/modules/import-export/archive";
+import { buildInfo } from "@/modules/platform/build-info";
+import { plainHttpInstance } from "@/modules/platform/instance-https";
+import { lastUpdateCheck, updateCheckForcedOff, updateHintFor, updateStatus } from "@/modules/admin/update-check";
+import { groupLimitsView, maxUploadMbFor, usersUsage } from "@/modules/admin/user-limits";
+import { exportTemplate, importTemplate } from "@/modules/templates/template-exchange";
 import {
   instanceMetrics,
   workspaceUsage,
-} from "@/lib/instance-ops";
-import { filterAsync, mapAsync } from "../../../lib/each-async";
-import { onShutdown } from "@/lib/cluster/runtime";
-import { workflowGet } from "@/lib/workflows/commands";
-import { workflowPost } from "@/lib/workflows/rest";
-import { withReadMemo } from "@/lib/read-memo";
-import { inviteLinksEnabled, inviteLinksForcedOff, listInviteLinks } from "@/lib/invite-links";
-import { inviteGroupNames, workspaceGroupMap } from "@/lib/invite-groups";
-import { starterSpaceChoices, starterSpaceStatus } from "@/lib/starter-content";
-import { feedbackFormChoices, feedbackStatus } from "@/lib/feedback-target";
-import { emergencyForcedOff, emergencyContent, emergencyExport, emergencyKeys, emergencyLog, emergencyOverview, emergencyPage } from "@/lib/emergency-access";
-import { emergencyDenied, emergencyDenyPage } from "@/lib/emergency-deny-page";
-import { deadmanForcedOff, deadmanOverview } from "@/lib/dead-man-switch";
-import { deadmanHere, deadmanHerePage } from "@/lib/dead-man-page";
-import { ssoGroupReports } from "@/lib/sso-group-report";
-import { studyAnkiExport, studyExport, studyOffline, studyQueue } from "@/lib/study";
-import { studyDue, studyStats } from "@/lib/study-stats";
+} from "@/modules/admin/instance-ops";
+import { filterAsync, mapAsync } from "@/modules/shared/each-async";
+import { onShutdown } from "@/modules/platform/cluster/runtime";
+import { workflowGet } from "@/modules/workflows/commands";
+import { workflowPost } from "@/modules/workflows/rest";
+import { withReadMemo } from "@/modules/platform/read-memo";
+import { inviteLinksEnabled, inviteLinksForcedOff, listInviteLinks } from "@/modules/workspaces/invite-links";
+import { inviteGroupNames, workspaceGroupMap } from "@/modules/workspaces/invite-groups";
+import { starterSpaceChoices, starterSpaceStatus } from "@/modules/workspaces/starter-content";
+import { feedbackFormChoices, feedbackStatus } from "@/modules/admin/feedback-target";
+import { emergencyForcedOff, emergencyContent, emergencyExport, emergencyKeys, emergencyLog, emergencyOverview, emergencyPage } from "@/modules/auth/emergency-access";
+import { emergencyDenied, emergencyDenyPage } from "@/modules/auth/emergency-deny-page";
+import { deadmanForcedOff, deadmanOverview } from "@/modules/auth/dead-man-switch";
+import { deadmanHere, deadmanHerePage } from "@/modules/auth/dead-man-page";
+import { ssoGroupReports } from "@/modules/auth/sso-group-report";
+import { studyAnkiExport, studyExport, studyOffline, studyQueue } from "@/modules/study/study";
+import { studyDue, studyStats } from "@/modules/study/study-stats";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 function error(e: unknown) {
@@ -220,7 +220,7 @@ function error(e: unknown) {
   if (e instanceof SyntaxError || isUnstorableText(e)) return NextResponse.json({ error: "Ungültige Eingabe." }, { status: 400 });
   if (!(e instanceof HttpError)) console.error(e);
   const status = e instanceof HttpError ? e.status : serverError(e);
-  // The request id (also in X-Request-Id) for a person to quote (lib/error-details.ts).
+  // The request id (also in X-Request-Id) for a person to quote (modules/admin/error-details.ts).
   const requestId = status >= 500 ? currentRequestId() : undefined;
   return NextResponse.json(
     {
@@ -238,7 +238,7 @@ async function handleGET(
   req: Request,
   { params }: { params: Promise<{ path: string[] }> },
 ) {
-  // The browser specs' failing endpoint (lib/e2e-failure.ts); `e2eBuild` is
+  // The browser specs' failing endpoint (modules/platform/e2e-failure.ts); `e2eBuild` is
   // the constant `false` in every other build.
   if (e2eBuild) {
     const kind = e2eFailure((await params).path, new URL(req.url));
@@ -253,13 +253,13 @@ async function handleGET(
   try {
     const { path } = await params;
     const url = new URL(req.url);
-    // Block extensions on published pages (lib/plugins.ts): only those the
+    // Block extensions on published pages (modules/marketplace/plugins.ts): only those the
     // owners allowed there.
     if (path.length === 4 && path[0] === "share" && path[2] === "plugins")
       return NextResponse.json(await withShareRequest(req, async () => await publicPlugin(path[1], z.uuid().parse(path[3]))), {
         headers: { "Cache-Control": "no-store" },
       });
-    // Custom domains (lib/custom-domains.ts): Caddy's on-demand TLS asks
+    // Custom domains (modules/publishing/custom-domains.ts): Caddy's on-demand TLS asks
     // whether a certificate may be requested – 200 only for verified domains.
     if (path.length === 2 && path[0] === "domains" && path[1] === "allowed") {
       const allowed = await domainAllowed(url.searchParams.get("domain") || "");
@@ -294,21 +294,21 @@ async function handleGET(
         },
       });
     // Denying a request for emergency access from the e-mail (#281,
-    // lib/emergency-access.ts): the signed link is the authorization; this
+    // modules/auth/emergency-access.ts): the signed link is the authorization; this
     // page only asks, the button below sends the denial.
     if (path.length === 2 && path[0] === "emergency" && path[1] === "deny") return await emergencyDenyPage(url.searchParams.get("token") || "");
     // "Ich bin da" from a warning about the inactivity message (#282,
-    // lib/dead-man-switch.ts): the signed link is the authorization; this
+    // modules/auth/dead-man-switch.ts): the signed link is the authorization; this
     // page only asks, its button checks in.
     if (path.length === 2 && path[0] === "deadman" && path[1] === "here") return await deadmanHerePage(url.searchParams.get("token") || "");
     const user = await requireUser();
     if (path.length === 1 && path[0] === "tokens")
       return NextResponse.json(await listApiTokens(user));
-    // Installation details for bug reports (#630, lib/diagnostics.ts): the
+    // Installation details for bug reports (#630, modules/admin/diagnostics.ts): the
     // backend part, the instance details only for administrators.
     if (path.length === 1 && path[0] === "diagnostics")
       return NextResponse.json(await backendDiagnostics(user), { headers: { "Cache-Control": "no-store" } });
-    // Workflows (#168, lib/workflows/commands.ts): list, state, runs, versions, catalogue, administration.
+    // Workflows (#168, modules/workflows/commands.ts): list, state, runs, versions, catalogue, administration.
     if (path[0] === "workflows" || path[0] === "workflow-runs" || path[0] === "workflow-approvals" || (path[0] === "admin" && path[1] === "workflows")) {
       const answer = await withReadMemo(async () => await workflowGet(user, path, url));
       if (answer !== undefined) return NextResponse.json(answer, { headers: { "Cache-Control": "no-store" } });
@@ -317,7 +317,7 @@ async function handleGET(
     // progress, done with the preview or result, failed with the error as the
     // import would have answered it.
     if (path.length === 3 && path[0] === "import" && path[1] === "source" && path[2] === "job") {
-      const { jobOutcome } = await import("@/lib/background-jobs");
+      const { jobOutcome } = await import("@/modules/platform/background-jobs");
       const outcome = await jobOutcome(user, z.uuid().parse(url.searchParams.get("id")));
       if (!outcome) throw new HttpError(410, "Der Import wurde unterbrochen, zum Beispiel durch einen Neustart des Servers. Bitte starte ihn erneut.");
       const headers = { "Cache-Control": "no-store" };
@@ -326,7 +326,7 @@ async function handleGET(
       const failed = error(outcome.error);
       return NextResponse.json({ status: "failed", code: failed.status, ...(await failed.json()) }, { headers });
     }
-    // Choices for the start page's widget settings (lib/home-widgets.ts).
+    // Choices for the start page's widget settings (modules/home/home-widgets.ts).
     if (path.length === 2 && path[0] === "home" && path[1] === "options")
       return NextResponse.json(
         await homeOptions(user, { workspaceId: url.searchParams.get("workspace"), kind: url.searchParams.get("kind"), pageId: url.searchParams.get("page") }),
@@ -397,7 +397,7 @@ async function handleGET(
     }
     // Pages and records for "@" in comments (#450).
     if (path.length === 2 && path[0] === "threads" && path[1] === "pages") {
-      const { commentPageCandidates } = await import("@/lib/comment-page-mentions");
+      const { commentPageCandidates } = await import("@/modules/comments/comment-page-mentions");
       return NextResponse.json(
         await commentPageCandidates(
           user,
@@ -451,9 +451,9 @@ async function handleGET(
       return NextResponse.json(await listRowTrash(user, wid));
     }
     // The newest notifications in short, for the desktop app (no push in
-    // Electron, lib/notification-feed.ts).
+    // Electron, modules/notifications/notification-feed.ts).
     // Older inbox notifications, after the bootstrap's first page
-    // (lib/notification-inbox.ts): the same rows, 50 at a time.
+    // (modules/notifications/notification-inbox.ts): the same rows, 50 at a time.
     if (path.length === 2 && path[0] === "notifications" && path[1] === "inbox")
       return NextResponse.json(
         await inboxNotifications(user, { before: url.searchParams.get("before")?.slice(0, 100) || null, limit: INBOX_PAGE }),
@@ -476,7 +476,7 @@ async function handleGET(
         { headers: { "Cache-Control": "no-store" } },
       );
     // The sub-page list and "recently updated" blocks (#807,
-    // lib/page-blocks-server.ts): their pages for the reader of `page`.
+    // modules/documents/page-blocks-server.ts): their pages for the reader of `page`.
     if (path.length === 1 && path[0] === "page-list")
       return NextResponse.json(
         await pageList(
@@ -486,13 +486,13 @@ async function handleGET(
         { headers: { "Cache-Control": "no-store" } },
       );
     // The property values the cards of a sub-space's overview show (#858,
-    // lib/subspaces.ts): only of the pages the person may open.
+    // modules/workspaces/subspaces.ts): only of the pages the person may open.
     if (path.length === 1 && path[0] === "space-cards")
       return NextResponse.json(
         await spaceCardValues(user, z.uuid().parse(url.searchParams.get("space")), url.searchParams.has("properties") ? (url.searchParams.get("properties") || "").split(",").filter(Boolean) : undefined),
         { headers: { "Cache-Control": "no-store" } },
       );
-    // Collections (#86, lib/collections.ts): the list, a collection's
+    // Collections (#86, modules/search/collections.ts): the list, a collection's
     // current results (as this person may read them) and the results of a
     // query not saved yet. `tz` is the reader's time zone for "today".
     if (path[0] === "collections" && path.length <= 2) {
@@ -517,7 +517,7 @@ async function handleGET(
       await requireMember(user, wid);
       return NextResponse.json(await listCollections(user, wid), { headers });
     }
-    // The query block (#808, lib/query-block-server.ts): its results for the
+    // The query block (#808, modules/documents/query-block-server.ts): its results for the
     // reader of the page `page`, and what its settings offer.
     if (path[0] === "query-block" && (path.length === 1 || (path.length === 2 && path[1] === "options"))) {
       const params = queryBlockParams.parse({
@@ -531,7 +531,7 @@ async function handleGET(
       if (path[1] === "options") return NextResponse.json(await queryBlockOptions(user, params.page), { headers });
       return NextResponse.json(await runQueryBlock(user, params.page, params.config, { timeZone: params.tz, today: params.today, limit: params.limit }), { headers });
     }
-    // A live embed (#809, lib/page-embed-server.ts): the page or section
+    // A live embed (#809, modules/documents/page-embed-server.ts): the page or section
     // `source` for the reader, with their rights.
     if (path[0] === "page-embed" && path.length === 1) {
       const params = pageEmbedParams.parse({
@@ -546,7 +546,7 @@ async function handleGET(
     }
     // With an ETag: the app's timed refresh gets 304 while nothing changed –
     // right away while nothing its last answer was read from was written
-    // since (lib/kept-answers.ts), else after building it.
+    // since (modules/platform/kept-answers.ts), else after building it.
     if (path[0] === "bootstrap") {
       const wid = url.searchParams.get("workspace") || undefined;
       const key = `bootstrap\n${wid ?? ""}\n${contentLocale()}\n${JSON.stringify(user)}`;
@@ -575,7 +575,7 @@ async function handleGET(
         { headers: { "Cache-Control": "no-store" } },
       );
     }
-    // GIFs for boards (GIPHY or Tenor, only with a key; lib/gif-search.ts).
+    // GIFs for boards (GIPHY or Tenor, only with a key; modules/files/gif-search.ts).
     if (path.length === 2 && path[0] === "images" && path[1] === "gifs") {
       const q = url.searchParams.get("q");
       if (q === null) return NextResponse.json({ enabled: !user.demo && !!gifProvider() }, { headers: { "Cache-Control": "no-store" } });
@@ -609,7 +609,7 @@ async function handleGET(
       const days = z.enum(["hide", "month", "show"]).catch("hide").parse(url.searchParams.get("days") || "hide");
       return NextResponse.json(await pageGraph(user, wid, { days }), { headers: { "Cache-Control": "no-store" } });
     }
-    // The page overview of a notebook (lib/notebook-organize.ts): pages for
+    // The page overview of a notebook (modules/notebooks/notebook-organize.ts): pages for
     // its pickers, or its deleted sheets.
     if (path.length === 3 && path[0] === "pages" && path[2] === "notebook") {
       const page = await requirePage(user, z.uuid().parse(path[1]));
@@ -618,9 +618,9 @@ async function handleGET(
       const part = z.enum(["peers", "trash"]).parse(url.searchParams.get("part"));
       return NextResponse.json(part === "peers" ? await notebookPeers(user, page) : { trash: await sheetTrash(page) }, { headers: { "Cache-Control": "no-store" } });
     }
-    // Flashcards (lib/study.ts): the person's own counts and next cards of a
+    // Flashcards (modules/study/study.ts): the person's own counts and next cards of a
     // deck – the command study.queue as a read, for read tokens too. With
-    // offline=1 the whole deck for the offline copy (lib/offline-plan.ts).
+    // offline=1 the whole deck for the offline copy (modules/offline/offline-plan.ts).
     if (path.length === 3 && path[0] === "pages" && path[2] === "study") {
       // Flashcards switched off for the instance (#386): no studying.
       await requireModule("flashcards");
@@ -731,15 +731,15 @@ async function handleGET(
         { headers: { "Cache-Control": "no-store" } },
       );
     }
-    // E-mail inbound addresses of a workspace (owners, lib/inbound-mail.ts).
+    // E-mail inbound addresses of a workspace (owners, modules/capture/inbound-mail.ts).
     if (path.length === 1 && path[0] === "inbound-mail")
       return NextResponse.json(await listInboundAddresses(user, z.uuid().parse(url.searchParams.get("workspace"))), { headers: { "Cache-Control": "no-store" } });
     // Quick capture of the desktop app: targets with what the shorthand can
-    // fill there (lib/desktop-capture.ts).
+    // fill there (modules/capture/desktop-capture.ts).
     if (path.length === 2 && path[0] === "capture" && path[1] === "targets")
       return NextResponse.json(await desktopCaptureTargets(user), { headers: { "Cache-Control": "no-store" } });
     // "+ Eigenschaft" (#821): the properties a capture into a target can
-    // set, and records of a relation by title (lib/capture-fields.ts).
+    // set, and records of a relation by title (modules/capture/capture-fields.ts).
     if (path.length === 2 && path[0] === "capture" && path[1] === "fields")
       return NextResponse.json(await captureFields(user, { target: url.searchParams.get("target") || undefined }), { headers: { "Cache-Control": "no-store" } });
     if (path.length === 2 && path[0] === "capture" && path[1] === "records")
@@ -778,7 +778,7 @@ async function handleGET(
       );
     }
     // My tasks → "Alle Arbeitsbereiche" (#564): tasks and task records of
-    // all the person's workspaces at once (lib/all-workspace-tasks.ts);
+    // all the person's workspaces at once (modules/tasks/all-workspace-tasks.ts);
     // `workspace` is the current one, for "Aufgabe hinzufügen".
     if (path.length === 2 && path[0] === "tasks" && path[1] === "all") {
       const wid = z.uuid().parse(url.searchParams.get("workspace"));
@@ -821,7 +821,7 @@ async function handleGET(
       await requireUnlocked(user, journal);
       const from = journalDate.parse(url.searchParams.get("from"));
       const to = journalDate.parse(url.searchParams.get("to"));
-      // A whole month: its summary page, when there is one (lib/journal-summary.ts).
+      // A whole month: its summary page, when there is one (modules/journal/journal-summary.ts).
       const month = wholeMonth(from, to);
       return NextResponse.json(
         {
@@ -839,13 +839,13 @@ async function handleGET(
       await requireUnlocked(user, journal);
       return NextResponse.json(
         // `zone`: the person's time zone, for "An diesem Tag erledigt" (the
-        // same rule as the automatic tidying, lib/journal-days.ts).
+        // same rule as the automatic tidying, modules/journal/journal-days.ts).
         { days: await emptyJournalDays(user, journal, journalDate.parse(url.searchParams.get("today")), journalZone(url.searchParams.get("zone"))) },
         { headers: { "Cache-Control": "no-store" } },
       );
     }
     // "An diesem Tag erledigt" (#169): records that became done on the day
-    // (lib/journal-completed.ts), for a stored day and for today's draft.
+    // (modules/journal/journal-completed.ts), for a stored day and for today's draft.
     if (path.length === 3 && path[0] === "journals" && path[2] === "completed") {
       const zone = z.string().max(100).catch("UTC").parse(url.searchParams.get("zone") || "UTC");
       // mine=1 "Nur meine", mine=0 "Alle"; without it the reader's choice
@@ -972,7 +972,7 @@ async function handleGET(
             : undefined,
         ),
       );
-    // The record view's surroundings in one request (lib/record-context.ts).
+    // The record view's surroundings in one request (modules/databases/record-context.ts).
     if (path.length === 5 && path[0] === "pages" && path[2] === "rows" && path[4] === "context")
       return NextResponse.json(await recordContext(user, z.uuid().parse(path[1]), z.uuid().parse(path[3])), {
         headers: { "Cache-Control": "no-store" },
@@ -999,7 +999,7 @@ async function handleGET(
     }
     // Opening a page (header X-Flowplan-Visit) records the visit: read
     // receipts and changes since then. Reloads and embeds do not.
-    // Today's journal day while it is a draft (lib/journal-days.ts).
+    // Today's journal day while it is a draft (modules/journal/journal-days.ts).
     if (path[0] === "pages" && path[1] && path.length === 2 && z.uuid().safeParse(path[1]).success && !(await one("SELECT 1 FROM pages WHERE id=?", path[1]))) {
       const draft = await journalDraftPage(user, path[1]);
       if (draft && "existing" in draft) return NextResponse.json(await pageData(user, draft.existing, { presence: false }), { headers: { "Cache-Control": "no-store" } });
@@ -1007,11 +1007,11 @@ async function handleGET(
     }
     if (path[0] === "pages" && path[1]) {
       // Offline refreshes (X-Flowplan-Offline) and loading ahead on hover
-      // (X-Flowplan-Prefetch, components/prefetch.ts) do not count as presence.
+      // (X-Flowplan-Prefetch, modules/app-shell/ui/prefetch.ts) do not count as presence.
       const presence = req.headers.get("x-flowplan-offline") !== "1" && req.headers.get("x-flowplan-prefetch") !== "1",
         visit = req.headers.get("x-flowplan-visit") === "1";
       // The refresh of an open page (no visit): 304 right away while
-      // nothing its last answer was read from changed (lib/kept-answers.ts);
+      // nothing its last answer was read from changed (modules/platform/kept-answers.ts);
       // the person stays present on the page as with a full answer.
       const key = !visit && path.length === 2 ? `page\n${path[1]}\n${presence ? 1 : 0}\n${contentLocale()}\n${JSON.stringify(user)}` : null;
       if (key) {
@@ -1021,7 +1021,7 @@ async function handleGET(
           return unchanged;
         }
       }
-      // Opening a database: built in a worker thread when one is free (lib/page-open.ts).
+      // Opening a database: built in a worker thread when one is free (modules/databases/page-open.ts).
       if (visit && path.length === 2) {
         const opened = await openDatabase(user, path[1], presence);
         if (opened) return jsonTextWithTag(req, opened.body as Uint8Array<ArrayBuffer>, {}, opened.etag);
@@ -1048,7 +1048,7 @@ async function handleGET(
           wid,
         )).map(({ group_ids, ...i }) => ({ ...i, pages: JSON.parse(i.pages || "[]") as string[], groups: inviteGroupNames(group_ids, groups) }));
         })(),
-        // Invitation links for several people (#320, lib/invite-links.ts).
+        // Invitation links for several people (#320, modules/workspaces/invite-links.ts).
         inviteLinks: await listInviteLinks(wid),
         inviteLinksEnabled: await inviteLinksEnabled(),
         groups: await all("SELECT * FROM groups WHERE workspace_id=?", wid),
@@ -1067,7 +1067,7 @@ async function handleGET(
       });
     }
     // The content manager and the archive of a space (#806,
-    // lib/content-manager.ts).
+    // modules/documents/content-manager.ts).
     if (path[0] === "content" && path.length === 1) {
       const params = Object.fromEntries(
         ["filter", "months", "offset", "limit"].flatMap((k) => (url.searchParams.get(k) ? [[k, url.searchParams.get(k)]] : [])),
@@ -1121,7 +1121,7 @@ async function handleGET(
         refresh: false,
       };
       // The index brought up to date here (it writes), the search itself
-      // in a worker thread when one is free (#383 wave 3, lib/worker-pool.ts).
+      // in a worker thread when one is free (#383 wave 3, modules/platform/worker-pool.ts).
       await refreshSearchIndex();
       return NextResponse.json(
         await offThread("search.workspace", [user, wid, query, options], () => searchWorkspace(user, wid, query, options), { ifFree: true }),
@@ -1245,7 +1245,7 @@ async function handleGET(
       return NextResponse.json(await metricSources(user, wid), { headers: { "Cache-Control": "no-store" } });
     }
     // Whether this person may make something public right now (#819,
-    // lib/public-sharing.ts), for the share dialogs.
+    // modules/publishing/public-sharing.ts), for the share dialogs.
     if (path.length === 1 && path[0] === "public-sharing")
       return NextResponse.json(await publicSharingStatus(user), { headers: { "Cache-Control": "no-store" } });
     if (path[0] === "media") {
@@ -1276,7 +1276,7 @@ async function handleGET(
         )),
       });
     }
-    // The marketplace (lib/marketplace-package.ts): what a package of this
+    // The marketplace (modules/marketplace/marketplace-package.ts): what a package of this
     // template, workflow, whiteboard template, look or link rules would
     // carry – for the publish dialog; permission-checked like building it.
     if (path.length === 2 && path[0] === "marketplace" && path[1] === "draft") {
@@ -1310,10 +1310,10 @@ async function handleGET(
       const wid = url.searchParams.get("workspace") || "";
       return NextResponse.json(await listPageTemplates(user, wid));
     }
-    // The workspace's live signal (lib/workspace-live.ts): what changed –
+    // The workspace's live signal (modules/app-shell/workspace-live.ts): what changed –
     // the tree, the person's notifications, pages they may read – so the
     // tab asks for just that instead of every 10 s. One stream per browser
-    // and workspace (components/workspace-live.ts shares it between tabs).
+    // and workspace (modules/app-shell/ui/workspace-live.ts shares it between tabs).
     if (path.length === 1 && path[0] === "live") {
       const wid = z.uuid().parse(url.searchParams.get("workspace"));
       const check = async () => await requireMember(user, wid);
@@ -1363,7 +1363,7 @@ async function handleGET(
       });
     }
     // Live stream of an open document or record content: changes and cursor
-    // moves of the others arrive as they happen (lib/document-live.ts).
+    // moves of the others arrive as they happen (modules/documents/document-live.ts).
     if (path.length === 2 && path[0] === "documents" && path[1] === "live") {
       const pageId = z.uuid().parse(url.searchParams.get("page"));
       const rowId = url.searchParams.get("row")
@@ -1385,7 +1385,7 @@ async function handleGET(
       const encoder = new TextEncoder();
       let stop = () => {};
       // The tab closed the channel: its cursor goes with it, also when its
-      // own departure request is lost (lib/editor-presence.ts, editorLeft).
+      // own departure request is lost (modules/documents/editor-presence.ts, editorLeft).
       let gone = false;
       const left = () => {
         if (gone) return;
@@ -1441,7 +1441,7 @@ async function handleGET(
     }
     if (path.length === 3 && path[0] === "whiteboards" && path[2] === "cursors") {
       const page = await requirePage(user, z.uuid().parse(path[1]));
-      // Notebooks share the channel: presenting and following (components/notebook).
+      // Notebooks share the channel: presenting and following (modules/notebooks/ui).
       if (page.kind !== "whiteboard" && page.kind !== "notebook") throw new HttpError(400, "Kein Whiteboard.");
       await requireUnlocked(user, page);
       const boardAllowed = streamGuard(
@@ -1508,11 +1508,11 @@ async function handleGET(
       requireAdmin(user);
       return NextResponse.json({
         build: buildInfo(),
-        // A newer release (lib/update-check.ts), with this administrator's "Später".
+        // A newer release (modules/admin/update-check.ts), with this administrator's "Später".
         update: await updateHintFor(user.id, await updateStatus()),
         updateCheckForcedOff: updateCheckForcedOff(),
         // When GitHub was last asked ("Zuletzt geprüft"), and how this
-        // instance is installed (the update hint's command, lib/update-howto.ts).
+        // instance is installed (the update hint's command, modules/admin/update-howto.ts).
         updateCheckedAt: await lastUpdateCheck(),
         installMethod: installMethod().method,
         plainHttp: plainHttpInstance(),
@@ -1583,7 +1583,7 @@ async function handleGET(
         aiPolicy: { access: (await instanceAiSettings()).access, enabled: (await instanceAiSettings()).enabled, allowed: await aiAllowedUsers() },
       });
     }
-    // End-to-end encrypted spaces (lib/e2ee-server.ts): my wrapped key
+    // End-to-end encrypted spaces (modules/auth/e2ee-server.ts): my wrapped key
     // pair, a space's sealed keys, a document's encrypted log and the
     // encrypted archive of a space. Ciphertext only.
     if (path[0] === "e2ee") {
@@ -1683,7 +1683,7 @@ async function handleGET(
         {
           format: "flowplan-1",
           exportedAt: new Date().toISOString(),
-          // Name, icon, look and link rules (lib/archive.ts).
+          // Name, icon, look and link rules (modules/import-export/archive.ts).
           workspace: await jsonExportWorkspace(wid),
           pages: await mapAsync(pages, async (p) => ({
             ...p,
@@ -1706,7 +1706,7 @@ async function handleGET(
     return error(e);
   }
 }
-// Idempotency-Key (lib/idempotency.ts): /api/command reserves the key in
+// Idempotency-Key (modules/platform/idempotency.ts): /api/command reserves the key in
 // the action's transaction; every other change around its handler. Reads
 // with a body, cursors and presence go without one.
 const readsWithBody = new Set(["home/data", "presence", "clip", "transcribe", "capture/preview", "activity"]);
@@ -1730,7 +1730,7 @@ async function handlePOST(
     // ZIP imports may be as large as content archives. File uploads must
     // state their size, so the limit holds before anything is read. A raw
     // upload to /api/import/source is checked against the person's import
-    // limit below (lib/importers/upload.ts).
+    // limit below (modules/import-export/importers/upload.ts).
     const rawImport =
       path.length === 2 && path[0] === "import" && path[1] === "source" && !req.headers.get("content-type")?.startsWith("multipart/form-data");
     // File uploads (/api/upload) are streamed to disk and checked against
@@ -1748,7 +1748,7 @@ async function handlePOST(
     if (req.headers.get("content-type")?.startsWith("multipart/form-data"))
       requireBodySize(req, maxBody, "Anfrage zu groß.");
     // Other bodies are counted while they are read – also a chunked one
-    // without Content-Length (lib/request-body.ts).
+    // without Content-Length (modules/platform/request-body.ts).
     else if (maxBody < Number.MAX_SAFE_INTEGER) req = limitedRequest(req, maxBody);
     // The denial from the e-mail's confirmation page (#281): no sign-in,
     // the signed link decides. The form holds only the token.
@@ -1763,18 +1763,18 @@ async function handlePOST(
     const user = await requireUser();
     // Every POST here changes something; read tokens only read (the
     // Markdown export has a route of its own).
-    // One's own profile picture (#559, lib/avatars.ts): the image as the
+    // One's own profile picture (#559, modules/auth/avatars.ts): the image as the
     // raw body; local accounts in the browser only.
     if (path.length === 1 && path[0] === "avatars")
       return NextResponse.json(await uploadAvatar(user, req), { headers: { "Cache-Control": "no-store" } });
     // The start page: data of its widgets (reads, but with the layout in
-    // the body) and what its widgets do (lib/home-widgets.ts).
+    // the body) and what its widgets do (modules/home/home-widgets.ts).
     if (path.length === 2 && path[0] === "home" && path[1] === "data")
       return NextResponse.json(await homeData(user, await req.json()), { headers: { "Cache-Control": "no-store" } });
     // The open app reports that it is open and how long it has been idle.
     if (path.length === 1 && path[0] === "activity")
       return NextResponse.json(await recordActivity(user, await req.json().catch(() => null)), { headers: { "Cache-Control": "no-store" } });
-    // The import check of a marketplace package (lib/marketplace-check.ts):
+    // The import check of a marketplace package (modules/marketplace/marketplace-check.ts):
     // reads it like the import and imports it in a transaction that is rolled
     // back. Tokens need the permission "Marketplace-Prüfung" – read tokens
     // too, since nothing is kept. Never a real import.
@@ -1791,14 +1791,14 @@ async function handlePOST(
       );
     }
     if (user.apiScope === "read") throw new HttpError(403, "Dieses API-Token darf nur lesen.");
-    // Workflows (#168, lib/workflows/rest.ts): the commands as REST routes.
+    // Workflows (#168, modules/workflows/rest.ts): the commands as REST routes.
     if (path[0] === "workflows" || path[0] === "workflow-runs" || path[0] === "workflow-approvals") {
       const answer = await workflowPost(user, path, await req.json().catch(() => ({})));
       if (answer !== undefined) return NextResponse.json(answer, { headers: { "Cache-Control": "no-store" } });
     }
     if (path.length === 2 && path[0] === "home" && path[1] === "action")
       return NextResponse.json(await homeAction(user, await req.json()), { headers: { "Cache-Control": "no-store" } });
-    // Block extensions: the manifest is fetched and checked (lib/plugins.ts).
+    // Block extensions: the manifest is fetched and checked (modules/marketplace/plugins.ts).
     if (path.length === 1 && path[0] === "plugins")
       return NextResponse.json(await registerPlugin(user, await req.json()));
     // Custom domains: checks the DNS TXT record (the only proof accepted).
@@ -1818,7 +1818,7 @@ async function handlePOST(
       await sendTestMail(to);
       return NextResponse.json({ ok: true });
     }
-    // The pages of the scheduled Markdown export (lib/scheduled-markdown-export.ts).
+    // The pages of the scheduled Markdown export (modules/admin/scheduled-markdown-export.ts).
     if (path.length === 2 && path[0] === "admin" && path[1] === "markdown-export") {
       requireAdmin(user);
       return NextResponse.json(await setMarkdownExport(user, (await req.json().catch(() => ({}))).pageIds));
@@ -1966,7 +1966,7 @@ async function handlePOST(
       const body = z.object({ url: z.string().max(2000) }).parse(await req.json());
       return NextResponse.json(await clipArticle(body.url));
     }
-    // Quick capture of the desktop app (lib/desktop-capture.ts): the
+    // Quick capture of the desktop app (modules/capture/desktop-capture.ts): the
     // shorthand as chips, saving (JSON, or multipart with up to 10 "file"),
     // and taking a capture back.
     if (path.length === 2 && path[0] === "capture") {
@@ -2012,7 +2012,7 @@ async function handlePOST(
         body.action === "unsubscribe"
           ? (await unsubscribePush(user, body.endpoint))
           : body.action === "test"
-            ? // Waits (≤ 10 s) for the outcome per device (lib/push-test.ts).
+            ? // Waits (≤ 10 s) for the outcome per device (modules/notifications/push-test.ts).
               await sendTestPush(user, sessionToken)
             : body.action === "subscribe"
               ? (await subscribePush(user, sessionToken, body.subscription))
@@ -2128,28 +2128,28 @@ async function handlePOST(
       return NextResponse.json(data.get("dryRun") === "1" ? (await records()) : await trackJob(user, "import", files[0].name, records));
     }
     // An Excel workbook or Numbers file for a database's import (#779,
-    // lib/sheet-database.ts):
+    // modules/import-export/sheet-database.ts):
     // the cells of one sheet (`sheet`, the first by default) and the names
     // of all; the browser imports them like a CSV. Nothing is kept.
     if (path.length === 3 && path[0] === "pages" && path[2] === "import-sheet") {
       const data = await readFormData(req);
       const file = data.get("file");
       if (!(file instanceof File)) throw new HttpError(400, "Datei fehlt.");
-      const { importSheetCells } = await import("@/lib/sheet-database");
+      const { importSheetCells } = await import("@/modules/import-export/sheet-database");
       return NextResponse.json(
         await importSheetCells(user, z.uuid().parse(path[1]), { name: file.name, size: file.size, bytes: async () => Buffer.from(await file.arrayBuffer()) }, data.get("sheet")),
         { headers: { "Cache-Control": "no-store" } },
       );
     }
     // A .csv, .xlsx or .numbers as a new database ("Neue Seite", kind "Datenbank",
-    // "Datei hochladen …"; #779, lib/sheet-database.ts): in the space,
+    // "Datei hochladen …"; #779, modules/import-export/sheet-database.ts): in the space,
     // below `parentId`; a workbook with several sheets and no `sheet`
     // answers with their names. Nothing of the file is kept.
     if (path.length === 2 && path[0] === "import" && path[1] === "sheet-database") {
       const data = await readFormData(req);
       const file = data.get("file");
       if (!(file instanceof File)) throw new HttpError(400, "Datei fehlt.");
-      const { uploadedSheetToDatabase } = await import("@/lib/sheet-database");
+      const { uploadedSheetToDatabase } = await import("@/modules/import-export/sheet-database");
       return NextResponse.json(
         await uploadedSheetToDatabase(
           user,
@@ -2160,16 +2160,16 @@ async function handlePOST(
       );
     }
     // AFFiNE, Confluence, Evernote, Google Docs, GoodNotes (PDF), Microsoft
-    // Word and Obsidian (lib/importers):
+    // Word and Obsidian (modules/import-export/importers):
     // dryRun=1 answers with a preview (counts and warnings) only. The file
     // comes as a form (up to 100 MB, held in memory) or as the raw request
     // body with the fields in the query (up to the import limit, streamed
-    // to disk; lib/importers/upload.ts). A raw preview keeps the upload and
+    // to disk; modules/import-export/importers/upload.ts). A raw preview keeps the upload and
     // answers with its id: the import then names it as "upload" instead of
     // sending the file again, "discard=1" drops it.
     if (path.length === 2 && path[0] === "import" && path[1] === "source") {
-      const { importFromSource } = await import("@/lib/importers");
-      const upload = await import("@/lib/importers/upload");
+      const { importFromSource } = await import("@/modules/import-export/importers");
+      const upload = await import("@/modules/import-export/importers/upload");
       const limitMb = await upload.importLimitFor(user);
       let fields: { get(name: string): unknown };
       let file: { name: string; bytes: Buffer } | { name: string; path: string };
@@ -2197,7 +2197,7 @@ async function handlePOST(
         if (earlier) file = { name, path: await upload.importUploadFile(user.id, earlier) };
         else {
           // Rights before a large body is read.
-          const { requireSpace } = await import("@/lib/importers/write");
+          const { requireSpace } = await import("@/modules/import-export/importers/write");
           await requireSpace(user, z.uuid().parse(query.get("workspaceId")), z.uuid().parse(query.get("spaceId")));
           // The size must be stated (a body without it would pass proxy.ts).
           requireBodySize(req, Number.MAX_SAFE_INTEGER, "Anfrage zu groß.");
@@ -2211,7 +2211,7 @@ async function handlePOST(
       }
       const dryRun = fields.get("dryRun") === "1";
       const importWorkspace = () => z.uuid().parse(fields.get("workspaceId"));
-      // The worker queue (lib/worker-pool.ts, #504) counts the person's jobs;
+      // The worker queue (modules/platform/worker-pool.ts, #504) counts the person's jobs;
       // a request that waits gives its abort signal (not a background job).
       const imported = (signal?: AbortSignal) =>
         importFromSource(
@@ -2234,14 +2234,14 @@ async function handlePOST(
             // PDFs only recognised as GoodNotes exports (#936): file pages
             // unless "notebook".
             pdfAs: fields.get("pdfAs") === "notebook" ? "notebook" : "file",
-            // Anki (lib/importers/anki.ts): the mapping of the wizard and the
+            // Anki (modules/import-export/importers/anki.ts): the mapping of the wizard and the
             // person's time zone for the learning state.
             anki: fields.get("anki") || undefined,
             zone: typeof fields.get("zone") === "string" ? (fields.get("zone") as string) : undefined,
             job: { owner: user.id, signal },
           },
         ).then(async (result) => {
-          // An import ticks "Importieren" in "Erste Schritte" (lib/getting-started.ts).
+          // An import ticks "Importieren" in "Erste Schritte" (modules/onboarding/getting-started.ts).
           if (!dryRun) await noteGettingStarted(user.id, importWorkspace(), "import").catch(() => {});
           return result;
         });
@@ -2250,7 +2250,7 @@ async function handlePOST(
       // work runs after it, the page asks GET /api/import/source/job for
       // progress and outcome.
       if (fields.get("background") === "1") {
-        const { launchJob, runningJob } = await import("@/lib/background-jobs");
+        const { launchJob, runningJob } = await import("@/modules/platform/background-jobs");
         if (await runningJob(user, "import")) {
           if (kept && !fields.get("upload")) upload.discardImportUpload(user.id, kept);
           throw new HttpError(409, "Es läuft schon ein Import. Bitte warte, bis er fertig ist.");
@@ -2298,11 +2298,11 @@ async function handlePOST(
           items: z.array(z.object({ id: z.string().regex(/^[0-9a-f-]{32,36}$/i), kind: z.enum(["page", "database"]) })).max(200).optional(),
         })
         .parse(await req.json());
-      const { importNotion, listNotion } = await import("@/lib/importers/notion-import");
+      const { importNotion, listNotion } = await import("@/modules/import-export/importers/notion-import");
       if (body.action === "list") return NextResponse.json(await listNotion(user, body.workspaceId, body.spaceId, body.token), { headers: { "Cache-Control": "no-store" } });
-      const { requireSpace } = await import("@/lib/importers/write");
+      const { requireSpace } = await import("@/modules/import-export/importers/write");
       await requireSpace(user, body.workspaceId, body.spaceId);
-      const { launchJob, runningJob } = await import("@/lib/background-jobs");
+      const { launchJob, runningJob } = await import("@/modules/platform/background-jobs");
       if (await runningJob(user, "import")) throw new HttpError(409, "Es läuft schon ein Import. Bitte warte, bis er fertig ist.");
       const job = await launchJob(user, "import", "Notion", () => importNotion(user, body.workspaceId, body.spaceId, body.token, body.items || []), (task) => after(task));
       return NextResponse.json({ job }, { status: 202 });
@@ -2327,30 +2327,30 @@ async function handlePOST(
           background: z.boolean().optional(),
         })
         .parse(await req.json());
-      const { importBookStack, listBookStackFor } = await import("@/lib/importers/bookstack-import");
+      const { importBookStack, listBookStackFor } = await import("@/modules/import-export/importers/bookstack-import");
       const input = { url: body.url, tokenId: body.tokenId, tokenSecret: body.tokenSecret, shelves: body.shelves, books: body.books };
       if (body.action === "list") return NextResponse.json(await listBookStackFor(user, body.workspaceId, body.spaceId, input), { headers: { "Cache-Control": "no-store" } });
-      const { requireSpace } = await import("@/lib/importers/write");
+      const { requireSpace } = await import("@/modules/import-export/importers/write");
       await requireSpace(user, body.workspaceId, body.spaceId);
       const dryRun = body.action === "preview";
       const work = () =>
         (dryRun ? importBookStack(user, body.workspaceId, body.spaceId, input, { dryRun: true }) : importBookStack(user, body.workspaceId, body.spaceId, input)).then(async (result) => {
-          // An import ticks "Importieren" in "Erste Schritte" (lib/getting-started.ts).
+          // An import ticks "Importieren" in "Erste Schritte" (modules/onboarding/getting-started.ts).
           if (!dryRun) await noteGettingStarted(user.id, body.workspaceId, "import").catch(() => {});
           return result;
         });
-      const { launchJob, runningJob } = await import("@/lib/background-jobs");
+      const { launchJob, runningJob } = await import("@/modules/platform/background-jobs");
       if (await runningJob(user, "import")) throw new HttpError(409, "Es läuft schon ein Import. Bitte warte, bis er fertig ist.");
       if (body.background === false) return NextResponse.json(dryRun ? await work() : await trackJob(user, "import", "BookStack", work));
       const job = await launchJob(user, "import", "BookStack", work, (task) => after(task));
       return NextResponse.json({ job }, { status: 202 });
     }
-    // The Markdown/Notion ZIP (lib/zip-import.ts): the form is streamed,
-    // its file to disk (lib/importers/upload.ts), up to the person's import
+    // The Markdown/Notion ZIP (modules/import-export/zip-import.ts): the form is streamed,
+    // its file to disk (modules/import-export/importers/upload.ts), up to the person's import
     // limit (FLOWPLAN_IMPORT_MAX_MB), and read from there; removed after
     // the import.
     if (path[0] === "import" && path[1] === "zip") {
-      const upload = await import("@/lib/importers/upload");
+      const upload = await import("@/modules/import-export/importers/upload");
       const limitMb = await upload.importLimitFor(user);
       const tooLarge = () => upload.importTooLarge(limitMb);
       // The form's fields add a little to the file.
@@ -2361,7 +2361,7 @@ async function handlePOST(
         // Rights before the file is read (the app sends the ids first).
         if (!fields.has("workspaceId") || !fields.has("spaceId")) return;
         const { workspaceId, spaceId } = target(fields);
-        const { requireSpace } = await import("@/lib/importers/write");
+        const { requireSpace } = await import("@/modules/import-export/importers/write");
         await requireSpace(user, workspaceId, spaceId);
       });
       // A file that came in parts (/api/uploads, purpose "import", #862)
@@ -2371,7 +2371,7 @@ async function handlePOST(
         const { workspaceId, spaceId } = target(form.fields);
         let file: { name: string; path: string };
         if (staged) {
-          const { requireSpace } = await import("@/lib/importers/write");
+          const { requireSpace } = await import("@/modules/import-export/importers/write");
           await requireSpace(user, workspaceId, spaceId);
           file = { name: (form.fields.get("name") || "import.zip").slice(0, 300), path: await upload.importUploadFile(user.id, staged) };
         } else {
@@ -2380,7 +2380,7 @@ async function handlePOST(
         }
         await requirePlaintextSpace({ id: spaceId });
         const result = await trackJob(user, "import", file.name, () => importZip(user, workspaceId, spaceId, { path: file.path }));
-        // An import ticks "Importieren" in "Erste Schritte" (lib/getting-started.ts).
+        // An import ticks "Importieren" in "Erste Schritte" (modules/onboarding/getting-started.ts).
         await noteGettingStarted(user.id, workspaceId, "import").catch(() => {});
         return NextResponse.json(result);
       } finally {
@@ -2428,7 +2428,7 @@ async function handlePOST(
       // This device signed out: the browser drops its cache too (#501).
       return NextResponse.json(result, result.current ? { headers: SIGNED_OUT_HEADERS } : undefined);
     }
-    // A face for the workspace's look (owners; lib/workspace-fonts.ts).
+    // A face for the workspace's look (owners; modules/appearance/workspace-fonts.ts).
     if (path.length === 1 && path[0] === "workspace-fonts") {
       if (user.demo || user.apiScope === "clipper") throw new HttpError(403, "Hier nicht verfügbar.");
       requireBodySize(req, FONT_LIMITS.bytes + 100_000, "Höchstens 5 MB pro Schrift.");
@@ -2439,7 +2439,7 @@ async function handlePOST(
       const workspaceId = z.uuid().parse(data.get("workspaceId"));
       return NextResponse.json(await transaction(async () => await uploadWorkspaceFont(user, workspaceId, { name: data.get("name"), file: { name: file.name, bytes } }), user));
     }
-    // A new own paper template of notebooks (lib/notebook-library.ts).
+    // A new own paper template of notebooks (modules/notebooks/notebook-library.ts).
     if (path.length === 1 && path[0] === "notebook-library") {
       if (user.demo || user.apiScope === "clipper") throw new HttpError(403, "Hier nicht verfügbar.");
       requireBodySize(req, 21 * 1024 * 1024, "Maximal 20 MB pro Vorlage.");
@@ -2462,10 +2462,10 @@ async function handlePOST(
       );
     }
     if (path[0] === "upload") {
-      // Streamed (lib/multipart-stream.ts): the file goes to a temporary
+      // Streamed (modules/files/multipart-stream.ts): the file goes to a temporary
       // file as it arrives, never into memory – uploads of up to 10 GB.
-      // Larger files come in parts (/api/uploads, lib/chunked-upload.ts,
-      // #862); both end in acceptUpload (lib/upload-request.ts).
+      // Larger files come in parts (/api/uploads, modules/files/chunked-upload.ts,
+      // #862); both end in acceptUpload (modules/files/upload-request.ts).
       const maxUpload = await maxUploadMbFor(user);
       const tooLarge = () => uploadTooLarge(maxUpload, user);
       // Refused before the body is read (the form's fields add a little);

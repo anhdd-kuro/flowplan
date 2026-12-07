@@ -4,8 +4,8 @@
 // the table back.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { pinnedColumnLeft, pinnedColumnWidth, tableWidth } from "../lib/pinned-column";
-import { canScrollBack } from "../lib/sideways-scroll";
+import { pinnedColumnLeft, pinnedColumnWidth, tableWidth } from "../modules/databases/pinned-column";
+import { canScrollBack } from "../modules/app-shell/sideways-scroll";
 
 test("the pinned column is capped by --pinned-column-max and keeps its width elsewhere", () => {
   assert.equal(pinnedColumnWidth(500), "min(500px, var(--pinned-column-max, 500px))");

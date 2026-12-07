@@ -1,4 +1,4 @@
-// The overview page of a sub-space (#858, components/subspace-overview.tsx):
+// The overview page of a sub-space (#858, modules/workspaces/ui/subspace-overview.tsx):
 // the wiki home lists every page of its own (a recently changed one too),
 // a sub-space's own symbol replaces the folder, and what the cards show –
 // tags, a date, up to two page properties – is the sub-space's choice
@@ -9,14 +9,14 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity, Space } from "../lib/types";
+import type { Identity, Space } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-subspace-overview-"));
-const { id, run, one, all, SCHEMA_VERSION } = await import("../lib/db");
-const { command } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { spaceCardValues } = await import("../lib/subspaces");
-const { DEFAULT_SPACE_ICON } = await import("../lib/space-appearance");
-const { cardDate, cardFieldsOf, DEFAULT_CARD_FIELDS, hasOwnSpaceIcon, wikiLists } = await import("../lib/subspace-tree");
+const { id, run, one, all, SCHEMA_VERSION } = await import("../modules/platform/db");
+const { command } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { spaceCardValues } = await import("../modules/workspaces/subspaces");
+const { DEFAULT_SPACE_ICON } = await import("../modules/workspaces/space-appearance");
+const { cardDate, cardFieldsOf, DEFAULT_CARD_FIELDS, hasOwnSpaceIcon, wikiLists } = await import("../modules/workspaces/subspace-tree");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();
@@ -73,7 +73,7 @@ test("schema 161: spaces.card_fields, also in the PostgreSQL schema", async () =
   assert.ok(SCHEMA_VERSION >= 161);
   // Works on SQLite and PostgreSQL alike: the column exists or the query fails.
   await all("SELECT card_fields FROM spaces LIMIT 1");
-  assert.match(readFileSync("lib/db-driver/postgres-schema.json", "utf8"), /card_fields TEXT/);
+  assert.match(readFileSync("modules/platform/db-driver/postgres-schema.json", "utf8"), /card_fields TEXT/);
 });
 
 test("the cards' choice: who may write, properties of the space's context only; values for readable pages only", async () => {

@@ -1,5 +1,5 @@
-// The running instance on Kubernetes (lib/cluster/runtime.ts, health.ts,
-// leader.ts, lib/instance-ops.ts): the graceful shutdown holds Next.js's
+// The running instance on Kubernetes (modules/platform/cluster/runtime.ts, health.ts,
+// leader.ts, modules/admin/instance-ops.ts): the graceful shutdown holds Next.js's
 // process.exit until Flowplan's tasks are done (within the budget),
 // readiness waits for the opening steps and names their failures, the
 // metrics of a cluster pod carry its id and leave the installation's
@@ -14,13 +14,13 @@ import { join } from "node:path";
 import { onPostgres } from "./helpers/backend";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-cluster-runtime-"));
-const { run, one, id } = await import("../lib/db");
-const { readiness } = await import("../lib/cluster/health");
-const { failedDataSteps, dataSteps } = await import("../lib/data-steps");
-const { prometheusMetrics } = await import("../lib/instance-ops");
-const { leaderDuty } = await import("../lib/cluster/leader");
-const { shutdownBudgetMs } = await import("../lib/cluster/runtime");
-const jobs = await import("../lib/background-jobs");
+const { run, one, id } = await import("../modules/platform/db");
+const { readiness } = await import("../modules/platform/cluster/health");
+const { failedDataSteps, dataSteps } = await import("../modules/platform/data-steps");
+const { prometheusMetrics } = await import("../modules/admin/instance-ops");
+const { leaderDuty } = await import("../modules/platform/cluster/leader");
+const { shutdownBudgetMs } = await import("../modules/platform/cluster/runtime");
+const jobs = await import("../modules/platform/background-jobs");
 
 function stopProcess(env: Record<string, string> = {}) {
   return new Promise<{ code: number | null; lines: string[]; ms: number }>((resolve, reject) => {

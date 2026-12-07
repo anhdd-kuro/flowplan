@@ -4,9 +4,9 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { Avatar, setAvatarDirectory } from "../components/ui";
+import { Avatar, setAvatarDirectory } from "../modules/ui/ui/ui";
 
-// Profile pictures on reload (components/ui.tsx Avatar): the server renders
+// Profile pictures on reload (modules/ui/ui/ui.tsx Avatar): the server renders
 // the app, so whatever the HTML says is the first paint until hydration.
 
 const id = "0b4e4a7e-5d2c-4c33-9a43-1d3c2f5b8a10";

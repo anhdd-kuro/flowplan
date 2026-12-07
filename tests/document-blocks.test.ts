@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { EditorState, TextSelection, NodeSelection } from "@tiptap/pm/state";
-import { documentSchema } from "../lib/document-schema";
+import { documentSchema } from "../modules/documents/document-schema";
 import {
   documentBlocks,
   blockRange,
@@ -10,7 +10,7 @@ import {
   selectedDocumentBlock,
   blockTypeName,
   BLOCK_SELECTION_META,
-} from "../lib/document-blocks";
+} from "../modules/documents/document-blocks";
 const schema = documentSchema();
 const p = (text: string) =>
   schema.nodes.paragraph.create(null, text ? schema.text(text) : undefined);

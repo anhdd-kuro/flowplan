@@ -1,4 +1,4 @@
-// Dormant accounts (lib/dormant-accounts.ts): the inactivity check marks
+// Dormant accounts (modules/auth/dormant-accounts.ts): the inactivity check marks
 // them 'inactive', administrators 'admin'; a sign-in with the right
 // credentials sends a one-time reactivation link instead of a session,
 // SSO wakes them up at once, without e-mail the administrators can be
@@ -16,16 +16,16 @@ delete process.env.SMTP_HOST;
 delete process.env.OIDC_ISSUER;
 delete process.env.FLOWPLAN_LOCAL_LOGIN;
 delete process.env.LDAP_URL;
-const { id, one, all, run } = await import("../lib/db");
-const { HttpError } = await import("../lib/auth");
-const local = await import("../lib/local-auth");
-const dormant = await import("../lib/dormant-accounts");
-const { disableInactiveAccounts, deleteInactiveAccounts } = await import("../lib/inactive-accounts");
-const { setUserDisabled } = await import("../lib/account-deletion");
-const { saveInstanceSettings } = await import("../lib/instance-settings");
-const { knownAccount } = await import("../lib/oidc-link");
-const { completeSignIn, pendingToken } = await import("../lib/two-factor");
-const { runDataSteps, DISABLED_REASON_STEP } = await import("../lib/data-steps");
+const { id, one, all, run } = await import("../modules/platform/db");
+const { HttpError } = await import("../modules/auth/auth");
+const local = await import("../modules/auth/local-auth");
+const dormant = await import("../modules/auth/dormant-accounts");
+const { disableInactiveAccounts, deleteInactiveAccounts } = await import("../modules/auth/inactive-accounts");
+const { setUserDisabled } = await import("../modules/auth/account-deletion");
+const { saveInstanceSettings } = await import("../modules/admin/instance-settings");
+const { knownAccount } = await import("../modules/auth/oidc-link");
+const { completeSignIn, pendingToken } = await import("../modules/auth/two-factor");
+const { runDataSteps, DISABLED_REASON_STEP } = await import("../modules/platform/data-steps");
 
 const DAY = 86400_000;
 const PASSWORD = "a-long-password";
@@ -110,7 +110,7 @@ test("the inactivity check marks the account dormant, an administrator locked", 
     await saveInstanceSettings({ inactiveDays: null });
   }
   // The demo and the deleted placeholder lock for good.
-  const demo = readFileSync(join(import.meta.dirname, "../lib/demo.ts"), "utf8");
+  const demo = readFileSync(join(import.meta.dirname, "../modules/auth/demo.ts"), "utf8");
   assert.match(demo, /disabled=1,disabled_reason='admin'/);
 });
 
@@ -299,6 +299,6 @@ test("the sign-in route sends the link instead of a session, the page posts the 
   assert.match(route, /e instanceof DormantSignIn \? e\.answer/);
   assert.match(route, /action === "reactivate"/);
   assert.match(route, /action === "reactivation-request"/);
-  const page = readFileSync(join(import.meta.dirname, "../components/account-link.tsx"), "utf8");
+  const page = readFileSync(join(import.meta.dirname, "../modules/auth/ui/account-link.tsx"), "utf8");
   assert.match(page, /authRequest\(t, "reactivate", \{ token \}\)/);
 });

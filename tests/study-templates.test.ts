@@ -15,21 +15,21 @@ import { randomUUID } from "node:crypto";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-study-templates-"));
 const setup = await import("./helpers/workflow-setup");
 const { owner, wid, space, user, act } = setup;
-const { one, all, run } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { bootstrap } = await import("../lib/api");
-const { replaceRowDocument } = await import("../lib/row-documents");
-const pkgs = await import("../lib/marketplace-package");
-const { exportTemplate, importTemplate } = await import("../lib/template-exchange");
-const { templateCatalog } = await import("../lib/template-catalog");
-const { templateCatalogEn } = await import("../lib/template-catalog-en");
-const { catalogRows } = await import("../lib/template-rows");
-const { shortcutCards } = await import("../lib/template-shortcut-cards");
+const { one, all, run } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { bootstrap } = await import("../modules/platform/api");
+const { replaceRowDocument } = await import("../modules/databases/row-documents");
+const pkgs = await import("../modules/marketplace/marketplace-package");
+const { exportTemplate, importTemplate } = await import("../modules/templates/template-exchange");
+const { templateCatalog } = await import("../modules/templates/template-catalog");
+const { templateCatalogEn } = await import("../modules/templates/template-catalog-en");
+const { catalogRows } = await import("../modules/templates/template-rows");
+const { shortcutCards } = await import("../modules/templates/template-shortcut-cards");
 const { shortcutCardsModule, shortcutAreas } = await import("../scripts/shortcut-card-rows");
-const { officialPackages, FLASHCARD_TAG } = await import("../lib/marketplace-official");
-const { readZip } = await import("../lib/archive");
-const { recordType } = await import("../lib/study-content");
-const { studySettingsSchema } = await import("../lib/study-schema");
+const { officialPackages, FLASHCARD_TAG } = await import("../modules/marketplace/marketplace-official");
+const { readZip } = await import("../modules/import-export/archive");
+const { recordType } = await import("../modules/study/study-content");
+const { studySettingsSchema } = await import("../modules/study/study-schema");
 
 const zone = "Europe/Berlin";
 const other = await user("deck-owner");
@@ -79,7 +79,7 @@ test("Vokabeln: typed in both directions, accents count, the example as the hint
 
 test("Flowplan-Tastenkürzel: the records are the keymap's, written by the script", async () => {
   // Run `pnpm run shortcut-cards` when this fails after a shortcut changed.
-  assert.equal(readFileSync(join(process.cwd(), "lib/template-shortcut-cards.ts"), "utf8"), shortcutCardsModule());
+  assert.equal(readFileSync(join(process.cwd(), "modules/templates/template-shortcut-cards.ts"), "utf8"), shortcutCardsModule());
   for (const [catalog, locale, t] of [
     [templateCatalog, "de", (d: string) => d],
     [templateCatalogEn, "en", (_d: string, e: string) => e],

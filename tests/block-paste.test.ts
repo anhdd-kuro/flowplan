@@ -1,5 +1,5 @@
 // Where ⌘V puts copied or cut blocks when the caret is in text (#263,
-// lib/block-paste.ts): above a non-empty textblock at its start, below it
+// modules/documents/block-paste.ts): above a non-empty textblock at its start, below it
 // at its end, in place of an empty one, splitting it in the middle – also
 // in list items, toggles, callouts and quotes.
 import { test, after } from "node:test";
@@ -21,8 +21,8 @@ after(async () => {
   await win.happyDOM.close();
 });
 
-const { documentSchema } = await import("../lib/document-schema");
-const { blockPaste } = await import("../lib/block-paste");
+const { documentSchema } = await import("../modules/documents/document-schema");
+const { blockPaste } = await import("../modules/documents/block-paste");
 const schema = documentSchema();
 const parse = (html: string) => {
   const el = document.createElement("div");
@@ -138,7 +138,7 @@ test("text, code and selections go the usual way", () => {
 });
 
 test("a key reads the caret from the page first, except while an input method composes", async () => {
-  const { syncDomSelectionOnKey } = await import("../lib/block-paste");
+  const { syncDomSelectionOnKey } = await import("../modules/documents/block-paste");
   let flushed = 0;
   const view = { domObserver: { flush: () => flushed++ } } as never;
   // The key goes on to ProseMirror in every case.

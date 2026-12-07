@@ -1,4 +1,4 @@
-// Print views for home screen apps (lib/print-snapshots.ts): stored in the
+// Print views for home screen apps (modules/import-export/print-snapshots.ts): stored in the
 // database (large ones in the staging area) so that any instance shows them.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -7,9 +7,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-print-snapshots-"));
-const { all, one, run } = await import("../lib/db");
-const { cleanPrintView, printSnapshot, storePrintSnapshot, sweepPrintSnapshots, PRINT_SNAPSHOT_INLINE_BYTES } = await import("../lib/print-snapshots");
-const { staging } = await import("../lib/staging");
+const { all, one, run } = await import("../modules/platform/db");
+const { cleanPrintView, printSnapshot, storePrintSnapshot, sweepPrintSnapshots, PRINT_SNAPSHOT_INLINE_BYTES } = await import("../modules/import-export/print-snapshots");
+const { staging } = await import("../modules/files/staging");
 
 for (const [uid, name] of [["user-a", "Ada"], ["user-b", "Ben"], ["user-c", "Cleo"], ["user-d", "Dora"]])
   await run("INSERT INTO users(id,subject,name,email) VALUES(?,?,?,?)", uid, uid, name, `${uid}@example.test`);

@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { HttpError } from "@/lib/auth";
-import { watchPrefix } from "@/lib/document-live";
-import { onShutdown } from "@/lib/cluster/runtime";
-import { shareAccess } from "@/lib/share-presence";
-import { shareCookieOf, withShareCookie } from "@/lib/share-access";
+import { HttpError } from "@/modules/auth/auth";
+import { watchPrefix } from "@/modules/documents/document-live";
+import { onShutdown } from "@/modules/platform/cluster/runtime";
+import { shareAccess } from "@/modules/publishing/share-presence";
+import { shareCookieOf, withShareCookie } from "@/modules/publishing/share-access";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 

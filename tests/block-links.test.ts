@@ -12,29 +12,29 @@ import { EditorState, TextSelection, type Transaction } from "@tiptap/pm/state";
 import { Slice } from "@tiptap/pm/model";
 import { AttrStep } from "@tiptap/pm/transform";
 import { ySyncPluginKey } from "@tiptap/y-tiptap";
-import type { Identity } from "../lib/types";
-import { findAsync } from "../lib/each-async";
+import type { Identity } from "../modules/shared/types";
+import { findAsync } from "../modules/shared/each-async";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-block-links-"));
 process.env.APP_URL = "https://flowplan.example.test";
-const { all, id, one, run } = await import("../lib/db");
-const { createWorkspace, createPage } = await import("../lib/seed");
-const { bootstrap, command } = await import("../lib/api");
-const { htmlState, stateHtml } = await import("../lib/document-server");
-const { documentExtensions, documentSchema } = await import("../lib/document-schema");
-const ids = await import("../lib/block-ids");
-const { blockIdsPlugin } = await import("../lib/block-ids-plugin");
-const { blockPreview, ensureBlockIds, searchBlocks, linkedBlockIds } = await import("../lib/block-links");
-const { parsePageLocation, pageLocationHash } = await import("../lib/page-location");
-const { retitleLinks } = await import("../lib/link-titles");
-const { htmlToMarkdown } = await import("../lib/markdown");
-const { markdownToHtml } = await import("../lib/markdown-import");
-const { exportMarkdown } = await import("../lib/markdown-export");
-const { importZip } = await import("../lib/zip-import");
-const { readZip, writeZip } = await import("../lib/archive");
-const { importFromSource } = await import("../lib/importers");
-const { documentAnchors, anchorKeys, findAnchor, resolvePendingAnchors } = await import("../lib/import-anchors");
-const { exportedLink } = await import("../lib/git-export");
-const { changeBlocks, documentBlocks } = await import("../lib/document-blocks");
+const { all, id, one, run } = await import("../modules/platform/db");
+const { createWorkspace, createPage } = await import("../modules/workspaces/seed");
+const { bootstrap, command } = await import("../modules/platform/api");
+const { htmlState, stateHtml } = await import("../modules/documents/document-server");
+const { documentExtensions, documentSchema } = await import("../modules/documents/document-schema");
+const ids = await import("../modules/documents/block-ids");
+const { blockIdsPlugin } = await import("../modules/documents/block-ids-plugin");
+const { blockPreview, ensureBlockIds, searchBlocks, linkedBlockIds } = await import("../modules/documents/block-links");
+const { parsePageLocation, pageLocationHash } = await import("../modules/documents/page-location");
+const { retitleLinks } = await import("../modules/documents/link-titles");
+const { htmlToMarkdown } = await import("../modules/import-export/markdown");
+const { markdownToHtml } = await import("../modules/import-export/markdown-import");
+const { exportMarkdown } = await import("../modules/import-export/markdown-export");
+const { importZip } = await import("../modules/import-export/zip-import");
+const { readZip, writeZip } = await import("../modules/import-export/archive");
+const { importFromSource } = await import("../modules/import-export/importers");
+const { documentAnchors, anchorKeys, findAnchor, resolvePendingAnchors } = await import("../modules/import-export/import-anchors");
+const { exportedLink } = await import("../modules/import-export/git-export");
+const { changeBlocks, documentBlocks } = await import("../modules/documents/document-blocks");
 const Y = await import("yjs");
 
 async function account(name: string) {
@@ -139,7 +139,7 @@ test("the editor gives new and copied blocks ids; remote changes and untouched b
   let found = await change(state.tr.insertText("!", 1 + 4));
   assert.deepEqual(found, ["first", null], "an untouched older block keeps no id");
   // A new paragraph and a divider (a leaf) get ids – in attribute steps,
-  // which suggestions (lib/suggestions.ts) leave alone.
+  // which suggestions (modules/documents/suggestions.ts) leave alone.
   found = await change(state.tr.insert(state.doc.content.size, [schema.nodes.paragraph.create(null, schema.text("Neu")), schema.nodes.horizontalRule.create()]));
   assert.match(found[2]!, /^[a-z0-9]{8}$/);
   assert.match(found[3]!, /^[a-z0-9]{8}$/);

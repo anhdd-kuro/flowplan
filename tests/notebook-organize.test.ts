@@ -1,4 +1,4 @@
-// Organising notebooks (lib/notebook-organize.ts, lib/notebook-organize-model.ts):
+// Organising notebooks (modules/notebooks/notebook-organize.ts, modules/notebooks/notebook-organize-model.ts):
 // titles, bookmarks, links, the table of contents, several sheets at once,
 // the notebook's trash, copying and moving sheets into another notebook
 // (rights on both, journal PIN), and the helpers of the page overview.
@@ -7,16 +7,16 @@ import assert from "node:assert/strict";
 import { mkdtempSync, writeFileSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-nb-organize-"));
-const { run, id, one } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap, pageData } = await import("../lib/api");
-const { notebookSheets, notebookOutline, notebookArchive, importNotebook } = await import("../lib/notebook");
-const { notebookPeers, sheetTrash, purgeSheetTrash } = await import("../lib/notebook-organize");
-const model = await import("../lib/notebook-organize-model");
-const store = await import("../lib/page-ink-store");
-const { emptyInk, withPage } = await import("../lib/ink/model");
+const { run, id, one } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap, pageData } = await import("../modules/platform/api");
+const { notebookSheets, notebookOutline, notebookArchive, importNotebook } = await import("../modules/notebooks/notebook");
+const { notebookPeers, sheetTrash, purgeSheetTrash } = await import("../modules/notebooks/notebook-organize");
+const model = await import("../modules/notebooks/notebook-organize-model");
+const store = await import("../modules/notebooks/page-ink-store");
+const { emptyInk, withPage } = await import("../modules/notebooks/ink/model");
 
 async function account(name: string) {
   const uid = id();
@@ -93,7 +93,7 @@ test("titles, links and contents entries are cleaned; nesting never skips a leve
 
 test("contents: new headings follow the sheets; entries move and indent with their children", () => {
   const order = ["a", "b", "c"];
-  let outline: import("../lib/notebook-organize-model").OutlineEntry[] = [
+  let outline: import("../modules/notebooks/notebook-organize-model").OutlineEntry[] = [
     { id: "1", sheet: "a", title: "A", level: 0, y: 10 },
     { id: "3", sheet: "c", title: "C", level: 0 },
   ];
@@ -209,7 +209,7 @@ test("several sheets: duplicate after the last one, delete into the trash, resto
   assert.equal(del.trashed?.length, 2);
   assert.deepEqual(del.sheets.map((s) => s.id), [ids[1], ...dup.created!]);
   assert.equal(await one("SELECT 1 FROM page_ink WHERE page_id=? AND surface=?", pid, ids[0]), undefined);
-  const page = (await one<import("../lib/types").Page>("SELECT * FROM pages WHERE id=?", pid))!;
+  const page = (await one<import("../modules/shared/types").Page>("SELECT * FROM pages WHERE id=?", pid))!;
   const trash = await sheetTrash(page);
   assert.deepEqual(trash.map((t) => t.sheet).sort(), [ids[0], ids[2]].sort());
   assert.equal(trash.find((t) => t.sheet === ids[0])?.title, "Erstes");
@@ -318,7 +318,7 @@ test("a notebook behind a journal PIN takes no sheets until the PIN is entered",
     async () => await nb(editor, { action: "notebook.sheets.transfer", pageId: from, targetPageId: locked, sheetIds: [ids[0]], mode: "copy" }),
     { status: 423 },
   );
-  const page = (await one<import("../lib/types").Page>("SELECT * FROM pages WHERE id=?", from))!;
+  const page = (await one<import("../modules/shared/types").Page>("SELECT * FROM pages WHERE id=?", from))!;
   const peers = await notebookPeers(editor, page);
   assert.equal(peers.pages.find((p) => p.id === locked)?.writable ?? false, false);
   assert.equal(peers.pages.find((p) => p.id === from)?.writable, false, "not into itself");
@@ -356,7 +356,7 @@ test("duplicates and archives keep titles, bookmarks, links and the contents, po
 });
 
 test("the laser trail: newer segments heavier, old ones and jumps left out", async () => {
-  const { pointerTrail } = await import("../lib/notebook-pointer");
+  const { pointerTrail } = await import("../modules/notebooks/notebook-pointer");
   const points = [
     { x: 0, y: 0, t: 0 },
     { x: 10, y: 0, t: 100 },

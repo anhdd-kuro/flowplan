@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { embedFromUrl, embedProvider } from "../lib/embed-providers";
-import { cleanHtml } from "../lib/document-server";
+import { embedFromUrl, embedProvider } from "../modules/documents/embed-providers";
+import { cleanHtml } from "../modules/documents/document-server";
 
 test("pasted links become the providers' player URLs", () => {
   const cases: [string, string | null][] = [

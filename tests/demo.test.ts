@@ -5,11 +5,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createHash, randomBytes } from "node:crypto";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-demo-"));
-const { run, one, all } = await import("../lib/db");
-const { startDemo, endDemo, cleanupDemos, demoAllows } = await import("../lib/demo");
-const { saveInstanceSettings, instanceSettings } = await import("../lib/instance-settings");
-const { identityFromToken } = await import("../lib/auth");
-const { command, bootstrap } = await import("../lib/api");
+const { run, one, all } = await import("../modules/platform/db");
+const { startDemo, endDemo, cleanupDemos, demoAllows } = await import("../modules/auth/demo");
+const { saveInstanceSettings, instanceSettings } = await import("../modules/admin/instance-settings");
+const { identityFromToken } = await import("../modules/auth/auth");
+const { command, bootstrap } = await import("../modules/platform/api");
 
 async function session(userId: string, expires = Date.now() + 60_000) {
   const token = randomBytes(16).toString("hex");
@@ -89,7 +89,7 @@ test("demos without an active session or past their end are cleaned up; starts a
 });
 
 test("operations count running demos and every demo ever started", async () => {
-  const { instanceMetrics, prometheusMetrics } = await import("../lib/instance-ops");
+  const { instanceMetrics, prometheusMetrics } = await import("../modules/admin/instance-ops");
   const before = await instanceMetrics();
   const uid = await startDemo("10.0.0.9");
   await session(uid);

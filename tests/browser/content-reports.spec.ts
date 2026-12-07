@@ -4,7 +4,7 @@ import { DatabaseSync } from "node:sqlite";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 
-// "Inhalt melden" (lib/content-reports.ts) end to end: a visitor without an
+// "Inhalt melden" (modules/publishing/content-reports.ts) end to end: a visitor without an
 // account reports a published page from the link in its footer and gets
 // the confirmation; an administrator sees the report under Einstellungen →
 // Instanz → Meldungen, ends the publication – the public page is gone, the

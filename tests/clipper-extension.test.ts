@@ -5,14 +5,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { runInThisContext } from "node:vm";
 import { Window } from "happy-dom";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-clipper-"));
 process.env.APP_URL = "https://flowplan.example.test";
-const { run, id, one, all } = await import("../lib/db");
-const { createWorkspace, createPage } = await import("../lib/seed");
-const { bootstrap } = await import("../lib/api");
-const { createApiToken, identityFromApiToken } = await import("../lib/api-tokens");
-const { clipHtml, clipperCors, clipperUser, clipperTargets, saveClip, isExtensionOrigin } = await import("../lib/clipper");
+const { run, id, one, all } = await import("../modules/platform/db");
+const { createWorkspace, createPage } = await import("../modules/workspaces/seed");
+const { bootstrap } = await import("../modules/platform/api");
+const { createApiToken, identityFromApiToken } = await import("../modules/auth/api-tokens");
+const { clipHtml, clipperCors, clipperUser, clipperTargets, saveClip, isExtensionOrigin } = await import("../modules/capture/clipper");
 // The content script is a plain script (no module), as the browser runs it.
 runInThisContext(readFileSync("extensions/browser/extract.js", "utf8"), { filename: "extract.js" });
 type Extract = {
@@ -246,7 +246,7 @@ test("end-to-end encrypted spaces are neither offered nor written to", async () 
 });
 
 test("saving below a page needs the rights of page.create; guests only append and capture", async () => {
-  const { command } = await import("../lib/api");
+  const { command } = await import("../modules/platform/api");
   const guest = await account("clip-guest"),
     outsider = await account("clip-outsider");
   await run("INSERT INTO members VALUES(?,?,?)", wid, guest.id, "editor");

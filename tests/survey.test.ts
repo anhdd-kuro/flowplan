@@ -3,15 +3,15 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-survey-"));
-const { id, run, one, all: rowsOf } = await import("../lib/db");
-const { command, database, bootstrap, rows } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { newQuestion, surveySchema, validateSurvey, conditionMet, surveyPages, surveyClosed } = await import("../lib/survey");
-const { formSettings, getForm, saveFormSubmission } = await import("../lib/forms");
-const { surveyResults } = await import("../lib/survey-results");
+const { id, run, one, all: rowsOf } = await import("../modules/platform/db");
+const { command, database, bootstrap, rows } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { newQuestion, surveySchema, validateSurvey, conditionMet, surveyPages, surveyClosed } = await import("../modules/forms/survey");
+const { formSettings, getForm, saveFormSubmission } = await import("../modules/forms/forms");
+const { surveyResults } = await import("../modules/forms/survey-results");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();
@@ -140,7 +140,7 @@ test("a hidden page break hides its page; tampered answers do not unlock it", ()
 
 test("form follow-ups: confirmation e-mail, team notification, hidden answers dropped, drafts", async () => {
   process.env.SMTP_HOST = "smtp.test.invalid";
-  const { formDraft, saveFormDraft, confirmFormAnswer } = await import("../lib/forms");
+  const { formDraft, saveFormDraft, confirmFormAnswer } = await import("../modules/forms/forms");
   try {
     const member = await user("member"),
       stranger = await user("stranger");

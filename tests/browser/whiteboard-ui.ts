@@ -1,6 +1,6 @@
 import type { Locator } from "@playwright/test";
 
-// The whiteboard keeps a short tool rail (components/whiteboard/whiteboard.tsx);
+// The whiteboard keeps a short tool rail (modules/whiteboards/ui/whiteboard.tsx);
 // everything else sits behind a button. These open it and pick an entry.
 
 // "Einfügen und mehr" ("+" at the end of the rail) – on phones the same

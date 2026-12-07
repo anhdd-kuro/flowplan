@@ -4,20 +4,20 @@ import { createHash, randomBytes } from "node:crypto";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Field, Identity } from "../lib/types";
+import type { Field, Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-field-access-"));
-const { id, run, one } = await import("../lib/db");
-const { command, pageData, publicRows, database } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { identityFromToken } = await import("../lib/auth");
-const { identityFromApiToken } = await import("../lib/api-tokens");
-const { searchWorkspace } = await import("../lib/search-index");
-const { sharedContent, mutateSharedContent } = await import("../lib/shared-content");
-const { getForm, saveFormSubmission, formSettings } = await import("../lib/forms");
-const { handleMcpMessage } = await import("../lib/mcp");
-const { sourceText } = await import("../lib/ai/sources");
-const { exportMarkdown } = await import("../lib/markdown-export");
-const { hiddenFieldsFor, visibleFields, publicHiddenFieldIds } = await import("../lib/field-access");
+const { id, run, one } = await import("../modules/platform/db");
+const { command, pageData, publicRows, database } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { identityFromToken } = await import("../modules/auth/auth");
+const { identityFromApiToken } = await import("../modules/auth/api-tokens");
+const { searchWorkspace } = await import("../modules/search/search-index");
+const { sharedContent, mutateSharedContent } = await import("../modules/publishing/shared-content");
+const { getForm, saveFormSubmission, formSettings } = await import("../modules/forms/forms");
+const { handleMcpMessage } = await import("../modules/mcp/mcp");
+const { sourceText } = await import("../modules/ai/sources");
+const { exportMarkdown } = await import("../modules/import-export/markdown-export");
+const { hiddenFieldsFor, visibleFields, publicHiddenFieldIds } = await import("../modules/databases/field-access");
 
 async function person(name: string): Promise<Identity> {
   const uid = id();
@@ -52,7 +52,7 @@ const space = (await one<{ id: string }>("SELECT id FROM spaces WHERE workspace_
 const pid = (
   (await command(ana, { action: "page.create", workspaceId: wid, spaceId: space, title: "Personal", kind: "database" })) as { id: string }
 ).id;
-const page = async () => (await one<import("../lib/types").Page>("SELECT * FROM pages WHERE id=?", pid))!;
+const page = async () => (await one<import("../modules/shared/types").Page>("SELECT * FROM pages WHERE id=?", pid))!;
 
 const fields: Field[] = [
   { id: "title", name: "Name", type: "text" },
@@ -202,7 +202,7 @@ test("rollups over a hidden property in another database are hidden", async () =
       { id: "roles", name: "Rollen", type: "rollup", relationField: "people", rollupField: "role", aggregate: "count" },
     ],
   });
-  const projectPage = (await one<import("../lib/types").Page>("SELECT * FROM pages WHERE id=?", projects))!;
+  const projectPage = (await one<import("../modules/shared/types").Page>("SELECT * FROM pages WHERE id=?", projects))!;
   const hidden = await hiddenFieldsFor(ben, projectPage);
   assert.ok(hidden.has("budget"));
   assert.ok(!hidden.has("roles"));

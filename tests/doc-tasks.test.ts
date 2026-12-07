@@ -3,13 +3,13 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-tasks-"));
-const { run, id, all, one } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap } = await import("../lib/api");
-const { htmlState } = await import("../lib/document-server");
-const { myTasks, otherWorkspaceTasks, processDueTasks, backfillDocTasks } = await import("../lib/doc-tasks");
+const { run, id, all, one } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { htmlState } = await import("../modules/documents/document-server");
+const { myTasks, otherWorkspaceTasks, processDueTasks, backfillDocTasks } = await import("../modules/tasks/doc-tasks");
 
 const person = async (name: string) => {
   const uid = id();
@@ -117,11 +117,11 @@ test("tasks in the own journal count without @mention and without a date", async
   assert.equal((await myTasks(ben, wid)).some((t) => t.journal), false);
   assert.equal(((await bootstrap(anna, wid)) as { dueTasks: number }).dueTasks, 1);
   // The next day takes the open tasks along; each is listed once, in the new day.
-  const { rollJournal } = await import("../lib/journal");
+  const { rollJournal } = await import("../modules/journal/journal");
   const next = new Date(`${today}T12:00:00Z`);
   next.setUTCDate(next.getUTCDate() + 1);
   const tomorrow = next.toISOString().slice(0, 10);
-  const journalPage = (await one<import("../lib/types").Page>("SELECT * FROM pages WHERE id=?", journal))!;
+  const journalPage = (await one<import("../modules/shared/types").Page>("SELECT * FROM pages WHERE id=?", journal))!;
   const { dayId: nextDay } = await rollJournal(anna, journalPage, tomorrow, today);
   const moved = (await myTasks(anna, wid)).filter((t) => t.journal);
   assert.deepEqual(moved.map((t) => t.text).sort(), ["Blumen gießen", "Zahnarzt anrufen"]);
@@ -158,8 +158,8 @@ test("ticking a task off in the list ticks off its subtasks", async () => {
 // #53: tasks in a record's content go with the record – deleted, restored,
 // purged, or turned into a page.
 test("tasks of a deleted record leave My tasks and come back with it", async () => {
-  const { indexRowTasks } = await import("../lib/doc-tasks");
-  const { requirePage } = await import("../lib/permissions");
+  const { indexRowTasks } = await import("../modules/tasks/doc-tasks");
+  const { requirePage } = await import("../modules/workspaces/permissions");
   const db = ((await command(anna, { action: "page.create", workspaceId: wid, spaceId: space, title: "Aufträge", kind: "database" })) as { id: string }).id;
   const record = async (title: string) => {
     const rowId = ((await command(anna, { action: "row.create", pageId: db, cells: { title } })) as { id: string }).id;
@@ -234,8 +234,8 @@ test("in progress, deferred and other symbols stay in My tasks; cancelled leaves
 // on, My tasks also lists the open unassigned tasks without a date in the
 // pages the person created, never those in other people's pages.
 test("the switch for unassigned tasks from my pages", async () => {
-  const { userUnassignedTasks } = await import("../lib/unassigned-tasks-pref");
-  const { openTasksEverywhere } = await import("../lib/doc-tasks");
+  const { userUnassignedTasks } = await import("../modules/tasks/unassigned-tasks-pref");
+  const { openTasksEverywhere } = await import("../modules/tasks/doc-tasks");
   const mine = ((await command(anna, { action: "page.create", workspaceId: wid, spaceId: space, title: "Notizen", kind: "document" })) as { id: string }).id;
   const bens = ((await command(ben, { action: "page.create", workspaceId: wid, spaceId: space, title: "Bens Liste", kind: "document" })) as { id: string }).id;
   await syncPage(anna, wid, mine, `<ul data-type="taskList">${task("Ohne Datum notieren")}${task("Mit Datum notieren", ` data-due="${today}"`)}${task(`Für Ben ${mention(ben)}`)}</ul>`);

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { placeStyleBar, type ScreenRect } from "../lib/whiteboard-style-bar";
+import { placeStyleBar, type ScreenRect } from "../modules/whiteboards/whiteboard-style-bar";
 
 const board = { w: 600, h: 420 };
 const bar = { w: 560, h: 110 }; // a wrapped bar: three rows

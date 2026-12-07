@@ -3,13 +3,13 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity, Page } from "../lib/types";
+import type { Identity, Page } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-activity-"));
-const { run, id, all, one } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap, pageData } = await import("../lib/api");
-const { htmlState } = await import("../lib/document-server");
-const { withActivity, visitPage } = await import("../lib/page-activity");
+const { run, id, all, one } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap, pageData } = await import("../modules/platform/api");
+const { htmlState } = await import("../modules/documents/document-server");
+const { withActivity, visitPage } = await import("../modules/documents/page-activity");
 
 const person = async (name: string) => {
   const uid = id();

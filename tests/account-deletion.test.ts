@@ -3,13 +3,13 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-account-deletion-"));
-const { id, run, one, all, transaction } = await import("../lib/db");
-const { command, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { deleteAccount } = await import("../lib/account-deletion");
-const { userReferenceColumns } = await import("../lib/account-merge");
+const { id, run, one, all, transaction } = await import("../modules/platform/db");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { deleteAccount } = await import("../modules/auth/account-deletion");
+const { userReferenceColumns } = await import("../modules/auth/account-merge");
 
 async function person(name: string, admin = false): Promise<Identity> {
   const uid = id();

@@ -3,16 +3,16 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-notion-relations-"));
-const { one, run, id } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { bootstrap, rows } = await import("../lib/api");
-const { writeZip } = await import("../lib/archive");
-const { importZip } = await import("../lib/zip-import");
-const { notionCsvColumns, notionPropertyTypes, relationItems, notionDate, notionNumber, notionFormula } = await import("../lib/importers/notion-props");
-const { importReport } = await import("../lib/importers/types");
-const { reportHtml } = await import("../lib/importers/report");
+const { one, run, id } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { bootstrap, rows } = await import("../modules/platform/api");
+const { writeZip } = await import("../modules/import-export/archive");
+const { importZip } = await import("../modules/import-export/zip-import");
+const { notionCsvColumns, notionPropertyTypes, relationItems, notionDate, notionNumber, notionFormula } = await import("../modules/import-export/importers/notion-props");
+const { importReport } = await import("../modules/import-export/importers/types");
+const { reportHtml } = await import("../modules/import-export/importers/report");
 
 // Notion's HTML export with two related databases (tests/fixtures/import/
 // notion-relations): Projekte ↔ Aufgaben, a rollup and a formula, property

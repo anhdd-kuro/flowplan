@@ -1,12 +1,12 @@
 // Formulas from the keyboard (#541): what Backspace, Delete and the arrow
-// keys do right beside a formula (lib/math-keys.ts), and when the keys in
+// keys do right beside a formula (modules/math/math-keys.ts), and when the keys in
 // the formula's field leave it.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { EditorState, NodeSelection, TextSelection } from "@tiptap/pm/state";
 import type { Node } from "@tiptap/pm/model";
-import { documentSchema } from "../lib/document-schema";
-import { mathKeyAction, mathLeaveSide } from "../lib/math-keys";
+import { documentSchema } from "../modules/documents/document-schema";
+import { mathKeyAction, mathLeaveSide } from "../modules/math/math-keys";
 
 const schema = documentSchema();
 const p = (...content: Node[]) => schema.nodes.paragraph.create(null, content);

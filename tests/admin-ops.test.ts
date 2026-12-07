@@ -6,18 +6,18 @@ import { join } from "node:path";
 import { createServer } from "node:http";
 import { createHmac } from "node:crypto";
 import type { AddressInfo } from "node:net";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-admin-ops-"));
 process.env.FLOWPLAN_WEBHOOK_ALLOW_PRIVATE = "true";
-const { run, id, one, audit, transaction } = await import("../lib/db");
-const { HttpError } = await import("../lib/auth");
-const { failed } = await import("../lib/local-auth");
-const { takeAnonymousBudget } = await import("../lib/anonymous-budget");
-const { flushOpsEvents, noteWorkerRun } = await import("../lib/ops-events");
-const { createWorkspace } = await import("../lib/seed");
-const { setWorkspaceQuota } = await import("../lib/instance-ops");
-const ops = await import("../lib/admin-ops");
+const { run, id, one, audit, transaction } = await import("../modules/platform/db");
+const { HttpError } = await import("../modules/auth/auth");
+const { failed } = await import("../modules/auth/local-auth");
+const { takeAnonymousBudget } = await import("../modules/platform/anonymous-budget");
+const { flushOpsEvents, noteWorkerRun } = await import("../modules/admin/ops-events");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { setWorkspaceQuota } = await import("../modules/admin/instance-ops");
+const ops = await import("../modules/admin/admin-ops");
 
 async function account(name: string, isAdmin = false): Promise<Identity> {
   const uid = id();

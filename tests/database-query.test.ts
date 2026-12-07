@@ -1,4 +1,4 @@
-// Server-side database queries (#383 #12, lib/database-query.ts): the
+// Server-side database queries (#383 #12, modules/databases/database-query.ts): the
 // conditions pushed into SQL only narrow, the rest is decided as before –
 // for a broad matrix of filters, sorts and pages the answer is exactly what
 // queryRows() over every visible record gives (ids, order, total, computed
@@ -9,17 +9,17 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Field, Filter, FilterGroup, FilterNode, Identity, Page, Row, View } from "../lib/types";
+import type { Field, Filter, FilterGroup, FilterNode, Identity, Page, Row, View } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-database-query-"));
-const { id, run, one } = await import("../lib/db");
-const { bootstrap, command, rows } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { relatedData } = await import("../lib/related-data");
-const { queryRows } = await import("../lib/database");
-const { queryDatabaseRows, filterSql } = await import("../lib/database-query");
-const { visibleRows } = await import("../lib/row-access");
-const { visibleFields } = await import("../lib/field-access");
-const { operatorsFor } = await import("../lib/database-filters");
+const { id, run, one } = await import("../modules/platform/db");
+const { bootstrap, command, rows } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { relatedData } = await import("../modules/databases/related-data");
+const { queryRows } = await import("../modules/databases/database");
+const { queryDatabaseRows, filterSql } = await import("../modules/databases/database-query");
+const { visibleRows } = await import("../modules/databases/row-access");
+const { visibleFields } = await import("../modules/databases/field-access");
+const { operatorsFor } = await import("../modules/databases/database-filters");
 
 async function person(name: string) {
   const uid = id();

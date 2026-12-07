@@ -9,12 +9,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-tests-"));
-const { all, one, run, id } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap } = await import("../lib/api");
-const { englishMessage, localizedMessage } = await import("../lib/i18n-errors");
-const { PAGES_BULK_MAX, ROWS_BULK_MAX, FILES_BULK_MAX } = await import("../lib/bulk-limits");
-import type { Identity } from "../lib/types";
+const { all, one, run, id } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { englishMessage, localizedMessage } = await import("../modules/i18n/i18n-errors");
+const { PAGES_BULK_MAX, ROWS_BULK_MAX, FILES_BULK_MAX } = await import("../modules/shared/bulk-limits");
+import type { Identity } from "../modules/shared/types";
 
 const uid = id();
 await run("INSERT INTO users(id,subject,name,email) VALUES(?,?,?,?)", uid, uid, "owner", "owner@example.test");
@@ -101,7 +101,7 @@ test("more pages than the limit: a specific message, nothing changed", async () 
   assert.equal(englishMessage("Höchstens 1000 Seiten auf einmal."), "At most 1000 pages at a time.");
   assert.equal(localizedMessage("Höchstens 1000 Seiten auf einmal.", "de"), "Höchstens 1000 Seiten auf einmal.");
   // The reporter's language: no longer "Entrada inválida.".
-  await (await import("../lib/i18n-catalogs-server")).ensureCatalog("pt");
+  await (await import("../modules/i18n/i18n-catalogs-server")).ensureCatalog("pt");
   assert.equal(localizedMessage("Höchstens 1000 Seiten auf einmal.", "pt"), "No máximo 1000 páginas de cada vez.");
   assert.equal((await one<{ deleted_at: string | null }>("SELECT deleted_at FROM pages WHERE id=?", kept))!.deleted_at, null);
 });

@@ -1,7 +1,7 @@
 // A PDF only recognised by the import (#936): a single PDF or a ZIP holding
 // only PDFs is recognised as a GoodNotes export, but with the source "auto"
 // it becomes a file page per PDF – as a PDF dropped on the sidebar
-// (lib/file-pages.ts: the PDF's block and an empty line, titled by the file
+// (modules/files/file-pages.ts: the PDF's block and an empty line, titled by the file
 // name) – unless pdfAs "notebook" asks for today's notebooks. The preview
 // names the way used (pdfAs), so the import page can ask. GoodNotes chosen
 // keeps notebooks without the question (tests/goodnotes-import.test.ts).
@@ -11,20 +11,20 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PDFDocument } from "pdf-lib";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-pdf-choice-"));
-const { one, all, run, id } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { bootstrap } = await import("../lib/api");
-const { writeZip } = await import("../lib/archive");
-const { importFromSource, detectSource, zipEntries } = await import("../lib/importers");
-const { workspaceBytes } = await import("../lib/instance-ops");
-const { filePageHtml } = await import("../lib/file-pages");
-const { htmlJson } = await import("../lib/document-server");
-const { storedZip } = await import("../lib/stored-zip");
-const { notebookSheets } = await import("../lib/notebook");
-const { setUserLimits } = await import("../lib/user-limits");
-const { englishMessage } = await import("../lib/i18n-errors");
+const { one, all, run, id } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { bootstrap } = await import("../modules/platform/api");
+const { writeZip } = await import("../modules/import-export/archive");
+const { importFromSource, detectSource, zipEntries } = await import("../modules/import-export/importers");
+const { workspaceBytes } = await import("../modules/admin/instance-ops");
+const { filePageHtml } = await import("../modules/files/file-pages");
+const { htmlJson } = await import("../modules/documents/document-server");
+const { storedZip } = await import("../modules/import-export/stored-zip");
+const { notebookSheets } = await import("../modules/notebooks/notebook");
+const { setUserLimits } = await import("../modules/admin/user-limits");
+const { englishMessage } = await import("../modules/i18n/i18n-errors");
 
 const uid = id();
 await run("INSERT INTO users(id,subject,name,email) VALUES(?,?,?,?)", uid, uid, "pdf-owner", "pdf-owner@example.test");

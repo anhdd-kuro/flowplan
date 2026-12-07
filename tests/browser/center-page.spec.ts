@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 
-// A page in the middle (#859, components/center-page.tsx): right-click on a
+// A page in the middle (#859, modules/app-shell/ui/center-page.tsx): right-click on a
 // page of a sub-space's overview → "In der Mitte öffnen" → a large window
 // over the overview whose text is edited and saved; "Ganz öffnen" goes to
 // the page; Escape closes and the focus goes back; on phones it fills the

@@ -1,5 +1,5 @@
 // German left in the English interface (#453): texts written straight into
-// JSX, and server messages with values that lib/i18n-errors.ts cannot match.
+// JSX, and server messages with values that modules/i18n/i18n-errors.ts cannot match.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
@@ -11,6 +11,8 @@ const files = (dir: string, ext: RegExp): string[] =>
   readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
     e.isDirectory() ? (e.name === "node_modules" ? [] : files(join(dir, e.name), ext)) : ext.test(e.name) && !e.name.endsWith(".d.ts") ? [join(dir, e.name)] : [],
   );
+// modules/<module>/ui/… holds what was components/, the rest of a module what was lib/.
+const isUi = (file: string) => file.split(/[\\/]/)[2] === "ui";
 function walk(node: unknown, visit: (node: Node, parents: Node[]) => void, parents: Node[] = []) {
   if (!node || typeof (node as Node).type !== "string") return;
   const n = node as Node;
@@ -46,7 +48,7 @@ const ALLOWED = [/^@article\{/];
 
 test("JSX texts and labels go through t() (no German in the English interface)", () => {
   const found: string[] = [];
-  for (const file of [...files("components", /\.tsx$/), ...files("app", /\.tsx$/)])
+  for (const file of [...files("modules", /\.tsx$/), ...files("app", /\.tsx$/)])
     walk(ast(file), (node, parents) => {
       const parent = parents[parents.length - 1];
       let text: string | null = null;
@@ -66,9 +68,9 @@ test("JSX texts and labels go through t() (no German in the English interface)",
 });
 
 test("server messages with values have an English version", async () => {
-  const { englishMessage } = await import("../lib/i18n-errors");
+  const { englishMessage } = await import("../modules/i18n/i18n-errors");
   const found: string[] = [];
-  for (const file of [...files("lib", /\.tsx?$/), ...files("app", /\.tsx?$/)]) {
+  for (const file of [...files("modules", /\.tsx?$/).filter((f) => !isUi(f)), ...files("app", /\.tsx?$/)]) {
     if (file.endsWith("i18n-errors.ts")) continue;
     walk(ast(file), (node) => {
       if (node.type !== "NewExpression") return;

@@ -31,8 +31,8 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { DatabaseSync } from "node:sqlite";
 
 const here = dirname(fileURLToPath(import.meta.url));
-// In the image the engine lies next to this script, in the repository in lib/.
-const engine = [resolve(here, "instance-move-pull.ts"), resolve(here, "../lib/instance-move-pull.ts")].find(existsSync);
+// In the image the engine lies next to this script, in the repository in modules/admin/.
+const engine = [resolve(here, "instance-move-pull.ts"), resolve(here, "../modules/admin/instance-move-pull.ts")].find(existsSync);
 if (!engine) {
   console.error("instance-move-pull.ts not found next to move.mjs or in ../lib.");
   process.exit(2);

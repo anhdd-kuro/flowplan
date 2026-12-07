@@ -6,7 +6,7 @@ import { join } from "node:path";
 import * as Y from "yjs";
 
 // Workshop facilitation with two people: private mode, planning poker,
-// timer music and "Alle zu mir holen" (components/whiteboard/facilitation.tsx).
+// timer music and "Alle zu mir holen" (modules/whiteboards/ui/facilitation.tsx).
 const origin = process.env.TEST_BASE_URL || "http://127.0.0.1:3000";
 const shots = process.env.FACILITATION_SHOTS;
 

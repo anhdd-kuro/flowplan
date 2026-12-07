@@ -1,6 +1,6 @@
 /* Contacts databases (issue #64): the profile card, the LDAP markers, the
    import dialog with the OU tree and the contact hover card
-   (components/contacts.tsx, components/link-preview.tsx). */
+   (modules/contacts/ui/contacts.tsx, modules/documents/ui/link-preview.tsx). */
 
 .contact-card {
   position: relative;

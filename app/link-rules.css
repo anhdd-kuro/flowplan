@@ -1,5 +1,5 @@
 /* Settings → Workspace → Automatic links (#202,
-   components/settings/user/link-rules.tsx): one card row per rule and the
+   modules/settings/ui/user/link-rules.tsx): one card row per rule and the
    tester. */
 .link-rule {
   display: grid;

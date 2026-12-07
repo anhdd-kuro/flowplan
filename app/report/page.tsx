@@ -1,14 +1,14 @@
-// "Inhalt melden" (lib/content-reports.ts): the form a visitor reaches from
+// "Inhalt melden" (modules/publishing/content-reports.ts): the form a visitor reaches from
 // the link under a published or shared page or a public form. The page it
 // is about comes from the address (share, page, row or form) and is shown,
 // not editable. Without the instance setting, or for an address that is
 // not public, the page does not exist (404). No cookies, no tracking.
 import { notFound } from "next/navigation";
-import { serverT } from "@/lib/i18n-server";
-import { reportsEnabled, resolveReportTarget } from "@/lib/content-reports";
-import { instanceSettings } from "@/lib/instance-settings";
-import { ReportDone, ReportForm } from "@/components/report-form";
-import { PublicLegalFooter } from "@/components/legal-footer-server";
+import { serverT } from "@/modules/i18n/i18n-server";
+import { reportsEnabled, resolveReportTarget } from "@/modules/publishing/content-reports";
+import { instanceSettings } from "@/modules/admin/instance-settings";
+import { ReportDone, ReportForm } from "@/modules/publishing/ui/report-form";
+import { PublicLegalFooter } from "@/modules/ui/ui/legal-footer-server";
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata() {

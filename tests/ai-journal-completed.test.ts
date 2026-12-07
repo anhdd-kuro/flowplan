@@ -1,7 +1,7 @@
 // #273: the list "An diesem Tag erledigt" below a journal day is not in the
 // day's document – it reaches the AI (Ask "Diese Seite", the writing
 // assistant, summaries) and the journal workflow nodes all the same, as the
-// reader sees it and only what the AI may read (lib/ai/journal-completed.ts).
+// reader sees it and only what the AI may read (modules/ai/journal-completed.ts).
 // Against a stub model (tests/helpers/ai-mock.ts), no real AI calls.
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
@@ -9,26 +9,26 @@ import { createHash, randomBytes } from "node:crypto";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity, Page } from "../lib/types";
+import type { Identity, Page } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-ai-journal-completed-"));
 process.env.FLOWPLAN_AI_REQUESTS_PER_HOUR = "100000";
 delete process.env.FLOWPLAN_AI;
 delete process.env.FLOWPLAN_AI_FEATURES;
 delete process.env.FLOWPLAN_ENCRYPTION_KEY;
-const { id, run, one } = await import("../lib/db");
-const { command, database, bootstrap } = await import("../lib/api");
-const { createWorkspace, createPage } = await import("../lib/seed");
-const { identityFromToken } = await import("../lib/auth");
-const { rollJournal } = await import("../lib/journal");
-const { withContentLocale } = await import("../lib/content-locale");
-const { htmlState } = await import("../lib/document-server");
-const { aiPageMarkdown, aiPageParts } = await import("../lib/ai/content");
-const { aiCompletedSection, completedSection } = await import("../lib/ai/journal-completed");
-const { prepareAsk } = await import("../lib/ai/ask");
-const { triggerOutput } = await import("../lib/workflows/nodes/triggers");
-const { completedValue } = await import("../lib/workflows/nodes/journal-completed");
-const { nodeSpec } = await import("../lib/workflows/catalog");
+const { id, run, one } = await import("../modules/platform/db");
+const { command, database, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace, createPage } = await import("../modules/workspaces/seed");
+const { identityFromToken } = await import("../modules/auth/auth");
+const { rollJournal } = await import("../modules/journal/journal");
+const { withContentLocale } = await import("../modules/i18n/content-locale");
+const { htmlState } = await import("../modules/documents/document-server");
+const { aiPageMarkdown, aiPageParts } = await import("../modules/ai/content");
+const { aiCompletedSection, completedSection } = await import("../modules/ai/journal-completed");
+const { prepareAsk } = await import("../modules/ai/ask");
+const { triggerOutput } = await import("../modules/workflows/nodes/triggers");
+const { completedValue } = await import("../modules/workflows/nodes/journal-completed");
+const { nodeSpec } = await import("../modules/workflows/catalog");
 const { startOllamaMock } = await import("./helpers/ai-mock");
 
 async function person(name: string): Promise<Identity> {

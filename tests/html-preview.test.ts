@@ -9,18 +9,18 @@ import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as Y from "yjs";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 const dir = mkdtempSync(join(tmpdir(), "flowplan-html-preview-"));
 process.env.FLOWPLAN_DATA_DIR = dir;
-const { run, id } = await import("../lib/db");
-const { command, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { readableFile } = await import("../lib/file-access");
-const { HTML_PREVIEW_CSP, htmlCharset, htmlPreviewResponse } = await import("../lib/html-preview");
-const { HTML_PREVIEW_LIMIT, htmlPreviewUrl, isHtmlName } = await import("../lib/html-files");
-const { htmlPreviewLimit, htmlPreviewScriptsAllowed, HTML_PREVIEW_SCRIPTS_CSP, HTML_PREVIEW_SCRIPTS_SANDBOX } = await import("../lib/html-preview");
-const { HttpError } = await import("../lib/auth");
+const { run, id } = await import("../modules/platform/db");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { readableFile } = await import("../modules/files/file-access");
+const { HTML_PREVIEW_CSP, htmlCharset, htmlPreviewResponse } = await import("../modules/viewers/html-preview");
+const { HTML_PREVIEW_LIMIT, htmlPreviewUrl, isHtmlName } = await import("../modules/viewers/html-files");
+const { htmlPreviewLimit, htmlPreviewScriptsAllowed, HTML_PREVIEW_SCRIPTS_CSP, HTML_PREVIEW_SCRIPTS_SANDBOX } = await import("../modules/viewers/html-preview");
+const { HttpError } = await import("../modules/auth/auth");
 const { contentSecurityPolicy } = await import("../proxy");
 
 async function user(name: string): Promise<Identity> {
@@ -132,7 +132,7 @@ test("scripts on request (?scripts=1): inline scripts only, nothing loaded, sand
   assert.deepEqual(HTML_PREVIEW_SCRIPTS_SANDBOX.split(/\s+/), ["allow-scripts"]);
   // The dialog's frame uses exactly that token list.
   const { readFileSync } = await import("node:fs");
-  const dialog = readFileSync(new URL("../components/html-viewer-dialog.tsx", import.meta.url), "utf8");
+  const dialog = readFileSync(new URL("../modules/viewers/ui/html-viewer-dialog.tsx", import.meta.url), "utf8");
   const sandboxes = [...new Set([...dialog.matchAll(/sandbox="([^"]*)"/g)].map((m) => m[1]))].sort();
   assert.deepEqual(sandboxes, ["", "allow-scripts"]);
   assert.doesNotMatch(dialog, /allow-(same-origin|top-navigation|popups|forms|modals)/);
@@ -230,7 +230,7 @@ test("published pages: the preview has the checks of the published file", async 
 });
 
 test("the document block survives cleaning and saving; only Flowplan files", async () => {
-  const { cleanHtml, htmlState, stateHtml } = await import("../lib/document-server");
+  const { cleanHtml, htmlState, stateHtml } = await import("../modules/documents/document-server");
   const fid = "0f5c6a1e-2b3c-4d5e-8f90-123456789abc";
   const block = `<div data-html-file="true" data-title="bericht.html" class="html-block"><a href="/api/files/${fid}">bericht.html</a></div>`;
   const clean = cleanHtml(`<p>Vorher</p>${block}<p>Nachher</p>`);

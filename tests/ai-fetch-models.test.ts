@@ -1,5 +1,5 @@
 // "Modelle abrufen" (#290): the models of a provider as typed in the
-// settings form (lib/ai/resolve.ts draftProviderConfig). Same reach as the
+// settings form (modules/ai/resolve.ts draftProviderConfig). Same reach as the
 // saved provider's test, the saved key only for the saved kind and address.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -16,12 +16,12 @@ delete process.env.FLOWPLAN_ENCRYPTION_KEY;
 delete process.env.FLOWPLAN_AI;
 delete process.env.FLOWPLAN_AI_PROVIDER;
 delete process.env.OLLAMA_URL;
-const { run, id } = await import("../lib/db");
-const { identityFromToken } = await import("../lib/auth");
-const { command } = await import("../lib/api");
-const { draftProviderConfig } = await import("../lib/ai/resolve");
-const { listModels } = await import("../lib/ai/providers");
-import type { Identity } from "../lib/types";
+const { run, id } = await import("../modules/platform/db");
+const { identityFromToken } = await import("../modules/auth/auth");
+const { command } = await import("../modules/platform/api");
+const { draftProviderConfig } = await import("../modules/ai/resolve");
+const { listModels } = await import("../modules/ai/providers");
+import type { Identity } from "../modules/shared/types";
 
 const ADMIN_KEY = "sk-admin-0123456789-SECRET-abcd";
 const USER_KEY = "sk-user-9876543210-PRIVATE-wxyz";

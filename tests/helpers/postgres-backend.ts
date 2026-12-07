@@ -1,7 +1,7 @@
 // The database backend of a test run, from the environment: SQLite (the
 // default, nothing to do) or, with DATABASE_URL=postgres://…, a schema of
 // its own in that database for this test process – created with every
-// table of lib/db-driver/postgres-schema.json, dropped when the process
+// table of modules/platform/db-driver/postgres-schema.json, dropped when the process
 // ends. Loaded by tests/helpers/cleanup.mjs before each test file:
 //
 //   DATABASE_URL=postgres://postgres@localhost:55432/flowplan_test pnpm test
@@ -10,8 +10,8 @@
 import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import pg from "pg";
-import { createPostgresDb } from "../../lib/db-driver/postgres";
-import { ensurePostgresSchema, type PgSchema } from "../../lib/db-driver/pg-schema";
+import { createPostgresDb } from "../../modules/platform/db-driver/postgres";
+import { ensurePostgresSchema, type PgSchema } from "../../modules/platform/db-driver/pg-schema";
 
 const SCHEMA_PREFIX = "flowplan_test_";
 const created: string[] = [];
@@ -23,7 +23,7 @@ export async function preparePostgres(url: string) {
   await admin.query(`CREATE SCHEMA ${schema}`);
   await admin.end();
   process.env.FLOWPLAN_PG_SCHEMA = schema;
-  const tables = JSON.parse(readFileSync(new URL("../../lib/db-driver/postgres-schema.json", import.meta.url), "utf8")) as PgSchema;
+  const tables = JSON.parse(readFileSync(new URL("../../modules/platform/db-driver/postgres-schema.json", import.meta.url), "utf8")) as PgSchema;
   const setup = createPostgresDb(url, { schema, max: 1 });
   await ensurePostgresSchema(setup, tables);
   await setup.close();

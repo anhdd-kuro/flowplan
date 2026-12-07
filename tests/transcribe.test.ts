@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 
-const { transcribe, transcriptionEnabled } = await import("../lib/transcribe");
+const { transcribe, transcriptionEnabled } = await import("../modules/transcription/transcribe");
 
 test("voice notes go to the configured Whisper service", async () => {
   delete process.env.WHISPER_URL;
@@ -38,7 +38,7 @@ test("voice notes go to the configured Whisper service", async () => {
 
 // ---- #225: timeouts, error details, the vocabulary ----
 
-const { transcribeTimeoutMs, whisperPrompt, TranscribeError, WHISPER_PROMPT_CHARS } = await import("../lib/transcribe");
+const { transcribeTimeoutMs, whisperPrompt, TranscribeError, WHISPER_PROMPT_CHARS } = await import("../modules/transcription/transcribe");
 
 test("the timeout is whole milliseconds, a minute per megabyte (3 min to 2 h), WHISPER_TIMEOUT_SECONDS overrides", () => {
   delete process.env.WHISPER_TIMEOUT_SECONDS;

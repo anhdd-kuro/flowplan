@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { sqliteOnly } from "./helpers/backend";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-indexes-383-"));
-const { db, SCHEMA_VERSION } = await import("../lib/db");
+const { db, SCHEMA_VERSION } = await import("../modules/platform/db");
 
 // Schema 106 (#383): indexes for the permission checks and the page tree.
 const plan = (sql: string) =>
@@ -18,7 +18,7 @@ test("schema 106 has the indexes", { skip: sqliteOnly }, () => {
 });
 
 test("the hot queries use them", { skip: sqliteOnly }, () => {
-  // The groups of a person in every grant check (lib/permissions.ts).
+  // The groups of a person in every grant check (modules/workspaces/permissions.ts).
   assert.match(
     plan(
       "SELECT role FROM grants WHERE resource_id=? AND resource_kind=? AND workspace_id=? AND (user_id=? OR group_id IN (SELECT group_id FROM group_members WHERE user_id=?))",
@@ -29,7 +29,7 @@ test("the hot queries use them", { skip: sqliteOnly }, () => {
   assert.match(plan("SELECT workspace_id,role FROM members WHERE user_id=?"), /USING (COVERING )?INDEX members_user/);
   // The pages below a page.
   assert.match(plan("SELECT id FROM pages WHERE parent_id=?"), /USING (COVERING )?INDEX pages_parent/);
-  // Records with their own access (lib/row-access.ts).
+  // Records with their own access (modules/databases/row-access.ts).
   assert.match(
     plan("SELECT id,access,created_by FROM rows WHERE page_id=? AND access<>'inherit' AND access='private'"),
     /USING INDEX rows_restricted/,

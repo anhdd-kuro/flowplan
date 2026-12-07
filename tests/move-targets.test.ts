@@ -1,4 +1,4 @@
-// The destinations of "Verschieben" (#929, lib/move-targets.ts): the tree,
+// The destinations of "Verschieben" (#929, modules/documents/move-targets.ts): the tree,
 // the search with its ranking and marks, and "Zuletzt benutzt".
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -15,7 +15,7 @@ import {
   searchMoveTargets,
   withDescendants,
   type MoveTarget,
-} from "../lib/move-targets";
+} from "../modules/documents/move-targets";
 
 const space = (id: string, name: string, parent_id: string | null = null, deleted_at: string | null = null) => ({ id, name, parent_id, deleted_at });
 let position = 0;

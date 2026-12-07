@@ -2,9 +2,9 @@
 // its first top-level rule, which records become which cards.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { deriveCards, htmlHasContent, splitCardHtml } from "../lib/study-content";
-import { studySettingsSchema } from "../lib/study-schema";
-import type { Field } from "../lib/types";
+import { deriveCards, htmlHasContent, splitCardHtml } from "../modules/study/study-content";
+import { studySettingsSchema } from "../modules/study/study-schema";
+import type { Field } from "../modules/shared/types";
 
 test("splitCardHtml: above and below the first top-level rule", () => {
   const html = "<p>Frage <em>1</em></p><hr><p>Antwort</p><hr><p>Mehr</p>";

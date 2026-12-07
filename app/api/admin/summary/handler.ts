@@ -1,13 +1,13 @@
 // Administration → landing page: the facts behind each tile
-// (lib/admin-summary.ts). Administrators in the browser only; API tokens
+// (modules/admin/admin-summary.ts). Administrators in the browser only; API tokens
 // never, as for the operations overview.
-import { serverError } from "@/lib/request-context";
-import { HttpError, requireUser } from "@/lib/auth";
-import { withRequestLocale } from "@/lib/content-locale";
-import { requireOpsAdmin } from "@/lib/admin-ops";
-import { adminSummaryFor } from "@/lib/admin-summary";
-import { updateStatus } from "@/lib/update-check";
-import { warmPushChecks } from "@/lib/push-status";
+import { serverError } from "@/modules/platform/request-context";
+import { HttpError, requireUser } from "@/modules/auth/auth";
+import { withRequestLocale } from "@/modules/i18n/content-locale";
+import { requireOpsAdmin } from "@/modules/admin/admin-ops";
+import { adminSummaryFor } from "@/modules/admin/admin-summary";
+import { updateStatus } from "@/modules/admin/update-check";
+import { warmPushChecks } from "@/modules/notifications/push-status";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 

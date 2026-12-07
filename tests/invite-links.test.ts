@@ -1,22 +1,22 @@
 // Invitation links for several people and direct adding of registered
-// accounts (#320, lib/invite-links.ts, member.invite in lib/api.ts).
+// accounts (#320, modules/workspaces/invite-links.ts, member.invite in modules/platform/api.ts).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-invite-links-"));
 process.env.APP_URL = "https://flowplan.example.test";
 delete process.env.FLOWPLAN_INVITE_LINKS;
-const { all, one, run, id } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command } = await import("../lib/api");
-const auth = await import("../lib/local-auth");
-const links = await import("../lib/invite-links");
-const { saveInstanceSettings, instanceSettings } = await import("../lib/instance-settings");
-const { securityWritesSettled } = await import("../lib/security-events");
-const { englishMessage } = await import("../lib/i18n-errors");
+const { all, one, run, id } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command } = await import("../modules/platform/api");
+const auth = await import("../modules/auth/local-auth");
+const links = await import("../modules/workspaces/invite-links");
+const { saveInstanceSettings, instanceSettings } = await import("../modules/admin/instance-settings");
+const { securityWritesSettled } = await import("../modules/auth/security-events");
+const { englishMessage } = await import("../modules/i18n/i18n-errors");
 
 // Everything written to the console while the tests run: no token in it.
 const logged: string[] = [];
@@ -213,7 +213,7 @@ test("direct add: a confirmed account becomes a member at once, with a notificat
   assert.equal(note.kind, "share");
   assert.equal(note.page_id, null);
   // Her bootstrap lists the workspace right away (the open app's refresh).
-  const { bootstrap } = await import("../lib/api");
+  const { bootstrap } = await import("../modules/platform/api");
   assert.ok((await bootstrap(vera, undefined)).workspaces.some((w) => w.id === wid));
   // An unconfirmed account and an unknown address keep the invitation –
   // and the inviter's answer is the same in all three cases.

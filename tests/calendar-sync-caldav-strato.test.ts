@@ -9,16 +9,16 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomBytes } from "node:crypto";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 import { CalDavMock } from "./caldav-server-mock";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-calendar-strato-"));
 process.env.APP_URL = "https://flowplan.test";
 process.env.FLOWPLAN_CALDAV_ALLOW_PRIVATE = "true";
-const { id, run, one } = await import("../lib/db");
-const { command, database, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const sync = await import("../lib/calendar-sync");
+const { id, run, one } = await import("../modules/platform/db");
+const { command, database, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const sync = await import("../modules/calendar/calendar-sync");
 
 sync.calendarSyncTesting({ sleep: async () => {} });
 

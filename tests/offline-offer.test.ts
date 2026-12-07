@@ -1,7 +1,7 @@
-// Offering offline use per device (#295, lib/offline-offer.ts).
+// Offering offline use per device (#295, modules/offline/offline-offer.ts).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { LATER_MS, offlineOfferPossible, parseOfferAnswer, shouldOfferOffline, type OfferFacts } from "../lib/offline-offer";
+import { LATER_MS, offlineOfferPossible, parseOfferAnswer, shouldOfferOffline, type OfferFacts } from "../modules/offline/offline-offer";
 
 const base: OfferFacts = { supported: true, nativeApp: false, guest: false, demo: false, enabled: false, stored: null, now: 1_000_000_000_000 };
 

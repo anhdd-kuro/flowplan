@@ -1,6 +1,6 @@
 /* Tags and properties of pages (issue #70): the bar under the title
-   (components/page-properties.tsx), the tag view (components/tag-view.tsx)
-   and Settings → Tags & Eigenschaften (components/settings/user/tags.tsx). */
+   (modules/documents/ui/page-properties.tsx), the tag view (modules/documents/ui/tag-view.tsx)
+   and Settings → Tags & Eigenschaften (modules/settings/ui/user/tags.tsx). */
 
 /* ---- Tag chips: nine colours, light and dark ---- */
 .page-tag {
@@ -379,7 +379,7 @@ button.page-tag:focus-visible,
 }
 
 /* ---- The properties of a database record, foldable (#186) ----
-   The same way as the bar above (components/record-properties-fold.tsx):
+   The same way as the bar above (modules/databases/ui/record-properties-fold.tsx):
    open, a labelled chevron above the list; folded, one line of chips and
    "+N Eigenschaften". The list stays in the page (no height, inert), so
    printing – and the print view of the iPhone app – shows it in full. */
@@ -803,7 +803,7 @@ button.page-tag:focus-visible,
   background: color-mix(in srgb, currentColor 15%, transparent);
 }
 
-/* ---- Search: finding a tag by typing (#328, components/tag-suggestions.tsx) ---- */
+/* ---- Search: finding a tag by typing (#328, modules/documents/ui/tag-suggestions.tsx) ---- */
 /* The tag filter looks like the select next to it (.search-filters). */
 .search-tag-filter {
   position: relative;

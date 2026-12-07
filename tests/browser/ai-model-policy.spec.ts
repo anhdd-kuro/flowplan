@@ -8,7 +8,7 @@ import { keepInstanceAi } from "./instance-ai";
 
 keepInstanceAi();
 
-// The AI model per person (lib/ai/model-policy.ts): the instance runs on
+// The AI model per person (modules/ai/model-policy.ts): the instance runs on
 // Haiku by default; an administrator gives one person Opus in that person's
 // details (Administration → Benutzer → KI). That person's request reaches
 // the provider with Opus, everyone else's with Haiku – against a mock

@@ -7,7 +7,7 @@ import { join } from "node:path";
 // administrator – where to raise it. The browser sends the upload with an
 // Idempotency-Key; the server refused it by its size before reading the
 // body and then read nothing more, so the upload stood still at about a
-// fifth for over a minute before the message appeared (lib/idempotency.ts
+// fifth for over a minute before the message appeared (modules/platform/idempotency.ts
 // now takes in and drops the rest). Desktop: the space's menu in the
 // sidebar uploads files as pages.
 test.beforeEach(({}, info) => test.skip(info.project.name !== "desktop", "The space's menu in the sidebar: desktop."));

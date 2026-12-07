@@ -1,10 +1,10 @@
 # End-to-end encrypted spaces – design
 
-Status: implemented (v1). Code: `lib/e2ee.ts` (cryptography, shared by browser
-and tests), `lib/e2ee-server.ts` (storage, access control, refusals),
-`components/e2ee-store.ts` (keys in the browser tab), `components/e2ee.tsx`
-(dialogs, page gate, members, settings), `components/encrypted-editor.tsx`
-(editor and sync), triggers in `lib/db.ts` (schema 55). Tests:
+Status: implemented (v1). Code: `modules/auth/e2ee.ts` (cryptography, shared by browser
+and tests), `modules/auth/e2ee-server.ts` (storage, access control, refusals),
+`modules/auth/ui/e2ee-store.ts` (keys in the browser tab), `modules/auth/ui/e2ee.tsx`
+(dialogs, page gate, members, settings), `modules/auth/ui/encrypted-editor.tsx`
+(editor and sync), triggers in `modules/platform/db.ts` (schema 55). Tests:
 `tests/e2ee.test.ts`, `tests/browser/e2ee.spec.ts`.
 
 Encrypted spaces are meant for journals, passwords and other sensitive
@@ -163,7 +163,7 @@ each member's public key.
 
 ## Emergency access (trusted contacts, #281)
 
-A holder can name trusted contacts (`lib/emergency-access.ts`) who may
+A holder can name trusted contacts (`modules/auth/emergency-access.ts`) who may
 read and export the holder's private spaces after a waiting period the
 holder can deny in. For encrypted spaces the server stays zero-knowledge:
 
@@ -187,7 +187,7 @@ holder can deny in. For encrypted spaces the server stays zero-knowledge:
   expired, feature on) and only to the contact, in a browser session (never
   an API token). The ciphertext comes from
   `GET /api/emergency/<link>/pages/<id>/log`; the contact's browser decrypts
-  it and builds the Markdown (`lib/e2ee-markdown.ts`).
+  it and builds the Markdown (`modules/auth/e2ee-markdown.ts`).
 - **Ending** an access after keys went out marks those spaces
   `rotate_pending`: the holder's browser makes a new key at the next visit
   (as after removing a member). What the contact read stays read; nothing
@@ -244,7 +244,7 @@ spaces until they are made to work without plaintext. Additionally:
   passphrase or recovery key alone) and a **Markdown export decrypted in
   the browser**.
 - **Search**: encrypted pages are neither indexed nor found.
-- **AI**: the central AI gate (`lib/ai/access.ts`) treats encrypted spaces
+- **AI**: the central AI gate (`modules/ai/access.ts`) treats encrypted spaces
   as blocked.
 - **Share links and publications**: refused; triggers block inserts.
 - **Webhooks**: payloads about encrypted pages carry ids only.
@@ -254,7 +254,7 @@ spaces until they are made to work without plaintext. Additionally:
 - **Uploads**: encrypted pages take only `purpose=e2ee` uploads that start
   with the `FPX1` header; image import from the web and voice
   transcription are refused.
-- **Triggers** (`lib/db.ts`): plaintext in `documents.html/state`,
+- **Triggers** (`modules/platform/db.ts`): plaintext in `documents.html/state`,
   `snapshots`, `comments`, `inline_threads`, `rows`, `share_links`,
   `publications`, a public token, a non-document page kind and moving a page
   across the encryption boundary all abort the write.

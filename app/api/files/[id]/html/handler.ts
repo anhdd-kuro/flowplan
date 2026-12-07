@@ -1,18 +1,18 @@
-// The preview of an uploaded HTML file (#398, lib/html-preview.ts): the
+// The preview of an uploaded HTML file (#398, modules/viewers/html-preview.ts): the
 // file's bytes as a sandboxed page for the viewer's <iframe sandbox="">.
-// The same checks as its download (GET /api/files/<id>, lib/file-access.ts).
+// The same checks as its download (GET /api/files/<id>, modules/files/file-access.ts).
 //   GET    the page (413 above 5 MB, 415 for a file that is no HTML)
 //   HEAD   the same without the body (the viewer asks first), and whether
 //          the person lets this file's scripts run whenever they open it
-//          (#425, X-Flowplan-Preview-Remembered, lib/html-scripts-trust.ts)
-import { serverError } from "@/lib/request-context";
+//          (#425, X-Flowplan-Preview-Remembered, modules/viewers/html-scripts-trust.ts)
+import { serverError } from "@/modules/platform/request-context";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { HttpError, requireUser } from "@/lib/auth";
-import { withRequestLocale } from "@/lib/content-locale";
-import { readableFile } from "@/lib/file-access";
-import { htmlPreviewResponse } from "@/lib/html-preview";
-import { htmlScriptsRemembered } from "@/lib/html-scripts-trust";
+import { HttpError, requireUser } from "@/modules/auth/auth";
+import { withRequestLocale } from "@/modules/i18n/content-locale";
+import { readableFile } from "@/modules/files/file-access";
+import { htmlPreviewResponse } from "@/modules/viewers/html-preview";
+import { htmlScriptsRemembered } from "@/modules/viewers/html-scripts-trust";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

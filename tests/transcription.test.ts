@@ -10,15 +10,15 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-transcripti
 process.env.APP_URL = "https://flowplan.example.test";
 process.env.FLOWPLAN_AI_REQUESTS_PER_HOUR = "100000";
 delete process.env.FLOWPLAN_AI;
-const { run, one, id } = await import("../lib/db");
-const { createWorkspace, createPage } = await import("../lib/seed");
-const { identityFromToken } = await import("../lib/auth");
-const { command } = await import("../lib/api");
-const { transcribe, parseTranscription, storeTranscribeChunk, finishTranscribeUpload, TRANSCRIBE_CHUNK_BYTES } = await import("../lib/transcribe");
-const { transcriptHtml, transcriptText, transcriptPassages, formatTimestamp } = await import("../lib/transcript");
-const { proposeActions, runActions } = await import("../lib/ai/actions");
+const { run, one, id } = await import("../modules/platform/db");
+const { createWorkspace, createPage } = await import("../modules/workspaces/seed");
+const { identityFromToken } = await import("../modules/auth/auth");
+const { command } = await import("../modules/platform/api");
+const { transcribe, parseTranscription, storeTranscribeChunk, finishTranscribeUpload, TRANSCRIBE_CHUNK_BYTES } = await import("../modules/transcription/transcribe");
+const { transcriptHtml, transcriptText, transcriptPassages, formatTimestamp } = await import("../modules/transcription/transcript");
+const { proposeActions, runActions } = await import("../modules/ai/actions");
 const { startOllamaMock } = await import("./helpers/ai-mock");
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 async function person(name: string): Promise<Identity> {
   const uid = id();

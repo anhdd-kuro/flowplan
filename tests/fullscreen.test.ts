@@ -2,7 +2,7 @@
 // nothing or throws, a refused promise, an element no longer in the document.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { enterFullscreen, exitAnyFullscreen, fullscreenElement, leaveFullscreen, requestFullscreen } from "../lib/fullscreen";
+import { enterFullscreen, exitAnyFullscreen, fullscreenElement, leaveFullscreen, requestFullscreen } from "../modules/shared/fullscreen";
 
 const element = (requestFullscreen: () => unknown, isConnected = true) => ({ isConnected, requestFullscreen }) as unknown as Element;
 

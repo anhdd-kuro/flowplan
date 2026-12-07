@@ -1,7 +1,7 @@
 // An example error for the error details of the monitoring
 // (#settings/instance/monitoring/errors): one group with a mapped and a
 // compiled frame, written straight into the database of the gallery's own
-// server, the way lib/error-details.ts stores it. Its times are real (the
+// server, the way modules/admin/error-details.ts stores it. Its times are real (the
 // server keeps 14 days), so the scenes that show it run in real time.
 import { DatabaseSync } from "node:sqlite";
 import { join } from "node:path";
@@ -18,7 +18,7 @@ export function seedErrorGroups(dataDir: string, now = Date.now()) {
     const hour = Math.floor(now / 3_600_000) * 3_600_000;
     const five = Math.floor(now / 300_000) * 300_000;
     const frames = [
-      { fn: "loadPage", file: "lib/api.ts", line: 412, column: 9, mapped: true },
+      { fn: "loadPage", file: "modules/platform/api.ts", line: 412, column: 9, mapped: true },
       { fn: "Zt", file: ".next/server/chunks/ssr/[root-of-the-server]__0a1b2c._.js", line: 1, column: 48211, mapped: false },
     ];
     const occurrences = [3, 2, 1].map((h) => ({ at: now - h * 3_600_000, requestId: `Gal${h}lery0Req1`, status: 500, method: "POST", node: "", version: "0.12.1", role: "member", message: "Cannot read properties of undefined (reading 'title')" }));

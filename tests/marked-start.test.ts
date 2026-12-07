@@ -1,10 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { Marked, type TokenizerAndRendererExtension } from "marked";
-import { inlineStart } from "../lib/marked-start";
-import { markdownToRawHtml } from "../lib/markdown-html";
+import { inlineStart } from "../modules/import-export/marked-start";
+import { markdownToRawHtml } from "../modules/import-export/markdown-html";
 
-// Extensions shaped like those of lib/markdown-html.ts, with start() either
+// Extensions shaped like those of modules/import-export/markdown-html.ts, with start() either
 // searching all of the rest or only the window inlineStart() reads.
 function extensions(windowed: boolean): TokenizerAndRendererExtension[] {
   const start = (pattern: RegExp | string, longest: number) => (src: string) => {

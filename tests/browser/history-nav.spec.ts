@@ -4,7 +4,7 @@ import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { join } from "node:path";
 import { mkdirSync } from "node:fs";
 
-// Back and forward at the top left (#125, lib/history-nav.ts): A → B → C,
+// Back and forward at the top left (#125, modules/app-shell/history-nav.ts): A → B → C,
 // back twice with the arrow, forward, the disabled ends, ⌘[ / Alt+← (not
 // while typing), the list of a right click, the browser's own back in step
 // with the arrows, a dialog adds no step, a record does and closing it

@@ -1,6 +1,6 @@
 import { test, expect, type CDPSession, type Page } from "@playwright/test";
 
-// The touch shield of a drawing block (#311, components/ink/touch-shield.tsx):
+// The touch shield of a drawing block (#311, modules/notebooks/ui/ink/touch-shield.tsx):
 // on an iPad the hand rests beside the block while the pen draws. Entered by
 // pen or finger, everything outside the block swallows touches – no taps on
 // the top bar or sidebar, no scrolling – until Done (the toolbar's, the
@@ -299,9 +299,9 @@ test("a new drawing block starts drawing without a caret in the text; afterwards
   await expect(first).toHaveText(/Oben weiter/);
   // A finger on the canvas of the inactive block is not cancelled (it scrolls)
   // – once the pen is away: until PALM_MS after its last stroke a finger
-  // counts as the palm holding it (lib/stylus.ts), and against the
+  // counts as the palm holding it (modules/notebooks/stylus.ts), and against the
   // production build the steps since the stroke take less than that.
-  const { PALM_MS } = await import("../../lib/stylus");
+  const { PALM_MS } = await import("../../modules/notebooks/stylus");
   await page.waitForTimeout(PALM_MS);
   expect(await touchCancelled(page, "direct")).toBe(false);
   // Neither is the Pencil's (#322): on a block that is not being drawn on,
@@ -435,7 +435,7 @@ test("the hovering pen: controls light up, a dot shows where it draws, a pen tap
   await pointer(page, ".ink-block .ink-block-surface", "pointerleave", { pointerType: "pen" });
   await expect(dot).not.toHaveClass(/is-shown/);
   // The eraser's ring is as wide as what it erases: the whole-stroke
-  // eraser's radius of 6 screen pixels (lib/ink/eraser.ts).
+  // eraser's radius of 6 screen pixels (modules/notebooks/ink/eraser.ts).
   await tools.getByRole("radio", { name: "Radierer" }).click();
   await pointer(page, ".ink-block .ink-layer", "pointermove", { pointerType: "pen", dx: 170, dy: 80 });
   await expect(dot).toHaveClass(/is-shown/);
@@ -712,7 +712,7 @@ test("the first new drawing block shows the height tip at its top, once", async 
 
   // On a device that has not seen it yet, a tap dismisses it at once
   // (the block keeps drawing, the tap draws nothing).
-  const { HEIGHT_TIP_KEY } = await import("../../lib/draw-block-actions");
+  const { HEIGHT_TIP_KEY } = await import("../../modules/notebooks/draw-block-actions");
   await page.evaluate((key) => localStorage.removeItem(key), HEIGHT_TIP_KEY);
   const third = await insert();
   const again = third.locator(".ink-block-tip");

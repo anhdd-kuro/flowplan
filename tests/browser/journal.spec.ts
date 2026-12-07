@@ -39,7 +39,7 @@ test("a journal creates today's page, carries open tasks over and lists past day
   });
   const read = async (id: string) =>
     (await page.request.get(`/api/pages/${id}`)).json();
-  const { htmlState } = await import("../../lib/document-server");
+  const { htmlState } = await import("../../modules/documents/document-server");
   await command({
     action: "document.sync",
     workspaceId: boot.workspace.id,

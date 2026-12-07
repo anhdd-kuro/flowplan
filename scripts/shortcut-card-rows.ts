@@ -1,14 +1,14 @@
-// The records of the template "Flowplan-Tastenkürzel" (lib/template-catalog.ts
+// The records of the template "Flowplan-Tastenkürzel" (modules/templates/template-catalog.ts
 // key "shortcuts", docs/specs/flashcards.md §8.5), made from the keymap: the
-// changeable actions with their default combinations (lib/keymap.ts) and the
+// changeable actions with their default combinations (modules/app-shell/keymap.ts) and the
 // fixed shortcuts of the editor, the flashcard session and presentations,
-// named as the overview names them (components/keyboard-shortcuts.tsx), each
+// named as the overview names them (modules/app-shell/ui/keyboard-shortcuts.tsx), each
 // with its keys on the Mac and on Windows and Linux. The catalog is plain
 // data, so ./shortcut-cards.mjs writes these rows into
-// lib/template-shortcut-cards.ts; tests/study-templates.test.ts fails when
+// modules/templates/template-shortcut-cards.ts; tests/study-templates.test.ts fails when
 // the checked-in rows no longer match the keymap.
-import { DEFAULT_KEYMAP, SHORTCUT_ACTIONS, formatCombo } from "../lib/keymap";
-import { actionLabel, fixedShortcutGroups } from "../components/keyboard-shortcuts";
+import { DEFAULT_KEYMAP, SHORTCUT_ACTIONS, formatCombo } from "../modules/app-shell/keymap";
+import { actionLabel, fixedShortcutGroups } from "../modules/app-shell/ui/keyboard-shortcuts";
 
 type T = (de: string, en: string) => string;
 export type ShortcutCardRow = { cells: { title: string; mac: string; pc: string; area: string } };
@@ -56,7 +56,7 @@ export function shortcutCardsModule() {
     en = shortcutCardRows((_d, e) => e);
   return `// Written by scripts/shortcut-cards.mjs (pnpm run shortcut-cards) from the
 // keymap (scripts/shortcut-card-rows.ts) – do not edit by hand. The records of
-// the template "Flowplan-Tastenkürzel" (lib/template-rows.ts).
+// the template "Flowplan-Tastenkürzel" (modules/templates/template-rows.ts).
 import type { CatalogRow } from "./template-catalog";
 
 export const shortcutCards: { de: CatalogRow[]; en: CatalogRow[] } = ${JSON.stringify({ de, en }, null, 2)};

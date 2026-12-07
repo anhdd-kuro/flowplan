@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity, Row } from "../lib/types";
+import type { Identity, Row } from "../modules/shared/types";
 import {
   applyQueue,
   mergeChange,
@@ -11,7 +11,7 @@ import {
   withoutConflict,
   type Conflict,
   type QueuedChange,
-} from "../lib/offline-queue";
+} from "../modules/offline/offline-queue";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(
   join(tmpdir(), "flowplan-offline-queue-"),
 );
@@ -125,9 +125,9 @@ test("changes merge with foreign edits of other fields and report conflicts", ()
 });
 
 test("records created offline keep their id and repeats are harmless", async () => {
-  const { id, run, one } = await import("../lib/db");
-  const { command, bootstrap } = await import("../lib/api");
-  const { createWorkspace } = await import("../lib/seed");
+  const { id, run, one } = await import("../modules/platform/db");
+  const { command, bootstrap } = await import("../modules/platform/api");
+  const { createWorkspace } = await import("../modules/workspaces/seed");
   const uid = id();
   await run(
     "INSERT INTO users(id,subject,name,email) VALUES(?,?,?,?)",

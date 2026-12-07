@@ -4,17 +4,17 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
-import type { Field, Identity } from "../lib/types";
+import type { Field, Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-capture-"));
 process.env.FLOWPLAN_OCR = "0";
-const { id, one, all, run } = await import("../lib/db");
-const { command, bootstrap, database } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { registerMobileDevice } = await import("../lib/mobile-devices");
-const { withContentLocale } = await import("../lib/content-locale");
-const W = await import("../lib/mobile-widgets");
-const C = await import("../lib/mobile-capture");
+const { id, one, all, run } = await import("../modules/platform/db");
+const { command, bootstrap, database } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { registerMobileDevice } = await import("../modules/mobile/mobile-devices");
+const { withContentLocale } = await import("../modules/i18n/content-locale");
+const W = await import("../modules/mobile/mobile-widgets");
+const C = await import("../modules/mobile/mobile-capture");
 const route = await import("../app/api/mobile/capture/[action]/handler");
 
 async function account(name: string) {

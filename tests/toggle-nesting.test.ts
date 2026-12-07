@@ -26,11 +26,11 @@ after(async () => {
   await win.happyDOM.close();
 });
 
-const { documentExtensions, documentSchema } = await import("../lib/document-schema");
-const { nestSelection, nestBlocks, nestToggle } = await import("../lib/toggle-nesting");
-const { toggleBlocksPlugin, toggleKey, isToggleClosed } = await import("../lib/toggle-view");
-const { htmlToMarkdown } = await import("../lib/markdown");
-const { markdownToHtml } = await import("../lib/markdown-import");
+const { documentExtensions, documentSchema } = await import("../modules/documents/document-schema");
+const { nestSelection, nestBlocks, nestToggle } = await import("../modules/documents/toggle-nesting");
+const { toggleBlocksPlugin, toggleKey, isToggleClosed } = await import("../modules/documents/toggle-view");
+const { htmlToMarkdown } = await import("../modules/import-export/markdown");
+const { markdownToHtml } = await import("../modules/import-export/markdown-import");
 
 const schema = documentSchema();
 const p = (text: string, attrs: Record<string, unknown> | null = null) => schema.nodes.paragraph.create(attrs, text ? schema.text(text) : undefined);

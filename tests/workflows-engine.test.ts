@@ -10,19 +10,19 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Field, Identity } from "../lib/types";
+import type { Field, Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-workflows-"));
-const { id, run, one, all, transaction } = await import("../lib/db");
-const { command, database, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { drainWorkflows, claimSteps, sweepLeases } = await import("../lib/workflows/queue");
-const { executeStep } = await import("../lib/workflows/engine");
-const { workflowGet } = await import("../lib/workflows/commands");
-const { triggerLookups } = await import("../lib/workflows/events");
-const { processWorkflowSchedules } = await import("../lib/workflows/schedules");
-const { workflowRetention } = await import("../lib/workflows/retention");
-const { withReadMemo } = await import("../lib/read-memo");
+const { id, run, one, all, transaction } = await import("../modules/platform/db");
+const { command, database, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { drainWorkflows, claimSteps, sweepLeases } = await import("../modules/workflows/queue");
+const { executeStep } = await import("../modules/workflows/engine");
+const { workflowGet } = await import("../modules/workflows/commands");
+const { triggerLookups } = await import("../modules/workflows/events");
+const { processWorkflowSchedules } = await import("../modules/workflows/schedules");
+const { workflowRetention } = await import("../modules/workflows/retention");
+const { withReadMemo } = await import("../modules/platform/read-memo");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();
@@ -208,7 +208,7 @@ test("pause holds open runs, activating continues them on their version; cancell
   await assert.rejects(act({ action: "workflow.run", pageId, inputs: { Name: "x" } }, viewer), /Keine Berechtigung/);
   await act({ action: "workflow.run", pageId, inputs: { Name: "Held one" } }, editor);
   // Dispatch only (the step stays queued), then pause.
-  const { dispatchEvents } = await import("../lib/workflows/events");
+  const { dispatchEvents } = await import("../modules/workflows/events");
   await dispatchEvents();
   const [r] = await runsOf(pageId);
   assert.ok(r);
@@ -404,7 +404,7 @@ test("page changes are debounced: a title trigger gets one event 10 seconds afte
 });
 
 test("page changes: content waits 2 minutes, one run per burst and trigger, the wait is set per trigger (#829)", async () => {
-  const { pageChangedEvent } = await import("../lib/workflows/hooks");
+  const { pageChangedEvent } = await import("../modules/workflows/hooks");
   const flow = async (title: string, config: Record<string, unknown>) => {
     const trigger = node("trigger.page.changed", { scope: { kind: "workspace" }, ...config });
     const notify = node("notify.person", { to: [owner.id], message: `${title}: {{${trigger.id}.changes}}`, channels: ["inbox"] });
@@ -507,7 +507,7 @@ test("a lost lease cannot commit: the second worker's result counts, effects exa
   const create = node("action.record.create", { database: dbId, values: { title: "Fenced" } });
   const { pageId } = await workflow("Fence", chain(trigger, create));
   await act({ action: "workflow.run", pageId });
-  const { dispatchEvents } = await import("../lib/workflows/events");
+  const { dispatchEvents } = await import("../modules/workflows/events");
   await dispatchEvents();
   const [first] = await claimSteps(1);
   assert.ok(first);
@@ -550,7 +550,7 @@ test("retention removes finished runs after the period, keeps open ones", async 
 });
 
 test("archives carry draft and versions (imported paused), never runs; exports and snapshots", async () => {
-  const { exportArchive, importArchive } = await import("../lib/archive");
+  const { exportArchive, importArchive } = await import("../modules/import-export/archive");
   const trigger = node("trigger.record.created", { database: dbId });
   const set = node("logic.set", { values: [{ name: "x", value: "1" }] }, "Archived set");
   const { pageId } = await workflow("Archived", chain(trigger, set));
@@ -575,7 +575,7 @@ test("archives carry draft and versions (imported paused), never runs; exports a
   await act({ action: "snapshot.restore", pageId, snapshotId: snap });
   assert.equal((await get(`workflows/${pageId}`)).draft.graph.nodes.length, 2);
   // Search finds it by its node labels; the Markdown export lists them.
-  const { exportMarkdown } = await import("../lib/markdown-export");
+  const { exportMarkdown } = await import("../modules/import-export/markdown-export");
   const md = await exportMarkdown(owner, { pageId, format: "markdown", includeSubpages: false });
   assert.match(Buffer.from(md.bytes as Uint8Array).toString("utf8"), /- Archived set/);
   await act({ action: "workflow.pause", pageId });

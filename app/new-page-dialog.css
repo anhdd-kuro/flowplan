@@ -1,4 +1,4 @@
-/* "Neue Seite" (components/new-page-dialog.tsx): the name on top, the kinds of
+/* "Neue Seite" (modules/documents/ui/new-page-dialog.tsx): the name on top, the kinds of
    page as compact tiles, one line about the chosen one, its options in place
    and the space as a row. The buttons stick to the bottom edge; on phones the
    sheet ends at the on-screen keyboard and its middle scrolls. Only the
@@ -400,7 +400,7 @@
   html.keyboard-docked .np-prop :is(input, .fp-select) {
     scroll-margin-block: 12px 84px;
   }
-  /* The on-screen keyboard is open (useSoftKeyboard, components/mobile-tab-
+  /* The on-screen keyboard is open (useSoftKeyboard, modules/app-shell/ui/mobile-tab-
      bar.tsx): the sheet ends right at the keyboard and is as high as its
      content, at most up to just below the status bar; then its middle
      scrolls and the buttons stay right above the keyboard. Placed from the
@@ -410,7 +410,7 @@
      --keyboard-visible-top (what iOS moved it down the page) to
      --keyboard-visible-end – a top limit from 0 put the heading and the name
      above the screen and left a gap above the buttons. --np-height is the
-     sheet's own height (components/new-page-dialog.tsx). */
+     sheet's own height (modules/documents/ui/new-page-dialog.tsx). */
   html.keyboard-docked .modal.modal-sheet.np-dialog {
     --np-top-min: calc(var(--keyboard-visible-top, 0px) + var(--safe-top, 0px) + 12px);
     top: max(var(--np-top-min), calc(var(--keyboard-visible-end) - var(--np-height, 100lvh)));
@@ -433,7 +433,7 @@
 /* Beside phones the box keeps its top edge (#329): centred, it moved up
    and down by half of every line that came or went while typing – the
    "Ähnliche Einträge" hint, a message, a kind's options. The library's own
-   dialog (components/library-create-dialog.tsx) does the same. */
+   dialog (modules/documents/ui/library-create-dialog.tsx) does the same. */
 @media (min-width: 601px) {
   .modal.np-dialog,
   .modal.library-create {

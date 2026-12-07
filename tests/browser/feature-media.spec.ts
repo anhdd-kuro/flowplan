@@ -4,7 +4,7 @@ import { DatabaseSync } from "node:sqlite";
 import { join } from "node:path";
 
 // #837: the pictures on the cards of Settings → Funktionen
-// (components/feature-cards.tsx, FeatureMediaSlot; files from
+// (modules/feature-modules/ui/feature-cards.tsx, FeatureMediaSlot; files from
 // `pnpm run feature-media` in public/features/).
 //
 // Test plan

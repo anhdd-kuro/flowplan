@@ -1,4 +1,4 @@
-// Litestream's memory (lib/litestream-memory.ts, issue #335): its PID from
+// Litestream's memory (modules/admin/litestream-memory.ts, issue #335): its PID from
 // the entrypoint's hint or /proc/*/comm, VmRSS from /proc/<pid>/status, the
 // threshold max(512 MiB, 25 % of the container's or host's memory) and the
 // rule "above the threshold and still climbing over 10 samples". Only fake
@@ -14,7 +14,7 @@ import {
   processRss,
   currentThreshold,
   type MemorySample,
-} from "../lib/litestream-memory";
+} from "../modules/admin/litestream-memory";
 import { fakeProc } from "./helpers/fake-proc";
 
 const MiB = 1024 * 1024;

@@ -1,4 +1,4 @@
-// Contacts from the LDAP directory (lib/contacts-ldap.ts) against an
+// Contacts from the LDAP directory (modules/contacts/contacts-ldap.ts) against an
 // in-process fake directory (tests/helpers/fake-ldap.ts): browsing units,
 // importing, the one-way sync, read-only synced properties, entries that
 // left the directory, renames, limits and timeouts.
@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 import { startFakeLdap, type FakeEntry } from "./helpers/fake-ldap";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-contacts-ldap-"));
@@ -52,10 +52,10 @@ process.env.LDAP_BIND_PASSWORD = "service-pw";
 process.env.LDAP_CONTACTS_BASE_DN = PEOPLE;
 process.env.LDAP_TIMEOUT_MS = "5000";
 
-const { id, run, one, all } = await import("../lib/db");
-const { command, bootstrap, pageData, database } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const ldapContacts = await import("../lib/contacts-ldap");
+const { id, run, one, all } = await import("../modules/platform/db");
+const { command, bootstrap, pageData, database } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const ldapContacts = await import("../modules/contacts/contacts-ldap");
 const { browseUnits, listPeople, importContacts, syncContactsNow, syncContactsSource, saveContactsLdapSettings, contactsLdapStatus, contactsSourceStatus, unsubscribeUnit } = ldapContacts;
 
 async function user(name: string, isAdmin = false): Promise<Identity> {

@@ -5,10 +5,10 @@ import { generateJSON } from "@tiptap/html/server";
 import { EditorState } from "@tiptap/pm/state";
 import * as Y from "yjs";
 import { prosemirrorJSONToYDoc } from "y-prosemirror";
-const { htmlState, stateHtml, cleanHtml } = await import("../lib/document-server");
-const { documentExtensions, documentSchema } = await import("../lib/document-schema");
-const { htmlToMarkdown } = await import("../lib/markdown");
-const { strongDirection, autoDirections, setBlockDirection, applyTextDirections } = await import("../lib/text-direction");
+const { htmlState, stateHtml, cleanHtml } = await import("../modules/documents/document-server");
+const { documentExtensions, documentSchema } = await import("../modules/documents/document-schema");
+const { htmlToMarkdown } = await import("../modules/import-export/markdown");
+const { strongDirection, autoDirections, setBlockDirection, applyTextDirections } = await import("../modules/documents/text-direction");
 
 const canonical = (html: string) => {
   const doc = new Y.Doc();

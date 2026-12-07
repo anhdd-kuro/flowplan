@@ -1,8 +1,8 @@
-// Administration → Push-Benachrichtigungen (lib/push-status.ts,
+// Administration → Push-Benachrichtigungen (modules/notifications/push-status.ts,
 // app/api/admin/push): the relay's configuration with every reason it is
 // off, the live checks against local servers (reachable, unreachable,
 // timeout, redirect refused, too large, wrong document), the minute cache,
-// the delivery counters (lib/metrics.ts, schema 64) and that no token, key
+// the delivery counters (modules/admin/metrics.ts, schema 64) and that no token, key
 // or secret is ever part of the answer.
 import { test, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
@@ -11,7 +11,7 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createECDH, generateKeyPairSync, randomBytes, randomUUID } from "node:crypto";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-push-status-"));
 delete process.env.PUSH_RELAY;
@@ -63,14 +63,14 @@ function configure(env: { PUSH_RELAY?: string; PUSH_RELAY_URL?: string; APP_URL?
 }
 configure({ PUSH_RELAY_URL: RELAY, APP_URL: INSTANCE });
 
-const { one, run, id } = await import("../lib/db");
-const status = await import("../lib/push-status");
+const { one, run, id } = await import("../modules/platform/db");
+const status = await import("../modules/notifications/push-status");
 const { pushStatus, pushStatusFor, pushSummary, resetPushProbes, checkRelayHealth, checkWellKnown, relaySetup, PROBE_MAX_AGE_MS } = status;
-const { pushIdentityDocument, rotatePushIdentity } = await import("../lib/push-identity");
-const { sendBatched, DEFAULT_PUSH_RELAY } = await import("../lib/push-relay");
-const metrics = await import("../lib/metrics");
-const { flushPushQueue, subscribePush } = await import("../lib/push");
-const { registerMobileDevice } = await import("../lib/mobile-devices");
+const { pushIdentityDocument, rotatePushIdentity } = await import("../modules/notifications/push-identity");
+const { sendBatched, DEFAULT_PUSH_RELAY } = await import("../modules/notifications/push-relay");
+const metrics = await import("../modules/admin/metrics");
+const { flushPushQueue, subscribePush } = await import("../modules/notifications/push");
+const { registerMobileDevice } = await import("../modules/mobile/mobile-devices");
 
 async function account(name: string, groups: string[] = []) {
   const uid = id(),
@@ -289,7 +289,7 @@ test("no token, key or secret in the answer", async () => {
     assert.equal(s.devices.web, 1);
     assert.equal(s.web.vapid, "env");
     const text = JSON.stringify(s) + JSON.stringify(await pushSummary());
-    const keyRows = await (await import("../lib/db")).all<{ public_key: string; private_key: string }>("SELECT public_key,private_key FROM push_identity_keys");
+    const keyRows = await (await import("../modules/platform/db")).all<{ public_key: string; private_key: string }>("SELECT public_key,private_key FROM push_identity_keys");
     const sealed = (await one<{ relay_token: string; public_key: string }>("SELECT relay_token,public_key FROM mobile_push_relay"))!;
     for (const secret of [relayToken, sealed.relay_token, publicKey, endpoint, p256dh, "private-vapid-secret-for-the-test", "BPublicVapidKeyForTheTest", ...keyRows.flatMap((k) => [k.private_key, k.public_key])])
       assert.ok(!text.includes(secret), "nothing secret or device-specific");
@@ -348,7 +348,7 @@ test("delivery counters: per hour, channel and result, written to metrics_push; 
   assert.equal(d.hourly.length, 24);
   assert.equal(d.hourly.at(-1)?.ok, 2);
   assert.equal(d.hourly.at(-1)?.failed, 2, "gone is no failure");
-  const rows = await (await import("../lib/db")).all<{ channel: string; result: string; count: number }>("SELECT channel,result,count FROM metrics_push ORDER BY result");
+  const rows = await (await import("../modules/platform/db")).all<{ channel: string; result: string; count: number }>("SELECT channel,result,count FROM metrics_push ORDER BY result");
   assert.deepEqual(
     rows.map((r) => `${r.channel}:${r.result}:${r.count}`),
     ["relay:error:2", "relay:gone:1", "relay:ok:2"],
@@ -367,7 +367,7 @@ test("delivery counters: per hour, channel and result, written to metrics_push; 
     gone = await sub("fcm.googleapis.com");
   const nid = id();
   await run("INSERT INTO notifications(id,user_id,body) VALUES(?,?,?)", nid, user.id, "Counted");
-  const subs = await (await import("../lib/db")).all<{ id: string }>("SELECT id FROM push_subscriptions WHERE user_id=?", user.id);
+  const subs = await (await import("../modules/platform/db")).all<{ id: string }>("SELECT id FROM push_subscriptions WHERE user_id=?", user.id);
   for (const s of subs) if (!(await one("SELECT 1 FROM push_deliveries WHERE notification_id=? AND subscription_id=?", nid, s.id))) await run("INSERT INTO push_deliveries(notification_id,subscription_id) VALUES(?,?)", nid, s.id);
   await flushPushQueue(async (s) => {
     if (s.endpoint === gone) throw Object.assign(new Error("gone"), { statusCode: 410 });

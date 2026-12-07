@@ -7,7 +7,7 @@
 // relearning step. Seeded: the same seed gives the same log.
 import type { Grade } from "ts-fsrs";
 import { FSRS6Algorithm, FSRS6_MODEL_BOUNDS, clipFSRS6Parameters } from "ts-fsrs/models/fsrs-6";
-import { seeded, type TrainingCard } from "../../lib/fsrs/optimize";
+import { seeded, type TrainingCard } from "../../modules/study/fsrs/optimize";
 
 export const TRUE_WEIGHTS = [0.5, 2.0, 4.5, 20, 5.8, 1.2, 2.2, 0.02, 1.4, 0.25, 1.1, 1.8, 0.1, 0.35, 1.9, 0.4, 2.4, 0.6, 0.2, 0.1, 0.3];
 

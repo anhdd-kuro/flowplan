@@ -1,8 +1,8 @@
 import { test, expect, type Locator, type Page } from "@playwright/test";
 import { join } from "node:path";
 
-// #652: the split view's right frame (components/split-pane.tsx) frames a
-// page as the main frame does (components/page-chrome.tsx) – the title in
+// #652: the split view's right frame (modules/app-shell/ui/split-pane.tsx) frames a
+// page as the main frame does (modules/documents/ui/page-chrome.tsx) – the title in
 // the same size and weight, the tags and properties, the related pages,
 // the sub-pages with "Unterseite hinzufügen" – for a database and for a
 // document, also when the same page is open in both frames. Both frames

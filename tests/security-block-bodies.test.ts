@@ -10,9 +10,9 @@ import { join } from "node:path";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-block-bodies-"));
 process.env.FLOWPLAN_TRUSTED_PROXIES = "1";
 process.env.APP_URL = "https://flowplan.example.test";
-const { run, id } = await import("../lib/db");
-const events = await import("../lib/security-events");
-const { sessionIdentityFromRequest } = await import("../lib/auth");
+const { run, id } = await import("../modules/platform/db");
+const events = await import("../modules/auth/security-events");
+const { sessionIdentityFromRequest } = await import("../modules/auth/auth");
 const route = await import("../app/api/[...path]/route");
 
 const BLOCKED = "203.0.113.7";

@@ -1,14 +1,14 @@
-// Time reports (lib/time-reports.ts): GET the report of a database (`page`)
+// Time reports (modules/timetracking/time-reports.ts): GET the report of a database (`page`)
 // or a workspace (`workspace`) as JSON or CSV; POST changes the billing
 // status of entries and the hourly rates of a workspace.
-import { readJsonLimited } from "@/lib/request-body";
-import { serverError } from "@/lib/request-context";
+import { readJsonLimited } from "@/modules/platform/request-body";
+import { serverError } from "@/modules/platform/request-context";
 import { z } from "zod";
-import { checkOrigin, HttpError, requireUser } from "@/lib/auth";
-import { withRequestLocale } from "@/lib/content-locale";
-import { requireModule } from "@/lib/instance-modules";
-import { withIdempotency } from "@/lib/idempotency";
-import { setBilling, setCurrency, setRate, timeReportCsv, timeReportData } from "@/lib/time-reports";
+import { checkOrigin, HttpError, requireUser } from "@/modules/auth/auth";
+import { withRequestLocale } from "@/modules/i18n/content-locale";
+import { requireModule } from "@/modules/feature-modules/instance-modules";
+import { withIdempotency } from "@/modules/platform/idempotency";
+import { setBilling, setCurrency, setRate, timeReportCsv, timeReportData } from "@/modules/timetracking/time-reports";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 

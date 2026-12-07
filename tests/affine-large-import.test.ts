@@ -9,14 +9,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setFlagsFromString } from "node:v8";
 import { runInNewContext } from "node:vm";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-affine-large-test-"));
-const { id, run } = await import("../lib/db");
-const { htmlState, htmlJson, jsonHtml } = await import("../lib/document-server");
-const { launchJob, jobOutcome, runningJob } = await import("../lib/background-jobs");
-const { requireAffineMemory, AFFINE_MEMORY_FACTOR } = await import("../lib/importers/affine-read");
-const { HttpError } = await import("../lib/auth");
-const { englishMessage } = await import("../lib/i18n-errors");
+const { id, run } = await import("../modules/platform/db");
+const { htmlState, htmlJson, jsonHtml } = await import("../modules/documents/document-server");
+const { launchJob, jobOutcome, runningJob } = await import("../modules/platform/background-jobs");
+const { requireAffineMemory, AFFINE_MEMORY_FACTOR } = await import("../modules/import-export/importers/affine-read");
+const { HttpError } = await import("../modules/auth/auth");
+const { englishMessage } = await import("../modules/i18n/i18n-errors");
 const { largeAffine } = await import("./helpers/affine-large-run");
 
 setFlagsFromString("--expose-gc");
@@ -52,7 +52,7 @@ test("a large workspace file: imported in the background within a small heap, an
     // Before #163 this import needed well over 300 MB of heap (every page's
     // DOM stayed until the end of the transaction) and the process died.
     // The language catalogues (about 20 MB each for fr, zh and ru) load
-    // only when a text needs them (lib/i18n-catalogs-server.ts), so they
+    // only when a text needs them (modules/i18n/i18n-catalogs-server.ts), so they
     // are not part of this heap.
     const child = spawnSync(
       process.execPath,

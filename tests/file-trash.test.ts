@@ -7,7 +7,7 @@ import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as Y from "yjs";
-import type { Identity, Page } from "../lib/types";
+import type { Identity, Page } from "../modules/shared/types";
 
 // A minimal S3 stand-in (path-style objects in memory), as in storage.test.ts.
 const objects = new Map<string, Buffer>();
@@ -45,17 +45,17 @@ process.env.S3_BUCKET = "bucket";
 process.env.S3_ACCESS_KEY_ID = "key";
 process.env.S3_SECRET_ACCESS_KEY = "secret";
 
-const { all, one, run, id, daysAgoText } = await import("../lib/db");
-const { command, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { mediaLibrary } = await import("../lib/media-library");
-const { listFileTrash } = await import("../lib/file-trash");
-const { trashCounts, expireTrash } = await import("../lib/trash");
-const { readableFileIds } = await import("../lib/image-placeholders");
-const { processSearchIndex } = await import("../lib/search-index");
-const { pageFiles } = await import("../lib/page-covers");
-const { hiddenFileIds } = await import("../lib/row-files");
-const { saveInstanceSettings } = await import("../lib/instance-settings");
+const { all, one, run, id, daysAgoText } = await import("../modules/platform/db");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { mediaLibrary } = await import("../modules/files/media-library");
+const { listFileTrash } = await import("../modules/files/file-trash");
+const { trashCounts, expireTrash } = await import("../modules/documents/trash");
+const { readableFileIds } = await import("../modules/files/image-placeholders");
+const { processSearchIndex } = await import("../modules/search/search-index");
+const { pageFiles } = await import("../modules/documents/page-covers");
+const { hiddenFileIds } = await import("../modules/databases/row-files");
+const { saveInstanceSettings } = await import("../modules/admin/instance-settings");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();
@@ -158,7 +158,7 @@ test("deleting for good removes the upload, the bucket copy and everything deriv
     assert.equal(await one(`SELECT 1 FROM ${table} WHERE file_id=?`, fid), undefined, table);
   assert.equal(await one("SELECT 1 FROM search_index WHERE row_id=?", `f:${fid}`), undefined);
   assert.equal(await one("SELECT 1 FROM pending_file_deletions WHERE id=?", fid), undefined);
-  // The bucket copy leaves uploads/ (moved aside for the kept backups, lib/deleted-uploads.ts).
+  // The bucket copy leaves uploads/ (moved aside for the kept backups, modules/admin/deleted-uploads.ts).
   await until(() => !objects.has(object(fid)), "removed from the bucket");
   assert.ok(objects.has(object(other)));
   assert.ok(existsSync(join(uploads, other)));

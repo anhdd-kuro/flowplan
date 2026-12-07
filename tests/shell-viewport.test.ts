@@ -1,8 +1,8 @@
-// The shell height in Safari on iPhone and iPad (#777, lib/shell-viewport.ts):
+// The shell height in Safari on iPhone and iPad (#777, modules/app-shell/shell-viewport.ts):
 // where it follows the visual viewport, and what a measurement writes.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { nextShellHeight, shellViewportApplies } from "../lib/shell-viewport";
+import { nextShellHeight, shellViewportApplies } from "../modules/app-shell/shell-viewport";
 
 const iphone = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1";
 const ipad = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Safari/605.1.15";

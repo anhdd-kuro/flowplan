@@ -1,4 +1,4 @@
-// Pictures of link cards on whiteboards (#455 follow-up, lib/link-pictures.ts):
+// Pictures of link cards on whiteboards (#455 follow-up, modules/whiteboards/link-pictures.ts):
 // fetched once by the server for someone who may edit the board, drawn anew
 // (no metadata, nothing active), stored as files of the board; stored
 // previews show only such files; share links, copies and portable templates
@@ -13,18 +13,18 @@ import { join } from "node:path";
 import type { AddressInfo } from "node:net";
 import * as Y from "yjs";
 import sharp from "sharp";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-link-pictures-"));
-const { one, all, run, id } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command } = await import("../lib/api");
-const { englishMessage } = await import("../lib/i18n-errors");
-const { ICON_EDGE, PICTURE_EDGE, PICTURE_MAX_BYTES, fetchPicture, pngFromIco, previewForBoard, rasterKind, reencodePicture } = await import("../lib/link-pictures");
-const { linkPreviewSchema, withValidExtras } = await import("../lib/whiteboard-embeds");
-const { cellLink, keptLinks, tablePageLinks } = await import("../lib/whiteboard-tables");
-const { projectItem } = await import("../lib/share-canvas");
-const { copyWhiteboard, writeWhiteboard } = await import("../lib/whiteboard");
-const { portableTemplateItems } = await import("../lib/whiteboard-user-templates");
+const { one, all, run, id } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command } = await import("../modules/platform/api");
+const { englishMessage } = await import("../modules/i18n/i18n-errors");
+const { ICON_EDGE, PICTURE_EDGE, PICTURE_MAX_BYTES, fetchPicture, pngFromIco, previewForBoard, rasterKind, reencodePicture } = await import("../modules/whiteboards/link-pictures");
+const { linkPreviewSchema, withValidExtras } = await import("../modules/whiteboards/whiteboard-embeds");
+const { cellLink, keptLinks, tablePageLinks } = await import("../modules/whiteboards/whiteboard-tables");
+const { projectItem } = await import("../modules/publishing/share-canvas");
+const { copyWhiteboard, writeWhiteboard } = await import("../modules/whiteboards/whiteboard");
+const { portableTemplateItems } = await import("../modules/whiteboards/whiteboard-user-templates");
 
 // ---- pictures ----
 
@@ -238,8 +238,8 @@ test("share links show the board's pictures through the link; copies and templat
 });
 
 test("shared and published boards serve the pictures of link cards and table previews, and only those (#898)", async () => {
-  const { publicFile, publicBoardItem } = await import("../lib/publication");
-  const { whiteboardSnapshotItems } = await import("../lib/whiteboard");
+  const { publicFile, publicBoardItem } = await import("../modules/publishing/publication");
+  const { whiteboardSnapshotItems } = await import("../modules/whiteboards/whiteboard");
   const shared = await create({ action: "page.create", workspaceId: wid, spaceId: space, title: "Geteilt", kind: "whiteboard" });
   const other = await create({ action: "page.create", workspaceId: wid, spaceId: space, title: "Andere Seite", kind: "document" });
   const file = async (pageId: string) => {

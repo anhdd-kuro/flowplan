@@ -1,4 +1,4 @@
-// The automatic tidying of empty journal days (lib/journal.ts rollJournal):
+// The automatic tidying of empty journal days (modules/journal/journal.ts rollJournal):
 // a day with nothing of its own but something under "An diesem Tag
 // erledigt" (tasks and records done that day elsewhere, as the person
 // opening the journal sees the list) stays with the journal's "Tage mit
@@ -6,21 +6,21 @@
 // well – most journals here switch it on); a really empty day goes to the
 // trash, never away for good, and comes back when its date is opened again.
 // A day a person moved to the trash stays there. The daily run
-// (lib/journal-tidy.ts) tidies journals nobody opens by the same rule.
+// (modules/journal/journal-tidy.ts) tidies journals nobody opens by the same rule.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity, Page } from "../lib/types";
+import type { Identity, Page } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-journal-empty-days-"));
-const { id, run, one, all } = await import("../lib/db");
-const { command, bootstrap, pageData } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { htmlState } = await import("../lib/document-server");
-const { rollJournal, openJournalDay, ensureJournalDay } = await import("../lib/journal");
-const { tidyEmptyJournalDays, journalTidyRound, tidyCutoff } = await import("../lib/journal-tidy");
+const { id, run, one, all } = await import("../modules/platform/db");
+const { command, bootstrap, pageData } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { htmlState } = await import("../modules/documents/document-server");
+const { rollJournal, openJournalDay, ensureJournalDay } = await import("../modules/journal/journal");
+const { tidyEmptyJournalDays, journalTidyRound, tidyCutoff } = await import("../modules/journal/journal-tidy");
 
 async function account(name: string): Promise<Identity> {
   const uid = id();
@@ -189,7 +189,7 @@ test("the day in the person's time zone; without one, in any time zone; nothing 
   assert.ok((await pageOf(off.day)).deleted_at, "the journal does not show the list");
 });
 
-// ---- The daily run (#547, lib/journal-tidy.ts) ----
+// ---- The daily run (#547, modules/journal/journal-tidy.ts) ----
 
 // Days made by a workflow ("An Journaltag anhängen") and never opened: the
 // newest first, then the older ones before it (made from the template

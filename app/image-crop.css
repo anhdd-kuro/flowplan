@@ -1,4 +1,4 @@
-/* The crop dialog of pictures and covers (#804, components/image-crop.tsx). */
+/* The crop dialog of pictures and covers (#804, modules/files/ui/image-crop.tsx). */
 .image-crop-tools {
   display: flex;
   flex-wrap: wrap;

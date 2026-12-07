@@ -1,5 +1,5 @@
-// The cheap 304 (#383, lib/kept-answers.ts): an answer's ETag is kept with
-// the tables it was read from (lib/db.ts tracks reads and writes per table,
+// The cheap 304 (#383, modules/platform/kept-answers.ts): an answer's ETag is kept with
+// the tables it was read from (modules/platform/db.ts tracks reads and writes per table,
 // triggers and foreign keys included) and answered right away while none of
 // them was written. The test checks the tracking itself, and – the property
 // that matters – that the kept 304 never answers when building the answer
@@ -11,18 +11,18 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-kept-answers-"));
-const { id, run, one, all, db, tableClockNow, tablesUnchangedSince, notificationParamIndex } = await import("../lib/db");
-const { database } = await import("../lib/db-driver");
-const { bootstrap, command, pageData } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { bootstrapResponse } = await import("../lib/bootstrap-pages");
-const { jsonWithTag } = await import("../lib/etag");
-const { withReadMemo, withTrackedReads } = await import("../lib/read-memo");
-const { keepAnswer, keptNotModified, trackedAnswer, keptAnswerStats, forgetKeptAnswers, MAX_AGE } = await import("../lib/kept-answers");
-const { notePresence } = await import("../lib/page-presence");
-const { withActivity } = await import("../lib/page-activity");
+const { id, run, one, all, db, tableClockNow, tablesUnchangedSince, notificationParamIndex } = await import("../modules/platform/db");
+const { database } = await import("../modules/platform/db-driver");
+const { bootstrap, command, pageData } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { bootstrapResponse } = await import("../modules/workspaces/bootstrap-pages");
+const { jsonWithTag } = await import("../modules/platform/etag");
+const { withReadMemo, withTrackedReads } = await import("../modules/platform/read-memo");
+const { keepAnswer, keptNotModified, trackedAnswer, keptAnswerStats, forgetKeptAnswers, MAX_AGE } = await import("../modules/platform/kept-answers");
+const { notePresence } = await import("../modules/documents/page-presence");
+const { withActivity } = await import("../modules/documents/page-activity");
 
 const sqlite = database().backend === "sqlite";
 

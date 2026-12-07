@@ -1,5 +1,5 @@
-// "Erledigte Aufgaben durchstreichen" (#458, lib/done-strike-pref.ts,
-// lib/user-done-strike.ts): done tasks struck through, on by default. The
+// "Erledigte Aufgaben durchstreichen" (#458, modules/documents/done-strike-pref.ts,
+// modules/documents/user-done-strike.ts): done tasks struck through, on by default. The
 // choice is saved per person on the server, validated and comes with the
 // bootstrap; off, a class on <html> takes the line away in every task list
 // of the web app, cancelled tasks keep theirs.
@@ -8,13 +8,13 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-done-strike-"));
-const { run, id, one } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap } = await import("../lib/api");
-const { commandActionNames } = await import("../lib/openapi");
-const pref = { ...(await import("../lib/done-strike-pref")), ...(await import("../lib/done-strike-pref-client")) };
+const { run, id, one } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { commandActionNames } = await import("../modules/platform/openapi");
+const pref = { ...(await import("../modules/documents/done-strike-pref")), ...(await import("../modules/documents/done-strike-pref-client")) };
 
 async function account(name: string) {
   const uid = id();

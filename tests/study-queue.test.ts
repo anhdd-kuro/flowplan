@@ -2,8 +2,8 @@
 // limits, learn-ahead, mixing, burying siblings.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildQueue, sessionOrder, LEARN_AHEAD_MS, type QueueCard, type QueueInput } from "../lib/study-queue";
-import type { Memory } from "../lib/fsrs";
+import { buildQueue, sessionOrder, LEARN_AHEAD_MS, type QueueCard, type QueueInput } from "../modules/study/study-queue";
+import type { Memory } from "../modules/study/fsrs";
 
 const now = Date.parse("2026-11-18T10:00:00Z");
 const dayEnd = Date.parse("2026-11-19T03:00:00Z");

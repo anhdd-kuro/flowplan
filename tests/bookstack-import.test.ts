@@ -1,4 +1,4 @@
-// The BookStack import through its REST API (#329, lib/importers/bookstack-api.ts)
+// The BookStack import through its REST API (#329, modules/import-export/importers/bookstack-api.ts)
 // against a mock of BookStack's API on a local port: the sandbox reaches no
 // BookStack, and the address is the person's own – a local one only with
 // FLOWPLAN_IMPORT_ALLOW_PRIVATE=true (set here, unset in the policy test).
@@ -9,15 +9,15 @@ import { mkdtempSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { AddressInfo } from "node:net";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-bookstack-"));
 process.env.FLOWPLAN_IMPORT_ALLOW_PRIVATE = "true";
-const { all, one, run, id } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { bootstrap } = await import("../lib/api");
-const { launchJob, jobOutcome } = await import("../lib/background-jobs");
-const { bookStackBase, bookStackCredentials, bookStackClient, listBookStack, readBookStack, retryWait, scrubToken, BOOKSTACK_PRIVATE, BOOKSTACK_PAGE_SIZE } = await import("../lib/importers/bookstack-api");
-const { importBookStack, listBookStackFor } = await import("../lib/importers/bookstack-import");
+const { all, one, run, id } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { bootstrap } = await import("../modules/platform/api");
+const { launchJob, jobOutcome } = await import("../modules/platform/background-jobs");
+const { bookStackBase, bookStackCredentials, bookStackClient, listBookStack, readBookStack, retryWait, scrubToken, BOOKSTACK_PRIVATE, BOOKSTACK_PAGE_SIZE } = await import("../modules/import-export/importers/bookstack-api");
+const { importBookStack, listBookStackFor } = await import("../modules/import-export/importers/bookstack-import");
 
 const TOKEN_ID = "TokId" + "Q7wX9zK2".repeat(3);
 const TOKEN_SECRET = "S3cr" + "Vb8nM4pL".repeat(3) + "ZZ";

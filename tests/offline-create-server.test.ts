@@ -4,13 +4,13 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-offline-create-"));
-const { id, one, all, run } = await import("../lib/db");
-const { command, bootstrap, pageData } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { claimFileId } = await import("../lib/client-ids");
-const { templateCatalog } = await import("../lib/template-catalog");
+const { id, one, all, run } = await import("../modules/platform/db");
+const { command, bootstrap, pageData } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { claimFileId } = await import("../modules/offline/client-ids");
+const { templateCatalog } = await import("../modules/templates/template-catalog");
 
 // Issue #370: pages made offline bring their own id (and the ids of a
 // template's records, a notebook's first sheet, an upload's file).
@@ -87,7 +87,7 @@ test("an upload's id from the device: new, the same upload again, someone else's
 
 test("a record made offline gets a blank document with the generation the device chose; its offline text merges in (#370)", async () => {
   const Y = await import("yjs");
-  const { rowDocumentData } = await import("../lib/row-documents");
+  const { rowDocumentData } = await import("../modules/databases/row-documents");
   const pid = (await create(owner, { kind: "database" })).id;
   const rid = randomUUID();
   await command(owner, { action: "row.create", pageId: pid, rowId: rid, cells: {}, templateId: null, documentGeneration: rid });

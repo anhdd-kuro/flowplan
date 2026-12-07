@@ -11,7 +11,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createServer, type TLSSocket } from "node:tls";
 import nodemailer from "nodemailer";
-import { certificateProblem, mailConfig, smtpOptions, tlsCaOf } from "../lib/mail";
+import { certificateProblem, mailConfig, smtpOptions, tlsCaOf } from "../modules/notifications/mail";
 
 function certificates() {
   const dir = mkdtempSync(join(tmpdir(), "smtp-ca-"));

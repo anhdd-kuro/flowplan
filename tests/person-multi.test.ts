@@ -1,4 +1,4 @@
-// Person properties with several people (#535, lib/person-values.ts):
+// Person properties with several people (#535, modules/databases/person-values.ts):
 // "Mehrere Personen" makes the value a list of member ids; without it a
 // property keeps one id. Writes take either shape, switching the setting
 // converts the records (off: the first person stays), board moves, CSV
@@ -9,21 +9,21 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Field, Identity } from "../lib/types";
+import type { Field, Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-person-multi-"));
-const { id, run, one, all } = await import("../lib/db");
-const { command, database, bootstrap, rows } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const people = await import("../lib/person-values");
-const { searchOptions } = await import("../lib/option-search");
-const { databaseGroups, groupCellValue } = await import("../lib/database-groups");
-const { csvImporter, databaseCsv } = await import("../lib/database-csv");
-const { coerceToField } = await import("../lib/workflows/values");
-const { withDefaults } = await import("../lib/field-defaults");
-const { titleDisplayText, titleMode } = await import("../lib/title-input");
-const { englishMessage } = await import("../lib/i18n-errors");
-const { validateFormValues, formConfigSchema } = await import("../lib/form-settings");
+const { id, run, one, all } = await import("../modules/platform/db");
+const { command, database, bootstrap, rows } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const people = await import("../modules/databases/person-values");
+const { searchOptions } = await import("../modules/databases/option-search");
+const { databaseGroups, groupCellValue } = await import("../modules/databases/database-groups");
+const { csvImporter, databaseCsv } = await import("../modules/databases/database-csv");
+const { coerceToField } = await import("../modules/workflows/values");
+const { withDefaults } = await import("../modules/databases/field-defaults");
+const { titleDisplayText, titleMode } = await import("../modules/databases/title-input");
+const { englishMessage } = await import("../modules/i18n/i18n-errors");
+const { validateFormValues, formConfigSchema } = await import("../modules/forms/form-settings");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();

@@ -16,11 +16,11 @@ import { AsyncLocalStorage } from "node:async_hooks";
 if (typeof globalThis.AsyncLocalStorage !== "function") globalThis.AsyncLocalStorage = AsyncLocalStorage;
 
 // The server's language catalogues load on first use (instrumentation.ts
-// sets up the loader in the app; lib/i18n-catalogs-server.ts) – in the test
+// sets up the loader in the app; modules/i18n/i18n-catalogs-server.ts) – in the test
 // itself, not in worker threads (OCR), which load this file without the
 // TypeScript loader. A test that translates synchronously into fr, zh or ru
 // awaits ensureCatalog() first.
-if (isMainThread) await import("../../lib/i18n-catalogs-server.ts");
+if (isMainThread) await import("../../modules/i18n/i18n-catalogs-server.ts");
 
 // DATABASE_URL=postgres://…: this test file runs against PostgreSQL, in a
 // schema of its own (tests/helpers/postgres-backend.ts); else SQLite.
@@ -30,7 +30,7 @@ if (isMainThread && /^postgres(ql)?:\/\//i.test(databaseUrl))
 
 process.on("exit", () => {
   // Only the test's own process: a worker thread that ends (OCR,
-  // lib/worker-pool.ts) shares the folder and leaves it alone.
+  // modules/platform/worker-pool.ts) shares the folder and leaves it alone.
   if (!isMainThread) return;
   const dir = process.env.FLOWPLAN_DATA_DIR;
   if (!dir) return;

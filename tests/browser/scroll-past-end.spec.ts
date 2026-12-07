@@ -10,7 +10,7 @@ test("a document scrolls past its last line on touch devices", async ({ page }, 
   await page.request.post("/api/auth/demo", { headers: { origin } });
   const boot = await (await page.request.get("/api/bootstrap")).json();
   // A title without words: below the text "Verwandte Seiten" lists pages
-  // whose title or text matches the title's words (lib/related-pages.ts) –
+  // whose title or text matches the title's words (modules/documents/related-pages.ts) –
   // with "Past the end" every page of the shared demo account containing
   // "end" ("Kalender", "Wochenende" …), up to 8 rows that push the last
   // line up by what other specs left behind.

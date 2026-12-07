@@ -15,22 +15,22 @@ process.env.APP_URL = "https://flowplan.example.test";
 process.env.FLOWPLAN_AI_REQUESTS_PER_HOUR = "100000";
 delete process.env.FLOWPLAN_AI;
 delete process.env.WHISPER_DIARIZE;
-const { run, one, all, id } = await import("../lib/db");
-const { createWorkspace, createPage } = await import("../lib/seed");
-const { identityFromToken } = await import("../lib/auth");
-const { command } = await import("../lib/api");
-const { identityFromApiToken } = await import("../lib/api-tokens");
-const { htmlState } = await import("../lib/document-server");
-const { myTasks } = await import("../lib/doc-tasks");
-const { handleMcpMessage, mcpToolNames } = await import("../lib/mcp");
-const core = await import("../lib/meeting-core");
-const meetings = await import("../lib/meetings");
-const { meetingHtml } = await import("../lib/meeting-schema");
+const { run, one, all, id } = await import("../modules/platform/db");
+const { createWorkspace, createPage } = await import("../modules/workspaces/seed");
+const { identityFromToken } = await import("../modules/auth/auth");
+const { command } = await import("../modules/platform/api");
+const { identityFromApiToken } = await import("../modules/auth/api-tokens");
+const { htmlState } = await import("../modules/documents/document-server");
+const { myTasks } = await import("../modules/tasks/doc-tasks");
+const { handleMcpMessage, mcpToolNames } = await import("../modules/mcp/mcp");
+const core = await import("../modules/meetings/meeting-core");
+const meetings = await import("../modules/meetings/meetings");
+const { meetingHtml } = await import("../modules/meetings/meeting-schema");
 const { startOllamaMock } = await import("./helpers/ai-mock");
-const { resolveAi } = await import("../lib/ai/resolve");
-const { webmClusters, webmHeader } = await import("../lib/webm");
+const { resolveAi } = await import("../modules/ai/resolve");
+const { webmClusters, webmHeader } = await import("../modules/transcription/webm");
 import * as Y from "yjs";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 async function person(name: string): Promise<Identity> {
   const uid = id();
@@ -198,7 +198,7 @@ test("citation chips show the time of their segment (#199)", () => {
 });
 
 test("chips of stored summaries – new and the older numbered ones – are drawn from their segment (#199)", async () => {
-  const { htmlJson, jsonHtml } = await import("../lib/document-server");
+  const { htmlJson, jsonHtml } = await import("../modules/documents/document-server");
   const { Window } = await import("happy-dom");
   const meeting = (id: string, summary: string, transcript: string) =>
     `<div data-meeting="${id}" data-meeting-title="Weekly" class="meeting-block"><p class="meeting-title">Weekly</p><div class="meeting-parts">` +
@@ -244,19 +244,19 @@ test("chips of stored summaries – new and the older numbered ones – are draw
   assert.deepEqual([...root.querySelectorAll("sup[data-meeting-cite]")].map((c) => c.textContent), ["08:17", "1:02:05", "(51)", "00:05"]);
   await window.happyDOM.close();
   // Markdown, EPUB/print (XHTML) and Jira show the same times.
-  const { htmlToMarkdown } = await import("../lib/markdown");
+  const { htmlToMarkdown } = await import("../modules/import-export/markdown");
   const markdown = htmlToMarkdown(stored, { url: () => null, linked: () => null });
   assert.match(markdown, /Alt `08:17` Neu `1:02:05` Weg `\(51\)`/);
   assert.match(markdown, /Zweite `00:05`/);
-  const { documentXhtml } = await import("../lib/export-xhtml");
+  const { documentXhtml } = await import("../modules/import-export/export-xhtml");
   const xhtml = documentXhtml(stored, { url: () => null, image: () => null });
   assert.match(xhtml, /Alt <sup class="meeting-cite">08:17<\/sup> Neu <sup class="meeting-cite">1:02:05<\/sup> Weg <sup class="meeting-cite">\(51\)<\/sup>/);
   assert.match(xhtml, /Zweite <sup class="meeting-cite">00:05<\/sup>/);
-  const { documentJira } = await import("../lib/export-jira");
+  const { documentJira } = await import("../modules/import-export/export-jira");
   const jira = documentJira(stored, { url: () => null, image: () => null });
   assert.match(jira, /Alt 08:17 Neu 1:02:05 Weg \(51\)/);
   assert.match(jira, /Zweite 00:05/);
-  const { documentConfluence } = await import("../lib/export-confluence");
+  const { documentConfluence } = await import("../modules/import-export/export-confluence");
   const confluence = documentConfluence(stored, { url: () => null, image: () => null });
   assert.match(confluence, /Alt <sup class="meeting-cite">08:17<\/sup>/);
   assert.match(confluence, /Zweite <sup class="meeting-cite">00:05<\/sup>/);
@@ -675,7 +675,7 @@ test("MCP: create_meeting_note only for tokens with the AI permission", async ()
 
 test("Markdown export carries the meeting with chips and transcript", async () => {
   const { pageId } = await pageWithMeeting("Export");
-  const { htmlToMarkdown } = await import("../lib/markdown");
+  const { htmlToMarkdown } = await import("../modules/import-export/markdown");
   const html = (await docHtml(pageId)).replace(
     '<div data-meeting-part="transcript"></div>',
     '<div data-meeting-part="transcript"><p data-segment="1m0" data-start="65" data-speaker="Ada">Hallo</p></div>',
@@ -951,8 +951,8 @@ test("transcribing kept audio again: corrected passages stay unless forced, the 
 });
 
 test("transcription limits (#817): live only where allowed, the longest recording, minutes used up", async () => {
-  const { setUserLimits } = await import("../lib/user-limits");
-  const quota = await import("../lib/transcription-quota");
+  const { setUserLimits } = await import("../modules/admin/user-limits");
+  const quota = await import("../modules/transcription/transcription-quota");
   await setUserLimits(ben.id, { liveTranscription: false, recordingMaxMinutes: 1 });
   const { pageId, meetingId } = await pageWithMeeting("Grenzen");
   const started = await meetings.startMeetingSession(ben, { meetingId, pageId, tracks: ["me"], live: true });

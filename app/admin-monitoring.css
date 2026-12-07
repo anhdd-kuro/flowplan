@@ -1,4 +1,4 @@
-/* Administration → Überwachung (components/settings/admin/monitoring.tsx):
+/* Administration → Überwachung (modules/settings/ui/admin/monitoring.tsx):
    even health tiles, a row of five key figures, the wide requests card and
    two stacks of cards below that leave no holes. Sizes follow the main
    column (container "main"), so the side panels do not break the layout. */

@@ -3,15 +3,15 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-text-links-"));
-const { all, one, run, id } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap } = await import("../lib/api");
-const { textBacklinks } = await import("../lib/text-backlinks");
-const { drainTextLinks, linkTargets, markAllTextLinks } = await import("../lib/text-links");
-const { runDataSteps, TEXT_LINKS_STEP } = await import("../lib/data-steps");
-const { pageLocationHash } = await import("../lib/page-location");
+const { all, one, run, id } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { textBacklinks } = await import("../modules/documents/text-backlinks");
+const { drainTextLinks, linkTargets, markAllTextLinks } = await import("../modules/documents/text-links");
+const { runDataSteps, TEXT_LINKS_STEP } = await import("../modules/platform/data-steps");
+const { pageLocationHash } = await import("../modules/documents/page-location");
 
 // The backlinks from the links table (#383) are the ones the scan over all
 // HTML found: compared for every page and record of a workspace with links

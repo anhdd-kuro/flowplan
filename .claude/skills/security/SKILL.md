@@ -15,7 +15,7 @@ Group findings by rule/kind and file, so one agent or one pass handles a group (
 
 - **Who controls the input?** Other users (shared pages, comments), external senders (inbound mail, calendar feeds, web clips, imports, API/MCP callers) are untrusted; the user's own paste in their own tab is low risk; constants are no risk.
 - **Where does the output go?** innerHTML/dangerouslySetInnerHTML/HTML export/e-mail/SVG → must be escaped or sanitized; React text, search index, AI prompt, plain-text fields → tag-stripping is not a security step.
-- **Hashing:** user and share passwords must be scrypt (they are: `lib/local-auth.ts`, `lib/share-access.ts`); SHA-256/HMAC of server-generated random tokens is correct.
+- **Hashing:** user and share passwords must be scrypt (they are: `modules/auth/local-auth.ts`, `modules/publishing/share-access.ts`); SHA-256/HMAC of server-generated random tokens is correct.
 - **ReDoS:** server-side regex on untrusted input is a real DoS on a one-container app – fix with a linear rewrite and a timing test (attack string ×50k < 100 ms).
 - **Image (Trivy):** OS packages → `apt-get upgrade` in the runtime stage; Node packages not in `npm ls` → they come with the base image's npm/corepack (removed from the runtime stage); Go binaries (Litestream) → newer upstream release, else document why it doesn't reach Flowplan.
 - **Test code:** only fix if it's trivial and keeps intent; otherwise "used in tests".

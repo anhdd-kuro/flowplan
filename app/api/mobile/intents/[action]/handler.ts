@@ -1,17 +1,17 @@
-import { readTextLimited } from "@/lib/request-body";
+import { readTextLimited } from "@/modules/platform/request-body";
 import { NextResponse } from "next/server";
-import { HttpError } from "@/lib/auth";
-import { withDevice } from "@/lib/mobile-device-route";
-import { limitWidgets } from "@/lib/mobile-widgets";
-import { intentPages, intentSearch, intentWorkspaces } from "@/lib/mobile-intents";
-import { setDeviceFocus } from "@/lib/mobile-focus";
-import { withIdempotency } from "@/lib/idempotency";
+import { HttpError } from "@/modules/auth/auth";
+import { withDevice } from "@/modules/mobile/mobile-device-route";
+import { limitWidgets } from "@/modules/mobile/mobile-widgets";
+import { intentPages, intentSearch, intentWorkspaces } from "@/modules/mobile/mobile-intents";
+import { setDeviceFocus } from "@/modules/mobile/mobile-focus";
+import { withIdempotency } from "@/modules/platform/idempotency";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 // Siri, Shortcuts and Focus filters of the iPhone and iPad app
-// (lib/mobile-intents.ts), only with the device token (Bearer fpd_…):
+// (modules/mobile/mobile-intents.ts), only with the device token (Bearer fpd_…):
 // GET  /api/mobile/intents/pages?q=…  or  ?ids=<uuid>,<uuid>
 // GET  /api/mobile/intents/search?q=…
 // GET  /api/mobile/intents/workspaces

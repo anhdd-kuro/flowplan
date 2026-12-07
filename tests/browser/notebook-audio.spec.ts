@@ -1,6 +1,6 @@
 import { test, expect, type CDPSession, type Page } from "@playwright/test";
 
-// Audio recordings in notebooks (components/notebook/notebook-audio.tsx):
+// Audio recordings in notebooks (modules/notebooks/ui/notebook-audio.tsx):
 // Chromium's fake microphone records, a stroke written meanwhile carries the
 // recording's moment, stopping uploads it, and playback dims what comes later.
 // A file of its own: launch options start a new browser, which Playwright

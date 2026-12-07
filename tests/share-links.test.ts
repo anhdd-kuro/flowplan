@@ -3,17 +3,17 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(
   join(tmpdir(), "flowplan-share-links-"),
 );
-const { id, run, one, all } = await import("../lib/db");
-const { command, bootstrap, pageData } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
+const { id, run, one, all } = await import("../modules/platform/db");
+const { command, bootstrap, pageData } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
 const { sharedContent, mutateSharedContent } =
-  await import("../lib/shared-content");
-const { publicPage, publicFile } = await import("../lib/publication");
-const { listShareLinks } = await import("../lib/share-links");
+  await import("../modules/publishing/shared-content");
+const { publicPage, publicFile } = await import("../modules/publishing/publication");
+const { listShareLinks } = await import("../modules/publishing/share-links");
 async function user(name: string): Promise<Identity> {
   const uid = id();
   await run(
@@ -333,7 +333,7 @@ test("guests with edit links add records with public properties only", async () 
 
 test("guest uploads are checked, readable only through their link until used, and cleaned up", async () => {
   const { guestUpload, purgeUnusedGuestUploads } =
-    await import("../lib/shared-uploads");
+    await import("../modules/publishing/shared-uploads");
   const pid = await page(),
     editor = await link(pid, "editor"),
     reader = await link(pid, "viewer");
@@ -379,13 +379,13 @@ test("guest uploads are checked, readable only through their link until used, an
   );
   assert.equal((await publicFile(reader, fid)).id, fid);
   // Uploads draw on the link's daily budget, whatever the workspace quota.
-  const { anonymousBytesToday } = await import("../lib/anonymous-budget");
+  const { anonymousBytesToday } = await import("../modules/platform/anonymous-budget");
   assert.ok((await anonymousBytesToday(`share:${editor}`)) > 0);
   await run("INSERT INTO anonymous_uploads(scope,bytes,at) VALUES(?,?,?)", `share:${editor}`, 200 * 1024 * 1024, Date.now());
   await rejects(guestUpload(editor, pid, png), 413);
   await run("DELETE FROM anonymous_uploads WHERE scope=?", `share:${editor}`);
   // And on a count per ten minutes.
-  const { GUEST_UPLOADS_PER_10_MIN } = await import("../lib/shared-uploads");
+  const { GUEST_UPLOADS_PER_10_MIN } = await import("../modules/publishing/shared-uploads");
   const fillers: string[] = [];
   for (let i = 0; i < GUEST_UPLOADS_PER_10_MIN; i++) {
     const filler = id();
@@ -408,9 +408,9 @@ test("guest uploads are checked, readable only through their link until used, an
 });
 
 test("public pages render linked views of published databases with public properties only", async () => {
-  const { withPublicEmbeds } = await import("../lib/public-embeds");
-  const { publishedHtml } = await import("../lib/publication");
-  const { escaped } = await import("../lib/document-server");
+  const { withPublicEmbeds } = await import("../modules/publishing/public-embeds");
+  const { publishedHtml } = await import("../modules/publishing/publication");
+  const { escaped } = await import("../modules/documents/document-server");
   const host = await page(),
     inside = await page({ kind: "database", parentId: host }),
     outside = await page({ kind: "database" });
@@ -470,7 +470,7 @@ test("public pages render linked views of published databases with public proper
 });
 
 test("guests edit relations into shared databases, files and single properties", async () => {
-  const { guestUpload } = await import("../lib/shared-uploads");
+  const { guestUpload } = await import("../modules/publishing/shared-uploads");
   const host = await page(),
     tasks = await page({ kind: "database", parentId: host }),
     people = await page({ kind: "database", parentId: host }),

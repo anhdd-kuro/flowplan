@@ -4,11 +4,11 @@ import {
   customHostPolicy,
   customHostRoute,
   type HostState,
-} from "./lib/custom-domain-routing";
-import { upgradeInsecureRequests } from "./lib/instance-https";
-import { BUILD_HEADER } from "./lib/stale-copy";
-import { drawioServerConfig } from "./lib/drawio-bundle";
-import { appHostRedirect, appOrigin, onPublicHost, PUBLIC_HOST_HEADER, publicHostCookies, publicHostRoute, publicPagesHost } from "./lib/public-pages";
+} from "./modules/publishing/custom-domain-routing";
+import { upgradeInsecureRequests } from "./modules/platform/instance-https";
+import { BUILD_HEADER } from "./modules/platform/stale-copy";
+import { drawioServerConfig } from "./modules/drawio/drawio-bundle";
+import { appHostRedirect, appOrigin, onPublicHost, PUBLIC_HOST_HEADER, publicHostCookies, publicHostRoute, publicPagesHost } from "./modules/publishing/public-pages";
 
 // Content Security Policy for every page. Scripts run only with the nonce
 // of this request (Next.js adds it to its own scripts), so an injected
@@ -17,7 +17,7 @@ import { appHostRedirect, appOrigin, onPublicHost, PUBLIC_HOST_HEADER, publicHos
 // images may come from any HTTPS address (pasted pictures, link cards);
 // frames only from the supported embed players and block extensions.
 // "upgrade-insecure-requests" only where the instance is served over HTTPS
-// (lib/instance-https.ts): on plain http it would send every script and
+// (modules/platform/instance-https.ts): on plain http it would send every script and
 // style to an https address nobody answers (#62).
 const players = [
   "https://www.youtube-nocookie.com",
@@ -28,7 +28,7 @@ const players = [
   "https://codepen.io",
 ];
 
-// editorFrames: frames only the app's editor opens (draw.io, lib/drawio.ts),
+// editorFrames: frames only the app's editor opens (draw.io, modules/drawio/drawio.ts),
 // not shared pages or publications.
 export function contentSecurityPolicy(nonce: string | null, dev: boolean, pluginOrigins: string[] = [], https = true, editorFrames: string[] = []) {
   const scripts = nonce
@@ -44,7 +44,7 @@ export function contentSecurityPolicy(nonce: string | null, dev: boolean, plugin
     "media-src 'self' blob: https:",
     "font-src 'self' data:",
     `connect-src 'self'${dev ? " ws: wss:" : ""}`,
-    // Block extensions (lib/plugins.ts) load their frames from their own origins.
+    // Block extensions (modules/marketplace/plugins.ts) load their frames from their own origins.
     `frame-src 'self' ${[...new Set([...players, ...pluginOrigins, ...editorFrames])].join(" ")}`,
     "worker-src 'self' blob:",
     "manifest-src 'self'",
@@ -57,7 +57,7 @@ export function contentSecurityPolicy(nonce: string | null, dev: boolean, plugin
 }
 
 // The app itself (/, where the editor runs) may frame draw.io (DRAWIO_URL,
-// lib/drawio.ts); no other page needs it. The draw.io Flowplan ships is on
+// modules/drawio/drawio.ts); no other page needs it. The draw.io Flowplan ships is on
 // this origin, which 'self' allows already (#454).
 export function editorFrameOrigins(path: string): string[] {
   if (path !== "/") return [];
@@ -74,7 +74,7 @@ async function pluginOrigins() {
   if (pluginOriginCache && Date.now() - pluginOriginCache.at < CACHE_MS) return pluginOriginCache.origins;
   let origins: string[] = [];
   try {
-    const { pluginFrameOrigins } = await import("./lib/plugin-origins");
+    const { pluginFrameOrigins } = await import("./modules/marketplace/plugin-origins");
     origins = await pluginFrameOrigins();
   } catch {}
   pluginOriginCache = { at: Date.now(), origins };
@@ -97,7 +97,7 @@ async function customHostState(host: string): Promise<HostState> {
   if (cached && Date.now() - cached.at < CACHE_MS) return cached.state;
   let state: HostState = { status: "none" };
   try {
-    const { hostState } = await import("./lib/custom-domains");
+    const { hostState } = await import("./modules/publishing/custom-domains");
     state = await hostState(host);
   } catch {}
   if (hostCache.size > 1000) hostCache.clear();
@@ -106,7 +106,7 @@ async function customHostState(host: string): Promise<HostState> {
 }
 // Requests that get no policy: API answers, build files, icons and fonts;
 // prefetches keep the nonce of the page that loads them. The shipped
-// draw.io (/drawio/, #454) brings its own (lib/drawio-bundle.ts).
+// draw.io (/drawio/, #454) brings its own (modules/drawio/drawio-bundle.ts).
 const POLICY_EXCLUDED =
   /^\/(api\/|drawio\/|_next\/static|_next\/image|fonts\/|icons\/|sw\.js$|fonts\.css$|manifest\.webmanifest$|icon\.svg$|favicon\.ico$)/;
 const servedOverHttps = (request: NextRequest) =>
@@ -117,15 +117,15 @@ const servedOverHttps = (request: NextRequest) =>
 // policy like any page.
 const prefetch = (request: NextRequest) => request.headers.has("next-router-prefetch") && request.headers.has("rsc");
 
-// The running build (Next's BUILD_ID, lib/offline-assets-server.ts) in
+// The running build (Next's BUILD_ID, modules/offline/offline-assets-server.ts) in
 // every answer that passes here, pages and API alike: stored copies of the
-// app compare it with the build they belong to (#61, lib/stale-copy.ts).
+// app compare it with the build they belong to (#61, modules/platform/stale-copy.ts).
 // The pages carry the id anyway, so it tells a visitor nothing new.
 let build: string | null = null;
 async function withBuild(response: NextResponse) {
   if (build === null) {
     try {
-      const { runningBuild } = await import("./lib/offline-assets-server");
+      const { runningBuild } = await import("./modules/offline/offline-assets-server");
       build = runningBuild();
     } catch {
       build = "";
@@ -136,10 +136,10 @@ async function withBuild(response: NextResponse) {
 }
 
 // Addresses and networks the administrators blocked (Administration →
-// Sicherheit, lib/security-events.ts) get nothing but a short refusal.
+// Sicherheit, modules/auth/security-events.ts) get nothing but a short refusal.
 async function blocked(request: NextRequest) {
   try {
-    const { blockedRequest } = await import("./lib/security-events");
+    const { blockedRequest } = await import("./modules/auth/security-events");
     return await blockedRequest(request.headers);
   } catch {
     return false;
@@ -151,11 +151,11 @@ export async function proxy(request: NextRequest) {
     return new NextResponse("Forbidden", { status: 403, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
   const path = request.nextUrl.pathname;
   const host = (request.headers.get("host") || "").toLowerCase().replace(/:\d+$/, "").replace(/\.$/, "");
-  // A custom domain (lib/custom-domains.ts) shows one publication and
+  // A custom domain (modules/publishing/custom-domains.ts) shows one publication and
   // nothing else; its requests never carry the app's cookies or tokens.
   const custom = await customHostState(host);
   if (custom.status !== "none") return customHostResponse(request, custom, host);
-  // The address for public pages (PUBLIC_PAGES_URL, #819, lib/public-pages.ts):
+  // The address for public pages (PUBLIC_PAGES_URL, #819, modules/publishing/public-pages.ts):
   // only the public pages, without the app's session.
   if (onPublicHost(host)) return publicHostResponse(request, path);
   // On the app's address, public pages move there.
@@ -166,12 +166,12 @@ export async function proxy(request: NextRequest) {
   const forged = request.headers.has(CUSTOM_HOST_HEADER) || request.headers.has(PUBLIC_HOST_HEADER);
   // CalDAV speaks PROPFIND and REPORT, which route handlers do not accept.
   if (path.startsWith("/api/caldav") || path.startsWith("/.well-known/caldav")) {
-    const { handleCalDav } = await import("./lib/caldav");
+    const { handleCalDav } = await import("./modules/calendar/caldav");
     return handleCalDav(request);
   }
-  // CardDAV (contacts databases, lib/carddav.ts) for the same reason.
+  // CardDAV (contacts databases, modules/contacts/carddav.ts) for the same reason.
   if (path.startsWith("/api/carddav") || path.startsWith("/.well-known/carddav")) {
-    const { handleCardDav } = await import("./lib/carddav");
+    const { handleCardDav } = await import("./modules/contacts/carddav");
     return handleCardDav(request);
   }
   // Signed in (or out) by a trusted reverse proxy: the request goes on with
@@ -211,13 +211,13 @@ export async function proxy(request: NextRequest) {
 }
 
 // Sign-in through a trusted reverse proxy (AUTH_PROXY_USER_HEADER,
-// lib/proxy-auth.ts) for pages and API requests – not for build files,
+// modules/auth/proxy-auth.ts) for pages and API requests – not for build files,
 // icons or the health check. null: nothing changes.
 const PROXY_AUTH_SKIPPED = /^\/(_next\/static|drawio\/|_next\/image|fonts\/|icons\/|sw\.js$|fonts\.css$|manifest\.webmanifest$|icon\.svg$|favicon\.ico$|api\/health$)/;
 async function proxySignIn(request: NextRequest, path: string) {
   if (!process.env.AUTH_PROXY_USER_HEADER?.trim() || PROXY_AUTH_SKIPPED.test(path)) return null;
   try {
-    const { proxySignInStep, proxyStepCookies } = await import("./lib/proxy-auth");
+    const { proxySignInStep, proxyStepCookies } = await import("./modules/auth/proxy-auth");
     return proxyStepCookies(await proxySignInStep(request.headers));
   } catch (e) {
     console.error("Sign-in through the reverse proxy failed:", e instanceof Error ? e.message : e);
@@ -320,14 +320,14 @@ async function customHostResponse(request: NextRequest, state: HostState, host: 
 
 export const config = {
   matcher: [
-    // Every request without a body: custom domains (lib/custom-domains.ts)
+    // Every request without a body: custom domains (modules/publishing/custom-domains.ts)
     // must not reach the app. Requests with a body are left out – the proxy
     // would buffer uploads in memory (proxyClientMaxBodySize) and cut them
     // off at 10 MB – and are guarded by the origin check and by never
     // carrying cookies there. A body sent in chunks (Transfer-Encoding,
     // no Content-Length) is one too. The address block applies to them in
     // app/api/[...path]/route.ts, and handlers read bodies with a limit
-    // (lib/request-body.ts).
+    // (modules/platform/request-body.ts).
     {
       source: "/:path*",
       missing: [

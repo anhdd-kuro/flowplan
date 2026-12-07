@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 const source = (path: string) => readFileSync(join(import.meta.dirname, "..", path), "utf8");
-const pane = source("components/split-pane.tsx");
+const pane = source("modules/app-shell/ui/split-pane.tsx");
 
 test("the split pane does not mount the plaintext editor for an encrypted document", () => {
   const branch = pane.match(/else if \(([^\n]*)\)\n\s*body = \(\n\s*<DocumentEditor/);
@@ -21,5 +21,5 @@ test("the split pane does not mount the plaintext editor for an encrypted docume
 });
 
 test("the center peek is the same pane", () => {
-  assert.match(source("components/center-page.tsx"), /<SplitPane \{\.\.\.pane\} variant="center"/);
+  assert.match(source("modules/app-shell/ui/center-page.tsx"), /<SplitPane \{\.\.\.pane\} variant="center"/);
 });

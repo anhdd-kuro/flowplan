@@ -3,18 +3,18 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-ops-"));
-const { run, id } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap } = await import("../lib/api");
+const { run, id } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap } = await import("../modules/platform/api");
 const {
   enforceQuota,
   instanceMetrics,
   workspaceBytes,
   workspaceUsage,
   workspaceQuotaMb,
-} = await import("../lib/instance-ops");
+} = await import("../modules/admin/instance-ops");
 
 async function account(name: string, isAdmin = false) {
   const uid = id();
@@ -100,7 +100,7 @@ test("quotas come from the environment or an admin override and block uploads be
 
 test("copies are refused atomically when they would exceed the quota", async () => {
   const { writeFileSync, mkdirSync } = await import("node:fs");
-  const { all } = await import("../lib/db");
+  const { all } = await import("../modules/platform/db");
   const dir = join(process.env.FLOWPLAN_DATA_DIR!, "uploads");
   mkdirSync(dir, { recursive: true });
   const source = (
@@ -139,7 +139,7 @@ test("copies are refused atomically when they would exceed the quota", async () 
 
 test("prometheus metrics need the configured bearer token", async () => {
   const { prometheusMetrics, metricsAuthorized } =
-    await import("../lib/instance-ops");
+    await import("../modules/admin/instance-ops");
   delete process.env.FLOWPLAN_METRICS_TOKEN;
   assert.equal(metricsAuthorized("Bearer x"), null);
   process.env.FLOWPLAN_METRICS_TOKEN = "short";

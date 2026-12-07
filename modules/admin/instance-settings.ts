@@ -1,0 +1,242 @@
+import { z } from "zod";
+import { all, run } from "@/modules/platform/db";
+import { HttpError } from "@/modules/auth/auth";
+import { updateNotesLevelSchema } from "./update-notes-pref";
+import { settingsLevelSchema } from "@/modules/settings/settings-level";
+import { hiddenModulesOf } from "@/modules/feature-modules/feature-modules";
+import { hiddenModulesSchema } from "@/modules/feature-modules/feature-modules-schema";
+import { isDefaultToolbarLayout, parsedToolbarLayout, toolbarLayoutSchema, type ToolbarLayout } from "@/modules/documents/toolbar-layout";
+import { MAX_UPLOAD_MB } from "@/modules/files/upload-limit";
+
+// The instance's default formatting toolbar, as stored: read leniently
+// (a button a later version drops does not void every setting), saved
+// strictly (below). The built-in default is null.
+const storedToolbarLayout = (value: unknown): ToolbarLayout | null => {
+  const layout = value ? parsedToolbarLayout(value) : null;
+  return layout && !isDefaultToolbarLayout(layout) ? layout : null;
+};
+
+// Instance-wide settings admins change in the interface. Environment
+// variables stay the defaults; stored values take precedence.
+export const instanceSettingsSchema = z.object({
+  name: z.string().trim().max(60),
+  announcement: z.string().trim().max(500),
+  defaultQuotaMb: z.number().int().min(0).max(10_000_000).nullable(),
+  retentionDays: z.number().int().min(0).max(36500).nullable(),
+  // Days in the trash before pages, spaces, records and templates are
+  // deleted for good (0 = never; modules/documents/trash.ts).
+  trashDays: z.number().int().min(0).max(3650).default(30),
+  maxUploadMb: z.number().int().min(1).max(MAX_UPLOAD_MB),
+  allowWorkspaceCreation: z.boolean(),
+  // Anyone may create an account with e-mail and password (the first
+  // account of an instance always may; invited addresses always may).
+  allowSignup: z.boolean().default(false),
+  // "Demo ausprobieren" on the start page: throwaway accounts for visitors.
+  publicDemo: z.boolean().default(false),
+  // Daily database copy (S3 bucket or backups/ in the data folder).
+  backupSchedule: z.boolean().default(true),
+  backupKeep: z.number().int().min(1).max(365).default(7),
+  // Hourly instead of daily: for encrypted copies in place of Litestream.
+  backupInterval: z.enum(["daily", "hourly"]).default("daily"),
+  // Accounts without sign-in for this many days are disabled (null = never).
+  inactiveDays: z.number().int().min(30).max(3650).nullable().default(null),
+  // Accounts without any use for this many days are deleted, after an
+  // e-mail 14 and 3 days before (null = never; modules/auth/inactive-accounts.ts).
+  deleteInactiveDays: z.number().int().min(60).max(3650).nullable().default(null),
+  // Accounts whose address is still unconfirmed this many days after they
+  // were created are marked for deletion, with the same 14-day warning as
+  // marking by hand (null = never; modules/auth/unconfirmed-deletion.ts, #436).
+  unconfirmedAutoDays: z.number().int().min(7).max(3650).nullable().default(null),
+  // Defaults for every account without its own limits (0 = unlimited).
+  defaultUserStorageMb: z.number().int().min(0).max(10_000_000).nullable().default(null),
+  defaultUserWorkspaces: z.number().int().min(0).max(10_000).nullable().default(null),
+  // "Link für mehr Speicher oder KI": an address shown in "Deine Grenzen"
+  // (Settings → Account) – a plain link, no tokens ('' = none).
+  moreLimitsUrl: z
+    .string()
+    .trim()
+    .max(500)
+    .refine((v) => v === "" || (/^https?:\/\/\S+$/i.test(v) && URL.canParse(v)), "Bitte eine Adresse mit http:// oder https:// angeben.")
+    .default(""),
+  // Two-factor sign-in for accounts with e-mail and password: not required,
+  // required for administrators, or for everyone (modules/auth/two-factor-policy.ts).
+  twoFactor: z.enum(["off", "admins", "all"]).default("off"),
+  // Block extensions from any HTTPS address, not only the origins listed in
+  // PLUGIN_ALLOWED_ORIGINS (modules/marketplace/plugins.ts).
+  pluginsAnyOrigin: z.boolean().default(false),
+  // Owners may serve publications under their own domain (modules/publishing/custom-domains.ts).
+  customDomains: z.boolean().default(false),
+  // Publishing to and importing from the Flowplan Marketplace (modules/marketplace/marketplace-config.ts);
+  // FLOWPLAN_MARKETPLACE_URL=off switches it off regardless.
+  marketplace: z.boolean().default(true),
+  // "Bildbibliothek" in the cover dialog (#831, modules/files/image-library.ts):
+  // photos from Pexels, only while a Pexels API key is saved (or in
+  // PEXELS_API_KEY); off, the tab is gone and the server never asks Pexels.
+  imageLibrary: z.boolean().default(true),
+  // Asking GitHub once a day for a newer release, shown to administrators
+  // (modules/admin/update-check.ts); FLOWPLAN_UPDATE_CHECK=off switches it off regardless.
+  updateCheck: z.boolean().default(true),
+  // How long sessions last (modules/auth/session-policy.ts). null follows the
+  // environment (SESSION_HOURS, SESSION_REMEMBER, SESSION_IDLE_HOURS,
+  // SESSION_APP_REMEMBER, SESSION_APP_DAYS) and its defaults.
+  // Hours after signing in for a session without "Stay signed in".
+  sessionHours: z.number().int().min(1).max(24).nullable().default(null),
+  // Browsers offer "Stay signed in".
+  sessionRemember: z.boolean().nullable().default(null),
+  // Days without use until a remembered browser session ends.
+  rememberDays: z.number().int().min(1).max(365).nullable().default(null),
+  // The desktop and mobile apps stay signed in ("remember"), or their
+  // sessions end like a browser's without "Stay signed in" ("off").
+  appSessions: z.enum(["remember", "off"]).nullable().default(null),
+  // Days without use until an app's session ends.
+  appDays: z.number().int().min(1).max(365).nullable().default(null),
+  // "Neuigkeiten nach Updates" that new accounts start with (#223,
+  // modules/admin/update-notes-pref.ts); existing accounts keep theirs.
+  updateNotesDefault: updateNotesLevelSchema.default("all"),
+  // The settings level of accounts without one of their own (#294,
+  // modules/settings/settings-level.ts): new accounts and those an administrator set to
+  // "Instanz-Standard". Accounts from before #294 got "expert" once.
+  settingsLevelDefault: settingsLevelSchema.default("normal"),
+  // Emergency access for trusted contacts (#281, modules/auth/emergency-access.ts):
+  // on by default; off suspends every granted access and refuses new
+  // requests. FLOWPLAN_EMERGENCY_ACCESS=off switches it off regardless.
+  emergencyAccess: z.boolean().default(true),
+  // Inactivity message per workspace ("dead man's switch", #282,
+  // modules/auth/dead-man-switch.ts): on by default (needs e-mail delivery); off
+  // nothing is warned about or sent. FLOWPLAN_DEAD_MAN_SWITCH=off wins.
+  deadManSwitch: z.boolean().default(true),
+  // Invitation links for several people (#320, modules/workspaces/invite-links.ts): on by
+  // default; off, no link can be created or opened. FLOWPLAN_INVITE_LINKS=off
+  // in the environment wins.
+  inviteLinks: z.boolean().default(true),
+  // "Standard-Formatierungsleiste" (#292, modules/documents/toolbar-layout.ts): the
+  // formatting toolbar of everyone without a layout of their own (null =
+  // the built-in one).
+  toolbarLayoutDefault: z.unknown().transform(storedToolbarLayout),
+  // "Startinhalt für neue Konten" (#381, modules/workspaces/starter-content.ts): the space
+  // whose pages every new personal workspace gets a copy of (null = the
+  // built-in welcome page and examples), the administrator who chose it
+  // (set by the server, the pages are read as them) and whether the
+  // built-in welcome page stays in front of them.
+  starterSpace: z.string().uuid().nullable().default(null),
+  starterBy: z.string().max(200).nullable().default(null),
+  starterKeepWelcome: z.boolean().default(true),
+  // "Funktionen für neue Konten" (#378, modules/feature-modules/feature-modules.ts): the
+  // features hidden for everyone without a choice of their own. Read
+  // leniently (a feature a later version drops), saved strictly (below).
+  modulesDefault: z.unknown().transform(hiddenModulesOf),
+  // "Funktionen dieser Instanz" (#386, modules/feature-modules/instance-modules.ts): the
+  // features switched off for everyone, on the server as well. Read and
+  // saved like modulesDefault.
+  modulesOff: z.unknown().transform(hiddenModulesOf),
+  // "Meldungen auf öffentlichen Seiten" (modules/publishing/content-reports.ts): visitors
+  // of published and shared pages and public forms may report content
+  // ("Inhalt melden"). On by default; off, no link shows and the report
+  // page and its API answer 404.
+  contentReports: z.boolean().default(true),
+  // An optional contact line for reports: shown on the report form and
+  // named in the notices as where to turn to ('' = the administration of
+  // the instance). Plain text, e.g. an address or a page.
+  contentReportsContact: z.string().trim().max(300).default(""),
+  // Who may make something public (#819, modules/publishing/public-sharing.ts): accounts
+  // only this many days after they were created and with a confirmed
+  // e-mail address (0 = off; hosted instances use 7), and at most this many
+  // new public links and publications per person within 24 hours
+  // (0 = unlimited). Both can differ per group and account
+  // (modules/admin/user-limits.ts); admins are exempt.
+  publicMinAgeDays: z.number().int().min(0).max(3650).default(0),
+  publicDailyLimit: z.number().int().min(0).max(10_000).default(0),
+  // "Feedback geht an" (#846, modules/admin/feedback-target.ts): the Feedback entries
+  // of the help menu lead to the Flowplan project on GitHub, to a form of
+  // this instance (its database page and form view) or nowhere.
+  feedback: z.enum(["github", "form", "off"]).default("github"),
+  feedbackForm: z
+    .object({ pageId: z.string().uuid(), viewId: z.string().regex(/^[\w-]{1,64}$/) })
+    .strict()
+    .nullable()
+    .default(null),
+});
+export type InstanceSettings = z.infer<typeof instanceSettingsSchema>;
+const defaults: InstanceSettings = {
+  name: "",
+  announcement: "",
+  defaultQuotaMb: null,
+  retentionDays: null,
+  trashDays: 30,
+  maxUploadMb: 10,
+  allowWorkspaceCreation: true,
+  allowSignup: false,
+  publicDemo: false,
+  backupSchedule: true,
+  backupKeep: 7,
+  backupInterval: "daily",
+  inactiveDays: null,
+  deleteInactiveDays: null,
+  unconfirmedAutoDays: null,
+  defaultUserStorageMb: null,
+  defaultUserWorkspaces: null,
+  moreLimitsUrl: "",
+  twoFactor: "off",
+  pluginsAnyOrigin: false,
+  customDomains: false,
+  marketplace: true,
+  imageLibrary: true,
+  updateCheck: true,
+  sessionHours: null,
+  sessionRemember: null,
+  rememberDays: null,
+  appSessions: null,
+  appDays: null,
+  updateNotesDefault: "all",
+  settingsLevelDefault: "normal",
+  emergencyAccess: true,
+  deadManSwitch: true,
+  inviteLinks: true,
+  toolbarLayoutDefault: null,
+  starterSpace: null,
+  starterBy: null,
+  starterKeepWelcome: true,
+  modulesDefault: [],
+  modulesOff: [],
+  contentReports: true,
+  contentReportsContact: "",
+  publicMinAgeDays: 0,
+  publicDailyLimit: 0,
+  feedback: "github",
+  feedbackForm: null,
+};
+// Read on every use: route handlers and pages run as separate module
+// instances, so an in-memory cache would go stale.
+export async function instanceSettings(): Promise<InstanceSettings> {
+  let stored: Record<string, unknown> = {};
+  try {
+    stored = Object.fromEntries(
+      (await all<{ key: string; value: string }>(
+        "SELECT key,value FROM instance_settings",
+      )).map((row) => [row.key, JSON.parse(row.value)]),
+    );
+  } catch {}
+  const parsed = instanceSettingsSchema.safeParse({ ...defaults, ...stored });
+  return parsed.success ? parsed.data : defaults;
+}
+export async function saveInstanceSettings(input: unknown) {
+  // The toolbar layout strictly: only known buttons, each once, bounded.
+  if (input && typeof input === "object" && "toolbarLayoutDefault" in input) toolbarLayoutSchema.parse((input as { toolbarLayoutDefault: unknown }).toolbarLayoutDefault);
+  for (const key of ["modulesDefault", "modulesOff"] as const)
+    if (input && typeof input === "object" && key in input) hiddenModulesSchema.parse((input as Record<string, unknown>)[key]);
+  // Fields a form does not send keep their stored value.
+  const next = instanceSettingsSchema.parse({
+    ...(await instanceSettings()),
+    ...(input && typeof input === "object" ? input : {}),
+  });
+  // Deleting comes after blocking, never before it.
+  if (next.deleteInactiveDays && next.inactiveDays && next.deleteInactiveDays <= next.inactiveDays)
+    throw new HttpError(400, "Löschen muss später kommen als Sperren: mehr Tage als bei „Inaktive Konten sperren“.");
+  for (const [key, value] of Object.entries(next))
+    await run(
+      "INSERT INTO instance_settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+      key,
+      JSON.stringify(value),
+    );
+  return await instanceSettings();
+}

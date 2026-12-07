@@ -1,20 +1,20 @@
 // Link cards on whiteboards (#455): the preview of an address someone adds
 // to the board, with its picture and icon (or a video's still picture)
 // fetched once by the server and stored as files of the board
-// (lib/link-pictures.ts) – nobody viewing the board loads anything from the
+// (modules/whiteboards/link-pictures.ts) – nobody viewing the board loads anything from the
 // other site. Browser sessions only, for people who may edit the board;
 // demo accounts may not make the server fetch other sites (as GET
 // /api/embed). Changes also need the origin check.
 //   POST {url}   → {kind: "card", url, title, site, description?, image?, icon?}
 //                  or {kind: "player", src, provider, image?}
-import { readTextLimited } from "@/lib/request-body";
-import { requireModule } from "@/lib/instance-modules";
-import { serverError } from "@/lib/request-context";
+import { readTextLimited } from "@/modules/platform/request-body";
+import { requireModule } from "@/modules/feature-modules/instance-modules";
+import { serverError } from "@/modules/platform/request-context";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { checkOrigin, HttpError, sessionIdentityFromRequest } from "@/lib/auth";
-import { withRequestLocale } from "@/lib/content-locale";
-import { previewForBoard } from "@/lib/link-pictures";
+import { checkOrigin, HttpError, sessionIdentityFromRequest } from "@/modules/auth/auth";
+import { withRequestLocale } from "@/modules/i18n/content-locale";
+import { previewForBoard } from "@/modules/whiteboards/link-pictures";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

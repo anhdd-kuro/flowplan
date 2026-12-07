@@ -24,7 +24,7 @@ function* sources(dir: string): Generator<string> {
 
 test("the code draws icons only in the weights the build keeps", () => {
   const found: string[] = [];
-  for (const dir of ["app", "components", "lib"])
+  for (const dir of ["app", "modules"])
     for (const file of sources(dir)) {
       const text = readFileSync(file, "utf8");
       // weight="x", weight={… "x" …} and weight: "x" (IconContext, props objects).

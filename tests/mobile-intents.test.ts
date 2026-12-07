@@ -4,19 +4,19 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-intents-"));
-const { id, one, run } = await import("../lib/db");
-const { command, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { htmlState } = await import("../lib/document-server");
-const { registerMobileDevice } = await import("../lib/mobile-devices");
-const { withContentLocale } = await import("../lib/content-locale");
-const { widgetUser } = await import("../lib/mobile-widgets");
-const { intentPages, intentSearch, intentWorkspaces } = await import("../lib/mobile-intents");
-const { focusSilences, setDeviceFocus } = await import("../lib/mobile-focus");
-const { flushPushQueue } = await import("../lib/push");
+const { id, one, run } = await import("../modules/platform/db");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { htmlState } = await import("../modules/documents/document-server");
+const { registerMobileDevice } = await import("../modules/mobile/mobile-devices");
+const { withContentLocale } = await import("../modules/i18n/content-locale");
+const { widgetUser } = await import("../modules/mobile/mobile-widgets");
+const { intentPages, intentSearch, intentWorkspaces } = await import("../modules/mobile/mobile-intents");
+const { focusSilences, setDeviceFocus } = await import("../modules/mobile/mobile-focus");
+const { flushPushQueue } = await import("../modules/notifications/push");
 const route = await import("../app/api/mobile/intents/[action]/handler");
 
 async function account(name: string) {

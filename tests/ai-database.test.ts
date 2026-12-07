@@ -1,4 +1,4 @@
-import { nowText } from "../lib/db-driver/dialect";
+import { nowText } from "../modules/platform/db-driver/dialect";
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { createHash, randomBytes } from "node:crypto";
@@ -10,15 +10,15 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-ai-database
 process.env.APP_URL = "https://flowplan.example.test";
 process.env.FLOWPLAN_AI_REQUESTS_PER_HOUR = "100000";
 delete process.env.FLOWPLAN_AI;
-const { run, one, id } = await import("../lib/db");
-const { createWorkspace, createPage } = await import("../lib/seed");
-const { identityFromToken } = await import("../lib/auth");
-const { command, database } = await import("../lib/api");
-const { identityFromApiToken } = await import("../lib/api-tokens");
-const { renderAiPrompt, constrainAiValue, INVALID, normalizeProposal, promptReferences, aiInputHash } = await import("../lib/ai/database-fields");
-const { runAiCell, queueAiCells, processAiCellJobs, processAutoDirty, proposeDatabase, aiDatabaseStatus } = await import("../lib/ai/database");
+const { run, one, id } = await import("../modules/platform/db");
+const { createWorkspace, createPage } = await import("../modules/workspaces/seed");
+const { identityFromToken } = await import("../modules/auth/auth");
+const { command, database } = await import("../modules/platform/api");
+const { identityFromApiToken } = await import("../modules/auth/api-tokens");
+const { renderAiPrompt, constrainAiValue, INVALID, normalizeProposal, promptReferences, aiInputHash } = await import("../modules/ai/database-fields");
+const { runAiCell, queueAiCells, processAiCellJobs, processAutoDirty, proposeDatabase, aiDatabaseStatus } = await import("../modules/ai/database");
 const { startOllamaMock } = await import("./helpers/ai-mock");
-import type { Field, Identity } from "../lib/types";
+import type { Field, Identity } from "../modules/shared/types";
 
 async function person(name: string): Promise<Identity> {
   const uid = id();
@@ -74,7 +74,7 @@ const work = () => processAiCellJobs(50, Math.max(Date.now(), clock));
 // ---- Templates and constraints ----
 
 test("prompt templates: the content reference in every UI language", async () => {
-  const { CONTENT_REFERENCES, contentReferenceFor, isContentReferenceName } = await import("../lib/ai/content-references");
+  const { CONTENT_REFERENCES, contentReferenceFor, isContentReferenceName } = await import("../modules/ai/content-references");
   // A Chinese prompt as the editor's chip writes it.
   assert.deepEqual(promptReferences("用一句话总结{内容}和{ 标题 }"), ["内容", "标题"]);
   assert.equal(isContentReferenceName("内容"), true);
@@ -252,7 +252,7 @@ test("Für alle ausfüllen: queued, processed in the background, private records
   assert.equal(queued.queued, total - 1, "the private record is skipped");
   assert.equal((await aiDatabaseStatus(ben, books)).pending, queued.queued);
   while ((await aiDatabaseStatus(ben, books)).pending) await work();
-  const filled = await (await import("../lib/db")).all<{ cells: string }>("SELECT cells FROM rows WHERE page_id=? AND access!='private'", books);
+  const filled = await (await import("../modules/platform/db")).all<{ cells: string }>("SELECT cells FROM rows WHERE page_id=? AND access!='private'", books);
   // Records with a description got a summary; without one there is nothing to summarize.
   for (const r of filled.map((x) => JSON.parse(x.cells))) assert.equal(typeof r.summary === "string" && r.summary.startsWith("Zusammenfassung"), !!r.desc, JSON.stringify(r));
 });
@@ -276,7 +276,7 @@ test("over the rate limit, queued values wait instead of failing", async () => {
   const r = await row({ title: "Warten", desc: "Text" });
   await queueAiCells(limited, { pageId: books, fieldId: "summary", rowIds: [r], mode: "compute" });
   process.env.FLOWPLAN_AI_REQUESTS_PER_HOUR = "1";
-  const { limitAi } = await import("../lib/action-limits");
+  const { limitAi } = await import("../modules/platform/action-limits");
   try {
     limitAi(limited.id);
   } catch {}
@@ -438,7 +438,7 @@ test("create from a description: proposed by the AI (with one retry), created on
   );
   assert.equal(d.fields[0].id, "title");
   assert.ok(d.views.some((v) => v.type === "board" && v.groupBy === d.fields[2].id));
-  const records = (await (await import("../lib/db")).all<{ cells: string }>("SELECT cells FROM rows WHERE page_id=?", created.id)).map((r) => JSON.parse(r.cells));
+  const records = (await (await import("../modules/platform/db")).all<{ cells: string }>("SELECT cells FROM rows WHERE page_id=?", created.id)).map((r) => JSON.parse(r.cells));
   assert.equal(records.length, 1);
   assert.equal(records[0].title, "Dune");
   assert.equal(Object.keys(records[0]).length, 4, "the removed property's value is gone");

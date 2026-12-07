@@ -1,4 +1,4 @@
-// Uploads in parts (#862, lib/chunked-upload.ts): files too large for one
+// Uploads in parts (#862, modules/files/chunked-upload.ts): files too large for one
 // request behind a proxy's body limit (Cloudflare: 100 MB).
 //   POST   /api/uploads                 { purpose, name, size, type, fields, partSize? }
 //                                       → { id, partSize, received, size }
@@ -17,17 +17,17 @@ import { mkdirSync, rmSync } from "node:fs";
 import { resolve } from "node:path";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { HttpError, checkOrigin, requireUser } from "@/lib/auth";
-import { cancelUpload, putPart, startUpload, takeUpload, uploadStatus, UPLOAD_PURPOSES } from "@/lib/chunked-upload";
-import { withRequestLocale } from "@/lib/content-locale";
-import { withIdempotency } from "@/lib/idempotency";
-import { incomingDir, sweepIncoming } from "@/lib/multipart-stream";
-import { readJsonLimited } from "@/lib/request-body";
-import { serverError } from "@/lib/request-context";
-import { uploadsDir } from "@/lib/storage";
-import type { Identity } from "@/lib/types";
-import { acceptUpload, checkUploadStart, uploadTooLarge } from "@/lib/upload-request";
-import { enforceUserStorage, maxUploadMbFor } from "@/lib/user-limits";
+import { HttpError, checkOrigin, requireUser } from "@/modules/auth/auth";
+import { cancelUpload, putPart, startUpload, takeUpload, uploadStatus, UPLOAD_PURPOSES } from "@/modules/files/chunked-upload";
+import { withRequestLocale } from "@/modules/i18n/content-locale";
+import { withIdempotency } from "@/modules/platform/idempotency";
+import { incomingDir, sweepIncoming } from "@/modules/files/multipart-stream";
+import { readJsonLimited } from "@/modules/platform/request-body";
+import { serverError } from "@/modules/platform/request-context";
+import { uploadsDir } from "@/modules/files/storage";
+import type { Identity } from "@/modules/shared/types";
+import { acceptUpload, checkUploadStart, uploadTooLarge } from "@/modules/files/upload-request";
+import { enforceUserStorage, maxUploadMbFor } from "@/modules/admin/user-limits";
 
 const noStore = { headers: { "Cache-Control": "private, no-store" } };
 type Context = { params: Promise<{ path?: string[] }> };
@@ -57,14 +57,14 @@ async function limitsFor(user: Identity, purpose: (typeof UPLOAD_PURPOSES)[numbe
     await checkUploadStart(user, fields, file);
     return { maxBytes: maxUpload * 1024 * 1024, tooLarge: () => uploadTooLarge(maxUpload, user) };
   }
-  const upload = await import("@/lib/importers/upload");
+  const upload = await import("@/modules/import-export/importers/upload");
   const limitMb = await upload.importLimitFor(user);
-  const { requireSpace } = await import("@/lib/importers/write");
+  const { requireSpace } = await import("@/modules/import-export/importers/write");
   const workspaceId = z.uuid().parse(fields.get("workspaceId"));
   const spaceId = z.uuid().parse(fields.get("spaceId"));
   await requireSpace(user, workspaceId, spaceId);
   if (fields.get("target") === "zip") {
-    const { requirePlaintextSpace } = await import("@/lib/e2ee-server");
+    const { requirePlaintextSpace } = await import("@/modules/auth/e2ee-server");
     await requirePlaintextSpace({ id: spaceId });
   }
   return { maxBytes: upload.importLimitBytes(limitMb), tooLarge: () => upload.importTooLarge(limitMb) };
@@ -124,16 +124,16 @@ async function handlePOST(req: Request, { params }: Context) {
     const fields = new Map(Object.entries(taken.meta.fields));
     try {
       if (taken.meta.purpose === "import") {
-        const { adoptImportUpload } = await import("@/lib/importers/upload");
+        const { adoptImportUpload } = await import("@/modules/import-export/importers/upload");
         const kept = await adoptImportUpload(user.id, taken.file.path);
         return NextResponse.json({ upload: kept.id, name: taken.meta.name, size: kept.size }, noStore);
       }
       // Next to the stored files, as the single request's temporary file
-      // (lib/multipart-stream.ts): stored by a link, never copied.
+      // (modules/files/multipart-stream.ts): stored by a link, never copied.
       sweepIncoming(uploadsDir());
       mkdirSync(incomingDir(uploadsDir()), { recursive: true });
       const incoming = resolve(incomingDir(uploadsDir()), `chunked-${randomBytes(12).toString("hex")}`);
-      const { moveFile } = await import("@/lib/importers/upload");
+      const { moveFile } = await import("@/modules/import-export/importers/upload");
       moveFile(taken.file.path, incoming);
       try {
         return NextResponse.json(await acceptUpload(user, fields, { ...taken.file, path: incoming }), noStore);

@@ -1,5 +1,5 @@
 // Guests editing whiteboards and notebooks through an edit link (#280,
-// lib/share-canvas.ts): who may, what reaches the board, what never
+// modules/publishing/share-canvas.ts): who may, what reaches the board, what never
 // leaves it, and that uploads stay closed.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -7,15 +7,15 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as Y from "yjs";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-share-canvas-"));
-const { id, run, one, all } = await import("../lib/db");
-const { command, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const canvas = await import("../lib/share-canvas");
-const { guestUpload } = await import("../lib/shared-uploads");
-const { whiteboardSnapshotItems, whiteboardData } = await import("../lib/whiteboard");
-const { pageInkDocs } = await import("../lib/page-ink-store");
+const { id, run, one, all } = await import("../modules/platform/db");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const canvas = await import("../modules/publishing/share-canvas");
+const { guestUpload } = await import("../modules/publishing/shared-uploads");
+const { whiteboardSnapshotItems, whiteboardData } = await import("../modules/whiteboards/whiteboard");
+const { pageInkDocs } = await import("../modules/notebooks/page-ink-store");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();
@@ -121,7 +121,7 @@ test("view and comment links, revoked and expired links and locked boards cannot
   assert.equal(await status(() => canvas.syncSharedBoard(token, { pageId: board })), 410);
   await run("UPDATE share_links SET expires_at=NULL WHERE token=?", token);
   assert.equal(await status(() => canvas.syncSharedBoard(token, { pageId: board })), 200);
-  // Password protected: only with the unlock cookie (lib/share-access.ts).
+  // Password protected: only with the unlock cookie (modules/publishing/share-access.ts).
   await command(owner, { action: "share.protect", pageId: board, token, password: "geheim123" });
   assert.equal(await status(() => canvas.syncSharedBoard(token, { pageId: board })), 401);
   await command(owner, { action: "share.protect", pageId: board, token, password: null });
@@ -227,9 +227,9 @@ test("comments by guests carry the link's guest name, never someone else's", asy
 test("guest pointers are named after the link; members appear under a pseudonym", async () => {
   const board = await page("whiteboard", "Cursors");
   const token = await share(board, "editor");
-  const { moveCursor } = await import("../lib/whiteboard-presence");
+  const { moveCursor } = await import("../modules/whiteboards/whiteboard-presence");
   const events: string[] = [];
-  const { watchBoard } = await import("../lib/whiteboard-presence");
+  const { watchBoard } = await import("../modules/whiteboards/whiteboard-presence");
   const stop = canvas.watchSharedBoard(token, board, id(), (e) => events.push(e));
   // Alone on the board, then a member arrives (#383): only whether, no names.
   const memberStop = watchBoard(board, owner.id, () => {});

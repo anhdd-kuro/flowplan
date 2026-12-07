@@ -9,10 +9,10 @@ import {
   groupKey,
   groupCellValue,
   groupingField,
-} from "../lib/database-groups";
-import { queryRows } from "../lib/database";
-import { view as viewSchema } from "../lib/database-schema";
-import type { Field, View, Row, Identity } from "../lib/types";
+} from "../modules/databases/database-groups";
+import { queryRows } from "../modules/databases/database";
+import { view as viewSchema } from "../modules/databases/database-schema";
+import type { Field, View, Row, Identity } from "../modules/shared/types";
 const fields: Field[] = [
   { id: "title", name: "Name", type: "text" },
   {
@@ -153,10 +153,10 @@ test("group keys are bounded for long values; member/checkbox groups are meaning
   );
 });
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-groups-"));
-const { id, run, one } = await import("../lib/db");
-const { command, database, rows, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { exportArchive, importArchive } = await import("../lib/archive");
+const { id, run, one } = await import("../modules/platform/db");
+const { command, database, rows, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { exportArchive, importArchive } = await import("../modules/import-export/archive");
 async function user(name: string): Promise<Identity> {
   const uid = id();
   await run(
@@ -381,8 +381,8 @@ test("collapsed relation groups remap through page copies, templates, JSON/ZIP a
 
 test("manual group order keeps unlisted groups in their natural slot and survives relation remaps", async () => {
   const { orderedGroups, moveGroupOrder } =
-    await import("../lib/database-groups");
-  const { remapViewReferences } = await import("../lib/view-references");
+    await import("../modules/databases/database-groups");
+  const { remapViewReferences } = await import("../modules/databases/view-references");
   const groups = databaseGroups(
     [sample("a", { status: "Open" }), sample("b", { status: "Done" })],
     fields[1],
@@ -493,8 +493,8 @@ test("subgroups nest a second property, move across both levels atomically and r
     nestedKey,
     splitNestedKey,
     subgroupCollapseKey,
-  } = await import("../lib/database-groups");
-  const { remapViewReferences } = await import("../lib/view-references");
+  } = await import("../modules/databases/database-groups");
+  const { remapViewReferences } = await import("../modules/databases/view-references");
   const sub: View = { ...view, subGroupBy: "tags" };
   assert.equal(subgroupingField(fields, sub, fields[1])?.id, "tags");
   // Same field and missing primaries have no second level.
@@ -668,7 +668,7 @@ test("board columns keep their own card order for rows listed in several columns
 
 test("up to three further group levels nest below the subgroups", async () => {
   const { deeperGroupingFields, pathCollapseKey, subgroupCollapseKey } =
-    await import("../lib/database-groups");
+    await import("../modules/databases/database-groups");
   const more: Field[] = [
     ...fields,
     { id: "owner", name: "Team", type: "select", options: ["X", "Y"] },
@@ -720,7 +720,7 @@ test("up to three further group levels nest below the subgroups", async () => {
   assert.equal(viewSchema.safeParse(nested).success, true);
 });
 test("moving a card between alias columns swaps the alias and keeps the others (#889)", async () => {
-  const { parseAliases } = await import("../lib/page-aliases");
+  const { parseAliases } = await import("../modules/documents/page-aliases");
   const aliases: Field = { id: "aka", name: "Aliasse", type: "aliases" };
   const moved = groupCellValue(aliases, "Beta", ["Alpha", "Keep"], groupKey("Alpha"));
   assert.deepEqual(moved, ["Keep", "Beta"]);

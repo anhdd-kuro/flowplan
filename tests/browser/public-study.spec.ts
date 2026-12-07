@@ -40,7 +40,7 @@ async function deck(page: Page, title: string, space?: "private") {
   const masks = { v: 1, mode: "hide-all", masks: [{ id: "a1", shape: "rect", x: 0.07, y: 0.17, w: 0.28, h: 0.44, label: "Nordregion" }, { id: "a2", shape: "ellipse", x: 0.41, y: 0.55, w: 0.32, h: 0.34, label: "Süden" }] };
   const attr = JSON.stringify(masks).replace(/&/g, "&amp;").replace(/"/g, "&quot;");
   const current = await (await page.request.get(`/api/pages/${pageId}/rows/${pictured}`)).json();
-  const { htmlState } = await import("../../lib/document-server");
+  const { htmlState } = await import("../../modules/documents/document-server");
   await command({ action: "row.document.sync", pageId, rowId: pictured, generation: current.generation, update: Buffer.from(htmlState(`<p>Karte der Regionen</p><img src="${url}" alt="Karte" data-occlusion="${attr}">`)).toString("base64") });
   await command({ action: "row.access", pageId, rowId: secret, access: "private", grants: [] });
   return { command, pageId, boot };

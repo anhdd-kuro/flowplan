@@ -5,7 +5,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Window } from "happy-dom";
-import { frameBatch, startPointerDrag, type DragPoint } from "../components/pointer-drag";
+import { frameBatch, startPointerDrag, type DragPoint } from "../modules/ui/ui/pointer-drag";
 
 // Animation frames that run only when the test says so.
 function fakeFrames() {

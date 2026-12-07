@@ -4,17 +4,17 @@ import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { deflateRawSync } from "node:zlib";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-board-import-"));
-const { id, run, one, all } = await import("../lib/db");
-const { command, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { whiteboardSnapshotItems } = await import("../lib/whiteboard");
-const { writeZip } = await import("../lib/archive");
-const { importZip } = await import("../lib/zip-import");
-const { importWhiteboardFile } = await import("../lib/whiteboard-import-server");
+const { id, run, one, all } = await import("../modules/platform/db");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { whiteboardSnapshotItems } = await import("../modules/whiteboards/whiteboard");
+const { writeZip } = await import("../modules/import-export/archive");
+const { importZip } = await import("../modules/import-export/zip-import");
+const { importWhiteboardFile } = await import("../modules/whiteboards/whiteboard-import-server");
 const { parseBoardFile, parseXml, importText, boardFormat, placeDrafts, BOARD_IMPORT_LIMITS, BoardImportError } =
-  await import("../lib/whiteboard-import");
+  await import("../modules/whiteboards/whiteboard-import");
 
 const fixture = (name: string) => readFileSync(join(import.meta.dirname, "fixtures", "whiteboard-import", name), "utf8");
 const byId = <T extends { id: string }>(items: T[]) => new Map(items.map((i) => [i.id, i]));

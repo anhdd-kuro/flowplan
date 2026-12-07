@@ -5,16 +5,16 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import type { Identity, Page } from "../lib/types";
+import type { Identity, Page } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-read-memo-"));
-const { one, run, id, transaction, writeGeneration } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const { command, bootstrap } = await import("../lib/api");
-const { pageRole, requirePage } = await import("../lib/permissions");
-const { withReadMemo, memoized } = await import("../lib/read-memo");
+const { one, run, id, transaction, writeGeneration } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { pageRole, requirePage } = await import("../modules/workspaces/permissions");
+const { withReadMemo, memoized } = await import("../modules/platform/read-memo");
 
 // Permission lookups are remembered within a request or command until the
-// next write (lib/read-memo.ts) – never across requests, never past a
+// next write (modules/platform/read-memo.ts) – never across requests, never past a
 // change of rights.
 
 const account = async (name: string) => {

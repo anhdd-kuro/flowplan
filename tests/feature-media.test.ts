@@ -1,10 +1,10 @@
-// The pictures of the building blocks (#837, lib/feature-media.ts,
+// The pictures of the building blocks (#837, modules/feature-modules/feature-media.ts,
 // scripts/feature-media/): what is committed in public/features/, the list
 // the cards read, the catalogue the website reads, and the budget.
 //
 // Test plan
 //   1. Committed state: every block has a still and a loop in German and
-//      English, light and dark (80 files); lib/feature-media.ts lists
+//      English, light and dark (80 files); modules/feature-modules/feature-media.ts lists
 //      exactly the blocks with all files; feature-catalog.json says so;
 //      nothing else lies in public/features/; within the budget (loop
 //      ≤ 300 KB, still ≤ 200 KB, all ≤ 12 MB) – checkFeatureMedia, the
@@ -25,7 +25,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync, cpSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { FEATURE_BLOCKS } from "../lib/feature-blocks";
+import { FEATURE_BLOCKS } from "../modules/feature-modules/feature-blocks";
 import {
   FEATURE_MEDIA,
   MEDIA_LOCALES,
@@ -36,8 +36,8 @@ import {
   featureStill,
   featureVideo,
   mediaLocaleOf,
-} from "../lib/feature-media";
-import { LOCALES } from "../lib/i18n";
+} from "../modules/feature-modules/feature-media";
+import { LOCALES } from "../modules/i18n/i18n";
 import { checkFeatureMedia, completeBlocks, formatProblems, mediaFilesOnDisk, mediaListSource, webmInfo, webpSize, withMediaList } from "../scripts/feature-media/check";
 
 const root = process.cwd();
@@ -71,7 +71,7 @@ test("formats from the files' headers: WebP 1280×800, VP9 WebM 960×600 of 4–
 });
 
 test("the generated list is what the script writes", () => {
-  const source = readFileSync(join(root, "lib/feature-media.ts"), "utf8");
+  const source = readFileSync(join(root, "modules/feature-modules/feature-media.ts"), "utf8");
   assert.equal(withMediaList(source, completeBlocks(root)), source);
   assert.match(mediaListSource([]), /= \{\};\n$/);
   assert.match(mediaListSource(["flashcards"]), /^ {2}flashcards: \{ still: true, video: true \},$/m);
@@ -99,7 +99,7 @@ test("the check names every kind of problem (fixture folder)", () => {
     catalog.blocks.find((b: { id: string }) => b.id === "pdf").media.made = false;
     writeFileSync(join(dir, "feature-catalog.json"), JSON.stringify(catalog));
     const problems = checkFeatureMedia(dir).problems.join("\n");
-    assert.match(problems, /flashcards: listed in lib\/feature-media\.ts, but files are missing: \/features\/de\/flashcards-dark\.webm/);
+    assert.match(problems, /flashcards: listed in modules\/feature-modules\/feature-media\.ts, but files are missing: \/features\/de\/flashcards-dark\.webm/);
     assert.match(problems, /flashcards: no media/);
     assert.match(problems, /\/features\/en\/old\.webp: not a file of any block/);
     assert.match(problems, /\/features\/en\/journal\.webm: \d+ KB – over the 300 KB of a loop/);

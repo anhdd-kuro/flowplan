@@ -27,7 +27,7 @@ const attribute = (opening: Node, name: string) =>
 
 // Every <form> in the source that contains a password input: type="password",
 // an expression that can be "password" (type={show ? "text" : "password"}),
-// or the shared field with the eye button (components/password-input.tsx, #372).
+// or the shared field with the eye button (modules/ui/ui/password-input.tsx, #372).
 function passwordForms(file: string, text = readFileSync(file, "utf8")) {
   const ast = parse(text, { sourceType: "module", plugins: ["jsx", "typescript"], errorRecovery: true }) as unknown as Node;
   const found: { line: number; post: boolean; action: boolean }[] = [];
@@ -59,10 +59,10 @@ function passwordForms(file: string, text = readFileSync(file, "utf8")) {
 }
 
 test("every form with a password field posts, never a GET with the password in the URL", () => {
-  const files = [...sources(join(root, "components")), ...sources(join(root, "app"))];
+  const files = [...sources(join(root, "modules")), ...sources(join(root, "app"))];
   const forms = files.flatMap((file) => passwordForms(file).map((form) => ({ ...form, file: relative(root, file) })));
   // The scan finds the sign-in, registration and reset forms at least.
-  for (const known of ["components/login.tsx", "components/reset-password.tsx"])
+  for (const known of ["modules/auth/ui/login.tsx", "modules/auth/ui/reset-password.tsx"])
     assert.ok(forms.some((f) => f.file === known), `no password form found in ${known}`);
   const wrong = forms.filter((f) => !f.post || !f.action).map((f) => `${f.file}:${f.line}`);
   assert.deepEqual(wrong, [], 'forms with a password field need method="post" and an action');

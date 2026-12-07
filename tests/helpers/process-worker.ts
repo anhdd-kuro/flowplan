@@ -3,7 +3,7 @@
 // on the shared port whose routes call the pieces several processes share –
 // the bus, the leader duties, the rate limits, the AI slots, questions to
 // the other processes, the process table – and the graceful shutdown of
-// lib/cluster/runtime.ts (NEXT_MANUAL_SIG_HANDLE: no Next.js here, the
+// modules/platform/cluster/runtime.ts (NEXT_MANUAL_SIG_HANDLE: no Next.js here, the
 // process ends itself once its tasks are done).
 //
 //   FAIL_PRIMARY=1: process 1 ends with code 3 before it is ready.
@@ -23,14 +23,14 @@ if (process.env.FAIL_PRIMARY === "1" && index === 1) {
   process.exit(3);
 }
 
-const { startInstance, onShutdown, onShutdownTask, SHUTDOWN_PHASE } = await import("../../lib/cluster/runtime");
-const { onBus, publish } = await import("../../lib/cluster/bus");
-const { isLeader, leaderDuty } = await import("../../lib/cluster/leader");
-const processes = await import("../../lib/cluster/processes");
-const { allow, settleLimits } = await import("../../lib/action-limits");
-const { takeAiSlot } = await import("../../lib/ai/concurrency");
-const { instanceId } = await import("../../lib/cluster/config");
-const { notePresence } = await import("../../lib/page-presence");
+const { startInstance, onShutdown, onShutdownTask, SHUTDOWN_PHASE } = await import("../../modules/platform/cluster/runtime");
+const { onBus, publish } = await import("../../modules/platform/cluster/bus");
+const { isLeader, leaderDuty } = await import("../../modules/platform/cluster/leader");
+const processes = await import("../../modules/platform/cluster/processes");
+const { allow, settleLimits } = await import("../../modules/platform/action-limits");
+const { takeAiSlot } = await import("../../modules/ai/concurrency");
+const { instanceId } = await import("../../modules/platform/cluster/config");
+const { notePresence } = await import("../../modules/documents/page-presence");
 
 await startInstance();
 onBus("test", (payload, origin) => say({ event: "got", payload, origin }));

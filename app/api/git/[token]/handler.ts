@@ -1,15 +1,15 @@
-import { readTextLimited } from "@/lib/request-body";
-import { serverError } from "@/lib/request-context";
+import { readTextLimited } from "@/modules/platform/request-body";
+import { serverError } from "@/modules/platform/request-context";
 import { NextResponse } from "next/server";
-import { HttpError, refuseWhileReadOnly } from "@/lib/auth";
-import { transaction } from "@/lib/db";
-import { receiveGitWebhook } from "@/lib/git-integration";
+import { HttpError, refuseWhileReadOnly } from "@/modules/auth/auth";
+import { transaction } from "@/modules/platform/db";
+import { receiveGitWebhook } from "@/modules/issues/git-integration";
 
 // Webhooks from GitHub, GitLab and Gitea/Forgejo (no session: the token in
 // the address finds the database, the signature proves the sender).
 export async function POST(req: Request, { params }: { params: Promise<{ token: string }> }) {
   try {
-    // Not during an instance move (lib/instance-read-only.ts): the sender retries.
+    // Not during an instance move (modules/admin/instance-read-only.ts): the sender retries.
     await refuseWhileReadOnly(req);
     const { token } = await params;
     const body = await readTextLimited(req, 5_000_000);

@@ -1,11 +1,11 @@
 // Automatic links of a workspace (#202): templates, validation, matching
-// (lib/auto-link.ts) and linking while typing and pasting in the editor
-// (lib/auto-link-plugin.ts).
+// (modules/documents/auto-link.ts) and linking while typing and pasting in the editor
+// (modules/documents/auto-link-plugin.ts).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { EditorState, TextSelection, type Transaction } from "@tiptap/pm/state";
 import { Slice, type Node } from "@tiptap/pm/model";
-import { documentSchema } from "../lib/document-schema";
+import { documentSchema } from "../modules/documents/document-schema";
 import {
   autoLinkHref,
   compilePattern,
@@ -15,8 +15,8 @@ import {
   hasNestedQuantifier,
   ruleProblems,
   type AutoLinkRule,
-} from "../lib/auto-link";
-import { autoLinkKey, autoLinkPlugin, setAutoLinkRules, undoAutoLink, workspaceAutoLinkRules } from "../lib/auto-link-plugin";
+} from "../modules/documents/auto-link";
+import { autoLinkKey, autoLinkPlugin, setAutoLinkRules, undoAutoLink, workspaceAutoLinkRules } from "../modules/documents/auto-link-plugin";
 
 const rule = (pattern: string, template: string, extra: Partial<AutoLinkRule> = {}): AutoLinkRule => ({ id: pattern, name: "", pattern, template, enabled: true, ...extra });
 const JIRA = rule("\\bABC-\\d+\\b", "https://jira.example/browse/{match}");

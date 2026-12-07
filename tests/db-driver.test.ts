@@ -1,4 +1,4 @@
-// The asynchronous database layer (lib/db-driver, docs/architecture/database.md)
+// The asynchronous database layer (modules/platform/db-driver, docs/architecture/database.md)
 // and the slice ported to it (sign-up, sign-in, sessions, API tokens, tags).
 // Runs on SQLite by default and on PostgreSQL with DATABASE_URL=postgres://…
 // (tests/helpers/postgres-backend.ts gives each run its own schema).
@@ -10,16 +10,16 @@ import { join } from "node:path";
 import { randomBytes, createHash } from "node:crypto";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-db-driver-"));
 process.env.APP_URL = "https://flowplan.example.test";
-const legacy = await import("../lib/db");
-const { db, uniqueViolation } = await import("../lib/db-driver");
-const { afterTransaction } = await import("../lib/db-driver/context");
-const { numberPlaceholders, sqliteOnly } = await import("../lib/db-driver/dialect");
-const auth = await import("../lib/local-auth");
-const { identityFromToken, adminGroup } = await import("../lib/auth");
-const { createApiToken, identityFromApiToken, listApiTokens } = await import("../lib/api-tokens");
-const { createWorkspace } = await import("../lib/seed");
-const { saveInstanceSettings, instanceSettings } = await import("../lib/instance-settings");
-const { listTags, saveTag, workspaceTags } = await import("../lib/page-properties-server");
+const legacy = await import("../modules/platform/db");
+const { db, uniqueViolation } = await import("../modules/platform/db-driver");
+const { afterTransaction } = await import("../modules/platform/db-driver/context");
+const { numberPlaceholders, sqliteOnly } = await import("../modules/platform/db-driver/dialect");
+const auth = await import("../modules/auth/local-auth");
+const { identityFromToken, adminGroup } = await import("../modules/auth/auth");
+const { createApiToken, identityFromApiToken, listApiTokens } = await import("../modules/auth/api-tokens");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { saveInstanceSettings, instanceSettings } = await import("../modules/admin/instance-settings");
+const { listTags, saveTag, workspaceTags } = await import("../modules/documents/page-properties-server");
 const backend = db.backend;
 
 const user = async (name: string) => {
@@ -145,7 +145,7 @@ test("a lock serialises transactions with the same key", async () => {
   assert.deepEqual(order.slice(0, 2).map((s) => s.split(":")[1]), ["start", "end"], "no interleaving");
 });
 
-test("calls from elsewhere wait while a transaction is open; the helpers of lib/db.ts take part in it", async () => {
+test("calls from elsewhere wait while a transaction is open; the helpers of modules/platform/db.ts take part in it", async () => {
   const uid = await user("Sync");
   let release!: () => void;
   const open = db.tx(async () => {
@@ -168,7 +168,7 @@ test("calls from elsewhere wait while a transaction is open; the helpers of lib/
   await outside;
   if (backend === "sqlite") assert.equal(read, "Inside");
   assert.equal((await db.one<{ name: string }>("SELECT name FROM users WHERE id=?", uid))!.name, "Inside");
-  // Inside, the helpers of lib/db.ts use the transaction (a nested
+  // Inside, the helpers of modules/platform/db.ts use the transaction (a nested
   // transaction() is a savepoint) and a rollback takes their writes along.
   await assert.rejects(
     db.tx(async () => {
@@ -217,8 +217,8 @@ test("slice: tag list and tag.save", async () => {
 
 test("the Postgres schema file matches the SQLite schema of this version", { skip: backend !== "sqlite" }, async () => {
   const { readFileSync } = await import("node:fs");
-  const { translateSqliteSchema } = await import("../lib/db-driver/pg-schema");
-  const committed = JSON.parse(readFileSync(new URL("../lib/db-driver/postgres-schema.json", import.meta.url), "utf8"));
+  const { translateSqliteSchema } = await import("../modules/platform/db-driver/pg-schema");
+  const committed = JSON.parse(readFileSync(new URL("../modules/platform/db-driver/postgres-schema.json", import.meta.url), "utf8"));
   // The seed rows are those of an empty database; this one has test data.
   const { seed: _live, ...live } = translateSqliteSchema(legacy.db());
   const { seed: _file, ...file } = committed;
@@ -294,7 +294,7 @@ test("schema 95: issue connections allow Forgejo/Gitea, mappings survive the cop
 });
 
 test("schema 95 on PostgreSQL: the data step widens the CHECK of an existing table", { skip: backend !== "postgres" }, async () => {
-  const { runDataSteps, ISSUE_PROVIDERS_STEP } = await import("../lib/data-steps");
+  const { runDataSteps, ISSUE_PROVIDERS_STEP } = await import("../modules/platform/data-steps");
   const uid = await user("Forge");
   const wid = await createWorkspace(uid, "Forge");
   const insert = (cid: string, provider: string) =>
@@ -345,7 +345,7 @@ test("schema 96: the status log gets who completed, the view choices “Nur mein
 });
 
 test("schema 96 on PostgreSQL: an existing database gets the new columns, old entries stay NULL", { skip: backend !== "postgres" }, async () => {
-  const { ensureCurrentPostgresSchema } = await import("../lib/db-driver/pg-current");
+  const { ensureCurrentPostgresSchema } = await import("../modules/platform/db-driver/pg-current");
   const uid = await user("Status");
   const wid = await createWorkspace(uid, "Status");
   const pid = legacy.id();
@@ -391,7 +391,7 @@ test("schema 99: the record properties' choices per device; existing view choice
 });
 
 test("schema 99 on PostgreSQL: an existing database gets the new columns", { skip: backend !== "postgres" }, async () => {
-  const { ensureCurrentPostgresSchema } = await import("../lib/db-driver/pg-current");
+  const { ensureCurrentPostgresSchema } = await import("../modules/platform/db-driver/pg-current");
   const uid = await user("Fold");
   const wid = await createWorkspace(uid, "Fold");
   const pid = legacy.id();

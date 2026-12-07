@@ -18,12 +18,12 @@ import {
   timelineSettings,
   weekday,
   workingDays,
-} from "../lib/timeline-plan";
-import { anchoredLinks, descendants, groupRange, readCollapsed, summaryRanges, timelineOutline, writeCollapsed } from "../lib/timeline-tree";
-import { arrowGeometry, milestoneDay, orthogonalPoints, roundedPath } from "../lib/timeline-scale";
-import { dateDay, dayKey, timelineSchema, NEW_TIMELINE } from "../lib/database-timeline";
-import { barColor, timelineGroups } from "../lib/timeline-groups";
-import type { Field, Row, View } from "../lib/types";
+} from "../modules/databases/timeline-plan";
+import { anchoredLinks, descendants, groupRange, readCollapsed, summaryRanges, timelineOutline, writeCollapsed } from "../modules/databases/timeline-tree";
+import { arrowGeometry, milestoneDay, orthogonalPoints, roundedPath } from "../modules/databases/timeline-scale";
+import { dateDay, dayKey, timelineSchema, NEW_TIMELINE } from "../modules/databases/database-timeline";
+import { barColor, timelineGroups } from "../modules/databases/timeline-groups";
+import type { Field, Row, View } from "../modules/shared/types";
 
 const d = (key: string) => dateDay(key)!;
 const r = (a: string, b: string) => ({ start: d(a), end: d(b) });

@@ -32,7 +32,7 @@ pnpm run gallery --only "<group or text>" --out <scratch>/gallery-<group>
 **Marketplace, website, admin** (no gallery):
 
 - Start the repo's dev server (`pnpm exec next dev --hostname 127.0.0.1 -p PORT`, the admin's `DEMO_PORT=4123 pnpm run -s demo`), with a scratch data directory.
-- Pages behind sign-in: create a session directly (marketplace: `createUser` + `createSession` from `lib/auth.ts` via `node --import tsx` with `MARKETPLACE_DATA_DIR` set, cookie `mp_session`), never a real account or real credentials.
+- Pages behind sign-in: create a session directly (marketplace: `createUser` + `createSession` from `modules/auth/auth.ts` via `node --import tsx` with `MARKETPLACE_DATA_DIR` set, cookie `mp_session`), never a real account or real credentials.
 - Take full-page screenshots with Playwright (`executablePath: '/opt/pw-browsers/chromium'`; from a scratch script use `NODE_PATH=/home/user/flowplan/node_modules`) at 1440×1000 and 390×844, `colorScheme` light and dark, `locale` de-DE (and en-US for one variant to catch untranslated text). Seed enough content that lists aren't empty, and also look at the empty state.
 - Pick the pages from the repo's `app/` routes; for a whole repo, start with the pages people see most.
 

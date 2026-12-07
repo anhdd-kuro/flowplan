@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { documentSchema } from "../lib/document-schema";
-import { dropContainer } from "../lib/drop-container";
+import { documentSchema } from "../modules/documents/document-schema";
+import { dropContainer } from "../modules/documents/drop-container";
 
 // The block tinted while dragging (#255): the one that receives the drop.
 const schema = documentSchema();

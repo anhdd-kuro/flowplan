@@ -1,12 +1,12 @@
-import { serverError } from "@/lib/request-context";
+import { serverError } from "@/modules/platform/request-context";
 import { createWriteStream, mkdirSync, rmSync } from "node:fs";
 import { resolve } from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { randomUUID } from "node:crypto";
-import { checkOrigin, HttpError, requireUser } from "@/lib/auth";
-import { requireAdmin } from "@/lib/permissions";
-import { audit } from "@/lib/db";
+import { checkOrigin, HttpError, requireUser } from "@/modules/auth/auth";
+import { requireAdmin } from "@/modules/workspaces/permissions";
+import { audit } from "@/modules/platform/db";
 import {
   INSTANCE_ARCHIVE_LIMIT,
   PGDUMP_MAGIC,
@@ -14,9 +14,9 @@ import {
   instanceBackupStream,
   stageDumpRestore,
   stageInstanceRestore,
-} from "@/lib/instance-backup";
-import { dateFromName, head } from "@/lib/setup-restore";
-import { encryptionEnabled, fileIsEncrypted, sealStream, unsealFile } from "@/lib/encryption";
+} from "@/modules/admin/instance-backup";
+import { dateFromName, head } from "@/modules/admin/setup-restore";
+import { encryptionEnabled, fileIsEncrypted, sealStream, unsealFile } from "@/modules/platform/encryption";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const failure = (e: unknown) => {
@@ -58,7 +58,7 @@ export async function GET() {
 // An encrypted one (.zip.enc, .dump.enc) is decrypted first, with the
 // current or an earlier key. The whole instance (.zip), or on PostgreSQL a
 // scheduled backup (flowplan-….dump, pg_dump): only the database, the
-// files stay (lib/instance-backup.ts, stageDumpRestore). The file name
+// files stay (modules/admin/instance-backup.ts, stageDumpRestore). The file name
 // comes as ?name= (the date of a scheduled backup is in it).
 export async function POST(req: Request) {
   const dir = resolve(process.env.FLOWPLAN_DATA_DIR || "./data", "tmp");

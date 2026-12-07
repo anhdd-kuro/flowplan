@@ -7,13 +7,13 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-ai-rule-dashboard-"));
-const { run, id } = await import("../lib/db");
-const { createWorkspace } = await import("../lib/seed");
-const api = await import("../lib/api");
-const { aiRules } = await import("../lib/ai/access");
-const { computeMetric, metricSources } = await import("../lib/dashboard-metric");
+const { run, id } = await import("../modules/platform/db");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const api = await import("../modules/platform/api");
+const { aiRules } = await import("../modules/ai/access");
+const { computeMetric, metricSources } = await import("../modules/home/dashboard-metric");
 
 async function account(name: string) {
   const uid = id();

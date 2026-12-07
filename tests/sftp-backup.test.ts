@@ -13,10 +13,10 @@ process.env.FLOWPLAN_DATA_DIR = dir;
 // (the pg_dump archives: tests/pg-backup.test.ts).
 process.env.FLOWPLAN_BACKUP_FORMAT = "sqlite";
 const remote = mkdtempSync(join(tmpdir(), "flowplan-sftp-remote-"));
-const { one, run, id } = await import("../lib/db");
-const backup = await import("../lib/sftp-backup");
-const { runScheduledBackup, scheduledBackupStatus } = await import("../lib/scheduled-backup");
-const { remoteDirectory } = await import("../lib/sftp");
+const { one, run, id } = await import("../modules/platform/db");
+const backup = await import("../modules/admin/sftp-backup");
+const { runScheduledBackup, scheduledBackupStatus } = await import("../modules/admin/scheduled-backup");
+const { remoteDirectory } = await import("../modules/admin/sftp");
 
 const server = await startSftpServer(remote, { user: "backup", password: "richtig-geheim" });
 after(() => server.close());
@@ -131,7 +131,7 @@ test("deleted files wait in .deleted/ until no kept backup refers to them", asyn
 
 test("files the database still lists stay on the server when they are missing here", async () => {
   const start = Date.UTC(2026, 10, 6, 10, 0);
-  const { createWorkspace, createPage } = await import("../lib/seed");
+  const { createWorkspace, createPage } = await import("../modules/workspaces/seed");
   await run("INSERT INTO users(id,subject,name,email) VALUES(?,?,?,?)", admin, admin, "Admin", "admin@example.test");
   const workspace = await createWorkspace(admin, "W");
   const page = await createPage(workspace, (await one<{ id: string }>("SELECT id FROM spaces WHERE workspace_id=?", workspace))!.id, admin, "P");

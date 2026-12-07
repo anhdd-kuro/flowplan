@@ -1,11 +1,11 @@
-// The PostgreSQL schema is read from its file (lib/db-driver/pg-schema-file.ts)
+// The PostgreSQL schema is read from its file (modules/platform/db-driver/pg-schema-file.ts)
 // instead of being bundled into every server chunk: the same content, read
 // once, and shipped next to the standalone server (next.config.ts).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import schemaJson from "../lib/db-driver/postgres-schema.json";
-import { PG_SCHEMA_FILE, pgSchemaJson } from "../lib/db-driver/pg-schema-file";
+import schemaJson from "../modules/platform/db-driver/postgres-schema.json";
+import { PG_SCHEMA_FILE, pgSchemaJson } from "../modules/platform/db-driver/pg-schema-file";
 
 test("the schema file reads as the bundled JSON did, once", () => {
   const schema = pgSchemaJson();

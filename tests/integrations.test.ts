@@ -5,24 +5,24 @@ import { createHmac, createHash, randomBytes } from "node:crypto";
 import { existsSync, mkdtempSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { mapAsync } from "../lib/each-async";
+import { mapAsync } from "../modules/shared/each-async";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-integrations-"));
 // The scheduled backups here are the portable SQLite copy on PostgreSQL too
 // (the pg_dump archives: tests/pg-backup.test.ts).
 process.env.FLOWPLAN_BACKUP_FORMAT = "sqlite";
 process.env.APP_URL = "https://flowplan.example.test";
-const { run, one, all, id } = await import("../lib/db");
-const { createWorkspace, createPage } = await import("../lib/seed");
-const { identityFromToken } = await import("../lib/auth");
-const { command } = await import("../lib/api");
-const { identityFromApiToken, listApiTokens } = await import("../lib/api-tokens");
-const { calendarFeed } = await import("../lib/calendar-feed");
-const { createWebhook, flushWebhooks } = await import("../lib/webhooks");
-const mail = await import("../lib/mail");
-const { runScheduledBackup } = await import("../lib/scheduled-backup");
-const { disableInactiveAccounts } = await import("../lib/inactive-accounts");
-const { saveInstanceSettings } = await import("../lib/instance-settings");
+const { run, one, all, id } = await import("../modules/platform/db");
+const { createWorkspace, createPage } = await import("../modules/workspaces/seed");
+const { identityFromToken } = await import("../modules/auth/auth");
+const { command } = await import("../modules/platform/api");
+const { identityFromApiToken, listApiTokens } = await import("../modules/auth/api-tokens");
+const { calendarFeed } = await import("../modules/calendar/calendar-feed");
+const { createWebhook, flushWebhooks } = await import("../modules/notifications/webhooks");
+const mail = await import("../modules/notifications/mail");
+const { runScheduledBackup } = await import("../modules/admin/scheduled-backup");
+const { disableInactiveAccounts } = await import("../modules/auth/inactive-accounts");
+const { saveInstanceSettings } = await import("../modules/admin/instance-settings");
 
 async function person(name: string) {
   const uid = id();
@@ -202,7 +202,7 @@ test("scheduled backups keep the newest copies; inactive accounts are disabled",
 });
 
 test("owners register and remove webhooks with a write API token (n8n trigger); read tokens cannot", async () => {
-  const { listWebhooks } = await import("../lib/webhooks");
+  const { listWebhooks } = await import("../modules/notifications/webhooks");
   const write = (await command(ana, { action: "token.create", name: "n8n trigger", scope: "write" })) as { token: string };
   const read = (await command(ana, { action: "token.create", name: "n8n read", scope: "read" })) as { token: string };
   const writer = (await identityFromApiToken(`Bearer ${write.token}`))!;

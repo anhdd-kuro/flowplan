@@ -1,4 +1,4 @@
-/* ===== Workflow pages (components/workflow, docs/specs/workflows.md §10). =====
+/* ===== Workflow pages (modules/workflows/ui, docs/specs/workflows.md §10). =====
    Paper and ink (DESIGN.md): cards on --bg with --border, selection and
    connections in --blue; categories differ by symbol and a narrow edge
    from existing tokens, never by coloured areas. The statuses carry a
@@ -870,7 +870,7 @@
   background: var(--wf-error-bg);
 }
 /* An active version that lets outside data choose recipients or targets
-   (lib/workflows/provenance.ts): it keeps running, marked. */
+   (modules/workflows/provenance.ts): it keeps running, marked. */
 .wf-untrusted-note {
   display: flex;
   gap: 8px;

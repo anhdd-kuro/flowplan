@@ -4,8 +4,8 @@
 // round trip and what the NetBox import brings along.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import type { WhiteboardItem } from "../lib/whiteboard-model";
-import { itemText } from "../lib/whiteboard-model";
+import type { WhiteboardItem } from "../modules/whiteboards/whiteboard-model";
+import { itemText } from "../modules/whiteboards/whiteboard-model";
 import {
   applyRackLayout,
   cleanDevice,
@@ -23,11 +23,11 @@ import {
   racksMarkdown,
   racksText,
   type DeviceData,
-} from "../lib/whiteboard-rack";
-import { fetchNetbox } from "../lib/whiteboard-rack-server";
-import { netboxIps, netboxRoles, netboxToRacks } from "../lib/whiteboard-rack-netbox";
-import { deviceSvg, rackContext } from "../lib/whiteboard-rack-svg";
-import { cardPosition } from "../components/whiteboard/rack-card";
+} from "../modules/whiteboards/whiteboard-rack";
+import { fetchNetbox } from "../modules/whiteboards/whiteboard-rack-server";
+import { netboxIps, netboxRoles, netboxToRacks } from "../modules/whiteboards/whiteboard-rack-netbox";
+import { deviceSvg, rackContext } from "../modules/whiteboards/whiteboard-rack-svg";
+import { cardPosition } from "../modules/whiteboards/ui/rack-card";
 
 const t = (de: string) => de;
 const en = (_de: string, en: string) => en;
@@ -245,7 +245,7 @@ test("card: placed beside the device inside the window, start side first", () =>
 });
 
 test("library templates leave out the addresses of one machine", async () => {
-  const { withoutAddresses } = await import("../lib/whiteboard-rack");
+  const { withoutAddresses } = await import("../modules/whiteboards/whiteboard-rack");
   const t = withoutAddresses(host);
   assert.deepEqual([t.hostname, t.ips, t.mac], [undefined, undefined, undefined]);
   assert.ok(!("hostname" in t) && !("mac" in t.ports[0]) && !("ip" in t.ports[0]));

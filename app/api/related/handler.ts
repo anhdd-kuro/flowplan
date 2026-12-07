@@ -1,12 +1,12 @@
 // Related pages of a page or record ("Verwandte Seiten") and, with
 // `title`, existing pages or records with a similar title (duplicate hint
-// when creating one). Everything as the signed-in person: lib/related-pages.ts.
-import { serverError } from "@/lib/request-context";
+// when creating one). Everything as the signed-in person: modules/documents/related-pages.ts.
+import { serverError } from "@/modules/platform/request-context";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { HttpError, requireUser } from "@/lib/auth";
-import { withRequestLocale } from "@/lib/content-locale";
-import { relatedPages, similarTitles } from "@/lib/related-pages";
+import { HttpError, requireUser } from "@/modules/auth/auth";
+import { withRequestLocale } from "@/modules/i18n/content-locale";
+import { relatedPages, similarTitles } from "@/modules/documents/related-pages";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

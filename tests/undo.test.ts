@@ -1,11 +1,11 @@
-// "Rückgängig" (lib/undo.ts, components/toast.tsx): the inverse commands of
+// "Rückgängig" (modules/app-shell/undo.ts, modules/ui/ui/toast.tsx): the inverse commands of
 // destructive and bulk changes, and the toast that offers them – a button,
 // Mod+Z while it shows (not while typing), a live region, about 6 seconds.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Window } from "happy-dom";
-import { placeOf, undoFor, type UndoState } from "../lib/undo";
-import type { Bootstrap, Database, Page, Row } from "../lib/types";
+import { placeOf, undoFor, type UndoState } from "../modules/app-shell/undo";
+import type { Bootstrap, Database, Page, Row } from "../modules/shared/types";
 
 const page = (id: string, parent: string | null, extra: Partial<Page> = {}): Page =>
   ({ id, parent_id: parent, space_id: "s", title: id.toUpperCase(), kind: "document", deleted_at: null, position: 0, ...extra }) as Page;
@@ -120,8 +120,8 @@ Object.assign(globalThis, {
 const React = await import("react");
 const { act } = React;
 const { createRoot } = await import("react-dom/client");
-const { Toaster, showToast, showUndo, dismissToast, undoShownSince, toastSerial } = await import("../components/toast");
-const { isMacPlatform } = await import("../lib/keymap");
+const { Toaster, showToast, showUndo, dismissToast, undoShownSince, toastSerial } = await import("../modules/ui/ui/toast");
+const { isMacPlatform } = await import("../modules/app-shell/keymap");
 const mod = isMacPlatform() ? { metaKey: true } : { ctrlKey: true };
 const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
 const press = (target: EventTarget, init: { key: string; code: string; ctrlKey?: boolean; metaKey?: boolean }) =>

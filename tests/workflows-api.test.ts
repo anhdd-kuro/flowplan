@@ -14,23 +14,23 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-wf-api-"));
 process.env.FLOWPLAN_AI_REQUESTS_PER_HOUR = "100000";
 process.env.APP_URL = "https://flowplan.example.test";
 delete process.env.FLOWPLAN_AI;
-const { run, one, all } = await import("../lib/db");
-const { drainWorkflows } = await import("../lib/workflows/queue");
+const { run, one, all } = await import("../modules/platform/db");
+const { drainWorkflows } = await import("../modules/workflows/queue");
 const { startOllamaMock } = await import("./helpers/ai-mock");
-const { identityFromApiToken } = await import("../lib/api-tokens");
-const { handleMcpMessage, mcpToolNames } = await import("../lib/mcp");
-const { workflowTemplates, TEMPLATE_IDS, missingGaps, fillTokens } = await import("../lib/workflows/templates");
-const { checkGraph, parseGraph } = await import("../lib/workflows/graph");
-const { aiDraftWorkflow, sanitizeAiGraph } = await import("../lib/workflows/ai-builder");
-const { workflowPost } = await import("../lib/workflows/rest");
-const { pauseMovedWorkflows } = await import("../lib/instance-move-pull");
-const { createWorkspace } = await import("../lib/seed");
-const { bootstrap } = await import("../lib/api");
-const { HttpError } = await import("../lib/auth");
+const { identityFromApiToken } = await import("../modules/auth/api-tokens");
+const { handleMcpMessage, mcpToolNames } = await import("../modules/mcp/mcp");
+const { workflowTemplates, TEMPLATE_IDS, missingGaps, fillTokens } = await import("../modules/workflows/templates");
+const { checkGraph, parseGraph } = await import("../modules/workflows/graph");
+const { aiDraftWorkflow, sanitizeAiGraph } = await import("../modules/workflows/ai-builder");
+const { workflowPost } = await import("../modules/workflows/rest");
+const { pauseMovedWorkflows } = await import("../modules/admin/instance-move-pull");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { bootstrap } = await import("../modules/platform/api");
+const { HttpError } = await import("../modules/auth/auth");
 const S = await import("./helpers/workflow-setup");
 const { act, get, owner, editor, viewer, guest, node, edge, chain, workflow, runsOf, stepsOf, makeDatabase, wid, space } = S;
-import type { Field, Identity } from "../lib/types";
-import type { WorkflowGraph } from "../lib/workflows/graph";
+import type { Field, Identity } from "../modules/shared/types";
+import type { WorkflowGraph } from "../modules/workflows/graph";
 
 const admin = { ...owner, isAdmin: true };
 const mock = await startOllamaMock();
@@ -201,7 +201,7 @@ test("the AI builder turns ten sentences into valid drafts and never activates t
 
 test("the AI builder sees only what the person and the AI may read", async () => {
   // A private space of the owner: the editor's prompt must not name it.
-  const { id } = await import("../lib/db");
+  const { id } = await import("../modules/platform/db");
   const privateSpace = id();
   await run("INSERT INTO spaces(id,workspace_id,name,icon,visibility,owner_id) VALUES(?,?,?,?,?,?)", privateSpace, wid, "Privat", "", "private", owner.id);
   const secret = (await act({ action: "page.create", workspaceId: wid, spaceId: privateSpace, kind: "document", title: "Geheimes Gehaltsdokument" })).id as string;
@@ -254,7 +254,7 @@ test("export → import elsewhere: references mapped by title and name, secrets 
   const other = await createWorkspace(owner.id, "Woanders");
   const otherSpace = (await bootstrap(owner, other)).spaces[0].id as string;
   const otherDb = (await act({ action: "page.create", workspaceId: other, spaceId: otherSpace, kind: "database", title: "Tickets" })).id as string;
-  const { database } = await import("../lib/api");
+  const { database } = await import("../modules/platform/api");
   const renamed: Field[] = [
     { id: "t2", name: "Title", type: "text" },
     { id: "k2", name: "Kategorie", type: "select", options: ["Bug", "Frage"] },
@@ -439,7 +439,7 @@ test("the workflow button: editors by default, members who see its page when all
   const c = node("action.record.create", { database: dbId, values: { title: `{{${t.id}.inputs.Notiz}}` } }, "Anlegen");
   const { pageId } = await workflow("Knopf-Workflow", chain(t, c));
   // The workflow page is only shared with the owner (a private space); the host page is readable by all.
-  const { id } = await import("../lib/db");
+  const { id } = await import("../modules/platform/db");
   const hidden = id();
   await run("INSERT INTO spaces(id,workspace_id,name,icon,visibility,owner_id) VALUES(?,?,?,?,?,?)", hidden, wid, "Nur ich", "", "private", owner.id);
   await act({ action: "page.move", pageId, spaceId: hidden, parentId: null });

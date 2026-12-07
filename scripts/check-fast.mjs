@@ -10,7 +10,7 @@
 //   i18n, i18n-literals  English for every text and message, catalogues
 //                      keep their placeholders, no German in the English UI
 //   workflows-docs     the docs' node reference names every node
-//   help-docs --check  lib/ai/help-docs.json matches the flowplan-docs
+//   help-docs --check  modules/ai/help-docs.json matches the flowplan-docs
 //                      checkout (skipped without one)
 //   i18n --check       what the catalogues still miss (a report, never fails)
 //

@@ -6,7 +6,7 @@ import { join } from "node:path";
 // On phones the sidebar's less used places sit behind "Mehr", the last
 // entry of the drawer's list right below the spaces (#629; wider windows
 // show the row of symbols), and open as a list in a sheet (#185, #613,
-// components/sidebar-tools.tsx). The sheet holds the tools alone: the
+// modules/app-shell/ui/sidebar-tools.tsx). The sheet holds the tools alone: the
 // account's entries are in the workspace menu at the top (#613), and phones
 // have no "Tastenkürzel" (#620).
 const origin = process.env.TEST_BASE_URL || "http://127.0.0.1:3000";

@@ -61,7 +61,7 @@ esac
 # The app under `litestream replicate -exec` while Litestream's output is
 # copied to the log file (ls_log_open below): the app writes to the
 # container's own stdout/stderr again (kept on fds 3 and 4), not through
-# Litestream's copy – it saves its own lines (lib/restarts/log-file.ts).
+# Litestream's copy – it saves its own lines (modules/platform/restarts/log-file.ts).
 # After the user switch: Litestream already runs as that user.
 if [ "${1:-}" = --exec-app ]; then
   if { true >&3 && true >&4; } 2> /dev/null; then exec node $node_flags "$app_main" >&3 2>&4 3>&- 4>&-; fi
@@ -104,12 +104,12 @@ if ! { [ -d "$DATA" ] && [ -w "$DATA" ] && touch "$DATA/.write-test" 2>/dev/null
   exit 1
 fi
 
-# Same swap as lib/instance-restore-apply.ts, but before Litestream opens the
+# Same swap as modules/admin/instance-restore-apply.ts, but before Litestream opens the
 # database. The previous state stays in pre-restore-<time>, after an
 # instance move (Administration → Instanz umziehen, or /app/move.mjs) in
 # pre-move-<time>; a move also brings the Web Push keys and secrets.key.
 # With PostgreSQL (DATABASE_URL=postgres://…) the app loads a pending restore
-# into the database itself when it opens it (lib/db-restore.ts).
+# into the database itself when it opens it (modules/platform/db-restore.ts).
 case "${DATABASE_URL:-}" in
   postgres://* | postgresql://*) POSTGRES=1 ;;
   *) POSTGRES= ;;
@@ -118,7 +118,7 @@ LITESTREAM=
 
 # Litestream's own output, also saved (redacted) in $DATA/logs/litestream.log
 # (rotated at 1,000 lines or 1 MB to litestream.log.1) for the restart
-# history (Administration → Überwachung → Neustarts, lib/restarts/). The
+# history (Administration → Überwachung → Neustarts, modules/platform/restarts/). The
 # container's log keeps every line as before. Litestream writes to a FIFO;
 # `tee -p` copies each chunk at once to the container's stdout and to awk,
 # which masks secrets (values of variables named *TOKEN*, *SECRET*,
@@ -285,11 +285,11 @@ if [ -z "$POSTGRES" ] && [ -n "${S3_BUCKET:-}" ] && [ "${FLOWPLAN_LITESTREAM:-on
 #     The app starts anyway (a rolling update's healthcheck passes and the
 #     old container gets stopped), the entrypoint stays as the supervisor,
 #     writes $DATA/.flowplan-waiting (Administration → Überwachung shows it,
-#     lib/cluster/data-dir-lock.ts) and starts `litestream replicate` once
+#     modules/platform/cluster/data-dir-lock.ts) and starts `litestream replicate` once
 #     the lock is free. A pending instance restore, or a database that does
 #     not exist yet while Litestream is on (the other container may be
 #     restoring it), waits for the lock before the app starts.
-# PostgreSQL has its own guard (lib/cluster/single-instance.ts).
+# PostgreSQL has its own guard (modules/platform/cluster/single-instance.ts).
 LOCK="$DATA/.flowplan.lock"
 WAITING="$DATA/.flowplan-waiting"
 OVERLAP=
@@ -334,7 +334,7 @@ overlap_warning() {
 # WAL still continues it.
 # With "remote" as the marker's first line (written by the app when the
 # replica in the bucket is stuck, or by Administration → Überwachung →
-# "Replik jetzt neu aufbauen"; lib/litestream-health.ts) the replica in the
+# "Replik jetzt neu aufbauen"; modules/admin/litestream-health.ts) the replica in the
 # bucket goes first: scripts/litestream-replica-reset.mjs deletes every
 # object under <S3_PREFIX>/db/ and nothing else. Litestream then finds an
 # empty bucket and starts afresh with a full snapshot. Not without a local
@@ -371,10 +371,10 @@ litestream_reset_if_asked() {
 }
 # When Litestream starts replicating in this container (with the lock
 # held): the app checks the replica in the bucket only here, and only once
-# Litestream has run for a while (lib/litestream-health.ts). $1: Litestream's
+# Litestream has run for a while (modules/admin/litestream-health.ts). $1: Litestream's
 # PID where it is known beforehand (the exec path: `exec litestream` keeps
 # this shell's PID), for the app's reading of Litestream's memory
-# (lib/litestream-memory.ts); without it the app looks for it in /proc.
+# (modules/admin/litestream-memory.ts); without it the app looks for it in /proc.
 mark_replicating() {
   { printf 'since=%s\nhost=%s\n' "$(date +%s)" "$ME" && if [ -n "${1:-}" ]; then printf 'pid=%s\n' "$1"; fi; } > "$DATA/.flowplan-replicating.$$" 2>/dev/null \
     && mv -f "$DATA/.flowplan-replicating.$$" "$DATA/.flowplan-replicating" 2>/dev/null || rm -f "$DATA/.flowplan-replicating.$$" 2>/dev/null || true
@@ -398,7 +398,7 @@ if [ -n "$OVERLAP" ]; then
   overlap_warning
   mark_waiting
   # A pending instance restore would move the other container's live
-  # database away (here or in lib/db.ts), and a missing database may be
+  # database away (here or in modules/platform/db.ts), and a missing database may be
   # the other container's Litestream restore in progress: these wait for
   # the lock before anything starts.
   if [ -f "$DATA/restore-pending/READY" ] || { [ -n "$LITESTREAM" ] && [ ! -e "$DB" ]; }; then
@@ -476,7 +476,7 @@ supervise() {
       fi
       if [ -z "$ls_pid" ] && [ "$now" -ge "$ls_next" ]; then
         # Litestream died (often the kernel's OOM killer, when a stuck
-        # replica made its memory climb, lib/litestream-memory.ts) and the
+        # replica made its memory climb, modules/admin/litestream-memory.ts) and the
         # app may have scheduled the repair meanwhile: apply it before the
         # restart, while no Litestream runs – only Litestream restarts, the
         # app keeps running. (On the exec path Litestream is the container's

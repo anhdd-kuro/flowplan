@@ -1,10 +1,10 @@
 // Readiness probe (Kubernetes readinessProbe, load balancers): whether this
 // instance should get requests – the database answers, in cluster mode also
-// Redis and the object storage, and it is not stopping (lib/cluster/health.ts).
+// Redis and the object storage, and it is not stopping (modules/platform/cluster/health.ts).
 // 503 otherwise. The per-check details (time, error) only with the metrics
 // token (FLOWPLAN_METRICS_TOKEN), as for /api/health.
-import { metricsAuthorized } from "@/lib/instance-ops";
-import { readiness } from "@/lib/cluster/health";
+import { metricsAuthorized } from "@/modules/admin/instance-ops";
+import { readiness } from "@/modules/platform/cluster/health";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

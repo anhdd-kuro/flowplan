@@ -2,7 +2,7 @@
 // as "Name.pages.zip" (#799): it is still a Pages document.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isPagesName, isPreviewableOffice, officeKindOf } from "../lib/office-files";
+import { isPagesName, isPreviewableOffice, officeKindOf } from "../modules/viewers/office-files";
 
 test("Name.pages and Name.pages.zip are Pages documents with a preview", () => {
   for (const name of ["Bericht.pages", "Bericht.pages.zip", "BERICHT.PAGES.ZIP", " Notiz.pages.zip "]) {

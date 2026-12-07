@@ -1,5 +1,5 @@
-// Server metrics (lib/server-metrics.ts), time per route and the detailed AI
-// statistics (lib/metrics.ts, lib/ai-statistics.ts).
+// Server metrics (modules/platform/server-metrics.ts), time per route and the detailed AI
+// statistics (modules/admin/metrics.ts, modules/ai/ai-statistics.ts).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
@@ -8,12 +8,12 @@ import { join } from "node:path";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-server-metrics-"));
 delete process.env.FLOWPLAN_METRICS;
-const { run, id, one, all } = await import("../lib/db");
-const metrics = await import("../lib/metrics");
-const server = await import("../lib/server-metrics");
-const { aiLatency, aiStatistics, costOf } = await import("../lib/ai-statistics");
-const { runDataSteps, AI_DETAIL_STEP } = await import("../lib/data-steps");
-const { database } = await import("../lib/db-driver");
+const { run, id, one, all } = await import("../modules/platform/db");
+const metrics = await import("../modules/admin/metrics");
+const server = await import("../modules/platform/server-metrics");
+const { aiLatency, aiStatistics, costOf } = await import("../modules/ai/ai-statistics");
+const { runDataSteps, AI_DETAIL_STEP } = await import("../modules/platform/data-steps");
+const { database } = await import("../modules/platform/db-driver");
 // pnpm run test:db runs this file on PostgreSQL too (DATABASE_URL).
 const postgres = () => database().backend === "postgres";
 
@@ -185,7 +185,7 @@ test("AI calls in detail: per model, workspace and person with errors, timeouts,
 
 test("AI latency for the recommendations: comparable features only, p95 and count over the same 7 days (#516)", async () => {
   await metrics.clearMetrics();
-  const { AI_LATENCY_FEATURES, aiLatency: rule, DEFAULT_THRESHOLDS } = await import("../lib/recommendations");
+  const { AI_LATENCY_FEATURES, aiLatency: rule, DEFAULT_THRESHOLDS } = await import("../modules/admin/recommendations");
   const now = Date.now(),
     DAY = 86_400_000;
   const call = (feature: string, ms: number, at = now) => metrics.noteAiCall({ feature, tokensIn: 500, tokensOut: 300, answered: true, ms, model: "m", source: "instance", userId: "u" }, at);
@@ -237,7 +237,7 @@ test("AI latency for the recommendations: comparable features only, p95 and coun
 });
 
 test("recommendations: gathered and cached, hidden while they apply, snoozed 30 days, rules switched off", async () => {
-  const data = await import("../lib/recommendations-data");
+  const data = await import("../modules/admin/recommendations-data");
   const now = Date.now();
   // No SMTP in the test instance: the mail tip applies.
   const first = await data.recommendations(now, true);

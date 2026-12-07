@@ -16,7 +16,7 @@ Ask only what isn't clear: script/variant (e.g. zh-Hans vs zh-Hant, pt-BR vs pt-
 | Part | Where | How to check |
 |---|---|---|
 | Web app | `flowplan/locales/<lang>.json` (keys are the English strings of `t(de, en)` pairs); language list and switcher | `pnpm run i18n` reports coverage; must be 100 % |
-| Server texts (e-mails, push, errors) | `lib/i18n-errors.ts`, `translate(locale)` calls | grep for locale unions like `"de" \| "en" \| "fr"` and APIs that validate locales (e.g. `lib/desktop-capture.ts`) |
+| Server texts (e-mails, push, errors) | `modules/i18n/i18n-errors.ts`, `translate(locale)` calls | grep for locale unions like `"de" \| "en" \| "fr"` and APIs that validate locales (e.g. `modules/capture/desktop-capture.ts`) |
 | iOS/Android app | `flowplan-app`: `app.config.ts` (`locales`, `CFBundleLocalizations`), `locales/*.json` (permission texts), `src/i18n*.ts`, native widget/Live Activity/intent strings in `plugins/**` | `pnpm test` |
 | Desktop | `flowplan-desktop/strings.js` (one entry per language), locale mapping, spell-check list `settings.js` (only languages Chromium has a Hunspell dictionary for) | `pnpm test` (string-table test) |
 | Store listings | `flowplan-app/store/app-store/<locale>/`, `store/google-play/<locale>/`, screenshots via `pnpm run screenshots` + `pnpm run store:images` | `pnpm test` (store limits) |

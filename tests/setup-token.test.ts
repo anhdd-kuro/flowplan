@@ -6,9 +6,9 @@ import { join } from "node:path";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-setup-token-"));
 process.env.APP_URL = "https://flowplan.example.test";
 process.env.FLOWPLAN_SETUP_TOKEN = "  einrichten-2026  ";
-const { run, id } = await import("../lib/db");
-const auth = await import("../lib/local-auth");
-const { adminGroup, adminUserIds } = await import("../lib/auth");
+const { run, id } = await import("../modules/platform/db");
+const auth = await import("../modules/auth/local-auth");
+const { adminGroup, adminUserIds } = await import("../modules/auth/auth");
 
 const ana = { name: "Ana", email: "ana@example.test", password: "ein-langes-passwort" };
 
@@ -82,7 +82,7 @@ test("the admin group is matched literally in the admin list", async () => {
 });
 
 test("a setup token with a + also works when the link turned it into a space", async () => {
-  const { setupAllowed } = await import("../lib/local-auth");
+  const { setupAllowed } = await import("../modules/auth/local-auth");
   const before = process.env.FLOWPLAN_SETUP_TOKEN;
   process.env.FLOWPLAN_SETUP_TOKEN = "ab+cd/ef+gh";
   try {

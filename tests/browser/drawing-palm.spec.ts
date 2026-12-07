@@ -3,7 +3,7 @@ import { test, expect, type CDPSession, type Locator, type Page } from "@playwri
 // The drawing block on a tablet with a pen (#440, #441):
 // - palm rejection: the hand resting on the block while the pen draws
 //   neither draws nor scrolls the page – also once the pen is lifted for a
-//   moment and the hand slides on (lib/stylus.ts createPalmGuard), and when
+//   moment and the hand slides on (modules/notebooks/stylus.ts createPalmGuard), and when
 //   the hand was there before the pen; a finger with the pen away scrolls;
 // - a block inserted at the end of a long page comes into view with its
 //   toolbar, also when the window grows as the on-screen keyboard goes, and
@@ -102,7 +102,7 @@ test("the palm resting on a drawing block neither draws nor scrolls the page whi
   const end = first[first.length - 1];
   await cdp.send("Input.dispatchMouseEvent", { type: "mouseReleased", x: end.x, y: end.y, clickCount: 1, ...pen });
   // Lifted for longer than the palm window: the hand slides on (to the next line).
-  const { PALM_MS } = await import("../../lib/stylus");
+  const { PALM_MS } = await import("../../modules/notebooks/stylus");
   await page.waitForTimeout(PALM_MS + 100);
   for (let i = 1; i <= 10; i++) {
     await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ ...palm, x: palm.x + 80, y: palm.y - 40 - i * 10 }] });

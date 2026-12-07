@@ -36,7 +36,7 @@ test("limits per group: set by an administrator, shown to a member", async ({ br
   const addon = `+50 GB ${stamp}`;
   const name = `Mara ${stamp}`;
   const member = session([], name);
-  // The directory pushed the group with Mara as a member (lib/scim.ts).
+  // The directory pushed the group with Mara as a member (modules/auth/scim.ts).
   const scimGroup = randomUUID();
   db.prepare("INSERT INTO scim_groups(id,display_name,version,created_at,updated_at) VALUES(?,?,1,?,?)").run(scimGroup, group, Date.now(), Date.now());
   db.prepare("INSERT INTO scim_group_members(group_id,user_id) VALUES(?,?)").run(scimGroup, member.uid);

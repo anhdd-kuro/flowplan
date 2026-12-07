@@ -1,4 +1,4 @@
-// "Inhalt melden" (lib/content-reports.ts): what a visitor may report and
+// "Inhalt melden" (modules/publishing/content-reports.ts): what a visitor may report and
 // how (validation, the CSAM reason without name and address, the honeypot,
 // rate limits, no IP address stored), the switch (off: 404), who sees and
 // decides (instance administrators only, never an API token), what each
@@ -13,19 +13,19 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ZodError } from "zod";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-content-reports-"));
 process.env.APP_URL = "https://flowplan.example.test";
 process.env.SMTP_HOST = "smtp.example.test";
 process.env.SMTP_FROM = "Flowplan <flowplan@example.test>";
-const { run, one, all, id, tableNames } = await import("../lib/db");
-const { hash, HttpError } = await import("../lib/auth");
-const { setMailSender } = await import("../lib/mail");
-const { saveInstanceSettings } = await import("../lib/instance-settings");
-const reports = await import("../lib/content-reports");
-const { englishMessage } = await import("../lib/i18n-errors");
-const { withContentLocale } = await import("../lib/content-locale");
+const { run, one, all, id, tableNames } = await import("../modules/platform/db");
+const { hash, HttpError } = await import("../modules/auth/auth");
+const { setMailSender } = await import("../modules/notifications/mail");
+const { saveInstanceSettings } = await import("../modules/admin/instance-settings");
+const reports = await import("../modules/publishing/content-reports");
+const { englishMessage } = await import("../modules/i18n/i18n-errors");
+const { withContentLocale } = await import("../modules/i18n/content-locale");
 const handler = await import("../app/api/report/handler");
 
 // Mails leave the queue through this instead of SMTP; the tests read the
@@ -348,7 +348,7 @@ test("retention: closed reports keep no notifier data and go after two years; op
 });
 
 test("the notification kind is for administrators only and on every channel but chat apps by default", async () => {
-  const kinds = await import("../lib/notification-kinds");
+  const kinds = await import("../modules/notifications/notification-kinds");
   assert.ok(kinds.adminOnlyKinds.includes("content_report"));
   assert.ok(!kinds.kindsFor(false).includes("content_report"));
   assert.deepEqual(kinds.notificationDefaults.content_report, { inbox: true, push: true, email: true, messenger: false });

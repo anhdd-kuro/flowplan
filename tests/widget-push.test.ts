@@ -1,5 +1,5 @@
-// Widget pushes (lib/widget-push.ts) and app profiles that stay registered
-// without notifications (lib/mobile-devices.ts, `push: false`): the
+// Widget pushes (modules/mobile/widget-push.ts) and app profiles that stay registered
+// without notifications (modules/mobile/mobile-devices.ts, `push: false`): the
 // registration, the cheap marks of the triggers (schema 115), the debounce
 // and the budget of one push per device and 5 minutes, the claim that keeps
 // two instances from sending the same push, and the toggle endpoint.
@@ -9,21 +9,21 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomBytes, randomUUID } from "node:crypto";
-import type { Identity } from "../lib/types";
+import type { Identity } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-widget-push-"));
 process.env.APP_URL = "https://app.example.test";
 // Never contacted: the tests hand their own sender to the flush.
 process.env.PUSH_RELAY_URL = "http://localhost:9";
-const { id, one, all, run } = await import("../lib/db");
-const { command, bootstrap } = await import("../lib/api");
-const { createWorkspace } = await import("../lib/seed");
-const { flushPushQueue } = await import("../lib/push");
-const devices = await import("../lib/mobile-devices");
-const { flushWidgetPushes, expandWidgetMarks, WIDGET_PUSH_DEBOUNCE_MS, WIDGET_PUSH_INTERVAL_MS } = await import("../lib/widget-push");
-const { mySessions } = await import("../lib/my-sessions");
+const { id, one, all, run } = await import("../modules/platform/db");
+const { command, bootstrap } = await import("../modules/platform/api");
+const { createWorkspace } = await import("../modules/workspaces/seed");
+const { flushPushQueue } = await import("../modules/notifications/push");
+const devices = await import("../modules/mobile/mobile-devices");
+const { flushWidgetPushes, expandWidgetMarks, WIDGET_PUSH_DEBOUNCE_MS, WIDGET_PUSH_INTERVAL_MS } = await import("../modules/mobile/widget-push");
+const { mySessions } = await import("../modules/auth/my-sessions");
 const route = await import("../app/api/mobile/[action]/handler");
-import type { RelayMessage, RelayResult } from "../lib/push-relay";
+import type { RelayMessage, RelayResult } from "../modules/notifications/push-relay";
 
 const { registerMobileDevice, setWidgetPushToken, setDevicePush, mobileSummary } = devices;
 const RELAY = "http://localhost:9";
@@ -249,7 +249,7 @@ test("push: false keeps summary and widgets, but no notifications; POST /api/mob
   assert.equal((await route.POST(new Request("http://localhost/api/mobile/device", { method: "POST", headers: { authorization: bearer(registered.deviceToken) }, body: JSON.stringify({ push: "yes" }) }), ctx)).status, 400);
   assert.equal((await route.POST(new Request("http://localhost/api/mobile/device", { method: "POST", body: JSON.stringify({ push: true }) }), ctx)).status, 401);
   // The test notification from the settings names it, without sending.
-  const { sendTestPush } = await import("../lib/push-test");
+  const { sendTestPush } = await import("../modules/notifications/push-test");
   const report = await sendTestPush(eva.user, eva.token, { flush: async () => {}, timeoutMs: 50 });
   assert.equal(report.targets.find((t) => t.kind === "app")?.status, "widgets-only");
 });

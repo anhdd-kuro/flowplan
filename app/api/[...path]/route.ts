@@ -1,5 +1,5 @@
 // The one route file under app/api: every API address reaches its handler
-// through this catch-all (lib/api-routes.ts). Each route file was a server
+// through this catch-all (modules/platform/api-routes.ts). Each route file was a server
 // entry of its own, with its own copy of the shared core (database,
 // permissions, rate limits …, about 1.2 MB) in the build – with the other
 // entries and the dynamic imports 95 copies, 113 MB of the image (see also
@@ -20,9 +20,9 @@
 // under /api (with the API's headers and proxy rules), for little gain: of
 // them only /.well-known/flowplan-push and /llms.txt load the core.
 import type { NextRequest } from "next/server";
-import { apiRoutes, matchApiRoute, routeMethod, type RouteModule } from "@/lib/api-routes";
-import { blockedRequest } from "@/lib/security-events";
-import { isPublicApiPath, publicPagesHost, requestHost } from "@/lib/public-pages";
+import { apiRoutes, matchApiRoute, routeMethod, type RouteModule } from "@/modules/platform/api-routes";
+import { blockedRequest } from "@/modules/auth/security-events";
+import { isPublicApiPath, publicPagesHost, requestHost } from "@/modules/publishing/public-pages";
 import * as general from "./handler";
 import * as adminDirectory from "../admin/directory/handler";
 import * as adminInstanceBackup from "../admin/instance-backup/handler";

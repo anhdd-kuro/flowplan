@@ -1,11 +1,11 @@
 // The preview of an HTML file on a published page or shared record (#398,
-// lib/html-preview.ts), with the same checks as the file's download there
-// (../handler.ts, lib/publication.ts publicFile).
-import { serverError } from "@/lib/request-context";
-import { publicFile } from "@/lib/publication";
-import { htmlPreviewResponse } from "@/lib/html-preview";
-import { HttpError } from "@/lib/auth";
-import { withShareRequest } from "@/lib/share-access";
+// modules/viewers/html-preview.ts), with the same checks as the file's download there
+// (../handler.ts, modules/publishing/publication.ts publicFile).
+import { serverError } from "@/modules/platform/request-context";
+import { publicFile } from "@/modules/publishing/publication";
+import { htmlPreviewResponse } from "@/modules/viewers/html-preview";
+import { HttpError } from "@/modules/auth/auth";
+import { withShareRequest } from "@/modules/publishing/share-access";
 export const dynamic = "force-dynamic";
 export async function GET(
   req: Request,

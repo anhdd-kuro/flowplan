@@ -1,4 +1,4 @@
-// Certificate checks for SMTP and LDAP (#286, lib/tls-trust.ts): a server
+// Certificate checks for SMTP and LDAP (#286, modules/platform/tls-trust.ts): a server
 // with a private-CA certificate for mail.internal, reached at 127.0.0.1.
 // The CA alone fails on the name (and the hint names *_TLS_SERVERNAME), CA +
 // *_TLS_SERVERNAME connects, *_TLS_REJECT_UNAUTHORIZED=false connects
@@ -15,11 +15,11 @@ import { createServer as tlsServer, TLSSocket } from "node:tls";
 import nodemailer from "nodemailer";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-tls-trust-"));
-const { mailConfig, mailStatus, smtpOptions, smtpTlsHint } = await import("../lib/mail");
-const ldap = await import("../lib/ldap");
-const { ldapStatus } = await import("../lib/ldap-auth");
-const { securityOverview } = await import("../lib/security-admin");
-const trust = await import("../lib/tls-trust");
+const { mailConfig, mailStatus, smtpOptions, smtpTlsHint } = await import("../modules/notifications/mail");
+const ldap = await import("../modules/auth/ldap");
+const { ldapStatus } = await import("../modules/auth/ldap-auth");
+const { securityOverview } = await import("../modules/auth/security-admin");
+const trust = await import("../modules/platform/tls-trust");
 
 const TLS_KEYS = [
   "SMTP_HOST", "SMTP_PORT", "SMTP_SECURE", "SMTP_TLS_CA", "SMTP_TLS_SERVERNAME", "SMTP_TLS_REJECT_UNAUTHORIZED",
@@ -208,7 +208,7 @@ test("LDAP over ldaps://: name mismatch with a hint, servername connects, switch
     void server.close();
   });
   t.after(clean);
-  const open = (extra: Partial<import("../lib/ldap").LdapConfig>) =>
+  const open = (extra: Partial<import("../modules/auth/ldap").LdapConfig>) =>
     ldap.LdapConnection.open({ url: `ldaps://127.0.0.1:${server.port}`, startTls: false, timeoutMs: 5000, ...extra }).then((conn) => conn.close());
   const ca = readFileSync(certs.ca, "utf8");
   await assert.rejects(open({}), /LDAP_TLS_CA/);

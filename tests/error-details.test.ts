@@ -1,5 +1,5 @@
-// Error details of the monitoring (lib/error-details.ts, lib/request-context.ts,
-// lib/request-metrics.ts, app/api/admin/monitoring): what a 5xx keeps, how
+// Error details of the monitoring (modules/admin/error-details.ts, modules/platform/request-context.ts,
+// modules/platform/request-metrics.ts, app/api/admin/monitoring): what a 5xx keeps, how
 // it is grouped, kept and shown – and what it never keeps.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -10,12 +10,12 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import type { AddressInfo } from "node:net";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-errors-"));
-const { run, one, all } = await import("../lib/db");
-const details = await import("../lib/error-details");
-const context = await import("../lib/request-context");
-const { startRequestMetrics } = await import("../lib/request-metrics");
-const { noteWorkerRun } = await import("../lib/ops-events");
-const { classifyError, describeError } = await import("../lib/error-kinds");
+const { run, one, all } = await import("../modules/platform/db");
+const details = await import("../modules/admin/error-details");
+const context = await import("../modules/platform/request-context");
+const { startRequestMetrics } = await import("../modules/platform/request-metrics");
+const { noteWorkerRun } = await import("../modules/admin/ops-events");
+const { classifyError, describeError } = await import("../modules/shared/error-kinds");
 
 const HOUR = 3_600_000,
   DAY = 86_400_000;
@@ -238,15 +238,15 @@ test("stack frames: mapped to the source with the build's source map, else the c
   const dir = mkdtempSync(join(tmpdir(), "flowplan-maps-"));
   const chunk = join(dir, "chunk.js");
   writeFileSync(chunk, "function o(){throw new Error('x')}\n");
-  // Line 1, column 1 of the chunk is line 1, column 1 of lib/api.ts.
-  writeFileSync(`${chunk}.map`, JSON.stringify({ version: 3, sources: ["turbopack:///[project]/lib/api.ts"], names: [], mappings: "AAAA" }));
+  // Line 1, column 1 of the chunk is line 1, column 1 of modules/platform/api.ts.
+  writeFileSync(`${chunk}.map`, JSON.stringify({ version: 3, sources: ["turbopack:///[project]/modules/platform/api.ts"], names: [], mappings: "AAAA" }));
   const stack = `Error: x\n    at o (${chunk}:1:1)\n    at next (/app/node_modules/next/dist/server.js:1:2)\n    at node:internal/process/task_queues:95:5\n    at other (${join(dir, "plain.js")}:3:7)`;
   const frames = details.stackFrames(stack);
-  assert.deepEqual(frames[0], { fn: "o", file: "lib/api.ts", line: 1, column: 1, mapped: true });
+  assert.deepEqual(frames[0], { fn: "o", file: "modules/platform/api.ts", line: 1, column: 1, mapped: true });
   assert.equal(frames[1].mapped, false);
   assert.equal(frames[1].line, 3);
   assert.equal(frames.length, 2);
-  assert.equal(details.frameText(frames[0]), "o (lib/api.ts:1:1)");
+  assert.equal(details.frameText(frames[0]), "o (modules/platform/api.ts:1:1)");
 });
 
 test("the person sees the request id of a server error", () => {
@@ -254,7 +254,7 @@ test("the person sees the request id of a server error", () => {
   assert.deepEqual(c, { kind: "server", requestId: "Ab3dE6gH9jK1" });
   assert.equal(describeError(c, t).detail, "Fehler-ID: Ab3dE6gH9jK1");
   assert.equal(describeError({ kind: "server" }, t).detail, undefined);
-  const ui = readFileSync(join(import.meta.dirname, "../components/ui.tsx"), "utf8");
+  const ui = readFileSync(join(import.meta.dirname, "../modules/ui/ui/ui.tsx"), "utf8");
   assert.match(ui, /withRequestId\(tr\("Auf dem Server ist etwas schiefgelaufen/);
   const catchAll = readFileSync(join(import.meta.dirname, "../app/api/[...path]/handler.ts"), "utf8");
   assert.match(catchAll, /requestId = status >= 500 \? currentRequestId\(\)/);
@@ -280,14 +280,14 @@ test("the admin API: administrators only, writes with an origin check", () => {
 test("the test endpoint exists only in the browser specs' build", () => {
   const catchAll = readFileSync(join(import.meta.dirname, "../app/api/[...path]/handler.ts"), "utf8");
   assert.match(catchAll, /if \(e2eBuild\) \{\n\s+const kind = e2eFailure\(/);
-  const failure = readFileSync(join(import.meta.dirname, "../lib/e2e-failure.ts"), "utf8");
+  const failure = readFileSync(join(import.meta.dirname, "../modules/platform/e2e-failure.ts"), "utf8");
   assert.match(failure, /!demoSignInAllowed\(\)\) return null/);
 });
 
 /* ---------- The build-independent signature and the public report ---------- */
 
-const report = await import("../lib/error-report");
-type Frame = import("../lib/error-report").StackFrame;
+const report = await import("../modules/admin/error-report");
+type Frame = import("../modules/admin/error-report").StackFrame;
 const compiled = (fn: string, file: string, line = 1, column = 4711): Frame => ({ fn, file, line, column, mapped: false });
 const baseGroup = {
   kind: "request" as "request" | "worker" | "job",
@@ -338,7 +338,7 @@ test("signature v1: the same for other chunk names, minified functions and build
   assert.equal(sig({ dbCode: "PostgreSQL 23505" }), sig({ dbCode: "PostgreSQL 23503" }));
   assert.equal(sig({ dbCode: "SQLite 2067 (UNIQUE constraint failed)" }), sig({ dbCode: "SQLite 19" }));
   // A source-mapped frame of the project: its file and function count, not its line.
-  const mapped = (fn: string, line: number): Frame => ({ fn, file: "lib/api.ts", line, column: 3, mapped: true });
+  const mapped = (fn: string, line: number): Frame => ({ fn, file: "modules/platform/api.ts", line, column: 3, mapped: true });
   assert.equal(sig({ frames: [mapped("loadPage", 10)] }), sig({ frames: [mapped("loadPage", 99)] }));
   assert.notEqual(sig({ frames: [mapped("loadPage", 10)] }), sig({ frames: [mapped("savePage", 10)] }));
   assert.notEqual(sig({ frames: [mapped("loadPage", 10)] }), a);
@@ -364,9 +364,9 @@ test("signature v1 through the capture: two builds, two groups, one signature", 
 test("file paths: a home directory outside the project is shortened in the view, dropped in public", () => {
   assert.equal(details.shortFile("/home/anna/projects/other/x.js"), "~/projects/other/x.js");
   assert.equal(details.shortFile("/Users/anna/x.js"), "~/x.js");
-  assert.equal(details.shortFile(join(process.cwd(), "lib/api.ts")), "lib/api.ts");
+  assert.equal(details.shortFile(join(process.cwd(), "modules/platform/api.ts")), "modules/platform/api.ts");
   const frames = report.publicFrames([
-    { fn: "loadPage", file: "lib/api.ts", line: 12, column: 3, mapped: true },
+    { fn: "loadPage", file: "modules/platform/api.ts", line: 12, column: 3, mapped: true },
     { fn: "Zt", file: ".next/server/chunks/ssr/[root]__0a1b._.js", line: 1, column: 999, mapped: false },
     { fn: "e", file: ".next/server/chunks/ssr/[root]__0a1b._.js", line: 1, column: 5, mapped: false },
     { fn: "helper", file: "/home/anna/projects/x.ts", line: 1, column: 1, mapped: true },
@@ -374,7 +374,7 @@ test("file paths: a home directory outside the project is shortened in the view,
     { fn: "helper", file: "../outside.ts", line: 1, column: 1, mapped: true },
     { fn: "route", file: "app/api/[...path]/handler.ts", line: 4, column: 9, mapped: true },
   ]);
-  assert.deepEqual(frames, ["loadPage (lib/api.ts:12:3)", "[compiled]", "route (app/api/[...path]/handler.ts:4:9)"]);
+  assert.deepEqual(frames, ["loadPage (modules/platform/api.ts:12:3)", "[compiled]", "route (app/api/[...path]/handler.ts:4:9)"]);
 });
 
 test("the public report: no request ids, instance or host names, roles, address or occurrences", () => {
@@ -391,7 +391,7 @@ test("the public report: no request ids, instance or host names, roles, address 
     firstSeen: Date.UTC(2026, 10, 20, 8, 15),
     lastSeen: Date.UTC(2026, 10, 25, 17, 40),
     buckets: [] as [number, number][],
-    frames: [{ fn: "loadPage", file: "lib/api.ts", line: 12, column: 3, mapped: true }, compiled("Zt", ".next/server/chunks/ssr/[root-of-the-server]__0a1b2c._.js")],
+    frames: [{ fn: "loadPage", file: "modules/platform/api.ts", line: 12, column: 3, mapped: true }, compiled("Zt", ".next/server/chunks/ssr/[root-of-the-server]__0a1b2c._.js")],
     occurrences: [
       { at: Date.UTC(2026, 10, 25, 17, 40), requestId: "Req123abc456", status: 500, method: "POST", node: "flowplan-node-7", version: "0.12.1", role: "admin" as const, message: "" },
       { at: Date.UTC(2026, 10, 24, 9, 0), requestId: "Xyz987qwe654", status: 500, method: "POST", node: "pod-acme-2", version: "0.12.0", role: "member" as const, message: "" },
@@ -403,7 +403,7 @@ test("the public report: no request ids, instance or host names, roles, address 
   for (const leak of ["Req123abc456", "Xyz987qwe654", "flowplan-node-7", "pod-acme-2", "acme-customer", "anna", "admin", "member", "Zt", "[root-of-the-server]", "17:40", "2026-11-24"])
     assert.ok(!everything.includes(leak), `${leak} in the public report`);
   assert.equal(r.message, 'Cannot read properties of undefined (reading "…") at [url] for [e-mail] in [path]');
-  assert.deepEqual(r.frames, ["loadPage (lib/api.ts:12:3)", "[compiled]"]);
+  assert.deepEqual(r.frames, ["loadPage (modules/platform/api.ts:12:3)", "[compiled]"]);
   assert.equal(r.version, "0.12.1");
   assert.equal(r.commit, "0123456789ab");
   assert.equal(r.firstSeen, "2026-11-20");
@@ -415,7 +415,7 @@ test("the public report: no request ids, instance or host names, roles, address 
   assert.equal(url.searchParams.get("title"), "Server error: TypeError in POST /api/command · row.update");
   assert.equal(url.searchParams.get("diagnostics"), "Flowplan 0.12.1 (commit 0123456789ab)");
   assert.equal(url.searchParams.get("what")!.split("\n").at(-1), `Error signature: ${group.signature}`);
-  assert.match(url.searchParams.get("logs")!, /at loadPage \(lib\/api\.ts:12:3\)\n {2}at \[compiled\]/);
+  assert.match(url.searchParams.get("logs")!, /at loadPage \(modules\/platform\/api\.ts:12:3\)\n {2}at \[compiled\]/);
   // The template's field ids exist.
   const template = readFileSync(join(import.meta.dirname, "../.github/ISSUE_TEMPLATE/bug_report.yml"), "utf8");
   for (const field of Object.keys(issue.fields)) assert.match(template, new RegExp(`\\n\\s+id: ${field}\\n`), field);
