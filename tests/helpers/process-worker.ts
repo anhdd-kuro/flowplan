@@ -33,6 +33,8 @@ const { instanceId } = await import("../../modules/platform/cluster/config");
 const { notePresence } = await import("../../modules/document-model/page-presence");
 // Registers the data steps the database's opening runs (modules/platform/data-steps-registry.ts).
 await import("../../modules/api/data-steps");
+// Registers how worker threads start (modules/platform/job-worker-registry.ts).
+await import("../../modules/api/job-worker-start");
 
 await startInstance();
 onBus("test", (payload, origin) => say({ event: "got", payload, origin }));

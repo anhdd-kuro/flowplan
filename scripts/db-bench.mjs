@@ -25,6 +25,8 @@ process.env.FLOWPLAN_DATA_DIR = dir;
 delete process.env.DATABASE_URL;
 // Registers the data steps the database's opening runs (modules/platform/data-steps-registry.ts).
 await import("../modules/api/data-steps.ts");
+// Registers how worker threads start (modules/platform/job-worker-registry.ts).
+await import("../modules/api/job-worker-start.ts");
 const legacy = await import("../modules/platform/db.ts");
 const { createSqliteDb } = await import("../modules/platform/db-driver/sqlite.ts");
 

@@ -34,6 +34,19 @@
         "modules/platform/data-steps-registry.ts"
       ],
       "note": "The lazy import(\"../data-steps\") (runDataSteps) after a restore became registeredDataSteps().runDataSteps(), registered by modules/api/data-steps.ts; the same change in modules/platform/db.ts (dbContext.hooks.open, a statement, not a declaration) is not listed here."
+    },
+    {
+      "from": "modules/platform/worker-pool.ts",
+      "names": [
+        "spawn",
+        "offThread"
+      ],
+      "to": [
+        "modules/platform/worker-pool.ts",
+        "modules/platform/job-worker-registry.ts",
+        "modules/api/job-worker-start.ts"
+      ],
+      "note": "spawn's literal new Worker(new URL(\"./workers/job-worker.ts\", import.meta.url), options) moved to modules/api/job-worker-start.ts, which registers it with modules/platform/job-worker-registry.ts (registerJobWorker); spawn takes it with registeredJobWorker(), and offThread rejects with that error when nothing is registered. The options stay in spawn, typed JobWorkerOptions; job-worker-start.ts passes them on key by key (Turbopack bundles the worker chunk only from a readable options object), so an upstream option added in spawn needs its key in JobWorkerOptions and in that call, and an edit of the entry path or of the Worker call belongs in modules/api/job-worker-start.ts. The type import of WorkerJobName from ./worker-jobs (a statement, not a declaration) now comes from ./job-worker-registry, whose WorkerJobs interface modules/api/worker-jobs.ts fills by declaration merging."
     }
   ]
 }

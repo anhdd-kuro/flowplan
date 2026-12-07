@@ -43,6 +43,9 @@ export async function register() {
     // The data steps the database's opening runs (modules/platform/data-steps-registry.ts):
     // registered before anything opens it, in every process of the host.
     await import("./modules/api/data-steps");
+    // How worker threads start (modules/platform/job-worker-registry.ts):
+    // registered before anything sends a job, in every process of the host.
+    await import("./modules/api/job-worker-start");
     await startInstance({ pool: poolStats, version: buildInfo().version || null });
     // Event-loop delay and SQLite time for load tests (FLOWPLAN_METRICS_LOOP=1).
     const { startRuntimeMetrics } = await import("./modules/platform/runtime-metrics");

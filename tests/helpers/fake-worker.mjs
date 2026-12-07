@@ -1,4 +1,4 @@
-// A stand-in for modules/platform/workers/job-worker.ts (tests/worker-pool.test.ts): the
+// A stand-in for modules/api/workers/job-worker.ts (tests/worker-pool.test.ts): the
 // job's first argument says what to do – answer after a while, hang,
 // fail with an HttpError, try to write, or end the thread.
 import { parentPort } from "node:worker_threads";

@@ -28,6 +28,8 @@ const root = new URL("..", import.meta.url).pathname;
 const { version } = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
 // Registers the data steps the database's opening runs (modules/platform/data-steps-registry.ts).
 await import("../modules/api/data-steps.ts");
+// Registers how worker threads start (modules/platform/job-worker-registry.ts).
+await import("../modules/api/job-worker-start.ts");
 const { officialPackages } = await import("../modules/marketplace/marketplace-official.ts");
 const { readPackage } = await import("../modules/marketplace/marketplace-package.ts");
 

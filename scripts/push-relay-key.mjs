@@ -17,6 +17,8 @@
 const args = process.argv.slice(2);
 // Registers the data steps the database's opening runs (modules/platform/data-steps-registry.ts).
 await import("../modules/api/data-steps.ts");
+// Registers how worker threads start (modules/platform/job-worker-registry.ts).
+await import("../modules/api/job-worker-start.ts");
 const { pushIdentityStatus, rotatePushIdentity } = await import("../modules/notifications/push-identity.ts");
 const show = () => {
   for (const k of pushIdentityStatus())

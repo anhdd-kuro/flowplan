@@ -40,7 +40,7 @@ A rank of modules; a module may import lower layers and same-layer peers without
 - **feature**: every module not listed elsewhere (the default)
 - **settings**: `settings`
 - **shell**: `app-shell`
-- **api**: `api` (the command API `api.ts` and the OpenAPI document `openapi.ts`, which compose every feature, and the data steps of the migrations `data-steps.ts`)
+- **api**: `api` (the command API `api.ts` and the OpenAPI document `openapi.ts`, which compose every feature, the data steps of the migrations `data-steps.ts`, and the worker jobs `worker-jobs.ts` with the worker entry `workers/job-worker.ts`)
 `app/` sits above all layers and nothing imports it.
 
 **Feature module**:
@@ -87,6 +87,9 @@ A record that the fork re-implemented upstream declarations instead of moving th
 
 **Data-steps provider**:
 What `modules/api/data-steps.ts` registers with `platform` when it loads (`registerDataSteps` in `modules/platform/data-steps-registry.ts`: `runDataSteps`, `failedDataSteps`), so the database's opening runs the data steps without `platform` importing the features they read. An entry point that opens the database without loading that file fails at the opening with "Data steps are not registered"; the entry points: `docs/architecture/modules.md` "Data steps".
+
+**Job worker start**:
+How a worker thread of `modules/platform/worker-pool.ts` starts, which `modules/api/job-worker-start.ts` registers with `platform` when it loads (`registerJobWorker` in `modules/platform/job-worker-registry.ts`): it holds the `new Worker(new URL("./workers/job-worker.ts", import.meta.url))` the bundler needs, so `platform` names neither the worker entry nor the job list (`modules/api/worker-jobs.ts`) with its features. A process that sends a job without loading that file gets "The job worker is not registered"; the entry points: `docs/architecture/modules.md` "Worker jobs".
 
 **Provenance** (bản đồ nguồn gốc):
 Where each piece of upstream code lives in the fork, at three levels: file → module (`modules.json`), exported name → file (`redirects.json`), re-implemented declaration → fork files (`rewrites.json`).

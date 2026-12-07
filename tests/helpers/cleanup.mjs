@@ -41,6 +41,11 @@ if (isMainThread) {
   });
 }
 
+// The job worker (modules/platform/job-worker-registry.ts): registered by the
+// api file for the test's own process, which sends the jobs; its worker
+// threads load the job list themselves.
+if (isMainThread) await import("../../modules/api/job-worker-start.ts");
+
 process.on("exit", () => {
   // Only the test's own process: a worker thread that ends (OCR,
   // modules/platform/worker-pool.ts) shares the folder and leaves it alone.

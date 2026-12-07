@@ -14,6 +14,8 @@ const { one, all, run, id, transaction } = await import("../../modules/platform/
 const { closeDatabase } = await import("../../modules/platform/db-driver");
 // Registers the data steps the database's opening runs (modules/platform/data-steps-registry.ts).
 await import("../../modules/api/data-steps");
+// Registers how worker threads start (modules/platform/job-worker-registry.ts).
+await import("../../modules/api/job-worker-start");
 const { searchWorkspace, refreshSearchIndex, termMatches } = await import("../../modules/search/search-index");
 const { nearestChunks, toVector, fromVector } = await import("../../modules/ai/semantic");
 const vectors = await import("../../modules/platform/vector-store");

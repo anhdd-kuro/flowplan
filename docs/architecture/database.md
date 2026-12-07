@@ -854,7 +854,9 @@ adds about a microsecond on SQLite (two promise layers) – a request with
 ### Worker threads that read (#383)
 
 Exports and the reading of imports run in worker threads
-(`modules/platform/worker-pool.ts`, `FLOWPLAN_WORKERS`). A worker thread is a reader
+(`modules/platform/worker-pool.ts`, `FLOWPLAN_WORKERS`; the jobs and the
+thread's entry are in `modules/api/`, `docs/architecture/modules.md` "Worker
+jobs"). A worker thread is a reader
 (`readerThread()` in `modules/platform/db-driver/context.ts`, set by its `workerData`):
 on SQLite it opens the file read-only – a WAL reader beside the main
 thread's connection, whose `tx()` is a deferred `BEGIN` (a snapshot that

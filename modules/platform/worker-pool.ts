@@ -23,14 +23,16 @@
 // back with the result and are written here (modules/platform/db.ts collectingAudits).
 // Work inside a transaction of the caller stays on this thread (a worker
 // would not see its uncommitted writes), as does everything when no worker
-// starts (a missing file in an unusual build).
+// starts (a missing file in an unusual build). How a thread starts is
+// registered by modules/api/job-worker-start.ts (modules/platform/job-worker-registry.ts):
+// without it a job fails with the registry's error.
 //
 // Errors keep their kind: an HttpError comes back as an HttpError with its
 // status, a ZodError as a ZodError, anything else as an Error (500) – as if
 // the work had run here. A job over its time ends its thread and fails like
 // any other error. On SIGTERM (modules/platform/cluster/runtime.ts) waiting jobs are
 // refused with 503, running ones get until the shutdown deadline.
-import { SHARE_ENV, Worker, isMainThread, type WorkerOptions } from "node:worker_threads";
+import { SHARE_ENV, Worker, isMainThread } from "node:worker_threads";
 import { availableParallelism } from "node:os";
 import { performance } from "node:perf_hooks";
 import { z } from "zod";
@@ -38,7 +40,7 @@ import { HttpError, type UpstreamMark } from "@/modules/platform/http-error";
 import { contentLocale } from "@/modules/platform/content-locale";
 import { currentTx } from "./db-driver/context";
 import type { AuditEntry } from "./db";
-import type { WorkerJobName } from "./worker-jobs";
+import { registeredJobWorker, type JobWorkerOptions, type WorkerJobName } from "./job-worker-registry";
 
 const IDLE_MS = 60_000;
 export const QUEUE_PER_WORKER = 16;
@@ -147,14 +149,17 @@ const pool = (): Pool => (holder.flowplanWorkerPool ??= { slots: new Set(), queu
 
 function spawn(p: Pool): Slot | null {
   if (p.broken) return null;
+  // Not registered: thrown to the caller, not taken as a missing file.
+  const script = p.script;
+  const startWorker = script ? (options: JobWorkerOptions) => new Worker(script, options) : registeredJobWorker();
   let worker: Worker;
   try {
     // The process's environment, live (tests and the administration change it).
-    const options: WorkerOptions = { env: SHARE_ENV, workerData: { flowplanDbReader: true }, name: "flowplan-worker" };
-    // Turbopack bundles the entry (and what it imports) as a worker chunk
-    // of its own – it needs the literal `new Worker(new URL(…))`; under tsx
-    // (tests, scripts) the TypeScript file runs as it is.
-    worker = p.script ? new Worker(p.script, options) : new Worker(new URL("./workers/job-worker.ts", import.meta.url), options);
+    const options: JobWorkerOptions = { env: SHARE_ENV, workerData: { flowplanDbReader: true }, name: "flowplan-worker" };
+    // The entry and its literal `new Worker(new URL(…))` are in
+    // modules/api/job-worker-start.ts (the job list imports the features);
+    // a new option needs a key in JobWorkerOptions and there.
+    worker = startWorker(options);
   } catch (error) {
     console.error("Worker threads unavailable, running jobs on the request thread:", (error as Error)?.message);
     p.broken = true;
@@ -287,7 +292,7 @@ function pump(p: Pool) {
   }
 }
 
-// Runs a job of modules/platform/worker-jobs.ts in a worker thread; `here` is the same
+// Runs a job of modules/api/worker-jobs.ts in a worker thread; `here` is the same
 // work on this thread (no workers, inside the caller's transaction, or
 // already in a worker). Arguments and results must be structured-cloneable.
 //
@@ -312,6 +317,14 @@ export function offThread<T>(
 ): Promise<T> {
   const p = pool();
   if (!isMainThread || p.broken || currentTx() || workerCount() === 0) return here();
+  // A job for the pool needs the job worker's registration: its error goes
+  // to the caller, whether a thread starts now or not.
+  if (!p.script)
+    try {
+      registeredJobWorker();
+    } catch (error) {
+      return Promise.reject(error);
+    }
   if (p.stopping) return options.ifFree ? here() : Promise.reject(new HttpError(503, STOPPING_MESSAGE));
   const limit = workerCount();
   const job = (resolve: (value: T) => void, reject: (error: Error) => void): Job => ({

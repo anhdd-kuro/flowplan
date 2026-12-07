@@ -268,8 +268,9 @@ try {
   }
 
   // Exports run in worker threads (modules/platform/worker-pool.ts): the bundled worker
-  // chunk is part of the build, reads the database on its own connection
-  // and gives the files back.
+  // chunk (modules/api/workers/job-worker.ts, registered by instrumentation.ts
+  // through modules/api/job-worker-start.ts) is part of the build, reads the
+  // database on its own connection and gives the files back.
   const word = await fetch(`${origin}/api/export/docx?page=${created.id}`, { headers });
   const wordBytes = Buffer.from(await word.arrayBuffer());
   check("Word-Export (Worker-Thread)", word.ok && wordBytes.subarray(0, 2).toString() === "PK", `${word.status}, ${wordBytes.length} B`);

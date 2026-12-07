@@ -22,6 +22,8 @@ const { allow, settleLimits } = await import("../../modules/platform/action-limi
 const { instanceId } = await import("../../modules/platform/cluster/config");
 // Registers the data steps the database's opening runs (modules/platform/data-steps-registry.ts).
 await import("../../modules/api/data-steps");
+// Registers how worker threads start (modules/platform/job-worker-registry.ts).
+await import("../../modules/api/job-worker-start");
 
 const say = (message: unknown) => process.stdout.write(`${JSON.stringify(message)}\n`);
 onLeadership((leader) => say({ leader }));

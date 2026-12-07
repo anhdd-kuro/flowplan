@@ -1,4 +1,4 @@
-// The jobs a worker thread runs (modules/platform/worker-pool.ts, modules/platform/workers/job-worker.ts):
+// The jobs a worker thread runs (modules/platform/worker-pool.ts, modules/api/workers/job-worker.ts):
 // the same functions the request thread calls – inside the worker their
 // offThread() runs the work right there. Loaded only by the worker (and
 // by tests); arguments and results are structured-cloneable.
@@ -35,3 +35,9 @@ export const workerJobs = {
   "document.state": cleanHtmlState,
 } as const;
 export type WorkerJobName = keyof typeof workerJobs;
+// The names offThread() takes (modules/platform/job-worker-registry.ts): platform
+// does not import this file, it learns the jobs from this declaration.
+type Jobs = typeof workerJobs;
+declare module "@/modules/platform/job-worker-registry" {
+  interface WorkerJobs extends Jobs {}
+}

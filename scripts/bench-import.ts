@@ -27,6 +27,8 @@ if (postgres) await (await import("../tests/helpers/postgres-backend")).prepareP
 await import("../modules/i18n/i18n-catalogs-server");
 // Registers the data steps the database's opening runs (modules/platform/data-steps-registry.ts).
 await import("../modules/api/data-steps");
+// Registers how worker threads start (modules/platform/job-worker-registry.ts).
+await import("../modules/api/job-worker-start");
 const { run, id } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { bootstrap } = await import("../modules/api/api");

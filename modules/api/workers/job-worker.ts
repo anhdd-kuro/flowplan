@@ -1,15 +1,15 @@
-// A worker thread of modules/platform/worker-pool.ts: runs one job of modules/platform/worker-jobs.ts
+// A worker thread of modules/platform/worker-pool.ts: runs one job of modules/api/worker-jobs.ts
 // at a time and answers with its result (or its error, serialised). It
 // reads the database on a read-only connection of its own (workerData
 // flowplanDbReader, modules/platform/db-driver/context.ts); its audit entries go back
 // with the result, the request thread writes them.
-import "./job-worker-globals";
+import "@/modules/platform/workers/job-worker-globals";
 import { parentPort } from "node:worker_threads";
 import { workerJobs } from "../worker-jobs";
-import { collectingAudits, noteUnknownWrite } from "../db";
+import { collectingAudits, noteUnknownWrite } from "@/modules/platform/db";
 import { withContentLocale } from "@/modules/platform/content-locale";
-import { withReadMemo } from "../read-memo";
-import { serializeError, transferables, type JobMessage, type ResultMessage } from "../worker-pool";
+import { withReadMemo } from "@/modules/platform/read-memo";
+import { serializeError, transferables, type JobMessage, type ResultMessage } from "@/modules/platform/worker-pool";
 import type { Locale } from "@/modules/i18n/i18n";
 
 const port = parentPort!;
