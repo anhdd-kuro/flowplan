@@ -96,3 +96,13 @@ The three kinds seen so far (`bb114088`):
 | `CONFLICT (modify/delete): package-lock.json deleted in HEAD` | The fork uses `pnpm-lock.yaml`. | `git rm package-lock.json`; new dependencies come in with the lockfile step. |
 
 Any other conflict: take upstream's change and keep the fork's change. If both cannot hold at once, stop and ask the owner with both sides quoted. `rewritten` declarations always keep the fork's code; the upstream change is ported into it.
+
+## Known limits of move.mjs
+
+Found in review, not on upstream today, left as they are. If a sync shows one, fix the fork's line by hand and say so in the report.
+
+- A character class directly after the root (`./lib/[jp]*.ts`) is rewritten by the folder rule instead of being rejected.
+- A shell glob ending in `?` before a space or the end of the file (`./lib/workers/job-worker.t?`) follows the folder rule, also when the file it names is overridden.
+- A glob that names no tracked file is rewritten as a plain path, so after the move it may match a file it did not match before.
+- The exact-match rule may stop the run on a shell glob (the shell skips hidden files) or on a negated pattern.
+- Sync compares the mover's warnings of base and tip as text: a warning in a file upstream renamed shows as new.
