@@ -28,7 +28,7 @@ import { MODEL_FORMAT_LABELS, isCadFormat, type LengthUnit, type ModelFormat } f
 import { cubeViewName, formatBox, formatLength, type CubeKey, type DimensionAxis, type FaceView, type StandardView, type Vec3 } from "@/modules/viewers/model-geometry";
 import { ModelLoadError, loadModel, type LoadProblem } from "./load";
 import { ModelScene, type Measurement, type ViewName } from "./scene";
-import "@/app/viewer3d.css";
+import "@/modules/viewers/ui/viewer3d.css";
 
 type Info = { size: Vec3; unit: LengthUnit; assumedUnit: boolean; triangles: number };
 

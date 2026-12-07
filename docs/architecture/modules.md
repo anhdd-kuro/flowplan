@@ -9,15 +9,19 @@ All sources live in `modules/<module>/`, one folder per module (46 today):
 
 ```
 modules/<module>/          what was lib/  (server and shared code)
-modules/<module>/ui/       what was components/  (React components)
-app/                       Next.js routes; imports modules, nothing imports it
+modules/<module>/ui/       what was components/  (React components), and the
+                           style sheet a component imports, next to it
+app/                       Next.js routes and the global style sheets;
+                           imports modules, nothing imports it
 ```
 
 `lib/` and `components/` must stay empty: upstream still uses them, and a
 file there is a violation of its own (see §5).
 `scripts/modules/modules.json` maps every original `lib/` or
-`components/` file to its module; `scripts/modules/move.mjs` moves files by
-that map and rewrites their imports.
+`components/` file to its module, and each style sheet that moved out of
+`app/` (`app/<name>.css` → `modules/<module>/ui/<name>.css`);
+`scripts/modules/move.mjs` moves files by that map and rewrites their
+imports.
 
 ## 2. Layers
 

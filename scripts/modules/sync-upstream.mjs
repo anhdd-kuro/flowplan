@@ -60,8 +60,8 @@ const moved = (rev, name) => {
   const dir = path.join(scratch, name);
   git(["worktree", "add", "--detach", dir, rev]);
   worktrees.push(dir);
-  // The tool refuses map entries for files a tree does not have.
-  const tracked = new Set(sources(rev));
+  // The tool refuses map entries for files a tree does not have (app/: the CSS modules.json names).
+  const tracked = new Set([...sources(rev), ...git(["ls-tree", "--name-only", rev, "--", "app/"]).split("\n")]);
   const map = path.join(scratch, `${name}.json`);
   writeFileSync(map, JSON.stringify(Object.fromEntries(Object.entries(assigned).filter(([f]) => tracked.has(f)))));
   try {

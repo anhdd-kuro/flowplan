@@ -34,8 +34,13 @@ test("page rows show the pointer, space titles grab only while dragged (#544)", 
 
 test("cards and journal buttons do not move under the pointer (#545)", () => {
   const cards = [".record-card", ".recent-card", ".journal-today", ".journal-memory", ".journal-scale button"];
-  for (const file of readdirSync("app").filter((name) => name.endsWith(".css"))) {
-    for (const [selector, body] of rules(read(`app/${file}`))) {
+  // app/*.css and the component style sheets next to their components (modules/**/*.css).
+  const sheets = [
+    ...readdirSync("app").filter((name) => name.endsWith(".css")).map((name) => `app/${name}`),
+    ...readdirSync("modules", { recursive: true, encoding: "utf8" }).filter((name) => name.endsWith(".css")).map((name) => `modules/${name}`),
+  ];
+  for (const file of sheets) {
+    for (const [selector, body] of rules(read(file))) {
       if (!selector.includes(":hover") || !cards.some((card) => selector.includes(card))) continue;
       assert.doesNotMatch(body, /translate|transform/, `${file}: ${selector} moves on hover`);
     }

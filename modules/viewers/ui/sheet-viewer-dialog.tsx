@@ -22,8 +22,8 @@ import { useViewerDialog } from "./use-viewer-dialog";
 import { sheetAsDatabase } from "@/modules/import-export/ui/sheet-as-database";
 import { localeTag } from "@/modules/i18n/i18n";
 import { columnName, filterRows, sheetKindOf, sheetPreviewUrl, sortRows, type SheetPreview } from "@/modules/viewers/sheet-files";
-import "@/app/viewer3d.css";
-import "@/app/sheet-viewer.css";
+import "@/modules/viewers/ui/viewer3d.css";
+import "@/modules/viewers/ui/sheet-viewer.css";
 
 type State = { status: "loading" } | { status: "ready"; data: SheetPreview } | { status: "large" | "missing" | "unreadable" | "failed" };
 

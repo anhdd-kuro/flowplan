@@ -8,7 +8,7 @@
 import { useEffect, useId, useRef } from "react";
 import { createPortal } from "react-dom";
 import { ArrowSquareOut } from "@phosphor-icons/react";
-import "@/app/link-question.css";
+import "@/modules/publishing/ui/link-question.css";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { linkLabel } from "@/modules/pdf/pdf-links";
 

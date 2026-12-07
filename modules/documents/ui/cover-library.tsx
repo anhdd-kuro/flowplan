@@ -5,7 +5,7 @@
 // come from /api/image-library/thumb, a chosen photo is stored as a file of
 // the page with its attribution, then chosen like an upload. Loaded only
 // when the tab opens (modules/documents/ui/cover-picker.tsx).
-import "@/app/cover-library.css";
+import "@/modules/documents/ui/cover-library.css";
 import { useEffect, useRef, useState } from "react";
 import { CaretLeft, CaretRight, MagnifyingGlass, Shuffle } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";

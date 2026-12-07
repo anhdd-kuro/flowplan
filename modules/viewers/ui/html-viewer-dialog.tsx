@@ -32,8 +32,8 @@ import { useT } from "@/modules/i18n/ui/i18n";
 import { htmlPreviewUrl } from "@/modules/viewers/html-files";
 import { api } from "@/modules/ui/ui/ui";
 import { useViewerDialog } from "./use-viewer-dialog";
-import "@/app/viewer3d.css";
-import "@/app/html-viewer.css";
+import "@/modules/viewers/ui/viewer3d.css";
+import "@/modules/viewers/ui/html-viewer.css";
 
 type State = "loading" | "ready" | "large" | "missing" | "failed";
 

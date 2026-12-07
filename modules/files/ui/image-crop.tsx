@@ -6,7 +6,7 @@
 // handle or the frame moves with the arrow keys (Shift: bigger steps);
 // Enter or "Fertig" applies, Escape cancels. The new size is announced.
 // Nothing is drawn into the file: the result is a view (modules/files/image-view.ts).
-import "@/app/image-crop.css";
+import "@/modules/files/ui/image-crop.css";
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { ArrowClockwise, ArrowCounterClockwise, FlipHorizontal, FlipVertical } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";

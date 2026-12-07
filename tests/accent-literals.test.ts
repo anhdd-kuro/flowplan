@@ -22,7 +22,11 @@ const SELECTORS: [RegExp, string][] = [
   [/\.wb-player-bar/, "the presenter's bar is always dark"],
 ];
 
-const stylesheets = () => readdirSync("app").filter((f) => f.endsWith(".css")).map((f) => join("app", f));
+// app/*.css and the component style sheets next to their components (modules/**/*.css).
+const stylesheets = () => [
+  ...readdirSync("app").filter((f) => f.endsWith(".css")).map((f) => join("app", f)),
+  ...readdirSync("modules", { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".css")).map((f) => join("modules", f)),
+];
 
 function offenders(file: string) {
   const css = readFileSync(file, "utf8").replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, " "));

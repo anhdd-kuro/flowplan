@@ -14,7 +14,7 @@
 //
 // The instance never contacts the marketplace: everything goes through
 // this browser.
-import "@/app/marketplace.css";
+import "@/modules/marketplace/ui/marketplace.css";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { DownloadSimple, Storefront, X } from "@phosphor-icons/react";
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";

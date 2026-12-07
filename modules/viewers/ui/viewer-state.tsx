@@ -10,7 +10,7 @@ import type { ReactNode } from "react";
 import { X } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { useViewerDialog } from "./use-viewer-dialog";
-import "@/app/viewer-state.css";
+import "@/modules/viewers/ui/viewer-state.css";
 
 export function ViewerFrame({ title, onClose, children }: { title?: string; onClose?: () => void; children: ReactNode }) {
   const t = useT();

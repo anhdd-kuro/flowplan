@@ -8,7 +8,7 @@
 // Annotated PDFs: the annotated file is the one that stays (the others'
 // "Behalten" is off); two or more annotated files are never merged, the
 // group names the pages that show them.
-import "@/app/media-reuse.css";
+import "@/modules/files/ui/media-reuse.css";
 import { useEffect, useId, useState, type ReactNode } from "react";
 import { ArrowsMerge, File as FileIcon, FilePdf, LockSimple, PencilSimple } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";

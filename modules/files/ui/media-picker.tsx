@@ -6,7 +6,7 @@
 // media-library.ts). The chosen file stays one file: media.use links it to
 // the page (modules/files/file-links.ts) and answers with its address, which the
 // caller writes into the page. Loaded only when opened.
-import "@/app/media-reuse.css";
+import "@/modules/files/ui/media-reuse.css";
 import { useEffect, useId, useRef, useState } from "react";
 import { File as FileIcon, FilePdf, Images, MagnifyingGlass, UploadSimple } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";

@@ -36,7 +36,7 @@ import {
   type Paper,
 } from "@/modules/databases/qr-labels";
 import type { Field, Row } from "@/modules/shared/types";
-import "@/app/qr-labels.css";
+import "@/modules/databases/ui/qr-labels.css";
 
 type Settings = {
   preset: string;

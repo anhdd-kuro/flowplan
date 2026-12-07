@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // Deterministic mover: lib/ + components/ → modules/<module>/…
+// (and app/<x>.css files that modules.json names → modules/<module>/ui/<x>.css)
 //
 //   node scripts/modules/move.mjs [--repo DIR] [--map FILE] [--dry-run] [--verbose] <module…> | --all
 //   node scripts/modules/move.mjs --check            only the resolution self-check of the current tree
@@ -102,7 +103,8 @@ function buildMap(files) {
   const unmapped = [];
   const map = new Map(); // old → { to, mod }
   for (const f of files) {
-    if (!/^(lib|components)\//.test(f)) continue;
+    // app/ files move only when modules.json names them (the CSS of a component).
+    if (!/^(lib|components)\//.test(f) && !(f.startsWith("app/") && assigned[f])) continue;
     let mod = assigned[f];
     if (!mod) {
       const parts = f.split("/");

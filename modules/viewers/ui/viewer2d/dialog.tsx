@@ -16,8 +16,8 @@ import { drawingUnit, hexColor } from "@/modules/viewers/drawing-model";
 import { INK, initialVisibility, layerCounts, setAllLayers, shownBounds, toggleLayer, type DrawingScene } from "@/modules/viewers/drawing-scene";
 import { DrawingLoadError, loadDrawing, type DrawingProblem } from "./load";
 import { DrawingCanvas, type Measurement, type Paper } from "./canvas";
-import "@/app/viewer3d.css";
-import "@/app/viewer2d.css";
+import "@/modules/viewers/ui/viewer3d.css";
+import "@/modules/viewers/ui/viewer2d.css";
 
 // "120 × 80 mm"
 const formatSize = (size: [number, number], unit: string) =>

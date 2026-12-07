@@ -16,10 +16,12 @@ const token = (block: string, name: string) => {
   assert.ok(m, `--${name}`);
   return m[1].trim();
 };
+// app/*.css and the component style sheets next to their components (modules/**/*.css).
 const stylesheets = () =>
-  readdirSync("app")
-    .filter((f) => f.endsWith(".css"))
-    .map((f) => [f, readFileSync(join("app", f), "utf8")] as const);
+  [
+    ...readdirSync("app").filter((f) => f.endsWith(".css")).map((f) => join("app", f)),
+    ...readdirSync("modules", { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".css")).map((f) => join("modules", f)),
+  ].map((f) => [f, readFileSync(f, "utf8")] as const);
 
 test("--danger keeps 4.5:1 as text and --on-danger 4.5:1 on --danger-solid, light and dark (#678)", () => {
   for (const block of [light, dark]) {

@@ -76,13 +76,13 @@ Thứ tự từ ít rủi ro đến nhiều:
 - [x] `databases/row-access-modes.ts`, `databases/field-access-rules.ts` (thuần, không import gì) sang `shared`. Runtime vi phạm 2.690 → 2.687.
 - [ ] `databases/row-access.ts` (67), `databases/field-access.ts` (65): KHÔNG chuyển được bằng cách di chuyển nguyên văn. `field-access.ts` cần `formulaReferences` (kéo cả compiler của `formula.ts`) và `guestTagOptions` (kéo `guestKnownTags` → `rowRoleResolver` + `documents/page-properties`); `row-access.ts` cần `hiddenFieldsFor` của `field-access.ts`. Muốn gỡ phải sửa thân hàm (truyền dependency vào), làm trong lượt untangle `databases` ở 4b.
 - [ ] `databases/row-documents.ts` (51): phụ thuộc sâu vào `documents`; để 4b.
-- [ ] `documents/document-server.ts` (63): tách chuyển đổi Yjs ↔ HTML (`htmlState`, `stateHtml`) xuống tầng thấp hơn.
+- [ ] `documents/document-server.ts` (63): chuyển đổi Yjs ↔ HTML (`htmlState`, `stateHtml`). Không chuyển nguyên văn được: cần `documentSchema` (toàn bộ schema của editor) và import `drawio`, `study`, `meetings`, `files`. Để lượt untangle `documents` ở 4b.
 - [x] `settings/ui/settings-ui.tsx` (40 → 29 file import vi phạm): 13 primitive không phụ thuộc settings (`Switch`, `NumberField`, `SaveBar`, `StatusBadge`, `ResponsiveTable`…) sang `ui/ui/form-primitives.tsx`. Runtime vi phạm 2.687 → 2.676.
 - [ ] `SettingGroup`, `SettingRow`, `SwitchRow`, `DangerZone` (29 file import): cần `settings/ui/settings-level.tsx` → `settings/settings-level.ts` → `settings-sections` + `onboarding`. Gỡ khi untangle `settings` ở 4b.
 - [ ] `admin/ops-events.ts` → `platform`: bị chặn, `ops-events.ts` import `admin/error-details.ts` (627 dòng, import `ai/redact`). Để 4b.
-- [ ] `admin/instance-ops.ts`: tách quota lưu trữ (`enforceQuota`) khỏi metrics.
-- [ ] `shared/types.ts` (59 import type ngược tầng): type về module sở hữu.
-- [ ] 21 file module import CSS từ `app/`: chuyển CSS về cạnh component.
+- [ ] `admin/instance-ops.ts`: tách quota lưu trữ (`enforceQuota`) khỏi metrics. Đã đo, không làm: `defaultQuotaMb` đọc `admin/instance-settings.ts`, file này import `settings`, `documents`, `feature-modules`, `files`. Tách ra file riêng thì số vi phạm giữ nguyên 2.676 (3 cạnh chỉ đổi tên), vòng lớn nhất tăng lên 438, mà 42 file đổi import. Phải gỡ `instance-settings.ts` trước; để 4b.
+- [ ] `shared/types.ts` (59 import type ngược tầng, từ 59 file của ~25 module): chỉ là vi phạm type-only, không tạo vòng runtime, và upstream sửa file này thường xuyên. Hoãn tới 4b, làm theo từng module khi untangle module đó.
+- [x] 15 file CSS trong `app/` mà module import (21 dòng import) chuyển về `modules/<m>/ui/`; `modules.json` + `move.mjs` giờ map cả các file `app/*.css` này. Runtime vi phạm 2.676 → 2.655; không còn module nào import `app/`; CSS build ra giống hệt từng byte.
 - [ ] `platform/api.ts` (5.299 dòng, 268 import ngược tầng): feature tự đăng ký command handler, `platform` chỉ giữ dispatcher. Làm sau cùng: lớn nhất và upstream sửa file này thường xuyên.
 - [ ] `platform/db.ts` (3.778 dòng, 450 file import): query về module sở hữu.
 

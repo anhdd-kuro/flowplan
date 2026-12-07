@@ -8,7 +8,7 @@
 // example.com?") and opens in a new tab without the opener or referrer.
 // Loaded with the viewer, the side panel and the notebook view.
 import { useCallback, useEffect, useRef, useState } from "react";
-import "@/app/pdf-links.css";
+import "@/modules/pdf/ui/pdf-links.css";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { loadPdf, type PdfDocument } from "./pdf-viewer";
 import { LinkQuestion } from "@/modules/publishing/ui/link-question";

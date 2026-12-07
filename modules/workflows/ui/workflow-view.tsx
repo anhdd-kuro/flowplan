@@ -7,7 +7,7 @@
 // state with an on/off switch, the flow as a list and the runs – editing
 // is for tablets and computers. People who may only read see the active
 // version.
-import "@/app/workflow.css";
+import "@/modules/workflows/ui/workflow.css";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import {

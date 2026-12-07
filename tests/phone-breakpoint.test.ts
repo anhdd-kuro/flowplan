@@ -20,7 +20,7 @@ function files(dir: string, ext: RegExp): string[] {
 }
 
 test("no media or container query leaves a gap below 768 px", () => {
-  const sources = [...files("app", /\.css$/), ...files("modules", /\.tsx?$/)];
+  const sources = [...files("app", /\.css$/), ...files("modules", /\.(tsx?|css)$/)];
   const gaps: string[] = [];
   for (const file of sources) {
     readFileSync(file, "utf8")

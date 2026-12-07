@@ -3,7 +3,7 @@
 // (#947, modules/files/media-reuse.ts): where the file goes – a database (with its
 // Files property, as files dropped onto a database, #905) or a page whose
 // end gets the file's block. The file is not copied.
-import "@/app/media-reuse.css";
+import "@/modules/files/ui/media-reuse.css";
 import { useEffect, useMemo, useState } from "react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { api, Modal } from "@/modules/ui/ui/ui";
