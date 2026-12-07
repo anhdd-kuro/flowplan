@@ -6,7 +6,7 @@
 import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
 import { one, run } from "@/modules/platform/db";
-import { instanceSettings } from "@/modules/admin/instance-settings";
+import { instanceSettings } from "@/modules/instance/instance-settings";
 import { isSettingsLevel, settingsLevelSchema, type SettingsLevel, type SettingsLevelBoot } from "@/modules/settings-kit/settings-level";
 import type { Identity } from "@/modules/shared/types";
 

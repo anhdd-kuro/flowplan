@@ -13,7 +13,7 @@
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { PhoneCall } from "@phosphor-icons/react";
-import { moduleShownIn } from "@/modules/feature-modules/feature-modules";
+import { moduleShownIn } from "@/modules/instance/feature-modules";
 import { useHiddenModules } from "@/modules/feature-modules/feature-modules-client";
 import type { CallContextKind } from "@/modules/calls/rights";
 import { useT } from "@/modules/i18n/ui/i18n";

@@ -1,4 +1,4 @@
-import { FEATURE_MODULES, type FeatureModule } from "./feature-modules";
+import { FEATURE_MODULES, type FeatureModule } from "@/modules/instance/feature-modules";
 
 // The building blocks' ids, groups, names and what each needs (#836): the
 // part of modules/feature-modules/feature-blocks.ts that every page loads – the switches'
@@ -121,7 +121,7 @@ export const BLOCK_CORE: readonly BlockCore[] = [
     label: { de: "Zeiterfassung", en: "Time tracking" },
   },
   // Chat (#951): off until a workspace's owners switch it on
-  // (OPT_IN_MODULES, modules/feature-modules/feature-modules.ts).
+  // (OPT_IN_MODULES, modules/instance/feature-modules.ts).
   {
     id: "chat",
     group: "planning",
@@ -129,7 +129,7 @@ export const BLOCK_CORE: readonly BlockCore[] = [
     label: { de: "Chat", en: "Chat" },
   },
   // Calls (#952): off until a workspace's owners switch them on
-  // (OPT_IN_MODULES, modules/feature-modules/feature-modules.ts).
+  // (OPT_IN_MODULES, modules/instance/feature-modules.ts).
   {
     id: "calls",
     group: "planning",

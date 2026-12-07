@@ -19,7 +19,7 @@ import { HttpError } from "@/modules/platform/http-error";
 import { all, inSavepoint, one, run, transaction } from "@/modules/platform/db";
 import { encryptedSpace } from "@/modules/auth/e2ee-server";
 import { forEachAsync } from "@/modules/shared/each-async";
-import { instanceSettings, type InstanceSettings } from "@/modules/admin/instance-settings";
+import { instanceSettings, type InstanceSettings } from "@/modules/instance/instance-settings";
 import { duplicatePages } from "@/modules/documents/page-tree";
 import { spaceRole } from "./permissions";
 import { protectedTreeIds } from "@/modules/page-locks/protected-pages";

@@ -493,7 +493,7 @@ async function settingsLevelForExistingAccounts() {
   await run("UPDATE users SET settings_level='expert' WHERE settings_level IS NULL");
 }
 
-// #378 – switched-off features (modules/feature-modules/feature-modules.ts): every account from
+// #378 – switched-off features (modules/instance/feature-modules.ts): every account from
 // before keeps all of them, whatever default an administrator chooses later;
 // accounts created afterwards follow the instance's default. On a new
 // database there is no account yet when this runs.

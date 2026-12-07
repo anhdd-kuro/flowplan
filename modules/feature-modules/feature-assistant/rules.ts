@@ -1,5 +1,5 @@
 import { ALWAYS_ON, FEATURE_BLOCKS, featureBlock, requirementsOf, withDependents, type BlockId, type Text } from "../feature-blocks";
-import { FEATURE_MODULES, type FeatureModule } from "../feature-modules";
+import { FEATURE_MODULES, type FeatureModule } from "@/modules/instance/feature-modules";
 import { answerOf, normaliseAnswers, type QuestionId } from "./questions";
 
 // The rules of the feature assistant (#836): from the answers to
@@ -55,7 +55,7 @@ export const RULES: readonly Rule[] = [
   { question: "ai", answer: "no", off: ["ai"], force: true },
 ];
 
-// Instance settings an admin answer proposes (modules/admin/instance-settings.ts).
+// Instance settings an admin answer proposes (modules/instance/instance-settings.ts).
 export type SettingRule = { question: QuestionId; answer: string; settings: Record<string, number | boolean> };
 export const SETTING_RULES: readonly SettingRule[] = [
   { question: "signup", answer: "open", settings: { allowSignup: true, publicMinAgeDays: 7, publicDailyLimit: 20 } },

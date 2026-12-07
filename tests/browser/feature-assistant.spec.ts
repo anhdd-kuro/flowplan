@@ -6,7 +6,7 @@ import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { join } from "node:path";
 import { TOTAL_BLOCKS, instanceChange, onCount, personChange, proposalOff, proposeFeatures } from "../../modules/feature-modules/feature-assistant";
-import { OPT_IN_MODULES } from "../../modules/feature-modules/feature-modules";
+import { OPT_IN_MODULES } from "../../modules/instance/feature-modules";
 import { keepInstanceAi } from "./instance-ai";
 
 keepInstanceAi();

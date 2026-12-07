@@ -22,7 +22,7 @@ const dm = await import("../modules/auth/dead-man-switch");
 const { deadmanHerePage, deadmanHere } = await import("../modules/auth/dead-man-page");
 const { recordWorkspaceActivity, recordActivity } = await import("../modules/admin/user-activity");
 const { securityWritesSettled } = await import("../modules/auth/security-events");
-const { saveInstanceSettings } = await import("../modules/admin/instance-settings");
+const { saveInstanceSettings } = await import("../modules/instance/instance-settings");
 const { setMailSender, flushMailQueue } = await import("../modules/notifications/mail");
 
 const DAY = 86_400_000;
@@ -460,7 +460,7 @@ test("leaving the workspace removes the switch; an account deleted for inactivit
   assert.equal(await one("SELECT 1 FROM deadman_switches WHERE id=?", theirs), undefined);
   assert.ok(await one("SELECT 1 FROM deadman_switches WHERE id=?", switchId));
   // Deleted for inactivity: armed messages go out right before.
-  const { saveInstanceSettings: save } = await import("../modules/admin/instance-settings");
+  const { saveInstanceSettings: save } = await import("../modules/instance/instance-settings");
   const { deleteInactiveAccounts } = await import("../modules/auth/inactive-accounts");
   await save({ deleteInactiveDays: 90 });
   try {

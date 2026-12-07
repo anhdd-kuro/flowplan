@@ -26,7 +26,7 @@ const { stripLocation, stripLocationFile } = await import("../modules/files/uplo
 const { putObject, ensureLocal, storageConfig, uploadsDir, PART_BYTES, SINGLE_PUT_BYTES } = await import("../modules/platform/storage");
 const { HttpError } = await import("../modules/platform/http-error");
 const { MAX_UPLOAD_MB, IN_MEMORY_FILE_MB } = await import("../modules/instance/upload-limit");
-const { instanceSettingsSchema } = await import("../modules/admin/instance-settings");
+const { instanceSettingsSchema } = await import("../modules/instance/instance-settings");
 const { userLimitsSchema } = await import("../modules/admin/user-limits");
 const { importLimitMb } = await import("../modules/import-export/importers/upload");
 

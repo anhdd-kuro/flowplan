@@ -30,7 +30,7 @@ import { hash } from "@/modules/auth/auth";
 import { appUrl } from "@/modules/platform/app-url";
 import { HttpError } from "@/modules/platform/http-error";
 import { allow, limitInviter } from "@/modules/platform/action-limits";
-import { instanceSettings } from "@/modules/admin/instance-settings";
+import { instanceSettings } from "@/modules/instance/instance-settings";
 import { openSecret, sealSecret } from "@/modules/platform/secrets";
 import { securityEvent } from "@/modules/auth/security-events";
 import { addInviteGroups, chosenInviteGroups, inviteGroupIdsInput, inviteGroupNames, workspaceGroupMap } from "./invite-groups";

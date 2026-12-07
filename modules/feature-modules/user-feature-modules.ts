@@ -1,14 +1,14 @@
-// The person's switched-off features (#378, modules/feature-modules/feature-modules.ts), kept in
+// The person's switched-off features (#378, modules/instance/feature-modules.ts), kept in
 // users.modules as a JSON array (NULL: none of their own – the instance's
-// default, modulesDefault in modules/admin/instance-settings.ts). Only the interface
+// default, modulesDefault in modules/instance/instance-settings.ts). Only the interface
 // reads it: nothing here limits what the person may open or do.
 import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
 import { one, run, sql } from "@/modules/platform/db";
-import { FEATURE_MODULES, hiddenModulesOf, type FeatureModule, type FeatureModulesBoot } from "./feature-modules";
+import { FEATURE_MODULES, hiddenModulesOf, type FeatureModule, type FeatureModulesBoot } from "@/modules/instance/feature-modules";
 import { applyListDelta } from "@/modules/shared/list-delta";
-import { hiddenModulesSchema } from "./feature-modules-schema";
-import { instanceSettings } from "@/modules/admin/instance-settings";
+import { hiddenModulesSchema } from "@/modules/instance/feature-modules-schema";
+import { instanceSettings } from "@/modules/instance/instance-settings";
 import { withDependents } from "./feature-blocks";
 import { storedWorkspaceModules } from "./workspace-modules";
 import type { Identity } from "@/modules/shared/types";

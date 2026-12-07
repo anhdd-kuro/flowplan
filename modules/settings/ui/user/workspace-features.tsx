@@ -6,7 +6,7 @@
 // and editable. Members see the same cards, read-only. Blocks the
 // administration switched off for the instance show greyed.
 import { useEffect, useRef, useState } from "react";
-import { moduleShownIn, type FeatureModule } from "@/modules/feature-modules/feature-modules";
+import { moduleShownIn, type FeatureModule } from "@/modules/instance/feature-modules";
 import { resolveLevels } from "@/modules/feature-modules/feature-levels";
 import { listDelta } from "@/modules/shared/list-delta";
 import { setWorkspaceModulesOff, useFeatureModules, useHiddenModules } from "@/modules/feature-modules/feature-modules-client";

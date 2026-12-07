@@ -13,7 +13,7 @@ import { requireMember, requirePage } from "@/modules/workspaces/permissions";
 import { requireModuleIn } from "@/modules/feature-modules/workspace-modules";
 import { moduleOff, requireModule } from "@/modules/feature-modules/instance-modules";
 import { safeFetch } from "@/modules/platform/safe-fetch";
-import { instanceSettings } from "@/modules/admin/instance-settings";
+import { instanceSettings } from "@/modules/instance/instance-settings";
 import { envPluginOrigins } from "./plugin-origins";
 import { visibleRows } from "@/modules/record-access/row-access";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";

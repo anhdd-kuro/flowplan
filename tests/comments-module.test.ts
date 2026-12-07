@@ -1,4 +1,4 @@
-// Comments as a feature (#794, modules/feature-modules/feature-modules.ts "comments"): switched
+// Comments as a feature (#794, modules/instance/feature-modules.ts "comments"): switched
 // off for the instance the server takes no new comments, answers, edits,
 // reactions or guest comments (403 with a clear message), offers no "Lesen
 // und kommentieren" link and treats existing such links as read-only;
@@ -19,9 +19,9 @@ const { id, one, all, run } = await import("../modules/platform/db");
 const { command, bootstrap, pageData } = await import("../modules/api/api");
 const { HttpError } = await import("../modules/platform/http-error");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { saveInstanceSettings } = await import("../modules/admin/instance-settings");
-const { FEATURE_MODULES, isFeatureModule } = await import("../modules/feature-modules/feature-modules");
-const { hiddenModulesSchema } = await import("../modules/feature-modules/feature-modules-schema");
+const { saveInstanceSettings } = await import("../modules/instance/instance-settings");
+const { FEATURE_MODULES, isFeatureModule } = await import("../modules/instance/feature-modules");
+const { hiddenModulesSchema } = await import("../modules/instance/feature-modules-schema");
 const modules = await import("../modules/feature-modules/instance-modules");
 const { hidesModule } = await import("../modules/feature-modules/user-feature-modules");
 const { sharedContent, mutateSharedContent } = await import("../modules/publishing/shared-content");

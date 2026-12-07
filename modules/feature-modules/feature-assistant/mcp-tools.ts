@@ -31,7 +31,7 @@ import { command } from "@/modules/api/api";
 import { ct } from "@/modules/platform/content-locale";
 import { FEATURE_BLOCKS, FEATURE_GROUPS, GROUP_TEXTS, dependentsOf, featureBlock, isFixedBlock, requirementsOf, withDependents, withRequirements, type BlockId } from "../feature-blocks";
 import { cardState, offReason, resolveLevels } from "../feature-levels";
-import { FEATURE_MODULES, type FeatureModule } from "../feature-modules";
+import { FEATURE_MODULES, type FeatureModule } from "@/modules/instance/feature-modules";
 import { countFeatureContent } from "../feature-content";
 import { requireMember } from "@/modules/workspaces/permissions";
 import { userFeatureModules } from "../user-feature-modules";

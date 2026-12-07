@@ -6,7 +6,7 @@
 import { all, one } from "@/modules/platform/db";
 import { buildInfo } from "@/modules/platform/build-info";
 import { instanceMetrics, workspaceUsage } from "./instance-ops";
-import { instanceSettings } from "./instance-settings";
+import { instanceSettings } from "@/modules/instance/instance-settings";
 import { mailStatus } from "@/modules/notifications/mail";
 import { scheduledBackupStatus } from "./scheduled-backup";
 import { markdownExportStatus } from "./scheduled-markdown-export";

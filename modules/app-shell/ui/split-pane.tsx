@@ -26,7 +26,7 @@ import type { DatabaseData } from "@/modules/databases/ui/database-view";
 import { ViewSkeleton } from "@/modules/ui/ui/skeleton";
 import { useOpenMode } from "@/modules/document-model/page-mode-client";
 import { featureModules } from "@/modules/feature-modules/feature-modules-client";
-import { PAGE_KIND_MODULE } from "@/modules/feature-modules/feature-modules";
+import { PAGE_KIND_MODULE } from "@/modules/instance/feature-modules";
 import { OfflinePending, PageCover, PageDiscovery, PageHeader, PageMetaBar, SubPages, pageContentClass, type Backlink } from "@/modules/documents/ui/page-chrome";
 import { PageIconPicker } from "@/modules/documents/ui/page-icon-picker";
 import { appCache, pageKey, type CachePolicy } from "@/modules/shared/swr-cache";

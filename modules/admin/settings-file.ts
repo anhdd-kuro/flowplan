@@ -4,7 +4,7 @@
 // restore it after a mistake.
 //
 //   { "format": "flowplan-settings", "version": 1,
-//     "instance": { …Administration's instance settings (modules/admin/instance-settings.ts:
+//     "instance": { …Administration's instance settings (modules/instance/instance-settings.ts:
 //                   name, notice, sign-up, retention, sessions, features, editor
 //                   toolbar, backups, …), "workflowLimits": {…} (modules/workflows/
 //                   limits.ts, null = the environment), "maintenance": {message,
@@ -57,11 +57,11 @@ import { all, audit, run, transaction } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
 import { requireAdmin } from "@/modules/workspaces/permissions";
 import type { Identity } from "@/modules/shared/types";
-import { instanceSettings, instanceSettingsSchema, saveInstanceSettings, type InstanceSettings } from "./instance-settings";
+import { instanceSettings, instanceSettingsSchema, saveInstanceSettings, type InstanceSettings } from "@/modules/instance/instance-settings";
 import { instanceSettingsChanged } from "./instance-settings-events";
 import { feedbackSettingsInput } from "./feedback-target";
 import { toolbarLayoutSchema } from "@/modules/shared/toolbar-layout";
-import { hiddenModulesSchema } from "@/modules/feature-modules/feature-modules-schema";
+import { hiddenModulesSchema } from "@/modules/instance/feature-modules-schema";
 import { saveWorkflowLimits, storedWorkflowLimits, workflowLimitsSchema } from "@/modules/platform/limits";
 import { maintenanceNotice, maintenanceSchema, saveMaintenance } from "./admin-ops";
 import { removeSftpBackup, saveSftpBackup, sftpBackupSettings, sftpOptionsSchema } from "./sftp-backup";

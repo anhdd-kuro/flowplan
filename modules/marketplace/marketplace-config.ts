@@ -9,7 +9,7 @@
 // target origin of postMessage and which messages are accepted.
 import { HttpError } from "@/modules/platform/http-error";
 import { buildInfo } from "@/modules/platform/build-info";
-import { instanceSettings } from "@/modules/admin/instance-settings";
+import { instanceSettings } from "@/modules/instance/instance-settings";
 
 export const DEFAULT_MARKETPLACE_URL = "https://marketplace.flowplan.org";
 // The first version that imports marketplace packages.

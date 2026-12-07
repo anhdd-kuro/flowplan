@@ -241,7 +241,7 @@ import { transformFilterGroup } from "@/modules/database-model/database-filters"
 import type { Filter } from "@/modules/shared/types";
 import { captureTemplateFiles } from "@/modules/templates/template-files";
 import { detachOccurrence } from "@/modules/calendar/recurrence-detach";
-import { instanceSettings, saveInstanceSettings } from "@/modules/admin/instance-settings";
+import { instanceSettings, saveInstanceSettings } from "@/modules/instance/instance-settings";
 import { starterSettingsInput } from "@/modules/workspaces/starter-content";
 import { feedbackFor, feedbackSettingsInput } from "@/modules/admin/feedback-target";
 import { marketplaceConfig } from "@/modules/marketplace/marketplace-config";
@@ -553,7 +553,7 @@ export async function bootstrap(user: Identity, wid?: string) {
     updateNotes: await userUpdateNotes(user),
     // The settings level (#294, modules/settings-kit/settings-level.ts).
     settingsLevel: await userSettingsLevel(user.id),
-    // The features the person switched off (#378, modules/feature-modules/feature-modules.ts).
+    // The features the person switched off (#378, modules/instance/feature-modules.ts).
     modules: await userFeatureModules(user.id, workspace.id),
     pages,
     // The records pages sit under (#231, modules/databases/record-pages.ts): the sidebar
@@ -1437,7 +1437,7 @@ async function runCommand(
         result = await setUserSettingsLevel(user, b.level);
         break;
       // Features switched off for a calmer interface, null for the
-      // instance's default (#378, modules/feature-modules/feature-modules.ts).
+      // instance's default (#378, modules/instance/feature-modules.ts).
       case "profile.modules":
         result = await setUserFeatureModules(user, b);
         break;
@@ -1594,7 +1594,7 @@ async function runCommand(
       // switch it off again. In the activity log.
       case "admin.chatOnAll": {
         requireAdmin(user);
-        const { hiddenModulesOf } = await import("@/modules/feature-modules/feature-modules");
+        const { hiddenModulesOf } = await import("@/modules/instance/feature-modules");
         let changed = 0;
         for (const w of await all<{ id: string; modules_on: string | null; modules_off: string | null }>("SELECT id,modules_on,modules_off FROM workspaces")) {
           const on = hiddenModulesOf(w.modules_on);

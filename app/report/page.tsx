@@ -6,7 +6,7 @@
 import { notFound } from "next/navigation";
 import { serverT } from "@/modules/i18n/i18n-server";
 import { reportsEnabled, resolveReportTarget } from "@/modules/publishing/content-reports";
-import { instanceSettings } from "@/modules/admin/instance-settings";
+import { instanceSettings } from "@/modules/instance/instance-settings";
 import { ReportDone, ReportForm } from "@/modules/publishing/ui/report-form";
 import { PublicLegalFooter } from "@/modules/ui/ui/legal-footer-server";
 export const dynamic = "force-dynamic";

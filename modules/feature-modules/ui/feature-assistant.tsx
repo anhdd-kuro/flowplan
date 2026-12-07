@@ -68,7 +68,7 @@ import {
 } from "@phosphor-icons/react";
 import { FEATURE_BLOCKS, featureBlock, requirementsOf, type BlockId } from "@/modules/feature-modules/feature-blocks";
 import { cardState, resolveLevels, type ResolvedLevels } from "@/modules/feature-modules/feature-levels";
-import { hiddenModulesOf, type FeatureModule } from "@/modules/feature-modules/feature-modules";
+import { hiddenModulesOf, type FeatureModule } from "@/modules/instance/feature-modules";
 import {
   QUESTIONS,
   TOTAL_BLOCKS,

@@ -2,7 +2,7 @@ import { z } from "zod";
 import { purgeRecordInk } from "@/modules/notebooks/page-ink-store";
 import { all, audit, one, run, transaction, daysAgoText } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
-import { instanceSettings } from "@/modules/admin/instance-settings";
+import { instanceSettings } from "@/modules/instance/instance-settings";
 import { pageRole, requireMember, requirePage } from "@/modules/workspaces/permissions";
 import { journalLocked, requireUnlocked } from "@/modules/page-locks/page-locks";
 import { listRowTrash, purgeTrashedRow, ROW_TRASH_DAYS } from "@/modules/databases/row-trash";

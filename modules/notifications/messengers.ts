@@ -47,7 +47,7 @@ import { notificationUrl } from "@/modules/ui/page-location";
 import { pageRole } from "@/modules/workspaces/permissions";
 import { lockedNotification } from "@/modules/page-locks/page-locks";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
-import { instanceSettings } from "@/modules/admin/instance-settings";
+import { instanceSettings } from "@/modules/instance/instance-settings";
 import type { NotificationKind } from "@/modules/platform/notification-kinds";
 import type { Identity, Page } from "@/modules/shared/types";
 import {

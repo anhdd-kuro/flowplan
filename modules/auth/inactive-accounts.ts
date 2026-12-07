@@ -11,7 +11,7 @@
 // an admin enabling a disabled account) keeps the account. Without e-mail
 // delivery, an address or for administrators nothing is deleted.
 import { all, run, transaction } from "@/modules/platform/db";
-import { instanceSettings } from "@/modules/admin/instance-settings";
+import { instanceSettings } from "@/modules/instance/instance-settings";
 import {
   mailConfig,
   mailEscape,

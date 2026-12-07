@@ -151,7 +151,7 @@ export async function createWorkspace(user: string, name: string, examples = fal
       user,
     );
     // Chat on for new workspaces when the administrators chose so (#951).
-    if ((await (await import("@/modules/admin/instance-settings")).instanceSettings()).chatDefault) await run("UPDATE workspaces SET modules_on=? WHERE id=?", JSON.stringify(["chat"]), wid);
+    if ((await (await import("@/modules/instance/instance-settings")).instanceSettings()).chatDefault) await run("UPDATE workspaces SET modules_on=? WHERE id=?", JSON.stringify(["chat"]), wid);
     await run("INSERT INTO members VALUES(?,?,?)", wid, user, "owner");
     await run(
       "INSERT INTO spaces(id,workspace_id,name,owner_id) VALUES(?,?,?,?)",

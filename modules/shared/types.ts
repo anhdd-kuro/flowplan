@@ -433,8 +433,8 @@ export type Bootstrap = {
   toolbarLayoutCustom?: boolean;
   // The settings level (#294, modules/settings-kit/settings-level.ts).
   settingsLevel?: import("@/modules/settings-kit/settings-level").SettingsLevelBoot;
-  // The features the person switched off (#378, modules/feature-modules/feature-modules.ts).
-  modules?: import("@/modules/feature-modules/feature-modules").FeatureModulesBoot;
+  // The features the person switched off (#378, modules/instance/feature-modules.ts).
+  modules?: import("@/modules/instance/feature-modules").FeatureModulesBoot;
   // "Animationen" (#260, modules/ui/motion-pref.ts).
   motion?: import("@/modules/ui/motion-pref").MotionPref;
   // "Seiten in voller Breite anzeigen" (#257, modules/document-model/page-width-pref.ts).

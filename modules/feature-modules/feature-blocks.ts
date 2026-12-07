@@ -9,7 +9,7 @@ import { BLOCK_CORE, type BlockCore, type BlockId, type FeatureGroup, type Text 
 // all read the same list.
 //
 // The ids are stable: the switchable ones are FEATURE_MODULES
-// (modules/feature-modules/feature-modules.ts) and are stored in users.modules,
+// (modules/instance/feature-modules.ts) and are stored in users.modules,
 // workspaces.modules_off and the instance settings modulesDefault and
 // modulesOff. A block a later version adds is in nobody's list: it is on.
 //

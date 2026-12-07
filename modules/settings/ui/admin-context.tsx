@@ -6,7 +6,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import type { BuildInfo } from "@/modules/platform/build-info";
 import type { UpdateHint } from "@/modules/admin/update-check";
 import type { User } from "@/modules/shared/types";
-import type { InstanceSettings } from "@/modules/admin/instance-settings";
+import type { InstanceSettings } from "@/modules/instance/instance-settings";
 import type { starterSpaceStatus } from "@/modules/workspaces/starter-content";
 import type { feedbackFormChoices, feedbackStatus } from "@/modules/admin/feedback-target";
 import type { SsoGroupReport } from "@/modules/auth/sso-group-report";

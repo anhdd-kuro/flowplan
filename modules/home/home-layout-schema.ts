@@ -9,6 +9,7 @@
 // unknown widgets are dropped, broken settings fall back to their defaults.
 // saveSchema() is the strict check for what the browser sends.
 import { z } from "zod";
+import { homeWidgetKinds, type HomeWidgetKind } from "@/modules/shared/home-widget-kinds";
 
 export const LAYOUT_VERSION = 1;
 // Caps: widgets per start page, bytes of a stored layout, text of a note.
@@ -19,31 +20,6 @@ export const MAX_LINKS = 20;
 
 // Widgets; new kinds go at the end. Server kinds get their data from
 // POST /api/home/data (modules/home/home-widgets.ts), the others from the bootstrap.
-export const homeWidgetKinds = [
-  "greeting",
-  "recent",
-  "quick",
-  "pages",
-  "favorites",
-  "tasks",
-  "inbox",
-  "journal",
-  "calendar",
-  "database",
-  "pinned",
-  "capture",
-  "focus",
-  "habits",
-  "counter",
-  "notes",
-  "activity",
-  "stats",
-  "links",
-  "instance",
-  "myActivity",
-  "study",
-] as const;
-export type HomeWidgetKind = (typeof homeWidgetKinds)[number];
 export const serverWidgetKinds = ["tasks", "journal", "calendar", "database", "pinned", "focus", "habits", "counter", "activity", "stats", "instance", "myActivity", "study"] as const satisfies readonly HomeWidgetKind[];
 export type ServerWidgetKind = (typeof serverWidgetKinds)[number];
 export const isServerKind = (kind: HomeWidgetKind): kind is ServerWidgetKind => (serverWidgetKinds as readonly string[]).includes(kind);

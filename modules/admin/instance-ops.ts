@@ -6,7 +6,7 @@ import { resolve } from "node:path";
 import { all, databaseBytes, lockFor, one, run } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
 import { retentionDays } from "@/modules/documents/version-history";
-import { instanceSettings } from "./instance-settings";
+import { instanceSettings } from "@/modules/instance/instance-settings";
 import { demoCounts } from "@/modules/auth/demo";
 import { securityCounters } from "@/modules/auth/security-events";
 import { runtimeMetricLines, runtimeMetricsOn } from "@/modules/platform/runtime-metrics";

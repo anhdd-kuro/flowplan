@@ -11,7 +11,7 @@ import { Eye, Lock } from "@phosphor-icons/react";
 import { blockLabel } from "@/modules/feature-modules/feature-block-texts";
 import { switchBlock } from "@/modules/feature-modules/feature-block-graph";
 import { resolveLevels } from "@/modules/feature-modules/feature-levels";
-import type { FeatureModule } from "@/modules/feature-modules/feature-modules";
+import type { FeatureModule } from "@/modules/instance/feature-modules";
 import { saveFeatureModules, useFeatureModules } from "@/modules/feature-modules/feature-modules-client";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { api } from "@/modules/ui/ui/ui";

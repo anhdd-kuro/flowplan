@@ -28,7 +28,7 @@ import { pexelsLink, type CoverCredit } from "@/modules/ui/cover-credit";
 import { audit, id as newId, one, run } from "@/modules/platform/db";
 import { requirePlaintext } from "@/modules/auth/e2ee-server";
 import { placeholderForUpload } from "./image-placeholders";
-import { instanceSettings } from "@/modules/admin/instance-settings";
+import { instanceSettings } from "@/modules/instance/instance-settings";
 import { storeUpload } from "./page-upload";
 import { requireAdmin, requirePage } from "@/modules/workspaces/permissions";
 import { requireRow } from "@/modules/record-access/require-row";

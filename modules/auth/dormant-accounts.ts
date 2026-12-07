@@ -22,7 +22,7 @@ import { adminUserIds, hash } from "./auth";
 import { appUrl } from "@/modules/platform/app-url";
 import { HttpError } from "@/modules/platform/http-error";
 import { allow } from "@/modules/platform/action-limits";
-import { instanceSettings } from "@/modules/admin/instance-settings";
+import { instanceSettings } from "@/modules/instance/instance-settings";
 import { mailConfig, mailEscape, mailLayout, queueMail } from "@/modules/notifications/mail";
 import { securityEvent } from "./security-events";
 import { signValue, validSignature } from "@/modules/platform/secret-box";

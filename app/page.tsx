@@ -19,7 +19,7 @@ import { WORKSPACE_COOKIE, lastWorkspace } from "@/modules/workspaces/last-works
 import { LAYOUT_COOKIE, parseLayout } from "@/modules/app-shell/layout-cookie";
 import { sourceUrl } from "@/modules/instance/about";
 import { maintenanceNotice } from "@/modules/admin/admin-ops";
-import { instanceSettings } from "@/modules/admin/instance-settings";
+import { instanceSettings } from "@/modules/instance/instance-settings";
 import { authFrame } from "@/modules/auth/auth-frame";
 import { SecondFactorRequired, SignIn as Login } from "@/modules/auth/ui/sign-in-entry";
 import { loginOptions } from "@/modules/auth/local-auth";

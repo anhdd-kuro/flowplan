@@ -8,7 +8,7 @@ process.env.APP_URL = "https://flowplan.example.test";
 const { one, run, id } = await import("../modules/platform/db");
 const auth = await import("../modules/auth/local-auth");
 const mail = await import("../modules/notifications/mail");
-const { saveInstanceSettings, instanceSettings } = await import("../modules/admin/instance-settings");
+const { saveInstanceSettings, instanceSettings } = await import("../modules/instance/instance-settings");
 const { adminGroup, acceptInviteToken } = await import("../modules/auth/auth");
 
 const sent: { to: string; subject: string; text: string }[] = [];

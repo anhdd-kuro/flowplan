@@ -538,7 +538,7 @@ test("the hourly sync updates groups, disables and enables again", async () => {
 test("the two-factor policy applies to LDAP accounts as to passwords", async () => {
   const alice = (await one<{ user_id: string }>("SELECT user_id FROM ldap_accounts WHERE dn=?", `uid=alice,ou=people,${BASE}`))!.user_id;
   const bob = (await one<{ user_id: string }>("SELECT user_id FROM ldap_accounts WHERE dn=?", `uid=bob,ou=people,${BASE}`))!.user_id;
-  const { saveInstanceSettings } = await import("../modules/admin/instance-settings");
+  const { saveInstanceSettings } = await import("../modules/instance/instance-settings");
   await saveInstanceSettings({ twoFactor: "admins" });
   // Alice is in the admin group, Bob is not.
   assert.equal(await twoFactorRequired(alice), true);

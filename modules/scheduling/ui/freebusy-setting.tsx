@@ -3,7 +3,7 @@
 // meetings are on): whether others who plan a meeting see when this person
 // is busy – only busy blocks, never titles (modules/scheduling/freebusy.ts).
 import { useEffect, useState } from "react";
-import { moduleShownIn } from "@/modules/feature-modules/feature-modules";
+import { moduleShownIn } from "@/modules/instance/feature-modules";
 import { useHiddenModules } from "@/modules/feature-modules/feature-modules-client";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { SettingGroup, SwitchRow } from "@/modules/settings-kit/ui/settings-ui";

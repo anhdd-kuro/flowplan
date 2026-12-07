@@ -16,7 +16,7 @@ import { clientPublicBase } from "@/modules/publishing/public-pages";
 import type { PublicSharingStatus } from "@/modules/publishing/public-sharing";
 import { PublicSharingNote } from "./public-sharing-note";
 import { HiddenFeatureHint } from "@/modules/feature-modules/ui/hidden-feature-hint";
-import { moduleShownIn } from "@/modules/feature-modules/feature-modules";
+import { moduleShownIn } from "@/modules/instance/feature-modules";
 
 // On the instance's own address for public pages when it has one (#819).
 const linkUrl = (token: string) => `${clientPublicBase()}/share/${token}`;

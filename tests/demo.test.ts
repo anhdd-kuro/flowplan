@@ -7,7 +7,7 @@ import { createHash, randomBytes } from "node:crypto";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-demo-"));
 const { run, one, all } = await import("../modules/platform/db");
 const { startDemo, endDemo, cleanupDemos, demoAllows } = await import("../modules/auth/demo");
-const { saveInstanceSettings, instanceSettings } = await import("../modules/admin/instance-settings");
+const { saveInstanceSettings, instanceSettings } = await import("../modules/instance/instance-settings");
 const { identityFromToken } = await import("../modules/auth/auth");
 const { command, bootstrap } = await import("../modules/api/api");
 

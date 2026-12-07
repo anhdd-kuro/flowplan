@@ -18,7 +18,7 @@ import { isServerKind, type HomeLayout } from "@/modules/home/home-layout-schema
 import { HomeEnvContext, WidgetBody, WidgetFrame, widgetHidden, type HomeEnv, type WidgetResult } from "./widgets";
 import { localDay, localZone } from "@/modules/ui/ui/format";
 import { headerStyle } from "./look";
-import { HOME_WIDGET_MODULE, moduleShownIn } from "@/modules/feature-modules/feature-modules";
+import { HOME_WIDGET_MODULE, moduleShownIn } from "@/modules/instance/feature-modules";
 import { placeShownIn, widgetPlace } from "@/modules/workspaces/workspace-navigation";
 import { useHiddenModules } from "@/modules/feature-modules/feature-modules-client";
 import { useMasonry } from "./use-masonry";

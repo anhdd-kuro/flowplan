@@ -1,5 +1,5 @@
 import { FEATURE_BLOCKS, withDependents, withRequirements } from "../feature-blocks";
-import { FEATURE_MODULES, type FeatureModule } from "../feature-modules";
+import { FEATURE_MODULES, type FeatureModule } from "@/modules/instance/feature-modules";
 import { resolveLevels } from "../feature-levels";
 import type { QuestionId } from "./questions";
 import { proposeFeatures, type Proposal, type Reason } from "./rules";

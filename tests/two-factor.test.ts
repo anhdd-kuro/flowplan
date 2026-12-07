@@ -16,7 +16,7 @@ const totp = await import("../modules/auth/totp");
 const box = await import("../modules/platform/secret-box");
 const tf = await import("../modules/auth/two-factor");
 const policy = await import("../modules/auth/two-factor-policy");
-const { saveInstanceSettings } = await import("../modules/admin/instance-settings");
+const { saveInstanceSettings } = await import("../modules/instance/instance-settings");
 const { command } = await import("../modules/api/api");
 
 await saveInstanceSettings({ allowSignup: true });

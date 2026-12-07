@@ -1,6 +1,6 @@
 // Features switched off for the whole instance (#386, Administration →
 // Instanz → "Funktionen dieser Instanz", instance setting modulesOff). Unlike
-// the per-person switches of #378 (modules/feature-modules/feature-modules.ts), off here is off
+// the per-person switches of #378 (modules/instance/feature-modules.ts), off here is off
 // on the server:
 //
 //   - hidden for everyone, whatever their own choice (the bootstrap's
@@ -17,12 +17,12 @@
 //     closed).
 // Switching it on again restores everything as it was: nothing was changed.
 //
-// Read on every use (modules/admin/instance-settings.ts reads the database each
+// Read on every use (modules/instance/instance-settings.ts reads the database each
 // time), so in cluster mode every instance follows at once and background
 // jobs check it on each run.
 import { HttpError } from "@/modules/platform/http-error";
-import { FIELD_MODULE, PAGE_KIND_MODULE, VIEW_MODULE, type FeatureModule } from "./feature-modules";
-import { instanceSettings } from "@/modules/admin/instance-settings";
+import { FIELD_MODULE, PAGE_KIND_MODULE, VIEW_MODULE, type FeatureModule } from "@/modules/instance/feature-modules";
+import { instanceSettings } from "@/modules/instance/instance-settings";
 import { withDependents } from "./feature-blocks";
 import type { Field, PageKind, View } from "@/modules/shared/types";
 

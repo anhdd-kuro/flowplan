@@ -3,7 +3,7 @@
 // consequences of their own. After admin.settings (modules/api/api.ts) and after
 // the instance settings file's import (modules/admin/settings-file.ts) alike.
 import { audit } from "@/modules/platform/db";
-import type { InstanceSettings } from "./instance-settings";
+import type { InstanceSettings } from "@/modules/instance/instance-settings";
 import { modulesOffChange } from "@/modules/feature-modules/instance-modules";
 import { securityEvent } from "@/modules/auth/security-events";
 import type { Identity } from "@/modules/shared/types";

@@ -12,7 +12,7 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-toolbar-blo
 const { run, id, one } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { command, bootstrap } = await import("../modules/api/api");
-const { saveInstanceSettings, instanceSettings } = await import("../modules/admin/instance-settings");
+const { saveInstanceSettings, instanceSettings } = await import("../modules/instance/instance-settings");
 const L = await import("../modules/shared/toolbar-layout");
 type Layout = import("../modules/shared/toolbar-layout").ToolbarLayout;
 

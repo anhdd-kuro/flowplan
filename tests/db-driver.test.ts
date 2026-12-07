@@ -18,7 +18,7 @@ const auth = await import("../modules/auth/local-auth");
 const { identityFromToken, adminGroup } = await import("../modules/auth/auth");
 const { createApiToken, identityFromApiToken, listApiTokens } = await import("../modules/auth/api-tokens");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { saveInstanceSettings, instanceSettings } = await import("../modules/admin/instance-settings");
+const { saveInstanceSettings, instanceSettings } = await import("../modules/instance/instance-settings");
 const { listTags, saveTag, workspaceTags } = await import("../modules/documents/page-properties-server");
 const backend = db.backend;
 

@@ -160,7 +160,7 @@ import {
 } from "@/modules/database-model/database-filters";
 import RowDocument from "./row-document";
 import { useAi, useAiAvailability, useAiBlockedHint, useAiRoute } from "@/modules/ai/ui/ai-context";
-import { FIELD_MODULE, moduleShownIn, VIEW_MODULE } from "@/modules/feature-modules/feature-modules";
+import { FIELD_MODULE, moduleShownIn, VIEW_MODULE } from "@/modules/instance/feature-modules";
 import { moduleOffHere, useHiddenModules } from "@/modules/feature-modules/feature-modules-client";
 import type { AiSummaryTarget } from "@/modules/ai/ui/ai-summary";
 import { UnlinkedMentions } from "@/modules/documents/ui/unlinked-mentions";

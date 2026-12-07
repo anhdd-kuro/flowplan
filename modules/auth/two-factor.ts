@@ -25,7 +25,7 @@ import { openSecret, sealSecret, signValue, validSignature } from "@/modules/pla
 import { matchTotp, newTotpSecret, otpauthUri } from "./totp";
 import { qrModules, qrPath } from "@/modules/shared/qr";
 import { codeAfterPasskey, hasPasskey, totpEnabled, twoFactorRequired } from "./two-factor-policy";
-import { instanceSettings } from "@/modules/admin/instance-settings";
+import { instanceSettings } from "@/modules/instance/instance-settings";
 import { queueLinkMail } from "@/modules/notifications/mail";
 import { translate, type Locale } from "@/modules/i18n/i18n";
 import { userLocale } from "@/modules/i18n/user-locale";

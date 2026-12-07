@@ -12,7 +12,7 @@ import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
 import { buildInfo } from "@/modules/platform/build-info";
 import { one, run } from "@/modules/platform/db";
-import { instanceSettings } from "./instance-settings";
+import { instanceSettings } from "@/modules/instance/instance-settings";
 import { CHANGELOG_URL, isVersion, loadReleaseNotes, notesBetween, notesForLevel } from "./release-notes";
 import { compareVersions } from "./update-check";
 import { updateNotesLevelOf, updateNotesLevelSchema, type ReleaseNotes, type UpdateNotesBoot, type UpdateNotesLevel } from "@/modules/instance/update-notes-pref";

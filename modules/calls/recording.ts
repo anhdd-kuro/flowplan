@@ -325,7 +325,7 @@ export async function requestRecording(user: Identity, callId: string, clientId:
   return { id: rid, transcript };
 }
 async function transcriptPossible(workspaceId: string) {
-  const { instanceSettings } = await import("@/modules/admin/instance-settings");
+  const { instanceSettings } = await import("@/modules/instance/instance-settings");
   const { moduleOffIn } = await import("@/modules/feature-modules/workspace-modules");
   if (!callTranscriber((await instanceSettings()).callTranscription)) return false;
   return !(await moduleOffIn("ai", workspaceId));
@@ -546,7 +546,7 @@ export async function processRecording(rid: string, now = Date.now()) {
     const { ct } = await import("@/modules/platform/content-locale");
     const name = `${ct("Aufzeichnung", "Recording")}${r.title ? ` ${r.title.replace(/[\\/:*?"<>|]/g, " ").slice(0, 80)}` : ""} ${when(info.startedAt)}.${ext}`;
     const stored = await target.store(user, r.context_id, { path: mainPath, name, mime: r.kind === "audio" ? "audio/ogg" : "video/mp4", size: statSync(mainPath).size }, info);
-    const { instanceSettings } = await import("@/modules/admin/instance-settings");
+    const { instanceSettings } = await import("@/modules/instance/instance-settings");
     const settings = await instanceSettings();
     await run("UPDATE call_recordings SET file_id=?,page_id=?,delete_at=? WHERE id=?", stored.fileId, stored.pageId, recordingDeleteAt(now, settings.callRecordingDays), rid);
     if (r.transcript) {

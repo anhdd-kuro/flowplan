@@ -1,9 +1,9 @@
 import { useSyncExternalStore } from "react";
-import { hiddenModulesOf, moduleShownIn, sameModules, type FeatureModule, type FeatureModulesBoot } from "./feature-modules";
+import { hiddenModulesOf, moduleShownIn, sameModules, type FeatureModule, type FeatureModulesBoot } from "@/modules/instance/feature-modules";
 import { resolveLevels } from "./feature-levels";
 import { listDelta } from "@/modules/shared/list-delta";
 
-// The features switched off (#378, modules/feature-modules/feature-modules.ts) in the browser:
+// The features switched off (#378, modules/instance/feature-modules.ts) in the browser:
 // set from the bootstrap (modules/app-shell/ui/workspace-app.tsx) and by the switches
 // in Settings; the entry points read it. `effective`: what the entry points
 // leave out – the three levels of modules/feature-modules/feature-levels.ts (#836): what an

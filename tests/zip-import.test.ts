@@ -158,7 +158,7 @@ test("Notion exports become nested pages, databases with record pages and attach
 });
 
 test("files above 10 MB: nested ZIPs always, attachments up to the upload limit", async () => {
-  const { saveInstanceSettings } = await import("../modules/admin/instance-settings");
+  const { saveInstanceSettings } = await import("../modules/instance/instance-settings");
   // Notion's large exports: a Part ZIP above 10 MB of smaller files.
   const parts: Record<string, string | Buffer> = { [`Ordner ${hex(5)}.md`]: "# Ordner\n\n" };
   for (let i = 0; i < 11; i++) {

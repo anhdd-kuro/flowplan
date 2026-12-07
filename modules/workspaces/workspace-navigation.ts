@@ -1,4 +1,4 @@
-import type { HomeWidgetKind } from "@/modules/home/home-layout-schema";
+import type { HomeWidgetKind } from "@/modules/shared/home-widget-kinds";
 
 // A workspace as a library (#564, e.g. an office handbook): Settings →
 // Arbeitsbereich → Allgemein → Bibliothek, owners only. Two things, kept
@@ -10,7 +10,7 @@ import type { HomeWidgetKind } from "@/modules/home/home-layout-schema";
 //            again, each space shows as it did before.
 //   hidden   places of the sidebar the workspace does without (My tasks,
 //            journal, study, graph) – for every member, like the personal
-//            feature switches (modules/feature-modules/feature-modules.ts): the sidebar entry,
+//            feature switches (modules/instance/feature-modules.ts): the sidebar entry,
 //            the quick search's commands, the shortcut and the start
 //            page's widgets go, nothing is deleted and links still open.
 //

@@ -1,5 +1,5 @@
 import { blockCore, type BlockId, type Text } from "./feature-block-graph";
-import { FEATURE_MODULES, type FeatureModule } from "./feature-modules";
+import { FEATURE_MODULES, type FeatureModule } from "@/modules/instance/feature-modules";
 
 // The names of the building blocks (#836, modules/feature-modules/feature-block-graph.ts) in the
 // interface's language, without the cards: the hint on every page

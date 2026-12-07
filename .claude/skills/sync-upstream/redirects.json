@@ -139,6 +139,14 @@
       "names": [
         "watchWorkspace"
       ]
+    },
+    {
+      "from": "modules/home/home-layout-schema.ts",
+      "to": "modules/shared/home-widget-kinds.ts",
+      "names": [
+        "homeWidgetKinds",
+        "HomeWidgetKind"
+      ]
     }
   ]
 }

@@ -11,7 +11,7 @@ import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-update-check-"));
 const { run, id } = await import("../modules/platform/db");
 const { compareVersions, knownUpdate, releaseFrom, resetUpdateCheck, securityLines, updateFor, updateHintFor, updateStatus, DAY_MS, RELEASES_URL } = await import("../modules/admin/update-check");
-const { saveInstanceSettings } = await import("../modules/admin/instance-settings");
+const { saveInstanceSettings } = await import("../modules/instance/instance-settings");
 const { command, bootstrap } = await import("../modules/api/api");
 const { adminSummaryFor } = await import("../modules/admin/admin-summary");
 

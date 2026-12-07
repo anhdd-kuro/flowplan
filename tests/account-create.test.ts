@@ -22,7 +22,7 @@ const { HttpError } = await import("../modules/platform/http-error");
 const mail = await import("../modules/notifications/mail");
 const local = await import("../modules/auth/local-auth");
 const create = await import("../modules/auth/account-create");
-const { instanceSettings } = await import("../modules/admin/instance-settings");
+const { instanceSettings } = await import("../modules/instance/instance-settings");
 
 const sent: { to: string; subject: string; text: string }[] = [];
 mail.setMailSender(async (m) => void sent.push(m));

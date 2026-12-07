@@ -15,7 +15,7 @@ import { z } from "zod";
 import { all, one } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
 import { requireAdmin, requireMember } from "@/modules/workspaces/permissions";
-import { FEATURE_MODULES, PAGE_KIND_MODULE, VIEW_MODULE, type FeatureModule } from "./feature-modules";
+import { FEATURE_MODULES, PAGE_KIND_MODULE, VIEW_MODULE, type FeatureModule } from "@/modules/instance/feature-modules";
 import type { Identity, PageKind } from "@/modules/shared/types";
 import type { Param } from "@/modules/platform/db-driver/types";
 

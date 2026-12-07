@@ -1408,7 +1408,7 @@ function migrate(d: DatabaseSync) {
   // number stays.
   if (!(d.prepare("PRAGMA table_info(users)").all() as { name: string }[]).some((c) => c.name === "settings_level"))
     d.exec("ALTER TABLE users ADD COLUMN settings_level TEXT");
-  // Switched-off features per person (#378, modules/feature-modules/feature-modules.ts):
+  // Switched-off features per person (#378, modules/instance/feature-modules.ts):
   // users.modules, NULL = the instance's default, or the hidden features as
   // JSON. Accounts from before get "[]" once (modules/platform/data-steps.ts). Only the
   // interface reads it – an older version ignores the column – so the
@@ -1807,7 +1807,7 @@ function migrate(d: DatabaseSync) {
   migrateChat(d);
   // Schema 170 – calls on pages and whiteboards (#952, modules/calls/store.ts):
   // calls and call_members; workspaces.modules_on (features that are off
-  // until the owners switch them on, modules/feature-modules/feature-modules.ts OPT_IN_MODULES).
+  // until the owners switch them on, modules/instance/feature-modules.ts OPT_IN_MODULES).
   migrateCalls(d);
   // Schema 171 – the chat's extras (#951, modules/chat/chat-extras.ts): encrypted
   // channel names, pinned messages, scheduled messages, reminders of
@@ -2066,7 +2066,7 @@ export function migrateFileReuse(d: DatabaseSync) {
 //   modules/files/file-links.ts: readable for who may read the conversation).
 // chat_links – a page or record made of a message ("Als Aufgabe", "Als
 //   Seite"), for the way back.
-// workspaces.modules_on – features of OPT_IN_MODULES (modules/feature-modules/feature-modules.ts)
+// workspaces.modules_on – features of OPT_IN_MODULES (modules/instance/feature-modules.ts)
 //   the owners switched on (JSON array, NULL: none);
 //   workspaces.chat_retention_days – chat messages older than this are
 //   deleted (NULL: kept, the default).
@@ -2342,7 +2342,7 @@ export function migrateScheduling(d: DatabaseSync) {
 //   whether they may speak (speaker), a raised hand, and their media state
 //   (microphone, camera, screen: a short JSON object) for those joining
 //   later. Rows go when the person leaves or drops out.
-// workspaces.modules_on – features of OPT_IN_MODULES (modules/feature-modules/feature-modules.ts)
+// workspaces.modules_on – features of OPT_IN_MODULES (modules/instance/feature-modules.ts)
 //   the owners switched on (JSON array, NULL: none) – added by schema 169
 //   (chat, #951) already; kept here for a database that skipped it.
 // An older version would not know the tables, hence the number.

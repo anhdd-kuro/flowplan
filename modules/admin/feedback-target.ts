@@ -19,7 +19,7 @@
 import { HttpError } from "@/modules/platform/http-error";
 import { all, one } from "@/modules/platform/db";
 import type { FeedbackView } from "@/modules/app-shell/feedback";
-import { instanceSettings, type InstanceSettings } from "./instance-settings";
+import { instanceSettings, type InstanceSettings } from "@/modules/instance/instance-settings";
 import { moduleOff } from "@/modules/feature-modules/instance-modules";
 import { inPinJournal } from "@/modules/page-locks/page-locks";
 import { memberRole, pageRole } from "@/modules/workspaces/permissions";

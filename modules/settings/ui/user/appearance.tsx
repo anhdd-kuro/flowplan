@@ -61,7 +61,7 @@ import { pageModeDefaults, setPageModeLocal, usePageModeDefaults } from "@/modul
 import type { UpdateNotesLevel } from "@/modules/instance/update-notes-pref";
 import type { StartScreen } from "@/modules/ui/start-screen";
 import { setStartScreenLocal, startScreen as startScreenNow, useStartScreen } from "@/modules/ui/start-screen-client";
-import { openWhatsNew, setUpdateNotesLevelLocal, updateNotesLevel, useUpdateNotesLevel } from "@/modules/admin/update-notes-client";
+import { openWhatsNew, setUpdateNotesLevelLocal, updateNotesLevel, useUpdateNotesLevel } from "@/modules/instance/update-notes-client";
 import { PERSONAL_FONTS, personalFontOf } from "@/modules/settings/personal-font";
 import { DEFAULT_FONTS, SYSTEM_FONT, bundledFont, bundledFontFaces, customFontId, fontStack } from "@/modules/appearance/theme-fonts";
 import type { Bootstrap } from "@/modules/shared/types";

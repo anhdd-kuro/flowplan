@@ -33,7 +33,7 @@ import { id } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
 import { jobProgress } from "@/modules/platform/background-jobs";
 import { ct } from "@/modules/platform/content-locale";
-import { instanceSettings } from "@/modules/admin/instance-settings";
+import { instanceSettings } from "@/modules/instance/instance-settings";
 import { htmlToInline } from "../inline-markdown-html";
 import { toPlain } from "@/modules/shared/inline-markdown";
 import { parseClozeText } from "@/modules/study/study-cloze";

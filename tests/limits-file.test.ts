@@ -17,7 +17,7 @@ delete process.env.FLOWPLAN_AI;
 const { run, one, all, id } = await import("../modules/platform/db");
 const { identityFromToken } = await import("../modules/auth/auth");
 const { command } = await import("../modules/api/api");
-const { instanceSettings } = await import("../modules/admin/instance-settings");
+const { instanceSettings } = await import("../modules/instance/instance-settings");
 const { userLimitDetails } = await import("../modules/admin/user-limits");
 const { quotaRules, quotaSettings } = await import("../modules/ai/quota");
 const { modelRules } = await import("../modules/ai/model-policy");

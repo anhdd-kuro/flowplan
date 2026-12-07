@@ -13,7 +13,7 @@ import { randomUUID } from "node:crypto";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-group-limits-"));
 process.env.APP_URL = "https://flowplan.example.com";
 const { run, one, id } = await import("../modules/platform/db");
-const { saveInstanceSettings, instanceSettings } = await import("../modules/admin/instance-settings");
+const { saveInstanceSettings, instanceSettings } = await import("../modules/instance/instance-settings");
 const { command, bootstrap } = await import("../modules/api/api");
 const limits = await import("../modules/admin/user-limits");
 const { explainStorage, storageSizeText } = await import("../modules/admin/limit-explain");

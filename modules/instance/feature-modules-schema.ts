@@ -2,7 +2,7 @@ import { z } from "zod";
 import { FEATURE_MODULES } from "./feature-modules";
 
 // What the server accepts as switched-off features (#378,
-// modules/feature-modules/feature-modules.ts): known features, each once. Apart from the
+// modules/instance/feature-modules.ts): known features, each once. Apart from the
 // list itself, so the browser's copy stays without zod.
 export const hiddenModulesSchema = z
   .array(z.enum(FEATURE_MODULES))

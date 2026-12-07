@@ -11,7 +11,7 @@ const { command, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { processSearchIndex } = await import("../modules/search/search-index");
 const { expireTrash, trashCounts, trashDays } = await import("../modules/documents/trash");
-const { saveInstanceSettings } = await import("../modules/admin/instance-settings");
+const { saveInstanceSettings } = await import("../modules/instance/instance-settings");
 const { listRowTrash } = await import("../modules/databases/row-trash");
 
 async function user(name: string, isAdmin = false): Promise<Identity> {

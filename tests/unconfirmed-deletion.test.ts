@@ -23,7 +23,7 @@ const { identityFromToken } = await import("../modules/auth/auth");
 const { HttpError } = await import("../modules/platform/http-error");
 const local = await import("../modules/auth/local-auth");
 const u = await import("../modules/auth/unconfirmed-deletion");
-const { saveInstanceSettings } = await import("../modules/admin/instance-settings");
+const { saveInstanceSettings } = await import("../modules/instance/instance-settings");
 
 const DAY = 86_400_000;
 const withMail = () => {

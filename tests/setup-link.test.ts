@@ -32,7 +32,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { FEATURE_MODULES, type FeatureModule } from "../modules/feature-modules/feature-modules";
+import { FEATURE_MODULES, type FeatureModule } from "../modules/instance/feature-modules";
 import { QUESTIONS } from "../modules/feature-modules/feature-assistant/questions";
 import { confirmedSettings, exportedConfig, linkStart, protectiveChecklist } from "../modules/feature-modules/feature-assistant";
 import {

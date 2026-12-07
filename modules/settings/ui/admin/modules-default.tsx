@@ -1,6 +1,6 @@
 "use client";
 // "Funktionen für neue Konten" in Administration → Instanz (#378,
-// modules/feature-modules/feature-modules.ts): the features hidden for every account without a
+// modules/instance/feature-modules.ts): the features hidden for every account without a
 // choice of its own (instance setting modulesDefault), with the cards of
 // the personal setting (#836, modules/feature-modules/ui/feature-cards.tsx), and "Allen
 // bestehenden Konten zuweisen", which puts every account on this default
@@ -11,7 +11,7 @@
 // instance (#838, modules/feature-modules/ui/feature-assistant.tsx).
 import dynamic from "next/dynamic";
 import { useRef, useState } from "react";
-import { hiddenModulesOf, type FeatureModule } from "@/modules/feature-modules/feature-modules";
+import { hiddenModulesOf, type FeatureModule } from "@/modules/instance/feature-modules";
 import { resolveLevels } from "@/modules/feature-modules/feature-levels";
 import { setFeatureModulesOff, setFeatureModulesStandard, useFeatureModules } from "@/modules/feature-modules/feature-modules-client";
 import { Sparkle } from "@phosphor-icons/react";

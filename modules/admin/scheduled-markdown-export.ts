@@ -14,7 +14,7 @@ import { HttpError } from "@/modules/platform/http-error";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
 import { lockedPageIds } from "@/modules/page-locks/page-locks";
 import { exportFolder, exportMarkdown } from "@/modules/import-export/markdown-export";
-import { instanceSettings } from "./instance-settings";
+import { instanceSettings } from "@/modules/instance/instance-settings";
 import { bucketFetch, storageConfig } from "@/modules/platform/storage";
 import { withContentLocale } from "@/modules/platform/content-locale";
 import { retryWhenBusy } from "@/modules/platform/worker-pool";

@@ -4,7 +4,7 @@
 // PLAN_MEETING_EVENT), with a record in this calendar for the meeting.
 // Shown while the feature "scheduling" is on.
 import { CalendarCheck } from "@phosphor-icons/react";
-import { moduleShownIn } from "@/modules/feature-modules/feature-modules";
+import { moduleShownIn } from "@/modules/instance/feature-modules";
 import { useHiddenModules } from "@/modules/feature-modules/feature-modules-client";
 import { useT } from "@/modules/i18n/ui/i18n";
 

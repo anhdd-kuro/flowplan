@@ -8,7 +8,7 @@ import { certificateProblem, hostnameProblem, tlsIdentity, tlsServername, tlsVer
 import nodemailer, { type Transporter } from "nodemailer";
 import { all, id, one, run, transaction, nowText } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
-import { instanceSettings } from "@/modules/admin/instance-settings";
+import { instanceSettings } from "@/modules/instance/instance-settings";
 import { contentLocale, ct } from "@/modules/platform/content-locale";
 import { translate, type Locale } from "@/modules/i18n/i18n";
 import { localizedMessage } from "@/modules/i18n/i18n-errors";

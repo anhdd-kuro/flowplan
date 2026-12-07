@@ -2,7 +2,7 @@
 // Discord – the help menu (the "?" at the bottom of the sidebar), the
 // phone's "Mehr" sheet and the command palette.
 //
-// The instance setting "Feedback geht an" (modules/admin/instance-settings.ts
+// The instance setting "Feedback geht an" (modules/instance/instance-settings.ts
 // `feedback`, resolved per person by modules/admin/feedback-target.ts) decides what
 // the entries do:
 // - "github" (default): the project's issue forms on GitHub

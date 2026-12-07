@@ -37,7 +37,7 @@ import type { User } from "@/modules/shared/types";
 import { UPDATE_NOTES_LEVELS, updateNotesLevelOf, type UpdateNotesLevel } from "@/modules/instance/update-notes-pref";
 import { SETTINGS_LEVELS, isSettingsLevel } from "@/modules/settings-kit/settings-level";
 import { useLevelName } from "@/modules/settings-kit/ui/settings-level";
-import { hiddenModulesOf, type FeatureModule } from "@/modules/feature-modules/feature-modules";
+import { hiddenModulesOf, type FeatureModule } from "@/modules/instance/feature-modules";
 import { moduleLabels } from "@/modules/feature-modules/feature-block-texts";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { confirmDanger } from "@/modules/ui/ui/confirm-dialog";

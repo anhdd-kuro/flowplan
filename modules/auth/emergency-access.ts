@@ -29,7 +29,7 @@ import { z } from "zod";
 import { all, audit, id, lockFor, nowText, one, run, transaction } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
 import { allow } from "@/modules/platform/action-limits";
-import { instanceSettings } from "@/modules/admin/instance-settings";
+import { instanceSettings } from "@/modules/instance/instance-settings";
 import { pageRole } from "@/modules/workspaces/permissions";
 import { inPinJournal, pinJournalPageIds } from "@/modules/page-locks/page-locks";
 import { encryptedLog, sealedKey, type SpaceFlags } from "./e2ee-server";

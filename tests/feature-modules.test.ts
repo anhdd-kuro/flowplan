@@ -1,4 +1,4 @@
-// Switched-off features (#378, modules/feature-modules/feature-modules.ts): stored per person
+// Switched-off features (#378, modules/instance/feature-modules.ts): stored per person
 // with the instance's default for new accounts, read leniently, saved
 // strictly, an administrator's "back to the default" for one person or
 // everyone – and only ever the interface: nothing about access changes.
@@ -13,7 +13,7 @@ import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-modules-"));
 process.env.APP_URL = "https://flowplan.example.test";
 delete process.env.OIDC_ISSUER;
-const { FEATURE_MODULES, FIELD_MODULE, HOME_WIDGET_MODULE, OTHER_ENTRY_POINTS, PAGE_KIND_MODULE, SLASH_MODULE, VIEW_MODULE, hiddenModulesOf, isFeatureModule, moduleShownIn } = await import("../modules/feature-modules/feature-modules");
+const { FEATURE_MODULES, FIELD_MODULE, HOME_WIDGET_MODULE, OTHER_ENTRY_POINTS, PAGE_KIND_MODULE, SLASH_MODULE, VIEW_MODULE, hiddenModulesOf, isFeatureModule, moduleShownIn } = await import("../modules/instance/feature-modules");
 const client = await import("../modules/feature-modules/feature-modules-client");
 // The person's side of the browser's copy (without the instance's `off`, #386).
 const choice = ({ hidden, own, standard }: { hidden: unknown; own: boolean; standard: unknown }) => ({ hidden, own, standard });
@@ -104,7 +104,7 @@ const { command, bootstrap } = await import("../modules/api/api");
 const { identityFromToken } = await import("../modules/auth/auth");
 const { HttpError } = await import("../modules/platform/http-error");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { saveInstanceSettings, instanceSettings } = await import("../modules/admin/instance-settings");
+const { saveInstanceSettings, instanceSettings } = await import("../modules/instance/instance-settings");
 const { runDataSteps, FEATURE_MODULES_STEP } = await import("../modules/platform/data-steps");
 
 async function account(name: string, admin = false) {

@@ -31,7 +31,7 @@ import type { PageMeta } from "@/modules/document-model/page-properties";
 import type { AiRoute } from "@/modules/ai/device";
 import { dismissTitleHint, looksLikeFileName, titleHintDismissed } from "@/modules/document-model/title-hint";
 import type { Page } from "@/modules/shared/types";
-import { PAGE_KIND_MODULE } from "@/modules/feature-modules/feature-modules";
+import { PAGE_KIND_MODULE } from "@/modules/instance/feature-modules";
 
 type Act = (b: Record<string, unknown>) => Promise<unknown>;
 // "Titel mit KI vorschlagen" (#805): the popover loads when it opens.

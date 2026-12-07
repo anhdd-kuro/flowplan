@@ -23,7 +23,7 @@ import { ShareLinks } from "./share-links";
 import { Modal } from "@/modules/ui/ui/ui";
 import { PublicSharingNote, usePublicSharing } from "./public-sharing-note";
 import { clientPublicBase } from "@/modules/publishing/public-pages";
-import { moduleShownIn } from "@/modules/feature-modules/feature-modules";
+import { moduleShownIn } from "@/modules/instance/feature-modules";
 import { useHiddenModules } from "@/modules/feature-modules/feature-modules-client";
 import { HiddenFeatureHint } from "@/modules/feature-modules/ui/hidden-feature-hint";
 

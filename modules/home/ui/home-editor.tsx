@@ -24,7 +24,7 @@ import {
 } from "@phosphor-icons/react";
 import { safeCollisionPadding } from "@/modules/ui/ui/safe-area";
 import { useT } from "@/modules/i18n/ui/i18n";
-import { HOME_WIDGET_MODULE, moduleShownIn, QUICK_ACTION_MODULE } from "@/modules/feature-modules/feature-modules";
+import { HOME_WIDGET_MODULE, moduleShownIn, QUICK_ACTION_MODULE } from "@/modules/instance/feature-modules";
 import { HOME_WIDGET_PLACE, placeShownIn, type WorkspaceNavigation } from "@/modules/workspaces/workspace-navigation";
 import { useHiddenModules } from "@/modules/feature-modules/feature-modules-client";
 import { api, Modal } from "@/modules/ui/ui/ui";
@@ -36,7 +36,6 @@ import type { Page, Space, Workspace } from "@/modules/shared/types";
 import type { HomeState } from "@/modules/home/home-layout";
 import {
   headerGradients,
-  homeWidgetKinds,
   linkUrl,
   makeWidget,
   MAX_HOME_WIDGETS,
@@ -46,9 +45,12 @@ import {
   type HomeAppearance,
   type HomeLayout,
   type HomeWidget,
-  type HomeWidgetKind,
   type WidgetSize,
 } from "@/modules/home/home-layout-schema";
+import {
+  homeWidgetKinds,
+  type HomeWidgetKind,
+} from "@/modules/shared/home-widget-kinds";
 import { groupNames, widgetIcon, widgetMeta, widgetName, type WidgetGroup } from "./meta";
 import { WidgetBody, WidgetFrame } from "./widgets";
 import { frameBatch, touchHold } from "@/modules/ui/ui/pointer-drag";

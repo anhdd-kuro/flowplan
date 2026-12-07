@@ -13,7 +13,7 @@ import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync 
 import { moveFile } from "./move-file";
 import { resolve } from "node:path";
 import { one, run } from "@/modules/platform/db";
-import { instanceSettings } from "./instance-settings";
+import { instanceSettings } from "@/modules/instance/instance-settings";
 import { bucketFetch, storageConfig } from "@/modules/platform/storage";
 import { lastMarkdownExport, runMarkdownExports } from "./scheduled-markdown-export";
 import { encryptionEnabled } from "@/modules/platform/encryption";

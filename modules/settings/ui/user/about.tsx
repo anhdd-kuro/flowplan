@@ -5,7 +5,7 @@
 // FLOWPLAN_SOURCE_URL.
 import type { ReactNode } from "react";
 import { ArrowCircleUp, ArrowSquareOut, Gift } from "@phosphor-icons/react";
-import { openWhatsNew } from "@/modules/admin/update-notes-client";
+import { openWhatsNew } from "@/modules/instance/update-notes-client";
 import { DISCORD_URL, ISSUES_URL, LICENSE_URL } from "@/modules/instance/about";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";

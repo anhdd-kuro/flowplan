@@ -22,7 +22,7 @@ const { createWebhook, flushWebhooks } = await import("../modules/notifications/
 const mail = await import("../modules/notifications/mail");
 const { runScheduledBackup } = await import("../modules/admin/scheduled-backup");
 const { disableInactiveAccounts } = await import("../modules/auth/inactive-accounts");
-const { saveInstanceSettings } = await import("../modules/admin/instance-settings");
+const { saveInstanceSettings } = await import("../modules/instance/instance-settings");
 
 async function person(name: string) {
   const uid = id();

@@ -5,7 +5,7 @@ import { CalendarPlus, Copy } from "@phosphor-icons/react";
 import { Modal, api } from "@/modules/ui/ui/ui";
 import { canInstallProfile, installProfile } from "./caldav-profile";
 import { copyRefusedText, copyToClipboard } from "@/modules/ui/ui/clipboard-fallback";
-import { moduleShownIn } from "@/modules/feature-modules/feature-modules";
+import { moduleShownIn } from "@/modules/instance/feature-modules";
 import { useHiddenModules } from "@/modules/feature-modules/feature-modules-client";
 
 // "Abonnieren": a personal secret link for Apple, Google or Outlook

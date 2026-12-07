@@ -12,7 +12,7 @@ import { audit, one, run } from "@/modules/platform/db";
 import { appUrl } from "@/modules/platform/app-url";
 import { HttpError } from "@/modules/platform/http-error";
 import { requirePage } from "@/modules/workspaces/permissions";
-import { instanceSettings } from "@/modules/admin/instance-settings";
+import { instanceSettings } from "@/modules/instance/instance-settings";
 import { txtRecords } from "./dns-txt";
 import { publicFile, publicTree } from "./publication";
 import type { HostState } from "./custom-domain-routing";

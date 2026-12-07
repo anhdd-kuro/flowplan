@@ -43,7 +43,7 @@ const media = await import("../modules/calls/media");
 const recording = await import("../modules/calls/recording");
 const { watchCall } = await import("../modules/calls/hub");
 const { contentSecurityPolicy } = await import("../proxy");
-const { saveInstanceSettings } = await import("../modules/admin/instance-settings");
+const { saveInstanceSettings } = await import("../modules/instance/instance-settings");
 
 // LiveKit's server API, as a stand-in that notes what it was asked.
 const asked: string[] = [];

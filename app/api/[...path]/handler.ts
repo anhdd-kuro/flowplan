@@ -38,7 +38,7 @@ import { INBOX_PAGE, inboxNotifications } from "@/modules/notifications/notifica
 import { avatarFor, deleteAvatar, uploadAvatar } from "@/modules/auth/avatars";
 import { mediaLibrary } from "@/modules/files/media-library";
 import { resolveEmbed } from "@/modules/document-model/oembed";
-import { instanceSettings } from "@/modules/admin/instance-settings";
+import { instanceSettings } from "@/modules/instance/instance-settings";
 import { publicSharingStatus } from "@/modules/publishing/public-sharing";
 import { pendingRestore } from "@/modules/admin/instance-backup";
 import { linkedDatabaseData } from "@/modules/databases/linked-databases";

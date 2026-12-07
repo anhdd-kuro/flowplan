@@ -1,11 +1,11 @@
 "use client";
 // Pieces the administration's sections share: the status line at the top of
-// a section, and rows that save one instance setting (modules/admin/instance-settings.ts)
+// a section, and rows that save one instance setting (modules/instance/instance-settings.ts)
 // as soon as it changes, with the saving state next to the control. A form
 // sends only its own fields; the others keep their stored values.
 import { useEffect, useId, useState, type ReactNode } from "react";
 import { ArrowRight, CaretLeft, CaretRight } from "@phosphor-icons/react";
-import type { InstanceSettings } from "@/modules/admin/instance-settings";
+import type { InstanceSettings } from "@/modules/instance/instance-settings";
 import { docsLanguage } from "@/modules/i18n/i18n";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { PAGE_SIZES, pageList } from "@/modules/admin/admin-pager";
@@ -120,7 +120,7 @@ export function InstanceSelect<K extends keyof InstanceSettings>({
   description?: ReactNode;
   options: { value: string; label: string }[];
   // A first choice that clears the stored value: the environment's default
-  // (null in modules/admin/instance-settings.ts), labelled with what that is.
+  // (null in modules/instance/instance-settings.ts), labelled with what that is.
   standard?: string;
   // The stored value of a choice (numbers, true/false).
   parse?: (value: string) => unknown;

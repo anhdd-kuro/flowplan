@@ -7,7 +7,7 @@
 // then the import runs as a background job with its progress and a summary.
 import { useEffect, useRef, useState } from "react";
 import { UploadSimple } from "@phosphor-icons/react";
-import { moduleShownIn } from "@/modules/feature-modules/feature-modules";
+import { moduleShownIn } from "@/modules/instance/feature-modules";
 import { useHiddenModules } from "@/modules/feature-modules/feature-modules-client";
 import { serverMessage } from "@/modules/i18n/server-message";
 import type { SlackImportSummary, SlackPreview } from "@/modules/chat/chat-slack-import";

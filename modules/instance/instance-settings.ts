@@ -3,8 +3,8 @@ import { all, run } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
 import { updateNotesLevelSchema } from "@/modules/instance/update-notes-pref";
 import { settingsLevelSchema } from "@/modules/settings-kit/settings-level";
-import { hiddenModulesOf } from "@/modules/feature-modules/feature-modules";
-import { hiddenModulesSchema } from "@/modules/feature-modules/feature-modules-schema";
+import { hiddenModulesOf } from "@/modules/instance/feature-modules";
+import { hiddenModulesSchema } from "@/modules/instance/feature-modules-schema";
 import { isDefaultToolbarLayout, parsedToolbarLayout, toolbarLayoutSchema, type ToolbarLayout } from "@/modules/shared/toolbar-layout";
 import { MAX_UPLOAD_MB } from "@/modules/instance/upload-limit";
 
@@ -121,7 +121,7 @@ export const instanceSettingsSchema = z.object({
   starterSpace: z.string().uuid().nullable().default(null),
   starterBy: z.string().max(200).nullable().default(null),
   starterKeepWelcome: z.boolean().default(true),
-  // "Funktionen für neue Konten" (#378, modules/feature-modules/feature-modules.ts): the
+  // "Funktionen für neue Konten" (#378, modules/instance/feature-modules.ts): the
   // features hidden for everyone without a choice of their own. Read
   // leniently (a feature a later version drops), saved strictly (below).
   modulesDefault: z.unknown().transform(hiddenModulesOf),

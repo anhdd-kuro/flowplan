@@ -16,7 +16,7 @@ delete process.env.PEXELS_API_KEY;
 const { id, run, one } = await import("../modules/platform/db");
 const { command, bootstrap, pageData } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { saveInstanceSettings } = await import("../modules/admin/instance-settings");
+const { saveInstanceSettings } = await import("../modules/instance/instance-settings");
 const { fileCredit } = await import("../modules/files/file-credits");
 const lib = await import("../modules/files/image-library");
 

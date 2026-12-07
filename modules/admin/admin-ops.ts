@@ -19,7 +19,7 @@ import { scheduledBackupStatus } from "./scheduled-backup";
 import { markdownExportStatus } from "./scheduled-markdown-export";
 import { ldapStatus } from "@/modules/auth/ldap-auth";
 import { instanceAiSettings } from "@/modules/ai/settings";
-import { instanceSettings } from "./instance-settings";
+import { instanceSettings } from "@/modules/instance/instance-settings";
 import { anonymousBytesToday } from "@/modules/platform/anonymous-budget";
 import { safeSend } from "@/modules/platform/safe-fetch";
 import { openSecret, sealSecret } from "@/modules/platform/secret-box";

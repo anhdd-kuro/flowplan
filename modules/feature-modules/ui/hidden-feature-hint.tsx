@@ -5,7 +5,7 @@
 // every page, so only this check is in the shell; the hint itself loads
 // when a block is actually off.
 import dynamic from "next/dynamic";
-import type { FeatureModule } from "@/modules/feature-modules/feature-modules";
+import type { FeatureModule } from "@/modules/instance/feature-modules";
 import { useHiddenModules } from "@/modules/feature-modules/feature-modules-client";
 
 const HintBody = dynamic(() => import("./hidden-feature-hint-body"), { ssr: false });

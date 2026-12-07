@@ -1,11 +1,11 @@
 // The person's "Formatierungsleiste anpassen" (#292, modules/shared/toolbar-layout.ts),
 // kept in users.toolbar_layout as JSON (NULL: never chosen or reset, the
 // instance's default applies – toolbarLayoutDefault in
-// modules/admin/instance-settings.ts, else the built-in one).
+// modules/instance/instance-settings.ts, else the built-in one).
 import { HttpError } from "@/modules/platform/http-error";
 import { ct } from "@/modules/platform/content-locale";
 import { one, run, sql } from "@/modules/platform/db";
-import { instanceSettings } from "@/modules/admin/instance-settings";
+import { instanceSettings } from "@/modules/instance/instance-settings";
 import { defaultToolbarLayout, parsedToolbarLayout, sameToolbarLayout, toolbarLayoutOf, toolbarLayoutSchema, type ToolbarLayout } from "@/modules/shared/toolbar-layout";
 import type { Identity } from "@/modules/shared/types";
 

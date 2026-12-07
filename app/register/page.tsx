@@ -7,7 +7,7 @@ import { clientAddress } from "@/modules/platform/client-address";
 import { currentUser } from "@/modules/auth/auth";
 import Login from "@/modules/auth/ui/login";
 import { loginOptions } from "@/modules/auth/local-auth";
-import { instanceSettings } from "@/modules/admin/instance-settings";
+import { instanceSettings } from "@/modules/instance/instance-settings";
 import { serverT } from "@/modules/i18n/i18n-server";
 export const dynamic = "force-dynamic";
 export async function generateMetadata(): Promise<Metadata> {

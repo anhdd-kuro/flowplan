@@ -42,7 +42,7 @@ import {
   type Icon,
 } from "@phosphor-icons/react";
 import type { AdminSummary } from "@/modules/admin/admin-summary";
-import { FEATURE_MODULES } from "@/modules/feature-modules/feature-modules";
+import { FEATURE_MODULES } from "@/modules/instance/feature-modules";
 import { moduleLabels } from "@/modules/feature-modules/feature-block-texts";
 import { useFeatureModules } from "@/modules/feature-modules/feature-modules-client";
 import { LANGUAGES } from "@/modules/i18n/i18n";

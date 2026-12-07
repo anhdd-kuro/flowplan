@@ -14,7 +14,7 @@ const { one, all, run, id } = await import("../modules/platform/db");
 const { createWorkspace, ensureWorkspace } = await import("../modules/workspaces/seed");
 const { command, database } = await import("../modules/api/api");
 const { upsertUser } = await import("../modules/auth/auth");
-const { instanceSettings } = await import("../modules/admin/instance-settings");
+const { instanceSettings } = await import("../modules/instance/instance-settings");
 const { starterSpaceStatus, starterSpaceChoices } = await import("../modules/workspaces/starter-content");
 const { htmlState } = await import("../modules/document-model/document-server");
 

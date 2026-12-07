@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { FEATURE_BLOCKS, GROUP_TEXTS, FEATURE_GROUPS, isFixedBlock, type Text } from "../feature-blocks";
 import { FEATURE_LEVELS } from "../feature-levels";
-import { OPT_IN_MODULES } from "../feature-modules";
+import { OPT_IN_MODULES } from "@/modules/instance/feature-modules";
 import { MEDIA_LOCALES, featureMedia, featureStill, featureVideo } from "../feature-media";
 import { QUESTIONS } from "./questions";
 import { REASON_TEXTS, RULES, SETTING_RULES } from "./rules";
@@ -24,7 +24,7 @@ import { setupLinkFormat } from "./setup-link";
 //   blocks     [{ id, group, fixed, icon, requires, label, description,
 //               content?, optIn?, media }]; optIn: true – off in a
 //               workspace until its owners switch it on (chat, #951,
-//               modules/feature-modules/feature-modules.ts OPT_IN_MODULES)
+//               modules/instance/feature-modules.ts OPT_IN_MODULES)
 //   media      { still, video, made, fallback, files } (#837): the
 //              pictures, relative to the server (modules/feature-modules/feature-media.ts).
 //              still/video: English, light. files: per picture language

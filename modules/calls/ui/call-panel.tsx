@@ -47,7 +47,7 @@ import { BreakoutBar, Broadcasts, CallTools, ConsentGate, noticeText, QuestionLi
 import type { RemoteMedia } from "./transport";
 import "@/modules/calls/ui/calls.css";
 import dynamic from "next/dynamic";
-import { moduleShownIn } from "@/modules/feature-modules/feature-modules";
+import { moduleShownIn } from "@/modules/instance/feature-modules";
 import { useHiddenModules } from "@/modules/feature-modules/feature-modules-client";
 
 // A conversation's call writes its chat into the conversation (#951),

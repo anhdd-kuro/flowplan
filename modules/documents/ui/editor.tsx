@@ -125,7 +125,7 @@ import { quoteShortcut } from "@/modules/documents/quote-shortcut-pref-client";
 import { useFormattingToolbar } from "@/modules/documents/toolbar-pref-client";
 import { showsFormattingToolbar } from "@/modules/documents/toolbar-pref";
 import { useToolbarLayout } from "@/modules/documents/toolbar-layout-client";
-import { moduleShownIn, SLASH_MODULE } from "@/modules/feature-modules/feature-modules";
+import { moduleShownIn, SLASH_MODULE } from "@/modules/instance/feature-modules";
 import { useHiddenModules } from "@/modules/feature-modules/feature-modules-client";
 import { TOOLBAR_DIVIDER, isToolbarBlock, isToolbarGroup, slashIdOf, toolbarEntries, type GroupableButton, type GroupableItem, type ToolbarBlock, type ToolbarButton, type ToolbarItem } from "@/modules/shared/toolbar-layout";
 import { toolbarGroupLabel } from "@/modules/documents/toolbar-layout-labels";
@@ -2236,7 +2236,7 @@ export default function DocumentEditor({
   // Every block of the "/" menu, with a stable id (remembered as recently
   // used) and its section. Second levels (the callout kinds) are reached
   // by choosing the entry or found directly when typing. Entries of a
-  // switched-off feature (#378, modules/feature-modules/feature-modules.ts) are left out – and
+  // switched-off feature (#378, modules/instance/feature-modules.ts) are left out – and
   // with them their toolbar buttons; blocks already in the page stay.
   const allCommands: SlashItem[] = [
     ...(aiWrite !== "hidden" && !embedded

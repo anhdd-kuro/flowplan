@@ -1,7 +1,7 @@
 "use client";
 // "Standard-Formatierungsleiste" in Administration → Instanz (#292): the
 // formatting toolbar of everyone without a layout of their own
-// (instance setting toolbarLayoutDefault, modules/admin/instance-settings.ts), with
+// (instance setting toolbarLayoutDefault, modules/instance/instance-settings.ts), with
 // the editor of the personal setting. Its "Zurücksetzen" goes back to the
 // built-in toolbar.
 import { useRef, useState } from "react";

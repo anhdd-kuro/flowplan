@@ -1,4 +1,4 @@
-import { FEATURE_MODULES, type FeatureModule } from "./feature-modules";
+import { FEATURE_MODULES, type FeatureModule } from "@/modules/instance/feature-modules";
 import { blockCore, isFixedBlock, withDependents, type BlockId } from "./feature-block-graph";
 
 // One rule for the three levels a building block (modules/feature-modules/feature-blocks.ts,

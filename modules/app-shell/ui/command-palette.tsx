@@ -18,7 +18,7 @@ import {
   SquareSplitHorizontal,
   X,
 } from "@phosphor-icons/react";
-import type { FeatureModule } from "@/modules/feature-modules/feature-modules";
+import type { FeatureModule } from "@/modules/instance/feature-modules";
 import { useHiddenModules } from "@/modules/feature-modules/feature-modules-client";
 import type { WorkspacePlace } from "@/modules/workspaces/workspace-navigation";
 import type { Page, Space } from "@/modules/shared/types";

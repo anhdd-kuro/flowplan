@@ -14,7 +14,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { FEATURE_MODULES, type FeatureModule } from "../modules/feature-modules/feature-modules";
+import { FEATURE_MODULES, type FeatureModule } from "../modules/instance/feature-modules";
 import { ALWAYS_ON, FEATURE_BLOCKS, isBlockId } from "../modules/feature-modules/feature-blocks";
 import { QUESTIONS, RULES, SETTING_RULES, answerOf, normaliseAnswers, proposeFeatures, reasonText, type Proposal } from "../modules/feature-modules/feature-assistant";
 import { CATALOG_LOCALES, featureCatalog, featureCatalogJson } from "../modules/feature-modules/feature-assistant/catalog";

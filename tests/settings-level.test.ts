@@ -148,7 +148,7 @@ const { command, bootstrap } = await import("../modules/api/api");
 const { identityFromToken } = await import("../modules/auth/auth");
 const { HttpError } = await import("../modules/platform/http-error");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { saveInstanceSettings, instanceSettings } = await import("../modules/admin/instance-settings");
+const { saveInstanceSettings, instanceSettings } = await import("../modules/instance/instance-settings");
 const { runDataSteps, SETTINGS_LEVEL_STEP } = await import("../modules/platform/data-steps");
 
 async function account(name: string, admin = false) {

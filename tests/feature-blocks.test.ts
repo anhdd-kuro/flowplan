@@ -31,7 +31,7 @@ import {
   withRequirements,
   type BlockId,
 } from "../modules/feature-modules/feature-blocks";
-import { FEATURE_MODULES, hiddenModulesOf, type FeatureModule } from "../modules/feature-modules/feature-modules";
+import { FEATURE_MODULES, hiddenModulesOf, type FeatureModule } from "../modules/instance/feature-modules";
 import { cardState, offReason, resolveLevels } from "../modules/feature-modules/feature-levels";
 import { FEATURE_MEDIA, featureMedia, featureStill, featureVideo } from "../modules/feature-modules/feature-media";
 

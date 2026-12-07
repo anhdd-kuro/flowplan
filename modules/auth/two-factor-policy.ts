@@ -5,7 +5,7 @@
 // code, unless the person turned on "also after a passkey". Kept free of
 // other imports, so modules/auth/auth.ts can ask on every request.
 import { one } from "@/modules/platform/db";
-import { instanceSettings } from "@/modules/admin/instance-settings";
+import { instanceSettings } from "@/modules/instance/instance-settings";
 
 export async function totpEnabled(userId: string) {
   return !!(await one("SELECT 1 FROM user_totp WHERE user_id=? AND enabled=1", userId));

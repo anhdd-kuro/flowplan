@@ -1,7 +1,7 @@
 import { rowRoleResolver } from "@/modules/record-access/row-access";
 import { hiddenFieldsFor, stripCells } from "@/modules/record-access/field-access";
 import { all, one, run, transaction, nowText, daysAgoText } from "@/modules/platform/db";
-import { instanceSettings } from "@/modules/admin/instance-settings";
+import { instanceSettings } from "@/modules/instance/instance-settings";
 import { HttpError } from "@/modules/platform/http-error";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";

@@ -53,7 +53,7 @@ import { z } from "zod";
 import { all, audit, id, lockFor, nowText, one, run, transaction } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
 import { allow } from "@/modules/platform/action-limits";
-import { instanceSettings } from "@/modules/admin/instance-settings";
+import { instanceSettings } from "@/modules/instance/instance-settings";
 import { signValue, validSignature } from "@/modules/platform/secret-box";
 import { mailAppUrl, mailConfig, mailEscape, mailLayout, queueMail } from "@/modules/notifications/mail";
 import { userLocale } from "@/modules/i18n/user-locale";

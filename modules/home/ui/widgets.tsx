@@ -29,7 +29,7 @@ import {
   X,
 } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
-import { moduleShownIn, QUICK_ACTION_MODULE } from "@/modules/feature-modules/feature-modules";
+import { moduleShownIn, QUICK_ACTION_MODULE } from "@/modules/instance/feature-modules";
 import { useHiddenModules } from "@/modules/feature-modules/feature-modules-client";
 import { settingsHash } from "@/modules/settings-kit/settings-sections";
 import { WidgetSkeleton } from "@/modules/ui/ui/skeleton";

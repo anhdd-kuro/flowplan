@@ -9,7 +9,7 @@ import { z } from "zod";
 //   never    – no dialog; "Was ist neu" in the menu still shows the notes
 // Stored per person on the server (users.update_notes, NULL = the default);
 // administrators choose what new accounts start with (instance setting
-// updateNotesDefault, modules/admin/instance-settings.ts).
+// updateNotesDefault, modules/instance/instance-settings.ts).
 export const UPDATE_NOTES_LEVELS = ["all", "breaking", "never"] as const;
 export type UpdateNotesLevel = (typeof UPDATE_NOTES_LEVELS)[number];
 export const DEFAULT_UPDATE_NOTES_LEVEL: UpdateNotesLevel = "all";

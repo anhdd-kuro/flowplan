@@ -24,7 +24,7 @@ import { HttpError } from "@/modules/platform/http-error";
 import { publicBase } from "./public-pages";
 import { allow } from "@/modules/platform/action-limits";
 import { clientAddress } from "@/modules/platform/client-address";
-import { instanceSettings } from "@/modules/admin/instance-settings";
+import { instanceSettings } from "@/modules/instance/instance-settings";
 import { contentLocale } from "@/modules/platform/content-locale";
 import { isLocale, translate, type Locale } from "@/modules/i18n/i18n";
 import { ensureCatalog } from "@/modules/i18n/i18n-catalogs-server";

@@ -8,7 +8,7 @@ const { run, one, id } = await import("../modules/platform/db");
 const { hash, identityFromToken, rememberPolicy, carryOverSession } = await import("../modules/auth/auth");
 const { registerMobileDevice, identityFromDeviceToken } = await import("../modules/mobile/mobile-devices");
 const { disableInactiveAccounts } = await import("../modules/auth/inactive-accounts");
-const { saveInstanceSettings } = await import("../modules/admin/instance-settings");
+const { saveInstanceSettings } = await import("../modules/instance/instance-settings");
 const { mySessions, endMySessions, deviceName } = await import("../modules/auth/my-sessions");
 const { sessionTerms, sessionSettings } = await import("../modules/auth/session-policy");
 

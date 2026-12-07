@@ -40,7 +40,7 @@ import { db } from "@/modules/platform/db-driver";
 import { adminUserIds, hash } from "./auth";
 import { appUrl } from "@/modules/platform/app-url";
 import { HttpError } from "@/modules/platform/http-error";
-import { instanceSettings } from "@/modules/admin/instance-settings";
+import { instanceSettings } from "@/modules/instance/instance-settings";
 import { mailConfig, queueLinkMail } from "@/modules/notifications/mail";
 import { securityEvent } from "./security-events";
 import { userLocale } from "@/modules/i18n/user-locale";

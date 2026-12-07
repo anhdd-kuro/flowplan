@@ -22,7 +22,7 @@
 //     and the admin step, never over the person's own.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { FEATURE_MODULES, type FeatureModule } from "../modules/feature-modules/feature-modules";
+import { FEATURE_MODULES, type FeatureModule } from "../modules/instance/feature-modules";
 import { FEATURE_BLOCKS, withDependents } from "../modules/feature-modules/feature-blocks";
 import {
   TOTAL_BLOCKS,

@@ -27,7 +27,7 @@ import { DuplicateHint } from "./related-pages";
 import { AiDatabaseCreator, type DatabaseProposal } from "@/modules/ai/ui/ai-database";
 import { DatabaseKindPicker, rememberedDatabaseKind, type DatabaseChoice } from "@/modules/databases/ui/database-kind-picker";
 import { aiUsable } from "@/modules/ai/client";
-import { moduleShownIn, PAGE_KIND_MODULE } from "@/modules/feature-modules/feature-modules";
+import { moduleShownIn, PAGE_KIND_MODULE } from "@/modules/instance/feature-modules";
 import { useHiddenModules } from "@/modules/feature-modules/feature-modules-client";
 import type { TemplatePropertyField } from "@/modules/document-model/page-properties";
 import type { Bootstrap, Field, PageKind, User } from "@/modules/shared/types";

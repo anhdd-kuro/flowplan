@@ -377,7 +377,7 @@ import { hiddenSidebarTools, primeHiddenSidebarTools, saveHiddenSidebarTools, se
 import { isSidebarToolId, moreSheetOf, setSidebarToolShown, settingsInMenu, toolRowOf } from "@/modules/ui/sidebar-tools-pref";
 import { setSettingsLevelFromServer } from "@/modules/settings/settings-level-client";
 import { primeFeatureModules, setFeatureModulesFromServer, useFeatureModules } from "@/modules/feature-modules/feature-modules-client";
-import { moduleShownIn, PAGE_KIND_MODULE, type FeatureModule } from "@/modules/feature-modules/feature-modules";
+import { moduleShownIn, PAGE_KIND_MODULE, type FeatureModule } from "@/modules/instance/feature-modules";
 import { placeShownIn, type WorkspacePlace } from "@/modules/workspaces/workspace-navigation";
 import { setMotionPrefLocal, useMotionPref } from "@/modules/ui/motion-pref-client";
 import { motionAttribute, motionPrefOf } from "@/modules/ui/motion-pref";
@@ -394,7 +394,7 @@ import { setTaskDoneSoundLocal } from "@/modules/notifications/task-done-sound-c
 import { setStartScreenLocal } from "@/modules/ui/start-screen-client";
 import { fullWidthPagesOf, showsFullWidth } from "@/modules/document-model/page-width-pref";
 import { HIDE_EXTERNAL_LINK_ICON_CLASS } from "@/modules/document-model/external-link-icon-pref";
-import { openWhatsNew, setUpdateNotesLevelLocal } from "@/modules/admin/update-notes-client";
+import { openWhatsNew, setUpdateNotesLevelLocal } from "@/modules/instance/update-notes-client";
 import { visiblePoll } from "@/modules/app-shell/visible-poll";
 import { LIVE_REFRESH_MS, POLL_REFRESH_MS, PRESENCE_REFRESH_MS, useWorkspaceSignals } from "@/modules/ui/ui/use-workspace-signals";
 import { useNotificationSoundAlerts } from "@/modules/notifications/ui/use-notification-sound-alerts";
@@ -872,7 +872,7 @@ export default function WorkspaceApp({
   useEffect(() => setToolbarLayoutFromServer(boot.toolbarLayout, boot.toolbarLayoutDefault, boot.toolbarLayoutCustom), [boot.toolbarLayout, boot.toolbarLayoutDefault, boot.toolbarLayoutCustom]);
   // The settings level (#294): Settings shows what is up to it.
   useEffect(() => setSettingsLevelFromServer(boot.settingsLevel), [boot.settingsLevel]);
-  // Switched-off features (#378, modules/feature-modules/feature-modules.ts): taken from the
+  // Switched-off features (#378, modules/instance/feature-modules.ts): taken from the
   // first bootstrap before anything renders, later ones in the effect. The
   // entry points ask `featureShown`; with the AI off its status is left out of
   // the interface (the AI settings still see it in `boot`).

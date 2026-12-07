@@ -49,7 +49,7 @@ import type { UpdateStatus } from "./update-check";
 import type { Identity } from "@/modules/shared/types";
 import { systemOverview } from "@/modules/admin/cluster/system";
 import { mediaServerHealth } from "@/modules/calls/media-status";
-import { instanceSettings } from "./instance-settings";
+import { instanceSettings } from "@/modules/instance/instance-settings";
 import { flushOpsEvents } from "@/modules/platform/ops-events";
 
 const MINUTE = 60_000,

@@ -4,7 +4,7 @@
     {
       "name": "base",
       "modules": {
-        "shared": "types and pure helpers with no side effects, among them what browser and server share of the AI features (features, quota-shared, title-shared, flashcards-shared) and the editor toolbar layout schema (toolbar-layout); imports only i18n at run time; everything may use them",
+        "shared": "types and pure helpers with no side effects, among them what browser and server share of the AI features (features, quota-shared, title-shared, flashcards-shared) the editor toolbar layout schema (toolbar-layout) and the widget kinds of the start page (home-widget-kinds); imports only i18n at run time; everything may use them",
         "i18n": "translation catalogues and t(); ui and every module render translated text"
       }
     },
@@ -24,7 +24,7 @@
     {
       "name": "instance",
       "modules": {
-        "instance": "the instance's own configuration that auth, workspaces and every feature read, knowing none of them: the read-only state of a moving instance (instance-read-only.ts), version, licence and source address (about.ts), the upload size limits (upload-limit.ts), the group keys that limits are set for (group-keys.ts) and the update-notes level with the release-note types (update-notes-pref.ts); imports only platform (db, build-info); the one lower file that uses it is shared/types.ts (AboutInfo, UpdateNotesBoot), type-only. The instance settings (admin/instance-settings.ts) and the feature switches (feature-modules/feature-modules.ts with its schema) are not here: feature-modules.ts imports the type HomeWidgetKind from home, and instance-settings.ts imports both"
+        "instance": "the instance's own configuration that auth, workspaces and every feature read, knowing none of them: the instance settings administrators change in the interface (instance-settings.ts), the list of features a person or the instance can switch off with where each has its entry points (feature-modules.ts) and the schema the server checks such a list with (feature-modules-schema.ts), the read-only state of a moving instance (instance-read-only.ts), version, licence and source address (about.ts), the upload size limits (upload-limit.ts), the group keys that limits are set for (group-keys.ts), the update-notes level with the release-note types (update-notes-pref.ts) and its state in the browser with the request to open the release notes (update-notes-client.ts); imports platform (db, http-error, build-info), settings-kit (settings-level) and shared; the one lower file that uses it is shared/types.ts (AboutInfo, UpdateNotesBoot, FeatureModulesBoot), type-only"
       }
     },
     {
@@ -32,8 +32,8 @@
       "modules": {
         "auth": "who the user is; every feature checks it",
         "workspaces": "spaces, members and permissions that every page lives in; the workspace's live signal (workspace-live.ts: pagesChanged, chatsChanged, treeChanged, …) that features and platform call; following it (watchWorkspace) needs the chat and stays in app-shell",
-        "admin": "instance settings and limits read by features",
-        "feature-modules": "which features are on; features ask it, it must not know them",
+        "admin": "running the instance: limits per group and account, backups, moving an instance, updates and release notes, metrics, diagnostics and the admin screens; the instance settings themselves are in instance",
+        "feature-modules": "switching features off at the three levels (instance-modules.ts, workspace-modules.ts, user-feature-modules.ts, feature-levels.ts) and in the browser (feature-modules-client.ts), the building-block catalogue (feature-blocks.ts and its parts) and the feature assistant; the list of features itself is instance/feature-modules.ts; features ask it, it must not know them",
         "appearance": "theme and fonts",
         "notifications": "features send notifications; the channels must not know the senders",
         "files": "uploads and media used by documents, databases, whiteboards"

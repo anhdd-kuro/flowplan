@@ -44,7 +44,7 @@ import {
 } from "@/modules/marketplace/marketplace-handover";
 import { armDesktopMarketplace, marketplacePublishWay, nativeSaveFile } from "@/modules/mobile/native-app";
 import type { MarketplaceClientConfig } from "@/modules/marketplace/marketplace-config";
-import { moduleShownIn } from "@/modules/feature-modules/feature-modules";
+import { moduleShownIn } from "@/modules/instance/feature-modules";
 import { useHiddenModules } from "@/modules/feature-modules/feature-modules-client";
 import type { Bootstrap } from "@/modules/shared/types";
 

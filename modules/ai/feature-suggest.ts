@@ -24,7 +24,7 @@ import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
 import { ct } from "@/modules/platform/content-locale";
 import { featureBlock } from "@/modules/feature-modules/feature-blocks";
-import { FEATURE_MODULES, type FeatureModule } from "@/modules/feature-modules/feature-modules";
+import { FEATURE_MODULES, type FeatureModule } from "@/modules/instance/feature-modules";
 import { requireMember } from "@/modules/workspaces/permissions";
 import type { Identity } from "@/modules/shared/types";
 import { hidesModule } from "@/modules/feature-modules/user-feature-modules";

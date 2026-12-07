@@ -17,7 +17,7 @@
 //   in (default 30 days in the browser, 365 in the apps, and never less than
 //   the inactivity limit). SESSION_GROUPS_HOURS ends SSO sessions earlier, so
 //   group changes at the provider take effect at the next sign-in.
-import { instanceSettings, type InstanceSettings } from "@/modules/admin/instance-settings";
+import { instanceSettings, type InstanceSettings } from "@/modules/instance/instance-settings";
 
 export type SessionKind = "browser" | "app";
 

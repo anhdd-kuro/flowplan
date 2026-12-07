@@ -126,7 +126,7 @@ test("encrypted spaces: channel names encrypted, notifications say only 'Neue Na
 
 test("administrators: chat on in new workspaces, or now in all of them", async () => {
   const admin = { ...(await account("Admin")), isAdmin: true } as Identity;
-  const { saveInstanceSettings } = await import("../modules/admin/instance-settings");
+  const { saveInstanceSettings } = await import("../modules/instance/instance-settings");
   const before = await createWorkspace(olga.id, "Ohne");
   assert.equal((await one<{ modules_on: string | null }>("SELECT modules_on FROM workspaces WHERE id=?", before))!.modules_on, null);
   await saveInstanceSettings({ chatDefault: true });

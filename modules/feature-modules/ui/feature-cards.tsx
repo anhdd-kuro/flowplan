@@ -52,7 +52,7 @@ import { blockLabel, blockText } from "@/modules/feature-modules/feature-block-t
 import { cardState, type FeatureLevel, type ResolvedLevels } from "@/modules/feature-modules/feature-levels";
 import { featureMedia, featureStill, featureVideo, mediaLocaleOf } from "@/modules/feature-modules/feature-media";
 import type { MotionPref } from "@/modules/ui/motion-pref";
-import type { FeatureModule } from "@/modules/feature-modules/feature-modules";
+import type { FeatureModule } from "@/modules/instance/feature-modules";
 import { useMotionPref } from "@/modules/ui/motion-pref-client";
 import { prefersReducedMotion } from "@/modules/ui/motion";
 import { useDarkTheme } from "@/modules/whiteboards/whiteboard-canvas-pref-client";

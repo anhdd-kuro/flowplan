@@ -14,7 +14,7 @@ import { api, reportError } from "@/modules/ui/ui/ui";
 import { showToast } from "@/modules/ui/ui/toast";
 import { confirmDanger } from "@/modules/ui/ui/confirm-dialog";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
-import { moduleShownIn } from "@/modules/feature-modules/feature-modules";
+import { moduleShownIn } from "@/modules/instance/feature-modules";
 import { useHiddenModules } from "@/modules/feature-modules/feature-modules-client";
 import { joinCall } from "@/modules/calls/ui/call-store";
 import { formatDay, formatTime, formatWhen, meetingHash, type MeetingDetail, type MeetingListItem, type MeetingResponse } from "./meeting-format";

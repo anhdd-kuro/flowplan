@@ -1,5 +1,5 @@
 "use client";
-// Settings → Funktionen (#378, #836, modules/feature-modules/feature-modules.ts,
+// Settings → Funktionen (#378, #836, modules/instance/feature-modules.ts,
 // modules/feature-modules/feature-blocks.ts): the building blocks as cards
 // (modules/feature-modules/ui/feature-cards.tsx); off takes a block's ways in out of the
 // interface for this person, never what exists. Blocks the administration
@@ -11,7 +11,7 @@
 // (modules/settings/ui/admin/modules-default.tsx).
 import { useState } from "react";
 import dynamic from "next/dynamic";
-import type { FeatureModule } from "@/modules/feature-modules/feature-modules";
+import type { FeatureModule } from "@/modules/instance/feature-modules";
 import { resolveLevels } from "@/modules/feature-modules/feature-levels";
 import { saveFeatureModules, useFeatureModules } from "@/modules/feature-modules/feature-modules-client";
 import { useT } from "@/modules/i18n/ui/i18n";

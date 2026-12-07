@@ -7,7 +7,7 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-accounts-")
 process.env.APP_URL = "https://flowplan.test";
 const { one, all, run } = await import("../modules/platform/db");
 const { register, passwordLogin, verifyEmail, resendVerification, AccountExists } = await import("../modules/auth/local-auth");
-const { saveInstanceSettings, instanceSettings } = await import("../modules/admin/instance-settings");
+const { saveInstanceSettings, instanceSettings } = await import("../modules/instance/instance-settings");
 const { command } = await import("../modules/api/api");
 const { deletionPlan, ownDeletionPlan, deleteOwnAccount } = await import("../modules/auth/account-deletion");
 

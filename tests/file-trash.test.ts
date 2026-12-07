@@ -55,7 +55,7 @@ const { readableFileIds } = await import("../modules/files/image-placeholders");
 const { processSearchIndex } = await import("../modules/search/search-index");
 const { pageFiles } = await import("../modules/document-model/page-covers");
 const { hiddenFileIds } = await import("../modules/databases/row-files");
-const { saveInstanceSettings } = await import("../modules/admin/instance-settings");
+const { saveInstanceSettings } = await import("../modules/instance/instance-settings");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();

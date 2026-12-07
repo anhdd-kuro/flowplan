@@ -22,7 +22,7 @@ const pkgs = await import("../modules/marketplace/marketplace-package");
 const cfg = await import("../modules/marketplace/marketplace-config");
 const hand = await import("../modules/marketplace/marketplace-handover");
 const fonts = await import("../modules/appearance/workspace-fonts");
-const { saveInstanceSettings } = await import("../modules/admin/instance-settings");
+const { saveInstanceSettings } = await import("../modules/instance/instance-settings");
 const { saveWorkspaceLinkRules, workspaceLinkRules } = await import("../modules/editor-kit/auto-link-rules");
 const { saveBoardTemplate, listBoardTemplates } = await import("../modules/whiteboards/whiteboard-user-templates");
 

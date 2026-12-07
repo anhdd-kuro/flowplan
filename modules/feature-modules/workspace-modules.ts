@@ -29,9 +29,9 @@
 import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
 import { audit, one, run, sql } from "@/modules/platform/db";
-import { FEATURE_MODULES, OPT_IN_MODULES, hiddenModulesOf, type FeatureModule } from "./feature-modules";
+import { FEATURE_MODULES, OPT_IN_MODULES, hiddenModulesOf, type FeatureModule } from "@/modules/instance/feature-modules";
 import { applyListDelta } from "@/modules/shared/list-delta";
-import { hiddenModulesSchema } from "./feature-modules-schema";
+import { hiddenModulesSchema } from "@/modules/instance/feature-modules-schema";
 import { withDependents } from "./feature-blocks";
 import { modulesOff, modulesOffChange, moduleOffError } from "./instance-modules";
 import { requireMember } from "@/modules/workspaces/permissions";

@@ -147,7 +147,7 @@ test("previews before deleting or merging an account change nothing", async () =
 // "Neuigkeiten nach Updates" per person (#223): an admin sets the level or
 // the instance's default (null) where the person's own setting lives.
 test("an admin sets a person's what's-new level, the person sees and changes it", async () => {
-  const { saveInstanceSettings } = await import("../modules/admin/instance-settings");
+  const { saveInstanceSettings } = await import("../modules/instance/instance-settings");
   const { bootstrap } = await import("../modules/api/api");
   const target = await account("Notes");
   const wid = await createWorkspace(target.identity.id, "Neuigkeiten");

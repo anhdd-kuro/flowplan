@@ -14,7 +14,7 @@ const { createWorkspace } = await import("../modules/workspaces/seed");
 const { command } = await import("../modules/api/api");
 const auth = await import("../modules/auth/local-auth");
 const links = await import("../modules/workspaces/invite-links");
-const { saveInstanceSettings, instanceSettings } = await import("../modules/admin/instance-settings");
+const { saveInstanceSettings, instanceSettings } = await import("../modules/instance/instance-settings");
 const { securityWritesSettled } = await import("../modules/auth/security-events");
 const { englishMessage } = await import("../modules/i18n/i18n-errors");
 

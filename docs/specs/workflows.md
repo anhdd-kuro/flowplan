@@ -1880,7 +1880,7 @@ App die Freigabeansicht; dort entscheidet die angemeldete Sitzung.
 ## 12. Grenzen und Einstellungen
 
 Feste Standards, änderbar per Umgebungsvariable und in der Administration
-(`modules/admin/instance-settings.ts`: gespeicherte Werte gehen vor, Variablen sind
+(`modules/instance/instance-settings.ts`: gespeicherte Werte gehen vor, Variablen sind
 die Standards; Admin-Abschnitt `limits` in `modules/settings-kit/settings-sections.ts`, neuer
 Anker `workflows`). Bearbeitende können je Workflow **niedrigere** Werte
 setzen, nie höhere.

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { FEATURE_BLOCKS, isFixedBlock, withDependents, type BlockId } from "../feature-blocks";
-import { FEATURE_MODULES, isFeatureModule, type FeatureModule } from "../feature-modules";
+import { FEATURE_MODULES, isFeatureModule, type FeatureModule } from "@/modules/instance/feature-modules";
 import { QUESTIONS, type QuestionId } from "./questions";
 
 // The setup link (#839, epic #835): a proposal of the feature assistant –
@@ -24,7 +24,7 @@ import { QUESTIONS, type QuestionId } from "./questions";
 //                               (instance setting modulesOff), or
 //             "default-hidden"  hidden for new accounts only, everyone can
 //                               show them again (modulesDefault);
-//   off       the switchable block ids (modules/feature-modules/feature-modules.ts) switched
+//   off       the switchable block ids (modules/instance/feature-modules.ts) switched
 //             off at that level; the blocks that need one of them go along
 //             (modules/feature-modules/feature-blocks.ts withDependents) when it is applied;
 //   settings  protective settings: allowSignup (boolean), publicMinAgeDays

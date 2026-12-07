@@ -1,5 +1,5 @@
 import type { PageKind, View } from "@/modules/shared/types";
-import type { HomeWidgetKind } from "@/modules/home/home-layout-schema";
+import type { HomeWidgetKind } from "@/modules/shared/home-widget-kinds";
 
 // Features a person can switch off for a calmer interface (#378, Settings →
 // Darstellung & Sprache → Funktionen). Off only takes away the ways to
@@ -63,7 +63,7 @@ export const OPT_IN_MODULES: readonly FeatureModule[] = ["chat", "calls", "sched
 const known = new Set<string>(FEATURE_MODULES);
 export const isFeatureModule = (value: unknown): value is FeatureModule => typeof value === "string" && known.has(value);
 
-// What the server accepts: modules/feature-modules/feature-modules-schema.ts.
+// What the server accepts: modules/instance/feature-modules-schema.ts.
 
 // A stored or sent value read leniently: a JSON string or an array; unknown
 // entries (a feature a later version dropped) are left out, the order is

@@ -3,7 +3,7 @@ import { randomUUID, randomBytes, createHash } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { join } from "node:path";
 import { FEATURE_BLOCKS } from "../../modules/feature-modules/feature-blocks";
-import { FEATURE_MODULES, OPT_IN_MODULES } from "../../modules/feature-modules/feature-modules";
+import { FEATURE_MODULES, OPT_IN_MODULES } from "../../modules/instance/feature-modules";
 
 // #836: the building blocks as cards (Settings → Funktionen), the workspace's
 // switches (Settings → Arbeitsbereich → Funktionen) and the hint on a page of

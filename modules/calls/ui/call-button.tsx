@@ -2,12 +2,12 @@
 // The call of a page in its header (#952): "Anruf starten" for those who
 // may start one, "Anruf läuft · 3 – Beitreten" for everyone who opens the
 // page while one runs, "Im Anruf" while this tab is in it. Only when the
-// feature "calls" is on (moduleShownIn, modules/feature-modules/feature-modules.ts) – a workspace
+// feature "calls" is on (moduleShownIn, modules/instance/feature-modules.ts) – a workspace
 // has it once its owners switched it on. The live signal's "calls" part
 // (modules/ui/ui/use-workspace-signals.ts) tells when to ask again.
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { PhoneCall } from "@phosphor-icons/react";
-import { moduleShownIn } from "@/modules/feature-modules/feature-modules";
+import { moduleShownIn } from "@/modules/instance/feature-modules";
 import { useHiddenModules } from "@/modules/feature-modules/feature-modules-client";
 import type { CallState } from "@/modules/calls/store";
 import { api } from "@/modules/ui/ui/ui";

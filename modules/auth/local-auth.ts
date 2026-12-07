@@ -26,7 +26,7 @@ import { acceptInvites, currentUser, acceptPendingInvites, adminGroup, hash, inv
 import { appUrl } from "@/modules/platform/app-url";
 import { HttpError } from "@/modules/platform/http-error";
 import { acceptInviteLink, inviteLinkOpensSignup, inviteLinkPreview } from "@/modules/workspaces/invite-links";
-import { instanceSettings } from "@/modules/admin/instance-settings";
+import { instanceSettings } from "@/modules/instance/instance-settings";
 import { loopbackHost, plainHttpInstance } from "@/modules/platform/instance-https";
 import { mailConfig, queueLinkMail } from "@/modules/notifications/mail";
 import type { User } from "@/modules/shared/types";

@@ -8,7 +8,7 @@
 // when to ask again (modules/ui/ui/use-workspace-signals.ts).
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { PhoneCall, X } from "@phosphor-icons/react";
-import { moduleShownIn } from "@/modules/feature-modules/feature-modules";
+import { moduleShownIn } from "@/modules/instance/feature-modules";
 import { useHiddenModules } from "@/modules/feature-modules/feature-modules-client";
 import type { CallState } from "@/modules/calls/store";
 import { useT } from "@/modules/i18n/ui/i18n";
