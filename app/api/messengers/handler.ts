@@ -7,7 +7,8 @@
 import { readTextLimited } from "@/modules/platform/request-body";
 import { serverError } from "@/modules/platform/request-context";
 import { z } from "zod";
-import { checkOrigin, HttpError, requireUser } from "@/modules/auth/auth";
+import { checkOrigin, requireUser } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { withRequestLocale } from "@/modules/i18n/content-locale";
 import {
   connectMessenger,

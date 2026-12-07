@@ -5,7 +5,8 @@
 import { readTextLimited } from "@/modules/platform/request-body";
 import { serverError } from "@/modules/platform/request-context";
 import { z } from "zod";
-import { HttpError, refuseWhileReadOnly } from "@/modules/auth/auth";
+import { refuseWhileReadOnly } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { clipInputError, clipperCors, clipperTargets, clipperUser, saveClip } from "@/modules/capture/clipper";
 import { localeOfRequest, withRequestLocale } from "@/modules/i18n/content-locale";
 import { localizedMessage } from "@/modules/i18n/i18n-errors";

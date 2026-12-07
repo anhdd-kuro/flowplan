@@ -7,7 +7,7 @@
 // 300 pages has some 10,000 paragraphs): 50,000 elements – paragraphs,
 // headings, list items, table cells, images, links, emphasis … – and 4 MB of
 // HTML.
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 
 export const MAX_DOCUMENT_ELEMENTS = 50_000;
 export const MAX_DOCUMENT_HTML = 4_000_000;

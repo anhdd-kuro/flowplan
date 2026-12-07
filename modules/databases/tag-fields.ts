@@ -18,7 +18,7 @@
 // - End-to-end encrypted spaces have no tags: the option is refused there.
 import { all, one, run, nowText } from "@/modules/platform/db";
 import { db } from "@/modules/platform/db-driver";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import { isGuest, pageRole } from "@/modules/workspaces/permissions";
 import { lockedPageIds } from "@/modules/page-locks/page-locks";

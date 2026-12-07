@@ -25,7 +25,7 @@ const { sheetRecords, sheetDatabase, trimSheet } = await import("../modules/impo
 const { uploadedSheetToDatabase } = await import("../modules/import-export/sheet-database");
 const { csvImporter, parseCsvFile } = await import("../modules/databases/database-csv");
 const { applyMapping, chooseTarget, mappingNeeded, proposeMapping } = await import("../modules/databases/import-mapping");
-const { HttpError } = await import("../modules/auth/auth");
+const { HttpError } = await import("../modules/platform/http-error");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();

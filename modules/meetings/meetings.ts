@@ -51,7 +51,7 @@ import * as Y from "yjs";
 import { yDocToProsemirrorJSON } from "y-prosemirror";
 import { z } from "zod";
 import { all, audit, id as newId, lockFor, one, onTransactionRollback, run, transaction } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { requireModuleIn } from "@/modules/feature-modules/workspace-modules";
 import { requireMember, requirePage } from "@/modules/workspaces/permissions";
 import { ensureRowDocument, requireRow } from "@/modules/databases/row-documents";

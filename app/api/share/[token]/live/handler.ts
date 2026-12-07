@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { watchPrefix } from "@/modules/documents/document-live";
 import { onShutdown } from "@/modules/platform/cluster/runtime";
 import { shareAccess } from "@/modules/publishing/share-presence";

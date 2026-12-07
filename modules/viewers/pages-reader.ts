@@ -33,7 +33,7 @@
 // - The answer holds at most OFFICE_LIMITS' blocks, characters and
 //   pictures (`truncated` beyond).
 import { fromBuffer, type Entry } from "yauzl";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { ct } from "@/modules/i18n/content-locale";
 import { OFFICE_LIMITS, type OfficeBlock } from "./office-files";
 

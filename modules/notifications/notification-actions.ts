@@ -17,7 +17,7 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { Temporal } from "@js-temporal/polyfill";
 import { all, one, run } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { allow } from "@/modules/platform/action-limits";
 import { command } from "@/modules/platform/api";
 import { ct } from "@/modules/i18n/content-locale";

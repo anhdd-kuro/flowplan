@@ -51,7 +51,7 @@
 // off and a change of recipients are warnings). Times are UTC milliseconds.
 import { z } from "zod";
 import { all, audit, id, lockFor, nowText, one, run, transaction } from "@/modules/platform/db";
-import { HttpError } from "./auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { allow } from "@/modules/platform/action-limits";
 import { instanceSettings } from "@/modules/admin/instance-settings";
 import { signValue, validSignature } from "@/modules/platform/secret-box";

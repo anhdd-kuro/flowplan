@@ -10,7 +10,7 @@
 // under a rate key of the workflow, not the person's hourly AI limit.
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { one, run, transaction } from "@/modules/platform/db";
 import { allow } from "@/modules/platform/action-limits";
 import { aiMayRead, AI_BLOCKED_MESSAGE } from "@/modules/ai/access";

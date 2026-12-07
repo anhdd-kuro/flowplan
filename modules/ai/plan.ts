@@ -27,7 +27,7 @@
 import { z } from "zod";
 import { EditorState } from "@tiptap/pm/state";
 import type { Node as PMNode } from "@tiptap/pm/model";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { audit, one } from "@/modules/platform/db";
 import { command, database } from "@/modules/platform/api";
 import { requireMember, requirePage, spaceRole } from "@/modules/workspaces/permissions";

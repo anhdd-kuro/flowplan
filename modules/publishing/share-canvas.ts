@@ -28,7 +28,7 @@ import { createHash } from "node:crypto";
 import * as Y from "yjs";
 import { z } from "zod";
 import { all, one, run, id, nowText, transaction, audit, lockFor, sql } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { publicFile, publicPage } from "./publication";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import { liveKey, loadLive, saveLive } from "./shared-live";

@@ -19,7 +19,7 @@
 // - Link previews are what GET /api/embed found for a link of the comment
 //   (modules/documents/oembed.ts, SSRF-safe) while it was written; only links the comment
 //   contains keep theirs.
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { all, audit, nowText, one, run } from "@/modules/platform/db";
 import { pageRole } from "@/modules/workspaces/permissions";
 import { journalLocked } from "@/modules/page-locks/page-locks";

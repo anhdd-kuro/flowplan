@@ -38,7 +38,7 @@
 // publicDailyLimit in the instance settings. No add-on mode.
 import { z } from "zod";
 import { all, audit, lockFor, one, run } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { instanceSettings, type InstanceSettings } from "./instance-settings";
 import type { Identity } from "@/modules/shared/types";
 import { mapAsync } from "@/modules/shared/each-async";

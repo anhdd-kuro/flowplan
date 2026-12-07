@@ -28,7 +28,7 @@ import { EXPO_ENDPOINT, RELAY_ENDPOINT } from "./push";
 import { dataDir, pushDeliveries, type PushDeliveries } from "@/modules/admin/metrics";
 import { allow } from "@/modules/platform/action-limits";
 import { requireOpsAdmin } from "@/modules/admin/admin-ops";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { ct } from "@/modules/i18n/content-locale";
 import type { Identity } from "@/modules/shared/types";
 

@@ -31,7 +31,7 @@ import { dirname, resolve } from "node:path";
 import git, { type HttpClient } from "isomorphic-git";
 import { z } from "zod";
 import { all, audit, one, run } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { isGuest, memberRole } from "@/modules/workspaces/permissions";
 import { pinnedLookup, privateAddress } from "@/modules/platform/safe-fetch";
 import { openSecret, sealSecret } from "@/modules/platform/secret-box";

@@ -8,7 +8,7 @@
 // createFileField.
 import { readFileSync, statSync } from "node:fs";
 import { z } from "zod";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { claimFileId } from "@/modules/offline/client-ids";
 import { id, transaction } from "@/modules/platform/db";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";

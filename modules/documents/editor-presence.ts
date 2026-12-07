@@ -1,5 +1,5 @@
 import { all, one, run, id } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { requirePage, pageRole } from "@/modules/workspaces/permissions";
 import {
   cursorRequestSchema,

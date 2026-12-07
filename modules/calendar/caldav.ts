@@ -13,7 +13,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { Temporal } from "@js-temporal/polyfill";
 import { all, id, one, run, transaction, nowText } from "@/modules/platform/db";
 import { readOnlyRefusal } from "@/modules/admin/instance-read-only";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { moduleOff } from "@/modules/feature-modules/instance-modules";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
 import { journalLocked } from "@/modules/page-locks/page-locks";

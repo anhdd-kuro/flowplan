@@ -20,7 +20,7 @@
 // Read on every use (modules/admin/instance-settings.ts reads the database each
 // time), so in cluster mode every instance follows at once and background
 // jobs check it on each run.
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { FIELD_MODULE, PAGE_KIND_MODULE, VIEW_MODULE, type FeatureModule } from "./feature-modules";
 import { instanceSettings } from "@/modules/admin/instance-settings";
 import { withDependents } from "./feature-blocks";

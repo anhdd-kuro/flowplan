@@ -334,7 +334,8 @@ import { restoreVersionSettings } from "@/modules/databases/database-version-set
 import { securityEvent } from "@/modules/auth/security-events";
 import { noteDangerousHtml } from "@/modules/auth/security-events";
 import { deleteGroup, groupUsage, renameGroup, spaceAccess } from "@/modules/workspaces/workspace-groups";
-import { HttpError, acceptInvite, acceptPendingInvites, inviteToken, type Invite } from "@/modules/auth/auth";
+import { acceptInvite, acceptPendingInvites, inviteToken, type Invite } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { chosenInviteGroups } from "@/modules/workspaces/invite-groups";
 import { createInviteLink, revokeInviteLink } from "@/modules/workspaces/invite-links";
 import { documentRevision } from "@/modules/documents/document-revision";

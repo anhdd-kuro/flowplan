@@ -1,7 +1,7 @@
 // Server side of aliases (modules/documents/aliases.ts): the checks of the API and the
 // command "page.aliases".
 import { z } from "zod";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { run } from "@/modules/platform/db";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { aliasList, fold, MAX_ALIAS_LENGTH, MAX_ALIASES, storedAliases } from "./aliases";

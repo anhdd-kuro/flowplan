@@ -145,7 +145,8 @@ test("the level onboarding suggests, and stored values", () => {
 // ---- stored per person ----
 const { id, one, run } = await import("../modules/platform/db");
 const { command, bootstrap } = await import("../modules/platform/api");
-const { identityFromToken, HttpError } = await import("../modules/auth/auth");
+const { identityFromToken } = await import("../modules/auth/auth");
+const { HttpError } = await import("../modules/platform/http-error");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { saveInstanceSettings, instanceSettings } = await import("../modules/admin/instance-settings");
 const { runDataSteps, SETTINGS_LEVEL_STEP } = await import("../modules/platform/data-steps");

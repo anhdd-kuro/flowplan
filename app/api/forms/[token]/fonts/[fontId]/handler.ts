@@ -2,7 +2,8 @@
 // modules/appearance/workspace-fonts.ts): only that workspace's faces, and only to whoever
 // may open the form (internal forms: members of the workspace).
 import { serverError } from "@/modules/platform/request-context";
-import { activeUserFromRequest, HttpError } from "@/modules/auth/auth";
+import { activeUserFromRequest } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { getForm } from "@/modules/forms/forms";
 import { fontResponse, workspaceFontFile } from "@/modules/appearance/workspace-fonts";
 export const dynamic = "force-dynamic";

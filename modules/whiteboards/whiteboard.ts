@@ -1,7 +1,7 @@
 import * as Y from "yjs";
 import { z } from "zod";
 import { all, id, one, run, nowText, sql } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
 import { retitleMentions, summaryHtml } from "./whiteboard-richtext";
 import { NOTIFICATION_FIELDS, NOTIFICATION_FIELD_VALUES, notificationFields } from "@/modules/notifications/notification-fields";

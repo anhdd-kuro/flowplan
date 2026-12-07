@@ -12,7 +12,7 @@ import { z } from "zod";
 import { all, id, one, run } from "@/modules/platform/db";
 import { htmlState } from "@/modules/documents/document-server";
 import { rewriteDocument } from "@/modules/documents/document-rewrite";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { pageRole, requirePage, workspaceRoles } from "@/modules/workspaces/permissions";
 import { ensureRowDocument, requireRow } from "@/modules/databases/row-documents";
 import { journalLocked } from "@/modules/page-locks/page-locks";

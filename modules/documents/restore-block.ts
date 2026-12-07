@@ -9,7 +9,7 @@ import { Node as PMNode } from "@tiptap/pm/model";
 import { Transform } from "@tiptap/pm/transform";
 import { yDocToProsemirrorJSON } from "y-prosemirror";
 import { one } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { requireRow } from "@/modules/databases/row-documents";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";

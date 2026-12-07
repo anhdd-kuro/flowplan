@@ -16,7 +16,7 @@
 import { safeFetch } from "@/modules/platform/safe-fetch";
 import { storeUpload } from "@/modules/files/page-upload";
 import { id } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { requirePlaintext } from "@/modules/auth/e2ee-server";

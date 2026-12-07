@@ -9,7 +9,7 @@ import { closeSync, createReadStream, createWriteStream, fstatSync, openSync, re
 import { Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { constants as zlibConstants, crc32, createInflateRaw, inflateRawSync } from "node:zlib";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 
 // Where an entry lies: its local header, sizes, method (0 stored,
 // 8 deflated) and CRC-32, as the central directory states them.

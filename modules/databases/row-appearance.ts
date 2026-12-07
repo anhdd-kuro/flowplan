@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { run, nowText } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { coverSchema, pageIconSchema } from "@/modules/documents/page-appearance";
 import { validateCover, validateIcon } from "@/modules/documents/page-covers";
 import { requireRow } from "./row-documents";

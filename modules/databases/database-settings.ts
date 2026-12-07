@@ -1,7 +1,7 @@
 // Stored settings of a database (modules/databases/database-settings-schema.ts).
 import { z } from "zod";
 import { one, run } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { settingsSchema, type Automation, type DatabaseSettings, type TaskAction } from "./database-settings-schema";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { validZone } from "@/modules/shared/date-values";

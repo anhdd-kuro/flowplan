@@ -9,7 +9,8 @@
 // counts here either; passkeys and codes do.
 import { z } from "zod";
 import { one } from "@/modules/platform/db";
-import { HttpError, hash } from "./auth";
+import { hash } from "./auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { addressKey } from "@/modules/platform/client-address";
 import { checkAttempt, passkeyConfirm, verifyPassword } from "./local-auth";
 import { verifyLdapPassword } from "./ldap-auth";

@@ -8,7 +8,7 @@
 import { storedDescendants } from "@/modules/workspaces/subspaces";
 import { z } from "zod";
 import { all, audit, lockFor, one, run, inSavepoint, lockMembership } from "@/modules/platform/db";
-import { HttpError } from "./auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { ADMINS_LOCK, localLoginEnabled } from "./local-auth";
 import { ssoOnlyAccount } from "./identities";
 import { keepSpaceTemplates, purgePages, purgeWorkspace } from "@/modules/workspaces/workspace-lifecycle";

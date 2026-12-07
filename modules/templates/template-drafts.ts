@@ -26,7 +26,7 @@
 // template earlier are never changed.
 import { z } from "zod";
 import { all, audit, daysAgoText, one, run, transaction } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { requireMember, requirePage } from "@/modules/workspaces/permissions";
 import { createPage } from "@/modules/workspaces/seed";
 import { requirePlaintextSpace } from "@/modules/auth/e2ee-server";

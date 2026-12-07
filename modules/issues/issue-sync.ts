@@ -31,7 +31,8 @@ import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypt
 import { isIP } from "node:net";
 import { z } from "zod";
 import { all, audit, id, one, run, transaction, nowText, lockFor } from "@/modules/platform/db";
-import { appUrl, HttpError } from "@/modules/auth/auth";
+import { appUrl } from "@/modules/platform/app-url";
+import { HttpError } from "@/modules/platform/http-error";
 import { isGuest, memberRole, pageRole, requirePage } from "@/modules/workspaces/permissions";
 import { hiddenRowIds } from "@/modules/databases/row-access";
 import { journalLocked, pageLock, requireUnlocked } from "@/modules/page-locks/page-locks";

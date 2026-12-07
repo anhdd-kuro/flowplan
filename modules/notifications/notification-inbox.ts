@@ -3,7 +3,7 @@
 // of unread ones for the badges, and the command for several at once.
 import { z } from "zod";
 import { all, nowText, one, run } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { LOCKED_NOTICE, lockedNotification } from "@/modules/page-locks/page-locks";
 import { mapAsync } from "@/modules/shared/each-async";
 import type { Bootstrap, Identity } from "@/modules/shared/types";

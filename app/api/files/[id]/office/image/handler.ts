@@ -6,7 +6,8 @@
 import { serverError } from "@/modules/platform/request-context";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { HttpError, requireUser } from "@/modules/auth/auth";
+import { requireUser } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { withRequestLocale } from "@/modules/i18n/content-locale";
 import { readableFile } from "@/modules/files/file-access";
 import { officeImageResponse } from "@/modules/viewers/office-preview";

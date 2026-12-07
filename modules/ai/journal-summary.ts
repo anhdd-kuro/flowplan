@@ -12,7 +12,7 @@
 // saves the answer as a page only when asked (modules/journal/journal-summary.ts).
 import { z } from "zod";
 import { all } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { dayEntry, journalReview } from "@/modules/journal/journal-extras";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";

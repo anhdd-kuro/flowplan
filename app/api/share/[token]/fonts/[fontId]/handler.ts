@@ -4,7 +4,7 @@
 import { serverError } from "@/modules/platform/request-context";
 import { publicTree } from "@/modules/publishing/publication";
 import { recordScope } from "@/modules/publishing/record-share";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { withShareRequest } from "@/modules/publishing/share-access";
 import { fontResponse, workspaceFontFile } from "@/modules/appearance/workspace-fonts";
 export const dynamic = "force-dynamic";

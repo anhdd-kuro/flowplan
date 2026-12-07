@@ -13,7 +13,7 @@ import { pageTaggedEvent } from "@/modules/workflows/hooks";
 // encrypted spaces carry neither tags nor values (the server would read
 // them): the commands are refused there (modules/auth/e2ee-server.ts).
 import { z } from "zod";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { all, audit, id, one, run, nowText, lockFor } from "@/modules/platform/db";
 import { db, uniqueViolation, type Dialect } from "@/modules/platform/db-driver";
 import { auditAsync } from "@/modules/platform/audit";

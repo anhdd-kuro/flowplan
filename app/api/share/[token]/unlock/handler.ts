@@ -1,6 +1,7 @@
 import { readJsonLimited } from "@/modules/platform/request-body";
 import { NextResponse } from "next/server";
-import { checkOrigin, HttpError } from "@/modules/auth/auth";
+import { checkOrigin } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { clientAddress } from "@/modules/platform/client-address";
 import { unlockCookies, unlockShare } from "@/modules/publishing/share-access";
 export const runtime = "nodejs";

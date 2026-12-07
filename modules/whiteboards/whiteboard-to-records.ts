@@ -11,7 +11,7 @@
 // use it; values are checked like every edit (validateCellPatch: field
 // permissions, options, members). At most WB_AI_LIMITS.batch records per
 // command; the browser sends larger selections in batches.
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { one } from "@/modules/platform/db";
 import { command, database } from "@/modules/platform/api";
 import { requirePage } from "@/modules/workspaces/permissions";

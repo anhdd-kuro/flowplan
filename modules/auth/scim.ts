@@ -39,7 +39,7 @@
 //   manage what existing accounts get, not who has one).
 import { createHash, randomBytes } from "node:crypto";
 import { all, audit, id, lockFor, one, run, transaction } from "@/modules/platform/db";
-import { appUrl } from "./auth";
+import { appUrl } from "@/modules/platform/app-url";
 import { readOnlyRefusal } from "@/modules/admin/instance-read-only";
 import { lastAdmin, setUserDisabled } from "./account-deletion";
 import { reapplySsoUser } from "./sso-mappings";

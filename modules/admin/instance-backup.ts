@@ -16,7 +16,7 @@ import { DatabaseSync } from "node:sqlite";
 import { open as openZip, type Entry } from "yauzl";
 import { ZipFile } from "yazl";
 import { SCHEMA_VERSION, id, run, sql } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { ForeignObjectsError, dumpSummary } from "./pg-backup";
 import { localCacheMode, localUploadNames, openUploadStream } from "@/modules/files/storage";
 

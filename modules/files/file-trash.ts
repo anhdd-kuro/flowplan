@@ -16,7 +16,7 @@
 import { z } from "zod";
 import { all, audit, nowText, one, run, transaction } from "@/modules/platform/db";
 import { removeEntry } from "@/modules/search/search-store";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { pageRole, requireMember } from "@/modules/workspaces/permissions";
 import { journalLocked, lockedPageIds } from "@/modules/page-locks/page-locks";
 import { hiddenFileIds, hiddenRowFileIds } from "@/modules/databases/row-files";

@@ -5,7 +5,8 @@
 // the token API.
 import { NextResponse } from "next/server";
 import { serverError } from "@/modules/platform/request-context";
-import { activeUserFromRequest, HttpError } from "@/modules/auth/auth";
+import { activeUserFromRequest } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { withRequestLocale } from "@/modules/i18n/content-locale";
 import { getForm } from "@/modules/forms/forms";
 import { issueChallenge, protectedForm } from "@/modules/forms/form-protection";

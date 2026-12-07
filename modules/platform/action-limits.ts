@@ -17,7 +17,7 @@
 // the same, with the supervisor (scripts/processes.mjs) keeping the shared
 // window instead of Redis: across N processes a key gets at most its limit
 // plus about one action per process in flight.
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { clusterMode, instanceId, redisPrefix } from "./cluster/config";
 import { onBus, publish, redis } from "./cluster/bus";
 import { callIpc, multiProcess } from "./cluster/processes";

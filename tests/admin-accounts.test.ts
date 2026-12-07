@@ -16,7 +16,8 @@ delete process.env.SMTP_HOST;
 delete process.env.OIDC_ISSUER;
 const { id, one, run } = await import("../modules/platform/db");
 const { command } = await import("../modules/platform/api");
-const { identityFromToken, HttpError } = await import("../modules/auth/auth");
+const { identityFromToken } = await import("../modules/auth/auth");
+const { HttpError } = await import("../modules/platform/http-error");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { hashPassword, passwordLogin, resetPassword } = await import("../modules/auth/local-auth");
 

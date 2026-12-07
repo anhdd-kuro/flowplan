@@ -25,7 +25,8 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { createHash, randomUUID } from "node:crypto";
 import { one, run } from "./db";
-import { cookieName, HttpError } from "@/modules/auth/auth";
+import { cookieName } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { localeOfRequest } from "@/modules/i18n/content-locale";
 import { localizedMessage } from "@/modules/i18n/i18n-errors";
 import {

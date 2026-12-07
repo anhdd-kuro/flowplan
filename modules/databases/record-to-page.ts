@@ -12,7 +12,7 @@ import { resolve } from "node:path";
 import { Fragment, Node as PMNode } from "@tiptap/pm/model";
 import { all, id, one, onTransactionRollback, run, nowText, sql, updateIgnoringConflicts } from "@/modules/platform/db";
 import { SPACE_ORDER } from "@/modules/workspaces/space-order";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { quotaCheckpoint } from "@/modules/admin/instance-ops";
 import { pageRole, requireMember, requirePage, spaceRole } from "@/modules/workspaces/permissions";
 import { lockedPageIds, requireUnlocked } from "@/modules/page-locks/page-locks";

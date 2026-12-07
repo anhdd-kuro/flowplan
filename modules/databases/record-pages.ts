@@ -18,7 +18,7 @@
 // Duplicating a record copies the record alone (as before): its sub-pages
 // can be big trees of their own and are duplicated as pages when wanted.
 import { all, one, run } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { requireRow } from "./row-documents";
 import { rowRole } from "./row-access";
 import { cellText } from "./cell-text";

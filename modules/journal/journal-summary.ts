@@ -13,7 +13,7 @@ import { yDocToProsemirrorJSON } from "y-prosemirror";
 import { z } from "zod";
 import { one, run } from "@/modules/platform/db";
 import { documentSchema } from "@/modules/documents/document-schema";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { pageRole } from "@/modules/workspaces/permissions";
 import { createPage } from "@/modules/workspaces/seed";
 import { cleanHtml, escaped, htmlState } from "@/modules/documents/document-server";

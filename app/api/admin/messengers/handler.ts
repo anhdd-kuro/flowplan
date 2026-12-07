@@ -4,7 +4,8 @@
 // tokens never. The answer carries "…abcd" of the bot token, never the token.
 import { serverError } from "@/modules/platform/request-context";
 import { z } from "zod";
-import { checkOrigin, HttpError, requireUser } from "@/modules/auth/auth";
+import { checkOrigin, requireUser } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { withRequestLocale } from "@/modules/i18n/content-locale";
 import { requireOpsAdmin } from "@/modules/admin/admin-ops";
 import { messengerAdminStatusFresh, removeMessengerBot, saveMessengerAdmin, saveMessengerBot } from "@/modules/notifications/messengers";

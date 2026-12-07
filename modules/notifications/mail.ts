@@ -7,7 +7,7 @@ import { certificateProblem, hostnameProblem, tlsIdentity, tlsServername, tlsVer
 // Without SMTP_HOST nothing is queued or sent.
 import nodemailer, { type Transporter } from "nodemailer";
 import { all, id, one, run, transaction, nowText } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { instanceSettings } from "@/modules/admin/instance-settings";
 import { contentLocale, ct } from "@/modules/i18n/content-locale";
 import { translate, type Locale } from "@/modules/i18n/i18n";

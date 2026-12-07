@@ -1,6 +1,6 @@
 import { limitedRequest, readFormData, readTextLimited } from "@/modules/platform/request-body";
 import { NextResponse } from "next/server";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { withDevice } from "@/modules/mobile/mobile-device-route";
 import { limitWidgets, widgetKinds, widgetOptions, widgetsData, type WidgetKind } from "@/modules/mobile/mobile-widgets";
 import { SHARE_MAX_FILES, widgetAction, type UploadFile } from "@/modules/mobile/mobile-widget-actions";

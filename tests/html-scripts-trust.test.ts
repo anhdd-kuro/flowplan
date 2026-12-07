@@ -20,7 +20,7 @@ const { readableFile } = await import("../modules/files/file-access");
 const { htmlPreviewResponse, HTML_PREVIEW_REMEMBERED_HEADER } = await import("../modules/viewers/html-preview");
 const { htmlScriptsRemembered, htmlScriptsList, htmlScriptsEntries, HTML_SCRIPTS_MAX } = await import("../modules/viewers/html-scripts-trust");
 const { commandActionNames } = await import("../modules/platform/openapi");
-const { HttpError } = await import("../modules/auth/auth");
+const { HttpError } = await import("../modules/platform/http-error");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();

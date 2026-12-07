@@ -16,7 +16,7 @@ import { copyFileSync, existsSync, mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { z } from "zod";
 import { all, id, one, run, nowText, lockFor } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { assertRowAccess } from "./row-access";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";

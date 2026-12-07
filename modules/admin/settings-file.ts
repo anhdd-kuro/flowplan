@@ -54,7 +54,7 @@
 // admin.settingsImport); API tokens never (modules/platform/api.ts refuses admin.*).
 import { z } from "zod";
 import { all, audit, run, transaction } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { requireAdmin } from "@/modules/workspaces/permissions";
 import type { Identity } from "@/modules/shared/types";
 import { instanceSettings, instanceSettingsSchema, saveInstanceSettings, type InstanceSettings } from "./instance-settings";

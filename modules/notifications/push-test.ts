@@ -16,7 +16,8 @@
 // push address. Administrators also get a line of diagnostics.
 import { randomUUID } from "node:crypto";
 import { all, one, run } from "@/modules/platform/db";
-import { adminGroup, HttpError } from "@/modules/auth/auth";
+import { adminGroup } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { allow } from "@/modules/platform/action-limits";
 import { ct } from "@/modules/i18n/content-locale";
 import { deviceName } from "@/modules/auth/my-sessions";

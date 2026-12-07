@@ -8,7 +8,8 @@
 import { serverError } from "@/modules/platform/request-context";
 import { NextResponse } from "next/server";
 import { ZodError } from "zod";
-import { HttpError, refuseWhileReadOnly } from "@/modules/auth/auth";
+import { refuseWhileReadOnly } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { withContentLocale } from "@/modules/i18n/content-locale";
 import { localizedMessage } from "@/modules/i18n/i18n-errors";
 import { pickLocale, type Locale } from "@/modules/i18n/i18n";

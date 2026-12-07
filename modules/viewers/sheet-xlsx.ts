@@ -13,7 +13,7 @@
 // cut; any other part over its cap refuses the preview.
 import { posix } from "node:path";
 import { fromBuffer, type Entry } from "yauzl";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { ct } from "@/modules/i18n/content-locale";
 import { decode } from "./office-text";
 import { SHEET_MAX_COLUMNS, SHEET_MAX_ROWS, columnIndex } from "./sheet-files";

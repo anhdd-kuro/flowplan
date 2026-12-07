@@ -1,6 +1,6 @@
 import { all, inTransaction, one } from "@/modules/platform/db";
 import { cacheVersion, VersionedCache } from "@/modules/platform/cache-versions";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { inReadMemo, memoized, peekMemo } from "@/modules/platform/read-memo";
 import type { Identity, Page, Role, Space } from "@/modules/shared/types";
 const rank: Record<Role, number> = { viewer: 1, editor: 2, owner: 3 };

@@ -24,7 +24,7 @@
 // gone), `readonly`, `locked` (PIN not entered in this session),
 // `encrypted`. The row's `kind` says which of the two database_id names.
 import { z } from "zod";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { all, one, run } from "@/modules/platform/db";
 import { pageRole, requireMember } from "@/modules/workspaces/permissions";
 import { captureTargets, writable } from "@/modules/capture/capture";

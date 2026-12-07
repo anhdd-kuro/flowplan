@@ -9,7 +9,7 @@ import { assertFieldsWritable } from "@/modules/databases/field-access";
 import { mkdirSync, unlinkSync, writeFileSync } from "node:fs";
 import { posix, resolve } from "node:path";
 import { all, id, one, onTransactionRollback, run, transaction, nowText } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { readZip } from "./archive";

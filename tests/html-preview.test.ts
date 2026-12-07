@@ -20,7 +20,7 @@ const { readableFile } = await import("../modules/files/file-access");
 const { HTML_PREVIEW_CSP, htmlCharset, htmlPreviewResponse } = await import("../modules/viewers/html-preview");
 const { HTML_PREVIEW_LIMIT, htmlPreviewUrl, isHtmlName } = await import("../modules/viewers/html-files");
 const { htmlPreviewLimit, htmlPreviewScriptsAllowed, HTML_PREVIEW_SCRIPTS_CSP, HTML_PREVIEW_SCRIPTS_SANDBOX } = await import("../modules/viewers/html-preview");
-const { HttpError } = await import("../modules/auth/auth");
+const { HttpError } = await import("../modules/platform/http-error");
 const { contentSecurityPolicy } = await import("../proxy");
 
 async function user(name: string): Promise<Identity> {

@@ -29,7 +29,7 @@ const { canMakeDatabase, importSheetCells, sheetToDatabase, uploadedSheetToDatab
 const { sheetRecords } = await import("../modules/import-export/sheet-records");
 const files = await import("../modules/viewers/sheet-files");
 const { fileBlock } = await import("../modules/files/file-blocks");
-const { HttpError } = await import("../modules/auth/auth");
+const { HttpError } = await import("../modules/platform/http-error");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();

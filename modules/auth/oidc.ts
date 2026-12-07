@@ -1,5 +1,5 @@
 import * as oidc from "openid-client";
-import { HttpError } from "./auth";
+import { HttpError } from "@/modules/platform/http-error";
 export async function oidcConfig() {
   if (!process.env.OIDC_ISSUER || !process.env.OIDC_CLIENT_ID)
     throw new HttpError(503, "OIDC ist noch nicht konfiguriert.");

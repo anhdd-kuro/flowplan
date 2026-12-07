@@ -18,7 +18,7 @@
 import { closeSync, openSync, readFileSync, readSync, statSync } from "node:fs";
 import { posix } from "node:path";
 import { ARCHIVE_LIMIT, readZip, readZipFile } from "../archive";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { jobProgress } from "@/modules/platform/background-jobs";
 import { parseConfluence, isConfluence } from "./confluence";
 import { parseAffine, type AffineOptions } from "./affine";

@@ -25,7 +25,7 @@ import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 import { z } from "zod";
 import { all, id, lockFor, one, run, transaction } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { privateAddress, safeSend } from "@/modules/platform/safe-fetch";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
 import { rowRoleResolver } from "@/modules/databases/row-access";

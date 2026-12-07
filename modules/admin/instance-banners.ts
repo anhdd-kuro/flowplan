@@ -9,7 +9,8 @@
 import { z } from "zod";
 import { all, audit, id, one, run, sql } from "@/modules/platform/db";
 import { keepUntil } from "@/modules/platform/read-memo";
-import { adminUserIds, HttpError } from "@/modules/auth/auth";
+import { adminUserIds } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import type { Identity } from "@/modules/shared/types";
 
 export const BANNER_TONES = ["info", "promo", "success", "warning"] as const;

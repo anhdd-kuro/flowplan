@@ -26,7 +26,7 @@ const { workflowPost } = await import("../modules/workflows/rest");
 const { pauseMovedWorkflows } = await import("../modules/admin/instance-move-pull");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { bootstrap } = await import("../modules/platform/api");
-const { HttpError } = await import("../modules/auth/auth");
+const { HttpError } = await import("../modules/platform/http-error");
 const S = await import("./helpers/workflow-setup");
 const { act, get, owner, editor, viewer, guest, node, edge, chain, workflow, runsOf, stepsOf, makeDatabase, wid, space } = S;
 import type { Field, Identity } from "../modules/shared/types";

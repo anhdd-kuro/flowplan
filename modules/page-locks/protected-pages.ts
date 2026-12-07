@@ -21,7 +21,7 @@
 import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import { all, audit, id, lockFor, nowText, one, refuseKeeping, run } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { ct } from "@/modules/i18n/content-locale";
 import { failuresSince } from "@/modules/auth/local-auth";
 import { isGuest, memberRole, pageRole, spaceRole } from "@/modules/workspaces/permissions";

@@ -22,7 +22,7 @@
 // the server, a template) gets that ink as a copy to save under a new id
 // (`taken`), if this person may read the other record.
 import { all, audit, lockFor, one, run, transaction, nowText } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { requireRow } from "@/modules/databases/row-documents";

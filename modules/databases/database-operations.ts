@@ -14,7 +14,7 @@ import { z } from "zod";
 import { all, one, run, id, nowText } from "@/modules/platform/db";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { rowGrants, rowRoleResolver } from "./row-access";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { assertFieldsWritable } from "./field-access";
 import { replaceRowDocument } from "./row-documents";
 import { relationPairs } from "./relation-sync";

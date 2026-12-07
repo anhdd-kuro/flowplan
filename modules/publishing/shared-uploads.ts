@@ -2,7 +2,7 @@ import { mkdirSync, unlinkSync, writeFileSync } from "node:fs";
 import { sanitizeFileName, stripLocation } from "@/modules/files/upload-safety";
 import { resolve } from "node:path";
 import { all, id, one, onTransactionRollback, run, transaction, audit } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { publicPage } from "./publication";
 import { recordScope } from "./record-share";
 import { enforceQuota } from "@/modules/admin/instance-ops";

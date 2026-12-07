@@ -1,7 +1,8 @@
 import { readTextLimited } from "@/modules/platform/request-body";
 import { serverError } from "@/modules/platform/request-context";
 import { after, NextResponse } from "next/server";
-import { HttpError, refuseWhileReadOnly } from "@/modules/auth/auth";
+import { refuseWhileReadOnly } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { receiveIssueWebhook, syncIssues } from "@/modules/issues/issue-sync";
 
 export const runtime = "nodejs";

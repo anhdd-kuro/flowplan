@@ -1,7 +1,8 @@
 import { readTextLimited } from "@/modules/platform/request-body";
 import { serverError } from "@/modules/platform/request-context";
 import { NextResponse } from "next/server";
-import { HttpError, refuseWhileReadOnly } from "@/modules/auth/auth";
+import { refuseWhileReadOnly } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { transaction } from "@/modules/platform/db";
 import { receiveGitWebhook } from "@/modules/issues/git-integration";
 

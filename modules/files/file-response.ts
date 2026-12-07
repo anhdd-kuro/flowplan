@@ -3,7 +3,7 @@ import { open, readFile } from "node:fs/promises";
 import { isPlainView, viewFromParams } from "./image-view";
 import { drawImageView, viewableMime } from "./image-view-render";
 import { Readable } from "node:stream";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 
 export async function fileResponse(
   req: Request,

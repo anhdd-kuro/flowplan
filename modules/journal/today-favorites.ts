@@ -4,7 +4,7 @@
 // openJournalToday), so it moves on at midnight by itself. Kept apart from
 // `favorites`: the journal page can be a favourite at the same time.
 import { all, run } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { requirePage } from "@/modules/workspaces/permissions";
 import type { Identity } from "@/modules/shared/types";
 

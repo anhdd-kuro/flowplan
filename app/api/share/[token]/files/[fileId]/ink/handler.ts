@@ -1,7 +1,7 @@
 // The ink on a shared or published PDF, read-only (modules/pdf/ink-store.ts).
 import { serverError } from "@/modules/platform/request-context";
 import { NextResponse } from "next/server";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { publicFileInk } from "@/modules/pdf/ink-store";
 import { withShareRequest } from "@/modules/publishing/share-access";
 

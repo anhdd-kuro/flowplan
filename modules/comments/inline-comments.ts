@@ -23,7 +23,7 @@ import { initProseMirrorDoc } from "@tiptap/y-tiptap";
 import { all, one, run, id, nowText } from "@/modules/platform/db";
 import { isGuest, requirePage, pageRole } from "@/modules/workspaces/permissions";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { requireRow, ensureRowDocument } from "@/modules/databases/row-documents";
 import { documentSchema } from "@/modules/documents/document-schema";
 import {

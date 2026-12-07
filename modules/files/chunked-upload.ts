@@ -40,7 +40,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { open, readdir } from "node:fs/promises";
 import { resolve } from "node:path";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { lockFor, transaction } from "@/modules/platform/db";
 import { HEAD_BYTES } from "./multipart-stream";
 import { staging, stagingInBucket } from "./staging";

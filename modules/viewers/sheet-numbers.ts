@@ -26,7 +26,7 @@
 //   SheetJS's Numbers reader itself always reads whole tables, which the
 //   caps above keep small.
 import { fromBuffer, type Entry } from "yauzl";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { ct } from "@/modules/i18n/content-locale";
 import { SHEET_MAX_COLUMNS, SHEET_MAX_ROWS } from "./sheet-files";
 

@@ -33,7 +33,7 @@ import {
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import { z } from "zod";
 import { all, one, run, id, nowText, sql } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { isGuest, requireMember, requirePage, spaceRole } from "@/modules/workspaces/permissions";
 import { cleanHtml, htmlState } from "@/modules/documents/document-server";
 import { field, view } from "@/modules/databases/database-schema";

@@ -4,7 +4,7 @@
 // locks); a tile the person may not see yields `{ available: false }` and
 // nothing else – no title, no error text.
 import { all, one, run, nowText } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
 import { visibleFields } from "@/modules/databases/field-access";
 import { queryDatabaseRows } from "@/modules/databases/database-query";

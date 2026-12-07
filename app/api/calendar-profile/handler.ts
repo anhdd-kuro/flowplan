@@ -2,7 +2,8 @@ import { readTextLimited } from "@/modules/platform/request-body";
 import { serverError } from "@/modules/platform/request-context";
 import { NextResponse } from "next/server";
 import { ZodError } from "zod";
-import { activeUser, checkOrigin, HttpError } from "@/modules/auth/auth";
+import { activeUser, checkOrigin } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { withRequestLocale } from "@/modules/i18n/content-locale";
 import { createProfileLink, profileCalendars, redeemProfileLink } from "@/modules/calendar/caldav-profile";
 

@@ -30,7 +30,7 @@ import { IN_MEMORY_FILE_MB } from "@/modules/files/upload-limit";
 import { readFileSync, statSync } from "node:fs";
 import sanitize from "sanitize-html";
 import { id } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { jobProgress } from "@/modules/platform/background-jobs";
 import { ct } from "@/modules/i18n/content-locale";
 import { instanceSettings } from "@/modules/admin/instance-settings";

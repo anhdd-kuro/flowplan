@@ -3,7 +3,7 @@
 import { encryptionKeyStatus } from "@/modules/platform/encryption";
 import { encryptExistingObjects, storageConfig, storageEncryption } from "@/modules/files/storage";
 import { gitConfig } from "@/modules/import-export/git-export";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import type { Identity } from "@/modules/shared/types";
 
 export async function encryptionOverview() {

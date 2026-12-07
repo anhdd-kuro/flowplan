@@ -16,7 +16,7 @@
 // page's tile (for 24 hours) and an activity log entry.
 import { all, audit, id, one, run } from "../db";
 import { ct } from "@/modules/i18n/content-locale";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { requireOpsAdmin } from "@/modules/admin/admin-ops";
 import type { Identity } from "@/modules/shared/types";
 import { claimPreviousRuns, classifyRun, memoryShare, sweepLogFiles, takePreviousRuns, type Heartbeat, type PreviousRun, type RestartReason } from "./tracker";

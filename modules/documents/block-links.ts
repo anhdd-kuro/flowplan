@@ -9,7 +9,7 @@ import { Node as PMNode } from "@tiptap/pm/model";
 import { Transform } from "@tiptap/pm/transform";
 import { updateYFragment, yDocToProsemirrorJSON } from "y-prosemirror";
 import { all, one, run, sql } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
 import { journalLocked } from "@/modules/page-locks/page-locks";
 import { isEncryptedPage, PLAINTEXT_REFUSED } from "@/modules/auth/e2ee-server";

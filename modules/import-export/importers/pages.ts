@@ -6,7 +6,7 @@
 // footnotes. The pictures are read one by one with a cap each and their
 // type sniffed from the bytes (PNG, JPEG, GIF, WebP).
 import { sniffImage } from "@/modules/auth/avatars";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { ct } from "@/modules/i18n/content-locale";
 import { PagesError, readPages, type PagesFailure } from "@/modules/viewers/pages-reader";
 import { zipParts } from "@/modules/viewers/sheet-xlsx";

@@ -3,7 +3,7 @@
 // browser. Pages and records come as Markdown (the Markdown export), records
 // of a database view as a compact list of their properties.
 import { visibleFields } from "@/modules/databases/field-access";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { all, one } from "@/modules/platform/db";
 import { exportMarkdown, computedTypes } from "@/modules/import-export/markdown-export";
 import { database, rows as databaseRows } from "@/modules/platform/api";

@@ -1,5 +1,5 @@
 import { all, one } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { cleanHtml } from "@/modules/documents/document-server";
 import { mapTemplateFiles } from "./template-files";
 import { templateCategories } from "./template-categories";

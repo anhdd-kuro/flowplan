@@ -4,7 +4,7 @@
 // administration has not switched that off for the instance (Administration
 // → KI, `tokens`). Browser sessions are not affected. Everything else about
 // tokens stays as it is: read tokens only read, clipper tokens only clip.
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import type { Identity } from "@/modules/shared/types";
 import { instanceAiSettings, type AiInstanceSettings } from "./settings";
 

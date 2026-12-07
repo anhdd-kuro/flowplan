@@ -2,7 +2,7 @@
 // licensed, credited). Search and download run on the server through the
 // SSRF-safe fetch; the chosen image is stored like an upload.
 import { z } from "zod";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { safeFetch } from "@/modules/platform/safe-fetch";
 
 export type ImageResult = {

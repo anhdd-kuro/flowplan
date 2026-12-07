@@ -4,7 +4,7 @@
 // not be applied by the others and would carry private content to them.
 import type * as Y from "yjs";
 import { all } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { withoutClients } from "./whiteboard-private-mode";
 
 // Private writers of the running (not yet revealed) session of a board.

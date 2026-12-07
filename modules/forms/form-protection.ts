@@ -26,7 +26,7 @@
 // eight days); the form's share settings show the last seven days.
 import { createHash, randomBytes } from "node:crypto";
 import { z } from "zod";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { all, one, run } from "@/modules/platform/db";
 import { signValue, validSignature } from "@/modules/platform/secret-box";
 import { ipKey } from "@/modules/auth/security-events";

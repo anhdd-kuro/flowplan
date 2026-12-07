@@ -22,7 +22,7 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import * as zlib from "node:zlib";
 import { ARCHIVE_LIMIT, readZip } from "../archive";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { maxImportFiles } from "./types";
 
 export const ANKI_LIMITS = {

@@ -7,7 +7,8 @@
 import { serverError } from "@/modules/platform/request-context";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { HttpError, refuseWhileReadOnly } from "@/modules/auth/auth";
+import { refuseWhileReadOnly } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import {
   INBOUND_REQUEST_BYTES,
   inboundAddressByToken,

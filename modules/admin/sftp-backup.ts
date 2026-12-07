@@ -18,7 +18,7 @@ import { resolve } from "node:path";
 import { pipeline } from "node:stream/promises";
 import { z } from "zod";
 import { all, audit, one, run } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { openSecret, sealSecret } from "@/modules/platform/secret-box";
 import { encryptionEnabled, sealStream } from "@/modules/platform/encryption";
 import { BACKUP_FILE, beyondKeep, copyPath, databaseCopy } from "./backup-copy";

@@ -8,7 +8,7 @@
 // of the upkeep: no hint in "waiting for review", no reminders.
 import { z } from "zod";
 import { all, id, one, run, transaction } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
 import { Temporal } from "@/modules/shared/date-values";
 import type { Identity, Page } from "@/modules/shared/types";

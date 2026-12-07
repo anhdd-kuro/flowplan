@@ -8,7 +8,7 @@
 // (data:) and its own styles. Who may see it is decided by the caller
 // with the download's own checks (modules/files/file-access.ts, modules/publishing/publication.ts).
 import { open } from "node:fs/promises";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { localUpload, uploadPath } from "@/modules/files/storage";
 import { HTML_PREVIEW_LIMIT, isHtmlName } from "./html-files";
 import { ct } from "@/modules/i18n/content-locale";

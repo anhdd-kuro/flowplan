@@ -18,7 +18,7 @@
 // are in the Files property only.
 import { z } from "zod";
 import { id, one, run } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { ct } from "@/modules/i18n/content-locale";
 import { autoDatabaseSnapshot } from "@/modules/databases/database-operations";
 import { unwritableFieldIds } from "@/modules/databases/field-access";

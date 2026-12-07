@@ -26,7 +26,7 @@ import { DatabaseSync } from "node:sqlite";
 import { AwsClient } from "aws4fetch";
 import { z } from "zod";
 import { audit, id, reopenDatabase, sql } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { firstAccount, localLoginEnabled, setupAllowed, setupToken } from "@/modules/auth/local-auth";
 import { encryptionEnabled, fileIsEncrypted, fileKeyKnown, isEncrypted, parseKey, unseal, unsealFile, type Key } from "@/modules/platform/encryption";
 import { INSTANCE_ARCHIVE_LIMIT, PGDUMP_MAGIC, cancelRestore, checkBackupDatabase, checkDumpBackup, stageInstanceRestore, type Summary } from "./instance-backup";

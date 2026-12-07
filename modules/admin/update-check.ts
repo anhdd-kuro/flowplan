@@ -2,7 +2,7 @@ import { buildInfo } from "@/modules/platform/build-info";
 import { releaseChannel } from "./about";
 import { all, one, run } from "@/modules/platform/db";
 import { instanceSettings } from "./instance-settings";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { ct } from "@/modules/i18n/content-locale";
 
 // Whether a newer Flowplan release than the running one exists, for the

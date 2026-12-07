@@ -2,7 +2,7 @@
 // is copied once on choosing it; later edits of the saved template do not
 // reach the journal until it is chosen again.
 import { z } from "zod";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { requireTemplate } from "@/modules/templates/page-templates";
 import { instantiateTemplateFiles } from "@/modules/templates/template-files";
 import { quotaCheckpoint } from "@/modules/admin/instance-ops";

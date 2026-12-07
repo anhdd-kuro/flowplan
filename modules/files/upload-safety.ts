@@ -3,7 +3,7 @@
 // type that matches the content, and photos without their location.
 import { closeSync, createReadStream, createWriteStream, fstatSync, openSync, readSync, renameSync, rmSync } from "node:fs";
 import { pipeline } from "node:stream/promises";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { modelUploadMime } from "@/modules/viewers/model-formats";
 
 // Uploads must say how large they are; a body without Content-Length

@@ -10,7 +10,7 @@
 import { colorOptions } from "@/modules/databases/option-colors";
 import { createHash, randomBytes } from "node:crypto";
 import { z } from "zod";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { all, id as uuid, one, run } from "@/modules/platform/db";
 import { isGuest, pageRole } from "@/modules/workspaces/permissions";
 import { readableFieldIds, type FieldViewer } from "@/modules/databases/field-access";

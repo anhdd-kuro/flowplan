@@ -1,6 +1,7 @@
 import { serverError } from "@/modules/platform/request-context";
 import { z } from "zod";
-import { requireUser, checkOrigin, HttpError } from "@/modules/auth/auth";
+import { requireUser, checkOrigin } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { exportMarkdown } from "@/modules/import-export/markdown-export";
 import { withRequestLocale } from "@/modules/i18n/content-locale";
 import { trackJob } from "@/modules/platform/background-jobs";

@@ -2,7 +2,8 @@
 // address, its tokens and last requests, and the LDAP status with a
 // connection test and a sync on demand. Administrators only.
 import { serverError } from "@/modules/platform/request-context";
-import { checkOrigin, HttpError, requireUser } from "@/modules/auth/auth";
+import { checkOrigin, requireUser } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { requireAdmin } from "@/modules/workspaces/permissions";
 import { createScimToken, revokeScimToken, scimOverview, ScimError } from "@/modules/auth/scim";
 import { ldapStatus, syncLdapAccounts, testLdapConnection } from "@/modules/auth/ldap-auth";

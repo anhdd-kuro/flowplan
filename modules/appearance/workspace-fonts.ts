@@ -14,7 +14,7 @@
 import { z } from "zod";
 import { all, audit, id, one, run, sql } from "@/modules/platform/db";
 import { ct } from "@/modules/i18n/content-locale";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { requireMember } from "@/modules/workspaces/permissions";
 import { enforceQuota } from "@/modules/admin/instance-ops";
 import { enforceUserStorage } from "@/modules/admin/user-limits";

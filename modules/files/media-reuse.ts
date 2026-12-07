@@ -7,7 +7,7 @@
 import { Fragment, Node as PMNode } from "@tiptap/pm/model";
 import { z } from "zod";
 import { transaction } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { createFileRecord, fileFieldChoiceSchema } from "./file-records";
 import { fileAnswer, linkReadableFile, linkTarget } from "./file-links";
 import { fileBlock } from "./file-blocks";

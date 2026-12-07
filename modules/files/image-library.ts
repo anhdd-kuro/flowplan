@@ -21,7 +21,7 @@
 // pinned lookup) without redirects, with timeouts and size limits.
 // Per person: limits for searches, thumbnails and imports.
 import { z } from "zod";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { allow } from "@/modules/platform/action-limits";
 import { keyHint, openSecret, sealSecret } from "@/modules/ai/secrets";
 import { pexelsLink, type CoverCredit } from "@/modules/documents/cover-credit";

@@ -4,7 +4,7 @@
 // the file trash. Browser sessions only
 // (app/api/whiteboards/[id]/comments/handler.ts).
 import * as Y from "yjs";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { id, one, run } from "@/modules/platform/db";
 import { requirePage, isGuest } from "@/modules/workspaces/permissions";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";

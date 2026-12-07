@@ -2,7 +2,7 @@ import { lookup as dnsLookup } from "node:dns";
 import { request as httpsRequest } from "node:https";
 import { request as httpRequest } from "node:http";
 import { isIP } from "node:net";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { securityEvent } from "@/modules/auth/security-events";
 
 // Fetches public HTTPS resources (link previews, embeds, profile pictures)

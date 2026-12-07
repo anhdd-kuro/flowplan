@@ -19,7 +19,8 @@
 // deleted after REPORT_KEEP_DAYS; open ones stay until decided.
 import { z } from "zod";
 import { all, audit, id, one, run } from "@/modules/platform/db";
-import { hash, HttpError } from "@/modules/auth/auth";
+import { hash } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { publicBase } from "./public-pages";
 import { allow } from "@/modules/platform/action-limits";
 import { clientAddress } from "@/modules/platform/client-address";

@@ -16,7 +16,8 @@ import { pruneLoginFailures, reserveAttempt } from "@/modules/auth/local-auth";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { z } from "zod";
 import { one } from "@/modules/platform/db";
-import { HttpError, appUrl } from "@/modules/auth/auth";
+import { appUrl } from "@/modules/platform/app-url";
+import { HttpError } from "@/modules/platform/http-error";
 import { DUMMY_HASH, hashPasswordSync, verifyPassword } from "@/modules/auth/local-auth";
 import { signValue, validSignature } from "@/modules/platform/secret-box";
 

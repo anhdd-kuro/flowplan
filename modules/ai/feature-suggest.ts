@@ -21,7 +21,7 @@
 // feature switched off by the administration or the person, guests, demo).
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { ct } from "@/modules/i18n/content-locale";
 import { featureBlock } from "@/modules/feature-modules/feature-blocks";
 import { FEATURE_MODULES, type FeatureModule } from "@/modules/feature-modules/feature-modules";

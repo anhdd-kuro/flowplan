@@ -22,7 +22,8 @@
 import { tlsServername, unverifiedTls } from "@/modules/platform/tls-trust";
 import { z } from "zod";
 import { all, audit, id, one, run, transaction } from "@/modules/platform/db";
-import { HttpError, adminGroup } from "./auth";
+import { adminGroup } from "./auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { addressKey } from "@/modules/platform/client-address";
 import { beginAttempt, clearFailures, localLoginEnabled, passwordLogin, slowDown } from "./local-auth";
 import { reapplySsoUser } from "./sso-mappings";

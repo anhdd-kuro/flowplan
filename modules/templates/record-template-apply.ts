@@ -7,7 +7,7 @@ import { withLookups, type Awaitable } from "@/modules/shared/resolve-ahead";
 import { escapeInline, isFormattedText, toPlain } from "@/modules/databases/inline-markdown";
 import { z } from "zod";
 import { all, audit, id, one, run } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { pageRole } from "@/modules/workspaces/permissions";
 import { hiddenRowIds } from "@/modules/databases/row-access";
 import { computedCells } from "@/modules/databases/database";

@@ -21,7 +21,7 @@
 // a sub-space into another space (that is "space.move").
 import { z } from "zod";
 import { all, one, run } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { pageRole, requireMember, spaceRole, workspaceRoles } from "./permissions";
 import type { Identity, Page, Space } from "@/modules/shared/types";
 import { filterAsync, forEachAsync, someAsync } from "@/modules/shared/each-async";

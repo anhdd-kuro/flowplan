@@ -23,7 +23,7 @@
 //                              ask; account merge: moves to the target)
 // Every change is in the activity log (workspace.modules: "off: …; on: …").
 import { z } from "zod";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { audit, one, run, sql } from "@/modules/platform/db";
 import { FEATURE_MODULES, hiddenModulesOf, type FeatureModule } from "./feature-modules";
 import { applyListDelta } from "@/modules/shared/list-delta";

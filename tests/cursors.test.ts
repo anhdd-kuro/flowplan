@@ -16,7 +16,7 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(
 );
 const { run, one, id } = await import("../modules/platform/db");
 const { editorPresence } = await import("../modules/documents/editor-presence");
-const { HttpError } = await import("../modules/auth/auth");
+const { HttpError } = await import("../modules/platform/http-error");
 const position = { tname: "default" as const, item: null, assoc: 0 };
 const cursor = { anchor: position, head: position };
 async function fixture() {

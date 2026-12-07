@@ -627,7 +627,7 @@ export async function publishUpload(key: string): Promise<void> {
   } catch (error) {
     console.error(`Dateispeicher: ${key} nicht in den Bucket geschrieben`, (error as Error)?.message || error);
     // HttpError is loaded here: modules/auth/auth.ts imports the database, which imports this module.
-    const { HttpError } = await import("@/modules/auth/auth");
+    const { HttpError } = await import("@/modules/platform/http-error");
     throw new HttpError(503, "Die Datei konnte nicht gespeichert werden (Objektspeicher nicht erreichbar). Bitte versuche es gleich noch einmal.");
   } finally {
     uploadsInFlight().delete(job);

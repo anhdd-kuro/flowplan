@@ -11,7 +11,8 @@ import { readJsonLimited } from "@/modules/platform/request-body";
 import { serverError } from "@/modules/platform/request-context";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { HttpError, checkOrigin, requireUser } from "@/modules/auth/auth";
+import { checkOrigin, requireUser } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { withRequestLocale } from "@/modules/i18n/content-locale";
 import {
   deleteRecording,

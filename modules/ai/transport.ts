@@ -8,7 +8,7 @@ import type { IncomingMessage } from "node:http";
 import { request as httpRequest } from "node:http";
 import { request as httpsRequest } from "node:https";
 import { isIP } from "node:net";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { pinnedLookup, privateAddress } from "@/modules/platform/safe-fetch";
 
 // 502/504: the AI provider (or Ollama) failed – a failing third-party

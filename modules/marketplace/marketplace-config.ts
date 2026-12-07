@@ -7,7 +7,7 @@
 //
 // The instance never contacts the marketplace: the origin only fixes the
 // target origin of postMessage and which messages are accepted.
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { buildInfo } from "@/modules/platform/build-info";
 import { instanceSettings } from "@/modules/admin/instance-settings";
 

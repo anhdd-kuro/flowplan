@@ -6,7 +6,7 @@
 // "own" limits them to records the person created. Only the asked
 // property's values leave the server, nothing else of the records.
 import { all, one } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { allow } from "@/modules/platform/action-limits";
 import { journalLocked } from "@/modules/page-locks/page-locks";
 import { visibleRows } from "@/modules/databases/row-access";

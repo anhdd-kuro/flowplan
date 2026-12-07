@@ -8,7 +8,7 @@
 // dialog checks in the browser before it sends (formulas) is checked here.
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { command, database } from "@/modules/platform/api";
 import { databaseSnapshot } from "@/modules/databases/database-operations";
 import { readableDatabase } from "@/modules/databases/field-access";

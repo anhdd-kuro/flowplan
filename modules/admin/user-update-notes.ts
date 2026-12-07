@@ -9,7 +9,7 @@
 // Administrators set the level per person (admin.updateNotes, Administration
 // → Benutzer); the person sees it and can still change it.
 import { z } from "zod";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { buildInfo } from "@/modules/platform/build-info";
 import { one, run } from "@/modules/platform/db";
 import { instanceSettings } from "./instance-settings";

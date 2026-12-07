@@ -6,7 +6,7 @@ import { toPlain } from "@/modules/databases/inline-markdown";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 import { all, audit, id, one, run, transaction, nowText } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { visibleRows } from "@/modules/databases/row-access";
 import { requireRow, replaceRowDocument } from "@/modules/databases/row-documents";

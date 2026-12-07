@@ -24,7 +24,9 @@ import { createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypt
 import { z } from "zod";
 import { Temporal } from "@js-temporal/polyfill";
 import { all, audit, id, one, run, transaction, nowText } from "@/modules/platform/db";
-import { HttpError, appUrl, hash } from "@/modules/auth/auth";
+import { hash } from "@/modules/auth/auth";
+import { appUrl } from "@/modules/platform/app-url";
+import { HttpError } from "@/modules/platform/http-error";
 import { moduleOff } from "@/modules/feature-modules/instance-modules";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
 import { visibleRows } from "@/modules/databases/row-access";

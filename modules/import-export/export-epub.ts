@@ -7,7 +7,7 @@ import { createHash } from "node:crypto";
 import { ZipFile } from "yazl";
 import { audit } from "@/modules/platform/db";
 import { offThread, type PoolJobOptions } from "@/modules/platform/worker-pool";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { ct, contentLocale } from "@/modules/i18n/content-locale";
 import { exportName } from "./export-name";
 import { collectExportContent, withExportLookups, type ExportContent } from "./export-content";

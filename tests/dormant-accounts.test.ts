@@ -17,7 +17,7 @@ delete process.env.OIDC_ISSUER;
 delete process.env.FLOWPLAN_LOCAL_LOGIN;
 delete process.env.LDAP_URL;
 const { id, one, all, run } = await import("../modules/platform/db");
-const { HttpError } = await import("../modules/auth/auth");
+const { HttpError } = await import("../modules/platform/http-error");
 const local = await import("../modules/auth/local-auth");
 const dormant = await import("../modules/auth/dormant-accounts");
 const { disableInactiveAccounts, deleteInactiveAccounts } = await import("../modules/auth/inactive-accounts");

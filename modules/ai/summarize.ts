@@ -4,7 +4,7 @@
 // parts → part summaries → (merged further while too long) → the final
 // summary, which streams.
 import { z } from "zod";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { requireRow } from "@/modules/databases/row-documents";
 import type { Identity } from "@/modules/shared/types";

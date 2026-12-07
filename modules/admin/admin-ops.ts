@@ -8,7 +8,7 @@
 import { createHmac, randomBytes } from "node:crypto";
 import { z } from "zod";
 import { all, audit, one, run } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { CSV_FORMULA } from "@/modules/databases/cell-text";
 import { ct } from "@/modules/i18n/content-locale";
 import { flushOpsEvents, opsEventKinds, type OpsEventKind } from "./ops-events";

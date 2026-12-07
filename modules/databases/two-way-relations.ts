@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { id, one, run } from "@/modules/platform/db";
 import { requirePage } from "@/modules/workspaces/permissions";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import {
   initializeRelationPair,
   insertRelationPair,

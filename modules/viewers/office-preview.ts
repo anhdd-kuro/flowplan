@@ -19,7 +19,7 @@
 // and served as that type with nosniff and a sandbox.
 import { open } from "node:fs/promises";
 import { posix } from "node:path";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { sniffImage } from "@/modules/auth/avatars";
 import { ct } from "@/modules/i18n/content-locale";
 import { decode } from "./office-text";

@@ -17,7 +17,7 @@
 // asks publicSharingStatus first and explains when it is allowed.
 import { all, id, lockFor, one, run } from "@/modules/platform/db";
 import { db } from "@/modules/platform/db-driver";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { effectiveUserLimits } from "@/modules/admin/user-limits";
 import { requireModuleIn } from "@/modules/feature-modules/workspace-modules";
 import type { Identity } from "@/modules/shared/types";

@@ -6,7 +6,8 @@
 //           apply, cancel
 import { serverError } from "@/modules/platform/request-context";
 import { z } from "zod";
-import { checkOrigin, HttpError, requireUser } from "@/modules/auth/auth";
+import { checkOrigin, requireUser } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { requireAdmin } from "@/modules/workspaces/permissions";
 import { requestLocale } from "@/modules/i18n/i18n-server";
 import {

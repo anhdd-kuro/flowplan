@@ -1,5 +1,5 @@
 import { all, one } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { pageRole } from "@/modules/workspaces/permissions";
 import { formulaReferences } from "./formula";
 import type { Field, Identity, Page, Role } from "@/modules/shared/types";

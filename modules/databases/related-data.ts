@@ -3,7 +3,7 @@ import { visibleFields } from "./field-access";
 import { all, one } from "@/modules/platform/db";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { journalLocked } from "@/modules/page-locks/page-locks";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { allowedAggregates } from "./rollups";
 import { formulaReferences } from "./formula";
 import type { Field, Identity, Page, Row } from "@/modules/shared/types";

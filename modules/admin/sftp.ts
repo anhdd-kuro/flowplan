@@ -11,7 +11,7 @@ import { createHash } from "node:crypto";
 import { posix } from "node:path";
 import ssh2 from "ssh2";
 import type { ConnectConfig, FileEntryWithStats, SFTPWrapper } from "ssh2";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 
 export type SftpLogin = {
   host: string;

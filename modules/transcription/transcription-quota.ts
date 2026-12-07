@@ -20,7 +20,7 @@
 // reservation of a process that crashed lapses at its `expires` (the
 // request's timeout plus a margin) and is swept.
 import { randomUUID } from "node:crypto";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { all, lockFor, one, run, transaction } from "@/modules/platform/db";
 import type { Identity } from "@/modules/shared/types";
 import { effectiveUserLimits, MAX_RECORDING_MINUTES } from "@/modules/admin/user-limits";

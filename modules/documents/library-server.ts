@@ -12,7 +12,7 @@
 // shelf the roles of all pages are computed at once (workspaceRoles()), not
 // page by page.
 import { all, one, sql } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { filterAsync } from "@/modules/shared/each-async";
 import { lockedPageIds } from "@/modules/page-locks/page-locks";
 import { libraryBooks, libraryIndex, libraryShelves, readingNow, type LibraryBook, type LibraryPlace } from "./library";

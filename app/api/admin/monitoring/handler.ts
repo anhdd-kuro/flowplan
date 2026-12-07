@@ -21,7 +21,8 @@
 // Administrators in the browser only; API tokens never.
 import { serverError } from "@/modules/platform/request-context";
 import { z } from "zod";
-import { checkOrigin, HttpError, requireUser } from "@/modules/auth/auth";
+import { checkOrigin, requireUser } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { audit } from "@/modules/platform/db";
 import { withRequestLocale } from "@/modules/i18n/content-locale";
 import { requireOpsAdmin } from "@/modules/admin/admin-ops";

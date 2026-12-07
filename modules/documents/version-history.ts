@@ -2,7 +2,7 @@ import { rowRoleResolver } from "@/modules/databases/row-access";
 import { hiddenFieldsFor, stripCells } from "@/modules/databases/field-access";
 import { all, one, run, transaction, nowText, daysAgoText } from "@/modules/platform/db";
 import { instanceSettings } from "@/modules/admin/instance-settings";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { ensureRowDocument, requireRow } from "@/modules/databases/row-documents";

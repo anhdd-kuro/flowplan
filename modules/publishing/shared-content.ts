@@ -14,7 +14,7 @@ import { z } from "zod";
 import * as Y from "yjs";
 import { all, one, run, id, transaction, audit, nowText } from "@/modules/platform/db";
 import { noteDangerousHtml } from "@/modules/auth/security-events";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { moduleOff, moduleOffError } from "@/modules/feature-modules/instance-modules";
 import { publicPage, publicFile, publishedHtml } from "./publication";
 import { cleanHtml, cleanHtmlAsync, htmlState, stateHtml } from "@/modules/documents/document-server";

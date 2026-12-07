@@ -8,7 +8,7 @@
 import { posix } from "node:path";
 import { decodeName } from "../zip-names";
 import { readZip } from "../archive";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { docxEntriesToHtml } from "./docx";
 import { PAGES_LOCKED, PAGES_OLD, pagesFailure, pagesSkipped, pagesToHtml } from "./pages";
 import {

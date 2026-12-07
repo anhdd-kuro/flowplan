@@ -26,7 +26,7 @@ import { aliasField, pageAliases } from "@/modules/documents/aliases";
 import { Transform } from "@tiptap/pm/transform";
 import type { Node as PMNode } from "@tiptap/pm/model";
 import { all, id, inSavepoint, one, run, nowText, sql } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { rewriteDocument } from "@/modules/documents/document-rewrite";

@@ -3,7 +3,7 @@ import { templateCategoryIds } from "./template-categories";
 import { quotaCheckpoint } from "@/modules/admin/instance-ops";
 import { z } from "zod";
 import { all, id, run, transaction } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { requireMember } from "@/modules/workspaces/permissions";
 import { readZip, writeZip } from "@/modules/import-export/archive";
 import { requireTemplate, requireTemplateSpace, savedDatabaseTemplateSchema } from "./page-templates";

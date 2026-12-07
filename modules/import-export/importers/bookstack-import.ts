@@ -7,7 +7,7 @@
 // argument here and nothing more: never stored, never logged, and no
 // message that leaves here carries it.
 import { IN_MEMORY_FILE_MB } from "@/modules/files/upload-limit";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { jobProgress } from "@/modules/platform/background-jobs";
 import { maxUploadMbFor } from "@/modules/admin/user-limits";
 import { bookStackCredentials, listBookStack, readBookStack, scrubToken, type BookStackCounts, type BookStackCredentials, type BookStackOptions, type BookStackSelection } from "./bookstack-api";

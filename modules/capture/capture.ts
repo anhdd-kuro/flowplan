@@ -4,7 +4,7 @@
 // template applies, so captured records land in the right view.
 import { z } from "zod";
 import { all, id, one, run } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { pageRole, requireMember, requirePage } from "@/modules/workspaces/permissions";
 import { journalLocked, lockedPageIds } from "@/modules/page-locks/page-locks";
 import { cleanHtml } from "@/modules/documents/document-server";

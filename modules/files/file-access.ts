@@ -4,7 +4,7 @@
 // the media library (#947, modules/files/file-links.ts). The download and the HTML
 // preview (#398) both ask here.
 import { one } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { hiddenFileIds } from "@/modules/databases/row-files";

@@ -4,7 +4,8 @@
 // Answers 202 with the run's id, 200 for a repeated delivery.
 import { serverError } from "@/modules/platform/request-context";
 import { NextResponse } from "next/server";
-import { HttpError, refuseWhileReadOnly } from "@/modules/auth/auth";
+import { refuseWhileReadOnly } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { HOOK_BODY_BYTES, receiveWorkflowHook } from "@/modules/workflows/inbound";
 
 export const dynamic = "force-dynamic";

@@ -7,7 +7,8 @@
 import { z } from "zod";
 import { all, id, lockMembership, one, run } from "@/modules/platform/db";
 import { securityEvent } from "@/modules/auth/security-events";
-import { HttpError, inviteToken } from "@/modules/auth/auth";
+import { inviteToken } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { memberRole, requirePage } from "./permissions";
 import { canManageSpace, removeFromWorkspace } from "./workspace-lifecycle";
 import { queueShareMail } from "@/modules/notifications/mail";

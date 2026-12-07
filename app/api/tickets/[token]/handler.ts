@@ -1,7 +1,8 @@
 import { serverError } from "@/modules/platform/request-context";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { checkOrigin, HttpError } from "@/modules/auth/auth";
+import { checkOrigin } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { withRequestLocale } from "@/modules/i18n/content-locale";
 import { transaction } from "@/modules/platform/db";
 import { readTextLimited } from "@/modules/platform/request-body";

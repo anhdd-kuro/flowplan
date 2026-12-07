@@ -26,7 +26,7 @@ import * as Y from "yjs";
 import { z } from "zod";
 import { Node as PMNode } from "@tiptap/pm/model";
 import { updateYFragment, yDocToProsemirrorJSON } from "y-prosemirror";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { all, audit, one } from "@/modules/platform/db";
 import { command, database } from "@/modules/platform/api";
 import { pageRole, requireMember, requirePage, spaceRole } from "@/modules/workspaces/permissions";

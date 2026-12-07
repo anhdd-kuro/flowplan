@@ -6,7 +6,7 @@
 // (schema 71 in modules/platform/db.ts).
 import { z } from "zod";
 import { all, id, one, run } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { isGuest, requireMember, requirePage } from "@/modules/workspaces/permissions";
 import type { LinkPreview } from "./whiteboard-tables";
 import { safeImageSource, whiteboardItemTypes, shapeKinds, type WhiteboardItem } from "./whiteboard-model";

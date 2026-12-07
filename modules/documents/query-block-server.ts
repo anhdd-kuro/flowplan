@@ -17,7 +17,7 @@
 // QUERY_BLOCK_MAX sent. `memo` keeps the results of one request (an export
 // with the same block twice evaluates it once).
 import { z } from "zod";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { all } from "@/modules/platform/db";
 import { isGuest, pageRole, requirePage, workspaceRoles } from "@/modules/workspaces/permissions";
 import { evaluateQuery, getCollection, listCollections } from "@/modules/search/collections";

@@ -25,7 +25,7 @@
 // comments and documents, filters of views – are replaced as well.
 import { forgetAiPerson } from "@/modules/admin/metrics";
 import { all, audit, foreignKeyColumns, one, run, tableColumns, tableNames, updateIgnoringConflicts, inSavepoint, sql } from "@/modules/platform/db";
-import { HttpError } from "./auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { securityEvent } from "./security-events";
 import { openSecret, sealSecret } from "@/modules/platform/secret-box";
 import { userAiKeyAad } from "@/modules/ai/settings";

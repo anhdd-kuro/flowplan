@@ -3,7 +3,7 @@
 // default, modulesDefault in modules/admin/instance-settings.ts). Only the interface
 // reads it: nothing here limits what the person may open or do.
 import { z } from "zod";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { one, run, sql } from "@/modules/platform/db";
 import { FEATURE_MODULES, hiddenModulesOf, type FeatureModule, type FeatureModulesBoot } from "./feature-modules";
 import { applyListDelta } from "@/modules/shared/list-delta";

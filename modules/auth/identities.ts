@@ -20,7 +20,7 @@
 // LDAP accounts keep their own link (ldap_accounts, by DN): they count as a
 // sign-in method here and can connect SSO like accounts with a password.
 import { all, audit, id, one, run } from "@/modules/platform/db";
-import { HttpError } from "./auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { securityEvent } from "./security-events";
 import { translate, type Locale } from "@/modules/i18n/i18n";
 import { proxyAuthConfig } from "./proxy-auth-config";

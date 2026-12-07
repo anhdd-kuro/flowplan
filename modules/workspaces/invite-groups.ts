@@ -17,7 +17,7 @@
 // - Each membership added is written to the activity log like group.member.
 import { z } from "zod";
 import { all, audit, one, run } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { isDirectoryKey } from "@/modules/admin/group-keys";
 import { canJoinGroup } from "./permissions";
 import type { Identity } from "@/modules/shared/types";

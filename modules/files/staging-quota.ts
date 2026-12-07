@@ -16,7 +16,7 @@
 // The parts go with the staging: releaseStaged() when an upload is
 // finished, discarded or swept, sweepStaged() for rows older than the
 // staging's own time to live.
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { all, lockFor, one, run, transaction } from "@/modules/platform/db";
 import type { Identity } from "@/modules/shared/types";
 

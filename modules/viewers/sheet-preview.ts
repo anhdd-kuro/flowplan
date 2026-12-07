@@ -8,7 +8,7 @@
 // (modules/files/file-access.ts readableFile, modules/publishing/publication.ts publicFile).
 import { open } from "node:fs/promises";
 import Papa from "papaparse";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { ct } from "@/modules/i18n/content-locale";
 import { localUpload, uploadPath } from "@/modules/files/storage";
 import { SHEET_MAX_COLUMNS, SHEET_MAX_ROWS, SHEET_PREVIEW_LIMIT, sheetKindOf, type SheetPreview } from "./sheet-files";

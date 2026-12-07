@@ -1,6 +1,6 @@
 import { readTextLimited } from "@/modules/platform/request-body";
 import { NextResponse } from "next/server";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { withDevice } from "@/modules/mobile/mobile-device-route";
 import { limitWidgets } from "@/modules/mobile/mobile-widgets";
 import { intentPages, intentSearch, intentWorkspaces } from "@/modules/mobile/mobile-intents";

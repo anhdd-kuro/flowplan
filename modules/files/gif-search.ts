@@ -5,7 +5,7 @@
 // Openverse images (/api/images/import, size limits there), so the board
 // never loads anything from the provider afterwards.
 import { z } from "zod";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { safeFetch } from "@/modules/platform/safe-fetch";
 import type { ImageResult } from "./image-search";
 

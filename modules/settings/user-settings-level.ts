@@ -4,7 +4,7 @@
 // (profile.settingsLevel); administrators set it per person or back to the
 // instance's default (admin.settingsLevel, Administration → Benutzer).
 import { z } from "zod";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { one, run } from "@/modules/platform/db";
 import { instanceSettings } from "@/modules/admin/instance-settings";
 import { isSettingsLevel, settingsLevelSchema, type SettingsLevel, type SettingsLevelBoot } from "./settings-level";

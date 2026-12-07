@@ -6,7 +6,8 @@ import { pipeline } from "node:stream/promises";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { requireMember } from "@/modules/workspaces/permissions";
-import { requireUser, checkOrigin, HttpError } from "@/modules/auth/auth";
+import { requireUser, checkOrigin } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import {
   LARGE_ARCHIVE_LIMIT,
   exportArchiveStream,

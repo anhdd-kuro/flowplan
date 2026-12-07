@@ -71,6 +71,7 @@ const moved = (rev, name) => {
   }
   const redirected = execFileSync("node", [redirectTool, "--repo", dir, "--map", redirects], { cwd: dir, encoding: "utf8", maxBuffer: 1 << 28 });
   console.log(`sync-upstream: ${name}: ${redirected.trim().split("\n").pop()}`);
+  for (const line of redirected.split("\n")) if (line.includes("CHECK BY HAND")) console.log(`sync-upstream: ${name}:${line}`);
   git(["add", "-A"], { cwd: dir });
   git(["-c", "user.name=sync", "-c", "user.email=sync@invalid", "commit", "--no-verify", "-q", "-m", `moved ${rev}`], { cwd: dir });
   return git(["rev-parse", "HEAD"], { cwd: dir });

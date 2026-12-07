@@ -2,7 +2,7 @@
 // working); everything tied to the old workspace is checked or cleaned up.
 // Runs inside the command transaction.
 import { all, audit, one, run } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { enforceQuota } from "@/modules/admin/instance-ops";
 import type { Field, Identity } from "@/modules/shared/types";
 

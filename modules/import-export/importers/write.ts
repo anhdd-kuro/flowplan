@@ -10,7 +10,7 @@ import { resolve } from "node:path";
 import { all, id, one, run, nowText } from "@/modules/platform/db";
 import { writeZipData } from "../zip-file";
 import { BATCH_MS, importRun } from "./batches";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { isGuest, memberRole, pageRole, requireMember, spaceRole } from "@/modules/workspaces/permissions";
 import { createPage } from "@/modules/workspaces/seed";
 import { journalDayTitle } from "@/modules/journal/journal";

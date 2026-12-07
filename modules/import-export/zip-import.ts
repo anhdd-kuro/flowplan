@@ -3,7 +3,7 @@ import { mkdirSync, rmSync, statSync } from "node:fs";
 import { posix, resolve } from "node:path";
 import Papa from "papaparse";
 import { id, one, run } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { requireMember, spaceRole } from "@/modules/workspaces/permissions";
 import { LAZY_ZIP_TEXT, LAZY_ZIP_TOTAL, readZip, readZipFile } from "./archive";
 import { extractZipEntry, writeZipData, zipText, type ZipData } from "./zip-file";

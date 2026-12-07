@@ -11,7 +11,7 @@
 // exactly are linked afterwards (modules/ai/title-links.ts, POST
 // /api/ai/links/resolve).
 import { z } from "zod";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { one } from "@/modules/platform/db";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { requireRow } from "@/modules/databases/row-documents";

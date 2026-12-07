@@ -8,7 +8,7 @@
 // never in the run's data (answers that echo it are redacted). The
 // Idempotency-Key is the same on every retry (§8.5).
 import { one } from "@/modules/platform/db";
-import { appUrl } from "@/modules/auth/auth";
+import { appUrl } from "@/modules/platform/app-url";
 import { allow } from "@/modules/platform/action-limits";
 import { redirectHop, safeSend } from "@/modules/platform/safe-fetch";
 import { redactSecrets } from "@/modules/ai/redact";

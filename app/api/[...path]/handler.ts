@@ -87,7 +87,6 @@ import { FONT_LIMITS, fontResponse, uploadWorkspaceFont, workspaceFontFile } fro
 import {
   requireUser,
   checkOrigin,
-  HttpError,
   adminGroup,
   adminUserIds,
   cookieName,
@@ -95,6 +94,9 @@ import {
   hash,
   inviteToken,
 } from "@/modules/auth/auth";
+import {
+  HttpError,
+} from "@/modules/platform/http-error";
 import { bootstrap, pageData, command, rows, database } from "@/modules/platform/api";
 import { idempotencyHook, withIdempotency } from "@/modules/platform/idempotency";
 import {

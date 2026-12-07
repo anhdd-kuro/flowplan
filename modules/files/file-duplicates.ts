@@ -25,7 +25,7 @@
 import * as Y from "yjs";
 import { z } from "zod";
 import { all, audit, nowText, one, run, sql, transaction } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { memberRole, pageRole, requireMember } from "@/modules/workspaces/permissions";
 import { deleteBlockedFor, mediaEntries, type MediaItem, type MediaKind } from "./media-library";
 import { fileUses } from "./file-usage";

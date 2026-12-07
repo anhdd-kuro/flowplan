@@ -26,7 +26,9 @@
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import { all, id, lockMembership, one, run, transaction } from "@/modules/platform/db";
-import { HttpError, appUrl, hash } from "@/modules/auth/auth";
+import { hash } from "@/modules/auth/auth";
+import { appUrl } from "@/modules/platform/app-url";
+import { HttpError } from "@/modules/platform/http-error";
 import { allow, limitInviter } from "@/modules/platform/action-limits";
 import { instanceSettings } from "@/modules/admin/instance-settings";
 import { openSecret, sealSecret } from "@/modules/ai/secrets";

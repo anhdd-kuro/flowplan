@@ -20,7 +20,7 @@
 //     load when someone opens the page, like images, modules/mcp/mcp.ts ownImageSrc).
 // The HTML then goes through the same cleaning as every import
 // (cleanHtml) and is saved like an edit in the editor.
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { all, one } from "@/modules/platform/db";
 import { cleanHtml, htmlJson, jsonHtml } from "@/modules/documents/document-server";
 import { documentSchema } from "@/modules/documents/document-schema";

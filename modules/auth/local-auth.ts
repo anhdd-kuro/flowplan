@@ -22,7 +22,9 @@ import {
 } from "@simplewebauthn/server";
 import { all, id, inTransaction, lockFor, one, run } from "@/modules/platform/db";
 import { db } from "@/modules/platform/db-driver";
-import { HttpError, acceptInvites, currentUser, acceptPendingInvites, adminGroup, appUrl, hash, inviteTokenShape, rememberPolicy } from "./auth";
+import { acceptInvites, currentUser, acceptPendingInvites, adminGroup, hash, inviteTokenShape, rememberPolicy } from "./auth";
+import { appUrl } from "@/modules/platform/app-url";
+import { HttpError } from "@/modules/platform/http-error";
 import { acceptInviteLink, inviteLinkOpensSignup, inviteLinkPreview } from "@/modules/workspaces/invite-links";
 import { instanceSettings } from "@/modules/admin/instance-settings";
 import { loopbackHost, plainHttpInstance } from "@/modules/platform/instance-https";

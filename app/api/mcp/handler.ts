@@ -3,7 +3,9 @@
 // visits cannot use it, and every call carries the token's own rights.
 import { currentRequestId, serverError } from "@/modules/platform/request-context";
 import { after } from "next/server";
-import { appUrl, HttpError, refuseWhileReadOnly } from "@/modules/auth/auth";
+import { refuseWhileReadOnly } from "@/modules/auth/auth";
+import { appUrl } from "@/modules/platform/app-url";
+import { HttpError } from "@/modules/platform/http-error";
 import { identityFromApiToken } from "@/modules/auth/api-tokens";
 import { recordOpsEvent } from "@/modules/admin/ops-events";
 import { withRequestLocale } from "@/modules/i18n/content-locale";

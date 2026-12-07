@@ -22,6 +22,25 @@
         "lockedNotification",
         "lockedPageIds"
       ]
+    },
+    {
+      "from": "modules/auth/auth.ts",
+      "to": "modules/platform/http-error.ts",
+      "names": [
+        "Upstream",
+        "UpstreamMark",
+        "upstreamHost",
+        "HttpError",
+        "upstreamError",
+        "isUpstreamError"
+      ]
+    },
+    {
+      "from": "modules/auth/auth.ts",
+      "to": "modules/platform/app-url.ts",
+      "names": [
+        "appUrl"
+      ]
     }
   ]
 }

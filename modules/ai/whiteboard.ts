@@ -22,7 +22,7 @@
 // cancellation when the browser goes away). Results are plain data; the
 // browser applies them as normal board edits, so collaborators get them live.
 import { z } from "zod";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { all, audit } from "@/modules/platform/db";
 import { command, database } from "@/modules/platform/api";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";

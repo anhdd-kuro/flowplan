@@ -3,7 +3,7 @@
 // a workspace, and "WEB-123" resolves to its record for whoever
 // may read it (links in text, Git commits).
 import { all, one, run } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { hiddenRowIds } from "./row-access";
 import { journalLocked } from "@/modules/page-locks/page-locks";

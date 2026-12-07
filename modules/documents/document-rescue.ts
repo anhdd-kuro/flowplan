@@ -9,7 +9,7 @@
 import * as Y from "yjs";
 import { z } from "zod";
 import { all, id, nowText, one, run, sql } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { ct } from "@/modules/i18n/content-locale";
 import { htmlState } from "./document-server";
 import { requireDocumentSize } from "./document-size";

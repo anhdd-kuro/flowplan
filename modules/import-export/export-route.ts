@@ -3,7 +3,8 @@
 // language, and the attachment headers.
 import { serverError } from "@/modules/platform/request-context";
 import { z } from "zod";
-import { requireUser, HttpError } from "@/modules/auth/auth";
+import { requireUser } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { withRequestLocale } from "@/modules/i18n/content-locale";
 import type { Identity } from "@/modules/shared/types";
 import type { PoolJobOptions } from "@/modules/platform/worker-pool";

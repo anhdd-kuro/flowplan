@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { purgeRecordInk } from "@/modules/notebooks/page-ink-store";
 import { all, id, one, run, nowText, daysAgoText } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
 import { lockedPageIds, requireUnlocked } from "@/modules/page-locks/page-locks";
 import { maintainRowOrders } from "./row-order-server";

@@ -20,7 +20,7 @@ import { documentSchema } from "@/modules/documents/document-schema";
 import { htmlState, stateHtml } from "@/modules/documents/document-server";
 import { createPage } from "@/modules/workspaces/seed";
 import { pageRole } from "@/modules/workspaces/permissions";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import type { Identity, Page } from "@/modules/shared/types";
 import { documentChanged } from "@/modules/documents/document-live";
 import { placeBlocks, type BlockPlace } from "./journal-place";

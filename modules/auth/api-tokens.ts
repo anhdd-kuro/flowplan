@@ -20,7 +20,7 @@ import { z } from "zod";
 import { id, lockFor, one, run } from "@/modules/platform/db";
 import { db } from "@/modules/platform/db-driver";
 import { securityEvent } from "./security-events";
-import { HttpError } from "./auth";
+import { HttpError } from "@/modules/platform/http-error";
 import type { Identity, User } from "@/modules/shared/types";
 
 export type ApiScope = "read" | "write" | "clipper";

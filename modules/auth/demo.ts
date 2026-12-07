@@ -5,7 +5,7 @@
 // further workspaces, and new demos are limited per address and in total.
 import { createHash, randomUUID } from "node:crypto";
 import { all, one, run, transaction, inSavepoint } from "@/modules/platform/db";
-import { HttpError } from "./auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { createWorkspace } from "@/modules/workspaces/seed";
 import { ct } from "@/modules/i18n/content-locale";
 import { instanceSettings } from "@/modules/admin/instance-settings";

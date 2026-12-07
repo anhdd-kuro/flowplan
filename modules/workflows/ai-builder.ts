@@ -15,7 +15,7 @@
 // workflow's budget.
 import { z } from "zod";
 import { all, audit } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { pageRole } from "@/modules/workspaces/permissions";
 import type { Field, Identity, Page } from "@/modules/shared/types";
 import { aiFilter } from "@/modules/ai/access";

@@ -35,7 +35,7 @@
 // after a SCIM change). Limits, AI quotas and models read the groups per
 // request (modules/auth/person-groups.ts, no memo), so they apply at once.
 import { all, audit, id, lockFor, one, run, transaction } from "@/modules/platform/db";
-import { HttpError } from "./auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { reapplySsoUser } from "./sso-mappings";
 import { allGroupKeys, groupChoices } from "./person-groups";
 import { directoryKey, directoryName, isDirectoryKey, MAX_DIRECTORY_NAME } from "@/modules/admin/group-keys";

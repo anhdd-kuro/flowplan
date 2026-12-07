@@ -2,7 +2,8 @@
 // modules/forms/form-suggestions.ts). Internal to the form page, outside the token API.
 import { NextResponse } from "next/server";
 import { serverError } from "@/modules/platform/request-context";
-import { activeUserFromRequest, HttpError } from "@/modules/auth/auth";
+import { activeUserFromRequest } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { withRequestLocale } from "@/modules/i18n/content-locale";
 import { formSuggestions } from "@/modules/forms/form-suggestions";
 

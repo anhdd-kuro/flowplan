@@ -8,7 +8,7 @@
 // (PLUGIN_ALLOWED_ORIGINS) unless an admin allows any origin.
 import { z } from "zod";
 import { all, audit, id, lockFor, one, run, transaction } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { requireMember, requirePage } from "@/modules/workspaces/permissions";
 import { requireModuleIn } from "@/modules/feature-modules/workspace-modules";
 import { moduleOff, requireModule } from "@/modules/feature-modules/instance-modules";

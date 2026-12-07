@@ -3,7 +3,8 @@
 import { createHash } from "node:crypto";
 import { all, run } from "@/modules/platform/db";
 import { securityEvent } from "./security-events";
-import { HttpError, hash } from "./auth";
+import { hash } from "./auth";
+import { HttpError } from "@/modules/platform/http-error";
 import type { Identity } from "@/modules/shared/types";
 import { deviceName } from "./device-name";
 export { deviceName };

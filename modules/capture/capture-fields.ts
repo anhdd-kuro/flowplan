@@ -17,7 +17,7 @@
 // (relationProperties: only titles that can match the text).
 import { z } from "zod";
 import { all, one } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { database } from "@/modules/platform/api";
 import { ct } from "@/modules/i18n/content-locale";
 import { pageRole } from "@/modules/workspaces/permissions";

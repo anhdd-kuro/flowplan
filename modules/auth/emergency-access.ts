@@ -27,7 +27,7 @@
 // minutes, so a restart never loses or delays a grant.
 import { z } from "zod";
 import { all, audit, id, lockFor, nowText, one, run, transaction } from "@/modules/platform/db";
-import { HttpError } from "./auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { allow } from "@/modules/platform/action-limits";
 import { instanceSettings } from "@/modules/admin/instance-settings";
 import { pageRole } from "@/modules/workspaces/permissions";

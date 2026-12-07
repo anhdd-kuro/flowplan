@@ -29,7 +29,7 @@
 // Conversations live in the browser (session storage); the server keeps
 // nothing but the usual rate-limit counters.
 import { z } from "zod";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { limitAi } from "@/modules/platform/action-limits";
 import { all, one } from "@/modules/platform/db";
 import { contentLocale, ct } from "@/modules/i18n/content-locale";

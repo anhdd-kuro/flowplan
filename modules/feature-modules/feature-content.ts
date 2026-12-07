@@ -13,7 +13,7 @@
 // then just does not show. Pages in the trash do not count.
 import { z } from "zod";
 import { all, one } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { requireAdmin, requireMember } from "@/modules/workspaces/permissions";
 import { FEATURE_MODULES, PAGE_KIND_MODULE, VIEW_MODULE, type FeatureModule } from "./feature-modules";
 import type { Identity, PageKind } from "@/modules/shared/types";

@@ -2,7 +2,7 @@
 // (modules/notebooks/ink-export.ts): ?page=P&block=B&height=H&paper=X → { svg, text }.
 import { serverError } from "@/modules/platform/request-context";
 import { NextResponse } from "next/server";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { withShareRequest } from "@/modules/publishing/share-access";
 import { publicPage } from "@/modules/publishing/publication";
 import { inkPicture } from "@/modules/notebooks/ink-export";

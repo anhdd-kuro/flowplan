@@ -7,7 +7,7 @@
 // offline) is recognised by its creator and place and created once.
 import { z } from "zod";
 import { one } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import type { Identity } from "@/modules/shared/types";
 
 const uuid = z.string().uuid();

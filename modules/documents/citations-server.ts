@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { all, id, one, run } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { isGuest, requireMember } from "@/modules/workspaces/permissions";
 import { safeFetch } from "@/modules/platform/safe-fetch";
 import {

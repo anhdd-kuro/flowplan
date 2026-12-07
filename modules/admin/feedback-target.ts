@@ -16,7 +16,7 @@
 // the target, and with a form its token – only when they may fill it in
 // (a public form: everyone signed in; a members-only one: the members of
 // its workspace). Otherwise the menu says so instead of opening a 404.
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { all, one } from "@/modules/platform/db";
 import type { FeedbackView } from "@/modules/app-shell/feedback";
 import { instanceSettings, type InstanceSettings } from "./instance-settings";

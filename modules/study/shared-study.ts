@@ -16,7 +16,7 @@
 //   the next part.
 import { moduleOff } from "@/modules/feature-modules/instance-modules";
 import { all, one } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { publicFile, publicPage, publishedHtml } from "@/modules/publishing/publication";
 import { publicFieldIds } from "@/modules/publishing/shared-content";
 import { databaseSettings } from "@/modules/databases/database-settings";

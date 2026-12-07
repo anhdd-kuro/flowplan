@@ -18,7 +18,7 @@
 //   `meta` of page.create/template.apply/template.copy): their space's tags
 //   and definitions are mapped, copied or removed the same way.
 import { z } from "zod";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { all, audit, id, one, run, sql } from "@/modules/platform/db";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import { pageRole, requireMember, spaceRole } from "@/modules/workspaces/permissions";

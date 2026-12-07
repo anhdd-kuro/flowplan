@@ -1,6 +1,6 @@
 import { readFormData, readTextLimited } from "@/modules/platform/request-body";
 import { NextResponse } from "next/server";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { withDevice } from "@/modules/mobile/mobile-device-route";
 import { captureTargets, MAX_CAPTURE_FILES, saveCapture, spotlightItems } from "@/modules/mobile/mobile-capture";
 import { limitWidgets } from "@/modules/mobile/mobile-widgets";

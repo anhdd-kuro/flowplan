@@ -9,7 +9,8 @@
 import { z } from "zod";
 import { randomBytes } from "node:crypto";
 import { audit, one, run } from "@/modules/platform/db";
-import { HttpError, appUrl } from "@/modules/auth/auth";
+import { appUrl } from "@/modules/platform/app-url";
+import { HttpError } from "@/modules/platform/http-error";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { instanceSettings } from "@/modules/admin/instance-settings";
 import { txtRecords } from "./dns-txt";

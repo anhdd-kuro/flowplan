@@ -25,7 +25,7 @@ const { createWorkspace } = await import("../modules/workspaces/seed");
 const { readableFile } = await import("../modules/files/file-access");
 const { readOffice, officePreviewLimit, officePreviewResponse, officeImageResponse, shownImages } = await import("../modules/viewers/office-preview");
 const files = await import("../modules/viewers/office-files");
-const { HttpError } = await import("../modules/auth/auth");
+const { HttpError } = await import("../modules/platform/http-error");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();

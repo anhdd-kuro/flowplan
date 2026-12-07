@@ -4,7 +4,7 @@ import { mkdirSync, unlinkSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { z } from "zod";
 import { id, one, onTransactionRollback, run, transaction } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { requireMember, requirePage, spaceRole } from "@/modules/workspaces/permissions";
 import { enforceQuota } from "@/modules/admin/instance-ops";
 import { enforceUserStorage, maxUploadMbFor } from "@/modules/admin/user-limits";

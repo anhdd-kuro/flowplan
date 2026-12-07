@@ -17,7 +17,8 @@
 // activates the draft.
 import { z } from "zod";
 import { all, audit, one } from "@/modules/platform/db";
-import { HttpError, appUrl } from "@/modules/auth/auth";
+import { appUrl } from "@/modules/platform/app-url";
+import { HttpError } from "@/modules/platform/http-error";
 import { pageRole } from "@/modules/workspaces/permissions";
 import type { Identity, Page } from "@/modules/shared/types";
 import { GRAPH_FORMAT, GRAPH_LIMITS, GRAPH_VERSION, parseGraph, type WorkflowGraph } from "./graph";

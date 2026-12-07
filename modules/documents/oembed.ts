@@ -1,4 +1,4 @@
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { embedFromUrl, embedProvider } from "./embed-providers";
 import { safeFetch } from "@/modules/platform/safe-fetch";
 import { scanHtml } from "@/modules/shared/html-tokens";

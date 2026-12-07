@@ -20,7 +20,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { resolve } from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { maxUploadMbFor } from "@/modules/admin/user-limits";
 import { readMultipartStream } from "@/modules/files/multipart-stream";
 import type { Identity } from "@/modules/shared/types";

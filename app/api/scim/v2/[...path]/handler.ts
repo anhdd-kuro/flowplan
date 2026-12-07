@@ -1,6 +1,6 @@
 // SCIM 2.0 provisioning (modules/auth/scim.ts): its own standard with its own bearer
 // tokens, outside the Flowplan token API.
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { readTextLimited } from "@/modules/platform/request-body";
 import { handleScim, SCIM_CONTENT_TYPE } from "@/modules/auth/scim";
 export const runtime = "nodejs";

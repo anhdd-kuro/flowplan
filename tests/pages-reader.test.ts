@@ -30,7 +30,7 @@ const { PAGES_LOCKED, PAGES_OLD } = await import("../modules/import-export/impor
 const { englishMessage } = await import("../modules/i18n/i18n-errors");
 const { extractPendingFileTexts } = await import("../modules/files/file-text");
 const files = await import("../modules/viewers/office-files");
-const { HttpError } = await import("../modules/auth/auth");
+const { HttpError } = await import("../modules/platform/http-error");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();

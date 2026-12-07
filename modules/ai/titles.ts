@@ -16,7 +16,7 @@
 // Apple's model in the apps answers it; the browser cleans the answer with
 // the same parseTitles (modules/ai/title-shared.ts).
 import { z } from "zod";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { ct } from "@/modules/i18n/content-locale";
 import { one } from "@/modules/platform/db";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";

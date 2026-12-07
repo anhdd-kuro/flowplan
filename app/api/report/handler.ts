@@ -5,7 +5,8 @@
 // confirmation (303). No cookie is read or set, no address stored.
 import { z } from "zod";
 import { NextResponse } from "next/server";
-import { checkOrigin, HttpError } from "@/modules/auth/auth";
+import { checkOrigin } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { withRequestLocale } from "@/modules/i18n/content-locale";
 import { readTextLimited } from "@/modules/platform/request-body";
 import { serverError } from "@/modules/platform/request-context";

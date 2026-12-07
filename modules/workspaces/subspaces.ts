@@ -21,7 +21,7 @@
 //   below. Restoring brings back what went with it; a sub-space whose
 //   parent is in the trash comes back with the parent.
 import { z } from "zod";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { all, one, run, sql } from "@/modules/platform/db";
 import { pageRole, requireMember, spaceRole } from "./permissions";
 import { applyMovePlan, moveForeignMeta, parseMetaPlan } from "@/modules/documents/meta-scope-server";

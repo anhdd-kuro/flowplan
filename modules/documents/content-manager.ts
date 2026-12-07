@@ -14,7 +14,7 @@
 // page whether they may change it.
 import { z } from "zod";
 import { all, daysAgoText, one } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { isGuest, memberRole, pageRole, workspaceRoles } from "@/modules/workspaces/permissions";
 import { lockedPageIds } from "@/modules/page-locks/page-locks";
 import { canManageSpace } from "@/modules/workspaces/workspace-lifecycle";

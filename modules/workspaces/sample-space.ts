@@ -6,7 +6,7 @@
 // space), pages they moved elsewhere stay where they are.
 import { z } from "zod";
 import { all, id, lockMembership, one, run } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { requireMember } from "./permissions";
 import { createPage } from "./seed";
 import { contentLocale, ct } from "@/modules/i18n/content-locale";

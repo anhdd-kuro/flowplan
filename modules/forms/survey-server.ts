@@ -5,7 +5,7 @@
 import { translate, type Locale } from "@/modules/i18n/i18n";
 import { z } from "zod";
 import { id, one, run } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { field as fieldSchema } from "@/modules/databases/database-schema";
 import { formConfigSchema, formFollowUpSchema, publicFormFields } from "./form-settings";
 import { formSettings } from "./forms";

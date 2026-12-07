@@ -5,7 +5,7 @@
 // on the record (or page), written as the person who set up the webhook.
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { all, one } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { command } from "@/modules/platform/api";
 import { openSecret } from "@/modules/ai/secrets";
 import { quietly } from "@/modules/notifications/webhooks";

@@ -2,7 +2,7 @@
 // grow. Every sync decodes, re-encodes and renders the whole document
 // (~30 ms per MB), so one very large document slows down everyone editing
 // it and the server. FLOWPLAN_MAX_DOCUMENT_MB changes the cap (default 16).
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { ct } from "@/modules/i18n/content-locale";
 
 export function maxDocumentMb() {

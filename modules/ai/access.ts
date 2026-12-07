@@ -20,7 +20,7 @@
 // it – the decrypted text never leaves the device.
 import { withSubspaces } from "@/modules/workspaces/subspaces";
 import { z } from "zod";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { all, audit, lockFor, one, run } from "@/modules/platform/db";
 import { memberRole, pageRole, requirePage, spaceRole } from "@/modules/workspaces/permissions";
 import { canSharePage } from "@/modules/workspaces/page-share";

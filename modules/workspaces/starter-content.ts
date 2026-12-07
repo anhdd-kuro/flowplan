@@ -15,7 +15,7 @@
 // examples (modules/auth/demo.ts). If the space is gone or the copy fails, the
 // account still gets its workspace, with the built-in pages, and the
 // server log says why.
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { all, inSavepoint, one, run, transaction } from "@/modules/platform/db";
 import { encryptedSpace } from "@/modules/auth/e2ee-server";
 import { forEachAsync } from "@/modules/shared/each-async";

@@ -25,7 +25,7 @@ import { personCell } from "@/modules/databases/person-values";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { resolve } from "node:path";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { safeFetch } from "@/modules/platform/safe-fetch";
 import { jobProgress } from "@/modules/platform/background-jobs";
 import { ct } from "@/modules/i18n/content-locale";

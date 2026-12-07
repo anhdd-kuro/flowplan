@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { all, one, run, audit } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
 import { memoized } from "@/modules/platform/read-memo";
 import { rowAccessModes, type RowAccessMode } from "./row-access-modes";

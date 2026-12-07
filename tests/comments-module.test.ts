@@ -17,7 +17,7 @@ process.env.APP_URL = "https://flowplan.example.test";
 delete process.env.OIDC_ISSUER;
 const { id, one, all, run } = await import("../modules/platform/db");
 const { command, bootstrap, pageData } = await import("../modules/platform/api");
-const { HttpError } = await import("../modules/auth/auth");
+const { HttpError } = await import("../modules/platform/http-error");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { saveInstanceSettings } = await import("../modules/admin/instance-settings");
 const { FEATURE_MODULES, isFeatureModule } = await import("../modules/feature-modules/feature-modules");

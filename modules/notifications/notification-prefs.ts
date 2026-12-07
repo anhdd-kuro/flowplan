@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { all, one, run, sql } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { ct } from "@/modules/i18n/content-locale";
 import type { Identity } from "@/modules/shared/types";
 import {

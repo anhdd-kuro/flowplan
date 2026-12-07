@@ -5,7 +5,7 @@
 // password, #559) upload their own in the settings. Only raster images are
 // accepted (no SVG: it could carry scripts).
 import { createHash } from "node:crypto";
-import { HttpError } from "./auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { one, run } from "@/modules/platform/db";
 import { isLocalAccount } from "./local-auth";
 import { readBodyLimited } from "@/modules/platform/request-body";

@@ -26,7 +26,7 @@
 // checked again here, and the import of each kind validates once more.
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { all, audit } from "@/modules/platform/db";
 import { isGuest, pageRole, requireMember } from "@/modules/workspaces/permissions";
 import { requireModuleIn } from "@/modules/feature-modules/workspace-modules";

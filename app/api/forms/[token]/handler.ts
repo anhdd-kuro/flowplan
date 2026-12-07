@@ -4,7 +4,8 @@ import { requireBodySize, sanitizeFileName, stripLocation, uploadMime } from "@/
 import { z } from "zod";
 import { mkdirSync, unlinkSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { activeUserFromRequest, checkOrigin, HttpError, hash, refuseReadToken } from "@/modules/auth/auth";
+import { activeUserFromRequest, checkOrigin, hash, refuseReadToken } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { confirmFormAnswer, deleteFormDraft, formDraft, getForm, saveFormDraft, saveFormSubmission } from "@/modules/forms/forms";
 import {
   FORM_FILE_BYTES,

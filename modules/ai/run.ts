@@ -2,7 +2,7 @@
 // read, limit size and rate, stream the answer – and stop the provider as
 // soon as the person goes away.
 import { z } from "zod";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { limitAi } from "@/modules/platform/action-limits";
 import type { Identity } from "@/modules/shared/types";
 import { requireAiRead } from "./access";

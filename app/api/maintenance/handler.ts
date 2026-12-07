@@ -2,7 +2,8 @@
 // signed-in person sees until the maintenance has ended, and whether the
 // instance is read-only or has moved (modules/admin/instance-read-only.ts).
 import { serverError } from "@/modules/platform/request-context";
-import { HttpError, requireUser } from "@/modules/auth/auth";
+import { requireUser } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { maintenanceNotice } from "@/modules/admin/admin-ops";
 import { readOnlyState } from "@/modules/admin/instance-read-only";
 export const runtime = "nodejs";

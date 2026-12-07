@@ -10,7 +10,6 @@ import { cookies } from "next/headers";
 import * as oidc from "openid-client";
 import { randomBytes } from "node:crypto";
 import {
-  appUrl,
   checkOrigin,
   cookieName,
   hash,
@@ -22,8 +21,13 @@ import {
   adminGroup,
   currentUser,
   endOtherSessions,
-  HttpError,
 } from "@/modules/auth/auth";
+import {
+  appUrl,
+} from "@/modules/platform/app-url";
+import {
+  HttpError,
+} from "@/modules/platform/http-error";
 import { one, run, transaction } from "@/modules/platform/db";
 import { ensureWorkspace } from "@/modules/workspaces/seed";
 import { syncSsoMemberships } from "@/modules/auth/sso-mappings";

@@ -13,7 +13,7 @@
 // the person who switched them on loses access.
 import { assertFieldsWritable, hiddenFieldsFor, stripCells } from "@/modules/databases/field-access";
 import { z } from "zod";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { all, audit, one, run } from "@/modules/platform/db";
 import { command, database } from "@/modules/platform/api";
 import { isGuest, requireMember, requirePage } from "@/modules/workspaces/permissions";

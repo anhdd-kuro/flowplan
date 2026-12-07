@@ -85,7 +85,7 @@
 // under "_skipped". Administrators only (admin.limitsExport,
 // admin.limitsImport); API tokens never (modules/platform/api.ts refuses admin.*).
 import { all, audit, one, run, transaction } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { requireAdmin } from "@/modules/workspaces/permissions";
 import type { Identity } from "@/modules/shared/types";
 import { instanceSettings, saveInstanceSettings } from "./instance-settings";

@@ -23,7 +23,7 @@
 //   written into the documents, above and below the rule (#342).
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { all, audit, one } from "@/modules/platform/db";
 import { command } from "@/modules/platform/api";
 import { requireMember, requirePage } from "@/modules/workspaces/permissions";

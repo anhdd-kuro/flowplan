@@ -9,7 +9,7 @@ import { one, run, nowText, sql } from "@/modules/platform/db";
 import { documentSchema } from "./document-schema";
 import { htmlState, stateHtml } from "./document-server";
 import { documentKey, documentChanged, publishDocumentUpdate } from "./document-live";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 
 let cachedSchema: Awaited<ReturnType<typeof documentSchema>> | undefined;
 export const rewriteSchema = () => (cachedSchema ??= documentSchema());

@@ -4,7 +4,8 @@
 // Administrators in the browser only; API tokens never.
 import { serverError } from "@/modules/platform/request-context";
 import { z } from "zod";
-import { checkOrigin, HttpError, requireUser } from "@/modules/auth/auth";
+import { checkOrigin, requireUser } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { withRequestLocale } from "@/modules/i18n/content-locale";
 import { decideReport, reportDetail, reportList, requireReportAdmin } from "@/modules/publishing/content-reports";
 import { readJsonLimited } from "@/modules/platform/request-body";

@@ -4,7 +4,7 @@
 // (modules/journal/journal-extras.ts), the protection password with
 // ./protected-pages.ts.
 import { all, one } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { encryptedPageIds } from "@/modules/auth/e2ee-server";
 import type { Identity, Page } from "@/modules/shared/types";
 import { someAsync } from "@/modules/shared/each-async";

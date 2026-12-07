@@ -23,7 +23,7 @@
 // only to those who decide, who see them in Share → People anyway.
 import { z } from "zod";
 import { all, audit, id, lockMembership, one, run } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { ct } from "@/modules/i18n/content-locale";
 import { limitInviter, requireAllowed } from "@/modules/platform/action-limits";
 import { isGuest, pageRole, requirePage } from "./permissions";

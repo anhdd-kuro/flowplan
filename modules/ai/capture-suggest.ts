@@ -13,7 +13,7 @@
 // Only the names of databases and properties the AI may read are sent,
 // never their content; "Für KI gesperrt" databases are left out.
 import { z } from "zod";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { ct } from "@/modules/i18n/content-locale";
 import { all, one } from "@/modules/platform/db";
 import type { Identity, Page } from "@/modules/shared/types";

@@ -34,7 +34,7 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { isIP } from "node:net";
 import { resolve } from "node:path";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { privateAddress, safeFetch } from "@/modules/platform/safe-fetch";
 import { securityEvent } from "@/modules/auth/security-events";
 import { jobProgress } from "@/modules/platform/background-jobs";

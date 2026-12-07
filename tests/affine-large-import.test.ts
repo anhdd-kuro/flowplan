@@ -15,7 +15,7 @@ const { id, run } = await import("../modules/platform/db");
 const { htmlState, htmlJson, jsonHtml } = await import("../modules/documents/document-server");
 const { launchJob, jobOutcome, runningJob } = await import("../modules/platform/background-jobs");
 const { requireAffineMemory, AFFINE_MEMORY_FACTOR } = await import("../modules/import-export/importers/affine-read");
-const { HttpError } = await import("../modules/auth/auth");
+const { HttpError } = await import("../modules/platform/http-error");
 const { englishMessage } = await import("../modules/i18n/i18n-errors");
 const { largeAffine } = await import("./helpers/affine-large-run");
 

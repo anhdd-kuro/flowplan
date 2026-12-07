@@ -1,6 +1,6 @@
 import { serverError } from "@/modules/platform/request-context";
 import { publicTemplateFile } from "@/modules/templates/public-templates";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 

@@ -23,7 +23,7 @@ const chunked = await import("../modules/files/chunked-upload");
 const { cancelUpload, putPart, startUpload, takeUpload, uploadStatus, sweepChunkedUploads, openUploads, partBytes, MIN_PART_BYTES, DEFAULT_PART_BYTES, KEEP_MS } = chunked;
 const { uploadInParts, partsOfForm } = await import("../modules/files/chunked-upload-client");
 const { adoptImportUpload, importUploadPath } = await import("../modules/import-export/importers/upload");
-const { HttpError } = await import("../modules/auth/auth");
+const { HttpError } = await import("../modules/platform/http-error");
 
 const MB = 1024 * 1024;
 const limits = (maxBytes = 100 * MB) => ({ maxBytes, tooLarge: () => new HttpError(413, "zu groß"), maxOpenBytes: 2 * maxBytes });

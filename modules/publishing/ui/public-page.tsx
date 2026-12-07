@@ -44,7 +44,7 @@ import { displayText } from "@/modules/databases/field-format";
 import { isFormattedText } from "@/modules/databases/inline-markdown";
 import { InlineText } from "@/modules/databases/ui/inline-text";
 import { PublicationCopy } from "./publication-copy";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import type { Field, Page, Row, View } from "@/modules/shared/types";
 import {
   guestFields,

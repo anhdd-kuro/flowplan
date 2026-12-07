@@ -17,6 +17,9 @@
 // staying names becomes two, the moved names on the next line; a remaining
 // import of only `type X` names becomes `import type { X }`. Files under
 // modules/ and app/ get an @/ specifier, others a relative one.
+// Not rewritten, but reported as CHECK BY HAND when the file mentions a
+// moved name: namespace imports, re-exports, require(), import("…").Type,
+// a destructuring with a rest element.
 // Not rewritten: the declarations themselves. An upstream edit inside a
 // moved declaration conflicts in <from> (HEAD deleted it there) and is
 // ported to <to> by hand.
@@ -29,11 +32,11 @@ const argv = process.argv.slice(2);
 const opt = (name, def) => (argv.includes(name) ? argv[argv.indexOf(name) + 1] : def);
 const HERE = path.dirname(new URL(import.meta.url).pathname);
 const REPO = path.resolve(opt("--repo", process.cwd()));
-const MAP = opt("--map", path.join(HERE, "redirects.json"));
+const MAP = path.resolve(opt("--map", path.join(HERE, "redirects.json")));
 const DRY = argv.includes("--dry-run");
 
 const strip = (f) => f.replace(/\.(tsx?|mjs|js)$/, "");
-const nameOf = (s) => s.replace(/^type\s+/, "").split(/\s+as\s+/)[0].trim();
+const nameOf = (s) => s.replace(/^type\s+/, "").split(/\s+as\s+|\s*:/)[0].trim();
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
 
 // The file a specifier names, relative to the repo (no extension), or null.
@@ -63,10 +66,10 @@ export function redirect(file, text, redirects) {
       if (strip(target(file, spec) ?? "") !== fromStem) return whole;
       const parts = list.split(",").map((s) => s.trim()).filter(Boolean);
       const go = parts.filter((p) => moved.has(nameOf(p)));
-      if (!go.length) return whole;
+      if (!go.length || /\.\.\./.test(list)) return whole;
       const stay = parts.filter((p) => !moved.has(nameOf(p)));
       const multi = list.includes("\n");
-      const inner = multi ? list.match(/\n([ \t]*)\S/)[1] : "";
+      const inner = multi ? (list.match(/\n([ \t]*)\S/)?.[1] ?? `${indent}  `) : "";
       const build = (group, sp) => {
         let o = open, g = group;
         if (/^import\s+\{$/.test(open) && g.every((n) => /^type\s/.test(n))) {
@@ -77,9 +80,21 @@ export function redirect(file, text, redirects) {
         return `${indent}${o}${body}${close}${q}${sp}${q}${tail}`;
       };
       notes.push(`${file}: ${go.map(nameOf).join(", ")} → ${to}`);
-      const next = build(go, specFor(file, toStem));
+      const next = build(go, specFor(file, toStem) + (spec.match(/\.(tsx?|mjs|js)$/)?.[0] ?? ""));
       return stay.length ? `${build(stay, spec)}\n${next}` : next;
     });
+    // Forms left as they are (namespace imports, re-exports, require(),
+    // import("…").Type, a rest element): named for a look by hand when the
+    // file also mentions a moved name.
+    const handled = [];
+    for (const m of out.matchAll(re)) if (!/\.\.\./.test(m[3])) handled.push([m.index, m.index + m[0].length]);
+    const any = new RegExp(`(["'])([^"'\\n]*${esc(path.posix.basename(fromStem))}(?:\\.[a-z]+)?)\\1`, "g");
+    for (const m of out.matchAll(any)) {
+      if (strip(target(file, m[2]) ?? "") !== fromStem || handled.some(([a, b]) => m.index >= a && m.index < b)) continue;
+      const used = names.filter((n) => new RegExp(`\\b${esc(n)}\\b`).test(out));
+      if (used.length) notes.push(`${file}: CHECK BY HAND – ${m[2]} is referenced in a form that is not rewritten, and ${used.join(", ")} moved to ${to}`);
+      break;
+    }
   }
   return { text: out, notes };
 }
@@ -100,9 +115,9 @@ if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToP
       continue;
     }
     const r = redirect(f, text, redirects);
+    for (const n of r.notes) console.log(`  ${n}`);
     if (r.text === text) continue;
     changed++;
-    for (const n of r.notes) console.log(`  ${n}`);
     if (!DRY) writeFileSync(f, r.text);
   }
   console.log(`redirect-imports: ${changed} file(s)${DRY ? " (dry run)" : ""}`);

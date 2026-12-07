@@ -25,7 +25,8 @@
 // address (second factor included, as with SSO).
 import { audit, id, one, run, transaction } from "@/modules/platform/db";
 import { db } from "@/modules/platform/db-driver";
-import { HttpError, acceptInvites, adminGroup, cookieName, createSession, hash, sessionCookie } from "./auth";
+import { acceptInvites, adminGroup, cookieName, createSession, hash, sessionCookie } from "./auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { identityOwner, touchIdentity } from "./identities";
 import { ldapGroups } from "./ldap-auth";
 import { syncSsoMemberships } from "./sso-mappings";

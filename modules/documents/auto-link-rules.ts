@@ -2,7 +2,7 @@
 // stored as JSON in workspaces.link_rules (NULL = none), delivered to every
 // member and guest in the bootstrap, changed by owners only.
 import { audit, id, one, run } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { requireMember } from "@/modules/workspaces/permissions";
 import { AUTO_LINK_LIMITS, autoLinkRuleSchema, autoLinkRulesSchema, ruleProblems, type AutoLinkProblem, type AutoLinkRule, type AutoLinkRuleInput } from "./auto-link";
 import type { Identity } from "@/modules/shared/types";

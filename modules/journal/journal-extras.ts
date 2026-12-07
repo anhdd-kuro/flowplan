@@ -12,7 +12,7 @@ import { isContinuedTask, taskStatusOf } from "@/modules/tasks/task-status";
 import { ct } from "@/modules/i18n/content-locale";
 import { failuresSince } from "@/modules/auth/local-auth";
 import { htmlState, stateHtml } from "@/modules/documents/document-server";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { isGuest, memberRole, pageRole } from "@/modules/workspaces/permissions";
 import { calendarRange } from "@/modules/databases/database-calendar";
 import { visibleRows } from "@/modules/databases/row-access";

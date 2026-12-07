@@ -7,7 +7,7 @@
 // by a hash of the token.
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { all, id, one, run, nowText } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { requireRow } from "@/modules/databases/row-documents";

@@ -14,7 +14,7 @@ import type { AddressInfo } from "node:net";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-upstream-"));
 delete process.env.FLOWPLAN_METRICS;
 const { all } = await import("../modules/platform/db");
-const { HttpError, upstreamError, upstreamHost, isUpstreamError } = await import("../modules/auth/auth");
+const { HttpError, upstreamError, upstreamHost, isUpstreamError } = await import("../modules/platform/http-error");
 const { AiError } = await import("../modules/ai/transport");
 const details = await import("../modules/admin/error-details");
 const metrics = await import("../modules/admin/metrics");

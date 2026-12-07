@@ -8,7 +8,7 @@
 // home.default.
 import { z } from "zod";
 import { one, run } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { requireMember } from "@/modules/workspaces/permissions";
 import {
   defaultLayout,

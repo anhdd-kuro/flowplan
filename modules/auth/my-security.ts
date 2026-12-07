@@ -6,7 +6,8 @@
 // changes of the account (modules/auth/security-events.ts).
 import { createHash } from "node:crypto";
 import { all, one } from "@/modules/platform/db";
-import { HttpError, hash } from "./auth";
+import { hash } from "./auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { isLocalAccount } from "./local-auth";
 import { isLdapAccount } from "./ldap-auth";
 import { twoFactorStatus } from "./two-factor";

@@ -26,7 +26,7 @@
 //   (POST /api/import/sheet-database): a .csv, .xlsx or .numbers becomes a new
 //   database where the dialog would have made the page; nothing is kept.
 import { command } from "@/modules/platform/api";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { ct } from "@/modules/i18n/content-locale";
 import { id, one, run, transaction } from "@/modules/platform/db";
 import { requirePlaintext } from "@/modules/auth/e2ee-server";

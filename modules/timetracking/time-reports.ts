@@ -12,7 +12,7 @@
 // its owners set them, members with edit rights see the amounts.
 import { z } from "zod";
 import { all, audit, one, run, transaction } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { ct } from "@/modules/i18n/content-locale";
 import { memberRole, isGuest, pageRole, requireMember, requirePage } from "@/modules/workspaces/permissions";
 import { hiddenRowIds, rowRoleResolver } from "@/modules/databases/row-access";

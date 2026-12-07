@@ -3,7 +3,8 @@ import { serverError } from "@/modules/platform/request-context";
 import { NextResponse } from "next/server";
 import { cookies, headers } from "next/headers";
 import { ZodError } from "zod";
-import { activeUser, checkOrigin, cookieName, hash, HttpError, refuseWhileReadOnly } from "@/modules/auth/auth";
+import { activeUser, checkOrigin, cookieName, hash, refuseWhileReadOnly } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { withRequestLocale } from "@/modules/i18n/content-locale";
 import {
   identityFromDeviceToken,

@@ -25,7 +25,8 @@
 // None of them belongs to a block: they stay when blocks are switched off
 // (those blocks are then reported as off).
 import { z } from "zod";
-import { HttpError, appUrl } from "@/modules/auth/auth";
+import { appUrl } from "@/modules/platform/app-url";
+import { HttpError } from "@/modules/platform/http-error";
 import { command } from "@/modules/platform/api";
 import { ct } from "@/modules/i18n/content-locale";
 import { FEATURE_BLOCKS, FEATURE_GROUPS, GROUP_TEXTS, dependentsOf, featureBlock, isFixedBlock, requirementsOf, withDependents, withRequirements, type BlockId } from "../feature-blocks";

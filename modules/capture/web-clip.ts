@@ -7,7 +7,7 @@ import sanitize from "sanitize-html";
 import { z } from "zod";
 import { all, id, one, run, nowText, sql } from "@/modules/platform/db";
 import { createPage } from "@/modules/workspaces/seed";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { safeFetch } from "@/modules/platform/safe-fetch";
 import { scanHtml, VOID_ELEMENTS } from "@/modules/shared/html-tokens";
 import type { Field, View } from "@/modules/shared/types";

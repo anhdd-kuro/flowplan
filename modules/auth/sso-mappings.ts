@@ -20,7 +20,7 @@
 // re-application, so one set of mappings serves OIDC, SCIM and LDAP.
 import { z } from "zod";
 import { all, id, one, run, transaction, lockFor, lockMembership } from "@/modules/platform/db";
-import { HttpError } from "./auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { removeFromWorkspace } from "@/modules/workspaces/workspace-lifecycle";
 import { securityEvent } from "./security-events";
 import type { Role } from "@/modules/shared/types";

@@ -6,7 +6,7 @@ import { requirePage } from "@/modules/workspaces/permissions";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { hiddenFileIds } from "@/modules/databases/row-files";
 import { cleanHtml } from "@/modules/documents/document-server";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import type { Identity, Field } from "@/modules/shared/types";
 import { publishUpload, uploadSource } from "@/modules/files/storage";
 

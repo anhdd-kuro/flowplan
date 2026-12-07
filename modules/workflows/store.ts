@@ -8,7 +8,7 @@ import * as Y from "yjs";
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import { all, audit, id, nowText, one, run, sql } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { isGuest, pageRole, requireMember, requirePage } from "@/modules/workspaces/permissions";
 import { allow } from "@/modules/platform/action-limits";
 import { createPage } from "@/modules/workspaces/seed";

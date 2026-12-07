@@ -4,7 +4,7 @@ import { z } from "zod";
 import { all, one, run, id, lockFor } from "@/modules/platform/db";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { inPinJournal, lockedPageIds, pinJournalPageIds, PIN_JOURNAL_NOT_SHARED, requireUnlocked } from "@/modules/page-locks/page-locks";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { requireModule } from "@/modules/feature-modules/instance-modules";
 import { protectionChanges } from "./share-access";
 import type { Identity, Page } from "@/modules/shared/types";

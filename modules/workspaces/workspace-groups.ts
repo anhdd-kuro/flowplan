@@ -33,7 +33,7 @@
 // message saying where they are managed.
 import { z } from "zod";
 import { all, audit, lockMembership, one, run } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { pageRole, requireMember, spaceRole } from "./permissions";
 import { directoryName, isDirectoryKey } from "@/modules/admin/group-keys";
 import type { Identity, Page, Role, Space } from "@/modules/shared/types";

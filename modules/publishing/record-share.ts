@@ -30,7 +30,7 @@ import { assertMayPublish } from "./public-sharing";
 import { z } from "zod";
 import { orderRecordFields, parseRecordLayout } from "@/modules/databases/record-layout";
 import { all, audit, id, lockFor, one, run } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { moduleOff, requireModule } from "@/modules/feature-modules/instance-modules";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
 import { assertRowAccess, rowRoleResolver } from "@/modules/databases/row-access";

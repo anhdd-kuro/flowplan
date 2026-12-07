@@ -19,7 +19,7 @@ import * as Y from "yjs";
 import type { Node as PMNode } from "@tiptap/pm/model";
 import { prosemirrorToYXmlFragment } from "y-prosemirror";
 import { all, audit, id, one, run, nowText } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { pageRole } from "@/modules/workspaces/permissions";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import { validZone } from "@/modules/shared/date-values";

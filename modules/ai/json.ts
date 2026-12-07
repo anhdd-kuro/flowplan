@@ -2,7 +2,7 @@
 // schema, retried once with the problem named – and never executed. The
 // result is plain data; callers still validate everything they store.
 import type { z } from "zod";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import type { Identity } from "@/modules/shared/types";
 import type { AiFeature } from "./features";
 import { aiComplete, type AiRunInput, type AiRunOptions } from "./run";

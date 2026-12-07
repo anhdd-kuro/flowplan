@@ -3,7 +3,8 @@
 // clicked: its link was followed). Not with API tokens.
 import { serverError } from "@/modules/platform/request-context";
 import { z } from "zod";
-import { checkOrigin, HttpError, requireUser } from "@/modules/auth/auth";
+import { checkOrigin, requireUser } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { bannersFor, dismissBanner } from "@/modules/admin/instance-banners";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

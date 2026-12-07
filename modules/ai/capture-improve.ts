@@ -14,7 +14,7 @@
 // the journal); the AI must be allowed to read it, as for the editor. Rate
 // limits and quotas are the writing assistant's (modules/ai/run.ts).
 import { z } from "zod";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { ct } from "@/modules/i18n/content-locale";
 import { requirePage } from "@/modules/workspaces/permissions";
 import type { Identity } from "@/modules/shared/types";

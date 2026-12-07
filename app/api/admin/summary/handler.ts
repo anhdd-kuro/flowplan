@@ -2,7 +2,8 @@
 // (modules/admin/admin-summary.ts). Administrators in the browser only; API tokens
 // never, as for the operations overview.
 import { serverError } from "@/modules/platform/request-context";
-import { HttpError, requireUser } from "@/modules/auth/auth";
+import { requireUser } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { withRequestLocale } from "@/modules/i18n/content-locale";
 import { requireOpsAdmin } from "@/modules/admin/admin-ops";
 import { adminSummaryFor } from "@/modules/admin/admin-summary";

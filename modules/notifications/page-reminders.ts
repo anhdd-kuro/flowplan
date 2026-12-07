@@ -20,7 +20,7 @@
 // second round, or a second server, finds nothing left to send.
 import { z } from "zod";
 import { all, id, one, run, transaction } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
 import { requireRow } from "@/modules/databases/row-documents";
 import { mayHear } from "@/modules/comments/comment-recipients";

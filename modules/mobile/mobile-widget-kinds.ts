@@ -14,7 +14,7 @@
 import { createHash } from "node:crypto";
 import { Temporal } from "@js-temporal/polyfill";
 import { all, one, run } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { ct } from "@/modules/i18n/content-locale";
 import { computeMetric } from "@/modules/home/dashboard-metric";
 import { parseTiles } from "@/modules/home/dashboard-schema";

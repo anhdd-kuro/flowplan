@@ -27,7 +27,8 @@
 // never rendered as HTML.
 import * as Y from "yjs";
 import { z } from "zod";
-import { HttpError, appUrl } from "@/modules/auth/auth";
+import { appUrl } from "@/modules/platform/app-url";
+import { HttpError } from "@/modules/platform/http-error";
 import { command } from "@/modules/platform/api";
 import { ct } from "@/modules/i18n/content-locale";
 import { all } from "@/modules/platform/db";

@@ -23,7 +23,7 @@ const { readSheet } = await import("../modules/viewers/sheet-preview");
 const { sheetRecords, sheetDatabase, sheetDateValue } = await import("../modules/import-export/sheet-records");
 const { canMakeDatabase, importSheetCells, sheetToDatabase } = await import("../modules/import-export/sheet-database");
 const { csvImporter } = await import("../modules/databases/database-csv");
-const { HttpError } = await import("../modules/auth/auth");
+const { HttpError } = await import("../modules/platform/http-error");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();

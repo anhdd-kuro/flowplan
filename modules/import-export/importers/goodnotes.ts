@@ -24,7 +24,7 @@
 // start like one, pdf.js only parses it (no scripts, fonts or XFA) within a
 // time limit, and the page and sheet limits of notebooks apply.
 import { posix } from "node:path";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { jobProgress } from "@/modules/platform/background-jobs";
 import { MAX_IMPORT_PAGES as MAX_PDF_SHEETS } from "@/modules/notebooks/notebook";
 import { filePageTitle } from "@/modules/files/file-blocks";

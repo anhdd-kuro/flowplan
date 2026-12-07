@@ -3,7 +3,7 @@
 // changed with the command `shortcuts.save`.
 import { z } from "zod";
 import { one, run, sql } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { cleanOverrides, MAX_COMBOS, normalizeCombo, SHORTCUT_ACTIONS, type KeymapOverrides } from "./keymap";
 import type { Identity } from "@/modules/shared/types";
 

@@ -4,7 +4,7 @@
 // these budgets stand on their own – per form or link and for the whole
 // instance. Counted in SQLite, so a restart does not reset them; counting
 // happens inside the caller's transaction, so a refused write counts nothing.
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { one, run } from "./db";
 import { recordOpsEvent } from "@/modules/admin/ops-events";
 

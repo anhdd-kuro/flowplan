@@ -4,7 +4,7 @@
 // none). Workspace presets are delivered to every member and guest in the
 // bootstrap and changed by owners only.
 import { audit, id, one, run } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { requireMember } from "@/modules/workspaces/permissions";
 import {
   PRINT_PRESET_LIMITS,

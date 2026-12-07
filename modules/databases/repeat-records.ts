@@ -5,7 +5,7 @@
 // successor, so marking the old record done again creates nothing.
 import { z } from "zod";
 import { id, one, run, nowText } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { requireRow, replaceRowDocument } from "./row-documents";
 import { localDay, nextOccurrence, parseRepeat, repeatSchema, shiftDateValue } from "@/modules/calendar/recurrence";
 import { Temporal, validDateValue } from "@/modules/shared/date-values";

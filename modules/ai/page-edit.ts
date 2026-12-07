@@ -12,7 +12,7 @@ import { z } from "zod";
 import * as Y from "yjs";
 import { yDocToProsemirrorJSON } from "y-prosemirror";
 import { Node as PMNode } from "@tiptap/pm/model";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { one } from "@/modules/platform/db";
 import { cleanHtml, htmlState, htmlJson } from "@/modules/documents/document-server";
 import { rewriteDocument, rewriteSchema } from "@/modules/documents/document-rewrite";

@@ -13,7 +13,7 @@
 //   one fixed other type is refused.
 import { z } from "zod";
 import { one } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { command } from "@/modules/platform/api";
 import { databaseSettings } from "@/modules/databases/database-settings";
 import { escaped } from "@/modules/documents/document-server";

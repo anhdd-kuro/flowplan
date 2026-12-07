@@ -27,7 +27,7 @@
 // checked again as the person before anyone sees them (modules/ai/plan.ts) and
 // once more when they run. Nothing is written in this phase.
 import { z } from "zod";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { limitAi } from "@/modules/platform/action-limits";
 import { all, one } from "@/modules/platform/db";
 import { database, rows as databaseRows } from "@/modules/platform/api";

@@ -6,7 +6,7 @@
 // sees: modules/onboarding/getting-started-items.ts.
 import { z } from "zod";
 import { one, run } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { isGuest, memberRole, requireMember } from "@/modules/workspaces/permissions";
 import {
   CHECKLIST_ITEMS,

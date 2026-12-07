@@ -72,7 +72,7 @@ import { runInNewContext } from "node:vm";
 import { join, posix } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import * as Y from "yjs";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { mimeOf } from "./html";
 import { maxImportFiles, tooManyFiles } from "./types";
 

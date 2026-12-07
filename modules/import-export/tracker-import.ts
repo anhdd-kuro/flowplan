@@ -7,7 +7,7 @@ import { colorOptions } from "@/modules/databases/option-colors";
 import { escapeFormattedCells } from "@/modules/databases/formatted-text";
 import Papa from "papaparse";
 import { all, id, one, run, transaction } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { requireMember, spaceRole } from "@/modules/workspaces/permissions";
 import { createPage } from "@/modules/workspaces/seed";
 import { htmlState, escaped } from "@/modules/documents/document-server";

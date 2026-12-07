@@ -9,7 +9,7 @@
 import { z } from "zod";
 import { all, audit, one, run, nowText, lockMembership } from "@/modules/platform/db";
 import { memoized } from "@/modules/platform/read-memo";
-import { HttpError } from "./auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { memberRole, pageRole, requirePage, spaceRole } from "@/modules/workspaces/permissions";
 import { canManageSpace } from "@/modules/workspaces/workspace-lifecycle";
 import { documentKey, publishEncryptedUpdate } from "@/modules/documents/document-live";

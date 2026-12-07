@@ -4,7 +4,7 @@
 // applies to route handlers. These readers refuse a declared size above the
 // limit at once and count the bytes while streaming, stopping at the limit
 // – also for chunked bodies without Content-Length.
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 
 export async function readBodyLimited(req: Request, maxBytes: number, message = "Anfrage zu groß."): Promise<Buffer> {
   const header = req.headers.get("content-length");

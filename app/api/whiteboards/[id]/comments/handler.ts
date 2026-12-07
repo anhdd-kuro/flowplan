@@ -12,7 +12,8 @@ import { requireModule } from "@/modules/feature-modules/instance-modules";
 import { serverError } from "@/modules/platform/request-context";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { checkOrigin, HttpError, sessionIdentityFromRequest } from "@/modules/auth/auth";
+import { checkOrigin, sessionIdentityFromRequest } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { withRequestLocale } from "@/modules/i18n/content-locale";
 import { boardMentionTitles, MENTION_KEYS_LIMIT, notifyBoardMentions, trashBoardCommentFiles } from "@/modules/whiteboards/whiteboard-comments-server";
 

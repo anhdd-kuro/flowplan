@@ -2,7 +2,7 @@
 // and the cursors of members and other guests on the same page or record.
 import { z } from "zod";
 import { one } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { publicPage } from "./publication";
 import { textCursorSchema } from "@/modules/documents/cursor-protocol";
 import { presencePrefix, setTextPresence, textPeers } from "@/modules/documents/text-presence";

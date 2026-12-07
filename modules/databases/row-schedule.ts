@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { all, one, run, nowText } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { assertRowAccess, assertRowsWritable } from "./row-access";
 import {

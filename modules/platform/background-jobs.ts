@@ -23,7 +23,7 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { all, one, run } from "./db";
 import { currentTx, dbContext } from "./db-driver/context";
-import { HttpError, type UpstreamMark } from "@/modules/auth/auth";
+import { HttpError, type UpstreamMark } from "@/modules/platform/http-error";
 import type { Identity } from "@/modules/shared/types";
 import { enterArea, shiftArea } from "./server-metrics";
 import { instanceId } from "./cluster/config";

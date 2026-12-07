@@ -20,7 +20,7 @@ const { notePresence } = await import("../modules/documents/page-presence");
 const { withReadMemo } = await import("../modules/platform/read-memo");
 const { openDatabase } = await import("../modules/databases/page-open");
 const { contentTag } = await import("../modules/platform/etag");
-const { HttpError } = await import("../modules/auth/auth");
+const { HttpError } = await import("../modules/platform/http-error");
 const pool = await import("../modules/platform/worker-pool");
 
 async function person(name: string): Promise<Identity> {

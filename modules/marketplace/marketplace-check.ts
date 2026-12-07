@@ -27,7 +27,7 @@
 // token's read scope would refuse the writes that are rolled back anyway).
 import { createHash } from "node:crypto";
 import { z } from "zod";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { all, one, transaction } from "@/modules/platform/db";
 import { allow } from "@/modules/platform/action-limits";
 import { buildInfo } from "@/modules/platform/build-info";

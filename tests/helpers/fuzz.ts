@@ -745,7 +745,7 @@ function learnHint(hints: Record<string, Hint>, path: readonly PropertyKey[], is
 // payload passes the schemas or nothing new is learnt.
 export async function learnActions(world: World, specs: ActionSpec[], rng: Rng, report: (f: Finding) => void, rounds = 6) {
   const { z } = await import("zod");
-  const { HttpError } = modules!.auth;
+  const { HttpError } = await import("../../modules/platform/http-error");
   const editor = world.actors.editor;
   const gen = new Gen(rng, () => ({ own: world.ids.own, other: world.ids.other, all: [...world.ids.own, ...world.ids.other] }));
   type Issue = import("zod").core.$ZodIssue;

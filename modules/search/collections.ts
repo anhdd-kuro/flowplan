@@ -18,7 +18,7 @@
 // "Rückgängig", purged after COLLECTION_TRASH_DAYS) and collection_order (each
 // person's order in the sidebar).
 import { z } from "zod";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { all, audit, id, one, run, sql, lockFor } from "@/modules/platform/db";
 import { textMatch } from "./search-store";
 import { refreshSearchIndex } from "./search-index";

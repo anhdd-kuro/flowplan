@@ -22,7 +22,7 @@
 // trash hides it everywhere, as before.
 import { z } from "zod";
 import { all, audit, one, run } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
 import { journalLocked, requireUnlocked, SHIELDED_FILE, shieldsCover } from "@/modules/page-locks/page-locks";
 import { hiddenRowFileIds } from "@/modules/databases/row-files";

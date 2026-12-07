@@ -8,7 +8,7 @@
 import { Transform } from "@tiptap/pm/transform";
 import type { Node as PMNode } from "@tiptap/pm/model";
 import { all, nowText, one, run, sql } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { databaseSnapshot } from "./database-operations";
 import { databaseSettings } from "./database-settings";
 import { assertFieldsWritable } from "./field-access";

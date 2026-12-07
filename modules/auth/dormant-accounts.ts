@@ -18,7 +18,9 @@
 //   account and wakes it up if it rests – never for a locked one.
 import { randomBytes } from "node:crypto";
 import { audit, id, one, run } from "@/modules/platform/db";
-import { HttpError, adminUserIds, appUrl, hash } from "./auth";
+import { adminUserIds, hash } from "./auth";
+import { appUrl } from "@/modules/platform/app-url";
+import { HttpError } from "@/modules/platform/http-error";
 import { allow } from "@/modules/platform/action-limits";
 import { instanceSettings } from "@/modules/admin/instance-settings";
 import { mailConfig, mailEscape, mailLayout, queueMail } from "@/modules/notifications/mail";

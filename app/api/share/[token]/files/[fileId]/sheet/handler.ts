@@ -4,7 +4,7 @@
 import { serverError } from "@/modules/platform/request-context";
 import { publicFile } from "@/modules/publishing/publication";
 import { sheetPreviewResponse } from "@/modules/viewers/sheet-preview";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { withRequestLocale } from "@/modules/i18n/content-locale";
 import { withShareRequest } from "@/modules/publishing/share-access";
 export const dynamic = "force-dynamic";

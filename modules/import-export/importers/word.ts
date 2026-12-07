@@ -9,7 +9,7 @@
 // .onepkg a CAB archive). In a ZIP they are skipped and named in the
 // preview's warnings.
 import { posix } from "node:path";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { documentPages } from "./google-docs";
 import { warningList, type ImportFile, type ImportTree } from "./types";
 

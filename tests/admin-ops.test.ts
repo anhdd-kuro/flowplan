@@ -11,7 +11,7 @@ import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-admin-ops-"));
 process.env.FLOWPLAN_WEBHOOK_ALLOW_PRIVATE = "true";
 const { run, id, one, audit, transaction } = await import("../modules/platform/db");
-const { HttpError } = await import("../modules/auth/auth");
+const { HttpError } = await import("../modules/platform/http-error");
 const { failed } = await import("../modules/auth/local-auth");
 const { takeAnonymousBudget } = await import("../modules/platform/anonymous-budget");
 const { flushOpsEvents, noteWorkerRun } = await import("../modules/admin/ops-events");

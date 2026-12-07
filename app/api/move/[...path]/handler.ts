@@ -12,7 +12,7 @@
 //   POST finish              the move is done: banner, token used up
 import { limitedRequest } from "@/modules/platform/request-body";
 import { serverError } from "@/modules/platform/request-context";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { authorizeMove, envReport, finishSource, freezeSource, moveManifest, movePath, serveMoveFile, serveMoveUpload, snapshotPath } from "@/modules/admin/instance-move";
 import { localCacheMode } from "@/modules/files/storage";
 export const runtime = "nodejs";

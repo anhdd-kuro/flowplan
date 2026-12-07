@@ -7,7 +7,7 @@ import { claimTicketPrefix } from "@/modules/databases/ticket-refs";
 import { z } from "zod";
 import { all, one, run, id, nowText, lockMembership } from "@/modules/platform/db";
 import { removePages } from "@/modules/search/search-store";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { memberRole, requireMember, spaceRole } from "./permissions";
 import type { Field, Identity, Page, Space } from "@/modules/shared/types";
 import { dropLiveProjectionsOfRoot } from "@/modules/publishing/shared-live";

@@ -12,7 +12,8 @@ process.env.APP_URL = "https://flowplan.example.test";
 delete process.env.OIDC_GROUPS_CLAIM;
 delete process.env.OIDC_ADMIN_GROUP;
 const { id, one, run } = await import("../modules/platform/db");
-const { HttpError, extractGroups } = await import("../modules/auth/auth");
+const { extractGroups } = await import("../modules/auth/auth");
+const { HttpError } = await import("../modules/platform/http-error");
 const r = await import("../modules/auth/sso-group-report");
 
 async function user(name: string) {

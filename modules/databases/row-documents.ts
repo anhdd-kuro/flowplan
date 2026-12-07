@@ -2,7 +2,7 @@ import { requireDocumentSize } from "@/modules/documents/document-size";
 import * as Y from "yjs";
 import { z } from "zod";
 import { all, one, run, id, nowText, inSavepoint, sql } from "@/modules/platform/db";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { assertRowAccess } from "./row-access";
 import { hiddenFieldsFor, stripCells, unwritableFieldIds } from "./field-access";

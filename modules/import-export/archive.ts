@@ -98,7 +98,7 @@ import { SPACE_ORDER } from "@/modules/workspaces/space-order";
 import { requireMember, pageRole, spaceRole, isGuest } from "@/modules/workspaces/permissions";
 import { applyPortableMeta, canManageTaxonomy, importTaxonomy, portableMeta, portableMetaSchema, workspaceProperties, workspaceTags } from "@/modules/documents/page-properties-server";
 import { PAGE_PROPERTY_TYPES } from "@/modules/documents/page-properties";
-import { HttpError } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { field, view } from "@/modules/databases/database-schema";
 import { cleanHtml, htmlState } from "@/modules/documents/document-server";
 import type { Identity, Page, Field, Space } from "@/modules/shared/types";

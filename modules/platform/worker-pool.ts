@@ -34,7 +34,7 @@ import { SHARE_ENV, Worker, isMainThread, type WorkerOptions } from "node:worker
 import { availableParallelism } from "node:os";
 import { performance } from "node:perf_hooks";
 import { z } from "zod";
-import { HttpError, type UpstreamMark } from "@/modules/auth/auth";
+import { HttpError, type UpstreamMark } from "@/modules/platform/http-error";
 import { contentLocale } from "@/modules/i18n/content-locale";
 import { currentTx } from "./db-driver/context";
 import type { AuditEntry } from "./db";

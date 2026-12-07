@@ -15,7 +15,8 @@
 // 4. Otherwise a new SSO account – unless OIDC_NEW_ACCOUNTS=false.
 import { randomBytes } from "node:crypto";
 import { audit, id, one, run, transaction } from "@/modules/platform/db";
-import { HttpError, hash, identityFromToken } from "./auth";
+import { hash, identityFromToken } from "./auth";
+import { HttpError } from "@/modules/platform/http-error";
 import { securityEvent } from "./security-events";
 import { claimProvisionedAccount } from "./scim";
 import { attachIdentity, identityOwner, linkCandidate, ssoNewAccounts, subjectKey, touchIdentity } from "./identities";
