@@ -1,0 +1,113 @@
+# Modules and their boundaries
+
+Status: the layout is in place; the boundaries are a **ratchet**: today's
+violations are listed in a baseline, new ones fail `pnpm test`.
+
+## 1. Layout
+
+All sources live in `modules/<module>/`, one folder per module (45 today):
+
+```
+modules/<module>/          what was lib/  (server and shared code)
+modules/<module>/ui/       what was components/  (React components)
+app/                       Next.js routes; imports modules, nothing imports it
+```
+
+`lib/` and `components/` must stay empty: upstream still uses them, and a
+file there is a violation of its own (see §5).
+`scripts/modules/modules.json` maps every original `lib/` or
+`components/` file to its module; `scripts/modules/move.mjs` moves files by
+that map and rewrites their imports.
+
+## 2. Layers
+
+Low → high. A module may import any lower layer, and a peer in its own
+layer only if no cycle among peers results. It may never import a higher
+layer. `app/` (with `proxy.ts` and `instrumentation.ts`) sits on top.
+
+| Layer | Modules | Why |
+|---|---|---|
+| base | `shared`, `i18n` | types, pure helpers, translations: used by everything, including `ui` |
+| platform | `platform` | database, HTTP plumbing, workers, cluster; knows no feature |
+| ui | `ui` | design-system components; may translate and call platform helpers |
+| cross-cutting | `auth`, `workspaces`, `admin`, `feature-modules`, `appearance`, `notifications`, `files` | services every feature uses; they must not know the features |
+| feature | every other module | documents, databases, whiteboards, journal, … |
+| settings | `settings` | the settings screen composes every feature's settings panel |
+| shell | `app-shell` | the client frame (sidebar, routing, dialogs) may import anything |
+
+The table is data: `scripts/modules/layers.json`, with a one-line reason
+per module. A module not listed there is a feature.
+
+`settings` sits above the features, not with the cross-cutting modules:
+35 of its panel files import from `ai`, `documents` and other features,
+while the features mostly import only its form primitives
+(`settings/ui/settings-ui.tsx`). Those primitives belong in `ui`; moving
+them removes the remaining upward edges into `settings`. It sits below
+`app-shell` because the frame opens the settings screen.
+
+## 3. Rules
+
+For each import between two different modules:
+
+- **upward**: the imported module is in a higher layer.
+- **peer-cycle**: same layer, and the two modules are in one cycle of the
+  same-layer graph. A cycle through several layers always contains an
+  upward edge, which is reported already.
+
+Edges are counted at file level. Runtime and type-only edges are reported
+separately; both count. Type-only means `import type`, `export type … from`,
+an import whose every specifier is `type`-prefixed, `typeof import("…")`
+and `import("…").Name` in a type position. Runtime means everything else:
+static imports, side-effect imports (CSS too), `export … from`, `import()`,
+`require()` and `new URL("./file", import.meta.url)` worker entry points.
+
+The check does not see specifiers built at run time (template strings with
+`${…}`, variables, `new Worker(script)`), CSS `@import` inside `.css`
+files, or bare package names.
+
+## 4. Running the check
+
+```
+node scripts/modules/boundaries.mjs                   summary: violations, cycles, per module, top files
+node scripts/modules/boundaries.mjs --json            everything, including each violating edge
+node scripts/modules/boundaries.mjs --write-baseline  rewrite scripts/modules/boundaries-baseline.json
+node --import tsx --test tests/module-boundaries.test.ts
+```
+
+`tests/module-boundaries.test.ts` runs in `pnpm test` (about 2 s) and fails when:
+
+- a file exists under `lib/` or `components/`;
+- an edge violates a rule and is not in the baseline: fix it, or, if it is
+  intended, run `--write-baseline` and justify the new entry in the commit;
+- the baseline lists an edge that no longer violates ("baseline is stale"):
+  run `--write-baseline` and commit the shorter list;
+- the module-level cycles differ from the baseline.
+
+## 5. Shrinking the baseline
+
+`boundaries-baseline.json` holds sorted `"importer -> imported"` strings,
+one list for runtime and one for type-only edges, plus the module-level
+cycles. No line numbers and no counts, so unrelated edits do not touch it
+and one violation cannot silently replace another.
+
+To shrink it: pick a file from "most violations" in the summary, move the
+shared code it needs down a layer (or invert the dependency with a
+registry the lower module owns), run `--write-baseline` and commit the
+diff. The test forces this: a removed violation that stays in the baseline
+fails as stale.
+
+## 6. Merging upstream
+
+Upstream still has `lib/` and `components/`, so a plain `git merge`
+conflicts on every moved file and every changed import line.
+`node scripts/modules/sync-upstream.mjs [--ref upstream/main] [--dry-run]`
+applies the same deterministic move (`move.mjs` with `modules.json`) to the
+merge base and to the upstream tip in scratch worktrees, then merges HEAD
+against those two moved trees. Only real content conflicts remain.
+
+Before running it, add every new top-level upstream file under `lib/` or
+`components/` to `modules.json`; the script lists the missing ones and
+stops. With conflicts nothing is changed and the conflicted paths are
+printed. Without, the result is one merge commit with HEAD and the upstream
+ref as parents. After a merge, run the boundary check: new upstream code
+can add violations, which go into the baseline with the merge commit.

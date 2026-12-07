@@ -1,0 +1,53 @@
+{
+  "$comment": "Layers low → high; a module may import lower layers, and same-layer peers only without a cycle among peers. app/ (with proxy.ts, instrumentation.ts) sits above the last layer. Modules not listed belong to the layer with \"default\": true. Values: why a module sits where it does, where that is not obvious. Read by scripts/modules/boundaries.mjs; docs/architecture/modules.md explains the table.",
+  "layers": [
+    {
+      "name": "base",
+      "modules": {
+        "shared": "types and pure helpers with no side effects; everything may use them",
+        "i18n": "translation catalogues and t(); ui and every module render translated text"
+      }
+    },
+    {
+      "name": "platform",
+      "modules": {
+        "platform": "database, HTTP plumbing, workers, cluster; knows no feature"
+      }
+    },
+    {
+      "name": "ui",
+      "modules": {
+        "ui": "design-system components; may translate (i18n) and call platform helpers, never a feature"
+      }
+    },
+    {
+      "name": "cross-cutting",
+      "modules": {
+        "auth": "who the user is; every feature checks it",
+        "workspaces": "spaces, members and permissions that every page lives in",
+        "admin": "instance settings and limits read by features",
+        "feature-modules": "which features are on; features ask it, it must not know them",
+        "appearance": "theme and fonts",
+        "notifications": "features send notifications; the channels must not know the senders",
+        "files": "uploads and media used by documents, databases, whiteboards"
+      }
+    },
+    {
+      "name": "feature",
+      "default": true,
+      "modules": {}
+    },
+    {
+      "name": "settings",
+      "modules": {
+        "settings": "the settings screen composes every feature's panel (settings → ai, documents, …), so it sits above the features; the form primitives features use (ui/settings-ui.tsx) belong in ui"
+      }
+    },
+    {
+      "name": "shell",
+      "modules": {
+        "app-shell": "the client frame: sidebar, routing, dialogs; may import anything, including settings"
+      }
+    }
+  ]
+}
