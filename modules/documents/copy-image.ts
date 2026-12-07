@@ -1,6 +1,6 @@
 // "Copy image": puts a picture of a page on the system clipboard. Browsers
 // only reliably accept image/png there, so other formats are redrawn first.
-import { nativeSaveFile } from "@/modules/mobile/native-app";
+import { nativeSaveFile } from "@/modules/ui/native-app";
 
 export type CopyImageResult = "copied" | "shared" | "unsupported";
 

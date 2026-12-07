@@ -77,7 +77,7 @@ export function appKindFor(os: DeviceOS): AppKind | null {
 }
 
 export type OpenInAppInput = {
-  // Inside an app's web view or the desktop app (modules/mobile/native-app.ts →
+  // Inside an app's web view or the desktop app (modules/ui/native-app.ts →
   // flowplanAppHost): never.
   inApp: boolean;
   kind: AppKind | null;

@@ -6,7 +6,7 @@
 import { useState } from "react";
 import { ArrowSquareOut, Info, Megaphone, Sparkle, Warning, X } from "@phosphor-icons/react";
 import type { Banner } from "@/modules/admin/instance-banners";
-import { inDesktopApp, nativeApp } from "@/modules/mobile/native-app";
+import { inDesktopApp, nativeApp } from "@/modules/ui/native-app";
 import { useT } from "@/modules/i18n/ui/i18n";
 
 const ICONS = { info: Info, promo: Megaphone, success: Sparkle, warning: Warning } as const;

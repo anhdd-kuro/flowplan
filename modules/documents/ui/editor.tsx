@@ -7,7 +7,7 @@ import { DocumentOutline, OutlineToggle, useOutline } from "./document-outline";
 import { chatTextToHtml, looksLikeChatText, mathFromPastedHtml, plainLines } from "@/modules/documents/chat-paste";
 import { serverMessage } from "@/modules/i18n/server-message";
 import { reveal } from "@/modules/ui/motion";
-import { nativeScan, nativeScanAvailable } from "@/modules/mobile/native-app";
+import { nativeScan, nativeScanAvailable } from "@/modules/ui/native-app";
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";
 import { MentionPicker, linkJournalDay, type MentionChoice, type ReferenceOptionProps } from "./mention-picker";
 import { localDate as todayLocal } from "@/modules/journal/journal-links";

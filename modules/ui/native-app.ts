@@ -57,7 +57,7 @@ type FlowplanApp = {
   openWindow?: (url: string) => void;
   // iPhone and iPad: handwriting recognition on the device; answers with
   // the event "flowplan:ink-recognized" (contract: modules/notebooks/ink/recognition.ts).
-  recognizeInk?: (request: import("@/modules/notebooks/ink/recognition").InkRecognitionRequest) => void;
+  recognizeInk?: (request: import("@/modules/shared/native-app-types").InkRecognitionRequest) => void;
   // Sign-in with passkeys ("passkey" is null) or SSO through the system's
   // sheet, answered with the event "flowplan:sign-in" (modules/auth/app-sign-in.ts;
   // apps newer than 1.0.5, #109).
@@ -75,12 +75,12 @@ type FlowplanApp = {
   // app offers to switch it on once and shows it in its settings; it asks
   // with the events "flowplan:offline-enable" / "flowplan:offline-status"
   // (modules/mobile/app-offline-offer.ts).
-  offlineStatus?: (status: import("./app-offline-offer").AppOfflineStatus) => void;
+  offlineStatus?: (status: import("@/modules/shared/native-app-types").AppOfflineStatus) => void;
   // Printing (#424; apps newer than 1.1.2): their web views ignore
   // window.print(), so the page hands its lean print copy – styles and
   // pictures inside, at most modules/import-export/print-way.ts APP_PRINT_MAX_CHARS – to the
   // app, which opens the system's print dialog (a printer or "Save as PDF").
-  print?: (request: import("@/modules/import-export/print-way").AppPrintRequest) => void;
+  print?: (request: import("@/modules/shared/native-app-types").AppPrintRequest) => void;
   // Calls (#955; apps newer than 1.2.2): the app runs a call natively
   // (WebRTC in the app, CallKit / Android's call notification, the
   // microphone in the background, picture in picture). `join` hands the
@@ -135,7 +135,7 @@ type FlowplanDesktop = {
   // Back and forward (#125, modules/app-shell/history-nav.ts): the page reports whether
   // there is a step (the menu items' state) and runs the app's commands –
   // the menu items, the trackpad's swipe, the mouse's side buttons.
-  history?: import("@/modules/app-shell/history-nav").DesktopHistory;
+  history?: import("@/modules/shared/native-app-types").DesktopHistory;
   // This computer's key for this instance (desktop newer than 1.3.0),
   // like FlowplanApp.deviceKey.
   deviceKey?: AppDeviceKey;

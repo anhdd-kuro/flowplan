@@ -30,7 +30,7 @@ import {
   type ShortcutChange,
 } from "@/modules/ui/keymap";
 import { shortcutMatches } from "@/modules/app-shell/shortcut-search";
-import { desktopApp } from "@/modules/mobile/native-app";
+import { desktopApp } from "@/modules/ui/native-app";
 
 type T = (de: string, en: string) => string;
 // The German and English names as well, for the search (#204).

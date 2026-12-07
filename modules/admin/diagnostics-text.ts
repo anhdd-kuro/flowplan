@@ -109,7 +109,7 @@ export type ClientHints = {
   // navigator.platform
   platform?: string;
   maxTouchPoints?: number;
-  // window.FlowplanApp (iPhone, iPad, Android; modules/mobile/native-app.ts).
+  // window.FlowplanApp (iPhone, iPad, Android; modules/ui/native-app.ts).
   app?: { platform?: unknown; version?: unknown } | null;
   // window.FlowplanDesktop (flowplan-desktop).
   desktop?: { version?: unknown; os?: unknown } | null;

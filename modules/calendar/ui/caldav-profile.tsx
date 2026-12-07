@@ -6,7 +6,7 @@
 // downloads it, elsewhere a QR code carries it to the phone.
 import { useEffect, useMemo, useState } from "react";
 import { DeviceMobile, DownloadSimple } from "@phosphor-icons/react";
-import { nativeApp } from "@/modules/mobile/native-app";
+import { nativeApp } from "@/modules/ui/native-app";
 import { qrModules, qrPath } from "@/modules/shared/qr";
 import { SettingGroup } from "@/modules/settings-kit/ui/settings-ui";
 import { EmptyState } from "@/modules/ui/ui/form-primitives";

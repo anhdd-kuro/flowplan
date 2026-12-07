@@ -4,13 +4,13 @@
 // Touch ID, Windows Hello or the fingerprint, where the browser offers
 // passkeys for this instance. The iPhone, iPad and Android app and the
 // desktop app on macOS and Linux have no passkeys in their window
-// (modules/mobile/native-app.ts): there only the password. Workspace owners remove a
+// (modules/ui/native-app.ts): there only the password. Workspace owners remove a
 // password nobody knows any more, confirmed once more (modules/auth/step-up.ts).
 // Loaded only when a protected page is opened locked.
 import { useEffect, useState } from "react";
 import { Fingerprint, LockKey } from "@phosphor-icons/react";
 import { browserSupportsWebAuthn, startAuthentication } from "@simplewebauthn/browser";
-import { appPasskeysInBrowser, desktopPasskeysInBrowser } from "@/modules/mobile/native-app";
+import { appPasskeysInBrowser, desktopPasskeysInBrowser } from "@/modules/ui/native-app";
 import type { StepUpMethods } from "@/modules/auth/step-up";
 import { tr } from "@/modules/i18n/locale-tag";
 import { useT } from "@/modules/i18n/ui/i18n";

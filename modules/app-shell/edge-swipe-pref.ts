@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { DEFAULT_EDGE_SWIPE, parseEdgeSwipePref, type EdgeSwipePref } from "./edge-swipe";
 import { forwardSwipeSupported } from "./forward-swipe";
-import { nativeApp } from "@/modules/mobile/native-app";
+import { nativeApp } from "@/modules/ui/native-app";
 
 // "Wischen vom linken Rand" (Settings → Darstellung & Sprache, #285): in the
 // app for iPhone, iPad and Android, whether the swipe from the left edge opens the

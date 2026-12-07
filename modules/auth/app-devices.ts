@@ -13,7 +13,7 @@
 //   on first launch, keep it in the system's key store (Keychain/Keystore,
 //   Electron safeStorage) and put it into the instance's page only
 //   (window.FlowplanApp.deviceKey / window.FlowplanDesktop.deviceKey,
-//   modules/mobile/native-app.ts). The sign-in form sends it with the password; the
+//   modules/ui/native-app.ts). The sign-in form sends it with the password; the
 //   first sign-in of an account on that device registers it (trust on first
 //   use, only after the password – and the code – were right), later ones
 //   must bring the same secret for that device id. Only its hash is kept.

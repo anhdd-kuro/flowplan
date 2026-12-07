@@ -37,7 +37,7 @@ import {
   type OfflineMarker,
   type OfflinePersistence,
 } from "./offline";
-import { offlineUnsupportedReason } from "@/modules/mobile/native-app";
+import { offlineUnsupportedReason } from "@/modules/ui/native-app";
 import { appOfflineBridge, isStorageRefusal } from "@/modules/offline/offline-store";
 import { budgetChoices, defaultBudget, isKept, type KeepItem, type SpaceUsage } from "@/modules/offline/offline-keep";
 import type { Page, Space } from "@/modules/shared/types";

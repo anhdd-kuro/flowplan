@@ -26,7 +26,7 @@ import { serverMessage } from "@/modules/i18n/server-message";
 import { exportName } from "@/modules/import-export/export-name";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { qrModules, qrPath } from "@/modules/shared/qr";
-import { nativeApp } from "@/modules/mobile/native-app";
+import { nativeApp } from "@/modules/ui/native-app";
 import type { Field, Row } from "@/modules/shared/types";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { api, downloadBlob, Modal } from "@/modules/ui/ui/ui";

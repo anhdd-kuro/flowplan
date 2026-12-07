@@ -19,7 +19,7 @@ import type { CallContextKind } from "@/modules/calls/rights";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { loadView } from "@/modules/ui/ui/view-fallback";
 import { activeCall, joinCall, serverActiveCall, subscribeActiveCall } from "./call-store";
-import { desktopApp } from "@/modules/mobile/native-app";
+import { desktopApp } from "@/modules/ui/native-app";
 import { notificationSound, playNotificationSound } from "@/modules/notifications/notification-sound-client";
 import "@/modules/calls/ui/call-button.css";
 

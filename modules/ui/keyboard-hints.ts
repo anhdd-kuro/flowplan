@@ -1,7 +1,7 @@
 // Keyboard shortcut hints (⌘K badges, "(⌘ ⌥ E)" in titles, the keys in the
 // quick search and the onboarding) only where someone can press them. A
 // phone or tablet without a keyboard – in the browser or in the apps
-// (modules/mobile/native-app.ts) – shows none; a touch screen gains them as soon as a
+// (modules/ui/native-app.ts) – shows none; a touch screen gains them as soon as a
 // trackpad or mouse is attached (any-pointer: fine) or a hardware keyboard
 // gives itself away (a key with ⌘/Ctrl/Alt, Tab, Escape or an arrow, or a
 // key command of the iPad app: modules/mobile/app-shortcuts.ts).

@@ -8,7 +8,7 @@
 // Depending on the system the key reaches the page as well; an action that
 // both the key event and the app report runs once (`firstRun`).
 import { activeKeymap, editsText, isMacPlatform, parseCombo, subscribeKeymap, SHORTCUT_ACTIONS, type Keymap, type ShortcutAction } from "@/modules/ui/keymap";
-import { nativeApp } from "./native-app";
+import { nativeApp } from "@/modules/ui/native-app";
 import { noteHardwareKeyboard } from "@/modules/ui/keyboard-hints";
 
 export type AppKeyCommand = {

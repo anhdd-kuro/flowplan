@@ -13,7 +13,7 @@
 // covers it) within a few seconds, the page says so and reports it to the
 // instance's log (POST /api/auth/app-sign-in-report). Not on iOS: its sign-in
 // sheet does not hide the page, and the app answers only once it closes.
-import { nativeApp } from "@/modules/mobile/native-app";
+import { nativeApp } from "@/modules/ui/native-app";
 
 export type AppSignInVia = "sso" | null;
 export type AppSignInFailure = { reason: "no-answer" } | { reason: "failed"; stage: string; error: string };

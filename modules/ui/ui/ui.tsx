@@ -11,7 +11,7 @@ import {
 } from "@/modules/shared/error-kinds";
 import { tr } from "@/modules/i18n/locale-tag";
 import { noticeBuild } from "@/modules/platform/stale-copy";
-import { nativeApp, nativeRefresh, nativeSaveFile } from "@/modules/mobile/native-app";
+import { nativeApp, nativeRefresh, nativeSaveFile } from "@/modules/ui/native-app";
 import { noteOwnAction } from "@/modules/notifications/notification-sound-client";
 import { appCopyUnreachable } from "@/modules/offline/offline-store";
 import { useT } from "@/modules/i18n/ui/i18n";

@@ -104,13 +104,13 @@ export function healStep(kind: HealKind, page: string, server: { build: string |
 // - The stored copy of the iPhone and iPad app (meta flowplan-offline-copy)
 //   is left to the app: it hears { type: "staleCopy", copy: true }.
 // - Inside the iPhone, iPad and Android app (window.FlowplanApp with its
-//   platform, or "FlowplanMobile/" in the user agent – modules/mobile/native-app.ts)
+//   platform, or "FlowplanMobile/" in the user agent – modules/ui/native-app.ts)
 //   the message has a third button, "Switch server" (#539): a server that
 //   moved to another address never loads the workspace menu with its
 //   "Switch instance …". It asks the app the way that menu does
 //   (openProfileSwitcher, with the token only the top frame's bridge
 //   knows); older apps get their profiles (openProfiles) or the link
-//   flowplan://change-server (APP_PROFILES_LINK in modules/mobile/native-app.ts),
+//   flowplan://change-server (APP_PROFILES_LINK in modules/ui/native-app.ts),
 //   which every version since 1.0.1 opens. In a browser nothing changes.
 export function selfHealScript(build: string) {
   return `(function(){

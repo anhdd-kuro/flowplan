@@ -24,6 +24,7 @@
 import { parsePageLocation, pageLocationHash } from "@/modules/ui/page-location";
 import { parseSettingsHash, settingsHash } from "@/modules/settings-kit/settings-sections";
 import { HISTORY_TITLES_KEY, RECENT_PLACES_KEY } from "@/modules/shared/tab-storage";
+import type { DesktopHistory } from "@/modules/shared/native-app-types";
 
 // At most this many places in the list of a long press or right click.
 export const LIST_SIZE = 10;
@@ -406,10 +407,6 @@ export function rememberedTitle(step: string): StepTitle | null {
 // buttons (app-command on Windows and Linux) come as commands; the page
 // says whether there is a step, for the menu items. Once per page: the
 // bridge has no way to unsubscribe.
-export type DesktopHistory = {
-  state?: (back: boolean, forward: boolean) => void;
-  onCommand?: (callback: (command: string) => void) => void;
-};
 let desktopConnected = false;
 export function connectDesktop(bridge: DesktopHistory | undefined, run: (command: "back" | "forward") => void) {
   if (!bridge || desktopConnected) return;

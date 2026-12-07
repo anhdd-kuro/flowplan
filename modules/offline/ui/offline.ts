@@ -46,7 +46,7 @@ import {
   type SpaceUsage,
   type TreePage,
 } from "@/modules/offline/offline-keep";
-import { desktopApp, inDesktopApp } from "@/modules/mobile/native-app";
+import { desktopApp, inDesktopApp } from "@/modules/ui/native-app";
 import { isPendingFile, isPendingPage } from "@/modules/offline/offline-pending";
 import { queueKey } from "@/modules/offline/offline-queue";
 import { isDrawioCache } from "@/modules/drawio/drawio-offline";

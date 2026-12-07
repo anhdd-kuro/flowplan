@@ -1467,7 +1467,7 @@
   "lib/my-task-menu.ts": "tasks",
   "lib/my-task-properties.ts": "tasks",
   "lib/my-task-target.ts": "tasks",
-  "lib/native-app.ts": "mobile",
+  "lib/native-app.ts": "ui",
   "lib/native-voice.ts": "mobile",
   "lib/node-target.ts": "editor-kit",
   "lib/node-web-storage.ts": "platform",

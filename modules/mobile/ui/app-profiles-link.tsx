@@ -2,9 +2,9 @@
 // "Other server? Switch profile" at the bottom of the sign-in pages, only
 // inside the iPhone, iPad and Android app (#69): someone who picked the
 // wrong instance – or has not signed in yet – gets back to the app's
-// profiles without knowing the icon's quick action (modules/mobile/native-app.ts).
+// profiles without knowing the icon's quick action (modules/ui/native-app.ts).
 import { useEffect, useState, type MouseEvent } from "react";
-import { APP_PROFILES_LINK, appProfilesAction, openAppProfiles } from "@/modules/mobile/native-app";
+import { APP_PROFILES_LINK, appProfilesAction, openAppProfiles } from "@/modules/ui/native-app";
 import { useT } from "@/modules/i18n/ui/i18n";
 
 // inline: only the link ("Anderer Server"), for the one quiet line under

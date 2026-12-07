@@ -2,10 +2,10 @@
 // a light tick of the phone whenever the drop target changes and a
 // "success" once the drop is committed – the way the native apps answer a
 // drag (AppFlowy, Anytype). Only the iPhone/Android app has haptics
-// (modules/mobile/native-app.ts); in a browser, and on the desktop, nothing happens.
+// (modules/ui/native-app.ts); in a browser, and on the desktop, nothing happens.
 // Also the equality the drag callers use so a hint that did not change
 // does not render again.
-import { nativeApp } from "@/modules/mobile/native-app";
+import { nativeApp } from "@/modules/ui/native-app";
 
 type Haptic = "light" | "success";
 

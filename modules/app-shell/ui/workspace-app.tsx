@@ -12,7 +12,7 @@ import { usePaneScroll } from "@/modules/app-shell/pane-scroll";
 import { HistoryButtons, type StepLook } from "./history-buttons";
 import { addBackCloser, installAppBack, locationKey } from "@/modules/mobile/app-back";
 import { firstRun, installAppShortcuts } from "@/modules/mobile/app-shortcuts";
-import { desktopApp, desktopPageLink, inDesktopApp, nativeApp, offerDesktopApp, openInWindow, openProfileSwitcher, useProfileSwitcherWay } from "@/modules/mobile/native-app";
+import { desktopApp, desktopPageLink, inDesktopApp, nativeApp, offerDesktopApp, openInWindow, openProfileSwitcher, useProfileSwitcherWay } from "@/modules/ui/native-app";
 import { currentOS } from "@/modules/shared/device-os";
 import { LOCALE_TAG, tr } from "@/modules/i18n/locale-tag";
 import { useLocale, useT, writeLocaleCookie } from "@/modules/i18n/ui/i18n";
@@ -926,7 +926,7 @@ export default function WorkspaceApp({
   // "Ton beim Abhaken von Aufgaben" (#960, modules/notifications/task-done-sound.ts).
   useEffect(() => setTaskDoneSoundLocal(boot.taskDoneSound), [boot.taskDoneSound]);
   // Inside the iPhone, iPad and Android app: the app's profiles from the
-  // workspace menu and a long press on the own account row (modules/mobile/native-app.ts).
+  // workspace menu and a long press on the own account row (modules/ui/native-app.ts).
   const profileSwitcher = useProfileSwitcherWay();
   // "Beim Öffnen auf dem Handy" (modules/ui/start-screen.ts): the settings show it.
   useEffect(() => setStartScreenLocal(boot.startScreen), [boot.startScreen]);

@@ -48,7 +48,7 @@ export function passkeyName(agent: string, touchPoints = 0) {
 
 // What "Passkey hinzufügen" does in the app: "sheet" – the app opens the
 // sign-in sheet (FlowplanApp.addPasskey, newer apps); otherwise the way of
-// older apps (modules/mobile/native-app.ts appPasskeysInBrowser).
+// older apps (modules/ui/native-app.ts appPasskeysInBrowser).
 export const appAddsPasskey = (app: { addPasskey?: unknown } | undefined) => typeof app?.addPasskey === "function";
 
 // The app's answer (the event "flowplan:passkey"), checked.

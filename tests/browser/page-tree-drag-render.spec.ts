@@ -215,7 +215,7 @@ test("phone: a held page follows the finger as a copy, the hints switch without 
   test.skip(info.project.name !== "mobile", "Touch screens.");
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  // The app's bridge, recording the haptics (modules/mobile/native-app.ts).
+  // The app's bridge, recording the haptics (modules/ui/native-app.ts).
   await page.addInitScript(() => {
     const haptics: string[] = [];
     (window as unknown as { __haptics: string[] }).__haptics = haptics;

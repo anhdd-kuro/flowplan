@@ -80,7 +80,7 @@ import { browserGo, browserPlaceAt, LIST_SIZE, refreshSteps, setStepSource, step
 import { OPEN_PLACE_EVENT, type OpenRequest } from "@/modules/app-shell/open-place";
 import { inAppPageHash, parsePageLocation } from "@/modules/ui/page-location";
 import { eventKey, isMacPlatform } from "@/modules/ui/keymap";
-import { desktopApp } from "@/modules/mobile/native-app";
+import { desktopApp } from "@/modules/ui/native-app";
 import { parseSplitDirection, SPLIT_DIRECTION_KEY, STACK_MEDIA, type SplitDirection } from "@/modules/app-shell/split-layout";
 import { useMedia } from "@/modules/ui/ui/use-media";
 

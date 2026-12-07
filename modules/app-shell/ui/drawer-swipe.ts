@@ -17,7 +17,7 @@ import { useEffect, useRef } from "react";
 import { canScrollBack, sidewaysBoxes } from "@/modules/app-shell/sideways-scroll";
 import { OPEN_EDGE, drawerSwipeApplies, openFrom } from "@/modules/app-shell/edge-swipe";
 import { edgeSwipePref, onEdgeSwipePref, reportEdgeSwipe } from "@/modules/app-shell/edge-swipe-pref";
-import { nativeApp, nativeHaptic } from "@/modules/mobile/native-app";
+import { nativeApp, nativeHaptic } from "@/modules/ui/native-app";
 import { PHONE_MEDIA } from "@/modules/ui/phone-media";
 
 // Moved this far before deciding: sideways (drawer) or not (scroll).

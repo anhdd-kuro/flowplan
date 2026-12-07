@@ -3,7 +3,7 @@
 // bundle; the session, the transport and the call screen load with the
 // first call (modules/calls/ui/call-session.ts, call-panel.tsx).
 import type { CallContext } from "@/modules/calls/rights";
-import { nativeApp } from "@/modules/mobile/native-app";
+import { nativeApp } from "@/modules/ui/native-app";
 import type { CallEndpoint, CallSession } from "./call-session";
 
 type Active = { context: CallContext; key: string; session: CallSession | null; docked: boolean; endpoint?: CallEndpoint };

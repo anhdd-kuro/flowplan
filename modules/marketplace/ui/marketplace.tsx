@@ -42,7 +42,7 @@ import {
   uploadAddress,
   READY_MS,
 } from "@/modules/marketplace/marketplace-handover";
-import { armDesktopMarketplace, marketplacePublishWay, nativeSaveFile } from "@/modules/mobile/native-app";
+import { armDesktopMarketplace, marketplacePublishWay, nativeSaveFile } from "@/modules/ui/native-app";
 import type { MarketplaceClientConfig } from "@/modules/marketplace/marketplace-config";
 import { moduleShownIn } from "@/modules/instance/feature-modules";
 import { useHiddenModules } from "@/modules/feature-modules/feature-modules-client";
@@ -290,7 +290,7 @@ export function PublishDialog({ config, source, onClose }: { config: Marketplace
   // Opened in the click (popup blockers), with its opener: the submit page
   // says "ready" to us and gets the package – only from and to the
   // configured origin and only that window. The desktop app opens it in a
-  // window of its own when armed right before (modules/mobile/native-app.ts).
+  // window of its own when armed right before (modules/ui/native-app.ts).
   function openMarketplace() {
     stop.current();
     const way = marketplacePublishWay();

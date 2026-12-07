@@ -31,7 +31,7 @@ _Avoid_: "the ui module" for this; see the flag below
 A rank of modules; a module may import lower layers and same-layer peers without a cycle, never a higher layer (`scripts/modules/layers.json`). Low to high:
 - **base**: `shared`, `i18n`
 - **platform**: `platform`
-- **ui**: the `ui` module (design-system components and the client-safe code they and the frame share: page image types with their validation schemas and helpers, keymap, client prefs and their browser stores, the workspace live signal in the browser, page locations, date formatting), `settings-kit` (the building blocks of settings screens that features use for their own panels and that know no feature: level-aware cards and rows, the settings level, the section list, the onboarding goals, sources and the getting-started checklist data)
+- **ui**: the `ui` module (design-system components and the client-safe code they and the frame share: page image types with their validation schemas and helpers, keymap, client prefs and their browser stores, the workspace live signal in the browser, page locations, date formatting, the bridge to the native apps), `settings-kit` (the building blocks of settings screens that features use for their own panels and that know no feature: level-aware cards and rows, the settings level, the section list, the onboarding goals, sources and the getting-started checklist data)
 - **instance**: `instance` (the instance's own configuration that auth, workspaces and every feature read, knowing none of them: the instance settings, the list of features that can be switched off, the read-only state of a moving instance, version and licence, upload size limits, the group keys of limits, the update-notes level)
 - **cross-cutting**: `auth`, `workspaces`, `admin`, `feature-modules`, `appearance`, `notifications`, `files`
 - **page-access**: `page-locks`, `record-access`
@@ -45,7 +45,7 @@ A rank of modules; a module may import lower layers and same-layer peers without
 
 **Feature module**:
 A module in the feature layer.
-_Avoid_: confusing it with the module named `feature-modules`, which is cross-cutting and decides which features are switched on
+_Avoid_: confusing it with the module named `feature-modules`, which is cross-cutting and decides which features are switched on; the list of features itself is `modules/instance/feature-modules.ts`
 
 ## Boundaries
 

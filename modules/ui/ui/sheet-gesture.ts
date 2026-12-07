@@ -2,7 +2,7 @@
 // The gesture of a sheet dragged down to close it (modules/ui/ui/sheet-drag.ts
 // loads it when a sheet opens; modules/ui/sheet-drag.ts has the arithmetic).
 import { prefersReducedMotion } from "@/modules/ui/motion";
-import { nativeHaptic } from "@/modules/mobile/native-app";
+import { nativeHaptic } from "@/modules/ui/native-app";
 import { backdropOpacity, dragOffset, eventTime, releaseVelocity, settleDuration, shouldDismiss, type Sample } from "@/modules/ui/sheet-drag";
 import { SHEET_HANDLE, type SheetDragOptions } from "./sheet-drag";
 

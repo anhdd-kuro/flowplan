@@ -15,7 +15,7 @@
 // drives their questions and "Übernehmen".
 // Loaded only when shown (modules/app-shell/ui/workspace-app.tsx).
 import { useKeyboardHints } from "@/modules/ui/keyboard-hints";
-import { useInFlowplanApp } from "@/modules/mobile/native-app";
+import { useInFlowplanApp } from "@/modules/ui/native-app";
 import { useEffect, useRef, useState } from "react";
 import { prefersReducedMotion } from "@/modules/ui/motion";
 import {

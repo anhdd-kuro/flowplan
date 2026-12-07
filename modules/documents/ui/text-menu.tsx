@@ -17,7 +17,7 @@
 // desktop app a right click on a misspelled word adds the spell checker's
 // suggestions at the top (the app's own menu does not appear over this one).
 import { useKeyboardHints } from "@/modules/ui/keyboard-hints";
-import { desktopApp } from "@/modules/mobile/native-app";
+import { desktopApp } from "@/modules/ui/native-app";
 import { longPressContext, pointerInput, showsMenuOnSelection, TOUCH_SETTLE_MS, type SelectionInput } from "@/modules/documents/text-menu-pref";
 import { textMenuPref } from "@/modules/documents/text-menu-pref-client";
 import { wordAt } from "@/modules/documents/spelling-word";

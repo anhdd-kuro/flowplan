@@ -24,7 +24,7 @@
 // the layout the previous move's hint dirtied. The release flushes a frame
 // still waiting, so the caller has seen the last position before onDrop.
 import { useCallback, useEffect, useRef } from "react";
-import { nativeApp } from "@/modules/mobile/native-app";
+import { nativeApp } from "@/modules/ui/native-app";
 import {
   autoScrollStep,
   LONG_PRESS_MS,

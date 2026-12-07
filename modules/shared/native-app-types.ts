@@ -1,0 +1,45 @@
+// What the bridges to the native app shells carry (modules/ui/native-app.ts):
+// the iPhone, iPad and Android app (window.FlowplanApp) and the desktop app
+// (window.FlowplanDesktop). Types only, so the bridge knows none of the
+// features that use it.
+
+// Handwriting to read (FlowplanApp.recognizeInk, modules/notebooks/ink/recognition.ts).
+export type InkRecognitionRequest = {
+  id: string;
+  width: number;
+  height: number;
+  strokes: { points: [number, number][] }[];
+};
+
+// Where offline use stands here (FlowplanApp.offlineStatus, modules/mobile/app-offline-offer.ts).
+export type AppOfflineReason = "unsupported" | "insecure" | "guest" | "demo" | "storage" | "offline";
+export type AppOfflineResult = "done" | "incomplete" | "signed-out" | "failed";
+export type AppOfflineStatus = {
+  version: number;
+  // Offline use can be switched on here now.
+  available: boolean;
+  reason?: AppOfflineReason;
+  // On for this person on this device.
+  enabled: boolean;
+  // Being stored right now (switched on from the app or the settings).
+  busy: boolean;
+  progress?: [number, number];
+  // How the last run started from the app ended.
+  result?: AppOfflineResult;
+  // From the copy's marker (modules/offline/ui/offline.ts OfflineMarker).
+  since?: number;
+  lastRefresh?: number;
+  pages?: number;
+  bytes?: number;
+  appBytes?: number;
+};
+
+// Printing in the app (modules/import-export/print-way.ts).
+// What the app's print request carries (FlowplanApp.print).
+export type AppPrintRequest = { html: string; title: string; paper: "a4" | "letter" | null };
+
+// Back and forward in the desktop app (FlowplanDesktop.history, modules/app-shell/history-nav.ts).
+export type DesktopHistory = {
+  state?: (back: boolean, forward: boolean) => void;
+  onCommand?: (callback: (command: string) => void) => void;
+};

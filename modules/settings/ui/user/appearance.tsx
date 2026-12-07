@@ -17,7 +17,7 @@
 // (modules/ui/start-screen.ts, profile, all devices). "Funktionen" (#378) has its
 // own section since 0.13.0 (#836, modules/settings/ui/user/feature-modules.tsx).
 import { useKeyboardHints } from "@/modules/ui/keyboard-hints";
-import { useInFlowplanApp } from "@/modules/mobile/native-app";
+import { useInFlowplanApp } from "@/modules/ui/native-app";
 import { CircleHalf, Gift, Keyboard, Moon, Sun } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 import { LANGUAGES, LOCALES, isLocale } from "@/modules/i18n/i18n";

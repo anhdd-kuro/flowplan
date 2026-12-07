@@ -9,9 +9,9 @@
 //   sideways (#377). The idea of the drag handles' data-drag-pressing
 //   (modules/ui/ui/pointer-drag.ts), for everything a finger can press.
 // - a light haptic tick in the iPhone/Android app when a checkbox or a
-//   task is ticked (modules/mobile/native-app.ts).
+//   task is ticked (modules/ui/native-app.ts).
 import { useEffect } from "react";
-import { nativeHaptic } from "@/modules/mobile/native-app";
+import { nativeHaptic } from "@/modules/ui/native-app";
 import {
   NO_PRESS,
   PRESSABLE,

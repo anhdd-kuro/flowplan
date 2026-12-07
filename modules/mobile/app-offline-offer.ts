@@ -18,33 +18,12 @@
 // no offline support (iOS app without its store, Android over plain HTTP,
 // browsers without a service worker), guests and the demo, too little room,
 // no connection.
+import type { AppOfflineReason, AppOfflineResult, AppOfflineStatus } from "@/modules/shared/native-app-types";
 export const OFFLINE_ENABLE_EVENT = "flowplan:offline-enable";
 export const OFFLINE_STATUS_EVENT = "flowplan:offline-status";
 export const APP_OFFLINE_VERSION = 1;
 // Less free room than this: not offered (the app alone is 15–20 MB).
 export const LOW_STORAGE = 200 * 1024 * 1024;
-
-export type AppOfflineReason = "unsupported" | "insecure" | "guest" | "demo" | "storage" | "offline";
-export type AppOfflineResult = "done" | "incomplete" | "signed-out" | "failed";
-export type AppOfflineStatus = {
-  version: number;
-  // Offline use can be switched on here now.
-  available: boolean;
-  reason?: AppOfflineReason;
-  // On for this person on this device.
-  enabled: boolean;
-  // Being stored right now (switched on from the app or the settings).
-  busy: boolean;
-  progress?: [number, number];
-  // How the last run started from the app ended.
-  result?: AppOfflineResult;
-  // From the copy's marker (modules/offline/ui/offline.ts OfflineMarker).
-  since?: number;
-  lastRefresh?: number;
-  pages?: number;
-  bytes?: number;
-  appBytes?: number;
-};
 
 type Marker = {
   user: string;

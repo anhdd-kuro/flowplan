@@ -18,11 +18,11 @@
 // Elsewhere already: the Flowplan app on phones plays the push's own
 // sound, so its web view stays quiet; the desktop app shows a system
 // notification with its sound while its window is not in front (and none
-// while it is: modules/mobile/native-app.ts, flowplan-desktop notifier.js), so its
+// while it is: modules/ui/native-app.ts, flowplan-desktop notifier.js), so its
 // window plays only while focused – or always when its notifications are off.
 import { useEffect, useRef, type RefObject } from "react";
 import { api } from "@/modules/ui/ui/ui";
-import { desktopApp, nativeApp } from "@/modules/mobile/native-app";
+import { desktopApp, nativeApp } from "@/modules/ui/native-app";
 import { rememberKnown, soundDecision, type SoundItem } from "@/modules/notifications/notification-sound";
 import { armAudioUnlock, audioUnlocked, notificationSound, ownActionAgo, playNotificationSound } from "@/modules/notifications/notification-sound-client";
 

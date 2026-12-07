@@ -19,7 +19,7 @@ import { callLoad, callMode, videoAllowed, type CallMode } from "@/modules/calls
 import type { CallContext, CallRight } from "@/modules/calls/rights";
 import type { CallMedia, CallView, JoinDevice, Joined, MediaAccess, Participant } from "@/modules/calls/store";
 import { mediaNoticeCode, type MediaKind } from "@/modules/calls/media-errors";
-import { desktopApp } from "@/modules/mobile/native-app";
+import { desktopApp } from "@/modules/ui/native-app";
 import { api } from "@/modules/ui/ui/ui";
 import { canvasBlur, camera, fitCamera, listDevices, microphone, nativeBlur, readDeviceChoice, screen, writeDeviceChoice, type Blurred, type Device, type DeviceChoice } from "./media";
 import { meshTransport } from "./mesh-transport";

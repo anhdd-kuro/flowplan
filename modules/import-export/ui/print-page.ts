@@ -2,8 +2,9 @@
 import { tr } from "@/modules/i18n/locale-tag";
 import { serverMessage } from "@/modules/i18n/server-message";
 import { applyPrintOptions, printOptionsCss, type PrintOptions } from "@/modules/import-export/print-options";
-import { nativeApp } from "@/modules/mobile/native-app";
-import { absoluteCssUrls, APP_PRINT_IMAGE_BUDGET, APP_PRINT_MAX_CHARS, printWay, styleText, type AppPrintRequest } from "@/modules/import-export/print-way";
+import { nativeApp } from "@/modules/ui/native-app";
+import { absoluteCssUrls, APP_PRINT_IMAGE_BUDGET, APP_PRINT_MAX_CHARS, printWay, styleText } from "@/modules/import-export/print-way";
+import type { AppPrintRequest } from "@/modules/shared/native-app-types";
 import { showToast } from "@/modules/ui/ui/toast";
 // Printing (and "Save as PDF"): the page content alone, as a lean copy –
 // Safari lays out the whole app before showing its print dialog, which takes

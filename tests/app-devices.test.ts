@@ -9,7 +9,7 @@ const { run, all, id } = await import("../modules/platform/db");
 const { provesApp, checkAppDevice, appDeviceKey, MAX_APP_DEVICES } = await import("../modules/auth/app-devices");
 const { sessionTerms } = await import("../modules/auth/session-policy");
 const { createDesktopCode, redeemDesktopCode } = await import("../modules/auth/desktop-sign-in");
-const native = await import("../modules/mobile/native-app");
+const native = await import("../modules/ui/native-app");
 
 // The app lifetime is bound to a sign-in the app proves (modules/auth/app-devices.ts),
 // not to the user agent, which any browser can send.
@@ -105,7 +105,7 @@ test("malformed keys are ignored; the list per account stays bounded", async () 
   assert.equal(await checkAppDevice(uid, first), "registered", "the one unused longest made room");
 });
 
-test("the page finds the app's device key in the bridge (modules/mobile/native-app.ts)", () => {
+test("the page finds the app's device key in the bridge (modules/ui/native-app.ts)", () => {
   const device = key();
   assert.deepEqual(native.appDeviceKey({ deviceKey: device }), device);
   assert.equal(native.appDeviceKey({ deviceKey: { id: device.id } }), null);

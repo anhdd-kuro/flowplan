@@ -26,9 +26,6 @@ export const APP_PRINT_MAX_CHARS = 25 * 1024 * 1024;
 // this leaves room for the text and the styles below the limit.
 export const APP_PRINT_IMAGE_BUDGET = 16 * 1024 * 1024;
 
-// What the app's print request carries (FlowplanApp.print).
-export type AppPrintRequest = { html: string; title: string; paper: "a4" | "letter" | null };
-
 // A style sheet's text inside the print document, which has no address of
 // its own: relative url(…) (fonts, pictures) made absolute against the
 // sheet's address. data:, absolute addresses and fragments stay.

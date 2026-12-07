@@ -20,18 +20,13 @@
 // (boxes in the same pt coordinates). Used for search (the text is saved
 // with the ink, modules/notebooks/ink/recognized.ts) and for "Convert to text" on a lasso
 // selection. Safe for the server: no DOM access at import time.
-import { nativeApp } from "@/modules/mobile/native-app";
+import { nativeApp } from "@/modules/ui/native-app";
 import type { PageSize } from "./coords";
 import type { InkItem } from "./model";
 import { cleanRecognizedText, RECOGNIZED_LIMITS } from "./recognized";
+import type { InkRecognitionRequest } from "@/modules/shared/native-app-types";
 
 export const INK_RECOGNIZED_EVENT = "flowplan:ink-recognized";
-export type InkRecognitionRequest = {
-  id: string;
-  width: number;
-  height: number;
-  strokes: { points: [number, number][] }[];
-};
 export type InkRecognitionLine = { text: string; box: [number, number, number, number] };
 export type InkRecognitionResult = { id: string; text: string; lines: InkRecognitionLine[] };
 

@@ -11,8 +11,10 @@ import {
   appOfflineStatus,
   installAppOfflineOffer,
   type AppOfflineDeps,
-  type AppOfflineStatus,
 } from "../modules/mobile/app-offline-offer";
+import type {
+  AppOfflineStatus,
+} from "../modules/shared/native-app-types";
 
 const base = {
   userId: "u1",

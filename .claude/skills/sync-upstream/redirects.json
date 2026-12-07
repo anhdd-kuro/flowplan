@@ -147,6 +147,36 @@
         "homeWidgetKinds",
         "HomeWidgetKind"
       ]
+    },
+    {
+      "from": "modules/notebooks/ink/recognition.ts",
+      "to": "modules/shared/native-app-types.ts",
+      "names": [
+        "InkRecognitionRequest"
+      ]
+    },
+    {
+      "from": "modules/mobile/app-offline-offer.ts",
+      "to": "modules/shared/native-app-types.ts",
+      "names": [
+        "AppOfflineReason",
+        "AppOfflineResult",
+        "AppOfflineStatus"
+      ]
+    },
+    {
+      "from": "modules/import-export/print-way.ts",
+      "to": "modules/shared/native-app-types.ts",
+      "names": [
+        "AppPrintRequest"
+      ]
+    },
+    {
+      "from": "modules/app-shell/history-nav.ts",
+      "to": "modules/shared/native-app-types.ts",
+      "names": [
+        "DesktopHistory"
+      ]
     }
   ]
 }

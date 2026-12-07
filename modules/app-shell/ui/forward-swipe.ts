@@ -15,7 +15,7 @@ import { atRightEdge, CHEVRON, FORWARD_EDGE, forwardCommits, forwardSwipeOn, for
 import { edgeSwipePref, onEdgeSwipePref } from "@/modules/app-shell/edge-swipe-pref";
 import { goForward, historySteps, subscribeHistory } from "@/modules/app-shell/history-nav";
 import { prefersReducedMotion } from "@/modules/ui/motion";
-import { nativeApp } from "@/modules/mobile/native-app";
+import { nativeApp } from "@/modules/ui/native-app";
 import { canScrollForward, sidewaysBoxes } from "@/modules/app-shell/sideways-scroll";
 
 // Moved this far before deciding: sideways (forward) or not (scroll).

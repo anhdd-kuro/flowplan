@@ -4,8 +4,9 @@
 // like Settings → Offline & devices – with its progress and outcome as a
 // short notice here, since the settings are not open.
 import { useEffect, useState } from "react";
-import { nativeApp } from "@/modules/mobile/native-app";
-import { installAppOfflineOffer, type AppOfflineResult } from "@/modules/mobile/app-offline-offer";
+import { nativeApp } from "@/modules/ui/native-app";
+import { installAppOfflineOffer } from "@/modules/mobile/app-offline-offer";
+import type { AppOfflineResult } from "@/modules/shared/native-app-types";
 import { offlineStore } from "@/modules/offline/offline-store";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { OFFLINE_CHANGED, enableOffline, offlineMarker, offlineSupported } from "@/modules/offline/ui/offline";

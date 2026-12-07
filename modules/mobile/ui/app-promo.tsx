@@ -12,7 +12,7 @@ import {
   phoneSystem,
   type PhoneSystem,
 } from "@/modules/mobile/app-links";
-import { inDesktopApp, nativeApp } from "@/modules/mobile/native-app";
+import { inDesktopApp, nativeApp } from "@/modules/ui/native-app";
 import { settingsHash } from "@/modules/settings-kit/settings-sections";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Modal } from "@/modules/ui/ui/ui";

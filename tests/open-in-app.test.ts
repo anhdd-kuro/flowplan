@@ -8,7 +8,7 @@ const { run, id } = await import("../modules/platform/db");
 const { appUsage } = await import("../modules/mobile/app-usage");
 const links = await import("../modules/mobile/open-in-app");
 const site = await import("../modules/mobile/app-site-links");
-const { flowplanAppHost } = await import("../modules/mobile/native-app");
+const { flowplanAppHost } = await import("../modules/ui/native-app");
 
 const { openInAppLink, openInAppOffer, appKindFor, parsePref, nextPref, appKindOfAgent, CLOSED_FOR_MS } = links;
 const PAGE = "https://app.flowplan.org/#page=0b6f9f43-3d34-4c5e-9a43-2f1f0c1e8a11&row=4d1c0d55-8d43-4a59-9c8b-0f3a5d3b2e01";

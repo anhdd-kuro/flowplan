@@ -2,7 +2,7 @@
 // language. Pure and client-safe; the browser part (Web Speech API) is
 // modules/study/ui/speak.tsx. The iPhone/iPad and Android apps show the web
 // app, whose WebView offers the same API – there is no native bridge for
-// speech (modules/mobile/native-app.ts).
+// speech (modules/ui/native-app.ts).
 import { parseClozeText } from "./study-cloze";
 import { toPlain } from "@/modules/shared/inline-markdown";
 import type { DeckOptions } from "@/modules/shared/study-schema";

@@ -9,7 +9,7 @@
 import { useEffect, useState } from "react";
 import { AppWindow, X } from "@phosphor-icons/react";
 import { currentOS } from "@/modules/shared/device-os";
-import { flowplanAppHost } from "@/modules/mobile/native-app";
+import { flowplanAppHost } from "@/modules/ui/native-app";
 import {
   appKindFor,
   nextPref,
