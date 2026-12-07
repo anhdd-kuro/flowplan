@@ -23,7 +23,7 @@ import { sendToSftp, sftpBackupActive, sftpBackupStatus } from "./sftp-backup";
 import { runDueSpaceGitExports } from "@/modules/import-export/space-git-export";
 import { firstAccount } from "@/modules/auth/local-auth";
 import { leaderDuty } from "@/modules/platform/cluster/leader";
-import { workersPaused } from "./instance-read-only";
+import { workersPaused } from "@/modules/instance/instance-read-only";
 
 const dataDir = () => resolve(/*turbopackIgnore: true*/ process.env.FLOWPLAN_DATA_DIR || "./data");
 const DAY_MS = 86400_000;

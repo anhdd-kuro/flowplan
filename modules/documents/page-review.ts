@@ -13,7 +13,7 @@ import { pageRole, requirePage } from "@/modules/workspaces/permissions";
 import { Temporal } from "@/modules/shared/date-values";
 import type { Identity, Page } from "@/modules/shared/types";
 import { leaderDuty } from "@/modules/platform/cluster/leader";
-import { workersPaused } from "@/modules/admin/instance-read-only";
+import { workersPaused } from "@/modules/instance/instance-read-only";
 
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((v) => {
   try {

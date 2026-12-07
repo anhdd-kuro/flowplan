@@ -2,7 +2,7 @@ import { escapeInline, isFormattedText } from "@/modules/shared/inline-markdown"
 import { spacePageModeOf } from "@/modules/document-model/page-mode";
 import { OVERVIEWS, SUBSPACE_DEPTH } from "@/modules/workspaces/subspace-tree";
 import { exportNavigation, importNavigation } from "@/modules/workspaces/workspace-navigation-server";
-import { IN_MEMORY_FILE_MB } from "@/modules/files/upload-limit";
+import { IN_MEMORY_FILE_MB } from "@/modules/instance/upload-limit";
 import { exportLook, FONT_LIMITS, importLook, storedTheme } from "@/modules/appearance/workspace-fonts";
 import { importLinkRules, workspaceLinkRules } from "@/modules/editor-kit/auto-link-rules";
 import { chatArchive } from "@/modules/chat/chat";

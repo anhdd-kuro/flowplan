@@ -34,7 +34,7 @@ import {
 import type { MergePreview } from "@/modules/auth/account-merge";
 import type { SsoGroupReport } from "@/modules/auth/sso-group-report";
 import type { User } from "@/modules/shared/types";
-import { UPDATE_NOTES_LEVELS, updateNotesLevelOf, type UpdateNotesLevel } from "@/modules/admin/update-notes-pref";
+import { UPDATE_NOTES_LEVELS, updateNotesLevelOf, type UpdateNotesLevel } from "@/modules/instance/update-notes-pref";
 import { SETTINGS_LEVELS, isSettingsLevel } from "@/modules/settings-kit/settings-level";
 import { useLevelName } from "@/modules/settings-kit/ui/settings-level";
 import { hiddenModulesOf, type FeatureModule } from "@/modules/feature-modules/feature-modules";
@@ -55,7 +55,7 @@ import { ago, duration, mbText } from "./format";
 import { activityState, type UserActivity } from "@/modules/admin/user-activity-state";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { explainStorage } from "@/modules/admin/limit-explain";
-import { MAX_UPLOAD_MB } from "@/modules/files/upload-limit";
+import { MAX_UPLOAD_MB } from "@/modules/instance/upload-limit";
 import { MAX_RECORDING_MINUTES } from "@/modules/transcription/transcription-quota-text";
 
 type Local = {

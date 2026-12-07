@@ -1,7 +1,7 @@
 // Limits per person: storage for the files they upload or copy (across all
 // workspaces), how many workspaces they may own, and the size of a single
 // upload. Each can be set per account and per group (a workspace group or a
-// directory group, modules/admin/group-keys.ts); otherwise the instance default
+// directory group, modules/instance/group-keys.ts); otherwise the instance default
 // applies (0 or empty = unlimited). Admins are not limited.
 //
 // Precedence per limit, like the AI quotas (modules/ai/quota.ts): the account's
@@ -43,8 +43,8 @@ import { instanceSettings, type InstanceSettings } from "./instance-settings";
 import type { Identity } from "@/modules/shared/types";
 import { mapAsync } from "@/modules/shared/each-async";
 import { allGroupKeys, groupChoices, personGroupKeys, validGroupKey } from "@/modules/auth/person-groups";
-import { MAX_DIRECTORY_NAME } from "./group-keys";
-import { MAX_UPLOAD_MB } from "@/modules/files/upload-limit";
+import { MAX_DIRECTORY_NAME } from "@/modules/instance/group-keys";
+import { MAX_UPLOAD_MB } from "@/modules/instance/upload-limit";
 import { MAX_RECORDING_MINUTES } from "@/modules/transcription/transcription-quota-text";
 export { MAX_RECORDING_MINUTES };
 

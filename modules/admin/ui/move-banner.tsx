@@ -2,7 +2,7 @@
 import { Truck } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { useInstanceNotices } from "./instance-notices";
-import type { ReadOnlyState } from "@/modules/admin/instance-read-only";
+import type { ReadOnlyState } from "@/modules/instance/instance-read-only";
 
 // An instance that is moving (modules/admin/instance-move.ts): read-only for the final
 // sync, or moved to its new address. A banner for everyone, signed in or

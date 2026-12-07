@@ -20,7 +20,7 @@ import {
 import { cellText } from "@/modules/shared/cell-text";
 import type { Field, Identity } from "@/modules/shared/types";
 import { leaderDuty } from "@/modules/platform/cluster/leader";
-import { workersPaused } from "@/modules/admin/instance-read-only";
+import { workersPaused } from "@/modules/instance/instance-read-only";
 
 // Text blocks of stored document HTML, one entry per paragraph-like element.
 export const htmlParagraphs = (html: string) =>

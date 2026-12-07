@@ -3,13 +3,13 @@
 // Grenzen & Aufbewahrung → Grenzen pro Gruppe): the workspace groups and
 // the directory groups known so far (SCIM, LDAP, the names of the SSO group
 // mappings), and a directory group by name that does not exist yet
-// (modules/admin/group-keys.ts).
+// (modules/instance/group-keys.ts).
 import { useId, useState, type ReactNode } from "react";
 import { Plus } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Select } from "@/modules/ui/ui/select";
 import { SettingRow } from "@/modules/settings-kit/ui/settings-ui";
-import { directoryKey, MAX_DIRECTORY_NAME, type GroupChoice } from "@/modules/admin/group-keys";
+import { directoryKey, MAX_DIRECTORY_NAME, type GroupChoice } from "@/modules/instance/group-keys";
 
 type T = (de: string, en: string) => string;
 

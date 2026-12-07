@@ -49,7 +49,7 @@ import { allow } from "@/modules/platform/action-limits";
 import { deleteInactiveAccount } from "./account-deletion";
 import { fireBeforeDeletion } from "./dead-man-switch";
 import { leaderDuty } from "@/modules/platform/cluster/leader";
-import { workersPaused } from "@/modules/admin/instance-read-only";
+import { workersPaused } from "@/modules/instance/instance-read-only";
 import type { Identity } from "@/modules/shared/types";
 
 const DAY = 86_400_000;

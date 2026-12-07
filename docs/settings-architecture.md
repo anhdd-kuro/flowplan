@@ -98,7 +98,7 @@ Settings (`#settings/…`):
 | Persönlich | `account` Konto & Sicherheit · `appearance` Darstellung & Sprache · `notifications` Benachrichtigungen · `ai` KI · `devices` Offline & Geräte |
 | Verbindungen | `api` API & KI-Assistenten · `webhooks` Webhooks (one page per webhook: `#settings/webhooks/<id>`, `#settings/webhooks/new`) · `connections` Kalender & Issues · `clipper` Web-Clipper |
 | Arbeitsbereich „…“ | `workspace` Allgemein · `members` Mitglieder · `groups` Gruppen & Rechte · `spaces` Bereiche · `extensions` Block-Erweiterungen · `data` Import & Export · `time` Zeiten |
-| Hilfe & Info | `about` Über Flowplan (version, licence and source – `FLOWPLAN_SOURCE_URL` –, links; modules/admin/about.ts; "Für Bug-Report kopieren", modules/admin/diagnostics.ts and modules/admin/diagnostics-text.ts) |
+| Hilfe & Info | `about` Über Flowplan (version, licence and source – `FLOWPLAN_SOURCE_URL` –, links; modules/instance/about.ts; "Für Bug-Report kopieren", modules/admin/diagnostics.ts and modules/admin/diagnostics-text.ts) |
 
 Instance (`#settings/instance/…`, admins only, under the heading "Instanz" in the sidebar):
 

@@ -19,7 +19,7 @@ import { LOCKED_NOTICE, lockedNotification } from "@/modules/page-locks/page-loc
 import { notifyHtml } from "./notify-text";
 import { mapAsync } from "@/modules/shared/each-async";
 import { leaderDuty } from "@/modules/platform/cluster/leader";
-import { workersPaused } from "@/modules/admin/instance-read-only";
+import { workersPaused } from "@/modules/instance/instance-read-only";
 
 export type MailConfig = {
   host: string;

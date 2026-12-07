@@ -26,7 +26,7 @@
 // database's owners – the same as the rule without the group – and the
 // database's owner can change it any time.
 //
-// Directory groups (SCIM, LDAP, SSO – "dir:<name>", modules/admin/group-keys.ts) are
+// Directory groups (SCIM, LDAP, SSO – "dir:<name>", modules/instance/group-keys.ts) are
 // no workspace groups: SCIM groups belong to their SCIM client (the billing
 // service's plan groups, "Flowplan Plus"), which would create them again;
 // LDAP and SSO groups to the directory. The commands refuse them with a
@@ -35,7 +35,7 @@ import { z } from "zod";
 import { all, audit, lockMembership, one, run } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
 import { pageRole, requireMember, spaceRole } from "./permissions";
-import { directoryName, isDirectoryKey } from "@/modules/admin/group-keys";
+import { directoryName, isDirectoryKey } from "@/modules/instance/group-keys";
 import type { Identity, Page, Role, Space } from "@/modules/shared/types";
 
 type GroupRow = { id: string; workspace_id: string; name: string };

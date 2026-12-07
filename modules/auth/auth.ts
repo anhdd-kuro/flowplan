@@ -12,7 +12,7 @@ import { noteActive } from "@/modules/admin/metrics";
 import { noteRequestCaller } from "@/modules/platform/request-context";
 import { HttpError } from "@/modules/platform/http-error";
 import { appUrl } from "@/modules/platform/app-url";
-import { readOnlyRefusal } from "@/modules/admin/instance-read-only";
+import { readOnlyRefusal } from "@/modules/instance/instance-read-only";
 import { rememberPolicy, rememberedEnd, sessionTerms } from "./session-policy";
 import { proxySessionEnds } from "./proxy-auth-config";
 import { NOTIFICATION_FIELDS, NOTIFICATION_FIELD_VALUES, notificationFields } from "@/modules/notifications/notification-fields";

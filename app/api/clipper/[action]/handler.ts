@@ -51,7 +51,7 @@ export const POST = withRequestLocale(
       const { action } = await params;
       if (action !== "save") throw new HttpError(404, "Nicht gefunden.");
       const user = await clipperUser(req.headers);
-      // Not while the instance moves (modules/admin/instance-read-only.ts).
+      // Not while the instance moves (modules/instance/instance-read-only.ts).
       await refuseWhileReadOnly(req);
       const text = await readTextLimited(req, MAX_BODY, "Die Seite ist zu groß zum Speichern (höchstens 3 MB).");
       return answer(req, 200, await saveClip(user, JSON.parse(text)));

@@ -456,7 +456,7 @@ export type Bootstrap = {
   // "Beim Öffnen auf dem Handy" (modules/ui/start-screen.ts).
   startScreen?: import("@/modules/ui/start-screen").StartScreen;
   // "Neuigkeiten nach Updates" (#223, modules/admin/user-update-notes.ts).
-  updateNotes?: import("@/modules/admin/update-notes-pref").UpdateNotesBoot;
+  updateNotes?: import("@/modules/instance/update-notes-pref").UpdateNotesBoot;
   // The workspace as a library and the sidebar's places it hides (#564,
   // modules/workspaces/workspace-navigation.ts); missing from older servers: neither.
   navigation?: import("@/modules/workspaces/workspace-navigation").WorkspaceNavigation;
@@ -562,8 +562,8 @@ export type Bootstrap = {
     legal?: { imprint?: string; privacy?: string };
     // The Flowplan Marketplace (modules/marketplace/marketplace-config.ts); null: switched off.
     marketplace?: import("@/modules/marketplace/marketplace-config").MarketplaceClientConfig | null;
-    // Settings → Über Flowplan (modules/admin/about.ts); `update` only for administrators.
-    about?: import("@/modules/admin/about").AboutInfo & { diagnostics?: import("@/modules/admin/diagnostics-text").BackendDiagnostics; update?: import("@/modules/admin/update-check").UpdateStatus | null };
+    // Settings → Über Flowplan (modules/instance/about.ts); `update` only for administrators.
+    about?: import("@/modules/instance/about").AboutInfo & { diagnostics?: import("@/modules/admin/diagnostics-text").BackendDiagnostics; update?: import("@/modules/admin/update-check").UpdateStatus | null };
     // Where the Feedback entries lead (#846, modules/admin/feedback-target.ts).
     feedback?: import("@/modules/app-shell/feedback").FeedbackView;
   };

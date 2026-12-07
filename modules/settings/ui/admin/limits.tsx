@@ -15,10 +15,10 @@ import { WorkflowLimits } from "./workflow-limits";
 import { GroupPicker, groupLabel } from "./group-picker";
 import { LimitsFile } from "./limits-file";
 import { DirectoryMembersButton } from "./directory-groups";
-import { directoryName, isDirectoryKey } from "@/modules/admin/group-keys";
+import { directoryName, isDirectoryKey } from "@/modules/instance/group-keys";
 import { Select } from "@/modules/ui/ui/select";
 import type { GroupLimitRule, GroupLimits, StorageMode, UserLimits } from "@/modules/admin/user-limits";
-import { MAX_UPLOAD_MB } from "@/modules/files/upload-limit";
+import { MAX_UPLOAD_MB } from "@/modules/instance/upload-limit";
 import { MAX_RECORDING_MINUTES } from "@/modules/transcription/transcription-quota-text";
 
 export default function LimitsSection() {

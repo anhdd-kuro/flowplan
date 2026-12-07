@@ -69,7 +69,7 @@ import { aiFeatureFlags, aiInstanceSchema, aiPriceSchema, aiProviderSchema, inst
 import { afterSchema, checkedAfter, cleanLimits, hasLimit, instanceModelOptions, limitsSchema, quotaRules, quotaSettings, quotaSettingsSchema } from "@/modules/ai/quota";
 import { MODEL_NAME, modelRules } from "@/modules/ai/model-policy";
 import { MODEL_DEFAULTS, QUOTA_ROLES, type ModelDefault, type QuotaLimits, type QuotaSettings } from "@/modules/shared/quota-shared";
-import { directoryKey, directoryName, isDirectoryKey, MAX_DIRECTORY_NAME } from "./group-keys";
+import { directoryKey, directoryName, isDirectoryKey, MAX_DIRECTORY_NAME } from "@/modules/instance/group-keys";
 import { exportLimitsFile, importLimitsFile, type FileIssue, type LimitsChange } from "./limits-file";
 
 export const SETTINGS_FILE_FORMAT = "flowplan-settings";

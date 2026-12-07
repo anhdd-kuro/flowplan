@@ -20,7 +20,7 @@
 import { all, id, one, run, transaction } from "@/modules/platform/db";
 import { notificationOn } from "@/modules/platform/notification-kinds";
 import { leaderDuty } from "@/modules/platform/cluster/leader";
-import { workersPaused } from "@/modules/admin/instance-read-only";
+import { workersPaused } from "@/modules/instance/instance-read-only";
 import { moduleOff } from "@/modules/feature-modules/instance-modules";
 import { DEFAULT_DAY_START, REMIND_AT, reminderMoment, studyDay, studyZone } from "./study-day";
 import type { Identity } from "@/modules/shared/types";

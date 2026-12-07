@@ -42,7 +42,7 @@ import type { Field, Identity, Page } from "@/modules/shared/types";
 import { mapAsync } from "@/modules/shared/each-async";
 import { mailVerdict, sendgridVerdict, type MailVerdict } from "./mail-auth";
 import { leaderDuty } from "@/modules/platform/cluster/leader";
-import { workersPaused } from "@/modules/admin/instance-read-only";
+import { workersPaused } from "@/modules/instance/instance-read-only";
 import { publishUpload } from "@/modules/platform/storage";
 import { withDefaults } from "@/modules/database-model/field-defaults";
 

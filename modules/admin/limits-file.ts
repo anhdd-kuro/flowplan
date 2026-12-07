@@ -90,12 +90,12 @@ import { requireAdmin } from "@/modules/workspaces/permissions";
 import type { Identity } from "@/modules/shared/types";
 import { instanceSettings, saveInstanceSettings } from "./instance-settings";
 import { groupLimitRules, MAX_RECORDING_MINUTES, type GroupLimits } from "./user-limits";
-import { directoryKey, directoryName, isDirectoryKey, MAX_DIRECTORY_NAME } from "./group-keys";
+import { directoryKey, directoryName, isDirectoryKey, MAX_DIRECTORY_NAME } from "@/modules/instance/group-keys";
 import { instanceAiSettings, type AiPrice } from "@/modules/ai/settings";
 import { cleanLimits, instanceModelOptions, quotaRules, quotaSettings } from "@/modules/ai/quota";
 import { allModel, familyModel, MODEL_FAMILIES, MODEL_NAME, modelRules, type ModelFamily } from "@/modules/ai/model-policy";
 import { MODEL_DEFAULTS, QUOTA_PERIODS, type ModelDefault, type QuotaLimits, type QuotaPeriod, type QuotaUnit } from "@/modules/shared/quota-shared";
-import { MAX_UPLOAD_MB } from "@/modules/files/upload-limit";
+import { MAX_UPLOAD_MB } from "@/modules/instance/upload-limit";
 
 export const LIMITS_FILE_VERSION = 1;
 export const MAX_LIMITS_FILE_CHARS = 512 * 1024;

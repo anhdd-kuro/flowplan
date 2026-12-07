@@ -31,7 +31,7 @@ import { requirePage } from "@/modules/workspaces/permissions";
 import { safeFetch } from "@/modules/platform/safe-fetch";
 import { uploadsDir } from "@/modules/platform/storage";
 import type { Identity } from "@/modules/shared/types";
-import { IN_MEMORY_FILE_MB } from "@/modules/files/upload-limit";
+import { IN_MEMORY_FILE_MB } from "@/modules/instance/upload-limit";
 import { acceptUpload, uploadTooLarge, type UploadFields } from "@/modules/files/upload-request";
 import { maxUploadMbFor } from "@/modules/admin/user-limits";
 

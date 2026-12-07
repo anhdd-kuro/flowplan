@@ -24,7 +24,7 @@ import { runInlineWorkflows, runRuleAutomations, runScheduledRule } from "./inli
 import { recordWorkflowEvents } from "./hooks";
 import { queueIssuePush } from "@/modules/issues/issue-sync-queue";
 import { leaderDuty } from "@/modules/platform/cluster/leader";
-import { workersPaused } from "@/modules/admin/instance-read-only";
+import { workersPaused } from "@/modules/instance/instance-read-only";
 import { reportTaskFailure, runTaskActions } from "./automation-task";
 
 type Cells = Record<string, unknown>;

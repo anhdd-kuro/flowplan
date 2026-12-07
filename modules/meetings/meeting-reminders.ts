@@ -32,7 +32,7 @@ import { validBlockId } from "@/modules/document-model/block-ids";
 import { reminderTarget } from "@/modules/database-model/date-reminder-options";
 import { validZone } from "@/modules/shared/date-values";
 import { leaderDuty } from "@/modules/platform/cluster/leader";
-import { workersPaused } from "@/modules/admin/instance-read-only";
+import { workersPaused } from "@/modules/instance/instance-read-only";
 import { moduleOff } from "@/modules/feature-modules/instance-modules";
 import type { Identity, Page } from "@/modules/shared/types";
 

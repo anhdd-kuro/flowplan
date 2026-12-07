@@ -343,7 +343,7 @@ test("the sync worker pauses while the instance is read-only for a move", async 
   handlers = [tokenEndpoint(() => ""), google.handler];
   const mapping = (await act({ action: "calendarSync.map", connectionId: cid, pageId, viewId: "cal", calendarId: "primary" })).id;
   await run("UPDATE calendar_sync_mappings SET next_at=0,last_sync_at=NULL WHERE id=?", mapping);
-  const { MOVE_KEY } = await import("../modules/admin/instance-read-only");
+  const { MOVE_KEY } = await import("../modules/instance/instance-read-only");
   await run("INSERT INTO instance_settings(key,value) VALUES(?,?)", MOVE_KEY, JSON.stringify({ readOnlyAt: Date.now() }));
   try {
     requests.length = 0;

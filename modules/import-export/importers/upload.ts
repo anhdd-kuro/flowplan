@@ -13,7 +13,7 @@
 //   folder per upload, named after the person, and kept after a preview so
 //   the import does not upload it again. It is deleted after the import, on
 //   "discard", and at the latest six hours later (swept on every upload).
-import { IN_MEMORY_FILE_MB } from "@/modules/files/upload-limit";
+import { IN_MEMORY_FILE_MB } from "@/modules/instance/upload-limit";
 import { copyFileSync, createReadStream, createWriteStream, existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync } from "node:fs";
 import { staging, stagingInBucket } from "@/modules/files/staging";
 import { createHash, randomUUID } from "node:crypto";

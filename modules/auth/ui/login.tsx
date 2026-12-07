@@ -16,7 +16,7 @@ import { useT } from "@/modules/i18n/ui/i18n";
 import type { LoginOptions } from "@/modules/auth/local-auth";
 import { joinRefusalText } from "@/modules/workspaces/ui/join-refusal";
 import type { LegalLinks } from "@/modules/platform/legal-links";
-import { GITHUB_URL } from "@/modules/admin/about";
+import { GITHUB_URL } from "@/modules/instance/about";
 import { AppProfilesLink } from "@/modules/mobile/ui/app-profiles-link";
 import { startAppSignIn } from "@/modules/auth/app-sign-in";
 import { appDeviceKey, desktopOnMac, desktopPasskeySignIn } from "@/modules/mobile/native-app";
@@ -72,7 +72,7 @@ type Props = Partial<LoginOptions> & {
   mode?: Mode;
   // Legal notice and privacy policy of the instance (when set).
   legal?: LegalLinks;
-  // The source of the running code (FLOWPLAN_SOURCE_URL, modules/admin/about.ts).
+  // The source of the running code (FLOWPLAN_SOURCE_URL, modules/instance/about.ts).
   sourceUrl?: string;
 };
 

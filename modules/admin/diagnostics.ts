@@ -16,7 +16,7 @@
 // else "no container".
 import { existsSync, readFileSync } from "node:fs";
 import { buildInfo } from "@/modules/platform/build-info";
-import { releaseChannel } from "./about";
+import { releaseChannel } from "@/modules/instance/about";
 import { postgresUrl } from "@/modules/platform/db-driver/context";
 import { clusterMode } from "@/modules/platform/cluster/config";
 import { backendLine, cleanInstallMethod, type BackendDiagnostics } from "./diagnostics-text";

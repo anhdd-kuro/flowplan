@@ -74,7 +74,7 @@ import {
 } from "./messenger-send";
 import { filterAsync } from "@/modules/shared/each-async";
 import { dutiesStopped, isLeader, leaderDuty, leaderTerm } from "@/modules/platform/cluster/leader";
-import { workersPaused } from "@/modules/admin/instance-read-only";
+import { workersPaused } from "@/modules/instance/instance-read-only";
 
 export const MAX_ATTEMPTS = 6;
 export const DISABLE_AFTER = 3;

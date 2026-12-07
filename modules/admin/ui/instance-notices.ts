@@ -16,7 +16,7 @@
 import { useEffect, useState } from "react";
 import { onInstanceNotices, noticesLive, type NoticeSignal } from "@/modules/ui/ui/workspace-live";
 import type { MaintenanceNotice } from "@/modules/admin/admin-ops";
-import type { ReadOnlyState } from "@/modules/admin/instance-read-only";
+import type { ReadOnlyState } from "@/modules/instance/instance-read-only";
 
 export type Notices = { notice: MaintenanceNotice | null; move: ReadOnlyState };
 export const FALLBACK_POLL_MS = 10 * 60_000;

@@ -23,7 +23,7 @@ import { mayHear } from "@/modules/document-model/comment-recipients";
 import type { Identity, Page, Row } from "@/modules/shared/types";
 import { filterAsync } from "@/modules/shared/each-async";
 import { leaderDuty } from "@/modules/platform/cluster/leader";
-import { workersPaused } from "@/modules/admin/instance-read-only";
+import { workersPaused } from "@/modules/instance/instance-read-only";
 import { validBlockId } from "@/modules/document-model/block-ids";
 import { userUnassignedTasks } from "./unassigned-tasks-pref";
 import { TASK_STATUSES, isClosedStatus, isContinuedTask, isStoredStatus, taskStatusAttrs, taskStatusOf, type TaskStatus } from "../document-model/task-status";

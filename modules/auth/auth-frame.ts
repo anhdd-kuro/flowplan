@@ -2,7 +2,7 @@
 // (modules/auth/ui/auth-screen.tsx, #737): the instance's name, its legal links
 // and the source of the running code. Server only.
 import { legalLinks } from "@/modules/platform/legal-links";
-import { sourceUrl } from "@/modules/admin/about";
+import { sourceUrl } from "@/modules/instance/about";
 import { instanceSettings } from "@/modules/admin/instance-settings";
 
 export async function authFrame() {

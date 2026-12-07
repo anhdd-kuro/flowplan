@@ -1,7 +1,7 @@
 // Directory groups by hand (#451, Administration → Benutzer → a person, and
 // "Mitglieder" of a directory group under Grenzen pro Gruppe / KI →
 // Kontingente): administrators add people to directory groups ("dir:<name>",
-// modules/admin/group-keys.ts) and remove them without the SCIM API, LDAP or the
+// modules/instance/group-keys.ts) and remove them without the SCIM API, LDAP or the
 // identity provider. Administrators only (the commands call requireAdmin;
 // API tokens never administer, modules/api/api.ts), every change audited.
 //
@@ -38,7 +38,7 @@ import { all, audit, id, lockFor, one, run, transaction } from "@/modules/platfo
 import { HttpError } from "@/modules/platform/http-error";
 import { reapplySsoUser } from "./sso-mappings";
 import { allGroupKeys, groupChoices } from "./person-groups";
-import { directoryKey, directoryName, isDirectoryKey, MAX_DIRECTORY_NAME } from "@/modules/admin/group-keys";
+import { directoryKey, directoryName, isDirectoryKey, MAX_DIRECTORY_NAME } from "@/modules/instance/group-keys";
 
 export type DirectorySource = "scim" | "ldap" | "sso";
 // One directory group of a person: where the membership comes from

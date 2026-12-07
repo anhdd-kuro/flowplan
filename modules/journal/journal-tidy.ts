@@ -30,7 +30,7 @@
 // their days).
 import { all, one, run, transaction } from "@/modules/platform/db";
 import { leaderDuty } from "@/modules/platform/cluster/leader";
-import { workersPaused } from "@/modules/admin/instance-read-only";
+import { workersPaused } from "@/modules/instance/instance-read-only";
 import { pageRole } from "@/modules/workspaces/permissions";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import { behindJournalPin } from "@/modules/workflows/runner";
@@ -109,7 +109,7 @@ export async function claimJournalTidy(now = Date.now()) {
   return moved.changes > 0;
 }
 // One round of the worker: nothing while the instance is read-only (a
-// move, modules/admin/instance-read-only.ts) – the day stays unclaimed, so the run
+// move, modules/instance/instance-read-only.ts) – the day stays unclaimed, so the run
 // follows once the instance writes again.
 export async function journalTidyRound(now = Date.now()) {
   if (await workersPaused()) return null;

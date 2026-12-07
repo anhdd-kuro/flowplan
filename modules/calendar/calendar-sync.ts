@@ -55,7 +55,7 @@ import { eventDecor, type EventDecor } from "./calendar-event-context";
 import type { Field, Identity, Page, Row, View } from "@/modules/shared/types";
 import { flatMapAsync } from "@/modules/shared/each-async";
 import { leaderDuty } from "@/modules/platform/cluster/leader";
-import { workersPaused } from "@/modules/admin/instance-read-only";
+import { workersPaused } from "@/modules/instance/instance-read-only";
 import { allow } from "@/modules/platform/action-limits";
 import { hostAllowed } from "@/modules/notifications/messengers";
 

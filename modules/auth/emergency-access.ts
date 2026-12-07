@@ -38,7 +38,7 @@ import { mailAppUrl, mailConfig, mailEscape, mailLayout, queueMail } from "@/mod
 import { userLocale } from "@/modules/i18n/user-locale";
 import { translate } from "@/modules/i18n/i18n";
 import { leaderDuty } from "@/modules/platform/cluster/leader";
-import { workersPaused } from "@/modules/admin/instance-read-only";
+import { workersPaused } from "@/modules/instance/instance-read-only";
 import {
   EMERGENCY_ACCESS_DAYS,
   EMERGENCY_DEFAULT_WAIT,

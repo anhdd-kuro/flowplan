@@ -49,7 +49,7 @@ import {
 import { nameLookup } from "./sources";
 import { leaderDuty } from "@/modules/platform/cluster/leader";
 import { fence } from "./prompts";
-import { workersPaused } from "@/modules/admin/instance-read-only";
+import { workersPaused } from "@/modules/instance/instance-read-only";
 import { moduleOff } from "@/modules/feature-modules/instance-modules";
 
 export type AiCellMode = "compute" | "fill" | "auto";

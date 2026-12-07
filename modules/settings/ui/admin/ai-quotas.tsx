@@ -18,7 +18,7 @@ import { AfterLimitField, AfterSelect, choiceText, DefaultModelSelect, LimitInpu
 import { upToLabel } from "@/modules/ai/ui/ai-model-choice";
 import { DirectoryGroupInput, GroupOptions, groupLabel } from "./group-picker";
 import { DirectoryMembersButton } from "./directory-groups";
-import { directoryName, isDirectoryKey } from "@/modules/admin/group-keys";
+import { directoryName, isDirectoryKey } from "@/modules/instance/group-keys";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import type { AdminQuotaView } from "@/modules/ai/quota";
 import { QUOTA_PERIODS, type ModelDefault, type QuotaLimits, type QuotaPeriod, type QuotaRule } from "@/modules/shared/quota-shared";

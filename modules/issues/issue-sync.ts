@@ -50,7 +50,7 @@ import { noteWorkerRun } from "@/modules/platform/ops-events";
 import type { Field, Identity, Page, User } from "@/modules/shared/types";
 import { mapAsync } from "@/modules/shared/each-async";
 import { leaderDuty } from "@/modules/platform/cluster/leader";
-import { workersPaused } from "@/modules/admin/instance-read-only";
+import { workersPaused } from "@/modules/instance/instance-read-only";
 import { moduleOff } from "@/modules/feature-modules/instance-modules";
 
 export type IssueProvider = "github" | "gitlab" | "forgejo";

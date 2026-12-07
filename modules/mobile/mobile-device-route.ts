@@ -1,7 +1,7 @@
 // The shared frame of the mobile routes that only take the device token
 // (Bearer fpd_…): app/api/mobile/capture, widgets, intents and
 // notifications. These routes never pass checkOrigin, so the read-only
-// check of an instance move (modules/admin/instance-read-only.ts) happens here: every
+// check of an instance move (modules/instance/instance-read-only.ts) happens here: every
 // request that is not a GET is refused with 423 while the instance is frozen
 // or has moved, unless readOnlyRefusal lets the path through (reads that are
 // sent with a body, such as the widget data refresh).

@@ -1768,7 +1768,7 @@ export async function handleMcpMessage(user: Identity, input: unknown) {
 }
 export const mcpToolNames = (user: Identity) => tools.filter((t) => may(user, t)).map((t) => t.name);
 // Whether a message calls a tool that changes content (refused while the
-// instance moves, modules/admin/instance-read-only.ts).
+// instance moves, modules/instance/instance-read-only.ts).
 export function mcpChanges(input: unknown) {
   const msg = (input && typeof input === "object" && !Array.isArray(input) ? input : {}) as Message;
   if (msg.method !== "tools/call") return false;

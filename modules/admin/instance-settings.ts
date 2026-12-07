@@ -1,12 +1,12 @@
 import { z } from "zod";
 import { all, run } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
-import { updateNotesLevelSchema } from "./update-notes-pref";
+import { updateNotesLevelSchema } from "@/modules/instance/update-notes-pref";
 import { settingsLevelSchema } from "@/modules/settings-kit/settings-level";
 import { hiddenModulesOf } from "@/modules/feature-modules/feature-modules";
 import { hiddenModulesSchema } from "@/modules/feature-modules/feature-modules-schema";
 import { isDefaultToolbarLayout, parsedToolbarLayout, toolbarLayoutSchema, type ToolbarLayout } from "@/modules/shared/toolbar-layout";
-import { MAX_UPLOAD_MB } from "@/modules/files/upload-limit";
+import { MAX_UPLOAD_MB } from "@/modules/instance/upload-limit";
 
 // The instance's default formatting toolbar, as stored: read leniently
 // (a button a later version drops does not void every setting), saved
@@ -91,7 +91,7 @@ export const instanceSettingsSchema = z.object({
   // Days without use until an app's session ends.
   appDays: z.number().int().min(1).max(365).nullable().default(null),
   // "Neuigkeiten nach Updates" that new accounts start with (#223,
-  // modules/admin/update-notes-pref.ts); existing accounts keep theirs.
+  // modules/instance/update-notes-pref.ts); existing accounts keep theirs.
   updateNotesDefault: updateNotesLevelSchema.default("all"),
   // The settings level of accounts without one of their own (#294,
   // modules/settings-kit/settings-level.ts): new accounts and those an administrator set to

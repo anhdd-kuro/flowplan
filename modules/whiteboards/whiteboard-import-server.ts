@@ -1,5 +1,5 @@
 import * as Y from "yjs";
-import { IN_MEMORY_FILE_MB } from "@/modules/files/upload-limit";
+import { IN_MEMORY_FILE_MB } from "@/modules/instance/upload-limit";
 import { mkdirSync, unlinkSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { z } from "zod";

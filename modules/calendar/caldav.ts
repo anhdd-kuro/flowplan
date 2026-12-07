@@ -12,7 +12,7 @@ import { assertFieldsWritable } from "@/modules/record-access/field-access";
 import { createHash, randomBytes } from "node:crypto";
 import { Temporal } from "@js-temporal/polyfill";
 import { all, id, one, run, transaction, nowText } from "@/modules/platform/db";
-import { readOnlyRefusal } from "@/modules/admin/instance-read-only";
+import { readOnlyRefusal } from "@/modules/instance/instance-read-only";
 import { HttpError } from "@/modules/platform/http-error";
 import { moduleOff } from "@/modules/feature-modules/instance-modules";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
@@ -327,7 +327,7 @@ export async function handleCalDav(request: Request): Promise<Response> {
       headers: { "WWW-Authenticate": 'Basic realm="Flowplan CalDAV", charset="UTF-8"', DAV: "1, 2, calendar-access" },
     });
   // Calendar apps write with PUT and DELETE; not while the instance moves
-  // (modules/admin/instance-read-only.ts). 403: the app keeps its change and reports it.
+  // (modules/instance/instance-read-only.ts). 403: the app keeps its change and reports it.
   const refusal = request.method === "PUT" || request.method === "DELETE" ? (await readOnlyRefusal(url.pathname)) : null;
   if (refusal) return new Response(refusal, { status: 403, headers: { "Content-Type": "text/plain; charset=utf-8" } });
   const parts = url.pathname.slice(BASE.length).split("/").filter(Boolean);

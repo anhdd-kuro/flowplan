@@ -52,7 +52,7 @@ import { buildNotice, dueItems, localClock, recordUrl } from "./notification-eve
 import type { Identity, Page, User } from "@/modules/shared/types";
 import { mapAsync } from "@/modules/shared/each-async";
 import { mentionEvent } from "@/modules/workflows/hooks";
-import { workersPaused } from "@/modules/admin/instance-read-only";
+import { workersPaused } from "@/modules/instance/instance-read-only";
 import { ensureCatalog } from "@/modules/i18n/i18n-catalogs-server";
 
 export const webhookEvents = {

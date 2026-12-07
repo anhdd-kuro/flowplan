@@ -28,7 +28,7 @@ import { cellText } from "@/modules/shared/cell-text";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import { validZone } from "@/modules/shared/date-values";
 import { leaderDuty } from "@/modules/platform/cluster/leader";
-import { workersPaused } from "@/modules/admin/instance-read-only";
+import { workersPaused } from "@/modules/instance/instance-read-only";
 import { NOTIFICATION_FIELDS, NOTIFICATION_FIELD_VALUES, notificationFields } from "./notification-fields";
 import type { Field, Identity, Page } from "@/modules/shared/types";
 

@@ -42,7 +42,7 @@ async function limitedBody(req: Request) {
 
 export async function POST(req: Request, { params }: { params: Promise<{ token: string }> }) {
   try {
-    // Not during an instance move (modules/admin/instance-read-only.ts): the sender retries.
+    // Not during an instance move (modules/instance/instance-read-only.ts): the sender retries.
     await refuseWhileReadOnly(req);
     const { token } = await params;
     const address = await inboundAddressByToken(token);

@@ -15,7 +15,7 @@ import type { Identity } from "@/modules/shared/types";
 import { instanceAiSettings } from "./settings";
 import { activeAfter, afterSchema, amountOf, checkedAfter, cleanLimits, instanceModelOptions, limitsSchema, periodBounds, personalLimits, quotaPerson, quotaRules, quotaSettings, type PersonalLimits } from "./quota";
 import { allGroupKeys, validGroupKey } from "@/modules/auth/person-groups";
-import { directoryName, isDirectoryKey } from "@/modules/admin/group-keys";
+import { directoryName, isDirectoryKey } from "@/modules/instance/group-keys";
 import { allowedByRule, chooseModel, choiceRanges, MODEL_NAME, modelRules } from "./model-policy";
 import { MODEL_DEFAULTS, MODEL_RULE_SCOPES, QUOTA_PERIODS, QUOTA_ROLES, type ModelPolicy, type ModelRule, type ModelRuleScope, type QuotaPeriod, type QuotaRule } from "@/modules/shared/quota-shared";
 

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { loginOptions } from "@/modules/auth/local-auth";
 import { demoEnabled } from "@/modules/auth/demo";
-import { readOnlyState } from "@/modules/admin/instance-read-only";
+import { readOnlyState } from "@/modules/instance/instance-read-only";
 
 // Public facts about this instance: whether sign-up and the demo are open
 // (administration), and its new address after an instance move (the apps

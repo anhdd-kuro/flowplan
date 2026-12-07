@@ -21,7 +21,7 @@ import {
 import { rememberTaskTarget } from "@/modules/notifications/notification-targets";
 import type { Field, Identity, Page } from "@/modules/shared/types";
 import { leaderDuty } from "@/modules/platform/cluster/leader";
-import { workersPaused } from "@/modules/admin/instance-read-only";
+import { workersPaused } from "@/modules/instance/instance-read-only";
 import { NOTIFICATION_FIELDS, NOTIFICATION_FIELD_VALUES, notificationFields } from "@/modules/notifications/notification-fields";
 
 export const MAX_REMINDERS_PER_USER = 1000;

@@ -10,7 +10,7 @@ import { receiveGitWebhook } from "@/modules/issues/git-integration";
 // the address finds the database, the signature proves the sender).
 export async function POST(req: Request, { params }: { params: Promise<{ token: string }> }) {
   try {
-    // Not during an instance move (modules/admin/instance-read-only.ts): the sender retries.
+    // Not during an instance move (modules/instance/instance-read-only.ts): the sender retries.
     await refuseWhileReadOnly(req);
     const { token } = await params;
     const body = await readTextLimited(req, 5_000_000);

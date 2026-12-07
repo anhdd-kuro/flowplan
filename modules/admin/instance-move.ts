@@ -43,7 +43,7 @@ import { passwordLogin } from "@/modules/auth/local-auth";
 import { sessionStartedAt } from "@/modules/auth/step-up";
 import { verifyLdapPassword } from "@/modules/auth/ldap-auth";
 import type { Locale } from "@/modules/i18n/i18n";
-import { INCOMING_KEY, MOVE_KEY, readOnlyState } from "./instance-read-only";
+import { INCOMING_KEY, MOVE_KEY, readOnlyState } from "@/modules/instance/instance-read-only";
 import { instanceNoticesChanged } from "@/modules/workspaces/workspace-live";
 import {
   INCOMING_DIR,

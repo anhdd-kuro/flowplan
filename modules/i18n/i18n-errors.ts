@@ -684,7 +684,7 @@ const exact: Record<string, string> = {
   "Im Ordner auf dem SFTP-Server liegt keine Sicherung.": "There is no backup in the folder on the SFTP server.",
   "Der Hostschlüssel des SFTP-Servers stimmt nicht mit dem bestätigten überein.": "The SFTP server's host key does not match the confirmed one.",
   "Bitte zuerst den Hostschlüssel des SFTP-Servers prüfen und bestätigen.": "Please check and confirm the SFTP server's host key first.",
-  // Instance move (modules/admin/instance-move.ts, modules/admin/instance-move-pull.ts, modules/admin/instance-read-only.ts).
+  // Instance move (modules/admin/instance-move.ts, modules/admin/instance-move-pull.ts, modules/instance/instance-read-only.ts).
   "Diese Instanz ist wegen eines Umzugs schreibgeschützt. Änderungen sind erst auf der neuen Instanz wieder möglich.": "This instance is read-only because it is moving. Changes are possible again on the new instance.",
   "Ungültige Adresse der Quelle.": "Invalid address of the source.",
   "Die Adresse der Quelle muss mit https:// oder http:// beginnen.": "The source's address must start with https:// or http://.",
@@ -2209,7 +2209,7 @@ const patterns: [RegExp, string][] = [
   [/^„(.+)“: Wähle eine Eigenschaft desselben Typs am Ziel\.$/, "“$1”: choose a property of the same type at the destination."],
   [/^„(.+)“: Ein Wert passt nicht zu „(.+)“\. Wähle eine Eigenschaft desselben Typs oder „Kopieren“\.$/, "“$1”: a value does not fit “$2”. Choose a property of the same type or “Copy”."],
   [/^Eine Vorlage für den ganzen Arbeitsbereich verwendet nur Tags und Eigenschaften des ganzen Arbeitsbereichs\. Diese gehören zu einem Bereich: (.+)\. Nimm sie heraus \(„spaceMeta: remove“\) oder mache sie zuerst arbeitsbereichsweit\.$/, "A template for the whole workspace uses only tags and properties of the whole workspace. These belong to a space: $1. Leave them out (“spaceMeta: remove”) or make them workspace-wide first."],
-  // Instance move (modules/admin/instance-read-only.ts, modules/admin/instance-move-pull.ts).
+  // Instance move (modules/instance/instance-read-only.ts, modules/admin/instance-move-pull.ts).
   [/^Diese Instanz ist umgezogen nach (.+)\. Änderungen sind nur noch dort möglich\.$/, "This instance has moved to $1. Changes are only possible there."],
   [/^Die Quelle ist nicht erreichbar: (.+)$/s, "The source cannot be reached: $1"],
   [/^Die Quelle antwortet mit (\d+)\.$/, "The source answers with $1."],

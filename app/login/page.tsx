@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { legalLinks } from "@/modules/platform/legal-links";
-import { sourceUrl } from "@/modules/admin/about";
+import { sourceUrl } from "@/modules/instance/about";
 import { redirect } from "next/navigation";
 import { currentUser } from "@/modules/auth/auth";
 import Login from "@/modules/auth/ui/login";

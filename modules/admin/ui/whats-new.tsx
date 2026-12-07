@@ -18,7 +18,7 @@ import { useLocale, useT } from "@/modules/i18n/ui/i18n";
 import { api, Modal, reportError } from "@/modules/ui/ui/ui";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { useWhatsNewRequests } from "@/modules/admin/update-notes-client";
-import { noteText, RELEASE_NOTE_SECTIONS, type ReleaseNotes, type ReleaseNoteSection, type UpdateNotesBoot } from "@/modules/admin/update-notes-pref";
+import { noteText, RELEASE_NOTE_SECTIONS, type ReleaseNotes, type ReleaseNoteSection, type UpdateNotesBoot } from "@/modules/instance/update-notes-pref";
 
 // Release notes cite upstream's issue numbers, so the links go there.
 const ISSUES = "https://github.com/yannicschuller/flowplan/issues/";

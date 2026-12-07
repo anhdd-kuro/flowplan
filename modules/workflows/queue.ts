@@ -17,7 +17,7 @@ import { afterTransaction } from "@/modules/platform/db-driver/context";
 import { backoff, executeStep, LEASE_MS, type StepRow } from "./engine";
 import { dispatchEvents } from "./events";
 import { workflowLimits } from "@/modules/platform/limits";
-import { workersPaused } from "@/modules/admin/instance-read-only";
+import { workersPaused } from "@/modules/instance/instance-read-only";
 import { moduleOff } from "@/modules/feature-modules/instance-modules";
 import { noteWorkflow } from "./monitoring";
 import { inArea } from "@/modules/platform/server-metrics";
@@ -123,7 +123,7 @@ async function pump() {
   s.again = false;
   let rounds = 0;
   try {
-    // Not while the instance moves (modules/admin/instance-read-only.ts): the steps
+    // Not while the instance moves (modules/instance/instance-read-only.ts): the steps
     // stay queued for the new instance.
     if (await workersPaused()) return;
     // Workflows switched off for the instance (#386, modules/feature-modules/instance-modules.ts):

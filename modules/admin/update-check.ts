@@ -1,5 +1,5 @@
 import { buildInfo } from "@/modules/platform/build-info";
-import { releaseChannel } from "./about";
+import { releaseChannel } from "@/modules/instance/about";
 import { all, one, run } from "@/modules/platform/db";
 import { instanceSettings } from "./instance-settings";
 import { HttpError } from "@/modules/platform/http-error";

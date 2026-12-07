@@ -121,7 +121,7 @@ import { MEETING_LANGUAGES } from "@/modules/shared/meeting-languages";
 import type { Field, Identity, Page } from "@/modules/shared/types";
 import { publishUpload, readUpload } from "@/modules/platform/storage";
 import { leaderDuty } from "@/modules/platform/cluster/leader";
-import { workersPaused } from "@/modules/admin/instance-read-only";
+import { workersPaused } from "@/modules/instance/instance-read-only";
 
 // ---- Workspace settings ----
 

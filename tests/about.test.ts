@@ -1,8 +1,8 @@
-// Settings → Über Flowplan (modules/admin/about.ts): the source link (FLOWPLAN_SOURCE_URL)
+// Settings → Über Flowplan (modules/instance/about.ts): the source link (FLOWPLAN_SOURCE_URL)
 // and the search entry.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { GITHUB_URL, aboutInfo, releaseChannel, sourceUrl } from "../modules/admin/about";
+import { GITHUB_URL, aboutInfo, releaseChannel, sourceUrl } from "../modules/instance/about";
 import { SETTINGS_SECTIONS, findSection, matchesQuery } from "../modules/settings-kit/settings-sections";
 
 test("the source link: the official repository unless FLOWPLAN_SOURCE_URL names another", () => {

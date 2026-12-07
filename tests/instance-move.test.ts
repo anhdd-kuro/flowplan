@@ -1,5 +1,5 @@
 // Instance move (modules/admin/instance-move.ts, modules/admin/instance-move-pull.ts,
-// modules/admin/instance-read-only.ts, app/api/move): the move token's life, the
+// modules/instance/instance-read-only.ts, app/api/move): the move token's life, the
 // token-only endpoints, the resumable transfer with checksums, the
 // configuration report (names and keyed hashes only), read-only mode,
 // apply on restart, and internal addresses.
@@ -22,7 +22,7 @@ const { createWorkspace } = await import("../modules/workspaces/seed");
 const { command, bootstrap } = await import("../modules/api/api");
 const move = await import("../modules/admin/instance-move");
 const pull = await import("../modules/admin/instance-move-pull");
-const { readOnlyRefusal, readOnlyState, MOVE_KEY } = await import("../modules/admin/instance-read-only");
+const { readOnlyRefusal, readOnlyState, MOVE_KEY } = await import("../modules/instance/instance-read-only");
 const { checkOrigin, hash } = await import("../modules/auth/auth");
 const { HttpError } = await import("../modules/platform/http-error");
 const { applyPendingRestore } = await import("../modules/platform/instance-restore-apply");
@@ -340,7 +340,7 @@ test("read-only mode refuses changes with 423 and lets reads and sign-in through
 });
 
 test("background workers pause while the instance is read-only", async () => {
-  const { workersPaused } = await import("../modules/admin/instance-read-only");
+  const { workersPaused } = await import("../modules/instance/instance-read-only");
   const { flushWebhooks } = await import("../modules/notifications/webhooks");
   const hook = id(),
     delivery = id();

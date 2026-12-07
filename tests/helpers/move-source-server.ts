@@ -16,7 +16,7 @@ const { run, id } = await import("../../modules/platform/db");
 const { createWorkspace } = await import("../../modules/workspaces/seed");
 const { command, bootstrap } = await import("../../modules/api/api");
 const move = await import("../../modules/admin/instance-move");
-const { readOnlyState } = await import("../../modules/admin/instance-read-only");
+const { readOnlyState } = await import("../../modules/instance/instance-read-only");
 const route = await import("../../app/api/move/[...path]/handler");
 
 const uid = id();

@@ -6,7 +6,7 @@
 // - Choosing groups is managing group membership: owners only, the same as
 //   group.member – and inviting is owners only anyway. Only groups of the
 //   invitation's workspace; directory groups (SCIM, LDAP, SSO – "dir:<name>",
-//   modules/admin/group-keys.ts) are no rows of `groups` and are refused.
+//   modules/instance/group-keys.ts) are no rows of `groups` and are refused.
 // - Stored as JSON ids (invite_links.group_ids, invites.group_ids, schema
 //   162). A group deleted meanwhile is skipped when the invitation is used
 //   and left out of the lists.
@@ -18,7 +18,7 @@
 import { z } from "zod";
 import { all, audit, one, run } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
-import { isDirectoryKey } from "@/modules/admin/group-keys";
+import { isDirectoryKey } from "@/modules/instance/group-keys";
 import { canJoinGroup } from "./permissions";
 import type { Identity } from "@/modules/shared/types";
 

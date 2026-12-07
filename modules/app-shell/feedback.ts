@@ -18,7 +18,7 @@
 // address of the instance, a name or an e-mail address.
 //
 // No server-only imports: the menu builds the links in the page.
-import { DISCORD_URL } from "@/modules/admin/about";
+import { DISCORD_URL } from "@/modules/instance/about";
 import { ISSUE_REPOSITORY } from "@/modules/platform/error-report";
 
 export const FEEDBACK_TARGETS = ["github", "form", "off"] as const;

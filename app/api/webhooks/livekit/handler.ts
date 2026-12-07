@@ -15,7 +15,7 @@ import { onMediaEvent } from "@/modules/calls/recording";
 export async function POST(req: Request) {
   try {
     if (!mediaServerConfig()) throw new HttpError(404, "Nicht gefunden.");
-    // Not during an instance move (modules/admin/instance-read-only.ts): LiveKit retries.
+    // Not during an instance move (modules/instance/instance-read-only.ts): LiveKit retries.
     await refuseWhileReadOnly(req);
     const body = await readTextLimited(req, 1_000_000);
     let event;

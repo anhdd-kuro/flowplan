@@ -58,7 +58,7 @@ import { aiStatus } from "@/modules/ai/resolve";
 import { markdownSource } from "@/modules/import-export/markdown";
 import { markdownToHtml } from "@/modules/import-export/markdown-import";
 import { legalLinks } from "@/modules/platform/legal-links";
-import { aboutInfo } from "@/modules/admin/about";
+import { aboutInfo } from "@/modules/instance/about";
 import { backendDiagnostics } from "@/modules/admin/diagnostics";
 import { checkUpdateNow, knownUpdate, putOffUpdate, updateHintFor } from "@/modules/admin/update-check";
 import { deleteAccount, deleteOwnAccount, deletionPlan, ownDeletionPlan, setUserDisabled } from "@/modules/auth/account-deletion";

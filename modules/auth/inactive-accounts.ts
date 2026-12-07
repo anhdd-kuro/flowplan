@@ -25,7 +25,7 @@ import { DORMANT, keepLink } from "./dormant-accounts";
 import { db } from "@/modules/platform/db-driver";
 import { localeTag, type Locale } from "@/modules/i18n/i18n";
 import { leaderDuty } from "@/modules/platform/cluster/leader";
-import { workersPaused } from "@/modules/admin/instance-read-only";
+import { workersPaused } from "@/modules/instance/instance-read-only";
 
 export async function disableInactiveAccounts(now = Date.now()) {
   const days = (await instanceSettings()).inactiveDays;

@@ -40,7 +40,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { all, audit, id, lockFor, one, run, transaction } from "@/modules/platform/db";
 import { appUrl } from "@/modules/platform/app-url";
-import { readOnlyRefusal } from "@/modules/admin/instance-read-only";
+import { readOnlyRefusal } from "@/modules/instance/instance-read-only";
 import { lastAdmin, setUserDisabled } from "./account-deletion";
 import { reapplySsoUser } from "./sso-mappings";
 import { identityOwner } from "./identities";
@@ -877,7 +877,7 @@ export async function handleScim(req: ScimRequest): Promise<ScimResult> {
     const token = await tokenFromHeader(req.authorization);
     if (!token) throw new ScimError(401, "A valid SCIM bearer token is required.");
     tokenId = token.id;
-    // No provisioning while the instance moves (modules/admin/instance-read-only.ts):
+    // No provisioning while the instance moves (modules/instance/instance-read-only.ts):
     // the identity provider retries later.
     const refusal = req.method === "GET" ? null : (await readOnlyRefusal("/api/scim/v2"));
     if (refusal) throw new ScimError(423, refusal);

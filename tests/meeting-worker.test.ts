@@ -11,7 +11,7 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-meeting-wor
 const { run, one, id } = await import("../modules/platform/db");
 const { createWorkspace, createPage } = await import("../modules/workspaces/seed");
 const { startMeetingWorker } = await import("../modules/meetings/meetings");
-const { MOVE_KEY } = await import("../modules/admin/instance-read-only");
+const { MOVE_KEY } = await import("../modules/instance/instance-read-only");
 
 const uid = id();
 await run("INSERT INTO users(id,subject,name,email) VALUES(?,?,?,?)", uid, uid, "Ada", "ada@example.test");

@@ -3,7 +3,7 @@
 // reads the chosen ones (modules/import-export/importers/notion-api.ts) and writes them like
 // any other import (modules/import-export/importers/write.ts), with the import report. The
 // token is an argument here and nothing more: never stored, never logged.
-import { IN_MEMORY_FILE_MB } from "@/modules/files/upload-limit";
+import { IN_MEMORY_FILE_MB } from "@/modules/instance/upload-limit";
 import { all } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
 import { jobProgress } from "@/modules/platform/background-jobs";

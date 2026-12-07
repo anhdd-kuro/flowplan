@@ -6,7 +6,7 @@
 // still comes once. Retention runs here once a day as well.
 import { all, one, run, transaction } from "@/modules/platform/db";
 import { leaderDuty } from "@/modules/platform/cluster/leader";
-import { workersPaused } from "@/modules/admin/instance-read-only";
+import { workersPaused } from "@/modules/instance/instance-read-only";
 import { moduleOff } from "@/modules/feature-modules/instance-modules";
 import { latestSlot } from "./automation-schedule";
 import { databaseSettings } from "@/modules/databases/database-settings";

@@ -1,4 +1,4 @@
-import { aboutInfo } from "../modules/admin/about";
+import { aboutInfo } from "../modules/instance/about";
 import { backendDiagnostics } from "../modules/admin/diagnostics";
 import { test } from "node:test";
 import assert from "node:assert/strict";

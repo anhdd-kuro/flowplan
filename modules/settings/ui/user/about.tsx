@@ -1,12 +1,12 @@
 "use client";
 // Settings → Über Flowplan: the running version, the licence (AGPL-3.0) with
 // the source of what runs here, links to website, docs, community and bug
-// reports. The source shown is decided on the server (modules/admin/about.ts):
+// reports. The source shown is decided on the server (modules/instance/about.ts):
 // FLOWPLAN_SOURCE_URL.
 import type { ReactNode } from "react";
 import { ArrowCircleUp, ArrowSquareOut, Gift } from "@phosphor-icons/react";
 import { openWhatsNew } from "@/modules/admin/update-notes-client";
-import { DISCORD_URL, ISSUES_URL, LICENSE_URL } from "@/modules/admin/about";
+import { DISCORD_URL, ISSUES_URL, LICENSE_URL } from "@/modules/instance/about";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";
 import { docsLanguage } from "@/modules/i18n/i18n";

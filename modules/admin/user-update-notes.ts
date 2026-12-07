@@ -1,4 +1,4 @@
-// "Neuigkeiten nach Updates" per person (#223, modules/admin/update-notes-pref.ts):
+// "Neuigkeiten nach Updates" per person (#223, modules/instance/update-notes-pref.ts):
 //   users.update_notes  the level (NULL: no own value – the instance's
 //                       default, updateNotesDefault; "Instanz-Standard" in
 //                       Administration → Benutzer)
@@ -15,7 +15,7 @@ import { one, run } from "@/modules/platform/db";
 import { instanceSettings } from "./instance-settings";
 import { CHANGELOG_URL, isVersion, loadReleaseNotes, notesBetween, notesForLevel } from "./release-notes";
 import { compareVersions } from "./update-check";
-import { updateNotesLevelOf, updateNotesLevelSchema, type ReleaseNotes, type UpdateNotesBoot, type UpdateNotesLevel } from "./update-notes-pref";
+import { updateNotesLevelOf, updateNotesLevelSchema, type ReleaseNotes, type UpdateNotesBoot, type UpdateNotesLevel } from "@/modules/instance/update-notes-pref";
 import type { Identity } from "@/modules/shared/types";
 
 type Row = { seen_version: string | null; update_notes: string | null; onboarded_at: number | null; last_open_at: number | null };

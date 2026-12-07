@@ -26,7 +26,7 @@
 //   suspended cards stay suspended, new ones as suspended new cards.
 // The databases are written by modules/import-export/importers/write.ts like every importer's
 // (rights, quotas, files, the import report), in one transaction.
-import { IN_MEMORY_FILE_MB } from "@/modules/files/upload-limit";
+import { IN_MEMORY_FILE_MB } from "@/modules/instance/upload-limit";
 import { readFileSync, statSync } from "node:fs";
 import sanitize from "sanitize-html";
 import { id } from "@/modules/platform/db";

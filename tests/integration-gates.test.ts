@@ -1,5 +1,5 @@
 // The doors next to /api/command honour the same gates: while an instance
-// move has frozen the source (modules/admin/instance-read-only.ts) MCP write tools,
+// move has frozen the source (modules/instance/instance-read-only.ts) MCP write tools,
 // the browser extension and SCIM provisioning answer 423 and change
 // nothing; an address the administrators blocked (Administration →
 // Sicherheit) is signed out on /api/mcp and the extension's endpoints too.
@@ -17,7 +17,7 @@ const { run, one, id } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { identityFromToken, checkOrigin } = await import("../modules/auth/auth");
 const { command } = await import("../modules/api/api");
-const { MOVE_KEY } = await import("../modules/admin/instance-read-only");
+const { MOVE_KEY } = await import("../modules/instance/instance-read-only");
 const { handleMcpMessage } = await import("../modules/mcp/mcp");
 const { identityFromApiToken } = await import("../modules/auth/api-tokens");
 const { createScimToken, handleScim } = await import("../modules/auth/scim");

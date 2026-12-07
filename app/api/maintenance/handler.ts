@@ -1,11 +1,11 @@
 // The scheduled maintenance notice (modules/admin/admin-ops.ts) for the banner every
 // signed-in person sees until the maintenance has ended, and whether the
-// instance is read-only or has moved (modules/admin/instance-read-only.ts).
+// instance is read-only or has moved (modules/instance/instance-read-only.ts).
 import { serverError } from "@/modules/platform/request-context";
 import { requireUser } from "@/modules/auth/auth";
 import { HttpError } from "@/modules/platform/http-error";
 import { maintenanceNotice } from "@/modules/admin/admin-ops";
-import { readOnlyState } from "@/modules/admin/instance-read-only";
+import { readOnlyState } from "@/modules/instance/instance-read-only";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 

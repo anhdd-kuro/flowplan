@@ -1,4 +1,4 @@
-// The groups of a person as the limits see them (modules/admin/group-keys.ts): their
+// The groups of a person as the limits see them (modules/instance/group-keys.ts): their
 // workspace groups in every workspace, and the directory groups by name –
 // SCIM groups they are a member of, the groups of their LDAP account and of
 // their latest live SSO session (the same names the SSO group mappings
@@ -11,7 +11,7 @@
 // limits per group (modules/admin/user-limits.ts). Plain queries only: no imports that lead back to
 // the AI or the workspaces.
 import { all, one } from "@/modules/platform/db";
-import { directoryKey, isDirectoryKey, directoryName, MAX_DIRECTORY_NAME, type GroupChoice } from "@/modules/admin/group-keys";
+import { directoryKey, isDirectoryKey, directoryName, MAX_DIRECTORY_NAME, type GroupChoice } from "@/modules/instance/group-keys";
 
 const names = (json: string | null | undefined) => {
   try {

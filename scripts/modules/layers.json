@@ -18,7 +18,13 @@
       "name": "ui",
       "modules": {
         "ui": "design-system components and the client-safe code they and the frame share: page image types with their validation schemas and helpers (page-appearance, cover-credit with its attribution helpers), keymap, heading folds, the client prefs and their browser stores (motion, done-strike, sidebar tools, start screen, sidebar folds, side-panel widths in localStorage), the workspace live signal in the browser (ui/workspace-live.ts: EventSource and the tabs relay; ui/use-workspace-signals.ts), page locations (the in-app page hash, notification and return links: page-location.ts) and greeting, date and time formatting (ui/format.ts); may import shared, i18n and platform, never a feature",
-        "settings-kit": "the building blocks of settings screens that features use for their own settings panels and that know no feature: the level-aware cards and rows (ui/settings-ui.tsx: SettingGroup, SettingRow, SwitchRow, DangerZone), the settings level with its gate and context (settings-level.ts, ui/settings-level.tsx), the list of settings sections with their anchors, levels, hash routes and search (settings-sections.ts) and the onboarding goals and getting-started checklist items the settings level reads (getting-started-items.ts); imports only i18n and ui (form primitives)"
+        "settings-kit": "the building blocks of settings screens that features use for their own settings panels and that know no feature: the level-aware cards and rows (ui/settings-ui.tsx: SettingGroup, SettingRow, SwitchRow, DangerZone), the settings level with its gate and context (settings-level.ts, ui/settings-level.tsx), the list of settings sections with their anchors, levels, hash routes and search (settings-sections.ts) and the onboarding goals, sources and the getting-started checklist data (getting-started-items.ts); imports only i18n and ui (form primitives)"
+      }
+    },
+    {
+      "name": "instance",
+      "modules": {
+        "instance": "the instance's own configuration that auth, workspaces and every feature read, knowing none of them: the read-only state of a moving instance (instance-read-only.ts), version, licence and source address (about.ts), the upload size limits (upload-limit.ts), the group keys that limits are set for (group-keys.ts) and the update-notes level with the release-note types (update-notes-pref.ts); imports only platform (db, build-info); the one lower file that uses it is shared/types.ts (AboutInfo, UpdateNotesBoot), type-only. The instance settings (admin/instance-settings.ts) and the feature switches (feature-modules/feature-modules.ts with its schema) are not here: feature-modules.ts imports the type HomeWidgetKind from home, and instance-settings.ts imports both"
       }
     },
     {

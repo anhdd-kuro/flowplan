@@ -10,7 +10,7 @@ import { receiveSlackEvent } from "@/modules/comments/slack-replies";
 // secret proves the sender); thread replies become record comments.
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
-    // Not during an instance move (modules/admin/instance-read-only.ts): the sender retries.
+    // Not during an instance move (modules/instance/instance-read-only.ts): the sender retries.
     await refuseWhileReadOnly(req);
     const { id } = await params;
     const body = await readTextLimited(req, 1_000_000);

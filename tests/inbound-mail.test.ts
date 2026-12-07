@@ -527,7 +527,7 @@ test("the IMAP poller does not connect while the instance is read-only for a mov
   const { id: addressId } = await save({ pageId: inboxPage, senders: ["example.org"] });
   const token = await tokenOf(addressId);
   const imap = await fakeImap(new Map([[1, Buffer.from(`From: ada@example.org\r\nTo: inbox+${token}@example.test\r\nSubject: Umzug\r\n\r\nx`)]]));
-  const { MOVE_KEY } = await import("../modules/admin/instance-read-only");
+  const { MOVE_KEY } = await import("../modules/instance/instance-read-only");
   const count = async () => Number((await one<{ n: number }>("SELECT COUNT(*) n FROM pages WHERE parent_id=?", inboxPage))!.n);
   const before = await count();
   try {

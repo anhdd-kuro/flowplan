@@ -10,7 +10,7 @@ import { AuthLayout } from "./auth-layout";
 import { LanguageSwitch, useLocale, useT } from "@/modules/i18n/ui/i18n";
 import { LegalFooter } from "@/modules/ui/ui/legal-footer";
 import type { LegalLinks } from "@/modules/platform/legal-links";
-import { GITHUB_URL, LICENSE_URL } from "@/modules/admin/about";
+import { GITHUB_URL, LICENSE_URL } from "@/modules/instance/about";
 import { serverMessage } from "@/modules/i18n/server-message";
 
 // The footer of the sign-in and the other pages before it.
@@ -42,7 +42,7 @@ export type AuthFrame = {
   instanceName?: string;
   // Legal notice and privacy policy of the instance (when set).
   legal?: LegalLinks;
-  // The source of the running code (FLOWPLAN_SOURCE_URL, modules/admin/about.ts).
+  // The source of the running code (FLOWPLAN_SOURCE_URL, modules/instance/about.ts).
   sourceUrl?: string;
 };
 

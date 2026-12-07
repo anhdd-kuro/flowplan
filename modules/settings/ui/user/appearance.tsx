@@ -58,7 +58,7 @@ import type { PageOpenPref } from "@/modules/app-shell/page-open-pref";
 import { pageOpen as pageOpenNow, setPageOpenLocal, usePageOpen } from "@/modules/app-shell/page-open-pref-client";
 import type { PageMode } from "@/modules/document-model/page-mode";
 import { pageModeDefaults, setPageModeLocal, usePageModeDefaults } from "@/modules/document-model/page-mode-client";
-import type { UpdateNotesLevel } from "@/modules/admin/update-notes-pref";
+import type { UpdateNotesLevel } from "@/modules/instance/update-notes-pref";
 import type { StartScreen } from "@/modules/ui/start-screen";
 import { setStartScreenLocal, startScreen as startScreenNow, useStartScreen } from "@/modules/ui/start-screen-client";
 import { openWhatsNew, setUpdateNotesLevelLocal, updateNotesLevel, useUpdateNotesLevel } from "@/modules/admin/update-notes-client";

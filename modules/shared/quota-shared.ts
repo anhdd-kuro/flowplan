@@ -20,7 +20,7 @@ export type QuotaLimits = Partial<Record<QuotaPeriod, number | null>>;
 // full member of no workspace);
 // group: a workspace group (groups.id; SSO, SCIM and LDAP groups reach
 // these through the SSO group mappings) or a directory group by name
-// ("dir:<name>", modules/admin/group-keys.ts: SCIM, LDAP and SSO groups directly);
+// ("dir:<name>", modules/instance/group-keys.ts: SCIM, LDAP and SSO groups directly);
 // user: a single account.
 export const QUOTA_SCOPES = ["instance", "default", "role", "group", "user"] as const;
 export type QuotaScope = (typeof QUOTA_SCOPES)[number];
