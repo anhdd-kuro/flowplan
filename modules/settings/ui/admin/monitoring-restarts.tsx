@@ -16,7 +16,7 @@ import { ArrowClockwise, CheckCircle, DownloadSimple } from "@phosphor-icons/rea
 import type { RestartDetail, RestartFilter, RestartHistory, RestartRow } from "@/modules/platform/restarts/history";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { api, downloadBlob } from "@/modules/ui/ui/ui";
-import { EmptyState, StatusBadge, type Tone } from "../settings-ui";
+import { EmptyState, StatusBadge, type Tone } from "@/modules/ui/ui/form-primitives";
 import { bytes, dateTime, num, percent, uptime } from "./monitoring-format";
 import { reasonLabel } from "./restart-labels";
 

@@ -8,7 +8,8 @@ import { ArrowsClockwise, Copy, Key, Plugs, Trash } from "@phosphor-icons/react"
 import { useT } from "@/modules/i18n/ui/i18n";
 import { confirmDanger } from "@/modules/ui/ui/confirm-dialog";
 import { api } from "@/modules/ui/ui/ui";
-import { EmptyState, ResponsiveTable, SettingGroup, SettingRow, StatusBadge } from "@/modules/settings/ui/settings-ui";
+import { SettingGroup, SettingRow } from "@/modules/settings/ui/settings-ui";
+import { EmptyState, ResponsiveTable, StatusBadge } from "@/modules/ui/ui/form-primitives";
 import { when } from "@/modules/settings/ui/admin/format";
 import type { ScimOverview } from "@/modules/auth/scim";
 import type { LdapStatus } from "@/modules/auth/ldap-auth";

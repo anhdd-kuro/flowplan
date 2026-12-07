@@ -2,7 +2,7 @@
 // of the landing page, the health tile of the monitoring and
 // Administration → Push-Benachrichtigungen.
 import type { Probe, PushSummary } from "@/modules/notifications/push-status";
-import type { Tone } from "../settings-ui";
+import type { Tone } from "@/modules/ui/ui/form-primitives";
 import { ms, num } from "./monitoring-format";
 
 type T = (de: string, en: string) => string;

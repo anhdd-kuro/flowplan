@@ -9,7 +9,7 @@ import type { GroupUsage } from "@/modules/workspaces/workspace-groups";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { api, Modal } from "@/modules/ui/ui/ui";
 import { showToast } from "@/modules/ui/ui/toast";
-import { CONTROL } from "../settings-ui";
+import { CONTROL } from "@/modules/ui/ui/form-primitives";
 import { useUserSettings } from "../user-context";
 
 export default function GroupEdit({ group, onDeleted }: { group: { id: string; name: string }; onDeleted: () => void }) {

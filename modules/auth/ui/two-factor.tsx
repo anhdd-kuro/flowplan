@@ -19,7 +19,8 @@ import {
 import { AuthScreen, type AuthFrame } from "./auth-screen";
 import { AppProfilesLink } from "@/modules/mobile/ui/app-profiles-link";
 import { useT } from "@/modules/i18n/ui/i18n";
-import { SettingRow, StatusBadge } from "@/modules/settings/ui/settings-ui";
+import { SettingRow } from "@/modules/settings/ui/settings-ui";
+import { StatusBadge } from "@/modules/ui/ui/form-primitives";
 import type { TwoFactorStatus } from "@/modules/auth/two-factor";
 import { PasswordInput } from "@/modules/ui/ui/password-input";
 

@@ -12,7 +12,7 @@ import type { Recommendations } from "@/modules/admin/recommendations-data";
 import { DEFAULT_THRESHOLDS, RECOMMENDATION_IDS, THRESHOLD_LIMITS, type RecommendationId, type Thresholds } from "@/modules/admin/recommendations";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { api } from "@/modules/ui/ui/ui";
-import { EmptyState, StatusBadge, Switch } from "../settings-ui";
+import { EmptyState, StatusBadge, Switch } from "@/modules/ui/ui/form-primitives";
 import { dateTime } from "./monitoring-format";
 
 type T = (de: string, en: string) => string;

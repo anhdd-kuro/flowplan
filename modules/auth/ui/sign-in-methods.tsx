@@ -14,7 +14,8 @@ import type { SignInOverview } from "@/modules/auth/identities";
 import type { StepUpMethods } from "@/modules/auth/step-up";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Modal } from "@/modules/ui/ui/ui";
-import { CONTROL, SettingGroup, SettingRow, StatusBadge } from "@/modules/settings/ui/settings-ui";
+import { SettingGroup, SettingRow } from "@/modules/settings/ui/settings-ui";
+import { CONTROL, StatusBadge } from "@/modules/ui/ui/form-primitives";
 import { PasswordInput } from "@/modules/ui/ui/password-input";
 
 export type Overview = SignInOverview & { confirm: StepUpMethods };

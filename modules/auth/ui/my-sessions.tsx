@@ -7,7 +7,7 @@ import { Desktop, DeviceMobile, Globe } from "@phosphor-icons/react";
 import { serverMessage } from "@/modules/i18n/server-message";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { useT } from "@/modules/i18n/ui/i18n";
-import { StatusBadge } from "@/modules/settings/ui/settings-ui";
+import { StatusBadge } from "@/modules/ui/ui/form-primitives";
 import { api } from "@/modules/ui/ui/ui";
 import { clearAccountData } from "./sign-out";
 

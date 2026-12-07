@@ -8,7 +8,8 @@ import { useCallback, useEffect, useState } from "react";
 import { Copy, Key, Trash } from "@phosphor-icons/react";
 import { api } from "@/modules/ui/ui/ui";
 import { Select } from "@/modules/ui/ui/select";
-import { CONTROL, EmptyState, ResponsiveTable, SettingGroup, SettingRow, StatusBadge, type Tone } from "@/modules/settings/ui/settings-ui";
+import { SettingGroup, SettingRow } from "@/modules/settings/ui/settings-ui";
+import { CONTROL, EmptyState, ResponsiveTable, StatusBadge, type Tone } from "@/modules/ui/ui/form-primitives";
 
 type Token = {
   id: string;

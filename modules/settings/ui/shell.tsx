@@ -12,7 +12,7 @@ import { anchorLevel, hiddenEntries, higherLevel, sectionMinLevel, withinLevel, 
 import { LevelDot, LevelMore, LevelNotice, LevelViewProvider } from "./settings-level";
 import { SettingsSkeleton } from "@/modules/ui/ui/skeleton";
 import { useT } from "@/modules/i18n/ui/i18n";
-import { StatusBadge, type Tone } from "./settings-ui";
+import { StatusBadge, type Tone } from "@/modules/ui/ui/form-primitives";
 import { Sparkline } from "@/modules/ui/ui/sparkline";
 import type { SectionDef } from "./registry";
 import { useHistorySteps } from "@/modules/app-shell/ui/history-buttons";

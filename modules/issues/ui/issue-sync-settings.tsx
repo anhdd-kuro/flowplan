@@ -8,7 +8,8 @@ import { useT } from "@/modules/i18n/ui/i18n";
 import { confirmDanger } from "@/modules/ui/ui/confirm-dialog";
 import { ISSUE_PROVIDER_NAMES, IssueProviderLogo, type IssueProvider as Provider } from "./issue-provider";
 import { Select } from "@/modules/ui/ui/select";
-import { CONTROL, EmptyState, SettingGroup, SettingRow, StatusBadge } from "@/modules/settings/ui/settings-ui";
+import { SettingGroup, SettingRow } from "@/modules/settings/ui/settings-ui";
+import { CONTROL, EmptyState, StatusBadge } from "@/modules/ui/ui/form-primitives";
 import { api } from "@/modules/ui/ui/ui";
 
 type MapState = { lastPull?: number; lastPush?: number; error?: string | null; pulled?: number; pushed?: number; conflicts?: number };

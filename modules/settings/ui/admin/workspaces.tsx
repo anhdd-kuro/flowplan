@@ -6,7 +6,7 @@
 import { useState } from "react";
 import { MagnifyingGlass, Stack } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
-import { EmptyState, ResponsiveTable, SaveState, useSaveState } from "../settings-ui";
+import { EmptyState, ResponsiveTable, SaveState, useSaveState } from "@/modules/ui/ui/form-primitives";
 import { useAdminData, type AdminData } from "../admin-context";
 import { AdminLoading } from "../shell";
 import { AdminStatus, FixLink, NumberInput, Pager } from "./parts";

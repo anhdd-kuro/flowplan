@@ -7,7 +7,7 @@ import { copyRefusedText, copyToClipboard } from "@/modules/ui/ui/clipboard-fall
 import { useT } from "@/modules/i18n/ui/i18n";
 import { ISSUE_PROVIDER_NAMES, type IssueProvider as Provider } from "./issue-provider";
 import { Select } from "@/modules/ui/ui/select";
-import { CONTROL, StatusBadge } from "@/modules/settings/ui/settings-ui";
+import { CONTROL, StatusBadge } from "@/modules/ui/ui/form-primitives";
 import { api } from "@/modules/ui/ui/ui";
 
 type Access = { provider: Provider; web: string; setAt: string } | null;

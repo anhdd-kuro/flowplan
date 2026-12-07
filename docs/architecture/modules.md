@@ -41,9 +41,11 @@ per module. A module not listed there is a feature.
 
 `settings` sits above the features, not with the cross-cutting modules:
 35 of its panel files import from `ai`, `documents` and other features,
-while the features mostly import only its form primitives
-(`settings/ui/settings-ui.tsx`). Those primitives belong in `ui`; moving
-them removes the remaining upward edges into `settings`. It sits below
+while the features mostly import only its form primitives. Those that
+know nothing of settings live in `ui` (`ui/ui/form-primitives.tsx`); the
+level-aware cards and rows (`SettingGroup`, `SettingRow`, `SwitchRow`,
+`DangerZone` in `settings/ui/settings-ui.tsx`) stay, and most upward edges
+into `settings` still go to them. It sits below
 `app-shell` because the frame opens the settings screen.
 
 ## 3. Rules

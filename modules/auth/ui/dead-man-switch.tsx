@@ -9,7 +9,8 @@ import { useCallback, useEffect, useState } from "react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { api, Modal } from "@/modules/ui/ui/ui";
 import { Select } from "@/modules/ui/ui/select";
-import { CONTROL, SettingGroup, SettingRow, StatusBadge, Switch } from "@/modules/settings/ui/settings-ui";
+import { SettingGroup, SettingRow } from "@/modules/settings/ui/settings-ui";
+import { CONTROL, StatusBadge, Switch } from "@/modules/ui/ui/form-primitives";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import {
   DEADMAN_DEFAULT_PERIOD,

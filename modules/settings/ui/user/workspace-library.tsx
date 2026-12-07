@@ -8,7 +8,8 @@
 import { useState } from "react";
 import { LIBRARY_SUGGESTED_HIDDEN, NO_NAVIGATION, WORKSPACE_PLACES, type WorkspaceNavigation, type WorkspacePlace } from "@/modules/workspaces/workspace-navigation";
 import { useT } from "@/modules/i18n/ui/i18n";
-import { SaveState, SettingGroup, SettingRow, Switch, SwitchRow, useSaveState } from "../settings-ui";
+import { SettingGroup, SettingRow, SwitchRow } from "../settings-ui";
+import { SaveState, Switch, useSaveState } from "@/modules/ui/ui/form-primitives";
 import { Modal } from "@/modules/ui/ui/ui";
 import { useUserSettings } from "../user-context";
 

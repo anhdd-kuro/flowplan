@@ -48,6 +48,25 @@
       "names": [
         "foldName"
       ]
+    },
+    {
+      "from": "modules/settings/ui/settings-ui.tsx",
+      "to": "modules/ui/ui/form-primitives.tsx",
+      "names": [
+        "CONTROL",
+        "Switch",
+        "NumberField",
+        "UsageMeter",
+        "SaveBar",
+        "Tone",
+        "StatusBadge",
+        "SaveStatus",
+        "useSaveState",
+        "SaveState",
+        "EmptyState",
+        "Column",
+        "ResponsiveTable"
+      ]
     }
   ]
 }

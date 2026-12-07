@@ -1,7 +1,7 @@
 "use client";
 // A password field with an eye button that shows or hides what was typed
 // (#372). It takes the props of an <input> except `type`; a control-size
-// class (modules/settings/ui/settings-ui.tsx CONTROL) sizes the whole field, the
+// class (modules/ui/ui/form-primitives.tsx CONTROL) sizes the whole field, the
 // eye included. The button comes right after the field in the tab order and
 // says what it does and whether the text shows (aria-pressed).
 import { useState, type InputHTMLAttributes, type Ref } from "react";

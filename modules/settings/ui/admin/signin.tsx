@@ -7,7 +7,8 @@
 import { useT } from "@/modules/i18n/ui/i18n";
 import { SsoMappings } from "@/modules/auth/ui/sso-mappings";
 import { AdminDirectory, useDirectory } from "@/modules/auth/ui/admin-directory";
-import { SettingGroup, SettingRow, StatusBadge } from "../settings-ui";
+import { SettingGroup, SettingRow } from "../settings-ui";
+import { StatusBadge } from "@/modules/ui/ui/form-primitives";
 import { useAdminData } from "../admin-context";
 import { AdminLoading } from "../shell";
 import { APP_DAY_CHOICES, REMEMBER_DAY_CHOICES, SESSION_HOUR_CHOICES } from "@/modules/auth/session-choices";

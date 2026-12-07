@@ -9,7 +9,8 @@ import { BookmarkSimple, Key, PuzzlePiece, UploadSimple } from "@phosphor-icons/
 // The extension in the Chrome Web Store (also for Edge, Brave and Opera).
 export const CHROME_WEB_STORE_URL = "https://chromewebstore.google.com/detail/flowplan-web-clipper/nfbdggkpnbofffgknafclhiiopjdgkfc";
 import { settingsHash } from "@/modules/settings/settings-sections";
-import { CONTROL, SettingGroup, SettingRow } from "@/modules/settings/ui/settings-ui";
+import { SettingGroup, SettingRow } from "@/modules/settings/ui/settings-ui";
+import { CONTROL } from "@/modules/ui/ui/form-primitives";
 import { Select } from "@/modules/ui/ui/select";
 import { CaptureDefaultSetting } from "./capture-target";
 

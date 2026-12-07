@@ -8,7 +8,7 @@ import { useState } from "react";
 import { IdentificationCard, Plus, X } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Select } from "@/modules/ui/ui/select";
-import { EmptyState, ResponsiveTable, type Column } from "@/modules/settings/ui/settings-ui";
+import { EmptyState, ResponsiveTable, type Column } from "@/modules/ui/ui/form-primitives";
 
 export type SsoMappingRow = {
   id: string;

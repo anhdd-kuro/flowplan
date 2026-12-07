@@ -6,15 +6,17 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { CircleNotch } from "@phosphor-icons/react";
 import { ago } from "@/modules/documents/ui/page-activity";
 import {
-  CONTROL,
-  ResponsiveTable,
   SettingGroup,
   SettingRow,
+  SwitchRow,
+} from "@/modules/settings/ui/settings-ui";
+import {
+  CONTROL,
+  ResponsiveTable,
   StatusBadge,
   Switch,
-  SwitchRow,
   UsageMeter,
-} from "@/modules/settings/ui/settings-ui";
+} from "@/modules/ui/ui/form-primitives";
 import { bytes } from "@/modules/admin/ui/admin-storage";
 import { Select } from "@/modules/ui/ui/select";
 import {

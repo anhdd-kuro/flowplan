@@ -4,7 +4,8 @@
 // (owners), and – in the danger zone at the end – leaving and deleting.
 import { useState } from "react";
 import { useT } from "@/modules/i18n/ui/i18n";
-import { CONTROL, SaveState, SettingGroup, SettingRow, useSaveState, type SaveStatus } from "../settings-ui";
+import { SettingGroup, SettingRow } from "../settings-ui";
+import { CONTROL, SaveState, useSaveState, type SaveStatus } from "@/modules/ui/ui/form-primitives";
 import { WorkspaceIconPicker } from "@/modules/workspaces/ui/workspace-icon";
 import { InboundMailSettings } from "@/modules/capture/ui/inbound-mail-settings";
 import { WorkspaceLifecycle } from "@/modules/workspaces/ui/workspace-lifecycle";

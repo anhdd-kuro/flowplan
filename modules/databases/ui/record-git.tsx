@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { GitCommit, GitPullRequest, GitMerge } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
-import { StatusBadge, type Tone } from "@/modules/settings/ui/settings-ui";
+import { StatusBadge, type Tone } from "@/modules/ui/ui/form-primitives";
 import { api } from "@/modules/ui/ui/ui";
 
 type Link = { id: string; kind: string; ref: string; title: string; url: string; author: string; state: string; at: number };

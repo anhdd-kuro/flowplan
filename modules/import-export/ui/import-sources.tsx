@@ -22,7 +22,7 @@ import { useT } from "@/modules/i18n/ui/i18n";
 import { importErrorText, importLimitLine, importTooLargeText, sendImport as send, waitForJob, warningText, type ImportLimit, type JobStep } from "./import-client";
 import { useImportState } from "./import-state";
 import { Select } from "@/modules/ui/ui/select";
-import { Switch } from "@/modules/settings/ui/settings-ui";
+import { Switch } from "@/modules/ui/ui/form-primitives";
 import { ImportNotion } from "./import-notion";
 import { ImportBookStack } from "./import-bookstack";
 

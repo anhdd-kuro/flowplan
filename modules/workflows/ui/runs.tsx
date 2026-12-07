@@ -9,7 +9,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 import { ArrowClockwise, ArrowLeft, Check, Clock, MagnifyingGlass, MinusCircle, X } from "@phosphor-icons/react";
 import { useLocale } from "@/modules/i18n/ui/i18n";
 import { api } from "@/modules/ui/ui/ui";
-import { StatusBadge, type Tone } from "@/modules/settings/ui/settings-ui";
+import { StatusBadge, type Tone } from "@/modules/ui/ui/form-primitives";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { localizedMessage } from "@/modules/i18n/i18n-errors";
 import type { WorkflowGraph } from "@/modules/workflows/graph";

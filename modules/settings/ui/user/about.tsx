@@ -10,7 +10,8 @@ import { DISCORD_URL, ISSUES_URL, LICENSE_URL } from "@/modules/admin/about";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";
 import { docsLanguage } from "@/modules/i18n/i18n";
-import { SettingGroup, SettingRow, StatusBadge } from "../settings-ui";
+import { SettingGroup, SettingRow } from "../settings-ui";
+import { StatusBadge } from "@/modules/ui/ui/form-primitives";
 import { useUserSettings } from "../user-context";
 import { DiagnosticsCopy } from "../diagnostics-copy";
 

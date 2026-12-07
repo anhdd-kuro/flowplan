@@ -12,7 +12,8 @@ import { listDelta } from "@/modules/shared/list-delta";
 import { setWorkspaceModulesOff, useFeatureModules } from "@/modules/feature-modules/feature-modules-client";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { FeatureCards, useFeatureCounts } from "@/modules/feature-modules/ui/feature-cards";
-import { SaveState, SettingGroup, SettingRow, useSaveState } from "../settings-ui";
+import { SettingGroup, SettingRow } from "../settings-ui";
+import { SaveState, useSaveState } from "@/modules/ui/ui/form-primitives";
 import { useUserSettings } from "../user-context";
 
 export default function WorkspaceFeaturesSection() {

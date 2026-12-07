@@ -12,7 +12,8 @@ import { useT } from "@/modules/i18n/ui/i18n";
 import { confirmDanger } from "@/modules/ui/ui/confirm-dialog";
 import { api } from "@/modules/ui/ui/ui";
 import { Select } from "@/modules/ui/ui/select";
-import { EmptyState, SaveState, SettingGroup, SettingRow, StatusBadge, useSaveState } from "../settings-ui";
+import { SettingGroup, SettingRow } from "../settings-ui";
+import { EmptyState, SaveState, StatusBadge, useSaveState } from "@/modules/ui/ui/form-primitives";
 import { InstanceBanners } from "@/modules/admin/ui/instance-banners";
 
 type Draft = {

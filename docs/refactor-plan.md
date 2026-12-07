@@ -71,13 +71,15 @@ Thứ tự từ ít rủi ro đến nhiều:
 
 - [x] `journal/journal-extras.ts` (136 → 23 file import): guard khoá trang (`requireUnlocked`, `journalLocked`, `lockedPageIds`…) tách sang module mới `page-locks`, tầng mới `page-access` ngay trên cross-cutting (guard cần `auth` và `workspaces`, đặt chung tầng sẽ tạo vòng mới). Runtime vi phạm 2.935 → 2.824; vòng file lớn nhất vẫn 436 vì `page-locks.ts` còn import `HttpError` từ `auth/auth.ts`.
 - [x] `auth/auth.ts` (73 → 10 file import vi phạm): `HttpError` cùng `upstreamError`/`isUpstreamError`/`upstreamHost` sang `platform/http-error.ts`, `appUrl` sang `platform/app-url.ts`. Runtime vi phạm 2.824 → 2.762. Thêm 1 cạnh ngược tầng mới `platform/http-error.ts → admin/ops-events.ts` (constructor của `HttpError` gọi `recordOpsEvent`), nên vòng file lớn nhất là 437.
-- [ ] `admin/ops-events.ts`: chuyển `recordOpsEvent` xuống `platform` để gỡ cạnh trên. Còn lại trong `auth.ts`: `adminUserIds`, `adminGroup`, `cookieName`, `hash`, nhóm invite, `currentUser` (10 file import).
+- Còn lại trong `auth.ts`: `adminUserIds`, `adminGroup`, `cookieName`, `hash`, nhóm invite, `currentUser` (10 file import).
 - [x] `databases/cell-text.ts` (66 → 0 file import vi phạm): cả file sang `shared/cell-text.ts`; `foldName` (một dòng, thuần) tách từ `documents/page-properties.ts` sang `shared/fold-name.ts`. Runtime vi phạm 2.762 → 2.690, không thêm cạnh mới.
 - [x] `databases/row-access-modes.ts`, `databases/field-access-rules.ts` (thuần, không import gì) sang `shared`. Runtime vi phạm 2.690 → 2.687.
 - [ ] `databases/row-access.ts` (67), `databases/field-access.ts` (65): KHÔNG chuyển được bằng cách di chuyển nguyên văn. `field-access.ts` cần `formulaReferences` (kéo cả compiler của `formula.ts`) và `guestTagOptions` (kéo `guestKnownTags` → `rowRoleResolver` + `documents/page-properties`); `row-access.ts` cần `hiddenFieldsFor` của `field-access.ts`. Muốn gỡ phải sửa thân hàm (truyền dependency vào), làm trong lượt untangle `databases` ở 4b.
 - [ ] `databases/row-documents.ts` (51): phụ thuộc sâu vào `documents`; để 4b.
 - [ ] `documents/document-server.ts` (63): tách chuyển đổi Yjs ↔ HTML (`htmlState`, `stateHtml`) xuống tầng thấp hơn.
-- [ ] `settings/ui/settings-ui.tsx`: form primitive chuyển sang `ui` (21 trong 28 import vào `settings` là file này).
+- [x] `settings/ui/settings-ui.tsx` (40 → 29 file import vi phạm): 13 primitive không phụ thuộc settings (`Switch`, `NumberField`, `SaveBar`, `StatusBadge`, `ResponsiveTable`…) sang `ui/ui/form-primitives.tsx`. Runtime vi phạm 2.687 → 2.676.
+- [ ] `SettingGroup`, `SettingRow`, `SwitchRow`, `DangerZone` (29 file import): cần `settings/ui/settings-level.tsx` → `settings/settings-level.ts` → `settings-sections` + `onboarding`. Gỡ khi untangle `settings` ở 4b.
+- [ ] `admin/ops-events.ts` → `platform`: bị chặn, `ops-events.ts` import `admin/error-details.ts` (627 dòng, import `ai/redact`). Để 4b.
 - [ ] `admin/instance-ops.ts`: tách quota lưu trữ (`enforceQuota`) khỏi metrics.
 - [ ] `shared/types.ts` (59 import type ngược tầng): type về module sở hữu.
 - [ ] 21 file module import CSS từ `app/`: chuyển CSS về cạnh component.

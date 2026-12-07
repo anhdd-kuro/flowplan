@@ -46,7 +46,7 @@
     {
       "name": "settings",
       "modules": {
-        "settings": "the settings screen composes every feature's panel (settings → ai, documents, …), so it sits above the features; the form primitives features use (ui/settings-ui.tsx) belong in ui"
+        "settings": "the settings screen composes every feature's panel (settings → ai, documents, …), so it sits above the features; the form primitives features use are in ui (ui/form-primitives.tsx); the level-aware cards and rows (ui/settings-ui.tsx) still belong there"
       }
     },
     {

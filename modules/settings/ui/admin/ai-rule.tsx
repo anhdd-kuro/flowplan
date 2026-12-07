@@ -10,7 +10,7 @@ import { ArrowsClockwise, Sparkle } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { api } from "@/modules/ui/ui/ui";
 import { Select } from "@/modules/ui/ui/select";
-import { SaveState, useSaveState } from "../settings-ui";
+import { SaveState, useSaveState } from "@/modules/ui/ui/form-primitives";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { upToLabel } from "@/modules/ai/ui/ai-model-choice";
 import type { AiRuleView } from "@/modules/ai/admin-rule";

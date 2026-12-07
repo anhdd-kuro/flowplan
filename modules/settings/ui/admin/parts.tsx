@@ -11,7 +11,8 @@ import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { PAGE_SIZES, pageList } from "@/modules/admin/admin-pager";
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";
 import { Select } from "@/modules/ui/ui/select";
-import { SaveState, SettingRow, StatusBadge, Switch, useSaveState, type Tone } from "../settings-ui";
+import { SettingRow } from "../settings-ui";
+import { SaveState, StatusBadge, Switch, useSaveState, type Tone } from "@/modules/ui/ui/form-primitives";
 import { useAdmin } from "../admin-context";
 
 // The state of a section in one line: badges, a sentence and – for a

@@ -12,7 +12,7 @@ import type { MonitoringServer } from "@/modules/admin/admin-monitoring";
 import type { CpuArea, ProcessMemory } from "@/modules/platform/server-metrics";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { ChartTable, Legend, LineChart } from "@/modules/ui/ui/charts";
-import { ResponsiveTable } from "../settings-ui";
+import { ResponsiveTable } from "@/modules/ui/ui/form-primitives";
 import { rangeLabel } from "./live";
 import { bytes, clock, dateTime, ms, num, percent, uptime, weekday } from "./monitoring-format";
 

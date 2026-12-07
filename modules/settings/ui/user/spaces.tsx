@@ -10,7 +10,8 @@ import type { Space } from "@/modules/shared/types";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { SpaceIcon } from "@/modules/workspaces/ui/space-appearance";
 import { SpaceManager } from "@/modules/workspaces/ui/space-manager";
-import { EmptyState, SettingGroup, StatusBadge } from "../settings-ui";
+import { SettingGroup } from "../settings-ui";
+import { EmptyState, StatusBadge } from "@/modules/ui/ui/form-primitives";
 import { useUserSettings } from "../user-context";
 
 export default function SpacesSection() {

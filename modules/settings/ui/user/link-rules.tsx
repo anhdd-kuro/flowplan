@@ -6,7 +6,8 @@
 import { useMemo, useState } from "react";
 import { LinkSimple, Plus, Trash } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
-import { EmptyState, SaveBar, SettingGroup, Switch } from "../settings-ui";
+import { SettingGroup } from "../settings-ui";
+import { EmptyState, SaveBar, Switch } from "@/modules/ui/ui/form-primitives";
 import { useUserSettings } from "../user-context";
 import { PublishButton } from "@/modules/marketplace/ui/marketplace";
 import { AUTO_LINK_LIMITS, compileRules, findAutoLinks, ruleProblems, type AutoLinkProblem, type AutoLinkRule } from "@/modules/documents/auto-link";

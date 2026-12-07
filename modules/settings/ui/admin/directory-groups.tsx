@@ -10,7 +10,7 @@ import { useCallback, useEffect, useId, useState } from "react";
 import { MagnifyingGlass, Plus, Trash, Users } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Avatar, Modal, showNotice } from "@/modules/ui/ui/ui";
-import { StatusBadge } from "../settings-ui";
+import { StatusBadge } from "@/modules/ui/ui/form-primitives";
 import { useAdmin } from "../admin-context";
 import { MAX_DIRECTORY_NAME } from "@/modules/admin/group-keys";
 import type { DirectoryGroupInfo, DirectoryMembership } from "@/modules/auth/directory-groups";

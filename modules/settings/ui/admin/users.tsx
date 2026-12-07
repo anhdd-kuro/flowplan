@@ -43,7 +43,7 @@ import { useT } from "@/modules/i18n/ui/i18n";
 import { confirmDanger } from "@/modules/ui/ui/confirm-dialog";
 import { Avatar, Modal, showNotice } from "@/modules/ui/ui/ui";
 import { Select } from "@/modules/ui/ui/select";
-import { EmptyState, NumberField, SaveState, StatusBadge, useSaveState, type Tone } from "../settings-ui";
+import { EmptyState, NumberField, SaveState, StatusBadge, useSaveState, type Tone } from "@/modules/ui/ui/form-primitives";
 import { AiUserSwitch } from "@/modules/ai/ui/ai-settings";
 import { AiRulePanel } from "./ai-rule";
 import { PersonDirectoryGroups } from "./directory-groups";

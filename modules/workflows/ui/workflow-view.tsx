@@ -31,7 +31,7 @@ import {
 import { useLocale } from "@/modules/i18n/ui/i18n";
 import { PublishDialog, useMarketplace } from "@/modules/marketplace/ui/marketplace";
 import { api } from "@/modules/ui/ui/ui";
-import { StatusBadge } from "@/modules/settings/ui/settings-ui";
+import { StatusBadge } from "@/modules/ui/ui/form-primitives";
 import { isTrigger, nodeSpec } from "@/modules/workflows/catalog";
 import { checkGraph, graphFingerprint, issueMessage, newNodeId, workflowGraphSchema, type WorkflowGraph, type WorkflowNode } from "@/modules/workflows/graph";
 import { layeredLayout } from "@/modules/whiteboards/whiteboard-autolayout";

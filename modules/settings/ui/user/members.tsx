@@ -12,7 +12,8 @@ import { confirmDanger } from "@/modules/ui/ui/confirm-dialog";
 import { Avatar, Modal } from "@/modules/ui/ui/ui";
 import { showToast } from "@/modules/ui/ui/toast";
 import { Select } from "@/modules/ui/ui/select";
-import { EmptyState, SaveState, SettingGroup, StatusBadge, useSaveState } from "../settings-ui";
+import { SettingGroup } from "../settings-ui";
+import { EmptyState, SaveState, StatusBadge, useSaveState } from "@/modules/ui/ui/form-primitives";
 import { useUserSettings, type InviteLinkRow, type WorkspaceSettingsData } from "../user-context";
 import { useSsoVia } from "./sso-via";
 

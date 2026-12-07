@@ -17,7 +17,8 @@ import { SpaceExportDialog } from "@/modules/import-export/ui/space-export";
 import { ImportSources } from "@/modules/import-export/ui/import-sources";
 import { importErrorText, importLimitLine, importLimitOf, importTooLargeText, importZipFile, type ImportProgress } from "@/modules/import-export/ui/import-client";
 import { useImportState } from "@/modules/import-export/ui/import-state";
-import { CONTROL, SettingGroup, SettingRow } from "../settings-ui";
+import { SettingGroup, SettingRow } from "../settings-ui";
+import { CONTROL } from "@/modules/ui/ui/form-primitives";
 import { useUserSettings } from "../user-context";
 import { MarketplaceLink, TemplateFileButton } from "@/modules/marketplace/ui/marketplace";
 

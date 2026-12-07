@@ -8,7 +8,8 @@ import { useEffect, useMemo, useState } from "react";
 import { DeviceMobile, DownloadSimple } from "@phosphor-icons/react";
 import { nativeApp } from "@/modules/mobile/native-app";
 import { qrModules, qrPath } from "@/modules/shared/qr";
-import { EmptyState, SettingGroup } from "@/modules/settings/ui/settings-ui";
+import { SettingGroup } from "@/modules/settings/ui/settings-ui";
+import { EmptyState } from "@/modules/ui/ui/form-primitives";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { api } from "@/modules/ui/ui/ui";
 

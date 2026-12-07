@@ -55,7 +55,7 @@ import type { ThemeChoice } from "@/modules/appearance/theme";
 import type { Bootstrap } from "@/modules/shared/types";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { LevelSwitch, useLevelName } from "./settings-level";
-import { StatusBadge, type Tone } from "./settings-ui";
+import { StatusBadge, type Tone } from "@/modules/ui/ui/form-primitives";
 import { Sparkline } from "@/modules/ui/ui/sparkline";
 import { instanceState, InstanceLive, type StripItem } from "./admin/live-panels";
 import { num, uptime } from "./admin/monitoring-format";

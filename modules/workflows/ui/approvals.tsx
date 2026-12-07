@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useId, useState } from "react";
 import { Check, X } from "@phosphor-icons/react";
 import { api } from "@/modules/ui/ui/ui";
-import { StatusBadge } from "@/modules/settings/ui/settings-ui";
+import { StatusBadge } from "@/modules/ui/ui/form-primitives";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { type Approval, useStableT, type T } from "./model";
 

@@ -54,7 +54,7 @@ import { prefersReducedMotion } from "@/modules/ui/motion";
 import { useDarkTheme } from "@/modules/whiteboards/whiteboard-canvas-pref-client";
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";
 import { confirmDanger } from "@/modules/ui/ui/confirm-dialog";
-import { Switch } from "@/modules/settings/ui/settings-ui";
+import { Switch } from "@/modules/ui/ui/form-primitives";
 
 export const FEATURE_ICONS: Record<string, Icon> = {
   BookOpen,

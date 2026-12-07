@@ -12,7 +12,7 @@ import { ArrowCircleUp, Copy, ShieldWarning } from "@phosphor-icons/react";
 import type { UpdateHint } from "@/modules/admin/update-check";
 import { updateHowTo } from "@/modules/admin/update-howto";
 import { useT } from "@/modules/i18n/ui/i18n";
-import { StatusBadge } from "../settings-ui";
+import { StatusBadge } from "@/modules/ui/ui/form-primitives";
 import { copyRefusedText, copyToClipboard } from "@/modules/ui/ui/clipboard-fallback";
 import { useDocs } from "./parts";
 

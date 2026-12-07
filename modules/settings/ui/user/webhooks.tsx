@@ -5,7 +5,7 @@
 // shell otherwise uses as an anchor.
 import { WebhooksLogo } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
-import { EmptyState } from "../settings-ui";
+import { EmptyState } from "@/modules/ui/ui/form-primitives";
 import { WebhookSettings } from "@/modules/notifications/ui/webhook-settings";
 import { useSettingsRoute } from "../shell";
 import { useUserSettings } from "../user-context";

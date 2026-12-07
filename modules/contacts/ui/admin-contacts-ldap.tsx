@@ -10,7 +10,8 @@
 import { useEffect, useState } from "react";
 import { Plugs } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
-import { SettingGroup, SettingRow, StatusBadge, CONTROL } from "@/modules/settings/ui/settings-ui";
+import { SettingGroup, SettingRow } from "@/modules/settings/ui/settings-ui";
+import { StatusBadge, CONTROL } from "@/modules/ui/ui/form-primitives";
 import { when } from "@/modules/settings/ui/admin/format";
 import type { ContactsLdapStatus } from "@/modules/contacts/contacts-ldap";
 
