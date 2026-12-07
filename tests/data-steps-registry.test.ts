@@ -106,7 +106,8 @@ const done = await all("SELECT name FROM data_migrations ORDER BY rowid");
 process.stdout.write(JSON.stringify({ opening: openingState().state, steps: dataSteps().map((s) => s.name), done: done.map((r) => r.name), failed: [...failedDataSteps().keys()] }));
 `);
   assert.equal(out.opening, "done");
-  assert.equal(out.steps.length, 21);
+  // Upstream adds steps; at least the 22 of upstream 8bd47cba.
+  assert.ok(out.steps.length >= 22, `only ${out.steps.length} data steps`);
   assert.deepEqual(out.done, out.steps);
   assert.deepEqual(out.failed, []);
 });
