@@ -8,7 +8,7 @@
 // only when there is a list (modules/app-shell/ui/workspace-app.tsx).
 import { useEffect, useState } from "react";
 import { ArrowRight, CaretDown, CheckCircle, Confetti, X } from "@phosphor-icons/react";
-import type { ChecklistItem, ChecklistView } from "@/modules/onboarding/getting-started-items";
+import type { ChecklistItem, ChecklistView } from "@/modules/settings-kit/getting-started-items";
 import { useKeyboardHints } from "@/modules/ui/keyboard-hints";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { reportError } from "@/modules/ui/ui/ui";

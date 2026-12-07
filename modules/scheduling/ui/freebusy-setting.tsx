@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { moduleShownIn } from "@/modules/feature-modules/feature-modules";
 import { useHiddenModules } from "@/modules/feature-modules/feature-modules-client";
 import { useT } from "@/modules/i18n/ui/i18n";
-import { SettingGroup, SwitchRow } from "@/modules/settings/ui/settings-ui";
+import { SettingGroup, SwitchRow } from "@/modules/settings-kit/ui/settings-ui";
 import { api, reportError } from "@/modules/ui/ui/ui";
 
 export function FreeBusySetting() {

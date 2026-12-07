@@ -6,7 +6,7 @@ import { useMemo, useState } from "react";
 import { DownloadSimple, ListChecks, MagnifyingGlass } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Select } from "@/modules/ui/ui/select";
-import { SettingGroup, SettingRow } from "../settings-ui";
+import { SettingGroup, SettingRow } from "@/modules/settings-kit/ui/settings-ui";
 import { EmptyState, ResponsiveTable } from "@/modules/ui/ui/form-primitives";
 import { useAdminData } from "../admin-context";
 import { AdminLoading } from "../shell";

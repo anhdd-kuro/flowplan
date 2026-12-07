@@ -38,13 +38,13 @@ import type { MonitoringEvent, MonitoringOverview } from "@/modules/admin/admin-
 import type { SystemOverview } from "@/modules/admin/cluster/system";
 import type { OpsOverview, WorkerStatus } from "@/modules/admin/admin-ops";
 import { AI_FEATURES } from "@/modules/shared/features";
-import { settingsHash } from "@/modules/settings/settings-sections";
+import { settingsHash } from "@/modules/settings-kit/settings-sections";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { confirmDanger } from "@/modules/ui/ui/confirm-dialog";
 import { api } from "@/modules/ui/ui/ui";
 import { BarChart, ChartTable, Donut, Legend, LineChart } from "@/modules/ui/ui/charts";
 import { Sparkline } from "@/modules/ui/ui/sparkline";
-import { DangerZone, SettingGroup, SettingRow } from "../settings-ui";
+import { DangerZone, SettingGroup, SettingRow } from "@/modules/settings-kit/ui/settings-ui";
 import { EmptyState, ResponsiveTable, SaveState, StatusBadge, Switch, UsageMeter, useSaveState, type Tone } from "@/modules/ui/ui/form-primitives";
 import { AlertsForm } from "@/modules/admin/ui/admin-operations";
 import { useAdmin, useAdminData } from "../admin-context";

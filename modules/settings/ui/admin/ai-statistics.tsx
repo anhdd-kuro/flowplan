@@ -11,7 +11,7 @@ import type { AiStatistics } from "@/modules/ai/ai-statistics";
 import { AI_FEATURES } from "@/modules/shared/features";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { BarChart, Legend } from "@/modules/ui/ui/charts";
-import { SettingGroup } from "../settings-ui";
+import { SettingGroup } from "@/modules/settings-kit/ui/settings-ui";
 import { EmptyState, ResponsiveTable } from "@/modules/ui/ui/form-primitives";
 import { Select } from "@/modules/ui/ui/select";
 import { Kpi } from "./live";

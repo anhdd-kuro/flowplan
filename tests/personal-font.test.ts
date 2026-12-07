@@ -16,7 +16,7 @@ const font = await import("../modules/settings/personal-font");
 const { BUNDLED_FONTS, DEFAULT_FONTS, SYSTEM_FONT, fontStack } = await import("../modules/appearance/theme-fonts");
 const { themeCss } = await import("../modules/appearance/workspace-theme");
 const { commandActions } = await import("../modules/api/openapi");
-const { SETTINGS_SECTIONS } = await import("../modules/settings/settings-sections");
+const { SETTINGS_SECTIONS } = await import("../modules/settings-kit/settings-sections");
 
 async function account(name: string) {
   const uid = id();

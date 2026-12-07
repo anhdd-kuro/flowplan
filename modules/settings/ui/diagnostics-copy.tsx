@@ -9,7 +9,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Check, Copy } from "@phosphor-icons/react";
 import { clientDiagnostics, currentClientHints, diagnosticsText, type BackendDiagnostics } from "@/modules/admin/diagnostics-text";
 import { useT } from "@/modules/i18n/ui/i18n";
-import { SettingRow } from "./settings-ui";
+import { SettingRow } from "@/modules/settings-kit/ui/settings-ui";
 
 const noSubscribe = () => () => {};
 let clientCache: ReturnType<typeof clientDiagnostics> | null = null;

@@ -22,7 +22,7 @@
 // addresses (/login, a public page) end the list: the arrows stay within
 // the workspace.
 import { parsePageLocation, pageLocationHash } from "@/modules/ui/page-location";
-import { parseSettingsHash, settingsHash } from "@/modules/settings/settings-sections";
+import { parseSettingsHash, settingsHash } from "@/modules/settings-kit/settings-sections";
 import { HISTORY_TITLES_KEY, RECENT_PLACES_KEY } from "@/modules/shared/tab-storage";
 
 // At most this many places in the list of a long press or right click.

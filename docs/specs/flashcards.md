@@ -1165,7 +1165,7 @@ landen sie automatisch als offizielle Pakete im Marketplace.
    umgekehrt. Achtung: der Katalog ist „client-safe: plain data only“ – die
    Zeilen werden per Skript generiert und als Daten eingecheckt, nicht zur
    Laufzeit gebaut. Gleichzeitig ein guter Einstieg in der Einführung
-   (`modules/onboarding/getting-started-items.ts`: „Lerne Flowplans Tastenkürzel“).
+   (`modules/settings-kit/getting-started-items.ts`: „Lerne Flowplans Tastenkürzel“).
 
 ---
 

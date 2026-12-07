@@ -8,7 +8,7 @@ import { useRef, useState } from "react";
 import { ArrowRight, CheckCircle, Equals, Minus, Sparkle, UploadSimple, WarningCircle } from "@phosphor-icons/react";
 import { MIGRATION_SOURCES, migrationSource, type MigrationSource } from "@/modules/import-export/migration-sources";
 import { MIGRATION_GLOSSARY, SHARED_HABITS, type GlossaryEntry } from "@/modules/import-export/migration-glossary";
-import type { OnboardingSource } from "@/modules/onboarding/getting-started-items";
+import type { OnboardingSource } from "@/modules/settings-kit/getting-started-items";
 import { importErrorText, importSourceFile, importTooLargeText, importZipFile, waitForJob, type ImportLimit, type ImportOutcome, type ImportProgress } from "@/modules/import-export/ui/import-client";
 import { ImportBookStack } from "@/modules/import-export/ui/import-bookstack";
 import { useT } from "@/modules/i18n/ui/i18n";

@@ -9,7 +9,7 @@ import { serverMessage } from "@/modules/i18n/server-message";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { api } from "@/modules/ui/ui/ui";
-import { SettingGroup, SettingRow } from "@/modules/settings/ui/settings-ui";
+import { SettingGroup, SettingRow } from "@/modules/settings-kit/ui/settings-ui";
 import { EmptyState, StatusBadge } from "@/modules/ui/ui/form-primitives";
 
 export type MarkdownExportStatus = {

@@ -7,9 +7,9 @@
 // and every section can be linked.
 import { useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
 import { ArrowLeft, CaretRight } from "@phosphor-icons/react";
-import { parseSettingsHash, settingsHash, type SettingsArea, type SettingsRoute, type Text } from "@/modules/settings/settings-sections";
-import { anchorLevel, hiddenEntries, higherLevel, sectionMinLevel, withinLevel, type SettingsLevel } from "@/modules/settings/settings-level";
-import { LevelDot, LevelMore, LevelNotice, LevelViewProvider } from "./settings-level";
+import { parseSettingsHash, settingsHash, type SettingsArea, type SettingsRoute, type Text } from "@/modules/settings-kit/settings-sections";
+import { anchorLevel, hiddenEntries, higherLevel, sectionMinLevel, withinLevel, type SettingsLevel } from "@/modules/settings-kit/settings-level";
+import { LevelDot, LevelMore, LevelNotice, LevelViewProvider } from "@/modules/settings-kit/ui/settings-level";
 import { SettingsSkeleton } from "@/modules/ui/ui/skeleton";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { StatusBadge, type Tone } from "@/modules/ui/ui/form-primitives";
@@ -95,7 +95,7 @@ type DetailProps = {
   // describeStep): a section opened from another place (the inbox, a page,
   // #775) names that place on its back button and goes back to it.
   describePlace?: (hash: string) => { title: string };
-  // Settings levels (#294, modules/settings/settings-level.ts), only for the personal
+  // Settings levels (#294, modules/settings-kit/settings-level.ts), only for the personal
   // settings: the person's level and how to change it. A section opened
   // above it says so.
   level?: { value: SettingsLevel; onChange: (level: SettingsLevel) => void };

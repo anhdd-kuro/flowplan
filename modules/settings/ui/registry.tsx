@@ -1,5 +1,5 @@
 "use client";
-// The sections of modules/settings/settings-sections.ts with their icon and the component
+// The sections of modules/settings-kit/settings-sections.ts with their icon and the component
 // that renders them. A new section: its metadata there, its component here
 // (one file per section in ./user or ./admin). docs/settings-architecture.md
 import type { ComponentType } from "react";
@@ -43,7 +43,7 @@ import {
   WebhooksLogo,
   type Icon,
 } from "@phosphor-icons/react";
-import { SETTINGS_GROUPS, SETTINGS_SECTIONS, type SectionMeta, type SettingsArea } from "@/modules/settings/settings-sections";
+import { SETTINGS_GROUPS, SETTINGS_SECTIONS, type SectionMeta, type SettingsArea } from "@/modules/settings-kit/settings-sections";
 import dynamic from "next/dynamic";
 import { loadView } from "@/modules/ui/ui/view-fallback";
 import { AdminLoading } from "./shell";

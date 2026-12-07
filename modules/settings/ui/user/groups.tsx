@@ -9,7 +9,7 @@ import { Avatar, Modal } from "@/modules/ui/ui/ui";
 import { showToast } from "@/modules/ui/ui/toast";
 import { Select } from "@/modules/ui/ui/select";
 import { SsoMappings } from "@/modules/auth/ui/sso-mappings";
-import { SettingGroup, SettingRow } from "../settings-ui";
+import { SettingGroup, SettingRow } from "@/modules/settings-kit/ui/settings-ui";
 import { CONTROL, EmptyState, SaveState, useSaveState } from "@/modules/ui/ui/form-primitives";
 import { useUserSettings } from "../user-context";
 import { useSsoVia } from "./sso-via";

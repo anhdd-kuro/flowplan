@@ -11,7 +11,7 @@ import type { PreflightItem } from "@/modules/admin/instance-move";
 import type { MoveProgress } from "@/modules/admin/instance-move-pull";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { api } from "@/modules/ui/ui/ui";
-import { DangerZone, SettingGroup, SettingRow, SwitchRow } from "../settings-ui";
+import { DangerZone, SettingGroup, SettingRow, SwitchRow } from "@/modules/settings-kit/ui/settings-ui";
 import { StatusBadge } from "@/modules/ui/ui/form-primitives";
 import { FreshSecret } from "@/modules/auth/ui/integration-settings";
 import { bytes } from "@/modules/admin/ui/admin-storage";

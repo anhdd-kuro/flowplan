@@ -485,7 +485,7 @@ async function searchVisitsFromPageVisits() {
   );
 }
 
-// #294 – settings levels (modules/settings/settings-level.ts): every account from before
+// #294 – settings levels (modules/settings-kit/settings-level.ts): every account from before
 // keeps seeing all its settings ("expert"); accounts created afterwards
 // follow the instance's default ("normal"). On a new database there is no
 // account yet when this runs.

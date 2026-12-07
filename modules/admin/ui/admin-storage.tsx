@@ -7,7 +7,7 @@ import { ArrowClockwise } from "@phosphor-icons/react";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { api } from "@/modules/ui/ui/ui";
-import { SettingGroup, SettingRow } from "@/modules/settings/ui/settings-ui";
+import { SettingGroup, SettingRow } from "@/modules/settings-kit/ui/settings-ui";
 import type { StorageOverview } from "@/modules/admin/storage-overview";
 
 // The parts' colours come from the theme (app/globals.css

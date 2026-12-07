@@ -2,7 +2,7 @@ import { z } from "zod";
 import { all, run } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
 import { updateNotesLevelSchema } from "./update-notes-pref";
-import { settingsLevelSchema } from "@/modules/settings/settings-level";
+import { settingsLevelSchema } from "@/modules/settings-kit/settings-level";
 import { hiddenModulesOf } from "@/modules/feature-modules/feature-modules";
 import { hiddenModulesSchema } from "@/modules/feature-modules/feature-modules-schema";
 import { isDefaultToolbarLayout, parsedToolbarLayout, toolbarLayoutSchema, type ToolbarLayout } from "@/modules/shared/toolbar-layout";
@@ -94,7 +94,7 @@ export const instanceSettingsSchema = z.object({
   // modules/admin/update-notes-pref.ts); existing accounts keep theirs.
   updateNotesDefault: updateNotesLevelSchema.default("all"),
   // The settings level of accounts without one of their own (#294,
-  // modules/settings/settings-level.ts): new accounts and those an administrator set to
+  // modules/settings-kit/settings-level.ts): new accounts and those an administrator set to
   // "Instanz-Standard". Accounts from before #294 got "expert" once.
   settingsLevelDefault: settingsLevelSchema.default("normal"),
   // Emergency access for trusted contacts (#281, modules/auth/emergency-access.ts):

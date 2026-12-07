@@ -3,7 +3,7 @@
 // (localStorage) as the groups that differ from the default: the personal
 // groups open, the instance's groups (admins only) folded. The group of the
 // section that is open is always shown open, whatever was chosen for it.
-import type { GroupMeta, SettingsArea } from "./settings-sections";
+import type { GroupMeta, SettingsArea } from "@/modules/settings-kit/settings-sections";
 
 export const NAV_GROUPS_STORAGE_KEY = "flowplan-settings-nav-groups";
 

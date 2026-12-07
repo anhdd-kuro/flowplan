@@ -10,7 +10,7 @@ import { ArrowClockwise, ArrowsClockwise, PaperPlaneTilt } from "@phosphor-icons
 import type { PushStatus } from "@/modules/notifications/push-status";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { api, Modal } from "@/modules/ui/ui/ui";
-import { SettingGroup, SettingRow } from "../settings-ui";
+import { SettingGroup, SettingRow } from "@/modules/settings-kit/ui/settings-ui";
 import { ResponsiveTable, StatusBadge, type Tone } from "@/modules/ui/ui/form-primitives";
 import { Sparkline } from "@/modules/ui/ui/sparkline";
 import { useAdmin } from "../admin-context";

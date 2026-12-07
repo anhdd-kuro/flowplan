@@ -1376,7 +1376,7 @@ vorhandenen Tokens, nicht durch bunte Flächen.
   ⚡ für Sofortteil, beschriftete Ausgänge (ja/nein, Fälle, Element/fertig,
   Fehler). Im Test/Lauf: Statusring (grün/rot/grau/wartend) und Dauer.
 - **Seitenpanel** rechts: Formular des Knotens aus seinem Zod-Schema mit
-  Flowplan-Bausteinen (`modules/settings/ui/settings-ui.tsx`, `Select`), Auswahl von
+  Flowplan-Bausteinen (`modules/settings-kit/ui/settings-ui.tsx`, `Select`), Auswahl von
   Datenbanken/Feldern/Seiten/Personen mit den vorhandenen Pickern
   (Link-Ziele `modules/document-model/link-targets.ts`), Bedingungen mit dem
   Filter-Editor der Datenbankansichten, Abschnitt „Bei Fehler“, Notiz,
@@ -1670,7 +1670,7 @@ Regel speichern“).
   `FLOWPLAN_WORKFLOW_TEST_RUNS_PER_MINUTE` (10), `…_PARALLEL_RUNS` (10),
   `…_RUNS_KEPT` (10 000); für Tests `…_LEASE_MS`, `…_SWEEP_MS`, `…_POLL_MS`.
 - Admin-Grenzen liegen als `instance_settings.workflowLimits` (eigener
-  Befehl `admin.workflowLimits`), der Abschnitt in `modules/settings/settings-sections.ts`
+  Befehl `admin.workflowLimits`), der Abschnitt in `modules/settings-kit/settings-sections.ts`
   (Anker `workflows`) kommt mit der Oberfläche (der Test der Abschnitte
   verlangt das Ziel-Element).
 - Kaskadenstopp und Drosselung zählen (`workflows.throttled`,
@@ -1881,7 +1881,7 @@ App die Freigabeansicht; dort entscheidet die angemeldete Sitzung.
 
 Feste Standards, änderbar per Umgebungsvariable und in der Administration
 (`modules/admin/instance-settings.ts`: gespeicherte Werte gehen vor, Variablen sind
-die Standards; Admin-Abschnitt `limits` in `modules/settings/settings-sections.ts`, neuer
+die Standards; Admin-Abschnitt `limits` in `modules/settings-kit/settings-sections.ts`, neuer
 Anker `workflows`). Bearbeitende können je Workflow **niedrigere** Werte
 setzen, nie höhere.
 

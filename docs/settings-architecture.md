@@ -5,7 +5,7 @@ and – for admins – the instance (formerly the separate "Administration"):
 one sidebar, a graphical start page and one page per section. Restyling
 the remaining panels onto the building blocks below is ongoing (phase 2).
 
-Code: `modules/settings/settings-sections.ts` (registry data, addresses, old links,
+Code: `modules/settings-kit/settings-sections.ts` (registry data, addresses, old links,
 search), `modules/settings/ui/registry.tsx` (icons and components),
 `modules/settings/ui/settings.tsx` (the screen: route, sidebar, start page or
 section, the instance's summary), `modules/settings/ui/nav.tsx` (the
@@ -14,7 +14,7 @@ sidebar), `modules/settings/ui/start.tsx` (the start page),
 notification, the feature tiles, the storage bar),
 `modules/settings/ui/shell.tsx` (detail page, tiles of search results,
 route hook), `app/settings-screen.css` (prefix `sv-`),
-`modules/settings/ui/settings-ui.tsx` (building blocks), `modules/settings/ui/user/*`
+`modules/settings-kit/ui/settings-ui.tsx` (building blocks), `modules/settings/ui/user/*`
 and `modules/settings/ui/admin/*` (one file per section),
 `modules/settings/ui/user-context.tsx` / `admin-context.tsx` (shared data),
 `modules/admin/admin-summary.ts` + `app/api/admin/summary/handler.ts` (tile facts),
@@ -64,7 +64,7 @@ and phones), `pnpm run quality` (axe, overflow and JS budget of `#settings`,
 
 ## The registry
 
-`modules/settings/settings-sections.ts` is plain data (no React), used by routing, tests
+`modules/settings-kit/settings-sections.ts` is plain data (no React), used by routing, tests
 and search:
 
 ```ts
@@ -291,7 +291,7 @@ Planned: `settings/webhooks` (Webhooks out of `api`).
 ## Migrating a panel (phase 2)
 
 A panel today is often a `<section className="settings-section">` with its
-own headings, forms and CSS. Migrate it onto `modules/settings/ui/settings-ui.tsx`:
+own headings, forms and CSS. Migrate it onto `modules/settings-kit/ui/settings-ui.tsx`:
 
 - **Card** – `<SettingGroup title description id actions>`: a titled group
   of rows. One card per topic; no cards inside cards. `id` makes it an anchor

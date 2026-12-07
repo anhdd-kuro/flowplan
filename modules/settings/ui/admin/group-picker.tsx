@@ -8,7 +8,7 @@ import { useId, useState, type ReactNode } from "react";
 import { Plus } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Select } from "@/modules/ui/ui/select";
-import { SettingRow } from "../settings-ui";
+import { SettingRow } from "@/modules/settings-kit/ui/settings-ui";
 import { directoryKey, MAX_DIRECTORY_NAME, type GroupChoice } from "@/modules/admin/group-keys";
 
 type T = (de: string, en: string) => string;

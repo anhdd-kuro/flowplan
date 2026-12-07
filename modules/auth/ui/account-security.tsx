@@ -1,7 +1,7 @@
 "use client";
 // Settings → Konto & Sicherheit: the display name, the e-mail address, the
 // password and the passkeys of an account with e-mail and password, as rows of the settings
-// cards (modules/settings/ui/settings-ui.tsx). The authenticator app is in
+// cards (modules/settings-kit/ui/settings-ui.tsx). The authenticator app is in
 // modules/auth/ui/two-factor.tsx; SSO accounts are managed by their provider.
 import { serverMessage } from "@/modules/i18n/server-message";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
@@ -11,7 +11,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Fingerprint, Plus, Trash } from "@phosphor-icons/react";
 import { browserSupportsWebAuthn, startRegistration } from "@simplewebauthn/browser";
 import { useT } from "@/modules/i18n/ui/i18n";
-import { SettingRow } from "@/modules/settings/ui/settings-ui";
+import { SettingRow } from "@/modules/settings-kit/ui/settings-ui";
 import { CONTROL, SaveState, StatusBadge, useSaveState } from "@/modules/ui/ui/form-primitives";
 import { PasswordInput } from "@/modules/ui/ui/password-input";
 import { StepUpDialog, post as postStep } from "./sign-in-methods";

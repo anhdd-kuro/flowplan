@@ -24,7 +24,7 @@
 // close (modules/ui/ui/sheet-drag.ts) close through the dialog's own close, as
 // Escape does, so what back reports follows them.
 import { parsePageLocation, pageLocationHash } from "@/modules/ui/page-location";
-import { parseSettingsHash, settingsHash } from "@/modules/settings/settings-sections";
+import { parseSettingsHash, settingsHash } from "@/modules/settings-kit/settings-sections";
 import { createBackPreview, type BackEdge, type BackPhase, type BackTarget } from "./back-preview";
 import { browserGo, browserPlaceAt, goForward, historySteps, tabSteps } from "@/modules/app-shell/history-nav";
 

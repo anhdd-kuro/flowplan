@@ -9,7 +9,7 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-getting-sta
 const { run, id, one } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { command, bootstrap } = await import("../modules/api/api");
-const { checklistView } = await import("../modules/onboarding/getting-started-items");
+const { checklistView } = await import("../modules/settings-kit/getting-started-items");
 const { noteGettingStarted } = await import("../modules/onboarding/getting-started");
 
 async function person(name: string, extra: Partial<Identity> = {}): Promise<Identity> {

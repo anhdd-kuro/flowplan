@@ -8,7 +8,7 @@ import { Warning } from "@phosphor-icons/react";
 import type { FeedbackTarget } from "@/modules/app-shell/feedback";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Select } from "@/modules/ui/ui/select";
-import { SettingGroup, SettingRow } from "../settings-ui";
+import { SettingGroup, SettingRow } from "@/modules/settings-kit/ui/settings-ui";
 import { SaveState, useSaveState } from "@/modules/ui/ui/form-primitives";
 import { useAdminData } from "../admin-context";
 import { useInstanceSettings } from "./parts";

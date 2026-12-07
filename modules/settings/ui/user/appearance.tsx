@@ -23,7 +23,7 @@ import { useEffect, useRef, useState } from "react";
 import { LANGUAGES, LOCALES, isLocale } from "@/modules/i18n/i18n";
 import { clearLocale, setLocale, useT } from "@/modules/i18n/ui/i18n";
 import { Select } from "@/modules/ui/ui/select";
-import { SettingGroup, SettingRow, SwitchRow } from "../settings-ui";
+import { SettingGroup, SettingRow, SwitchRow } from "@/modules/settings-kit/ui/settings-ui";
 import { CONTROL, SaveState, Switch, useSaveState } from "@/modules/ui/ui/form-primitives";
 import { setLineNumbersByDefault, useLineNumbersByDefault } from "@/modules/documents/code-block-prefs";
 import { setBlockHandlesAlways, useBlockHandlesAlways } from "@/modules/documents/block-handle-prefs";

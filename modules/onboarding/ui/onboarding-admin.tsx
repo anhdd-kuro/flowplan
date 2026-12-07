@@ -6,7 +6,7 @@
 import { useEffect, useState } from "react";
 import { ArrowSquareOut } from "@phosphor-icons/react";
 import { adminSetupStatus, type Light, type SetupFacts, type SetupItem } from "@/modules/admin/admin-setup-status";
-import { settingsHash } from "@/modules/settings/settings-sections";
+import { settingsHash } from "@/modules/settings-kit/settings-sections";
 import { serverMessage } from "@/modules/i18n/server-message";
 import { useT } from "@/modules/i18n/ui/i18n";
 

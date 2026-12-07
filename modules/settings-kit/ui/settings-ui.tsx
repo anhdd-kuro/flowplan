@@ -8,13 +8,13 @@
 // own layout CSS.
 import type { ReactNode } from "react";
 import { useT } from "@/modules/i18n/ui/i18n";
-import type { SettingsLevel } from "@/modules/settings/settings-level";
+import type { SettingsLevel } from "@/modules/settings-kit/settings-level";
 import { LevelDot, LevelHidden, LevelScope, useLevelGate } from "./settings-level";
 import { Switch } from "@/modules/ui/ui/form-primitives";
 
 // A card: a titled group of setting rows. `id` makes it a target of the
 // search and of addresses like #settings/account/passkeys. In Settings the
-// card has a level (#294, modules/settings/ui/settings-level.tsx): its own `level`,
+// card has a level (#294, modules/settings-kit/ui/settings-level.tsx): its own `level`,
 // else the one of the registry entry with its id, else the section's; above
 // the person's level it is left out, and its rows take its level. Every
 // card heading in Settings shows its level's mark, also an inherited one.

@@ -2,7 +2,7 @@
 // the defaults, what is stored on the device and the open section's group.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { SETTINGS_GROUPS } from "../modules/settings/settings-sections";
+import { SETTINGS_GROUPS } from "../modules/settings-kit/settings-sections";
 import { allGroupsOpen, defaultOpen, isGroupOpen, navGroupKey, parseNavGroups, serializeNavGroups, setAllGroups, setGroupOpen } from "../modules/settings/settings-nav-groups";
 
 const group = (area: "settings" | "admin", id: string) => SETTINGS_GROUPS.find((g) => g.area === area && g.id === id)!;

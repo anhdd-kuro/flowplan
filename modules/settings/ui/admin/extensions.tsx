@@ -5,7 +5,7 @@
 // the Flowplan Marketplace (modules/marketplace/marketplace-config.ts), and the image
 // library for covers (#831, modules/files/image-library.ts).
 import { useT } from "@/modules/i18n/ui/i18n";
-import { SettingGroup, SettingRow } from "../settings-ui";
+import { SettingGroup, SettingRow } from "@/modules/settings-kit/ui/settings-ui";
 import { useAdminData } from "../admin-context";
 import { AdminLoading } from "../shell";
 import { AdminStatus, FixLink, InstanceSwitch, useDocs } from "./parts";

@@ -6912,7 +6912,7 @@ mark[data-color],
   font-size: var(--text-sm-plus);
 }
 
-/* Settings pages: groups of rows (modules/settings/ui/settings-ui.tsx). */
+/* Settings pages: groups of rows (modules/settings-kit/ui/settings-ui.tsx). */
 .limits-overview {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -17478,7 +17478,7 @@ html[data-view-fade="page"] .split-primary > .main-scroll {
 .settings-loading {
   color: var(--muted);
 }
-/* Building blocks (modules/settings/ui/settings-ui.tsx) */
+/* Building blocks (modules/settings-kit/ui/settings-ui.tsx) */
 .setting-group-actions {
   display: flex;
   flex-wrap: wrap;
@@ -29825,7 +29825,7 @@ html:not(.keyboard-docked) body:has(.app-shell.focus-mode) .toast {
 /* ---------- Settings: personal & connections (phase 2, package A) ----------
    Konto & Sicherheit, Benachrichtigungen, Offline & Geräte, API &
    KI-Assistenten, Webhooks, Kalender & Issues, Web-Clipper – on the building
-   blocks of modules/settings/ui/settings-ui.tsx. Only what the blocks do not cover. */
+   blocks of modules/settings-kit/ui/settings-ui.tsx. Only what the blocks do not cover. */
 .settings-body .setting-row[id],
 .settings-body .setting-group[id] {
   scroll-margin-top: 72px;
@@ -37598,7 +37598,7 @@ html.split-resizing.split-resizing-stacked * {
 
 /* ===== Administration sections (modules/settings/ui/admin/*): the status
    line at the top, lists of users and workspaces, the user sheet. Built on
-   the setting groups of modules/settings/ui/settings-ui.tsx. ===== */
+   the setting groups of modules/settings-kit/ui/settings-ui.tsx. ===== */
 .admin-status {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -45504,7 +45504,7 @@ a.favorite-nav.selected {
   color: var(--text);
 }
 
-/* ---------- Settings levels (#294, modules/settings/ui/settings-level.tsx) ----------
+/* ---------- Settings levels (#294, modules/settings-kit/ui/settings-level.tsx) ----------
    The mark of a setting's level: shape and colour together – a green circle
    (Einsteiger), a yellow diamond (Normal), a red triangle (Experte) – with
    the name as label and tooltip. Colours keep 3:1 against the background in

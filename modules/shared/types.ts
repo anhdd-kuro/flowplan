@@ -431,8 +431,8 @@ export type Bootstrap = {
   // the built-in one; and whether the person has their own.
   toolbarLayoutDefault?: import("@/modules/shared/toolbar-layout").ToolbarLayout;
   toolbarLayoutCustom?: boolean;
-  // The settings level (#294, modules/settings/settings-level.ts).
-  settingsLevel?: import("@/modules/settings/settings-level").SettingsLevelBoot;
+  // The settings level (#294, modules/settings-kit/settings-level.ts).
+  settingsLevel?: import("@/modules/settings-kit/settings-level").SettingsLevelBoot;
   // The features the person switched off (#378, modules/feature-modules/feature-modules.ts).
   modules?: import("@/modules/feature-modules/feature-modules").FeatureModulesBoot;
   // "Animationen" (#260, modules/ui/motion-pref.ts).
@@ -543,7 +543,7 @@ export type Bootstrap = {
   // New account: show the introduction (modules/onboarding/ui/onboarding.tsx).
   onboarding?: boolean;
   // The checklist "Erste Schritte" (modules/onboarding/getting-started.ts); null: none.
-  gettingStarted?: import("@/modules/onboarding/getting-started-items").ChecklistView | null;
+  gettingStarted?: import("@/modules/settings-kit/getting-started-items").ChecklistView | null;
   // The person's "Beispielbereich" here (modules/workspaces/sample-space.ts); null: none.
   sampleSpace?: { spaceId: string; name: string; pages: number; trashed: boolean; createdAt: number } | null;
   instance?: {

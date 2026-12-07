@@ -20,7 +20,7 @@ import { relativeTime } from "@/modules/ui/ui/format";
 import { shownPageIcon } from "@/modules/document-model/page-link-icons";
 import { imageFileId } from "@/modules/ui/page-appearance";
 import { pageLocationHash } from "@/modules/ui/page-location";
-import { settingsHash } from "@/modules/settings/settings-sections";
+import { settingsHash } from "@/modules/settings-kit/settings-sections";
 import {
   LIBRARY_HOME,
   continueReading,

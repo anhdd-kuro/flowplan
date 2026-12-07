@@ -5,7 +5,7 @@
 // last characters.
 import { useState, type FormEvent } from "react";
 import { useT } from "@/modules/i18n/ui/i18n";
-import { SettingGroup, SettingRow } from "../settings-ui";
+import { SettingGroup, SettingRow } from "@/modules/settings-kit/ui/settings-ui";
 import { SaveState, StatusBadge, useSaveState } from "@/modules/ui/ui/form-primitives";
 import { useAdmin, type AdminData } from "../admin-context";
 import { FixLink, InstanceSwitch, useDocs } from "./parts";

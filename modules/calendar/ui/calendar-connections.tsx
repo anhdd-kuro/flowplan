@@ -7,7 +7,7 @@ import { useCallback, useEffect, useState } from "react";
 import { CalendarBlank, CalendarCheck } from "@phosphor-icons/react";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { serverMessage } from "@/modules/i18n/server-message";
-import { SettingGroup, SettingRow } from "@/modules/settings/ui/settings-ui";
+import { SettingGroup, SettingRow } from "@/modules/settings-kit/ui/settings-ui";
 import { CONTROL, EmptyState, StatusBadge } from "@/modules/ui/ui/form-primitives";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { confirmDanger } from "@/modules/ui/ui/confirm-dialog";

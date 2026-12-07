@@ -1,10 +1,10 @@
 import { z } from "zod";
-import type { OnboardingGoal } from "@/modules/onboarding/getting-started-items";
+import type { OnboardingGoal } from "@/modules/settings-kit/getting-started-items";
 import type { SectionMeta, SettingsEntry } from "./settings-sections";
 
 // Settings levels per person (#294, like PrusaSlicer's modes): Einsteiger /
 // Normal / Experte. Every personal setting carries a level
-// (modules/settings/settings-sections.ts); a person sees the settings up to their own
+// (modules/settings-kit/settings-sections.ts); a person sees the settings up to their own
 // level, the search still finds everything. Administration settings are not
 // levelled.
 //   users.settings_level  the person's level, NULL: none of their own – the
@@ -56,7 +56,7 @@ export const hiddenEntries = (section: Pick<SectionMeta, "level" | "entries">, l
   (section.entries || []).filter((e) => !withinLevel(entryLevel(section, e), level)).length;
 
 // The level that suits what someone told the introduction they use
-// Flowplan for (onboarding's goal question, modules/onboarding/getting-started-items.ts):
+// Flowplan for (onboarding's goal question, modules/settings-kit/getting-started-items.ts):
 // for themselves – Einsteiger; with a team, for projects, studying or
 // writing – Normal. Expert is always one's own choice.
 export function suggestedLevel(role: OnboardingGoal | "writing" | string | null | undefined): SettingsLevel {

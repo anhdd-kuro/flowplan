@@ -16,7 +16,7 @@
 // route kind of its own (e.g. { kind: "notion-api" }), its panel in
 // modules/onboarding/ui/onboarding-import.tsx (the switch on `route.kind` there) and,
 // for the term table, the glossary of the tool it reads (`glossary`).
-import type { OnboardingSource } from "@/modules/onboarding/getting-started-items";
+import type { OnboardingSource } from "@/modules/settings-kit/getting-started-items";
 
 type Text = { de: string; en: string };
 export type ImportRoute =

@@ -1,4 +1,4 @@
-// The person's settings level (#294, modules/settings/settings-level.ts), kept in
+// The person's settings level (#294, modules/settings-kit/settings-level.ts), kept in
 // users.settings_level (NULL: none of their own – the instance's default,
 // settingsLevelDefault). The person changes it at the top of Settings
 // (profile.settingsLevel); administrators set it per person or back to the
@@ -7,7 +7,7 @@ import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
 import { one, run } from "@/modules/platform/db";
 import { instanceSettings } from "@/modules/admin/instance-settings";
-import { isSettingsLevel, settingsLevelSchema, type SettingsLevel, type SettingsLevelBoot } from "./settings-level";
+import { isSettingsLevel, settingsLevelSchema, type SettingsLevel, type SettingsLevelBoot } from "@/modules/settings-kit/settings-level";
 import type { Identity } from "@/modules/shared/types";
 
 // The level that applies: the own one, without one the instance's default.

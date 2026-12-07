@@ -10,7 +10,7 @@ import { serverMessage } from "@/modules/i18n/server-message";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { api } from "@/modules/ui/ui/ui";
-import { DangerZone, SettingGroup, SettingRow } from "../settings-ui";
+import { DangerZone, SettingGroup, SettingRow } from "@/modules/settings-kit/ui/settings-ui";
 import { SaveState, StatusBadge, useSaveState } from "@/modules/ui/ui/form-primitives";
 import { StorageCounts, StorageUsage, bytes, useStorageOverview } from "@/modules/admin/ui/admin-storage";
 import { useAdminData, type AdminData } from "../admin-context";

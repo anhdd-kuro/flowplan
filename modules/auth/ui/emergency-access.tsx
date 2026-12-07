@@ -13,7 +13,7 @@ import { DownloadSimple, LockKey } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { api, download, downloadBlob, Modal } from "@/modules/ui/ui/ui";
 import { Select } from "@/modules/ui/ui/select";
-import { SettingGroup, SettingRow } from "@/modules/settings/ui/settings-ui";
+import { SettingGroup, SettingRow } from "@/modules/settings-kit/ui/settings-ui";
 import { CONTROL, StatusBadge } from "@/modules/ui/ui/form-primitives";
 import { openEmergencyKeys, sealEmergencyKeys, useE2ee, loadIdentity } from "./e2ee-store";
 import * as e2ee from "@/modules/auth/e2ee";

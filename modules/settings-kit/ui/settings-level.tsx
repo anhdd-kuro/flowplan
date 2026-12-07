@@ -1,17 +1,17 @@
 "use client";
-// Settings levels in the interface (#294, modules/settings/settings-level.ts): the
+// Settings levels in the interface (#294, modules/settings-kit/settings-level.ts): the
 // coloured mark of a setting's level, the gate that leaves out what is
 // above the person's level, the switch at the top of Settings and the note
 // when the search or a link leads to something above it.
 //
 // Settings → a section (modules/settings/ui/shell.tsx) provides the view:
 // the level that applies there and the section. SettingGroup and SettingRow
-// (modules/settings/ui/settings-ui.tsx) ask useLevelGate() with their anchor; a
+// (modules/settings-kit/ui/settings-ui.tsx) ask useLevelGate() with their anchor; a
 // block that is neither wraps itself in <SettingLevel anchor=…>. Outside
 // the levelled view (the administration, dialogs) nothing is gated or marked.
 import { createContext, useContext, type ReactNode } from "react";
-import { anchorLevel, sectionLevel, SETTINGS_LEVELS, withinLevel, type SettingsLevel } from "@/modules/settings/settings-level";
-import type { SectionMeta } from "@/modules/settings/settings-sections";
+import { anchorLevel, sectionLevel, SETTINGS_LEVELS, withinLevel, type SettingsLevel } from "@/modules/settings-kit/settings-level";
+import type { SectionMeta } from "@/modules/settings-kit/settings-sections";
 import { useT } from "@/modules/i18n/ui/i18n";
 
 type LevelView = { level: SettingsLevel; section: Pick<SectionMeta, "level" | "entries"> };

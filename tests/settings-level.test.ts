@@ -1,4 +1,4 @@
-// Settings levels (#294, modules/settings/settings-level.ts): every personal setting has
+// Settings levels (#294, modules/settings-kit/settings-level.ts): every personal setting has
 // a level or inherits one, a person sees the settings up to their level,
 // the search finds all of them, and the level is stored per person with
 // the instance's default and an administrator's override.
@@ -13,7 +13,7 @@ import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-settings-level-"));
 process.env.APP_URL = "https://flowplan.example.test";
 delete process.env.OIDC_ISSUER;
-const { SETTINGS_SECTIONS, findSection, searchSettings } = await import("../modules/settings/settings-sections");
+const { SETTINGS_SECTIONS, findSection, searchSettings } = await import("../modules/settings-kit/settings-sections");
 const {
   SETTINGS_LEVELS,
   anchorLevel,
@@ -26,7 +26,7 @@ const {
   settingsLevelOf,
   suggestedLevel,
   withinLevel,
-} = await import("../modules/settings/settings-level");
+} = await import("../modules/settings-kit/settings-level");
 
 const section = (id: string) => findSection("settings", id)!;
 const pick = (text: { de: string; en: string }) => text.de;
@@ -72,10 +72,10 @@ test("inheritance: no level is beginner, entries take their section's", () => {
 
 test("every card in Settings shows its level's mark", () => {
   // SettingGroup marks its heading with its own level, else its parent's or
-  // its section's (modules/settings/ui/settings-ui.tsx) – not only cards with a
+  // its section's (modules/settings-kit/ui/settings-ui.tsx) – not only cards with a
   // registry entry, so the marks are consistent. Cards are SettingGroups: no
   // panel builds its own "setting-group" (the administration has no levels).
-  const ui = readFileSync("modules/settings/ui/settings-ui.tsx", "utf8");
+  const ui = readFileSync("modules/settings-kit/ui/settings-ui.tsx", "utf8");
   const group = ui.slice(ui.indexOf("export function SettingGroup"), ui.indexOf("export function DangerZone"));
   assert.match(group, /\{gate\.level && <LevelDot level=\{gate\.level\} \/>\}/, "the card shows the mark of the level it resolves to");
   const files = (dir: string): string[] =>

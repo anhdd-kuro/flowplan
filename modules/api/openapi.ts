@@ -31,7 +31,7 @@ import { notificationSoundSchema } from "@/modules/notifications/notification-so
 import { taskDoneSoundSchema } from "@/modules/notifications/task-done-sound";
 import { startScreenSchema } from "@/modules/ui/start-screen";
 import { updateNotesLevelSchema } from "@/modules/admin/update-notes-pref";
-import { settingsLevelSchema } from "@/modules/settings/settings-level";
+import { settingsLevelSchema } from "@/modules/settings-kit/settings-level";
 import { FEATURE_MODULES } from "@/modules/feature-modules/feature-modules";
 import { MEETING_LANGUAGES } from "@/modules/shared/meeting-languages";
 import { hiddenModulesSchema } from "@/modules/feature-modules/feature-modules-schema";

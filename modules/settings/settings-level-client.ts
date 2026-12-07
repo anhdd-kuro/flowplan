@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
-import { DEFAULT_SETTINGS_LEVEL, settingsLevelOf, type SettingsLevel, type SettingsLevelBoot } from "./settings-level";
+import { DEFAULT_SETTINGS_LEVEL, settingsLevelOf, type SettingsLevel, type SettingsLevelBoot } from "@/modules/settings-kit/settings-level";
 
-// The settings level (#294, modules/settings/settings-level.ts) in the browser: set from
+// The settings level (#294, modules/settings-kit/settings-level.ts) in the browser: set from
 // the bootstrap (modules/app-shell/ui/workspace-app.tsx) and by the level switch at
 // the top of Settings; the settings read it.
 const listeners = new Set<() => void>();

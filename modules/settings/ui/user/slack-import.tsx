@@ -14,7 +14,7 @@ import type { SlackImportSummary, SlackPreview } from "@/modules/chat/chat-slack
 import { useT } from "@/modules/i18n/ui/i18n";
 import { api, needsConnection } from "@/modules/ui/ui/ui";
 import { Select } from "@/modules/ui/ui/select";
-import { SettingRow } from "../settings-ui";
+import { SettingRow } from "@/modules/settings-kit/ui/settings-ui";
 import { CONTROL } from "@/modules/ui/ui/form-primitives";
 import { useUserSettings } from "../user-context";
 

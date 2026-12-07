@@ -16,7 +16,7 @@ const { command, bootstrap } = await import("../modules/api/api");
 const pref = await import("../modules/ui/sidebar-tools-pref");
 const client = await import("../modules/ui/sidebar-tools-pref-client");
 const { commandActions } = await import("../modules/api/openapi");
-const { SETTINGS_SECTIONS } = await import("../modules/settings/settings-sections");
+const { SETTINGS_SECTIONS } = await import("../modules/settings-kit/settings-sections");
 
 async function account(name: string) {
   const uid = id();

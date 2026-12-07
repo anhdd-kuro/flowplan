@@ -8,7 +8,7 @@
 import { useState } from "react";
 import { DownloadSimple, UploadSimple } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
-import { SettingGroup } from "../settings-ui";
+import { SettingGroup } from "@/modules/settings-kit/ui/settings-ui";
 import { useAdminData } from "../admin-context";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import type { SecretPath, SettingsChange, SettingsImportResult, SettingsIssue } from "@/modules/admin/settings-file";

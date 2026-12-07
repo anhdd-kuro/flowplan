@@ -15,7 +15,7 @@ import { useT } from "@/modules/i18n/ui/i18n";
 import { confirmDanger } from "@/modules/ui/ui/confirm-dialog";
 import { api } from "@/modules/ui/ui/ui";
 import { BarChart, Legend } from "@/modules/ui/ui/charts";
-import { SettingGroup } from "../settings-ui";
+import { SettingGroup } from "@/modules/settings-kit/ui/settings-ui";
 import { EmptyState, ResponsiveTable, StatusBadge, type Tone } from "@/modules/ui/ui/form-primitives";
 import { useAdmin } from "../admin-context";
 import { AdminLoading } from "../shell";

@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import { CloudArrowDown, X } from "@phosphor-icons/react";
 import { nativeApp } from "@/modules/mobile/native-app";
 import { offlineOfferPossible, readOfferAnswer, saveOfferAnswer, shouldOfferOffline } from "@/modules/offline/offline-offer";
-import { settingsHash } from "@/modules/settings/settings-sections";
+import { settingsHash } from "@/modules/settings-kit/settings-sections";
 import { enableOffline, offlineMarker, offlineSupported } from "./offline";
 import { isStorageRefusal } from "@/modules/offline/offline-store";
 import { useT } from "@/modules/i18n/ui/i18n";

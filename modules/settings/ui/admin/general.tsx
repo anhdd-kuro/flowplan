@@ -13,7 +13,7 @@ import { LockSimpleOpen } from "@phosphor-icons/react";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";
 import { httpsDocsUrl, usePlainHttpText } from "@/modules/admin/ui/plain-http-note";
-import { SettingGroup, SettingRow } from "../settings-ui";
+import { SettingGroup, SettingRow } from "@/modules/settings-kit/ui/settings-ui";
 import { StatusBadge } from "@/modules/ui/ui/form-primitives";
 import { useAdminData } from "../admin-context";
 import { AdminLoading } from "../shell";

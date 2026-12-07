@@ -31,7 +31,7 @@ import {
 import { useT } from "@/modules/i18n/ui/i18n";
 import { moduleShownIn, QUICK_ACTION_MODULE } from "@/modules/feature-modules/feature-modules";
 import { useHiddenModules } from "@/modules/feature-modules/feature-modules-client";
-import { settingsHash } from "@/modules/settings/settings-sections";
+import { settingsHash } from "@/modules/settings-kit/settings-sections";
 import { WidgetSkeleton } from "@/modules/ui/ui/skeleton";
 import { api, PageIcon } from "@/modules/ui/ui/ui";
 import { Sparkline } from "@/modules/ui/ui/sparkline";

@@ -4,7 +4,7 @@
 // kind of an empty database) or a template of the catalog
 // (modules/templates/template-catalog.ts) – page.create with `starterTemplate`.
 // Client-safe: plain data only (the names are worded in the component).
-import type { OnboardingGoal } from "./getting-started-items";
+import type { OnboardingGoal } from "@/modules/settings-kit/getting-started-items";
 
 export type StarterId =
   | "tasks"

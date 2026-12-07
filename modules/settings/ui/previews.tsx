@@ -24,7 +24,7 @@ import { aiSummary, storageSummary } from "@/modules/admin/limits-summary";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import type { QuotaStatus } from "@/modules/shared/quota-shared";
 import { useT } from "@/modules/i18n/ui/i18n";
-import { SettingGroup } from "./settings-ui";
+import { SettingGroup } from "@/modules/settings-kit/ui/settings-ui";
 import { useUserSettings } from "./user-context";
 
 // A ring of a share (0–1); null: no limit (a full, quiet ring).

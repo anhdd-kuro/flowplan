@@ -19,7 +19,7 @@ import {
   type NotificationPrefs,
 } from "@/modules/platform/notification-kinds";
 import { securityRules } from "@/modules/auth/security-kinds";
-import { SettingGroup } from "@/modules/settings/ui/settings-ui";
+import { SettingGroup } from "@/modules/settings-kit/ui/settings-ui";
 import { SaveState, Switch, useSaveState } from "@/modules/ui/ui/form-primitives";
 
 // i18n-table: 1 – what each kind is about

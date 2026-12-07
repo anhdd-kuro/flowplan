@@ -12,7 +12,7 @@ import { useT } from "@/modules/i18n/ui/i18n";
 import { confirmDanger } from "@/modules/ui/ui/confirm-dialog";
 import { Select } from "@/modules/ui/ui/select";
 import { Modal, api } from "@/modules/ui/ui/ui";
-import { SettingGroup } from "../settings-ui";
+import { SettingGroup } from "@/modules/settings-kit/ui/settings-ui";
 import { EmptyState } from "@/modules/ui/ui/form-primitives";
 import { PropertyDialog, TagChip, TYPE_ICONS, typeLabel } from "@/modules/documents/ui/page-properties";
 import { ScopeBadge } from "@/modules/documents/ui/meta-scope";

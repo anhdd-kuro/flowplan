@@ -10,7 +10,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";
 import { api } from "@/modules/ui/ui/ui";
 import { Select } from "@/modules/ui/ui/select";
-import { SettingGroup, SettingRow, SwitchRow } from "@/modules/settings/ui/settings-ui";
+import { SettingGroup, SettingRow, SwitchRow } from "@/modules/settings-kit/ui/settings-ui";
 import { EmptyState, SaveBar, SaveState, Switch, useSaveState } from "@/modules/ui/ui/form-primitives";
 import { AdminStatus, FixLink, type StatusItem } from "@/modules/settings/ui/admin/parts";
 import { textLocale } from "@/modules/i18n/i18n";

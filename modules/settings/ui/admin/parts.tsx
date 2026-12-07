@@ -11,7 +11,7 @@ import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { PAGE_SIZES, pageList } from "@/modules/admin/admin-pager";
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";
 import { Select } from "@/modules/ui/ui/select";
-import { SettingRow } from "../settings-ui";
+import { SettingRow } from "@/modules/settings-kit/ui/settings-ui";
 import { SaveState, StatusBadge, Switch, useSaveState, type Tone } from "@/modules/ui/ui/form-primitives";
 import { useAdmin } from "../admin-context";
 

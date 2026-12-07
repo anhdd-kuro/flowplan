@@ -6,7 +6,7 @@ import { setPageModeOverride } from "@/modules/document-model/read-mode";
 import { setPageModeLocal, setSpacePageModes, useOpenMode } from "@/modules/document-model/page-mode-client";
 import { foldAllSections } from "@/modules/ui/heading-folds";
 import { PAGES_BULK_MAX } from "@/modules/shared/bulk-limits";
-import { findSection, parseSettingsHash, redirectedSettingsHash, settingsHash } from "@/modules/settings/settings-sections";
+import { findSection, parseSettingsHash, redirectedSettingsHash, settingsHash } from "@/modules/settings-kit/settings-sections";
 import { connectDesktop, goBack, goForward, installHistory, installMouseButtons, rememberedTitle } from "@/modules/app-shell/history-nav";
 import { usePaneScroll } from "@/modules/app-shell/pane-scroll";
 import { HistoryButtons, type StepLook } from "./history-buttons";

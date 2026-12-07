@@ -1,4 +1,4 @@
-// The registry of settings sections (modules/settings/settings-sections.ts): addresses,
+// The registry of settings sections (modules/settings-kit/settings-sections.ts): addresses,
 // old tab links and the search.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -12,7 +12,7 @@ import {
   parseSettingsHash,
   redirectedSettingsHash,
   settingsHash,
-} from "../modules/settings/settings-sections";
+} from "../modules/settings-kit/settings-sections";
 
 test("section ids are unique per area and belong to a group of that area", () => {
   for (const area of ["settings", "admin"] as const) {

@@ -5,12 +5,12 @@
 // Daten, Dienste, Sicherheit, Betrieb. #settings opens the start page
 // (modules/settings/ui/start.tsx), #settings/<section> a personal section,
 // #settings/instance/<section> one of the instance; the old #admin/… lead
-// there (modules/settings/settings-sections.ts). docs/settings-architecture.md
+// there (modules/settings-kit/settings-sections.ts). docs/settings-architecture.md
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowCounterClockwise } from "@phosphor-icons/react";
 import type { AdminSummary } from "@/modules/admin/admin-summary";
-import { settingsHash, type GroupMeta, type Text } from "@/modules/settings/settings-sections";
-import { sectionVisible } from "@/modules/settings/settings-level";
+import { settingsHash, type GroupMeta, type Text } from "@/modules/settings-kit/settings-sections";
+import { sectionVisible } from "@/modules/settings-kit/settings-level";
 import { setOwnSettingsLevel, useSettingsLevel } from "@/modules/settings/settings-level-client";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { quotaPossible } from "@/modules/admin/limits-summary";
@@ -101,7 +101,7 @@ function SettingsScreen(props: UserSettingsProps) {
   const t = useT();
   const tx = useCallback((text: Text) => t(text.de, text.en), [t]);
   const admin = !!boot.user.isAdmin;
-  // The settings level (#294, modules/settings/settings-level.ts): what the sidebar shows.
+  // The settings level (#294, modules/settings-kit/settings-level.ts): what the sidebar shows.
   const level = useSettingsLevel();
   const levelProp = { value: level, onChange: (next: typeof level) => void setOwnSettingsLevel(props.mutate, next).catch((e) => props.onError((e as Error).message)) };
   // Speicher & KI: the AI ring and the sidebar's line.

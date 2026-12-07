@@ -10,12 +10,12 @@ import { useLocale, useT } from "@/modules/i18n/ui/i18n";
 import { confirmDanger } from "@/modules/ui/ui/confirm-dialog";
 import { api } from "@/modules/ui/ui/ui";
 import { Select } from "@/modules/ui/ui/select";
-import { DangerZone, SettingGroup, SettingRow, SwitchRow } from "@/modules/settings/ui/settings-ui";
+import { DangerZone, SettingGroup, SettingRow, SwitchRow } from "@/modules/settings-kit/ui/settings-ui";
 import { CONTROL, EmptyState, StatusBadge, Switch } from "@/modules/ui/ui/form-primitives";
 import { FreshSecret } from "@/modules/auth/ui/integration-settings";
 import { LOCALE_TAG, tr } from "@/modules/i18n/locale-tag";
 import { LANGUAGES, LOCALES, type Locale } from "@/modules/i18n/i18n";
-import { settingsHash } from "@/modules/settings/settings-sections";
+import { settingsHash } from "@/modules/settings-kit/settings-sections";
 import {
   chatFormats,
   defaultTemplate,

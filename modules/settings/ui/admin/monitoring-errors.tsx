@@ -28,7 +28,7 @@ import { useT } from "@/modules/i18n/ui/i18n";
 import { confirmDanger } from "@/modules/ui/ui/confirm-dialog";
 import { api } from "@/modules/ui/ui/ui";
 import { Sparkline } from "@/modules/ui/ui/sparkline";
-import { SettingRow } from "../settings-ui";
+import { SettingRow } from "@/modules/settings-kit/ui/settings-ui";
 import { EmptyState, ResponsiveTable, SaveState, StatusBadge, Switch, useSaveState } from "@/modules/ui/ui/form-primitives";
 import { useAdmin } from "../admin-context";
 import { ago, clock, dateTime, num } from "./monitoring-format";

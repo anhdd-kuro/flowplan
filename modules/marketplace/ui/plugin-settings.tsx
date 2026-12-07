@@ -7,7 +7,7 @@ import { confirmDanger } from "@/modules/ui/ui/confirm-dialog";
 import { useCallback, useEffect, useState } from "react";
 import { PuzzlePiece, Trash } from "@phosphor-icons/react";
 import { api } from "@/modules/ui/ui/ui";
-import { SettingGroup, SettingRow, SwitchRow } from "@/modules/settings/ui/settings-ui";
+import { SettingGroup, SettingRow, SwitchRow } from "@/modules/settings-kit/ui/settings-ui";
 import { CONTROL, EmptyState, StatusBadge } from "@/modules/ui/ui/form-primitives";
 
 type SettingField = { type: "string" | "number" | "boolean"; label: string; default?: string | number | boolean };

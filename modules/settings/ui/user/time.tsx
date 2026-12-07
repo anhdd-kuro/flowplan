@@ -2,7 +2,7 @@
 // Settings → Zeiten: time tracked in all databases – filters, totals, the
 // entries with their billing status, rates and the exports in one card.
 import { useT } from "@/modules/i18n/ui/i18n";
-import { SettingGroup } from "../settings-ui";
+import { SettingGroup } from "@/modules/settings-kit/ui/settings-ui";
 import { TimeReport } from "@/modules/timetracking/ui/time-report";
 import { useUserSettings } from "../user-context";
 

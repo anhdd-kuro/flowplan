@@ -49,7 +49,7 @@ import { ALIGN_PREVIEW_ICON, IMAGE_TOOL_ICONS, LIST_PREVIEW_ICON, TOOLBAR_BLOCK_
 import { ToolbarGroupMenu } from "@/modules/documents/ui/format-menus";
 import { safeCollisionPadding } from "@/modules/ui/ui/safe-area";
 import { useT } from "@/modules/i18n/ui/i18n";
-import { SettingRow } from "../settings-ui";
+import { SettingRow } from "@/modules/settings-kit/ui/settings-ui";
 import { SaveState, useSaveState } from "@/modules/ui/ui/form-primitives";
 
 // Rows dragged here carry their index under a type of their own.

@@ -15,7 +15,7 @@ const { command, bootstrap } = await import("../modules/api/api");
 const size = await import("../modules/appearance/text-size-pref");
 const client = await import("../modules/appearance/text-size-pref-client");
 const { commandActions } = await import("../modules/api/openapi");
-const { SETTINGS_SECTIONS } = await import("../modules/settings/settings-sections");
+const { SETTINGS_SECTIONS } = await import("../modules/settings-kit/settings-sections");
 
 async function account(name: string) {
   const uid = id();
@@ -88,7 +88,7 @@ test("documented in the API and found by the settings search", () => {
   assert.equal(doc!.input.safeParse({ action: "profile.textSize", textSize: "huge" }).success, false);
   const entries = SETTINGS_SECTIONS.flatMap((s) => (s.entries || []).map((e) => ({ section: s.id, ...e })));
   const entry = entries.find((e) => e.anchor === "text-size");
-  assert.ok(entry, "the row's anchor is in modules/settings/settings-sections.ts");
+  assert.ok(entry, "the row's anchor is in modules/settings-kit/settings-sections.ts");
   assert.equal(entry!.title.en, "Text size");
 });
 

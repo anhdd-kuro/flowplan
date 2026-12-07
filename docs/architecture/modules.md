@@ -5,7 +5,7 @@ violations are listed in a baseline, new ones fail `pnpm test`.
 
 ## 1. Layout
 
-All sources live in `modules/<module>/`, one folder per module (54 today):
+All sources live in `modules/<module>/`, one folder per module (55 today):
 
 ```
 modules/<module>/          what was lib/  (server and shared code)
@@ -34,10 +34,10 @@ layer. `app/` (with `proxy.ts` and `instrumentation.ts`) sits on top.
 |---|---|---|
 | base | `shared`, `i18n` | types, pure helpers (among them what browser and server share of the AI features, and the editor toolbar layout schema), translations: used by everything, including `ui` |
 | platform | `platform` | database, HTTP plumbing, workers, cluster (with the slots counted across processes, `concurrency.ts`); knows no feature |
-| ui | `ui` | design-system components and the client-safe code they and the frame share: page image types with their validation schemas and helpers (`page-appearance`, `cover-credit`), keymap, heading folds, client prefs and their browser stores (motion, sidebar tools, start screen, sidebar folds, side-panel widths), the workspace live signal in the browser (`ui/workspace-live.ts`, `ui/use-workspace-signals.ts`), page locations and date formatting; may translate and call platform helpers |
+| ui | `ui`, `settings-kit` | design-system components and the client-safe code they and the frame share: page image types with their validation schemas and helpers (`page-appearance`, `cover-credit`), keymap, heading folds, client prefs and their browser stores (motion, sidebar tools, start screen, sidebar folds, side-panel widths), the workspace live signal in the browser (`ui/workspace-live.ts`, `ui/use-workspace-signals.ts`), page locations and date formatting; may translate and call platform helpers. `settings-kit` holds the building blocks of settings screens that features use for their own panels and that know no feature: the level-aware cards and rows (`SettingGroup`, `SettingRow`, `SwitchRow`, `DangerZone`), the settings level, the list of settings sections with their hash routes and search, the onboarding goals and getting-started checklist items |
 | cross-cutting | `auth`, `workspaces`, `admin`, `feature-modules`, `appearance`, `notifications`, `files` | services every feature uses; they must not know the features. `workspaces` holds the live signal (`pagesChanged`, `chatsChanged`, …); following it (`watchWorkspace`) stays in `app-shell` |
 | page-access | `page-locks`, `record-access` | whether a page is behind a journal PIN or a protection password the person has not opened; who sees and changes which records and properties of a database (with `requireRow`). Both need `auth` or `workspaces`, so they sit above them |
-| document-model | `document-model`, `database-model` | the editor's document schema, with the blocks other features contribute (tasks, draw.io, meetings, study, …), the Yjs ↔ HTML conversion, a record's stored document and its writes (`ensureRowDocument`, `replaceRowDocument`, `syncRowDocument`, `restoreRow`), what every stored document shares (size cap, revision, lineage, authorship, server-side rewrites, share-link projections), the document's live channel (`documentChanged`) and the page helpers features share (page path, mode and width, covers, archive, presence, text links and backlinks, link targets, embeds, oEmbed, library, save status) and a comment's stored content with what reads it on the server (`comment-content`, `comment-extras`, `comment-recipients`); features that read or write document content import it instead of `documents`. `database-model` is the model of a database (schema and settings types, filters, rollups, field formats, the data of calendar, timeline, gallery, chart and feed views), pure except four files that read and write the database (`related-data`, `relation-sync`, `repeat-records`, `ticket-refs`); the database screens in `databases` import it |
+| document-model | `document-model`, `database-model` | the editor's document schema, with the blocks other features contribute (tasks, draw.io, meetings, study, …), the Yjs ↔ HTML conversion, a record's stored document and its writes (`ensureRowDocument`, `replaceRowDocument`, `syncRowDocument`, `restoreRow`), what every stored document shares (size cap, revision, lineage, authorship, server-side rewrites, share-link projections), the document's live channel (`documentChanged`) and the page helpers features share (page path, mode and width, covers, archive, presence, text links and backlinks, link targets, embeds, oEmbed, library, save status) and a comment's stored content with what reads it on the server and the attachment cleanup of comments (`comment-content`, `comment-extras`, `comment-recipients`); features that read or write document content import it instead of `documents`. `database-model` is the model of a database (schema and settings types, filters, rollups, field formats, the data of calendar, timeline, gallery, chart and feed views), pure except four files that read and write the database (`related-data`, `relation-sync`, `repeat-records`, `ticket-refs`); the database screens in `databases` import it |
 | editor-kit | `editor-kit` | the editor's plugins and helpers that features build on and that know no feature: auto-links, heading folds, IME guard, block gaps, slash-command matching, collaborators' cursors and selections, node views for captions, flow diagrams and Mermaid, the link icons in front of links |
 | feature | every other module | documents, databases, whiteboards, journal, chat, calls, scheduling, … |
 | settings | `settings` | the settings screen composes every feature's settings panel |
@@ -49,11 +49,11 @@ per module. A module not listed there is a feature.
 
 `settings` sits above the features, not with the cross-cutting modules:
 35 of its panel files import from `ai`, `documents` and other features,
-while the features mostly import only its form primitives. Those that
-know nothing of settings live in `ui` (`ui/ui/form-primitives.tsx`); the
-level-aware cards and rows (`SettingGroup`, `SettingRow`, `SwitchRow`,
-`DangerZone` in `settings/ui/settings-ui.tsx`) stay, and most upward edges
-into `settings` still go to them. It sits below
+while the features mostly import only its building blocks. Those live
+below the features: the form primitives in `ui` (`ui/ui/form-primitives.tsx`),
+the level-aware cards and rows (`SettingGroup`, `SettingRow`, `SwitchRow`,
+`DangerZone` in `settings-kit/ui/settings-ui.tsx`) with the settings level
+and the section list in `settings-kit`. It sits below
 `app-shell` because the frame opens the settings screen.
 
 ## 3. Rules

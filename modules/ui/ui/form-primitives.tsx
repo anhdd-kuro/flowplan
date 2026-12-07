@@ -3,7 +3,7 @@
 // fixed control widths, a switch, a number with its unit, a usage bar,
 // status badges, the inline saving state, an empty state and a table that
 // becomes a list on phones. The level-aware cards and rows that hold them
-// are in modules/settings/ui/settings-ui.tsx.
+// are in modules/settings-kit/ui/settings-ui.tsx.
 import type { ReactNode } from "react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { CheckCircle, CircleNotch, WarningCircle } from "@phosphor-icons/react";

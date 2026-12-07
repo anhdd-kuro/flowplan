@@ -6,7 +6,7 @@
 // (no STUN or TURN of the instance, modules/calls/turn.ts), a hint says so.
 import { Info } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
-import { SettingGroup } from "../settings-ui";
+import { SettingGroup } from "@/modules/settings-kit/ui/settings-ui";
 import { useAdminData } from "../admin-context";
 import { InstanceNumber, InstanceSelect, useDocs } from "./parts";
 

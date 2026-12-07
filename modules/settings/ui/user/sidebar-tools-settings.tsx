@@ -8,7 +8,7 @@ import { Cards, GearSix, Graph, Images, Question, SquaresFour, Tag, Trash, type 
 import { SIDEBAR_TOOL_IDS, setSidebarToolShown, type SidebarToolId } from "@/modules/ui/sidebar-tools-pref";
 import { saveHiddenSidebarTools, useHiddenSidebarTools } from "@/modules/ui/sidebar-tools-pref-client";
 import { useT } from "@/modules/i18n/ui/i18n";
-import { SettingGroup, SettingRow } from "../settings-ui";
+import { SettingGroup, SettingRow } from "@/modules/settings-kit/ui/settings-ui";
 import { SaveState, useSaveState } from "@/modules/ui/ui/form-primitives";
 import { useUserSettings } from "../user-context";
 

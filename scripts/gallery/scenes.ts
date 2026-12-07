@@ -1,5 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
-import { SETTINGS_SECTIONS, settingsHash } from "../../modules/settings/settings-sections";
+import { SETTINGS_SECTIONS, settingsHash } from "../../modules/settings-kit/settings-sections";
 import type { Scene, SceneContext } from "./types";
 
 // Every scene of the UI gallery (scripts/gallery/run.ts). A scene opens a
@@ -2585,7 +2585,7 @@ const dialogScenes: Scene[] = [
 ];
 
 // One scene per section of the settings and the administration
-// (modules/settings/settings-sections.ts), so a new section shows up by itself.
+// (modules/settings-kit/settings-sections.ts), so a new section shows up by itself.
 const sectionScenes: Scene[] = SETTINGS_SECTIONS.map((s) => ({
   id: `${s.area}-${s.id}`,
   group: s.area === "admin" ? "Admin" : "Settings",

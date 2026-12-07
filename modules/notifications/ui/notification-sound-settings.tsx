@@ -9,7 +9,7 @@ import { useT } from "@/modules/i18n/ui/i18n";
 import { NOTIFICATION_SOUNDS, type NotificationSound } from "@/modules/notifications/notification-sound";
 import { notificationSound, playNotificationSound, setNotificationSoundLocal, useNotificationSound } from "@/modules/notifications/notification-sound-client";
 import { playTaskDoneSound, setTaskDoneSoundLocal, taskDoneSound, useTaskDoneSound } from "@/modules/notifications/task-done-sound-client";
-import { SettingGroup, SettingRow } from "@/modules/settings/ui/settings-ui";
+import { SettingGroup, SettingRow } from "@/modules/settings-kit/ui/settings-ui";
 import { SaveState, Switch, useSaveState } from "@/modules/ui/ui/form-primitives";
 
 export function NotificationSoundSettings({ save }: { save: (body: Record<string, unknown>) => Promise<unknown> }) {

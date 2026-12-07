@@ -18,7 +18,7 @@ import {
   type MyLimits,
   type NoticeMemory,
 } from "../modules/admin/limits-summary";
-import { parseSettingsHash, findSection, SETTINGS_SECTIONS } from "../modules/settings/settings-sections";
+import { parseSettingsHash, findSection, SETTINGS_SECTIONS } from "../modules/settings-kit/settings-sections";
 import type { AiStatus } from "../modules/shared/features";
 import type { QuotaStatus } from "../modules/shared/quota-shared";
 

@@ -8,7 +8,7 @@
 // { de, en } pairs (French and further languages come from locales/ via
 // `pnpm run i18n`).
 //
-// Levels (#294, modules/settings/settings-level.ts): every personal setting (area
+// Levels (#294, modules/settings-kit/settings-level.ts): every personal setting (area
 // "settings") has a level – "beginner" (Einsteiger), "normal" or "expert"
 // (Experte). A person sees the settings up to their level; the search finds
 // all of them. The rule for a new setting: give its section a `level` (none
@@ -18,7 +18,7 @@
 // normal most appearance, editor and workspace options; expert tokens,
 // webhooks, developer and advanced options, toolbar layout, anything
 // experimental. The panel marks the setting's row or card with the same
-// anchor (SettingRow anchor / SettingGroup id, modules/settings/ui/settings-ui.tsx),
+// anchor (SettingRow anchor / SettingGroup id, modules/settings-kit/ui/settings-ui.tsx),
 // which takes the level from here; rows without an entry take their card's,
 // else the section's (or say `level` themselves). Administration sections
 // (area "admin") have no level: admins see all of them.

@@ -551,7 +551,7 @@ export async function bootstrap(user: Identity, wid?: string) {
     // "Neuigkeiten nach Updates" (#223, modules/admin/user-update-notes.ts): the level
     // and, once after an update, the release notes to show.
     updateNotes: await userUpdateNotes(user),
-    // The settings level (#294, modules/settings/settings-level.ts).
+    // The settings level (#294, modules/settings-kit/settings-level.ts).
     settingsLevel: await userSettingsLevel(user.id),
     // The features the person switched off (#378, modules/feature-modules/feature-modules.ts).
     modules: await userFeatureModules(user.id, workspace.id),
@@ -1432,7 +1432,7 @@ async function runCommand(
         result = await setUserUpdateNotes(user, { level: b.level, seen: b.seen });
         break;
       // The settings level: Einsteiger, Normal or Experte (#294,
-      // modules/settings/settings-level.ts).
+      // modules/settings-kit/settings-level.ts).
       case "profile.settingsLevel":
         result = await setUserSettingsLevel(user, b.level);
         break;

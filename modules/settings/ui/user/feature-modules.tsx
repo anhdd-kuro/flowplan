@@ -16,7 +16,7 @@ import { resolveLevels } from "@/modules/feature-modules/feature-levels";
 import { saveFeatureModules, useFeatureModules } from "@/modules/feature-modules/feature-modules-client";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { FeatureCards, useFeatureCounts } from "@/modules/feature-modules/ui/feature-cards";
-import { SettingGroup, SettingRow } from "../settings-ui";
+import { SettingGroup, SettingRow } from "@/modules/settings-kit/ui/settings-ui";
 import { SaveState, useSaveState } from "@/modules/ui/ui/form-primitives";
 import { useUserSettings } from "../user-context";
 import { Sparkle } from "@phosphor-icons/react";

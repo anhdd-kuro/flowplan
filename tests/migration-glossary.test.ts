@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { MIGRATION_GLOSSARY, SHARED_HABITS } from "../modules/import-export/migration-glossary";
 import { MIGRATION_SOURCES } from "../modules/import-export/migration-sources";
-import { ONBOARDING_SOURCES } from "../modules/onboarding/getting-started-items";
+import { ONBOARDING_SOURCES } from "../modules/settings-kit/getting-started-items";
 import { templateCatalog } from "../modules/templates/template-catalog";
 import { STARTERS, GOAL_STARTERS } from "../modules/onboarding/onboarding-goals";
 

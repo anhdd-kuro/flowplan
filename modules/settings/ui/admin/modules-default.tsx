@@ -19,7 +19,7 @@ import { aiUsable } from "@/modules/ai/client";
 import { useUserSettings } from "../user-context";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { confirmDanger } from "@/modules/ui/ui/confirm-dialog";
-import { SettingGroup, SettingRow } from "../settings-ui";
+import { SettingGroup, SettingRow } from "@/modules/settings-kit/ui/settings-ui";
 import { SaveState, useSaveState } from "@/modules/ui/ui/form-primitives";
 import { useAdmin } from "../admin-context";
 import { FeatureCards, blockLabel, useFeatureCounts } from "@/modules/feature-modules/ui/feature-cards";

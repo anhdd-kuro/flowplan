@@ -3,7 +3,7 @@
 // workspace (table getting_started). Items tick from what the server sees
 // happen (gettingStartedAfterCommand, noteGettingStarted after an import)
 // or from the browser (the app, the search), and by hand. The list a person
-// sees: modules/onboarding/getting-started-items.ts.
+// sees: modules/settings-kit/getting-started-items.ts.
 import { z } from "zod";
 import { one, run } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
@@ -17,7 +17,7 @@ import {
   type ChecklistState,
   type OnboardingGoal,
   type OnboardingSource,
-} from "./getting-started-items";
+} from "@/modules/settings-kit/getting-started-items";
 import type { Field, Identity } from "@/modules/shared/types";
 
 type Row = { started_at: number; hidden_at: number | null; goal: string | null; source: string | null; done: string };

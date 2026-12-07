@@ -4,7 +4,7 @@
 // workspace gets, and whether the built-in welcome page stays.
 import { Warning } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
-import { SettingGroup } from "../settings-ui";
+import { SettingGroup } from "@/modules/settings-kit/ui/settings-ui";
 import { useAdminData } from "../admin-context";
 import { InstanceSelect, InstanceSwitch } from "./parts";
 

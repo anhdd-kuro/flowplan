@@ -49,7 +49,7 @@ import {
 } from "@phosphor-icons/react";
 import { LANGUAGES, LOCALES, docsLanguage, isLocale, type Locale } from "@/modules/i18n/i18n";
 import type { ThemeChoice } from "@/modules/appearance/theme";
-import { ONBOARDING_GOALS, type OnboardingGoal, type OnboardingSource } from "@/modules/onboarding/getting-started-items";
+import { ONBOARDING_GOALS, type OnboardingGoal, type OnboardingSource } from "@/modules/settings-kit/getting-started-items";
 import { STARTERS, starterCommand, startersFor, type StarterId } from "@/modules/onboarding/onboarding-goals";
 import { migrationSource } from "@/modules/import-export/migration-sources";
 import { clearLocale, setLocale, useLocale, useT } from "@/modules/i18n/ui/i18n";
@@ -61,7 +61,7 @@ import { AdminSetup } from "./onboarding-admin";
 import { OfflineOfferPanel, useOfflineOffer } from "@/modules/offline/ui/offline-offer";
 import { readOfferAnswer, saveOfferAnswer } from "@/modules/offline/offline-offer";
 import { importLimitOf, type ImportOutcome } from "@/modules/import-export/ui/import-client";
-import { suggestedLevel, type SettingsLevel } from "@/modules/settings/settings-level";
+import { suggestedLevel, type SettingsLevel } from "@/modules/settings-kit/settings-level";
 import { setOwnSettingsLevel } from "@/modules/settings/settings-level-client";
 import { SquaresFour } from "@phosphor-icons/react";
 import type { AiStatus } from "@/modules/shared/features";

@@ -51,7 +51,7 @@
       ]
     },
     {
-      "from": "modules/settings/ui/settings-ui.tsx",
+      "from": "modules/settings-kit/ui/settings-ui.tsx",
       "to": "modules/ui/ui/form-primitives.tsx",
       "names": [
         "CONTROL",

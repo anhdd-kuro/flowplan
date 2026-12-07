@@ -15,7 +15,7 @@ const { createWorkspace } = await import("../modules/workspaces/seed");
 const { command, bootstrap } = await import("../modules/api/api");
 const sound = { ...(await import("../modules/notifications/notification-sound")), ...(await import("../modules/notifications/notification-sound-client")) };
 const { commandActions } = await import("../modules/api/openapi");
-const { SETTINGS_SECTIONS } = await import("../modules/settings/settings-sections");
+const { SETTINGS_SECTIONS } = await import("../modules/settings-kit/settings-sections");
 const { wantedFor } = await import("../modules/ui/ui/use-workspace-signals");
 
 const NOW = Date.parse("2026-11-20T12:00:00Z");
@@ -158,7 +158,7 @@ test("the command is documented in the API", () => {
 });
 
 test("the setting can be found in the settings search, in the notifications section", async () => {
-  const { searchSettings } = await import("../modules/settings/settings-sections");
+  const { searchSettings } = await import("../modules/settings-kit/settings-sections");
   const section = SETTINGS_SECTIONS.find((s) => s.id === "notifications");
   const entry = section?.entries?.find((e) => e.anchor === "notification-sound");
   assert.ok(entry);

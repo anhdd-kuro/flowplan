@@ -11,7 +11,7 @@
 // be folded (its toggle is disabled) and search results never fold.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowsInLineVertical, ArrowsOutLineVertical, CaretDown, CaretRight, MagnifyingGlass, ShieldCheck, SquaresFour } from "@phosphor-icons/react";
-import { searchSettings, settingsHash, type GroupMeta, type Text } from "@/modules/settings/settings-sections";
+import { searchSettings, settingsHash, type GroupMeta, type Text } from "@/modules/settings-kit/settings-sections";
 import { NAV_GROUPS_STORAGE_KEY, allGroupsOpen, isGroupOpen, navGroupKey, parseNavGroups, serializeNavGroups, setAllGroups, setGroupOpen, type NavGroupState } from "@/modules/settings/settings-nav-groups";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Sparkline } from "@/modules/ui/ui/sparkline";

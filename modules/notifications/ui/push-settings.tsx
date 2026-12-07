@@ -7,7 +7,7 @@ import { useT } from "@/modules/i18n/ui/i18n";
 import { useEffect, useState } from "react";
 import { api } from "@/modules/ui/ui/ui";
 import { desktopApp, inDesktopApp, nativeApp, useInFlowplanApp } from "@/modules/mobile/native-app";
-import { SettingGroup, SettingRow } from "@/modules/settings/ui/settings-ui";
+import { SettingGroup, SettingRow } from "@/modules/settings-kit/ui/settings-ui";
 import { StatusBadge } from "@/modules/ui/ui/form-primitives";
 import PushTest, { type ThisBrowser } from "./push-test";
 export default function PushSettings({ group = false }: { group?: boolean }) {

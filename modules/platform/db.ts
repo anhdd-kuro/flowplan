@@ -1401,7 +1401,7 @@ function migrate(d: DatabaseSync) {
   // version ignores the column, so the schema number stays.
   if (!(d.prepare("PRAGMA table_info(users)").all() as { name: string }[]).some((c) => c.name === "start_screen"))
     d.exec("ALTER TABLE users ADD COLUMN start_screen TEXT");
-  // The settings level per person (#294, modules/settings/settings-level.ts):
+  // The settings level per person (#294, modules/settings-kit/settings-level.ts):
   // users.settings_level, NULL = the instance's default, or 'beginner',
   // 'normal', 'expert'. Accounts from before get 'expert' once
   // (modules/platform/data-steps.ts). An older version ignores the column, so the schema

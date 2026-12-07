@@ -6,7 +6,7 @@ import { Select } from "@/modules/ui/ui/select";
 import { useState } from "react";
 import type { Bootstrap } from "@/modules/shared/types";
 import { api, Modal } from "@/modules/ui/ui/ui";
-import { DangerZone, SettingRow } from "@/modules/settings/ui/settings-ui";
+import { DangerZone, SettingRow } from "@/modules/settings-kit/ui/settings-ui";
 export function WorkspaceLifecycle({
   boot,
   onExit,

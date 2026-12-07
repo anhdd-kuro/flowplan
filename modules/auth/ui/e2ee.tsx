@@ -8,7 +8,7 @@ import { useEffect, useMemo, useState } from "react";
 import { LockKey, LockKeyOpen, Printer, DownloadSimple, Warning } from "@phosphor-icons/react";
 import { Modal, download } from "@/modules/ui/ui/ui";
 import { useT } from "@/modules/i18n/ui/i18n";
-import { SettingGroup, SettingRow } from "@/modules/settings/ui/settings-ui";
+import { SettingGroup, SettingRow } from "@/modules/settings-kit/ui/settings-ui";
 import { CONTROL, StatusBadge } from "@/modules/ui/ui/form-primitives";
 import { Select } from "@/modules/ui/ui/select";
 import type { SaveStatus } from "@/modules/document-model/save-status";

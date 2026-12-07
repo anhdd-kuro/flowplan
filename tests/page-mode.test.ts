@@ -19,7 +19,7 @@ const mode = await import("../modules/document-model/page-mode");
 const readMode = await import("../modules/document-model/read-mode");
 const client = await import("../modules/document-model/page-mode-client");
 const { commandActions } = await import("../modules/api/openapi");
-const { SETTINGS_SECTIONS } = await import("../modules/settings/settings-sections");
+const { SETTINGS_SECTIONS } = await import("../modules/settings-kit/settings-sections");
 const { exportArchive, importArchive } = await import("../modules/import-export/archive");
 
 async function account(name: string) {

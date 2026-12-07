@@ -8,7 +8,7 @@
 // match: "same" – the same idea under this name; "similar" – close, with
 // a difference the note names; "none" – no counterpart (the note says what
 // to do instead, or what the import makes of it).
-import type { OnboardingSource } from "@/modules/onboarding/getting-started-items";
+import type { OnboardingSource } from "@/modules/settings-kit/getting-started-items";
 
 type Text = { de: string; en: string };
 export type GlossaryEntry = { theirs: string; ours: Text | null; match: "same" | "similar" | "none"; note?: Text };

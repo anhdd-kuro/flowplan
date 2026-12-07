@@ -9,7 +9,7 @@ import {
   SettingGroup,
   SettingRow,
   SwitchRow,
-} from "@/modules/settings/ui/settings-ui";
+} from "@/modules/settings-kit/ui/settings-ui";
 import {
   CONTROL,
   ResponsiveTable,

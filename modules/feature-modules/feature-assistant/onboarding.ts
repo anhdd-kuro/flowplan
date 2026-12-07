@@ -1,4 +1,4 @@
-import type { OnboardingGoal } from "@/modules/onboarding/getting-started-items";
+import type { OnboardingGoal } from "@/modules/settings-kit/getting-started-items";
 import { QUESTIONS, normaliseAnswers, type QuestionId } from "./questions";
 
 // Where the feature assistant (#838) shows in the introduction

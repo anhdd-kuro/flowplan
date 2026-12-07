@@ -19,7 +19,7 @@ import {
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";
 import { api } from "@/modules/ui/ui/ui";
 import { Select } from "@/modules/ui/ui/select";
-import { SettingGroup, SettingRow } from "@/modules/settings/ui/settings-ui";
+import { SettingGroup, SettingRow } from "@/modules/settings-kit/ui/settings-ui";
 import { StatusBadge, Switch } from "@/modules/ui/ui/form-primitives";
 
 type Note = { tone: "ok" | "error" | "info"; text: string } | null;
