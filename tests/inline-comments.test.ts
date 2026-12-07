@@ -59,7 +59,7 @@ async function fixture() {
     title: "Thread source",
   })).id;
   // The reader follows the page: new comments reach followers, not the
-  // whole workspace (modules/comments/comment-recipients.ts).
+  // whole workspace (modules/document-model/comment-recipients.ts).
   await act({ action: "page.follow", pageId, follow: true }, viewer);
   const html =
     "<p>Alpha Bravo Charlie</p><ul><li><p>Nested words</p></li></ul>";
@@ -1095,7 +1095,7 @@ test("thread.reanchor moves a thread to its moved passage, only for editors, the
   }
 });
 test("thread colours (#450): chosen at creation, changed by the author or editors, counted, kept in archives; old threads stay yellow", async () => {
-  const { commentColorOf, storedCommentColor } = await import("../modules/comments/comment-colors");
+  const { commentColorOf, storedCommentColor } = await import("../modules/document-model/comment-colors");
   assert.equal(storedCommentColor("blue"), "blue");
   assert.equal(storedCommentColor("yellow"), null, "the default is stored as NULL");
   assert.equal(storedCommentColor("#ff0000"), null);

@@ -19,8 +19,8 @@ import {
   type NoticeMemory,
 } from "../modules/admin/limits-summary";
 import { parseSettingsHash, findSection, SETTINGS_SECTIONS } from "../modules/settings/settings-sections";
-import type { AiStatus } from "../modules/ai/features";
-import type { QuotaStatus } from "../modules/ai/quota-shared";
+import type { AiStatus } from "../modules/shared/features";
+import type { QuotaStatus } from "../modules/shared/quota-shared";
 
 const de = (d: string) => d;
 const en = (_: string, e: string) => e;

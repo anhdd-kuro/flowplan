@@ -19,7 +19,7 @@
 //   page (a document, every --idle-db-share-th one the task database), each
 //   with the ETag of the last answer (If-None-Match), so most answers are a
 //   304. With --idle-mode push they do what the app does with the
-//   workspace's live signal (/api/live, modules/app-shell/ui/use-workspace-signals.ts):
+//   workspace's live signal (/api/live, modules/ui/ui/use-workspace-signals.ts):
 //   the stream open, the bootstrap or the page only when a signal names it,
 //   the bootstrap every 60 s as the safety net and the page every 30 s
 //   (it keeps the tab present on the page);
@@ -534,7 +534,7 @@ async function idleLoop(vu) {
   }
 }
 // The workspace's live signal of an idle tab: what a signal names is
-// fetched (counted as idle.signal.*), like modules/app-shell/ui/use-workspace-signals.ts.
+// fetched (counted as idle.signal.*), like modules/ui/ui/use-workspace-signals.ts.
 async function workspaceSignals(vu, pageId, bootPath, pagePath) {
   while (vu.alive) {
     const controller = new AbortController();

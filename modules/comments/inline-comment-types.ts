@@ -1,5 +1,5 @@
-import type { CommentNode } from "./comment-content";
-import type { CommentColor } from "./comment-colors";
+import type { CommentNode } from "@/modules/document-model/comment-content";
+import type { CommentColor } from "@/modules/document-model/comment-colors";
 import { z } from "zod";
 import { cursorSchema } from "@/modules/document-model/cursor-protocol";
 export const commentAnchorSchema = z
@@ -31,7 +31,7 @@ export type InlineThread = {
   author_id: string | null;
   anchor: CommentAnchor;
   resolved: number;
-  // The highlight colour (#450, modules/comments/comment-colors.ts): a palette name, or
+  // The highlight colour (#450, modules/document-model/comment-colors.ts): a palette name, or
   // null for the default yellow.
   color: CommentColor | null;
   version: number;

@@ -6,7 +6,7 @@
 //
 // They used to be polled – the move every minute, the maintenance every
 // five – by every open tab. Now the server says when they changed over the
-// workspace's live stream (part "maintenance", modules/app-shell/ui/workspace-live.ts),
+// workspace's live stream (part "maintenance", modules/ui/ui/workspace-live.ts),
 // and the banners ask again then and after the stream (re)connected
 // ("ready": something may have been missed). Polling stays as a slow
 // fallback while the stream is not live: every FALLBACK_POLL_MS, every
@@ -14,7 +14,7 @@
 // new address should reach open tabs soon. A hidden tab polls when it is
 // shown again. After a 401 (signed out) it stops until the stream is back.
 import { useEffect, useState } from "react";
-import { onInstanceNotices, noticesLive, type NoticeSignal } from "@/modules/app-shell/ui/workspace-live";
+import { onInstanceNotices, noticesLive, type NoticeSignal } from "@/modules/ui/ui/workspace-live";
 import type { MaintenanceNotice } from "@/modules/admin/admin-ops";
 import type { ReadOnlyState } from "@/modules/admin/instance-read-only";
 

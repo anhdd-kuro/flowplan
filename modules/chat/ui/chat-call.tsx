@@ -5,7 +5,7 @@
 // conversation rings everyone in it at once; a channel only shows the
 // notice, and its announcement may name people (@…), who are rung. Only
 // while the feature "calls" is on; the live signal's "calls" part says
-// when to ask again (modules/app-shell/ui/use-workspace-signals.ts).
+// when to ask again (modules/ui/ui/use-workspace-signals.ts).
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { PhoneCall, X } from "@phosphor-icons/react";
 import { moduleShownIn } from "@/modules/feature-modules/feature-modules";

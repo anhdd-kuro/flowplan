@@ -190,7 +190,7 @@ export const view = z
     listTitleWidth: z.number().int().min(LIST_TITLE_MIN).max(LIST_TITLE_MAX).optional(),
     calculations: calculationsSchema.optional(),
     recordOpen: z.enum(["center", "side", "full"]).optional(),
-    // "Seitenleiste" beside the view or over it (#392, modules/app-shell/side-panel.ts).
+    // "Seitenleiste" beside the view or over it (#392, modules/ui/side-panel.ts).
     sidePanel: z.enum(["beside", "over"]).optional(),
     // Table: "Zellen umbrechen" (#638) – cells show their whole content
     // (text wraps, chips wrap), each row as tall as its tallest cell; unset

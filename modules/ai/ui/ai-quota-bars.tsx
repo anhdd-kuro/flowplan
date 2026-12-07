@@ -3,7 +3,7 @@
 // resets (GET /api/ai/quota, modules/ai/ui/ai-quota.tsx). Shown under
 // Settings → Speicher & KI (modules/settings/ui/user/usage.tsx).
 import { useT } from "@/modules/i18n/ui/i18n";
-import { quotaShare, type QuotaPeriodState, type QuotaStatus } from "@/modules/ai/quota-shared";
+import { quotaShare, type QuotaPeriodState, type QuotaStatus } from "@/modules/shared/quota-shared";
 import { formatQuotaAmount, periodLabel, resetText } from "./ai-quota";
 
 export function QuotaBarList({ status: s, periods }: { status: QuotaStatus; periods: QuotaPeriodState[] }) {

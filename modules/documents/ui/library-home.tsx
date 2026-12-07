@@ -12,10 +12,10 @@ import { BookOpen, Books, CaretRight, MagnifyingGlass } from "@phosphor-icons/re
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";
 import { PageIcon } from "@/modules/ui/ui/ui";
 import { SpaceIcon } from "@/modules/workspaces/ui/space-appearance";
-import { relativeTime } from "@/modules/home/ui/format";
+import { relativeTime } from "@/modules/ui/ui/format";
 import { BookCard, SearchFailed, Snippet, WhoCanSee } from "./library-view";
 import { shownPageIcon } from "@/modules/document-model/page-link-icons";
-import { pageLocationHash } from "@/modules/document-model/page-location";
+import { pageLocationHash } from "@/modules/ui/page-location";
 import { bookNavigation, libraryHash, libraryShelves, readingNow, type LibraryShelf } from "@/modules/document-model/library";
 import type { Page, Space } from "@/modules/shared/types";
 

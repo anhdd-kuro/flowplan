@@ -15,7 +15,7 @@ import { GearSix } from "@phosphor-icons/react";
 import { LocaleProvider, useLocale, useT } from "@/modules/i18n/ui/i18n";
 import { api, PageIcon } from "@/modules/ui/ui/ui";
 import { Select } from "@/modules/ui/ui/select";
-import { relativeTime } from "@/modules/home/ui/format";
+import { relativeTime } from "@/modules/ui/ui/format";
 import { shownPageIcon } from "@/modules/document-model/page-link-icons";
 import { PAGE_LOCALE } from "@/modules/i18n/locale-tag";
 import { RECENT_LIMITS, recentAttribute, recentConfig, subPagesAttribute, subPagesConfig, tocLevel } from "@/modules/document-model/page-blocks";

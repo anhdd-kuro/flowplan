@@ -34,8 +34,8 @@ import {
   exportInlineComments,
   importInlineComments,
 } from "@/modules/comments/inline-comment-archive";
-import { richCommentSchema } from "@/modules/comments/comment-content";
-import { importedContent } from "@/modules/comments/comment-extras";
+import { richCommentSchema } from "@/modules/document-model/comment-content";
+import { importedContent } from "@/modules/document-model/comment-extras";
 import {
   appearanceSchema,
   coverSchema,

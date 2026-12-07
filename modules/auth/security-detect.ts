@@ -396,7 +396,7 @@ async function mergeEvidence(incidentId: string, add: ProbeEvidence) {
 }
 
 // What a browser tab asks for by itself, again and again, with its session
-// (#535): the live stream (modules/app-shell/ui/workspace-live.ts), the activity ping,
+// (#535): the live stream (modules/ui/ui/workspace-live.ts), the activity ping,
 // the maintenance notices, the timed refresh of the sidebar and the AI
 // quota. A tab whose session ended (signed out elsewhere, expired) gets a
 // 401 for each until it notices – that is no probing. Older tabs (before

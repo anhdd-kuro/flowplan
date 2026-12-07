@@ -11,7 +11,7 @@ import { Modal, api } from "@/modules/ui/ui/ui";
 import { AiProviderFooter } from "./ai-context";
 import { proposeAiActions, runAiActions, type ActionPreview, type ActionResult } from "@/modules/ai/client";
 import { serverMessage } from "@/modules/i18n/server-message";
-import { pageLocationHash } from "@/modules/document-model/page-location";
+import { pageLocationHash } from "@/modules/ui/page-location";
 import type { DatabaseNote } from "@/modules/ai/database-note";
 import { DatabaseNotes } from "./ai-database-notes";
 

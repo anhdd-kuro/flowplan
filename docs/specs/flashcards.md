@@ -1191,7 +1191,7 @@ geglaubt) → als die Person über `command()` schreiben (Versionen, Audit
 
 ### 9.2 Prompt-Design
 
-- Neues Feature in `modules/ai/features.ts:10`:
+- Neues Feature in `modules/shared/features.ts:10`:
   `{ id: "flashcards", label: ["Lernkarten erstellen", "Create flashcards"],
   description: ["Karten aus Seiten, PDFs und Auswahl vorschlagen – angelegt wird erst nach deiner Prüfung.", "Propose cards from pages, PDFs and selections – nothing is added before you review it."] }`.
   Damit greifen Admin-Schalter und persönliche Abschaltung automatisch.
@@ -1751,7 +1751,7 @@ weil sie erst mit Zuordnung sichtbar wird.
   entfernen“, Slash-Befehl „Lücke“. Markdown: Export `{{cN::…(::Hinweis)}}`,
   Import über eine `marked`-Erweiterung zurück zur Mark; `cleanHtml` lässt
   `data-cloze`/`data-cloze-hint` durch. Eine Werkzeugleisten-Schaltfläche
-  gibt es nicht (die Leiste ist frei belegbar, `modules/documents/toolbar-layout.ts` –
+  gibt es nicht (die Leiste ist frei belegbar, `modules/shared/toolbar-layout.ts` –
   später).
 - Die Darstellung baut der Server: Dokumentseiten werden für Karte N
   umgeschrieben (`clozeHtml`, danach erneut `cleanHtml`), Textseiten tragen
@@ -1947,7 +1947,7 @@ weil sie erst mit Zuordnung sichtbar wird.
 
 **KI (`modules/ai/flashcards.ts`, `modules/study/ui/ai-cards.tsx`)**
 
-- Neues Feature `flashcards` in `modules/ai/features.ts` – Admin-Schalter und
+- Neues Feature `flashcards` in `modules/shared/features.ts` – Admin-Schalter und
   persönliche Abschaltung greifen damit; ohne Feature geht weder Vorschlagen
   noch Hinzufügen. Kein eigener Modellname: es gilt der konfigurierte
   Anbieter (auch Ollama).
@@ -2363,7 +2363,7 @@ Navigationsgruppe „Lernkarten“ (Datenbanken hätte 9 Seiten gehabt).
   löschen“ neben „Durchblättern/Üben“, solange etwas gespeichert ist.
 - „In Flowplan lernen“: serverseitig `activeUser()` + `pageRole` – nur für
   angemeldete Mitglieder mit Leserecht, Link
-  `/#page=<id>&view=<viewId>&study=1` (#340, `modules/document-model/page-location.ts`:
+  `/#page=<id>&view=<viewId>&study=1` (#340, `modules/ui/page-location.ts`:
   `view` nur ohne `row`, `study` nur mit `view`). `DatabaseView` wählt die
   Ansicht, `DatabaseStudy` startet die Sitzung, sobald der Stapel geladen
   ist und Karten hat; danach steht nur noch `#page=<id>` in der Adresse

@@ -19,7 +19,7 @@ import { requireRow } from "@/modules/record-access/require-row";
 import { journalLocked } from "@/modules/page-locks/page-locks";
 import { notificationOn } from "@/modules/platform/notification-kinds";
 import { rememberTaskTarget } from "@/modules/notifications/notification-targets";
-import { mayHear } from "@/modules/comments/comment-recipients";
+import { mayHear } from "@/modules/document-model/comment-recipients";
 import type { Identity, Page, Row } from "@/modules/shared/types";
 import { filterAsync } from "@/modules/shared/each-async";
 import { leaderDuty } from "@/modules/platform/cluster/leader";

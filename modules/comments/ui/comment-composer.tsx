@@ -41,7 +41,7 @@ import {
   type CommentAttachment,
   type CommentLinkPreview,
   type CommentNode,
-} from "@/modules/comments/comment-content";
+} from "@/modules/document-model/comment-content";
 import { idempotencyHeaders } from "@/modules/platform/idempotency-key";
 import { CommentFiles, CommentPreviews } from "./comment-body";
 import { PageIcon } from "@/modules/ui/ui/ui";

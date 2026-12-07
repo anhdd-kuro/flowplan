@@ -3,7 +3,7 @@
 // custom layout, where each label sits on the sheet, how the code and the
 // text share a label, and the style sheet that prints it at exact sizes.
 // All lengths in millimetres. Client-safe and pure.
-import { pageLocationHash } from "@/modules/document-model/page-location";
+import { pageLocationHash } from "@/modules/ui/page-location";
 
 // The address of a page or a record, as "Copy link" gives it: the
 // instance's address (origin and path, never a hash) with the page's hash.

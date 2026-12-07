@@ -4,7 +4,7 @@ import { LANGUAGES } from "@/modules/i18n/i18n";
 import { kindsFor, notificationDefaults } from "@/modules/platform/notification-kinds";
 import type { Bootstrap } from "@/modules/shared/types";
 import type { ThemeChoice } from "@/modules/appearance/theme";
-import type { QuotaStatus } from "@/modules/ai/quota-shared";
+import type { QuotaStatus } from "@/modules/shared/quota-shared";
 import { aiSummary, storageSummary } from "@/modules/admin/limits-summary";
 import type { TileBar, TileSummary } from "../shell";
 

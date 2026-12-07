@@ -40,7 +40,7 @@ import { formatNumber } from "@/modules/database-model/field-format";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { serverMessage } from "@/modules/i18n/server-message";
 import { notificationLine } from "@/modules/notifications/notification-display";
-import { notificationUrl, parsePageLocation, type PageLocation } from "@/modules/document-model/page-location";
+import { notificationUrl, parsePageLocation, type PageLocation } from "@/modules/ui/page-location";
 import { shownPageIcon } from "@/modules/document-model/page-link-icons";
 import { dueLabel, dueState } from "@/modules/document-model/task-due";
 import { useCaptureTargets } from "@/modules/capture/ui/capture-target";
@@ -52,7 +52,7 @@ import type { ActivityFigure, MyActivity } from "@/modules/home/my-activity";
 import { taskTicked } from "@/modules/notifications/task-done-sound-client";
 import type { TimeTarget } from "@/modules/timetracking/time-targets";
 import { widgetIcon, widgetName } from "./meta";
-import { clockTime, dayHeading, greeting, hours, longDate, relativeTime } from "./format";
+import { clockTime, dayHeading, greeting, hours, longDate, relativeTime } from "@/modules/ui/ui/format";
 
 // ---- What the widgets get from the start page ----
 

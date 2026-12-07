@@ -8,8 +8,8 @@
 // (modules/ai/quota.ts) through the instance's provider; the instance's ceiling
 // only shows where it bites. No AI on the instance: no AI figure at all.
 import type { Bootstrap } from "@/modules/shared/types";
-import type { AiStatus } from "@/modules/ai/features";
-import { quotaShare, type QuotaPeriod, type QuotaPeriodState, type QuotaStatus } from "@/modules/ai/quota-shared";
+import type { AiStatus } from "@/modules/shared/features";
+import { quotaShare, type QuotaPeriod, type QuotaPeriodState, type QuotaStatus } from "@/modules/shared/quota-shared";
 import { storageSizeText } from "./limit-explain";
 
 export type T = (de: string, en: string) => string;

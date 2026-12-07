@@ -10,7 +10,7 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { ArrowsOut } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
-import { RECORD_DOCK_MEDIA } from "@/modules/app-shell/side-panel";
+import { RECORD_DOCK_MEDIA } from "@/modules/ui/side-panel";
 import { recordLinkOf } from "@/modules/publishing/public-nav";
 
 const SidePanel = lazy(() => import("@/modules/app-shell/ui/side-panel"));

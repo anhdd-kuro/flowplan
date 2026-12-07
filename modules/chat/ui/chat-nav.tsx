@@ -4,7 +4,7 @@
 // conversations (the latest first), each with its unread badge. A row opens
 // the conversation in the main area – or, like a page, with ⌘/Ctrl+Shift
 // or the middle button in the split view or a new tab. Folding is kept in
-// the account (modules/app-shell/sidebar-folds.ts, g:chat). Only shown while chat is on
+// the account (modules/ui/sidebar-folds.ts, g:chat). Only shown while chat is on
 // for the workspace and the person is a full member; loaded with it.
 import "@/modules/chat/ui/chat.css";
 import { useState } from "react";

@@ -1,5 +1,5 @@
 // Comment pins on whiteboards (#455): the same comment content as page and
-// text comments (#450, modules/comments/comment-content.ts) – formatting, people and
+// text comments (#450, modules/document-model/comment-content.ts) – formatting, people and
 // pages mentioned, links with previews, attachments – and a colour per pin.
 //
 // The pins stay in the board's Yjs document (live for everyone, undo,
@@ -16,7 +16,7 @@
 // - Attachments are uploads of the board (purpose=comment, served to
 //   whoever may read it). Deleting a pin or a message asks the server to
 //   move its files to the file trash when nothing else uses them
-//   (modules/comments/comment-extras.ts trashDroppedAttachments).
+//   (modules/document-model/comment-extras.ts trashDroppedAttachments).
 // - "@Name" notifies that person once, if they may read the board
 //   (POST …/comments {notify}), as page comments do.
 //
@@ -27,7 +27,7 @@
 // message left removes the pin. Guests of edit links write under one
 // identity per link, not per person, so they cannot edit or delete.
 //
-// The colour is a name of modules/comments/comment-colors.ts' palette (who may edit the
+// The colour is a name of modules/document-model/comment-colors.ts' palette (who may edit the
 // board may change it, as editors may for text comment threads); a pin
 // without one keeps the orange pins always had. Client-safe.
 import {
@@ -36,8 +36,8 @@ import {
   commentText,
   normalizeCommentContent,
   type CommentNode,
-} from "@/modules/comments/comment-content";
-import { COMMENT_COLORS, type CommentColor } from "@/modules/comments/comment-colors";
+} from "@/modules/document-model/comment-content";
+import { COMMENT_COLORS, type CommentColor } from "@/modules/document-model/comment-colors";
 import type { WhiteboardItem, WhiteboardMessage } from "./whiteboard-model";
 
 // The pin's colour: orange – the colour pins always had – unless another

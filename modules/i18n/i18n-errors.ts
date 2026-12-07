@@ -2536,7 +2536,7 @@ function taskFailureEnglish(message: string): string | null {
   return `Rule “${m[1]}”: task not created – ${reason ? m[2].replace(reason[0], reason[1]) : englishMessage(m[2])}`;
 }
 
-// " · 📎 2 Anhänge" after a comment's notification (modules/comments/comment-extras.ts).
+// " · 📎 2 Anhänge" after a comment's notification (modules/document-model/comment-extras.ts).
 const ATTACHMENT_NOTE = / · 📎 (\d+) (?:Anhang|Anhänge)$/;
 // Messages whose values carry numbers in German notation ("1.234,5 MB",
 // modules/admin/user-limits.ts, modules/admin/instance-ops.ts): they are written again in the

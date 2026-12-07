@@ -5,7 +5,7 @@ import { updateNotesLevelSchema } from "./update-notes-pref";
 import { settingsLevelSchema } from "@/modules/settings/settings-level";
 import { hiddenModulesOf } from "@/modules/feature-modules/feature-modules";
 import { hiddenModulesSchema } from "@/modules/feature-modules/feature-modules-schema";
-import { isDefaultToolbarLayout, parsedToolbarLayout, toolbarLayoutSchema, type ToolbarLayout } from "@/modules/documents/toolbar-layout";
+import { isDefaultToolbarLayout, parsedToolbarLayout, toolbarLayoutSchema, type ToolbarLayout } from "@/modules/shared/toolbar-layout";
 import { MAX_UPLOAD_MB } from "@/modules/files/upload-limit";
 
 // The instance's default formatting toolbar, as stored: read leniently
@@ -109,7 +109,7 @@ export const instanceSettingsSchema = z.object({
   // default; off, no link can be created or opened. FLOWPLAN_INVITE_LINKS=off
   // in the environment wins.
   inviteLinks: z.boolean().default(true),
-  // "Standard-Formatierungsleiste" (#292, modules/documents/toolbar-layout.ts): the
+  // "Standard-Formatierungsleiste" (#292, modules/shared/toolbar-layout.ts): the
   // formatting toolbar of everyone without a layout of their own (null =
   // the built-in one).
   toolbarLayoutDefault: z.unknown().transform(storedToolbarLayout),

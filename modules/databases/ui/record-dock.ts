@@ -1,10 +1,10 @@
 "use client";
 // Whether a record can dock beside its view right now (#392,
-// modules/app-shell/side-panel.ts): a window wide enough and the app's shell with the
+// modules/ui/side-panel.ts): a window wide enough and the app's shell with the
 // panel's place. Known at the first render (no flash of a record page
 // before the panel), kept up to date as the window changes.
 import { useSyncExternalStore } from "react";
-import { RECORD_DOCK_MEDIA } from "@/modules/app-shell/side-panel";
+import { RECORD_DOCK_MEDIA } from "@/modules/ui/side-panel";
 
 const subscribe = (listener: () => void) => {
   const media = matchMedia(RECORD_DOCK_MEDIA);

@@ -31,7 +31,7 @@ const { withContentLocale } = await import("../modules/platform/content-locale")
 const { forgetAiPerson } = await import("../modules/admin/metrics");
 const { startOllamaMock } = await import("./helpers/ai-mock");
 import type { Identity } from "../modules/shared/types";
-import type { QuotaRule } from "../modules/ai/quota-shared";
+import type { QuotaRule } from "../modules/shared/quota-shared";
 
 const ZONE = "Europe/Berlin";
 async function person(name: string, groups: string[] = []): Promise<Identity> {

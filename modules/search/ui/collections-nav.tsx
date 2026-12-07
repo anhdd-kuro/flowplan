@@ -2,7 +2,7 @@
 // "Sammlungen" in the sidebar (#86): the person's own collections (in their
 // order: drag them, or "Nach oben"/"Nach unten" in the menu) and, below
 // "Geteilt", those others shared with the workspace. Folding is remembered
-// in the account (#97, modules/app-shell/sidebar-folds.ts: g:collections).
+// in the account (#97, modules/ui/sidebar-folds.ts: g:collections).
 import { useState } from "react";
 import * as Dropdown from "@radix-ui/react-dropdown-menu";
 import { ArrowDown, ArrowUp, CaretRight, Copy, DotsThree, FunnelSimple, PencilSimple, Plus, ShareNetwork, Trash } from "@phosphor-icons/react";

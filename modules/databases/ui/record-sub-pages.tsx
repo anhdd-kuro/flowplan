@@ -5,7 +5,7 @@
 // zone for pages dragged from the sidebar.
 import { useState } from "react";
 import { ArrowUpRight, Plus } from "@phosphor-icons/react";
-import { pageLocationHash } from "@/modules/document-model/page-location";
+import { pageLocationHash } from "@/modules/ui/page-location";
 import { shownPageIcon } from "@/modules/document-model/page-link-icons";
 import type { RecordSubPagesPlace } from "@/modules/database-model/record-layout";
 import type { Page } from "@/modules/shared/types";

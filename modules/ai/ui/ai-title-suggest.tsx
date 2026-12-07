@@ -10,7 +10,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowClockwise, Check, Sparkle, X } from "@phosphor-icons/react";
 import { suggestTitlesAi } from "@/modules/ai/client";
 import { DeviceAiError, deviceErrorText, runOnDevice, runRouted, type AiRoute } from "@/modules/ai/device";
-import { cleanTitle, parseTitles, TITLE_LIMITS } from "@/modules/ai/title-shared";
+import { cleanTitle, parseTitles, TITLE_LIMITS } from "@/modules/shared/title-shared";
 import { flushOpenDocuments } from "@/modules/document-model/document-flush";
 import { textLocale } from "@/modules/i18n/i18n";
 import { AiProviderFooter, DeviceAiChip } from "./ai-context";

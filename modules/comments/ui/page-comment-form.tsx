@@ -11,7 +11,7 @@ import { useState } from "react";
 import { CommentComposer } from "./comment-composer";
 import { useT } from "@/modules/i18n/ui/i18n";
 import type { Dropped } from "@/modules/files/dropped-files";
-import { commentReady, plainCommentContent, type CommentNode } from "@/modules/comments/comment-content";
+import { commentReady, plainCommentContent, type CommentNode } from "@/modules/document-model/comment-content";
 import { draftKey, draftSent, keyed } from "@/modules/platform/idempotency-key";
 
 export default function PageCommentForm({

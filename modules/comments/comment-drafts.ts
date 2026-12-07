@@ -1,5 +1,5 @@
 "use client";
-import { commentReady, richCommentSchema, type CommentNode } from "./comment-content";
+import { commentReady, richCommentSchema, type CommentNode } from "@/modules/document-model/comment-content";
 import { z } from "zod";
 const schema = z.object({
   time: z.number(),

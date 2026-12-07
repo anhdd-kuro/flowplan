@@ -10,7 +10,7 @@
 // Loaded with the first popover; the state stays in
 // modules/comments/ui/inline-comments.tsx.
 //
-// Placement: modules/comments/comment-popover-layout.ts, from the passage's highlight
+// Placement: modules/document-model/comment-popover-layout.ts, from the passage's highlight
 // (data-comment-thread, modules/comments/inline-comment-plugin.ts). The popover is
 // position: fixed and placed with --popover-left/--popover-top (CSSOM, no
 // style attributes), again on scrolling, resizing and every change of the
@@ -20,7 +20,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { Editor } from "@tiptap/core";
 import { X } from "@phosphor-icons/react";
-import { COMMENT_SHEET_MAX_WIDTH, placeCommentPopover, placeFixed, unionBox, visibleViewport } from "@/modules/comments/comment-popover-layout";
+import { COMMENT_SHEET_MAX_WIDTH, placeCommentPopover, placeFixed, unionBox, visibleViewport } from "@/modules/document-model/comment-popover-layout";
 import { addBackCloser } from "@/modules/mobile/app-back";
 import { prefersReducedMotion } from "@/modules/ui/motion";
 import { SHEET_HANDLE, useSheetDrag } from "@/modules/ui/ui/sheet-drag";

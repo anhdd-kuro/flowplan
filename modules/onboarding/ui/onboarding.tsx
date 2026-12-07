@@ -64,7 +64,7 @@ import { importLimitOf, type ImportOutcome } from "@/modules/import-export/ui/im
 import { suggestedLevel, type SettingsLevel } from "@/modules/settings/settings-level";
 import { setOwnSettingsLevel } from "@/modules/settings/settings-level-client";
 import { SquaresFour } from "@phosphor-icons/react";
-import type { AiStatus } from "@/modules/ai/features";
+import type { AiStatus } from "@/modules/shared/features";
 import { aiUsable } from "@/modules/ai/client";
 import { assistantSteps, seedAnswers } from "@/modules/feature-modules/feature-assistant";
 import { useFeatureModules } from "@/modules/feature-modules/feature-modules-client";

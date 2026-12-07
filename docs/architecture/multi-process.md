@@ -175,7 +175,7 @@ N× PostgreSQL pools per pod (documented).
   per process in flight – not N × the limit (test: 15 tries, 5 allowed).
 - **Sign-in brute-force counters** are rows (`login_failures`, reserved in a
   transaction) – shared already.
-- **AI parallel answers** (modules/ai/concurrency.ts): slots in the supervisor,
+- **AI parallel answers** (modules/platform/concurrency.ts): slots in the supervisor,
   with the same expiry and renewal as in Redis; the slots of a process that
   ends go back at once.
 - **Page presence** (modules/document-model/page-presence.ts, in memory since wave 1): what a

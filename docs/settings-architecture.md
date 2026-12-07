@@ -59,7 +59,7 @@ and phones), `pnpm run quality` (axe, overflow and JS budget of `#settings`,
 - `modules/app-shell/ui/workspace-app.tsx` only decides the screen (`settings`) via
   `parseSettingsHash`; everything after the first `/` belongs to the screen.
 - Server-made links (notifications, alerts, e-mails) use the new addresses;
-  stored ones with `#admin/…` keep working (`modules/document-model/page-location.ts` accepts
+  stored ones with `#admin/…` keep working (`modules/ui/page-location.ts` accepts
   both).
 
 ## The registry

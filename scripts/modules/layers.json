@@ -4,20 +4,20 @@
     {
       "name": "base",
       "modules": {
-        "shared": "types and pure helpers with no side effects; everything may use them",
+        "shared": "types and pure helpers with no side effects, among them what browser and server share of the AI features (features, quota-shared, title-shared, flashcards-shared) and the editor toolbar layout schema (toolbar-layout); imports only i18n at run time; everything may use them",
         "i18n": "translation catalogues and t(); ui and every module render translated text"
       }
     },
     {
       "name": "platform",
       "modules": {
-        "platform": "database, HTTP plumbing, workers, cluster; knows no feature"
+        "platform": "database, HTTP plumbing, workers, cluster (with the slots counted across processes and instances, concurrency.ts); knows no feature"
       }
     },
     {
       "name": "ui",
       "modules": {
-        "ui": "design-system components and the client-safe page image types they show (page-appearance, cover-credit); may translate (i18n) and call platform helpers, never a feature"
+        "ui": "design-system components and the client-safe code they and the frame share: page image types with their validation schemas and helpers (page-appearance, cover-credit with its attribution helpers), keymap, heading folds, the client prefs and their browser stores (motion, done-strike, sidebar tools, start screen, sidebar folds, side-panel widths in localStorage), the workspace live signal in the browser (ui/workspace-live.ts: EventSource and the tabs relay; ui/use-workspace-signals.ts), page locations (the in-app page hash, notification and return links: page-location.ts) and greeting, date and time formatting (ui/format.ts); may import shared, i18n and platform, never a feature"
       }
     },
     {
@@ -42,7 +42,7 @@
     {
       "name": "document-model",
       "modules": {
-        "document-model": "the editor's document schema (every node and mark, including the blocks other features contribute: tasks, draw.io, meetings, study, metrics, plugins, function plots, drawings, workflow buttons) the Yjs ↔ HTML conversion (document-server.ts) and a record's stored document (row-document.ts: ensureRowDocument, snapshotRow, rowDocumentData, syncRowDocument, restoreRow, replaceRowDocument, rowDocumentRevision) with what it needs: document-size, document-revision, document-lineage, document-authors + authorship, document-rewrite + page-chip-upgrade, and shared-live (the share-link projections, whose applyHtml the lineage uses), and the document's live channel (document-live.ts: documentChanged, watchDocument, with cursor-protocol.ts), and the page helpers features share (page path, mode, width, icon and external-link prefs, covers, archive, presence, text links and backlinks, link targets, embeds, oEmbed, library, save status, text diff); every feature that reads or writes document content asks it. Imports only lower layers (i18n, shared, ui, platform, auth/e2ee-server, files/image-view, notifications/webhooks + notification-fields, workspaces/permissions + workspace-live, page-locks, record-access/require-row + row-access); i18n, shared, ui, platform, auth, files, notifications and workspaces calling it are upward edges",
+        "document-model": "the editor's document schema (every node and mark, including the blocks other features contribute: tasks, draw.io, meetings, study, metrics, plugins, function plots, drawings, workflow buttons) the Yjs ↔ HTML conversion (document-server.ts) and a record's stored document (row-document.ts: ensureRowDocument, snapshotRow, rowDocumentData, syncRowDocument, restoreRow, replaceRowDocument, rowDocumentRevision) with what it needs: document-size, document-revision, document-lineage, document-authors + authorship, document-rewrite + page-chip-upgrade, and shared-live (the share-link projections, whose applyHtml the lineage uses), and the document's live channel (document-live.ts: documentChanged, watchDocument, with cursor-protocol.ts), and the page helpers features share (page path, mode, width, icon and external-link prefs, covers, archive, presence, text links and backlinks, link targets, embeds, oEmbed, library, save status, text diff), and a comment's stored content and what reads it on the server (comment-content, comment-extras, comment-recipients, with comment-colors, comment-popover-layout, emoji-presentation); every feature that reads or writes document content asks it. Imports only lower layers (i18n, shared, ui, platform, auth/e2ee-server, files/image-view + file-usage, feature-modules/user-feature-modules, notifications/webhooks + notification-fields, workspaces/permissions + workspace-live, page-locks, record-access/require-row + row-access + field-access); i18n, shared, ui, platform, auth, files, notifications and workspaces calling it are upward edges",
         "database-model": "the model of a database (schema and settings types, filters, rollups, field formats and defaults, the data shapes of calendar, timeline, gallery, chart and feed views, relations and ticket ids); no React. Pure except four files that read and write the database: related-data, relation-sync, repeat-records, ticket-refs. Imports only lower layers and document-model; the database screens in databases import it"
       }
     },

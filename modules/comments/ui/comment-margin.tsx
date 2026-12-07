@@ -22,7 +22,7 @@ import { CaretUp } from "@phosphor-icons/react";
 import type { InlineThread } from "@/modules/comments/inline-comment-types";
 import { layoutMarginCards, marginExtent, type MarginItem } from "@/modules/comments/comment-margin-layout";
 import { prefersReducedMotion } from "@/modules/ui/motion";
-import { commentColorOf } from "@/modules/comments/comment-colors";
+import { commentColorOf } from "@/modules/document-model/comment-colors";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Avatar } from "@/modules/ui/ui/ui";
 

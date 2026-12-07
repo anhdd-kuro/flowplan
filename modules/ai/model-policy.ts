@@ -52,7 +52,7 @@ import { all, one } from "@/modules/platform/db";
 import { costOf } from "./ai-statistics";
 import { instanceAiSettings, userAiSettings, type AiPrice } from "./settings";
 import { hasLimit, instanceModelOptions, personalLimits, quotaPerson, quotaRules, quotaSettings, type QuotaPerson } from "./quota";
-import { MODEL_RULE_SCOPES, type ModelPolicy, type ModelRule, type ModelTier, type QuotaRole } from "./quota-shared";
+import { MODEL_RULE_SCOPES, type ModelPolicy, type ModelRule, type ModelTier, type QuotaRole } from "@/modules/shared/quota-shared";
 import type { Identity } from "@/modules/shared/types";
 
 // A model name as providers spell them (also Ollama's "name:tag" and

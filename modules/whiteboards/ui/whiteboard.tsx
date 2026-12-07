@@ -212,7 +212,7 @@ import { remapLink } from "@/modules/whiteboards/whiteboard-diagram-model";
 import { useBoardExtras } from "./board-extras";
 import { useBoardMention } from "./board-mention";
 import { BoardCommentHover, BoardCommentPopover, useCommentFileCleanup } from "./board-comment";
-import type { CommentNode } from "@/modules/comments/comment-content";
+import type { CommentNode } from "@/modules/document-model/comment-content";
 import { editedBoardMessage, mayChangeBoardMessage, withoutBoardMessage } from "@/modules/whiteboards/whiteboard-comments";
 import { presentationSlides } from "@/modules/whiteboards/whiteboard-frames";
 // Workshop facilitation: private mode, planning poker, timer music, gathering.

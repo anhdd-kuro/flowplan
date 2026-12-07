@@ -1,5 +1,5 @@
 "use client";
-// The icons of the formatting toolbar's buttons (#292, modules/documents/toolbar-layout.ts)
+// The icons of the formatting toolbar's buttons (#292, modules/shared/toolbar-layout.ts)
 // for the preview in the settings (modules/settings/ui/user/
 // toolbar-layout-editor.tsx): the same icons the toolbar in
 // modules/documents/ui/editor.tsx shows, and for the blocks those of their "/" menu
@@ -61,7 +61,7 @@ import {
   TreeView,
   UsersThree,
 } from "@phosphor-icons/react";
-import type { ToolbarBlock, ToolbarButton } from "@/modules/documents/toolbar-layout";
+import type { ToolbarBlock, ToolbarButton } from "@/modules/shared/toolbar-layout";
 
 // Buttons with a single icon; the text style, list, alignment, colour,
 // media width and image tools render as they do in the toolbar.

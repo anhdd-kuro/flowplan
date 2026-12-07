@@ -15,7 +15,7 @@ import { embedFromUrl, embedProvider } from "@/modules/document-model/embed-prov
 import { safeHref } from "./whiteboard-links";
 import { itemTags } from "./whiteboard-tags";
 import { groupPath } from "./whiteboard-groups";
-import { COMMENT_COLORS } from "@/modules/comments/comment-colors";
+import { COMMENT_COLORS } from "@/modules/document-model/comment-colors";
 import type { WhiteboardItem } from "./whiteboard-model";
 import { MAX_TABLE_COLS, MAX_TABLE_LINKS, MAX_TABLE_ROWS, TABLE_FILL } from "./whiteboard-tables";
 
@@ -93,7 +93,7 @@ export const boardExtrasSchema = z.object({
   // PDFs (#455): the pages shown, annotations hidden.
   pages: z.array(z.number().int().min(1).max(100000)).min(1).max(2000).optional(),
   hideInk: z.boolean().optional(),
-  // Comment pins (#455): a palette name of modules/comments/comment-colors.ts.
+  // Comment pins (#455): a palette name of modules/document-model/comment-colors.ts.
   commentColor: z.enum(COMMENT_COLORS).optional(),
   // Link cards and tables (#455, modules/whiteboards/whiteboard-tables.ts).
   preview: linkPreviewSchema.optional(),

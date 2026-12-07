@@ -100,7 +100,7 @@ test("comments enqueue encrypted web push once, omit private content and recheck
   const page = (await bootstrap(owner.user, wid)).pages[0];
   const sub = subscription();
   await subscribePush(recipient.user, recipient.token, sub);
-  // Comments reach the page's followers (modules/comments/comment-recipients.ts).
+  // Comments reach the page's followers (modules/document-model/comment-recipients.ts).
   await command(recipient.user, { action: "page.follow", pageId: page.id, follow: true });
   await command(owner.user, {
     action: "comment.create",

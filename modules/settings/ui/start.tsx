@@ -48,7 +48,7 @@ import { useFeatureModules } from "@/modules/feature-modules/feature-modules-cli
 import { LANGUAGES } from "@/modules/i18n/i18n";
 import { aiSummary, storageSummary } from "@/modules/admin/limits-summary";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
-import type { QuotaStatus } from "@/modules/ai/quota-shared";
+import type { QuotaStatus } from "@/modules/shared/quota-shared";
 import { searchSettings, settingsHash, type SettingsSearchResult, type Text } from "@/modules/settings/settings-sections";
 import { sectionVisible, withinLevel, type SettingsLevel } from "@/modules/settings/settings-level";
 import type { ThemeChoice } from "@/modules/appearance/theme";

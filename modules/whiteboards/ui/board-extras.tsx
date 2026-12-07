@@ -55,7 +55,7 @@ import { boardTags, hasTag } from "@/modules/whiteboards/whiteboard-tags";
 import { elementLink, linkTarget } from "@/modules/whiteboards/whiteboard-links";
 import { continueList, insertLink, toggleList, toggleMark, type Edit } from "@/modules/whiteboards/whiteboard-richtext";
 import { boardEmbed, cleanCrop, type PlayerEmbed } from "@/modules/whiteboards/whiteboard-embeds";
-import { parsePageLocation } from "@/modules/document-model/page-location";
+import { parsePageLocation } from "@/modules/ui/page-location";
 import type { Draft } from "@/modules/whiteboards/whiteboard-template-gallery";
 import { shortcutLetter } from "@/modules/ui/keymap";
 import type { FrameFolding } from "./frame-collapse";

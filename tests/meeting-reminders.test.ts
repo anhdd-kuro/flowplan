@@ -17,7 +17,7 @@ const { identityFromToken } = await import("../modules/auth/auth");
 const { htmlState } = await import("../modules/document-model/document-server");
 const { meetingHtml } = await import("../modules/document-model/meeting-schema");
 const reminders = await import("../modules/meetings/meeting-reminders");
-const { notificationUrl } = await import("../modules/document-model/page-location");
+const { notificationUrl } = await import("../modules/ui/page-location");
 const { meetingStatusOrNew } = await import("../modules/meetings/meetings");
 import type { Identity } from "../modules/shared/types";
 

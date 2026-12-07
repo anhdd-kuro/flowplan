@@ -43,7 +43,7 @@ export async function userFeatureModules(userId: string, workspaceId?: string): 
 // Whether a feature is hidden for this person: their own choice, without one
 // the instance's default, or switched off for the instance. Comments (#794)
 // are the one feature this changes anything on the server for: who hides
-// them is told nothing about comments (modules/comments/comment-recipients.ts).
+// them is told nothing about comments (modules/document-model/comment-recipients.ts).
 export async function hidesModule(userId: string, module: FeatureModule): Promise<boolean> {
   const stored = (await one<{ modules: string | null }>("SELECT modules FROM users WHERE id=?", userId))?.modules;
   const { standard, off } = await instanceState();

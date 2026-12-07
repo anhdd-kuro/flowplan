@@ -1362,7 +1362,7 @@ function migrate(d: DatabaseSync) {
   // older version ignores the column, so the schema number stays.
   if (!(d.prepare("PRAGMA table_info(users)").all() as { name: string }[]).some((c) => c.name === "formatting_toolbar"))
     d.exec("ALTER TABLE users ADD COLUMN formatting_toolbar TEXT");
-  // "Formatierungsleiste anpassen" per person (#292, modules/documents/toolbar-layout.ts):
+  // "Formatierungsleiste anpassen" per person (#292, modules/shared/toolbar-layout.ts):
   // users.toolbar_layout, NULL = the default, or the layout as JSON. An
   // older version ignores the column, so the schema number stays.
   if (!(d.prepare("PRAGMA table_info(users)").all() as { name: string }[]).some((c) => c.name === "toolbar_layout"))
@@ -1396,7 +1396,7 @@ function migrate(d: DatabaseSync) {
   // older version ignores the column – so the schema number stays.
   if (!(d.prepare("PRAGMA table_info(users)").all() as { name: string }[]).some((c) => c.name === "notification_sound"))
     d.exec("ALTER TABLE users ADD COLUMN notification_sound TEXT");
-  // "Beim Öffnen auf dem Handy" per person (modules/app-shell/start-screen.ts):
+  // "Beim Öffnen auf dem Handy" per person (modules/ui/start-screen.ts):
   // users.start_screen, NULL = the default ('home') or 'capture'. An older
   // version ignores the column, so the schema number stays.
   if (!(d.prepare("PRAGMA table_info(users)").all() as { name: string }[]).some((c) => c.name === "start_screen"))
@@ -1672,7 +1672,7 @@ function migrate(d: DatabaseSync) {
   // Schema 124 – the highlight colour of a text comment thread (#450).
   migrateInlineThreadColor(d);
   // Schema 125 – formatted page and record comments with attachments,
-  // page mentions and link previews (#450, modules/comments/comment-extras.ts).
+  // page mentions and link previews (#450, modules/document-model/comment-extras.ts).
   migrateCommentRichBody(d);
   // Schema 126 – page and record comments edited (#450): their version and
   // when they were last edited.
@@ -1719,7 +1719,7 @@ function migrate(d: DatabaseSync) {
   // signature beyond the 14 days of the error details (modules/admin/error-digest.ts).
   migrateErrorDigest(d);
   // Schema 142 – "Symbole unten in der Seitenleiste" per person (#589,
-  // modules/app-shell/sidebar-tools-pref.ts).
+  // modules/ui/sidebar-tools-pref.ts).
   migrateSidebarToolsPref(d);
   // Schema 143 – reports of content on public pages ("Inhalt melden",
   // modules/publishing/content-reports.ts).
@@ -2502,7 +2502,7 @@ function migrateContentReports(d: DatabaseSync) {
     CREATE INDEX IF NOT EXISTS content_reports_page ON content_reports(page_id,created_at);
     CREATE INDEX IF NOT EXISTS content_reports_created ON content_reports(created_at);`);
 }
-// Schema 142 – users.sidebar_tools (#589, modules/app-shell/sidebar-tools-pref.ts): the
+// Schema 142 – users.sidebar_tools (#589, modules/ui/sidebar-tools-pref.ts): the
 // symbols of the sidebar's bottom row this person hid, as JSON (NULL:
 // every symbol shown). An older version would show every symbol, hence
 // the number.
@@ -2640,7 +2640,7 @@ function migrateTemplateDrafts(d: DatabaseSync) {
       WHEN NEW.template_draft IS NOT OLD.template_draft OR (NEW.template_draft IS NOT NULL AND NEW.created_by IS NOT OLD.created_by) BEGIN ${roles} END;`);
 }
 // Schema 124 – the highlight colour of a text comment thread (#450,
-// modules/comments/comment-colors.ts): inline_threads.color holds a palette name of the
+// modules/document-model/comment-colors.ts): inline_threads.color holds a palette name of the
 // text background colours ("blue", "green", …); NULL is the default yellow,
 // so every older thread stays as it was. An older version would show every
 // thread yellow and drop the colour on its next write, hence the number.
@@ -2731,7 +2731,7 @@ function migrateCommentEdits(d: DatabaseSync) {
   if (!columns.includes("edited_at")) d.exec("ALTER TABLE comments ADD COLUMN edited_at TEXT");
 }
 // Schema 125 – page and record comments like text comments (#450):
-// comments.rich_body holds the formatted comment (modules/comments/comment-content.ts)
+// comments.rich_body holds the formatted comment (modules/document-model/comment-content.ts)
 // with its attachments, page mentions and link previews, as
 // inline_messages.rich_body does; `body` stays its plain text (search,
 // exports, older versions). NULL for every comment written before. An

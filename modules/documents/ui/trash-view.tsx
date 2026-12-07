@@ -9,7 +9,7 @@ import type { Locale } from "@/modules/i18n/i18n";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { api, Modal, PageIcon } from "@/modules/ui/ui/ui";
 import { SpaceIcon } from "@/modules/workspaces/ui/space-appearance";
-import { relativeTime } from "@/modules/home/ui/format";
+import { relativeTime } from "@/modules/ui/ui/format";
 
 type Act = (b: Record<string, unknown>) => Promise<unknown>;
 type RowEntry = { id: string; title: string; pageId: string; pageTitle: string; deletedAt: string };

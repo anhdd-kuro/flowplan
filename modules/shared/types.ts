@@ -1,4 +1,4 @@
-import type { CommentNode } from "@/modules/comments/comment-content";
+import type { CommentNode } from "@/modules/document-model/comment-content";
 import type { Locale } from "@/modules/i18n/i18n";
 export type Role = "owner" | "editor" | "viewer";
 export type PageKind = "document" | "database" | "whiteboard" | "journal" | "dashboard" | "notebook" | "workflow";
@@ -339,7 +339,7 @@ export type View = {
   // (recordLayout.open).
   recordOpen?: import("@/modules/database-model/record-layout").RecordOpenMode;
   // Where "Seitenleiste" opens: beside the view (it narrows) or over it (#392).
-  sidePanel?: import("@/modules/app-shell/side-panel").SidePanelPlace;
+  sidePanel?: import("@/modules/ui/side-panel").SidePanelPlace;
   // Table: cells wrap to show their whole content (#638); unset is one line.
   wrapCells?: boolean;
   // Table, list, board, gallery: the time property started and stopped
@@ -364,7 +364,7 @@ export type Comment = {
   author_id: string;
   name: string;
   body: string;
-  // The formatted comment (#450, modules/comments/comment-content.ts): attachments, page
+  // The formatted comment (#450, modules/document-model/comment-content.ts): attachments, page
   // mentions and link previews; null for plain comments and guests'.
   content?: CommentNode | null;
   resolved: number;
@@ -406,9 +406,9 @@ export type Bootstrap = {
   // "Textgröße" (#857, modules/appearance/text-size-pref.ts): the size of the text of
   // pages, records and comments for this person.
   textSize?: import("@/modules/appearance/text-size-pref").TextSize;
-  // "Symbole unten in der Seitenleiste" (#589, modules/app-shell/sidebar-tools-pref.ts):
+  // "Symbole unten in der Seitenleiste" (#589, modules/ui/sidebar-tools-pref.ts):
   // the symbols this person hid from the sidebar's bottom row.
-  hiddenSidebarTools?: import("@/modules/app-shell/sidebar-tools-pref").SidebarToolId[];
+  hiddenSidebarTools?: import("@/modules/ui/sidebar-tools-pref").SidebarToolId[];
   // The workspace's automatic link rules (#202, modules/editor-kit/auto-link.ts).
   linkRules?: import("@/modules/editor-kit/auto-link").AutoLinkRule[];
   // "Menü bei Textauswahl" (#200, modules/documents/text-menu-pref.ts).
@@ -425,11 +425,11 @@ export type Bootstrap = {
   quoteShortcut?: import("@/modules/documents/quote-shortcut-pref").QuoteShortcutPref;
   // "Formatierungsleiste" (#235, modules/documents/toolbar-pref.ts).
   formattingToolbar?: import("@/modules/documents/toolbar-pref").FormattingToolbarPref;
-  // "Formatierungsleiste anpassen" (#292, modules/documents/toolbar-layout.ts).
-  toolbarLayout?: import("@/modules/documents/toolbar-layout").ToolbarLayout;
+  // "Formatierungsleiste anpassen" (#292, modules/shared/toolbar-layout.ts).
+  toolbarLayout?: import("@/modules/shared/toolbar-layout").ToolbarLayout;
   // What applies without a layout of one's own: the instance's default or
   // the built-in one; and whether the person has their own.
-  toolbarLayoutDefault?: import("@/modules/documents/toolbar-layout").ToolbarLayout;
+  toolbarLayoutDefault?: import("@/modules/shared/toolbar-layout").ToolbarLayout;
   toolbarLayoutCustom?: boolean;
   // The settings level (#294, modules/settings/settings-level.ts).
   settingsLevel?: import("@/modules/settings/settings-level").SettingsLevelBoot;
@@ -453,8 +453,8 @@ export type Bootstrap = {
   notificationSound?: import("@/modules/notifications/notification-sound").NotificationSound;
   // "Ton beim Abhaken von Aufgaben" (#960, modules/notifications/task-done-sound.ts).
   taskDoneSound?: boolean;
-  // "Beim Öffnen auf dem Handy" (modules/app-shell/start-screen.ts).
-  startScreen?: import("@/modules/app-shell/start-screen").StartScreen;
+  // "Beim Öffnen auf dem Handy" (modules/ui/start-screen.ts).
+  startScreen?: import("@/modules/ui/start-screen").StartScreen;
   // "Neuigkeiten nach Updates" (#223, modules/admin/user-update-notes.ts).
   updateNotes?: import("@/modules/admin/update-notes-pref").UpdateNotesBoot;
   // The workspace as a library and the sidebar's places it hides (#564,
@@ -503,7 +503,7 @@ export type Bootstrap = {
   weeklyDigest?: import("@/modules/notifications/weekly-digest").WeeklyDigestPrefs;
   // Own keyboard shortcuts, only those that differ from the defaults.
   shortcuts?: import("@/modules/ui/keymap").KeymapOverrides;
-  // Folded and unfolded in the sidebar (#97, modules/app-shell/sidebar-folds.ts); null: nothing yet.
+  // Folded and unfolded in the sidebar (#97, modules/ui/sidebar-folds.ts); null: nothing yet.
   sidebar?: { keys: string[]; updatedAt: number } | null;
   // The start page: layout, where it comes from, what "Reset" leads to.
   home?: import("@/modules/home/home-layout").HomeState;
@@ -568,8 +568,8 @@ export type Bootstrap = {
     feedback?: import("@/modules/app-shell/feedback").FeedbackView;
   };
   members: (User & { role: Role; guest?: number })[];
-  // AI features, provider and pages closed to the AI (modules/ai/features.ts).
-  ai?: import("@/modules/ai/features").AiStatus;
+  // AI features, provider and pages closed to the AI (modules/shared/features.ts).
+  ai?: import("@/modules/shared/features").AiStatus;
   notifications: {
     row_id: string | null;
     thread_id: string | null;
@@ -579,7 +579,7 @@ export type Bootstrap = {
     // formatting; `body` is its plain text.
     markup?: string | null;
     page_id: string | null;
-    // Where it leads beyond pages (modules/document-model/page-location.ts isNotificationLink).
+    // Where it leads beyond pages (modules/ui/page-location.ts isNotificationLink).
     link?: string | null;
     kind?: string | null;
     read_at: string | null;

@@ -103,7 +103,7 @@ import { journalDate, openJournalDay, rollJournal, rollJournals } from "@/module
 import { journalDayLink, journalZone, pageCounts, removeEmptyJournalDays } from "@/modules/journal/journal-days";
 import { OFFLINE_JOURNAL_MAX, offlineEntryHasText } from "@/modules/journal/journal-offline";
 import { recentVisits, recordPageEdit, setFollowing } from "@/modules/documents/page-activity";
-import { commentRecipients, commentTextMentions, mayHearComment } from "@/modules/comments/comment-recipients";
+import { commentRecipients, commentTextMentions, mayHearComment } from "@/modules/document-model/comment-recipients";
 import { MAX_ARCHIVE_ROWS } from "@/modules/import-export/archive-limits";
 import { propertiesCollapsed, recordPropertiesCollapsed, recordRelatedCollapsed, setPropertiesCollapsed, setRecordPropertiesCollapsed, setRecordRelatedCollapsed } from "@/modules/documents/page-view-prefs";
 import { saveSidebarState, sidebarState } from "@/modules/app-shell/sidebar-state";
@@ -505,7 +505,7 @@ export async function bootstrap(user: Identity, wid?: string) {
     // "Textgröße" (#857, modules/appearance/text-size-pref.ts): how large this person
     // reads the text of pages, records and comments.
     textSize: await userTextSize(user.id),
-    // "Symbole unten in der Seitenleiste" (#589, modules/app-shell/sidebar-tools-pref.ts):
+    // "Symbole unten in der Seitenleiste" (#589, modules/ui/sidebar-tools-pref.ts):
     // the symbols this person hid from the sidebar's bottom row.
     hiddenSidebarTools: await userHiddenSidebarTools(user.id),
     // Automatic links (#202, modules/editor-kit/auto-link.ts) for the editors.
@@ -524,7 +524,7 @@ export async function bootstrap(user: Identity, wid?: string) {
     quoteShortcut: await userQuoteShortcut(user.id),
     // "Formatierungsleiste" (#235, modules/documents/toolbar-pref.ts).
     formattingToolbar: await userFormattingToolbar(user.id),
-    // "Formatierungsleiste anpassen" (#292, modules/documents/toolbar-layout.ts).
+    // "Formatierungsleiste anpassen" (#292, modules/shared/toolbar-layout.ts).
     // The layout, the default it falls back to (the instance's, else the
     // built-in one) and whether it is the person's own.
     ...(await userToolbarLayoutState(user.id).then(({ layout, standard, custom }) => ({ toolbarLayout: layout, toolbarLayoutDefault: standard, toolbarLayoutCustom: custom }))),
@@ -546,7 +546,7 @@ export async function bootstrap(user: Identity, wid?: string) {
     notificationSound: await userNotificationSound(user.id),
     // "Ton beim Abhaken von Aufgaben" (#960, modules/notifications/task-done-sound.ts).
     taskDoneSound: await userTaskDoneSound(user.id),
-    // "Beim Öffnen auf dem Handy" (modules/app-shell/start-screen.ts).
+    // "Beim Öffnen auf dem Handy" (modules/ui/start-screen.ts).
     startScreen: await userStartScreen(user.id),
     // "Neuigkeiten nach Updates" (#223, modules/admin/user-update-notes.ts): the level
     // and, once after an update, the release notes to show.
@@ -781,7 +781,7 @@ async function pageContent(user: Identity, pid: string, options: { presence?: bo
   const backlinks = await textBacklinks(user, p);
   const hidden = p.kind === "database" ? (await hiddenRowIds(user, p)) : new Set();
   // Formatted comments (#450) as this person sees them: page mentions with
-  // the titles they may read, missing files marked (modules/comments/comment-extras.ts).
+  // the titles they may read, missing files marked (modules/document-model/comment-extras.ts).
   const presentComment = commentPresenter(user, p.workspace_id);
   const comments = await mapAsync((await all<{ id: string; row_id: string | null; body: string; rich_body: string | null }>(
     `SELECT c.id,c.page_id,c.row_id,c.author_id,c.body,c.rich_body,c.resolved,c.created_at,u.name,c.version,c.edited_at FROM comments c JOIN users u ON u.id=c.author_id WHERE page_id=?
@@ -1349,7 +1349,7 @@ async function runCommand(
       case "profile.textSize":
         result = await setUserTextSize(user, b.textSize);
         break;
-      // The symbols hidden from the sidebar's bottom row (#589, modules/app-shell/sidebar-tools-pref.ts).
+      // The symbols hidden from the sidebar's bottom row (#589, modules/ui/sidebar-tools-pref.ts).
       case "profile.sidebarTools":
         result = await setUserHiddenSidebarTools(user, b);
         break;
@@ -1375,7 +1375,7 @@ async function runCommand(
         result = await setUserFormattingToolbar(user, b.formattingToolbar);
         break;
       // The toolbar's buttons chosen, ordered and grouped (#292,
-      // modules/documents/toolbar-layout.ts); null resets.
+      // modules/shared/toolbar-layout.ts); null resets.
       case "profile.toolbarLayout":
         result = await setUserToolbarLayout(user, b.toolbarLayout, b.base);
         break;
@@ -1422,7 +1422,7 @@ async function runCommand(
       case "profile.taskDoneSound":
         result = await setUserTaskDoneSound(user, b.taskDoneSound);
         break;
-      // What a phone opens with (modules/app-shell/start-screen.ts).
+      // What a phone opens with (modules/ui/start-screen.ts).
       case "profile.startScreen":
         result = await setUserStartScreen(user, b.startScreen);
         break;
@@ -4018,7 +4018,7 @@ async function runCommand(
         await requireUnlocked(user, p);
         if (b.rowId) await requireRow(user, p.id, uuid.parse(b.rowId));
         // Plain text, or formatted like text comments (#450): people and
-        // pages mentioned, attachments, link previews (modules/comments/comment-extras.ts).
+        // pages mentioned, attachments, link previews (modules/document-model/comment-extras.ts).
         const formatted = b.content == null ? null : await messageInput(b, p, user);
         const body = formatted ? formatted.body : z.string().trim().min(1).max(5000).parse(b.body);
         const commentId = id();
@@ -4038,7 +4038,7 @@ async function runCommand(
         if (b.rowId) await queueIssuePush(p.id, uuid.parse(b.rowId));
         // Followers, the owner, the record's people, earlier commenters and
         // whoever "@Name" names – not the whole workspace, and only who may
-        // read the page and the record (modules/comments/comment-recipients.ts). A
+        // read the page and the record (modules/document-model/comment-recipients.ts). A
         // mentioned person hears of it once, as a mention.
         const commentRow = b.rowId ? uuid.parse(b.rowId) : null;
         // Formatted: the mention nodes; plain: "@Name" in the text.
@@ -4121,7 +4121,7 @@ async function runCommand(
           );
           // Only people the edit mentions anew, and only who may read the
           // page and the record and do not hide comments
-          // (modules/comments/comment-recipients.ts mayHearComment).
+          // (modules/document-model/comment-recipients.ts mayHearComment).
           const guest = await isGuest(user, p.workspace_id);
           const mentionsOf = async (content: typeof stored, text: string) =>
             content ? (guest ? [] : commentMentions(content)) : await commentTextMentions(user, p, text);
@@ -5477,8 +5477,8 @@ async function createWorkspaceInner(user: string, name: string) {
   return wid;
 }
 import { inlineCommentCommand, messageInput } from "@/modules/comments/inline-comments";
-import { commentAttachments, commentMentions, richCommentSchema } from "@/modules/comments/comment-content";
-import { attachmentNote, commentPresenter, trashDroppedAttachments } from "@/modules/comments/comment-extras";
+import { commentAttachments, commentMentions, richCommentSchema } from "@/modules/document-model/comment-content";
+import { attachmentNote, commentPresenter, trashDroppedAttachments } from "@/modules/document-model/comment-extras";
 import { gettingStarted, gettingStartedAfterCommand, gettingStartedCommand } from "@/modules/onboarding/getting-started";
 import { sampleSpaceCommand, sampleSpaceOf } from "@/modules/workspaces/sample-space";
 import {

@@ -16,7 +16,7 @@ const { reorderPositions } = await import("../modules/workspaces/space-order");
 const { childSpaces } = await import("../modules/workspaces/subspace-tree");
 const { dropSpace, moveSpaceBy } = await import("../modules/workspaces/space-moves");
 const { commandOverlay } = await import("../modules/app-shell/optimistic-commands");
-const { subspaceFoldChanges } = await import("../modules/app-shell/sidebar-folds");
+const { subspaceFoldChanges } = await import("../modules/ui/sidebar-folds");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();

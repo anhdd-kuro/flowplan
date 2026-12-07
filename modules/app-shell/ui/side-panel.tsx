@@ -1,5 +1,5 @@
 "use client";
-// The docked side panel (#392, modules/app-shell/side-panel.ts): a record of a database
+// The docked side panel (#392, modules/ui/side-panel.ts): a record of a database
 // view or a PDF (modules/pdf/ui/pdf-panel.tsx) beside the page. In the app it
 // takes the shell's right column (a portal into #side-dock-root, the shell
 // gives it the width through modules/app-shell/side-dock.ts) and the page narrows; on a
@@ -24,7 +24,7 @@ import {
   sidePanelMax,
   writeSidePanelWidth,
   type SidePanelKind,
-} from "@/modules/app-shell/side-panel";
+} from "@/modules/ui/side-panel";
 
 export const SIDE_DOCK_ROOT = "side-dock-root";
 

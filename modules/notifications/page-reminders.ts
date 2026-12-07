@@ -23,7 +23,7 @@ import { all, id, one, run, transaction } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
 import { requireRow } from "@/modules/record-access/require-row";
-import { mayHear } from "@/modules/comments/comment-recipients";
+import { mayHear } from "@/modules/document-model/comment-recipients";
 import { cellText } from "@/modules/shared/cell-text";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import { validZone } from "@/modules/shared/date-values";

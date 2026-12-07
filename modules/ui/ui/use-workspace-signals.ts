@@ -1,5 +1,5 @@
 "use client";
-// What the workspace's live signal (modules/app-shell/ui/workspace-live.ts) means for
+// What the workspace's live signal (modules/ui/ui/workspace-live.ts) means for
 // an open tab (#383): the bootstrap again when the tree, the permissions,
 // the notifications or the person's own settings (#945) changed, the open page again when it changed, both
 // after (re)connecting – something may have been missed meanwhile. A tab
@@ -24,7 +24,7 @@ export type Wanted = { boot: boolean; page: boolean };
 // changed, or null for "maybe all" (after a reconnect).
 export const CHAT_CHANGED_EVENT = "flowplan:chat-changed";
 // Someone writes in a conversation (#951): detail is the live event
-// (modules/app-shell/ui/workspace-live.ts LiveTyping).
+// (modules/ui/ui/workspace-live.ts LiveTyping).
 export const CHAT_TYPING_EVENT = "flowplan:chat-typing";
 // What a message asks this tab to fetch (null: nothing). Exported for tests.
 export function wantedFor(event: LiveEvent, openPageId: string | null): Wanted | null {

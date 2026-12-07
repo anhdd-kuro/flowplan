@@ -14,7 +14,7 @@ import * as Dropdown from "@radix-ui/react-dropdown-menu";
 import { ArrowRight, Check, FolderSimplePlus, GearSix, ListBullets, Lock, PushPin, PushPinSlash, Plus, SlidersHorizontal, SquaresFour, BookOpenText, SortAscending, SortDescending } from "@phosphor-icons/react";
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";
 import { PageIcon, api } from "@/modules/ui/ui/ui";
-import { relativeTime } from "@/modules/home/ui/format";
+import { relativeTime } from "@/modules/ui/ui/format";
 import { CoverFrame } from "@/modules/documents/ui/cover-frame";
 import { SubspaceIcon } from "./space-appearance";
 import { TagSymbol } from "@/modules/documents/ui/tag-symbol";

@@ -6,7 +6,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { api, PageIcon } from "@/modules/ui/ui/ui";
 import { shownPageIcon } from "@/modules/document-model/page-link-icons";
 import { linkTargetInfo } from "@/modules/editor-kit/ui/page-link-icons-store";
-import { parsePageLocation, pageLocationHash, inAppPageHash } from "@/modules/document-model/page-location";
+import { parsePageLocation, pageLocationHash, inAppPageHash } from "@/modules/ui/page-location";
 import { openModeOf, requestOpen, type OpenMode } from "@/modules/app-shell/open-place";
 import type { ContactCardData } from "@/modules/contacts/contacts-io";
 import { ContactAvatar } from "@/modules/contacts/ui/contacts";

@@ -12,7 +12,7 @@
 // is not here is refused by the check.
 import { z } from "zod";
 import { filterOperators } from "@/modules/database-model/database-filters";
-import { TITLE_LIMITS } from "@/modules/ai/title-shared";
+import { TITLE_LIMITS } from "@/modules/shared/title-shared";
 
 export const NODE_CATEGORIES = ["trigger", "logic", "records", "pages", "notify", "ai", "http"] as const;
 export type NodeCategory = (typeof NODE_CATEGORIES)[number];

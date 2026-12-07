@@ -41,7 +41,7 @@ import { ASK_DEFAULT, ASK_MIN, ASK_OVERLAY_MEDIA, ASK_SHEET_BELOW, askMax, clamp
 import { askAi, aiPageReadable, aiUsable, citationParts, helpSourceUrl, planAi, splitSources, suggestPageChanges, type AskScope, type AskSource } from "@/modules/ai/client";
 import { plainQuestion, readItemText, type PlanReadItem } from "@/modules/ai/plan-shared";
 import type { PlanState } from "./ai-plan";
-import { AI_PROVIDER_NAMES, AI_PROVIDER_NAMES_EN, type AiStatus } from "@/modules/ai/features";
+import { AI_PROVIDER_NAMES, AI_PROVIDER_NAMES_EN, type AiStatus } from "@/modules/shared/features";
 import { askSuggestions, firstName, modelDisplayName, recentAskPages, type AskSuggestion } from "@/modules/ai/ask-suggestions";
 import type { Page, Space } from "@/modules/shared/types";
 import { ASK_STORAGE_PREFIX } from "@/modules/shared/tab-storage";

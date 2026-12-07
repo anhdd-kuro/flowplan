@@ -6,7 +6,7 @@ import { useMemo } from "react";
 import { Books, CaretLeft, CaretRight } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { bookNavigation, libraryHash, opensAsOverview } from "@/modules/document-model/library";
-import { pageLocationHash } from "@/modules/document-model/page-location";
+import { pageLocationHash } from "@/modules/ui/page-location";
 import type { Page, Space } from "@/modules/shared/types";
 
 export function BookNav({ space, pages, pageId }: { space: Space; pages: Page[]; pageId: string }) {

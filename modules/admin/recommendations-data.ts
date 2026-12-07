@@ -17,7 +17,7 @@ import { COMMAND_ROUTE, activeRecently, decodeHist, errorsDay, metricsSetting, p
 import { serverDays, serverNow } from "@/modules/platform/server-metrics";
 import { aiLatency, aiStatistics } from "@/modules/ai/ai-statistics";
 import { instanceAiSettings } from "@/modules/ai/settings";
-import { AI_FEATURES } from "@/modules/ai/features";
+import { AI_FEATURES } from "@/modules/shared/features";
 import { scheduledBackupStatus } from "./scheduled-backup";
 import { mailStatus } from "@/modules/notifications/mail";
 import { buildInfo } from "@/modules/platform/build-info";

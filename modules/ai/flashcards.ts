@@ -48,7 +48,7 @@ import { chunkText, fence, guessLanguage, type TextLanguage } from "./prompts";
 import { redactSecrets } from "@/modules/platform/redact";
 import { isLocalProvider } from "./resolve";
 import { requireAi, type AiRunOptions } from "./run";
-import { AI_CARDS_MAX, AI_CARD_TYPES, type AiCardType, type CardSuggestion, type ProposeCardsResult } from "./flashcards-shared";
+import { AI_CARDS_MAX, AI_CARD_TYPES, type AiCardType, type CardSuggestion, type ProposeCardsResult } from "@/modules/shared/flashcards-shared";
 
 export const FLASHCARD_LIMITS = {
   // Cards of one run.
@@ -73,7 +73,7 @@ export const FLASHCARD_LIMITS = {
   focus: 500,
 } as const;
 
-export { AI_CARD_TYPES, type AiCardType, type CardSuggestion, type ProposeCardsResult } from "./flashcards-shared";
+export { AI_CARD_TYPES, type AiCardType, type CardSuggestion, type ProposeCardsResult } from "@/modules/shared/flashcards-shared";
 
 const uuid = z.uuid();
 const sourceSchema = z.discriminatedUnion("kind", [

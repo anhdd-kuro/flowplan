@@ -5,7 +5,7 @@
 // at once (pending) until the server's copy replaces them.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "@/modules/ui/ui/ui";
-import { CHAT_CHANGED_EVENT } from "@/modules/app-shell/ui/use-workspace-signals";
+import { CHAT_CHANGED_EVENT } from "@/modules/ui/ui/use-workspace-signals";
 import { firstStoredSeq, lastStoredSeq, mergeMessages, type ChatMessage } from "@/modules/chat/chat-client";
 import type { ChannelSummary } from "@/modules/chat/chat";
 import type { ChatRefs } from "./chat-text";

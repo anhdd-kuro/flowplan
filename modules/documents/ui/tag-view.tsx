@@ -13,7 +13,7 @@ import { GearSix, MagnifyingGlass, Rows, Smiley, Tag as TagIcon } from "@phospho
 import dynamic from "next/dynamic";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { api, PageIcon } from "@/modules/ui/ui/ui";
-import { pageLocationHash } from "@/modules/document-model/page-location";
+import { pageLocationHash } from "@/modules/ui/page-location";
 import { TagChip } from "./page-properties";
 import { ScopeBadge } from "./meta-scope";
 import { TagSymbol } from "./tag-symbol";

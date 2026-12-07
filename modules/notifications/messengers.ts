@@ -43,7 +43,7 @@ import { ensureCatalog } from "@/modules/i18n/i18n-catalogs-server";
 import { openSecret, sealSecret, keyHint } from "@/modules/platform/secrets";
 import { privateAddress } from "@/modules/platform/safe-fetch";
 import { securityEvent } from "@/modules/auth/security-events";
-import { notificationUrl } from "@/modules/document-model/page-location";
+import { notificationUrl } from "@/modules/ui/page-location";
 import { pageRole } from "@/modules/workspaces/permissions";
 import { lockedNotification } from "@/modules/page-locks/page-locks";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
@@ -598,7 +598,7 @@ async function disableTarget(t: TargetRow, outcome: SendOutcome) {
     id(),
     t.user_id,
     `Chat-App ${messengerNames[t.service]} ausgeschaltet: wiederholt abgewiesen (${detail}). Bitte unter Einstellungen → Benachrichtigungen prüfen und wieder einschalten.`,
-    // Leads to the connections (modules/document-model/page-location.ts notificationUrl).
+    // Leads to the connections (modules/ui/page-location.ts notificationUrl).
     "#settings/notifications/messengers",
   );
   // What waits for it is dropped; the notifications stay in the inbox.

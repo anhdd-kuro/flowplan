@@ -11,7 +11,7 @@
 import { createContext, useContext, useEffect, useSyncExternalStore, type ReactNode } from "react";
 import { Cloud, DeviceMobile, HardDrives } from "@phosphor-icons/react";
 import { textLocale } from "@/modules/i18n/i18n";
-import { AI_PROVIDER_NAMES, AI_PROVIDER_NAMES_EN, type AiFeature, type AiStatus } from "@/modules/ai/features";
+import { AI_PROVIDER_NAMES, AI_PROVIDER_NAMES_EN, type AiFeature, type AiStatus } from "@/modules/shared/features";
 import { aiPageReadable, aiUsable } from "@/modules/ai/client";
 import { aiRoute, checkDeviceAi, deviceAiState, subscribeDeviceAi, type AiRoute, type DeviceAiState } from "@/modules/ai/device";
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";

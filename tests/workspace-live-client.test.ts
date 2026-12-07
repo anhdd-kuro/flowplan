@@ -1,16 +1,16 @@
 // The workspace's live signal in the browser (#383,
-// modules/app-shell/ui/workspace-live.ts, modules/app-shell/ui/use-workspace-signals.ts): one
+// modules/ui/ui/workspace-live.ts, modules/ui/ui/use-workspace-signals.ts): one
 // stream per browser shared by the tabs through a Web Lock and a
 // BroadcastChannel, the fallback to the timed refresh while no signals
 // arrive (no connection, an error answer, revoked) and what a signal makes
 // a tab fetch.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { followWorkspace, noticesLive, onInstanceNotices, openLiveSource, MAX_RETRY_MS, RETRY_MS, retryDelay, type LiveEnv, type LiveEvent } from "../modules/app-shell/ui/workspace-live";
+import { followWorkspace, noticesLive, onInstanceNotices, openLiveSource, MAX_RETRY_MS, RETRY_MS, retryDelay, type LiveEnv, type LiveEvent } from "../modules/ui/ui/workspace-live";
 import { startActivityPing, EVERY_MS, GATHER_MS, ROLE_WAIT_MS, SILENT_MS } from "../modules/auth/ui/activity-share";
 import { createNoticeStore, FALLBACK_POLL_MS, MOVE_POLL_MS, READY_FRESH_MS, type NoticeEnv } from "../modules/admin/ui/instance-notices";
-import type { NoticeSignal } from "../modules/app-shell/ui/workspace-live";
-import { BOOT_GAP_MS, LIVE_REFRESH_MS, nextAllowed, PAGE_GAP_MS, POLL_REFRESH_MS, wantedFor } from "../modules/app-shell/ui/use-workspace-signals";
+import type { NoticeSignal } from "../modules/ui/ui/workspace-live";
+import { BOOT_GAP_MS, LIVE_REFRESH_MS, nextAllowed, PAGE_GAP_MS, POLL_REFRESH_MS, wantedFor } from "../modules/ui/ui/use-workspace-signals";
 
 type FakeSource = { url: string; onmessage: ((e: { data: string }) => void) | null; onerror: (() => void) | null; readyState: number; closed: boolean; close(): void };
 // A browser: EventSource, timers, and (optionally) locks and channels shared

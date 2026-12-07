@@ -6,7 +6,7 @@
 // without scrolling to the passage. Loaded with the first text comment the
 // panel shows, not with the page.
 import { useState } from "react";
-import { commentReady, type CommentNode } from "@/modules/comments/comment-content";
+import { commentReady, type CommentNode } from "@/modules/document-model/comment-content";
 import type { InlineMessage, InlineThread } from "@/modules/comments/inline-comment-types";
 import { CommentBody, CommentComposer } from "./comment-composer";
 import { useT } from "@/modules/i18n/ui/i18n";

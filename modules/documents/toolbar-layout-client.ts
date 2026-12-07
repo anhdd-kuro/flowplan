@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
-import { defaultToolbarLayout, sameToolbarLayout, toolbarLayoutOf, type ToolbarLayout } from "./toolbar-layout";
+import { defaultToolbarLayout, sameToolbarLayout, toolbarLayoutOf, type ToolbarLayout } from "@/modules/shared/toolbar-layout";
 
-// "Formatierungsleiste anpassen" (#292, modules/documents/toolbar-layout.ts) in the
+// "Formatierungsleiste anpassen" (#292, modules/shared/toolbar-layout.ts) in the
 // browser: the current layout, set from the bootstrap
 // (modules/app-shell/ui/workspace-app.tsx) and by the settings; the editor reads it.
 // Along with it the default it falls back to – own layout → the instance's

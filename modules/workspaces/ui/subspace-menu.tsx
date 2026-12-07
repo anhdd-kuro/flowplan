@@ -21,7 +21,7 @@ import {
 } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { safeCollisionPadding } from "@/modules/ui/ui/safe-area";
-import { subspaceFoldChanges } from "@/modules/app-shell/sidebar-folds";
+import { subspaceFoldChanges } from "@/modules/ui/sidebar-folds";
 
 export type SubspaceMenuProps = {
   id: string;
@@ -39,7 +39,7 @@ export type SubspaceMenuProps = {
   onNewSubspace?: () => void;
   onMove?: (delta: -1 | 1) => void;
   // The workspace's pages and spaces: "Alle auf-/zuklappen" folds the
-  // sub-space's pages and the sub-spaces below (modules/app-shell/sidebar-folds.ts).
+  // sub-space's pages and the sub-spaces below (modules/ui/sidebar-folds.ts).
   tree: { pages: Parameters<typeof subspaceFoldChanges>[0]; spaces: Parameters<typeof subspaceFoldChanges>[1] };
   onFold: (changes: Record<string, boolean>) => void;
   onCopyLink: () => void;

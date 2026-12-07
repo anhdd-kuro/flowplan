@@ -83,7 +83,7 @@ export async function startFakeRedis(port = 0) {
         return (zsets.get(args[1]) ?? []).length;
       case "EVAL": {
         const [, script, , key, now, window, max, member] = args;
-        // The parallel AI answers (modules/ai/concurrency.ts): entries scored by
+        // The parallel AI answers (modules/platform/concurrency.ts): entries scored by
         // the time they lapse.
         if (script.startsWith("-- ai-slot take")) {
           const list = (zsets.get(key) ?? []).filter((e) => e.score > Number(now));

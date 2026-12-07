@@ -14,7 +14,7 @@ import { CaretRight, Sparkle, Warning } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { api, PageIcon } from "@/modules/ui/ui/ui";
 import { appCache, pageKey } from "@/modules/shared/swr-cache";
-import { pageLocationHash } from "@/modules/document-model/page-location";
+import { pageLocationHash } from "@/modules/ui/page-location";
 import type { RelatedItem, RelatedReason, SimilarItem } from "@/modules/documents/related-pages";
 import { recordPart } from "@/modules/databases/record-context-client";
 

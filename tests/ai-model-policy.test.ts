@@ -34,7 +34,7 @@ const { aiSummaryResponse } = await import("../modules/ai/summarize");
 const { forgetAiPerson } = await import("../modules/admin/metrics");
 const { startOllamaMock } = await import("./helpers/ai-mock");
 import type { Identity } from "../modules/shared/types";
-import type { ModelRule } from "../modules/ai/quota-shared";
+import type { ModelRule } from "../modules/shared/quota-shared";
 
 async function person(name: string, groups: string[] = []): Promise<Identity> {
   const uid = id();

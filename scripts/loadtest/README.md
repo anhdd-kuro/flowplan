@@ -60,7 +60,7 @@ own dependencies. Nothing to install.
     with `--idle-db-every n` every n-th tab has the task database open),
     each with the ETag of the last answer, so most answers are a 304. With
     `--idle-mode push` they do what the app does with the workspace's live
-    signal (`/api/live`, `modules/app-shell/ui/use-workspace-signals.ts`): the stream
+    signal (`/api/live`, `modules/ui/ui/use-workspace-signals.ts`): the stream
     open, the bootstrap or the page only when a signal names it, the
     bootstrap every 60 s and the page every 30 s. Per step it prints the server's CPU per tab and minute, per
     request, the 304 share and the signals received.

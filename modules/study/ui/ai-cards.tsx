@@ -17,7 +17,7 @@ import { AiProviderFooter } from "@/modules/ai/ui/ai-context";
 import { studyZoneNow } from "./focus";
 import { browserZone } from "@/modules/shared/date-values";
 import { addAiFlashcards, proposeAiFlashcards } from "@/modules/ai/client";
-import { AI_CARDS_MAX, AI_CARD_TYPES, type AiCardType, type CardSuggestion, type FlashcardSourceInput, type ProposeCardsResult } from "@/modules/ai/flashcards-shared";
+import { AI_CARDS_MAX, AI_CARD_TYPES, type AiCardType, type CardSuggestion, type FlashcardSourceInput, type ProposeCardsResult } from "@/modules/shared/flashcards-shared";
 import { parseClozeText } from "@/modules/study/study-cloze";
 import type { Space } from "@/modules/shared/types";
 import { isPdfName, pdfPageCount, pdfPagesText } from "@/modules/pdf/ui/pdf-viewer";

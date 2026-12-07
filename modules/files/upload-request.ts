@@ -45,7 +45,7 @@ export const uploadTooLarge = (maxUploadMb: number, user?: Pick<Identity, "isAdm
 
 // The page a file goes to, with the rights for it.
 export async function uploadTarget(user: Identity, fields: UploadFields) {
-  // Attachments of comments (#450, modules/comments/comment-extras.ts): whoever may
+  // Attachments of comments (#450, modules/document-model/comment-extras.ts): whoever may
   // comment – read – the page, also when it is locked; a record's
   // comment also needs the record. Limits and checks as for any upload.
   if (fields.get("purpose") === "comment") {
@@ -208,7 +208,7 @@ export async function acceptUpload(user: Identity, fields: UploadFields, file: U
   const sha256 = await sha256File(file.path);
   // The same file already in the workspace, readable by the uploader
   // (#947, modules/files/file-hashes.ts): used here instead of a second copy. Not for
-  // a comment's attachment (its own upload, modules/comments/comment-extras.ts), a file
+  // a comment's attachment (its own upload, modules/document-model/comment-extras.ts), a file
   // the device named (offline, #370) or an encrypted page.
   if (!encrypted && !claimed && purpose !== "comment") {
     const existing = await reusableFile(user, p, { sha256, name, size: file.size });

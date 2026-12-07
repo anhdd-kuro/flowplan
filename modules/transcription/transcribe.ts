@@ -41,7 +41,7 @@
 //   the audio's length before, settled after, released on failure, when the
 //   caller names the person (`user`).
 import { staging } from "@/modules/files/staging";
-import { takeSlot } from "@/modules/ai/concurrency";
+import { takeSlot } from "@/modules/platform/concurrency";
 import { audioBytes, audioLengthBound, AudioSplitError, plausibleAudioDuration, splitAudio, type AudioPart } from "./audio-split";
 import { assertMinutesLeft, assertRecordingLength, releaseTranscription, reserveTranscription, settleTranscription, type QuotaUser, type TranscriptionReservation } from "./transcription-quota";
 import { releaseStaged, reserveStaged, sweepStaged } from "@/modules/files/staging-quota";
@@ -310,7 +310,7 @@ export function whisperFields(
 
 // At most WHISPER_CONCURRENCY requests to the service at a time across
 // every process and instance (default 2; 0 = no limit), through the shared
-// slots of modules/ai/concurrency.ts (Redis in cluster mode, the supervisor
+// slots of modules/platform/concurrency.ts (Redis in cluster mode, the supervisor
 // with several processes, else in memory). The others wait, at most
 // WHISPER_QUEUE_SECONDS (default 30 minutes), then 503.
 export function whisperConcurrency() {

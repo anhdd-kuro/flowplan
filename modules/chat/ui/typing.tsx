@@ -5,8 +5,8 @@
 // the live channel (CHAT_TYPING_EVENT) and show the names they know.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useT } from "@/modules/i18n/ui/i18n";
-import { CHAT_TYPING_EVENT } from "@/modules/app-shell/ui/use-workspace-signals";
-import type { LiveTyping } from "@/modules/app-shell/ui/workspace-live";
+import { CHAT_TYPING_EVENT } from "@/modules/ui/ui/use-workspace-signals";
+import type { LiveTyping } from "@/modules/ui/ui/workspace-live";
 import { applyTyping, typersIn, typingLine, TypingThrottle, type TypingEntry } from "@/modules/chat/chat-typing-client";
 
 // The writing side: call it with whether the field has text after each

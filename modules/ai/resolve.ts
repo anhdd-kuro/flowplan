@@ -8,7 +8,7 @@ import { isGuest } from "@/modules/workspaces/permissions";
 import type { Identity } from "@/modules/shared/types";
 import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
-import { AI_DEFAULTS, AI_FEATURE_IDS, AI_PROVIDER_KINDS, AI_REASON_TEXT, DEVICE_AI_FEATURES, isAiFeature, type AiFeature, type AiReason, type AiStatus } from "./features";
+import { AI_DEFAULTS, AI_FEATURE_IDS, AI_PROVIDER_KINDS, AI_REASON_TEXT, DEVICE_AI_FEATURES, isAiFeature, type AiFeature, type AiReason, type AiStatus } from "@/modules/shared/features";
 import { aiDeviceExcludedPages, aiExcludedPages } from "./access";
 import type { AiConfig } from "./providers";
 import { featureAllowed, instanceAiSettings, instanceKey, normalizeUrl, userAiSettings, userAllowedByPolicy, userKey, type AiProviderSettings } from "./settings";
@@ -22,7 +22,7 @@ import { workspaceModulesOff } from "@/modules/feature-modules/workspace-modules
 
 const workspaceAiOff = async (workspaceId?: string) => !!workspaceId && (await workspaceModulesOff(workspaceId)).includes("ai");
 import { modelChoiceView, modelPolicyFor } from "./model-policy";
-import type { ModelPolicy } from "./quota-shared";
+import type { ModelPolicy } from "@/modules/shared/quota-shared";
 
 // assigned: the model is the one the administration set for this person
 // (their own rule, a group or a role – modules/ai/model-policy.ts); chosen:

@@ -11,7 +11,7 @@ import { Modal } from "@/modules/ui/ui/ui";
 import { beginUndoStep, nodeTargetPosition, openedNode } from "@/modules/editor-kit/node-target";
 import { useKeyboardHints } from "@/modules/ui/keyboard-hints";
 import { mathKeyAction, mathLeaveSide } from "@/modules/math/math-keys";
-import { COMMENT_SHEET_MAX_WIDTH, placeCommentPopover, placeFixed, unionBox, visibleViewport } from "@/modules/comments/comment-popover-layout";
+import { COMMENT_SHEET_MAX_WIDTH, placeCommentPopover, placeFixed, unionBox, visibleViewport } from "@/modules/document-model/comment-popover-layout";
 export type MathTarget = {
   type: "mathBlock" | "mathInline";
   expression: string;
@@ -138,7 +138,7 @@ function caretBeside(tr: Transaction, pos: number, size: number, inline: boolean
 // The popover at the formula (#541): below it, above where there is no
 // room below, inside the visible area; placed with --popover-left /
 // --popover-top (CSSOM, no style attributes), again on scrolling,
-// resizing and every change of the text (modules/comments/comment-popover-layout.ts).
+// resizing and every change of the text (modules/document-model/comment-popover-layout.ts).
 // A click elsewhere ends the editing like leaving it with the keys.
 function MathPopover({
   editor,

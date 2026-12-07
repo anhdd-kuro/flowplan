@@ -9,7 +9,7 @@ const { run, id } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { command, bootstrap, pageData } = await import("../modules/api/api");
 const { recordBacklinks } = await import("../modules/databases/relation-backlinks");
-const { pageLocationHash } = await import("../modules/document-model/page-location");
+const { pageLocationHash } = await import("../modules/ui/page-location");
 
 async function account(name: string) {
   const uid = id();

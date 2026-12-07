@@ -39,7 +39,7 @@ import { isLocale, localeTag, pickLocale, type Locale } from "@/modules/i18n/i18
 import { hasEntryData, journalSettings, dayEntry } from "@/modules/journal/journal-extras";
 import { journalLocked, lockedPageIds } from "@/modules/page-locks/page-locks";
 import { hasOwnEntry } from "@/modules/journal/journal";
-import { pageLocationHash } from "@/modules/document-model/page-location";
+import { pageLocationHash } from "@/modules/ui/page-location";
 import { pageRole } from "@/modules/workspaces/permissions";
 import { occurrenceDates, parseRecurrence } from "@/modules/shared/recurrence";
 import { relatedData } from "@/modules/database-model/related-data";

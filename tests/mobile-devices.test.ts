@@ -144,7 +144,7 @@ test("notifications reach the app through Expo, with the badge and without conte
   const page = (await bootstrap(owner.user, wid)).pages[0];
   const token = pushToken();
   await registerMobileDevice(reader.user, reader.token, { installationId: randomUUID(), platform: "ios", pushToken: token });
-  // Comments reach the page's followers (modules/comments/comment-recipients.ts).
+  // Comments reach the page's followers (modules/document-model/comment-recipients.ts).
   await command(reader.user, { action: "page.follow", pageId: page.id, follow: true });
   await command(owner.user, { action: "comment.create", pageId: page.id, body: "Confidential document text" });
   const sent: { to: string; body: string; badge: number; data: { url: string } }[] = [];

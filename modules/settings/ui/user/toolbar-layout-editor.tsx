@@ -1,5 +1,5 @@
 "use client";
-// "Formatierungsleiste anpassen" (#292, modules/documents/toolbar-layout.ts) in Settings →
+// "Formatierungsleiste anpassen" (#292, modules/shared/toolbar-layout.ts) in Settings →
 // Darstellung & Sprache → Editor, and "Standard-Formatierungsleiste" in
 // Administration → Instanz (modules/settings/ui/admin/
 // toolbar-layout-default.tsx) with the same editor: a preview of the
@@ -41,7 +41,7 @@ import {
   type ToolbarGroupPreset,
   type ToolbarItem,
   type ToolbarLayout,
-} from "@/modules/documents/toolbar-layout";
+} from "@/modules/shared/toolbar-layout";
 import { blockStyleShort } from "@/modules/documents/toolbar-format";
 import { toolbarGroupLabel, toolbarItemLabels, toolbarPresetLabel } from "@/modules/documents/toolbar-layout-labels";
 import { saveToolbarLayout, toolbarLayoutState, useToolbarLayoutState, type ToolbarLayoutAnswer } from "@/modules/documents/toolbar-layout-client";

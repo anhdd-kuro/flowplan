@@ -70,7 +70,7 @@ import {
   type QuotaStatus,
   type QuotaUnit,
   tightest,
-} from "./quota-shared";
+} from "@/modules/shared/quota-shared";
 
 const DAY = 86_400_000;
 export const QUOTA_KEEP_DAYS = 400;

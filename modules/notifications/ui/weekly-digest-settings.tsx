@@ -5,7 +5,7 @@
 import { useEffect, useState } from "react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { aiUsable } from "@/modules/ai/client";
-import type { AiStatus } from "@/modules/ai/features";
+import type { AiStatus } from "@/modules/shared/features";
 import type { WeeklyDigestPrefs } from "@/modules/notifications/weekly-digest";
 import { SettingGroup, SwitchRow } from "@/modules/settings/ui/settings-ui";
 import { SaveState, StatusBadge, useSaveState } from "@/modules/ui/ui/form-primitives";

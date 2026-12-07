@@ -35,7 +35,7 @@ const { runDataSteps, MODEL_CHOICE_STEP } = await import("../modules/platform/da
 const { aiRuleView } = await import("../modules/ai/admin-rule");
 const { startOllamaMock } = await import("./helpers/ai-mock");
 import type { Identity } from "../modules/shared/types";
-import type { ModelRule } from "../modules/ai/quota-shared";
+import type { ModelRule } from "../modules/shared/quota-shared";
 import type { LimitsImportResult } from "../modules/admin/limits-file";
 
 async function person(name: string, groups: string[] = []): Promise<Identity> {

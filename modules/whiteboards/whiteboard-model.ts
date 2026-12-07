@@ -164,7 +164,7 @@ export type WhiteboardItem = {
   // (absent: all), and whether the PDF's annotations stay hidden on it.
   pages?: number[];
   hideInk?: boolean;
-  // Comment pins (#455): the badge's colour, a name of modules/comments/comment-colors.ts
+  // Comment pins (#455): the badge's colour, a name of modules/document-model/comment-colors.ts
   // (absent: the orange every pin had before).
   commentColor?: string;
   preview?: LinkPreview;

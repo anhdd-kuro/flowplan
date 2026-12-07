@@ -106,7 +106,7 @@ export function createLimits(maxKeys = 50_000) {
     size: () => windows.size,
   };
 }
-// Parallel AI answers per person (modules/ai/concurrency.ts): slots with an
+// Parallel AI answers per person (modules/platform/concurrency.ts): slots with an
 // expiry, given back when the answer ends or its process does.
 export function createSlots() {
   const keys = new Map();

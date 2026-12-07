@@ -31,7 +31,7 @@ import { api, Avatar } from "@/modules/ui/ui/ui";
 import { safeCollisionPadding } from "@/modules/ui/ui/safe-area";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { NotificationText } from "./notification-text";
-import { relativeTime } from "@/modules/home/ui/format";
+import { relativeTime } from "@/modules/ui/ui/format";
 import { serverMessage } from "@/modules/i18n/server-message";
 import { categoryLabel, notificationActionLabel, notificationLine, notificationParams, similarKey, type NotificationLine } from "@/modules/notifications/notification-display";
 import { notificationCategories, type NotificationCategory } from "@/modules/platform/notification-kinds";

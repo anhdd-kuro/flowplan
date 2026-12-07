@@ -6,7 +6,7 @@ import { HttpError } from "@/modules/platform/http-error";
 import { limitAi } from "@/modules/platform/action-limits";
 import type { Identity } from "@/modules/shared/types";
 import { requireAiRead } from "./access";
-import { AI_REASON_TEXT, type AiFeature } from "./features";
+import { AI_REASON_TEXT, type AiFeature } from "@/modules/shared/features";
 import { streamChat, type ChatMessage, type TokenUsage } from "./providers";
 import { estimateTokens, noteAiCall } from "@/modules/admin/metrics";
 import { shiftArea } from "@/modules/platform/server-metrics";
@@ -14,7 +14,7 @@ import { one } from "@/modules/platform/db";
 import { AI_MESSAGES } from "./transport";
 import { redactSecrets } from "@/modules/platform/redact";
 import { resolveAi } from "./resolve";
-import { takeAiSlot } from "./concurrency";
+import { takeAiSlot } from "@/modules/platform/concurrency";
 import { recordQuotaUsage, requireQuota } from "./quota";
 
 export const AI_LIMITS = {
@@ -23,7 +23,7 @@ export const AI_LIMITS = {
   maxPromptChars: 200_000,
   maxTokens: 8192,
   // Parallel answers per person – across all instances in cluster mode
-  // (modules/ai/concurrency.ts).
+  // (modules/platform/concurrency.ts).
   concurrent: 3,
   // Pictures in a prompt (modules/ai/handwriting.ts): per request, and the
   // base64 characters of each.

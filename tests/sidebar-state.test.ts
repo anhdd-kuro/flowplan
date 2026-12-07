@@ -15,7 +15,7 @@ const { one, run, id, SCHEMA_VERSION, tableNames } = await import("../modules/pl
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { command, bootstrap } = await import("../modules/api/api");
 const { commandActionNames, commandActions } = await import("../modules/api/openapi");
-const folds = await import("../modules/app-shell/sidebar-folds");
+const folds = await import("../modules/ui/sidebar-folds");
 
 async function account(name: string) {
   const uid = id();

@@ -40,7 +40,7 @@ import { captureTarget, type UploadFile } from "@/modules/mobile/mobile-widget-a
 import { captureTargetList, pageAccess, writableJournals, writerOf } from "@/modules/mobile/mobile-widgets";
 import { contentNodes, inboxTarget, MAX_CAPTURE_FILES, mediaHtml, prepareCaptureFiles, storeCaptureFiles, type Prepared } from "@/modules/mobile/mobile-capture";
 import { recordPageEdit } from "@/modules/documents/page-activity";
-import { pageLocationHash } from "@/modules/document-model/page-location";
+import { pageLocationHash } from "@/modules/ui/page-location";
 import { rowTemplates } from "@/modules/databases/row-documents";
 import { syncDocTasks } from "@/modules/tasks/doc-tasks";
 import { transcribe, transcriptionEnabled } from "@/modules/transcription/transcribe";

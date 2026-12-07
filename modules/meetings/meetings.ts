@@ -62,7 +62,7 @@ import { htmlJson, htmlState, jsonHtml } from "@/modules/document-model/document
 import { rewriteDocument, rewriteSchema } from "@/modules/document-model/document-rewrite";
 import { extractTasks, syncDocTasks } from "@/modules/tasks/doc-tasks";
 import { TASK_TEXT_MAX } from "@/modules/tasks/task-text-max";
-import { mayHear } from "@/modules/comments/comment-recipients";
+import { mayHear } from "@/modules/document-model/comment-recipients";
 import { personCell, personIds } from "@/modules/database-model/person-values";
 import { recordPageEdit } from "@/modules/documents/page-activity";
 import { assertMinutesLeft, liveEnabled, transcriptionLimits, transcriptionQuota } from "@/modules/transcription/transcription-quota";
@@ -78,7 +78,7 @@ import { requireTokenAi } from "@/modules/ai/token-access";
 import { aiJson } from "@/modules/ai/json";
 import { aiStreamResponse } from "@/modules/ai/run";
 import { resolveAi } from "@/modules/ai/resolve";
-import { AI_REASON_TEXT } from "@/modules/ai/features";
+import { AI_REASON_TEXT } from "@/modules/shared/features";
 import { fence } from "@/modules/ai/prompts";
 import { command, database } from "@/modules/api/api";
 import { readableDatabase } from "@/modules/record-access/field-access";

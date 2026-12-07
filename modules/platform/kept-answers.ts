@@ -30,7 +30,7 @@ export { keepUntil } from "./read-memo";
 // The longest an answer is kept without being built again: what changes
 // with the clock alone and is not covered by keepUntil() or the quarter
 // hour shows within this time. Longer than the safety-net refresh of a tab
-// with the live signal (60 s, modules/app-shell/ui/use-workspace-signals.ts), so that
+// with the live signal (60 s, modules/ui/ui/use-workspace-signals.ts), so that
 // refresh is a cheap 304 while nothing changed.
 export const MAX_AGE = 5 * 60_000;
 const MAX_ENTRIES = 5000;

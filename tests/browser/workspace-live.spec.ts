@@ -1,7 +1,7 @@
 import { test, expect, type Browser, type TestInfo } from "@playwright/test";
 
 // The workspace's live signal (#383, modules/workspaces/workspace-live.ts,
-// modules/app-shell/ui/use-workspace-signals.ts): a change one person makes shows up
+// modules/ui/ui/use-workspace-signals.ts): a change one person makes shows up
 // in the other person's open tab within seconds – a new page in the
 // sidebar, a changed record in the open database – not only with the timed
 // refresh (every 60 s while the signal is connected, 10 s without).

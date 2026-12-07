@@ -3,7 +3,7 @@
 // open app plays the person's sound when a new notification arrives.
 //
 // When: the workspace's live signal says the notifications changed
-// (modules/app-shell/ui/use-workspace-signals.ts – it reaches hidden tabs too); without
+// (modules/ui/ui/use-workspace-signals.ts – it reaches hidden tabs too); without
 // the signal, when the timed refresh brings an unread notification this tab
 // has not had before. Then one tab asks GET /api/notifications
 // (modules/notifications/notification-feed.ts, server time) and decides (soundDecision): only

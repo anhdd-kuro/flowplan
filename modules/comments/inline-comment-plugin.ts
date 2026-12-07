@@ -2,7 +2,7 @@ import { Extension, type Editor, type NodeViewRenderer } from "@tiptap/core";
 import { Plugin, PluginKey, type Transaction } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
-import { commentColorOf } from "./comment-colors";
+import { commentColorOf } from "@/modules/document-model/comment-colors";
 import { ySyncPluginKey, isStructuralTransaction } from "@tiptap/y-tiptap";
 import type { InlineThread } from "./inline-comment-types";
 import {

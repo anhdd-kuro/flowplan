@@ -35,7 +35,7 @@ import { lockedPageIds } from "@/modules/page-locks/page-locks";
 import { captureTarget, subPage, type UploadFile } from "./mobile-widget-actions";
 import { captureTargetList, myRecordTasks, pageAccess, writerOf } from "./mobile-widgets";
 import { recordPageEdit } from "@/modules/documents/page-activity";
-import { pageLocationHash } from "@/modules/document-model/page-location";
+import { pageLocationHash } from "@/modules/ui/page-location";
 import { MAX_PDF_TEXT } from "@/modules/pdf/pdf-text";
 import { pageRole } from "@/modules/workspaces/permissions";
 import { ensureRowDocument } from "@/modules/document-model/row-document";

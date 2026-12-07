@@ -2,11 +2,11 @@
 // The chat's conversations in this tab (#951): one list per workspace
 // (GET /api/chat/channels), shared by the sidebar section and the open
 // conversations, fetched again when the live signal names a conversation
-// (modules/app-shell/ui/use-workspace-signals.ts, CHAT_CHANGED_EVENT) and when the
+// (modules/ui/ui/use-workspace-signals.ts, CHAT_CHANGED_EVENT) and when the
 // tab is shown again. Loaded with the chat only (modules/chat/ui/).
 import { useSyncExternalStore } from "react";
 import type { ChannelSummary } from "@/modules/chat/chat";
-import { CHAT_CHANGED_EVENT } from "@/modules/app-shell/ui/use-workspace-signals";
+import { CHAT_CHANGED_EVENT } from "@/modules/ui/ui/use-workspace-signals";
 
 // showTyping: "Anzeigen, wenn ich schreibe" (modules/chat/chat-typing.ts).
 export type ChatList = { enabled: boolean; retentionDays: number | null; showTyping?: boolean; channels: ChannelSummary[]; direct: ChannelSummary[] };

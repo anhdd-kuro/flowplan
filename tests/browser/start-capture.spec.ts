@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 
-// "Beim Öffnen auf dem Handy: Schnellerfassung" (modules/app-shell/start-screen.ts,
+// "Beim Öffnen auf dem Handy: Schnellerfassung" (modules/ui/start-screen.ts,
 // modules/capture/ui/start-capture.tsx): on a phone the bare address opens the
 // quick capture with the title focused; a deep link opens its target;
 // after saving "Noch eins" starts again and "Zur App" opens the workspace;

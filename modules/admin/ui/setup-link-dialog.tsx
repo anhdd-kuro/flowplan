@@ -17,7 +17,7 @@
 //                  ("default-hidden") offers to hide them in the person's own
 //                  account – only hiding, never showing, nothing for anyone
 //                  else (profile.modules, as Settings → Funktionen).
-// Signed out, the link waits for the sign-in (modules/document-model/page-location.ts
+// Signed out, the link waits for the sign-in (modules/ui/page-location.ts
 // loginReturnPath).
 import { useMemo, useState } from "react";
 import { EyeSlash } from "@phosphor-icons/react";
@@ -25,7 +25,7 @@ import { decodeSetupConfig, personPart, type SetupConfig, type SetupLinkError } 
 import { featureBlock } from "@/modules/feature-modules/feature-blocks";
 import { saveFeatureModules, useFeatureModules } from "@/modules/feature-modules/feature-modules-client";
 import { aiUsable } from "@/modules/ai/client";
-import type { AiStatus } from "@/modules/ai/features";
+import type { AiStatus } from "@/modules/shared/features";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Modal } from "@/modules/ui/ui/ui";
 import { showToast } from "@/modules/ui/ui/toast";

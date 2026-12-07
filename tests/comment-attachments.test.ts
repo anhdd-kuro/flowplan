@@ -1,5 +1,5 @@
 // Attachments, page mentions and link previews of page, record and text
-// comments (#450, modules/comments/comment-extras.ts): what is stored, who may fetch the
+// comments (#450, modules/document-model/comment-extras.ts): what is stored, who may fetch the
 // files, how mentions read for people with and without access, that older
 // comments read as before, that the files count as used and as storage,
 // and that deleting or editing moves dropped files to the file trash.
@@ -19,8 +19,8 @@ const { usedFileIds } = await import("../modules/files/file-usage");
 const { htmlState } = await import("../modules/document-model/document-server");
 const { commentAnchor } = await import("../modules/comments/comment-positions");
 const { withCommentDocument, inlineThreads } = await import("../modules/comments/inline-comments");
-const { normalizeCommentContent, commentText } = await import("../modules/comments/comment-content");
-const { importedContent } = await import("../modules/comments/comment-extras");
+const { normalizeCommentContent, commentText } = await import("../modules/document-model/comment-content");
+const { importedContent } = await import("../modules/document-model/comment-extras");
 const { englishMessage } = await import("../modules/i18n/i18n-errors");
 const { exportInlineComments } = await import("../modules/comments/inline-comment-archive");
 

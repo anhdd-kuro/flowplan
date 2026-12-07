@@ -7,7 +7,7 @@
 // modules/app-shell/ui/frame-tabs.tsx keeps the layout per device and draws the tab
 // bars; this file is the pure model, without the DOM (tests/frame-tabs.test.ts).
 import { stepOf } from "./history-nav";
-import { parsePageLocation } from "@/modules/document-model/page-location";
+import { parsePageLocation } from "@/modules/ui/page-location";
 
 export type Tab = {
   id: string;

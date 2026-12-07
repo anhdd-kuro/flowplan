@@ -1,10 +1,10 @@
-// Who has the app shell's right column (modules/app-shell/side-panel.ts, #392): the
+// Who has the app shell's right column (modules/ui/side-panel.ts, #392): the
 // docked side panel of a record or a PDF claims it while it is open, the
 // shell (modules/app-shell/ui/workspace-app.tsx) gives it the column and its width.
 // One panel at a time: a new claim closes the panel before it (its
 // `onEvict`), as does opening "KI fragen" or the comments (`evictDock`).
 // A tiny store for useSyncExternalStore, free of React.
-import type { SidePanelKind } from "./side-panel";
+import type { SidePanelKind } from "@/modules/ui/side-panel";
 
 export type DockState = { owner: string; kind: SidePanelKind; width: number; docked: boolean } | null;
 type Claim = { owner: string; kind: SidePanelKind; width: number; docked: boolean; onEvict?: () => void };

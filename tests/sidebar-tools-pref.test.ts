@@ -1,4 +1,4 @@
-// "Symbole unten in der Seitenleiste" (#589, modules/app-shell/sidebar-tools-pref.ts,
+// "Symbole unten in der Seitenleiste" (#589, modules/ui/sidebar-tools-pref.ts,
 // modules/app-shell/user-sidebar-tools.ts): each person chooses which symbols the
 // sidebar's bottom row shows – saved on the server, validated, delivered
 // with the bootstrap; the phone's "Mehr" sheet always keeps Settings, and a
@@ -13,8 +13,8 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-sidebar-too
 const { run, id, one } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { command, bootstrap } = await import("../modules/api/api");
-const pref = await import("../modules/app-shell/sidebar-tools-pref");
-const client = await import("../modules/app-shell/sidebar-tools-pref-client");
+const pref = await import("../modules/ui/sidebar-tools-pref");
+const client = await import("../modules/ui/sidebar-tools-pref-client");
 const { commandActions } = await import("../modules/api/openapi");
 const { SETTINGS_SECTIONS } = await import("../modules/settings/settings-sections");
 

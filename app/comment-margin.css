@@ -138,7 +138,7 @@
   outline-color: var(--comment-active-line, #c3961c);
 }
 
-/* ===== Colours of text comment threads (#450, modules/comments/comment-colors.ts).
+/* ===== Colours of text comment threads (#450, modules/document-model/comment-colors.ts).
    data-comment-color on the highlight (modules/comments/inline-comment-plugin.ts), the
    margin card, the popover, the preview and the swatches gives the shades,
    from the block colours' tokens (globals.css, light and dark). Yellow – the

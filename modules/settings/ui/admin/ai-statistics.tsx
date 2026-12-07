@@ -8,7 +8,7 @@
 import { useState, type ReactNode } from "react";
 import { Sparkle } from "@phosphor-icons/react";
 import type { AiStatistics } from "@/modules/ai/ai-statistics";
-import { AI_FEATURES } from "@/modules/ai/features";
+import { AI_FEATURES } from "@/modules/shared/features";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { BarChart, Legend } from "@/modules/ui/ui/charts";
 import { SettingGroup } from "../settings-ui";

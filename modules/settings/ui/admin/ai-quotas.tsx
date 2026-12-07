@@ -21,7 +21,7 @@ import { DirectoryMembersButton } from "./directory-groups";
 import { directoryName, isDirectoryKey } from "@/modules/admin/group-keys";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import type { AdminQuotaView } from "@/modules/ai/quota";
-import { QUOTA_PERIODS, type ModelDefault, type QuotaLimits, type QuotaPeriod, type QuotaRule } from "@/modules/ai/quota-shared";
+import { QUOTA_PERIODS, type ModelDefault, type QuotaLimits, type QuotaPeriod, type QuotaRule } from "@/modules/shared/quota-shared";
 
 type T = (de: string, en: string) => string;
 type Person = AdminQuotaView["people"][number];

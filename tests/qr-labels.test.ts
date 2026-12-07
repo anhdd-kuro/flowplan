@@ -16,7 +16,7 @@ import {
   type LabelLayout,
 } from "../modules/database-model/qr-labels";
 import { QR_MAX_BYTES, qrBytes, qrFits, qrModules } from "../modules/shared/qr";
-import { parsePageLocation } from "../modules/document-model/page-location";
+import { parsePageLocation } from "../modules/ui/page-location";
 
 // QR codes of pages and records and the label sheets of a database (#448).
 

@@ -32,7 +32,7 @@ import {
   type Icon,
 } from "@phosphor-icons/react";
 import type { MonitoringStart } from "@/modules/admin/admin-monitoring";
-import { AI_FEATURES } from "@/modules/ai/features";
+import { AI_FEATURES } from "@/modules/shared/features";
 import { settingsHash } from "@/modules/settings/settings-sections";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { BarChart, Legend, LineChart } from "@/modules/ui/ui/charts";

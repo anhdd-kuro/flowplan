@@ -35,7 +35,7 @@ import { dryRun, StepError, type NodeImpl, type NodeRun } from "./types";
 import { cellText } from "@/modules/shared/cell-text";
 import { cleanDefault } from "@/modules/database-model/field-defaults";
 import { languageName, summaryLanguage, WRITE_LANGUAGES, type AiLocale } from "@/modules/ai/prompts";
-import { parseTitles, TITLE_LIMITS } from "@/modules/ai/title-shared";
+import { parseTitles, TITLE_LIMITS } from "@/modules/shared/title-shared";
 import type { Field, Page } from "@/modules/shared/types";
 
 const MAX_INPUT = 100_000;

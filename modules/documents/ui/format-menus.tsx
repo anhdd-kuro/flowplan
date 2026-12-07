@@ -323,7 +323,7 @@ export function ListMenu({ editor }: { editor: Editor | null }) {
   );
 }
 
-// A group of the toolbar (#292, modules/documents/toolbar-layout.ts): several buttons as
+// A group of the toolbar (#292, modules/shared/toolbar-layout.ts): several buttons as
 // one, showing the icon of the active one (else the first) with a caret,
 // its menu the buttons with their names – toggles as checkbox entries.
 // In the preview of the settings (`preview`) the menu opens without an

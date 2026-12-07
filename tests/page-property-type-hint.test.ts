@@ -5,7 +5,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { isDatabaseOnlyTypeQuery, matchesTypeQuery, PAGE_PROPERTY_TYPES, DATABASE_ONLY_TYPE_WORDS, foldTypeQuery } from "../modules/document-model/page-properties";
-import { pageLocationHash, parsePageLocation } from "../modules/document-model/page-location";
+import { pageLocationHash, parsePageLocation } from "../modules/ui/page-location";
 import { stepOf } from "../modules/app-shell/history-nav";
 
 test("formulas, relations and rollups are recognised in every language of the interface", () => {

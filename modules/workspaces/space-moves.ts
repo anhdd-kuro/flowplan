@@ -23,7 +23,7 @@ export function dropSpace(order: string[], source: string, target: string, place
 }
 
 // The spaces folded in the sidebar as kept per device (localStorage) before
-// #97 moved folding into the account (modules/app-shell/sidebar-folds.ts): read once to
+// #97 moved folding into the account (modules/ui/sidebar-folds.ts): read once to
 // take it over. Storage may be missing or refuse (private windows, blocked
 // site data).
 export const COLLAPSED_SPACES_KEY = "flowplan-collapsed-spaces";

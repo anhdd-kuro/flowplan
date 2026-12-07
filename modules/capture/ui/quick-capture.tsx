@@ -8,7 +8,7 @@
 // device, as in the editor – and the answer is shown as a preview to take
 // ("Übernehmen") or not ("Original behalten"). Nothing is saved by it.
 // With `screen` the form is the start screen of a phone (modules/capture/ui/
-// start-capture.tsx, modules/app-shell/start-screen.ts) instead of a sheet: no dialog
+// start-capture.tsx, modules/ui/start-screen.ts) instead of a sheet: no dialog
 // around it, and the second button leaves for the app.
 import { useEffect, useRef, useState } from "react";
 import { ArrowClockwise, Check, Sparkle, Stop, X } from "@phosphor-icons/react";

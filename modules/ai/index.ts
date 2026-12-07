@@ -8,7 +8,7 @@
 // can turn features off for themselves (Settings → KI) and decide what the
 // AI may read.
 //
-// FEATURE IDS (modules/ai/features.ts): "write" | "summarize" | "titles" | "ask" | "database"
+// FEATURE IDS (modules/shared/features.ts): "write" | "summarize" | "titles" | "ask" | "database"
 // | "actions" | "whiteboard" | "workflows" | "handwriting" | "flashcards".
 // Add new ones there; administration and settings pick them up.
 //
@@ -140,12 +140,12 @@
 // view, export, log or error (modules/platform/redact.ts). Features never see them
 // except inside the AiConfig they pass straight to modules/ai/providers.ts.
 import type { Identity } from "@/modules/shared/types";
-import type { AiFeature } from "./features";
+import type { AiFeature } from "@/modules/shared/features";
 import { embed } from "./providers";
 import { requireAi, type AiRunOptions } from "./run";
 import { limitAi } from "@/modules/platform/action-limits";
 
-export * from "./features";
+export * from "@/modules/shared/features";
 export { resolveAi, aiStatus, isLocalProvider, type AiResolution } from "./resolve";
 export { aiMayRead, aiFilter, aiReadablePages, requireAiRead, aiPageAccess, AI_BLOCKED_MESSAGE, type AiTarget } from "./access";
 export { aiStream, aiComplete, aiStreamResponse, requireAi, AI_LIMITS, AI_STREAM_ERROR_MARK, type AiRunInput, type AiRunOptions } from "./run";

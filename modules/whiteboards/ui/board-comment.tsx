@@ -18,9 +18,9 @@ import { useT } from "@/modules/i18n/ui/i18n";
 import { Avatar, Modal } from "@/modules/ui/ui/ui";
 import { CommentBody } from "@/modules/comments/ui/comment-body";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
-import { COMMENT_COLORS, type CommentColor } from "@/modules/comments/comment-colors";
-import { commentMentions, commentReady, plainCommentContent, type CommentNode } from "@/modules/comments/comment-content";
-import { placeCommentPopover, placeFixed, shortComment, type Box } from "@/modules/comments/comment-popover-layout";
+import { COMMENT_COLORS, type CommentColor } from "@/modules/document-model/comment-colors";
+import { commentMentions, commentReady, plainCommentContent, type CommentNode } from "@/modules/document-model/comment-content";
+import { placeCommentPopover, placeFixed, shortComment, type Box } from "@/modules/document-model/comment-popover-layout";
 import {
   boardCommentColor,
   boardMentionKeys,

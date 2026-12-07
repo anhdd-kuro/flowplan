@@ -8,7 +8,7 @@
 // Configs come only from resolveAi (modules/ai/resolve.ts) or, for the
 // administration's tests, from the stored settings. Errors are AiError
 // (HttpError) with a German message that never contains the key.
-import { AI_DEFAULTS, type AiProviderKind } from "./features";
+import { AI_DEFAULTS, type AiProviderKind } from "@/modules/shared/features";
 import { redactSecrets } from "@/modules/platform/redact";
 import { estimateTokens, noteAiCall } from "@/modules/admin/metrics";
 import { AI_MESSAGES, AiError, aiFetch, lines, sseEvents, type AiResponse } from "./transport";

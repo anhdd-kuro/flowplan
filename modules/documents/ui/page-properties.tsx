@@ -68,7 +68,7 @@ import {
 } from "@/modules/shared/fold-name";
 import type { Field, Page, User } from "@/modules/shared/types";
 import { docsLanguage } from "@/modules/i18n/i18n";
-import { pageLocationHash } from "@/modules/document-model/page-location";
+import { pageLocationHash } from "@/modules/ui/page-location";
 import { useLinkedDatabasesOf } from "@/modules/databases/ui/linked-database-registry";
 
 type Act = (b: Record<string, unknown>) => Promise<unknown>;

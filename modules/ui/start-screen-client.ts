@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { DEFAULT_START_SCREEN, startScreenOf, type StartScreen } from "./start-screen";
 
-// "Beim Öffnen auf dem Handy" (modules/app-shell/start-screen.ts) in the browser: set
+// "Beim Öffnen auf dem Handy" (modules/ui/start-screen.ts) in the browser: set
 // from the bootstrap (modules/app-shell/ui/workspace-app.tsx) and by the settings.
 const listeners = new Set<() => void>();
 let current: StartScreen = DEFAULT_START_SCREEN;

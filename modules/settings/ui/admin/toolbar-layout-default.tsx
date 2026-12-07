@@ -5,7 +5,7 @@
 // the editor of the personal setting. Its "Zurücksetzen" goes back to the
 // built-in toolbar.
 import { useRef, useState } from "react";
-import { defaultToolbarLayout, isDefaultToolbarLayout, type ToolbarLayout } from "@/modules/documents/toolbar-layout";
+import { defaultToolbarLayout, isDefaultToolbarLayout, type ToolbarLayout } from "@/modules/shared/toolbar-layout";
 import { setToolbarLayoutFromServer, toolbarLayoutState } from "@/modules/documents/toolbar-layout-client";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { ToolbarLayoutCustomizer } from "../user/toolbar-layout-editor";

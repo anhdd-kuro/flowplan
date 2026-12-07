@@ -22,7 +22,7 @@ import { cleanHtml, htmlState, jsonHtml } from "@/modules/document-model/documen
 import { fileBlock, filePageTitle } from "./file-blocks";
 import { kindModule, requireModule } from "@/modules/feature-modules/instance-modules";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
-import { pageLocationHash } from "@/modules/document-model/page-location";
+import { pageLocationHash } from "@/modules/ui/page-location";
 import { storeUpload, storeUploadFile } from "./page-upload";
 import { isGuest, requireMember, requirePage, spaceRole } from "@/modules/workspaces/permissions";
 import type { Identity, Space } from "@/modules/shared/types";

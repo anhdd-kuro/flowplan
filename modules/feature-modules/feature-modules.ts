@@ -147,7 +147,7 @@ export const QUICK_ACTION_MODULE: Partial<Record<string, FeatureModule>> = {
 // (selection and block menus, toolbar, shortcut, whiteboard pins, "Lesen
 // und kommentieren" for share links). The comments stay stored and show
 // again once comments are on. Who hides them gets no notifications about
-// comments (modules/comments/comment-recipients.ts); off for the instance, the server
+// comments (modules/document-model/comment-recipients.ts); off for the instance, the server
 // takes no new ones (modules/feature-modules/instance-modules.ts).
 
 // Property types of a database ("Eigenschaft hinzufügen"): the time

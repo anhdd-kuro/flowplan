@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { PHONE_BELOW, PHONE_MEDIA, TABLET_UP_MEDIA, TOUCH_PHONE_MEDIA, isPhoneLayout, mediaMatches, mediaStore } from "../modules/ui/phone-media";
-import { SIDE_SHEET_BELOW, SIDE_SHEET_MEDIA } from "../modules/app-shell/side-panel";
+import { SIDE_SHEET_BELOW, SIDE_SHEET_MEDIA } from "../modules/ui/side-panel";
 import { ASK_SHEET_BELOW } from "../modules/ai/ask-panel";
 import { useMedia } from "../modules/ui/ui/use-media";
 

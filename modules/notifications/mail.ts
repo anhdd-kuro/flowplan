@@ -14,7 +14,7 @@ import { translate, type Locale } from "@/modules/i18n/i18n";
 import { localizedMessage } from "@/modules/i18n/i18n-errors";
 import { userLocale } from "@/modules/i18n/user-locale";
 import { notificationOn } from "@/modules/platform/notification-kinds";
-import { notificationUrl } from "@/modules/document-model/page-location";
+import { notificationUrl } from "@/modules/ui/page-location";
 import { LOCKED_NOTICE, lockedNotification } from "@/modules/page-locks/page-locks";
 import { notifyHtml } from "./notify-text";
 import { mapAsync } from "@/modules/shared/each-async";

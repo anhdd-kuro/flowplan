@@ -169,7 +169,7 @@ test("a record's date reminder: done sets the done state, tomorrow keeps the tim
 });
 
 test("“Reply” answers the comment thread or comments on the page", async () => {
-  // Ben follows the page: comments reach followers (modules/comments/comment-recipients.ts).
+  // Ben follows the page: comments reach followers (modules/document-model/comment-recipients.ts).
   await command(ben.user, { action: "page.follow", pageId: docId, follow: true });
   await command(anna.user, { action: "comment.create", pageId: docId, body: "Kannst du das prüfen?" });
   const [comment] = (await withContent(pushes)).filter((m) => m.categoryId === NOTIFICATION_CATEGORIES.comment);

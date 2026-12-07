@@ -127,7 +127,7 @@ import { showsFormattingToolbar } from "@/modules/documents/toolbar-pref";
 import { useToolbarLayout } from "@/modules/documents/toolbar-layout-client";
 import { moduleShownIn, SLASH_MODULE } from "@/modules/feature-modules/feature-modules";
 import { useHiddenModules } from "@/modules/feature-modules/feature-modules-client";
-import { TOOLBAR_DIVIDER, isToolbarBlock, isToolbarGroup, slashIdOf, toolbarEntries, type GroupableButton, type GroupableItem, type ToolbarBlock, type ToolbarButton, type ToolbarItem } from "@/modules/documents/toolbar-layout";
+import { TOOLBAR_DIVIDER, isToolbarBlock, isToolbarGroup, slashIdOf, toolbarEntries, type GroupableButton, type GroupableItem, type ToolbarBlock, type ToolbarButton, type ToolbarItem } from "@/modules/shared/toolbar-layout";
 import { toolbarGroupLabel } from "@/modules/documents/toolbar-layout-labels";
 import { collaborationCursors } from "@/modules/editor-kit/collaboration-cursors";
 import { registerSave, takeRide, type Ride } from "@/modules/editor-kit/cursor-ride";
@@ -254,7 +254,7 @@ import { WorkflowButtonView } from "@/modules/workflows/ui/workflow-button";
 import { api, ApiError, apiIfChanged, deviceOffline, endedSession, heldBySession, isTransient, Modal, needsConnection, PageIcon, requireConnection, sessionEnded, showNotice } from "@/modules/ui/ui/ui";
 import { hasPendingUploads, isPendingPage, offlineUploader, onPendingChange } from "@/modules/offline/offline-pending";
 import { calloutDescriptions, calloutLabels } from "@/modules/document-model/callout-types";
-import { pageLocationHash } from "@/modules/document-model/page-location";
+import { pageLocationHash } from "@/modules/ui/page-location";
 import { withPdfView } from "./pdf-node";
 import type { Page, User } from "@/modules/shared/types";
 import { relatedRecordsView } from "@/modules/database-model/this-record";
@@ -417,7 +417,7 @@ export default function DocumentEditor({
   // "Formatierungsleiste" (#235, modules/documents/toolbar-pref.ts): hidden, the text
   // menu offers the whole set; the row docked on a phone's keyboard stays.
   const toolbarShown = showsFormattingToolbar(useFormattingToolbar(), touchPhone);
-  // Its buttons as the person chose them (#292, modules/documents/toolbar-layout.ts).
+  // Its buttons as the person chose them (#292, modules/shared/toolbar-layout.ts).
   const layout = useToolbarLayout();
   // With the keyboard open a record's toolbar docks above it (and offers the
   // button) only while one writes in that record (app/globals.css,
@@ -3385,7 +3385,7 @@ export default function DocumentEditor({
             }}
           >
             {/* The buttons in the person's order, hidden ones left out,
-                dividers between groups (#292, modules/documents/toolbar-layout.ts).
+                dividers between groups (#292, modules/shared/toolbar-layout.ts).
                 Some apply only to what is selected. */}
             {(() => {
               // A new block below the current one (#261), not the current

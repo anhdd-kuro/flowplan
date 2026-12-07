@@ -4,7 +4,7 @@
 // Administration → Users (modules/admin/user-activity.ts) and the workspace's sign of
 // life (#282). With every tab pinging that was one request per minute per
 // open tab; now the tab holding the workspace's live stream (Web Lock,
-// modules/app-shell/ui/workspace-live.ts) pings for all tabs of the browser, and the
+// modules/ui/ui/workspace-live.ts) pings for all tabs of the browser, and the
 // others report over the stream's BroadcastChannel when they were last used:
 // the ping carries the idle time of the most recently used tab.
 //
@@ -20,7 +20,7 @@
 // - Without Web Locks or BroadcastChannel ("alone") every tab pings, as
 //   before.
 // - A 401 ends the pinging for good (#513).
-import { joinActivity, type ActivityRelay, type ActivityRole, type UseReport } from "@/modules/app-shell/ui/workspace-live";
+import { joinActivity, type ActivityRelay, type ActivityRole, type UseReport } from "@/modules/ui/ui/workspace-live";
 
 export const EVERY_MS = 60_000;
 export const REPORT_MS = 20_000;

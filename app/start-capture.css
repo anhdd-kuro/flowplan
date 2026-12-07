@@ -1,5 +1,5 @@
 /* The quick capture as the start screen of a phone (modules/capture/ui/start-capture.tsx,
-   modules/app-shell/start-screen.ts): the whole screen, clear of the system bars. */
+   modules/ui/start-screen.ts): the whole screen, clear of the system bars. */
 .start-splash {
   box-sizing: border-box;
   min-height: 100dvh;

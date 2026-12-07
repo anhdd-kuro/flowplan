@@ -22,7 +22,7 @@ import { personalFontOf } from "@/modules/settings/personal-font";
 import { bundledFont, SYSTEM_FONT } from "@/modules/appearance/theme-fonts";
 import { aiSummary, storageSummary } from "@/modules/admin/limits-summary";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
-import type { QuotaStatus } from "@/modules/ai/quota-shared";
+import type { QuotaStatus } from "@/modules/shared/quota-shared";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { SettingGroup } from "./settings-ui";
 import { useUserSettings } from "./user-context";

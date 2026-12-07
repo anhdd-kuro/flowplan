@@ -25,10 +25,10 @@ import {
   type AiFeature,
   type AiProviderKind,
   type AiStatus,
-} from "@/modules/ai/features";
+} from "@/modules/shared/features";
 import { aiReasonText } from "@/modules/ai/client";
 import { DEVICE_REASON_TEXT, deviceReason } from "@/modules/ai/device";
-import type { DeviceAiMode } from "@/modules/ai/features";
+import type { DeviceAiMode } from "@/modules/shared/features";
 import { useDeviceAi } from "./ai-context";
 import { AiModelSelect } from "./ai-model-choice";
 import type { Bootstrap } from "@/modules/shared/types";

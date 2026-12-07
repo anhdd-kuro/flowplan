@@ -1377,7 +1377,7 @@ async function handleUserGET(req: Request, url: URL, path: string[], user: Ident
     // The workspace's live signal (modules/workspaces/workspace-live.ts): what changed –
     // the tree, the person's notifications, pages they may read – so the
     // tab asks for just that instead of every 10 s. One stream per browser
-    // and workspace (modules/app-shell/ui/workspace-live.ts shares it between tabs).
+    // and workspace (modules/ui/ui/workspace-live.ts shares it between tabs).
     if (path.length === 1 && path[0] === "live") {
       const wid = z.uuid().parse(url.searchParams.get("workspace"));
       const check = async () => await requireMember(user, wid);

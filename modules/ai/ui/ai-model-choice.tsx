@@ -11,8 +11,8 @@ import { api } from "@/modules/ui/ui/ui";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Select } from "@/modules/ui/ui/select";
 import { modelDisplayName, modelFamilyName } from "@/modules/ai/ask-suggestions";
-import type { AiStatus } from "@/modules/ai/features";
-import type { ModelTier } from "@/modules/ai/quota-shared";
+import type { AiStatus } from "@/modules/shared/features";
+import type { ModelTier } from "@/modules/shared/quota-shared";
 
 type T = (de: string, en: string) => string;
 export type AiModelChoiceInfo = NonNullable<NonNullable<AiStatus["provider"]>["choice"]>;

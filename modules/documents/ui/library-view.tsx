@@ -16,10 +16,10 @@ import { CoverFrame } from "./cover-frame";
 import { SpaceIcon } from "@/modules/workspaces/ui/space-appearance";
 import { ReadOnlyDocument } from "./read-only-document";
 import { LibraryCreateDialog, type LibraryCreate } from "./library-create-dialog";
-import { relativeTime } from "@/modules/home/ui/format";
+import { relativeTime } from "@/modules/ui/ui/format";
 import { shownPageIcon } from "@/modules/document-model/page-link-icons";
 import { imageFileId } from "@/modules/ui/page-appearance";
-import { pageLocationHash } from "@/modules/document-model/page-location";
+import { pageLocationHash } from "@/modules/ui/page-location";
 import { settingsHash } from "@/modules/settings/settings-sections";
 import {
   LIBRARY_HOME,

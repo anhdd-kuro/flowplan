@@ -14,7 +14,7 @@ const { command, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { spaceLibrary } = await import("../modules/documents/library-server");
 const { bookNavigation, bookOf, continueReading, firstPage, libraryBooks, libraryHash, overviewHash, parseLibraryHash } = await import("../modules/document-model/library");
-const { isSidebarKey, pruneSidebarKeys } = await import("../modules/app-shell/sidebar-folds");
+const { isSidebarKey, pruneSidebarKeys } = await import("../modules/ui/sidebar-folds");
 const { stepOf } = await import("../modules/app-shell/history-nav");
 
 // ---- The tree as a library (pure) ----

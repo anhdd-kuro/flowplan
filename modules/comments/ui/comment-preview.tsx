@@ -5,13 +5,13 @@
 // beginning, the number of replies and whether the thread is resolved. A
 // click on the card opens the thread (the margin card or the popover);
 // Escape, leaving the highlight and the card, or scrolling close it.
-// Placed like the popover (modules/comments/comment-popover-layout.ts, --popover-left /
+// Placed like the popover (modules/document-model/comment-popover-layout.ts, --popover-left /
 // --popover-top). Loaded with the first preview.
 import { useLayoutEffect, useRef } from "react";
 import { Check } from "@phosphor-icons/react";
 import type { InlineThread } from "@/modules/comments/inline-comment-types";
-import { commentColorOf } from "@/modules/comments/comment-colors";
-import { placeCommentPopover, placeFixed, shortComment, type Box } from "@/modules/comments/comment-popover-layout";
+import { commentColorOf } from "@/modules/document-model/comment-colors";
+import { placeCommentPopover, placeFixed, shortComment, type Box } from "@/modules/document-model/comment-popover-layout";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Avatar } from "@/modules/ui/ui/ui";
 

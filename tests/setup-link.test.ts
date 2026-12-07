@@ -18,7 +18,7 @@
 //     questions and answers are left out with a note each; an unknown
 //     source is not shown;
 //   - the fragment: "#setup?config=…" read, other fragments are no setup
-//     link; the sign-in keeps "/#setup?config=v1.…" (modules/document-model/page-location.ts
+//     link; the sign-in keeps "/#setup?config=v1.…" (modules/ui/page-location.ts
 //     loginReturnPath) and nothing else that looks like it;
 //   - a person's part: only "default-hidden" links, only hiding, with what
 //     needs a block, blocks off above left alone;
@@ -48,7 +48,7 @@ import {
   setupSettingsFile,
   type SetupConfig,
 } from "../modules/feature-modules/feature-assistant/setup-link";
-import { loginReturnPath } from "../modules/document-model/page-location";
+import { loginReturnPath } from "../modules/ui/page-location";
 
 // The code of any JSON, as a tampered or foreign link would carry it.
 const raw = (value: unknown, prefix = SETUP_LINK_PREFIX) => prefix + Buffer.from(typeof value === "string" ? value : JSON.stringify(value), "utf8").toString("base64url");

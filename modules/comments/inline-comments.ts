@@ -1,6 +1,6 @@
 import { commentEvent } from "@/modules/workflows/hooks";
 import { hiddenRowIds } from "@/modules/record-access/row-access";
-import { commentRecipients, mayHearComment } from "./comment-recipients";
+import { commentRecipients, mayHearComment } from "@/modules/document-model/comment-recipients";
 import { mentionWebhook } from "@/modules/notifications/webhooks";
 import {
   richCommentSchema,
@@ -10,13 +10,13 @@ import {
   commentContentIdentity,
   commentAttachments,
   type CommentNode,
-} from "./comment-content";
+} from "@/modules/document-model/comment-content";
 import {
   attachmentNote,
   commentContentInput,
   commentPresenter,
   trashDroppedAttachments,
-} from "./comment-extras";
+} from "@/modules/document-model/comment-extras";
 import { z } from "zod";
 import * as Y from "yjs";
 import { initProseMirrorDoc } from "@tiptap/y-tiptap";
@@ -38,10 +38,10 @@ import {
   type CommentBinding,
 } from "./comment-positions";
 import english from "emojibase-data/en/data.json";
-import { emojiPresentation } from "./emoji-presentation";
+import { emojiPresentation } from "@/modules/document-model/emoji-presentation";
 import type { Identity, Page } from "@/modules/shared/types";
 import { mapAsync } from "@/modules/shared/each-async";
-import { COMMENT_COLORS, storedCommentColor } from "./comment-colors";
+import { COMMENT_COLORS, storedCommentColor } from "@/modules/document-model/comment-colors";
 import { NOTIFICATION_FIELDS, NOTIFICATION_FIELD_VALUES, notificationFields } from "@/modules/notifications/notification-fields";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 // A colour sent with thread.create / thread.color (#450): a palette name, or
@@ -221,7 +221,7 @@ export async function inlineMentionCandidates(
 // The text and formatted content of a new or edited comment – also of page
 // and record comments (modules/api/api.ts comment.create): mentioned people must
 // still read the page, attachments and page mentions are checked
-// (modules/comments/comment-extras.ts).
+// (modules/document-model/comment-extras.ts).
 export async function messageInput(
   input: Record<string, unknown>,
   page: Page,
@@ -245,7 +245,7 @@ export async function messageInput(
         );
       return { userId, label: member.name.slice(0, 200) };
     });
-  // Attachments, page mentions and link previews (#450, modules/comments/comment-extras.ts).
+  // Attachments, page mentions and link previews (#450, modules/document-model/comment-extras.ts).
   if (content) content = richCommentSchema.parse(await commentContentInput(user, page, content, previous));
   const body =
     content && commentAttachments(content).length && !commentText(content).trim()
@@ -285,7 +285,7 @@ async function notify(
   // Guests see nobody of the workspace (inlineMentionCandidates): their
   // mentions notify nobody, like "@Name" in their page comments.
   if (await isGuest(user, page.workspace_id)) mentions = [];
-  // A new thread: who the page or record concerns (modules/comments/comment-recipients.ts),
+  // A new thread: who the page or record concerns (modules/document-model/comment-recipients.ts),
   // never the whole workspace. A reply: the thread's participants.
   const recipients = onlyMentions
     ? []

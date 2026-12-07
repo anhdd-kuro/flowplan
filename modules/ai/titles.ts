@@ -14,7 +14,7 @@
 // modules/ai/run.ts). Only for people who may rename it, on pages the AI may
 // read (modules/ai/access.ts). With device: true the prompt is built here and
 // Apple's model in the apps answers it; the browser cleans the answer with
-// the same parseTitles (modules/ai/title-shared.ts).
+// the same parseTitles (modules/shared/title-shared.ts).
 import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
 import { ct } from "@/modules/platform/content-locale";
@@ -28,9 +28,9 @@ import { DATA_RULE, fence, languageName, summaryLanguage, type AiLocale, type Te
 import { deviceGate } from "./resolve";
 import { aiComplete, requireAi, type AiRunInput, type AiRunOptions } from "./run";
 import { pageFileText } from "./sources";
-import { parseTitles, TITLE_LIMITS } from "./title-shared";
+import { parseTitles, TITLE_LIMITS } from "@/modules/shared/title-shared";
 
-export { cleanTitle, parseTitles, TITLE_LIMITS } from "./title-shared";
+export { cleanTitle, parseTitles, TITLE_LIMITS } from "@/modules/shared/title-shared";
 
 export const titlesInput = z.object({
   pageId: z.uuid(),

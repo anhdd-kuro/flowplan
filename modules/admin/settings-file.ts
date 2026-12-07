@@ -60,7 +60,7 @@ import type { Identity } from "@/modules/shared/types";
 import { instanceSettings, instanceSettingsSchema, saveInstanceSettings, type InstanceSettings } from "./instance-settings";
 import { instanceSettingsChanged } from "./instance-settings-events";
 import { feedbackSettingsInput } from "./feedback-target";
-import { toolbarLayoutSchema } from "@/modules/documents/toolbar-layout";
+import { toolbarLayoutSchema } from "@/modules/shared/toolbar-layout";
 import { hiddenModulesSchema } from "@/modules/feature-modules/feature-modules-schema";
 import { saveWorkflowLimits, storedWorkflowLimits, workflowLimitsSchema } from "@/modules/platform/limits";
 import { maintenanceNotice, maintenanceSchema, saveMaintenance } from "./admin-ops";
@@ -68,7 +68,7 @@ import { removeSftpBackup, saveSftpBackup, sftpBackupSettings, sftpOptionsSchema
 import { aiFeatureFlags, aiInstanceSchema, aiPriceSchema, aiProviderSchema, instanceAiSettings, instanceKey, saveInstanceAi } from "@/modules/ai/settings";
 import { afterSchema, checkedAfter, cleanLimits, hasLimit, instanceModelOptions, limitsSchema, quotaRules, quotaSettings, quotaSettingsSchema } from "@/modules/ai/quota";
 import { MODEL_NAME, modelRules } from "@/modules/ai/model-policy";
-import { MODEL_DEFAULTS, QUOTA_ROLES, type ModelDefault, type QuotaLimits, type QuotaSettings } from "@/modules/ai/quota-shared";
+import { MODEL_DEFAULTS, QUOTA_ROLES, type ModelDefault, type QuotaLimits, type QuotaSettings } from "@/modules/shared/quota-shared";
 import { directoryKey, directoryName, isDirectoryKey, MAX_DIRECTORY_NAME } from "./group-keys";
 import { exportLimitsFile, importLimitsFile, type FileIssue, type LimitsChange } from "./limits-file";
 

@@ -1,5 +1,5 @@
 // "@Name" in page and record comments notifies the person named
-// (modules/comments/comment-recipients.ts commentTextMentions) – once, as a mention, and
+// (modules/document-model/comment-recipients.ts commentTextMentions) – once, as a mention, and
 // only who may read the page and the record. Text comments notify their
 // mention nodes; editing one notifies only mentions added by the edit.
 import { test } from "node:test";
@@ -12,7 +12,7 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-comment-men
 const { one, all, run, id } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { command, pageData } = await import("../modules/api/api");
-const { commentTextMentions } = await import("../modules/comments/comment-recipients");
+const { commentTextMentions } = await import("../modules/document-model/comment-recipients");
 const { htmlState } = await import("../modules/document-model/document-server");
 const { commentAnchor } = await import("../modules/comments/comment-positions");
 const { withCommentDocument } = await import("../modules/comments/inline-comments");

@@ -1,6 +1,6 @@
 // Names of the formatting toolbar's buttons and groups (#292,
-// modules/documents/toolbar-layout.ts) for the settings and a group's button.
-import { TOOLBAR_GROUP_PRESETS, type GroupableItem, type ToolbarBlock, type ToolbarGroupPreset, type ToolbarItem } from "./toolbar-layout";
+// modules/shared/toolbar-layout.ts) for the settings and a group's button.
+import { TOOLBAR_GROUP_PRESETS, type GroupableItem, type ToolbarBlock, type ToolbarGroupPreset, type ToolbarItem } from "@/modules/shared/toolbar-layout";
 
 type T = (de: string, en: string) => string;
 

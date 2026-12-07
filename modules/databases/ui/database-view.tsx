@@ -71,7 +71,7 @@ import { recordOpenFor } from "@/modules/app-shell/page-open-pref";
 import { usePageOpen } from "@/modules/app-shell/page-open-pref-client";
 import { DatabaseToolbarChips, SearchChip } from "./database-toolbar";
 import * as Dropdown from "@radix-ui/react-dropdown-menu";
-import { parsePageLocation, pageLocationHash } from "@/modules/document-model/page-location";
+import { parsePageLocation, pageLocationHash } from "@/modules/ui/page-location";
 import { plainClick, relationClick } from "@/modules/databases/related-record";
 import { RelatedRecord, useRelatedRecord } from "./related-record";
 import { shownPageIcon } from "@/modules/document-model/page-link-icons";
@@ -105,7 +105,7 @@ import { defaultGallery, galleryImage } from "@/modules/database-model/database-
 import { cardFields } from "@/modules/database-model/card-fields";
 import { GalleryCover } from "./gallery-cover";
 import { fileImageProps } from "./file-image-viewer";
-import { DOCKABLE_VIEWS as dockableViews, neighbourRecord, recordDocks } from "@/modules/app-shell/side-panel";
+import { DOCKABLE_VIEWS as dockableViews, neighbourRecord, recordDocks } from "@/modules/ui/side-panel";
 import { useRecordDock } from "./record-dock";
 // The docked side panel (#392) loads with its first record.
 const SidePanel = lazy(() => import("@/modules/app-shell/ui/side-panel"));
@@ -1551,7 +1551,7 @@ function DatabaseViewBody({
   // A link to a record this tab has not loaded yet (just made in another
   // tab, by a rule or through the API): the live signal brings it, but the
   // open page is fetched at most every few seconds
-  // (modules/app-shell/ui/use-workspace-signals.ts). Ask once at once; only a record
+  // (modules/ui/ui/use-workspace-signals.ts). Ask once at once; only a record
   // still missing then is gone.
   const [rowAskedFor, setRowAskedFor] = useState<string | null>(null);
   const rowAsking = useRef<string | null>(null);

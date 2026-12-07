@@ -3,13 +3,13 @@ import { useKeyboardHints } from "@/modules/ui/keyboard-hints";
 import { serverMessage } from "@/modules/i18n/server-message";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Select } from "@/modules/ui/ui/select";
-import { commentReady, type CommentNode } from "@/modules/comments/comment-content";
+import { commentReady, type CommentNode } from "@/modules/document-model/comment-content";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import type { Editor } from "@tiptap/core";
 import type { Transaction } from "@tiptap/pm/state";
 import { ChatCircle, X, Plus } from "@phosphor-icons/react";
-import { parsePageLocation, pageLocationHash } from "@/modules/document-model/page-location";
+import { parsePageLocation, pageLocationHash } from "@/modules/ui/page-location";
 import { leaveTo } from "@/modules/app-shell/history-nav";
 import { api, Modal } from "@/modules/ui/ui/ui";
 import EmojiPicker from "@/modules/ui/ui/emoji-picker";
@@ -30,8 +30,8 @@ import { useCommentMargin } from "@/modules/comments/comment-margin-pref-client"
 import { COMMENT_MARGIN_MIN_ROOM } from "@/modules/comments/comment-margin-pref";
 import { loadView } from "@/modules/ui/ui/view-fallback";
 import type { ThreadEditing, ThreadReply } from "./inline-comment-thread";
-import { commentColorOf, DEFAULT_COMMENT_COLOR, type CommentColor } from "@/modules/comments/comment-colors";
-import type { Box } from "@/modules/comments/comment-popover-layout";
+import { commentColorOf, DEFAULT_COMMENT_COLOR, type CommentColor } from "@/modules/document-model/comment-colors";
+import type { Box } from "@/modules/document-model/comment-popover-layout";
 import type {
   InlineThread,
   CommentAnchor,

@@ -1,6 +1,6 @@
 // What page, record and text comments carry besides their text (#450):
 // attachments, mentions of pages and records, and link previews – all in
-// the formatted comment (modules/comments/comment-content.ts, the doc node's attrs and
+// the formatted comment (modules/document-model/comment-content.ts, the doc node's attrs and
 // pageMention nodes), stored in comments.rich_body / inline_messages.rich_body.
 //
 // - Attachments are uploads of the comment's page (POST /api/upload with

@@ -26,7 +26,7 @@ import { HttpError } from "@/modules/platform/http-error";
 import { all, audit, one, run } from "@/modules/platform/db";
 import { requireAdmin } from "@/modules/workspaces/permissions";
 import type { Identity } from "@/modules/shared/types";
-import { AI_DEFAULTS, AI_FEATURE_IDS, AI_PROVIDER_KINDS, DEVICE_AI_MODES, FEATURE_DEFAULTS, withFeatureDefaults, withoutDerivedFeatures, type AiFeature, type AiProviderKind } from "./features";
+import { AI_DEFAULTS, AI_FEATURE_IDS, AI_PROVIDER_KINDS, DEVICE_AI_MODES, FEATURE_DEFAULTS, withFeatureDefaults, withoutDerivedFeatures, type AiFeature, type AiProviderKind } from "@/modules/shared/features";
 import { keyHint, openSecret, sealSecret, secretsKeySource } from "@/modules/platform/secrets";
 import { checkAiUrl } from "./transport";
 

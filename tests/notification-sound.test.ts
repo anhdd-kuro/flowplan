@@ -16,7 +16,7 @@ const { command, bootstrap } = await import("../modules/api/api");
 const sound = { ...(await import("../modules/notifications/notification-sound")), ...(await import("../modules/notifications/notification-sound-client")) };
 const { commandActions } = await import("../modules/api/openapi");
 const { SETTINGS_SECTIONS } = await import("../modules/settings/settings-sections");
-const { wantedFor } = await import("../modules/app-shell/ui/use-workspace-signals");
+const { wantedFor } = await import("../modules/ui/ui/use-workspace-signals");
 
 const NOW = Date.parse("2026-11-20T12:00:00Z");
 const at = (secondsAgo: number) => new Date(NOW - secondsAgo * 1000).toISOString();
@@ -112,9 +112,9 @@ test("own changes in this browser are noted (without a browser: in memory)", () 
 });
 
 test("the live signal tells about every change of the notifications", () => {
-  // The sound hook is called for these (modules/app-shell/ui/use-workspace-signals.ts).
+  // The sound hook is called for these (modules/ui/ui/use-workspace-signals.ts).
   assert.deepEqual(wantedFor({ type: "changed", parts: ["notifications"] }, null), { boot: true, page: false });
-  const source = readFileSync(new URL("../modules/app-shell/ui/use-workspace-signals.ts", import.meta.url), "utf8");
+  const source = readFileSync(new URL("../modules/ui/ui/use-workspace-signals.ts", import.meta.url), "utf8");
   assert.match(source, /event\.parts\.includes\("notifications"\)\) notified\?\.current\?\.\(\)/);
 });
 

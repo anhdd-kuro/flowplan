@@ -11,7 +11,7 @@
 import { randomUUID } from "node:crypto";
 import { all, lockFor, one, run, sql, tableColumns, transaction, untimed, updateIgnoringConflicts } from "./db";
 import { database } from "./db-driver";
-import { emojiPresentation } from "@/modules/comments/emoji-presentation";
+import { emojiPresentation } from "@/modules/document-model/emoji-presentation";
 import { escapeFormattedCells, FORMATTED_TEXT_MIGRATION } from "@/modules/platform/formatted-text";
 import { isFormattedText } from "@/modules/shared/inline-markdown";
 import { isSealed, sealGit, sealWebhookSecret, sealWebhookUrl, SEALED_SECRETS_MIGRATION, type StoredGit } from "./sealed-values";

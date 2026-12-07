@@ -1,7 +1,7 @@
 // State that every instance of a cluster must see alike (docs/architecture/
 // database.md §14c): the outcome of a background import and "an import is
 // already running" (in the database, modules/platform/background-jobs.ts), and the
-// parallel AI answers per person (Redis, modules/ai/concurrency.ts – per
+// parallel AI answers per person (Redis, modules/platform/concurrency.ts – per
 // instance when Redis is away). Print views: tests/print-snapshots.test.ts.
 // Runs on SQLite and PostgreSQL; Redis: FLOWPLAN_TEST_REDIS_URL, else the
 // in-process double.
@@ -20,7 +20,7 @@ const fake = process.env.FLOWPLAN_TEST_REDIS_URL ? null : await startFakeRedis()
 const { run, one, id } = await import("../modules/platform/db");
 const jobs = await import("../modules/platform/background-jobs");
 const { HttpError } = await import("../modules/platform/http-error");
-const { takeAiSlot, SLOT_TTL_MS } = await import("../modules/ai/concurrency");
+const { takeAiSlot, SLOT_TTL_MS } = await import("../modules/platform/concurrency");
 const { closeBus } = await import("../modules/platform/cluster/bus");
 after(async () => {
   await closeBus();

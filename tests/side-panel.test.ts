@@ -1,4 +1,4 @@
-// The docked side panel (#392): widths and places (modules/app-shell/side-panel.ts), who
+// The docked side panel (#392): widths and places (modules/ui/side-panel.ts), who
 // has the shell's column (modules/app-shell/side-dock.ts), regions of PDF pages on their
 // way into a notebook or document (modules/pdf/pdf-clip.ts), the caption a picture
 // keeps (modules/notebooks/ink/model.ts source) and record links of published pages
@@ -13,7 +13,7 @@ import {
   SIDE_PANEL_WIDTH,
   sidePanelMax,
   writeSidePanelWidth,
-} from "../modules/app-shell/side-panel";
+} from "../modules/ui/side-panel";
 import { claimDock, dockState, evictDock, releaseDock, subscribeDock, updateDock } from "../modules/app-shell/side-dock";
 import { clipFileName, clipHref, clipScale, clipTarget, getClip, lassoRegion, pdfFileId, pdfPageLink, putClip, registerClipTarget, touchClipTarget } from "../modules/pdf/pdf-clip";
 import { cleanItem, mapInkFiles, parseInk, serializeInk, type InkImage } from "../modules/notebooks/ink/model";

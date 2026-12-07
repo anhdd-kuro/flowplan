@@ -1,4 +1,4 @@
-// "Formatierungsleiste anpassen" (#292, modules/documents/toolbar-layout.ts,
+// "Formatierungsleiste anpassen" (#292, modules/shared/toolbar-layout.ts,
 // modules/documents/user-toolbar-layout.ts): the stored layout of the formatting toolbar
 // is read leniently (unknown buttons dropped, new buttons at their default
 // place, dividers tidied), saved strictly per person and delivered with the
@@ -13,7 +13,7 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-toolbar-lay
 const { run, id, one } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { command, bootstrap } = await import("../modules/api/api");
-const L = await import("../modules/documents/toolbar-layout");
+const L = await import("../modules/shared/toolbar-layout");
 const { textMenuMarks } = await import("../modules/documents/text-menu-placement");
 
 const items = (order: readonly (string | string[])[]) => order.flatMap((e) => (Array.isArray(e) ? e : e === "|" ? [] : [e]));
@@ -97,7 +97,7 @@ test("inline code (#465): right after strikethrough, shown, also in a layout sto
 // A layout as stored before the list menu (#785): indent and outdent
 // (#302) after "block down", hidden by the default of then.
 const before785 = () => {
-  const order: import("../modules/documents/toolbar-layout").ToolbarEntry[] = L.DEFAULT_TOOLBAR_ORDER.filter((e) => e !== "list" && e !== "indent" && e !== "outdent");
+  const order: import("../modules/shared/toolbar-layout").ToolbarEntry[] = L.DEFAULT_TOOLBAR_ORDER.filter((e) => e !== "list" && e !== "indent" && e !== "outdent");
   order.splice(order.indexOf("blockDown") + 1, 0, "indent", "outdent");
   return order;
 };
@@ -141,7 +141,7 @@ test("the list menu (#785): shown, the task list button moves into it, indent an
 });
 
 test("what the toolbar renders: hidden and inapplicable buttons left out, dividers only between buttons", () => {
-  const layout: import("../modules/documents/toolbar-layout").ToolbarLayout = {
+  const layout: import("../modules/shared/toolbar-layout").ToolbarLayout = {
     order: ["undo", "|", "imageTools", "|", "bold", "italic", "|", "link"],
     hidden: ["link"],
   };
@@ -152,7 +152,7 @@ test("what the toolbar renders: hidden and inapplicable buttons left out, divide
 });
 
 test("edits in the settings: move, show and hide, add and remove dividers", () => {
-  let layout: import("../modules/documents/toolbar-layout").ToolbarLayout = { order: ["undo", "redo", "bold"], hidden: [] };
+  let layout: import("../modules/shared/toolbar-layout").ToolbarLayout = { order: ["undo", "redo", "bold"], hidden: [] };
   layout = L.moveToolbarEntry(layout, 0, 1);
   assert.deepEqual(layout.order.slice(0, 3), ["redo", "undo", "bold"]);
   assert.equal(L.moveToolbarEntry(layout, 0, -1), layout, "out of range changes nothing");
@@ -187,7 +187,7 @@ test("groups: read leniently, rendered as one entry, a button once across groups
   assert.equal(at, L.entryIndexOf(layout.order, "superscript") + 1);
   assert.deepEqual(layout.hidden, ["cloze"], "lists the person placed are shown (the cloze, left out, keeps its default; indent and outdent show since #785)");
   // Rendering: hidden members leave the group; one left is a button.
-  const shown = (hidden: import("../modules/documents/toolbar-layout").ToolbarItem[]) =>
+  const shown = (hidden: import("../modules/shared/toolbar-layout").ToolbarItem[]) =>
     L.toolbarEntries({ order: [["bulletList", "orderedList", "taskList"], "|", "bold"], hidden });
   assert.deepEqual(shown([]), [["bulletList", "orderedList", "taskList"], "|", "bold"]);
   assert.deepEqual(shown(["orderedList"]), [["bulletList", "taskList"], "|", "bold"]);
@@ -196,7 +196,7 @@ test("groups: read leniently, rendered as one entry, a button once across groups
 });
 
 test("group edits: with the next, out of the group, within it, ungroup, presets", () => {
-  let layout: import("../modules/documents/toolbar-layout").ToolbarLayout = { order: ["bold", "italic", "color", "underline", "strike"], hidden: [] };
+  let layout: import("../modules/shared/toolbar-layout").ToolbarLayout = { order: ["bold", "italic", "color", "underline", "strike"], hidden: [] };
   assert.equal(L.canGroupWithNext(layout, 1), false, "colour is a menu of its own");
   layout = L.groupWithNext(layout, 0);
   assert.deepEqual(layout.order, [["bold", "italic"], "color", "underline", "strike"]);

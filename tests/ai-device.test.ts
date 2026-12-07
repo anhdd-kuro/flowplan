@@ -29,7 +29,7 @@ import {
 } from "../modules/ai/device";
 import { DEVICE_LIMITS, deviceSummaryMarkdown, deviceSummaryPrompt, deviceTokens, deviceWriteFits, deviceWritePrompt } from "../modules/ai/device-prompts";
 import { parseSummary } from "../modules/ai/prompts";
-import type { AiStatus } from "../modules/ai/features";
+import type { AiStatus } from "../modules/shared/features";
 
 const t = (de: string, en: string) => `${de} | ${en}`;
 

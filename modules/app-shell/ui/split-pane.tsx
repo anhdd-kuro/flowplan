@@ -34,10 +34,10 @@ import { useUnlockWatch } from "@/modules/documents/ui/use-unlock-watch";
 import { applyQueue, type QueuedChange } from "@/modules/offline/offline-queue";
 import type { PageImage } from "@/modules/ui/page-appearance";
 import { showsFullWidth } from "@/modules/document-model/page-width-pref";
-import { pageLocationHash } from "@/modules/document-model/page-location";
+import { pageLocationHash } from "@/modules/ui/page-location";
 import type { WorkspaceTaxonomy } from "@/modules/document-model/page-properties";
 import type { Page, Role, User } from "@/modules/shared/types";
-import type { AiStatus } from "@/modules/ai/features";
+import type { AiStatus } from "@/modules/shared/features";
 import { SPLIT_MAX, SPLIT_MIN, splitAtPointer, splitKeyValue, type SplitDirection } from "@/modules/app-shell/split-layout";
 
 const DocumentEditor = dynamic(() => loadView(() => import("@/modules/documents/ui/editor")), { ssr: false, loading: () => <PageSkeleton compact /> });

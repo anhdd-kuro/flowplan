@@ -1,4 +1,4 @@
-// Who a comment notifies (modules/comments/comment-recipients.ts): followers, the page's
+// Who a comment notifies (modules/document-model/comment-recipients.ts): followers, the page's
 // owner, a record's creator and assigned people, earlier commenters and
 // mentioned people – never every member of the workspace. And old
 // notifications are pruned (modules/notifications/notification-retention.ts).

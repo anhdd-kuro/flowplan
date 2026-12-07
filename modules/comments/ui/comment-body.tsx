@@ -18,14 +18,14 @@ import { ImageViewer } from "@/modules/ui/ui/image-viewer";
 import { openPdf, PdfThumbnail } from "@/modules/pdf/ui/pdf-viewer";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
-import { pageLocationHash } from "@/modules/document-model/page-location";
+import { pageLocationHash } from "@/modules/ui/page-location";
 import {
   commentAttachments,
   safeCommentLink,
   type CommentAttachment,
   type CommentLinkPreview,
   type CommentNode,
-} from "@/modules/comments/comment-content";
+} from "@/modules/document-model/comment-content";
 
 export function fileSizeText(bytes: number) {
   const units = ["B", "KB", "MB", "GB"];

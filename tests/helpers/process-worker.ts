@@ -28,7 +28,7 @@ const { onBus, publish } = await import("../../modules/platform/cluster/bus");
 const { isLeader, leaderDuty } = await import("../../modules/platform/cluster/leader");
 const processes = await import("../../modules/platform/cluster/processes");
 const { allow, settleLimits } = await import("../../modules/platform/action-limits");
-const { takeAiSlot } = await import("../../modules/ai/concurrency");
+const { takeAiSlot } = await import("../../modules/platform/concurrency");
 const { instanceId } = await import("../../modules/platform/cluster/config");
 const { notePresence } = await import("../../modules/document-model/page-presence");
 

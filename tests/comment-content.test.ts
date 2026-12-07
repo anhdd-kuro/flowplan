@@ -7,7 +7,7 @@ import {
   plainCommentContent,
   commentMentions,
   type CommentNode,
-} from "../modules/comments/comment-content";
+} from "../modules/document-model/comment-content";
 const uid = "11111111-1111-4111-8111-111111111111";
 test("rich comments validate formats, literal text, lists, links and bounded canonical attributes", () => {
   const content = normalizeCommentContent({

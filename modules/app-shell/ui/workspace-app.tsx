@@ -41,7 +41,7 @@ import {
   pageLocationHash,
   notificationUrl,
   type PageLocation,
-} from "@/modules/document-model/page-location";
+} from "@/modules/ui/page-location";
 import { SpaceAppearance, SpaceIcon, SubspaceIcon } from "@/modules/workspaces/ui/space-appearance";
 import { SpaceExportDialog } from "@/modules/import-export/ui/space-export";
 import type { OnboardingStep } from "@/modules/onboarding/ui/onboarding";
@@ -142,7 +142,7 @@ import { shownPageIcon } from "@/modules/document-model/page-link-icons";
 import { indexById, structuralPath } from "@/modules/document-model/page-path";
 import { e2eBuild } from "@/modules/platform/e2e-build";
 import { PageBreadcrumb } from "@/modules/documents/ui/page-breadcrumb";
-import { ancestorIds, journalFoldKey, journalFolds, spaceFoldChanges } from "@/modules/app-shell/sidebar-folds";
+import { ancestorIds, journalFoldKey, journalFolds, spaceFoldChanges } from "@/modules/ui/sidebar-folds";
 import { branchPath, branchUp, leavesBranch, readBranch, writeBranch } from "@/modules/app-shell/sidebar-branch";
 import type { UndoPlan } from "@/modules/app-shell/undo";
 import { appCache, bootKey, clearAppCache, pageCachePolicy, pageKey } from "@/modules/shared/swr-cache";
@@ -308,7 +308,7 @@ import {
   type SidebarEntry,
 } from "@/modules/journal/journal-nav";
 import HomeScreen from "@/modules/home/ui/home";
-import { relativeTime } from "@/modules/home/ui/format";
+import { relativeTime } from "@/modules/ui/ui/format";
 import TrashView from "@/modules/documents/ui/trash-view";
 import { FocusBar } from "@/modules/documents/ui/focus-bar";
 import { PageGraph } from "@/modules/documents/ui/page-graph";
@@ -373,8 +373,8 @@ import { setExternalLinkIconLocal, useExternalLinkIcon } from "@/modules/documen
 import { setQuoteShortcutLocal } from "@/modules/documents/quote-shortcut-pref-client";
 import { setFormattingToolbarLocal } from "@/modules/documents/toolbar-pref-client";
 import { setToolbarLayoutFromServer } from "@/modules/documents/toolbar-layout-client";
-import { hiddenSidebarTools, primeHiddenSidebarTools, saveHiddenSidebarTools, setHiddenSidebarToolsFromServer, useHiddenSidebarTools } from "@/modules/app-shell/sidebar-tools-pref-client";
-import { isSidebarToolId, moreSheetOf, setSidebarToolShown, settingsInMenu, toolRowOf } from "@/modules/app-shell/sidebar-tools-pref";
+import { hiddenSidebarTools, primeHiddenSidebarTools, saveHiddenSidebarTools, setHiddenSidebarToolsFromServer, useHiddenSidebarTools } from "@/modules/ui/sidebar-tools-pref-client";
+import { isSidebarToolId, moreSheetOf, setSidebarToolShown, settingsInMenu, toolRowOf } from "@/modules/ui/sidebar-tools-pref";
 import { setSettingsLevelFromServer } from "@/modules/settings/settings-level-client";
 import { primeFeatureModules, setFeatureModulesFromServer, useFeatureModules } from "@/modules/feature-modules/feature-modules-client";
 import { moduleShownIn, PAGE_KIND_MODULE, type FeatureModule } from "@/modules/feature-modules/feature-modules";
@@ -391,12 +391,12 @@ import { centerPageOf, pageClickOpen, withCenterPage, type PageOpenPref } from "
 import { OpenAsMenu, openAsLabel } from "./open-as-menu";
 import { setNotificationSoundLocal } from "@/modules/notifications/notification-sound-client";
 import { setTaskDoneSoundLocal } from "@/modules/notifications/task-done-sound-client";
-import { setStartScreenLocal } from "@/modules/app-shell/start-screen-client";
+import { setStartScreenLocal } from "@/modules/ui/start-screen-client";
 import { fullWidthPagesOf, showsFullWidth } from "@/modules/document-model/page-width-pref";
 import { HIDE_EXTERNAL_LINK_ICON_CLASS } from "@/modules/document-model/external-link-icon-pref";
 import { openWhatsNew, setUpdateNotesLevelLocal } from "@/modules/admin/update-notes-client";
 import { visiblePoll } from "@/modules/app-shell/visible-poll";
-import { LIVE_REFRESH_MS, POLL_REFRESH_MS, PRESENCE_REFRESH_MS, useWorkspaceSignals } from "./use-workspace-signals";
+import { LIVE_REFRESH_MS, POLL_REFRESH_MS, PRESENCE_REFRESH_MS, useWorkspaceSignals } from "@/modules/ui/ui/use-workspace-signals";
 import { useNotificationSoundAlerts } from "@/modules/notifications/ui/use-notification-sound-alerts";
 import { WhatsNew } from "@/modules/admin/ui/whats-new";
 // Calls (#952): the header's button and the call screen's place; the call
@@ -885,7 +885,7 @@ export default function WorkspaceApp({
   const commentsShownRef = useRef(commentsShown);
   commentsShownRef.current = commentsShown;
   // The symbols this person hid from the sidebar's bottom row (#589,
-  // modules/app-shell/sidebar-tools-pref.ts): from the first bootstrap before anything
+  // modules/ui/sidebar-tools-pref.ts): from the first bootstrap before anything
   // renders, later ones in the effect.
   primeHiddenSidebarTools(boot.hiddenSidebarTools);
   useEffect(() => setHiddenSidebarToolsFromServer(boot.hiddenSidebarTools), [boot.hiddenSidebarTools]);
@@ -928,7 +928,7 @@ export default function WorkspaceApp({
   // Inside the iPhone, iPad and Android app: the app's profiles from the
   // workspace menu and a long press on the own account row (modules/mobile/native-app.ts).
   const profileSwitcher = useProfileSwitcherWay();
-  // "Beim Öffnen auf dem Handy" (modules/app-shell/start-screen.ts): the settings show it.
+  // "Beim Öffnen auf dem Handy" (modules/ui/start-screen.ts): the settings show it.
   useEffect(() => setStartScreenLocal(boot.startScreen), [boot.startScreen]);
   // The share dialog loads with its first opening and stays mounted.
   useEffect(() => {
@@ -2669,7 +2669,7 @@ export default function WorkspaceApp({
       .then(() => checkOfflineOwner(boot.user.id))
       .catch(() => undefined);
   }, [boot.user.id]);
-  // The workspace's live signal (#383, modules/app-shell/ui/workspace-live.ts): what
+  // The workspace's live signal (#383, modules/ui/ui/workspace-live.ts): what
   // changed is fetched when it changes; the timed refresh below is then
   // only a safety net.
   // "Ton bei neuen Benachrichtigungen" (#401): new notifications make a
@@ -5265,7 +5265,7 @@ export default function WorkspaceApp({
       ),
     },
   ];
-  // Each person's choice of symbols (#589, modules/app-shell/sidebar-tools-pref.ts): the
+  // Each person's choice of symbols (#589, modules/ui/sidebar-tools-pref.ts): the
   // row leaves the hidden ones out; the phone's "Mehr" sheet too, but keeps
   // Settings; the quick search still has them all.
   const saveSidebarTools = (next: ReturnType<typeof hiddenSidebarTools>) =>

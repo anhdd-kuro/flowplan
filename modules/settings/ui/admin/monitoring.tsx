@@ -37,7 +37,7 @@ import {
 import type { MonitoringEvent, MonitoringOverview } from "@/modules/admin/admin-monitoring";
 import type { SystemOverview } from "@/modules/admin/cluster/system";
 import type { OpsOverview, WorkerStatus } from "@/modules/admin/admin-ops";
-import { AI_FEATURES } from "@/modules/ai/features";
+import { AI_FEATURES } from "@/modules/shared/features";
 import { settingsHash } from "@/modules/settings/settings-sections";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { confirmDanger } from "@/modules/ui/ui/confirm-dialog";

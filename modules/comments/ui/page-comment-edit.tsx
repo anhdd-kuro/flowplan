@@ -8,7 +8,7 @@
 import { useState } from "react";
 import { CommentComposer } from "./comment-composer";
 import { useT } from "@/modules/i18n/ui/i18n";
-import { commentReady, plainCommentContent, type CommentNode } from "@/modules/comments/comment-content";
+import { commentReady, plainCommentContent, type CommentNode } from "@/modules/document-model/comment-content";
 import type { Comment } from "@/modules/shared/types";
 
 export default function PageCommentEdit({

@@ -1656,7 +1656,7 @@ failover:
   next view is stored and in the leader's ops sweep (every 10 minutes),
   which also removes copies left without a row.
 - **Parallel AI answers per person** (`AI_LIMITS.concurrent` = 3,
-  modules/ai/concurrency.ts): in cluster mode a sorted set per person in Redis
+  modules/platform/concurrency.ts): in cluster mode a sorted set per person in Redis
   (`<prefix>ai-running:<user>`), one entry per running answer scored with
   the time it lapses (2 minutes, renewed every 30 s while it streams);
   taking a slot is one Lua script. A crashed instance's slots lapse by

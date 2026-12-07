@@ -11,7 +11,7 @@ import type { ChannelSummary } from "@/modules/chat/chat";
 import type { ChatMessage } from "@/modules/chat/chat-client";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { api, reportError } from "@/modules/ui/ui/ui";
-import { CHAT_CHANGED_EVENT } from "@/modules/app-shell/ui/use-workspace-signals";
+import { CHAT_CHANGED_EVENT } from "@/modules/ui/ui/use-workspace-signals";
 import { ChatText, NO_REFS, type ChatRefs } from "@/modules/chat/ui/chat-text";
 
 const SHOWN = 40;

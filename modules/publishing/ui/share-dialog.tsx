@@ -12,7 +12,7 @@ import type { PublicAppearance, PublicAppearanceChange } from "@/modules/publish
 import { PERSONAL_FONTS, personalFontOf } from "@/modules/settings/personal-font";
 import { SYSTEM_FONT, bundledFont } from "@/modules/appearance/theme-fonts";
 import { Select } from "@/modules/ui/ui/select";
-import { pageLocationHash } from "@/modules/document-model/page-location";
+import { pageLocationHash } from "@/modules/ui/page-location";
 import { AiBlockToggle } from "@/modules/ai/ui/ai-settings";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { ExpiryEditor, PasswordEditor, formatExpiry } from "./link-protection";

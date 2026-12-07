@@ -22,7 +22,7 @@
 // Browser only, no server imports.
 import { aiPageReadable, aiUsable } from "./client";
 import { DEVICE_LIMITS, devicePartPrompt, deviceSummaryLanguage, deviceSummaryMarkdown, deviceSummaryPrompt, type DevicePrompt } from "./device-prompts";
-import type { AiFeature, AiStatus } from "./features";
+import type { AiFeature, AiStatus } from "@/modules/shared/features";
 import { chunkText, type AiLocale } from "./prompts";
 
 export type DeviceAiCode = "unavailable" | "context-too-long" | "guardrail" | "cancelled" | "busy" | "error";
@@ -37,7 +37,7 @@ export type DeviceAiBridge = {
   cancel(id: string): void;
 };
 
-export { DEVICE_AI_FEATURES } from "./features";
+export { DEVICE_AI_FEATURES } from "@/modules/shared/features";
 const CODES: DeviceAiCode[] = ["unavailable", "context-too-long", "guardrail", "cancelled", "busy", "error"];
 const REASONS: DeviceUnavailableReason[] = ["unsupported-os", "device-not-eligible", "apple-intelligence-off", "model-not-ready", "unsupported-language", "error"];
 

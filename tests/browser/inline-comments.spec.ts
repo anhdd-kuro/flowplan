@@ -90,7 +90,7 @@ async function fixture(page: Page, browser: Browser) {
   );
   db.prepare("UPDATE users SET comment_margin=0 WHERE id=?").run(uid);
   // The reader follows both pages: new comments reach followers, not the
-  // whole workspace (modules/comments/comment-recipients.ts).
+  // whole workspace (modules/document-model/comment-recipients.ts).
   for (const followed of [doc.id, database.id])
     db.prepare("INSERT INTO page_follows(user_id,page_id,created_at) VALUES(?,?,?)").run(uid, followed, Date.now());
   db.prepare("INSERT INTO sessions(token,user_id,groups_json,expires) VALUES(?,?,?,?)").run(

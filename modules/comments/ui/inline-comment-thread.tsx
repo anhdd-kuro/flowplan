@@ -8,10 +8,10 @@
 import { useState, type FormEvent } from "react";
 import { ArrowCounterClockwise, Check, Link, PencilSimple, Smiley, Trash } from "@phosphor-icons/react";
 import { blockColorLabels } from "@/modules/document-model/block-colors";
-import { COMMENT_COLORS, commentColorOf, DEFAULT_COMMENT_COLOR, type CommentColor } from "@/modules/comments/comment-colors";
+import { COMMENT_COLORS, commentColorOf, DEFAULT_COMMENT_COLOR, type CommentColor } from "@/modules/document-model/comment-colors";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
-import { pageLocationHash } from "@/modules/document-model/page-location";
-import { commentReady, type CommentNode } from "@/modules/comments/comment-content";
+import { pageLocationHash } from "@/modules/ui/page-location";
+import { commentReady, type CommentNode } from "@/modules/document-model/comment-content";
 import type { InlineMessage, InlineThread } from "@/modules/comments/inline-comment-types";
 import { CommentComposer, CommentBody } from "./comment-composer";
 import { CommentQuote } from "./comment-quote";
@@ -328,7 +328,7 @@ export function InlineCommentDraft({
 }
 
 // The highlight colour of a thread (#450): a swatch that opens the nine
-// text background colours (modules/comments/comment-colors.ts) as a row of choices.
+// text background colours (modules/document-model/comment-colors.ts) as a row of choices.
 export function CommentColorPicker({
   value,
   disabled,

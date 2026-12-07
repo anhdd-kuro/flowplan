@@ -670,7 +670,7 @@ Workflow-Nachrichten stummschalten kann, ohne Freigaben zu verpassen.
 
 Alle KI-Knoten nutzen die vorhandene Konfiguration: `resolveAi(runner,
 "workflows", { workspaceId })` mit einer **neuen KI-Funktion `workflows`** in
-`modules/ai/features.ts` (Admin kann sie abschalten, Person auch für sich), den
+`modules/shared/features.ts` (Admin kann sie abschalten, Person auch für sich), den
 Aufruf über `aiComplete`/`aiJson` (`modules/ai/run.ts`, `modules/ai/json.ts`),
 Zugriffsprüfung `aiMayRead` (`modules/ai/access.ts`) für jede Quelle im Prompt
 (Abschnitt 9.8), Geheimnis-Schwärzung `redactSecrets`.
@@ -684,7 +684,7 @@ Zugriffsprüfung `aiMayRead` (`modules/ai/access.ts`) für jede Quelle im Prompt
 | `ai.title` (#845) | Ziel: Eintrag (leer: der auslösende, sonst Platzhalter/ID) oder Seite (Platzhalter/ID); Quelle bei Einträgen: Dokument (ohne Text: die Eigenschaften), Eigenschaften (Auswahl, leer: alle außer dem Titel) oder beides; höchstens Zeichen (10–200, Standard `TITLE_LIMITS.title`); Sprache wie der Inhalt oder fest; Muster mit `…` für den erzeugten Teil, `{Eigenschaft}` und `{{…}}` (`modules/workflows/title-pattern.ts`, unbekannte Eigenschaften sind ein Fehler der Prüfung); ersetzen: nur wenn leer oder Standardtitel (Standard) oder immer | `title`, `changed`, `before` |
 
 `ai.title` nutzt die Titel-KI von #805 (`TITLE_STYLE`, `parseTitles`/`cleanTitle`
-aus `modules/ai/titles.ts`/`modules/ai/title-shared.ts`) über die KI-Funktion
+aus `modules/ai/titles.ts`/`modules/shared/title-shared.ts`) über die KI-Funktion
 `workflows` wie die anderen KI-Knoten – nicht den persönlichen Schalter
 „Titel vorschlagen“ (`titles`), der nur das Vorschlags-Popover betrifft. In den
 Prompt kommt nur der Inhalt des Ziels (das `aiMayRead` bestehen muss),
@@ -1907,7 +1907,7 @@ setzen, nie höhere.
 Die Administration zeigt daneben Auslastung (Monitoring) und je Arbeitsbereich
 die Workflows mit den meisten Läufen/Fehlern/Tokens. Die KI-Funktion
 `workflows` erscheint automatisch in Administration → KI und den
-persönlichen KI-Einstellungen (`modules/ai/features.ts`).
+persönlichen KI-Einstellungen (`modules/shared/features.ts`).
 
 ---
 
@@ -1918,7 +1918,7 @@ persönlichen KI-Einstellungen (`modules/ai/features.ts`).
   `locales/zh.json` werden ergänzt (`--check` in CI ohne Lücken bei
   Freigabe; Skill `/language`).
 - Knotenkatalog, Filter, eingebaute Platzhalter als Tabellen mit
-  [de, en]-Paaren und `// i18n-table`-Marker wie `modules/ai/features.ts`.
+  [de, en]-Paaren und `// i18n-table`-Marker wie `modules/shared/features.ts`.
 - Gespeichert wird sprachneutral (IDs, kanonische Filter- und
   Wurzelnamen); angezeigt in der Sprache der Person. Ein deutscher Workflow
   ist für eine englische Kollegin lesbar: `{{Trigger.Title | truncate: 140}}`.

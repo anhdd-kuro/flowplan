@@ -2,7 +2,7 @@
    database view or a PDF beside the page. From 768 px it is the app
    shell's third column (like "KI fragen") and the page narrows beside it;
    on phones a bottom sheet over the lower part of the page. Its width
-   comes from modules/app-shell/side-panel.ts (dragged at its left edge, kept per device). */
+   comes from modules/ui/side-panel.ts (dragged at its left edge, kept per device). */
 .side-dock-root {
   display: contents;
 }

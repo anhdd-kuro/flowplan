@@ -1,6 +1,6 @@
 "use client";
 // What is folded and unfolded in the sidebar (#97): the keys of
-// modules/app-shell/sidebar-folds.ts, from the bootstrap (stored in the account), changed
+// modules/ui/sidebar-folds.ts, from the bootstrap (stored in the account), changed
 // here at once and saved a moment later (command sidebar.state, only the
 // changes). A copy stays on the device, so a cached bootstrap (switching
 // workspaces) does not show an older state first.
@@ -13,7 +13,7 @@ import {
   legacyFoldChanges,
   newerSidebar,
   type StoredSidebar,
-} from "@/modules/app-shell/sidebar-folds";
+} from "@/modules/ui/sidebar-folds";
 
 const SAVE_DELAY = 800;
 const cacheKey = (workspaceId: string) => `flowplan-sidebar:${workspaceId}`;

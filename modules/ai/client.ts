@@ -1,11 +1,11 @@
 // Browser side of the AI core: is a feature usable, may the AI read this
 // page, and streaming an answer from POST /api/ai/run (see modules/ai/index.ts).
 import { serverMessage } from "@/modules/i18n/server-message";
-import { AI_REASON_TEXT, type AiFeature, type AiReason, type AiStatus } from "./features";
+import { AI_REASON_TEXT, type AiFeature, type AiReason, type AiStatus } from "@/modules/shared/features";
 import type { DatabaseNote } from "./database-note";
 import type { ResolvedTitle } from "./title-links";
 
-export { aiProviderLabel, AI_FEATURES, type AiFeature, type AiStatus } from "./features";
+export { aiProviderLabel, AI_FEATURES, type AiFeature, type AiStatus } from "@/modules/shared/features";
 
 const MARK = "\u001e";
 
@@ -240,7 +240,7 @@ export async function runAiActions(workspaceId: string, actions: unknown[]) {
 
 // Flashcards (modules/ai/flashcards.ts): suggestions to review, nothing added yet.
 export async function proposeAiFlashcards(body: Record<string, unknown>, signal?: AbortSignal) {
-  return await postJson<import("./flashcards-shared").ProposeCardsResult>("/api/ai/flashcards/propose", body, signal);
+  return await postJson<import("@/modules/shared/flashcards-shared").ProposeCardsResult>("/api/ai/flashcards/propose", body, signal);
 }
 // Adds the confirmed cards (checked again on the server).
 export async function addAiFlashcards(body: Record<string, unknown>) {

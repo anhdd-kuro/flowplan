@@ -4,7 +4,7 @@
 import type { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
 import type { Identity } from "@/modules/shared/types";
-import type { AiFeature } from "./features";
+import type { AiFeature } from "@/modules/shared/features";
 import { aiComplete, type AiRunInput, type AiRunOptions } from "./run";
 
 export const AI_INVALID_JSON = "Die KI hat keine verwertbare Antwort geliefert. Bitte erneut versuchen.";

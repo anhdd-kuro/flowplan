@@ -14,7 +14,7 @@
 // profile, all devices),
 // keyboard shortcuts, the introduction and "Neuigkeiten nach Updates" with
 // "Was ist neu" (#223, profile, all devices), "Beim Öffnen auf dem Handy"
-// (modules/app-shell/start-screen.ts, profile, all devices). "Funktionen" (#378) has its
+// (modules/ui/start-screen.ts, profile, all devices). "Funktionen" (#378) has its
 // own section since 0.13.0 (#836, modules/settings/ui/user/feature-modules.tsx).
 import { useKeyboardHints } from "@/modules/ui/keyboard-hints";
 import { useInFlowplanApp } from "@/modules/mobile/native-app";
@@ -59,8 +59,8 @@ import { pageOpen as pageOpenNow, setPageOpenLocal, usePageOpen } from "@/module
 import type { PageMode } from "@/modules/document-model/page-mode";
 import { pageModeDefaults, setPageModeLocal, usePageModeDefaults } from "@/modules/document-model/page-mode-client";
 import type { UpdateNotesLevel } from "@/modules/admin/update-notes-pref";
-import type { StartScreen } from "@/modules/app-shell/start-screen";
-import { setStartScreenLocal, startScreen as startScreenNow, useStartScreen } from "@/modules/app-shell/start-screen-client";
+import type { StartScreen } from "@/modules/ui/start-screen";
+import { setStartScreenLocal, startScreen as startScreenNow, useStartScreen } from "@/modules/ui/start-screen-client";
 import { openWhatsNew, setUpdateNotesLevelLocal, updateNotesLevel, useUpdateNotesLevel } from "@/modules/admin/update-notes-client";
 import { PERSONAL_FONTS, personalFontOf } from "@/modules/settings/personal-font";
 import { DEFAULT_FONTS, SYSTEM_FONT, bundledFont, bundledFontFaces, customFontId, fontStack } from "@/modules/appearance/theme-fonts";

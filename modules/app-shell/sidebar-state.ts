@@ -5,7 +5,7 @@
 // device so the first render does not flicker.
 //
 // The state is a short list of keys, each one a choice that differs from
-// the default (modules/app-shell/sidebar-folds.ts).
+// the default (modules/ui/sidebar-folds.ts).
 // Keys of pages and spaces that are gone (deleted, in the trash) or pages
 // without sub-pages are dropped whenever the state is read or saved, and the
 // list keeps at most SIDEBAR_STATE_LIMIT keys (the oldest go first).
@@ -14,7 +14,7 @@ import { z } from "zod";
 import { all, one, run } from "@/modules/platform/db";
 import { requireMember } from "@/modules/workspaces/permissions";
 import type { Identity } from "@/modules/shared/types";
-import { applySidebarChanges, isSidebarKey, pruneSidebarKeys, SIDEBAR_CHANGES_LIMIT } from "./sidebar-folds";
+import { applySidebarChanges, isSidebarKey, pruneSidebarKeys, SIDEBAR_CHANGES_LIMIT } from "@/modules/ui/sidebar-folds";
 
 async function knownIn(workspaceId: string) {
   const pages = await all<{ id: string; parent_id: string | null }>(

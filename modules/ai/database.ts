@@ -20,7 +20,7 @@ import { isGuest, requireMember, requirePage } from "@/modules/workspaces/permis
 import { hiddenRowIds, rowRoleResolver, assertRowAccess } from "@/modules/record-access/row-access";
 import type { Field, Identity, Page, User } from "@/modules/shared/types";
 import { aiFilter, aiMayRead, AI_BLOCKED_MESSAGE } from "./access";
-import { AI_REASON_TEXT, type AiReason } from "./features";
+import { AI_REASON_TEXT, type AiReason } from "@/modules/shared/features";
 import { aiJson } from "./json";
 import { AiQuotaError } from "./quota";
 import { instanceAiSettings } from "./settings";

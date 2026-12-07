@@ -17,7 +17,7 @@ import { readableFieldIds, type FieldViewer } from "@/modules/record-access/fiel
 import { validDateValue } from "@/modules/shared/date-values";
 import type { Field, FieldType, Identity, Page, User, View } from "@/modules/shared/types";
 import { aiFilter } from "./access";
-import { AI_REASON_TEXT } from "./features";
+import { AI_REASON_TEXT } from "@/modules/shared/features";
 import { resolveAi } from "./resolve";
 import { cellPlain, recordContent, recordTitle } from "./sources";
 import { isContentReferenceName } from "./content-references";

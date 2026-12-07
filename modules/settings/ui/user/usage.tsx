@@ -9,7 +9,7 @@ import { ArrowRight, ArrowSquareOut, Gauge } from "@phosphor-icons/react";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { explainStorage, storageSizeText } from "@/modules/admin/limit-explain";
 import { USAGE_LINK, afterLine, aiState, aiSummary, instanceCeiling, personalPeriod, quotaPossible, storageSummary, type MyLimits, type T } from "@/modules/admin/limits-summary";
-import { AI_REASON_TEXT, type AiStatus } from "@/modules/ai/features";
+import { AI_REASON_TEXT, type AiStatus } from "@/modules/shared/features";
 import { settingsHash } from "@/modules/settings/settings-sections";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { SettingGroup, SettingRow } from "../settings-ui";

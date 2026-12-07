@@ -16,7 +16,7 @@ import type { Identity, Page } from "@/modules/shared/types";
 import { mapAsync } from "@/modules/shared/each-async";
 import { recordFile, recordScope, recordSharePages, recordSubPage } from "./record-share";
 import { privateRecordPageIds, readonlyRecordPageIds } from "@/modules/databases/record-pages";
-import { parsePageLocation } from "@/modules/document-model/page-location";
+import { parsePageLocation } from "@/modules/ui/page-location";
 import { userExternalLinkIcon } from "@/modules/document-model/user-external-link-icon";
 import { DEFAULT_PUBLIC_APPEARANCE, publicAppearanceJson, type PublicAppearance, type PublicAppearanceChange } from "./public-appearance";
 import { storedPublicAppearance, userPublicAppearance } from "./user-public-appearance";

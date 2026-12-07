@@ -17,7 +17,7 @@ import { activeAfter, afterSchema, amountOf, checkedAfter, cleanLimits, instance
 import { allGroupKeys, validGroupKey } from "@/modules/auth/person-groups";
 import { directoryName, isDirectoryKey } from "@/modules/admin/group-keys";
 import { allowedByRule, chooseModel, choiceRanges, MODEL_NAME, modelRules } from "./model-policy";
-import { MODEL_DEFAULTS, MODEL_RULE_SCOPES, QUOTA_PERIODS, QUOTA_ROLES, type ModelPolicy, type ModelRule, type ModelRuleScope, type QuotaPeriod, type QuotaRule } from "./quota-shared";
+import { MODEL_DEFAULTS, MODEL_RULE_SCOPES, QUOTA_PERIODS, QUOTA_ROLES, type ModelPolicy, type ModelRule, type ModelRuleScope, type QuotaPeriod, type QuotaRule } from "@/modules/shared/quota-shared";
 
 const target = z.string().trim().min(1).max(210);
 const scopeInput = z.object({ scope: z.enum(MODEL_RULE_SCOPES), target });

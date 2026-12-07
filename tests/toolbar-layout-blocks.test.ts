@@ -1,5 +1,5 @@
 // Follow-ups to "Formatierungsleiste anpassen" (#292): the blocks of the
-// "/" menu as toolbar buttons (modules/documents/toolbar-layout.ts) and the instance's
+// "/" menu as toolbar buttons (modules/shared/toolbar-layout.ts) and the instance's
 // default toolbar (instance setting toolbarLayoutDefault,
 // modules/documents/user-toolbar-layout.ts): own layout → instance default → built-in.
 import { test } from "node:test";
@@ -13,8 +13,8 @@ const { run, id, one } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { command, bootstrap } = await import("../modules/api/api");
 const { saveInstanceSettings, instanceSettings } = await import("../modules/admin/instance-settings");
-const L = await import("../modules/documents/toolbar-layout");
-type Layout = import("../modules/documents/toolbar-layout").ToolbarLayout;
+const L = await import("../modules/shared/toolbar-layout");
+type Layout = import("../modules/shared/toolbar-layout").ToolbarLayout;
 
 test("blocks of the / menu: not in the default, added at the end, taken out again, groupable", () => {
   assert.ok(L.defaultToolbarLayout().order.every((e) => !L.isToolbarBlock(e)), "the default toolbar is unchanged");

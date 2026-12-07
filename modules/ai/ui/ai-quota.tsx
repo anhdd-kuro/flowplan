@@ -10,7 +10,7 @@ import { useT } from "@/modules/i18n/ui/i18n";
 import { api } from "@/modules/ui/ui/ui";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { quotaAmount } from "@/modules/admin/limits-summary";
-import { tightest, type QuotaPeriod, type QuotaPeriodState, type QuotaStatus } from "@/modules/ai/quota-shared";
+import { tightest, type QuotaPeriod, type QuotaPeriodState, type QuotaStatus } from "@/modules/shared/quota-shared";
 
 export type T = (de: string, en: string) => string;
 const TTL = 60_000;
