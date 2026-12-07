@@ -4,7 +4,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync, existsSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { targetOf } from "../scripts/modules/move.mjs";
@@ -177,6 +177,102 @@ test("in prose a split folder follows its folder rule and a split glob stays, bo
     assert.match(out, /warning: docs\/split\.md: the folder lib\/workers → modules\/platform\/workers \(its folder rule\)/);
     assert.match(out, /warning: docs\/split\.md: the glob lib\/workers\/\* left as is/);
     assert.equal(readFileSync(path.join(dir, "docs/split.md"), "utf8"), doc.replace("`lib/workers/`", "`modules/platform/workers/`"));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("a split folder named in a comment of a code file follows its folder rule, with a note", () => {
+  // The comment names files in two places; as prose that is a note, not an error.
+  const notes = "// Workers (lib/workers): job-worker.ts and pdf-core.mjs.\nexport const n = 1;\n";
+  const dir = scratchRepo({ ...WORKERS, "lib/notes.ts": notes }, { "lib/pdf-text.ts": "platform", "lib/notes.ts": "platform", "lib/workers/job-worker.ts": "api" });
+  try {
+    const out = run(dir);
+    assert.match(out, /warning: lib\/notes\.ts: the folder lib\/workers → modules\/platform\/workers \(its folder rule\)/);
+    assert.match(readFileSync(path.join(dir, "modules/platform/notes.ts"), "utf8"), /^\/\/ Workers \(modules\/platform\/workers\): /);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("a folder path in code is placed by the file names of its code, not of its comments", () => {
+  // Before: the comment's job-worker.ts sent the folder to modules/api/workers.
+  const runner = 'import { join } from "node:path";\n// job-worker.ts moved away.\nexport const d = join("lib", "workers");\n';
+  const dir = scratchRepo({ ...WORKERS, "lib/runner.ts": runner }, { "lib/pdf-text.ts": "platform", "lib/runner.ts": "platform", "lib/workers/job-worker.ts": "api" });
+  try {
+    run(dir);
+    assert.match(readFileSync(path.join(dir, "modules/platform/runner.ts"), "utf8"), /join\("modules", "platform", "workers"\)/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("// in a string or a regular expression is code: names after it still count", () => {
+  const both = 'export const u = "http://host/job-worker.ts";\nexport const r = /https?:\\/\\//;\nexport const d = ["lib", "workers"];\nexport const p = "pdf-core.mjs";\n';
+  const dir = scratchRepo({ ...WORKERS, "lib/both.ts": both }, { "lib/pdf-text.ts": "platform", "lib/both.ts": "platform", "lib/workers/job-worker.ts": "api" });
+  try {
+    assert.throws(() => run(dir), (e: { stderr?: string }) => /lib\/both\.ts mentions the folder lib\/workers, whose files it names go to more than one place/.test(e.stderr ?? ""));
+    assert.ok(!existsSync(path.join(dir, "modules")));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("a dry run with a path the tool cannot place exits non-zero", () => {
+  const dir = scratchRepo({ ...WORKERS, "lib/both.ts": 'export const g = "lib/workers/*";\n' }, { "lib/pdf-text.ts": "platform", "lib/both.ts": "platform", "lib/workers/job-worker.ts": "api" });
+  try {
+    assert.throws(
+      () => execFileSync("node", [MOVE, "--repo", dir, "--map", path.join(dir, "map.json"), "--all", "--dry-run"], { cwd: dir, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }),
+      (e: { status?: number; stderr?: string }) => e.status === 1 && /more than one place/.test(e.stderr ?? ""),
+    );
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("a recursive glob is matched as a whole against the tracked files", () => {
+  const nested = { ...WORKERS, "lib/workers/pdf/deep.mjs": "export const deep = 1;\n", "next.config.ts": 'export default { includes: ["./lib/workers/**/*.mjs", "./lib/workers/{pdf-core,pdf-worker}.mjs"] };\n' };
+  const dir = scratchRepo(nested, { "lib/pdf-text.ts": "platform", "lib/workers/job-worker.ts": "api" });
+  try {
+    run(dir);
+    assert.match(readFileSync(path.join(dir, "next.config.ts"), "utf8"), /\["\.\/modules\/platform\/workers\/\*\*\/\*\.mjs", "\.\/modules\/platform\/workers\/\{pdf-core,pdf-worker\}\.mjs"\]/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("a glob the tool cannot evaluate in code fails and moves nothing", () => {
+  // Built, so that move.mjs --catch-up on this repository does not stop at it.
+  const dir = scratchRepo({ ...WORKERS, "lib/both.ts": `export const g = "lib/${"workers"}/*.[jt]s";\n` }, { "lib/pdf-text.ts": "platform", "lib/both.ts": "platform", "lib/workers/job-worker.ts": "api" });
+  try {
+    assert.throws(() => run(dir), (e: { stderr?: string }) => /cannot evaluate the glob/.test(e.stderr ?? ""));
+    assert.ok(!existsSync(path.join(dir, "modules")));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("a regular file where a destination folder must go stops the move before the first rename", () => {
+  const dir = scratchRepo({ "lib/a.ts": "export const a = 1;\n", "lib/b.ts": "export const b = 1;\n" }, { "lib/a.ts": "x", "lib/b.ts": "y" });
+  mkdirSync(path.join(dir, "modules"), { recursive: true });
+  writeFileSync(path.join(dir, "modules/y"), "untracked\n");
+  try {
+    assert.throws(() => run(dir), (e: { stderr?: string }) => /modules\/y is not a folder/.test(e.stderr ?? ""));
+    assert.ok(existsSync(path.join(dir, "lib/a.ts")));
+    assert.ok(!existsSync(path.join(dir, "modules/x")));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("a dangling symlink at a destination stops the move and stays", () => {
+  const dir = scratchRepo({ "lib/a.ts": "export const a = 1;\n", "lib/b.ts": "export const b = 1;\n" }, { "lib/a.ts": "x", "lib/b.ts": "x" });
+  mkdirSync(path.join(dir, "modules/x"), { recursive: true });
+  symlinkSync("nowhere.ts", path.join(dir, "modules/x/b.ts"));
+  try {
+    assert.throws(() => run(dir), (e: { stderr?: string }) => /modules\/x\/b\.ts already exists/.test(e.stderr ?? ""));
+    assert.ok(existsSync(path.join(dir, "lib/a.ts")));
+    assert.equal(readlinkSync(path.join(dir, "modules/x/b.ts")), "nowhere.ts");
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

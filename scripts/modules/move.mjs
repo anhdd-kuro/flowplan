@@ -16,7 +16,7 @@
 // 3. Self-check: every relative / @/ specifier in an import position resolves.
 // Idempotent: a module already moved has nothing left that resolves to an old path.
 // Imported (port-list.mjs): only FOLDERS and targetOf, nothing runs.
-import { readFileSync, writeFileSync, existsSync, mkdirSync, renameSync, rmdirSync, realpathSync, statSync } from "node:fs";
+import { readFileSync, writeFileSync, existsSync, mkdirSync, renameSync, rmdirSync, realpathSync, lstatSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
 import path from "node:path";
@@ -89,6 +89,14 @@ const TEXT = /\.(ts|tsx|mts|cts|mjs|cjs|js|jsx|css|md|mdx|json|ya?ml|txt|sh|toml
 const BUNDLED_ROOTS = new Set(["app", "lib", "components", "modules"]);
 const PLAIN_NODE = /\.(mjs|cjs|js)$/;
 
+const lstatOrNull = (p) => {
+  try {
+    return lstatSync(p);
+  } catch (e) {
+    if (e.code === "ENOENT" || e.code === "ENOTDIR") return null; // ENOTDIR: a file in the way, reported for that folder
+    throw e;
+  }
+};
 const git = (...args) => execFileSync("git", args, { encoding: "utf8", maxBuffer: 1 << 28 });
 const tracked = () => git("ls-files", "-z").split("\0").filter(Boolean).filter((f) => existsSync(f));
 
@@ -234,6 +242,8 @@ const IMPORT_POS = /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+|\brequire\s*\(\s*|
 function specifierPass(file, newFile, text, world, oldToNew, stats) {
   const fileMoved = newFile !== file;
   const dirs = dirsIn(file, text);
+  let ranges = null;
+  const comments = () => (ranges ??= commentRanges(file, text));
   let out = "";
   let last = 0;
   for (const m of text.matchAll(STRING)) {
@@ -245,7 +255,7 @@ function specifierPass(file, newFile, text, world, oldToNew, stats) {
     let newTarget;
     if (r.dir) {
       if (!inNewUrl) continue; // "./" elsewhere is more likely a URL than a folder
-      newTarget = (dirs.has(r.target) && dirs.get(r.target)) || r.target;
+      newTarget = (dirs.has(r.target) && dirs.get(r.target, inRanges(comments(), m.index))) || r.target;
     } else newTarget = oldToNew.get(r.target) ?? r.target;
     const targetMoved = newTarget !== r.target;
     if (!targetMoved && !fileMoved) continue;
@@ -306,21 +316,102 @@ function buildDirMap(allFiles, moving, planned = moving) {
   return out;
 }
 const escRe = (x) => x.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
+// The comments of a code file as [start, end) ranges: // and /* */ (only /* */
+// in CSS), skipping strings, template literals and regular expressions. A
+// conservative scan: what it cannot tell apart counts as code.
+const REGEX_AFTER = /(?:^|[(,=:[!&|?{};+\-*%<>~^]|\b(?:return|typeof|case|do|else|in|of|void|yield|await|delete|throw|new))\s*$/;
+function commentRanges(file, text) {
+  if (!CODE.test(file)) return [];
+  const css = file.endsWith(".css");
+  const out = [];
+  const braces = []; // template literal nesting: depth of { inside each ${…}
+  let i = 0;
+  const skipQuoted = (q) => {
+    for (i++; i < text.length && text[i] !== q && text[i] !== "\n"; i++) if (text[i] === "\\") i++;
+    i++;
+  };
+  const skipTemplate = () => {
+    for (; i < text.length; i++) {
+      if (text[i] === "\\") i++;
+      else if (text[i] === "`") return void i++;
+      else if (text[i] === "$" && text[i + 1] === "{") {
+        braces.push(0);
+        i += 2;
+        return;
+      }
+    }
+  };
+  while (i < text.length) {
+    const c = text[i];
+    const n = text[i + 1];
+    if (c === "/" && n === "*") {
+      const end = text.indexOf("*/", i + 2);
+      const stop = end < 0 ? text.length : end + 2;
+      out.push([i, stop]);
+      i = stop;
+    } else if (css) {
+      if (c === '"' || c === "'") skipQuoted(c);
+      else i++;
+    } else if (c === "/" && n === "/") {
+      const end = text.indexOf("\n", i);
+      const stop = end < 0 ? text.length : end;
+      out.push([i, stop]);
+      i = stop;
+    } else if (c === '"' || c === "'") skipQuoted(c);
+    else if (c === "`") {
+      i++;
+      skipTemplate();
+    } else if (c === "{" && braces.length) {
+      braces[braces.length - 1]++;
+      i++;
+    } else if (c === "}" && braces.length) {
+      i++;
+      if (braces[braces.length - 1]-- === 0) {
+        braces.pop();
+        skipTemplate();
+      }
+    } else if (c === "/" && REGEX_AFTER.test(text.slice(Math.max(0, i - 12), i))) {
+      let cls = false;
+      for (i++; i < text.length && text[i] !== "\n"; i++) {
+        if (text[i] === "\\") i++;
+        else if (text[i] === "[") cls = true;
+        else if (text[i] === "]") cls = false;
+        else if (text[i] === "/" && !cls) break;
+      }
+      i++;
+    } else i++;
+  }
+  return out;
+}
+const inRanges = (ranges, at) => ranges.some(([a, b]) => at >= a && at < b);
+// The text with its comments blanked (offsets kept).
+const codeText = (text, ranges) => {
+  let out = "";
+  let last = 0;
+  for (const [a, b] of ranges) {
+    out += text.slice(last, a) + text.slice(a, b).replace(/[^\n]/g, " ");
+    last = b;
+  }
+  return out + text.slice(last);
+};
 // dirMap as one file's text sees it. In code a split folder goes where the
-// files of it that the text names (by file name) go – where the folder
-// rule's files go if it names none – and is a plan problem if they go to two
-// places. In prose (upstream docs the fork cannot edit before the move) it
-// goes where the folder rule's files go, with a note if the text names an
-// overridden file.
+// files of it that the code (the text without its comments) names by file
+// name go – where the folder rule's files go if it names none – and is a
+// plan problem if they go to two places. In prose (upstream docs the fork
+// cannot edit before the move, and the comments of code) it goes where the
+// folder rule's files go, with a note if the text names an overridden file.
+// get(d, prose): prose for a mention inside a comment of a code file.
 function dirsIn(file, text) {
-  if (!splitDirs.size) return dirMap;
-  const get = (d) => {
+  if (!splitDirs.size) return { has: (d) => dirMap.has(d), get: (d) => dirMap.get(d) };
+  const code = CODE.test(file) ? codeText(text, commentRanges(file, text)) : text;
+  const get = (d, prose = !CODE.test(file)) => {
     const below = splitDirs.get(d);
     if (!below) return dirMap.get(d);
-    const named = [...below.keys()].filter((f) => new RegExp(`(?<![\\w\\-.])${escRe(path.posix.basename(f))}(?![\\w\\-])`).test(text));
+    const names = prose ? text : code;
+    const named = [...below.keys()].filter((f) => new RegExp(`(?<![\\w\\-.])${escRe(path.posix.basename(f))}(?![\\w\\-])`).test(names));
     const to = new Set(named.map((f) => below.get(f).slice(0, below.get(f).length - (f.length - d.length))));
     const list = named.map((f) => `${f} → ${below.get(f)}`).join(", ");
-    if (!CODE.test(file)) {
+    if (prose) {
       if (to.size > 1 || (to.size === 1 && !to.has(dirMap.get(d))))
         planNotes.push(`${file}: the folder ${d} → ${dirMap.get(d)} (its folder rule), though the text names files that go elsewhere (${named.filter((f) => !below.get(f).startsWith(`${dirMap.get(d)}/`)).map((f) => `${f} → ${below.get(f)}`).join(", ")})`);
       return dirMap.get(d);
@@ -358,7 +449,25 @@ function longest(run, table, boundaryOk) {
 }
 const RIGHT_OK = (run, i) => i === run.length ? true : run[i] === "/" || (run[i] === "." && !/[\w]/.test(run[i + 1] ?? ""));
 const PLAIN = /(?<![\w@.\-\/\\:])(@\/|\/|(?:\.{1,2}\/)*)((?:lib|components|app)\/[\w\-.\/]*)/g;
-const GLOB = /(?<![\w@.\-\/\\:])(@\/|\/|(?:\.{1,2}\/)*)((?:lib|components|app)\/(?:[\w\-.]+\/)*)([\w\-.]*)\*((?:[\w\-.]*[\w\-])?)/g;
+// A path with *, **, ? and {a,b} in it; one with a * is a glob.
+const GLOB = /(?<![\w@.\-\/\\:])(@\/|\/|(?:\.{1,2}\/)*)((?:lib|components|app)\/(?:[\w\-.\/*?]|\{[\w\-.,\/*?]*\})*(?:[\w\-*]|\{[\w\-.,\/*?]*\}))/g;
+// A glob that goes on with [, ( or an unclosed { (character classes, extglobs) is not evaluated.
+const GLOB_UNSUPPORTED_NEXT = /^[\w\-.\/*?]*[[({]/;
+function globRe(glob) {
+  let out = "";
+  for (let i = 0; i < glob.length; ) {
+    if (glob.startsWith("**/", i)) { out += "(?:.*/)?"; i += 3; }
+    else if (glob.startsWith("**", i)) { out += ".*"; i += 2; }
+    else if (glob[i] === "*") { out += "[^/]*"; i++; }
+    else if (glob[i] === "?") { out += "[^/]"; i++; }
+    else if (glob[i] === "{") {
+      const end = glob.indexOf("}", i);
+      out += `(?:${glob.slice(i + 1, end).split(",").map(globRe).join("|")})`;
+      i = end + 1;
+    } else { out += escRe(glob[i]); i++; }
+  }
+  return out;
+}
 const WRAPPED = /(?<![\w@.\-\/\\:])(@\/|\/|(?:\.{1,2}\/)*)((?:lib|components|app)\/(?:[\w\-.\/]*[\-\/])?)(\n[ \t]*(?:\/\/+|\*|#)?[ \t]*)([\w\-.\/]+)/g;
 const ESCAPED = /(?<![\w@\-])((?:lib|components|app)\\\/(?:[\w\-]|\\\.|\\\/)*)/g;
 const SEGMENTS = /(["'])(lib|components|app)\1((?:\s*,\s*(["'])[\w.\-]+\4)+)/g;
@@ -366,34 +475,56 @@ const SEGMENTS = /(["'])(lib|components|app)\1((?:\s*,\s*(["'])[\w.\-]+\4)+)/g;
 function pathPass(file, text, table, stats) {
   const { files, stems } = table;
   const dirs = dirsIn(file, text);
-  const lookup = (run, prefix) => {
+  // Comments of the text a stage works on (offsets of that text).
+  const commentsOf = (t) => {
+    let ranges = null;
+    return (at) => inRanges((ranges ??= commentRanges(file, t)), at);
+  };
+  const lookup = (run, prose) => {
     const f = longest(run, files, RIGHT_OK);
     const d = longest(run, dirs, (r, i) => i === r.length || r[i] === "/" || (r[i] === "." && !/[\w]/.test(r[i + 1] ?? "")));
     const s = longest(run, stems, (r, i) => i === r.length || !/[\w\-.\/*]/.test(r[i]) || (r[i] === "." && !/[\w]/.test(r[i + 1] ?? "")));
-    const cands = [f && [f, files], d && [d, dirs], s && [s, stems]].filter(Boolean).sort((a, b) => b[0].length - a[0].length);
+    const cands = [f && [f, files], d && [d, { get: (k) => dirs.get(k, prose()) }], s && [s, stems]].filter(Boolean).sort((a, b) => b[0].length - a[0].length);
     return cands[0] ? [cands[0][0], cands[0][1].get(cands[0][0])] : null;
   };
-  // Globs: lib/x*.ts moves when every file it names moves to one folder
-  // (named by start and, before an end of the glob, by suffix: *.mjs).
-  let changed = text.replace(GLOB, (whole, prefix, dir, start, end, offset, all) => {
-    const d = dir.replace(/\/$/, "");
-    const suffix = /^[{[*(/]/.test(all[offset + whole.length] ?? "") ? "" : end;
-    const named = [...table.world.set].filter((f) => {
-      const base = path.posix.basename(f);
-      return path.posix.dirname(f) === d && base.startsWith(start) && base.endsWith(suffix) && base.length >= start.length + suffix.length;
-    });
+  // Globs: lib/x/**/*.ts moves when every file it names moves below one
+  // folder, each keeping its path below the glob's literal folder (base).
+  const globComment = commentsOf(text);
+  let changed = text.replace(GLOB, (whole, prefix, glob, offset, all) => {
+    if (!glob.includes("*")) return whole;
+    const segs = glob.split("/");
+    const k = segs.findIndex((s) => /[*?{]/.test(s));
+    const base = segs.slice(0, k).join("/");
+    const prose = !CODE.test(file) || globComment(offset);
+    const rest = all.slice(offset + whole.length, offset + whole.length + 80);
+    if (GLOB_UNSUPPORTED_NEXT.test(rest)) {
+      if (![...table.world.set].some((f) => f.startsWith(`${base}/`) && table.moving.has(f))) return whole;
+      const msg = `the glob ${whole}${rest.match(GLOB_UNSUPPORTED_NEXT)[0]}… goes on with a pattern the tool cannot evaluate`;
+      if (prose) planNotes.push(`${file}: ${msg}, left as is`);
+      else planProblems.push(`${file}: ${msg} (cannot evaluate the glob); rewrite it by hand`);
+      return whole;
+    }
+    const re = new RegExp(`^${globRe(glob)}$`);
+    const named = [...table.world.set].filter((f) => re.test(f));
     // Catch-up sees only the files modules.json names, not an override's folder siblings.
     if (CATCH_UP && named.some((f) => table.moving.has(f) && isOverride(f, table.moving.get(f)))) return whole;
-    const to = new Set(named.map((f) => table.moving.has(f) && path.posix.dirname(table.moving.get(f))));
+    const placeOf = (f) => {
+      const to = table.moving.get(f);
+      if (!to) return false;
+      const tail = f.slice(base.length);
+      return to.endsWith(tail) ? to.slice(0, to.length - tail.length) : path.posix.dirname(to);
+    };
+    const to = new Set(named.map(placeOf));
     const places = [...to].filter(Boolean);
-    if (places.length > 1 && ruleOf(`${d}/_`)) {
-      if (CODE.test(file)) planProblems.push(`${file}: the glob ${whole} names files that go to more than one place (${places.join(", ")}); rewrite it by hand`);
+    if (places.length > 1 && ruleOf(`${base}/_`)) {
+      if (!prose) planProblems.push(`${file}: the glob ${whole} names files that go to more than one place (${places.join(", ")}); rewrite it by hand`);
       else planNotes.push(`${file}: the glob ${whole} left as is, its files go to more than one place (${places.join(", ")})`);
     }
     if (!named.length || to.size !== 1 || to.has(false)) return whole;
+    const next = `${prefix}${[...to][0]}${glob.slice(base.length)}`;
     stats.globs++;
-    if (VERBOSE) console.log(`  glob  ${file}: ${whole} → ${prefix}${[...to][0]}/${start}*${end}`);
-    return `${prefix}${[...to][0]}/${start}*${end}`;
+    if (VERBOSE) console.log(`  glob  ${file}: ${whole} → ${next}`);
+    return next;
   });
   // A path wrapped at a dash onto the next comment line: "lib/comment-\n// margin.ts".
   changed = changed.replace(WRAPPED, (whole, prefix, run, sep, token) => {
@@ -405,29 +536,32 @@ function pathPass(file, text, table, stats) {
     if (VERBOSE) console.log(`  wrap  ${file}: ${f} → ${to}`);
     return prefix + to.slice(0, to.length - (f.length - run.length)) + sep + token;
   });
+  const plainComment = commentsOf(changed);
   changed = changed.replace(PLAIN, (whole, prefix, run, offset, all) => {
     if (all[offset + whole.length] === "*") return whole; // a glob that does not move as one
-    const hit = lookup(run, prefix);
+    const hit = lookup(run, () => !CODE.test(file) || plainComment(offset));
     if (!hit) return whole;
     stats.paths++;
     if (VERBOSE) console.log(`  path  ${file}: ${prefix}${hit[0]} → ${prefix}${hit[1]}`);
     return prefix + hit[1] + run.slice(hit[0].length);
   });
   if (CODE.test(file)) {
-    changed = changed.replace(ESCAPED, (whole, run) => {
+    const escapedComment = commentsOf(changed);
+    changed = changed.replace(ESCAPED, (whole, run, offset) => {
       const plain = run.replace(/\\(.)/g, "$1");
-      const hit = lookup(plain, "");
+      const hit = lookup(plain, () => escapedComment(offset));
       if (!hit) return whole;
       stats.escaped++;
       if (VERBOSE) console.log(`  esc   ${file}: ${run} → ${hit[1]}`);
       const esc = (s) => s.replace(/[./]/g, (c) => `\\${c}`);
       return esc(hit[1]) + esc(plain.slice(hit[0].length));
     });
-    changed = changed.replace(SEGMENTS, (whole, q, head, rest) => {
+    const segmentsComment = commentsOf(changed);
+    changed = changed.replace(SEGMENTS, (whole, q, head, rest, _q2, offset) => {
       const segs = [head, ...[...rest.matchAll(/(["'])([\w.\-]+)\1/g)].map((m) => m[2])];
       for (let k = segs.length; k >= 2; k--) {
         const key = segs.slice(0, k).join("/");
-        const to = files.get(key) ?? (dirs.has(key) ? dirs.get(key) : undefined);
+        const to = files.get(key) ?? (dirs.has(key) ? dirs.get(key, segmentsComment(offset)) : undefined);
         if (!to) continue;
         stats.segments++;
         if (VERBOSE) console.log(`  seg   ${file}: ${key} → ${to}`);
@@ -590,11 +724,19 @@ function main() {
   console.log(`folders moved whole: ${[...dirMap].map(([a, b]) => `${a} → ${b}`).join(", ") || "none"}`);
   if (DRY || VERBOSE) for (const [a, b] of moving) console.log(`  mv ${a} → ${b}`);
   dieOnPlanProblems();
-  // Every destination free on disk (an untracked file too) before the first rename.
-  const occupied = [...moving.values()].filter((b) => existsSync(b));
-  if (occupied.length) {
-    for (const b of occupied) console.error(`  ERROR: ${b} already exists (untracked?)`);
-    die(`${occupied.length} destination(s) taken – nothing moved`);
+  // Every destination free on disk (an untracked file or a dangling symlink
+  // too) and each of its folders absent or a real folder, before the first rename.
+  const occupied = new Set();
+  for (const b of moving.values()) {
+    if (lstatOrNull(b)) occupied.add(`${b} already exists (untracked?)`);
+    for (let d = path.posix.dirname(b); d !== "."; d = path.posix.dirname(d)) {
+      const st = lstatOrNull(d);
+      if (st && !st.isDirectory()) occupied.add(`${d} is not a folder (untracked file or symlink?), ${b} goes below it`);
+    }
+  }
+  if (occupied.size) {
+    for (const o of occupied) console.error(`  ERROR: ${o}`);
+    die(`${occupied.size} destination(s) taken – nothing moved`);
   }
   if (DRY) process.exit(0);
 
@@ -602,7 +744,7 @@ function main() {
   // Apply: renames (= git mv), then the rewritten contents, then stage.
   for (const [a, b] of moving) {
     mkdirSync(path.dirname(b), { recursive: true });
-    if (existsSync(b)) die(`refusing to overwrite ${b}`);
+    if (lstatOrNull(b)) die(`refusing to overwrite ${b}`);
     renameSync(a, b);
   }
   // Folders left empty by the renames go too.
