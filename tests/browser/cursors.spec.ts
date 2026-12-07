@@ -388,7 +388,7 @@ test("slow presence requests stay serial, tab departures clear markers, and endp
   }
 });
 // #418: while typing with others, the cursor rides along the save
-// (modules/documents/cursor-ride.ts) instead of a request of its own next to it. The same
+// (modules/editor-kit/cursor-ride.ts) instead of a request of its own next to it. The same
 // typing once with the server ignoring the carried cursor (as an older
 // server would: the editor then sends it alone, as before) gives the count
 // to compare with.

@@ -6,7 +6,7 @@
 // With a page's "Number captions" switch they read "Figure 1: …",
 // "Table 1: …", "Listing 1: …" – counted per kind in document order, only
 // blocks that have a caption. The editor shows them with
-// modules/documents/ui/block-captions-view.ts.
+// modules/editor-kit/ui/block-captions-view.ts.
 import type { Node as PMNode } from "@tiptap/pm/model";
 
 export type CaptionKind = "figure" | "table" | "listing";

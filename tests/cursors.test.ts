@@ -353,7 +353,7 @@ test("presence: every accepted update brings the cursor for the others' editors;
 
 test("presence: a heartbeat while alone, moves of the others by signal", async () => {
   // Imported here: the plugin module touches no DOM at import time.
-  const { presenceDelay, peerSignature } = await import("../modules/documents/collaboration-cursors");
+  const { presenceDelay, peerSignature } = await import("../modules/editor-kit/collaboration-cursors");
   const { HEARTBEAT_ALONE_MS } = await import("../modules/document-model/cursor-protocol");
   // Alone with the live channel open: a heartbeat of 15–30 s.
   assert.equal(presenceDelay(true, false), HEARTBEAT_ALONE_MS);
@@ -372,7 +372,7 @@ test("presence: a heartbeat while alone, moves of the others by signal", async (
 });
 
 test("presence: moves stay home while nobody else has the document open; pushed cursors and answers merge", async () => {
-  const { sendsMoves, mergeAnswer, mergePushed } = await import("../modules/documents/collaboration-cursors");
+  const { sendsMoves, mergeAnswer, mergePushed } = await import("../modules/editor-kit/collaboration-cursors");
   // Alone with the live channel: no moves. Someone there (the channel says
   // so, or their cursor is shown), or no channel: as before.
   assert.equal(sendsMoves(true, false, 0), false);
@@ -449,7 +449,7 @@ test("audience: streams on other instances count (cluster bus); a stale instance
   leave();
 });
 
-// #418: the editor's cursor carried in its save (modules/documents/cursor-ride.ts).
+// #418: the editor's cursor carried in its save (modules/editor-kit/cursor-ride.ts).
 test("a save carries the cursor: presence updated and sent to the others like a request of its own", async () => {
   const { carriedPresence, presenceAfterSync } = await import("../modules/documents/editor-presence");
   const { command } = await import("../modules/api/api");
@@ -552,7 +552,7 @@ test("a guest's cursor rides along its live save, checked like its presence requ
   assert.equal(await guestPresenceAfterSync("no-such-link", { action: "presence", pageId, clientId, text }), undefined);
 });
 test("cursor rides: a save due soon takes the waiting cursor; registrations belong to their editor", async () => {
-  const { registerSave, registerRider, savePending, takeRide, RIDE_WINDOW_MS } = await import("../modules/documents/cursor-ride");
+  const { registerSave, registerRider, savePending, takeRide, RIDE_WINDOW_MS } = await import("../modules/editor-kit/cursor-ride");
   const tab = id();
   let due = Infinity;
   const unsave = registerSave(tab, () => due);

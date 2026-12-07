@@ -1,7 +1,7 @@
 import { test, expect, type Locator, type Page } from "@playwright/test";
 import { withTaskFilters } from "./my-tasks-filters";
 
-// "Erledigte Aufgaben durchstreichen" (#458, modules/documents/done-strike-pref.ts): on by
+// "Erledigte Aufgaben durchstreichen" (#458, modules/ui/done-strike-pref.ts): on by
 // default. Off in Settings → Darstellung & Sprache → Editor, a class on
 // <html> takes the line away from done tasks in documents and My tasks –
 // they keep the ticked box and the faded colour; the document itself is

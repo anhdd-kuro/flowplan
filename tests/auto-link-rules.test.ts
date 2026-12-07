@@ -1,5 +1,5 @@
 // A workspace's automatic link rules on the server (#202,
-// modules/documents/auto-link-rules.ts): only owners change them, every member and guest
+// modules/editor-kit/auto-link-rules.ts): only owners change them, every member and guest
 // gets them in the bootstrap, invalid rules are refused.
 import { test } from "node:test";
 import assert from "node:assert/strict";

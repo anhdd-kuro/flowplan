@@ -5,7 +5,7 @@
 import { one } from "@/modules/platform/db";
 import { pageIconPrefOf } from "@/modules/documents/page-icon-pref";
 import { personalFontOf } from "@/modules/settings/personal-font";
-import { strikeDoneTasksOf } from "@/modules/documents/done-strike-pref";
+import { strikeDoneTasksOf } from "@/modules/ui/done-strike-pref";
 import { DEFAULT_PUBLIC_APPEARANCE, publicAppearanceOf, type PublicAppearance } from "./public-appearance";
 
 export async function userPublicAppearance(userId: string | null | undefined): Promise<PublicAppearance> {

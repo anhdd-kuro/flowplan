@@ -2,7 +2,7 @@
 // saved to the block a moment after typing stops.
 import { FunctionPlot } from "@/modules/document-model/function-plot-node";
 import type { PlotConfig } from "@/modules/math/function-plot";
-import { onEditableChange } from "@/modules/documents/ui/editor-editable";
+import { onEditableChange } from "@/modules/editor-kit/ui/editor-editable";
 
 export const FunctionPlotView = FunctionPlot.extend({
   addNodeView() {

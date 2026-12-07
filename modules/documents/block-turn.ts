@@ -12,7 +12,7 @@ import { toggleHeading } from "../document-model/document-schema";
 import { BLOCK_COLOR_TYPES, blockColor } from "../document-model/block-colors";
 import { MAX_COLUMNS } from "./document-blocks";
 import { containsColumns } from "../document-model/columns-block";
-import { beginUndoStep } from "./node-target";
+import { beginUndoStep } from "@/modules/editor-kit/node-target";
 
 const LIST_ITEMS = ["listItem", "taskItem"];
 

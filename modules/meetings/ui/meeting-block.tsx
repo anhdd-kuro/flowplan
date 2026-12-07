@@ -54,7 +54,7 @@ import {
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";
 import { confirmDanger } from "@/modules/ui/ui/confirm-dialog";
 import { serverMessage } from "@/modules/i18n/server-message";
-import { useEditorEditable } from "@/modules/documents/ui/editor-editable";
+import { useEditorEditable } from "@/modules/editor-kit/ui/editor-editable";
 import { Meeting, MeetingCite, MeetingTranscript } from "@/modules/document-model/meeting-schema";
 import { BROWSER_CAPTURE_HINT, MEETING_LANGUAGE_NAMES, MEETING_PRESETS, MEETING_PRESET_LABELS, citeAria, meetingSegmentIndex, type CitedSegment, type MeetingLanguage, type MeetingPreset, type MeetingTrack } from "@/modules/meetings/meeting-core";
 import { MEETING_LANGUAGES } from "@/modules/shared/meeting-languages";

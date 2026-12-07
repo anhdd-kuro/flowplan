@@ -9,7 +9,7 @@
 // whether a toggle is open is plugin state.
 //
 // Open or closed is a way of looking at the document, like folded headings
-// (#71, modules/documents/heading-folds.ts): it is not stored in the document, so others
+// (#71, modules/ui/heading-folds.ts): it is not stored in the document, so others
 // editing at the same time, exports and published pages are not affected
 // (they show toggles as before). A toggle is known by its block id (it
 // travels with the block through moves and Yjs), by its position without

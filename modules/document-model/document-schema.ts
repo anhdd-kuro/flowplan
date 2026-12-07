@@ -1077,7 +1077,7 @@ export const Mention = Node.create({
       tag: "span[data-mention]",
       getAttrs: (el) => ({
         userId: (el as HTMLElement).getAttribute("data-mention"),
-        // Without the guards of the editor on Android (#916, modules/documents/ime-guard.ts).
+        // Without the guards of the editor on Android (#916, modules/editor-kit/ime-guard.ts).
         label: (el as HTMLElement).textContent?.replace(/\u200b/g, "").replace(/^@/, ""),
       }),
     },

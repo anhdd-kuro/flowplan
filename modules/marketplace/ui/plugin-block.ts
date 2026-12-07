@@ -7,7 +7,7 @@
 // the "write:block" permission, database queries a granted database and a
 // signed-in reader (never on published pages).
 import { PluginBlock } from "@/modules/document-model/plugin-node";
-import { onEditableChange } from "@/modules/documents/ui/editor-editable";
+import { onEditableChange } from "@/modules/editor-kit/ui/editor-editable";
 import { tr, PAGE_LOCALE } from "@/modules/i18n/locale-tag";
 import { serverMessage } from "@/modules/i18n/server-message";
 import {

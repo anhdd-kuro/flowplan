@@ -4,7 +4,7 @@ import { EditorState, NodeSelection, TextSelection } from "@tiptap/pm/state";
 import { GapCursor } from "@tiptap/pm/gapcursor";
 import type { Node } from "@tiptap/pm/model";
 import { documentSchema } from "../modules/document-model/document-schema";
-import { paragraphAtGap, paragraphOnEnter } from "../modules/documents/block-gaps";
+import { paragraphAtGap, paragraphOnEnter } from "../modules/editor-kit/block-gaps";
 import { blockForInsert, documentBlocks, emptyBlockNear } from "../modules/documents/document-blocks";
 
 // Room for new blocks between blocks without text (#261) and the toolbar's

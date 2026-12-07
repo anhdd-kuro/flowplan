@@ -1,4 +1,4 @@
-// Guests on edit links: their cursor as text address (modules/documents/text-anchors.ts)
+// Guests on edit links: their cursor as text address (modules/editor-kit/text-anchors.ts)
 // and the cursors of members and other guests on the same page or record.
 import { z } from "zod";
 import { one } from "@/modules/platform/db";
@@ -52,7 +52,7 @@ export async function sharePresence(token: string, input: unknown) {
 }
 
 // #418: the guest's cursor carried in its live save (`presence` of "live",
-// modules/documents/cursor-ride.ts) instead of a request of its own: taken off the save
+// modules/editor-kit/cursor-ride.ts) instead of a request of its own: taken off the save
 // and checked before it runs (an invalid one refuses the request), applied
 // after it like a presence request.
 export function carriedGuestPresence(body: unknown) {

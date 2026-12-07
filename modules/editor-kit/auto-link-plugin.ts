@@ -1,4 +1,4 @@
-// Automatic links in the editors (#202, modules/documents/auto-link.ts): text that matches
+// Automatic links in the editors (#202, modules/editor-kit/auto-link.ts): text that matches
 // one of the workspace's rules becomes a real link mark when a word boundary
 // is typed after it (a space, a punctuation mark, Enter) or when it is
 // pasted – like the URL autolink of TipTap's Link extension. Undo right
@@ -7,7 +7,7 @@
 // It is an ordinary link mark, so it travels through collaboration, offline
 // edits, exports and the mobile apps like any other link. Nothing already
 // written changes: only the text block around what was just typed or pasted
-// is looked at (capped, modules/documents/auto-link.ts AUTO_LINK_SCAN), never remote
+// is looked at (capped, modules/editor-kit/auto-link.ts AUTO_LINK_SCAN), never remote
 // changes, undo/redo or content loaded by the program. Not inside code,
 // existing links, math or anything else that is not plain text.
 import { Extension, combineTransactionSteps } from "@tiptap/core";

@@ -8,7 +8,7 @@
 // nothing. In the editor, an unconfigured button offers the workflows of
 // the workspace that have a manual trigger.
 import { WorkflowButton } from "@/modules/document-model/workflow-button-node";
-import { onEditableChange } from "@/modules/documents/ui/editor-editable";
+import { onEditableChange } from "@/modules/editor-kit/ui/editor-editable";
 import { tr } from "@/modules/i18n/locale-tag";
 import { serverMessage } from "@/modules/i18n/server-message";
 

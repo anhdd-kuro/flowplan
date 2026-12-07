@@ -634,7 +634,7 @@ const editorScenes: Scene[] = [
       ["voice-note", "voice note", "Voice note", "Voice note", "modules/transcription/ui/voice-recorder.tsx"],
       ["embed", "embed", "Embed", "Embed content", ""],
       ["drawio", "draw.io", "draw.io diagram", "draw.io diagram", "modules/drawio/ui/drawio-editor.tsx"],
-      ["mermaid", "mermaid", "Mermaid diagram", "", "modules/documents/ui/mermaid-editor.tsx"],
+      ["mermaid", "mermaid", "Mermaid diagram", "", "modules/editor-kit/ui/mermaid-editor.tsx"],
       ["math", "formula", "Equation", "", "modules/math/ui/math-editor.tsx"],
       ["citation", "cite", "Citation", "", "modules/documents/ui/citation-dialog.tsx"],
     ] as const

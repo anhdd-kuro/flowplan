@@ -52,7 +52,7 @@ export type CursorPeer = {
   expiresInMs: number;
 };
 export const CURSOR_LEASE_MS = 15_000;
-// The member editors' requests (modules/documents/collaboration-cursors.ts): alone with
+// The member editors' requests (modules/editor-kit/collaboration-cursors.ts): alone with
 // the live channel open only a heartbeat – longer than the lease, so its
 // cursor lapses while nobody looks – and no moves; a newcomer's arrival is
 // signalled, the heartbeat answers at once, and a cursor that comes back

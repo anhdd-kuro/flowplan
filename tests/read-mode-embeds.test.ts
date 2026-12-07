@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { linkedDatabaseAccess } from "../modules/databases/embed-access";
-import { onEditableChange } from "../modules/documents/ui/editor-editable";
+import { onEditableChange } from "../modules/editor-kit/ui/editor-editable";
 import type { Editor } from "@tiptap/core";
 
 test("reading mode locks a linked database on a page one may edit", () => {

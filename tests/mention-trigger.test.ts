@@ -1,10 +1,10 @@
-// When "@" in a document opens the mention dialog (modules/documents/mention-trigger.ts).
+// When "@" in a document opens the mention dialog (modules/editor-kit/mention-trigger.ts).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { EditorState, TextSelection } from "@tiptap/pm/state";
 import type { Node } from "@tiptap/pm/model";
 import { documentSchema } from "../modules/document-model/document-schema";
-import { atOpensMention, typedMenu } from "../modules/documents/mention-trigger";
+import { atOpensMention, typedMenu } from "../modules/editor-kit/mention-trigger";
 
 const schema = documentSchema();
 const p = (...content: (string | Node)[]) => schema.nodes.paragraph.create(null, content.map((c) => (typeof c === "string" ? schema.text(c) : c)));

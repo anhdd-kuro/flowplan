@@ -5,7 +5,7 @@ violations are listed in a baseline, new ones fail `pnpm test`.
 
 ## 1. Layout
 
-All sources live in `modules/<module>/`, one folder per module (52 today):
+All sources live in `modules/<module>/`, one folder per module (54 today):
 
 ```
 modules/<module>/          what was lib/  (server and shared code)
@@ -36,7 +36,8 @@ layer. `app/` (with `proxy.ts` and `instrumentation.ts`) sits on top.
 | ui | `ui` | design-system components; may translate and call platform helpers |
 | cross-cutting | `auth`, `workspaces`, `admin`, `feature-modules`, `appearance`, `notifications`, `files` | services every feature uses; they must not know the features. `workspaces` holds the live signal (`pagesChanged`, `chatsChanged`, …); following it (`watchWorkspace`) stays in `app-shell` |
 | page-access | `page-locks`, `record-access` | whether a page is behind a journal PIN or a protection password the person has not opened; who sees and changes which records and properties of a database (with `requireRow`). Both need `auth` or `workspaces`, so they sit above them |
-| document-model | `document-model`, `database-model` | the editor's document schema, with the blocks other features contribute (tasks, draw.io, meetings, study, …), the Yjs ↔ HTML conversion, a record's stored document and its writes (`ensureRowDocument`, `replaceRowDocument`, `syncRowDocument`, `restoreRow`), what every stored document shares (size cap, revision, lineage, authorship, server-side rewrites, share-link projections) and the document's live channel (`documentChanged`); features that read or write document content import it instead of `documents`. `database-model` is the pure model of a database (schema and settings types, filters, rollups, field formats, the data of calendar, timeline, gallery, chart and feed views); the database screens in `databases` import it |
+| document-model | `document-model`, `database-model` | the editor's document schema, with the blocks other features contribute (tasks, draw.io, meetings, study, …), the Yjs ↔ HTML conversion, a record's stored document and its writes (`ensureRowDocument`, `replaceRowDocument`, `syncRowDocument`, `restoreRow`), what every stored document shares (size cap, revision, lineage, authorship, server-side rewrites, share-link projections) and the document's live channel (`documentChanged`); features that read or write document content import it instead of `documents`. `database-model` is the model of a database (schema and settings types, filters, rollups, field formats, the data of calendar, timeline, gallery, chart and feed views), pure except four files that read and write the database (`related-data`, `relation-sync`, `repeat-records`, `ticket-refs`); the database screens in `databases` import it |
+| editor-kit | `editor-kit` | the editor's plugins and helpers that features build on and that know no feature: auto-links, heading folds, IME guard, block gaps, slash-command matching, collaborators' cursors and selections, node views for captions, flow diagrams and Mermaid |
 | feature | every other module | documents, databases, whiteboards, journal, chat, calls, scheduling, … |
 | settings | `settings` | the settings screen composes every feature's settings panel |
 | shell | `app-shell` | the client frame (sidebar, routing, dialogs) may import anything |

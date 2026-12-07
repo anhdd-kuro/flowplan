@@ -205,7 +205,7 @@ export function watchDocument(key: string, clientId: string, send: (event: strin
   listeners.add(listener);
   send(`data: ${JSON.stringify({ type: "ready" })}\n\n`);
   // Whether anyone else has the page or record open live: alone, the
-  // editor keeps its cursor moves to itself (modules/documents/collaboration-cursors.ts).
+  // editor keeps its cursor moves to itself (modules/editor-kit/collaboration-cursors.ts).
   const [pageId, rowId] = key.split(":");
   const leave = joinAudience(documentRoom(pageId, rowId), clientId, (others) => {
     try {

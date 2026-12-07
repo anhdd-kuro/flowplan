@@ -25,7 +25,7 @@ import {
   setCommentHighlights,
 } from "@/modules/comments/inline-comment-plugin";
 import { commentRange } from "@/modules/comments/comment-positions";
-import { liveOpenFor, THREADS_EVENT, threadsKey } from "@/modules/documents/live-state";
+import { liveOpenFor, THREADS_EVENT, threadsKey } from "@/modules/editor-kit/live-state";
 import { useCommentMargin } from "@/modules/comments/comment-margin-pref-client";
 import { COMMENT_MARGIN_MIN_ROOM } from "@/modules/comments/comment-margin-pref";
 import { loadView } from "@/modules/ui/ui/view-fallback";

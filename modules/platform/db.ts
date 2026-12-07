@@ -1437,7 +1437,7 @@ function migrate(d: DatabaseSync) {
   // reads `checked` as before, so the schema number stays.
   if (!(d.prepare("PRAGMA table_info(doc_tasks)").all() as { name: string }[]).some((c) => c.name === "status"))
     d.exec("ALTER TABLE doc_tasks ADD COLUMN status TEXT");
-  // Automatic link rules of a workspace (#202, modules/documents/auto-link-rules.ts):
+  // Automatic link rules of a workspace (#202, modules/editor-kit/auto-link-rules.ts):
   // workspaces.link_rules (JSON, NULL = none). An older version ignores the
   // column (nothing is linked automatically), so the schema number stays.
   if (!(d.prepare("PRAGMA table_info(workspaces)").all() as { name: string }[]).some((c) => c.name === "link_rules"))
@@ -1684,7 +1684,7 @@ function migrate(d: DatabaseSync) {
   migrateCalendarSyncEtags(d);
   // Schema 129 – where "Aufgabe hinzufügen" of My tasks writes (#457,
   // modules/tasks/my-task-target.ts) and "Erledigte Aufgaben durchstreichen" (#458,
-  // modules/documents/done-strike-pref.ts).
+  // modules/ui/done-strike-pref.ts).
   migrateMyTaskTarget(d);
   // Schema 130 – drafts of saved page templates (#461,
   // modules/templates/template-drafts.ts).
@@ -2695,7 +2695,7 @@ function migrateDirectoryGroupMembers(d: DatabaseSync) {
 //   person's "Aufgabe hinzufügen" in My tasks writes into, per workspace.
 //   No row: the own page "Aufgaben" (personal_task_pages), as before. A
 //   database purged from the trash takes its row with it (back to the page).
-// - users.strike_done_tasks (#458, modules/documents/done-strike-pref.ts): whether done
+// - users.strike_done_tasks (#458, modules/ui/done-strike-pref.ts): whether done
 //   tasks are struck through (NULL: never chosen, on; 0: off; 1: on).
 // An older version would ignore both, hence the number.
 function migrateMyTaskTarget(d: DatabaseSync) {

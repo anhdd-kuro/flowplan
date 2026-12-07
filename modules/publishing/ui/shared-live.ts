@@ -1,6 +1,6 @@
 "use client";
 import { serverMessage } from "@/modules/i18n/server-message";
-import { registerSave, takeRide, type Ride } from "@/modules/documents/cursor-ride";
+import { registerSave, takeRide, type Ride } from "@/modules/editor-kit/cursor-ride";
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as Y from "yjs";
 

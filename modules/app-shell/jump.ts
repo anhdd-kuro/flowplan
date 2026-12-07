@@ -3,7 +3,7 @@
 // has loaded (modules/ui/motion.ts `flash`). Nothing is stored: the highlight is an
 // overlay that removes itself.
 import { reveal } from "@/modules/ui/motion";
-import { isFolded } from "@/modules/documents/heading-folds";
+import { isFolded } from "@/modules/ui/heading-folds";
 import { parsePageLocation } from "@/modules/document-model/page-location";
 import { findBlock } from "@/modules/document-model/block-find";
 import type { Node as PMNode } from "@tiptap/pm/model";

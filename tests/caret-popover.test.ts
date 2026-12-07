@@ -1,10 +1,10 @@
-// The "/" block menu on phones (modules/documents/caret-popover.ts): placed inside the
+// The "/" block menu on phones (modules/ui/caret-popover.ts): placed inside the
 // visible area – below the status bar, above the keyboard and the toolbar
 // docked on it – below the caret when it fits, above it otherwise, and only
 // as high as the room there (the rest scrolls in the menu).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { placeAtCaret, visibleArea } from "../modules/documents/caret-popover";
+import { placeAtCaret, visibleArea } from "../modules/ui/caret-popover";
 
 // Measured on an iPhone with iOS 26 for #120: visual viewport 384 high at
 // 186 (innerHeight reported 528); the toolbar docked on the keyboard 53 high;

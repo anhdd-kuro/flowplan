@@ -47,7 +47,7 @@ import { CommentFiles, CommentPreviews } from "./comment-body";
 import { PageIcon } from "@/modules/ui/ui/ui";
 import { shownPageIcon } from "@/modules/documents/page-link-icons";
 export { CommentBody } from "./comment-body";
-import { AutoLinkRules } from "@/modules/documents/auto-link-plugin";
+import { AutoLinkRules } from "@/modules/editor-kit/auto-link-plugin";
 import { EmojiSuggest, useEmojiSuggest } from "@/modules/ui/ui/emoji-suggest";
 const Mention = Node.create({
   name: "mention",

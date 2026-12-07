@@ -30,7 +30,7 @@ import { popoverArea } from "@/modules/documents/ui/slash-menu";
 import { InkLayer } from "./ink-layer";
 import { InkToolbar } from "./ink-toolbar";
 import { useInkEditor, useInkShortcuts } from "./use-ink-editor";
-import { useEditorEditable } from "@/modules/documents/ui/editor-editable";
+import { useEditorEditable } from "@/modules/editor-kit/ui/editor-editable";
 import { surfaceUrl, useSurfaceSync } from "./use-surface-sync";
 import { convertSelection } from "./convert";
 import { InkTouchShield } from "./touch-shield";

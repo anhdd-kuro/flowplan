@@ -47,6 +47,12 @@
       }
     },
     {
+      "name": "editor-kit",
+      "modules": {
+        "editor-kit": "the editor's plugins and helpers that features build on and that know no feature (auto-links, heading folds, IME guard, block gaps, slash-command matching, collaborators' cursors and selections, node views for captions, flow diagrams and Mermaid); imports only lower layers (document-model, i18n, ui, platform, workspaces)"
+      }
+    },
+    {
       "name": "feature",
       "default": true,
       "modules": {}

@@ -1,4 +1,4 @@
-// A workspace's automatic link rules on the server (#202, modules/documents/auto-link.ts):
+// A workspace's automatic link rules on the server (#202, modules/editor-kit/auto-link.ts):
 // stored as JSON in workspaces.link_rules (NULL = none), delivered to every
 // member and guest in the bootstrap, changed by owners only.
 import { audit, id, one, run } from "@/modules/platform/db";

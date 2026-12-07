@@ -1,13 +1,13 @@
 import { z } from "zod";
 import { DEFAULT_PAGE_ICON_PREF, pageIconPrefOf, pageIconPrefSchema, type PageIconPref } from "@/modules/documents/page-icon-pref";
 import { personalFontOf, personalFontSchema, type PersonalFont } from "@/modules/settings/personal-font";
-import { DEFAULT_STRIKE_DONE_TASKS, DONE_TASKS_PLAIN_CLASS, strikeDoneTasksOf, strikeDoneTasksSchema } from "@/modules/documents/done-strike-pref";
+import { DEFAULT_STRIKE_DONE_TASKS, DONE_TASKS_PLAIN_CLASS, strikeDoneTasksOf, strikeDoneTasksSchema } from "@/modules/ui/done-strike-pref";
 
 // How a shared or published page looks to its visitors (#526): "What I see
 // is what others get". The personal settings that change how a page's
 // content looks – where the page icon sits (#214, modules/documents/page-icon-pref.ts),
 // the font (#512, modules/settings/personal-font.ts) and whether done tasks are struck
-// through (#458, modules/documents/done-strike-pref.ts) – follow the person who shares or
+// through (#458, modules/ui/done-strike-pref.ts) – follow the person who shares or
 // publishes, not the visitor. They are taken from that person's settings
 // when the publication or link is made and stored with it
 // (publications.appearance, share_links.appearance, record_shares.appearance:

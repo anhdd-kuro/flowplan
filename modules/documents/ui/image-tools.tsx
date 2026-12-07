@@ -35,7 +35,7 @@ import {
 } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { BlockMenu, type BlockMenuClose, type BlockMenuItem } from "./block-menu";
-import { editCaption } from "./block-captions-view";
+import { editCaption } from "@/modules/editor-kit/ui/block-captions-view";
 import { imageAlign } from "@/modules/document-model/document-schema";
 import { ImageViewer } from "@/modules/ui/ui/image-viewer";
 import { flipView, isPlainView, orientedSize, PLAIN_VIEW, rotateView, viewAspect, viewAttrs, viewOf, type ImageView } from "@/modules/files/image-view";

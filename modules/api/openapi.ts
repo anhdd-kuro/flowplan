@@ -7,7 +7,7 @@
 // routes, the command actions and the SDKs in step with it.
 import { WORKSPACE_PLACES } from "@/modules/workspaces/workspace-navigation";
 import { LOOK_CHOICES, personalLookPatchSchema, personalLookSchema, workspaceThemeSchema } from "@/modules/appearance/workspace-theme";
-import { autoLinkRulesSchema } from "@/modules/documents/auto-link";
+import { autoLinkRulesSchema } from "@/modules/editor-kit/auto-link";
 import { textMenuPrefSchema } from "@/modules/documents/text-menu-pref";
 import { printOptionsSchema, printPresetSchema, printPresetsSchema } from "@/modules/import-export/print-options";
 import { pageIconPrefSchema } from "@/modules/documents/page-icon-pref";
@@ -18,7 +18,7 @@ import { TOOLBAR_BLOCKS, TOOLBAR_BUTTONS, TOOLBAR_DIVIDER, TOOLBAR_ORDER_MAX, to
 import { motionPrefSchema } from "@/modules/ui/motion-pref";
 import { fullWidthPagesSchema } from "@/modules/documents/page-width-pref";
 import { commentMarginSchema } from "@/modules/comments/comment-margin-pref";
-import { strikeDoneTasksSchema } from "@/modules/documents/done-strike-pref";
+import { strikeDoneTasksSchema } from "@/modules/ui/done-strike-pref";
 import { unassignedTasksSchema } from "@/modules/tasks/unassigned-tasks-pref";
 import { MY_TASK_PROPERTIES_MAX, taskPropertiesSchema } from "@/modules/tasks/my-task-properties";
 import { whiteboardCanvasSchema } from "@/modules/whiteboards/whiteboard-canvas-pref";

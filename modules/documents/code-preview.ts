@@ -224,7 +224,7 @@ export function mountCodePreview(element: HTMLElement, kind: PreviewKind, text: 
     }
     case "mermaid":
       // In the page's light or dark colours, drawn again on a switch (#241).
-      void import("./mermaid-render").then(({ renderDiagram, pageDiagramTheme, watchDiagramTheme }) => {
+      void import("@/modules/editor-kit/mermaid-render").then(({ renderDiagram, pageDiagramTheme, watchDiagramTheme }) => {
         if (cancelled) return;
         let drawn = 0;
         const draw = (theme: ReturnType<typeof pageDiagramTheme>) => {

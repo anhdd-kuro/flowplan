@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { rankCommands, slashSections, rememberSlashCommand, readSlashRecents, SUB_PAGE_KEYWORDS, type SlashCommand } from "../modules/documents/slash-commands";
+import { rankCommands, slashSections, rememberSlashCommand, readSlashRecents, SUB_PAGE_KEYWORDS, type SlashCommand } from "../modules/editor-kit/slash-commands";
 
 const commands = [
   { name: "Text", description: "Einfach losschreiben", keywords: ["p"] },

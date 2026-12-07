@@ -10,7 +10,7 @@ import { useLocale, useT } from "@/modules/i18n/ui/i18n";
 import { loadEmojiEntries, type EmojiEntry } from "@/modules/ui/emoji-data";
 import { exactEmoji, rankEmojis, readEmojiRecents, readEmojiTone, rememberEmoji } from "@/modules/ui/emoji-rank";
 import type { EmojiTrigger } from "@/modules/ui/emoji-trigger";
-import { placeAtCaret } from "@/modules/documents/caret-popover";
+import { placeAtCaret } from "@/modules/ui/caret-popover";
 import { popoverArea } from "@/modules/documents/ui/slash-menu";
 import type { EmojiSuggestController } from "./emoji-suggest";
 
@@ -77,7 +77,7 @@ export default function EmojiSuggestMenu({
     box.current?.querySelector<HTMLElement>(`[data-index="${chosen}"]`)?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [chosen]);
   // Next to the colon, inside the part of the screen the person sees (as
-  // the "/" menu, modules/documents/caret-popover.ts); placed through the element's style
+  // the "/" menu, modules/ui/caret-popover.ts); placed through the element's style
   // object, no style attribute (strict CSP).
   const [, setTick] = useState(0);
   useEffect(() => {

@@ -16,8 +16,8 @@ import {
   FOLD_STORAGE_KEY,
   MAX_FOLD_DOCUMENTS,
   type FoldBlock,
-} from "../modules/documents/heading-folds";
-import { documentSections, foldedBlockPositions, headingFoldsKey, headingFoldsPlugin } from "../modules/documents/heading-folds-plugin";
+} from "../modules/ui/heading-folds";
+import { documentSections, foldedBlockPositions, headingFoldsKey, headingFoldsPlugin } from "../modules/editor-kit/heading-folds-plugin";
 import { changeBlocks } from "../modules/documents/document-blocks";
 
 const schema = documentSchema();

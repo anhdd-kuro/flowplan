@@ -1472,7 +1472,7 @@ Lücken ab (Seite, Datenbank, Feld, Person) und legt den Entwurf an. v1:
 
 ### 10.8 Workflow-Knopf auf Seiten
 
-- Block „Workflow-Knopf“ im Editor (Slash-Menü, `modules/documents/slash-commands.ts`;
+- Block „Workflow-Knopf“ im Editor (Slash-Menü, `modules/editor-kit/slash-commands.ts`;
   Knoten nach dem Muster `modules/document-model/metric-node.ts`/`modules/document-model/plugin-node.ts`): wählt
   einen Workflow mit manuellem Auslöser, Beschriftung.
 - Klick: hat der Auslöser Eingabefelder, ein kleines Formular; dann Start,

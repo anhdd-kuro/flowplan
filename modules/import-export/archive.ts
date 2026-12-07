@@ -4,7 +4,7 @@ import { OVERVIEWS, SUBSPACE_DEPTH } from "@/modules/workspaces/subspace-tree";
 import { exportNavigation, importNavigation } from "@/modules/workspaces/workspace-navigation-server";
 import { IN_MEMORY_FILE_MB } from "@/modules/files/upload-limit";
 import { exportLook, FONT_LIMITS, importLook, storedTheme } from "@/modules/appearance/workspace-fonts";
-import { importLinkRules, workspaceLinkRules } from "@/modules/documents/auto-link-rules";
+import { importLinkRules, workspaceLinkRules } from "@/modules/editor-kit/auto-link-rules";
 import { chatArchive } from "@/modules/chat/chat";
 import { importPrintPresets, workspacePrintPresets } from "./print-settings";
 import { importWorkflow, workflowArchive, workflowArchiveSchema } from "@/modules/workflows/archive";
@@ -270,7 +270,7 @@ export const archiveSchema = z.object({
         .default([]),
     })
     .optional(),
-  // The workspace's automatic link rules (#202, modules/documents/auto-link-rules.ts),
+  // The workspace's automatic link rules (#202, modules/editor-kit/auto-link-rules.ts),
   // checked rule by rule on import (importLinkRules). Archives from before
   // have none; an older Flowplan ignores the key (zod strips it).
   linkRules: z.unknown().optional(),
@@ -2025,7 +2025,7 @@ async function importEntries(
       await importHomeLayout(user.id, wid, data.home, { pages: pageMap, rows: rowMap, spaces: spaceMap, rewriteUrl });
       // The workspace's look, when an owner imports into a workspace that
       // has none yet (modules/appearance/workspace-fonts.ts importLook), and its link
-      // rules, added to the workspace's own (modules/documents/auto-link-rules.ts).
+      // rules, added to the workspace's own (modules/editor-kit/auto-link-rules.ts).
       // Invalid ones are left out and counted for the report.
       const omittedSettings = { linkRules: 0, fonts: 0, theme: 0, printPresets: 0 };
       if (data.look) {

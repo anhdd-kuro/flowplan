@@ -5,9 +5,9 @@
 // accepting input. Pure parts (deltas, easing, camera interpolation) are
 // unit-tested in tests/motion.test.ts.
 
-import { unfoldElement } from "@/modules/documents/heading-folds";
+import { unfoldElement } from "@/modules/ui/heading-folds";
 import { effectiveMotion, motionPrefOf, type MotionPref } from "./motion-pref";
-import { DONE_TASKS_PLAIN_CLASS } from "@/modules/documents/done-strike-pref";
+import { DONE_TASKS_PLAIN_CLASS } from "@/modules/ui/done-strike-pref";
 import { TASK_TICK_SURFACES, TASK_TICKED_ATTR } from "@/modules/notifications/task-done-sound";
 
 export const EASE_OUT = "cubic-bezier(0.2, 0.8, 0.2, 1)";
@@ -261,7 +261,7 @@ export function flash(el: Element | null | undefined, duration = 1200) {
 /** Scrolls an element into view (smoothly when allowed), then flashes it. */
 export function reveal(el: Element | null | undefined, block: ScrollLogicalPosition = "center", always = false) {
   if (!el) return;
-  // In a folded section (modules/documents/heading-folds.ts): it opens first (the
+  // In a folded section (modules/ui/heading-folds.ts): it opens first (the
   // editor updates at once), then the block is scrolled to.
   if (unfoldElement(el)) always = true;
   const box = el.getBoundingClientRect();

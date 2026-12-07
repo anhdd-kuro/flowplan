@@ -42,7 +42,7 @@ own dependencies. Nothing to install.
     document; the time from one editor's save to the update arriving at the
     others is reported as `fanout`. `--presence` chooses how the cursors
     go: `on` (default) one request per keystroke, as in the earlier runs;
-    `poll` what the web editor of v0.11 does (`modules/documents/collaboration-cursors.ts`:
+    `poll` what the web editor of v0.11 does (`modules/editor-kit/collaboration-cursors.ts`:
     also every second while others are there, and on every "presence"
     signal); `push` what it does since #383 wave 4 (the others' cursors
     arrive with the live channel, moves are sent only while someone else has

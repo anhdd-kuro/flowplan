@@ -31,12 +31,12 @@ import { TextSelection } from "@tiptap/pm/state";
 import { SlashMenu, type SlashItem } from "@/modules/documents/ui/slash-menu";
 import { AlignMenu, HeadingMenu } from "@/modules/documents/ui/format-menus";
 import { canShiftText, pressTab } from "@/modules/documents/block-indent";
-import { slashSections } from "@/modules/documents/slash-commands";
-import { typedMenu } from "@/modules/documents/mention-trigger";
+import { slashSections } from "@/modules/editor-kit/slash-commands";
+import { typedMenu } from "@/modules/editor-kit/mention-trigger";
 import { blockForInsert, emptyBlockNear } from "@/modules/documents/document-blocks";
 import { useEditor, useEditorState, EditorContent } from "@tiptap/react";
 import Collaboration from "@tiptap/extension-collaboration";
-import { RemoteSelection } from "@/modules/documents/remote-selection";
+import { RemoteSelection } from "@/modules/editor-kit/remote-selection";
 import type * as Y from "yjs";
 import {
   mathNodeViews,
@@ -52,15 +52,15 @@ import {
   mermaidNodeView,
   DiagramEditorDialog,
   type DiagramTarget,
-} from "@/modules/documents/ui/mermaid-editor";
-import { FlowDiagramView } from "@/modules/documents/ui/flow-diagram-view";
+} from "@/modules/editor-kit/ui/mermaid-editor";
+import { FlowDiagramView } from "@/modules/editor-kit/ui/flow-diagram-view";
 import { DEFAULT_DIAGRAM } from "@/modules/document-model/mermaid-source";
 import { DocumentBlockControls } from "@/modules/documents/ui/document-block-controls";
 import { BlockShortcuts } from "@/modules/documents/block-shortcuts";
-import { BlockGaps } from "@/modules/documents/block-gaps";
+import { BlockGaps } from "@/modules/editor-kit/block-gaps";
 import { TextTurnShortcut, turnIntoText } from "@/modules/documents/block-turn";
 import { EditableCodeBlock } from "@/modules/documents/ui/code-block";
-import { BlockCaptions } from "@/modules/documents/ui/block-captions-view";
+import { BlockCaptions } from "@/modules/editor-kit/ui/block-captions-view";
 import { embedProvider } from "@/modules/document-model/embed-providers";
 import { guestCursors } from "@/modules/publishing/guest-cursors";
 import { PageLinkIcons } from "@/modules/documents/ui/page-link-icons";

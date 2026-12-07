@@ -1,5 +1,5 @@
 "use client";
-// Settings → Arbeitsbereich → Automatische Links (#202, modules/documents/auto-link.ts):
+// Settings → Arbeitsbereich → Automatische Links (#202, modules/editor-kit/auto-link.ts):
 // rules that turn text like "ABC-123" into a link while someone types or
 // pastes it in a page, a record's document or a comment. Owners change
 // them, members see them; a tester shows what a sample text becomes.
@@ -10,7 +10,7 @@ import { SettingGroup } from "../settings-ui";
 import { EmptyState, SaveBar, Switch } from "@/modules/ui/ui/form-primitives";
 import { useUserSettings } from "../user-context";
 import { PublishButton } from "@/modules/marketplace/ui/marketplace";
-import { AUTO_LINK_LIMITS, compileRules, findAutoLinks, ruleProblems, type AutoLinkProblem, type AutoLinkRule } from "@/modules/documents/auto-link";
+import { AUTO_LINK_LIMITS, compileRules, findAutoLinks, ruleProblems, type AutoLinkProblem, type AutoLinkRule } from "@/modules/editor-kit/auto-link";
 
 type Say = (de: string, en: string) => string;
 function problemText(problem: AutoLinkProblem, t: Say) {

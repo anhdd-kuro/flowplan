@@ -4,10 +4,10 @@ import { useT } from "@/modules/i18n/ui/i18n";
 import { useEffect, useRef, useState } from "react";
 import type { Editor } from "@tiptap/core";
 import { MermaidBlock } from "@/modules/document-model/mermaid-node";
-import { mountDiagram } from "@/modules/documents/mermaid-render";
+import { mountDiagram } from "@/modules/editor-kit/mermaid-render";
 import { MAX_DIAGRAM_LENGTH } from "@/modules/document-model/mermaid-source";
 import { Modal } from "@/modules/ui/ui/ui";
-import { beginUndoStep, nodeTargetPosition, openedNode } from "@/modules/documents/node-target";
+import { beginUndoStep, nodeTargetPosition, openedNode } from "@/modules/editor-kit/node-target";
 export type DiagramTarget = {
   source: string;
   getPos?: () => number | undefined;
@@ -78,7 +78,7 @@ export function DiagramEditorDialog({
   const [source, setSource] = useState(target.source);
   const [validated, setValidated] = useState<string | null>(null);
   const [conflict, setConflict] = useState("");
-  // The diagram as it was when the dialog opened (modules/documents/node-target.ts).
+  // The diagram as it was when the dialog opened (modules/editor-kit/node-target.ts).
   const [opened] = useState(() => (editor ? openedNode(editor.state, target) : null));
   const preview = useRef<HTMLDivElement>(null);
   useEffect(() => {

@@ -93,7 +93,7 @@ import { nestBlocks } from "@/modules/document-model/toggle-nesting";
 import { canShiftBlocks, followBlocks, pressTab, textSelectionOver } from "@/modules/documents/block-indent";
 import { blockMenuTasks, bulkTasks, canBulkTasks, type BulkTaskAction } from "@/modules/tasks/task-bulk";
 import { isToggleClosed, markToggleScope, toggleKey } from "@/modules/document-model/toggle-view";
-import { foldedBlockPositions } from "@/modules/documents/heading-folds-plugin";
+import { foldedBlockPositions } from "@/modules/editor-kit/heading-folds-plugin";
 import { dropContainer } from "@/modules/documents/drop-container";
 import { CALLOUT_TYPES, MEDIA_WIDTHS, calloutType, toggleHeading } from "@/modules/document-model/document-schema";
 import {
@@ -112,7 +112,7 @@ import { BlockMenu, usePhone, type BlockMenuClose, type BlockMenuItem, type Bloc
 import { showToast } from "@/modules/ui/ui/toast";
 import { layerHost } from "@/modules/ui/ui/layer-host";
 import { CAPTION_KINDS, captionText } from "@/modules/document-model/block-captions";
-import { editCaption } from "./block-captions-view";
+import { editCaption } from "@/modules/editor-kit/ui/block-captions-view";
 import { useBlockHandlesAlways } from "@/modules/documents/block-handle-prefs";
 import { shortcutLetter } from "@/modules/ui/keymap";
 import { serverMessage } from "@/modules/i18n/server-message";

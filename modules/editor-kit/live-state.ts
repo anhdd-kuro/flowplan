@@ -1,6 +1,6 @@
 // Which documents have their live channel open in this tab
 // (modules/documents/ui/editor.tsx reports it): parts of the page that would
-// otherwise poll – the cursors (modules/documents/collaboration-cursors.ts), the comment
+// otherwise poll – the cursors (modules/editor-kit/collaboration-cursors.ts), the comment
 // threads (modules/comments/ui/inline-comments.tsx) – rely on its signals then and
 // only ask now and then.
 import type { CursorPeer } from "@/modules/document-model/cursor-protocol";
@@ -33,7 +33,7 @@ export const threadsKey = (pageId: string, rowId?: string | null) => `${pageId}:
 
 // Whether anyone else has the document open live (the live channel's
 // "audience" signal, modules/platform/live-audience.ts): alone, the cursors
-// (modules/documents/collaboration-cursors.ts) are not sent. Unknown counts as "yes".
+// (modules/editor-kit/collaboration-cursors.ts) are not sent. Unknown counts as "yes".
 export const AUDIENCE_EVENT = "flowplan:audience";
 const alone = new Set<string>();
 export function setAudience(key: string, others: boolean) {

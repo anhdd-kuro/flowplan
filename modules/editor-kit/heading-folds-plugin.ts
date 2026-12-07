@@ -1,4 +1,4 @@
-// The editor side of folding headings (modules/documents/heading-folds.ts): an arrow
+// The editor side of folding headings (modules/ui/heading-folds.ts): an arrow
 // before every top-level heading with something below it, and decorations
 // that hide the folded parts – the document itself never changes. Read mode
 // folds as well; printing always shows everything (app/globals.css).
@@ -27,7 +27,7 @@ import {
   writeFolds,
   type FoldBlock,
   type FoldSection,
-} from "./heading-folds";
+} from "@/modules/ui/heading-folds";
 
 type FoldState = { sections: FoldSection[]; folded: Set<string>; decorations: DecorationSet };
 type FoldMeta = { toggle?: number } | { all: boolean } | { unfoldAt: number };

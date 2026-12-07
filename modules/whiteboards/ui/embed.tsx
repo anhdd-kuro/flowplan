@@ -4,7 +4,7 @@ import { useT } from "@/modules/i18n/ui/i18n";
 import { lazy, Suspense, useEffect, useState } from "react";
 import * as Y from "yjs";
 import { NodeViewWrapper, ReactNodeViewRenderer } from "@tiptap/react";
-import { useEditorEditable } from "@/modules/documents/ui/editor-editable";
+import { useEditorEditable } from "@/modules/editor-kit/ui/editor-editable";
 import type { NodeViewProps } from "@tiptap/react";
 import { ArrowSquareOut, PresentationChart } from "@phosphor-icons/react";
 import { WhiteboardEmbed } from "@/modules/document-model/document-schema";

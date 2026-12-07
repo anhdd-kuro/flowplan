@@ -39,7 +39,7 @@ import { applyPageTemplate, type PageTemplate } from "@/modules/templates/page-t
 import { createPage } from "@/modules/workspaces/seed";
 import { importBoardTemplate } from "@/modules/whiteboards/whiteboard-user-templates";
 import { importLook } from "@/modules/appearance/workspace-fonts";
-import { importLinkRules } from "@/modules/documents/auto-link-rules";
+import { importLinkRules } from "@/modules/editor-kit/auto-link-rules";
 import { applyReferences, resolveReferences } from "@/modules/workflows/portable";
 import { checkGraph, issueMessage, parseGraph, type GraphIssue } from "@/modules/workflows/graph";
 import { validateGraph } from "@/modules/workflows/validate";

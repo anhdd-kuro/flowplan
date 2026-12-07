@@ -1,6 +1,6 @@
 // How a person looks at a page, stored in their account (schema 83, table
 // page_view_prefs) and therefore the same on all their devices – unlike the
-// folded headings (modules/documents/heading-folds.ts), which stay on the device.
+// folded headings (modules/ui/heading-folds.ts), which stay on the device.
 //
 // Whether the bar with tags and properties under the title is collapsed
 // (#83). NULL (or no row) means the person never chose; then the default of

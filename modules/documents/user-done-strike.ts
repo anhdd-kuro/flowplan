@@ -1,8 +1,8 @@
 // The person's "Erledigte Aufgaben durchstreichen" (#458,
-// modules/documents/done-strike-pref.ts), kept in users.strike_done_tasks (NULL: never
+// modules/ui/done-strike-pref.ts), kept in users.strike_done_tasks (NULL: never
 // chosen, the default – struck through – applies).
 import { one, run } from "@/modules/platform/db";
-import { strikeDoneTasksOf, strikeDoneTasksSchema } from "./done-strike-pref";
+import { strikeDoneTasksOf, strikeDoneTasksSchema } from "@/modules/ui/done-strike-pref";
 import type { Identity } from "@/modules/shared/types";
 
 export async function userStrikeDoneTasks(userId: string) {

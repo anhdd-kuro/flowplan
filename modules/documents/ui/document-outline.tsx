@@ -11,7 +11,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Editor } from "@tiptap/react";
 import { ArrowsInLineVertical, ArrowsOutLineVertical, Link as LinkIcon, TreeView, X } from "@phosphor-icons/react";
-import { setAllFolded } from "@/modules/documents/heading-folds-plugin";
+import { setAllFolded } from "@/modules/editor-kit/heading-folds-plugin";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { reveal } from "@/modules/ui/motion";
 

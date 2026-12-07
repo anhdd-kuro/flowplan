@@ -16,7 +16,7 @@ const { createWorkspace } = await import("../modules/workspaces/seed");
 const { command } = await import("../modules/api/api");
 const { exportArchive, importArchive, jsonExportWorkspace, readZip, writeZip } = await import("../modules/import-export/archive");
 const fonts = await import("../modules/appearance/workspace-fonts");
-const { workspaceLinkRules } = await import("../modules/documents/auto-link-rules");
+const { workspaceLinkRules } = await import("../modules/editor-kit/auto-link-rules");
 
 async function account(name: string) {
   const uid = id();

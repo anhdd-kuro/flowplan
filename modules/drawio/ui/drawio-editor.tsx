@@ -9,8 +9,8 @@ import type { Editor } from "@tiptap/core";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { confirmDanger } from "@/modules/ui/ui/confirm-dialog";
 import { Modal } from "@/modules/ui/ui/ui";
-import { beginUndoStep, nodeTargetPosition, openedNode } from "@/modules/documents/node-target";
-import { onEditableChange } from "@/modules/documents/ui/editor-editable";
+import { beginUndoStep, nodeTargetPosition, openedNode } from "@/modules/editor-kit/node-target";
+import { onEditableChange } from "@/modules/editor-kit/ui/editor-editable";
 import { DrawioBlock } from "@/modules/document-model/drawio-node";
 import { mountDrawioPreview, drawioLabel } from "@/modules/drawio/drawio-preview";
 import { ArrowsIn, ArrowsOut } from "@phosphor-icons/react";
@@ -24,7 +24,7 @@ import {
   parseDrawioMessage,
   svgFromDataUrl,
 } from "@/modules/document-model/drawio";
-import { openDiagramViewer } from "@/modules/documents/diagram-tools";
+import { openDiagramViewer } from "@/modules/editor-kit/diagram-tools";
 import { drawioKeptOffline, warmDrawio } from "@/modules/drawio/drawio-offline";
 import { PAGE_LOCALE, tr } from "@/modules/i18n/locale-tag";
 
@@ -170,7 +170,7 @@ export function DrawioEditorDialog({
     else void drawioKeptOffline(config).then((kept) => setUnreachable(kept ? "" : "not-kept"));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  // The diagram as it was when the dialog opened (modules/documents/node-target.ts).
+  // The diagram as it was when the dialog opened (modules/editor-kit/node-target.ts).
   const [opened] = useState(() => (editor ? openedNode(editor.state, target) : null));
   const modified = useRef(false);
   const close = useRef(onClose);

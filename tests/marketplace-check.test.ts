@@ -18,7 +18,7 @@ const { readZip, writeZip } = await import("../modules/import-export/archive");
 const pkgs = await import("../modules/marketplace/marketplace-package");
 const check = await import("../modules/marketplace/marketplace-check");
 const { identityFromApiToken } = await import("../modules/auth/api-tokens");
-const { saveWorkspaceLinkRules } = await import("../modules/documents/auto-link-rules");
+const { saveWorkspaceLinkRules } = await import("../modules/editor-kit/auto-link-rules");
 
 const status = (code: number) => (e: unknown) => (e as { status?: number }).status === code;
 const meta = (title: string) => ({ titles: { en: title }, summary: { de: `${title}.`, en: `${title}.` }, category: "projects", tags: [], language: "multi" });

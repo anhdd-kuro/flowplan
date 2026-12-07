@@ -3,8 +3,8 @@ import { useT } from "@/modules/i18n/ui/i18n";
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ComponentType } from "react";
 import { createPortal } from "react-dom";
 import { CaretLeft, CaretRight, ClockCounterClockwise } from "@phosphor-icons/react";
-import type { SlashCommand, SlashGroup, SlashSection } from "@/modules/documents/slash-commands";
-import { placeAtCaret, visibleArea, type Area, type Placement } from "@/modules/documents/caret-popover";
+import type { SlashCommand, SlashGroup, SlashSection } from "@/modules/editor-kit/slash-commands";
+import { placeAtCaret, visibleArea, type Area, type Placement } from "@/modules/ui/caret-popover";
 import { safeInsets } from "@/modules/ui/ui/safe-area";
 import { onKeyboardMove, remeasureKeyboard } from "@/modules/app-shell/ui/mobile-tab-bar";
 
@@ -121,7 +121,7 @@ export function SlashMenu({
     document.addEventListener("pointerdown", outside, true);
     return () => document.removeEventListener("pointerdown", outside, true);
   }, [onClose]);
-  // Placed inside the part of the screen the person sees (modules/documents/caret-popover.ts):
+  // Placed inside the part of the screen the person sees (modules/ui/caret-popover.ts):
   // with the keyboard open that is the visual viewport above the docked
   // toolbar, below the status bar – placed against innerHeight, the menu lay
   // behind the keyboard or up under the status bar on iPhones, where it could

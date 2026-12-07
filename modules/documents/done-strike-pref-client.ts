@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
-import { DEFAULT_STRIKE_DONE_TASKS, strikeDoneTasksOf } from "./done-strike-pref";
+import { DEFAULT_STRIKE_DONE_TASKS, strikeDoneTasksOf } from "@/modules/ui/done-strike-pref";
 
-// "Erledigte Aufgaben durchstreichen" (#458, modules/documents/done-strike-pref.ts) in the
+// "Erledigte Aufgaben durchstreichen" (#458, modules/ui/done-strike-pref.ts) in the
 // browser: set from the bootstrap (modules/app-shell/ui/workspace-app.tsx, which also
 // puts the class on <html>) and by the settings; modules/ui/motion.ts reads the
 // class (no line drawn when ticking off).

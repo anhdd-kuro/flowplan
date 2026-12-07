@@ -1,6 +1,6 @@
 // The automatic link rules of the open workspace (#202) in the browser, set
 // by the app from the bootstrap and read by the editors' plugin
-// (modules/documents/auto-link-plugin.ts). Apart from the plugin, so the workspace sets
+// (modules/editor-kit/auto-link-plugin.ts). Apart from the plugin, so the workspace sets
 // them without loading TipTap.
 import { compileRules, type AutoLinkRule, type CompiledRule } from "./auto-link";
 

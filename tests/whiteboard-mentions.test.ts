@@ -18,7 +18,7 @@ const rich = await import("../modules/whiteboards/whiteboard-richtext");
 const { whiteboardSummary, whiteboardSnapshotItems } = await import("../modules/whiteboards/whiteboard");
 const { itemText } = await import("../modules/whiteboards/whiteboard-model");
 const { pageGraph } = await import("../modules/documents/page-graph");
-const { atOpensMentionInText } = await import("../modules/documents/mention-trigger");
+const { atOpensMentionInText } = await import("../modules/editor-kit/mention-trigger");
 
 const PAGE = "0b9d2a4e-8c1f-4c3e-9b7a-1f2e3d4c5b6a";
 const ROW = "1c8e3b5f-9d2a-4b4f-8c8b-2a3f4e5d6c7b";

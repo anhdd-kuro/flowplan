@@ -1,7 +1,7 @@
 // Automatic links of a workspace (#202): rules its owners set ("ABC-\d+" →
 // "https://jira.example/browse/{match}") turn matching text into a real link
-// mark while someone types or pastes it (modules/documents/auto-link-plugin.ts). This file
-// is plain logic shared by the server (validation, modules/documents/auto-link-rules.ts),
+// mark while someone types or pastes it (modules/editor-kit/auto-link-plugin.ts). This file
+// is plain logic shared by the server (validation, modules/editor-kit/auto-link-rules.ts),
 // the settings (live tester) and the editors.
 //
 // Templates: {match} is the whole match, $1 … $9 and {1} … {9} its capture

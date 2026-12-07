@@ -409,8 +409,8 @@ export type Bootstrap = {
   // "Symbole unten in der Seitenleiste" (#589, modules/app-shell/sidebar-tools-pref.ts):
   // the symbols this person hid from the sidebar's bottom row.
   hiddenSidebarTools?: import("@/modules/app-shell/sidebar-tools-pref").SidebarToolId[];
-  // The workspace's automatic link rules (#202, modules/documents/auto-link.ts).
-  linkRules?: import("@/modules/documents/auto-link").AutoLinkRule[];
+  // The workspace's automatic link rules (#202, modules/editor-kit/auto-link.ts).
+  linkRules?: import("@/modules/editor-kit/auto-link").AutoLinkRule[];
   // "Menü bei Textauswahl" (#200, modules/documents/text-menu-pref.ts).
   textMenu?: import("@/modules/documents/text-menu-pref").TextMenuPref;
   // Print options (#215, modules/import-export/print-options.ts): the person's last choice
@@ -441,7 +441,7 @@ export type Bootstrap = {
   fullWidthPages?: boolean;
   // "Textkommentare: am Rand / unter dem Dokument" (#387, modules/comments/comment-margin-pref.ts).
   commentMargin?: boolean;
-  // "Erledigte Aufgaben durchstreichen" (#458, modules/documents/done-strike-pref.ts).
+  // "Erledigte Aufgaben durchstreichen" (#458, modules/ui/done-strike-pref.ts).
   strikeDoneTasks?: boolean;
   // "Whiteboard-Fläche" (#399, modules/whiteboards/whiteboard-canvas-pref.ts).
   whiteboardCanvas?: import("@/modules/whiteboards/whiteboard-canvas-pref").WhiteboardCanvasPref;

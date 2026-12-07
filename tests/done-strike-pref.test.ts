@@ -1,4 +1,4 @@
-// "Erledigte Aufgaben durchstreichen" (#458, modules/documents/done-strike-pref.ts,
+// "Erledigte Aufgaben durchstreichen" (#458, modules/ui/done-strike-pref.ts,
 // modules/documents/user-done-strike.ts): done tasks struck through, on by default. The
 // choice is saved per person on the server, validated and comes with the
 // bootstrap; off, a class on <html> takes the line away in every task list
@@ -14,7 +14,7 @@ const { run, id, one } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { command, bootstrap } = await import("../modules/api/api");
 const { commandActionNames } = await import("../modules/api/openapi");
-const pref = { ...(await import("../modules/documents/done-strike-pref")), ...(await import("../modules/documents/done-strike-pref-client")) };
+const pref = { ...(await import("../modules/ui/done-strike-pref")), ...(await import("../modules/documents/done-strike-pref-client")) };
 
 async function account(name: string) {
   const uid = id();

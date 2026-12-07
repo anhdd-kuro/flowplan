@@ -21,7 +21,7 @@ import {
 } from "@/modules/document-model/cursor-protocol";
 import { AUDIENCE_EVENT, audienceOthers, CURSOR_EVENT, LIVE_EVENT, liveOpen as isLiveOpen, type LiveCursor, type LiveState } from "./live-state";
 
-// The editor's live channel (modules/documents/live-state.ts) tells whether it is open:
+// The editor's live channel (modules/editor-kit/live-state.ts) tells whether it is open:
 // then the others' cursors arrive with its signals (modules/document-model/document-live.ts
 // publishCursor()) and whether anyone else is there at all; the requests
 // only need a heartbeat.
@@ -222,7 +222,7 @@ export function collaborationCursors(
               destroyed = false,
               stopped = false,
               pending = false,
-              // Waiting for a save to take this cursor along (modules/documents/cursor-ride.ts).
+              // Waiting for a save to take this cursor along (modules/editor-kit/cursor-ride.ts).
               riding = false;
             let controller: AbortController | null = null;
             let timer: ReturnType<typeof setTimeout> | undefined;

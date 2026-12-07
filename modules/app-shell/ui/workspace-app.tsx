@@ -4,7 +4,7 @@ import { safeCollisionPadding } from "@/modules/ui/ui/safe-area";
 import { applyTheme, setThemeChoice, syncThemeColor, themeChoice, watchTheme, type ThemeChoice } from "@/modules/appearance/theme";
 import { setPageModeOverride } from "@/modules/documents/read-mode";
 import { setPageModeLocal, setSpacePageModes, useOpenMode } from "@/modules/documents/page-mode-client";
-import { foldAllSections } from "@/modules/documents/heading-folds";
+import { foldAllSections } from "@/modules/ui/heading-folds";
 import { PAGES_BULK_MAX } from "@/modules/shared/bulk-limits";
 import { findSection, parseSettingsHash, redirectedSettingsHash, settingsHash } from "@/modules/settings/settings-sections";
 import { connectDesktop, goBack, goForward, installHistory, installMouseButtons, rememberedTitle } from "@/modules/app-shell/history-nav";
@@ -366,7 +366,7 @@ import { textSizeOf } from "@/modules/appearance/text-size-pref";
 import { WorkspaceThemeStyle } from "@/modules/appearance/ui/workspace-theme-style";
 import { WorkspaceFavicon } from "@/modules/appearance/ui/workspace-favicon";
 import { shownLook as lookShown } from "@/modules/appearance/workspace-theme";
-import { setAutoLinkRules } from "@/modules/documents/auto-link-active";
+import { setAutoLinkRules } from "@/modules/editor-kit/auto-link-active";
 import { setTextMenuPrefLocal } from "@/modules/documents/text-menu-pref-client";
 import { setPageIconPrefLocal } from "@/modules/documents/page-icon-pref-client";
 import { setExternalLinkIconLocal, useExternalLinkIcon } from "@/modules/documents/external-link-icon-pref-client";
@@ -384,7 +384,7 @@ import { motionAttribute, motionPrefOf } from "@/modules/ui/motion-pref";
 import { setFullWidthPagesLocal, useFullWidthPages } from "@/modules/documents/page-width-pref-client";
 import { setCommentMarginLocal } from "@/modules/comments/comment-margin-pref-client";
 import { setStrikeDoneTasksLocal, useStrikeDoneTasks } from "@/modules/documents/done-strike-pref-client";
-import { DONE_TASKS_PLAIN_CLASS } from "@/modules/documents/done-strike-pref";
+import { DONE_TASKS_PLAIN_CLASS } from "@/modules/ui/done-strike-pref";
 import { setWhiteboardCanvasLocal } from "@/modules/whiteboards/whiteboard-canvas-pref-client";
 import { pageOpen as pageOpenPref, setPageOpenLocal } from "@/modules/app-shell/page-open-pref-client";
 import { centerPageOf, pageClickOpen, withCenterPage, type PageOpenPref } from "@/modules/app-shell/page-open-pref";
@@ -5145,7 +5145,7 @@ export default function WorkspaceApp({
             ...(openPageData.page.kind === "document" && !openPageData.locked
               ? [{ label: t("Präsentieren", "Present"), keywords: t("präsentation folien vortrag beamer", "präsentation folien vortrag beamer presentation slides talk slideshow"), icon: PresentIcon, run: startPresentation }]
               : []),
-            // Folding headings (modules/documents/heading-folds.ts): the page's text, or an open record's.
+            // Folding headings (modules/ui/heading-folds.ts): the page's text, or an open record's.
             ...(["document", "journal", "database"].includes(openPageData.page.kind)
               ? [
                   {

@@ -30,7 +30,7 @@ const { nodeSpec } = await import("../modules/workflows/catalog");
 const { drainWorkflows } = await import("../modules/workflows/queue");
 const theme = await import("../modules/appearance/workspace-theme");
 const { BUNDLED_FONT_IDS } = await import("../modules/appearance/theme-fonts");
-const { ruleProblems, compileRules, findAutoLinks } = await import("../modules/documents/auto-link");
+const { ruleProblems, compileRules, findAutoLinks } = await import("../modules/editor-kit/auto-link");
 import type { Field } from "../modules/shared/types";
 
 const root = new URL("..", import.meta.url).pathname;

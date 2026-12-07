@@ -15,7 +15,7 @@ import { NodeViewWrapper, ReactNodeViewRenderer, type NodeViewProps } from "@tip
 import { PageEmbed } from "@/modules/document-model/page-embed-node";
 import { findEmbedPage, parseEmbedSyntax, type PageEmbedAttrs } from "@/modules/document-model/page-embed";
 import { loadView } from "@/modules/ui/ui/view-fallback";
-import { useEditorEditable } from "./editor-editable";
+import { useEditorEditable } from "@/modules/editor-kit/ui/editor-editable";
 
 const PageEmbedView = dynamic(() => loadView(() => import("./page-embed-view")), { ssr: false, loading: () => <div className="page-embed-loading" aria-busy="true" /> });
 

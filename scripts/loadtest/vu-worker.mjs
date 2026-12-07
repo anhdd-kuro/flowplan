@@ -10,7 +10,7 @@
 //   /api/documents/live), keystrokes at a human rate as Yjs updates sent
 //   with document.sync 80 ms after typing (one request in flight, the rest
 //   batched), and cursor updates (/api/presence; --presence poll and push
-//   do what the web editor does, modules/documents/collaboration-cursors.ts, before and
+//   do what the web editor does, modules/editor-kit/collaboration-cursors.ts, before and
 //   since #383 wave 4). Editors of the same
 //   document run in the same worker, so the time from one editor's save to
 //   the update arriving at the others (fan-out) can be measured;
@@ -308,7 +308,7 @@ async function editorLoop(vu) {
     presenceBusy = false;
   };
   // --presence poll|push: the web editor's scheduling
-  // (modules/documents/collaboration-cursors.ts), with the live channel open.
+  // (modules/editor-kit/collaboration-cursors.ts), with the live channel open.
   const cursors = options.presenceMode === "poll" || options.presenceMode === "push" ? editorCursors(vu, state, cursorBody) : null;
   const moved = (text) => {
     cursorText = text;
@@ -343,7 +343,7 @@ async function editorLoop(vu) {
   doc.destroy();
 }
 
-// The cursors of the web editor (modules/documents/collaboration-cursors.ts, the live
+// The cursors of the web editor (modules/editor-kit/collaboration-cursors.ts, the live
 // channel open): a move goes out 40 ms later, at most every 80 ms, one
 // request in flight. poll (v0.11): every move; with others every second;
 // every "presence" signal asks. push (#383 wave 4): moves only while

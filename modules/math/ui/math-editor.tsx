@@ -8,7 +8,7 @@ import { Plugin, Selection, TextSelection, type Transaction } from "@tiptap/pm/s
 import { MathBlock, MathInline } from "@/modules/document-model/document-schema";
 import { loadMath, mathLoaded, renderMathInto, MAX_MATH_LENGTH } from "@/modules/math/math-render-lazy";
 import { Modal } from "@/modules/ui/ui/ui";
-import { beginUndoStep, nodeTargetPosition, openedNode } from "@/modules/documents/node-target";
+import { beginUndoStep, nodeTargetPosition, openedNode } from "@/modules/editor-kit/node-target";
 import { useKeyboardHints } from "@/modules/ui/keyboard-hints";
 import { mathKeyAction, mathLeaveSide } from "@/modules/math/math-keys";
 import { COMMENT_SHEET_MAX_WIDTH, placeCommentPopover, placeFixed, unionBox, visibleViewport } from "@/modules/comments/comment-popover-layout";
@@ -233,7 +233,7 @@ export function MathEditorDialog({
   useEffect(() => {
     if (!math) void loadMath().then(setMath).catch(() => {});
   }, [math]);
-  // The formula as it was when the dialog opened (modules/documents/node-target.ts).
+  // The formula as it was when the dialog opened (modules/editor-kit/node-target.ts).
   const [opened] = useState(() => (editor ? openedNode(editor.state, target) : null));
   const input = useRef<HTMLTextAreaElement>(null);
   const [narrow] = useState(() => typeof window !== "undefined" && window.matchMedia(NARROW).matches);

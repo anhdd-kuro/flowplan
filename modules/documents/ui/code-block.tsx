@@ -1,6 +1,6 @@
 "use client";
 import { useT } from "@/modules/i18n/ui/i18n";
-import { useEditorEditable } from "./editor-editable";
+import { useEditorEditable } from "@/modules/editor-kit/ui/editor-editable";
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ClipboardEvent, type CSSProperties } from "react";
 import {
   NodeViewWrapper,

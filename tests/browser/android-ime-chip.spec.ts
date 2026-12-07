@@ -9,7 +9,7 @@ import { test, expect, type CDPSession, type Page } from "@playwright/test";
 // protocol: the word before the caret, as the page's text reads, becomes the
 // composition (Input.imeSetComposition with a replacement range), then the
 // letters follow and the word is committed. With the guards around the chip
-// (modules/documents/ime-guard.ts) there is no word before the caret, and only the typed
+// (modules/editor-kit/ime-guard.ts) there is no word before the caret, and only the typed
 // word lands in the text. Backspace from the keyboard (key code 229, the
 // browser deleting) takes the chip and then the line's own text, never the
 // line below.

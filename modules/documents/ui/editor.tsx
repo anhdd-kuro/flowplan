@@ -13,7 +13,7 @@ import { MentionPicker, linkJournalDay, type MentionChoice, type ReferenceOption
 import { localDate as todayLocal } from "@/modules/journal/journal-links";
 import { TaskDue, pickTaskDue } from "@/modules/tasks/task-due-plugin";
 import { CalcHint, calcHintShown } from "@/modules/math/calc-hint-plugin";
-import { atOpensMention, typedMenu } from "@/modules/documents/mention-trigger";
+import { atOpensMention, typedMenu } from "@/modules/editor-kit/mention-trigger";
 import type { AnnotationResult } from "./image-annotator";
 import dynamic from "next/dynamic";
 // The mask editor of flashcards (image occlusion) loads when it opens.
@@ -25,13 +25,13 @@ const SheetToTable = dynamic(() => import("@/modules/import-export/ui/sheet-to-t
 // "Aus der Mediathek" (#947): loaded when opened.
 const MediaPickerDialog = dynamic(() => import("@/modules/files/ui/media-picker"), { ssr: false });
 import { FunctionPlotView } from "@/modules/math/ui/function-plot-view";
-import { FlowDiagramView, openNextFlowDiagram } from "./flow-diagram-view";
+import { FlowDiagramView, openNextFlowDiagram } from "@/modules/editor-kit/ui/flow-diagram-view";
 import { MetricView } from "@/modules/home/ui/metric-view";
 import { QueryBlockNodeView, openNextQueryBlock } from "./query-block-node";
 import { insertPageBlock, pageBlockNodes } from "./page-blocks-node";
 import { PageEmbedNodeView, openNextPageEmbed } from "./page-embed-node";
 import { TicketRefs } from "@/modules/databases/ticket-ref-plugin";
-import { AutoLinkRules } from "@/modules/documents/auto-link-plugin";
+import { AutoLinkRules } from "@/modules/editor-kit/auto-link-plugin";
 import { MathDollars, outsideDollarMath } from "@/modules/math/math-input";
 import {
   changesSuggestions,
@@ -96,7 +96,7 @@ import {
   mermaidNodeView,
   DiagramEditorDialog,
   type DiagramTarget,
-} from "./mermaid-editor";
+} from "@/modules/editor-kit/ui/mermaid-editor";
 import { DEFAULT_DIAGRAM } from "@/modules/document-model/mermaid-source";
 import { drawioNodeView, DrawioEditorDialog, type DrawioTarget } from "@/modules/drawio/ui/drawio-editor";
 import { drawioEditor, drawioOpenQueued, takeDrawioOpen } from "@/modules/drawio/drawio-prefs";
@@ -107,14 +107,14 @@ import {
   applyBlockChange,
   moveSelectedBlock,
 } from "@/modules/documents/block-shortcuts";
-import { BlockGaps } from "@/modules/documents/block-gaps";
+import { BlockGaps } from "@/modules/editor-kit/block-gaps";
 import { TextTurnShortcut, turnIntoText } from "@/modules/documents/block-turn";
 import { useCanCreatePages } from "@/modules/workspaces/ui/create-rights";
 import { readTable, tableTitle } from "@/modules/documents/table-read";
 import { TABLE_DATABASE_LIMITS } from "@/modules/database-model/table-database";
 import { flushOpenDocuments, registerDocumentFlush } from "@/modules/documents/document-flush";
 import { subPageCreator } from "./sub-page-create";
-import { HeadingFolds } from "@/modules/documents/heading-folds-plugin";
+import { HeadingFolds } from "@/modules/editor-kit/heading-folds-plugin";
 import { togglesAround, withTitleFocus } from "@/modules/document-model/toggle-view";
 import { toggleDocumentKey } from "@/modules/document-model/toggle-memory";
 import { Tab, Tabs } from "@/modules/document-model/tabs-block";
@@ -129,12 +129,12 @@ import { moduleShownIn, SLASH_MODULE } from "@/modules/feature-modules/feature-m
 import { useHiddenModules } from "@/modules/feature-modules/feature-modules-client";
 import { TOOLBAR_DIVIDER, isToolbarBlock, isToolbarGroup, slashIdOf, toolbarEntries, type GroupableButton, type GroupableItem, type ToolbarBlock, type ToolbarButton, type ToolbarItem } from "@/modules/documents/toolbar-layout";
 import { toolbarGroupLabel } from "@/modules/documents/toolbar-layout-labels";
-import { collaborationCursors } from "@/modules/documents/collaboration-cursors";
-import { registerSave, takeRide, type Ride } from "@/modules/documents/cursor-ride";
+import { collaborationCursors } from "@/modules/editor-kit/collaboration-cursors";
+import { registerSave, takeRide, type Ride } from "@/modules/editor-kit/cursor-ride";
 import type { CursorPeer } from "@/modules/document-model/cursor-protocol";
-import { AUDIENCE_EVENT, audienceOthers, CURSOR_EVENT, setAudience, setLiveState, THREADS_EVENT, threadsKey, type LiveCursor, type LiveState } from "@/modules/documents/live-state";
+import { AUDIENCE_EVENT, audienceOthers, CURSOR_EVENT, setAudience, setLiveState, THREADS_EVENT, threadsKey, type LiveCursor, type LiveState } from "@/modules/editor-kit/live-state";
 import { sameAsServer } from "@/modules/documents/yjs-compare";
-import { RemoteSelection } from "@/modules/documents/remote-selection";
+import { RemoteSelection } from "@/modules/editor-kit/remote-selection";
 import {
   commentMarkedNodeView,
   inlineCommentExtension,
@@ -168,7 +168,7 @@ import type { Editor as TiptapEditor, JSONContent } from "@tiptap/core";
 import { SlashMenu, type SlashItem } from "./slash-menu";
 import { EmojiSuggest, useEmojiSuggest } from "@/modules/ui/ui/emoji-suggest";
 import { AlignMenu, HeadingMenu, ListMenu, ToolbarDropdown, ToolbarGroupMenu, type ToolbarGroupEntry } from "./format-menus";
-import { readSlashRecents, rememberSlashCommand, slashSections, SUB_PAGE_KEYWORDS, type SlashSection } from "@/modules/documents/slash-commands";
+import { readSlashRecents, rememberSlashCommand, slashSections, SUB_PAGE_KEYWORDS, type SlashSection } from "@/modules/editor-kit/slash-commands";
 import type { SaveStatus } from "@/modules/documents/save-status";
 import { Fragment, type ReactNode, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as Y from "yjs";
@@ -280,7 +280,7 @@ import {
   AnnotatedImage,
   CaptionedTable,
 } from "@/modules/document-model/document-schema";
-import { BlockCaptions, refreshCaptions } from "./block-captions-view";
+import { BlockCaptions, refreshCaptions } from "@/modules/editor-kit/ui/block-captions-view";
 import { PageBreak } from "@/modules/document-model/page-break-node";
 import { compressImage } from "@/modules/files/image-compress";
 import { primePlaceholder } from "@/modules/files/ui/image-placeholder";
@@ -292,7 +292,7 @@ import { authorColor } from "@/modules/document-model/authorship";
 import { BibliographyView, CitationView } from "./citation-views";
 import { CitationDialog } from "./citation-dialog";
 import { Footnote, footnoteText, MAX_FOOTNOTE, type FootnoteEdit } from "@/modules/document-model/footnotes";
-import { beginUndoStep } from "@/modules/documents/node-target";
+import { beginUndoStep } from "@/modules/editor-kit/node-target";
 import { applyLinkEdit, linkTarget, removeLink, targetFits, type LinkTarget } from "@/modules/documents/link-edit";
 import { BlockDirectionExtension } from "@/modules/document-model/text-direction";
 import { BlockColorAttribute } from "@/modules/document-model/block-colors";
@@ -301,7 +301,7 @@ import type { Node as PMNode } from "@tiptap/pm/model";
 import { ListTidy, TabStaysInText } from "@/modules/document-model/list-tidy";
 import { MarkdownSourceView } from "./markdown-source";
 import { PageLinkIcons } from "./page-link-icons";
-import { ImeGuards } from "@/modules/documents/ime-guard";
+import { ImeGuards } from "@/modules/editor-kit/ime-guard";
 import { MarkShortcuts } from "@/modules/document-model/mark-shortcuts";
 import { IssueLinkStates, issueStateLabel } from "@/modules/issues/ui/issue-links";
 import { chipTitle, pageChipContent } from "@/modules/document-model/page-chip";
@@ -1301,7 +1301,7 @@ export default function DocumentEditor({
             return false;
           }
           // "@" opens the mention dialog only where a mention can start
-          // (modules/documents/mention-trigger.ts) – inside a word, as in an e-mail
+          // (modules/editor-kit/mention-trigger.ts) – inside a word, as in an e-mail
           // address, it is typed.
           if (event.key === "@" && editable && atOpensMention(_view.state)) {
             referenceByAt.current = true;
@@ -1658,7 +1658,7 @@ export default function DocumentEditor({
   // a moved block (below) send it at once.
   const liveKey = `${pageId}:${rowId || ""}:${generation}`;
   const firstUnsaved = useRef(0);
-  // When the save waiting in saveTimer goes out (modules/documents/cursor-ride.ts).
+  // When the save waiting in saveTimer goes out (modules/editor-kit/cursor-ride.ts).
   const saveAt = useRef(0);
   useEffect(() => registerSave(liveId, () => (saveTimer.current ? saveAt.current : Infinity)), [liveId]);
   saveSoon.current = () => {
@@ -1763,7 +1763,7 @@ export default function DocumentEditor({
         void sync();
       } else if (message.type === "presence")
         window.dispatchEvent(new CustomEvent("flowplan:presence", { detail: key }));
-      // Someone else's cursor (modules/documents/collaboration-cursors.ts draws it), and
+      // Someone else's cursor (modules/editor-kit/collaboration-cursors.ts draws it), and
       // whether anyone else is here at all.
       else if (message.type === "cursor" && message.peer)
         window.dispatchEvent(new CustomEvent<LiveCursor>(CURSOR_EVENT, { detail: { key, peer: message.peer } }));
@@ -2999,7 +2999,7 @@ export default function DocumentEditor({
   function saveFootnote(remove = false) {
     if (!editor || !footnote) return;
     const note = footnoteText(footnote.note);
-    // A step of its own in the undo history (modules/documents/node-target.ts): saved
+    // A step of its own in the undo history (modules/editor-kit/node-target.ts): saved
     // less than half a second after typing or another change, Yjs merged it
     // with that – ⌘Z after removing a note took the whole text back.
     beginUndoStep(editor.state);

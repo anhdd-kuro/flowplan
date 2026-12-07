@@ -468,7 +468,7 @@ const exact: Record<string, string> = {
   "Die eigene Aufgabenseite ist privat: Der Workflow schreibt nur in die der Person, als die er läuft. Wähle für andere eine Seite, die sie öffnen können.":
     "The own task page is private: the workflow only writes into the one of the person it runs as. For others, choose a page they can open.",
   "Die Seite liegt in einem verschlüsselten Bereich, dort kann der Server nichts schreiben.": "The page is in an encrypted space, where the server cannot write anything.",
-  // Automatic link rules of a workspace (#202, modules/documents/auto-link-rules.ts).
+  // Automatic link rules of a workspace (#202, modules/editor-kit/auto-link-rules.ts).
   "Das Muster fehlt.": "The pattern is missing.",
   "Das Muster ist länger als 200 Zeichen.": "The pattern is longer than 200 characters.",
   "Das Muster ist kein gültiger regulärer Ausdruck.": "The pattern is not a valid regular expression.",

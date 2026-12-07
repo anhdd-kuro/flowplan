@@ -17,7 +17,7 @@ const { createWorkspace } = await import("../modules/workspaces/seed");
 const { publicationSettings, shareAppearance } = await import("../modules/publishing/publication");
 const { publicPageClass } = await import("../modules/publishing/public-page-class");
 const look = await import("../modules/publishing/public-appearance");
-const { DONE_TASKS_PLAIN_CLASS } = await import("../modules/documents/done-strike-pref");
+const { DONE_TASKS_PLAIN_CLASS } = await import("../modules/ui/done-strike-pref");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();

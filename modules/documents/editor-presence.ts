@@ -123,7 +123,7 @@ export async function editorPresence(
     // The session, the page or the record went after the checks above (the
     // record deleted while its editor closes, the person signed out or
     // deleted, the page purged): nothing to note – the editor hears why and
-    // stops (modules/documents/collaboration-cursors.ts), instead of a 500.
+    // stops (modules/editor-kit/collaboration-cursors.ts), instead of a 500.
     if (!foreignKeyViolation(error)) throw error;
     const signedIn = await one("SELECT 1 FROM sessions WHERE token=?", sessionToken);
     throw signedIn ? new HttpError(404, "Dokument nicht gefunden.") : new HttpError(401, "Bitte melde dich an.");
@@ -201,7 +201,7 @@ export async function editorPresence(
 }
 
 // The cursor reaches the others' editors with the signal: they draw it
-// without asking (modules/documents/collaboration-cursors.ts). Guests of share links
+// without asking (modules/editor-kit/collaboration-cursors.ts). Guests of share links
 // hear of a change and ask for their projection.
 export function publishEditorPresence(presence: Awaited<ReturnType<typeof editorPresence>>) {
   if (presence.peer) publishCursor(presence.key, presence.peer, presence.clientId, presence.textChanged);
@@ -209,7 +209,7 @@ export function publishEditorPresence(presence: Awaited<ReturnType<typeof editor
 }
 
 // #418: the editor's cursor carried in its save (`presence` of
-// document.sync / row.document.sync, modules/documents/cursor-ride.ts) instead of a
+// document.sync / row.document.sync, modules/editor-kit/cursor-ride.ts) instead of a
 // request of its own. Taken off the command and checked like a presence
 // request before the save runs: an invalid one refuses the request.
 export function carriedPresence(body: unknown): CursorRequest | null {

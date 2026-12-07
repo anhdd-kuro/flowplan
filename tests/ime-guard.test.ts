@@ -1,7 +1,7 @@
 // #916: on Android the editor puts a zero-width space at both ends of the
 // inline atoms that show words (page chips, mentions, status badges), so
 // the keyboard does not take their text for the word being typed next to
-// them (modules/documents/ime-guard.ts). Only in the editor's DOM: reading such an
+// them (modules/editor-kit/ime-guard.ts). Only in the editor's DOM: reading such an
 // element back (chips, mentions, badges) gives the same node as without.
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
@@ -24,7 +24,7 @@ after(async () => {
 });
 
 test("Android is told apart by its user agent (browser and app web view)", async () => {
-  const { androidKeyboard } = await import("../modules/documents/ime-guard");
+  const { androidKeyboard } = await import("../modules/editor-kit/ime-guard");
   assert.equal(androidKeyboard(ANDROID), true);
   assert.equal(androidKeyboard(`${ANDROID} FlowplanMobile/1.0`), true);
   assert.equal(androidKeyboard("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148"), false);
@@ -32,7 +32,7 @@ test("Android is told apart by its user agent (browser and app web view)", async
 });
 
 test("the guards go at both ends once, and come off the text again", async () => {
-  const { addImeGuards, withoutImeGuards, IME_GUARD } = await import("../modules/documents/ime-guard");
+  const { addImeGuards, withoutImeGuards, IME_GUARD } = await import("../modules/editor-kit/ime-guard");
   const a = win.document.createElement("a") as unknown as HTMLElement;
   a.append("Glossary");
   addImeGuards(a);
@@ -79,7 +79,7 @@ test("a guarded chip, mention and badge read back as the same nodes", async () =
 test("on Android the editor draws mentions and badges with the guards; their HTML stays as it was", async () => {
   const { Editor } = await import("@tiptap/core");
   const { documentExtensions } = await import("../modules/document-model/document-schema");
-  const { ImeGuards, IME_GUARD } = await import("../modules/documents/ime-guard");
+  const { ImeGuards, IME_GUARD } = await import("../modules/editor-kit/ime-guard");
   const element = win.document.createElement("div");
   win.document.body.appendChild(element);
   const content = `<p>Hallo <span data-mention="u1" class="mention">@Ada</span> <span data-status-badge="green">Fertig</span></p>`;

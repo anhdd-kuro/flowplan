@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import { WhiteboardEmbedView } from "@/modules/whiteboards/ui/embed";
 import { revealSpoiler } from "./link-preview";
-import { mountDiagram } from "@/modules/documents/mermaid-render";
+import { mountDiagram } from "@/modules/editor-kit/mermaid-render";
 import { mountDrawioPreview } from "@/modules/drawio/drawio-preview";
 import { renderMathInto } from "@/modules/math/math-render-lazy";
 import { enhanceCodeBlock } from "./code-block-static";

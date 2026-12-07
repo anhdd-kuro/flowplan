@@ -1,5 +1,5 @@
 // Cursors between members and guests of share links, as text addresses
-// (modules/documents/text-anchors.ts), kept in memory for a few seconds per document.
+// (modules/editor-kit/text-anchors.ts), kept in memory for a few seconds per document.
 import { CURSOR_LEASE_MS, type CursorPeer, type TextCursorValue } from "@/modules/document-model/cursor-protocol";
 import { onBus, publish } from "@/modules/platform/cluster/bus";
 

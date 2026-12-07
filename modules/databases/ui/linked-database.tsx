@@ -14,7 +14,7 @@ import type { DatabaseData } from "./database-view";
 import { api, PageIcon } from "@/modules/ui/ui/ui";
 import { shownPageIcon } from "@/modules/documents/page-link-icons";
 import { ViewSkeleton } from "@/modules/ui/ui/skeleton";
-import { useEditorEditable } from "@/modules/documents/ui/editor-editable";
+import { useEditorEditable } from "@/modules/editor-kit/ui/editor-editable";
 import { linkedDatabaseAccess } from "@/modules/databases/embed-access";
 import { unresolvedThisRecord } from "@/modules/database-model/this-record";
 import { LINKED_SEARCH_EVENT, linkedBlockOptions } from "@/modules/database-model/linked-block-options";

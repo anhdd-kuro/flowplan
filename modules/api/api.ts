@@ -35,7 +35,7 @@ import { addedOffFields, addedOffViews, kindModule, moduleOff, moduleOffError, m
 import { moduleOffIn, refuseWorkspaceOffCommand, requireModuleIn, setWorkspaceModules, storedWorkspaceModules, workspaceModuleOffError, workspaceModulesOff } from "@/modules/feature-modules/workspace-modules";
 import { featureContentCounts } from "@/modules/feature-modules/feature-content";
 import { deleteWorkspaceFont, importLook, renameWorkspaceFont, saveWorkspaceTheme, setPersonalLook, setPlainLook, userLook, workspaceLook } from "@/modules/appearance/workspace-fonts";
-import { importLinkRules, saveWorkspaceLinkRules, workspaceLinkRules } from "@/modules/documents/auto-link-rules";
+import { importLinkRules, saveWorkspaceLinkRules, workspaceLinkRules } from "@/modules/editor-kit/auto-link-rules";
 import { importNavigation, saveWorkspaceNavigation, workspaceNavigation } from "@/modules/workspaces/workspace-navigation-server";
 import { spacesAsShown } from "@/modules/workspaces/workspace-navigation";
 import { importPrintPresets, saveWorkspacePrintPresets, setUserPrintSettings, userPrintSettings, workspacePrintPresets } from "@/modules/import-export/print-settings";
@@ -508,7 +508,7 @@ export async function bootstrap(user: Identity, wid?: string) {
     // "Symbole unten in der Seitenleiste" (#589, modules/app-shell/sidebar-tools-pref.ts):
     // the symbols this person hid from the sidebar's bottom row.
     hiddenSidebarTools: await userHiddenSidebarTools(user.id),
-    // Automatic links (#202, modules/documents/auto-link.ts) for the editors.
+    // Automatic links (#202, modules/editor-kit/auto-link.ts) for the editors.
     linkRules: await workspaceLinkRules(workspace.id),
     // "Menü bei Textauswahl" (#200, modules/documents/text-menu-pref.ts).
     textMenu: await userTextMenu(user.id),
@@ -534,7 +534,7 @@ export async function bootstrap(user: Identity, wid?: string) {
     fullWidthPages: await userFullWidthPages(user.id),
     // "Textkommentare: am Rand / unter dem Dokument" (#387, modules/comments/comment-margin-pref.ts).
     commentMargin: await userCommentMargin(user.id),
-    // "Erledigte Aufgaben durchstreichen" (#458, modules/documents/done-strike-pref.ts).
+    // "Erledigte Aufgaben durchstreichen" (#458, modules/ui/done-strike-pref.ts).
     strikeDoneTasks: await userStrikeDoneTasks(user.id),
     // "Whiteboard-Fläche: folgt dem Farbschema / immer hell" (#399, modules/whiteboards/whiteboard-canvas-pref.ts).
     whiteboardCanvas: await userWhiteboardCanvas(user.id),
@@ -1398,7 +1398,7 @@ async function runCommand(
       case "profile.commentMargin":
         result = await setUserCommentMargin(user, b.commentMargin);
         break;
-      // Done tasks struck through or only ticked (#458, modules/documents/done-strike-pref.ts).
+      // Done tasks struck through or only ticked (#458, modules/ui/done-strike-pref.ts).
       case "profile.strikeDoneTasks":
         result = await setUserStrikeDoneTasks(user, b.strikeDoneTasks);
         break;

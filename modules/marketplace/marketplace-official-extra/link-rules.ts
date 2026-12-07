@@ -1,5 +1,5 @@
 // Link-rule presets of the marketplace (see ./types.ts): automatic links
-// (modules/documents/auto-link.ts) for common references. Addresses with a placeholder
+// (modules/editor-kit/auto-link.ts) for common references. Addresses with a placeholder
 // host (example.com, OWNER/REPO, ABC) are adapted by the workspace owner
 // after the import in Settings → Workspace → Automatic links.
 import type { ExtraLinkRules } from "./types";

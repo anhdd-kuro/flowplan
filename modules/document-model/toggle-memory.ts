@@ -1,6 +1,6 @@
 // Which toggles someone closed, per person and device (#230): a closed
 // toggle stays closed after a reload. Like folded headings (#71,
-// modules/documents/heading-folds.ts) this is a way of looking at the document, never part
+// modules/ui/heading-folds.ts) this is a way of looking at the document, never part
 // of it – others, exports and published pages see toggles open, as before
 // (#137). Stored in localStorage under one key, one entry per person and
 // document, with block ids only (no document text). A toggle without a

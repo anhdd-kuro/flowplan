@@ -9,7 +9,7 @@ import {
   changeBlocks,
   selectedDocumentBlock,
 } from "./document-blocks";
-import { foldedBlockPositions } from "./heading-folds-plugin";
+import { foldedBlockPositions } from "@/modules/editor-kit/heading-folds-plugin";
 export function applyBlockChange(editor: Editor, transaction: Transaction) {
   const undo = yUndoPluginKey.getState(editor.state)?.undoManager;
   undo?.stopCapturing();

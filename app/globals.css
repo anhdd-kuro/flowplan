@@ -2084,7 +2084,7 @@ span.task-status-icon[data-status="done"]::after {
   text-decoration-color: var(--muted);
   opacity: 0.8;
 }
-/* "Erledigte Aufgaben durchstreichen" off (#458, modules/documents/done-strike-pref.ts):
+/* "Erledigte Aufgaben durchstreichen" off (#458, modules/ui/done-strike-pref.ts):
    done tasks keep their ticked box and the faded colour, without the line –
    in documents, journals and records (the editor), My tasks, the start
    page's task widget, a record's subtasks, sprint rows and the date chip of
@@ -2421,7 +2421,7 @@ span.task-status-icon[data-status="done"]::after {
 /* Captions below images, tables and code blocks (#84, modules/document-model/block-captions.ts):
    small and muted. Read-only views show the stored <figcaption> and table
    <caption>; the editor its own line below the block
-   (modules/documents/ui/block-captions-view.ts) and hides the stored ones. */
+   (modules/editor-kit/ui/block-captions-view.ts) and hides the stored ones. */
 .document-editor figure.block-figure {
   margin: 0 0 14px;
 }
@@ -12531,7 +12531,7 @@ tr.order-drop-after > td {
 .mermaid-preview {
   max-height: 360px;
 }
-/* Dark mode (#241): Mermaid's dark theme (modules/documents/mermaid-render.ts) on the
+/* Dark mode (#241): Mermaid's dark theme (modules/editor-kit/mermaid-render.ts) on the
    page's dark card instead of a white box; drawn again on a switch.
    Printed, the page is light (see @media print): the dark drawing is
    turned back into light colours there. */
@@ -43280,7 +43280,7 @@ html[data-route-pending] .mobile-tab[aria-current="page"] > span:last-child {
 .limits-file-notes {
   color: var(--muted);
 }
-/* Folding headings (#71, modules/documents/heading-folds-plugin.ts): the arrow before a
+/* Folding headings (#71, modules/editor-kit/heading-folds-plugin.ts): the arrow before a
    top-level heading – left of the block handle while editing, in the
    handle's place while reading, on the right in right-to-left text – and
    the folded parts hidden on screen only: printing shows everything.

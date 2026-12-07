@@ -8,7 +8,7 @@
 // backlinks (modules/whiteboards/whiteboard.ts).
 import { useRef, useState, type KeyboardEvent, type RefObject } from "react";
 import { MentionPicker, linkJournalDay, type MentionChoice, type MentionMember, type MentionPage } from "@/modules/documents/ui/mention-picker";
-import { atOpensMentionInText } from "@/modules/documents/mention-trigger";
+import { atOpensMentionInText } from "@/modules/editor-kit/mention-trigger";
 import { mentionMarkup } from "@/modules/whiteboards/whiteboard-richtext";
 import type { Mention } from "@/modules/whiteboards/whiteboard-links";
 
