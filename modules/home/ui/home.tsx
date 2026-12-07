@@ -12,7 +12,7 @@ import { SlidersHorizontal } from "@phosphor-icons/react";
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";
 import { api } from "@/modules/ui/ui/ui";
 import type { Bootstrap, Page, PageKind } from "@/modules/shared/types";
-import type { PageLocation } from "@/modules/documents/page-location";
+import type { PageLocation } from "@/modules/document-model/page-location";
 import type { HomeState } from "@/modules/home/home-layout";
 import { isServerKind, type HomeLayout } from "@/modules/home/home-layout-schema";
 import { HomeEnvContext, WidgetBody, WidgetFrame, widgetHidden, type HomeEnv, type WidgetResult } from "./widgets";

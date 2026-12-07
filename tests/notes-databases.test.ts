@@ -239,7 +239,7 @@ test("a page moves into a database with its content, links and comments", async 
   const guide = await create("Heizung entlüften", parent);
   const child = await create("Fotos", guide);
   const other = await create("Übersicht");
-  const { htmlState } = await import("../modules/documents/document-server");
+  const { htmlState } = await import("../modules/document-model/document-server");
   const write = async (pageId: string, html: string) => await run("UPDATE documents SET html=?,state=? WHERE page_id=?", html, htmlState(html), pageId);
   await write(guide, "<p>Ventil <strong>vorsichtig</strong> öffnen.</p>");
   await write(other, `<p>Siehe <a href="/#page=${guide}">Heizung entlüften</a>.</p>`);
@@ -281,7 +281,7 @@ test("a page moves into a database with its content, links and comments", async 
 });
 
 test("a record turns into a page with its content, links, comments and versions", async () => {
-  const { htmlState } = await import("../modules/documents/document-server");
+  const { htmlState } = await import("../modules/document-model/document-server");
   const { recordToPagePlan } = await import("../modules/databases/record-to-page");
   const { all } = await import("../modules/platform/db");
   const parent = String((await act(anna, { action: "page.create", spaceId: space, title: "Wissen", kind: "document" })).id);

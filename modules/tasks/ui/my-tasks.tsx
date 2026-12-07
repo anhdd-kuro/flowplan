@@ -112,13 +112,13 @@ import { activeTaskFilters, type TaskFilterKey } from "@/modules/tasks/task-filt
 import { RecordRow, RecordTools, RecordViews, type RecordsResult, type RecordView, type TaskRecord } from "./my-records";
 import { ChipPopover } from "@/modules/ui/ui/chip-popover";
 import { ListSkeleton } from "@/modules/ui/ui/skeleton";
-import { dueLabel, dueState, localToday } from "@/modules/tasks/task-due";
+import { dueLabel, dueState, localToday } from "@/modules/document-model/task-due";
 import { dueGroupName, groupByDue } from "@/modules/tasks/due-groups";
 import { DUE_RANGES, inDueRange, type DueRange } from "@/modules/tasks/due-range";
-import { isClosedStatus, statusName, type TaskStatus } from "@/modules/tasks/task-status";
+import { isClosedStatus, statusName, type TaskStatus } from "@/modules/document-model/task-status";
 import { TaskStatusIcon } from "./task-status-menu";
 import type { TaskTarget, TaskTargetProblem } from "@/modules/tasks/my-task-target";
-import { parseTaskRepeat, taskRepeatText } from "@/modules/tasks/task-repeat";
+import { parseTaskRepeat, taskRepeatText } from "@/modules/document-model/task-repeat";
 import { MyReminders } from "./my-reminders";
 
 type Task = {
@@ -130,7 +130,7 @@ type Task = {
   // In progress, deferred, cancelled (#201); older servers send none.
   status?: TaskStatus;
   due: string | null;
-  // A recurring task's rule (#810, modules/tasks/task-repeat.ts).
+  // A recurring task's rule (#810, modules/document-model/task-repeat.ts).
   repeat?: string;
   assigned: boolean;
   journal?: boolean;

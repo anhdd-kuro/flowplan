@@ -1,4 +1,4 @@
-// The workflow button on a page (modules/workflows/workflow-button-node.ts, docs/specs/
+// The workflow button on a page (modules/document-model/workflow-button-node.ts, docs/specs/
 // workflows.md §10.8). Members who may start the workflow see a button
 // (with a small form when the manual trigger has inputs); a click starts
 // the active version – it runs as the workflow's runner, the clicking
@@ -7,7 +7,7 @@
 // default, or all members who see this page); guests and share links see
 // nothing. In the editor, an unconfigured button offers the workflows of
 // the workspace that have a manual trigger.
-import { WorkflowButton } from "@/modules/workflows/workflow-button-node";
+import { WorkflowButton } from "@/modules/document-model/workflow-button-node";
 import { onEditableChange } from "@/modules/documents/ui/editor-editable";
 import { tr } from "@/modules/i18n/locale-tag";
 import { serverMessage } from "@/modules/i18n/server-message";

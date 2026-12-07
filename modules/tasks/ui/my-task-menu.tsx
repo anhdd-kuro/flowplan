@@ -22,7 +22,7 @@ import { useMoveChoices, type MoveItem } from "./move-to-menu";
 import { touchHold } from "@/modules/ui/ui/pointer-drag";
 import { choiceChipClass } from "@/modules/databases/option-colors";
 import { isMenuKey, type StatusOption } from "@/modules/tasks/my-task-menu";
-import { nextStatus, type TaskStatus } from "@/modules/tasks/task-status";
+import { nextStatus, type TaskStatus } from "@/modules/document-model/task-status";
 import { eventMatches, isMacPlatform } from "@/modules/app-shell/keymap";
 
 export type TaskMenuStatus =

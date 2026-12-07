@@ -26,7 +26,7 @@ const W = await import("../modules/mobile/mobile-widgets");
 const { offlineChanges } = await import("../modules/offline/offline-changes");
 const { localQueue, reviewBatches } = await import("../modules/study/study-offline");
 const { needsServer, needsServerRequest } = await import("../modules/offline/offline-actions");
-const { notificationUrl } = await import("../modules/documents/page-location");
+const { notificationUrl } = await import("../modules/document-model/page-location");
 const { englishMessage } = await import("../modules/i18n/i18n-errors");
 const { fsrsCardId, replay } = await import("../modules/study/fsrs");
 

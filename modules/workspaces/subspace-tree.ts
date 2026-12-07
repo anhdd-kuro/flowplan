@@ -132,7 +132,7 @@ export function hasOwnSpaceIcon(space: { icon?: string | null; icon_color?: stri
 //
 // Per sub-space (spaces.card_fields, JSON; null: the default): the page's
 // tags as chips, a date (changed or created) and up to two page
-// properties (modules/documents/page-properties.ts) – a text one reads as the card's
+// properties (modules/document-model/page-properties.ts) – a text one reads as the card's
 // description.
 export const CARD_DATES = ["", "updated", "created"] as const;
 export type CardDate = (typeof CARD_DATES)[number];

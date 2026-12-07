@@ -410,7 +410,7 @@ test("guest uploads are checked, readable only through their link until used, an
 test("public pages render linked views of published databases with public properties only", async () => {
   const { withPublicEmbeds } = await import("../modules/publishing/public-embeds");
   const { publishedHtml } = await import("../modules/publishing/publication");
-  const { escaped } = await import("../modules/documents/document-server");
+  const { escaped } = await import("../modules/document-model/document-server");
   const host = await page(),
     inside = await page({ kind: "database", parentId: host }),
     outside = await page({ kind: "database" });

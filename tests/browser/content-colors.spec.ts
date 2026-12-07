@@ -35,7 +35,7 @@ async function documentWith(page: Page, title: string, html: (upload: string) =>
     multipart: { pageId: host.id, file: { name: "bild.png", mimeType: "image/png", buffer: Buffer.from(png, "base64") } },
   });
   const { url } = await upload.json();
-  const { htmlState } = await import("../../modules/documents/document-server");
+  const { htmlState } = await import("../../modules/document-model/document-server");
   const generation = (await (await page.request.get(`/api/pages/${host.id}`)).json()).generation;
   await command({ action: "document.sync", pageId: host.id, generation, update: Buffer.from(htmlState(html(url))).toString("base64") });
   return host;

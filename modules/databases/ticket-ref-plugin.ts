@@ -8,7 +8,7 @@ import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import type { Node as PMNode } from "@tiptap/pm/model";
 import { TICKET_REF } from "./ticket-ids";
-import { pageLocationHash } from "@/modules/documents/page-location";
+import { pageLocationHash } from "@/modules/document-model/page-location";
 import { tr } from "@/modules/i18n/locale-tag";
 
 type State = { prefixes: Set<string>; titles: Map<string, string>; decorations: DecorationSet };

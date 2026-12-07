@@ -2,7 +2,7 @@
 // Records a voice note in the browser (MediaRecorder); the recording is
 // uploaded as audio and, if the server has Whisper, turned into text.
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
-import { formatTimestamp } from "@/modules/transcription/transcript";
+import { formatTimestamp } from "@/modules/shared/format-timestamp";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { useEffect, useRef, useState } from "react";
 import { Microphone, Stop, Trash } from "@phosphor-icons/react";

@@ -11,7 +11,7 @@ import {
   readRecentLanguages,
   searchLanguages,
   type CodeLanguage,
-} from "@/modules/documents/code-languages";
+} from "@/modules/document-model/code-languages";
 
 // The language of a code block: a button with the full name, opening a
 // searchable list (names, ids, aliases, file extensions) with the person's

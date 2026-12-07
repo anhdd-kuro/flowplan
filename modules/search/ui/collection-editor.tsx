@@ -30,7 +30,7 @@ import {
   type QueryNode,
 } from "@/modules/search/collection-query";
 import type { Bootstrap } from "@/modules/shared/types";
-import type { PagePropertyDef, PageTag } from "@/modules/documents/page-properties";
+import type { PagePropertyDef, PageTag } from "@/modules/document-model/page-properties";
 // What the filter builder needs of the bootstrap (also the query block's
 // settings, #808, modules/documents/ui/query-block-view.tsx).
 export type FilterBoot = {

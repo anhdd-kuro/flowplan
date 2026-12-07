@@ -80,7 +80,7 @@ test("cards from a selection: suggest, review, add", async ({ page }, info) => {
     const title = `Biologie ${Date.now()}`;
     const deck = (await command({ action: "page.create", spaceId: boot.spaces[0].id, title, kind: "database", databaseKind: "flashcards" })).id as string;
     const doc = await command({ action: "page.create", spaceId: boot.spaces[0].id, title: `Zelle ${Date.now()}`, kind: "document" });
-    const { htmlState } = await import("../../modules/documents/document-server");
+    const { htmlState } = await import("../../modules/document-model/document-server");
     const generation = (await (await page.request.get(`/api/pages/${doc.id}`)).json()).generation;
     await command({ action: "document.sync", pageId: doc.id, generation, update: Buffer.from(htmlState("<h2>Organellen</h2><p>Die Mitochondrien erzeugen ATP. Der Zellkern enthält die DNA.</p>")).toString("base64") });
     await page.goto(`/#page=${doc.id}`);
@@ -174,7 +174,7 @@ test("from a page of a PDF into a deck with document sides", async ({ page }, in
       multipart: { pageId: doc.id, file: { name: "Skript.pdf", mimeType: "application/pdf", buffer: samplePdf(["Die Mitochondrien erzeugen ATP.", "Seite zwei bleibt aussen vor."]) } },
     });
     const { url } = await uploaded.json();
-    const { htmlState } = await import("../../modules/documents/document-server");
+    const { htmlState } = await import("../../modules/document-model/document-server");
     const generation = (await (await page.request.get(`/api/pages/${doc.id}`)).json()).generation;
     await command({
       action: "document.sync",

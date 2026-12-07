@@ -54,13 +54,13 @@ export const planetMasks = (names: [string, string, string, string]) => ({
     { id: "mars", shape: "ellipse", x: 0.75, y: 0.425, w: 0.075, h: 0.15, label: names[3] },
   ],
 });
-// An image with masks in a record's document (modules/study/study-occlusion.ts).
+// An image with masks in a record's document (modules/document-model/study-occlusion.ts).
 export const occludedImage = (src: string, alt: string, occlusion: object) =>
   `<img src="${src}" alt="${alt}" data-occlusion="${JSON.stringify(occlusion).replace(/&/g, "&amp;").replace(/"/g, "&quot;")}">`;
 
 export const task = (text: string, done = false) =>
   `<li data-type="taskItem" data-checked="${done}"><label><input type="checkbox"${done ? " checked" : ""}></label><div><p>${text}</p></div></li>`;
-// An empty draw.io diagram (modules/drawio/drawio-node.ts).
+// An empty draw.io diagram (modules/document-model/drawio-node.ts).
 export const drawio = '<div data-drawio="" data-drawio-svg="" class="drawio-block">draw.io</div>';
 export const tasks = (...items: string[]) => `<ul data-type="taskList">${items.join("")}</ul>`;
 export const callout = (html: string) => `<aside data-callout="true">${html}</aside>`;

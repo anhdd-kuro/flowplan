@@ -5,7 +5,7 @@ import type { MathAction } from "@/modules/math/math-solve";
 import { tr } from "@/modules/i18n/locale-tag";
 import { Extension, type Editor, type Node } from "@tiptap/core";
 import { Plugin, Selection, TextSelection, type Transaction } from "@tiptap/pm/state";
-import { MathBlock, MathInline } from "@/modules/documents/document-schema";
+import { MathBlock, MathInline } from "@/modules/document-model/document-schema";
 import { loadMath, mathLoaded, renderMathInto, MAX_MATH_LENGTH } from "@/modules/math/math-render-lazy";
 import { Modal } from "@/modules/ui/ui/ui";
 import { beginUndoStep, nodeTargetPosition, openedNode } from "@/modules/documents/node-target";

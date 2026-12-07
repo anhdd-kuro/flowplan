@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { EditorState, NodeSelection, TextSelection } from "@tiptap/pm/state";
 import type { Node } from "@tiptap/pm/model";
-import { documentSchema } from "../modules/documents/document-schema";
+import { documentSchema } from "../modules/document-model/document-schema";
 import { mathKeyAction, mathLeaveSide } from "../modules/math/math-keys";
 
 const schema = documentSchema();

@@ -1,5 +1,5 @@
 import { isTagField } from "@/modules/shared/tag-field";
-import { embedPageId } from "@/modules/documents/page-embed";
+import { embedPageId } from "@/modules/document-model/page-embed";
 import { parseAliases } from "@/modules/documents/page-aliases";
 import {
   applyHtml,
@@ -17,7 +17,7 @@ import { noteDangerousHtml } from "@/modules/auth/security-events";
 import { HttpError } from "@/modules/platform/http-error";
 import { moduleOff, moduleOffError } from "@/modules/feature-modules/instance-modules";
 import { publicPage, publicFile, publishedHtml } from "./publication";
-import { cleanHtml, cleanHtmlAsync, htmlState, stateHtml } from "@/modules/documents/document-server";
+import { cleanHtml, cleanHtmlAsync, htmlState, stateHtml } from "@/modules/document-model/document-server";
 import { ensureRowDocument } from "@/modules/databases/row-documents";
 import type { Field, Row } from "@/modules/shared/types";
 import { formulaReferences } from "@/modules/shared/formula";

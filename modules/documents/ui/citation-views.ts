@@ -1,7 +1,7 @@
-// Editor views for citations (modules/documents/citation-nodes.ts): the inline label with
+// Editor views for citations (modules/document-model/citation-nodes.ts): the inline label with
 // the full reference as tooltip, and the bibliography that follows every
 // citation in the document. Plain DOM, text only.
-import { Bibliography, Citation } from "@/modules/documents/citation-nodes";
+import { Bibliography, Citation } from "@/modules/document-model/citation-nodes";
 import {
   citedWorks,
   formatReference,
@@ -9,7 +9,7 @@ import {
   parseItemAttribute,
   referenceText,
   type CslItem,
-} from "@/modules/documents/citations";
+} from "@/modules/document-model/citations";
 import { tr } from "@/modules/i18n/locale-tag";
 
 // The references as list items; links only for http(s) addresses.

@@ -17,7 +17,7 @@
 //                  ("default-hidden") offers to hide them in the person's own
 //                  account – only hiding, never showing, nothing for anyone
 //                  else (profile.modules, as Settings → Funktionen).
-// Signed out, the link waits for the sign-in (modules/documents/page-location.ts
+// Signed out, the link waits for the sign-in (modules/document-model/page-location.ts
 // loginReturnPath).
 import { useMemo, useState } from "react";
 import { EyeSlash } from "@phosphor-icons/react";

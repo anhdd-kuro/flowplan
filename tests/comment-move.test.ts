@@ -4,7 +4,7 @@ import * as Y from "yjs";
 import { EditorState } from "@tiptap/pm/state";
 import type { Node } from "@tiptap/pm/model";
 import { updateYFragment } from "@tiptap/y-tiptap";
-import { documentSchema } from "../modules/documents/document-schema";
+import { documentSchema } from "../modules/document-model/document-schema";
 import {
   adjacentBlockTarget,
   BLOCK_MOVE_META,

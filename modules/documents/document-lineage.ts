@@ -6,7 +6,7 @@
 // old generation and could not send yet still fit onto it and merge
 // (mergeUnsent, modules/documents/document-rescue.ts) instead of being lost.
 import * as Y from "yjs";
-import { applyDocumentUpdate, htmlState, stateHtml } from "./document-server";
+import { applyDocumentUpdate, htmlState, stateHtml } from "../document-model/document-server";
 import { applyHtml } from "@/modules/publishing/shared-live";
 import { maxDocumentMb } from "./document-size";
 

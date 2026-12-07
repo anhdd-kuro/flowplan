@@ -13,7 +13,7 @@ import { searchWorkspace } from "@/modules/search/search-index";
 import { queryDatabase } from "@/modules/mcp/mcp";
 import { openedDatabaseJson } from "@/modules/databases/page-open";
 import { importedDocument } from "@/modules/import-export/document-import";
-import { cleanHtmlState } from "@/modules/documents/document-server";
+import { cleanHtmlState } from "@/modules/document-model/document-server";
 
 export const workerJobs = {
   "export.markdown": exportMarkdown,

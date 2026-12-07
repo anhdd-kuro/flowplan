@@ -1,7 +1,7 @@
 import { pageTaggedEvent } from "@/modules/workflows/hooks";
 // Tags and custom properties of pages (issue #70), server side: storage,
 // permissions, the commands, the search filter and the portable form that
-// templates, copies, archives and Markdown carry (modules/documents/page-properties.ts has
+// templates, copies, archives and Markdown carry (modules/document-model/page-properties.ts has
 // the shared part).
 //
 // Permissions: whoever may edit a page sets its tags and values; members
@@ -55,7 +55,7 @@ import {
   tagFilterIds,
   type WorkspaceTaxonomy,
   inScope,
-} from "./page-properties";
+} from "../document-model/page-properties";
 import {
   foldName,
 } from "@/modules/shared/fold-name";

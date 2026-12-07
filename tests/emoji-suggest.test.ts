@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { EditorState, TextSelection } from "@tiptap/pm/state";
 import type { Mark, Node } from "@tiptap/pm/model";
-import { documentSchema } from "../modules/documents/document-schema";
+import { documentSchema } from "../modules/document-model/document-schema";
 import { closedShortcode, closedShortcodeAt, emojiQuery, emojiTriggerAt } from "../modules/ui/emoji-trigger";
 import { loadEmojiEntries } from "../modules/ui/emoji-data";
 import { exactEmoji, matchTier, rankEmojis } from "../modules/ui/emoji-rank";

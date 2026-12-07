@@ -10,7 +10,7 @@ import { loadView } from "@/modules/ui/ui/view-fallback";
 import { NodeViewWrapper, ReactNodeViewRenderer, type NodeViewProps } from "@tiptap/react";
 import { useEditorEditable } from "./editor-editable";
 import { ArrowsClockwise, ArrowSquareOut, Trash } from "@phosphor-icons/react";
-import { SyncedBlock } from "@/modules/documents/document-schema";
+import { SyncedBlock } from "@/modules/document-model/document-schema";
 import type { Page, User } from "@/modules/shared/types";
 
 const DocumentEditor = dynamic(() => loadView(() => import("./editor")), { ssr: false });

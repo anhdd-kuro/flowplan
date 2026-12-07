@@ -15,7 +15,7 @@ process.env.APP_URL = "https://flowplan.example.test";
 const { all, id, one, run } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const api = await import("../modules/platform/api");
-const { htmlState } = await import("../modules/documents/document-server");
+const { htmlState } = await import("../modules/document-model/document-server");
 const { sessionUnlockKey } = await import("../modules/auth/auth");
 const protection = await import("../modules/page-locks/protected-pages");
 

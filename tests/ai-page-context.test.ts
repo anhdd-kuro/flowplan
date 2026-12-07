@@ -24,8 +24,8 @@ const { run, one, id } = await import("../modules/platform/db");
 const { createWorkspace, createPage } = await import("../modules/workspaces/seed");
 const { identityFromToken } = await import("../modules/auth/auth");
 const { command } = await import("../modules/platform/api");
-const { htmlState } = await import("../modules/documents/document-server");
-const { documentExtensions, documentSchema } = await import("../modules/documents/document-schema");
+const { htmlState } = await import("../modules/document-model/document-server");
+const { documentExtensions, documentSchema } = await import("../modules/document-model/document-schema");
 const { generateJSON } = await import("@tiptap/html/server");
 const { EditorState } = await import("@tiptap/pm/state");
 const { Node: PMNode } = await import("@tiptap/pm/model");
@@ -40,7 +40,7 @@ const { applyTitleLinks, listTitleCandidates, normalizeTitle } = await import(".
 const { prepareAsk, ASK_LIMITS } = await import("../modules/ai/ask");
 const { applyPageEdits, diffHunks, pageBlocks, pageOutline, parsePageEdits, snapshotOf } = await import("../modules/ai/page-edits");
 const { suggestPageEdits, PAGE_EDIT_SYSTEM } = await import("../modules/ai/page-edit");
-const { resolveSuggestions, suggestionGroups } = await import("../modules/documents/suggestions");
+const { resolveSuggestions, suggestionGroups } = await import("../modules/document-model/suggestions");
 const { startOllamaMock } = await import("./helpers/ai-mock");
 import type { Identity } from "../modules/shared/types";
 import type { Node as PMNodeType } from "@tiptap/pm/model";
@@ -333,7 +333,7 @@ test("applying: words, a code block line by line, a new list item, a deletion â€
   // Nothing was overwritten: the old text is all still there.
   for (const text of ["Wir nutzen Postgres", "postgres:15", "Ende der Seite."]) assert.ok(result.doc.textContent.replace(/PostgreSQL 16 /, "").includes(text) || result.doc.textContent.includes(text), text);
 
-  // Accepting and rejecting one by one (modules/documents/suggestions.ts).
+  // Accepting and rejecting one by one (modules/document-model/suggestions.ts).
   let state = EditorState.create({ doc: result.doc });
   const groups = suggestionGroups(state.doc);
   const codeId = groups.find((g) => g.text.includes("postgres:16"))!.id;

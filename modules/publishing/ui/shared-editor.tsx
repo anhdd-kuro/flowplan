@@ -43,25 +43,25 @@ import {
   MathEditorDialog,
   type MathTarget,
 } from "@/modules/math/ui/math-editor";
-import { documentExtensions, FlowTaskItem, Media, widthStyle } from "@/modules/documents/document-schema";
-import { DrawBlock } from "@/modules/notebooks/draw-block-node";
-import { DrawioBlock } from "@/modules/drawio/drawio-node";
+import { documentExtensions, FlowTaskItem, Media, widthStyle } from "@/modules/document-model/document-schema";
+import { DrawBlock } from "@/modules/document-model/draw-block-node";
+import { DrawioBlock } from "@/modules/document-model/drawio-node";
 import { mountDrawioPreview } from "@/modules/drawio/drawio-preview";
-import { BlockDirectionExtension } from "@/modules/documents/text-direction";
+import { BlockDirectionExtension } from "@/modules/document-model/text-direction";
 import {
   mermaidNodeView,
   DiagramEditorDialog,
   type DiagramTarget,
 } from "@/modules/documents/ui/mermaid-editor";
 import { FlowDiagramView } from "@/modules/documents/ui/flow-diagram-view";
-import { DEFAULT_DIAGRAM } from "@/modules/documents/mermaid-source";
+import { DEFAULT_DIAGRAM } from "@/modules/document-model/mermaid-source";
 import { DocumentBlockControls } from "@/modules/documents/ui/document-block-controls";
 import { BlockShortcuts } from "@/modules/documents/block-shortcuts";
 import { BlockGaps } from "@/modules/documents/block-gaps";
 import { TextTurnShortcut, turnIntoText } from "@/modules/documents/block-turn";
 import { EditableCodeBlock } from "@/modules/documents/ui/code-block";
 import { BlockCaptions } from "@/modules/documents/ui/block-captions-view";
-import { embedProvider } from "@/modules/documents/embed-providers";
+import { embedProvider } from "@/modules/document-model/embed-providers";
 import { guestCursors } from "@/modules/publishing/guest-cursors";
 import { PageLinkIcons } from "@/modules/documents/ui/page-link-icons";
 export type GuestUpload = { url: string; name: string; mime: string };
@@ -199,7 +199,7 @@ export default function SharedEditor({
               ? BlockDirectionExtension.configure({ auto: true })
               : e,
         ),
-      // Captions below images, tables and code (modules/documents/block-captions.ts).
+      // Captions below images, tables and code (modules/document-model/block-captions.ts).
       BlockCaptions,
       ...(ydoc ? [Collaboration.configure({ document: ydoc }), RemoteSelection] : []),
       ...(ydoc && presence ? [guestCursors(presence)] : []),

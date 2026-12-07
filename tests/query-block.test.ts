@@ -14,14 +14,14 @@ process.env.APP_URL = "https://flowplan.example.test";
 const { one, run, id } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { command, bootstrap, database: schemaOf } = await import("../modules/platform/api");
-const { cleanHtml, htmlJson, jsonHtml, htmlState } = await import("../modules/documents/document-server");
-const { documentSchema } = await import("../modules/documents/document-schema");
-const { BLOCK_ID_TYPES } = await import("../modules/documents/block-ids");
+const { cleanHtml, htmlJson, jsonHtml, htmlState } = await import("../modules/document-model/document-server");
+const { documentSchema } = await import("../modules/document-model/document-schema");
+const { BLOCK_ID_TYPES } = await import("../modules/document-model/block-ids");
 const { htmlToMarkdown } = await import("../modules/import-export/markdown");
 const { documentXhtml } = await import("../modules/import-export/export-xhtml");
 const { runQueryBlock, queryBlockOptions } = await import("../modules/documents/query-block-server");
 const { expandQueryBlocks, queryResultHtml } = await import("../modules/documents/query-block-export");
-const { normalizeQueryConfig, serializeQueryConfig, cleanQueryAttribute, defaultQueryConfig, QUERY_BLOCK_MAX, QUERY_CONFIG_MAX } = await import("../modules/documents/query-block");
+const { normalizeQueryConfig, serializeQueryConfig, cleanQueryAttribute, defaultQueryConfig, QUERY_BLOCK_MAX, QUERY_CONFIG_MAX } = await import("../modules/document-model/query-block");
 
 async function account(name: string) {
   const uid = id();

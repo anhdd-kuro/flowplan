@@ -2,7 +2,7 @@
 // (modules/templates/template-catalog.ts): document HTML, or a database with fields,
 // views and example entries.
 import { id, run } from "@/modules/platform/db";
-import { htmlState } from "@/modules/documents/document-server";
+import { htmlState } from "@/modules/document-model/document-server";
 import { resolveCatalogDates, templateCatalog, type TemplateKey } from "./template-catalog";
 import { catalogFor } from "./template-catalogs";
 import { contentLocale } from "@/modules/i18n/content-locale";

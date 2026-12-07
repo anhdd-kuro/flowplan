@@ -56,7 +56,7 @@ async function fixture(page: Page, browser: Browser) {
   });
   await page.request.get(`/api/pages/${database.id}/rows/${row.id}`);
   // Imported here, not at the top: see playwright.config.ts.
-  const { htmlState } = await import("../../modules/documents/document-server");
+  const { htmlState } = await import("../../modules/document-model/document-server");
   const db = new DatabaseSync(
     join(process.env.FLOWPLAN_DATA_DIR, "flowplan.sqlite"),
   );

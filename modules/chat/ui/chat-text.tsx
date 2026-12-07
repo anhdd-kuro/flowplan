@@ -7,7 +7,7 @@
 import { Fragment, type ReactNode } from "react";
 import { AiMarkdown } from "@/modules/ai/ui/ai-markdown";
 import { useT } from "@/modules/i18n/ui/i18n";
-import { pageLocationHash } from "@/modules/documents/page-location";
+import { pageLocationHash } from "@/modules/document-model/page-location";
 import { protectTokens, restoreTokens } from "@/modules/chat/chat-client";
 
 export type ChatRefs = { users: Record<string, string | null>; pages: Record<string, { title: string; icon: string; kind: string } | null> };

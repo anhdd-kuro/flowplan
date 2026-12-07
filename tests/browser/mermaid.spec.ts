@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { DEFAULT_DIAGRAM } from "../../modules/documents/mermaid-source";
+import { DEFAULT_DIAGRAM } from "../../modules/document-model/mermaid-source";
 async function fixture(page: Page, title: string, kind = "document") {
   const origin = process.env.TEST_BASE_URL || "http://127.0.0.1:3000";
   await page.request.post("/api/auth/demo", { headers: { origin } });
@@ -199,7 +199,7 @@ test("record diagrams render in feeds and public pages and can be edited by auth
   });
   const readRow = async () =>
     (await page.request.get(`/api/pages/${f.host.id}/rows/${row.id}`)).json();
-  const { htmlState, escaped } = await import("../../modules/documents/document-server");
+  const { htmlState, escaped } = await import("../../modules/document-model/document-server");
   await f.command({
     action: "row.document.sync",
     pageId: f.host.id,
@@ -298,7 +298,7 @@ test("diagram drafts follow moved blocks and survive concurrent changes and dele
     page,
     `Mermaid collaboration ${info.project.name} ${Date.now()}`,
   );
-  const { htmlState, escaped } = await import("../../modules/documents/document-server");
+  const { htmlState, escaped } = await import("../../modules/document-model/document-server");
   await f.command({
     action: "document.sync",
     pageId: f.host.id,

@@ -142,7 +142,7 @@ test("a PDF dropped at the edge of another PDF goes beside it", async ({ page },
   page.on("pageerror", (e) => errors.push(e.message));
   const { id, command, upload, read } = await setup(page, "PDFs nebeneinander");
   const [first, second] = [await upload("Angebot.pdf", "Erstes Dokument"), await upload("Rechnung.pdf", "Zweites Dokument")];
-  const { htmlState } = await import("../../modules/documents/document-server");
+  const { htmlState } = await import("../../modules/document-model/document-server");
   const pdf = (url: string, name: string) => `<div data-pdf="${url}" data-title="${name}" class="pdf-block"><a href="${url}">${name}</a></div>`;
   await command({
     action: "document.sync",

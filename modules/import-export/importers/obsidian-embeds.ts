@@ -1,6 +1,6 @@
 // Embedded notes of an Obsidian vault. A line of its own that embeds
 // another note of the vault (![[Note]]) or the section under one of its
-// headings (![[Note#Heading]]) becomes a live embed (#809, modules/documents/page-embed.ts):
+// headings (![[Note#Heading]]) becomes a live embed (#809, modules/document-model/page-embed.ts):
 // liveEmbedLines() marks it, the importer writes the embed's placeholder
 // and modules/import-export/importers/write.ts names the imported page and heading.
 //

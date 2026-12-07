@@ -14,7 +14,7 @@ import { check, nastyText } from "./helpers/properties";
 import { documentHtml } from "./helpers/document-arbitrary";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-properties-markdown-"));
 const Y = await import("yjs");
-const { htmlState, stateHtml, htmlJson } = await import("../modules/documents/document-server");
+const { htmlState, stateHtml, htmlJson } = await import("../modules/document-model/document-server");
 const { htmlToMarkdown, markdownSource } = await import("../modules/import-export/markdown");
 const { markdownToHtml } = await import("../modules/import-export/markdown-import");
 const { chatTextToHtml, looksLikeChatText } = await import("../modules/documents/chat-paste");

@@ -700,7 +700,7 @@
 }
 
 /* ---- Card types (phase 2) ---- */
-/* The editor's cloze mark (modules/study/cloze-mark.ts) outside a session: covered
+/* The editor's cloze mark (modules/document-model/cloze-mark.ts) outside a session: covered
    like a spoiler until clicked; while writing tinted, with its number. */
 [data-cloze] {
   border-radius: 4px;
@@ -1509,7 +1509,7 @@
   flex-wrap: wrap;
 }
 
-/* ---- Image occlusion (phase 6, modules/study/study-occlusion.ts) ---- */
+/* ---- Image occlusion (phase 6, modules/document-model/study-occlusion.ts) ---- */
 /* The picture with an SVG layer of its masks: geometry in SVG attributes,
    the look here. Masks asked are covered in the signal colour, the others
    (cover all) in a quiet one; opened masks keep an outline. A colour never

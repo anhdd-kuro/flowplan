@@ -23,7 +23,7 @@ async function fixture(page: Page, suffix: string) {
     kind: "document",
   });
   const read = async (pid: string) => (await page.request.get(`/api/pages/${pid}`)).json();
-  const { htmlState } = await import("../../modules/documents/document-server");
+  const { htmlState } = await import("../../modules/document-model/document-server");
   const html =
     "<h2>Projektliste</h2><p>Davor.</p>" +
     "<table><tbody>" +

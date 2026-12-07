@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { EditorState, TextSelection } from "@tiptap/pm/state";
 import type { Node } from "@tiptap/pm/model";
 import { history, undo, undoDepth } from "@tiptap/pm/history";
-import { documentSchema } from "../modules/documents/document-schema";
+import { documentSchema } from "../modules/document-model/document-schema";
 import { adjacentBlockTarget, changeBlocks, selectedDocumentBlock } from "../modules/documents/document-blocks";
 
 const schema = documentSchema();

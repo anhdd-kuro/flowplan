@@ -352,7 +352,7 @@ test("restoring the version from before a rename brings the settings back with t
 });
 
 test("linked views on other pages and in records follow, also where the renaming person cannot edit", async () => {
-  const { escaped, htmlState } = await import("../modules/documents/document-server");
+  const { escaped, htmlState } = await import("../modules/document-model/document-server");
   const { replaceRowDocument } = await import("../modules/databases/row-documents");
   const { linkedDatabaseData } = await import("../modules/databases/linked-databases");
   const { pageId, working } = await setup();

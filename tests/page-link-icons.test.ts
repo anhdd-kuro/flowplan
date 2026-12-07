@@ -159,7 +159,7 @@ test("published pages: uploads through the share, unpublished uploads left out",
 
 test("the tab's store and the editor's icons", async () => {
   const icons = await import("../modules/documents/ui/page-link-icons");
-  const { documentSchema } = await import("../modules/documents/document-schema");
+  const { documentSchema } = await import("../modules/document-model/document-schema");
   const schema = documentSchema();
   const a = "0b7c6a4e-1d2f-4a3b-9c8d-7e6f5a4b3c2d",
     b = "2b7c6a4e-1d2f-4a3b-9c8d-7e6f5a4b3c2d",

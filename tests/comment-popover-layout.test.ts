@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { placeCommentPopover, shortComment, unionBox } from "../modules/comments/comment-popover-layout";
 import { commentCount, lastTextPosition } from "../modules/comments/inline-comment-plugin";
 import { COMMENT_COLORS } from "../modules/comments/comment-colors";
-import { BLOCK_COLOR_NAMES } from "../modules/documents/block-colors";
+import { BLOCK_COLOR_NAMES } from "../modules/document-model/block-colors";
 import { getSchema } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 

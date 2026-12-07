@@ -16,7 +16,7 @@ after(async () => {
 
 async function editorWith(text: string, composing: boolean) {
   const { Editor } = await import("@tiptap/core");
-  const { documentExtensions } = await import("../modules/documents/document-schema");
+  const { documentExtensions } = await import("../modules/document-model/document-schema");
   const element = win.document.createElement("div");
   win.document.body.appendChild(element);
   const editor = new Editor({ element: element as unknown as HTMLElement, extensions: documentExtensions, content: "<p></p>" });

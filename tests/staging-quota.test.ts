@@ -21,8 +21,8 @@ const { setUserLimits } = await import("../modules/admin/user-limits");
 const audio = await import("../modules/notebooks/notebook-audio");
 const meetings = await import("../modules/meetings/meetings");
 const { storeTranscribeChunk } = await import("../modules/transcription/transcribe");
-const { meetingHtml } = await import("../modules/meetings/meeting-schema");
-const { htmlState } = await import("../modules/documents/document-server");
+const { meetingHtml } = await import("../modules/document-model/meeting-schema");
+const { htmlState } = await import("../modules/document-model/document-server");
 
 async function account(name: string) {
   const uid = id();

@@ -1,4 +1,4 @@
-import { MAX_PROPERTIES } from "@/modules/documents/page-properties";
+import { MAX_PROPERTIES } from "@/modules/document-model/page-properties";
 import { fillPagePlaceholders } from "@/modules/templates/page-placeholders";
 import { replacedState } from "@/modules/documents/document-lineage";
 import { rescuePageDocument, rescueRowDocument } from "@/modules/documents/document-rescue";
@@ -349,7 +349,7 @@ import {
   stateHtml,
   markdownHtml,
   escaped,
-} from "@/modules/documents/document-server";
+} from "@/modules/document-model/document-server";
 import { importDocument, importedDocument, type ImportFormat } from "@/modules/import-export/document-import";
 import { assertDocumentFits } from "@/modules/import-export/document-limits";
 import {
@@ -618,7 +618,7 @@ export async function bootstrap(user: Identity, wid?: string) {
       allowWorkspaceCreation:
         (await instanceSettings()).allowWorkspaceCreation || user.isAdmin,
       transcription: transcriptionEnabled() && !user.demo,
-      // The draw.io editor (DRAWIO_URL or the shipped copy, modules/drawio/drawio.ts); null when the
+      // The draw.io editor (DRAWIO_URL or the shipped copy, modules/document-model/drawio.ts); null when the
       // address set is not usable, or while draw.io is switched off for the
       // instance (#386): diagrams stay as pictures, the editor does not open.
       drawio: (await moduleOffIn("drawio", workspace.id)) ? null : drawioServerConfig(),

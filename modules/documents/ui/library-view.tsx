@@ -19,7 +19,7 @@ import { LibraryCreateDialog, type LibraryCreate } from "./library-create-dialog
 import { relativeTime } from "@/modules/home/ui/format";
 import { shownPageIcon } from "@/modules/documents/page-link-icons";
 import { imageFileId } from "@/modules/documents/page-appearance";
-import { pageLocationHash } from "@/modules/documents/page-location";
+import { pageLocationHash } from "@/modules/document-model/page-location";
 import { settingsHash } from "@/modules/settings/settings-sections";
 import {
   LIBRARY_HOME,

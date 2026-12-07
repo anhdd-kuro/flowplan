@@ -15,10 +15,10 @@ delete process.env.DRAWIO_URL;
 // No shipped draw.io unless a test makes one (vendor/drawio may exist here).
 process.env.FLOWPLAN_DRAWIO_DIR = join(process.env.FLOWPLAN_DATA_DIR, "no-drawio");
 const { drawioConfig, drawioEditorUrl, drawioDark, parseDrawioMessage, svgFromDataUrl, drawioSvgFile, drawioImageUrl, isDrawioXml, DEFAULT_DRAWIO_URL } = await import(
-  "../modules/drawio/drawio"
+  "../modules/document-model/drawio"
 );
-const { sanitizeDrawioSvg } = await import("../modules/drawio/drawio-svg");
-const { cleanHtml, htmlState } = await import("../modules/documents/document-server");
+const { sanitizeDrawioSvg } = await import("../modules/document-model/drawio-svg");
+const { cleanHtml, htmlState } = await import("../modules/document-model/document-server");
 const { htmlToMarkdown } = await import("../modules/import-export/markdown");
 const { markdownToRawHtml } = await import("../modules/import-export/markdown-html");
 const { contentSecurityPolicy, editorFrameOrigins } = await import("../proxy");

@@ -1,5 +1,5 @@
 "use client";
-// Captions in the editor (modules/documents/block-captions.ts): a line below every image,
+// Captions in the editor (modules/document-model/block-captions.ts): a line below every image,
 // table and code block. With a caption it is a field to type in; without,
 // "Add caption" appears while the block is pointed at or selected. The
 // field writes the block's `caption` attribute as it is typed (so it is
@@ -10,7 +10,7 @@ import { Extension } from "@tiptap/core";
 import { NodeSelection, Plugin, PluginKey, Selection, type EditorState } from "@tiptap/pm/state";
 import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
 import type { Node as PMNode } from "@tiptap/pm/model";
-import { CAPTION_KINDS, MAX_CAPTION, captionInput, captionLabel, captionText, type CaptionKind } from "@/modules/documents/block-captions";
+import { CAPTION_KINDS, MAX_CAPTION, captionInput, captionLabel, captionText, type CaptionKind } from "@/modules/document-model/block-captions";
 import { tr } from "@/modules/i18n/locale-tag";
 
 type CaptionState = { decorations: DecorationSet; numbers: Map<number, { kind: CaptionKind; number: number }> };

@@ -5,7 +5,7 @@ import { contentLocale } from "@/modules/i18n/content-locale";
 // its page is created and the open tasks of the last day move over to it –
 // or, with the journal option "Offene Aufgaben: kopieren" (#469), are
 // copied there, the originals staying on their day marked as carried over
-// (closed, modules/tasks/task-status.ts isContinuedTask), so they are neither open
+// (closed, modules/document-model/task-status.ts isContinuedTask), so they are neither open
 // nor counted twice nor carried again.
 // A day that got no entry of its own (only carried tasks) and under which
 // "An diesem Tag erledigt" lists nothing goes to the trash, so the journal
@@ -16,8 +16,8 @@ import { Fragment, Node as PMNode } from "@tiptap/pm/model";
 import { updateYFragment, yDocToProsemirrorJSON } from "y-prosemirror";
 import { z } from "zod";
 import { all, audit, one, run, nowText } from "@/modules/platform/db";
-import { documentSchema } from "@/modules/documents/document-schema";
-import { htmlState, stateHtml } from "@/modules/documents/document-server";
+import { documentSchema } from "@/modules/document-model/document-schema";
+import { htmlState, stateHtml } from "@/modules/document-model/document-server";
 import { createPage } from "@/modules/workspaces/seed";
 import { pageRole } from "@/modules/workspaces/permissions";
 import { HttpError } from "@/modules/platform/http-error";
@@ -25,7 +25,7 @@ import type { Identity, Page } from "@/modules/shared/types";
 import { documentChanged } from "@/modules/documents/document-live";
 import { placeBlocks, type BlockPlace } from "./journal-place";
 import { indexPageTasks } from "@/modules/tasks/doc-tasks";
-import { isContinuedTask, statusAttrs, taskStatusOf } from "@/modules/tasks/task-status";
+import { isContinuedTask, statusAttrs, taskStatusOf } from "@/modules/document-model/task-status";
 import {
   contentLines,
   journalSettings,
@@ -79,7 +79,7 @@ const emptyTask = (task: PMNode) => {
   return !atom;
 };
 // Open tasks – unchecked: also in progress, deferred and with another
-// Obsidian symbol, not done or cancelled (modules/tasks/task-status.ts); nested
+// Obsidian symbol, not done or cancelled (modules/document-model/task-status.ts); nested
 // tasks travel with their parent task. Empty tasks stay where they are.
 export function openTasks(doc: PMNode) {
   const tasks: PMNode[] = [];

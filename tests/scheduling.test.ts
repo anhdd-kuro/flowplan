@@ -354,7 +354,7 @@ test("the waiting room is rate limited per address and per meeting", async () =>
 test("action items of the minutes page become records, each once", async () => {
   const m = (await meetings.meetingRow(meetingId))!;
   const html = `<h2>Aufgaben</h2><ul data-type="taskList"><li data-type="taskItem" data-checked="false"><p>Send the numbers</p></li><li data-type="taskItem" data-checked="true"><p>Done already</p></li><li data-type="taskItem" data-checked="false"><p>Book the room</p></li></ul>`;
-  const { htmlState } = await import("../modules/documents/document-server");
+  const { htmlState } = await import("../modules/document-model/document-server");
   await run("UPDATE documents SET state=?,html=? WHERE page_id=?", htmlState(html), html, m.page_id);
   const db = (await act(anna, { action: "page.create", workspaceId: wid, spaceId: space, kind: "database", title: "Tasks" })).id;
   const first = await act(ben, { action: "scheduling.actions", meetingId, pageId: m.page_id, databaseId: db });

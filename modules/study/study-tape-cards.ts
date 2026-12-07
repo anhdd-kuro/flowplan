@@ -3,7 +3,7 @@
 // without its tapes as a picture (modules/notebooks/ui/tape-cards.ts) and
 // uploads it to the deck's page; study.occlusion.create then adds one record
 // to the deck with that picture in its document and a mask per tape strip
-// (data-occlusion, modules/study/study-occlusion.ts) – the existing image occlusion
+// (data-occlusion, modules/document-model/study-occlusion.ts) – the existing image occlusion
 // cards: one card per strip, editable later with "Bildverdeckung
 // bearbeiten" like any other.
 // - Needs write access to the deck (it adds a record, through rows.import).
@@ -16,8 +16,8 @@ import { one } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
 import { command } from "@/modules/platform/api";
 import { databaseSettings } from "@/modules/databases/database-settings";
-import { escaped } from "@/modules/documents/document-server";
-import { OCCLUSION_MODES, MAX_MASKS, occlusionAttribute } from "./study-occlusion";
+import { escaped } from "@/modules/document-model/document-server";
+import { OCCLUSION_MODES, MAX_MASKS, occlusionAttribute } from "../document-model/study-occlusion";
 import { typeOfOption, type StudySettings } from "./study-schema";
 import type { Field, Identity, Page } from "@/modules/shared/types";
 

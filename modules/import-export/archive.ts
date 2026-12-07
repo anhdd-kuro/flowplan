@@ -98,10 +98,10 @@ import { all, one, run, id, transaction, audit, sql } from "@/modules/platform/d
 import { SPACE_ORDER } from "@/modules/workspaces/space-order";
 import { requireMember, pageRole, spaceRole, isGuest } from "@/modules/workspaces/permissions";
 import { applyPortableMeta, canManageTaxonomy, importTaxonomy, portableMeta, portableMetaSchema, workspaceProperties, workspaceTags } from "@/modules/documents/page-properties-server";
-import { PAGE_PROPERTY_TYPES } from "@/modules/documents/page-properties";
+import { PAGE_PROPERTY_TYPES } from "@/modules/document-model/page-properties";
 import { HttpError } from "@/modules/platform/http-error";
 import { field, view } from "@/modules/databases/database-schema";
-import { cleanHtml, htmlState } from "@/modules/documents/document-server";
+import { cleanHtml, htmlState } from "@/modules/document-model/document-server";
 import type { Identity, Page, Field, Space } from "@/modules/shared/types";
 import { MANIFEST_LIMIT, MANIFEST_TOO_LARGE, MAX_ARCHIVE_ROWS } from "./archive-limits";
 import { filterAsync, flatMapAsync, mapAsync } from "@/modules/shared/each-async";

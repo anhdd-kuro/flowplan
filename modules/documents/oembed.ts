@@ -1,5 +1,5 @@
 import { HttpError } from "@/modules/platform/http-error";
-import { embedFromUrl, embedProvider } from "./embed-providers";
+import { embedFromUrl, embedProvider } from "../document-model/embed-providers";
 import { safeFetch } from "@/modules/platform/safe-fetch";
 import { scanHtml } from "@/modules/shared/html-tokens";
 

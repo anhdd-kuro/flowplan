@@ -102,7 +102,7 @@ const blocks = (options: Options) => {
         ),
     },
     { weight: 1, arbitrary: quote },
-    // Columns (modules/documents/columns-block.ts), some resized; not in Markdown, which
+    // Columns (modules/document-model/columns-block.ts), some resized; not in Markdown, which
     // shows them one after another.
     ...(markdown
       ? []

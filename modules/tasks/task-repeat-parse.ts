@@ -6,7 +6,7 @@
 // hinzufügen" in My tasks (modules/tasks/personal-tasks.ts). Also the Obsidian Tasks
 // form "🔁 every week on Monday" in Markdown (modules/import-export/markdown.ts,
 // modules/import-export/markdown-html.ts), which repeatPhrase() writes.
-import { normalizeTaskRepeat, type TaskRepeat } from "./task-repeat";
+import { normalizeTaskRepeat, type TaskRepeat } from "../document-model/task-repeat";
 
 const L = "(?<![\\p{L}\\d])";
 const R = "(?![\\p{L}])";

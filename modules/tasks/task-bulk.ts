@@ -6,8 +6,8 @@
 // task, or the tasks in the chosen blocks) and in the right-click menu.
 import type { EditorState, Transaction } from "@tiptap/pm/state";
 import type { Node as PMNode } from "@tiptap/pm/model";
-import { isClosedStatus, shownStatusOf, taskStatusAttrs } from "./task-status";
-import { selectedTasks } from "./task-status-commands";
+import { isClosedStatus, shownStatusOf, taskStatusAttrs } from "../document-model/task-status";
+import { selectedTasks } from "../document-model/task-status-commands";
 
 export type BulkTaskAction = "open" | "done";
 

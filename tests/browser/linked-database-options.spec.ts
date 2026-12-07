@@ -37,7 +37,7 @@ async function fixture(page: Page, suffix: string) {
     views: [{ id: "table", name: "Tabelle", type: "table", filters: [], sorts: [] }],
   });
   for (const [title, status] of [["Alpha", "Open"], ["Beta", "Done"], ["Gamma", "Done"]]) await command({ action: "row.create", pageId: source.id, cells: { title, status } });
-  const { htmlState, escaped } = await import("../../modules/documents/document-server");
+  const { htmlState, escaped } = await import("../../modules/document-model/document-server");
   const views = escaped(JSON.stringify((await read(source.id)).database.views));
   const linked = (extra = "") => `<div data-linked-database="${randomUUID()}" data-linked-source="${source.id}" data-linked-version="1" data-linked-views="${views}"${extra}>Linked</div>`;
   const seed = async (html: string) =>
@@ -216,7 +216,7 @@ test("a page at Volle Breite widens its linked databases too, as a table and as 
     fields: (await f.read(f.source.id)).database.fields,
     views: [...views, { id: "list", name: "Liste", type: "list", filters: [], sorts: [] }],
   });
-  const { escaped } = await import("../../modules/documents/document-server");
+  const { escaped } = await import("../../modules/document-model/document-server");
   const list = escaped(JSON.stringify([{ id: "list", name: "Liste", type: "list", filters: [], sorts: [] }]));
   await f.seed(`<p>Lines.</p>${f.linked()}<div data-linked-database="${randomUUID()}" data-linked-source="${f.source.id}" data-linked-version="1" data-linked-views="${list}">Linked</div>`);
   const widths = async () => {

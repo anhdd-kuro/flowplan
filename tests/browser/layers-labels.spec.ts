@@ -22,7 +22,7 @@ async function documentPage(page: Page, html: string) {
   const boot = await signIn(page);
   const host = await command(page, { action: "page.create", workspaceId: boot.workspace.id, spaceId: boot.spaces[0].id, kind: "document", title: `Ebenen ${Date.now()}` });
   const read = async () => (await page.request.get(`/api/pages/${host.id}`)).json();
-  const { htmlState } = await import("../../modules/documents/document-server");
+  const { htmlState } = await import("../../modules/document-model/document-server");
   await command(page, { action: "document.sync", pageId: host.id, generation: (await read()).generation, update: Buffer.from(htmlState(html)).toString("base64") });
   return host.id as string;
 }

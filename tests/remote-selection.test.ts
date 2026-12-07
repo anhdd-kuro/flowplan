@@ -25,8 +25,8 @@ after(async () => {
   await win.happyDOM.close();
 });
 
-const { documentExtensions } = await import("../modules/documents/document-schema");
-const { htmlState } = await import("../modules/documents/document-server");
+const { documentExtensions } = await import("../modules/document-model/document-schema");
+const { htmlState } = await import("../modules/document-model/document-server");
 const { RemoteSelection } = await import("../modules/documents/remote-selection");
 
 // Two people on the same document; their changes reach each other as in

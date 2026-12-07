@@ -12,8 +12,8 @@ import { InputRule } from "@tiptap/core";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Fragment, Slice, type Node as PMNode, type Schema } from "@tiptap/pm/model";
 import { NodeViewWrapper, ReactNodeViewRenderer, type NodeViewProps } from "@tiptap/react";
-import { PageEmbed } from "@/modules/documents/page-embed-node";
-import { findEmbedPage, parseEmbedSyntax, type PageEmbedAttrs } from "@/modules/documents/page-embed";
+import { PageEmbed } from "@/modules/document-model/page-embed-node";
+import { findEmbedPage, parseEmbedSyntax, type PageEmbedAttrs } from "@/modules/document-model/page-embed";
 import { loadView } from "@/modules/ui/ui/view-fallback";
 import { useEditorEditable } from "./editor-editable";
 

@@ -83,7 +83,7 @@ test("print in the home screen app hands a print view to the browser", async ({ 
   const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAYAAAD0In+KAAAADklEQVR4nGP4z8DwH4QBEfcD/ePF9e8AAAAASUVORK5CYII=", "base64");
   const upload = await page.request.post("/api/upload", { headers: { origin }, multipart: { pageId, file: { name: "bild.png", mimeType: "image/png", buffer: png } } });
   const { url: picture } = await upload.json();
-  const { htmlState } = await import("../../modules/documents/document-server");
+  const { htmlState } = await import("../../modules/document-model/document-server");
   const { generation } = await (await page.request.get(`/api/pages/${pageId}`)).json();
   await command({
     action: "document.sync",

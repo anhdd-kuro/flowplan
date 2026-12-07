@@ -37,7 +37,7 @@
 // modules/mcp/mcp-blocks.ts answers.
 import type { Node } from "@tiptap/pm/model";
 import type { Token, TokenizerAndRendererExtension } from "marked";
-import { MAX_COLUMN_WIDTH, MIN_COLUMN_WIDTH } from "@/modules/documents/columns-block";
+import { MAX_COLUMN_WIDTH, MIN_COLUMN_WIDTH } from "@/modules/document-model/columns-block";
 import { inlineStart } from "./marked-start";
 
 export const INLINE_DIRECTIVES = ["mention", "badge", "spoiler"] as const;
@@ -238,7 +238,7 @@ type Settings = {
 };
 type Nested = Token & { name?: string; attrs?: Record<string, string>; tokens?: Token[] };
 // The marked extensions for the directives above. `escaped` writes text
-// into HTML; the cleaning (modules/documents/document-server.ts cleanHtml) and the
+// into HTML; the cleaning (modules/document-model/document-server.ts cleanHtml) and the
 // editor's schema still decide what is kept.
 export function directiveExtensions(lookup: DirectiveLookup, escaped: Escape, settings: Settings): Extension[] {
   const label = (parser: { parseInline: (tokens: Token[]) => string }, tokens: Token[] | undefined) => plainLabel(parser.parseInline(tokens || []));

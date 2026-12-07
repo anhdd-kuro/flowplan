@@ -78,7 +78,7 @@ import {
 } from "@/modules/app-shell/frame-tabs";
 import { browserGo, browserPlaceAt, LIST_SIZE, refreshSteps, setStepSource, stepOf, type Steps } from "@/modules/app-shell/history-nav";
 import { OPEN_PLACE_EVENT, type OpenRequest } from "@/modules/app-shell/open-place";
-import { inAppPageHash, parsePageLocation } from "@/modules/documents/page-location";
+import { inAppPageHash, parsePageLocation } from "@/modules/document-model/page-location";
 import { eventKey, isMacPlatform } from "@/modules/app-shell/keymap";
 import { desktopApp } from "@/modules/mobile/native-app";
 import { parseSplitDirection, SPLIT_DIRECTION_KEY, STACK_MEDIA, type SplitDirection } from "@/modules/app-shell/split-layout";

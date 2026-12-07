@@ -218,7 +218,7 @@ async function recordOne(browser: Browser, demo: Demo, o: RecordOptions) {
     page.on("pageerror", (e) => errors.push(e.message.split("\n")[0]));
     if (demo.clockRuns) await page.clock.install({ time: FIXED_TIME });
     else await page.clock.setFixedTime(FIXED_TIME);
-    const { htmlState } = await import("../../modules/documents/document-server");
+    const { htmlState } = await import("../../modules/document-model/document-server");
     const ctx: DemoContext = {
       lang: o.lang,
       theme: o.theme,

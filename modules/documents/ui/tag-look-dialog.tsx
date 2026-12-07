@@ -11,7 +11,7 @@ import { Modal } from "@/modules/ui/ui/ui";
 import { IconChoice } from "@/modules/ui/ui/icon-choice";
 import { TagChip } from "./page-properties";
 import { colorLabel } from "@/modules/databases/ui/color-label";
-import { PAGE_TAG_COLORS, type PageTag, type PageTagColor } from "@/modules/documents/page-properties";
+import { PAGE_TAG_COLORS, type PageTag, type PageTagColor } from "@/modules/document-model/page-properties";
 
 export type TagLookPatch = { color?: PageTagColor; icon?: string };
 

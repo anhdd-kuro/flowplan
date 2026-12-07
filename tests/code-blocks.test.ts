@@ -19,19 +19,19 @@ import {
   languageLabel,
   searchLanguages,
   SHIKI_LANGUAGE_IDS,
-} from "../modules/documents/code-languages";
+} from "../modules/document-model/code-languages";
 import { detectLanguage } from "../modules/documents/code-detect";
 import { markdownToHtml } from "../modules/import-export/markdown-import";
 import { htmlToMarkdown } from "../modules/import-export/markdown";
 import { EditorState } from "@tiptap/pm/state";
-import { documentSchema } from "../modules/documents/document-schema";
+import { documentSchema } from "../modules/document-model/document-schema";
 import { codeHighlightKey, codeHighlightPlugin } from "../modules/documents/code-highlight-plugin";
 import {
   htmlState,
   stateHtml,
   markdownHtml,
   escaped,
-} from "../modules/documents/document-server";
+} from "../modules/document-model/document-server";
 import type { Identity } from "../modules/shared/types";
 const source =
   'const message = "<script>alert(1)</script>";\n  // /path @member\nconsole.log(message);\n';

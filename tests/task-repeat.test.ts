@@ -5,12 +5,12 @@ import assert from "node:assert/strict";
 import { EditorState } from "@tiptap/pm/state";
 import { history, undo } from "@tiptap/pm/history";
 import type { Node } from "@tiptap/pm/model";
-import { documentSchema } from "../modules/documents/document-schema";
-import { firstTaskDue, formatTaskRepeat, nextRepeatDay, nextTaskDue, parseTaskRepeat, taskRepeatText, taskRepeatValue, type TaskRepeat } from "../modules/tasks/task-repeat";
+import { documentSchema } from "../modules/document-model/document-schema";
+import { firstTaskDue, formatTaskRepeat, nextRepeatDay, nextTaskDue, parseTaskRepeat, taskRepeatText, taskRepeatValue, type TaskRepeat } from "../modules/document-model/task-repeat";
 import { findRepeatPhrase, repeatPhrase, withoutPhrase } from "../modules/tasks/task-repeat-parse";
 import { nextOccurrence } from "../modules/calendar/recurrence";
-import { repeatTicked, taskRepeatPlugin } from "../modules/tasks/task-repeat-plugin";
-import { nextRepeatTask } from "../modules/tasks/task-repeat-node";
+import { repeatTicked, taskRepeatPlugin } from "../modules/document-model/task-repeat-plugin";
+import { nextRepeatTask } from "../modules/document-model/task-repeat-node";
 import { markdownToHtml } from "../modules/import-export/markdown-import";
 import { htmlToMarkdown } from "../modules/import-export/markdown";
 

@@ -36,8 +36,8 @@ import { readableDatabase, readOnlyFieldIds } from "@/modules/record-access/fiel
 import { validateCellPatch } from "@/modules/databases/database-operations";
 import { markdownToHtml } from "@/modules/import-export/markdown-import";
 import { aiAnswerHref } from "./insert";
-import { cleanHtml, htmlState, htmlJson } from "@/modules/documents/document-server";
-import { documentSchema } from "@/modules/documents/document-schema";
+import { cleanHtml, htmlState, htmlJson } from "@/modules/document-model/document-server";
+import { documentSchema } from "@/modules/document-model/document-schema";
 import type { Field, Identity, Page, Space } from "@/modules/shared/types";
 import { AI_BLOCKED_MESSAGE, aiFilter, aiMayRead } from "./access";
 import { aiJson } from "./json";

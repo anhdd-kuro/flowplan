@@ -25,7 +25,7 @@ import { Modal, PageIcon, api } from "@/modules/ui/ui/ui";
 import { Select } from "@/modules/ui/ui/select";
 import { ContextMenu, type ContextMenuItem } from "@/modules/ui/ui/context-menu";
 import { currentStreak, localDay } from "@/modules/journal/ui/journal-view";
-import { localToday } from "@/modules/tasks/task-due";
+import { localToday } from "@/modules/document-model/task-due";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { chartGroupField, chartNumberField } from "@/modules/databases/database-chart";
 import { tileTypes, tileSizes, type Tile, type TileSize, type TileType } from "@/modules/home/dashboard-schema";

@@ -38,11 +38,11 @@
 // All text is escaped; links keep http, https and mailto only. Documents
 // are read one at a time (ADoc.load); a workspace with more pages than one
 // import may bring is only counted (#82).
-import { tagColorFrom } from "@/modules/documents/page-properties";
+import { tagColorFrom } from "@/modules/document-model/page-properties";
 import { annotatedToInline, escapeInline } from "@/modules/databases/inline-markdown";
 import { randomUUID } from "node:crypto";
 import { ct } from "@/modules/i18n/content-locale";
-import { calloutIcon } from "@/modules/documents/callout-types";
+import { calloutIcon } from "@/modules/document-model/callout-types";
 import { codeBlockHtml, esc, fileRef, mimeOf, pageRef, withBlockId } from "./html";
 import { AText, propertyValue, type ABlock, type ADoc, type AFilter, type AWorkspace, type DeltaOp } from "./affine-read";
 import { affineBoard, edgelessExtras, noteDisplay } from "./affine-board";
@@ -88,7 +88,7 @@ export function safeHref(url: unknown, docLink?: (docId: string) => string | nul
 
 // AFFiNE colour variables of texts ("var(--affine-text-highlight-
 // foreground-red)") and highlights ("var(--affine-text-highlight-red)") in
-// Flowplan's palettes (modules/documents/text-marks.ts).
+// Flowplan's palettes (modules/document-model/text-marks.ts).
 const TEXT_COLORS: Record<string, string> = {
   grey: "#8b8a92", gray: "#8b8a92", brown: "#b5703c", orange: "#ec6c0e", yellow: "#d9a400", green: "#2f9e44",
   teal: "#2f9e44", blue: "#1c7ed6", purple: "#8f4ad9", magenta: "#d6336c", pink: "#d6336c", red: "#e03131",
@@ -314,7 +314,7 @@ function renderBlock(block: ABlock, ctx: Ctx, depth: number): string {
       const src = ctx.blob(p.sourceId, undefined, "image");
       const caption = typeof p.caption === "string" ? p.caption.slice(0, 500) : "";
       if (!src) return caption ? `<p>${esc(caption)}</p>` : "";
-      // The caption becomes the image's caption (modules/documents/block-captions.ts).
+      // The caption becomes the image's caption (modules/document-model/block-captions.ts).
       return caption ? `<figure class="block-figure"><img src="${src}"><figcaption>${esc(caption)}</figcaption></figure>` : `<img src="${src}">`;
     }
     case "affine:attachment": {

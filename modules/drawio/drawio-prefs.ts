@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { DRAWIO_THEMES, DRAWIO_UIS, resolveDrawioConfig, type DrawioConfig, type DrawioTheme, type DrawioUi } from "./drawio";
+import { DRAWIO_THEMES, DRAWIO_UIS, resolveDrawioConfig, type DrawioConfig, type DrawioTheme, type DrawioUi } from "../document-model/drawio";
 
 // The draw.io editor in the browser (#110): which draw.io the instance uses
 // (from the start data, modules/app-shell/ui/workspace-app.tsx) and how this person

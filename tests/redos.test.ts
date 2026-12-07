@@ -2,7 +2,7 @@
 // time and still find what they found before.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { previewKind } from "../modules/documents/code-block-options";
+import { previewKind } from "../modules/document-model/code-block-options";
 import { markdownToRawHtml } from "../modules/import-export/markdown-html";
 import { chatTextToHtml } from "../modules/documents/chat-paste";
 

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { htmlState, escaped } from "../modules/documents/document-server";
+import { htmlState, escaped } from "../modules/document-model/document-server";
 import { queryRows } from "../modules/databases/database";
 import {
   THIS_RECORD,

@@ -322,7 +322,7 @@ wie es sich auf Vorder- und Rückseite verteilt:
 | Risiko | eine Linie, die nur Gestaltung ist, teilt ungewollt | Überschriften in der Antwort selbst brechen das Schema |
 
 Eine dritte Variante, **Aufklapper** (`<details>`: Zusammenfassung =
-Vorderseite, Inhalt = Rückseite, `modules/documents/document-schema.ts:164`), ist im
+Vorderseite, Inhalt = Rückseite, `modules/document-model/document-schema.ts:164`), ist im
 Editor schön, aber nur für *eine* Karte je Eintrag und schwer, wenn die
 Antwort selbst Aufklapper hat. Sie wird als `{document: "summary"}` /
 `{document: "content"}` angeboten, nicht als Standard.
@@ -680,7 +680,7 @@ Lernschritte innerhalb der Sitzung selbst nach (gleiche Funktionen).
 Gemeinsam: die Darstellung nutzt `modules/documents/ui/read-only-document.tsx`
 (Formeln über `renderMathInto`, Code über `enhanceCodeBlock`, Mermaid,
 draw.io, Bilder), die Eingabe immer serverseitig bereinigtes HTML
-(`cleanHtml`, `modules/documents/document-server.ts`). Textfelder mit Inline-Markdown
+(`cleanHtml`, `modules/document-model/document-server.ts`). Textfelder mit Inline-Markdown
 (`modules/databases/inline-markdown.ts`) werden wie in der Tabelle dargestellt. Nichts
 wird als rohes HTML aus Zellen gerendert.
 
@@ -702,7 +702,7 @@ wird als rohes HTML aus Zellen gerendert.
   mit mehreren Lücken.
 - **Erfassung im Dokument:** neue Markierung **„Lücke“** – eine Tiptap-Mark
   `cloze` mit Attribut `n` (gespeichert als `<span data-cloze="1">`), im Stil
-  der vorhandenen Spoiler-Mark (`modules/documents/document-schema.ts:627`), Kurzbefehl
+  der vorhandenen Spoiler-Mark (`modules/document-model/document-schema.ts:627`), Kurzbefehl
   `⌘⇧C`/`Strg+Umschalt+C`, im Textmenü „Als Lücke“ mit „neue Nummer“ /
   „gleiche Nummer wie vorige“. Außerhalb des Lernens wird sie wie ein Spoiler
   angezeigt (verdeckt bis Klick), in Export/Markdown als `{{cN::…}}`.
@@ -760,7 +760,7 @@ wird als rohes HTML aus Zellen gerendert.
 **Wiederverwendung:** `modules/documents/ui/image-annotator.tsx` kann Rechtecke und
 Ellipsen auf einem Bild zeichnen und speichert Formen in Bildpixeln
 (`Shape`, Zeile 28); das Bild im Dokument behält `data-original` und
-`data-annotations` (`modules/documents/document-schema.ts:51–66`). Das passt fast genau.
+`data-annotations` (`modules/document-model/document-schema.ts:51–66`). Das passt fast genau.
 
 - **Erfassung:** im Eintragsdokument ein Bild → Bildwerkzeuge →
   **„Bildverdeckung bearbeiten“**. Öffnet den Annotator in einem Modus
@@ -1741,7 +1741,7 @@ weil sie erst mit Zuordnung sichtbar wird.
   `cloze`-Eintrag ohne Lücken gibt keine Karte. Stehen die Lücken auf der
   Rückseite (Dokument), kommt die Vorderseite als `context` darüber, sonst
   die Rückseite als `note` nach dem Aufdecken.
-- §5.2 entschieden: **eigene Mark** `cloze` (`modules/study/cloze-mark.ts`,
+- §5.2 entschieden: **eigene Mark** `cloze` (`modules/document-model/cloze-mark.ts`,
   `<span data-cloze="N" data-cloze-hint>`), außerhalb des Lernens wie ein
   Spoiler verdeckt (`revealSpoiler` öffnet beide), im Editor getönt mit
   Nummer. Kurzbefehl **⌘⌥G / Strg+Alt+G** (mit Umschalt: gleiche Nummer wie
@@ -2171,7 +2171,7 @@ Navigationsgruppe „Lernkarten“ (Datenbanken hätte 9 Seiten gehabt).
 
 ## 21. Entscheidungen beim Bau von Phase 6
 
-**Speicherung (`modules/study/study-occlusion.ts`, rein, client-tauglich)**
+**Speicherung (`modules/document-model/study-occlusion.ts`, rein, client-tauglich)**
 
 - `data-occlusion` am Bild wie in §5.5, erweitert um `shape: "polygon"`
   mit `points: [[x, y], …]` (0–1); `x, y, w, h` ist bei Polygonen der
@@ -2363,7 +2363,7 @@ Navigationsgruppe „Lernkarten“ (Datenbanken hätte 9 Seiten gehabt).
   löschen“ neben „Durchblättern/Üben“, solange etwas gespeichert ist.
 - „In Flowplan lernen“: serverseitig `activeUser()` + `pageRole` – nur für
   angemeldete Mitglieder mit Leserecht, Link
-  `/#page=<id>&view=<viewId>&study=1` (#340, `modules/documents/page-location.ts`:
+  `/#page=<id>&view=<viewId>&study=1` (#340, `modules/document-model/page-location.ts`:
   `view` nur ohne `row`, `study` nur mit `view`). `DatabaseView` wählt die
   Ansicht, `DatabaseStudy` startet die Sitzung, sobald der Stapel geladen
   ist und Karten hat; danach steht nur noch `#page=<id>` in der Adresse

@@ -16,7 +16,7 @@ const { createWorkspace } = await import("../modules/workspaces/seed");
 const { command, bootstrap, pageData, database } = await import("../modules/platform/api");
 const { searchWorkspace } = await import("../modules/search/search-index");
 const { listPageTemplates } = await import("../modules/templates/page-templates");
-const { contextOf, inScope, parseSearchTokens } = await import("../modules/documents/page-properties");
+const { contextOf, inScope, parseSearchTokens } = await import("../modules/document-model/page-properties");
 const { choiceFor, defaultChoice, metaKey, planFrom } = await import("../modules/documents/meta-scope");
 const { commandActionNames } = await import("../modules/platform/openapi");
 

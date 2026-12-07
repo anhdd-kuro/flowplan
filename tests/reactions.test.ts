@@ -9,8 +9,8 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-reactions-"
 const { run, id, one } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { command, bootstrap, pageData } = await import("../modules/platform/api");
-const { htmlState, stateHtml } = await import("../modules/documents/document-server");
-const { parseReactions, toggleReaction } = await import("../modules/documents/block-reactions");
+const { htmlState, stateHtml } = await import("../modules/document-model/document-server");
+const { parseReactions, toggleReaction } = await import("../modules/document-model/block-reactions");
 
 const person = async (name: string) => {
   const uid = id();

@@ -41,7 +41,7 @@ import { trashRow } from "@/modules/databases/row-trash";
 import { maintainRowOrders } from "@/modules/databases/row-order-server";
 import { cellsFromFilters } from "@/modules/databases/filter-cells";
 import { validFilterCells } from "@/modules/databases/database-operations";
-import { escaped } from "@/modules/documents/document-server";
+import { escaped } from "@/modules/document-model/document-server";
 import { replaceRowDocument } from "@/modules/databases/row-documents";
 import { openSecret, sealSecret } from "@/modules/platform/secret-box";
 import { privateAddress, safeSend } from "@/modules/platform/safe-fetch";

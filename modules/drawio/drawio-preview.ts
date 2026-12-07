@@ -1,8 +1,8 @@
-// The picture of a draw.io block (modules/drawio/drawio-node.ts) in the editor and in
+// The picture of a draw.io block (modules/document-model/drawio-node.ts) in the editor and in
 // read-only views: the stored SVG as an <img> – nothing in it runs or loads,
 // and draw.io itself is never asked. Like Mermaid diagrams it sits on a
 // light card in dark mode too (app/globals.css .drawio-block).
-import { drawioImageUrl } from "./drawio";
+import { drawioImageUrl } from "../document-model/drawio";
 import { tr } from "@/modules/i18n/locale-tag";
 
 export const drawioLabel = () => tr("draw.io-Diagramm", "draw.io diagram");

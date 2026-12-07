@@ -18,7 +18,7 @@ import { ImageViewer } from "@/modules/ui/ui/image-viewer";
 import { openPdf, PdfThumbnail } from "@/modules/pdf/ui/pdf-viewer";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
-import { pageLocationHash } from "@/modules/documents/page-location";
+import { pageLocationHash } from "@/modules/document-model/page-location";
 import {
   commentAttachments,
   safeCommentLink,

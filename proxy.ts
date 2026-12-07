@@ -29,7 +29,7 @@ const players = [
   "https://codepen.io",
 ];
 
-// editorFrames: frames only the app's editor opens (draw.io, modules/drawio/drawio.ts),
+// editorFrames: frames only the app's editor opens (draw.io, modules/document-model/drawio.ts),
 // not shared pages or publications.
 export function contentSecurityPolicy(nonce: string | null, dev: boolean, pluginOrigins: string[] = [], https = true, editorFrames: string[] = []) {
   const scripts = nonce
@@ -59,7 +59,7 @@ export function contentSecurityPolicy(nonce: string | null, dev: boolean, plugin
 }
 
 // The app itself (/, where the editor runs) may frame draw.io (DRAWIO_URL,
-// modules/drawio/drawio.ts); no other page needs it. The draw.io Flowplan ships is on
+// modules/document-model/drawio.ts); no other page needs it. The draw.io Flowplan ships is on
 // this origin, which 'self' allows already (#454).
 export function editorFrameOrigins(path: string): string[] {
   if (path !== "/") return [];

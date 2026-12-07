@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-const { documentExtensions } = await import("../modules/documents/document-schema");
+const { documentExtensions } = await import("../modules/document-model/document-schema");
 const { generateHTML, generateJSON } = await import("@tiptap/html/server");
 
 const ID = "b1c2d3e4f5";

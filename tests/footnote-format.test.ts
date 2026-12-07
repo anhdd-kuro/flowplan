@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Window } from "happy-dom";
-import { noteFromHtml, noteHtml, notePlain, noteSpans, renderNote, safeHref } from "../modules/documents/footnote-format";
+import { noteFromHtml, noteHtml, notePlain, noteSpans, renderNote, safeHref } from "../modules/document-model/footnote-format";
 
 // Design review: footnotes take **bold**, *italic*, `code` and links. The
 // text is never read as HTML; renderers build markup from the spans.

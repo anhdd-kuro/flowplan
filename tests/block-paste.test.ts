@@ -21,7 +21,7 @@ after(async () => {
   await win.happyDOM.close();
 });
 
-const { documentSchema } = await import("../modules/documents/document-schema");
+const { documentSchema } = await import("../modules/document-model/document-schema");
 const { blockPaste } = await import("../modules/documents/block-paste");
 const schema = documentSchema();
 const parse = (html: string) => {

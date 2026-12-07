@@ -4,7 +4,7 @@
 // empty); formatting goes, a cell that is entirely one link keeps it.
 import type { Node as PMNode } from "@tiptap/pm/model";
 import { TableMap } from "@tiptap/pm/tables";
-import { captionText } from "./block-captions";
+import { captionText } from "../document-model/block-captions";
 import type { TableCell } from "@/modules/databases/table-database";
 import { escapeInline, safeHref, serializeInline, type InlineRun } from "@/modules/databases/inline-markdown";
 

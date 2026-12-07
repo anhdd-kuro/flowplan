@@ -57,7 +57,7 @@ test("texts on an occlusion picture; on a phone two fingers zoom it, one finger 
     texts: [{ id: "0d000000-0000-4000-8000-000000000001", x: 0.66, y: 0.62, text: "Meer", size: 0.08 }],
   };
   const attr = JSON.stringify(masks).replace(/&/g, "&amp;").replace(/"/g, "&quot;");
-  const { htmlState } = await import("../../modules/documents/document-server");
+  const { htmlState } = await import("../../modules/document-model/document-server");
   const { generation } = await (await page.request.get(`/api/pages/${pageId}/rows/${row.id}`)).json();
   await command({ action: "row.document.sync", pageId, rowId: row.id, generation, update: Buffer.from(htmlState(`<img src="${url}" alt="Karte" data-occlusion="${attr}">`)).toString("base64") });
 

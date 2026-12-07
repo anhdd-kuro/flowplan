@@ -156,7 +156,7 @@ test("record code appears highlighted in feeds and public pages and remains edit
   });
   const readRow = async () =>
     (await page.request.get(`/api/pages/${f.host.id}/rows/${row.id}`)).json();
-  const { htmlState } = await import("../../modules/documents/document-server");
+  const { htmlState } = await import("../../modules/document-model/document-server");
   await f.command({
     action: "row.document.sync",
     pageId: f.host.id,

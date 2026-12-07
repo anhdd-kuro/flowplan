@@ -16,7 +16,7 @@ test("the graph shows linked pages; unlinked mentions become links", async ({ pa
     (await command({ action: "page.create", workspaceId: boot.workspace.id, spaceId: boot.spaces[0].id, title, kind: "document" })).id;
   const target = await create(`Zielseite ${stamp}`);
   const source = await create(`Quelle ${stamp}`);
-  const { htmlState } = await import("../../modules/documents/document-server");
+  const { htmlState } = await import("../../modules/document-model/document-server");
   const generation = (await (await page.request.get(`/api/pages/${source}`)).json()).generation;
   await command({
     action: "document.sync",

@@ -7,7 +7,7 @@
 import { field, view } from "@/modules/databases/database-schema";
 import { surveyTypes } from "@/modules/forms/survey";
 import { LANGUAGES, textLocale } from "@/modules/i18n/i18n";
-import { CALLOUT_TYPES } from "@/modules/documents/document-schema";
+import { CALLOUT_TYPES } from "@/modules/document-model/document-schema";
 import { templateKeys } from "@/modules/templates/template-catalog";
 import { templateCategoryIds } from "@/modules/templates/template-categories";
 import type { FieldType, View } from "@/modules/shared/types";

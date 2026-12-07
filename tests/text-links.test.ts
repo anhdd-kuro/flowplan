@@ -11,7 +11,7 @@ const { command, bootstrap } = await import("../modules/platform/api");
 const { textBacklinks } = await import("../modules/documents/text-backlinks");
 const { drainTextLinks, linkTargets, markAllTextLinks } = await import("../modules/documents/text-links");
 const { runDataSteps, TEXT_LINKS_STEP } = await import("../modules/platform/data-steps");
-const { pageLocationHash } = await import("../modules/documents/page-location");
+const { pageLocationHash } = await import("../modules/document-model/page-location");
 
 // The backlinks from the links table (#383) are the ones the scan over all
 // HTML found: compared for every page and record of a workspace with links

@@ -88,7 +88,7 @@ export const EDITOR_SHORTCUTS: { combo: string; id: string }[] = [
   { combo: "Mod+Shift+E", id: "center" },
   { combo: "Mod+Shift+H", id: "highlight" },
   { combo: "Mod+Alt+H", id: "spoiler" },
-  // A flashcard's gap (modules/study/cloze-mark.ts): a new number, with Shift the
+  // A flashcard's gap (modules/document-model/cloze-mark.ts): a new number, with Shift the
   // number before.
   { combo: "Mod+Alt+G", id: "cloze" },
   { combo: "Mod+Alt+Shift+G", id: "cloze" },

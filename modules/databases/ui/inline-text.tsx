@@ -5,7 +5,7 @@
 // false): a link there would be a control inside a control.
 import { Fragment, type ReactNode } from "react";
 import { hasInlineMarkup, parseInline } from "@/modules/databases/inline-markdown";
-import { isTextColorId } from "@/modules/documents/text-colors";
+import { isTextColorId } from "@/modules/document-model/text-colors";
 
 function lines(text: string, key: string, oneLine: boolean): ReactNode {
   if (!text.includes("\n")) return text;

@@ -27,7 +27,7 @@ import {
   type PagePropertyDef,
   type PortableMeta,
   type TemplatePropertyField,
-} from "@/modules/documents/page-properties";
+} from "@/modules/document-model/page-properties";
 import { isTagField } from "@/modules/shared/tag-field";
 import {
   foldName,
@@ -37,7 +37,7 @@ import { z } from "zod";
 import { all, one, run, id, nowText, sql } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
 import { isGuest, requireMember, requirePage, spaceRole } from "@/modules/workspaces/permissions";
-import { cleanHtml, htmlState } from "@/modules/documents/document-server";
+import { cleanHtml, htmlState } from "@/modules/document-model/document-server";
 import { field, view } from "@/modules/databases/database-schema";
 import { databaseSnapshot } from "@/modules/databases/database-operations";
 import { readableTemplateCells, replaceRowDocument } from "@/modules/databases/row-documents";

@@ -12,7 +12,7 @@ import {
   parseLineRanges,
   startLine,
   type CodeBlockOptions,
-} from "@/modules/documents/code-block-options";
+} from "@/modules/document-model/code-block-options";
 
 // The options of a code block (#93, #94): line numbers with their start,
 // highlighted lines and the collapsed height. A small dialog below the

@@ -17,7 +17,7 @@ const { createWorkspace } = await import("../modules/workspaces/seed");
 const { bootstrap } = await import("../modules/platform/api");
 const { createApiToken } = await import("../modules/auth/api-tokens");
 const { POST } = await import("../app/api/clipper/[action]/handler");
-const { htmlJson, jsonHtml } = await import("../modules/documents/document-server");
+const { htmlJson, jsonHtml } = await import("../modules/document-model/document-server");
 
 const uid = id();
 await run("INSERT INTO users(id,subject,name,email) VALUES(?,?,?,?)", uid, uid, "Odile", "odile@example.test");

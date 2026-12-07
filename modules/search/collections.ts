@@ -42,11 +42,11 @@ import {
   type ItemType,
   type QueryNode,
 } from "./collection-query";
-import { isComputedProperty, matchesPropertyFilter, propertyFilter, type PagePropertyDef, type PagePropertyType } from "@/modules/documents/page-properties";
+import { isComputedProperty, matchesPropertyFilter, propertyFilter, type PagePropertyDef, type PagePropertyType } from "@/modules/document-model/page-properties";
 import { isTagField } from "@/modules/shared/tag-field";
 import { foldName } from "@/modules/shared/fold-name";
 import { workspaceProperties, workspaceTags } from "@/modules/documents/page-properties-server";
-import { inScope } from "@/modules/documents/page-properties";
+import { inScope } from "@/modules/document-model/page-properties";
 import type { Field, Identity, Page, Space } from "@/modules/shared/types";
 import { everyAsync, filterAsync, forEachAsync, mapAsync, someAsync } from "@/modules/shared/each-async";
 

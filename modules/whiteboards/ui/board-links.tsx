@@ -14,7 +14,7 @@ import { useEffect, useRef, useState } from "react";
 import { PlayerDialog } from "./player-dialog";
 import { findBoardLink, hostPreview, remotePictures, type FoundLink } from "./link-card";
 import { boardEmbed, embedForUrl, linkPreviewSchema, webUrl, type PlayerEmbed } from "@/modules/whiteboards/whiteboard-embeds";
-import { embedFromUrl } from "@/modules/documents/embed-providers";
+import { embedFromUrl } from "@/modules/document-model/embed-providers";
 import { keptLinks, soleUrl, tablePageLinks, type LinkPreview } from "@/modules/whiteboards/whiteboard-tables";
 import type { WhiteboardItem } from "@/modules/whiteboards/whiteboard-model";
 import type { BoardApi } from "./board-extras";

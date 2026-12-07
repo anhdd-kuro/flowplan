@@ -14,15 +14,15 @@ process.env.APP_URL = "https://flowplan.example.test";
 const { one, run, id } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { command, bootstrap } = await import("../modules/platform/api");
-const { cleanHtml, htmlJson, jsonHtml, htmlState } = await import("../modules/documents/document-server");
-const { BLOCK_ID_TYPES } = await import("../modules/documents/block-ids");
+const { cleanHtml, htmlJson, jsonHtml, htmlState } = await import("../modules/document-model/document-server");
+const { BLOCK_ID_TYPES } = await import("../modules/document-model/block-ids");
 const { htmlToMarkdown } = await import("../modules/import-export/markdown");
 const { documentXhtml } = await import("../modules/import-export/export-xhtml");
 const { textBacklinks } = await import("../modules/documents/text-backlinks");
 const { publishedHtml } = await import("../modules/publishing/publication");
 const { pageEmbed, embedSection, documentOutline } = await import("../modules/documents/page-embed-server");
 const { expandPageEmbeds } = await import("../modules/documents/page-embed-export");
-const { parseEmbedSyntax, embedSyntax, findEmbedPage, embedPageId, EMBED_MAX_BLOCKS } = await import("../modules/documents/page-embed");
+const { parseEmbedSyntax, embedSyntax, findEmbedPage, embedPageId, EMBED_MAX_BLOCKS } = await import("../modules/document-model/page-embed");
 
 async function account(name: string) {
   const uid = id();

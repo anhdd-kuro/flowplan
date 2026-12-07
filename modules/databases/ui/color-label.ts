@@ -1,6 +1,6 @@
 // The name of a tag or option colour (Settings → Tags, database options).
 // Its own module, so a database does not load the tags settings for it.
-import type { PageTagColor } from "@/modules/documents/page-properties";
+import type { PageTagColor } from "@/modules/document-model/page-properties";
 
 export function colorLabel(color: PageTagColor, t: (de: string, en: string) => string) {
   const labels: Record<PageTagColor, string> = {

@@ -10,7 +10,7 @@
 // again. The person's choice is stored per page in their account
 // (modules/documents/page-view-prefs.ts, command page.collapseProperties); without one the
 // bar starts collapsed when the page shows more than four properties
-// (modules/documents/page-properties.ts isBarCollapsed), decided when the page opens so it
+// (modules/document-model/page-properties.ts isBarCollapsed), decided when the page opens so it
 // never folds away while one is filling it in.
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type FocusEvent, type KeyboardEvent, type ReactNode } from "react";
 import * as Dropdown from "@radix-ui/react-dropdown-menu";
@@ -62,13 +62,13 @@ import {
   type PageTag,
   type PageTagColor,
   type WorkspaceTaxonomy,
-} from "@/modules/documents/page-properties";
+} from "@/modules/document-model/page-properties";
 import {
   foldName,
 } from "@/modules/shared/fold-name";
 import type { Field, Page, User } from "@/modules/shared/types";
 import { docsLanguage } from "@/modules/i18n/i18n";
-import { pageLocationHash } from "@/modules/documents/page-location";
+import { pageLocationHash } from "@/modules/document-model/page-location";
 import { useLinkedDatabasesOf } from "@/modules/databases/ui/linked-database-registry";
 
 type Act = (b: Record<string, unknown>) => Promise<unknown>;

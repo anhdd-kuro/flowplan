@@ -11,8 +11,8 @@ import * as Y from "yjs";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-tabs-block-"));
 process.env.APP_URL = "https://flowplan.example.test";
 const { EditorState, TextSelection } = await import("@tiptap/pm/state");
-const { documentSchema } = await import("../modules/documents/document-schema");
-const { cleanHtml, htmlJson, jsonHtml, htmlState, stateHtml } = await import("../modules/documents/document-server");
+const { documentSchema } = await import("../modules/document-model/document-schema");
+const { cleanHtml, htmlJson, jsonHtml, htmlState, stateHtml } = await import("../modules/document-model/document-server");
 const { htmlToMarkdown, markdownSource } = await import("../modules/import-export/markdown");
 const { markdownToHtml } = await import("../modules/import-export/markdown-import");
 const { documentText } = await import("../modules/search/search-index");
@@ -22,9 +22,9 @@ const { documentConfluence } = await import("../modules/import-export/export-con
 const { buildDocx } = await import("../modules/import-export/export-docx");
 const { readExportZip } = await import("./helpers/read-export-zip");
 const { splitTabs, tabsMarkdown } = await import("../modules/documents/tabs-markdown");
-const { addTab, blocksToTabs, deleteTab, moveTab, newTabs, renameTab, tabsOf, tabsToBlocks } = await import("../modules/documents/tabs-commands");
-const { activeTab, tabsBlocksPlugin, tabsKey } = await import("../modules/documents/tabs-view");
-const { readActiveTabs, writeActiveTabs, TABS_STORAGE_KEY } = await import("../modules/documents/tabs-memory");
+const { addTab, blocksToTabs, deleteTab, moveTab, newTabs, renameTab, tabsOf, tabsToBlocks } = await import("../modules/document-model/tabs-commands");
+const { activeTab, tabsBlocksPlugin, tabsKey } = await import("../modules/document-model/tabs-view");
+const { readActiveTabs, writeActiveTabs, TABS_STORAGE_KEY } = await import("../modules/document-model/tabs-memory");
 const { documentBlocks } = await import("../modules/documents/document-blocks");
 
 const schema = documentSchema();

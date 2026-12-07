@@ -17,7 +17,7 @@ const { command, bootstrap } = await import("../modules/platform/api");
 const { notebookSheets, notebookArchive, importNotebook } = await import("../modules/notebooks/notebook");
 const { cleanTapes, tapeMasks, MAX_TAPES } = await import("../modules/notebooks/notebook-organize-model");
 const { occlusionRecord } = await import("../modules/study/study-tape-cards");
-const { parseOcclusion } = await import("../modules/study/study-occlusion");
+const { parseOcclusion } = await import("../modules/document-model/study-occlusion");
 const { studySettingsSchema } = await import("../modules/study/study-schema");
 
 async function account(name: string) {

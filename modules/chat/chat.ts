@@ -1177,7 +1177,7 @@ export async function messageToPage(user: Identity, input: unknown) {
   const { command } = await import("@/modules/platform/api");
   const created = (await command(user, { action: "page.create", workspaceId: channel.workspace_id, spaceId, ...(b.parentId ? { parentId: b.parentId } : {}), title, kind: "document" }, true)) as { id: string };
   const { markdownToHtml } = await import("@/modules/import-export/markdown-import");
-  const { htmlState } = await import("@/modules/documents/document-server");
+  const { htmlState } = await import("@/modules/document-model/document-server");
   const html = `${markdownToHtml(text)}${backLink(channel.id, message.id)}`;
   await run(
     "INSERT INTO documents(page_id,state,html) VALUES(?,?,?) ON CONFLICT(page_id) DO UPDATE SET state=excluded.state,html=excluded.html",

@@ -4,8 +4,8 @@
 // overlay that removes itself.
 import { reveal } from "@/modules/ui/motion";
 import { isFolded } from "@/modules/documents/heading-folds";
-import { parsePageLocation } from "@/modules/documents/page-location";
-import { findBlock } from "@/modules/documents/block-find";
+import { parsePageLocation } from "@/modules/document-model/page-location";
+import { findBlock } from "@/modules/document-model/block-find";
 import type { Node as PMNode } from "@tiptap/pm/model";
 
 /** Text blocks a jump can land on, innermost first wins. */
@@ -44,7 +44,7 @@ export function bySelector(selector: string): JumpFinder {
 }
 
 /**
- * A block by its id (block links, modules/documents/block-ids.ts): its element, or – for
+ * A block by its id (block links, modules/document-model/block-ids.ts): its element, or – for
  * blocks the editor draws itself (code, formulas, diagrams …) – the
  * editor's element for it.
  */

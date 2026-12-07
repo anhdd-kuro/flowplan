@@ -23,7 +23,7 @@ async function documentWith(page: Page, title: string, html: string) {
   const { command, boot } = await setup(page);
   const doc = await command({ action: "page.create", workspaceId: boot.workspace.id, spaceId: boot.spaces[0].id, kind: "document", title });
   const read = async () => (await page.request.get(`/api/pages/${doc.id}`)).json();
-  const { htmlState } = await import("../../modules/documents/document-server");
+  const { htmlState } = await import("../../modules/document-model/document-server");
   await command({ action: "document.sync", pageId: doc.id, generation: (await read()).generation, update: Buffer.from(htmlState(html)).toString("base64") });
   await page.goto(`/#page=${doc.id}`);
   const editor = page.getByLabel("Dokumentinhalt", { exact: true });

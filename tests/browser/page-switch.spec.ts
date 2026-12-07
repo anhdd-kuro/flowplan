@@ -17,7 +17,7 @@ async function setup(page: Page) {
   };
   await command({ action: "profile.onboarded" });
   const boot = await (await page.request.get("/api/bootstrap")).json();
-  const { htmlState } = await import("../../modules/documents/document-server");
+  const { htmlState } = await import("../../modules/document-model/document-server");
   const create = async (title: string, html: string) => {
     const { id } = await command({ action: "page.create", workspaceId: boot.workspace.id, spaceId: boot.spaces[0].id, kind: "document", title });
     const { generation } = await (await page.request.get(`/api/pages/${id}`)).json();

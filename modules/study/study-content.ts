@@ -10,13 +10,13 @@ import { cellText } from "@/modules/shared/cell-text";
 import { isFormattedText, toPlain } from "@/modules/databases/inline-markdown";
 import { clozeFilled, clozeNumbers } from "./study-cloze";
 import { typeOfOption, type CardType, type StudySettings } from "./study-schema";
-import { occludedImages, occlusionTargets, withoutOccludedImages, type OcclusionMask, type OcclusionMode, type OcclusionText } from "./study-occlusion";
+import { occludedImages, occlusionTargets, withoutOccludedImages, type OcclusionMask, type OcclusionMode, type OcclusionText } from "../document-model/study-occlusion";
 import type { Field } from "@/modules/shared/types";
 import { HANDWRITING_MARK } from "./study-handwriting";
 
 export type CardSide = { text: string; formatted?: boolean } | { html: string };
 export type DerivedKind = CardType;
-// An image occlusion card (modules/study/study-occlusion.ts): the picture with all its
+// An image occlusion card (modules/document-model/study-occlusion.ts): the picture with all its
 // masks, the ones asked (a mask or a group) and the card's place among the
 // record's ("Bereich 3 von 7").
 // `texts`: shown on the picture, never asked (Anki's text shapes).

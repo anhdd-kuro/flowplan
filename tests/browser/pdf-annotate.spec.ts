@@ -14,7 +14,7 @@ const origin = process.env.TEST_BASE_URL || "http://127.0.0.1:3000";
 const shots = process.env.INK_SCREENSHOTS || "";
 type Point = { x: number; y: number };
 
-// The document state for some HTML (modules/documents/document-server.ts), built in a
+// The document state for some HTML (modules/document-model/document-server.ts), built in a
 // child process: Playwright's own module loader cannot load sanitize-html.
 const htmlUpdate = (html: string) =>
   execFileSync(
@@ -24,7 +24,7 @@ const htmlUpdate = (html: string) =>
       "tsx",
       "--input-type=module",
       "-e",
-      `import { htmlState } from "./modules/documents/document-server.ts"; process.stdout.write(Buffer.from(htmlState(${JSON.stringify(html)})).toString("base64"));`,
+      `import { htmlState } from "./modules/document-model/document-server.ts"; process.stdout.write(Buffer.from(htmlState(${JSON.stringify(html)})).toString("base64"));`,
     ],
     { cwd: new URL("../..", import.meta.url).pathname, stdio: ["ignore", "pipe", "ignore"] },
   ).toString();

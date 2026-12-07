@@ -8,7 +8,7 @@ import { deriveCards } from "../modules/study/study-content";
 import { studySettingsSchema } from "../modules/study/study-schema";
 import { htmlToMarkdown } from "../modules/import-export/markdown";
 import { markdownToRawHtml } from "../modules/import-export/markdown-html";
-import { cleanHtml } from "../modules/documents/document-server";
+import { cleanHtml } from "../modules/document-model/document-server";
 import type { Field } from "../modules/shared/types";
 
 test("parseClozeText: answers, hints, several numbers", () => {

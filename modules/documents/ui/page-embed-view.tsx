@@ -31,7 +31,7 @@ import {
   type EmbedHeading,
   type PageEmbedAttrs,
   type PageEmbedResult,
-} from "@/modules/documents/page-embed";
+} from "@/modules/document-model/page-embed";
 import type { EmbedPage } from "./page-embed-node";
 
 type T = ReturnType<typeof useT>;

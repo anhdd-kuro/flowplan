@@ -283,7 +283,7 @@ export async function minutesHtml(m: MeetingRow, start: number | null, locale: L
   ].join("");
 }
 async function writeDocument(pageId: string, html: string) {
-  const { htmlState } = await import("@/modules/documents/document-server");
+  const { htmlState } = await import("@/modules/document-model/document-server");
   await run("INSERT INTO documents(page_id,state,html) VALUES(?,?,?) ON CONFLICT(page_id) DO UPDATE SET state=excluded.state,html=excluded.html", pageId, htmlState(html), html);
 }
 // A page in the meeting's space, by this person (their rights apply).

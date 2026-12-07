@@ -4,7 +4,7 @@
 import { randomUUID } from "node:crypto";
 import * as Y from "yjs";
 import { id, run } from "@/modules/platform/db";
-import { htmlState } from "@/modules/documents/document-server";
+import { htmlState } from "@/modules/document-model/document-server";
 import { createPage } from "@/modules/workspaces/seed";
 import { writeWhiteboard } from "@/modules/whiteboards/whiteboard";
 import { applyStarterTemplate } from "@/modules/templates/starter-templates";

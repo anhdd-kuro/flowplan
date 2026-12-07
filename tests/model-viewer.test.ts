@@ -385,7 +385,7 @@ test("fitting: the whole model in the view, also on a narrow phone screen", () =
 });
 
 test("a 3D file block survives cleaning and saving as a document", async () => {
-  const { cleanHtml, htmlState, stateHtml } = await import("../modules/documents/document-server");
+  const { cleanHtml, htmlState, stateHtml } = await import("../modules/document-model/document-server");
   const id = "0f5c6a1e-2b3c-4d5e-8f90-123456789abc";
   const block = `<div data-model="/api/files/${id}" data-title="Halter.step" class="model-block"><a href="/api/files/${id}">Halter.step</a></div>`;
   const clean = cleanHtml(`<p>Vorher</p>${block}<p>Nachher</p>`);

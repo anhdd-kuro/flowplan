@@ -14,7 +14,7 @@ import { cellText } from "@/modules/shared/cell-text";
 import { contentLocale } from "@/modules/i18n/content-locale";
 import { localizedMessage } from "@/modules/i18n/i18n-errors";
 import { notificationOn } from "./notification-kinds";
-import { notificationUrl } from "@/modules/documents/page-location";
+import { notificationUrl } from "@/modules/document-model/page-location";
 import { pageRole } from "@/modules/workspaces/permissions";
 import { hiddenRowIds } from "@/modules/record-access/row-access";
 import { LOCKED_NOTICE, lockedNotification } from "@/modules/page-locks/page-locks";

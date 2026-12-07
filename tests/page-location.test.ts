@@ -8,7 +8,7 @@ import {
   notificationUrl,
   loginReturnPath,
   inAppPageHash,
-} from "../modules/documents/page-location";
+} from "../modules/document-model/page-location";
 const pageId = "11111111-1111-4111-8111-111111111111",
   rowId = "22222222-2222-4222-8222-222222222222",
   threadId = "33333333-3333-4333-8333-333333333333";
@@ -186,7 +186,7 @@ test("a library's book or chapter opened in the editor (#329): edit only alone",
 });
 
 test("a form that asks for a sign-in is a way back after it, nothing else under /forms (#416)", async () => {
-  const { loginReturnPath, formReturnPath } = await import("../modules/documents/page-location");
+  const { loginReturnPath, formReturnPath } = await import("../modules/document-model/page-location");
   const token = "0f8fad5b-d9cb-469f-a165-70867728950e";
   assert.equal(formReturnPath(token), `/forms/${token}`);
   assert.equal(loginReturnPath(`/forms/${token}`), `/forms/${token}`);

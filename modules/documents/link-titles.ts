@@ -11,8 +11,8 @@ import { journalLocked } from "@/modules/page-locks/page-locks";
 import { rewriteDocument } from "./document-rewrite";
 import { assertRowAccess } from "@/modules/record-access/row-access";
 import type { Identity, Page } from "@/modules/shared/types";
-import { BLOCK_LINK_SEPARATOR } from "./block-ids";
-import { PAGE_CHIP, chipTitle } from "./page-chip";
+import { BLOCK_LINK_SEPARATOR } from "../document-model/block-ids";
+import { PAGE_CHIP, chipTitle } from "../document-model/page-chip";
 
 type Target = { pageId: string; rowId?: string };
 const address = /#page=([0-9a-f-]{36})(?:&row=([0-9a-f-]{36}))?$/i;

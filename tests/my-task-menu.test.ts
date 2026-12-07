@@ -10,13 +10,13 @@ import { join } from "node:path";
 import { Node as PMNode } from "@tiptap/pm/model";
 import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-task-menu-"));
-const { documentSchema } = await import("../modules/documents/document-schema");
+const { documentSchema } = await import("../modules/document-model/document-schema");
 const { removeTaskAt, restoreTask, taskItemPath } = await import("../modules/tasks/doc-task-remove");
 const { isMenuKey, menuSections, recordStatusChoices } = await import("../modules/tasks/my-task-menu");
 const { run, id, one } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { command, bootstrap } = await import("../modules/platform/api");
-const { htmlState } = await import("../modules/documents/document-server");
+const { htmlState } = await import("../modules/document-model/document-server");
 const { myTasks } = await import("../modules/tasks/doc-tasks");
 const { crossRecords } = await import("../modules/tasks/cross-records");
 

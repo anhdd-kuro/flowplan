@@ -11,7 +11,7 @@ import { ArrowsLeftRight, CalendarBlank, CalendarX } from "@phosphor-icons/react
 import { useT } from "@/modules/i18n/ui/i18n";
 import { ContextMenu } from "@/modules/ui/ui/context-menu";
 import { dropDue, moveTargets } from "@/modules/tasks/board-due";
-import { localToday } from "@/modules/tasks/task-due";
+import { localToday } from "@/modules/document-model/task-due";
 
 export type MoveItem = {
   // The data-task-key of its card or row: the focus finds the button again

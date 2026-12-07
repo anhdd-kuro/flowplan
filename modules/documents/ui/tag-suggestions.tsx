@@ -7,7 +7,7 @@ import { layerHost } from "@/modules/ui/ui/layer-host";
 import { TagSymbol } from "./tag-symbol";
 import { safeInsets } from "@/modules/ui/ui/safe-area";
 import { insertTagToken, rankTags, tagFragmentAt } from "@/modules/documents/tag-suggest";
-import type { PageTag } from "@/modules/documents/page-properties";
+import type { PageTag } from "@/modules/document-model/page-properties";
 
 // Finding tags by typing (#328): the tag filter of the quick search
 // (SearchTagFilter) and the suggestions after `#` in its input

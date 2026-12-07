@@ -2,7 +2,7 @@
 // exports (PDF print view, EPUB, Word, Markdown). Drawing blocks and
 // notebook sheets become SVG pictures (modules/notebooks/ink/svg.ts) with their typed and
 // recognised text; callers have checked that the page may be read.
-import { drawBlockHeight, drawBlockId, drawBlockPaper, DRAW_BLOCK_WIDTH } from "./draw-block-node";
+import { drawBlockHeight, drawBlockId, drawBlockPaper, DRAW_BLOCK_WIDTH } from "../document-model/draw-block-node";
 import { blockPaperLayout, effectivePaper, paperImageOf, paperLayout, paperSize, paperSvg } from "./notebook-paper";
 import { imageDataUrls, pageFileIds } from "./notebook-library";
 import { notebookPaper, notebookSheets } from "./notebook";
@@ -11,7 +11,7 @@ import { one } from "@/modules/platform/db";
 import { inkSvg } from "./ink/svg";
 import { inkFiles, inkText, type InkItem } from "./ink/model";
 import { ct } from "@/modules/i18n/content-locale";
-import { escaped } from "@/modules/documents/document-server";
+import { escaped } from "@/modules/document-model/document-server";
 import { publicFile } from "@/modules/publishing/publication";
 import type { Identity, Page } from "@/modules/shared/types";
 import { visibleRows } from "@/modules/record-access/row-access";

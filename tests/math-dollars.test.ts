@@ -102,7 +102,7 @@ after(async () => {
 
 async function editorWith(content: string) {
   const { Editor } = await import("@tiptap/core");
-  const { documentExtensions } = await import("../modules/documents/document-schema");
+  const { documentExtensions } = await import("../modules/document-model/document-schema");
   const { MathDollars, outsideDollarMath } = await import("../modules/math/math-input");
   const { default: Typography } = await import("@tiptap/extension-typography");
   const element = win.document.createElement("div");

@@ -2,8 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { EditorState } from "@tiptap/pm/state";
 import type { Node } from "@tiptap/pm/model";
-import { documentSchema } from "../modules/documents/document-schema";
-import { checkSubtasks } from "../modules/tasks/task-subtasks";
+import { documentSchema } from "../modules/document-model/document-schema";
+import { checkSubtasks } from "../modules/document-model/task-subtasks";
 
 const schema = documentSchema();
 const p = (text: string) => schema.nodes.paragraph.create(null, schema.text(text));

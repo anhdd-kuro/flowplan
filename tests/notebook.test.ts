@@ -27,7 +27,7 @@ const { notebookPdf, notebookPdfSheets } = await import("../modules/notebooks/in
 const { inkSvg } = await import("../modules/notebooks/ink/svg");
 const { duplicatePageTree } = await import("../modules/documents/page-tree");
 const { freshLinkedIds } = await import("../modules/documents/linked-paste");
-const { htmlState, cleanHtml } = await import("../modules/documents/document-server");
+const { htmlState, cleanHtml } = await import("../modules/document-model/document-server");
 const { exportMarkdown } = await import("../modules/import-export/markdown-export");
 const { exportPrintHtml } = await import("../modules/import-export/export-pdf");
 const { readExportZip } = await import("./helpers/read-export-zip");
@@ -314,7 +314,7 @@ test("drawing blocks: ink keyed by the block, searched while the block is in the
 });
 
 test("pasting a drawing block gives it a fresh id and its source", async () => {
-  const { documentSchema: schema } = await import("../modules/documents/document-schema");
+  const { documentSchema: schema } = await import("../modules/document-model/document-schema");
   const { Slice, Fragment } = await import("@tiptap/pm/model");
   const s = schema();
   const node = s.nodes.drawBlock.create({ id: "ink-old", page: "11111111-1111-1111-1111-111111111111", height: 400, paper: "grid" });

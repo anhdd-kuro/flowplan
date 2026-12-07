@@ -6,7 +6,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  MEETING_LANGUAGES,
   MEETING_LANGUAGE_NAMES,
   MEETING_TEXT,
   detectMeetingLanguage,
@@ -15,6 +14,7 @@ import {
   pickMeetingLanguage,
   type MeetingLanguage,
 } from "../modules/meetings/meeting-core";
+import { MEETING_LANGUAGES } from "../modules/shared/meeting-languages";
 
 // A few sentences of a meeting in each language, as a recogniser writes them.
 const SAMPLES: Record<MeetingLanguage, string[]> = {

@@ -2,26 +2,26 @@
 // view (modules/import-export/export-pdf.ts). Walks the ProseMirror tree of the sanitised HTML
 // (modules/import-export/export-content.ts), so every block gets a plain, self-contained form:
 // no scripts, no app classes, pictures where the context allows them.
-import { statusColor, statusText } from "@/modules/documents/page-blocks";
+import { statusColor, statusText } from "@/modules/document-model/page-blocks";
 import { STATUS_HEX, blockOnly } from "@/modules/documents/page-blocks-text";
-import { tabTitle } from "@/modules/documents/tabs-commands";
-import { columnShares, columnWidth } from "@/modules/documents/columns-block";
+import { tabTitle } from "@/modules/document-model/tabs-commands";
+import { columnShares, columnWidth } from "@/modules/document-model/columns-block";
 import type { Node } from "@tiptap/pm/model";
 import type { CoverCredit } from "@/modules/documents/cover-credit";
-import { calloutType } from "@/modules/documents/document-schema";
-import { STATUS_BOX, continuedSuffix, shownStatusOf, taskSymbolOf } from "@/modules/tasks/task-status";
-import { CALLOUT_COLORS, calloutColor, calloutFill, calloutIcon } from "@/modules/documents/callout-types";
-import { citedWorks, formatReference, inlineCitation, parseItemAttribute } from "@/modules/documents/citations";
+import { calloutType } from "@/modules/document-model/document-schema";
+import { STATUS_BOX, continuedSuffix, shownStatusOf, taskSymbolOf } from "@/modules/document-model/task-status";
+import { CALLOUT_COLORS, calloutColor, calloutFill, calloutIcon } from "@/modules/document-model/callout-types";
+import { citedWorks, formatReference, inlineCitation, parseItemAttribute } from "@/modules/document-model/citations";
 import { ct, contentLocale } from "@/modules/i18n/content-locale";
 import { localeTag } from "@/modules/i18n/i18n";
-import { flowSourceSvg } from "@/modules/documents/flow-diagram";
-import { footnoteText } from "@/modules/documents/footnotes";
-import { noteHtml } from "@/modules/documents/footnote-format";
+import { flowSourceSvg } from "@/modules/document-model/flow-diagram";
+import { footnoteText } from "@/modules/document-model/footnotes";
+import { noteHtml } from "@/modules/document-model/footnote-format";
 import { documentNode } from "./export-content";
-import { captionCounter, captionText } from "@/modules/documents/block-captions";
-import { sanitizeDrawioSvg } from "@/modules/drawio/drawio-svg";
+import { captionCounter, captionText } from "@/modules/document-model/block-captions";
+import { sanitizeDrawioSvg } from "@/modules/document-model/drawio-svg";
 import { citeScope } from "@/modules/meetings/meeting-core";
-import { formatTimestamp } from "@/modules/transcription/transcript";
+import { formatTimestamp } from "@/modules/shared/format-timestamp";
 import { exportImageSource } from "@/modules/files/image-view";
 
 export type XhtmlContext = {
@@ -81,7 +81,7 @@ const calloutTitle = (type: string) =>
     warning: ct("Warnung", "Warning"),
     caution: ct("Achtung", "Caution"),
   })[type] || ct("Hinweis", "Note");
-// A footnote with its formatting and links (modules/documents/footnote-format.ts).
+// A footnote with its formatting and links (modules/document-model/footnote-format.ts).
 const linkified = (text: string) => noteHtml(text, xml);
 
 export function documentXhtml(html: string, context: XhtmlContext): string {
@@ -89,7 +89,7 @@ export function documentXhtml(html: string, context: XhtmlContext): string {
   const prefix = context.prefix ? `${context.prefix}-` : "";
   const notes: string[] = [];
   const cites = citeScope();
-  // Captions of images, tables and code (modules/documents/block-captions.ts).
+  // Captions of images, tables and code (modules/document-model/block-captions.ts).
   const nextLabel = captionCounter(!!context.captionNumbers, ct);
   const caption = (node: Node) => {
     const label = nextLabel(node),
@@ -235,7 +235,7 @@ export function documentXhtml(html: string, context: XhtmlContext): string {
         return `<figure class="flow-diagram"><img src="${xml(src)}" alt="${xml(label)}"/></figure>`;
       }
       case "drawioBlock": {
-        // The stored picture, cleaned (modules/drawio/drawio-svg.ts), as a data: image.
+        // The stored picture, cleaned (modules/document-model/drawio-svg.ts), as a data: image.
         const label = ct("draw.io-Diagramm", "draw.io diagram");
         const svg = sanitizeDrawioSvg(String(node.attrs.svg || ""));
         const src = svg ? (context.svg ? context.svg(svg) : `data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`) : null;
@@ -272,7 +272,7 @@ export function documentXhtml(html: string, context: XhtmlContext): string {
         const title = String(node.attrs.title || node.attrs.url || "");
         return `<p class="link-card">${url ? `<a href="${xml(url)}">${xml(title)}</a>` : xml(title)}${node.attrs.description ? ` – ${xml(String(node.attrs.description))}` : ""}</p>`;
       }
-      // An indented list (modules/documents/list-indent.ts) as an indented paragraph.
+      // An indented list (modules/document-model/list-indent.ts) as an indented paragraph.
       case "bulletList":
         return `<ul${blockAttrs(node)}>${children(node)}</ul>`;
       case "orderedList":

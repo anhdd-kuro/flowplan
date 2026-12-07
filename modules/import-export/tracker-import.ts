@@ -10,7 +10,7 @@ import { all, id, one, run, transaction } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
 import { requireMember, spaceRole } from "@/modules/workspaces/permissions";
 import { createPage } from "@/modules/workspaces/seed";
-import { htmlState, escaped } from "@/modules/documents/document-server";
+import { htmlState, escaped } from "@/modules/document-model/document-server";
 import { markdownToHtml } from "./markdown-import";
 import { ct } from "@/modules/i18n/content-locale";
 import type { Field, Identity, Space, View } from "@/modules/shared/types";

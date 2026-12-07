@@ -1,7 +1,7 @@
 // "Als Änderungsvorschlag einfügen" in "KI fragen" (#135): the model turns
 // the conversation about the open page into edits of that page, and they
 // go into the stored document as suggested changes (modules/ai/page-edits.ts,
-// modules/documents/suggestions.ts) – merged into its Yjs state and sent to every open
+// modules/document-model/suggestions.ts) – merged into its Yjs state and sent to every open
 // editor like an edit by the person (modules/documents/document-rewrite.ts). Nothing is
 // overwritten: each edit is accepted or rejected in the document.
 //
@@ -14,7 +14,7 @@ import { yDocToProsemirrorJSON } from "y-prosemirror";
 import { Node as PMNode } from "@tiptap/pm/model";
 import { HttpError } from "@/modules/platform/http-error";
 import { one } from "@/modules/platform/db";
-import { cleanHtml, htmlState, htmlJson } from "@/modules/documents/document-server";
+import { cleanHtml, htmlState, htmlJson } from "@/modules/document-model/document-server";
 import { rewriteDocument, rewriteSchema } from "@/modules/documents/document-rewrite";
 import { ct } from "@/modules/i18n/content-locale";
 import { requirePage } from "@/modules/workspaces/permissions";

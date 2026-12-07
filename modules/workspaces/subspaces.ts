@@ -28,7 +28,7 @@ import { applyMovePlan, moveForeignMeta, parseMetaPlan } from "@/modules/documen
 import { lockedPageIds } from "@/modules/page-locks/page-locks";
 import { requireProtectedMovable } from "@/modules/page-locks/protected-pages";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
-import { isComputedProperty } from "@/modules/documents/page-properties";
+import { isComputedProperty } from "@/modules/document-model/page-properties";
 import { CARD_DATES, MAX_CARD_PROPERTIES, OVERVIEWS, SUBSPACE_DEPTH, cardFieldsOf, pinnedIds, type CardFields } from "./subspace-tree";
 import type { Identity, Page, Space } from "@/modules/shared/types";
 

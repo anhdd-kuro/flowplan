@@ -10,7 +10,7 @@ import type { Locale } from "@/modules/i18n/i18n";
 type Hint = { pos: number; text: string; latex?: string } | null;
 // A hint dismissed with Escape stays away for that "=": `pos` is the cursor
 // there, `line` the text before it. Changes that leave both as they were –
-// a block id given a moment later (modules/documents/block-ids-plugin.ts), someone
+// a block id given a moment later (modules/document-model/block-ids-plugin.ts), someone
 // editing another paragraph – do not bring it back.
 type Dismissed = { pos: number; line: string } | null;
 type CalcState = { hint: Hint; dismissed: Dismissed };

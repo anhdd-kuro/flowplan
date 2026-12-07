@@ -7,7 +7,7 @@ import { requirePage } from "@/modules/workspaces/permissions";
 import { assertRowAccess } from "@/modules/record-access/row-access";
 import { hiddenFieldsFor, stripCells, unwritableFieldIds } from "@/modules/record-access/field-access";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
-import { applyDocumentUpdate, cleanHtml, escaped, htmlState, stateHtml } from "@/modules/documents/document-server";
+import { applyDocumentUpdate, cleanHtml, escaped, htmlState, stateHtml } from "@/modules/document-model/document-server";
 import type { Identity, Page, Row, Field } from "@/modules/shared/types";
 import { documentChanged } from "@/modules/documents/document-live";
 import { recordDocumentAuthors } from "@/modules/documents/document-authors";

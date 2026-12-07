@@ -28,9 +28,9 @@ after(async () => {
   await win.happyDOM.close();
 });
 
-const { documentExtensions } = await import("../modules/documents/document-schema");
-const { BlockIds } = await import("../modules/documents/block-ids-plugin");
-const { htmlState } = await import("../modules/documents/document-server");
+const { documentExtensions } = await import("../modules/document-model/document-schema");
+const { BlockIds } = await import("../modules/document-model/block-ids-plugin");
+const { htmlState } = await import("../modules/document-model/document-server");
 const { moveSelectedBlock } = await import("../modules/documents/block-shortcuts");
 const { commentAnchor, commentRange, commentQuote } = await import("../modules/comments/comment-positions");
 const { inlineCommentExtension, editorCommentBinding, relocatedCommentAnchors, setCommentHighlights } =

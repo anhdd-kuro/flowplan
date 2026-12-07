@@ -21,7 +21,7 @@ const { studyExport } = await import("../modules/study/study");
 const { completedOn } = await import("../modules/journal/journal-completed");
 const { completedLine } = await import("../modules/ai/journal-completed");
 const { homeData } = await import("../modules/home/home-widgets");
-const { htmlState } = await import("../modules/documents/document-server");
+const { htmlState } = await import("../modules/document-model/document-server");
 const { studyDay } = await import("../modules/study/study-day");
 
 async function user(name: string): Promise<Identity> {

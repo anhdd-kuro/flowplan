@@ -246,7 +246,7 @@ async function main() {
     const fixture: SceneContext["fixture"] = async ({ title = "Draft", kind = "document", html } = {}) => {
       const { id } = await command({ action: "page.create", workspaceId: ids.workspaceId, spaceId: ids.spaceId, parentId: ids.sandboxId, kind, title });
       if (html) {
-        htmlState ??= (await import("../../modules/documents/document-server")).htmlState;
+        htmlState ??= (await import("../../modules/document-model/document-server")).htmlState;
         const { generation } = await (await api.get(`/api/pages/${id}`)).json();
         await command({ action: "document.sync", pageId: id, generation, update: Buffer.from(htmlState!(html)).toString("base64") });
       }

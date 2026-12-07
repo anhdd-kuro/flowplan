@@ -1,7 +1,7 @@
 "use client";
 import { tr } from "@/modules/i18n/locale-tag";
 import { loadLanguage, renderCode } from "@/modules/documents/code-highlight";
-import { languageLabel } from "@/modules/documents/code-languages";
+import { languageLabel } from "@/modules/document-model/code-languages";
 import {
   collapsedLines,
   effectiveView,
@@ -12,7 +12,7 @@ import {
   previewKind,
   startLine,
   type CodeView,
-} from "@/modules/documents/code-block-options";
+} from "@/modules/document-model/code-block-options";
 import { lineNumbersByDefault } from "@/modules/documents/code-block-prefs";
 import { mountCodePreview } from "@/modules/documents/code-preview";
 

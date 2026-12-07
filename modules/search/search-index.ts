@@ -14,12 +14,12 @@ import { hiddenRowIds } from "@/modules/record-access/row-access";
 import { ticketId } from "@/modules/databases/ticket-ids";
 import { isFormattedText, toPlain } from "@/modules/databases/inline-markdown";
 import type { Field, Identity, Page } from "@/modules/shared/types";
-import { footnoteTexts } from "@/modules/documents/footnotes";
+import { footnoteTexts } from "@/modules/document-model/footnotes";
 import { matchedAlias, pageAliases, recordAliases } from "@/modules/documents/aliases";
 import { pageInkSearchText } from "@/modules/notebooks/page-ink-store";
 import { parseRecognizedMap } from "@/modules/notebooks/ink/recognized";
 import { filteredPageIds, pageMetaSearchText, visibleScopes, workspaceProperties, workspaceTags } from "@/modules/documents/page-properties-server";
-import { parseSearchTokens, tagFilterIds } from "@/modules/documents/page-properties";
+import { parseSearchTokens, tagFilterIds } from "@/modules/document-model/page-properties";
 import { taggedRecords } from "@/modules/databases/tag-fields";
 import { isClassicQuery, parseQuery, type ItemType } from "./collection-query";
 import { evaluateQuery } from "./collections";
@@ -401,7 +401,7 @@ export async function searchWorkspace(
     return among ? results.filter((r) => among.has(r.space_id)) : results;
   }
   // `#tag`, `-#tag` and `name:value` keep the pages with these tags and
-  // values (modules/documents/page-properties.ts); the rest is searched as text.
+  // values (modules/document-model/page-properties.ts); the rest is searched as text.
   // A #name names the tags of that name the person may know, one per
   // space (#136).
   const visibleScope = await visibleScopes(user, workspaceId);

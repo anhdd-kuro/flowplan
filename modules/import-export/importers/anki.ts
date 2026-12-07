@@ -7,7 +7,7 @@
 //   the reverse card, Cloze → cloze (the syntax stays, in documents as the
 //   editor's cloze mark), "type in the answer" → typed; Image Occlusion →
 //   occlusion: the masks of its field "Occlusion" on the picture
-//   (modules/study/study-occlusion.ts), the header above, Back Extra after revealing
+//   (modules/document-model/study-occlusion.ts), the header above, Back Extra after revealing
 //   (as basic on request: the picture on both sides, without masks). Own
 //   note types: their templates tell which fields
 //   are on the front ({{Feld}} in the question), on the back (only in the
@@ -37,7 +37,7 @@ import { instanceSettings } from "@/modules/admin/instance-settings";
 import { htmlToInline } from "../inline-markdown-html";
 import { toPlain } from "@/modules/databases/inline-markdown";
 import { parseClozeText } from "@/modules/study/study-cloze";
-import { fromAnkiOcclusion, type Occlusion } from "@/modules/study/study-occlusion";
+import { fromAnkiOcclusion, type Occlusion } from "@/modules/document-model/study-occlusion";
 import { imageSize } from "../export-docx";
 import { studySettingsSchema } from "@/modules/study/study-schema";
 import { importStudyHistory } from "@/modules/study/study";
@@ -243,7 +243,7 @@ export type AnkiPlan = {
   rows: Map<string, { rowId: string; deck: number; mapping: Mapped; occlusion?: Map<number, string> }>;
 };
 
-// The masks of an Image Occlusion note (modules/study/study-occlusion.ts) on its
+// The masks of an Image Occlusion note (modules/document-model/study-occlusion.ts) on its
 // first picture: from the field with "image-occlusion:" shapes, pixels of
 // older Anki versions turned into proportions with the picture's size.
 const FIRST_IMAGE = /<img\b[^>]*\bsrc="([^"]*)"/i;

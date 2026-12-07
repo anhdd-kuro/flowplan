@@ -21,7 +21,7 @@
 // sessionStorage follows every hash change (follow()). Entries of other
 // addresses (/login, a public page) end the list: the arrows stay within
 // the workspace.
-import { parsePageLocation, pageLocationHash } from "@/modules/documents/page-location";
+import { parsePageLocation, pageLocationHash } from "@/modules/document-model/page-location";
 import { parseSettingsHash, settingsHash } from "@/modules/settings/settings-sections";
 import { HISTORY_TITLES_KEY, RECENT_PLACES_KEY } from "@/modules/shared/tab-storage";
 

@@ -1,7 +1,7 @@
 // Cloze deletions (docs/specs/flashcards.md §5.2): `{{c1::answer}}` and
 // `{{c1::answer::hint}}` in text (Anki's syntax, kept as written on import
 // and export), and the editor's mark "Lücke" in documents, stored as
-// `<span data-cloze="1" data-cloze-hint="…">` (modules/documents/document-schema.ts
+// `<span data-cloze="1" data-cloze-hint="…">` (modules/document-model/document-schema.ts
 // Cloze). The same number twice is one card with two gaps; a record gives
 // one card per number (sub "c1" … "c99").
 //

@@ -23,7 +23,7 @@ after(async () => {
   await win.happyDOM.close();
 });
 
-const { documentExtensions } = await import("../modules/documents/document-schema");
+const { documentExtensions } = await import("../modules/document-model/document-schema");
 const { canShiftText, canShiftBlocks, followBlocks, pressTab } = await import("../modules/documents/block-indent");
 const { documentBlocks } = await import("../modules/documents/document-blocks");
 const { Editor } = await import("@tiptap/core");

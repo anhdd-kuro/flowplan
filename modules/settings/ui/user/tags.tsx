@@ -16,7 +16,7 @@ import { SettingGroup } from "../settings-ui";
 import { EmptyState } from "@/modules/ui/ui/form-primitives";
 import { PropertyDialog, TagChip, TYPE_ICONS, typeLabel } from "@/modules/documents/ui/page-properties";
 import { ScopeBadge } from "@/modules/documents/ui/meta-scope";
-import { PAGE_TAG_COLORS, type PagePropertyDef, type PageTag, type PageTagColor } from "@/modules/documents/page-properties";
+import { PAGE_TAG_COLORS, type PagePropertyDef, type PageTag, type PageTagColor } from "@/modules/document-model/page-properties";
 import dynamic from "next/dynamic";
 import { loadView } from "@/modules/ui/ui/view-fallback";
 // Loads when it opens (#948): the emoji and symbol pickers.

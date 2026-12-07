@@ -31,7 +31,7 @@ import { setDiscoveryPanelsShown, useDiscoveryPanelsShown } from "@/modules/docu
 import { setEdgeSwipePref, useEdgeSwipeChoosable, useEdgeSwipePref, useForwardSwipeHere } from "@/modules/app-shell/edge-swipe-pref";
 import { useUserSettings } from "../user-context";
 import { setDrawioPref, useDrawioPrefs } from "@/modules/drawio/drawio-prefs";
-import { DRAWIO_UIS, type DrawioUi } from "@/modules/drawio/drawio";
+import { DRAWIO_UIS, type DrawioUi } from "@/modules/document-model/drawio";
 import type { TextMenuPref } from "@/modules/documents/text-menu-pref";
 import { setTextMenuPrefLocal, textMenuPref, useTextMenuPref } from "@/modules/documents/text-menu-pref-client";
 import type { PageIconPref } from "@/modules/documents/page-icon-pref";

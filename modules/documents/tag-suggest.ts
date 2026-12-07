@@ -1,6 +1,6 @@
 // Finding tags by typing (#328): the tag filter of the search and the
 // suggestions after `#` in the search input. Pure, so tests can call it.
-import { tagToken } from "./page-properties";
+import { tagToken } from "../document-model/page-properties";
 
 // Case and diacritics do not count ("über" finds "Uber"), nor do runs of
 // spaces.

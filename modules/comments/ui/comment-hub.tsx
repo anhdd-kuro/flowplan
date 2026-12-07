@@ -6,7 +6,7 @@ import { ChatCircle, Quotes } from "@phosphor-icons/react";
 import { api, Avatar } from "@/modules/ui/ui/ui";
 import { PageComment } from "./page-comment";
 import { CommentQuote } from "./comment-quote";
-import { pageLocationHash } from "@/modules/documents/page-location";
+import { pageLocationHash } from "@/modules/document-model/page-location";
 import type { Comment } from "@/modules/shared/types";
 import type { InlineThread } from "@/modules/comments/inline-comment-types";
 import { liveOpenFor, THREADS_EVENT, threadsKey } from "@/modules/documents/live-state";

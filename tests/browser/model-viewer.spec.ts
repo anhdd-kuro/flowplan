@@ -60,7 +60,7 @@ test("3D files in a document open the 3D viewer: views, measuring, STEP", async 
   expect(stl.mime).toBe("model/stl");
   expect(step.mime).toBe("model/step");
   const data = await (await page.request.get(`/api/pages/${p.id}`)).json();
-  const { htmlState } = await import("../../modules/documents/document-server");
+  const { htmlState } = await import("../../modules/document-model/document-server");
   const block = (url: string, name: string) => `<div data-model="${url}" data-title="${name}" class="model-block"><a href="${url}">${name}</a></div>`;
   await command({
     action: "document.sync",

@@ -26,9 +26,9 @@ after(async () => {
   await win.happyDOM.close();
 });
 
-const { documentExtensions, documentSchema } = await import("../modules/documents/document-schema");
-const { nestSelection, nestBlocks, nestToggle } = await import("../modules/documents/toggle-nesting");
-const { toggleBlocksPlugin, toggleKey, isToggleClosed } = await import("../modules/documents/toggle-view");
+const { documentExtensions, documentSchema } = await import("../modules/document-model/document-schema");
+const { nestSelection, nestBlocks, nestToggle } = await import("../modules/document-model/toggle-nesting");
+const { toggleBlocksPlugin, toggleKey, isToggleClosed } = await import("../modules/document-model/toggle-view");
 const { htmlToMarkdown } = await import("../modules/import-export/markdown");
 const { markdownToHtml } = await import("../modules/import-export/markdown-import");
 

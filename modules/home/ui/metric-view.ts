@@ -2,7 +2,7 @@
 // a gear opens the settings in the card itself (database, view,
 // calculation, property, label). The number is fetched from the server –
 // only for people who can read the database – and refreshed every minute.
-import { MetricBlock } from "@/modules/home/metric-node";
+import { MetricBlock } from "@/modules/document-model/metric-node";
 import { onEditableChange } from "@/modules/documents/ui/editor-editable";
 import { tr } from "@/modules/i18n/locale-tag";
 import { serverMessage } from "@/modules/i18n/server-message";

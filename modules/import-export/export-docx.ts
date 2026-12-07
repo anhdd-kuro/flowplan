@@ -4,30 +4,30 @@
 // tables, pictures as media parts, callouts as shaded paragraphs, code in
 // a monospace style and footnotes as real footnotes – packed as a ZIP
 // (modules/import-export/archive.ts).
-import { statusColor, statusText } from "@/modules/documents/page-blocks";
+import { statusColor, statusText } from "@/modules/document-model/page-blocks";
 import { STATUS_HEX, blockOnly } from "@/modules/documents/page-blocks-text";
-import { tabTitle } from "@/modules/documents/tabs-commands";
-import { columnShares } from "@/modules/documents/columns-block";
+import { tabTitle } from "@/modules/document-model/tabs-commands";
+import { columnShares } from "@/modules/document-model/columns-block";
 import type { Node } from "@tiptap/pm/model";
-import { STATUS_BOX, continuedSuffix, shownStatusOf } from "@/modules/tasks/task-status";
+import { STATUS_BOX, continuedSuffix, shownStatusOf } from "@/modules/document-model/task-status";
 import { audit } from "@/modules/platform/db";
 import { offThread, type PoolJobOptions } from "@/modules/platform/worker-pool";
 import { appUrl } from "@/modules/platform/app-url";
 import { HttpError } from "@/modules/platform/http-error";
 import { writeZip } from "./archive";
-import { calloutType } from "@/modules/documents/document-schema";
-import { CALLOUT_COLORS, calloutColor, calloutFill, calloutIcon } from "@/modules/documents/callout-types";
-import { citedWorks, formatReference, inlineCitation, parseItemAttribute } from "@/modules/documents/citations";
+import { calloutType } from "@/modules/document-model/document-schema";
+import { CALLOUT_COLORS, calloutColor, calloutFill, calloutIcon } from "@/modules/document-model/callout-types";
+import { citedWorks, formatReference, inlineCitation, parseItemAttribute } from "@/modules/document-model/citations";
 import { ct, contentLocale } from "@/modules/i18n/content-locale";
 import { localeTag } from "@/modules/i18n/i18n";
-import { footnoteText } from "@/modules/documents/footnotes";
-import { noteSpans } from "@/modules/documents/footnote-format";
+import { footnoteText } from "@/modules/document-model/footnotes";
+import { noteSpans } from "@/modules/document-model/footnote-format";
 import { exportName } from "./export-name";
-import { CAPTION_KINDS, captionCounter, captionText, type CaptionKind } from "@/modules/documents/block-captions";
+import { CAPTION_KINDS, captionCounter, captionText, type CaptionKind } from "@/modules/document-model/block-captions";
 import { collectExportContent, withExportLookups, documentNode, imageExtension, type ExportFile } from "./export-content";
 import type { Identity } from "@/modules/shared/types";
 import { citeScope } from "@/modules/meetings/meeting-core";
-import { formatTimestamp } from "@/modules/transcription/transcript";
+import { formatTimestamp } from "@/modules/shared/format-timestamp";
 import { exportImageSource } from "@/modules/files/image-view";
 
 export type DocxSection = {
@@ -203,7 +203,7 @@ export async function buildDocx(options: DocxOptions): Promise<Buffer> {
     const properties = rPr(props);
     return `<w:r>${properties ? `<w:rPr>${properties}</w:rPr>` : ""}${xml ?? ""}${text !== undefined ? textRuns(text) : ""}</w:r>`;
   };
-  // A footnote's formatting as runs (modules/documents/footnote-format.ts), neighbours of
+  // A footnote's formatting as runs (modules/document-model/footnote-format.ts), neighbours of
   // the same look in one; a link's address follows its text (the footnotes
   // part has no links of its own).
   const noteRuns = (note: string) => {
@@ -342,7 +342,7 @@ export async function buildDocx(options: DocxOptions): Promise<Buffer> {
     paragraph(runs, paragraphProps(null, block));
   };
   const codeParagraph = (source: string, block: Block) => paragraph(run({ text: source.replace(/\n$/, "") }), paragraphProps(null, block, "Code"));
-  // Captions (modules/documents/block-captions.ts) in Word's "Caption" style, the number
+  // Captions (modules/document-model/block-captions.ts) in Word's "Caption" style, the number
   // as a SEQ field (Word's own captions: lists of figures pick them up).
   let nextCaption = captionCounter(false, ct);
   const SEQ: Record<CaptionKind, string> = { figure: "Figure", table: "Table", listing: "Listing" };
@@ -463,7 +463,7 @@ export async function buildDocx(options: DocxOptions): Promise<Buffer> {
     // caption or an empty one.
     if (!captionParagraph(node, block)) body.push("<w:p/>");
   }
-  // Columns (modules/documents/columns-block.ts) side by side as a table without borders,
+  // Columns (modules/document-model/columns-block.ts) side by side as a table without borders,
   // one row with a cell per column at its share of the text width. Inside
   // a table they follow one another.
   function columns(node: Node, block: Block) {

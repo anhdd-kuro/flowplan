@@ -16,7 +16,7 @@ import { Node as PMNode } from "@tiptap/pm/model";
 import { documentRevision } from "@/modules/documents/document-revision";
 import { requirePlaintext } from "@/modules/auth/e2ee-server";
 import { trashDays } from "@/modules/documents/trash";
-import { TASK_STATUSES } from "@/modules/tasks/task-status";
+import { TASK_STATUSES } from "@/modules/document-model/task-status";
 import { updateYFragment, yDocToProsemirrorJSON } from "y-prosemirror";
 import { all, one, transaction } from "@/modules/platform/db";
 import { captureHandledError } from "@/modules/admin/error-details";
@@ -33,7 +33,7 @@ import { cellText } from "@/modules/shared/cell-text";
 import { exportMarkdown } from "@/modules/import-export/markdown-export";
 import { htmlToMarkdown, type MarkdownContext } from "@/modules/import-export/markdown";
 import { markdownToHtml } from "@/modules/import-export/markdown-import";
-import { cleanHtml, htmlState, htmlJson } from "@/modules/documents/document-server";
+import { cleanHtml, htmlState, htmlJson } from "@/modules/document-model/document-server";
 import { rewriteSchema } from "@/modules/documents/document-rewrite";
 import { searchWorkspace, MARK_START, MARK_END } from "@/modules/search/search-index";
 import { libraryOverview, searchLibrary, spaceLibrary } from "@/modules/documents/library-server";
@@ -201,7 +201,7 @@ async function readable(user: Identity, pageId: string) {
   await requireUnlocked(user, page);
   return page;
 }
-// Code blocks highlight every language Shiki bundles (modules/documents/code-languages.ts).
+// Code blocks highlight every language Shiki bundles (modules/document-model/code-languages.ts).
 // Flowplan's own blocks (#920, modules/import-export/markdown-directives.ts).
 const BLOCK_DIRECTIVES =
   "Flowplan blocks as directives (read_page writes them the same way; keep them unchanged to keep the blocks): :mention[Name]{user=<person id>}, :mention[Title]{page=<page id>}, :mention[2026-12-05]{date=2026-12-05} (journal day), :badge[Done]{color=green}, :spoiler[text]; on a line of their own ::linkcard[Title]{url=\"https://…\"}, ::embed[Page]{page=<id> heading=\"Section\"} or ![[Page#Section]], ::toc{depth=3}, ::subpages{depth=1 sort=tree}, ::recent{limit=10}; columns as ::::columns, then 2–3 blocks :::column{width=40} … ::: and a closing ::::. ::synced, ::query and ::database are placeholders that keep their block. Raw HTML stays text.";

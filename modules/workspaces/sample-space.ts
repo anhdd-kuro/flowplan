@@ -13,7 +13,7 @@ import { contentLocale, ct } from "@/modules/i18n/content-locale";
 import { applyStarterTemplate } from "@/modules/templates/starter-templates";
 import { callout, table, task, tasks, toggle } from "@/modules/templates/template-catalog";
 import { purgePages, purgeSpace } from "./workspace-lifecycle";
-import { htmlState } from "@/modules/documents/document-server";
+import { htmlState } from "@/modules/document-model/document-server";
 import type { Identity, Page, Space } from "@/modules/shared/types";
 
 type SampleRow = { space_id: string; page_ids: string; created_at: number };

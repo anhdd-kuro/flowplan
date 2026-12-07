@@ -39,10 +39,10 @@ import {
   suggestionGroups,
   Suggestion,
   SuggestChanges,
-} from "@/modules/documents/suggestions";
+} from "@/modules/document-model/suggestions";
 import { syncedBlockNode, type SyncedContext } from "./synced-block";
 import { meetingNode, MeetingCiteView, MeetingTranscriptView, type MeetingContext } from "@/modules/meetings/ui/meeting-block";
-import { MeetingAgenda, MeetingSegmentNode, MeetingSummary } from "@/modules/meetings/meeting-schema";
+import { MeetingAgenda, MeetingSegmentNode, MeetingSummary } from "@/modules/document-model/meeting-schema";
 import { VoiceRecorder } from "@/modules/transcription/ui/voice-recorder";
 import { TextMenu } from "./text-menu";
 import { TableControls } from "./table-controls";
@@ -58,7 +58,7 @@ import type { Transcript } from "@/modules/transcription/transcribe";
 import { aiTargetPlugin } from "@/modules/ai/target";
 import { aiInsertedPlugin, aiInsertTransaction, aiMarkdownToHtml, selectionText } from "@/modules/ai/insert";
 import { registerAiInserter, registerAiReader } from "@/modules/ai/editor-bridge";
-import { BlockReactionAttribute, BlockReactions } from "@/modules/documents/block-reactions";
+import { BlockReactionAttribute, BlockReactions } from "@/modules/document-model/block-reactions";
 import {
   BlockIdAttribute,
   blockLinkHref,
@@ -71,8 +71,8 @@ import {
   validBlockId,
   withoutTakenBlockIds,
   type BlockTarget,
-} from "@/modules/documents/block-ids";
-import { BlockIds, HeadingLinks } from "@/modules/documents/block-ids-plugin";
+} from "@/modules/document-model/block-ids";
+import { BlockIds, HeadingLinks } from "@/modules/document-model/block-ids-plugin";
 import { showToast, showUndo } from "@/modules/ui/ui/toast";
 import { documentStoreName, markUnsent, rescueOlderGenerations } from "./unsent-rescue";
 import { noteLocked } from "@/modules/page-locks/unlock-signal";
@@ -80,7 +80,7 @@ import { copyImage } from "@/modules/documents/copy-image";
 import { whiteboardEmbedNode } from "@/modules/whiteboards/ui/embed";
 import { drawBlockNode } from "@/modules/notebooks/ui/ink/draw-block";
 import { queueDrawingStart } from "@/modules/notebooks/ui/ink/drawing-start";
-import { newDrawBlockId } from "@/modules/notebooks/draw-block-node";
+import { newDrawBlockId } from "@/modules/document-model/draw-block-node";
 import { Select } from "@/modules/ui/ui/select";
 import * as Dropdown from "@radix-ui/react-dropdown-menu";
 import {
@@ -90,14 +90,14 @@ import {
   Superscript,
   TextColor,
   textColors,
-} from "@/modules/documents/text-marks";
-import { embedFromUrl } from "@/modules/documents/embed-providers";
+} from "@/modules/document-model/text-marks";
+import { embedFromUrl } from "@/modules/document-model/embed-providers";
 import {
   mermaidNodeView,
   DiagramEditorDialog,
   type DiagramTarget,
 } from "./mermaid-editor";
-import { DEFAULT_DIAGRAM } from "@/modules/documents/mermaid-source";
+import { DEFAULT_DIAGRAM } from "@/modules/document-model/mermaid-source";
 import { drawioNodeView, DrawioEditorDialog, type DrawioTarget } from "@/modules/drawio/ui/drawio-editor";
 import { drawioEditor, drawioOpenQueued, takeDrawioOpen } from "@/modules/drawio/drawio-prefs";
 import { DocumentBlockControls } from "./document-block-controls";
@@ -115,11 +115,11 @@ import { TABLE_DATABASE_LIMITS } from "@/modules/databases/table-database";
 import { flushOpenDocuments, registerDocumentFlush } from "@/modules/documents/document-flush";
 import { subPageCreator } from "./sub-page-create";
 import { HeadingFolds } from "@/modules/documents/heading-folds-plugin";
-import { togglesAround, withTitleFocus } from "@/modules/documents/toggle-view";
-import { toggleDocumentKey } from "@/modules/documents/toggle-memory";
-import { Tab, Tabs } from "@/modules/documents/tabs-block";
-import { newTabs } from "@/modules/documents/tabs-commands";
-import { ColumnKeys, insideColumn } from "@/modules/documents/columns-block";
+import { togglesAround, withTitleFocus } from "@/modules/document-model/toggle-view";
+import { toggleDocumentKey } from "@/modules/document-model/toggle-memory";
+import { Tab, Tabs } from "@/modules/document-model/tabs-block";
+import { newTabs } from "@/modules/document-model/tabs-commands";
+import { ColumnKeys, insideColumn } from "@/modules/document-model/columns-block";
 import { ShortcutBlockquote } from "@/modules/documents/quote-shortcut";
 import { quoteShortcut } from "@/modules/documents/quote-shortcut-pref-client";
 import { useFormattingToolbar } from "@/modules/documents/toolbar-pref-client";
@@ -245,7 +245,7 @@ import {
   Columns as ColumnsIcon,
   Kanban,
 } from "@phosphor-icons/react";
-import { Cloze } from "@/modules/study/cloze-mark";
+import { Cloze } from "@/modules/document-model/cloze-mark";
 import { canShiftText, pressTab } from "@/modules/documents/block-indent";
 import { useSoftKeyboard } from "@/modules/app-shell/ui/mobile-tab-bar";
 import { followKeyboard, keepCaretAboveKeyboard } from "./keep-caret";
@@ -253,8 +253,8 @@ import { PluginBlockView, pagePlugins, type PluginInfo } from "@/modules/marketp
 import { WorkflowButtonView } from "@/modules/workflows/ui/workflow-button";
 import { api, ApiError, apiIfChanged, deviceOffline, endedSession, heldBySession, isTransient, Modal, needsConnection, PageIcon, requireConnection, sessionEnded, showNotice } from "@/modules/ui/ui/ui";
 import { hasPendingUploads, isPendingPage, offlineUploader, onPendingChange } from "@/modules/offline/offline-pending";
-import { calloutDescriptions, calloutLabels } from "@/modules/documents/callout-types";
-import { pageLocationHash } from "@/modules/documents/page-location";
+import { calloutDescriptions, calloutLabels } from "@/modules/document-model/callout-types";
+import { pageLocationHash } from "@/modules/document-model/page-location";
 import { withPdfView } from "./pdf-node";
 import type { Page, User } from "@/modules/shared/types";
 import { relatedRecordsView } from "@/modules/databases/this-record";
@@ -279,9 +279,9 @@ import {
   CALLOUT_TYPES,
   AnnotatedImage,
   CaptionedTable,
-} from "@/modules/documents/document-schema";
+} from "@/modules/document-model/document-schema";
 import { BlockCaptions, refreshCaptions } from "./block-captions-view";
-import { PageBreak } from "@/modules/documents/page-break-node";
+import { PageBreak } from "@/modules/document-model/page-break-node";
 import { compressImage } from "@/modules/files/image-compress";
 import { primePlaceholder } from "@/modules/files/ui/image-placeholder";
 import { imagePlaceholderView } from "./image-placeholder-view";
@@ -291,20 +291,20 @@ import { Authorship, authorshipKey, type AuthorShares } from "@/modules/document
 import { authorColor } from "@/modules/documents/authorship";
 import { BibliographyView, CitationView } from "./citation-views";
 import { CitationDialog } from "./citation-dialog";
-import { Footnote, footnoteText, MAX_FOOTNOTE, type FootnoteEdit } from "@/modules/documents/footnotes";
+import { Footnote, footnoteText, MAX_FOOTNOTE, type FootnoteEdit } from "@/modules/document-model/footnotes";
 import { beginUndoStep } from "@/modules/documents/node-target";
 import { applyLinkEdit, linkTarget, removeLink, targetFits, type LinkTarget } from "@/modules/documents/link-edit";
-import { BlockDirectionExtension } from "@/modules/documents/text-direction";
-import { BlockColorAttribute } from "@/modules/documents/block-colors";
+import { BlockDirectionExtension } from "@/modules/document-model/text-direction";
+import { BlockColorAttribute } from "@/modules/document-model/block-colors";
 import { blockForInsert, blockRange, emptyBlockNear } from "@/modules/documents/document-blocks";
 import type { Node as PMNode } from "@tiptap/pm/model";
-import { ListTidy, TabStaysInText } from "@/modules/documents/list-tidy";
+import { ListTidy, TabStaysInText } from "@/modules/document-model/list-tidy";
 import { MarkdownSourceView } from "./markdown-source";
 import { PageLinkIcons } from "./page-link-icons";
 import { ImeGuards } from "@/modules/documents/ime-guard";
-import { MarkShortcuts } from "@/modules/documents/mark-shortcuts";
+import { MarkShortcuts } from "@/modules/document-model/mark-shortcuts";
 import { IssueLinkStates, issueStateLabel } from "@/modules/issues/ui/issue-links";
-import { chipTitle, pageChipContent } from "@/modules/documents/page-chip";
+import { chipTitle, pageChipContent } from "@/modules/document-model/page-chip";
 import { idempotencyHeaders } from "@/modules/platform/idempotency-key";
 import { isCancelled, sendWithProgress, postUpload } from "@/modules/files/upload-progress";
 import { resolveDropped, takeDropped, type Dropped } from "@/modules/files/dropped-files";
@@ -1028,7 +1028,7 @@ export default function DocumentEditor({
               }
             : false,
         }),
-        // Captions below images, tables and code (modules/documents/block-captions.ts),
+        // Captions below images, tables and code (modules/document-model/block-captions.ts),
         // numbered when the page says so.
         BlockCaptions.configure({ numbered: () => captionsNumbered.current }),
         // Not on a code block that is the page's only block (#113): its own
@@ -1381,7 +1381,7 @@ export default function DocumentEditor({
       // Toggling a format without a selection only changes the marks for the
       // next character; the toolbar has to show that right away. The
       // suggestion bar follows suggestions added, accepted or rejected,
-      // also where the caret stays put (modules/documents/suggestions.ts).
+      // also where the caret stays put (modules/document-model/suggestions.ts).
       onTransaction: ({ transaction, appendedTransactions }) => {
         if ((!transaction.docChanged && !transaction.selectionSet) || changesSuggestions([transaction, ...appendedTransactions]))
           tickSoon.current();
@@ -2212,7 +2212,7 @@ export default function DocumentEditor({
     const note = await recordInApp({ summarize: !embedded && aiSummarize === "ok", serverTranscription: transcription }, onError);
     if (note) await insertVoice(note.file, !!note.transcript || (note.text && transcription), note.summarize && aiSummarize === "ok", false, note.transcript);
   };
-  // A columns block (modules/documents/columns-block.ts) with an empty paragraph in each
+  // A columns block (modules/document-model/columns-block.ts) with an empty paragraph in each
   // column; writing starts in the first. Not inside another one.
   const insertColumns = (count: number) => {
     if (!editor) return;
@@ -3660,7 +3660,7 @@ export default function DocumentEditor({
                     <EyeSlash />
                   </button>
                 ),
-                // Flashcards (modules/study/cloze-mark.ts): the selection as a gap with
+                // Flashcards (modules/document-model/cloze-mark.ts): the selection as a gap with
                 // a new number, or the gap at the cursor removed.
                 cloze: () => (
                   <button
@@ -4659,7 +4659,7 @@ export default function DocumentEditor({
               }}
             />
           </label>
-          {/* The note's own small syntax (modules/documents/footnote-format.ts). */}
+          {/* The note's own small syntax (modules/document-model/footnote-format.ts). */}
           <p id="footnote-format-hint" className="muted footnote-format-hint">
             {t("**fett**, *kursiv*, `Code` und Links: [Text](https://…) oder einfach die Webadresse", "**bold**, *italic*, `code` and links: [text](https://…) or just the web address")}
           </p>

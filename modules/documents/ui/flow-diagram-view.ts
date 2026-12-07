@@ -1,8 +1,8 @@
 // The flow diagram in the editor (#427): drawn from its text; "Edit" opens
 // the text below it, the diagram follows while typing, problems are listed
 // by line. Changes are saved to the block a moment after typing stops.
-import { FlowDiagram } from "@/modules/documents/flow-diagram-node";
-import { MAX_FLOW_SOURCE, MAX_FLOW_UNIT, flowSvg, parseFlow } from "@/modules/documents/flow-diagram";
+import { FlowDiagram } from "@/modules/document-model/flow-diagram-node";
+import { MAX_FLOW_SOURCE, MAX_FLOW_UNIT, flowSvg, parseFlow } from "@/modules/document-model/flow-diagram";
 import { tr } from "@/modules/i18n/locale-tag";
 import { onEditableChange } from "./editor-editable";
 

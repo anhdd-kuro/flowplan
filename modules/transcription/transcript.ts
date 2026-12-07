@@ -4,18 +4,9 @@
 // Consecutive segments of the same speaker are joined into passages.
 // Safe for the browser: no server imports.
 import type { Transcript, TranscriptSegment } from "./transcribe";
+import { formatTimestamp } from "@/modules/shared/format-timestamp";
 
 export type TranscriptPassage = { start: number; speaker?: string; text: string };
-
-// 75 → "01:15", 3725 → "1:02:05".
-export function formatTimestamp(total: number) {
-  const s = Math.max(0, Math.floor(total));
-  const h = Math.floor(s / 3600),
-    m = Math.floor((s % 3600) / 60),
-    sec = s % 60;
-  const two = (n: number) => String(n).padStart(2, "0");
-  return h ? `${h}:${two(m)}:${two(sec)}` : `${two(m)}:${two(sec)}`;
-}
 
 // Passages of at most ~600 characters; a new speaker or a pause of more
 // than 20 seconds starts a new one.

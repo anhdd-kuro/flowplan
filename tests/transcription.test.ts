@@ -15,7 +15,8 @@ const { createWorkspace, createPage } = await import("../modules/workspaces/seed
 const { identityFromToken } = await import("../modules/auth/auth");
 const { command } = await import("../modules/platform/api");
 const { transcribe, parseTranscription, storeTranscribeChunk, finishTranscribeUpload, TRANSCRIBE_CHUNK_BYTES } = await import("../modules/transcription/transcribe");
-const { transcriptHtml, transcriptText, transcriptPassages, formatTimestamp } = await import("../modules/transcription/transcript");
+const { transcriptHtml, transcriptText, transcriptPassages } = await import("../modules/transcription/transcript");
+const { formatTimestamp } = await import("../modules/shared/format-timestamp");
 const { proposeActions, runActions } = await import("../modules/ai/actions");
 const { startOllamaMock } = await import("./helpers/ai-mock");
 import type { Identity } from "../modules/shared/types";

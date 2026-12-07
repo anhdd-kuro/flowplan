@@ -23,7 +23,7 @@ const { readableFile } = await import("../modules/files/file-access");
 const { hashPendingFiles, sha256File } = await import("../modules/files/file-hashes");
 const { duplicateGroups } = await import("../modules/files/file-duplicates");
 const { acceptUpload } = await import("../modules/files/upload-request");
-const { htmlState } = await import("../modules/documents/document-server");
+const { htmlState } = await import("../modules/document-model/document-server");
 const { pageUsesFile } = await import("../modules/files/file-usage");
 const { listFileTrash } = await import("../modules/files/file-trash");
 

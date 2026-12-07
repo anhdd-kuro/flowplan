@@ -3,26 +3,26 @@
 // for the browser – the editor's schema drops what it does not know, and AI
 // answers are inserted through it (modules/ai/insert.ts).
 import { Marked, Renderer, type Token, type Tokens, type TokenizerAndRendererExtension } from "marked";
-import type { CalloutType } from "@/modules/documents/document-schema";
-import { calloutColor, calloutIcon } from "@/modules/documents/callout-types";
-import { footnoteText } from "@/modules/documents/footnotes";
-import { noteFromHtml } from "@/modules/documents/footnote-format";
-import { fenceLanguage } from "@/modules/documents/code-languages";
-import { importedCodeAttributes, splitInfo } from "@/modules/documents/code-block-options";
-import { isDrawioXml } from "@/modules/drawio/drawio";
-import { flowFenceUnit, isFlowSource } from "@/modules/documents/flow-diagram";
+import type { CalloutType } from "@/modules/document-model/document-schema";
+import { calloutColor, calloutIcon } from "@/modules/document-model/callout-types";
+import { footnoteText } from "@/modules/document-model/footnotes";
+import { noteFromHtml } from "@/modules/document-model/footnote-format";
+import { fenceLanguage } from "@/modules/document-model/code-languages";
+import { importedCodeAttributes, splitInfo } from "@/modules/document-model/code-block-options";
+import { isDrawioXml } from "@/modules/document-model/drawio";
+import { flowFenceUnit, isFlowSource } from "@/modules/document-model/flow-diagram";
 import { taskList } from "@/modules/tasks/task-list-html";
-import { attrsOfSymbol, statusHtml } from "@/modules/tasks/task-status";
-import { formatTaskRepeat } from "@/modules/tasks/task-repeat";
+import { attrsOfSymbol, statusHtml } from "@/modules/document-model/task-status";
+import { formatTaskRepeat } from "@/modules/document-model/task-repeat";
 import { findRepeatPhrase } from "@/modules/tasks/task-repeat-parse";
 import { splitTabs } from "@/modules/documents/tabs-markdown";
-import { PAGE_BREAK_HTML } from "@/modules/documents/page-break-node";
-import { BLOCK_COLOR_COMMENT, CELL_COLORS_COMMENT, blockColor, parseCellColors } from "@/modules/documents/block-colors";
+import { PAGE_BREAK_HTML } from "@/modules/document-model/page-break-node";
+import { BLOCK_COLOR_COMMENT, CELL_COLORS_COMMENT, blockColor, parseCellColors } from "@/modules/document-model/block-colors";
 import { dollarMathAt } from "@/modules/math/math-dollars";
 import { inlineStart } from "./marked-start";
 import { directiveExtensions, type DirectiveLookup } from "./markdown-directives";
-import { recentAttribute, subPagesAttribute, tocLevel } from "@/modules/documents/page-blocks";
-import { embedAttributes, parseEmbedSyntax } from "@/modules/documents/page-embed";
+import { recentAttribute, subPagesAttribute, tocLevel } from "@/modules/document-model/page-blocks";
+import { embedAttributes, parseEmbedSyntax } from "@/modules/document-model/page-embed";
 
 const escaped = (text: string) =>
   text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
@@ -123,7 +123,7 @@ const decode = (text: string) =>
     .replace(/&quot;/g, '"')
     .replace(/&#39;/g, "'")
     .replace(/&amp;/g, "&");
-// A note's Markdown in the note's own syntax (modules/documents/footnote-format.ts):
+// A note's Markdown in the note's own syntax (modules/document-model/footnote-format.ts):
 // bold, italic, code and links stay, other markup goes.
 function plainNote(markdown: string) {
   const html = new Marked({ gfm: true, async: false }).parseInline(markdown) as string;
@@ -167,7 +167,7 @@ function footnoteDefinitions(markdown: string) {
     notes: new Map([...notes].map(([label, text]) => [label, plainNote(text)])),
   };
 }
-// Captions (modules/documents/block-captions.ts) as modules/import-export/markdown.ts writes them: an
+// Captions (modules/document-model/block-captions.ts) as modules/import-export/markdown.ts writes them: an
 // image's title; "Table: …" (or Pandoc's ": …") in the paragraph right
 // below a table, "Listing: …" below a code block.
 const TABLE_CAPTION = /^(?:table)?:[ \t]+(\S[^\n]*)$/i,
@@ -214,7 +214,7 @@ function dueDate(html: string) {
 // A table cell's lines (split at <br>) in runs of tasks and text, or null
 // when no line is a task (#658). A task line starts with plain text "[c]"
 // – optionally after a list marker – where c is a task state
-// (modules/tasks/task-status.ts); inline code, escaped brackets ("\[ \]") and links
+// (modules/document-model/task-status.ts); inline code, escaped brackets ("\[ \]") and links
 // are no checkbox.
 const CELL_TASK = /^[ \t]*(?:[-*+][ \t]+)?\[([^\]\s]| )\](?=[ \t]|$)[ \t]*/;
 type CellRun = { task: boolean; lines: Token[][]; attrs: NonNullable<ReturnType<typeof attrsOfSymbol>>[] };
@@ -322,7 +322,7 @@ export function markdownToRawHtml(
   };
   // A flashcard's gap in Anki's syntax, {{c1::answer}} or
   // {{c1::answer::hint}} (modules/import-export/markdown.ts writes the editor's mark so),
-  // becomes the mark again (modules/study/cloze-mark.ts); the answer keeps its inline
+  // becomes the mark again (modules/document-model/cloze-mark.ts); the answer keeps its inline
   // Markdown. Nested gaps are not read (the outer one stays text).
   const cloze: TokenizerAndRendererExtension = {
     name: "cloze",
@@ -476,7 +476,7 @@ export function markdownToRawHtml(
           return `<div class="flow-diagram" data-flow-diagram="${escaped(text)}" data-flow-unit="${escaped(flowFenceUnit(meta))}"></div>`;
         if (language === "mermaid" && options.source && !meta)
           return `<div class="mermaid-block" data-mermaid="${escaped(text)}">${escaped(text)}</div>`;
-        // Older ids and aliases ("js", "py") as Shiki's ids (modules/documents/code-languages.ts).
+        // Older ids and aliases ("js", "py") as Shiki's ids (modules/document-model/code-languages.ts).
         const code = Renderer.prototype.code
           .call(this, { ...token, lang: language ? fenceLanguage(language) : "" })
           .trim()
@@ -505,7 +505,7 @@ export function markdownToRawHtml(
           const heading = /^\s*<h([1-4])>/i.exec(details[1]);
           return `<details${heading ? ` data-heading="${heading[1]}"` : ""}><summary>${escaped(decode(details[1].replace(/<[^>]*>/g, "")))}</summary><div>`;
         }
-        // A block colour (#238, modules/documents/block-colors.ts): a marker the next
+        // A block colour (#238, modules/document-model/block-colors.ts): a marker the next
         // block takes as its attribute below.
         const color = BLOCK_COLOR_COMMENT.exec(text.trim());
         if (color) return blockColor(color[1]) ? `<!--flowplan-color:${color[1]}-->` : "";

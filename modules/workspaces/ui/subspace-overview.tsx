@@ -22,7 +22,7 @@ import { safeCollisionPadding } from "@/modules/ui/ui/safe-area";
 import { shownPageIcon } from "@/modules/documents/page-link-icons";
 import { imageFileId } from "@/modules/documents/page-appearance";
 import { formatDateValue } from "@/modules/shared/date-values";
-import { contextOf, isComputedProperty, isEmptyValue, propertyText, type PagePropertyDef, type PageTag, type WorkspaceTaxonomy } from "@/modules/documents/page-properties";
+import { contextOf, isComputedProperty, isEmptyValue, propertyText, type PagePropertyDef, type PageTag, type WorkspaceTaxonomy } from "@/modules/document-model/page-properties";
 import {
   cardDate,
   cardFieldsOf,

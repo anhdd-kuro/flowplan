@@ -3,9 +3,9 @@ import { tr } from "@/modules/i18n/locale-tag";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { useEffect, useRef, useState } from "react";
 import type { Editor } from "@tiptap/core";
-import { MermaidBlock } from "@/modules/documents/mermaid-node";
+import { MermaidBlock } from "@/modules/document-model/mermaid-node";
 import { mountDiagram } from "@/modules/documents/mermaid-render";
-import { MAX_DIAGRAM_LENGTH } from "@/modules/documents/mermaid-source";
+import { MAX_DIAGRAM_LENGTH } from "@/modules/document-model/mermaid-source";
 import { Modal } from "@/modules/ui/ui/ui";
 import { beginUndoStep, nodeTargetPosition, openedNode } from "@/modules/documents/node-target";
 export type DiagramTarget = {

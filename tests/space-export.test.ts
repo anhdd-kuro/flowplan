@@ -9,7 +9,7 @@ process.env.APP_URL = "https://flowplan.example.test";
 const { run, id } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { command, bootstrap } = await import("../modules/platform/api");
-const { htmlState } = await import("../modules/documents/document-server");
+const { htmlState } = await import("../modules/document-model/document-server");
 const { exportMarkdown } = await import("../modules/import-export/markdown-export");
 const { readExportZip } = await import("./helpers/read-export-zip");
 

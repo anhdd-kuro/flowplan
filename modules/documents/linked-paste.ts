@@ -1,5 +1,5 @@
 import { Fragment, Slice, type Node } from "@tiptap/pm/model";
-import { newDrawBlockId } from "@/modules/notebooks/draw-block-node";
+import { newDrawBlockId } from "@/modules/document-model/draw-block-node";
 // Pasted or duplicated blocks that point to data of their own get fresh
 // ids: linked databases (their views), drawing blocks (their ink – the copy
 // starts with the ink of the block it came from, `from`).

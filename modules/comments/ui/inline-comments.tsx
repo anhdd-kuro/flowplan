@@ -9,7 +9,7 @@ import dynamic from "next/dynamic";
 import type { Editor } from "@tiptap/core";
 import type { Transaction } from "@tiptap/pm/state";
 import { ChatCircle, X, Plus } from "@phosphor-icons/react";
-import { parsePageLocation, pageLocationHash } from "@/modules/documents/page-location";
+import { parsePageLocation, pageLocationHash } from "@/modules/document-model/page-location";
 import { leaveTo } from "@/modules/app-shell/history-nav";
 import { api, Modal } from "@/modules/ui/ui/ui";
 import EmojiPicker from "@/modules/ui/ui/emoji-picker";

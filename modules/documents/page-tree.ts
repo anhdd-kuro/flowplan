@@ -17,7 +17,7 @@ import { keepProtection } from "@/modules/page-locks/protected-pages";
 import { hiddenFileIds } from "@/modules/databases/row-files";
 import { createPage } from "@/modules/workspaces/seed";
 import { hiddenRecordPageIds } from "@/modules/databases/record-pages";
-import { htmlState, cleanHtml } from "./document-server";
+import { htmlState, cleanHtml } from "../document-model/document-server";
 import { relationPairs, insertRelationPair } from "@/modules/databases/relation-sync";
 import { copyDashboard, dashboardTiles } from "@/modules/home/dashboard";
 import { copyNotebook } from "@/modules/notebooks/notebook";

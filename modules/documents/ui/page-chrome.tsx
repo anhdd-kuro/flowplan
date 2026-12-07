@@ -27,7 +27,7 @@ import { iconPixels, imageFileId, type PageImage } from "@/modules/documents/pag
 import { coverCredit } from "@/modules/documents/cover-credit";
 import { usePageIconPref } from "@/modules/documents/page-icon-pref-client";
 import { shownPageIcon } from "@/modules/documents/page-link-icons";
-import type { PageMeta } from "@/modules/documents/page-properties";
+import type { PageMeta } from "@/modules/document-model/page-properties";
 import type { AiRoute } from "@/modules/ai/device";
 import { dismissTitleHint, looksLikeFileName, titleHintDismissed } from "@/modules/documents/title-hint";
 import type { Page } from "@/modules/shared/types";

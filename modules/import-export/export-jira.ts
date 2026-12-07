@@ -10,21 +10,21 @@
 // as {panel}, ----.
 // Text is escaped so that it shows as typed. Links and pictures keep
 // absolute addresses of this instance (Jira cannot reach the files).
-import { statusColor, statusText } from "@/modules/documents/page-blocks";
+import { statusColor, statusText } from "@/modules/document-model/page-blocks";
 import { STATUS_HEX, blockOnly } from "@/modules/documents/page-blocks-text";
-import { tabTitle } from "@/modules/documents/tabs-commands";
+import { tabTitle } from "@/modules/document-model/tabs-commands";
 import type { Node } from "@tiptap/pm/model";
 import { audit } from "@/modules/platform/db";
 import { offThread, type PoolJobOptions } from "@/modules/platform/worker-pool";
-import { calloutType, type CalloutType } from "@/modules/documents/document-schema";
-import { continuedSuffix, shownStatusOf, type TaskStatus } from "@/modules/tasks/task-status";
-import { citedWorks, formatReference, inlineCitation, parseItemAttribute } from "@/modules/documents/citations";
+import { calloutType, type CalloutType } from "@/modules/document-model/document-schema";
+import { continuedSuffix, shownStatusOf, type TaskStatus } from "@/modules/document-model/task-status";
+import { citedWorks, formatReference, inlineCitation, parseItemAttribute } from "@/modules/document-model/citations";
 import { ct } from "@/modules/i18n/content-locale";
-import { footnoteText } from "@/modules/documents/footnotes";
-import { noteSpans } from "@/modules/documents/footnote-format";
-import { captionCounter, captionText } from "@/modules/documents/block-captions";
+import { footnoteText } from "@/modules/document-model/footnotes";
+import { noteSpans } from "@/modules/document-model/footnote-format";
+import { captionCounter, captionText } from "@/modules/document-model/block-captions";
 import { citeScope } from "@/modules/meetings/meeting-core";
-import { formatTimestamp } from "@/modules/transcription/transcript";
+import { formatTimestamp } from "@/modules/shared/format-timestamp";
 import { exportName } from "./export-name";
 import { collectExportContent, documentNode, withExportLookups, type ExportContent, type ExportPage } from "./export-content";
 import { exportUrl } from "./export-docx";

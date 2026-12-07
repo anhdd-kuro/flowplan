@@ -57,7 +57,7 @@ test("nested lists show 1. a. i. and • ◦ ▪ per level in the editor and on 
   const boot = await (await page.request.get("/api/bootstrap")).json();
   const host = await command({ action: "page.create", workspaceId: boot.workspace.id, spaceId: boot.spaces[0].id, kind: "document", title: `Listen ${info.project.name} ${Date.now()}` });
   const read = async () => (await page.request.get(`/api/pages/${host.id}`)).json();
-  const { htmlState } = await import("../../modules/documents/document-server");
+  const { htmlState } = await import("../../modules/document-model/document-server");
   await command({ action: "document.sync", pageId: host.id, generation: (await read()).generation, update: Buffer.from(htmlState(HTML)).toString("base64") });
 
   await page.goto(`/#page=${host.id}`);

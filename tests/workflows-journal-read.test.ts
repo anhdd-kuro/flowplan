@@ -17,7 +17,7 @@ delete process.env.FLOWPLAN_AI;
 const { run, one } = await import("../modules/platform/db");
 const { database } = await import("../modules/platform/api");
 const { rollJournal } = await import("../modules/journal/journal");
-const { htmlState } = await import("../modules/documents/document-server");
+const { htmlState } = await import("../modules/document-model/document-server");
 const { drainWorkflows } = await import("../modules/workflows/queue");
 const { nodeSpec } = await import("../modules/workflows/catalog");
 const { compactCatalog } = await import("../modules/workflows/ai-builder");

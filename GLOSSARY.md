@@ -34,6 +34,7 @@ A rank of modules; a module may import lower layers and same-layer peers without
 - **ui**: the `ui` module (design-system components)
 - **cross-cutting**: `auth`, `workspaces`, `admin`, `feature-modules`, `appearance`, `notifications`, `files`
 - **page-access**: `page-locks`, `record-access`
+- **document-model**: `document-model` (the editor schema and the Yjs ↔ HTML conversion)
 - **feature**: every module not listed elsewhere (the default)
 - **settings**: `settings`
 - **shell**: `app-shell`

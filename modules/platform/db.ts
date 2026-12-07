@@ -1196,7 +1196,7 @@ function migrate(d: DatabaseSync) {
   d.exec(`CREATE TABLE IF NOT EXISTS page_view_prefs(user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,page_id TEXT NOT NULL REFERENCES pages(id) ON DELETE CASCADE,properties_collapsed INTEGER,updated_at INTEGER NOT NULL,PRIMARY KEY(user_id,page_id));
     CREATE INDEX IF NOT EXISTS page_view_prefs_page ON page_view_prefs(page_id);`);
   // Schema 84 – numbered captions of images, tables and code blocks (#84,
-  // modules/documents/block-captions.ts), switched on per page.
+  // modules/document-model/block-captions.ts), switched on per page.
   if (!(d.prepare("PRAGMA table_info(pages)").all() as { name: string }[]).some((c) => c.name === "caption_numbers"))
     d.exec("ALTER TABLE pages ADD COLUMN caption_numbers INTEGER NOT NULL DEFAULT 0");
   // Schema 85 – collections (#86, modules/search/collections.ts): saved queries in
@@ -1431,7 +1431,7 @@ function migrate(d: DatabaseSync) {
     if (!columns.includes("update_notes")) d.exec("ALTER TABLE users ADD COLUMN update_notes TEXT");
     if (!columns.includes("seen_version")) d.exec("ALTER TABLE users ADD COLUMN seen_version TEXT");
   }
-  // The state of a document task (#201, modules/tasks/task-status.ts): 'progress',
+  // The state of a document task (#201, modules/document-model/task-status.ts): 'progress',
   // 'cancelled' or 'deferred', NULL for open and done (`checked` says
   // which; cancelled counts as checked). An older version writes NULL and
   // reads `checked` as before, so the schema number stays.
@@ -1743,7 +1743,7 @@ function migrate(d: DatabaseSync) {
   // changes (bury, suspend, reset, due date) and own deck options.
   migrateCardActions(d);
   // Schema 150 – recurring tasks in documents and page reminders (#810,
-  // modules/tasks/task-repeat.ts, modules/notifications/page-reminders.ts).
+  // modules/document-model/task-repeat.ts, modules/notifications/page-reminders.ts).
   migrateTaskRepeatAndReminders(d);
   // Schema 151 – drawing blocks in record documents (#812,
   // modules/notebooks/page-ink-store.ts): page_ink.row_id.
@@ -1893,7 +1893,7 @@ function migratePageArchive(d: DatabaseSync) {
 //   a missing key keeps the deck's.
 // Schema 150 (#810):
 // - doc_tasks.repeat: the repeat rule of a recurring task in a document
-//   (modules/tasks/task-repeat.ts, e.g. "weekly/1/d=1"), NULL for a one-off; My tasks
+//   (modules/document-model/task-repeat.ts, e.g. "weekly/1/d=1"), NULL for a one-off; My tasks
 //   shows 🔁 with it.
 // - page_reminders: "Erinnern …" of a page or record (modules/notifications/page-reminders.ts),
 //   one row per reminder, private to its person. `at` is the minute it is
@@ -3082,7 +3082,7 @@ function migrateWorkspaceTheme(d: DatabaseSync) {
 }
 // Schema 103 – meeting notes (#199, modules/meetings/meetings.ts): the "/meet" block
 // keeps its title, attendees, agenda, summary and transcript in the
-// document itself (modules/meetings/meeting-schema.ts) – so versions, exports, archives
+// document itself (modules/document-model/meeting-schema.ts) – so versions, exports, archives
 // and share links carry them. meetings holds what the document cannot: the
 // state of the recording and its processing, the sessions ("continue
 // later") with their offsets and tracks, the audio kept as files of the

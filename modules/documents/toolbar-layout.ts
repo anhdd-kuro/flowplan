@@ -206,7 +206,7 @@ export const DEFAULT_TOOLBAR_ORDER: ToolbarEntry[] = [
 // later and are hidden by default too: a stored layout without them gets
 // them back at their place, hidden (parsedToolbarLayout).
 //
-// The cloze of flashcards (modules/study/cloze-mark.ts, ⌘⌥G) came with phase 5 of
+// The cloze of flashcards (modules/document-model/cloze-mark.ts, ⌘⌥G) came with phase 5 of
 // the flashcards and is hidden by default as well: only people who make
 // cards need it.
 //

@@ -1,4 +1,4 @@
-/* The page break block (#216, modules/documents/page-break-node.ts): a dashed line with
+/* The page break block (#216, modules/document-model/page-break-node.ts): a dashed line with
    its name on screen; in print only the break itself. */
 .page-break {
   position: relative;

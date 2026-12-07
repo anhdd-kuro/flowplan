@@ -3,13 +3,13 @@
 // action itself is the keys (`pressTab`, the editor's own handlers); the
 // checks here only say beforehand whether the keys would move anything, in
 // the order the handlers take them:
-//   1. into the toggle before / out of the one around (modules/documents/toggle-nesting.ts),
+//   1. into the toggle before / out of the one around (modules/document-model/toggle-nesting.ts),
 //   2. an item that cannot sink (the first, or a list of one) indents its
 //      whole list from the margin; Shift+Tab in an indented list moves the
-//      list back first (modules/documents/list-indent.ts),
+//      list back first (modules/document-model/list-indent.ts),
 //   3. list and task items sink into the item before or lift out of their
 //      list (a top-level item becomes text),
-//   4. paragraphs and headings take a visual indent (modules/documents/document-schema.ts,
+//   4. paragraphs and headings take a visual indent (modules/document-model/document-schema.ts,
 //      `Indent`, up to MAX_INDENT), lists in the selection with them.
 // Code (Tab indents its lines) and tables (Tab goes to the next cell) keep
 // their own Tab: nothing to indent there as a block.
@@ -19,9 +19,9 @@ import type { Editor } from "@tiptap/core";
 import { liftListItem, sinkListItem } from "@tiptap/pm/schema-list";
 import type { EditorView } from "@tiptap/pm/view";
 import { yUndoPluginKey } from "@tiptap/y-tiptap";
-import { nestBlocks, nestSelection } from "./toggle-nesting";
+import { nestBlocks, nestSelection } from "../document-model/toggle-nesting";
 import { blockRange, documentBlocks } from "./document-blocks";
-import { MAX_INDENT, indentableList, shiftList } from "./list-indent";
+import { MAX_INDENT, indentableList, shiftList } from "../document-model/list-indent";
 
 const ITEMS = ["listItem", "taskItem"];
 const CELLS = ["tableCell", "tableHeader"];

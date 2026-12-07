@@ -1,16 +1,16 @@
 import { withLookups, type Awaitable } from "@/modules/shared/resolve-ahead";
 import { parseDocument, DomUtils } from "htmlparser2";
 import type { ChildNode, Element } from "domhandler";
-import { cleanHtml } from "@/modules/documents/document-server";
+import { cleanHtml } from "@/modules/document-model/document-server";
 import { markdownToRawHtml, type MarkdownImportOptions } from "./markdown-html";
-import { withToggleIds } from "@/modules/documents/block-ids";
+import { withToggleIds } from "@/modules/document-model/block-ids";
 
 export type { MarkdownImportOptions } from "./markdown-html";
 
 // GitHub-flavoured Markdown to sanitized editor HTML (modules/import-export/markdown-html.ts
 // does the conversion). `resolve` maps link and image targets (e.g. files
 // inside an export) and may drop them by returning null.
-// Toggles get a block id of their own (modules/documents/block-ids.ts, #230) – not in
+// Toggles get a block id of their own (modules/document-model/block-ids.ts, #230) – not in
 // the source view, whose round trip leaves a document as it was.
 export function markdownToHtml(...args: Parameters<typeof markdownToRawHtml>) {
   const html = blockMarkers(markdownToRawHtml(...args));

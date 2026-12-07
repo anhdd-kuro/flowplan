@@ -6,8 +6,8 @@ import { Node as PMNode } from "@tiptap/pm/model";
 import { Transform } from "@tiptap/pm/transform";
 import { updateYFragment, yDocToProsemirrorJSON } from "y-prosemirror";
 import { one, run, nowText, sql } from "@/modules/platform/db";
-import { documentSchema } from "./document-schema";
-import { htmlState, stateHtml } from "./document-server";
+import { documentSchema } from "../document-model/document-schema";
+import { htmlState, stateHtml } from "../document-model/document-server";
 import { documentKey, documentChanged, publishDocumentUpdate } from "./document-live";
 import { HttpError } from "@/modules/platform/http-error";
 

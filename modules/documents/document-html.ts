@@ -1,7 +1,7 @@
 "use client";
-import { renderFootnotes } from "./footnotes";
-import { applyTextDirections } from "./text-direction";
-import { captionLabel, type CaptionKind } from "./block-captions";
+import { renderFootnotes } from "../document-model/footnotes";
+import { applyTextDirections } from "../document-model/text-direction";
+import { captionLabel, type CaptionKind } from "../document-model/block-captions";
 import { tr } from "@/modules/i18n/locale-tag";
 import { labelMeetingCites } from "@/modules/meetings/meeting-core";
 import { showImageViews } from "@/modules/files/image-view-dom";
@@ -34,7 +34,7 @@ export function wrapTables(root: HTMLElement) {
   }
 }
 // "Abbildung 1:" in front of the captions of images, tables and code
-// blocks, counted per kind in document order (modules/documents/block-captions.ts).
+// blocks, counted per kind in document order (modules/document-model/block-captions.ts).
 export function numberCaptions(root: HTMLElement) {
   const counts: Record<CaptionKind, number> = { figure: 0, table: 0, listing: 0 };
   for (const caption of root.querySelectorAll<HTMLElement>("figure.block-figure > figcaption, table > caption")) {

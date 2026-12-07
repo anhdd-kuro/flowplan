@@ -1,4 +1,4 @@
-// The content of a live embed (#809, modules/documents/page-embed.ts), always read here
+// The content of a live embed (#809, modules/document-model/page-embed.ts), always read here
 // for the person looking – never stored in the host, never shared between
 // readers. The source must be a document the reader may read: not in the
 // trash, not archived, not behind a journal PIN they have not entered, not
@@ -22,7 +22,7 @@ import {
   isEmbedPageId,
   type EmbedHeading,
   type PageEmbedResult,
-} from "./page-embed";
+} from "../document-model/page-embed";
 import type { Identity, Page } from "@/modules/shared/types";
 
 export const pageEmbedParams = z.object({

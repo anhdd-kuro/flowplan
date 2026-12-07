@@ -10,7 +10,7 @@ import { CaretRight } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { api } from "@/modules/ui/ui/ui";
 import { appCache, pageKey } from "@/modules/shared/swr-cache";
-import { propertyCountLabel } from "@/modules/documents/page-properties";
+import { propertyCountLabel } from "@/modules/document-model/page-properties";
 import { isRecordFolded, PHONE_MEDIA, type RecordDevice } from "@/modules/databases/record-properties";
 import type { RecordPropertiesChoice } from "@/modules/documents/page-view-prefs";
 

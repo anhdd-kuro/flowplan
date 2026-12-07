@@ -39,7 +39,7 @@ test("sub-pages above the record's document: dialog, side panel, page, empty lis
   const record = await command({ action: "row.create", pageId: db.id, cells: { title: `Relaunch ${tag}` } });
   const plain = await command({ action: "row.create", pageId: db.id, cells: { title: `Ohne Unterseiten ${tag}` } });
   // A long document, so above and below are far apart.
-  const { htmlState } = await import("../../modules/documents/document-server");
+  const { htmlState } = await import("../../modules/document-model/document-server");
   const current = await (await page.request.get(`/api/pages/${db.id}/rows/${record.id}`)).json();
   const html = Array.from({ length: 40 }, (_, i) => `<p>Absatz ${i + 1} der Projektbeschreibung.</p>`).join("");
   await command({ action: "row.document.sync", pageId: db.id, rowId: record.id, generation: current.generation, update: Buffer.from(htmlState(html)).toString("base64") });

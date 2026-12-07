@@ -11,7 +11,7 @@ import {
   suggestKey,
   uniqueKey,
   type CslItem,
-} from "./citations";
+} from "../document-model/citations";
 import type { Identity } from "@/modules/shared/types";
 
 // The workspace's bibliography: CSL-JSON items by citation key, filled by

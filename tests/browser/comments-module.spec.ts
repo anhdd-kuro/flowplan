@@ -86,7 +86,7 @@ test("comments off for the instance or hidden by one person: no bar, button or r
     const db = await send(page, { action: "page.create", workspaceId: boot.workspace.id, spaceId: boot.spaces[0].id, title: `Aufgaben ${info.project.name}`, kind: "database" });
     const row = await send(page, { action: "row.create", pageId: db.id, cells: { title: "Angebot prüfen" } });
     await page.request.get(`${origin}/api/pages/${db.id}/rows/${row.id}`);
-    const { htmlState } = await import("../../modules/documents/document-server");
+    const { htmlState } = await import("../../modules/document-model/document-server");
     const html = "<p>Alpha Bravo Charlie Delta</p>";
     const sql = database();
     sql.prepare("UPDATE documents SET state=?,html=? WHERE page_id=?").run(htmlState(html), html, doc.id);

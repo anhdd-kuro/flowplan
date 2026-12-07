@@ -15,7 +15,7 @@ import { ViewSkeleton } from "@/modules/ui/ui/skeleton";
 import { loadView } from "@/modules/ui/ui/view-fallback";
 import type { DatabaseData } from "./database-view";
 import { leaveTo } from "@/modules/app-shell/history-nav";
-import { pageLocationHash } from "@/modules/documents/page-location";
+import { pageLocationHash } from "@/modules/document-model/page-location";
 import { onRelatedEntry, plainClick, pushRelatedEntry } from "@/modules/databases/related-record";
 import type { AiStatus } from "@/modules/ai/features";
 import type { Page, Role, User } from "@/modules/shared/types";

@@ -39,7 +39,7 @@ import {
   type MetaTable,
   type TagRow,
 } from "./page-properties-server";
-import { cleanName, cleanTagName, MAX_OPTIONS, MAX_PROPERTY_NAME, MAX_TAG_NAME, type PortableMeta } from "./page-properties";
+import { cleanName, cleanTagName, MAX_OPTIONS, MAX_PROPERTY_NAME, MAX_TAG_NAME, type PortableMeta } from "../document-model/page-properties";
 import { isTagField } from "@/modules/shared/tag-field";
 import { foldName } from "@/modules/shared/fold-name";
 import { rewriteTagValues, syncTagFieldOptions } from "@/modules/databases/tag-fields";

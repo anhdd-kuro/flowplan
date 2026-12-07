@@ -16,7 +16,7 @@
 // The list of "Meine Aufgaben" (#864, modules/tasks/ui/my-tasks.tsx) moves its
 // rows between the same groups by the same rules: a row dragged to another
 // group, or "Verschieben nach …" (modules/tasks/ui/move-to-menu.tsx).
-import { localToday } from "./task-due";
+import { localToday } from "../document-model/task-due";
 
 export const BOARD_COLUMNS = ["Überfällig", "Heute", "Nächste 7 Tage", "Später", "Ohne Datum"] as const;
 export type BoardColumn = (typeof BOARD_COLUMNS)[number];

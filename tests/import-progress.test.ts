@@ -16,7 +16,7 @@ const { createWorkspace } = await import("../modules/workspaces/seed");
 const { bootstrap } = await import("../modules/platform/api");
 const { importFromSource } = await import("../modules/import-export/importers");
 const { launchJob, jobOutcome, jobProgress } = await import("../modules/platform/background-jobs");
-const { cleanHtml, cleanHtmlState, htmlState } = await import("../modules/documents/document-server");
+const { cleanHtml, cleanHtmlState, htmlState } = await import("../modules/document-model/document-server");
 const { forEachLimited } = await import("../modules/shared/each-async");
 const { vaultZip } = await import("./helpers/obsidian-vault");
 

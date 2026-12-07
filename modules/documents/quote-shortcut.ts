@@ -1,5 +1,5 @@
 // The editor's quote node with its typing shortcuts (#230): "> " at the start
-// of a line makes a toggle (modules/documents/toggle-commands.ts) or, as the person chose
+// of a line makes a toggle (modules/document-model/toggle-commands.ts) or, as the person chose
 // ("`>` erzeugt", modules/documents/quote-shortcut-pref.ts), a quote as in Markdown; '" '
 // (also „ “ ” as typed or as Typography turned " into) always makes a quote.
 // Where no toggle can stand "> " makes a quote, where neither can (the
@@ -7,8 +7,8 @@
 // and stored documents do not change.
 import Blockquote from "@tiptap/extension-blockquote";
 import { InputRule, wrappingInputRule } from "@tiptap/core";
-import { toggleFromMarker } from "./toggle-commands";
-import { withTitleFocus } from "./toggle-view";
+import { toggleFromMarker } from "../document-model/toggle-commands";
+import { withTitleFocus } from "../document-model/toggle-view";
 import { DEFAULT_QUOTE_SHORTCUT, type QuoteShortcutPref } from "./quote-shortcut-pref";
 
 export const MARKER_RULE = /^\s*>\s$/;

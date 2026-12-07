@@ -12,12 +12,12 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-journal-car
 const { run, id, one } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { command, bootstrap } = await import("../modules/platform/api");
-const { htmlState, stateHtml } = await import("../modules/documents/document-server");
+const { htmlState, stateHtml } = await import("../modules/document-model/document-server");
 const { rollJournal, dayDocument } = await import("../modules/journal/journal");
 const { journalDraftPage } = await import("../modules/journal/journal-days");
 const { templateNodesOf, journalSettings } = await import("../modules/journal/journal-extras");
 const { placeBlocks, placeIndex, headingsOf } = await import("../modules/journal/journal-place");
-const { documentSchema } = await import("../modules/documents/document-schema");
+const { documentSchema } = await import("../modules/document-model/document-schema");
 
 const uid = id();
 await run("INSERT INTO users(id,subject,name,email) VALUES(?,?,?,?)", uid, uid, "Lena", "lena@example.test");

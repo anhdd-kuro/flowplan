@@ -3,7 +3,7 @@
 // one pipeline: published links and files, linked databases, block
 // extensions the owners allow on published pages, short links on a custom
 // domain, and pictures of handwriting.
-import { cleanHtml } from "@/modules/documents/document-server";
+import { cleanHtml } from "@/modules/document-model/document-server";
 import { withInkPictures } from "@/modules/notebooks/ink-export";
 import { publishedHtml } from "./publication";
 import { withPublicEmbeds } from "./public-embeds";

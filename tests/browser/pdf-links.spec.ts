@@ -36,7 +36,7 @@ test("PDF viewer: internal links jump, external links ask, the contents list jum
   });
   const { url } = await uploaded.json();
   const data = await (await page.request.get(`/api/pages/${id}`)).json();
-  const { htmlState } = await import("../../modules/documents/document-server");
+  const { htmlState } = await import("../../modules/document-model/document-server");
   await command({
     action: "document.sync",
     workspaceId: boot.workspace.id,

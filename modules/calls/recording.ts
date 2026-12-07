@@ -143,7 +143,7 @@ const pageTarget: RecordingTarget = {
   },
   async results(user, contextId, info) {
     const { createPage } = await import("@/modules/workspaces/seed");
-    const { htmlState, markdownHtml } = await import("@/modules/documents/document-server");
+    const { htmlState, markdownHtml } = await import("@/modules/document-model/document-server");
     const { ct } = await import("@/modules/i18n/content-locale");
     const page = await one<Page>("SELECT * FROM pages WHERE id=? AND deleted_at IS NULL", contextId);
     if (!page) return { pageId: null };

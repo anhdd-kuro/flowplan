@@ -7,7 +7,7 @@ import { NodeViewWrapper, ReactNodeViewRenderer } from "@tiptap/react";
 import { useEditorEditable } from "@/modules/documents/ui/editor-editable";
 import type { NodeViewProps } from "@tiptap/react";
 import { ArrowSquareOut, PresentationChart } from "@phosphor-icons/react";
-import { WhiteboardEmbed } from "@/modules/documents/document-schema";
+import { WhiteboardEmbed } from "@/modules/document-model/document-schema";
 import type { PageRef } from "./render";
 import { loadView } from "@/modules/ui/ui/view-fallback";
 import type { WhiteboardItem } from "@/modules/whiteboards/whiteboard-model";

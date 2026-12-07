@@ -71,7 +71,7 @@ async function occlusionDeck(ctx: SceneContext, title: string) {
     ],
   };
   const attr = JSON.stringify(masks).replace(/&/g, "&amp;").replace(/"/g, "&quot;");
-  const { htmlState } = await import("../../modules/documents/document-server");
+  const { htmlState } = await import("../../modules/document-model/document-server");
   const { generation } = await (await ctx.api.get(`/api/pages/${db}/rows/${row.id}`)).json();
   await ctx.command({
     action: "row.document.sync",

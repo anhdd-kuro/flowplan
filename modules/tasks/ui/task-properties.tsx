@@ -10,7 +10,7 @@ import { useT } from "@/modules/i18n/ui/i18n";
 import { Avatar, PageIcon } from "@/modules/ui/ui/ui";
 import { choiceChipClass } from "@/modules/databases/option-colors";
 import { formatFieldDate, formatFieldNumber, formatTimestamp, isTimestampType } from "@/modules/databases/field-format";
-import { pageLocationHash } from "@/modules/documents/page-location";
+import { pageLocationHash } from "@/modules/document-model/page-location";
 import type { TaskPropertiesOfDatabase, TaskPropertyField, TaskPropertyValue } from "@/modules/tasks/my-task-properties";
 
 // A value as words (the chip's title and for screen readers).

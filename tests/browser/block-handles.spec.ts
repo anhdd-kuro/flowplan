@@ -17,7 +17,7 @@ async function fixture(page: Page, title: string) {
   const boot = await (await page.request.get("/api/bootstrap")).json();
   const host = await command({ action: "page.create", workspaceId: boot.workspace.id, spaceId: boot.spaces[0].id, kind: "document", title });
   const read = async () => (await page.request.get(`/api/pages/${host.id}`)).json();
-  const { htmlState } = await import("../../modules/documents/document-server");
+  const { htmlState } = await import("../../modules/document-model/document-server");
   await command({
     action: "document.sync",
     pageId: host.id,
@@ -130,7 +130,7 @@ test("on touch screens only the block with the caret has a handle, at least 44 p
 test("the handle's dots are centred on the first text line of paragraphs, headings and list items", async ({ page }, info) => {
   test.skip(info.project.name !== "desktop", "Same geometry on touch screens.");
   const f = await fixture(page, `Handles centred ${Date.now()}`);
-  const { htmlState } = await import("../../modules/documents/document-server");
+  const { htmlState } = await import("../../modules/document-model/document-server");
   const read = async () => (await page.request.get(`/api/pages/${f.host.id}`)).json();
   await f.command({
     action: "document.sync",

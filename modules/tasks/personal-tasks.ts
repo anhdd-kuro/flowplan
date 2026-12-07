@@ -37,7 +37,7 @@ import { journalLocked } from "@/modules/page-locks/page-locks";
 import { validZone } from "@/modules/shared/date-values";
 import { findMember, parseCapture, type CaptureMember } from "@/modules/capture/capture-parse";
 import { findRepeatPhrase, withoutPhrase } from "./task-repeat-parse";
-import { firstTaskDue, formatTaskRepeat, type TaskRepeat } from "./task-repeat";
+import { firstTaskDue, formatTaskRepeat, type TaskRepeat } from "../document-model/task-repeat";
 import { syncDocTasks } from "./doc-tasks";
 import { TASK_TEXT_MAX } from "./task-text-max";
 import { recordPageEdit } from "@/modules/documents/page-activity";

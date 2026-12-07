@@ -1,6 +1,6 @@
 // The function graph in the editor: drawn and edited in place; changes are
 // saved to the block a moment after typing stops.
-import { FunctionPlot } from "@/modules/math/function-plot-node";
+import { FunctionPlot } from "@/modules/document-model/function-plot-node";
 import type { PlotConfig } from "@/modules/math/function-plot";
 import { onEditableChange } from "@/modules/documents/ui/editor-editable";
 

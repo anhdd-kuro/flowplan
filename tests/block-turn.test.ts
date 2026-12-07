@@ -24,11 +24,11 @@ after(async () => {
   await win.happyDOM.close();
 });
 
-const { documentSchema } = await import("../modules/documents/document-schema");
+const { documentSchema } = await import("../modules/document-model/document-schema");
 const { toggleToBlock, blockToToggle, blockToMath, blocksToColumns, setBlockColors } = await import("../modules/documents/block-turn");
-const { blockColor } = await import("../modules/documents/block-colors");
+const { blockColor } = await import("../modules/document-model/block-colors");
 const itemTurn = await import("../modules/documents/block-turn");
-const { htmlState, stateHtml, cleanHtml } = await import("../modules/documents/document-server");
+const { htmlState, stateHtml, cleanHtml } = await import("../modules/document-model/document-server");
 const { htmlToMarkdown } = await import("../modules/import-export/markdown");
 const { markdownToHtml } = await import("../modules/import-export/markdown-import");
 

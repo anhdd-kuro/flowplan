@@ -41,7 +41,7 @@ import { useT } from "@/modules/i18n/ui/i18n";
 import { showToast } from "@/modules/ui/ui/toast";
 import { BlockMenu, type BlockMenuClose, type BlockMenuItem, type BlockMenuView } from "./block-menu";
 import { editCaption } from "./block-captions-view";
-import { BLOCK_COLOR_NAMES, blockColorLabels, type BlockColorName } from "@/modules/documents/block-colors";
+import { BLOCK_COLOR_NAMES, blockColorLabels, type BlockColorName } from "@/modules/document-model/block-colors";
 import {
   appendLine,
   cellColor,

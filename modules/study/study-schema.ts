@@ -8,7 +8,7 @@ import { z } from "zod";
 const fid = z.string().min(1).max(500);
 // All card types of the concept (§5): basic (and its reverse), cloze, typed,
 // choice and occlusion (masks over a picture in the record's document,
-// modules/study/study-occlusion.ts).
+// modules/document-model/study-occlusion.ts).
 export const cardTypes = ["basic", "cloze", "typed", "choice", "occlusion"] as const;
 export type CardType = (typeof cardTypes)[number];
 // The card type of a record: the same for all, or from a select property

@@ -9,11 +9,11 @@ import {
   type NodeViewProps,
 } from "@tiptap/react";
 import { NodeSelection } from "@tiptap/pm/state";
-import { FlowCodeBlock } from "@/modules/documents/code-block";
+import { FlowCodeBlock } from "@/modules/document-model/code-block";
 import { MAX_HIGHLIGHT_LENGTH } from "@/modules/documents/code-highlight";
 import { codeHighlightPlugin } from "@/modules/documents/code-highlight-plugin";
 import { codeLinesPlugin } from "@/modules/documents/code-lines-plugin";
-import { isPlainLanguage, languageLabel, rememberLanguage } from "@/modules/documents/code-languages";
+import { isPlainLanguage, languageLabel, rememberLanguage } from "@/modules/document-model/code-languages";
 import { detectLanguage } from "@/modules/documents/code-detect";
 import {
   AUTO_COLLAPSE_LINES,
@@ -25,7 +25,7 @@ import {
   startLine,
   type CodeBlockOptions,
   type CodeView,
-} from "@/modules/documents/code-block-options";
+} from "@/modules/document-model/code-block-options";
 import { lineNumbersByDefault, onLineNumbersDefault, useLineNumbersByDefault } from "@/modules/documents/code-block-prefs";
 import { mountCodePreview } from "@/modules/documents/code-preview";
 import { CodeLanguagePicker } from "./code-language-picker";

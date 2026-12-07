@@ -1,5 +1,5 @@
 // Folding the properties of a database record (#186), like the property
-// bar of ordinary pages (#83, modules/documents/page-properties.ts): a chevron folds them
+// bar of ordinary pages (#83, modules/document-model/page-properties.ts): a chevron folds them
 // into one line – a few values as small chips (status first, then other
 // choices, dates and people) and "+N Eigenschaften" – that opens them again.
 // The person's choice holds for all records of the database, separately on
@@ -8,7 +8,7 @@
 // on phones folded when the record shows more than COLLAPSE_AFTER
 // properties – decided when the record opens, never while one edits it. A
 // record just created always opens with its properties shown.
-import { COLLAPSE_AFTER } from "@/modules/documents/page-properties";
+import { COLLAPSE_AFTER } from "@/modules/document-model/page-properties";
 import { isEmptyValue } from "./empty-value";
 import type { Field } from "@/modules/shared/types";
 

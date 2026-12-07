@@ -1,29 +1,29 @@
 import type { DOMOutputSpec, Mark, Node } from "@tiptap/pm/model";
-import { tabTitle } from "@/modules/documents/tabs-commands";
+import { tabTitle } from "@/modules/document-model/tabs-commands";
 import { tabsMarkdown, type MarkdownTab } from "@/modules/documents/tabs-markdown";
-import { calloutType, documentSchema } from "@/modules/documents/document-schema";
-import { calloutColor, calloutIcon } from "@/modules/documents/callout-types";
-import { cleanHtml, htmlJson, jsonHtml } from "@/modules/documents/document-server";
-import { citedWorks, formatReference, pandocCitation } from "@/modules/documents/citations";
+import { calloutType, documentSchema } from "@/modules/document-model/document-schema";
+import { calloutColor, calloutIcon } from "@/modules/document-model/callout-types";
+import { cleanHtml, htmlJson, jsonHtml } from "@/modules/document-model/document-server";
+import { citedWorks, formatReference, pandocCitation } from "@/modules/document-model/citations";
 import { ct } from "@/modules/i18n/content-locale";
-import { footnoteText } from "@/modules/documents/footnotes";
-import { noteSpans } from "@/modules/documents/footnote-format";
+import { footnoteText } from "@/modules/document-model/footnotes";
+import { noteSpans } from "@/modules/document-model/footnote-format";
 import { ct as tr } from "@/modules/i18n/content-locale";
-import { captionText } from "@/modules/documents/block-captions";
-import { fenceMeta, type CodeBlockOptions } from "@/modules/documents/code-block-options";
-import { fenceLanguage } from "@/modules/documents/code-languages";
+import { captionText } from "@/modules/document-model/block-captions";
+import { fenceMeta, type CodeBlockOptions } from "@/modules/document-model/code-block-options";
+import { fenceLanguage } from "@/modules/document-model/code-languages";
 import { citeScope } from "@/modules/meetings/meeting-core";
-import { formatTimestamp } from "@/modules/transcription/transcript";
-import { markdownSymbol } from "@/modules/tasks/task-status";
-import { parseTaskRepeat } from "@/modules/tasks/task-repeat";
+import { formatTimestamp } from "@/modules/shared/format-timestamp";
+import { markdownSymbol } from "@/modules/document-model/task-status";
+import { parseTaskRepeat } from "@/modules/document-model/task-repeat";
 import { repeatPhrase } from "@/modules/tasks/task-repeat-parse";
-import { blockColorComment, cellColorsComment } from "@/modules/documents/block-colors";
-import { toggleHeading } from "@/modules/documents/document-schema";
-import { badgeText } from "@/modules/documents/page-blocks-node";
-import { embedSyntax } from "@/modules/documents/page-embed";
+import { blockColorComment, cellColorsComment } from "@/modules/document-model/block-colors";
+import { toggleHeading } from "@/modules/document-model/document-schema";
+import { badgeText } from "@/modules/document-model/page-blocks-node";
+import { embedSyntax } from "@/modules/document-model/page-embed";
 import { KEPT_DIRECTIVE, columnsDepth, formatAttributes, keepKey } from "./markdown-directives";
-import { recentConfig, subPagesConfig, tocLevel } from "@/modules/documents/page-blocks";
-// Captions (modules/documents/block-captions.ts) in Markdown: an image's as its title,
+import { recentConfig, subPagesConfig, tocLevel } from "@/modules/document-model/page-blocks";
+// Captions (modules/document-model/block-captions.ts) in Markdown: an image's as its title,
 // ![Alt](<file.png> "Caption"); a table's as Pandoc writes it, a line
 // "Table: Caption" right below; a code block's likewise "Listing: Caption".
 // modules/import-export/markdown-html.ts reads all three back.
@@ -104,7 +104,7 @@ export function fencedCode(source: string, language = "", meta = "") {
   return `${fence}${info}\n${source}${source.endsWith("\n") ? "" : "\n"}${fence}`;
 }
 // A code block's options as fence meta ("{3-5} showLineNumbers startLine=10",
-// modules/documents/code-block-options.ts). A mermaid code block always names its view,
+// modules/document-model/code-block-options.ts). A mermaid code block always names its view,
 // so it does not come back as a Mermaid block from the source view.
 function codeMeta(node: Node, language: string) {
   const attrs = node.attrs as Partial<CodeBlockOptions>;
@@ -182,7 +182,7 @@ export type MarkdownSource = {
   lossy: Set<string>;
 };
 export { BLOCK_MARKER } from "./markdown-html";
-import { flowFenceMeta } from "@/modules/documents/flow-diagram";
+import { flowFenceMeta } from "@/modules/document-model/flow-diagram";
 import { exportImageSource } from "@/modules/files/image-view";
 // Blocks Markdown holds completely (with their content).
 const MARKDOWN_BLOCKS = new Set([
@@ -501,7 +501,7 @@ export function htmlToMarkdown(
         const url = context.url(String(mark.attrs.href || ""));
         if (url) result = `[${result}](<${markdownUrl(url)}>)`;
       }
-      // A flashcard's gap (modules/study/cloze-mark.ts) in Anki's syntax, which the
+      // A flashcard's gap (modules/document-model/cloze-mark.ts) in Anki's syntax, which the
       // import reads back (modules/import-export/markdown-html.ts).
       // Spoiler text as a directive (#920).
       if (mark.type.name === "spoiler" && directives) result = `:spoiler[${result}]`;
@@ -554,7 +554,7 @@ export function htmlToMarkdown(
   function block(node: Node, inTable = false): string {
     const text = blockBody(node, inTable);
     // A block colour (#238) as a comment before the block, which other
-    // Markdown tools do not show (modules/documents/block-colors.ts); not in tables.
+    // Markdown tools do not show (modules/document-model/block-colors.ts); not in tables.
     const color = inTable || !text ? "" : blockColorComment(node.attrs.blockColor);
     const id = node.type.name === "listItem" || node.type.name === "taskItem" ? "" : marker(node, inTable);
     const marked = !id || !text ? text : LINE_MARKED.has(node.type.name) ? `${text} ^${id}` : `${text}\n\n^${id}`;
@@ -893,7 +893,7 @@ export function htmlToMarkdown(
   // Cited works without a bibliography block: listed at the end.
   const withReferences =
     cited.length && !bibliographies ? `${body}\n\n${bibliography(ct("Literaturverzeichnis", "References"))}` : body;
-  // The note's formatting as Markdown (modules/documents/footnote-format.ts); web
+  // The note's formatting as Markdown (modules/document-model/footnote-format.ts); web
   // addresses stay as they are, so they remain links.
   const noteText = (note: string) =>
     noteSpans(note)

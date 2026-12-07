@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as Y from "yjs";
-import { cleanHtml, htmlState, stateHtml } from "../modules/documents/document-server";
+import { cleanHtml, htmlState, stateHtml } from "../modules/document-model/document-server";
 
 test("image sizes survive storage and only numbers are kept", () => {
   const doc = new Y.Doc();

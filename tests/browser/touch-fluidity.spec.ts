@@ -401,7 +401,7 @@ test("ticking a task ticks in the app; unticking does not", async ({ page }, inf
   const { command, newPage } = await signIn(page);
   const doc = await newPage(`Fluss Haken ${Date.now()}`);
   const read = async () => (await page.request.get(`/api/pages/${doc.id}`)).json();
-  const { htmlState } = await import("../../modules/documents/document-server");
+  const { htmlState } = await import("../../modules/document-model/document-server");
   await command({
     action: "document.sync",
     pageId: doc.id,

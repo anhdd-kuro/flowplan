@@ -133,7 +133,7 @@ test("tabs: insert, add, rename, type, switch, delete with undo", async ({ page 
 
 test("tabs: print and the published page show every tab with its title", async ({ page, browser }) => {
   const f = await setup(page, "Tabs drucken");
-  const { htmlState } = await import("../../modules/documents/document-server");
+  const { htmlState } = await import("../../modules/document-model/document-server");
   await f.command({
     action: "document.sync",
     pageId: f.host.id,
@@ -172,7 +172,7 @@ test("tabs: print and the published page show every tab with its title", async (
 test("tabs: two people edit different tabs at the same time (Yjs)", async ({ page, browser }, info) => {
   test.skip(info.project.name !== "desktop", "One layout is enough for the sync.");
   const f = await setup(page, "Tabs gemeinsam");
-  const { htmlState } = await import("../../modules/documents/document-server");
+  const { htmlState } = await import("../../modules/document-model/document-server");
   await f.command({
     action: "document.sync",
     pageId: f.host.id,

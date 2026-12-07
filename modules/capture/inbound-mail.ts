@@ -26,7 +26,7 @@ import { appUrl } from "@/modules/platform/app-url";
 import { HttpError } from "@/modules/platform/http-error";
 import { pageRole } from "@/modules/workspaces/permissions";
 import { createPage } from "@/modules/workspaces/seed";
-import { cleanHtml, htmlState } from "@/modules/documents/document-server";
+import { cleanHtml, htmlState } from "@/modules/document-model/document-server";
 import { replaceRowDocument } from "@/modules/databases/row-documents";
 import { rowCreated } from "@/modules/workflows/automations";
 import { emitWebhook } from "@/modules/notifications/webhooks";

@@ -12,7 +12,7 @@ const { requirePage, requireAdmin } = await import("../modules/workspaces/permis
 const { extractGroups, identityFromToken, hash } = await import("../modules/auth/auth");
 const { formula, queryRows } = await import("../modules/databases/database");
 const { htmlState, stateHtml, cleanHtml } =
-  await import("../modules/documents/document-server");
+  await import("../modules/document-model/document-server");
 import type { Identity, Page, Row, Field, View } from "../modules/shared/types";
 import { everyAsync } from "../modules/shared/each-async";
 async function user(name: string, groups: string[] = []): Promise<Identity> {

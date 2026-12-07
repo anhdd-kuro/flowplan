@@ -12,10 +12,10 @@ const { createWorkspace } = await import("../modules/workspaces/seed");
 const { command, database } = await import("../modules/platform/api");
 const { saveInstanceSettings } = await import("../modules/admin/instance-settings");
 const plugins = await import("../modules/marketplace/plugins");
-const protocol = await import("../modules/marketplace/plugin-protocol");
+const protocol = await import("../modules/document-model/plugin-protocol");
 const { envPluginOrigins, pluginFrameOrigins } = await import("../modules/marketplace/plugin-origins");
-const { cleanHtml } = await import("../modules/documents/document-server");
-const { htmlState, stateHtml } = await import("../modules/documents/document-server");
+const { cleanHtml } = await import("../modules/document-model/document-server");
+const { htmlState, stateHtml } = await import("../modules/document-model/document-server");
 const Y = await import("yjs");
 // HTML → stored document state → HTML, as saving a document does.
 const roundTrip = (html: string) => {

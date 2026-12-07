@@ -8,13 +8,13 @@ import {
   DEFAULT_DIAGRAM,
   diagramSourceError,
   MAX_DIAGRAM_LENGTH,
-} from "../modules/documents/mermaid-source";
+} from "../modules/document-model/mermaid-source";
 import {
   htmlState,
   stateHtml,
   escaped,
   markdownHtml,
-} from "../modules/documents/document-server";
+} from "../modules/document-model/document-server";
 import { documentPreview } from "../modules/documents/document-preview";
 import type { Identity } from "../modules/shared/types";
 const source = DEFAULT_DIAGRAM + '\n  C --> D["Prüfen & abschließen"]';

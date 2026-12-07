@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { EditorState, TextSelection, type Transaction } from "@tiptap/pm/state";
 import { Slice, type Node } from "@tiptap/pm/model";
-import { documentSchema } from "../modules/documents/document-schema";
+import { documentSchema } from "../modules/document-model/document-schema";
 import {
   autoLinkHref,
   compilePattern,

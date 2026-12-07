@@ -20,12 +20,13 @@ const { createWorkspace, createPage } = await import("../modules/workspaces/seed
 const { identityFromToken } = await import("../modules/auth/auth");
 const { command } = await import("../modules/platform/api");
 const { identityFromApiToken } = await import("../modules/auth/api-tokens");
-const { htmlState } = await import("../modules/documents/document-server");
+const { htmlState } = await import("../modules/document-model/document-server");
 const { myTasks } = await import("../modules/tasks/doc-tasks");
 const { handleMcpMessage, mcpToolNames } = await import("../modules/mcp/mcp");
 const core = await import("../modules/meetings/meeting-core");
+const cites = await import("../modules/shared/meeting-cites");
 const meetings = await import("../modules/meetings/meetings");
-const { meetingHtml } = await import("../modules/meetings/meeting-schema");
+const { meetingHtml } = await import("../modules/document-model/meeting-schema");
 const { startOllamaMock } = await import("./helpers/ai-mock");
 const { resolveAi } = await import("../modules/ai/resolve");
 const { webmClusters, webmHeader } = await import("../modules/transcription/webm");
@@ -173,32 +174,32 @@ test("citation numbers count in order of first appearance and are reused", () =>
     ["s7", 3],
   ]);
   assert.deepEqual(items, [[1, 2], [2], [], [3, 1]]);
-  assert.equal(core.circled(1), "①");
-  assert.equal(core.circled(21), "㉑");
-  assert.equal(core.circled(50), "㊿");
-  assert.equal(core.circled(51), "(51)");
+  assert.equal(cites.circled(1), "①");
+  assert.equal(cites.circled(21), "㉑");
+  assert.equal(cites.circled(50), "㊿");
+  assert.equal(cites.circled(51), "(51)");
 });
 
 test("citation chips show the time of their segment (#199)", () => {
-  assert.equal(core.citeTime(0), "00:00");
-  assert.equal(core.citeTime(497.6), "08:17");
-  assert.equal(core.citeTime(3599), "59:59");
-  assert.equal(core.citeTime(3600), "1:00:00");
-  assert.equal(core.citeTime(3725), "1:02:05");
+  assert.equal(cites.citeTime(0), "00:00");
+  assert.equal(cites.citeTime(497.6), "08:17");
+  assert.equal(cites.citeTime(3599), "59:59");
+  assert.equal(cites.citeTime(3600), "1:00:00");
+  assert.equal(cites.citeTime(3725), "1:02:05");
   // The segment decides; then the time stored on the chip; older chips
   // whose segment is gone keep their number.
-  assert.equal(core.citeLabel({ n: 5, start: 12 }, { start: 497 }), "08:17");
-  assert.equal(core.citeLabel({ n: 5, start: 12 }, null), "00:12");
-  assert.equal(core.citeLabel({ n: 5, start: null }), "⑤");
-  assert.equal(core.citeLabel({ n: "51" }), "(51)");
-  assert.equal(core.citeLabel({ n: 5, start: 0 }), "00:00");
+  assert.equal(cites.citeLabel({ n: 5, start: 12 }, { start: 497 }), "08:17");
+  assert.equal(cites.citeLabel({ n: 5, start: 12 }, null), "00:12");
+  assert.equal(cites.citeLabel({ n: 5, start: null }), "⑤");
+  assert.equal(cites.citeLabel({ n: "51" }), "(51)");
+  assert.equal(cites.citeLabel({ n: 5, start: 0 }), "00:00");
   assert.equal(core.citeAria("08:17", "  Ich schicke   das Angebot.", "Quelle"), "Quelle 08:17: Ich schicke das Angebot.");
   assert.equal(core.citeAria("08:17", "x".repeat(100), "Source"), `Source 08:17: ${"x".repeat(80)}…`);
   assert.equal(core.citeAria("⑤", "", "Quelle"), "Quelle ⑤");
 });
 
 test("chips of stored summaries – new and the older numbered ones – are drawn from their segment (#199)", async () => {
-  const { htmlJson, jsonHtml } = await import("../modules/documents/document-server");
+  const { htmlJson, jsonHtml } = await import("../modules/document-model/document-server");
   const { Window } = await import("happy-dom");
   const meeting = (id: string, summary: string, transcript: string) =>
     `<div data-meeting="${id}" data-meeting-title="Weekly" class="meeting-block"><p class="meeting-title">Weekly</p><div class="meeting-parts">` +

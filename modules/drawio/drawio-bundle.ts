@@ -1,4 +1,4 @@
-// The draw.io Flowplan ships (#454, modules/drawio/drawio.ts): the web app of the
+// The draw.io Flowplan ships (#454, modules/document-model/drawio.ts): the web app of the
 // pinned jgraph/drawio release (Apache-2.0, THIRD_PARTY_NOTICES.md) that
 // scripts/drawio-fetch.mjs unpacks into vendor/drawio (the Docker image:
 // /app/vendor/drawio; FLOWPLAN_DRAWIO_DIR names another folder). Served
@@ -8,7 +8,7 @@
 import { readFile, stat } from "node:fs/promises";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { extname, join, normalize, sep } from "node:path";
-import { drawioConfig, isDrawioVersion, type DrawioConfig } from "./drawio";
+import { drawioConfig, isDrawioVersion, type DrawioConfig } from "../document-model/drawio";
 import { DRAWIO_OFFLINE_LIST } from "./drawio-offline";
 
 export const DRAWIO_MARKER = ".flowplan-drawio.json";
@@ -61,7 +61,7 @@ export const drawioServerConfig = (): DrawioConfig | null =>
 // - img-src, font-src, media-src, connect-src: this origin, data: and blob:
 //   only, no external host. A diagram's pictures from elsewhere, Google
 //   Fonts, icon and export servers are not loaded (the stored picture of a
-//   diagram drops external references anyway, modules/drawio/drawio-svg.ts), so
+//   diagram drops external references anyway, modules/document-model/drawio-svg.ts), so
 //   editing tells no other host about the diagram.
 // - frame-src, worker-src: this origin and blob: (draw.io's print preview
 //   and layout workers).

@@ -22,7 +22,7 @@ const F = await import("../modules/files/file-pages");
 const { pageToRecordPlan, soleFileId } = await import("../modules/databases/page-to-record");
 const { acceptUpload, checkUploadFields } = await import("../modules/files/upload-request");
 const { uploadPath } = await import("../modules/files/storage");
-const { htmlState } = await import("../modules/documents/document-server");
+const { htmlState } = await import("../modules/document-model/document-server");
 
 async function person(name: string): Promise<Identity> {
   const uid = id();

@@ -7,13 +7,13 @@ import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import type { Node as PMNode } from "@tiptap/pm/model";
 import type { NodeView } from "@tiptap/pm/view";
-import { PAGE_CHIP } from "@/modules/documents/page-chip";
+import { PAGE_CHIP } from "@/modules/document-model/page-chip";
 import { addImeGuards, androidKeyboard } from "@/modules/documents/ime-guard";
 import { destroyLinkIcon, linkIconElement, linkIconFor, subscribeLinkTargets } from "./page-link-icons-store";
 
 export * from "./page-link-icons-store";
 
-// A page link as a chip (#466, modules/documents/page-chip.ts): the <a> it is stored as,
+// A page link as a chip (#466, modules/document-model/page-chip.ts): the <a> it is stored as,
 // with the target's icon in front of its text, both kept up to date. The
 // editor treats it as one piece (contenteditable=false, draggable).
 export function pageChipView(initial: PMNode): NodeView {

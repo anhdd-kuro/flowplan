@@ -19,7 +19,7 @@ test("a page opened from the sidebar, the address or back starts at its top; a b
   };
   await command({ action: "profile.onboarded" });
   const boot = await (await page.request.get("/api/bootstrap")).json();
-  const { htmlState } = await import("../../modules/documents/document-server");
+  const { htmlState } = await import("../../modules/document-model/document-server");
   const stamp = Date.now();
   const long = async (name: string) => {
     const created = await command({ action: "page.create", workspaceId: boot.workspace.id, spaceId: boot.spaces[0].id, kind: "document", title: `${name} ${stamp}` });

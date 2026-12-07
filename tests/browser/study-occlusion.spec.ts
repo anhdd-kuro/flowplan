@@ -41,7 +41,7 @@ async function occlusionRecord(page: Page, title: string, masks?: unknown) {
   expect(upload.ok(), await upload.text()).toBe(true);
   const { url } = await upload.json();
   const attr = masks ? ` data-occlusion="${JSON.stringify(masks).replace(/&/g, "&amp;").replace(/"/g, "&quot;")}"` : "";
-  const { htmlState } = await import("../../modules/documents/document-server");
+  const { htmlState } = await import("../../modules/document-model/document-server");
   const { generation } = await (await page.request.get(`/api/pages/${pageId}/rows/${row.id}`)).json();
   await command({
     action: "row.document.sync",

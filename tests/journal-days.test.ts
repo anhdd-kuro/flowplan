@@ -13,7 +13,7 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-journal-day
 const { run, id, one, all } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { command, bootstrap, pageData } = await import("../modules/platform/api");
-const { htmlState, stateHtml } = await import("../modules/documents/document-server");
+const { htmlState, stateHtml } = await import("../modules/document-model/document-server");
 const { rollJournal, rollJournals } = await import("../modules/journal/journal");
 const { journalDraftPage, journalDayLink, emptyJournalDays, removeEmptyJournalDays, pageCounts, dayTemplateHtml } = await import(
   "../modules/journal/journal-days"

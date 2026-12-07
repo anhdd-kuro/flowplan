@@ -8,7 +8,7 @@ import { mountDiagram } from "@/modules/documents/mermaid-render";
 import { mountDrawioPreview } from "@/modules/drawio/drawio-preview";
 import { renderMathInto } from "@/modules/math/math-render-lazy";
 import { enhanceCodeBlock } from "./code-block-static";
-import { citedWorks, parseItemAttribute, referenceText } from "@/modules/documents/citations";
+import { citedWorks, parseItemAttribute, referenceText } from "@/modules/document-model/citations";
 import { tr } from "@/modules/i18n/locale-tag";
 import { emptyBibliography, renderReferences } from "./citation-views";
 import { finishDocumentHtml, wrapTables } from "@/modules/documents/document-html";
@@ -94,7 +94,7 @@ export function ReadOnlyDocument({
     // Flow diagrams (#427): drawn from their text.
     const flows = Array.from(root.querySelectorAll<HTMLElement>("[data-flow-diagram]"));
     if (flows.length)
-      void import("@/modules/documents/flow-diagram").then(({ flowSourceSvg }) => {
+      void import("@/modules/document-model/flow-diagram").then(({ flowSourceSvg }) => {
         for (const element of flows) element.innerHTML = flowSourceSvg(element.dataset.flowDiagram || "", { unit: element.dataset.flowUnit || "" });
       });
     // Dashboard numbers: fetched for whoever reads the page ("–" without access).
@@ -239,7 +239,7 @@ export function ReadOnlyDocument({
               import("@/modules/notebooks/ink/svg"),
               import("@/modules/notebooks/ink/model"),
               import("@/modules/notebooks/notebook-paper"),
-              import("@/modules/notebooks/draw-block-node"),
+              import("@/modules/document-model/draw-block-node"),
             ]);
             const size = { width: 720, height };
             const items = parseInk(state.doc).pages[block] || [];

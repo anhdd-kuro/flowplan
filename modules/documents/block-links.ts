@@ -1,4 +1,4 @@
-// Block links on the server (#88, modules/documents/block-ids.ts): the preview of a
+// Block links on the server (#88, modules/document-model/block-ids.ts): the preview of a
 // pasted link ("Page › start of the block"), ids for blocks of older
 // documents, the search of the "@" dialog over headings and blocks, and
 // the block ids other texts link to (kept by the Markdown export).
@@ -15,11 +15,11 @@ import { journalLocked } from "@/modules/page-locks/page-locks";
 import { isEncryptedPage, PLAINTEXT_REFUSED } from "@/modules/auth/e2ee-server";
 import { requireRow } from "@/modules/databases/row-documents";
 import { cellText } from "@/modules/shared/cell-text";
-import { cleanHtml, htmlState, stateHtml, htmlJson } from "./document-server";
+import { cleanHtml, htmlState, stateHtml, htmlJson } from "../document-model/document-server";
 import { rewriteSchema } from "./document-rewrite";
 import { documentKey, documentChanged, publishDocumentUpdate } from "./document-live";
 import { searchWorkspace } from "@/modules/search/search-index";
-import { blockText, findBlock, linkableBlocks, newBlockId, validBlockId } from "./block-ids";
+import { blockText, findBlock, linkableBlocks, newBlockId, validBlockId } from "../document-model/block-ids";
 import type { Field, Identity, Page } from "@/modules/shared/types";
 
 const htmlDoc = (html: string) => PMNode.fromJSON(rewriteSchema(), htmlJson(cleanHtml(html || "<p></p>")));

@@ -1,4 +1,4 @@
-// Captions of images, tables and code blocks (#84, modules/documents/block-captions.ts):
+// Captions of images, tables and code blocks (#84, modules/document-model/block-captions.ts):
 // the stored HTML, Yjs, Markdown both ways, numbering, the exports, the
 // page switch and the AFFiNE import.
 import { test } from "node:test";
@@ -11,9 +11,9 @@ import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-captions-"));
 process.env.APP_URL = "https://flowplan.example.test";
 const { generateHTML, generateJSON } = await import("@tiptap/html/server");
-const { documentExtensions, documentSchema } = await import("../modules/documents/document-schema");
-const { cleanHtml, htmlState, stateHtml } = await import("../modules/documents/document-server");
-const { captionNumbers, captionCounter, captionLabel, captionText, captionInput, numberedInFrontmatter } = await import("../modules/documents/block-captions");
+const { documentExtensions, documentSchema } = await import("../modules/document-model/document-schema");
+const { cleanHtml, htmlState, stateHtml } = await import("../modules/document-model/document-server");
+const { captionNumbers, captionCounter, captionLabel, captionText, captionInput, numberedInFrontmatter } = await import("../modules/document-model/block-captions");
 const { htmlToMarkdown, markdownSource } = await import("../modules/import-export/markdown");
 const { markdownToHtml } = await import("../modules/import-export/markdown-import");
 const { documentXhtml } = await import("../modules/import-export/export-xhtml");

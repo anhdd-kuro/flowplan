@@ -22,7 +22,7 @@ async function copiedDay(page: Page, title: string) {
   const yesterday = new Date();
   yesterday.setDate(yesterday.getDate() - 1);
   const { dayId } = await command({ action: "journal.roll", pageId: journal.id, date: localDay(yesterday) });
-  const { htmlState } = await import("../../modules/documents/document-server");
+  const { htmlState } = await import("../../modules/document-model/document-server");
   const item = (text: string, attrs = "", checked = false) => `<li data-type="taskItem" data-checked="${checked}"${attrs}><p>${text}</p></li>`;
   await command({
     action: "document.sync",

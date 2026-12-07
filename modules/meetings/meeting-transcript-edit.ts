@@ -4,7 +4,7 @@
 //   the Yjs sync and always pass);
 // - a passage this person changes gets `edited`, so transcribing again
 //   can warn before it replaces corrections – in a transaction of its own
-//   right after the change, like the block ids (modules/documents/block-ids-plugin.ts);
+//   right after the change, like the block ids (modules/document-model/block-ids-plugin.ts);
 // - find and replace across one transcript.
 // Which meetings are unlocked is the view's state (modules/meetings/ui/
 // meeting-block.tsx), not the document's: it is kept here per meeting id.

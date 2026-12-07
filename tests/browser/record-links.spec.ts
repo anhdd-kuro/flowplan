@@ -73,7 +73,7 @@ test("related pages and backlinks can be hidden below pages and records", async 
   const record = (await command({ action: "row.create", pageId: notes, cells: { title: `Heizung ${tag}` } })).id as string;
   const target = await create(`Ziel ${tag}`);
   const source = await create(`Quelle ${tag}`);
-  const { htmlState } = await import("../../modules/documents/document-server");
+  const { htmlState } = await import("../../modules/document-model/document-server");
   await command({
     action: "document.sync",
     pageId: source,

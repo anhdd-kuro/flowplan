@@ -23,7 +23,7 @@ test("page links on a locked page open in the same window, with history", async 
   const a = await command({ action: "page.create", workspaceId: boot.workspace.id, spaceId: boot.spaces[0].id, title: `A ${tag}` });
   // As the @-menu inserts a page mention: a link mark to "/#page=…".
   const html = `<p>Siehe <a href="/#page=${b.id}">Seite B</a> und <a href="https://example.com/">Extern</a></p>`;
-  const { htmlState } = await import("../../modules/documents/document-server");
+  const { htmlState } = await import("../../modules/document-model/document-server");
   const db = new DatabaseSync(join(dir!, "flowplan.sqlite"));
   db.prepare("UPDATE documents SET state=?,html=?,generation=? WHERE page_id=?").run(htmlState(html), html, crypto.randomUUID(), a.id);
   db.close();

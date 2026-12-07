@@ -206,7 +206,7 @@ test("label helpers rendered in English carry no German words", async () => {
   const { reminderLabel, TIMED_OFFSETS, ALL_DAY_OFFSETS } = await import("../modules/databases/date-reminder-options");
   const { databaseGroups } = await import("../modules/databases/database-groups");
   const { templateCategoryLabels, templateCategoryIds } = await import("../modules/templates/template-categories");
-  const { calloutLabels, calloutDescriptions } = await import("../modules/documents/callout-types");
+  const { calloutLabels, calloutDescriptions } = await import("../modules/document-model/callout-types");
   const rendered: string[] = [
     ...SAVE_STATUSES.map((status) => saveStatusLabel(status, en)),
     // Older callers still report German words; the label is English all the same.

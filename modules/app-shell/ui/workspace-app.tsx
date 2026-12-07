@@ -41,7 +41,7 @@ import {
   pageLocationHash,
   notificationUrl,
   type PageLocation,
-} from "@/modules/documents/page-location";
+} from "@/modules/document-model/page-location";
 import { SpaceAppearance, SpaceIcon, SubspaceIcon } from "@/modules/workspaces/ui/space-appearance";
 import { SpaceExportDialog } from "@/modules/import-export/ui/space-export";
 import type { OnboardingStep } from "@/modules/onboarding/ui/onboarding";
@@ -78,7 +78,7 @@ import type { CollectionDraft } from "@/modules/search/ui/collection-editor";
 import type { CollectionInfo } from "@/modules/search/collections";
 import { TagOptionsContext } from "@/modules/documents/ui/tag-options-context";
 import { DatabaseLabelsContext } from "@/modules/databases/ui/database-picker";
-import { contextOf, type TemplatePropertyField } from "@/modules/documents/page-properties";
+import { contextOf, type TemplatePropertyField } from "@/modules/document-model/page-properties";
 import { Tag as TagIcon, type Icon } from "@phosphor-icons/react";
 import { SidebarMore, SidebarToolRow, type SidebarTool } from "./sidebar-tools";
 import { FeedbackSheetPart, feedbackEntries, HelpMenu, openFeedbackEntry } from "./help-menu";
@@ -559,7 +559,7 @@ type PageData = DatabaseData & {
   // A page of an end-to-end encrypted space (modules/auth/ui/e2ee.tsx).
   encrypted?: { spaceId: string; keyVersion: number; encryptTitles: boolean };
   // Tags and property values (#70, modules/documents/page-properties-server.ts).
-  properties?: import("@/modules/documents/page-properties").PageMeta;
+  properties?: import("@/modules/document-model/page-properties").PageMeta;
   // A draft of a saved page template, for its creator (#461).
   templateDraft?: TemplateDraftInfo | null;
   // Whether this person collapsed that bar (#83; null: never chose).

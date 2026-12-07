@@ -13,7 +13,7 @@ import { HttpError } from "@/modules/platform/http-error";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { requireRow } from "@/modules/databases/row-documents";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
-import { htmlState, jsonHtml } from "./document-server";
+import { htmlState, jsonHtml } from "../document-model/document-server";
 import { htmlBlocks } from "./text-diff";
 import { rewriteDocument, rewriteSchema } from "./document-rewrite";
 import type { Identity } from "@/modules/shared/types";

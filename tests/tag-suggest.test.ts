@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { insertTagToken, rankTags, tagFragmentAt } from "../modules/documents/tag-suggest";
-import { parseSearchTokens } from "../modules/documents/page-properties";
+import { parseSearchTokens } from "../modules/document-model/page-properties";
 
 const tags = ["Reproduktion", "Projekt", "Prototyp", "Big Project", "Übersicht", "pro", "Archiv"].map((name, i) => ({ id: `t${i}`, name }));
 const names = (list: { name: string }[]) => list.map((t) => t.name);

@@ -25,9 +25,9 @@ after(async () => {
   await win.happyDOM.close();
 });
 
-const { documentSchema } = await import("../modules/documents/document-schema");
+const { documentSchema } = await import("../modules/document-model/document-schema");
 const commands = await import("../modules/documents/table-commands");
-const { htmlState, stateHtml, cleanHtml } = await import("../modules/documents/document-server");
+const { htmlState, stateHtml, cleanHtml } = await import("../modules/document-model/document-server");
 const { htmlToMarkdown } = await import("../modules/import-export/markdown");
 const { markdownToHtml } = await import("../modules/import-export/markdown-import");
 const { CellSelection } = await import("@tiptap/pm/tables");

@@ -27,7 +27,7 @@ test("offline on an open page: one indicator, no connection toast (#332)", async
     unseen = await create("Nie geöffnet");
   // A page like the report's: a task and a paragraph.
   const read = async () => (await page.request.get(`/api/pages/${note.id}`)).json();
-  const { htmlState } = await import("../../modules/documents/document-server");
+  const { htmlState } = await import("../../modules/document-model/document-server");
   const html = '<ul data-type="taskList"><li data-type="taskItem" data-checked="false"><p>Task 2</p></li></ul><p>Online geschrieben.</p>';
   await command({ action: "document.sync", pageId: note.id, generation: (await read()).generation, update: Buffer.from(htmlState(html)).toString("base64") });
 

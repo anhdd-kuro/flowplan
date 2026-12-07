@@ -1,4 +1,4 @@
-import { diagramSourceError } from "./mermaid-source";
+import { diagramSourceError } from "../document-model/mermaid-source";
 import { diagramToolbar } from "./diagram-tools";
 let sequence = 0;
 let queue = Promise.resolve();

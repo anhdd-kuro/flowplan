@@ -240,7 +240,7 @@ export function paperLayout(paper: Paper, size = paperSize(paper)): PaperLayout 
   return { width: w, height: h, background: tone.background, shapes };
 }
 
-// Paper of a drawing block in a document (modules/notebooks/draw-block-node.ts): no
+// Paper of a drawing block in a document (modules/document-model/draw-block-node.ts): no
 // margins, the background is the document's (transparent).
 export function blockPaperLayout(kind: "blank" | "lined" | "grid", size: { width: number; height: number }): PaperLayout {
   const tone = PAPER_TONES.light;

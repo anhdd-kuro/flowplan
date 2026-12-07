@@ -10,7 +10,7 @@ import { CoverView } from "@/modules/documents/ui/cover-frame";
 import { CoverCreditLine } from "@/modules/documents/ui/cover-credit";
 import { fileCredit } from "@/modules/files/file-credits";
 import { shownPageIcon } from "@/modules/documents/page-link-icons";
-import { pageLocationHash } from "@/modules/documents/page-location";
+import { pageLocationHash } from "@/modules/document-model/page-location";
 import { ReadOnlyDocument } from "@/modules/documents/ui/read-only-document";
 import { FeedCompact } from "@/modules/databases/ui/feed-compact";
 import { WhiteboardStatic } from "@/modules/whiteboards/ui/render";

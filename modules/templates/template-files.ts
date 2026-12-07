@@ -5,7 +5,7 @@ import { all, one, run, id, onTransactionRollback } from "@/modules/platform/db"
 import { requirePage } from "@/modules/workspaces/permissions";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { hiddenFileIds } from "@/modules/databases/row-files";
-import { cleanHtml } from "@/modules/documents/document-server";
+import { cleanHtml } from "@/modules/document-model/document-server";
 import { HttpError } from "@/modules/platform/http-error";
 import type { Identity, Field } from "@/modules/shared/types";
 import { publishUpload, uploadSource } from "@/modules/files/storage";

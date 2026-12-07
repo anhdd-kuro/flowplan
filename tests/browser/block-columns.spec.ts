@@ -25,7 +25,7 @@ test("dropping a block at the side of another creates columns", async ({
   });
   const read = async () =>
     (await page.request.get(`/api/pages/${host.id}`)).json();
-  const { htmlState } = await import("../../modules/documents/document-server");
+  const { htmlState } = await import("../../modules/document-model/document-server");
   await command({
     action: "document.sync",
     pageId: host.id,

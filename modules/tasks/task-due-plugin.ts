@@ -1,19 +1,19 @@
 // Due dates on tasks: a chip at the right of the task line, outside the
 // text so the caret never lands behind it (red when overdue, highlighted
-// today), with 🔁 on a recurring task (#810, modules/tasks/task-repeat.ts). A date
+// today), with 🔁 on a recurring task (#810, modules/document-model/task-repeat.ts). A date
 // is set from the text menu or the toolbar (pickTaskDue); clicking the chip
 // changes or removes it, or sets the repeat. The picker loads on first use
 // (modules/tasks/task-due-picker.ts).
 import { LOCALE_TAG, tr } from "@/modules/i18n/locale-tag";
-import { dueLabel, dueState } from "./task-due";
-import { parseTaskRepeat, taskRepeatText } from "./task-repeat";
+import { dueLabel, dueState } from "../document-model/task-due";
+import { parseTaskRepeat, taskRepeatText } from "../document-model/task-repeat";
 import { Extension } from "@tiptap/core";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
 import type { Node as PMNode } from "@tiptap/pm/model";
 
-// The labels and states of due dates need no editor (modules/tasks/task-due.ts).
-export { localToday, dueLabel, dueState } from "./task-due";
+// The labels and states of due dates need no editor (modules/document-model/task-due.ts).
+export { localToday, dueLabel, dueState } from "../document-model/task-due";
 
 export const taskDueKey = new PluginKey("taskDue");
 function pickDate(view: EditorView, pos: number, anchor: HTMLElement) {

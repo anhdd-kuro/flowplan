@@ -17,7 +17,7 @@ import { blockedRequest } from "@/modules/auth/security-events";
 import { pageRole, requireMember, requirePage, spaceRole } from "@/modules/workspaces/permissions";
 import { journalLocked, lockedPageIds } from "@/modules/page-locks/page-locks";
 import { createPage } from "@/modules/workspaces/seed";
-import { cleanHtml, htmlState } from "@/modules/documents/document-server";
+import { cleanHtml, htmlState } from "@/modules/document-model/document-server";
 import { captureRecord } from "./capture";
 import { unwritableFieldIds } from "@/modules/record-access/field-access";
 import { addBookmarks, bookmarksDatabase } from "./web-clip";

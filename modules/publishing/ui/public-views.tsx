@@ -15,7 +15,7 @@ import {
   defaultChart,
 } from "@/modules/databases/database-chart";
 import { dateDay, scheduleFields } from "@/modules/databases/database-timeline";
-import { flowSvg } from "@/modules/documents/flow-diagram";
+import { flowSvg } from "@/modules/document-model/flow-diagram";
 import { publicTimelineData } from "@/modules/publishing/public-timeline";
 import { PublicTimelineGrid } from "./public-timeline-lazy";
 import {

@@ -13,7 +13,7 @@ import { HttpError } from "@/modules/platform/http-error";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { readZip } from "./archive";
-import { htmlState } from "@/modules/documents/document-server";
+import { htmlState } from "@/modules/document-model/document-server";
 import { markdownToHtmlAsync } from "./markdown-import";
 import { enforceQuota } from "@/modules/admin/instance-ops";
 import { enforceUserStorage } from "@/modules/admin/user-limits";

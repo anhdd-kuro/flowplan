@@ -82,7 +82,7 @@ test("pointing at a column border changes no row, shows the resize line; draggin
   test.skip(info.project.name === "mobile", "pointing with a mouse");
   const { command, boot } = await signIn(page);
   const host = await command({ action: "page.create", workspaceId: boot.workspace.id, spaceId: boot.spaces[0].id, title: `Spaltenbreite ${Date.now()}`, kind: "document" });
-  const { htmlState } = await import("../../modules/documents/document-server");
+  const { htmlState } = await import("../../modules/document-model/document-server");
   const generation = (await (await page.request.get(`/api/pages/${host.id}`)).json()).generation;
   await command({ action: "document.sync", pageId: host.id, generation, update: Buffer.from(htmlState(TABLE)).toString("base64") });
   for (const scheme of ["light", "dark"] as const) {

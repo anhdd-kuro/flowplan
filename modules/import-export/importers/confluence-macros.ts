@@ -1,5 +1,5 @@
 // Confluence's knowledge-base macros (#807) as Flowplan blocks
-// (modules/documents/page-blocks.ts), for both exports (modules/import-export/importers/confluence.ts):
+// (modules/document-model/page-blocks.ts), for both exports (modules/import-export/importers/confluence.ts):
 //
 //   toc                     → table of contents block (maxLevel up to 4)
 //   children                → sub-page list (depth 1–3, sort by title/modified)

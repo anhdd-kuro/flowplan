@@ -1,7 +1,7 @@
 // A guess at the language of pasted code, offered as a suggestion only (the
 // chip in modules/documents/ui/code-block.tsx) – never applied by itself. A handful
 // of telling patterns per common language, weighted and added up; no model.
-// Returns a Shiki id (modules/documents/code-languages.ts) or null when nothing is clear.
+// Returns a Shiki id (modules/document-model/code-languages.ts) or null when nothing is clear.
 type Rule = [RegExp, number];
 const RULES: Record<string, Rule[]> = {
   python: [

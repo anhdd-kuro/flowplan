@@ -32,7 +32,7 @@ import { startScreenSchema } from "@/modules/app-shell/start-screen";
 import { updateNotesLevelSchema } from "@/modules/admin/update-notes-pref";
 import { settingsLevelSchema } from "@/modules/settings/settings-level";
 import { FEATURE_MODULES } from "@/modules/feature-modules/feature-modules";
-import { MEETING_LANGUAGES } from "@/modules/meetings/meeting-core";
+import { MEETING_LANGUAGES } from "@/modules/shared/meeting-languages";
 import { hiddenModulesSchema } from "@/modules/feature-modules/feature-modules-schema";
 import { releaseNoteItemSchema } from "@/modules/admin/release-notes";
 import { MAX_HOME_WIDGETS, MAX_LAYOUT_BYTES, saveSchema } from "@/modules/home/home-layout-schema";

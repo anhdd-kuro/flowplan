@@ -12,7 +12,7 @@ const g = globalThis as Record<string, unknown>;
 for (const key of ["window", "document", "navigator", "Node", "HTMLElement", "Element", "getComputedStyle", "DOMParser"]) {
   if (!(key in g)) g[key] = key === "window" ? win : (win as unknown as Record<string, unknown>)[key];
 }
-const { documentExtensions } = await import("../modules/documents/document-schema");
+const { documentExtensions } = await import("../modules/document-model/document-schema");
 const { alignmentAt, blockStyleAt, blockStyleShort, blockStyleShortcut, listKindAt, ALIGNMENTS, ALIGN_SHORTCUTS, BLOCK_STYLES, LIST_KINDS, LIST_SHORTCUTS } = await import("../modules/documents/toolbar-format");
 const schema = getSchema(documentExtensions);
 

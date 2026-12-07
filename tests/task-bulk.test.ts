@@ -7,10 +7,10 @@ import { join } from "node:path";
 import { EditorState, TextSelection, type Transaction } from "@tiptap/pm/state";
 import type { Node } from "@tiptap/pm/model";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-task-bulk-"));
-const { documentSchema } = await import("../modules/documents/document-schema");
-const { tidyTaskStatus } = await import("../modules/tasks/task-status-commands");
-const { checkSubtasks } = await import("../modules/tasks/task-subtasks");
-const { statusAttrs, taskStatusOf } = await import("../modules/tasks/task-status");
+const { documentSchema } = await import("../modules/document-model/document-schema");
+const { tidyTaskStatus } = await import("../modules/document-model/task-status-commands");
+const { checkSubtasks } = await import("../modules/document-model/task-subtasks");
+const { statusAttrs, taskStatusOf } = await import("../modules/document-model/task-status");
 const { blockMenuTasks, bulkTasks, canBulkTasks, checklistTasks, selectionTasks, tasksInBlocks } = await import("../modules/tasks/task-bulk");
 
 const schema = documentSchema();

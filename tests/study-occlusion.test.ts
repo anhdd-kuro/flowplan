@@ -22,7 +22,7 @@ import {
   toAnkiOcclusion,
   withoutOccludedImages,
   type Occlusion,
-} from "../modules/study/study-occlusion";
+} from "../modules/document-model/study-occlusion";
 import { deriveCards, needsDocument } from "../modules/study/study-content";
 import { studySettingsSchema } from "../modules/study/study-schema";
 
@@ -33,7 +33,7 @@ const { createWorkspace } = await import("../modules/workspaces/seed");
 const { studyOffline, studyExport } = await import("../modules/study/study");
 const { studyDue } = await import("../modules/study/study-stats");
 const { localQueue } = await import("../modules/study/study-offline");
-const { cleanHtml, htmlState } = await import("../modules/documents/document-server");
+const { cleanHtml, htmlState } = await import("../modules/document-model/document-server");
 
 const A = "11111111-1111-4111-8111-111111111111",
   B = "22222222-2222-4222-8222-222222222222",

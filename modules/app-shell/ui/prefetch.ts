@@ -11,7 +11,7 @@
 // than 1.5 MB is kept. Prefetch requests say so (X-Flowplan-Prefetch): the
 // server does not count them as a visit or as presence on the page.
 import { appCache, pageKey, recordCachePolicy, rowKey, type CachePolicy } from "@/modules/shared/swr-cache";
-import { parsePageLocation } from "@/modules/documents/page-location";
+import { parsePageLocation } from "@/modules/document-model/page-location";
 
 export const PREFETCH_HEADER = "X-Flowplan-Prefetch";
 export const INTENT_DELAY = 80;

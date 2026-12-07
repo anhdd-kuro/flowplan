@@ -1,6 +1,6 @@
 // Colours of the options of select and multi-select properties (#242).
 // Each option may have one of the workspace tags' colours
-// (modules/documents/page-properties.ts PAGE_TAG_COLORS), stored next to the options as
+// (modules/document-model/page-properties.ts PAGE_TAG_COLORS), stored next to the options as
 // `optionColors: { [option]: colour }` in the property (the database's
 // fields JSON). Since #868 every option gets one when it is created – by
 // hand, in a cell, on the board, through the API, an import, a template or
@@ -9,7 +9,7 @@
 // theirs once (data step option-colors-163, modules/platform/data-steps.ts); an option
 // whose colour was removed ("{}") shows the earlier look (the fixed words,
 // otherwise grey). Client-safe.
-import { PAGE_TAG_COLORS, type PageTagColor } from "@/modules/documents/page-properties";
+import { PAGE_TAG_COLORS, type PageTagColor } from "@/modules/document-model/page-properties";
 import { isTagField } from "@/modules/shared/tag-field";
 import type { Field } from "@/modules/shared/types";
 

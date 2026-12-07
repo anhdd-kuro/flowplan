@@ -7,10 +7,10 @@
 // thread or new comment, not with the document.
 import { useState, type FormEvent } from "react";
 import { ArrowCounterClockwise, Check, Link, PencilSimple, Smiley, Trash } from "@phosphor-icons/react";
-import { blockColorLabels } from "@/modules/documents/block-colors";
+import { blockColorLabels } from "@/modules/document-model/block-colors";
 import { COMMENT_COLORS, commentColorOf, DEFAULT_COMMENT_COLOR, type CommentColor } from "@/modules/comments/comment-colors";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
-import { pageLocationHash } from "@/modules/documents/page-location";
+import { pageLocationHash } from "@/modules/document-model/page-location";
 import { commentReady, type CommentNode } from "@/modules/comments/comment-content";
 import type { InlineMessage, InlineThread } from "@/modules/comments/inline-comment-types";
 import { CommentComposer, CommentBody } from "./comment-composer";

@@ -229,7 +229,7 @@ test("the .apkg export reads back as the same cards", async () => {
 // Anki versions, the learning state per mask, and back as Anki's note type.
 test("image occlusion: masks, groups, pixels, the learning state and the export", async () => {
   const { diagramPng } = await import("./helpers/png");
-  const { occludedImages, occlusionTargets } = await import("../modules/study/study-occlusion");
+  const { occludedImages, occlusionTargets } = await import("../modules/document-model/study-occlusion");
   const start = Date.UTC(2026, 9, 1, 8);
   const fixture = {
     notetypes: [OCCLUSION],

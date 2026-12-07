@@ -1,4 +1,4 @@
-/* Knowledge-base blocks (#807, modules/documents/page-blocks.ts, modules/documents/ui/page-blocks-view.tsx):
+/* Knowledge-base blocks (#807, modules/document-model/page-blocks.ts, modules/documents/ui/page-blocks-view.tsx):
    the table of contents, the sub-page list and "recently updated" – a
    light frame with a small title and the list – and the inline status
    badge (an option chip, app/option-colors.css) with its popover. Published

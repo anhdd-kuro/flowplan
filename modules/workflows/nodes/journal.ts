@@ -15,7 +15,7 @@
 import { Node as PMNode } from "@tiptap/pm/model";
 import { one } from "@/modules/platform/db";
 import { pageRole } from "@/modules/workspaces/permissions";
-import { htmlJson } from "@/modules/documents/document-server";
+import { htmlJson } from "@/modules/document-model/document-server";
 import { markdownToHtml } from "@/modules/import-export/markdown-import";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import { ensureJournalDay } from "@/modules/journal/journal";

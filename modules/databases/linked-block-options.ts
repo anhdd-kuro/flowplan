@@ -1,5 +1,5 @@
 // The block options of a linked database (#852), stored on the block
-// (modules/documents/document-schema.ts LinkedDatabase):
+// (modules/document-model/document-schema.ts LinkedDatabase):
 // - compact: no header ("Verknüpfte Datenbank · Quelle ↗ · Entfernen") and
 //   no toolbar of the view (tabs, filter, sort, group, properties, search,
 //   AI, export, "Neu", ⋯) – for everyone reading the page; editors keep a

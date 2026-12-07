@@ -8,7 +8,7 @@ import {
 } from "@tiptap/react";
 import dynamic from "next/dynamic";
 import { loadView } from "@/modules/ui/ui/view-fallback";
-import { LinkedDatabase } from "@/modules/documents/document-schema";
+import { LinkedDatabase } from "@/modules/document-model/document-schema";
 import type { Page, User, Role } from "@/modules/shared/types";
 import type { DatabaseData } from "./database-view";
 import { api, PageIcon } from "@/modules/ui/ui/ui";

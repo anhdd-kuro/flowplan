@@ -24,7 +24,7 @@ import { autoDatabaseSnapshot } from "@/modules/databases/database-operations";
 import { unwritableFieldIds } from "@/modules/record-access/field-access";
 import { writable } from "@/modules/capture/capture";
 import { fileBlock, filePageTitle, type FileBlock } from "./file-blocks";
-import { htmlJson, jsonHtml } from "@/modules/documents/document-server";
+import { htmlJson, jsonHtml } from "@/modules/document-model/document-server";
 import { replaceRowDocument } from "@/modules/databases/row-documents";
 import type { Field, Identity, Page } from "@/modules/shared/types";
 

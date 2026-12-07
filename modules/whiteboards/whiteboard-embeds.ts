@@ -1,5 +1,5 @@
 // Embeds on whiteboards and the checks for every newer element property.
-// Videos and pages come only from the providers of modules/documents/embed-providers.ts
+// Videos and pages come only from the providers of modules/document-model/embed-providers.ts
 // (YouTube via youtube-nocookie, Vimeo, Loom, Spotify, Figma, CodePen) –
 // the same list the Content Security Policy allows as frames (proxy.ts).
 // The board shows a preview first and loads the player only on a click, in
@@ -11,7 +11,7 @@
 // board is viewed, and a picture address of another site (stored by an
 // older version) is not shown.
 import { z } from "zod";
-import { embedFromUrl, embedProvider } from "@/modules/documents/embed-providers";
+import { embedFromUrl, embedProvider } from "@/modules/document-model/embed-providers";
 import { safeHref } from "./whiteboard-links";
 import { itemTags } from "./whiteboard-tags";
 import { groupPath } from "./whiteboard-groups";
@@ -20,7 +20,7 @@ import type { WhiteboardItem } from "./whiteboard-model";
 import { MAX_TABLE_COLS, MAX_TABLE_LINKS, MAX_TABLE_ROWS, TABLE_FILL } from "./whiteboard-tables";
 
 export const PDF_SOURCE = /^\/api\/(files\/[\w-]+|share\/[\w-]+\/files\/[\w-]+)$/;
-// The same sandbox as embeds in documents (modules/documents/document-schema.ts).
+// The same sandbox as embeds in documents (modules/document-model/document-schema.ts).
 export const EMBED_SANDBOX = "allow-scripts allow-same-origin allow-presentation";
 export const EMBED_ALLOW = "autoplay; fullscreen; picture-in-picture; encrypted-media";
 

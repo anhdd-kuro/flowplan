@@ -20,7 +20,7 @@ import {
 } from "../modules/databases/database-calendar";
 import { formConfigSchema, validateFormValues } from "../modules/forms/form-settings";
 import type { Field, View, Row, Identity } from "../modules/shared/types";
-import { htmlState, escaped } from "../modules/documents/document-server";
+import { htmlState, escaped } from "../modules/document-model/document-server";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(
   join(tmpdir(), "flowplan-calendar-"),
 );

@@ -62,7 +62,7 @@ test("workspace file: folders, links, tags, collections, database, files, whiteb
   const journal = await createPage(wid, space, owner.id, "Journal", "journal");
   const existingDay = await createPage(wid, space, owner.id, "2. Oktober 2026", "document", journal);
   await run("UPDATE pages SET journal_date='2026-10-02' WHERE id=?", existingDay);
-  const { htmlState } = await import("../modules/documents/document-server");
+  const { htmlState } = await import("../modules/document-model/document-server");
   await run("UPDATE documents SET html=?,state=? WHERE page_id=?", "<p>Schon da</p>", htmlState("<p>Schon da</p>"), existingDay);
 
   const bytes = affineFileV2(sampleWorkspace());
@@ -154,7 +154,7 @@ test("workspace file: folders, links, tags, collections, database, files, whiteb
   assert.doesNotMatch(planHtml, /data-import-file|fp-import:/);
   {
     // As the editor reads them: media nodes, like an upload.
-    const { htmlState } = await import("../modules/documents/document-server");
+    const { htmlState } = await import("../modules/document-model/document-server");
     const state = new Y.Doc();
     Y.applyUpdate(state, htmlState(planHtml));
     const kinds = state.getXmlFragment("default").toString();
@@ -283,7 +283,7 @@ test("workspace file: folders, links, tags, collections, database, files, whiteb
   assert.ok(day1, "the day was created in the journal");
   assert.match(await html(day1.id), /Heute: Import gebaut\./);
   const day2 = (await one<{ html: string; state: Uint8Array }>("SELECT html,state FROM documents WHERE page_id=?", existingDay))!;
-  const { stateHtml } = await import("../modules/documents/document-server");
+  const { stateHtml } = await import("../modules/document-model/document-server");
   const ydoc = new Y.Doc();
   Y.applyUpdate(ydoc, day2.state);
   const appended = stateHtml(ydoc);

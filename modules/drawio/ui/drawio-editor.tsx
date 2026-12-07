@@ -1,8 +1,8 @@
 "use client";
-// draw.io diagrams in the editor (#110, modules/drawio/drawio.ts). The block shows its
+// draw.io diagrams in the editor (#110, modules/document-model/drawio.ts). The block shows its
 // stored picture; editing (button, double-click, Enter) opens draw.io in
 // embed mode in a dialog. Saving there asks draw.io for the picture
-// (xmlsvg export), cleans it (modules/drawio/drawio-svg.ts) and writes diagram and
+// (xmlsvg export), cleans it (modules/document-model/drawio-svg.ts) and writes diagram and
 // picture into the block in one step – undo takes it back.
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Editor } from "@tiptap/core";
@@ -11,7 +11,7 @@ import { confirmDanger } from "@/modules/ui/ui/confirm-dialog";
 import { Modal } from "@/modules/ui/ui/ui";
 import { beginUndoStep, nodeTargetPosition, openedNode } from "@/modules/documents/node-target";
 import { onEditableChange } from "@/modules/documents/ui/editor-editable";
-import { DrawioBlock } from "@/modules/drawio/drawio-node";
+import { DrawioBlock } from "@/modules/document-model/drawio-node";
 import { mountDrawioPreview, drawioLabel } from "@/modules/drawio/drawio-preview";
 import { ArrowsIn, ArrowsOut } from "@phosphor-icons/react";
 import { drawioEditor, drawioMaximized, setDrawioMaximized, useDrawioPrefs } from "@/modules/drawio/drawio-prefs";
@@ -23,7 +23,7 @@ import {
   drawioImageUrl,
   parseDrawioMessage,
   svgFromDataUrl,
-} from "@/modules/drawio/drawio";
+} from "@/modules/document-model/drawio";
 import { openDiagramViewer } from "@/modules/documents/diagram-tools";
 import { drawioKeptOffline, warmDrawio } from "@/modules/drawio/drawio-offline";
 import { PAGE_LOCALE, tr } from "@/modules/i18n/locale-tag";
@@ -180,7 +180,7 @@ export function DrawioEditorDialog({
     if (!config) return;
     // The picture's cleaning is loaded while draw.io opens, not on saving –
     // a connection lost meanwhile does not stop the save.
-    void import("@/modules/drawio/drawio-svg").catch(() => undefined);
+    void import("@/modules/document-model/drawio-svg").catch(() => undefined);
     const origin = config.origin;
     let saving: string | null = null;
     const post = (message: Record<string, unknown>) => frame.current?.contentWindow?.postMessage(JSON.stringify(message), origin);
@@ -192,7 +192,7 @@ export function DrawioEditorDialog({
     };
     const apply = async (xml: string, exported: string) => {
       if (!xml || xml.length > MAX_DRAWIO_XML) return fail(t("Das Diagramm ist zu groß, um es hier zu speichern.", "The diagram is too large to be saved here."));
-      const { sanitizeDrawioSvg } = await import("@/modules/drawio/drawio-svg");
+      const { sanitizeDrawioSvg } = await import("@/modules/document-model/drawio-svg");
       const svg = sanitizeDrawioSvg(exported);
       if (!svg || svg.length > MAX_DRAWIO_SVG)
         return fail(

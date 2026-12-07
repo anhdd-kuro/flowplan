@@ -30,7 +30,7 @@ test("list item colours still land on their item, whitespace before the marker d
 });
 
 test("toggles get their block ids in linear time, existing ids kept", async () => {
-  const { withToggleIds } = await import("../modules/documents/block-ids");
+  const { withToggleIds } = await import("../modules/document-model/block-ids");
   const start = performance.now();
   withToggleIds("<details".repeat(50_000));
   const ms = performance.now() - start;

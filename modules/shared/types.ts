@@ -124,7 +124,7 @@ export type Page = {
   locked: number;
   public_token: string | null;
   full_width: number;
-  // Captions of images, tables and code blocks numbered (modules/documents/block-captions.ts).
+  // Captions of images, tables and code blocks numbered (modules/document-model/block-captions.ts).
   caption_numbers?: number;
   icon_size?: "" | "small" | "medium" | "large";
   font: string;
@@ -486,7 +486,7 @@ export type Bootstrap = {
   collections?: import("@/modules/search/collections").CollectionInfo[];
   // Tags and property definitions of pages, the tags of the pages shown
   // (modules/documents/page-properties-server.ts workspaceTaxonomy).
-  taxonomy?: import("@/modules/documents/page-properties").WorkspaceTaxonomy;
+  taxonomy?: import("@/modules/document-model/page-properties").WorkspaceTaxonomy;
   recentVisits?: { pageId: string; seenAt: number }[];
   // Open tasks given to the person that are due today or overdue.
   dueTasks?: number;
@@ -551,7 +551,7 @@ export type Bootstrap = {
     transcription?: boolean;
     // The draw.io editor (DRAWIO_URL, else the shipped copy, #454); null
     // when the address is unusable.
-    drawio?: import("@/modules/drawio/drawio").DrawioConfig | null;
+    drawio?: import("@/modules/document-model/drawio").DrawioConfig | null;
     mail?: boolean;
     // Legal notice and privacy policy of the operator (IMPRINT_URL, PRIVACY_URL).
     legal?: { imprint?: string; privacy?: string };
@@ -574,7 +574,7 @@ export type Bootstrap = {
     // formatting; `body` is its plain text.
     markup?: string | null;
     page_id: string | null;
-    // Where it leads beyond pages (modules/documents/page-location.ts isNotificationLink).
+    // Where it leads beyond pages (modules/document-model/page-location.ts isNotificationLink).
     link?: string | null;
     kind?: string | null;
     read_at: string | null;

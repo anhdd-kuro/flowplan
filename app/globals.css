@@ -49,7 +49,7 @@
   /* Inline code (#241): an accent colour on a light grey, as in Notion;
      the colour darker than Notion's #eb5757 for 4.5:1 on every background
      preset (tests/workspace-theme.test.ts). Highlight without a colour:
-     the palette's yellow (modules/documents/text-marks.ts). */
+     the palette's yellow (modules/document-model/text-marks.ts). */
   --code-inline-fg: #bd2931;
   --code-inline-bg: rgba(135, 131, 120, 0.15);
   --mark-bg: #ffec99;
@@ -1972,7 +1972,7 @@ kbd,
     text-decoration-color: transparent;
   }
 }
-/* The further states of a task (#201, modules/tasks/task-status.ts): in progress a
+/* The further states of a task (#201, modules/document-model/task-status.ts): in progress a
    half-filled box, cancelled a grey box with ×, deferred a box with →, an
    unknown Obsidian symbol ("[?]") small in an open box. The same boxes in
    the state menu and "My tasks" (.task-status-icon). Long presses open the
@@ -2418,7 +2418,7 @@ span.task-status-icon[data-status="done"]::after {
 .document-editor .tableWrapper table {
   table-layout: auto;
 }
-/* Captions below images, tables and code blocks (#84, modules/documents/block-captions.ts):
+/* Captions below images, tables and code blocks (#84, modules/document-model/block-captions.ts):
    small and muted. Read-only views show the stored <figcaption> and table
    <caption>; the editor its own line below the block
    (modules/documents/ui/block-captions-view.ts) and hides the stored ones. */
@@ -2715,7 +2715,7 @@ aside[data-callout][data-callout-color="red"] { --callout: #e03131; }
     box-shadow: 0 0 0 4px var(--toggle-scope);
   }
 }
-/* The editor's toggle (modules/documents/toggle-view.ts, #137): an arrow of its own that
+/* The editor's toggle (modules/document-model/toggle-view.ts, #137): an arrow of its own that
    opens and closes, the title edited in place. */
 .document-editor summary.toggle-summary {
   display: flex;
@@ -6412,7 +6412,7 @@ mark[data-color],
   box-decoration-break: clone;
 }
 /* Dark theme: the light tints glared as bright boxes with dark letters.
-   Each palette colour (modules/documents/text-marks.ts) gets a muted, see-through
+   Each palette colour (modules/document-model/text-marks.ts) gets a muted, see-through
    counterpart with the theme's light text; the stored colour stays the same. */
 [data-theme="dark"] mark[data-color="#e2e1dd"] { background-color: rgba(190, 186, 178, 0.26) !important; color: var(--text) !important; }
 [data-theme="dark"] mark[data-color="#efd9c7"] { background-color: rgba(180, 120, 80, 0.32) !important; color: var(--text) !important; }
@@ -9538,7 +9538,7 @@ input:is([type="date"], [type="datetime-local"], [type="time"])::-webkit-date-an
   font-size: 12px;
 }
 /* Form descriptions (#306): the palette of the document editor as classes
-   (modules/documents/text-colors.ts) – published forms allow no style attributes. */
+   (modules/document-model/text-colors.ts) – published forms allow no style attributes. */
 .text-color-gray { color: #8b8a92; }
 .text-color-brown { color: #b5703c; }
 .text-color-orange { color: #ec6c0e; }
@@ -12910,7 +12910,7 @@ tr.order-drop-after > td {
     transition: none;
   }
 }
-/* Block colours (#238, modules/documents/block-colors.ts): a text or background colour
+/* Block colours (#238, modules/document-model/block-colors.ts): a text or background colour
    for a whole block, by name, shaded by the theme. */
 :root {
   --block-gray: #8b8a92;
@@ -16337,7 +16337,7 @@ html[data-view-fade="page"] .split-primary > .main-scroll {
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 1.5h5.5L13 5v9.5H4z M9.5 1.5V5H13 M6 8h5 M6 11h5' stroke='black' stroke-width='1.4' fill='none' stroke-linejoin='round'/%3E%3C/svg%3E")
     center / contain no-repeat;
 }
-/* A page link as a chip (#466, modules/documents/page-chip.ts): one piece of the text –
+/* A page link as a chip (#466, modules/document-model/page-chip.ts): one piece of the text –
    selected whole (arrows, a click) and dragged whole. */
 :is(.document-editor, .shared-rich-editor) a[data-page-link] {
   cursor: pointer;
@@ -21963,7 +21963,7 @@ button.board-add-group:hover {
   gap: 6px;
 }
 
-/* Reactions on paragraphs and headings (modules/documents/block-reactions.ts). */
+/* Reactions on paragraphs and headings (modules/document-model/block-reactions.ts). */
 .block-reactions {
   position: relative;
   display: inline-flex;
@@ -23296,7 +23296,7 @@ h3 .block-reactions {
   background: var(--hover);
 }
 
-/* Suggested changes (modules/documents/suggestions.ts). */
+/* Suggested changes (modules/document-model/suggestions.ts). */
 .suggestion-insert {
   color: #1b7a43;
   background: color-mix(in srgb, #2f9e62 12%, transparent);
@@ -26439,7 +26439,7 @@ h3 .block-reactions {
   color: var(--text);
 }
 
-/* ---------- Flow diagrams (modules/documents/flow-diagram.ts, #427) ---------- */
+/* ---------- Flow diagrams (modules/document-model/flow-diagram.ts, #427) ---------- */
 .flow-diagram {
   margin: 12px 0;
   padding: 10px;
@@ -26797,7 +26797,7 @@ h3 .block-reactions {
   font-size: 12.5px;
 }
 
-/* ---------- Citations (modules/documents/citation-nodes.ts) ---------- */
+/* ---------- Citations (modules/document-model/citation-nodes.ts) ---------- */
 .citation {
   color: var(--blue);
   white-space: nowrap;
@@ -31035,7 +31035,7 @@ html:not(.keyboard-docked) body:has(.app-shell.focus-mode) .toast {
   min-height: 44px;
   margin-top: 4px;
 }
-/* Footnotes (modules/documents/footnotes.ts): the number comes from the order of the
+/* Footnotes (modules/document-model/footnotes.ts): the number comes from the order of the
    markers, the notes are listed at the end of the document. */
 .document-editor sup.footnote-ref {
   font-size: 0.72em;
@@ -31090,7 +31090,7 @@ html:not(.keyboard-docked) body:has(.app-shell.focus-mode) .toast {
 .footnote-format-hint + .footnote-format-hint {
   margin-top: 2px;
 }
-/* Formatting inside a note (modules/documents/footnote-format.ts). */
+/* Formatting inside a note (modules/document-model/footnote-format.ts). */
 .footnotes .footnote-text code {
   padding: 0 3px;
   border-radius: 4px;
@@ -31210,7 +31210,7 @@ html:not(.keyboard-docked) body:has(.app-shell.focus-mode) .toast {
   border-color: var(--blue);
 }
 
-/* Right-to-left blocks (modules/documents/text-direction.ts): bullets, numbers, checkboxes,
+/* Right-to-left blocks (modules/document-model/text-direction.ts): bullets, numbers, checkboxes,
    quote bars and callout icons on the side the text starts on. The editor
    and read-only pages put dir="rtl" on such blocks (also when found from
    the text); a block inside one that goes the other way gets dir="ltr".
@@ -43055,7 +43055,7 @@ html[data-route-pending] .mobile-tab[aria-current="page"] > span:last-child {
   background: var(--surface);
 }
 /* Touch: the block menu and the outline copy the link. The editor leaves
-   the symbol out there (modules/documents/block-ids-plugin.ts, #789); this covers a
+   the symbol out there (modules/document-model/block-ids-plugin.ts, #789); this covers a
    pointer that changes while the page is open. */
 @media (pointer: coarse) {
   .heading-link {
@@ -43352,7 +43352,7 @@ html.native-app body {
   touch-action: pan-x pan-y;
 }
 
-/* The workflow button on a page (modules/workflows/workflow-button-node.ts, docs/specs/workflows.md §10.8); here, not in workflow.css, because it sits in documents. */
+/* The workflow button on a page (modules/document-model/workflow-button-node.ts, docs/specs/workflows.md §10.8); here, not in workflow.css, because it sits in documents. */
 .workflow-button-block {
   display: flex;
   flex-direction: column;

@@ -4,7 +4,7 @@ Handwriting, highlighter and text on a page surface. Consumers: the PDF
 viewer (`modules/pdf/ui/pdf-viewer-dialog.tsx`), notebooks
 (`modules/notebooks/ui/notebook-view.tsx`, `modules/notebooks/notebook.ts`) and the drawing
 block of documents (`modules/notebooks/ui/ink/draw-block*.tsx`,
-`modules/notebooks/draw-block-node.ts`).
+`modules/document-model/draw-block-node.ts`).
 
 ## Files
 

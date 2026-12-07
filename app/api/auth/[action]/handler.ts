@@ -3,7 +3,7 @@ import { z } from "zod";
 import { withRequestLocale } from "@/modules/i18n/content-locale";
 import { DEMO_MAX_MS, demoSessionExpiry, endDemo, startDemo } from "@/modules/auth/demo";
 import { syncAvatar } from "@/modules/auth/avatars";
-import { loginReturnPath } from "@/modules/documents/page-location";
+import { loginReturnPath } from "@/modules/document-model/page-location";
 import { after, NextResponse } from "next/server";
 import { dispatchPush } from "@/modules/notifications/push";
 import { cookies } from "next/headers";

@@ -69,7 +69,7 @@ import { recordOpenFor } from "@/modules/app-shell/page-open-pref";
 import { usePageOpen } from "@/modules/app-shell/page-open-pref-client";
 import { DatabaseToolbarChips, SearchChip } from "./database-toolbar";
 import * as Dropdown from "@radix-ui/react-dropdown-menu";
-import { parsePageLocation, pageLocationHash } from "@/modules/documents/page-location";
+import { parsePageLocation, pageLocationHash } from "@/modules/document-model/page-location";
 import { plainClick, relationClick } from "@/modules/databases/related-record";
 import { RelatedRecord, useRelatedRecord } from "./related-record";
 import { shownPageIcon } from "@/modules/documents/page-link-icons";

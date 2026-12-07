@@ -35,7 +35,7 @@ test("the content of a saved page template is edited in a draft, replaced from a
     expect(response.ok(), await response.text()).toBe(true);
     return response.json();
   };
-  const { htmlState } = await import("../../modules/documents/document-server");
+  const { htmlState } = await import("../../modules/document-model/document-server");
   const withText = async (title: string, html: string) => {
     const created = await command({ action: "page.create", workspaceId: boot.workspace.id, spaceId: boot.spaces[0].id, title });
     const generation = (await (await page.request.get(`/api/pages/${created.id}`)).json()).generation;

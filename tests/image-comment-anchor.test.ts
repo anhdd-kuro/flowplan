@@ -9,7 +9,7 @@
 //
 // In a column that holds only an image, the resize itself started the
 // paragraph: after every change in a columns layout, a column without a
-// paragraph gets an empty one at its end (tidyColumns, modules/documents/columns-block.ts).
+// paragraph gets an empty one at its end (tidyColumns, modules/document-model/columns-block.ts).
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
@@ -35,9 +35,9 @@ after(async () => {
   await win.happyDOM.close();
 });
 
-const { documentExtensions } = await import("../modules/documents/document-schema");
-const { BlockIds } = await import("../modules/documents/block-ids-plugin");
-const { htmlState } = await import("../modules/documents/document-server");
+const { documentExtensions } = await import("../modules/document-model/document-schema");
+const { BlockIds } = await import("../modules/document-model/block-ids-plugin");
+const { htmlState } = await import("../modules/document-model/document-server");
 const { paragraphAtGap, paragraphOnEnter } = await import("../modules/documents/block-gaps");
 const { commentAnchor, commentRange, commentQuote, QUOTE_OBJECT } = await import("../modules/comments/comment-positions");
 const { absolutePositionToRelativePosition } = await import("@tiptap/y-tiptap");

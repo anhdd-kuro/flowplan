@@ -8,7 +8,7 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-citations-"
 const { id, run, one } = await import("../modules/platform/db");
 const { command, bootstrap } = await import("../modules/platform/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { htmlState, stateHtml } = await import("../modules/documents/document-server");
+const { htmlState, stateHtml } = await import("../modules/document-model/document-server");
 const { htmlToMarkdown } = await import("../modules/import-export/markdown");
 const Y = await import("yjs");
 const {
@@ -25,7 +25,7 @@ const {
   pandocCitation,
   latexText,
   citedWorks,
-} = await import("../modules/documents/citations");
+} = await import("../modules/document-model/citations");
 const { bibliography, resolveDoi, bibliographyForDoi } = await import("../modules/documents/citations-server");
 
 const fixture = (name: string) => readFileSync(join(import.meta.dirname, "fixtures", "citations", name), "utf8");

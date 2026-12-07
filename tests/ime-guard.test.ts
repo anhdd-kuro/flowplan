@@ -46,7 +46,7 @@ test("the guards go at both ends once, and come off the text again", async () =>
 });
 
 test("a guarded chip, mention and badge read back as the same nodes", async () => {
-  const { chipFromElement } = await import("../modules/documents/page-chip");
+  const { chipFromElement } = await import("../modules/document-model/page-chip");
   const page = "0b6c3f6e-3c1d-4d7e-9a43-6d2b8f1e2a10";
   const chip = (text: string) => {
     const a = win.document.createElement("a");
@@ -61,7 +61,7 @@ test("a guarded chip, mention and badge read back as the same nodes", async () =
 
   const { getSchema } = await import("@tiptap/core");
   const { DOMParser: PMDOMParser } = await import("@tiptap/pm/model");
-  const { documentExtensions } = await import("../modules/documents/document-schema");
+  const { documentExtensions } = await import("../modules/document-model/document-schema");
   const schema = getSchema(documentExtensions);
   const html = win.document.createElement("div");
   html.innerHTML = `<p><span data-mention="u1" class="mention">​@Ada​</span> <span data-status-badge="green">​Fertig​</span></p>`;
@@ -78,7 +78,7 @@ test("a guarded chip, mention and badge read back as the same nodes", async () =
 
 test("on Android the editor draws mentions and badges with the guards; their HTML stays as it was", async () => {
   const { Editor } = await import("@tiptap/core");
-  const { documentExtensions } = await import("../modules/documents/document-schema");
+  const { documentExtensions } = await import("../modules/document-model/document-schema");
   const { ImeGuards, IME_GUARD } = await import("../modules/documents/ime-guard");
   const element = win.document.createElement("div");
   win.document.body.appendChild(element);

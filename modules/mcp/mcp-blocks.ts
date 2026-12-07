@@ -22,14 +22,14 @@
 // (cleanHtml) and is saved like an edit in the editor.
 import { HttpError } from "@/modules/platform/http-error";
 import { all, one } from "@/modules/platform/db";
-import { cleanHtml, htmlJson, jsonHtml } from "@/modules/documents/document-server";
-import { documentSchema } from "@/modules/documents/document-schema";
+import { cleanHtml, htmlJson, jsonHtml } from "@/modules/document-model/document-server";
+import { documentSchema } from "@/modules/document-model/document-schema";
 import { filterAsync } from "@/modules/shared/each-async";
 import { journalDayLink } from "@/modules/journal/journal-days";
 import { DirectiveError, KEPT_BLOCKS, keepKey } from "@/modules/import-export/markdown-directives";
 import { markdownToHtmlAsync } from "@/modules/import-export/markdown-import";
 import { htmlToMarkdown, type MarkdownContext } from "@/modules/import-export/markdown";
-import { findEmbedPage } from "@/modules/documents/page-embed";
+import { findEmbedPage } from "@/modules/document-model/page-embed";
 import { isGuest, pageRole, requirePage } from "@/modules/workspaces/permissions";
 import { withLookups } from "@/modules/shared/resolve-ahead";
 import type { Identity, Page } from "@/modules/shared/types";

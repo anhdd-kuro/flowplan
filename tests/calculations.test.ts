@@ -16,7 +16,7 @@ import { view as viewSchema } from "../modules/databases/database-schema";
 import { computedCells, queryRows } from "../modules/databases/database";
 import { databaseGroups } from "../modules/databases/database-groups";
 import { availableLinkedViews } from "../modules/databases/linked-views";
-import { htmlState, escaped } from "../modules/documents/document-server";
+import { htmlState, escaped } from "../modules/document-model/document-server";
 import type { Field, Row, View, Identity } from "../modules/shared/types";
 const field = (type: Field["type"]): Field => ({
   id: "value",

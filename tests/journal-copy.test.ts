@@ -13,13 +13,13 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-journal-cop
 const { run, id, one } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { command, bootstrap } = await import("../modules/platform/api");
-const { htmlState } = await import("../modules/documents/document-server");
+const { htmlState } = await import("../modules/document-model/document-server");
 const { rollJournal, hasOwnEntry, withContinuedTasks, openTasks } = await import("../modules/journal/journal");
 const { journalSettings, journalReview } = await import("../modules/journal/journal-extras");
 const { stillOpenTasks } = await import("../modules/journal/journal-summary");
 const { indexPageTasks, myTasks, extractTasks } = await import("../modules/tasks/doc-tasks");
-const { isContinuedTask, taskStatusOf } = await import("../modules/tasks/task-status");
-const { documentSchema } = await import("../modules/documents/document-schema");
+const { isContinuedTask, taskStatusOf } = await import("../modules/document-model/task-status");
+const { documentSchema } = await import("../modules/document-model/document-schema");
 const { Node: PMNode } = await import("@tiptap/pm/model");
 const { yDocToProsemirrorJSON } = await import("y-prosemirror");
 

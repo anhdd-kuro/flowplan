@@ -64,8 +64,8 @@ import { flushSync } from "react-dom";
 import { frameBatch, touchHold } from "@/modules/ui/ui/pointer-drag";
 import { dragMemo, dropCommitted, dropTicker, sameHint } from "@/modules/ui/drag-feedback";
 import { blockToMath, blockToToggle, blocksToColumns, colorable, setBlockColors, toggleToBlock, turnIntoText, type TitleBlock } from "@/modules/documents/block-turn";
-import { blocksToTabs, tabsToBlocks } from "@/modules/documents/tabs-commands";
-import { BLOCK_COLOR_NAMES, blockColor, blockColorLabels, type BlockColorName } from "@/modules/documents/block-colors";
+import { blocksToTabs, tabsToBlocks } from "@/modules/document-model/tabs-commands";
+import { BLOCK_COLOR_NAMES, blockColor, blockColorLabels, type BlockColorName } from "@/modules/document-model/block-colors";
 import type { Editor } from "@tiptap/core";
 import { NodeSelection, Plugin, PluginKey, TextSelection, type Transaction } from "@tiptap/pm/state";
 import * as pmView from "@tiptap/pm/view";
@@ -89,13 +89,13 @@ import {
   mapBlockSelection,
 } from "@/modules/documents/block-bookmarks";
 import { applyBlockChange } from "@/modules/documents/block-shortcuts";
-import { nestBlocks } from "@/modules/documents/toggle-nesting";
+import { nestBlocks } from "@/modules/document-model/toggle-nesting";
 import { canShiftBlocks, followBlocks, pressTab, textSelectionOver } from "@/modules/documents/block-indent";
 import { blockMenuTasks, bulkTasks, canBulkTasks, type BulkTaskAction } from "@/modules/tasks/task-bulk";
-import { isToggleClosed, markToggleScope, toggleKey } from "@/modules/documents/toggle-view";
+import { isToggleClosed, markToggleScope, toggleKey } from "@/modules/document-model/toggle-view";
 import { foldedBlockPositions } from "@/modules/documents/heading-folds-plugin";
 import { dropContainer } from "@/modules/documents/drop-container";
-import { CALLOUT_TYPES, MEDIA_WIDTHS, calloutType, toggleHeading } from "@/modules/documents/document-schema";
+import { CALLOUT_TYPES, MEDIA_WIDTHS, calloutType, toggleHeading } from "@/modules/document-model/document-schema";
 import {
   CALLOUT_COLORS,
   CALLOUT_COLOR_NAMES,
@@ -103,15 +103,15 @@ import {
   calloutColorLabels,
   calloutIcon,
   calloutLabels,
-} from "@/modules/documents/callout-types";
+} from "@/modules/document-model/callout-types";
 import { Modal, deviceOffline, offlineNotice } from "@/modules/ui/ui/ui";
 import { isPreviewableSheet } from "@/modules/viewers/sheet-files";
 import EmojiPicker from "@/modules/ui/ui/emoji-picker";
-import { TEXT_DIRECTION_TYPES, setBlockDirection, textDirection, type BlockDirection } from "@/modules/documents/text-direction";
+import { TEXT_DIRECTION_TYPES, setBlockDirection, textDirection, type BlockDirection } from "@/modules/document-model/text-direction";
 import { BlockMenu, usePhone, type BlockMenuClose, type BlockMenuItem, type BlockMenuView } from "./block-menu";
 import { showToast } from "@/modules/ui/ui/toast";
 import { layerHost } from "@/modules/ui/ui/layer-host";
-import { CAPTION_KINDS, captionText } from "@/modules/documents/block-captions";
+import { CAPTION_KINDS, captionText } from "@/modules/document-model/block-captions";
 import { editCaption } from "./block-captions-view";
 import { useBlockHandlesAlways } from "@/modules/documents/block-handle-prefs";
 import { shortcutLetter } from "@/modules/app-shell/keymap";
@@ -456,7 +456,7 @@ export function DocumentBlockControls({
         });
       if (tr.docChanged) {
         // Only a change that moves positions ends a drag: attributes alone
-        // (the ids a block just moved gets a moment later, modules/documents/block-ids-
+        // (the ids a block just moved gets a moment later, modules/document-model/block-ids-
         // plugin.ts) leave every block where it was – the next block
         // dragged right after a drop was let go with "document changed".
         let moved = false;
@@ -2081,7 +2081,7 @@ export function DocumentBlockControls({
             }, 60),
         });
     }
-    // Captions of images, tables and code (modules/documents/block-captions.ts).
+    // Captions of images, tables and code (modules/document-model/block-captions.ts).
     if (only && CAPTION_KINDS[only.node.type.name]) {
       const caption = captionText(only.node.attrs.caption);
       // After the menu has closed (the sheet keeps the focus until then).

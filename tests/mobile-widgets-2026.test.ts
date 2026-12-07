@@ -15,7 +15,7 @@ delete process.env.MEETING_HOSTS;
 const { id, one, run } = await import("../modules/platform/db");
 const { command, bootstrap, database } = await import("../modules/platform/api");
 const { createWorkspace, createPage } = await import("../modules/workspaces/seed");
-const { htmlState } = await import("../modules/documents/document-server");
+const { htmlState } = await import("../modules/document-model/document-server");
 const { registerMobileDevice } = await import("../modules/mobile/mobile-devices");
 const { withContentLocale } = await import("../modules/i18n/content-locale");
 const { derivePalette } = await import("../modules/appearance/workspace-theme");

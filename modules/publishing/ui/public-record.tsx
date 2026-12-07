@@ -24,7 +24,7 @@ import { displayText } from "@/modules/databases/field-format";
 import { isFormattedText } from "@/modules/databases/inline-markdown";
 import { fileIdOf, fileUrls } from "@/modules/databases/file-cells";
 import { publicPluginIds } from "@/modules/marketplace/plugins";
-import { cleanHtml } from "@/modules/documents/document-server";
+import { cleanHtml } from "@/modules/document-model/document-server";
 import { workspaceLook } from "@/modules/appearance/workspace-fonts";
 import { one } from "@/modules/platform/db";
 import { sharedContent } from "@/modules/publishing/shared-content";

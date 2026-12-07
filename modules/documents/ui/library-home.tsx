@@ -15,7 +15,7 @@ import { SpaceIcon } from "@/modules/workspaces/ui/space-appearance";
 import { relativeTime } from "@/modules/home/ui/format";
 import { BookCard, SearchFailed, Snippet, WhoCanSee } from "./library-view";
 import { shownPageIcon } from "@/modules/documents/page-link-icons";
-import { pageLocationHash } from "@/modules/documents/page-location";
+import { pageLocationHash } from "@/modules/document-model/page-location";
 import { bookNavigation, libraryHash, libraryShelves, readingNow, type LibraryShelf } from "@/modules/documents/library";
 import type { Page, Space } from "@/modules/shared/types";
 

@@ -27,7 +27,7 @@
 //   records it created to the database's trash.
 // Encrypted spaces: the server cannot read or write their documents, so
 // both commands are refused there (modules/auth/e2ee-server.ts guards them too).
-import { isPageChipHref, pageChipContent } from "@/modules/documents/page-chip";
+import { isPageChipHref, pageChipContent } from "@/modules/document-model/page-chip";
 import * as Y from "yjs";
 import { Node as PMNode } from "@tiptap/pm/model";
 import { prosemirrorJSONToYDoc } from "y-prosemirror";
@@ -37,7 +37,7 @@ import { requirePage } from "@/modules/workspaces/permissions";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import { rewriteDocument, rewriteSchema } from "@/modules/documents/document-rewrite";
-import { stateHtml } from "@/modules/documents/document-server";
+import { stateHtml } from "@/modules/document-model/document-server";
 import { replaceRowDocument } from "@/modules/databases/row-documents";
 import { validateCellPatch } from "@/modules/databases/database-operations";
 import { rowRoleResolver } from "@/modules/record-access/row-access";
@@ -45,8 +45,8 @@ import { trashRow } from "@/modules/databases/row-trash";
 import { maintainRowOrders } from "@/modules/databases/row-order-server";
 import { syncDocTasks } from "./doc-tasks";
 import { captureTargets } from "@/modules/capture/capture";
-import { newBlockId, validBlockId } from "@/modules/documents/block-ids";
-import { taskStatusOf, isClosedStatus } from "./task-status";
+import { newBlockId, validBlockId } from "@/modules/document-model/block-ids";
+import { taskStatusOf, isClosedStatus } from "../document-model/task-status";
 import { ct } from "@/modules/i18n/content-locale";
 import type { Field, Identity } from "@/modules/shared/types";
 import {
@@ -331,7 +331,7 @@ async function targets(user: Identity, pageId: string, databaseId: string) {
 async function documentJson(pageId: string, lock = false) {
   const stored = await one<{ state: Uint8Array | null; html: string }>(`SELECT state,html FROM documents WHERE page_id=?${lock ? sql.forUpdate() : ""}`, pageId);
   if (!stored) throw new HttpError(404, "Dokument nicht gefunden.");
-  const { htmlState } = await import("@/modules/documents/document-server");
+  const { htmlState } = await import("@/modules/document-model/document-server");
   const { yDocToProsemirrorJSON } = await import("y-prosemirror");
   const ydoc = new Y.Doc();
   try {

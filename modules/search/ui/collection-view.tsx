@@ -9,9 +9,9 @@ import { CaretDown, CaretUp, Copy, FunnelSimple, ListBullets, PencilSimple, Rows
 import { useT } from "@/modules/i18n/ui/i18n";
 import { api, PageIcon } from "@/modules/ui/ui/ui";
 import { TagChip } from "@/modules/documents/ui/page-properties";
-import { pageLocationHash } from "@/modules/documents/page-location";
+import { pageLocationHash } from "@/modules/document-model/page-location";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
-import type { PageTag } from "@/modules/documents/page-properties";
+import type { PageTag } from "@/modules/document-model/page-properties";
 import type { CollectionInfo, CollectionItem } from "@/modules/search/collections";
 import type { Bootstrap } from "@/modules/shared/types";
 

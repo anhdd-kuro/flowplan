@@ -15,7 +15,7 @@ import { journalDayDetails } from "@/modules/journal/journal-extras";
 import { journalLocked, lockedPageIds, requireUnlocked } from "@/modules/page-locks/page-locks";
 import { myTasks } from "@/modules/tasks/doc-tasks";
 import { markdownToHtml } from "@/modules/import-export/markdown-import";
-import { escaped } from "@/modules/documents/document-server";
+import { escaped } from "@/modules/document-model/document-server";
 import { ct } from "@/modules/i18n/content-locale";
 import { parseTiles, tilesSchema, type Tile } from "./dashboard-schema";
 import type { Field, Identity, Page, Role, View } from "@/modules/shared/types";

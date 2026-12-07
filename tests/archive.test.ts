@@ -20,7 +20,7 @@ const { exportArchive, importArchive, readZip, writeZip } =
   await import("../modules/import-export/archive");
 const { replaceRowDocument, rowDocumentData } =
   await import("../modules/databases/row-documents");
-const { htmlState } = await import("../modules/documents/document-server");
+const { htmlState } = await import("../modules/document-model/document-server");
 async function user(name: string): Promise<Identity> {
   const uid = id();
   await run(

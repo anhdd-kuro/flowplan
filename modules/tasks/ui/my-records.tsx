@@ -10,7 +10,7 @@ import { choiceChipClass, type OptionColor } from "@/modules/databases/option-co
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Select } from "@/modules/ui/ui/select";
 import { Avatar, PageIcon } from "@/modules/ui/ui/ui";
-import { dueLabel, dueState } from "@/modules/tasks/task-due";
+import { dueLabel, dueState } from "@/modules/document-model/task-due";
 import type { CrossFilter } from "@/modules/tasks/cross-records";
 import type { TaskPropertiesOfDatabase, TaskPropertyValue } from "@/modules/tasks/my-task-properties";
 import type { RecordStatuses } from "@/modules/tasks/cross-records";

@@ -4,7 +4,7 @@
 // (#695): app/layout.tsx puts them on the root as CSS variables for the
 // page's language, so a new language needs no CSS rule. The style sheets
 // keep the English text as the fallback.
-import { calloutLabels } from "./callout-types";
+import { calloutLabels } from "../document-model/callout-types";
 
 type T = (de: string, en: string) => string;
 

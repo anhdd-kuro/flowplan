@@ -1,6 +1,6 @@
 "use client";
 // "Lernkarten aus Klebeband" (#814): the tapes of a sheet become image
-// occlusion cards in a deck – the existing ones (modules/study/study-occlusion.ts),
+// occlusion cards in a deck – the existing ones (modules/document-model/study-occlusion.ts),
 // one card per strip. The sheet is drawn here without its tapes (paper or
 // PDF page, then the ink as SVG with its pictures inlined) into a PNG,
 // uploaded to the deck's page, and study.occlusion.create adds the record

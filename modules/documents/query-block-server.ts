@@ -1,4 +1,4 @@
-// The query block's results (#808, modules/documents/query-block.ts), always worked out
+// The query block's results (#808, modules/document-model/query-block.ts), always worked out
 // here for the person reading the page – never stored, never shared
 // between readers:
 //
@@ -29,7 +29,7 @@ import { foldName } from "@/modules/shared/fold-name";
 import { ISO_DAY, inDueRange, type DueRange } from "@/modules/tasks/due-range";
 import { compareTasks, dueGroup } from "@/modules/tasks/task-order";
 import { archivedPageIds } from "./page-archive";
-import { taskStatusOf } from "@/modules/tasks/task-status";
+import { taskStatusOf } from "@/modules/document-model/task-status";
 import { filterAsync } from "@/modules/shared/each-async";
 import {
   QUERY_BLOCK_MAX,
@@ -40,7 +40,7 @@ import {
   propName,
   queryConfigured,
   type QueryBlockConfig,
-} from "./query-block";
+} from "../document-model/query-block";
 import type { Identity, Page, Role } from "@/modules/shared/types";
 
 export type QueryGroup = { key: string; label: string; count: number };

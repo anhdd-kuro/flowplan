@@ -27,7 +27,7 @@ import { all, audit } from "@/modules/platform/db";
 import { command, database } from "@/modules/platform/api";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
-import { escaped } from "@/modules/documents/document-server";
+import { escaped } from "@/modules/document-model/document-server";
 import { whiteboardSnapshotItems } from "@/modules/whiteboards/whiteboard";
 import { whiteboardRowCards } from "@/modules/whiteboards/whiteboard-cards";
 import { itemText, type WhiteboardItem } from "@/modules/whiteboards/whiteboard-model";

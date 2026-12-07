@@ -7,11 +7,11 @@
 // first "</li></ul>" – the end of a nested list – so subtasks lost their
 // checkbox and later tasks fell out of the list.
 //
-// Besides "[ ]" and "[x]" the states of Obsidian (#201, modules/tasks/task-status.ts):
+// Besides "[ ]" and "[x]" the states of Obsidian (#201, modules/document-model/task-status.ts):
 // "[/]" in progress, "[-]" cancelled, "[>]" deferred, and further symbols
 // ("[?]", "[!]" …) kept as they are on an open task.
 import type { Renderer, Token, Tokens } from "marked";
-import { attrsOfSymbol, statusHtml } from "./task-status";
+import { attrsOfSymbol, statusHtml } from "../document-model/task-status";
 
 // "[/] …" and the like: marked reads no task there, nor in "- [ ]" without text.
 const SYMBOL_TASK = /^\[([^\]\s]| )\](?=[ \t\n]|$)/;

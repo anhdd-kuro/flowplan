@@ -3,7 +3,7 @@
 // records carry title, tags, dates, folder and source link. Checks rights,
 // the page limit and the storage quotas before anything is written; files
 // are stored only when a page refers to them.
-import { tagColorFrom } from "@/modules/documents/page-properties";
+import { tagColorFrom } from "@/modules/document-model/page-properties";
 import { colorOptions } from "@/modules/databases/option-colors";
 import { mkdirSync, rmSync } from "node:fs";
 import { resolve } from "node:path";
@@ -20,10 +20,10 @@ import { appendHtmlToPage } from "@/modules/mcp/mcp";
 import { boardState, storeBoardImages } from "@/modules/whiteboards/whiteboard-import-server";
 import { writeWhiteboard } from "@/modules/whiteboards/whiteboard";
 import { importNotebook } from "@/modules/notebooks/notebook";
-import { cleanHtml, cleanHtmlState, htmlState } from "@/modules/documents/document-server";
+import { cleanHtml, cleanHtmlState, htmlState } from "@/modules/document-model/document-server";
 import { DOCUMENT_TOO_LARGE, MAX_DOCUMENT_HTML, assertDocumentFits, documentFits, importedDocumentTooLarge } from "../document-limits";
 import { preparedDocumentState } from "../document-import";
-import { withToggleIds } from "@/modules/documents/block-ids";
+import { withToggleIds } from "@/modules/document-model/block-ids";
 import { enforceQuota } from "@/modules/admin/instance-ops";
 import { enforceUserStorage } from "@/modules/admin/user-limits";
 import { sanitizeFileName, verifiedMime } from "@/modules/files/upload-safety";
@@ -384,7 +384,7 @@ export async function writeImport(
   };
   // The placeholders of the import as links, images and attachments.
   // Embedded databases and whiteboards name their page by id.
-  // Toggles get a block id of their own (modules/documents/block-ids.ts, #230).
+  // Toggles get a block id of their own (modules/document-model/block-ids.ts, #230).
   const resolveLinks = (html: string, files = fileUrls) => {
     // The copies of synced blocks count towards the document's limit.
     let copied = html.length;

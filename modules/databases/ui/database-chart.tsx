@@ -28,7 +28,7 @@ import {
   type SeriesValue,
 } from "@/modules/databases/database-chart";
 import { cellText } from "@/modules/shared/cell-text";
-import { flowSvg } from "@/modules/documents/flow-diagram";
+import { flowSvg } from "@/modules/document-model/flow-diagram";
 import type { Field, Row, User, View } from "@/modules/shared/types";
 import { Modal, download } from "@/modules/ui/ui/ui";
 const paletteOf = (config: ChartConfig) =>
@@ -1098,7 +1098,7 @@ function ChartSettings({
   );
 }
 // A flow diagram from the records (#427); the SVG is built from escaped
-// text by modules/documents/flow-diagram.ts.
+// text by modules/document-model/flow-diagram.ts.
 function FlowGraphic({ data, config }: { data: NonNullable<ReturnType<typeof chartFlows>>; config: ChartConfig }) {
   const t = useT();
   if (!data.graph.flows.length)

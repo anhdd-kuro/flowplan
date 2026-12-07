@@ -15,7 +15,7 @@ test("Word, EPUB and print exports of a page, its sub-pages and a space; others 
     expect(response.ok(), await response.text()).toBe(true);
     return response.json();
   };
-  const { htmlState } = await import("../../modules/documents/document-server");
+  const { htmlState } = await import("../../modules/document-model/document-server");
   const tag = `${Date.now()}`;
   // A space of its own: the demo account's first space collects the pages of
   // every spec and soon holds more than one export may take (413).

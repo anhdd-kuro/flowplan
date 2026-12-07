@@ -18,7 +18,7 @@ import { requirePage } from "@/modules/workspaces/permissions";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { validateCellPatch } from "@/modules/databases/database-operations";
 import { replaceRowDocument } from "@/modules/databases/row-documents";
-import { escaped } from "@/modules/documents/document-server";
+import { escaped } from "@/modules/document-model/document-server";
 import { noteTitle, toRecordsInput } from "./whiteboard-ai";
 import type { Identity } from "@/modules/shared/types";
 

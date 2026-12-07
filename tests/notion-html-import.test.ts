@@ -11,7 +11,7 @@ const { bootstrap, rows } = await import("../modules/platform/api");
 const { writeZip } = await import("../modules/import-export/archive");
 const { importZip } = await import("../modules/import-export/zip-import");
 const { notionHtmlPage, isNotionHtml } = await import("../modules/import-export/importers/notion-html");
-const { cleanHtml } = await import("../modules/documents/document-server");
+const { cleanHtml } = await import("../modules/document-model/document-server");
 
 // Notion's HTML export (#234): synthetic samples shaped like "Export →
 // HTML" (tests/fixtures/import/notion-html): every list item a list of its

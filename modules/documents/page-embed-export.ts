@@ -5,9 +5,9 @@
 // one level further only its link (EMBED_MAX_DEPTH); a page that embeds
 // itself (directly or through another) gets a note. The Markdown export
 // keeps the embed as Obsidian's ![[Title#Section]] instead (modules/import-export/markdown.ts).
-import { escaped } from "./document-server";
+import { escaped } from "../document-model/document-server";
 import { ct } from "@/modules/i18n/content-locale";
-import { EMBED_MAX_DEPTH, embedPageId, readEmbedElement, type PageEmbedResult } from "./page-embed";
+import { EMBED_MAX_DEPTH, embedPageId, readEmbedElement, type PageEmbedResult } from "../document-model/page-embed";
 import { pageEmbed } from "./page-embed-server";
 import type { Identity } from "@/modules/shared/types";
 

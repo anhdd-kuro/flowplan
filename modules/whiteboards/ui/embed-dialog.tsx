@@ -7,7 +7,7 @@ import { useRef, useState } from "react";
 import { FilePdf, VideoCamera } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Modal } from "@/modules/ui/ui/ui";
-import { embedProviders } from "@/modules/documents/embed-providers";
+import { embedProviders } from "@/modules/document-model/embed-providers";
 import { embedForUrl, type PlayerEmbed } from "@/modules/whiteboards/whiteboard-embeds";
 
 export function EmbedDialog({

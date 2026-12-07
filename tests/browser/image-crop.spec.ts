@@ -71,7 +71,7 @@ test("images: crop by dragging and by keyboard, turn, mirror, keep after a reloa
   page.on("pageerror", (e) => errors.push(e.message));
   const { pageId, upload } = await setup(page, "Zuschneiden");
   const src = await upload();
-  const { htmlState } = await import("../../modules/documents/document-server");
+  const { htmlState } = await import("../../modules/document-model/document-server");
   const generation = (await (await page.request.get(`/api/pages/${pageId}`)).json()).generation;
   const sync = await page.request.post("/api/command", {
     headers: { origin },

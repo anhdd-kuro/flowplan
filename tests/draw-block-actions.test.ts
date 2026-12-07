@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { EditorState } from "@tiptap/pm/state";
 import type { Node } from "@tiptap/pm/model";
-import { documentSchema } from "../modules/documents/document-schema";
+import { documentSchema } from "../modules/document-model/document-schema";
 import { drawBlockChange, drawBlockMoves, revealOffset, takeHeightTip, HEIGHT_TIP_KEY, REVEAL_MARGIN } from "../modules/notebooks/draw-block-actions";
 
 const schema = documentSchema();

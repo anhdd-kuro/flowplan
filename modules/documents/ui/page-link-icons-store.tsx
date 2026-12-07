@@ -16,7 +16,7 @@
 import { useSyncExternalStore } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { hasOwnIcon, iconType, linkLocation, shownPageIcon, targetKey } from "@/modules/documents/page-link-icons";
-import type { PageLocation } from "@/modules/documents/page-location";
+import type { PageLocation } from "@/modules/document-model/page-location";
 import { PageIcon } from "@/modules/ui/ui/ui";
 
 type Info = { icon: string; kind: string };

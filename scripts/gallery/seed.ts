@@ -143,7 +143,7 @@ async function seedTasks(
     task("Prepare the presentation for Friday", "2026-10-16"),
     task("Hand in the quarterly report", "2026-10-28"),
   ].join("")}</ul>`;
-  const { htmlState } = await import("../../modules/documents/document-server");
+  const { htmlState } = await import("../../modules/document-model/document-server");
   const { generation } = await (await api.get(`/api/pages/${plan}`)).json();
   await command({ action: "document.sync", pageId: plan, generation, update: Buffer.from(htmlState(html)).toString("base64") });
   const database = async (title: string, fields: Record<string, unknown>[], rows: Record<string, unknown>[]) => {

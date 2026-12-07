@@ -15,7 +15,7 @@ const { writeZip } = await import("../modules/import-export/archive");
 const { importFromSource } = await import("../modules/import-export/importers");
 const { markdownToHtml } = await import("../modules/import-export/markdown-import");
 const { htmlToMarkdown, markdownSource } = await import("../modules/import-export/markdown");
-const { htmlState, stateHtml } = await import("../modules/documents/document-server");
+const { htmlState, stateHtml } = await import("../modules/document-model/document-server");
 const Y = await import("yjs");
 
 const canonical = (html: string) => {

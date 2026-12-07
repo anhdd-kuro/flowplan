@@ -4,7 +4,7 @@ import * as Y from "yjs";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { htmlState, stateHtml, cleanHtml } from "../modules/documents/document-server";
+import { htmlState, stateHtml, cleanHtml } from "../modules/document-model/document-server";
 import { renderMath, mathError, MAX_MATH_LENGTH } from "../modules/math/math-render";
 import { documentPreview } from "../modules/documents/document-preview";
 import type { Identity } from "../modules/shared/types";

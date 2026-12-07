@@ -29,7 +29,7 @@ export type DemoContext = {
   // A page of the demo's own (moved to the trash after the recording, so
   // the next recording starts from the same content).
   fixture: (options: { kind?: string; title: string; html?: string; parentId?: string }) => Promise<string>;
-  // Replaces a document's content by HTML (modules/documents/document-server.ts).
+  // Replaces a document's content by HTML (modules/document-model/document-server.ts).
   setHtml: (pageId: string, html: string) => Promise<void>;
   // Opens an address of the app with the clock fixed and waits until it
   // has settled.

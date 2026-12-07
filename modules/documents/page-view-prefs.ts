@@ -4,7 +4,7 @@
 //
 // Whether the bar with tags and properties under the title is collapsed
 // (#83). NULL (or no row) means the person never chose; then the default of
-// modules/documents/page-properties.ts isBarCollapsed applies.
+// modules/document-model/page-properties.ts isBarCollapsed applies.
 //
 // On a database page (#186, schema 99): whether the properties of its
 // records are folded – one choice for all records of the database,

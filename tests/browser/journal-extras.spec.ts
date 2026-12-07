@@ -46,7 +46,7 @@ test("journal: statistics, memories, trackers, template, review and PIN", async 
     if (offset !== -1)
       db.prepare("UPDATE pages SET journal_date=?,position=? WHERE id=?").run(localDay(offset), -Number(localDay(offset).replaceAll("-", "")), dayId);
     const data = await (await page.request.get(`/api/pages/${dayId}`)).json();
-    const { htmlState } = await import("../../modules/documents/document-server");
+    const { htmlState } = await import("../../modules/document-model/document-server");
     await command({
       action: "document.sync",
       workspaceId: boot.workspace.id,

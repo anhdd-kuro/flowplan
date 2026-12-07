@@ -1,4 +1,4 @@
-import { notificationUrl } from "@/modules/documents/page-location";
+import { notificationUrl } from "@/modules/document-model/page-location";
 import { silencedNow } from "@/modules/chat/chat-presence";
 import { RING_TTL_S } from "@/modules/chat/chat-calls";
 import webpush from "web-push";

@@ -29,7 +29,7 @@ import { databaseSnapshot } from "./database-operations";
 import { groupKey } from "./database-groups";
 import { cellText } from "@/modules/shared/cell-text";
 import { canCreateTags, contextTags, listTags, resolveTag, scopeOf, workspaceTags } from "@/modules/documents/page-properties-server";
-import { cleanTagName, MAX_OPTIONS } from "@/modules/documents/page-properties";
+import { cleanTagName, MAX_OPTIONS } from "@/modules/document-model/page-properties";
 import { isTagField } from "@/modules/shared/tag-field";
 import { foldName } from "@/modules/shared/fold-name";
 import type { Field, FilterGroup, FilterNode, Identity, Page, View } from "@/modules/shared/types";

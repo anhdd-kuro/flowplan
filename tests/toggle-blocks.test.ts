@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { EditorState, NodeSelection, TextSelection } from "@tiptap/pm/state";
-import { documentSchema } from "../modules/documents/document-schema";
-import { isToggleClosed, titleAbove, toggleBlocksPlugin, toggleIdentity, toggleKey, togglesAround } from "../modules/documents/toggle-view";
+import { documentSchema } from "../modules/document-model/document-schema";
+import { isToggleClosed, titleAbove, toggleBlocksPlugin, toggleIdentity, toggleKey, togglesAround } from "../modules/document-model/toggle-view";
 
 // Toggle blocks (#137): open or closed is editor state, never part of the
 // document – stored HTML, exports and published pages keep an open toggle.
@@ -20,7 +20,7 @@ const flipAll = (s: EditorState, pos = TOGGLE) => s.applyTransaction(s.tr.setMet
 
 test("the stored HTML of a toggle stays an open <details> with its title and content", async () => {
   const Y = await import("yjs");
-  const { htmlState, stateHtml } = await import("../modules/documents/document-server");
+  const { htmlState, stateHtml } = await import("../modules/document-model/document-server");
   const doc = new Y.Doc();
   Y.applyUpdate(doc, htmlState("<details><summary>Mehr Infos</summary><div><p>Geheim</p></div></details>"));
   assert.match(stateHtml(doc), /<details[^>]* open[^>]*><summary>Mehr Infos<\/summary><div><p>Geheim<\/p><\/div><\/details>/);
@@ -58,8 +58,8 @@ test("without a block id a toggle is known by its position, mapped through chang
 });
 
 test("a closed toggle without block id gets one, unique, kept out of undo; then it is known by it (#230)", async () => {
-  const { closedToggleIdTransaction } = await import("../modules/documents/toggle-view");
-  const { blockIdsKey } = await import("../modules/documents/block-ids-plugin");
+  const { closedToggleIdTransaction } = await import("../modules/document-model/toggle-view");
+  const { blockIdsKey } = await import("../modules/document-model/block-ids-plugin");
   const s0 = state(p("Intro"), toggle({ title: "Mehr" }, p("Geheim")), toggle({ title: "Offen" }, p("Zwei")));
   // Nothing closed, nothing to do.
   assert.equal(closedToggleIdTransaction(s0, toggleKey.getState(s0)!.closed), null);

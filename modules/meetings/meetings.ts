@@ -1,5 +1,5 @@
 // Meeting notes (#199): recording, transcription and the AI's notes of a
-// "/meet" block (modules/meetings/meeting-schema.ts, modules/meetings/ui/meeting-block.tsx).
+// "/meet" block (modules/document-model/meeting-schema.ts, modules/meetings/ui/meeting-block.tsx).
 //
 // The block keeps everything people read in the document; this module keeps
 // the rest in `meetings` (one row per block, keyed by its meetingId):
@@ -57,7 +57,7 @@ import { requireMember, requirePage } from "@/modules/workspaces/permissions";
 import { ensureRowDocument, requireRow } from "@/modules/databases/row-documents";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
-import { htmlJson, htmlState, jsonHtml } from "@/modules/documents/document-server";
+import { htmlJson, htmlState, jsonHtml } from "@/modules/document-model/document-server";
 import { rewriteDocument, rewriteSchema } from "@/modules/documents/document-rewrite";
 import { extractTasks, syncDocTasks } from "@/modules/tasks/doc-tasks";
 import { TASK_TEXT_MAX } from "@/modules/tasks/task-text-max";
@@ -86,10 +86,9 @@ import { validateCellPatch } from "@/modules/databases/database-operations";
 import { recordingRoom } from "@/modules/notebooks/notebook-audio";
 import { closeStaged, releaseStaged, reserveStaged, sweepStaged } from "@/modules/files/staging-quota";
 import { htmlToMarkdown } from "@/modules/import-export/markdown";
-import { meetingHtml } from "./meeting-schema";
+import { meetingHtml } from "../document-model/meeting-schema";
 import {
   MEETING_CHUNK_SECONDS,
-  MEETING_LANGUAGES,
   MEETING_MAX_SECONDS,
   MEETING_TEXT,
   MIN_SUMMARY_SECONDS,
@@ -117,6 +116,7 @@ import {
   type MeetingTrack,
   type Person,
 } from "./meeting-core";
+import { MEETING_LANGUAGES } from "@/modules/shared/meeting-languages";
 import type { Field, Identity, Page } from "@/modules/shared/types";
 import { publishUpload, readUpload } from "@/modules/files/storage";
 import { leaderDuty } from "@/modules/platform/cluster/leader";

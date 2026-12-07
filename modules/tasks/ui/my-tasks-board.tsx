@@ -15,7 +15,7 @@ import { useT } from "@/modules/i18n/ui/i18n";
 import { Avatar, PageIcon } from "@/modules/ui/ui/ui";
 import { MoveToButton, useMoveMenu } from "./move-to-menu";
 import type { TaskMenuRow } from "./my-task-menu";
-import { dueLabel, dueState, localToday } from "@/modules/tasks/task-due";
+import { dueLabel, dueState, localToday } from "@/modules/document-model/task-due";
 import { dueGroupName } from "@/modules/tasks/due-groups";
 import { TASK_DRAG_TYPE, BOARD_COLUMNS, DROP_TARGETS, canDrag, columnOf, dropDue, type BoardColumn } from "@/modules/tasks/board-due";
 

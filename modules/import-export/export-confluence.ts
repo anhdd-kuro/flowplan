@@ -7,14 +7,14 @@
 // toggles, panel for meetings, <ac:task-list> for tasks, <ac:image> with an
 // <ri:url> for pictures, tables in a <tbody>. Links and pictures keep
 // absolute addresses of this instance.
-import { recentConfig, statusColor, statusText, subPagesConfig, tocLevel } from "@/modules/documents/page-blocks";
-import { tabTitle } from "@/modules/documents/tabs-commands";
+import { recentConfig, statusColor, statusText, subPagesConfig, tocLevel } from "@/modules/document-model/page-blocks";
+import { tabTitle } from "@/modules/document-model/tabs-commands";
 import type { Node } from "@tiptap/pm/model";
-import { calloutType } from "@/modules/documents/document-schema";
-import { continuedSuffix, shownStatusOf } from "@/modules/tasks/task-status";
+import { calloutType } from "@/modules/document-model/document-schema";
+import { continuedSuffix, shownStatusOf } from "@/modules/document-model/task-status";
 import { ct } from "@/modules/i18n/content-locale";
 import { documentXhtml, xml } from "./export-xhtml";
-import { noteHtml } from "@/modules/documents/footnote-format";
+import { noteHtml } from "@/modules/document-model/footnote-format";
 import { CALLOUT_MACROS, calloutLabel, codeLanguage, exportText, taskDone, type TextExportContext } from "./export-jira";
 import type { Identity } from "@/modules/shared/types";
 import { offThread, type PoolJobOptions } from "@/modules/platform/worker-pool";

@@ -12,7 +12,7 @@ import { Avatar } from "@/modules/ui/ui/ui";
 import { Reactions, quickReactions } from "@/modules/comments/ui/reactions";
 import { fileSizeText, attachmentKind } from "@/modules/comments/ui/comment-body";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
-import { pageLocationHash } from "@/modules/documents/page-location";
+import { pageLocationHash } from "@/modules/document-model/page-location";
 import { ChatText, type ChatRefs } from "./chat-text";
 import { ChatComposer, type ComposerPage } from "./chat-composer";
 import { toComposer, type ChatMessage, type ComposerRef } from "@/modules/chat/chat-client";

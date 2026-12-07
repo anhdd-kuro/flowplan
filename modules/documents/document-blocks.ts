@@ -7,9 +7,9 @@ import {
   type Transaction,
 } from "@tiptap/pm/state";
 import { freshLinkedIds } from "./linked-paste";
-import { withoutBlockIds } from "./block-ids";
+import { withoutBlockIds } from "../document-model/block-ids";
 import type { BlockMove } from "@/modules/comments/comment-positions";
-import { NESTED_COLUMNS, hasNestedColumns, setColumnWidths } from "./columns-block";
+import { NESTED_COLUMNS, hasNestedColumns, setColumnWidths } from "../document-model/columns-block";
 export type DocumentBlock = {
   pos: number;
   end: number;

@@ -1,6 +1,6 @@
 "use client";
-// The states of a task (#201, modules/tasks/task-status.ts), opened by a right click
-// or a long press on its box (modules/documents/document-schema.ts FlowTaskItem). The
+// The states of a task (#201, modules/document-model/task-status.ts), opened by a right click
+// or a long press on its box (modules/document-model/document-schema.ts FlowTaskItem). The
 // items and the hint below them are shared with the menu of a task in My
 // tasks (#882, modules/tasks/ui/my-task-menu.tsx).
 import * as Dropdown from "@radix-ui/react-dropdown-menu";
@@ -8,8 +8,8 @@ import { Check } from "@phosphor-icons/react";
 import type { Editor } from "@tiptap/react";
 import { safeCollisionPadding } from "@/modules/ui/ui/safe-area";
 import { useT } from "@/modules/i18n/ui/i18n";
-import { STATUS_SYMBOL, TASK_STATUSES, continuedOn, shownStatusOf, statusName, uncontinuedAttrs, type TaskStatus } from "@/modules/tasks/task-status";
-import { setTaskStatus } from "@/modules/tasks/task-status-commands";
+import { STATUS_SYMBOL, TASK_STATUSES, continuedOn, shownStatusOf, statusName, uncontinuedAttrs, type TaskStatus } from "@/modules/document-model/task-status";
+import { setTaskStatus } from "@/modules/document-model/task-status-commands";
 import { formatCombo, isMacPlatform } from "@/modules/app-shell/keymap";
 
 export type TaskStatusTarget = { pos: number; anchor: DOMRect };

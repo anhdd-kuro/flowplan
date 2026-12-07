@@ -1,10 +1,10 @@
 // What the document exports (DOCX, batch PDF, EPUB) have in common: which
 // pages a person may take along, the content of every page as the one
-// sanitised HTML (modules/documents/document-server.ts), and the files behind
+// sanitised HTML (modules/document-model/document-server.ts), and the files behind
 // /api/files/<id> – with the same rights as the Markdown export
 // (modules/import-export/markdown-export.ts): readable pages only, PIN-locked journals and
 // hidden records stay out.
-import { linksFromChips } from "@/modules/documents/page-chip";
+import { linksFromChips } from "@/modules/document-model/page-chip";
 import { withLookups, type Awaitable } from "@/modules/shared/resolve-ahead";
 import { readableDatabase } from "@/modules/record-access/field-access";
 import { readFileSync, statSync } from "node:fs";
@@ -24,8 +24,8 @@ import { sqlTimestampToIso } from "@/modules/shared/date-values";
 import { visibleRows } from "@/modules/record-access/row-access";
 import { hiddenFileIds } from "@/modules/databases/row-files";
 import { fileUrls } from "@/modules/databases/file-cells";
-import { cleanHtml, escaped, htmlJson } from "@/modules/documents/document-server";
-import { documentSchema } from "@/modules/documents/document-schema";
+import { cleanHtml, escaped, htmlJson } from "@/modules/document-model/document-server";
+import { documentSchema } from "@/modules/document-model/document-schema";
 import { whiteboardSnapshotItems } from "@/modules/whiteboards/whiteboard";
 import { whiteboardSvg, type WhiteboardSvgContext } from "@/modules/whiteboards/whiteboard-svg";
 import { ct } from "@/modules/i18n/content-locale";

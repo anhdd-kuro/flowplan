@@ -131,7 +131,7 @@ for (const theme of ["light", "dark"] as const) {
       const errors: string[] = [];
       page.on("pageerror", (e) => errors.push(e.message));
       const { command, create } = await setup(page);
-      const { htmlState } = await import("../../modules/documents/document-server");
+      const { htmlState } = await import("../../modules/document-model/document-server");
       const pages = [];
       for (const name of ["Left", "Right"]) {
         const p = await create(`${name} ${theme} ${Date.now()}`, "document");
@@ -151,7 +151,7 @@ for (const theme of ["light", "dark"] as const) {
       test.setTimeout(120_000);
       const errors: string[] = [];
       const { command, create } = await setup(page);
-      const { htmlState } = await import("../../modules/documents/document-server");
+      const { htmlState } = await import("../../modules/document-model/document-server");
       const doc = await create(`Shared ${theme} ${Date.now()}`, "document");
       const read = await (await page.request.get(`/api/pages/${doc.id}`)).json();
       await command({ action: "document.sync", pageId: doc.id, generation: read.generation, update: Buffer.from(htmlState("<p>Shared text</p><p>More</p>")).toString("base64") });

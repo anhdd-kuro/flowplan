@@ -8,7 +8,7 @@ import { testServers } from "./tests/browser/test-servers";
 //   PLAYWRIGHT_CHROMIUM_EXECUTABLE=/opt/pw-browsers/chromium pnpm exec playwright test
 const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE || undefined;
 
-// Specs import app modules (modules/documents/document-server → sanitize-html, a CommonJS
+// Specs import app modules (modules/document-model/document-server → sanitize-html, a CommonJS
 // package that require()s the ES module htmlparser2). Under Playwright's
 // synchronous loader hooks (module.registerHooks(), used where Node has it)
 // that require() fails – "request for './Parser.js' is from a module not been

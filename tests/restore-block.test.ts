@@ -9,7 +9,7 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-restore-"))
 const { id, run, one } = await import("../modules/platform/db");
 const { command, bootstrap } = await import("../modules/platform/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { htmlState } = await import("../modules/documents/document-server");
+const { htmlState } = await import("../modules/document-model/document-server");
 const { snapshotChanges } = await import("../modules/documents/version-history");
 
 async function user(name: string): Promise<Identity> {

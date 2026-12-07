@@ -6,7 +6,7 @@
 //   words              full text; words next to each other form a phrase
 //   "some words"       a phrase
 //   #tag  #"two words" pages and records with the tag (#70, #79)
-//   Name:value         a page property (modules/documents/page-properties.ts: contains,
+//   Name:value         a page property (modules/document-model/page-properties.ts: contains,
 //                      equals an option, >, <, >=, <=, a..b, *, -)
 //   created_by:anna    who created it (a name, or `me`); also creator:
 //   updated_by:me      who changed it last; also editor:

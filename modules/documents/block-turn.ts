@@ -2,16 +2,16 @@
 // (#238): toggle headings, a toggle back into another block (#244), a
 // block equation, columns, and block colours. Plain ProseMirror
 // transactions – one undo step each – shared by the block menu and tests.
-// The toggle helpers of #230 (modules/documents/toggle-commands.ts) stay as they are.
+// The toggle helpers of #230 (modules/document-model/toggle-commands.ts) stay as they are.
 import { Extension } from "@tiptap/core";
 import { Fragment, type Node as PMNode } from "@tiptap/pm/model";
 import { Selection, TextSelection, type Transaction } from "@tiptap/pm/state";
-import { newBlockId, validBlockId } from "./block-ids";
-import { titleText, turnIntoToggle } from "./toggle-commands";
-import { toggleHeading } from "./document-schema";
-import { BLOCK_COLOR_TYPES, blockColor } from "./block-colors";
+import { newBlockId, validBlockId } from "../document-model/block-ids";
+import { titleText, turnIntoToggle } from "../document-model/toggle-commands";
+import { toggleHeading } from "../document-model/document-schema";
+import { BLOCK_COLOR_TYPES, blockColor } from "../document-model/block-colors";
 import { MAX_COLUMNS } from "./document-blocks";
-import { containsColumns } from "./columns-block";
+import { containsColumns } from "../document-model/columns-block";
 import { beginUndoStep } from "./node-target";
 
 const LIST_ITEMS = ["listItem", "taskItem"];
@@ -235,7 +235,7 @@ export function blocksToColumns(trn: Transaction, from: number, to: number, coun
   if (!columns || !column || count < 2 || count > MAX_COLUMNS) return false;
   const blocks: PMNode[] = [];
   trn.doc.slice(from, to).content.forEach((node) => blocks.push(node));
-  // No columns inside columns (modules/documents/columns-block.ts).
+  // No columns inside columns (modules/document-model/columns-block.ts).
   if (!blocks.length || blocks.some((b) => b.type === column || LIST_ITEMS.includes(b.type.name) || containsColumns(b))) return false;
   const per = Math.ceil(blocks.length / count);
   const parts: PMNode[] = [];

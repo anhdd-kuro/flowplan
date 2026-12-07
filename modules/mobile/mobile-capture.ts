@@ -26,7 +26,7 @@ import { all, audit, id, one, onTransactionRollback, run, transaction } from "@/
 import { HttpError } from "@/modules/platform/http-error";
 import { command } from "@/modules/platform/api";
 import { ct } from "@/modules/i18n/content-locale";
-import { cleanHtml, escaped } from "@/modules/documents/document-server";
+import { cleanHtml, escaped } from "@/modules/document-model/document-server";
 import { rewriteDocument, rewriteSchema } from "@/modules/documents/document-rewrite";
 import { openTasksEverywhere } from "@/modules/tasks/doc-tasks";
 import { visibleFields } from "@/modules/record-access/field-access";
@@ -35,7 +35,7 @@ import { lockedPageIds } from "@/modules/page-locks/page-locks";
 import { captureTarget, subPage, type UploadFile } from "./mobile-widget-actions";
 import { captureTargetList, myRecordTasks, pageAccess, writerOf } from "./mobile-widgets";
 import { recordPageEdit } from "@/modules/documents/page-activity";
-import { pageLocationHash } from "@/modules/documents/page-location";
+import { pageLocationHash } from "@/modules/document-model/page-location";
 import { MAX_PDF_TEXT } from "@/modules/pdf/pdf-text";
 import { pageRole } from "@/modules/workspaces/permissions";
 import { ensureRowDocument, requireRow } from "@/modules/databases/row-documents";

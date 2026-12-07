@@ -5,7 +5,7 @@ import { z } from "zod";
 import { one, run, nowText } from "@/modules/platform/db";
 import { requirePage, pageRole } from "@/modules/workspaces/permissions";
 import { HttpError } from "@/modules/platform/http-error";
-import { htmlState, stateHtml } from "@/modules/documents/document-server";
+import { htmlState, stateHtml } from "@/modules/document-model/document-server";
 import {
   availableLinkedViews,
   linkedViewsSchema,

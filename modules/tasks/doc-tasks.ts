@@ -10,7 +10,7 @@ import { Node as PMNode } from "@tiptap/pm/model";
 import { yDocToProsemirrorJSON } from "y-prosemirror";
 import { z } from "zod";
 import { all, id, one, run } from "@/modules/platform/db";
-import { htmlState } from "@/modules/documents/document-server";
+import { htmlState } from "@/modules/document-model/document-server";
 import { rewriteDocument } from "@/modules/documents/document-rewrite";
 import { HttpError } from "@/modules/platform/http-error";
 import { pageRole, requirePage, workspaceRoles } from "@/modules/workspaces/permissions";
@@ -23,12 +23,12 @@ import type { Identity, Page, Row } from "@/modules/shared/types";
 import { filterAsync } from "@/modules/shared/each-async";
 import { leaderDuty } from "@/modules/platform/cluster/leader";
 import { workersPaused } from "@/modules/admin/instance-read-only";
-import { validBlockId } from "@/modules/documents/block-ids";
+import { validBlockId } from "@/modules/document-model/block-ids";
 import { userUnassignedTasks } from "./unassigned-tasks-pref";
-import { TASK_STATUSES, isClosedStatus, isContinuedTask, isStoredStatus, taskStatusAttrs, taskStatusOf, type TaskStatus } from "./task-status";
+import { TASK_STATUSES, isClosedStatus, isContinuedTask, isStoredStatus, taskStatusAttrs, taskStatusOf, type TaskStatus } from "../document-model/task-status";
 import { NOTIFICATION_FIELDS, NOTIFICATION_FIELD_VALUES, notificationFields } from "@/modules/notifications/notification-fields";
-import { taskRepeatValue } from "./task-repeat";
-import { nextRepeatTask } from "./task-repeat-node";
+import { taskRepeatValue } from "../document-model/task-repeat";
+import { nextRepeatTask } from "../document-model/task-repeat-node";
 import { removeTaskAt, restoreTask, type RemovedTask } from "./doc-task-remove";
 
 // The state as doc_tasks keeps it: NULL for open and done (`checked` says which).
@@ -46,16 +46,16 @@ export type DocTask = {
   text: string;
   // Done or cancelled (closed); in progress, deferred and other symbols are open.
   checked: boolean;
-  // The state (modules/tasks/task-status.ts), shown in My tasks.
+  // The state (modules/document-model/task-status.ts), shown in My tasks.
   status: TaskStatus;
   assignees: string[];
   due: string | null;
-  // Its block id (modules/documents/block-ids.ts), when it has one: its identity across
+  // Its block id (modules/document-model/block-ids.ts), when it has one: its identity across
   // edits (#249).
   blockId: string | null;
-  // The repeat rule of a recurring task (#810, modules/tasks/task-repeat.ts).
+  // The repeat rule of a recurring task (#810, modules/document-model/task-repeat.ts).
   repeat?: string | null;
-  // A journal original copied on to a later day (#469, modules/tasks/task-status.ts
+  // A journal original copied on to a later day (#469, modules/document-model/task-status.ts
   // isContinuedTask): it keeps its position, but is not stored in
   // doc_tasks – not in My tasks, task counts or widgets (the copy is).
   continued?: boolean;
@@ -403,7 +403,7 @@ export const taskChangeSchema = z
     // The person the task is given to (a member of the workspace), as the
     // one @mention in its line; null takes every mention out of the line.
     assignee: z.uuid().nullable().optional(),
-    // The repeat rule (#810, modules/tasks/task-repeat.ts: "weekly/1/d=1" or
+    // The repeat rule (#810, modules/document-model/task-repeat.ts: "weekly/1/d=1" or
     // { freq, interval, weekdays, day, done }); null makes it a one-off.
     repeat: z.union([z.string().max(60), z.object({}).passthrough()]).nullable().optional(),
     // The person's today (YYYY-MM-DD) for the next occurrence of a task

@@ -3,7 +3,7 @@
 // attendees, full page, settings), recording (microphone and – in the
 // desktop app – the call's sound), and the tabs Zusammenfassung · Notizen ·
 // Transkript. Summary, notes and transcript are document content
-// (modules/meetings/meeting-schema.ts); this view only shows one of them at a time,
+// (modules/document-model/meeting-schema.ts); this view only shows one of them at a time,
 // links the citation chips ("08:17", the time of their passage) to their
 // transcript passage (hover shows it, a click opens the transcript there
 // and plays the kept audio) and
@@ -55,8 +55,10 @@ import { useLocale, useT } from "@/modules/i18n/ui/i18n";
 import { confirmDanger } from "@/modules/ui/ui/confirm-dialog";
 import { serverMessage } from "@/modules/i18n/server-message";
 import { useEditorEditable } from "@/modules/documents/ui/editor-editable";
-import { Meeting, MeetingCite, MeetingTranscript } from "@/modules/meetings/meeting-schema";
-import { BROWSER_CAPTURE_HINT, MEETING_LANGUAGES, MEETING_LANGUAGE_NAMES, MEETING_PRESETS, MEETING_PRESET_LABELS, citeAria, citeLabel, meetingSegmentIndex, type CitedSegment, type MeetingLanguage, type MeetingPreset, type MeetingTrack } from "@/modules/meetings/meeting-core";
+import { Meeting, MeetingCite, MeetingTranscript } from "@/modules/document-model/meeting-schema";
+import { BROWSER_CAPTURE_HINT, MEETING_LANGUAGE_NAMES, MEETING_PRESETS, MEETING_PRESET_LABELS, citeAria, meetingSegmentIndex, type CitedSegment, type MeetingLanguage, type MeetingPreset, type MeetingTrack } from "@/modules/meetings/meeting-core";
+import { MEETING_LANGUAGES } from "@/modules/shared/meeting-languages";
+import { citeLabel } from "@/modules/shared/meeting-cites";
 import { MeetingRecorder, activeRecorder, getJson, postJson, systemAudioSupport, uploadMeetingFiles, type RecorderState } from "@/modules/meetings/meeting-recorder";
 import {
   calmState,
@@ -83,7 +85,7 @@ import {
   transcriptUnlocked,
 } from "@/modules/meetings/meeting-transcript-edit";
 import { minutesLeftText, minutesUsedUp, type TranscriptionQuotaInfo } from "@/modules/transcription/transcription-quota-text";
-import { formatTimestamp } from "@/modules/transcription/transcript";
+import { formatTimestamp } from "@/modules/shared/format-timestamp";
 import { tr } from "@/modules/i18n/locale-tag";
 import { localeTag, textLocale } from "@/modules/i18n/i18n";
 import type { Node as PMNode } from "@tiptap/pm/model";

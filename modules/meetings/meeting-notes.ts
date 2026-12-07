@@ -6,12 +6,12 @@
 // whose e-mail belongs to a member –, agenda, notes and a task list. Tasks
 // with @person there show up in "Meine Aufgaben" right away. The note is
 // remembered per journal and appointment, so the day shows "Notiz öffnen"
-// afterwards. At the end a meeting block (#199, modules/meetings/meeting-schema.ts) with
+// afterwards. At the end a meeting block (#199, modules/document-model/meeting-schema.ts) with
 // the appointment's title, date and attendees, ready to record.
 import { createHash, randomUUID } from "node:crypto";
-import { meetingHtml } from "./meeting-schema";
+import { meetingHtml } from "../document-model/meeting-schema";
 import { setMeetingReminder } from "./meeting-reminders";
-import { newBlockId } from "@/modules/documents/block-ids";
+import { newBlockId } from "@/modules/document-model/block-ids";
 import { z } from "zod";
 import { Temporal } from "@js-temporal/polyfill";
 import { all, one, run } from "@/modules/platform/db";
@@ -21,7 +21,7 @@ import { requireRow } from "@/modules/databases/row-documents";
 import type { DayEvent } from "@/modules/journal/journal-extras";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { createPage } from "@/modules/workspaces/seed";
-import { escaped, htmlState } from "@/modules/documents/document-server";
+import { escaped, htmlState } from "@/modules/document-model/document-server";
 import { indexPageTasks } from "@/modules/tasks/doc-tasks";
 import { syncedAttendees, type Attendee } from "@/modules/calendar/calendar-sync";
 import { cellText } from "@/modules/shared/cell-text";

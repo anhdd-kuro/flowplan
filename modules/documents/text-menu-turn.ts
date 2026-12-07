@@ -2,7 +2,7 @@
 // modules/documents/ui/text-menu.tsx): the type of the block the selection starts in,
 // shown as "Text ›", and the formatting "Formatierung entfernen" clears.
 import type { EditorState } from "@tiptap/pm/state";
-import { toggleHeading } from "./document-schema";
+import { toggleHeading } from "../document-model/document-schema";
 
 export type TextBlockKind =
   | { type: "paragraph" }

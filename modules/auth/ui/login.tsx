@@ -8,7 +8,7 @@
 // "Mit E-Mail und Passwort" opens the form in place – on phones at the
 // bottom, in reach of the thumb.
 import { BrandMark } from "@/modules/ui/ui/brand-mark";
-import { formReturnPath, loginReturnPath } from "@/modules/documents/page-location";
+import { formReturnPath, loginReturnPath } from "@/modules/document-model/page-location";
 import { lazy, Suspense, useEffect, useId, useRef, useState, type FormEvent, type MouseEvent } from "react";
 import { ArrowRight, ArrowSquareOut, EnvelopeSimple, Fingerprint, ShieldCheck, SpinnerGap } from "@phosphor-icons/react";
 import { PlainHttpNote, SetupTokenNote } from "@/modules/admin/ui/plain-http-note";

@@ -638,7 +638,7 @@ Benachrichtigungen. Kein Direktschreiben an `rows`/`documents` vorbei.
 
 `action.page.append` ist der Kern des Issues. Er schreibt über den
 Yjs-Pfad der Dokumente (wie `append_to_page` in `modules/mcp/mcp.ts` / `htmlState`
-in `modules/documents/document-server.ts`), damit offene Editoren die Änderung live sehen
+in `modules/document-model/document-server.ts`), damit offene Editoren die Änderung live sehen
 (`documentChanged()` aus `modules/documents/document-live.ts`). Platzhalterwerte werden als
 Text eingefügt, nie als HTML (Abschnitt 7.4).
 
@@ -1473,7 +1473,7 @@ Lücken ab (Seite, Datenbank, Feld, Person) und legt den Entwurf an. v1:
 ### 10.8 Workflow-Knopf auf Seiten
 
 - Block „Workflow-Knopf“ im Editor (Slash-Menü, `modules/documents/slash-commands.ts`;
-  Knoten nach dem Muster `modules/home/metric-node.ts`/`modules/marketplace/plugin-node.ts`): wählt
+  Knoten nach dem Muster `modules/document-model/metric-node.ts`/`modules/document-model/plugin-node.ts`): wählt
   einen Workflow mit manuellem Auslöser, Beschriftung.
 - Klick: hat der Auslöser Eingabefelder, ein kleines Formular; dann Start,
   Rückmeldung „Gestartet“ + Link auf den Lauf (für Bearbeitende).
@@ -1767,7 +1767,7 @@ Abweichungen und Präzisierungen der Welle 2 (bewusst):
   wenn die exportierende Person sie lesen darf; Eigenschaften werden nur
   zugeordnet, wo der Graph sie nennt; Ungelöstes wird geleert (nie eine
   fremde ID behalten).
-- **Workflow-Knopf**: Knoten `workflowButton` (`modules/workflows/workflow-button-node.ts`,
+- **Workflow-Knopf**: Knoten `workflowButton` (`modules/document-model/workflow-button-node.ts`,
   gespeichert als leeres `<div data-workflow-button data-label>`),
   Darstellung `modules/workflows/ui/workflow-button.ts`; Start mit `workflow.run
   {source:"block", host}`.

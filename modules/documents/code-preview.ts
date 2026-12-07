@@ -1,5 +1,5 @@
 import { tr } from "@/modules/i18n/locale-tag";
-import type { PreviewKind } from "./code-block-options";
+import type { PreviewKind } from "../document-model/code-block-options";
 
 // The preview of a code block (#92), drawn into an element of the editor's
 // node view (modules/documents/ui/code-block.tsx) or of a read-only view

@@ -1,12 +1,12 @@
 // A block of a block extension (modules/marketplace/plugins.ts): the plugin's page in a
 // sandboxed frame – scripts only, never the same origin, so it cannot read
 // cookies, storage or the page around it. Everything it may do goes through
-// the postMessage protocol of modules/marketplace/plugin-protocol.ts: each message is
+// the postMessage protocol of modules/document-model/plugin-protocol.ts: each message is
 // checked for its source (this frame's window, opaque origin "null"), its
 // shape and the nonce handed over at start; writing needs edit rights and
 // the "write:block" permission, database queries a granted database and a
 // signed-in reader (never on published pages).
-import { PluginBlock } from "@/modules/marketplace/plugin-node";
+import { PluginBlock } from "@/modules/document-model/plugin-node";
 import { onEditableChange } from "@/modules/documents/ui/editor-editable";
 import { tr, PAGE_LOCALE } from "@/modules/i18n/locale-tag";
 import { serverMessage } from "@/modules/i18n/server-message";
@@ -22,7 +22,7 @@ import {
   pluginContext,
   trustedSource,
   type HostMessage,
-} from "@/modules/marketplace/plugin-protocol";
+} from "@/modules/document-model/plugin-protocol";
 
 export type PluginInfo = {
   id: string;

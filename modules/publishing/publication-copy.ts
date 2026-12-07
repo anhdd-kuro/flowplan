@@ -1,5 +1,5 @@
 import { ct } from "@/modules/i18n/content-locale";
-import { embedPageId } from "@/modules/documents/page-embed";
+import { embedPageId } from "@/modules/document-model/page-embed";
 import { copyFileSync, mkdirSync, unlinkSync } from "node:fs";
 import { quotaCheckpoint } from "@/modules/admin/instance-ops";
 import { resolve } from "node:path";
@@ -10,7 +10,7 @@ import { requireMember, spaceRole } from "@/modules/workspaces/permissions";
 import { publicFile, publicTree } from "./publication";
 import { publicField } from "./shared-content";
 import { publicHiddenFieldIds } from "@/modules/record-access/field-access";
-import { cleanHtml, cleanHtmlAsync, htmlState } from "@/modules/documents/document-server";
+import { cleanHtml, cleanHtmlAsync, htmlState } from "@/modules/document-model/document-server";
 import { ensureRowDocument } from "@/modules/databases/row-documents";
 import { createPage } from "@/modules/workspaces/seed";
 import { imageFileId } from "@/modules/documents/page-appearance";

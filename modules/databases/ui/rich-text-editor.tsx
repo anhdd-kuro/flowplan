@@ -38,7 +38,7 @@ import { escapeInline, MAX_INLINE_MATH } from "@/modules/databases/inline-markdo
 import { renderMathInto } from "@/modules/math/math-render-lazy";
 import { formatCombo, isMacPlatform, shortcutLetter } from "@/modules/app-shell/keymap";
 import { htmlRuns, mergeRuns, parseInline, safeHref, serializeInline, type HtmlNode, type InlineOptions, type InlineRun } from "@/modules/databases/inline-markdown";
-import { isTextColorId, textColorList, type TextColorId } from "@/modules/documents/text-colors";
+import { isTextColorId, textColorList, type TextColorId } from "@/modules/document-model/text-colors";
 import { useT } from "@/modules/i18n/ui/i18n";
 
 // A document of exactly one paragraph.

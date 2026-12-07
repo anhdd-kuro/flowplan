@@ -3,7 +3,7 @@
 // modules/import-export/document-limits.ts, and – for more than a short text – in a worker
 // thread (modules/platform/worker-pool.ts), so the thread that answers everyone keeps
 // turning while the document is converted.
-import { cleanHtml, cleanHtmlState, escaped, htmlState, markdownHtml } from "@/modules/documents/document-server";
+import { cleanHtml, cleanHtmlState, escaped, htmlState, markdownHtml } from "@/modules/document-model/document-server";
 import { assertDocumentFits } from "./document-limits";
 import { offThread, type PoolJobOptions } from "@/modules/platform/worker-pool";
 

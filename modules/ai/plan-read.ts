@@ -35,7 +35,7 @@ import { requireMember, spaceRole } from "@/modules/workspaces/permissions";
 import { visibleFields } from "@/modules/record-access/field-access";
 import { visibleRows } from "@/modules/record-access/row-access";
 import { contextProperties, contextTags, pageMeta } from "@/modules/documents/page-properties-server";
-import { propertyText } from "@/modules/documents/page-properties";
+import { propertyText } from "@/modules/document-model/page-properties";
 import type { Field, Identity, Page, Space } from "@/modules/shared/types";
 import { aiFilter } from "./access";
 import { questionTerms } from "./chunks";

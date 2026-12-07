@@ -49,7 +49,7 @@ async function photoPage(page: Page) {
   });
   expect(upload.ok(), await upload.text()).toBe(true);
   const src = (await upload.json()).url as string;
-  const { htmlState } = await import("../../modules/documents/document-server");
+  const { htmlState } = await import("../../modules/document-model/document-server");
   const generation = (await (await page.request.get(`/api/pages/${pageId}`)).json()).generation;
   const sync = await page.request.post("/api/command", {
     headers: { origin },

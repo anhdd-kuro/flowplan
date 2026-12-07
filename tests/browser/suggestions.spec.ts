@@ -14,7 +14,7 @@ test("suggest changes, then accept and reject them", async ({ page }, info) => {
   const pageId = (
     await command({ action: "page.create", workspaceId: boot.workspace.id, spaceId: boot.spaces[0].id, title: `Vorschläge ${info.project.name} ${Date.now()}`, kind: "document" })
   ).id;
-  const { htmlState } = await import("../../modules/documents/document-server");
+  const { htmlState } = await import("../../modules/document-model/document-server");
   const generation = (await (await page.request.get(`/api/pages/${pageId}`)).json()).generation;
   await command({ action: "document.sync", pageId, generation, update: Buffer.from(htmlState("<p>Das Treffen ist am Montag.</p>")).toString("base64") });
   await page.goto(`/#page=${pageId}`);
@@ -63,7 +63,7 @@ test("changes of others arriving live are not turned into own suggestions", asyn
     await command({ action: "page.create", workspaceId: boot.workspace.id, spaceId: boot.spaces[0].id, title: `Live-Vorschläge ${Date.now()}`, kind: "document" })
   ).id;
   const Y = await import("yjs");
-  const { htmlState } = await import("../../modules/documents/document-server");
+  const { htmlState } = await import("../../modules/document-model/document-server");
   const first = await (await page.request.get(`/api/pages/${pageId}`)).json();
   await command({ action: "document.sync", pageId, generation: first.generation, update: Buffer.from(htmlState("<p>Erster Satz.</p>")).toString("base64") });
   await page.goto(`/#page=${pageId}`);

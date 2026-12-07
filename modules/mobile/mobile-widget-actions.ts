@@ -14,7 +14,7 @@ import { command } from "@/modules/platform/api";
 import { ct } from "@/modules/i18n/content-locale";
 import { doneRule, writableDueField } from "@/modules/databases/database-settings-schema";
 import { databaseSettings } from "@/modules/databases/database-settings";
-import { cleanHtml, escaped, htmlState } from "@/modules/documents/document-server";
+import { cleanHtml, escaped, htmlState } from "@/modules/document-model/document-server";
 import { rewriteDocument, rewriteSchema } from "@/modules/documents/document-rewrite";
 import { indexPageTasks, syncDocTasks } from "@/modules/tasks/doc-tasks";
 import { enforceQuota } from "@/modules/admin/instance-ops";

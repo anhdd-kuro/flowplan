@@ -5,7 +5,7 @@
 // whoever looks – each reader sees only what they may read – and are fetched
 // again when the workspace's live signal says pages or the tree changed
 // (debounced), when the settings change and after a task was ticked off.
-// The settings are declarative (modules/documents/query-block.ts): a collection or the
+// The settings are declarative (modules/document-model/query-block.ts): a collection or the
 // collections' filter builder, list/table/cards, sort, group and limit;
 // or the tasks filter.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -17,7 +17,7 @@ import { Select } from "@/modules/ui/ui/select";
 import { GroupEditor, type FilterBoot } from "@/modules/search/ui/collection-editor";
 import { typeName } from "@/modules/search/ui/collection-view";
 import { shownPageIcon } from "@/modules/documents/page-link-icons";
-import { pageLocationHash } from "@/modules/documents/page-location";
+import { pageLocationHash } from "@/modules/document-model/page-location";
 import { LOCALE_TAG, PAGE_LOCALE } from "@/modules/i18n/locale-tag";
 import { builderCanShow, fromBuilder, parseQuery, queryText, toBuilder, type BuilderGroup } from "@/modules/search/collection-query";
 import {
@@ -32,7 +32,7 @@ import {
   serializeQueryConfig,
   type QueryBlockConfig,
   type QueryTaskFilter,
-} from "@/modules/documents/query-block";
+} from "@/modules/document-model/query-block";
 import type { QueryBlockResult, QueryGroup, QueryItem, QueryTask } from "@/modules/documents/query-block-server";
 
 type T = ReturnType<typeof useT>;

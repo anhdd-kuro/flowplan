@@ -317,7 +317,7 @@ test("published subpages expose referenced media to visitors and revoke access i
   page,
   browser,
 }, testInfo) => {
-  const { htmlState } = await import("../../modules/documents/document-server");
+  const { htmlState } = await import("../../modules/document-model/document-server");
   const origin = process.env.TEST_BASE_URL || "http://127.0.0.1:3000";
   await page.request.post("/api/auth/demo", { headers: { origin } });
   const boot = await (await page.request.get("/api/bootstrap")).json();
@@ -2364,7 +2364,7 @@ test("feed views show rich documents, load more entries and preserve searchable 
         })
       ).id,
     );
-  const { htmlState } = await import("../../modules/documents/document-server");
+  const { htmlState } = await import("../../modules/document-model/document-server");
   for (const [rowId, html] of [
     [
       ids[0],
@@ -3193,7 +3193,7 @@ test("math drafts follow moved nodes and reject concurrent expression changes wi
   });
   const read = async () =>
     (await page.request.get(`/api/pages/${p.id}`)).json();
-  const { htmlState } = await import("../../modules/documents/document-server");
+  const { htmlState } = await import("../../modules/document-model/document-server");
   await command({
     action: "document.sync",
     pageId: p.id,
@@ -3544,7 +3544,7 @@ test("gallery covers use document or file properties with independent size and f
     pageId: p.id,
     cells: { title: "Empty" },
   });
-  const { htmlState } = await import("../../modules/documents/document-server");
+  const { htmlState } = await import("../../modules/document-model/document-server");
   const r = await (
     await page.request.get(`/api/pages/${p.id}/rows/${row.id}`)
   ).json();

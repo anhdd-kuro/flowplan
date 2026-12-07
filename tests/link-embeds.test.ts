@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import * as Y from "yjs";
 import { privateAddress, safeFetch } from "../modules/platform/safe-fetch";
 import { previewCard, resolveEmbed } from "../modules/documents/oembed";
-import { cleanHtml, htmlState, stateHtml } from "../modules/documents/document-server";
+import { cleanHtml, htmlState, stateHtml } from "../modules/document-model/document-server";
 
 const roundTrip = (html: string) => {
   const doc = new Y.Doc();

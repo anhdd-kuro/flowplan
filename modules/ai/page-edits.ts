@@ -1,6 +1,6 @@
 // Changes the AI proposes to a page (#135, "Als Änderungsvorschlag
 // einfügen"): never written over the page, always as suggested changes
-// (modules/documents/suggestions.ts) that people with edit rights accept or reject one by
+// (modules/document-model/suggestions.ts) that people with edit rights accept or reject one by
 // one.
 //
 // Works with every provider – a plain chat answer, no tool use: the page
@@ -21,9 +21,9 @@
 // modules/ai/page-edit.ts runs them on the stored document.
 import { Fragment, type Mark, type Node as PMNode, type Schema } from "@tiptap/pm/model";
 import { Transform } from "@tiptap/pm/transform";
-import { validBlockId } from "@/modules/documents/block-ids";
-import { markdownSymbol } from "@/modules/tasks/task-status";
-import type { SuggestionAttrs } from "@/modules/documents/suggestions";
+import { validBlockId } from "@/modules/document-model/block-ids";
+import { markdownSymbol } from "@/modules/document-model/task-status";
+import type { SuggestionAttrs } from "@/modules/document-model/suggestions";
 
 // Inline objects (mentions, formulas, footnotes) in a block's text.
 export const OBJECT = "\uFFFC";

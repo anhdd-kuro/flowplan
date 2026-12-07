@@ -14,9 +14,9 @@ process.env.APP_URL = "https://flowplan.example.test";
 const { id, one, run } = await import("../modules/platform/db");
 const { createWorkspace, createPage } = await import("../modules/workspaces/seed");
 const { bootstrap, command, pageData } = await import("../modules/platform/api");
-const { cleanHtml, htmlJson, jsonHtml } = await import("../modules/documents/document-server");
-const { documentSchema } = await import("../modules/documents/document-schema");
-const chip = await import("../modules/documents/page-chip");
+const { cleanHtml, htmlJson, jsonHtml } = await import("../modules/document-model/document-server");
+const { documentSchema } = await import("../modules/document-model/document-schema");
+const chip = await import("../modules/document-model/page-chip");
 const { retitleLinks } = await import("../modules/documents/link-titles");
 const { htmlToMarkdown } = await import("../modules/import-export/markdown");
 const { markdownToHtml } = await import("../modules/import-export/markdown-import");
@@ -157,7 +157,7 @@ test("renames: chips with the old title get the new one, block chips keep their 
 
 test("keys: arrows pass a chip in one step, Backspace deletes it whole", async () => {
   const { Editor } = await import("@tiptap/core");
-  const { documentExtensions } = await import("../modules/documents/document-schema");
+  const { documentExtensions } = await import("../modules/document-model/document-schema");
   // The keyboard handlers of the node, without a browser: run them on a state.
   const ext = documentExtensions.find((e) => e.name === "pageLink")!;
   const doc = parse(`<p>ab<a href="/#page=${A}">Plan</a>cd</p>`);

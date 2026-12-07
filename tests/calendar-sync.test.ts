@@ -534,7 +534,7 @@ test("meeting notes from a synced record and from an ICS event", async () => {
     `<li data-type="taskItem" data-checked="false"><label><input type="checkbox"></label><div><p>Protokoll schicken <span data-mention="${viewer.id}" class="mention">@viewer</span></p></div></li>`,
   );
   assert.notEqual(withTask, html);
-  const { htmlState } = await import("../modules/documents/document-server");
+  const { htmlState } = await import("../modules/document-model/document-server");
   const { indexPageTasks } = await import("../modules/tasks/doc-tasks");
   await run("UPDATE documents SET html=?,state=? WHERE page_id=?", withTask, htmlState(withTask), note.id);
   await indexPageTasks(note.id, false);

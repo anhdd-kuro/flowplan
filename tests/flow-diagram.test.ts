@@ -9,9 +9,9 @@ import type { Field, Row } from "../modules/shared/types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-flow-"));
 const { parseAmount, parseFlow, flowGraph, layoutFlow, flowSvg, flowSourceSvg, flowFormat, flowFenceMeta, flowFenceUnit, isFlowSource, cleanFlowSource, MAX_FLOWS, MAX_FLOW_SOURCE } = await import(
-  "../modules/documents/flow-diagram"
+  "../modules/document-model/flow-diagram"
 );
-const { cleanHtml, htmlState } = await import("../modules/documents/document-server");
+const { cleanHtml, htmlState } = await import("../modules/document-model/document-server");
 const { htmlToMarkdown } = await import("../modules/import-export/markdown");
 const { markdownToRawHtml } = await import("../modules/import-export/markdown-html");
 const { chartConfigError, chartFlows, chartSchema, defaultChart } = await import("../modules/databases/database-chart");

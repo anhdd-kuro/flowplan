@@ -499,4 +499,4 @@ import { versionSettings } from "./database-version-settings";
 import { isTagField, tagCell } from "./tag-fields";
 import { mapAsync } from "@/modules/shared/each-async";
 import { copyRecordInk, rekeyInkBlocks } from "@/modules/notebooks/page-ink-store";
-import { newDrawBlockId } from "@/modules/notebooks/draw-block-node";
+import { newDrawBlockId } from "@/modules/document-model/draw-block-node";

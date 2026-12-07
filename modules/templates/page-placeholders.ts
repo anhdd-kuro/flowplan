@@ -8,10 +8,10 @@
 // unknown placeholders stay as written, empty properties become empty.
 import { withLookups } from "@/modules/shared/resolve-ahead";
 import { one, run, id } from "@/modules/platform/db";
-import { htmlState } from "@/modules/documents/document-server";
+import { htmlState } from "@/modules/document-model/document-server";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import { contextProperties, pageMeta, setPageValue } from "@/modules/documents/page-properties-server";
-import { MAX_TEXT_VALUE, type PageInfo, type PagePropertyDef } from "@/modules/documents/page-properties";
+import { MAX_TEXT_VALUE, type PageInfo, type PagePropertyDef } from "@/modules/document-model/page-properties";
 import { mapHtmlPlaceholders, mapPlaceholders, placeholderTarget, placeholderValue, type PlaceholderFormat } from "./record-placeholders";
 import { builtinValue, formatFor, placeholderZone, spaceName, type BuiltinValues } from "./record-template-apply";
 import { Temporal } from "@/modules/shared/date-values";

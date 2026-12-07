@@ -19,12 +19,12 @@ process.env.APP_URL = "https://flowplan.example.test";
 const { all, id, one, run } = await import("../modules/platform/db");
 const { createWorkspace, createPage } = await import("../modules/workspaces/seed");
 const { bootstrap, command } = await import("../modules/platform/api");
-const { htmlState, stateHtml } = await import("../modules/documents/document-server");
-const { documentExtensions, documentSchema } = await import("../modules/documents/document-schema");
-const ids = await import("../modules/documents/block-ids");
-const { blockIdsPlugin } = await import("../modules/documents/block-ids-plugin");
+const { htmlState, stateHtml } = await import("../modules/document-model/document-server");
+const { documentExtensions, documentSchema } = await import("../modules/document-model/document-schema");
+const ids = await import("../modules/document-model/block-ids");
+const { blockIdsPlugin } = await import("../modules/document-model/block-ids-plugin");
 const { blockPreview, ensureBlockIds, searchBlocks, linkedBlockIds } = await import("../modules/documents/block-links");
-const { parsePageLocation, pageLocationHash } = await import("../modules/documents/page-location");
+const { parsePageLocation, pageLocationHash } = await import("../modules/document-model/page-location");
 const { retitleLinks } = await import("../modules/documents/link-titles");
 const { htmlToMarkdown } = await import("../modules/import-export/markdown");
 const { markdownToHtml } = await import("../modules/import-export/markdown-import");
@@ -139,7 +139,7 @@ test("the editor gives new and copied blocks ids; remote changes and untouched b
   let found = await change(state.tr.insertText("!", 1 + 4));
   assert.deepEqual(found, ["first", null], "an untouched older block keeps no id");
   // A new paragraph and a divider (a leaf) get ids – in attribute steps,
-  // which suggestions (modules/documents/suggestions.ts) leave alone.
+  // which suggestions (modules/document-model/suggestions.ts) leave alone.
   found = await change(state.tr.insert(state.doc.content.size, [schema.nodes.paragraph.create(null, schema.text("Neu")), schema.nodes.horizontalRule.create()]));
   assert.match(found[2]!, /^[a-z0-9]{8}$/);
   assert.match(found[3]!, /^[a-z0-9]{8}$/);

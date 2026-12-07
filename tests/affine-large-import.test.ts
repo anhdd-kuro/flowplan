@@ -12,7 +12,7 @@ import { runInNewContext } from "node:vm";
 import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-affine-large-test-"));
 const { id, run } = await import("../modules/platform/db");
-const { htmlState, htmlJson, jsonHtml } = await import("../modules/documents/document-server");
+const { htmlState, htmlJson, jsonHtml } = await import("../modules/document-model/document-server");
 const { launchJob, jobOutcome, runningJob } = await import("../modules/platform/background-jobs");
 const { requireAffineMemory, AFFINE_MEMORY_FACTOR } = await import("../modules/import-export/importers/affine-read");
 const { HttpError } = await import("../modules/platform/http-error");

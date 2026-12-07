@@ -7,7 +7,7 @@ import { Modal, api } from "@/modules/ui/ui/ui";
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";
 import { textLocale } from "@/modules/i18n/i18n";
 import { serverMessage } from "@/modules/i18n/server-message";
-import { bibtexPlaceholder, inlineCitation, normalizeDoi, referenceText, type CslItem } from "@/modules/documents/citations";
+import { bibtexPlaceholder, inlineCitation, normalizeDoi, referenceText, type CslItem } from "@/modules/document-model/citations";
 
 export function CitationDialog({
   open,

@@ -9,7 +9,7 @@ import { exportMarkdown, computedTypes } from "@/modules/import-export/markdown-
 import { database, rows as databaseRows } from "@/modules/platform/api";
 import { visibleRows } from "@/modules/record-access/row-access";
 import { cellText } from "@/modules/shared/cell-text";
-import { markdownSymbol } from "@/modules/tasks/task-status";
+import { markdownSymbol } from "@/modules/document-model/task-status";
 import type { Field, Identity, Page, Row } from "@/modules/shared/types";
 import { aiFilter, requireAiRead } from "./access";
 import { aiCompletedSection } from "./journal-completed";

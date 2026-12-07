@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { parsePageLocation } from "@/modules/documents/page-location";
+import { parsePageLocation } from "@/modules/document-model/page-location";
 import { mapAsync } from "@/modules/shared/each-async";
 export type CommentMark = {
   type: "bold" | "italic" | "underline" | "strike" | "code" | "link";

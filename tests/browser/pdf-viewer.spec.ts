@@ -24,7 +24,7 @@ test("PDF preview in a document and the viewer", async ({ page }, info) => {
   });
   const { url } = await uploaded.json();
   const data = await (await page.request.get(`/api/pages/${p.id}`)).json();
-  const { htmlState } = await import("../../modules/documents/document-server");
+  const { htmlState } = await import("../../modules/document-model/document-server");
   await command({
     action: "document.sync",
     workspaceId: boot.workspace.id,

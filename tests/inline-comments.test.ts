@@ -18,7 +18,7 @@ const { one, all, run, id } = await import("../modules/platform/db");
 const { runDataSteps, REACTION_EMOJI_STEP } = await import("../modules/platform/data-steps");
 const { command } = await import("../modules/platform/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { htmlState } = await import("../modules/documents/document-server");
+const { htmlState } = await import("../modules/document-model/document-server");
 const { inlineThreads, withCommentDocument } =
   await import("../modules/comments/inline-comments");
 const { exportArchive, importArchive, readZip, writeZip } =

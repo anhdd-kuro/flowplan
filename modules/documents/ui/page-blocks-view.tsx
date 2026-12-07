@@ -18,7 +18,7 @@ import { Select } from "@/modules/ui/ui/select";
 import { relativeTime } from "@/modules/home/ui/format";
 import { shownPageIcon } from "@/modules/documents/page-link-icons";
 import { PAGE_LOCALE } from "@/modules/i18n/locale-tag";
-import { RECENT_LIMITS, recentAttribute, recentConfig, subPagesAttribute, subPagesConfig, tocLevel } from "@/modules/documents/page-blocks";
+import { RECENT_LIMITS, recentAttribute, recentConfig, subPagesAttribute, subPagesConfig, tocLevel } from "@/modules/document-model/page-blocks";
 import type { PageListItem, PageListResult } from "@/modules/documents/page-blocks-server";
 
 export type PageBlockKind = "toc" | "sub-pages" | "recent";

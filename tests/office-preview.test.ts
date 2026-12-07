@@ -337,7 +337,7 @@ test("published pages: the preview and its pictures have the checks of the publi
 });
 
 test("the document block survives cleaning and saving; only Flowplan files", async () => {
-  const { cleanHtml, htmlState, stateHtml } = await import("../modules/documents/document-server");
+  const { cleanHtml, htmlState, stateHtml } = await import("../modules/document-model/document-server");
   const fid = "0f5c6a1e-2b3c-4d5e-8f90-123456789abc";
   const block = `<div data-office-file="true" data-title="vortrag.pptx" class="office-block"><a href="/api/files/${fid}">vortrag.pptx</a></div>`;
   const clean = cleanHtml(`<p>Vorher</p>${block}<p>Nachher</p>`);

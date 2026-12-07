@@ -14,7 +14,7 @@ const bundle = join(work, "drawio");
 process.env.FLOWPLAN_DRAWIO_DIR = bundle;
 delete process.env.DRAWIO_URL;
 
-const { drawioConfig, drawioEditorUrl, resolveDrawioConfig, BUNDLED_DRAWIO_PARAMS } = await import("../modules/drawio/drawio");
+const { drawioConfig, drawioEditorUrl, resolveDrawioConfig, BUNDLED_DRAWIO_PARAMS } = await import("../modules/document-model/drawio");
 const { bundledDrawio, drawioServerConfig, drawioFileResponse, drawioFilePath, drawioContentSecurityPolicy, forgetBundledDrawio, DRAWIO_PRECONFIG } =
   await import("../modules/drawio/drawio-bundle");
 const { editorFrameOrigins, contentSecurityPolicy } = await import("../proxy");

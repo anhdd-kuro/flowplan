@@ -1,7 +1,7 @@
 import type { Node as PMNode } from "@tiptap/pm/model";
 import { Plugin, PluginKey, type EditorState } from "@tiptap/pm/state";
 import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
-import { highlightedLines, startLine } from "./code-block-options";
+import { highlightedLines, startLine } from "../document-model/code-block-options";
 
 // Line numbers and highlighted lines of code blocks in the editor (#93), as
 // decorations next to Shiki's (modules/documents/code-highlight-plugin.ts): nothing of it

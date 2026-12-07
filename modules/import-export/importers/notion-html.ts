@@ -24,12 +24,12 @@ import {
   type ChildNode, type Element, type Rule,
 } from "./html";
 import { DomUtils } from "htmlparser2";
-import { CALLOUT_COLORS, calloutIcon, type CalloutColor } from "@/modules/documents/callout-types";
-import { highlightColors } from "@/modules/documents/text-marks";
-import type { PageTagColor } from "@/modules/documents/page-properties";
+import { CALLOUT_COLORS, calloutIcon, type CalloutColor } from "@/modules/document-model/callout-types";
+import { highlightColors } from "@/modules/document-model/text-marks";
+import type { PageTagColor } from "@/modules/document-model/page-properties";
 import type { ReportKind } from "./types";
 
-// Notion's colour names → the editor's palette (modules/documents/text-marks.ts).
+// Notion's colour names → the editor's palette (modules/document-model/text-marks.ts).
 const COLOR_NAMES: Record<string, CalloutColor> = {
   gray: "gray",
   grey: "gray",

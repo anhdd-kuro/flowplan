@@ -6,9 +6,9 @@
 // pages).
 import { parseDocument, DomUtils } from "htmlparser2";
 import type { ChildNode, Element } from "domhandler";
-import { calloutColor, calloutIcon } from "@/modules/documents/callout-types";
-import { importedCodeAttributes } from "@/modules/documents/code-block-options";
-import { fenceLanguage } from "@/modules/documents/code-languages";
+import { calloutColor, calloutIcon } from "@/modules/document-model/callout-types";
+import { importedCodeAttributes } from "@/modules/document-model/code-block-options";
+import { fenceLanguage } from "@/modules/document-model/code-languages";
 
 export type { ChildNode, Element };
 

@@ -40,7 +40,7 @@ import { checkShareProtection, protectionChanges } from "./share-access";
 import { publicHiddenFieldIds, readRestricted, stripCells } from "@/modules/record-access/field-access";
 import { publicFieldIds } from "./shared-content";
 import { imageFileId } from "@/modules/documents/page-appearance";
-import { cleanHtml } from "@/modules/documents/document-server";
+import { cleanHtml } from "@/modules/document-model/document-server";
 import { fileIdOf, fileUrls } from "@/modules/databases/file-cells";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import { dropLiveProjections } from "./shared-live";

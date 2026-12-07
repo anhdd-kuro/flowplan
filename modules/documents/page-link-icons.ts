@@ -2,7 +2,7 @@
 // drawn: the target's own icon (emoji, uploaded picture, symbol of the icon
 // library) or the default of its kind. Pure, shared by the editor, read-only
 // documents, comments, previews, search and publications.
-import { parsePageLocation, type PageLocation } from "./page-location";
+import { parsePageLocation, type PageLocation } from "../document-model/page-location";
 
 // Icon names of modules/ui/ui/ui.tsx PageIcon that stand for "no own icon":
 // new pages get their kind's name (modules/workspaces/seed.ts), databases "file".

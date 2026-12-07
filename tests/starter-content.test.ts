@@ -16,7 +16,7 @@ const { command, database } = await import("../modules/platform/api");
 const { upsertUser } = await import("../modules/auth/auth");
 const { instanceSettings } = await import("../modules/admin/instance-settings");
 const { starterSpaceStatus, starterSpaceChoices } = await import("../modules/workspaces/starter-content");
-const { htmlState } = await import("../modules/documents/document-server");
+const { htmlState } = await import("../modules/document-model/document-server");
 
 async function user(name: string, isAdmin = false): Promise<Identity> {
   const uid = id();

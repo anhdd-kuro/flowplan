@@ -8,7 +8,7 @@
 // (/#page=…&block=…). An anchor nothing matches leads to the page.
 import { parseDocument, DomUtils } from "htmlparser2";
 import type { Element } from "domhandler";
-import { newBlockId, validBlockId } from "@/modules/documents/block-ids";
+import { newBlockId, validBlockId } from "@/modules/document-model/block-ids";
 
 // Letters and digits only, lower case: "My Heading!", "my-heading" and
 // "My_Heading" are the same heading.

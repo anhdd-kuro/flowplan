@@ -40,6 +40,12 @@
       }
     },
     {
+      "name": "document-model",
+      "modules": {
+        "document-model": "the editor's document schema (every node and mark, including the blocks other features contribute: tasks, draw.io, meetings, study, metrics, plugins, function plots, drawings, workflow buttons) and the Yjs ↔ HTML conversion (document-server.ts); every feature that reads or writes document content asks it. Imports only lower layers (i18n, shared, ui, files/image-view); platform, auth, files, notifications and workspaces calling it are upward edges"
+      }
+    },
+    {
       "name": "feature",
       "default": true,
       "modules": {}

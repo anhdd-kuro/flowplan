@@ -1,4 +1,4 @@
-// Block ids (modules/documents/block-ids-plugin.ts) and the undo history: the ids a change
+// Block ids (modules/document-model/block-ids-plugin.ts) and the undo history: the ids a change
 // needs come in a transaction of their own right after it, and they are
 // part of that change's undo step however late they come – the browser
 // can be busy for longer than Yjs' capture time (half a second) right
@@ -26,10 +26,10 @@ after(async () => {
   await win.happyDOM.close();
 });
 
-const { documentExtensions } = await import("../modules/documents/document-schema");
-const { BlockIds } = await import("../modules/documents/block-ids-plugin");
-const { htmlState } = await import("../modules/documents/document-server");
-const { turnIntoToggle } = await import("../modules/documents/toggle-commands");
+const { documentExtensions } = await import("../modules/document-model/document-schema");
+const { BlockIds } = await import("../modules/document-model/block-ids-plugin");
+const { htmlState } = await import("../modules/document-model/document-server");
+const { turnIntoToggle } = await import("../modules/document-model/toggle-commands");
 const { applyBlockChange } = await import("../modules/documents/block-shortcuts");
 const { yUndoPluginKey } = await import("@tiptap/y-tiptap");
 

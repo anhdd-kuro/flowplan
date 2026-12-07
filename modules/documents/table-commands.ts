@@ -12,7 +12,7 @@ import { Extension } from "@tiptap/core";
 import type { Node as PMNode, NodeType } from "@tiptap/pm/model";
 import { TextSelection, type Command, type EditorState, type Transaction } from "@tiptap/pm/state";
 import { CellSelection, TableMap, addColumn, addRow, columnIsHeader, removeColumn, removeRow, rowIsHeader, type Rect, type TableRect } from "@tiptap/pm/tables";
-import { blockColor } from "./block-colors";
+import { blockColor } from "../document-model/block-colors";
 
 export type TableLine = "row" | "column";
 export type TableAt = { pos: number; start: number; node: PMNode; map: TableMap };
@@ -281,7 +281,7 @@ export const clearCells =
   };
 
 // The colour of cells (#240): a name as for blocks ("red",
-// "red-background", modules/documents/block-colors.ts), null for the default.
+// "red-background", modules/document-model/block-colors.ts), null for the default.
 export const setCellColor =
   (tablePos: number, rect: Rect, value: string | null): Command =>
   (state, dispatch) => {

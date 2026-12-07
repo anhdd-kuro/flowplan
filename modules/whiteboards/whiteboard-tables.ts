@@ -9,7 +9,7 @@
 // modules/whiteboards/link-pictures.ts) so every viewer and the exports see it without
 // loading anything from another site.
 import { safeHref } from "./whiteboard-links";
-import { embedFromUrl } from "@/modules/documents/embed-providers";
+import { embedFromUrl } from "@/modules/document-model/embed-providers";
 import type { WhiteboardItem } from "./whiteboard-model";
 
 export const TABLE_FILL = /^#[0-9a-f]{6}$/i;

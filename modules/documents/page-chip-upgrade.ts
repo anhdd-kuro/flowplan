@@ -1,12 +1,12 @@
 // Stored documents with page links as link marks (before #466) get chips
-// when they are opened (modules/documents/page-chip.ts): on the server, in one locked
+// when they are opened (modules/document-model/page-chip.ts): on the server, in one locked
 // transaction, as a change to the Yjs state that open editors merge – never
 // by two editors at once, which would insert each chip twice. Only the form
 // changes: the text, the addresses and the page's "changed" time stay.
 // Encrypted documents (the server cannot read them) keep their links.
 import { transaction } from "@/modules/platform/db";
 import { rewriteDocument } from "./document-rewrite";
-import { chipsFromLinks, hasLinkMarkChips } from "./page-chip";
+import { chipsFromLinks, hasLinkMarkChips } from "../document-model/page-chip";
 
 // Documents whose links stay links (formatting inside a link): not tried
 // again until their HTML changes. Bounded; forgetting only costs a try.

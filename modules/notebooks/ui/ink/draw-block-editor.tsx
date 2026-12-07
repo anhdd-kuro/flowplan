@@ -41,7 +41,7 @@ import { recognitionAvailable } from "@/modules/notebooks/ink/recognition";
 import { isHovering, stylusTouch } from "@/modules/notebooks/stylus";
 import { penTapsWithoutScribble, trackPenHover } from "./pen-hover";
 import { blockPaperLayout } from "@/modules/notebooks/notebook-paper";
-import { DRAW_BLOCK_HEIGHTS, DRAW_BLOCK_PAPERS, DRAW_BLOCK_WIDTH, drawBlockFrom, drawBlockHeight, drawBlockId, drawBlockPaper, newDrawBlockId, type DrawBlockPaper } from "@/modules/notebooks/draw-block-node";
+import { DRAW_BLOCK_HEIGHTS, DRAW_BLOCK_PAPERS, DRAW_BLOCK_WIDTH, drawBlockFrom, drawBlockHeight, drawBlockId, drawBlockPaper, newDrawBlockId, type DrawBlockPaper } from "@/modules/document-model/draw-block-node";
 import type { DrawBlockOptions } from "./draw-block";
 import { takeDrawingStart } from "./drawing-start";
 

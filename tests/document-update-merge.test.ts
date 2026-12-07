@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as Y from "yjs";
-import { applyDocumentUpdate, htmlState, stateHtml } from "../modules/documents/document-server";
+import { applyDocumentUpdate, htmlState, stateHtml } from "../modules/document-model/document-server";
 
 // The blank page a new page starts with (htmlState("")), by a fixed client
 // id: the lowest and the highest put the empty paragraph before and after

@@ -21,7 +21,7 @@ async function fixture(page: Page, title: string, kind = "document") {
   const read = async () =>
     (await page.request.get(`/api/pages/${host.id}`)).json();
   const seed = async (html: string) => {
-    const { htmlState } = await import("../../modules/documents/document-server");
+    const { htmlState } = await import("../../modules/document-model/document-server");
     await command({
       action: "document.sync",
       pageId: host.id,
@@ -236,7 +236,7 @@ test("record and guest editors reorder blocks while guest duplication preserves 
   });
   const readRow = async () =>
     (await page.request.get(`/api/pages/${f.host.id}/rows/${row.id}`)).json();
-  const { htmlState, escaped } = await import("../../modules/documents/document-server");
+  const { htmlState, escaped } = await import("../../modules/document-model/document-server");
   const blockId = crypto.randomUUID(),
     views = escaped(JSON.stringify((await f.read()).database.views));
   await f.command({

@@ -29,7 +29,7 @@ const { placeDrafts } = await import("../modules/whiteboards/whiteboard-import")
 const { whiteboardSvg } = await import("../modules/whiteboards/whiteboard-svg");
 const { whiteboardSummary, writeWhiteboard, whiteboardSnapshotItems } = await import("../modules/whiteboards/whiteboard");
 const { itemText } = await import("../modules/whiteboards/whiteboard-model");
-const { parsePageLocation, pageLocationHash } = await import("../modules/documents/page-location");
+const { parsePageLocation, pageLocationHash } = await import("../modules/document-model/page-location");
 const { parseGifResults, gifProvider } = await import("../modules/files/gif-search");
 const { PDFDocument } = await import("pdf-lib");
 

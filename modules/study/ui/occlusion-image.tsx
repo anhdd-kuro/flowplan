@@ -6,10 +6,10 @@
 import { useEffect, useRef, useState } from "react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import type { OcclusionCard } from "@/modules/study/study-content";
-import type { OcclusionMask, OcclusionText } from "@/modules/study/study-occlusion";
+import type { OcclusionMask, OcclusionText } from "@/modules/document-model/study-occlusion";
 import { useOcclusionZoom, type ZoomGate } from "./occlusion-zoom";
 
-// An image occlusion card (modules/study/study-occlusion.ts): the picture with an
+// An image occlusion card (modules/document-model/study-occlusion.ts): the picture with an
 // SVG layer of its masks in proportions (viewBox 0 0 1 1, stretched over the
 // picture) – geometry as SVG attributes, colours by class, no inline styles.
 // Before revealing the masks asked are covered and highlighted ("hide-all":

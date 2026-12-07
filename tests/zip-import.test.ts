@@ -185,7 +185,7 @@ test("files above 10 MB: nested ZIPs always, attachments up to the upload limit"
 test("Flowplan's own Markdown export comes back with its tree, titles and databases", async () => {
   const { command } = await import("../modules/platform/api");
   const { exportMarkdown } = await import("../modules/import-export/markdown-export");
-  const { htmlState } = await import("../modules/documents/document-server");
+  const { htmlState } = await import("../modules/document-model/document-server");
   const act = async (b: Record<string, unknown>) => (await command(owner, { workspaceId: wid, ...b })) as { id: string };
   const write = async (pid: string, html: string) => await run("UPDATE documents SET html=?,state=? WHERE page_id=?", html, htmlState(html), pid);
   const source = (await act({ action: "space.create", name: "Quelle" })).id;

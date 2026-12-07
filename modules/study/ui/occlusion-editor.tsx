@@ -1,7 +1,7 @@
 "use client";
 // "Bildverdeckung bearbeiten" (docs/specs/flashcards.md §5.5): masks over a
 // picture of a record's document, stored on the picture as data-occlusion
-// (modules/study/study-occlusion.ts) – the picture itself stays as it is.
+// (modules/document-model/study-occlusion.ts) – the picture itself stays as it is.
 //
 // - Draw rectangles and ellipses by dragging, polygons by tapping their
 //   corners (close on the first corner, Enter, a double click or "Fertig");
@@ -40,7 +40,7 @@ import {
   type OcclusionMode,
   type OcclusionPoint,
   type OcclusionText,
-} from "@/modules/study/study-occlusion";
+} from "@/modules/document-model/study-occlusion";
 
 export type OcclusionEditResult = { occlusion: string | null; alt: string };
 type Tool = "select" | "rect" | "ellipse" | "polygon";

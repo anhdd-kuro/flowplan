@@ -22,11 +22,11 @@ import {
   parseLineRanges,
   previewKind,
   splitInfo,
-} from "../modules/documents/code-block-options";
-import { htmlState, stateHtml, markdownHtml } from "../modules/documents/document-server";
+} from "../modules/document-model/code-block-options";
+import { htmlState, stateHtml, markdownHtml } from "../modules/document-model/document-server";
 import { markdownToHtml } from "../modules/import-export/markdown-import";
 import { htmlToMarkdown, markdownSource } from "../modules/import-export/markdown";
-import { documentSchema } from "../modules/documents/document-schema";
+import { documentSchema } from "../modules/document-model/document-schema";
 import { codeLinesKey, codeLinesPlugin, lineStarts } from "../modules/documents/code-lines-plugin";
 import { htmlPreviewDocument, HTML_PREVIEW_CSP, latexFormulas, svgImage } from "../modules/documents/code-preview";
 import { typstError } from "../modules/documents/typst-render";

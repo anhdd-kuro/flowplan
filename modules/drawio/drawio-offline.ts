@@ -15,7 +15,7 @@
 // the first time offline may stay empty.
 // Pure functions and the warm-up; public/sw.js repeats the functions
 // (tests/drawio-offline.test.ts checks both agree).
-import type { DrawioConfig } from "./drawio";
+import type { DrawioConfig } from "../document-model/drawio";
 
 export const DRAWIO_CACHE_PREFIX = "flowplan-drawio-";
 export const DRAWIO_OFFLINE_LIST = "flowplan-offline.json";

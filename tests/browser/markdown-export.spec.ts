@@ -65,7 +65,7 @@ test("Markdown downloads flush pending edits and ZIP exports include children an
   expect(upload.ok()).toBe(true);
   const file = await upload.json(),
     childData = await (await page.request.get(`/api/pages/${child.id}`)).json();
-  const { htmlState } = await import("../../modules/documents/document-server");
+  const { htmlState } = await import("../../modules/document-model/document-server");
   await f.command({
     action: "document.sync",
     pageId: child.id,
@@ -157,7 +157,7 @@ test("database exports contain records and CSV, report failures, and enforce aut
   const record = await (
     await page.request.get(`/api/pages/${f.host.id}/rows/${row.id}`)
   ).json();
-  const { htmlState } = await import("../../modules/documents/document-server");
+  const { htmlState } = await import("../../modules/document-model/document-server");
   await f.command({
     action: "row.document.sync",
     pageId: f.host.id,

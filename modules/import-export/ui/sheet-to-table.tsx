@@ -20,7 +20,7 @@ import type { Editor } from "@tiptap/react";
 import type { Node as PMNode } from "@tiptap/pm/model";
 import { NodeSelection } from "@tiptap/pm/state";
 import { applyBlockChange } from "@/modules/documents/block-shortcuts";
-import { linkableBlocks, newBlockId, validBlockId } from "@/modules/documents/block-ids";
+import { linkableBlocks, newBlockId, validBlockId } from "@/modules/document-model/block-ids";
 import { serverMessage } from "@/modules/i18n/server-message";
 import { sheetKindOf } from "@/modules/viewers/sheet-files";
 import type { View } from "@/modules/shared/types";

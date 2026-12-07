@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { cellText } from "@/modules/shared/cell-text";
-import { MAX_FLOW_UNIT, cleanFlowUnit, flowGraph, type FlowGraph } from "@/modules/documents/flow-diagram";
+import { MAX_FLOW_UNIT, cleanFlowUnit, flowGraph, type FlowGraph } from "@/modules/document-model/flow-diagram";
 import type { Field, Row, User } from "@/modules/shared/types";
 
 export const chartSchema = z.object({

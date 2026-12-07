@@ -22,7 +22,7 @@ import { databaseSettings, storeSettings } from "@/modules/databases/database-se
 import { hiddenFieldsFor, stripCells } from "@/modules/record-access/field-access";
 import { rowRoleResolver } from "@/modules/record-access/row-access";
 import { hiddenFileIds } from "@/modules/databases/row-files";
-import { cleanHtml, escaped } from "@/modules/documents/document-server";
+import { cleanHtml, escaped } from "@/modules/document-model/document-server";
 import { effectiveFilterGroup, filterCount, matchesFilterGroup } from "@/modules/databases/database-filters";
 import { allow } from "@/modules/platform/action-limits";
 import { clipWeights, fsrsCardId, schedule, type FsrsParams, type Memory, type Scheduled, type StudyRating } from "./fsrs";
@@ -1763,7 +1763,7 @@ export async function studyAnkiExport(user: Identity, raw: unknown) {
       if (first.kind === "occlusion") {
         // One Image Occlusion note per picture: its masks as Anki's
         // "Occlusion" field, a card per mask or group (cloze N → N-1).
-        const { toAnkiOcclusion, occlusionTargets } = await import("./study-occlusion");
+        const { toAnkiOcclusion, occlusionTargets } = await import("../document-model/study-occlusion");
         for (const src of [...new Set(list.map((c) => c.occlusion!.src))]) {
           const cardsOfImage = list.filter((c) => c.occlusion!.src === src);
           const { mode, masks, texts, alt } = cardsOfImage[0].occlusion!;

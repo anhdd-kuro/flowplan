@@ -14,7 +14,7 @@ const { createWorkspace } = await import("../modules/workspaces/seed");
 const { mutateSharedContent, sharedContent } =
   await import("../modules/publishing/shared-content");
 const { applyHtml } = await import("../modules/publishing/shared-live");
-const { htmlState, stateHtml } = await import("../modules/documents/document-server");
+const { htmlState, stateHtml } = await import("../modules/document-model/document-server");
 async function user(name: string): Promise<Identity> {
   const uid = id();
   await run(

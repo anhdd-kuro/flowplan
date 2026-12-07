@@ -44,7 +44,7 @@
       ]
     },
     {
-      "from": "modules/documents/page-properties.ts",
+      "from": "modules/document-model/page-properties.ts",
       "to": "modules/shared/fold-name.ts",
       "names": [
         "foldName"
@@ -70,7 +70,7 @@
       ]
     },
     {
-      "from": "modules/documents/page-properties.ts",
+      "from": "modules/document-model/page-properties.ts",
       "to": "modules/shared/tag-field.ts",
       "names": [
         "isTagField"
@@ -81,6 +81,29 @@
       "to": "modules/record-access/guest-tags.ts",
       "names": [
         "guestTagOptions"
+      ]
+    },
+    {
+      "from": "modules/transcription/transcript.ts",
+      "to": "modules/shared/format-timestamp.ts",
+      "names": [
+        "formatTimestamp"
+      ]
+    },
+    {
+      "from": "modules/meetings/meeting-core.ts",
+      "to": "modules/shared/meeting-languages.ts",
+      "names": [
+        "MEETING_LANGUAGES"
+      ]
+    },
+    {
+      "from": "modules/meetings/meeting-core.ts",
+      "to": "modules/shared/meeting-cites.ts",
+      "names": [
+        "circled",
+        "citeTime",
+        "citeLabel"
       ]
     }
   ]

@@ -33,7 +33,7 @@ const {
 } = await import("../modules/files/image-view");
 type ImageView = import("../modules/files/image-view").ImageView;
 const { drawImageView, exportPicture, turnedJpeg } = await import("../modules/files/image-view-render");
-const { cleanHtml, htmlJson, htmlState, stateHtml } = await import("../modules/documents/document-server");
+const { cleanHtml, htmlJson, htmlState, stateHtml } = await import("../modules/document-model/document-server");
 const { coverSchema, imageFileId } = await import("../modules/documents/page-appearance");
 const { run, id } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");

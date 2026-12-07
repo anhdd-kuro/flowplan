@@ -11,7 +11,7 @@ import {
   clipRange,
   rowRange,
 } from "../modules/databases/database-timeline";
-import { htmlState, escaped } from "../modules/documents/document-server";
+import { htmlState, escaped } from "../modules/document-model/document-server";
 import type { Identity, Field, View } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(
   join(tmpdir(), "flowplan-timeline-"),

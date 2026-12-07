@@ -23,8 +23,8 @@ import { useHiddenModules } from "@/modules/feature-modules/feature-modules-clie
 import type { WorkspacePlace } from "@/modules/workspaces/workspace-navigation";
 import type { Page, Space } from "@/modules/shared/types";
 import type { RecentVisit, SearchKind, SearchResult, SearchSort } from "@/modules/search/search-index";
-import type { WorkspaceTaxonomy } from "@/modules/documents/page-properties";
-import { contextOf, parseSearchTokens, tagToken } from "@/modules/documents/page-properties";
+import type { WorkspaceTaxonomy } from "@/modules/document-model/page-properties";
+import { contextOf, parseSearchTokens, tagToken } from "@/modules/document-model/page-properties";
 import { groupByDay, hitPath } from "@/modules/search/search-palette";
 import { indexById, type PathRecordParent } from "@/modules/documents/page-path";
 import { openModeOf, type OpenMode } from "@/modules/app-shell/open-place";
@@ -361,7 +361,7 @@ function PaletteBody({
   const tagHint = (tag: { spaceId?: string | null }) => (!space && tag.spaceId ? spaceById.get(tag.spaceId)?.name : undefined);
   // Typing `#` in the search input suggests tags; not in command mode.
   const hashTags = useTagSuggest({ value: query, onChange: setQuery, tags: tagChoices, disabled: query.startsWith(">"), hint: tagHint });
-  // `#tag` and `name:value` in the search (modules/documents/page-properties.ts), shown
+  // `#tag` and `name:value` in the search (modules/document-model/page-properties.ts), shown
   // as chips under the input.
   const searchTokens = useMemo(
     () => parseSearchTokens(query.startsWith(">") ? "" : query, { tags: taxonomy?.tags ?? [], properties: taxonomy?.properties ?? [] }),

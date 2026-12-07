@@ -6,7 +6,7 @@
 import { useState } from "react";
 import dynamic from "next/dynamic";
 import { NodeViewWrapper, ReactNodeViewRenderer, type NodeViewProps } from "@tiptap/react";
-import { QueryBlock } from "@/modules/documents/query-block-node";
+import { QueryBlock } from "@/modules/document-model/query-block-node";
 import { loadView } from "@/modules/ui/ui/view-fallback";
 import { useEditorEditable } from "./editor-editable";
 

@@ -11,7 +11,8 @@ import { useLocale, useT } from "@/modules/i18n/ui/i18n";
 import { SettingGroup, SettingRow, SwitchRow } from "../settings-ui";
 import { Select } from "@/modules/ui/ui/select";
 import { useUserSettings } from "../user-context";
-import { MEETING_LANGUAGES, MEETING_LANGUAGE_NAMES, MEETING_PRESETS, MEETING_PRESET_LABELS, type MeetingLanguage } from "@/modules/meetings/meeting-core";
+import { MEETING_LANGUAGE_NAMES, MEETING_PRESETS, MEETING_PRESET_LABELS, type MeetingLanguage } from "@/modules/meetings/meeting-core";
+import { MEETING_LANGUAGES } from "@/modules/shared/meeting-languages";
 import { getJson, postJson } from "@/modules/meetings/meeting-recorder";
 
 type Settings = {

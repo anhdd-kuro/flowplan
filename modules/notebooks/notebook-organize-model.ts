@@ -89,7 +89,7 @@ export function parseLinks(stored: string | null | undefined, sheets?: Set<strin
 // the viewer's, never stored). `color`: one of TAPE_COLORS (none: the
 // first). Kept outside the ink like links, so older clients never drop it.
 // The ids also serve as mask ids when the tapes become image occlusion
-// cards (modules/study/study-occlusion.ts: [A-Za-z0-9-], at most 36).
+// cards (modules/document-model/study-occlusion.ts: [A-Za-z0-9-], at most 36).
 export const TAPE_COLORS = ["blue", "yellow", "green", "pink", "grey"] as const;
 export type TapeColor = (typeof TAPE_COLORS)[number];
 export type NotebookTape = { id: string; x: number; y: number; w: number; h: number; color?: TapeColor };

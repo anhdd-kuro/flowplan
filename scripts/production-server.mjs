@@ -175,14 +175,14 @@ We ship the new version in the autumn and keep the load time under one second.
 };
 
 // A Yjs update that replaces the content of a document by the given HTML,
-// base64 (modules/documents/document-server.ts). It builds on the stored state and removes
+// base64 (modules/document-model/document-server.ts). It builds on the stored state and removes
 // what is there first – merged next to it, the new content would land before
 // or after the empty first paragraph by chance (Yjs orders concurrent
 // inserts by random client ids). The module is TypeScript, so it runs in a
 // child process under tsx.
 function documentUpdate(html, state) {
   const code = `import * as Y from "yjs";
-import { htmlState } from ${JSON.stringify(join(root, "modules/documents/document-server.ts"))};
+import { htmlState } from ${JSON.stringify(join(root, "modules/document-model/document-server.ts"))};
 let input = "";
 process.stdin.on("data", (d) => (input += d)).on("end", () => {
   const { html, state } = JSON.parse(input);

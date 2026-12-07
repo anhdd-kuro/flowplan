@@ -29,7 +29,7 @@ import { DatabaseKindPicker, rememberedDatabaseKind, type DatabaseChoice } from 
 import { aiUsable } from "@/modules/ai/client";
 import { moduleShownIn, PAGE_KIND_MODULE } from "@/modules/feature-modules/feature-modules";
 import { useHiddenModules } from "@/modules/feature-modules/feature-modules-client";
-import type { TemplatePropertyField } from "@/modules/documents/page-properties";
+import type { TemplatePropertyField } from "@/modules/document-model/page-properties";
 import type { Bootstrap, Field, PageKind, User } from "@/modules/shared/types";
 import { CellInput } from "@/modules/databases/ui/cell-input";
 import { TYPE_ICONS } from "./page-properties";

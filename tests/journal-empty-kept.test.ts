@@ -15,7 +15,7 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-journal-emp
 const { id, run, one } = await import("../modules/platform/db");
 const { command, bootstrap } = await import("../modules/platform/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { htmlState } = await import("../modules/documents/document-server");
+const { htmlState } = await import("../modules/document-model/document-server");
 const { rollJournal, openJournalDay, ensureJournalDay } = await import("../modules/journal/journal");
 
 async function account(name: string): Promise<Identity> {

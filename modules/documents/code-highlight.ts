@@ -1,5 +1,5 @@
 import { bundledLanguagesInfo } from "shiki/langs";
-import { canonicalLanguage, PLAIN_LANGUAGE, SHIKI_LANGUAGE_IDS } from "./code-languages";
+import { canonicalLanguage, PLAIN_LANGUAGE, SHIKI_LANGUAGE_IDS } from "../document-model/code-languages";
 import type { CodeToken } from "./code-highlighter-core";
 
 // Syntax highlighting with Shiki (modules/documents/code-highlighter-core.ts). Neither

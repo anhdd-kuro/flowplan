@@ -6,7 +6,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { api, PageIcon } from "@/modules/ui/ui/ui";
 import { shownPageIcon } from "@/modules/documents/page-link-icons";
 import { linkTargetInfo } from "./page-link-icons-store";
-import { parsePageLocation, pageLocationHash, inAppPageHash } from "@/modules/documents/page-location";
+import { parsePageLocation, pageLocationHash, inAppPageHash } from "@/modules/document-model/page-location";
 import { openModeOf, requestOpen, type OpenMode } from "@/modules/app-shell/open-place";
 import type { ContactCardData } from "@/modules/contacts/contacts-io";
 import { ContactAvatar } from "@/modules/contacts/ui/contacts";
@@ -31,7 +31,7 @@ type Card =
   // A link to an issue, pull request or merge request (#654).
   | { kind: "issue"; rect: DOMRect; result: IssuePreviewResult | null };
 
-// Spoiler text – and a flashcard's gap (modules/study/cloze-mark.ts) – in read-only
+// Spoiler text – and a flashcard's gap (modules/document-model/cloze-mark.ts) – in read-only
 // content opens (and closes) with a click; while writing it stays readable.
 export function revealSpoiler(event: MouseEvent | React.MouseEvent) {
   const spoiler = (event.target as Element | null)?.closest?.("[data-spoiler], [data-cloze]");

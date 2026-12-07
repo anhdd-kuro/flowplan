@@ -13,7 +13,7 @@ const { run, one, all } = await import("../modules/platform/db");
 const { database } = await import("../modules/platform/api");
 const { drainWorkflows } = await import("../modules/workflows/queue");
 const { rollJournal } = await import("../modules/journal/journal");
-const { htmlState } = await import("../modules/documents/document-server");
+const { htmlState } = await import("../modules/document-model/document-server");
 const S = await import("./helpers/workflow-setup");
 const { act, owner, editor, node, chain, workflow, runsOf, outputOf, get, fields, makeDatabase, wid, space } = S;
 

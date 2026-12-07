@@ -1,12 +1,12 @@
 // The date picker of a task in the editor (modules/tasks/task-due-plugin.ts), loaded
 // on first use: the due date, "Datum entfernen", and whether the task
-// repeats (#810, modules/tasks/task-repeat.ts) – the choices of a repeating record
+// repeats (#810, modules/document-model/task-repeat.ts) – the choices of a repeating record
 // (modules/databases/ui/record-repeat.tsx): daily, every weekday, weekly on chosen
 // days, monthly on the due date's day or the last day, yearly, every N …,
 // counted from the due date or from when it was ticked off.
 import { tr } from "@/modules/i18n/locale-tag";
-import { localToday, dueLabel } from "./task-due";
-import { REPEAT_WEEKDAYS, firstTaskDue, formatTaskRepeat, nextTaskDue, parseTaskRepeat, type TaskRepeat } from "./task-repeat";
+import { localToday, dueLabel } from "../document-model/task-due";
+import { REPEAT_WEEKDAYS, firstTaskDue, formatTaskRepeat, nextTaskDue, parseTaskRepeat, type TaskRepeat } from "../document-model/task-repeat";
 import type { EditorView } from "@tiptap/pm/view";
 
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, className = "", text = "") => {

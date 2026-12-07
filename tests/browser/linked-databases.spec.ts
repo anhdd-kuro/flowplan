@@ -222,7 +222,7 @@ test("linked configuration conflicts retain drafts, source locks enforce rights 
   const f = await fixture(page, `${info.project.name} conflict ${Date.now()}`);
   const blockId = crypto.randomUUID(),
     d = await f.read(f.source.id);
-  const { htmlState, escaped } = await import("../../modules/documents/document-server");
+  const { htmlState, escaped } = await import("../../modules/document-model/document-server");
   await f.command({
     action: "document.sync",
     pageId: f.host.id,
