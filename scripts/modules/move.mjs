@@ -62,6 +62,8 @@ const FOLDERS = {
   "lib/workers": ["platform", true],
   "lib/feature-assistant": ["feature-modules", true],
   "lib/marketplace-official-extra": ["marketplace", true],
+  "lib/calls": ["calls", false],
+  "lib/scheduling": ["scheduling", false],
   "components/study": ["study", false],
   "components/whiteboard": ["whiteboards", false],
   "components/workflow": ["workflows", false],
@@ -71,6 +73,9 @@ const FOLDERS = {
   "components/ink": ["notebooks", true],
   "components/viewer2d": ["viewers", true],
   "components/viewer3d": ["viewers", true],
+  "components/calls": ["calls", false],
+  "components/chat": ["chat", false],
+  "components/scheduling": ["scheduling", false],
 };
 // Never rewritten (contents), though files in them may still move.
 const EXCLUDE = [/^CHANGELOG\.md$/, /^release-notes\//, /^locales\//, /^lib\/ai\/help-docs\.json$/, /^modules\/ai\/help-docs\.json$/, /^tests\/fixtures\//, /(^|\/)node_modules\//, /^\.next/, /^pnpm-lock\.yaml$/, /^public\//];

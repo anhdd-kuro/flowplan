@@ -5,7 +5,7 @@ violations are listed in a baseline, new ones fail `pnpm test`.
 
 ## 1. Layout
 
-All sources live in `modules/<module>/`, one folder per module (46 today):
+All sources live in `modules/<module>/`, one folder per module (49 today):
 
 ```
 modules/<module>/          what was lib/  (server and shared code)
@@ -36,7 +36,7 @@ layer. `app/` (with `proxy.ts` and `instrumentation.ts`) sits on top.
 | ui | `ui` | design-system components; may translate and call platform helpers |
 | cross-cutting | `auth`, `workspaces`, `admin`, `feature-modules`, `appearance`, `notifications`, `files` | services every feature uses; they must not know the features |
 | page-access | `page-locks` | whether a page is behind a journal PIN or a protection password the person has not opened; needs `auth` and `workspaces`, so it sits above them |
-| feature | every other module | documents, databases, whiteboards, journal, … |
+| feature | every other module | documents, databases, whiteboards, journal, chat, calls, scheduling, … |
 | settings | `settings` | the settings screen composes every feature's settings panel |
 | shell | `app-shell` | the client frame (sidebar, routing, dialogs) may import anything |
 
@@ -121,8 +121,8 @@ inside a moved declaration still conflicts in the old file (HEAD deleted
 it there): port it to the new file by hand.
 
 Before running it, add every new top-level upstream file under `lib/` or
-`components/` to `modules.json`; the script lists the missing ones and
-stops. With conflicts nothing is changed and the conflicted paths are
-printed. Without, the result is one merge commit with HEAD and the upstream
+`components/`, and every `app/*.css` they import, to `modules.json`; the
+script lists the missing ones and stops. With conflicts nothing is
+changed and the conflicted paths are printed. Without, the result is one merge commit with HEAD and the upstream
 ref as parents. After a merge, run the boundary check: new upstream code
 can add violations, which go into the baseline with the merge commit.

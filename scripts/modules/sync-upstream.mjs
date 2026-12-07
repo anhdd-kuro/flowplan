@@ -15,7 +15,8 @@
 // import lines match HEAD as well.
 //
 // Before running: add every new upstream file under lib/ or components/
-// (top level) to modules.json – the script lists the missing ones and stops.
+// (top level), and every app/*.css that lib/ or components/ import, to
+// modules.json – the script lists the missing ones and stops.
 // Result: one merge commit with parents HEAD and the upstream ref,
 // fast-forwarded onto the current branch. With conflicts nothing is changed;
 // the conflicted paths are printed.
@@ -44,7 +45,13 @@ if (base === tip) {
 
 const assigned = JSON.parse(readFileSync(path.join(HERE, "modules.json"), "utf8"));
 const sources = (rev) => git(["ls-tree", "-r", "--name-only", rev, "--", "lib", "components"]).split("\n").filter(Boolean);
-const missing = sources(tip).filter((f) => f.split("/").length === 2 && !assigned[f]);
+// app/*.css that lib/ or components/ import is a component's style sheet: it moves with the component.
+let cssImports = "";
+try {
+  cssImports = git(["grep", "-hoE", `import[[:space:]]+["'][^"']*app/[^"'/]+\\.css["']`, tip, "--", "lib", "components"]);
+} catch {} // no match
+const css = [...new Set([...cssImports.matchAll(/\bapp\/[^"'/]+\.css/g)].map((m) => m[0]))];
+const missing = [...sources(tip).filter((f) => f.split("/").length === 2), ...css].filter((f) => !assigned[f]);
 if (missing.length) die(`add these upstream files to scripts/modules/modules.json first:\n  ${missing.join("\n  ")}`);
 
 const scratch = mkdtempSync(path.join(tmpdir(), "flowplan-sync-"));
