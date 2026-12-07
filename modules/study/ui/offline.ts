@@ -18,7 +18,7 @@
 //   wait, and on "online").
 import { useEffect, useState } from "react";
 import { api, deviceOffline, isTransient } from "@/modules/ui/ui/ui";
-import { DATA_CACHE, offlineStore } from "@/modules/offline/offline-store";
+import { DATA_CACHE, offlineStore } from "@/modules/ui/offline-store";
 import { studyUrl } from "@/modules/offline/offline-plan";
 import { nativeApp } from "@/modules/ui/native-app";
 import { IDEMPOTENCY_HEADER, newIdempotencyKey } from "@/modules/platform/idempotency-key";

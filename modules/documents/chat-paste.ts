@@ -7,6 +7,7 @@
 import { Marked, type Tokens } from "marked";
 import { taskList } from "@/modules/tasks/task-list-html";
 import { findDollarMath } from "@/modules/math/math-dollars";
+import { LATEX_PATTERN, hasLatexText } from "@/modules/shared/latex-pattern";
 
 const OPEN = "",
   CLOSE = "",
@@ -130,10 +131,6 @@ function dollarFormulas(text: string) {
   }
   return found;
 }
-
-// Formulas written as text: \[ … \] and $$ … $$ (display), \( … \) (inline).
-export const LATEX_PATTERN = /\\\[([\s\S]+?)\\\]|\$\$([\s\S]+?)\$\$|\\\(([\s\S]+?)\\\)/g;
-export const hasLatexText = (text: string) => /\\\[[\s\S]+?\\\]|\$\$[\s\S]+?\$\$|\\\([\s\S]+?\\\)/.test(text);
 
 // Copied web pages (ChatGPT in the browser): formulas rendered with KaTeX or
 // MathML, or still written as \[ … \] text, become formulas; paragraphs of

@@ -15,10 +15,11 @@ import {
   toBase64,
   type AppOfflineBridge,
   type StoredEntry,
-} from "../modules/offline/offline-store";
-import { offlineMarker, refreshOffline, setOfflineBudget, setOfflineKeep, storeApp } from "../modules/offline/ui/offline";
+} from "../modules/ui/offline-store";
+import { refreshOffline, setOfflineBudget, setOfflineKeep, storeApp } from "../modules/offline/ui/offline";
+import { offlineMarker } from "../modules/ui/offline-marker";
 import { appCopyHolds } from "../modules/offline/offline-assets";
-import { GB } from "../modules/offline/offline-keep";
+import { GB } from "../modules/shared/offline-keep";
 
 const ORIGIN = "https://flowplan.example";
 

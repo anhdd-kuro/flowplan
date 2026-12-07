@@ -1605,7 +1605,7 @@ export async function createMeetingFromUpload(user: Identity, input: MeetingUplo
   if (input.pageId) {
     const page = await target(user, pageOrDb.id, null, true);
     if (page.kind !== "document") throw new HttpError(400, "Kein Dokument.");
-    const { appendHtmlToPage } = await import("@/modules/mcp/mcp");
+    const { appendHtmlToPage } = await import("@/modules/documents/append-html");
     await appendHtmlToPage(user, { pageId: page.id, html });
     pageId = page.id;
   } else {

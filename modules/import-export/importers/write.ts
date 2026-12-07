@@ -16,7 +16,7 @@ import { createPage } from "@/modules/workspaces/seed";
 import { journalDayTitle } from "@/modules/journal/journal";
 import { journalLocked } from "@/modules/page-locks/page-locks";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
-import { appendHtmlToPage } from "@/modules/mcp/mcp";
+import { appendHtmlToPage } from "@/modules/documents/append-html";
 import { boardState, storeBoardImages } from "@/modules/whiteboards/whiteboard-import-server";
 import { writeWhiteboard } from "@/modules/whiteboards/whiteboard";
 import { importNotebook } from "@/modules/notebooks/notebook";

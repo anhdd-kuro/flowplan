@@ -80,7 +80,7 @@ import { blockToMath, blockToToggle } from "@/modules/documents/block-turn";
 import { highlightColors, textColors } from "@/modules/document-model/text-marks";
 import { CLEARED_MARKS, currentTextBlock, sameKind, type TextBlockKind } from "@/modules/documents/text-menu-turn";
 import type { AiAvailability } from "@/modules/ai/ui/ai-context";
-import { hasLatexText } from "@/modules/documents/chat-paste";
+import { hasLatexText } from "@/modules/shared/latex-pattern";
 import { latexToFormulas } from "@/modules/math/latex-convert";
 import { reactionBlockAt, setReactions, parseReactions } from "@/modules/document-model/block-reactions";
 import { pickTaskDue, taskAtSelection } from "@/modules/tasks/task-due-plugin";

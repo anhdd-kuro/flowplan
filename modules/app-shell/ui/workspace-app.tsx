@@ -105,16 +105,16 @@ import { Inbox } from "@/modules/notifications/ui/inbox";
 import { RECORD_DROP_EVENT, RECORD_OVER_EVENT, startPointerDrag, type RecordDropDetail, type RecordOverDetail } from "@/modules/ui/ui/pointer-drag";
 import {
   checkOfflineOwner,
-  offlineMarker,
   registerServiceWorker,
 } from "@/modules/offline/ui/offline";
+import { offlineMarker } from "@/modules/ui/offline-marker";
 import { appCopyHolds } from "@/modules/offline/offline-assets";
 import { BUILD_META } from "@/modules/platform/stale-copy";
 import { useOfflineRefresh } from "@/modules/offline/ui/offline-refresh";
 import { useOfflineKeep } from "@/modules/offline/ui/use-offline-keep";
 import { joinRefusalText } from "@/modules/workspaces/ui/join-refusal";
 import { useAppOfflineOffer } from "@/modules/mobile/ui/app-offline-offer";
-import { appCopyUnreachable, offlineStore } from "@/modules/offline/offline-store";
+import { appCopyUnreachable, offlineStore } from "@/modules/ui/offline-store";
 import { pageUrl } from "@/modules/offline/offline-plan";
 import { needsServer } from "@/modules/offline/offline-actions";
 import {

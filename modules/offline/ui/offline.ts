@@ -1,6 +1,6 @@
 // Offline use on this device: copies of the app, the workspace and pages
 // once enabled – in the browser's Cache Storage, served by the service
-// worker, or in the iPhone and iPad app's own storage (modules/offline/offline-store.ts),
+// worker, or in the iPhone and iPad app's own storage (modules/ui/offline-store.ts),
 // served by the app and modules/offline/offline-app.ts. Copies are private data, so they are
 // removed when offline use is switched off, on logout and for another user.
 // While the app is open the copy follows the workspace (refreshOffline):
@@ -30,7 +30,8 @@ import {
   type OfflineAssets,
 } from "@/modules/offline/offline-assets";
 import { installAppOffline } from "@/modules/offline/offline-app";
-import { DATA_CACHE, OFFLINE_CHANGED, OFFLINE_MARKER, SETTINGS_CACHE, appOfflineBridge, isStorageRefusal, offlineStore, type OfflineCache, type OfflineStore } from "@/modules/offline/offline-store";
+import { DATA_CACHE, OFFLINE_CHANGED, OFFLINE_MARKER, SETTINGS_CACHE, appOfflineBridge, isStorageRefusal, type OfflineCache } from "@/modules/ui/offline-store";
+import { browserSupported, offlineMarker, offlineSupported, store, type OfflineApp, type OfflineMarker } from "@/modules/ui/offline-marker";
 import {
   keptPageIds,
   offlineBudget,
@@ -43,9 +44,8 @@ import {
   type BudgetEntry,
   type KeepItem,
   type OfflinePlatform,
-  type SpaceUsage,
   type TreePage,
-} from "@/modules/offline/offline-keep";
+} from "@/modules/shared/offline-keep";
 import { desktopApp, inDesktopApp } from "@/modules/ui/native-app";
 import { isPendingFile, isPendingPage } from "@/modules/offline/offline-pending";
 import { queueKey } from "@/modules/offline/offline-queue";
@@ -59,54 +59,10 @@ const OFFLINE_HEADER = "X-Flowplan-Offline";
 // even while the space is unlocked (app/api/[...path]/handler.ts withNoCopy).
 const noCopy = (response: Response) => response.headers.get("X-Flowplan-No-Copy") === "1";
 
-export type OfflineMarker = {
-  user: string;
-  // When offline use was switched on.
-  since: number;
-  workspace?: string;
-  // Last complete refresh (device time) and the server time to ask from.
-  lastRefresh?: number;
-  cursor?: string;
-  pages?: number;
-  bytes?: number;
-  includeRecords?: boolean;
-  // The app's own files (#47): build and version of the stored copy, how
-  // many of its files are stored, and whether "/" (the app's page) belongs
-  // to that build. "space": the device has no room for them.
-  app?: OfflineApp;
-  // #417 (modules/offline/offline-keep.ts): the budget chosen on this device for
-  // record contents and files (bytes; the platform's default otherwise),
-  // the items kept offline and those switched off since the last refresh,
-  // the bytes counted against the budget and the storage per space.
-  budget?: number;
-  keep?: KeepItem[];
-  released?: KeepItem[];
-  budgetUsed?: number;
-  spaces?: Record<string, SpaceUsage>;
-  // The budget was lowered: the next refresh frees what is over it.
-  trim?: boolean;
-};
-export type OfflineApp = {
-  build: string;
-  version: string;
-  stored: number;
-  total: number;
-  bytes: number;
-  complete: boolean;
-  shell?: boolean;
-  space?: boolean;
-};
-
 // In the iPhone and iPad app the page answers from the app's copy itself.
 installAppOffline();
 
-const browserSupported = () =>
-  typeof window !== "undefined" &&
-  window.isSecureContext &&
-  "serviceWorker" in navigator &&
-  "caches" in window;
-export const offlineSupported = () => !!appOfflineBridge() || browserSupported();
-// Which default budget applies (modules/offline/offline-keep.ts): the iPhone and iPad
+// Which default budget applies (modules/shared/offline-keep.ts): the iPhone and iPad
 // app, the desktop app, or a browser (the installed web app included).
 export function offlinePlatform(): OfflinePlatform {
   if (appOfflineBridge()) return "app";
@@ -131,8 +87,6 @@ export async function persistOffline({ ask = true }: { ask?: boolean } = {}): Pr
     return "unknown";
   }
 }
-// The copy's storage; supported() first.
-const store = () => offlineStore() as OfflineStore;
 
 export async function registerServiceWorker() {
   // The app serves its copy itself (and its web view has no service worker).
@@ -145,17 +99,6 @@ async function notifyWorker() {
   const registration = await navigator.serviceWorker.getRegistration();
   registration?.active?.postMessage({ type: "flowplan-offline" });
   navigator.serviceWorker.controller?.postMessage({ type: "flowplan-offline" });
-}
-export async function offlineMarker(): Promise<OfflineMarker | null> {
-  if (!offlineSupported()) return null;
-  const marker = await (await store().open(SETTINGS_CACHE)).match(OFFLINE_MARKER);
-  if (!marker) return null;
-  try {
-    const value = (await marker.json()) as OfflineMarker;
-    return value && value.user ? { ...value, user: String(value.user) } : null;
-  } catch {
-    return null;
-  }
 }
 async function writeMarker(marker: OfflineMarker) {
   await (await store().open(SETTINGS_CACHE)).put(
@@ -441,7 +384,7 @@ async function inQueue(urls: string[], work: (url: string) => Promise<void>) {
 }
 
 // "storage": the device took nothing – not even the workspace or the
-// marker (modules/offline/offline-store.ts OfflineRefused): too little room for the copy.
+// marker (modules/ui/offline-store.ts OfflineRefused): too little room for the copy.
 export type RefreshResult = {
   status: "done" | "incomplete" | "signed-out" | "disabled" | "busy" | "storage";
   fetched: number;

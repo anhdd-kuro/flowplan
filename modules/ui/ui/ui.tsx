@@ -13,7 +13,7 @@ import { tr } from "@/modules/i18n/locale-tag";
 import { noticeBuild } from "@/modules/platform/stale-copy";
 import { nativeApp, nativeRefresh, nativeSaveFile } from "@/modules/ui/native-app";
 import { noteOwnAction } from "@/modules/notifications/notification-sound-client";
-import { appCopyUnreachable } from "@/modules/offline/offline-store";
+import { appCopyUnreachable } from "@/modules/ui/offline-store";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { LibraryIcon } from "./library-icons";
 import { ViewShapeBody, type ViewShape } from "./skeleton";

@@ -25,21 +25,23 @@ import {
   budgetOf,
   disableOffline,
   enableOffline,
-  offlineMarker,
   offlinePlatform,
   offlineRefreshing,
-  offlineSupported,
   persistOffline,
   refreshOffline,
   setOfflineBudget,
   setOfflineKeep,
   setOfflineRecords,
-  type OfflineMarker,
   type OfflinePersistence,
 } from "./offline";
+import {
+  offlineMarker,
+  offlineSupported,
+  type OfflineMarker,
+} from "@/modules/ui/offline-marker";
 import { offlineUnsupportedReason } from "@/modules/ui/native-app";
-import { appOfflineBridge, isStorageRefusal } from "@/modules/offline/offline-store";
-import { budgetChoices, defaultBudget, isKept, type KeepItem, type SpaceUsage } from "@/modules/offline/offline-keep";
+import { appOfflineBridge, isStorageRefusal } from "@/modules/ui/offline-store";
+import { budgetChoices, defaultBudget, isKept, type KeepItem, type SpaceUsage } from "@/modules/shared/offline-keep";
 import type { Page, Space } from "@/modules/shared/types";
 
 // Settings → Offline & Geräte. Opt-in per device: the copies contain the
@@ -63,7 +65,7 @@ export function OfflineSettings({
     [busy, setBusy] = useState(false),
     [progress, setProgress] = useState<[number, number] | null>(null),
     [message, setMessage] = useState(""),
-    // The iPhone and iPad app keeps the copy (modules/offline/offline-store.ts).
+    // The iPhone and iPad app keeps the copy (modules/ui/offline-store.ts).
     [inApp, setInApp] = useState(false),
     // Persistent storage (#417): asked for when offline use is on.
     [persisted, setPersisted] = useState<OfflinePersistence>("unknown"),
@@ -103,7 +105,7 @@ export function OfflineSettings({
     if (enabled) void persistOffline({ ask: false }).then(setPersisted);
   }, [enabled, marker?.lastRefresh]);
 
-  // The device took nothing (#417, modules/offline/offline-store.ts OfflineRefused).
+  // The device took nothing (#417, modules/ui/offline-store.ts OfflineRefused).
   const storageText = () =>
     t(
       "Auf diesem Gerät ist zu wenig Speicher für die Offline-Kopie frei – gib etwas Speicher frei und aktualisiere dann erneut.",

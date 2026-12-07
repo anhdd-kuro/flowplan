@@ -7,9 +7,10 @@ import { useEffect, useState } from "react";
 import { nativeApp } from "@/modules/ui/native-app";
 import { installAppOfflineOffer } from "@/modules/mobile/app-offline-offer";
 import type { AppOfflineResult } from "@/modules/shared/native-app-types";
-import { offlineStore } from "@/modules/offline/offline-store";
+import { offlineStore } from "@/modules/ui/offline-store";
 import { useT } from "@/modules/i18n/ui/i18n";
-import { OFFLINE_CHANGED, enableOffline, offlineMarker, offlineSupported } from "@/modules/offline/ui/offline";
+import { OFFLINE_CHANGED, enableOffline } from "@/modules/offline/ui/offline";
+import { offlineMarker, offlineSupported } from "@/modules/ui/offline-marker";
 
 export function useAppOfflineOffer(userId: string, workspaceId: string, guest: boolean, demo: boolean) {
   const t = useT();

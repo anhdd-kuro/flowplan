@@ -8,8 +8,9 @@ import { CloudArrowDown, X } from "@phosphor-icons/react";
 import { nativeApp } from "@/modules/ui/native-app";
 import { offlineOfferPossible, readOfferAnswer, saveOfferAnswer, shouldOfferOffline } from "@/modules/offline/offline-offer";
 import { settingsHash } from "@/modules/settings-kit/settings-sections";
-import { enableOffline, offlineMarker, offlineSupported } from "./offline";
-import { isStorageRefusal } from "@/modules/offline/offline-store";
+import { enableOffline } from "./offline";
+import { offlineMarker, offlineSupported } from "@/modules/ui/offline-marker";
+import { isStorageRefusal } from "@/modules/ui/offline-store";
 import { useT } from "@/modules/i18n/ui/i18n";
 
 // Whether this device may be asked; null while it is being found out.
@@ -51,7 +52,7 @@ export function OfflineOfferPanel({
     saveOfferAnswer(value);
     onAnswered?.(value);
   };
-  // The device took nothing (#417, modules/offline/offline-store.ts OfflineRefused).
+  // The device took nothing (#417, modules/ui/offline-store.ts OfflineRefused).
   const storageText = () =>
     t(
       "Auf diesem Gerät ist zu wenig Speicher für die Offline-Kopie frei – gib etwas Speicher frei und aktualisiere dann erneut.",

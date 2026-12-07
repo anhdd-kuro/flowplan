@@ -52,7 +52,7 @@ function toolButton(label: string, text: string, onClick: () => void) {
 // The shipped draw.io kept for offline use once a page with a diagram is
 // shown online (#454, modules/drawio/drawio-offline.ts) – on devices with offline use on.
 const offlineOn = () =>
-  import("@/modules/offline/ui/offline")
+  import("@/modules/ui/offline-marker")
     .then((offline) => offline.offlineMarker())
     .then(Boolean, () => false);
 

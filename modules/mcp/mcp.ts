@@ -17,7 +17,7 @@ import { documentRevision } from "@/modules/document-model/document-revision";
 import { requirePlaintext } from "@/modules/auth/e2ee-server";
 import { trashDays } from "@/modules/documents/trash";
 import { TASK_STATUSES } from "@/modules/document-model/task-status";
-import { updateYFragment, yDocToProsemirrorJSON } from "y-prosemirror";
+import { yDocToProsemirrorJSON } from "y-prosemirror";
 import { all, one, transaction } from "@/modules/platform/db";
 import { captureHandledError } from "@/modules/platform/error-details";
 import { appUrl } from "@/modules/platform/app-url";
@@ -33,7 +33,8 @@ import { cellText } from "@/modules/shared/cell-text";
 import { exportMarkdown } from "@/modules/import-export/markdown-export";
 import { htmlToMarkdown, type MarkdownContext } from "@/modules/import-export/markdown";
 import { markdownToHtml } from "@/modules/import-export/markdown-import";
-import { cleanHtml, htmlState, htmlJson } from "@/modules/document-model/document-server";
+import { htmlState } from "@/modules/document-model/document-server";
+import { appendHtmlToPage, documentRewrite, documentUpdate, htmlNode, pageLink } from "@/modules/documents/append-html";
 import { rewriteSchema } from "@/modules/document-model/document-rewrite";
 import { searchWorkspace, MARK_START, MARK_END } from "@/modules/search/search-index";
 import { libraryOverview, searchLibrary, spaceLibrary } from "@/modules/documents/library-server";
@@ -128,7 +129,6 @@ function clip(text: string) {
     : text;
 }
 const json = (value: unknown) => clip(JSON.stringify(value, null, 2));
-const pageLink = (id: string) => `${appUrl().replace(/\/$/, "")}/#page=${id}`;
 
 // ---- Reading ----
 
@@ -532,35 +532,6 @@ export async function appendToPage(user: Identity, args: { pageId: string; markd
   const stored = await one<{ html: string }>("SELECT html FROM documents WHERE page_id=?", page.id);
   return await appendHtmlToPage(user, { pageId: args.pageId, html: await mcpMarkdownHtml(user, args.markdown, { page, html: stored?.html }, mcpMarkdownHref) });
 }
-// The Yjs change that appends HTML to a stored document or replaces its
-// content, as the editor would send it.
-function documentUpdate(state: Uint8Array | null, html: string, input: string, mode: "append" | "replace") {
-  const added = htmlNode(input);
-  return documentRewrite(state, html, (doc) => {
-    // An empty page starts with the new text instead of a blank line.
-    const empty = doc.childCount === 1 && doc.firstChild!.type.name === "paragraph" && !doc.firstChild!.content.size;
-    return doc.type.create(doc.attrs, empty || mode === "replace" ? added.content : doc.content.append(added.content));
-  });
-}
-const htmlNode = (input: string) => PMNode.fromJSON(rewriteSchema(), htmlJson(cleanHtml(input) || "<p></p>"));
-// The Yjs change that turns the stored document into `change(doc)`: a diff
-// of the content (updateYFragment), so edits made meanwhile merge into it.
-function documentRewrite(state: Uint8Array | null, html: string, change: (doc: PMNode) => PMNode) {
-  const ydoc = new Y.Doc();
-  try {
-    Y.applyUpdate(ydoc, state || htmlState(html));
-    const before = Y.encodeStateVector(ydoc);
-    const doc = PMNode.fromJSON(rewriteSchema(), yDocToProsemirrorJSON(ydoc, "default"));
-    const next = change(doc);
-    ydoc.transact(() =>
-      updateYFragment(ydoc, ydoc.getXmlFragment("default"), next, { mapping: new Map(), isOMark: new Map() }),
-    );
-    // Without a stored state the server takes the full state, not a diff.
-    return state ? Y.encodeStateAsUpdate(ydoc, before) : Y.encodeStateAsUpdate(ydoc);
-  } finally {
-    ydoc.destroy();
-  }
-}
 // A record's document (Markdown) written like an edit in the record's
 // editor ("row.document.sync"): versions, mentions, tasks, live editors,
 // the activity and the same access checks (modules/document-model/row-document.ts).
@@ -596,25 +567,6 @@ async function writeRecordDocument(
 }
 const staleRecordRevision = () =>
   new HttpError(409, "Das Dokument des Eintrags wurde geändert, seit du es gelesen hast (veraltete Revision). Lies es mit get_record neu und wende deine Änderung auf den aktuellen Text an.");
-// The same for HTML (highlights from the browser extension, modules/capture/clipper.ts).
-export async function appendHtmlToPage(user: Identity, args: { pageId: string; html: string }) {
-  const page = await requirePage(user, args.pageId, true);
-  await requireUnlocked(user, page);
-  if (page.kind !== "document") throw new HttpError(400, "Kein Dokument.");
-  const stored = await one<{ state: Uint8Array | null; html: string; generation: string }>(
-    "SELECT state,html,generation FROM documents WHERE page_id=?",
-    page.id,
-  );
-  if (!stored) throw new HttpError(404, "Dokument nicht gefunden.");
-  const update = documentUpdate(stored.state, stored.html, args.html, "append");
-  await command(user, {
-    action: "document.sync",
-    pageId: page.id,
-    generation: stored.generation,
-    update: Buffer.from(update).toString("base64"),
-  });
-  return { ok: true, pageId: page.id, url: pageLink(page.id) };
-}
 
 // A page the MCP server may change: written to by this person, behind no
 // journal PIN, not locked and not end-to-end encrypted (the server holds no

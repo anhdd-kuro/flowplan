@@ -1,6 +1,6 @@
 // What public/sw.js does in a browser, for the iPhone and iPad app: its web
 // view runs no service worker for an instance's address, so the page itself
-// answers from the app's copy (modules/offline/offline-store.ts) once offline use is on.
+// answers from the app's copy (modules/ui/offline-store.ts) once offline use is on.
 // - Requests the copy holds (modules/offline/offline-kind.ts) go to the network first;
 //   pages, records and files that arrive are kept, as the service worker
 //   keeps them, and the copy answers when the network fails. While the app
@@ -20,7 +20,7 @@ import {
   appStore,
   type AppOfflineBridge,
   type OfflineStore,
-} from "./offline-store";
+} from "@/modules/ui/offline-store";
 
 const OFFLINE_HEADER = "x-flowplan-offline";
 

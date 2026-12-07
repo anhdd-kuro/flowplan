@@ -6,9 +6,10 @@
 // modules/offline/ui/offline.ts); switching refreshes the copy right away when
 // online, so the records and files follow – or are freed.
 import { useCallback, useEffect, useState } from "react";
-import { OFFLINE_CHANGED, offlineMarker, offlineSupported, refreshOffline, setOfflineKeep, type OfflineMarker } from "./offline";
-import { isKept, type KeepItem } from "@/modules/offline/offline-keep";
-import { isStorageRefusal } from "@/modules/offline/offline-store";
+import { OFFLINE_CHANGED, refreshOffline, setOfflineKeep } from "./offline";
+import { offlineMarker, offlineSupported, type OfflineMarker } from "@/modules/ui/offline-marker";
+import { isKept, type KeepItem } from "@/modules/shared/offline-keep";
+import { isStorageRefusal } from "@/modules/ui/offline-store";
 import { tr } from "@/modules/i18n/locale-tag";
 import { showToast } from "@/modules/ui/ui/toast";
 

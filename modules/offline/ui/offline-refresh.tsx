@@ -9,13 +9,15 @@ import { BUILD_META } from "@/modules/platform/stale-copy";
 import { useT } from "@/modules/i18n/ui/i18n";
 import {
   OFFLINE_CHANGED,
-  offlineMarker,
-  offlineSupported,
   persistOffline,
   refreshOffline,
   registerPeriodicSync,
-  type OfflineMarker,
 } from "./offline";
+import {
+  offlineMarker,
+  offlineSupported,
+  type OfflineMarker,
+} from "@/modules/ui/offline-marker";
 
 // Sent by the app (flowplan-app src/bridge-script.ts offlineRefreshScript).
 const APP_REFRESH = "flowplan:offline-refresh";

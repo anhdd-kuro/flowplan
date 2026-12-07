@@ -177,6 +177,31 @@
       "names": [
         "DesktopHistory"
       ]
+    },
+    {
+      "from": "modules/documents/chat-paste.ts",
+      "to": "modules/shared/latex-pattern.ts",
+      "names": [
+        "LATEX_PATTERN",
+        "hasLatexText"
+      ]
+    },
+    {
+      "from": "modules/mcp/mcp.ts",
+      "to": "modules/documents/append-html.ts",
+      "names": [
+        "appendHtmlToPage"
+      ]
+    },
+    {
+      "from": "modules/offline/ui/offline.ts",
+      "to": "modules/ui/offline-marker.ts",
+      "names": [
+        "OfflineMarker",
+        "OfflineApp",
+        "offlineSupported",
+        "offlineMarker"
+      ]
     }
   ]
 }

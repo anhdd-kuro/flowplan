@@ -26,7 +26,7 @@ export type AppOfflineStatus = {
   progress?: [number, number];
   // How the last run started from the app ended.
   result?: AppOfflineResult;
-  // From the copy's marker (modules/offline/ui/offline.ts OfflineMarker).
+  // From the copy's marker (modules/ui/offline-marker.ts OfflineMarker).
   since?: number;
   lastRefresh?: number;
   pages?: number;

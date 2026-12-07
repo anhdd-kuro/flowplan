@@ -61,7 +61,7 @@ export type RecordPlanInput = {
   full: boolean;
   // Also store records never opened on this device.
   includeRecords: boolean;
-  // Databases kept offline (#417, modules/offline/offline-keep.ts): their records are
+  // Databases kept offline (#417, modules/shared/offline-keep.ts): their records are
   // added without includeRecords too, and before all others.
   kept?: string[];
 };

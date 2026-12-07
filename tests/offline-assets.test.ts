@@ -6,7 +6,8 @@ import { join } from "node:path";
 import { runInNewContext } from "node:vm";
 import * as assets from "../modules/offline/offline-assets";
 import { buildOfflineAssets, distDir, listStaticAssets, readBuildId } from "../modules/offline/offline-assets-server";
-import { storeApp, type OfflineApp } from "../modules/offline/ui/offline";
+import { storeApp } from "../modules/offline/ui/offline";
+import type { OfflineApp } from "../modules/ui/offline-marker";
 
 // A build directory like .next: static files, a source map, a font in
 // three formats and one only as .ttf, the build's manifest folder.

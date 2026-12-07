@@ -4,7 +4,7 @@
 // not keep them – also a protected page's file that an open page refers to.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { responseEntry, type AppOfflineBridge, type StoredEntry } from "../modules/offline/offline-store";
+import { responseEntry, type AppOfflineBridge, type StoredEntry } from "../modules/ui/offline-store";
 import { refreshOffline } from "../modules/offline/ui/offline";
 
 class FakeBridge implements AppOfflineBridge {

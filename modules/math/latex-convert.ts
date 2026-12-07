@@ -4,7 +4,7 @@
 // inline formulas. Marks and other content around them stay.
 import type { EditorState, Transaction } from "@tiptap/pm/state";
 import type { Node as PMNode } from "@tiptap/pm/model";
-import { LATEX_PATTERN, hasLatexText } from "@/modules/documents/chat-paste";
+import { LATEX_PATTERN, hasLatexText } from "@/modules/shared/latex-pattern";
 
 export function latexToFormulas(state: EditorState, from: number, to: number): Transaction | null {
   const { schema } = state;

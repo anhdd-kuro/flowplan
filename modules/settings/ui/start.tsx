@@ -287,7 +287,7 @@ function useOfflineState(userId: string) {
   const [state, setState] = useState<"on" | "off" | "unsupported" | null>(null);
   useEffect(() => {
     let live = true;
-    void import("@/modules/offline/ui/offline")
+    void import("@/modules/ui/offline-marker")
       .then(async (m) => {
         if (!m.offlineSupported()) return "unsupported" as const;
         const marker = await m.offlineMarker();
