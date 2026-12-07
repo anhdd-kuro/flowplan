@@ -119,10 +119,11 @@ Kết quả 4a: 6 nút cắt được bằng di chuyển nguyên văn. Các nút
 
 Quyết định (2026-12-07): không giới hạn refactor để giữ merge sạch. Yêu cầu là mỗi thay đổi của upstream phải chỉ ra đúng chỗ cần sửa trong fork.
 
-- [ ] **Bản đồ nguồn gốc ba mức**: `modules.json` (file → file, có), `redirects.json` (tên export → file mới, có), và mức mới cho code đã viết lại: hàm/vùng của upstream → vị trí trong fork, trạng thái `moved` hoặc `rewritten`.
-- [ ] **Danh sách port mỗi lần sync**: script cắt diff upstream theo hàm, tra bản đồ. Code chỉ chuyển chỗ thì merge tự động; code `rewritten` thì giữ bản của fork và sinh một mục "upstream sửa hàm X, port sang file Y"; file/hàm mới thì báo cần map.
-- [ ] **Nhánh mirror**: cây upstream sau `move.mjs`, không có sửa đổi của fork. Diff giữa hai điểm trên nhánh này là nội dung cần port, đọc theo module.
+- [x] **Bản đồ nguồn gốc ba mức**: `modules.json` (file → module), `redirects.json` (tên export chuyển sang file khác), `rewrites.json` (declaration fork tự viết lại; hiện rỗng).
+- [x] **Danh sách port mỗi lần sync**: `scripts/modules/port-list.mjs` (`sync-upstream.mjs` in ra trước khi merge) cắt diff upstream theo declaration, tra bản đồ. Code chỉ chuyển chỗ thì merge tự động; code `rewritten` thì giữ bản của fork và sinh một mục "upstream sửa hàm X, port sang file Y"; file/hàm mới thì báo cần map.
+- [x] **Nhánh mirror** `upstream-moved` (local, tạo ở lần sync kế tiếp): cây upstream sau `move.mjs`, không có sửa đổi của fork. Diff giữa hai điểm trên nhánh này là nội dung cần port, đọc theo module.
 - [ ] **Test của upstream làm thước đo**: test đi theo merge nguyên vẹn; port thiếu thì test fail.
+- [x] Quy trình cho agent: skill `.claude/skills/sync-upstream/`, từ vựng ở `GLOSSARY.md`, quy tắc ghi sổ ở `AGENTS.md`.
 - [ ] Sync hằng ngày (upstream ~50 commit mỗi đợt) bằng scheduled task chạy `sync-upstream.mjs --dry-run`.
 
 ### Ảnh hưởng tới sync upstream

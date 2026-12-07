@@ -1,3 +1,16 @@
+## This is a fork with its own layout
+
+A fork of `yannicschuller/flowplan` whose sources moved from `lib/` and `components/` into modules with import layers: `docs/architecture/modules.md`. Words for this work: `GLOSSARY.md`. Plan and status: `docs/refactor-plan.md`.
+
+- Code goes in `modules/<m>/`, React components and their style sheets in `modules/<m>/ui/`. `lib/` and `components/` stay empty; a file there fails `pnpm test`.
+- `pnpm test` runs the boundary check (`tests/module-boundaries.test.ts`). A new violation is fixed, not added to `scripts/modules/boundaries-baseline.json`; an intended one is justified in the commit message. Outside an upstream sync the baseline should only shrink (`node scripts/modules/boundaries.mjs --write-baseline`).
+- Moving or re-implementing upstream code records it in the same commit, so the next sync can find it:
+  - whole file to another module → `scripts/modules/modules.json`
+  - exports cut into another file → `scripts/modules/redirects.json`
+  - declarations re-implemented → `scripts/modules/rewrites.json`
+- Bringing in upstream changes: the `sync-upstream` skill (`.claude/skills/sync-upstream/SKILL.md`).
+- Package manager: pnpm. `package-lock.json` stays deleted.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know

@@ -1,0 +1,98 @@
+# sync-upstream reference
+
+Read from [SKILL.md](SKILL.md) when a step points here.
+
+## Port list categories
+
+`node scripts/modules/port-list.mjs [--from <sha>] [--to <ref>] [--json] [--only <category,…>]`. Each changed hunk of an upstream code file is attributed to its top-level declaration; each declaration gets one category from `modules.json`, `redirects.json`, `rewrites.json` and the fork files at HEAD. `sync-upstream.mjs` prints the same list (without `auto`) before merging.
+
+| Category | Means | Do |
+|---|---|---|
+| `auto` | The declaration still lives in the fork file the merge writes to, or upstream removed it, or the file is new. | Nothing. The rendered list only counts these per fork file. |
+| `moved` | `redirects.json` lists the name, or (private helper, marked `private helper, found there`) it is gone from the fork file and present in a redirect's `to` file. | Apply the diff in the `→ fork` file. The old file conflicts when the hunk touches lines HEAD deleted: keep HEAD's side there. |
+| `new-in-split-file` | Upstream added a declaration to a file the fork split, and it uses or sits next to moved declarations. The `hint` names the destination and why (`uses …`, `next to …`). | Belongs with the moved code → port it into the hint file, add the name to that redirect's `names`, fix its new callers' imports. Unrelated → nothing; it stays in the split file. Say which in the report. |
+| `rewritten` | `rewrites.json` lists the name: the fork has its own implementation (`to`, `note`). | Read the upstream diff, port its behaviour into the fork's version. Keep the fork's code in any conflict. |
+| `unmapped` | No fork path: a new top-level file not in `modules.json`, a file in a folder with no `FOLDERS` rule in `move.mjs`, or an imported `app/*.css` not in `modules.json`. | Map it (SKILL.md step 2) before merging. |
+| `gone` | The fork deleted the file or declaration and no provenance file says where it went. | Search the fork for the name (`git grep -n '<name>' -- modules`). Found → add the missing record (`redirects.json` or `rewrites.json`) and port. Not found and the change matters (a bug fix, a behaviour change) → ask the owner. |
+| `other` | A non-code file: its fork path, and a note when it has one. | Nothing, except: `package-lock.json` → lockfile step; a file "the fork deleted" → check it should stay deleted; `locales/*` → `pnpm run i18n` must leave `locales/` unchanged after the merge. |
+
+### Worked example: `pageShielded` (sync `bb114088`, range `231d5488..5967a7e5`)
+
+Knot cut `3706b8dd` had moved the page lock guards from `modules/journal/journal-extras.ts` to `modules/page-locks/page-locks.ts` and listed their names in `redirects.json`. Upstream then added a function in the middle of that region. With the `redirects.json` of that time, the port list said:
+
+```
+## moved
+- `SHIELDED_FILE` (changed) in `lib/journal-extras.ts` → fork `modules/page-locks/page-locks.ts`
+
+## new-in-split-file
+- `pageShielded` (added) in `lib/journal-extras.ts` → fork `modules/journal/journal-extras.ts`
+  hint: `modules/page-locks/page-locks.ts` (uses pageShields; next to shieldsCover; next to SHIELDED_FILE)
+  +export async function pageShielded(pageId: string) {
+  +  return (await pageShields(pageId)).size > 0;
+  +}
+```
+
+`pageShielded` uses `pageShields` and sits between two moved guards, so it belongs with them. What the merge did:
+
+1. `modules/journal/journal-extras.ts` conflicted (upstream added lines where HEAD had deleted the guards): kept HEAD's side.
+2. Copied `pageShielded` verbatim into `modules/page-locks/page-locks.ts`, next to `shieldsCover`, and applied the `SHIELDED_FILE` hunk there.
+3. Added `"pageShielded"` to the `journal-extras.ts → page-locks.ts` entry of `redirects.json`.
+4. Upstream's new caller `chat.ts` imported it from `journal-extras`; pointed it at `@/modules/page-locks/page-locks` by hand.
+
+With today's `redirects.json` the same range reports both names as `moved` (`node scripts/modules/port-list.mjs --from 231d5488 --to 5967a7e5 --only moved`).
+
+## Hand merge
+
+When `sync-upstream.mjs` reports conflicts it changes nothing and prints the shas of the moved base and moved tip; if `git cat-file -e <sha>` still finds them, set `MB`/`MT` to them and skip the rebuild. Otherwise rebuild them the way its `moved()` function does, then let `git merge-recursive` write the three-way merge with the moved base into the checkout. Run from the repository root on a clean tree:
+
+```bash
+REPO=$(git rev-parse --show-toplevel)
+TIP=$(git rev-parse upstream/main)            # or the --ref you synced
+BASE=$(git merge-base HEAD "$TIP")
+SCRATCH=$(mktemp -d)
+moved() { # <rev> <name> → sha of <rev> after move.mjs and redirect-imports.mjs
+  dir="$SCRATCH/$2"
+  git worktree add -q --detach "$dir" "$1"
+  git ls-tree -r --name-only "$1" -- lib components app > "$dir.files"
+  # modules.json filtered to files this revision has (move.mjs refuses entries for missing files)
+  node -e 'const fs=require("fs");const [m,f,o]=process.argv.slice(1);const t=new Set(fs.readFileSync(f,"utf8").split("\n"));const a=JSON.parse(fs.readFileSync(m,"utf8"));fs.writeFileSync(o,JSON.stringify(Object.fromEntries(Object.entries(a).filter(([k])=>t.has(k)))))' \
+    "$REPO/scripts/modules/modules.json" "$dir.files" "$dir.map.json"
+  (cd "$dir" && node "$REPO/scripts/modules/move.mjs" --repo . --map "$dir.map.json" --all >/dev/null \
+    && node "$REPO/scripts/modules/redirect-imports.mjs" --repo . --map "$REPO/scripts/modules/redirects.json" >&2 \
+    && git add -A && git -c user.name=sync -c user.email=sync@invalid commit -q --no-verify -m "moved $1" \
+    && git rev-parse HEAD)
+}
+MB=$(moved "$BASE" base); MT=$(moved "$TIP" tip)
+git worktree remove --force "$SCRATCH/base"; git worktree remove --force "$SCRATCH/tip"
+echo "BASE=$BASE TIP=$TIP MOVED_BASE=$MB MOVED_TIP=$MT"   # keep these four
+
+git merge-recursive "$MB" -- HEAD "$MT"       # exit 1 with CONFLICT lines; everything else is staged
+git diff --name-only --diff-filter=U          # the files to resolve
+```
+
+Check the `CONFLICT` lines match what `sync-upstream.mjs` printed. Resolve (next section), stage each resolved path, then:
+
+```bash
+TREE=$(git write-tree)                         # refuses while a path is unmerged
+git grep -nE '^(<<<<<<<|>>>>>>>)' "$TREE"      # must print nothing
+COMMIT=$(git commit-tree "$TREE" -p HEAD -p "$TIP" -F "$SCRATCH/msg")   # message: SKILL.md step 4
+git merge --ff-only "$COMMIT"
+git log -1 --format='%h %p'                    # two parents: old HEAD and $TIP
+# mirror branch, as the script does it
+PREV=$(git rev-parse --verify -q refs/heads/upstream-moved || git commit-tree "$MB^{tree}" -m "moved $BASE")
+git update-ref refs/heads/upstream-moved "$(git commit-tree "$MT^{tree}" -p "$PREV" -m "moved $TIP")"
+```
+
+The second parent is the real upstream tip, never `$MT`: the next sync's merge base depends on it.
+
+## Conflict recipes
+
+The three kinds seen so far (`bb114088`):
+
+| Conflict | Cause | Resolution |
+|---|---|---|
+| Content conflict in a file the fork split (`journal/journal-extras.ts`) | Upstream edited or added code inside the region HEAD moved out. | Keep HEAD's side in that file. Port the upstream lines verbatim into the redirect's `to` file; update `redirects.json` and the new callers' imports (worked example above). |
+| Content conflict next to a fork-only edit (`feature-modules/feature-media.ts`, `scripts/feature-media/check.ts`) | Upstream changed lines next to ones the fork changed (npm → pnpm wording). | Keep both: upstream's change with the fork's wording. |
+| `CONFLICT (modify/delete): package-lock.json deleted in HEAD` | The fork uses `pnpm-lock.yaml`. | `git rm package-lock.json`; new dependencies come in with the lockfile step. |
+
+Any other conflict: take upstream's change and keep the fork's change. If both cannot hold at once, stop and ask the owner with both sides quoted. `rewritten` declarations always keep the fork's code; the upstream change is ported into it.

@@ -1,0 +1,168 @@
+---
+name: sync-upstream
+description: Bring new upstream commits (yannicschuller/flowplan) into this fork's modules/ layout – map new upstream files, read the port list, run scripts/modules/sync-upstream.mjs, resolve conflicts and port changes into code the fork moved or rewrote, then lockfile, verify suite and boundaries baseline. Also says what a fork refactor must record so the next sync finds its code. Use when the user says "sync upstream", "merge upstream", "cập nhật upstream", "lấy commit upstream", asks what upstream changed, hands you a port list, or when `git fetch upstream` shows new commits.
+---
+
+# /sync-upstream – upstream commits into the modules layout
+
+Upstream keeps its sources in `lib/` and `components/`; the fork moved them to `modules/<m>/` and has since cut some files apart. A plain `git merge` conflicts everywhere. `scripts/modules/sync-upstream.mjs` moves the merge base and the upstream tip the same way first, so only real content conflicts remain, and `scripts/modules/port-list.mjs` says, per upstream declaration, where its change has to land in the fork.
+
+The owner's rule (2026-12-07): refactors may cause conflicts; what must hold is that **every upstream change points at the exact place in the fork that needs it**. Your job is that every upstream change ends up in the right fork file, and every one that the tools could not place is named in your report.
+
+Vocabulary: `GLOSSARY.md`. Background: `docs/architecture/modules.md` §6, `docs/refactor-plan.md` (Bước 2, "Chiến lược sync"). Conflict recipes and the hand merge: [reference.md](reference.md).
+
+## When to stop and ask the owner
+
+Ask, then wait, for: a `gone` item that changes behaviour (upstream fixed code the fork deleted); a conflict you can only resolve by changing upstream's or the fork's behaviour (more than "keep both" or "port verbatim"); a new module that would need a layer other than `feature`; a test failing outside the known list (step 6) that is not caused by the layout.
+
+Announce and continue unless told otherwise: **upstream adds a new feature area** (a new folder under `lib/` or `components/`, or a family of new `lib/<x>*.ts` files). Say what it is and the module names you propose, by the rule in step 2. Last time (`01921b5f`) chat, calls and scheduling became three new feature modules this way.
+
+## 1. Preconditions
+
+```bash
+git status --short                 # nothing staged or modified; untracked files are left alone
+git fetch upstream                 # remote `upstream` = yannicschuller/flowplan
+git log --oneline HEAD..upstream/main | wc -l   # 0 → nothing to do, stop
+node scripts/modules/port-list.mjs > "${TMPDIR:-/tmp}/port-list.md"   # last Upstream-Reviewed sha → upstream/main
+```
+
+Read the counts line first (`rewritten 0 · moved 2 · … · auto 378`). Keep the file: the report quotes it.
+
+## 2. Map new files (one commit, before the merge)
+
+Look at `## unmapped`. The preflight of `sync-upstream.mjs` only lists new **top-level** files and imported `app/*.css`; a new **folder** shows up only here (`no folder rule for lib/<x> in move.mjs`), and without a rule `move.mjs` fails mid-sync.
+
+- New top-level file `lib/<f>.ts` / `components/<f>.tsx` → an entry in `scripts/modules/modules.json` (`"lib/<f>.ts": "<module>"`). Pick the module of its name-siblings (`grep '"lib/<prefix>' scripts/modules/modules.json`) or of what it imports: `lib/mcp-chat.ts` went to `mcp`.
+- New folder `lib/<x>/` or `components/<x>/` → a line in `FOLDERS` in `scripts/modules/move.mjs`: `"lib/<x>": ["<module>", false]` (false: the folder name is dropped, `lib/calls/a.ts` → `modules/calls/a.ts`; `components/…` lands in `modules/<module>/ui/`).
+- `app/<name>.css` that upstream components import → `"app/<name>.css": "<module>"` in `modules.json`; it moves to `modules/<module>/ui/<name>.css`.
+- New feature area: folder and `lib/<x>*.ts` files form a new module named after the folder; it needs no `scripts/modules/layers.json` entry (feature is the default layer).
+
+```bash
+node scripts/modules/port-list.mjs --only unmapped    # must show unmapped 0
+git add scripts/modules/modules.json scripts/modules/move.mjs
+git commit                                             # chore: map upstream <area> to modules (cf. 01921b5f)
+node scripts/modules/sync-upstream.mjs --dry-run       # needs the commit (clean tree); previews the conflicts
+```
+
+The dry run changes nothing. It must get past "add these upstream files"; its `CONFLICT` lines are the files step 4 will make you resolve.
+
+## 3. Read the port list
+
+Every category, what to do with it, and the `pageShielded` worked example: [reference.md § Port list categories](reference.md#port-list-categories). Short form:
+
+| Category | Do |
+|---|---|
+| `auto` | Nothing; the merge carries it. |
+| `moved` | Apply the diff in the `→ fork` file by hand; the old file usually conflicts (HEAD deleted the code there). |
+| `new-in-split-file` | Decide: belongs with the moved code (the `hint` file) → port it there and add the name to `redirects.json`; unrelated → leave it, the merge carries it. |
+| `rewritten` | Port the behaviour into the fork's own version (`to`, `note`); never paste upstream's version over it. |
+| `unmapped` | Step 2. Must be 0 before merging. |
+| `gone` | Find where the code went; record it ("When the fork changes code") and port, or ask the owner. |
+| `other` | Non-code; merged as is. `package-lock.json` → step 5. |
+
+Write down, before merging, the list of items that need a hand: every `moved`, `rewritten`, `gone`, and each `new-in-split-file` you assign to the hint file.
+
+## 4. Merge
+
+```bash
+node scripts/modules/sync-upstream.mjs     # --ref <ref> for anything other than upstream/main
+```
+
+- **No conflicts**: the script commits the merge (parents HEAD and the upstream tip, `Upstream-Reviewed:` trailer, both co-author trailers), fast-forwards the branch and updates `upstream-moved`. Port the items from your list in follow-up commits (`fix: port upstream <name> into <file>`).
+- **Conflicts**: it prints `CONFLICT …` lines, `conflicts – nothing was changed` and the shas of the moved base and moved tip (their scratch worktrees are removed, the commits stay in the object store until gc). Merge by hand with those shas, or rebuild them if they are gone: [reference.md § Hand merge](reference.md#hand-merge). That recipe ends with the same merge commit the script would make.
+
+While resolving:
+
+1. Resolve each conflicted file by its recipe in [reference.md § Conflict recipes](reference.md#conflict-recipes); port the `moved`/`rewritten` items from your list into their fork files in the same merge.
+2. A name you ported into another file goes into `scripts/modules/redirects.json` (that split's `names`); a re-implemented one into `scripts/modules/rewrites.json`. Fix the import lines of new upstream callers of that name by hand (this merge's trees were built without the entry).
+3. Stage exactly the paths you resolved (`git add <path>`, `git rm package-lock.json`), never `git add -A`.
+4. Grep the tree you are about to commit. Last sync, a merge was committed with markers because the resolved files were never staged:
+
+   ```bash
+   git grep -nE '^(<<<<<<<|>>>>>>>)' $(git write-tree)    # must print nothing
+   ```
+
+Merge commit message (what the script writes, plus your conflicts):
+
+```
+Merge upstream/main (<tip 8>) into the modules layout
+
+<n> upstream commits, moved with scripts/modules/move.mjs before the
+three-way merge (scripts/modules/sync-upstream.mjs).
+
+<k> conflicts, resolved by hand:
+- <fork path>: <cause>; <what you did>.
+
+Upstream-Reviewed: <full 40-char tip sha>
+
+<the two Co-Authored-By trailers from CLAUDE.md>
+```
+
+`Upstream-Reviewed` is how `port-list.mjs` finds the next range: full sha, its own paragraph.
+
+## 5. Lockfile
+
+The fork uses pnpm; `package-lock.json` stays deleted. If the port list shows `package.json` changed:
+
+```bash
+git show upstream/main:package-lock.json > package-lock.json
+pnpm import && rm package-lock.json
+pnpm install --frozen-lockfile
+git diff --stat pnpm-lock.yaml      # only upstream's new packages are added
+```
+
+Commit separately (`chore: pnpm lockfile gains <packages>`, cf. `fa49ce3b`). If `pnpm import` drops or bumps packages the fork pins, stop and ask.
+
+## 6. Verify suite
+
+```bash
+pnpm run typecheck
+pnpm test
+pnpm run i18n && git status --short locales    # must print nothing
+pnpm run check:fast
+pnpm run build && pnpm run check:standalone
+```
+
+Known failures that are not code: `docker-user` ×2, `sheet-numbers` ×3 (pass with `TZ=UTC`), `space-git-export` ×1 on macOS/JST; flaky under load: `text-links`, `text-backlinks`, `reactions`, `study-custom`, `document-conversion-limits` (timing), `zip-import-batches`, `affine-large-import`, `mobile-widgets` "time this week…". Any other failure: rerun that file alone three times (`node --import tsx --import ./tests/helpers/cleanup.mjs --test tests/<name>.test.ts`) before blaming anything.
+
+Then sort each real failure:
+
+- **Layout**: the failure comes from a path, specifier or import the move changed (e.g. `298059be`: a test matched `./chat/chat-view`, the fork writes `@/modules/chat/ui/chat-view`). Fix it in its own `fix:` commit.
+- **Missed port**: upstream changed code the fork moved or rewrote and the change did not arrive. Port it (step 4.2).
+- **Upstream behaviour**: it fails because of upstream's own code. Leave it; report it with the failing test and the upstream commit.
+
+## 7. Boundaries baseline
+
+```bash
+node scripts/modules/boundaries.mjs --write-baseline
+git diff --stat scripts/modules/boundaries-baseline.json
+```
+
+A sync may add entries (new upstream code). Group the added lines by cause – files of new modules, new files in existing modules, upstream edits in existing files – with counts, and commit (`chore: boundaries baseline takes the edges of the upstream merge`, cf. `2ff3d820`). Outside a sync the baseline only shrinks.
+
+Read upstream's change per module in fork paths: `git diff upstream-moved~1 upstream-moved -- modules/<m>`. The branch is local and created by the first sync after `6eab069f`; a hand merge updates it with the recipe's last step.
+
+## 8. Report
+
+- Range: `<from 8>..<tip 8>`, commit count, merge commit sha.
+- Port list counts, and every hand item: name, upstream file → fork file, what you did.
+- Conflicts: file, cause, resolution.
+- New modules and mappings (step 2 commit).
+- Lockfile: added packages.
+- Verify suite: pass/fail per command; failures sorted into layout / missed port / upstream / known flake.
+- Baseline: before → after (runtime, type-only) and the added entries by cause.
+- Open questions for the owner.
+
+Do not push unless asked.
+
+## When the fork changes code
+
+The next sync can only point at fork code that is recorded. Any commit that moves or re-implements upstream code records it in the same commit:
+
+| The fork… | Record in | Effect at the next sync |
+|---|---|---|
+| moves a whole file to another module, same name | `scripts/modules/modules.json`: the upstream path's value becomes the new module (`"lib/cell-text.ts": "shared"`, `16d7d37a`) | upstream's edits follow the file |
+| cuts exports out of a file into another (a knot cut) | `scripts/modules/redirects.json` (`from`, `to`, `names`) | `redirect-imports.mjs` re-points upstream callers; edits show as `moved` |
+| re-implements declarations instead of moving them | `scripts/modules/rewrites.json` (`from`, `names`, `to`, `note`) | edits show as `rewritten` with their diff |
+
+Private helpers that moved along with listed exports need no entry. `modules.json` cannot express a rename. A renamed or deleted file has no record of its own, so upstream's edits to it show up as `gone`. How to record a rename is not decided yet: ask the owner before renaming an upstream file.

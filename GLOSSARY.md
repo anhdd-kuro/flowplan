@@ -1,0 +1,123 @@
+# Fork restructuring and upstream sync
+
+The words for how this fork reorganises upstream's code into modules and keeps taking upstream's changes. One word per thing; the Vietnamese word used in `docs/refactor-plan.md` is in parentheses. Terms of the app itself (pages, databases, journal …) and general programming terms are not here.
+
+## Repositories
+
+**Upstream**:
+The original project `yannicschuller/flowplan`, git remote `upstream`; its sources still live in `lib/` and `components/`.
+_Avoid_: origin (that is the fork's own remote)
+
+**Fork**:
+This repository (`anhdd-kuro/flowplan`), which keeps upstream's product but owns its own layout, tooling and pnpm.
+
+**Sync** (lần sync):
+One pass of bringing an upstream range into the fork: mapping, port list, merge, ports, lockfile, verify suite, baseline. Procedure: `.claude/skills/sync-upstream/SKILL.md`.
+_Avoid_: update, rebase; "merge" is only the merge commit inside a sync
+
+**Upstream-Reviewed**:
+The trailer in a sync's merge commit holding the full upstream sha it merged; the start of the next port list.
+
+## Layout
+
+**Module**:
+A folder `modules/<m>/` that owns one area of the code; the unit of layers and boundaries. Every upstream file is assigned to one (`scripts/modules/modules.json`).
+
+**`ui/` folder**:
+`modules/<m>/ui/`, where a module's React components and their style sheets live (what upstream keeps in `components/`).
+_Avoid_: "the ui module" for this; see the flag below
+
+**Layer**:
+A rank of modules; a module may import lower layers and same-layer peers without a cycle, never a higher layer (`scripts/modules/layers.json`). Low to high:
+- **base**: `shared`, `i18n`
+- **platform**: `platform`
+- **ui**: the `ui` module (design-system components)
+- **cross-cutting**: `auth`, `workspaces`, `admin`, `feature-modules`, `appearance`, `notifications`, `files`
+- **page-access**: `page-locks`
+- **feature**: every module not listed elsewhere (the default)
+- **settings**: `settings`
+- **shell**: `app-shell`
+`app/` sits above all layers and nothing imports it.
+
+**Feature module**:
+A module in the feature layer.
+_Avoid_: confusing it with the module named `feature-modules`, which is cross-cutting and decides which features are switched on
+
+## Boundaries
+
+**Boundary violation**:
+An import from one module into another that breaks the layer rules, counted per file-to-file edge (`scripts/modules/boundaries.mjs`). A file under `lib/` or `components/` also fails the check, as a violation of its own.
+
+**Upward** (đi ngược tầng):
+A violation where the imported module is in a higher layer.
+
+**Peer-cycle** (tạo vòng cùng tầng):
+A violation where the two modules share a layer and sit in one cycle of that layer's import graph.
+
+**Type-only**:
+A violation that exists only in type positions (`import type` and the like); counted in its own list, and still a violation. Every other violation is a runtime one.
+
+**Baseline**:
+The committed list of violations that exist today (`scripts/modules/boundaries-baseline.json`); `pnpm test` fails on any edge not in it and on any entry that no longer violates. It only shrinks, except in a sync, where new upstream code may add entries.
+_Avoid_: allowlist
+
+## Restructuring
+
+**Knot** (nút thắt, nút):
+A file that many modules import for a small part of it, so that cutting that part out removes many violations at once (step 4a).
+
+**Knot cut** (cắt nút):
+The commit that moves a knot's widely-used part into a lower module, verbatim, and records it.
+
+**Whole-file move**:
+Moving an upstream file unchanged to its module; recorded as the file's module in `modules.json` and performed by `scripts/modules/move.mjs`.
+
+**Redirect**:
+A record that some exported names left one fork file for another (`scripts/modules/redirects.json`); `scripts/modules/redirect-imports.mjs` uses it to re-point upstream's import lines.
+
+**Split file**:
+A fork file that some exports left, the `from` of a redirect (`modules/journal/journal-extras.ts`, `modules/auth/auth.ts`, …).
+
+**Rewrite**:
+A record that the fork re-implemented upstream declarations instead of moving them (`scripts/modules/rewrites.json`), so upstream's edits to them must be ported by hand.
+
+**Provenance** (bản đồ nguồn gốc):
+Where each piece of upstream code lives in the fork, at three levels: file → module (`modules.json`), exported name → file (`redirects.json`), re-implemented declaration → fork files (`rewrites.json`).
+
+**Untangle** (step 4b, untangle từng module):
+Restructuring one module at a time, after it has left the module cycle, with the `/kuro-untangled` skill; unlike a knot cut it may change function bodies.
+
+## Porting
+
+**Port**:
+To carry an upstream change by hand into the fork file where that code now lives.
+_Avoid_: cherry-pick
+
+**Port list** (danh sách port):
+The per-declaration report of what the fork must do with an upstream range (`scripts/modules/port-list.mjs`). Each declaration has one category:
+- **auto**: the merge carries it.
+- **moved**: the declaration lives in another fork file (a redirect, or a private helper found there); apply the change there.
+- **new-in-split-file**: added next to or using moved code in a split file; the hint names where it probably belongs.
+- **rewritten**: the fork has its own version; port by hand.
+- **unmapped**: the file has no fork path yet; map it first.
+- **gone**: the fork deleted it and no record says where it went; decide.
+- **other**: a non-code file.
+
+**Moved base / moved tip**:
+The merge base and the upstream tip after `move.mjs` and `redirect-imports.mjs` have rewritten them into the fork's layout; a sync three-way-merges HEAD against these two.
+
+**Mirror branch** (nhánh mirror):
+The local branch `upstream-moved`, one commit per sync whose tree is the moved tip, so `git diff upstream-moved~1 upstream-moved -- modules/<m>` shows upstream's change in fork paths.
+
+**Verify suite** (bộ verify):
+The checks run after a sync or a knot cut: typecheck, tests, i18n with `locales/` unchanged, `check:fast`, build with `check:standalone`.
+
+## Flagged ambiguities
+
+- **"ui"** names three things: the `ui` layer, the `ui` module (`modules/ui/`) and every module's `ui/` folder; hence `modules/ui/ui/`, which the plan wants renamed. Say "the ui module" or "the `ui/` folder".
+- **"moved"** names three things: a whole-file move (`modules.json`), the port-list category `moved` (a redirect), and the moved base/tip (trees after `move.mjs`). Say which.
+- **"rewrite"**: a `rewrites.json` record, but `move.mjs` and `redirect-imports.mjs` also "rewrite" import specifiers. Use "rewrite" for the record only; for specifiers say "re-point".
+- **"nút"** in the plan is both the knot (a file) and its cut (a commit: "6 nút cắt được", "mỗi nút một commit").
+- **"cycle"**: a peer-cycle is between modules of one layer; the plan's "vòng import mức file lớn nhất" (largest file-level cycle, 435 files) is between files across all modules.
+- **Provenance level three**: the plan describes one new map holding both `moved` and `rewritten` statuses; the tools put moved names in `redirects.json` and only re-implementations in `rewrites.json`.
+- **"khoanh vùng"** (the sync strategy, 2026-12-07) means locating each upstream change in the fork, not avoiding conflicts; there is no English term for it yet besides "every upstream change points at its fork location".

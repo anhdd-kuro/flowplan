@@ -106,7 +106,7 @@ try {
     out = git(["merge-tree", "--write-tree", "--name-only", `--merge-base=${movedBase}`, "HEAD", movedTip]);
   } catch (e) {
     console.error(`sync-upstream: conflicts – nothing was changed.\n${e.stdout}`);
-    console.error(`Resolve them by hand: git merge-tree --write-tree --merge-base=<moved base> HEAD <moved tip> in a worktree.`);
+    console.error(`Resolve them by hand in a worktree (the commits stay in the object store until gc):\n  git merge-tree --write-tree --merge-base=${movedBase} HEAD ${movedTip}\n  moved base ${movedBase}\n  moved tip  ${movedTip}`);
     code = 1;
     out = null;
   }
