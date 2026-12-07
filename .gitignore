@@ -16,3 +16,6 @@ vendor/
 
 # Agent worktrees
 .claude/worktrees/
+
+# CodeGraph index
+/.codegraph/
