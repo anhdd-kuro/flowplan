@@ -41,7 +41,7 @@ function outsideAsyncTransaction(write: boolean) {
 // PRAGMA user_version: a restore refuses a backup from a newer version
 // (modules/admin/setup-restore.ts); older ones are brought up to date by migrate().
 // Raise it together with the "Schema NN" step at the end of migrate().
-export const SCHEMA_VERSION = 174;
+export const SCHEMA_VERSION = 183;
 // Tables with an explicit insertion order (schema 94): `ORDER BY …,seq`
 // (pages have one as well, filled by the trigger pages_created_at).
 // Schema 97 (workflows): tables created with their seq column (and its
@@ -1828,6 +1828,26 @@ function migrate(d: DatabaseSync) {
   // recordings with everyone's consent, webinars and their Q&A, breakout
   // rooms, people removed from a call.
   migrateCallMedia(d);
+  // Schema 175 – meeting guests answer recording requests (#954, #953):
+  // call_guest_consents.
+  migrateGuestConsents(d);
+  // Schema 176 – more than one device in a call (modules/calls/store.ts):
+  // call_devices, the devices a person added beside their main one.
+  migrateCallDevices(d);
+  // Schema 177 – calls in the apps (#955, modules/calls/app-tokens.ts,
+  // modules/calls/ring-end.ts, modules/mobile/mobile-chat-share.ts): call tokens and
+  // one-time answer tickets, who was rung for which call, and the share
+  // token of an app installation.
+  migrateAppCalls(d);
+  // Schema 178 – "Ton beim Abhaken von Aufgaben" (#960,
+  // modules/notifications/task-done-sound.ts): users.task_done_sound. 
+  migrateTaskDoneSound(d);
+  // Schema 183 – the chat's Slack import and typing indicator (#951,
+  // modules/chat/chat-slack-import.ts, modules/chat/chat-typing.ts): where a channel or a
+  // message came from (import_key), the name of an imported writer without
+  // an account (import_author) and users.chat_typing. (179–182 are taken by
+  // parallel branches.)
+  migrateChatImport(d);
   // "Verwandte Seiten" of records folded or open (modules/documents/page-view-prefs.ts):
   // a new nullable column an older version leaves alone, so the schema
   // number stays.
@@ -2103,6 +2123,44 @@ export function migrateChatExtras(d: DatabaseSync) {
 // call_questions, call_question_votes – a webinar's Q&A list and its votes;
 //   gone with the call.
 // An older version would not know the tables, hence the number.
+// Schema 178 – users.task_done_sound (#960, modules/notifications/task-done-sound.ts): whether
+// ticking a task off in My tasks or the task widget plays a short chime
+// (NULL: never chosen, on; 0: off; 1: on). An older version would ignore
+// it, hence the number.
+// Schema 183 – the chat's Slack import (#951, modules/chat/chat-slack-import.ts):
+// chat_channels.import_key and chat_messages.import_key ("slack:<team>:<channel>"
+// and "slack:<ts>") find what an earlier import brought in, so a second import
+// of the same export adds only what is new; chat_messages.import_author is
+// the name of an imported writer who has no account here (author_id NULL).
+// users.chat_typing – 0: this person's typing is not shown to the others
+// (modules/chat/chat-typing.ts; NULL: shown).
+export function migrateChatImport(d: DatabaseSync) {
+  const cols = (table: string) => (d.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).map((c) => c.name);
+  if (!cols("chat_channels").includes("import_key")) d.exec("ALTER TABLE chat_channels ADD COLUMN import_key TEXT");
+  const messages = cols("chat_messages");
+  if (!messages.includes("import_key")) d.exec("ALTER TABLE chat_messages ADD COLUMN import_key TEXT");
+  if (!messages.includes("import_author")) d.exec("ALTER TABLE chat_messages ADD COLUMN import_author TEXT");
+  if (!cols("users").includes("chat_typing")) d.exec("ALTER TABLE users ADD COLUMN chat_typing INTEGER");
+  d.exec(`CREATE UNIQUE INDEX IF NOT EXISTS chat_channels_import ON chat_channels(workspace_id,import_key) WHERE import_key IS NOT NULL;
+    CREATE UNIQUE INDEX IF NOT EXISTS chat_messages_import ON chat_messages(channel_id,import_key) WHERE import_key IS NOT NULL;`);
+}
+export function migrateTaskDoneSound(d: DatabaseSync) {
+  if (!(d.prepare("PRAGMA table_info(users)").all() as { name: string }[]).some((c) => c.name === "task_done_sound"))
+    d.exec("ALTER TABLE users ADD COLUMN task_done_sound INTEGER");
+}
+// Schema 176 – a person in a call on more than one device (modules/calls/
+// store.ts "Devices"): call_members keeps one row per person – their main
+// device (client_id) – and call_devices the devices they added beside it
+// ("Dieses Gerät hinzufügen"): the tab (client_id), a random id the others
+// address it by (peer_id, never the account's), when it joined and was last
+// seen, a raised hand and its media state. Rows go with the person's row
+// (foreign key), with the call, or when the device leaves or drops out.
+// An older version would not know the table, hence the number.
+export function migrateCallDevices(d: DatabaseSync) {
+  d.exec(`CREATE TABLE IF NOT EXISTS call_devices(call_id TEXT NOT NULL,user_id TEXT NOT NULL,client_id TEXT NOT NULL,peer_id TEXT NOT NULL,joined_at INTEGER NOT NULL,seen_at INTEGER NOT NULL,hand_at INTEGER,media TEXT,PRIMARY KEY(call_id,client_id),UNIQUE(call_id,peer_id),FOREIGN KEY(call_id,user_id) REFERENCES call_members(call_id,user_id) ON DELETE CASCADE);
+    CREATE INDEX IF NOT EXISTS call_devices_user ON call_devices(call_id,user_id);
+    CREATE INDEX IF NOT EXISTS call_devices_seen ON call_devices(seen_at);`);
+}
 export function migrateCallMedia(d: DatabaseSync) {
   const callColumns = (d.prepare("PRAGMA table_info(calls)").all() as { name: string }[]).map((c) => c.name);
   if (!callColumns.includes("webinar")) d.exec("ALTER TABLE calls ADD COLUMN webinar INTEGER NOT NULL DEFAULT 0");
@@ -2128,6 +2186,46 @@ export function migrateCallMedia(d: DatabaseSync) {
     CREATE INDEX IF NOT EXISTS call_questions_user ON call_questions(user_id);
     CREATE TABLE IF NOT EXISTS call_question_votes(question_id TEXT NOT NULL REFERENCES call_questions(id) ON DELETE CASCADE,user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,PRIMARY KEY(question_id,user_id));
     CREATE INDEX IF NOT EXISTS call_question_votes_user ON call_question_votes(user_id);`);
+}
+// Schema 177 (#955): calls and sharing in the iPhone/Android app.
+// call_app_tokens – short-lived, call-scoped tokens of the app's native call
+//   layer (only their hash): bound to the person, the session they came
+//   from, the app installation (device_id), the call's context and – from
+//   its first join – the call and the app's client id.
+// call_answer_tickets – one-time tickets a ring's encrypted push carries
+//   (hash only), redeemable once by that installation for a call token.
+// call_rings – who was rung for a running call and whether that ring is
+//   over (answered, declined, cancelled, ended): the phones still ringing
+//   get the "ring ended" push. Gone with the call.
+// mobile_devices.share_token_hash – the token the app keeps for its share
+//   extension (sharing into a conversation only).
+export function migrateAppCalls(d: DatabaseSync) {
+  d.exec(`CREATE TABLE IF NOT EXISTS call_app_tokens(token_hash TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,session_token TEXT NOT NULL REFERENCES sessions(token) ON DELETE CASCADE,device_id TEXT REFERENCES mobile_devices(id) ON DELETE CASCADE,context_kind TEXT NOT NULL,context_id TEXT NOT NULL,call_id TEXT,client_id TEXT,created_at INTEGER NOT NULL,expires_at INTEGER NOT NULL);
+    CREATE INDEX IF NOT EXISTS call_app_tokens_user ON call_app_tokens(user_id);
+    CREATE INDEX IF NOT EXISTS call_app_tokens_session ON call_app_tokens(session_token);
+    CREATE INDEX IF NOT EXISTS call_app_tokens_device ON call_app_tokens(device_id);
+    CREATE INDEX IF NOT EXISTS call_app_tokens_call ON call_app_tokens(call_id);
+    CREATE INDEX IF NOT EXISTS call_app_tokens_expires ON call_app_tokens(expires_at);
+    CREATE TABLE IF NOT EXISTS call_answer_tickets(ticket_hash TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,device_id TEXT NOT NULL REFERENCES mobile_devices(id) ON DELETE CASCADE,call_id TEXT NOT NULL,expires_at INTEGER NOT NULL);
+    CREATE INDEX IF NOT EXISTS call_answer_tickets_user ON call_answer_tickets(user_id);
+    CREATE INDEX IF NOT EXISTS call_answer_tickets_device ON call_answer_tickets(device_id);
+    CREATE INDEX IF NOT EXISTS call_answer_tickets_expires ON call_answer_tickets(expires_at);
+    CREATE TABLE IF NOT EXISTS call_rings(call_id TEXT NOT NULL,user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,by_id TEXT,at INTEGER NOT NULL,quiet INTEGER NOT NULL DEFAULT 0,ended_at INTEGER,PRIMARY KEY(call_id,user_id));
+    CREATE INDEX IF NOT EXISTS call_rings_user ON call_rings(user_id);
+    CREATE INDEX IF NOT EXISTS call_rings_at ON call_rings(at);`);
+  if (!(d.prepare("PRAGMA table_info(mobile_devices)").all() as { name: string }[]).some((c) => c.name === "share_token_hash")) {
+    d.exec("ALTER TABLE mobile_devices ADD COLUMN share_token_hash TEXT");
+    d.exec("CREATE UNIQUE INDEX IF NOT EXISTS mobile_devices_share_token ON mobile_devices(share_token_hash) WHERE share_token_hash IS NOT NULL");
+  }
+}
+// Schema 175 (#954, #953, modules/calls/recording.ts, modules/scheduling/guest-call.ts):
+// call_guest_consents – a meeting guest's answer to a recording request
+//   (guests have no account, so not in call_consents); gone with the
+//   request or the guest.
+// An older version would not know the table, hence the number.
+export function migrateGuestConsents(d: DatabaseSync) {
+  d.exec(`CREATE TABLE IF NOT EXISTS call_guest_consents(recording_id TEXT NOT NULL REFERENCES call_recordings(id) ON DELETE CASCADE,guest_id TEXT NOT NULL REFERENCES sched_guests(id) ON DELETE CASCADE,agreed INTEGER NOT NULL,at INTEGER NOT NULL,PRIMARY KEY(recording_id,guest_id));
+    CREATE INDEX IF NOT EXISTS call_guest_consents_guest ON call_guest_consents(guest_id);`);
 }
 // Schema 172 (#951, modules/chat/chat-presence.ts, modules/chat/chat-calls.ts): presence and
 // status in the chat, calls in conversations.

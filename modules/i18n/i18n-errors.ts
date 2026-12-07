@@ -46,10 +46,19 @@ const exact: Record<string, string> = {
   "Dieser Anruf ist beendet.": "This call has ended.",
   "Du bist nicht (mehr) in diesem Anruf.": "You are not (or no longer) in this call.",
   "Keine Berechtigung für diesen Anruf.": "No permission for this call.",
+  // Calls in the apps (#955, modules/calls/app-tokens.ts, modules/mobile/mobile-chat-share.ts).
+  "Dieser Anruf-Zugang gilt nicht mehr.": "This call access is no longer valid.",
+  "Dieser Anruf-Zugang gehört zu einem anderen Gerät.": "This call access belongs to another device.",
+  "Dieser Anruf-Zugang gilt nur für seinen Anruf.": "This call access is only valid for its own call.",
+  "Dieser Anruf klingelt nicht mehr.": "This call is no longer ringing.",
+  "Höchstens 10 Dateien.": "At most 10 files.",
   "Dieser Bildschirm wird nicht mehr geteilt.": "This screen is no longer being shared.",
   "Zu viele Nachrichten in kurzer Zeit.": "Too many messages in a short time.",
   "Diese Person ist nicht mehr im Anruf.": "This person is no longer in the call.",
   "Ab 7 Personen ist der Anruf nur Audio.": "From 7 people on, the call is audio only.",
+  // More than one device in a call (modules/calls/store.ts "Devices").
+  "Du bist schon auf einem anderen Gerät in diesem Anruf.": "You are already in this call on another device.",
+  "Du bist schon mit 3 Geräten in diesem Anruf.": "You are already in this call with 3 devices.",
   // The media server of calls (#954, modules/calls/media.ts, modules/calls/recording.ts).
   "Dieser Anruf wird aufgezeichnet. Beitreten kannst du, wenn du der Aufzeichnung zustimmst.": "This call is being recorded. You can join if you agree to the recording.",
   "Du wurdest aus diesem Anruf entfernt.": "You were removed from this call.",
@@ -66,9 +75,7 @@ const exact: Record<string, string> = {
   "In diesem Anruf läuft schon eine Aufzeichnung.": "A recording is already running in this call.",
   "Hier lässt sich nicht aufzeichnen.": "Nothing can be recorded here.",
   "Diese Aufzeichnung ist beendet.": "This recording has ended.",
-  "Aufzeichnen kann, wer im Anruf sprechen darf.": "Whoever may speak in the call can record.",
-  "Solange Gäste ohne Konto im Anruf sind, lässt sich nicht aufzeichnen.": "Nothing can be recorded while guests without an account are in the call.",
-  "Dieser Anruf wird gerade aufgezeichnet – Gäste können erst danach beitreten.": "This call is being recorded right now – guests can join only afterwards.",
+  "Aufzeichnen kann, wer diesen Anruf moderiert.": "Only the call's moderators can record.",
   "Es teilt gerade schon jemand den Bildschirm.": "Someone is already sharing their screen.",
   "Sprechen lassen kann, wer hier kommentieren darf.": "Whoever may comment here can let others speak.",
   "Anklingeln kann, wer hier kommentieren darf.": "Whoever may comment here can ring others.",
@@ -109,6 +116,14 @@ const exact: Record<string, string> = {
   "In verschlüsselten Bereichen lassen sich keine Dateien in den Chat hochladen.": "In encrypted spaces files cannot be uploaded into the chat.",
   "Wähle ein Ende zwischen jetzt und einem Jahr.": "Choose an end between now and one year from now.",
   "Beginn und Ende der Ruhezeit sind gleich.": "The quiet hours start and end at the same time.",
+  // The chat's Slack import (#951, modules/chat/chat-slack-import.ts).
+  "Einen Slack-Export importieren nur die Eigentümer des Arbeitsbereichs.": "Only the workspace's owners can import a Slack export.",
+  "In diesen Bereich darfst du keine Kanäle anlegen.": "You may not create channels in this space.",
+  "In verschlüsselte Bereiche lässt sich kein Slack-Export importieren.": "A Slack export cannot be imported into encrypted spaces.",
+  "Das ist kein Slack-Export: users.json fehlt oder ist ungültig.": "This is not a Slack export: users.json is missing or invalid.",
+  "Eine Datei des Slack-Exports ist ungültig.": "A file of the Slack export is invalid.",
+  "Der Slack-Export ist zu groß (zu viele Unterhaltungen, Personen oder Nachrichten).": "The Slack export is too large (too many conversations, people or messages).",
+  "Personen lassen sich nur Mitgliedern dieses Arbeitsbereichs zuordnen.": "People can only be matched to members of this workspace.",
   // Protected pages (#950, modules/page-locks/protected-pages.ts).
   "Diese Seite ist geschützt. Entsperre sie mit dem Schutzpasswort des Bereichs.": "This page is protected. Unlock it with the space's protection password.",
   "Diese Seite ist geschützt. API-Tokens und MCP können geschützte Seiten nicht lesen.": "This page is protected. API tokens and MCP cannot read protected pages.",
@@ -2060,6 +2075,8 @@ const exact: Record<string, string> = {
   "url und title gibt es nur bei Linkkarten.": "Only link cards have url and title.",
 };
 const patterns: [RegExp, string][] = [
+  // The chat's Slack import (#951, modules/chat/chat-slack-import.ts).
+  [/^Der Slack-Export darf höchstens (\d+) MB groß sein \(FLOWPLAN_SLACK_IMPORT_MAX_MB\)\.$/, "The Slack export may be at most $1 MB (FLOWPLAN_SLACK_IMPORT_MAX_MB)."],
   // modules/mcp/mcp-files.ts: a url that answered with an error (#924).
   [/^Die Adresse hat keine Datei geliefert \(Status (\d+)\)\.$/, "The address delivered no file (status $1)."],
   // Views through MCP (#921, modules/mcp/mcp-structure.ts).

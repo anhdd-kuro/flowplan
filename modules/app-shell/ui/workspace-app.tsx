@@ -52,6 +52,7 @@ import type { MaintenanceNotice } from "@/modules/admin/admin-ops";
 import { LimitsNotice } from "@/modules/admin/ui/limits-notice";
 import { UnconfirmedDeletionNotice } from "@/modules/auth/ui/unconfirmed-deletion-notice";
 import { AppPromo } from "@/modules/mobile/ui/app-promo";
+import { OpenInApp } from "@/modules/mobile/ui/open-in-app";
 import { actionLabel, KeyboardShortcuts } from "./keyboard-shortcuts";
 import { PageEdgeDrop, useSplitRatio } from "./split-edge";
 import { TabBar, TabEdgeDrop, frameOfElement, pageOfPlace, useFrameTabs, validPlaceIn, type PlaceLook } from "./frame-tabs";
@@ -64,7 +65,7 @@ import { useDrawerSwipe } from "./drawer-swipe";
 import { useForwardSwipe } from "./forward-swipe";
 import { OVERLAY_MAX, OVERLAY_MIN, readOverlayWidth, writeOverlayWidth } from "@/modules/app-shell/edge-swipe";
 import { useKeyboardHints } from "@/modules/ui/keyboard-hints";
-import { activeKeymap, matchAction, shortcutLetter, preferredCombo, setKeymapOverrides, shortcutHint, subscribeKeymap, type KeymapOverrides, type ShortcutAction } from "@/modules/app-shell/keymap";
+import { activeKeymap, matchKey, shortcutLetter, SEQUENCE_TIMEOUT_MS, preferredCombo, setKeymapOverrides, shortcutHint, subscribeKeymap, type KeymapOverrides, type ShortcutAction } from "@/modules/app-shell/keymap";
 import { openPageReview } from "@/modules/documents/ui/page-review";
 import { TagView } from "@/modules/documents/ui/tag-view";
 import { CollectionView } from "@/modules/search/ui/collection-view";
@@ -132,7 +133,7 @@ import SavedTemplates from "@/modules/templates/ui/saved-templates";
 import { TemplateDraftBar, type TemplateDraftInfo } from "@/modules/templates/ui/template-draft-bar";
 import { MarketplaceLink, MarketplaceReceiver } from "@/modules/marketplace/ui/marketplace";
 import { useState, useEffect, useCallback, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from "react";
-import { Toaster, showToast, showUndo, toastSerial, undoShownSince } from "@/modules/ui/ui/toast";
+import { Toaster, currentToast, dismissToast, showToast, showUndo, toastSerial, undoShownSince } from "@/modules/ui/ui/toast";
 import { commandOverlay } from "@/modules/app-shell/optimistic-commands";
 import { dropSpace, moveSpaceBy } from "@/modules/workspaces/space-moves";
 import { useSidebarFolds } from "./sidebar-folds-state";
@@ -389,6 +390,7 @@ import { pageOpen as pageOpenPref, setPageOpenLocal } from "@/modules/app-shell/
 import { centerPageOf, pageClickOpen, withCenterPage, type PageOpenPref } from "@/modules/app-shell/page-open-pref";
 import { OpenAsMenu, openAsLabel } from "./open-as-menu";
 import { setNotificationSoundLocal } from "@/modules/notifications/notification-sound-client";
+import { setTaskDoneSoundLocal } from "@/modules/notifications/task-done-sound-client";
 import { setStartScreenLocal } from "@/modules/app-shell/start-screen-client";
 import { fullWidthPagesOf, showsFullWidth } from "@/modules/documents/page-width-pref";
 import { HIDE_EXTERNAL_LINK_ICON_CLASS } from "@/modules/documents/external-link-icon-pref";
@@ -600,6 +602,10 @@ const NO_RECORD_PARENTS: NonNullable<Bootstrap["recordParents"]> = [];
 const isTyping = (el: EventTarget | null) =>
   el instanceof HTMLElement &&
   (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
+// Menus and lists take letters for themselves (type to find an entry):
+// bare keys there are no shortcut either (the "G" of "G, then T", #967).
+const inKeyWidget = (el: EventTarget | null) =>
+  el instanceof Element && !!el.closest('[role="menu"],[role="menubar"],[role="listbox"],[role="combobox"],[role="grid"]');
 type Screen =
   | "home"
   | "page"
@@ -651,6 +657,8 @@ export default function WorkspaceApp({
   const toggleReadingRef = useRef(() => {});
   // What a global shortcut does (set each render, see runShortcut).
   const shortcutRef = useRef((_action: ShortcutAction) => {});
+  // The hint toast of a pending key sequence ("G …", #967).
+  const sequenceHint = useRef<number | null>(null);
   const printOpenPageRef = useRef(() => {});
   const printOpenPage = () => printOpenPageRef.current();
   const t = useT();
@@ -915,6 +923,8 @@ export default function WorkspaceApp({
   useEffect(() => setSpacePageModes(boot.spaces), [boot.spaces]);
   // "Ton bei neuen Benachrichtigungen" (#401, modules/notifications/notification-sound.ts).
   useEffect(() => setNotificationSoundLocal(boot.notificationSound), [boot.notificationSound]);
+  // "Ton beim Abhaken von Aufgaben" (#960, modules/notifications/task-done-sound.ts).
+  useEffect(() => setTaskDoneSoundLocal(boot.taskDoneSound), [boot.taskDoneSound]);
   // Inside the iPhone, iPad and Android app: the app's profiles from the
   // workspace menu and a long press on the own account row (modules/mobile/native-app.ts).
   const profileSwitcher = useProfileSwitcherWay();
@@ -2541,7 +2551,20 @@ export default function WorkspaceApp({
         if (!document.querySelector(".print-dialog")) printOpenPageRef.current();
         return;
       }
-      const action = matchAction(e, isTyping(e.target));
+      const { action, waiting } = matchKey(e, isTyping(e.target) || inKeyWidget(e.target));
+      // The first key of a sequence ("G", then T, #967): a small hint while
+      // the second is awaited – unless an undo offer is showing.
+      if (waiting) {
+        if (currentToast()?.tone !== "undo") {
+          const shown = showToast({ text: `${waiting} …`, duration: SEQUENCE_TIMEOUT_MS });
+          sequenceHint.current = shown;
+        }
+        return;
+      }
+      if (sequenceHint.current !== null) {
+        dismissToast(sequenceHint.current);
+        sequenceHint.current = null;
+      }
       if (!action) return;
       // A whiteboard has its own search for ⌘F (it marks the event handled).
       if (action === "find" && e.defaultPrevented) return;
@@ -2846,6 +2869,16 @@ export default function WorkspaceApp({
         break;
       case "study":
         if (featureShown("flashcards") && placeShown("study")) go("study");
+        break;
+      // G, then T / H / I (#967).
+      case "goTasks":
+        if (placeShown("tasks")) go("tasks");
+        break;
+      case "goHome":
+        go("home");
+        break;
+      case "goInbox":
+        go("inbox");
         break;
     }
   };
@@ -6162,6 +6195,8 @@ export default function WorkspaceApp({
         )}
         <MaintenanceBanner initial={maintenance} />
         <InstanceBanners initial={boot.instance?.banners || []} />
+        {/* "In der App öffnen" where the person uses the app (#972). */}
+        <OpenInApp paused={onboarding} />
         {/* Storage or the AI quota at 80 % / 100 % (Speicher & KI). */}
         <LimitsNotice boot={boot} />
         {/* Marked for deletion, address unconfirmed (#436). */}
@@ -7011,7 +7046,17 @@ export default function WorkspaceApp({
                   {/* A part that fails (offline, not in the copy) shows a
                       message instead of taking the app down (#47). */}
                   <ViewBoundary key={`view-${data.page.id}`}>
-                  {data.page.kind === "database" ? (
+                  {/* The lock screens first: a locked page of any kind –
+                      a database too – comes without its content (#950). */}
+                  {data.locked?.protected ? (
+                    <ProtectedLockScreen info={data.locked.protected} onUnlocked={refresh} />
+                  ) : data.locked ? (
+                    <JournalLockScreen
+                      journalId={data.locked.journalId}
+                      canReset={!!data.locked.canReset}
+                      onUnlocked={refresh}
+                    />
+                  ) : data.page.kind === "database" ? (
                     <>
                       {!recordFull && (
                         <OfflinePending
@@ -7048,14 +7093,6 @@ export default function WorkspaceApp({
                         onSortInbox={boot.captureInbox?.pageId === data.page.id ? () => setInboxSort(data.page.id) : undefined}
                       />
                     </>
-                  ) : data.locked?.protected ? (
-                    <ProtectedLockScreen info={data.locked.protected} onUnlocked={refresh} />
-                  ) : data.locked ? (
-                    <JournalLockScreen
-                      journalId={data.locked.journalId}
-                      canReset={!!data.locked.canReset}
-                      onUnlocked={refresh}
-                    />
                   ) : data.page.kind === "journal" && data.journal ? (
                     <JournalView
                       pageId={data.page.id}

@@ -21,6 +21,7 @@ import { SettingGroup, SettingRow } from "../settings-ui";
 import { CONTROL } from "@/modules/ui/ui/form-primitives";
 import { useUserSettings } from "../user-context";
 import { MarketplaceLink, TemplateFileButton } from "@/modules/marketplace/ui/marketplace";
+import { SlackImportRow } from "./slack-import";
 
 // `link`: a page to open next to the text (the import report).
 type Result = { tone: "ok" | "error"; text: string; link?: { href: string; label: string } } | null;
@@ -161,6 +162,7 @@ export default function DataSection() {
             <Outcome result={zipResult} />
           </Stack>
         </SettingRow>
+        <SlackImportRow />
         <ImportSources workspaceId={boot.workspace.id} spaces={boot.spaces} spaceId={target} canWrite={canWrite} onRefresh={onRefresh} onError={onError} importLimit={importLimit} />
         <SettingRow
           label={t("Jira oder Trello", "Jira or Trello")}

@@ -14,6 +14,7 @@
 //                                            active=1: this tab is in use
 //   GET /api/chat/status                     one's own status, do not disturb, quiet hours
 //   GET /api/chat/retention?workspace=       how long the workspace keeps messages
+//   GET /api/chat/typing?channel=            who is writing there now (modules/chat/chat-typing.ts)
 import { serverError } from "@/modules/platform/request-context";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -58,6 +59,8 @@ export const GET = withRequestLocale(async (req: Request, { params }: Context) =
           return await (await import("@/modules/chat/chat-presence")).workspacePresence(user, q("workspace"), { active: q("active") === "1" });
         case "status":
           return await (await import("@/modules/chat/chat-presence")).ownStatus(user.id);
+        case "typing":
+          return await (await import("@/modules/chat/chat-typing")).channelTyping(user, q("channel"));
         case "retention":
           return await (await import("@/modules/chat/chat")).chatRetention(user, uuid.parse(q("workspace")));
         case "search":

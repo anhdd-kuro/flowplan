@@ -46,6 +46,8 @@ const DashboardView = dynamic(() => loadView(() => import("@/modules/home/ui/das
 const NotebookView = dynamic(() => loadView(() => import("@/modules/notebooks/ui/notebook-view")), { ssr: false, loading: () => <PageSkeleton compact /> });
 const CoverPicker = dynamic(() => loadView(() => import("@/modules/documents/ui/cover-picker").then((m) => ({ default: m.CoverPicker }))), { ssr: false });
 const Whiteboard = dynamic(() => loadView(() => import("@/modules/whiteboards/ui/whiteboard")), { ssr: false, loading: () => <PageSkeleton compact /> });
+const ProtectedLockScreen = dynamic(() => import("@/modules/documents/ui/protected-lock"), { ssr: false });
+const JournalLockScreen = dynamic(() => import("@/modules/journal/ui/journal-parts").then((m) => m.JournalLockScreen), { ssr: false });
 
 type PaneData = DatabaseData & {
   page: Page;
@@ -56,7 +58,7 @@ type PaneData = DatabaseData & {
   whiteboard?: { state: string; generation: string };
   dashboard?: import("@/modules/home/ui/dashboard-view").DashboardPayload;
   notebook?: import("@/modules/notebooks/notebook").NotebookPayload;
-  locked?: { journalId: string };
+  locked?: { journalId: string; canReset?: boolean; protected?: import("@/modules/documents/ui/protected-lock").ProtectedLockInfo };
   journal?: unknown;
   properties?: import("@/modules/document-model/page-properties").PageMeta;
   propertiesCollapsed?: boolean | null;
@@ -305,6 +307,10 @@ export function SplitPane({
   let body: React.ReactNode;
   if (failed) body = <div className="loading-content">{t("Seite nicht verfügbar.", "Page not available.")}</div>;
   else if (!data) body = <PageSkeleton kind={page?.kind === "database" ? "database" : "document"} />;
+  // Locked (#950, a journal PIN): the lock screen, whatever the kind – a
+  // locked database comes without its rows.
+  else if (data.locked?.protected) body = <ProtectedLockScreen info={data.locked.protected} onUnlocked={reload} />;
+  else if (data.locked) body = <JournalLockScreen journalId={data.locked.journalId} canReset={!!data.locked.canReset} onUnlocked={reload} />;
   else if (data.page.kind === "database") {
     const waiting = offlineQueue.queue.filter((c) => c.pageId === data.page.id && c.kind !== "page" && c.kind !== "upload").length;
     body = (

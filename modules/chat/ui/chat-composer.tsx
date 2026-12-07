@@ -40,6 +40,8 @@ export function ChatComposer({
   schedule,
   allowEmpty,
   presence,
+  tools = "all",
+  onTyping,
 }: {
   label: string;
   placeholder: string;
@@ -66,6 +68,11 @@ export function ChatComposer({
   allowEmpty?: boolean;
   // Who is online, away or in a call – shown in the "@" picker.
   presence?: Readonly<Record<string, PersonPresence>>;
+  // "mention": only the "@" button (a call's one-line announcement).
+  tools?: "all" | "mention";
+  // "… schreibt" (modules/chat/ui/typing.tsx): whether the field has text
+  // after a change; false on sending and on leaving the field.
+  onTyping?: (active: boolean) => void;
 }) {
   const t = useT();
   const [text, setText] = useState(initial?.text ?? (draftKey ? (drafts.get(draftKey) ?? "") : ""));
@@ -158,6 +165,7 @@ export function ChatComposer({
     const body = toTokens(text.trim(), refsIn(text, refs));
     if ((!body && !files.length && !allowEmpty) || busy || disabled) return;
     setBusy(true);
+    onTyping?.(false);
     try {
       const at = later ? new Date(later).getTime() : NaN;
       if (later !== null && schedule && !(at > Date.now())) return;
@@ -192,7 +200,7 @@ export function ChatComposer({
     }
   };
   return (
-    <div className={`chat-composer${disabled ? " disabled" : ""}`}>
+    <div className={`chat-composer${disabled ? " disabled" : ""}${tools === "all" ? "" : " compact"}`}>
       {files.length > 0 && (
         <ul className="chat-composer-files" aria-label={t("Angehängte Dateien", "Attached files")}>
           {files.map((f) => (
@@ -223,9 +231,13 @@ export function ChatComposer({
           onChange={(e) => {
             setText(e.target.value);
             look(e.target.value, e.target.selectionStart);
+            onTyping?.(!!e.target.value.trim());
           }}
           onSelect={(e) => look(e.currentTarget.value, e.currentTarget.selectionStart)}
-          onBlur={() => window.setTimeout(() => setTrigger(null), 150)}
+          onBlur={() => {
+            window.setTimeout(() => setTrigger(null), 150);
+            onTyping?.(false);
+          }}
           onKeyDown={(e) => {
             if (e.nativeEvent.isComposing) return;
             if (open) {
@@ -290,21 +302,27 @@ export function ChatComposer({
       </div>
       <div className="chat-composer-bar">
         <span className="chat-composer-tools" role="group" aria-label={t("Formatieren und einfügen", "Format and insert")}>
-          <button type="button" className="icon-button" disabled={disabled} aria-label={t("Fett", "Bold")} title={t("Fett", "Bold")} onClick={() => wrap("**")}>
-            <TextB size={16} />
-          </button>
-          <button type="button" className="icon-button" disabled={disabled} aria-label={t("Kursiv", "Italic")} title={t("Kursiv", "Italic")} onClick={() => wrap("_")}>
-            <TextItalic size={16} />
-          </button>
-          <button type="button" className="icon-button" disabled={disabled} aria-label={t("Code", "Code")} title={t("Code", "Code")} onClick={() => wrap("`")}>
-            <Code size={16} />
-          </button>
+          {tools === "all" && (
+            <>
+              <button type="button" className="icon-button" disabled={disabled} aria-label={t("Fett", "Bold")} title={t("Fett", "Bold")} onClick={() => wrap("**")}>
+                <TextB size={16} />
+              </button>
+              <button type="button" className="icon-button" disabled={disabled} aria-label={t("Kursiv", "Italic")} title={t("Kursiv", "Italic")} onClick={() => wrap("_")}>
+                <TextItalic size={16} />
+              </button>
+              <button type="button" className="icon-button" disabled={disabled} aria-label={t("Code", "Code")} title={t("Code", "Code")} onClick={() => wrap("`")}>
+                <Code size={16} />
+              </button>
+            </>
+          )}
           <button type="button" className="icon-button" disabled={disabled} aria-label={t("Person erwähnen", "Mention someone")} title={t("Person erwähnen", "Mention someone")} onClick={() => insert("@")}>
             <At size={16} />
           </button>
-          <button type="button" className="icon-button" disabled={disabled} aria-label={t("Seite verlinken", "Link a page")} title={t("Seite verlinken", "Link a page")} onClick={() => insert("#")}>
-            <Hash size={16} />
-          </button>
+          {tools === "all" && (
+            <button type="button" className="icon-button" disabled={disabled} aria-label={t("Seite verlinken", "Link a page")} title={t("Seite verlinken", "Link a page")} onClick={() => insert("#")}>
+              <Hash size={16} />
+            </button>
+          )}
           {(attach || upload) && (
             <button type="button" className="icon-button" disabled={disabled || busy} aria-label={t("Datei anhängen", "Attach a file")} title={t("Datei anhängen", "Attach a file")} onClick={() => (attach ? setPicking(true) : deviceInput.current?.click())}>
               <Paperclip size={16} />

@@ -341,6 +341,49 @@ const pages: Scene[] = [
       await page.getByRole("dialog").waitFor();
     },
   },
+  // The gallery's workspace has no second member: the picker's empty state.
+  {
+    id: "chat-new-direct",
+    group: "Dialogs",
+    title: "Chat – new direct message",
+    covers: ["modules/chat/ui/chat-dialogs.tsx"],
+    steps: async (page, ctx) => {
+      await ctx.command({ action: "workspace.modules", workspaceId: ctx.ids.workspaceId, turnOn: ["chat"] });
+      await ctx.open("#chat");
+      await page.getByRole("button", { name: /Neue Direktnachricht|New direct message/ }).first().click();
+      await page.getByRole("dialog").waitFor();
+    },
+  },
+  {
+    id: "chat-new-private-channel",
+    group: "Dialogs",
+    title: "Chat – new private channel with its member picker",
+    covers: ["modules/chat/ui/chat-dialogs.tsx"],
+    steps: async (page, ctx) => {
+      await ctx.command({ action: "workspace.modules", workspaceId: ctx.ids.workspaceId, turnOn: ["chat"] });
+      await ctx.open("#chat");
+      await page.getByRole("button", { name: /Neuer Kanal|New channel/ }).first().click();
+      const dialog = page.getByRole("dialog");
+      await dialog.getByRole("checkbox", { name: /Privat|Private/ }).check();
+      await dialog.getByRole("combobox", { name: /Mitglieder|Members/ }).waitFor();
+    },
+  },
+  // A channel's call (#952): the card below the header's call button.
+  {
+    id: "chat-call-announce",
+    group: "Dialogs",
+    title: "Chat – start a call in a channel",
+    covers: ["modules/chat/ui/chat-call.tsx"],
+    steps: async (page, ctx) => {
+      await ctx.command({ action: "workspace.modules", workspaceId: ctx.ids.workspaceId, turnOn: ["chat", "calls"] });
+      const list = await (await ctx.api.get(`/api/chat/channels?workspace=${ctx.ids.workspaceId}`)).json();
+      const general = list.channels.find((c: { general: boolean; spaceId: string }) => c.general && c.spaceId === ctx.ids.spaceId);
+      if (!general) return;
+      await ctx.open(`#chat/${general.id}`);
+      await page.locator(".chat-call-start").click();
+      await page.getByRole("dialog", { name: /Anruf im Kanal starten|Start a call in the channel/ }).waitFor();
+    },
+  },
   // Similar notifications collapsed into one row, opened.
   {
     id: "inbox-similar",

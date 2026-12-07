@@ -310,6 +310,11 @@ export const SETTINGS_SECTIONS: SectionMeta[] = [
         anchor: "notification-sound",
       },
       {
+        title: { de: "Ton beim Abhaken von Aufgaben", en: "Sound when ticking off tasks" },
+        keywords: { de: "ton klang sound erledigt abhaken häkchen aufgaben meine aufgaben stumm lautlos", en: "sound chime tone done tick off check off tasks my tasks mute silent" },
+        anchor: "task-done-sound",
+      },
+      {
         title: { de: "Chat-Apps", en: "Chat apps" },
         keywords: { de: "messenger telegram gotify ntfy matrix bot testnachricht", en: "messenger telegram gotify ntfy matrix bot test message" },
         anchor: "messengers",
@@ -599,6 +604,7 @@ export const SETTINGS_SECTIONS: SectionMeta[] = [
       { title: { de: "Direkt aus Notion importieren (Integrations-Token)", en: "Import straight from Notion (integration token)" }, keywords: { de: "notion api token integration verbindung importbericht", en: "notion api token integration connection import report" }, anchor: "import-tools" },
       { title: { de: "Aus GoodNotes importieren", en: "Import from GoodNotes" }, keywords: { de: "pdf notizbuch handschrift ipad", en: "pdf notebook handwriting ipad" }, anchor: "import" },
       { title: { de: "Aus Jira oder Trello importieren", en: "Import from Jira or Trello" }, anchor: "import" },
+      { title: { de: "Slack-Export importieren", en: "Import a Slack export" }, keywords: { de: "chat kanäle nachrichten zip", en: "chat channels messages zip" }, anchor: "slack", level: "normal" },
       { title: { de: "Vorlage aus Datei importieren", en: "Import template from file" }, keywords: { de: "marketplace flowplan-template", en: "marketplace flowplan-template" }, anchor: "marketplace-file", level: "normal" },
       { title: { de: "Arbeitsbereich exportieren", en: "Export workspace" }, anchor: "export" },
       { title: { de: "Bereich als Markdown exportieren", en: "Export space as Markdown" }, keywords: { de: "pdf epub e-book", en: "pdf epub e-book" }, anchor: "export" },

@@ -342,6 +342,9 @@ export type View = {
   sidePanel?: import("@/modules/app-shell/side-panel").SidePanelPlace;
   // Table: cells wrap to show their whole content (#638); unset is one line.
   wrapCells?: boolean;
+  // Table, list, board, gallery: the time property started and stopped
+  // with ▶️/⏹️ on each record (#963); unset: no button.
+  timerField?: string;
   // Calendar and timeline: properties in the title and description of the
   // events in external calendars (#844, modules/calendar/calendar-event-text.ts).
   eventText?: import("@/modules/calendar/calendar-event-text").EventTextConfig;
@@ -448,6 +451,8 @@ export type Bootstrap = {
   pageMode?: import("@/modules/documents/page-mode").PageMode;
   // "Ton bei neuen Benachrichtigungen" (#401, modules/notifications/notification-sound.ts).
   notificationSound?: import("@/modules/notifications/notification-sound").NotificationSound;
+  // "Ton beim Abhaken von Aufgaben" (#960, modules/notifications/task-done-sound.ts).
+  taskDoneSound?: boolean;
   // "Beim Öffnen auf dem Handy" (modules/app-shell/start-screen.ts).
   startScreen?: import("@/modules/app-shell/start-screen").StartScreen;
   // "Neuigkeiten nach Updates" (#223, modules/admin/user-update-notes.ts).

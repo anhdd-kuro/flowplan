@@ -20,7 +20,7 @@ const { storedWorkspaceModules, setWorkspaceModules } = await import("../modules
 const { pageCallRight } = await import("../modules/calls/rights");
 const { callMode, CAMERA_QUALITY, CALL_MAX_PEOPLE, callHasRoom, videoAllowed } = await import("../modules/calls/limits");
 const { mediaDirections, sdpSends, refusal, overBudget, signalSchema, SIGNAL_BUDGET } = await import("../modules/calls/signal");
-const { iceConfig, iceUrls, turnCredentials, turnTtl, DEFAULT_STUN } = await import("../modules/calls/turn");
+const { iceConfig, iceUrls, turnCredentials, turnTtl, DEFAULT_STUN, isGoogleStun, googleStunUsed } = await import("../modules/calls/turn");
 const store = await import("../modules/calls/store");
 const { watchCall } = await import("../modules/calls/hub");
 
@@ -111,6 +111,22 @@ test("the relay's budget per sender", () => {
   assert.equal(overBudget(times, 1000), true);
   // After the window the budget is back.
   assert.equal(overBudget(times, 1000 + 10_001), false);
+});
+
+test("Google's STUN server: the default, switched off with none, never when the instance names its own", () => {
+  assert.ok(isGoogleStun(DEFAULT_STUN));
+  assert.ok(isGoogleStun("stun:stun3.l.google.com:19302"));
+  assert.ok(!isGoogleStun("stun:stun.l.google.com.evil.example:19302"));
+  assert.ok(!isGoogleStun("stun:turn.example.org:3478"));
+  assert.equal(iceConfig({}).googleStun, true, "nothing configured: Google's STUN, and the hint");
+  assert.equal(iceConfig({ STUN_URLS: "none" }).googleStun, false);
+  assert.equal(iceConfig({ STUN_URLS: "stun:a.example:3478" }).googleStun, false);
+  assert.equal(iceConfig({ STUN_URLS: `stun:a.example:3478,${DEFAULT_STUN}` }).googleStun, true, "named explicitly: still Google");
+  assert.equal(iceConfig({ TURN_URLS: "turn:t.example:3478", TURN_SECRET: "s" }).googleStun, false, "STUN from the own TURN server");
+  // With the media server the browsers use LiveKit's ICE servers.
+  assert.equal(googleStunUsed(false, {}), true);
+  assert.equal(googleStunUsed(true, {}), false);
+  assert.equal(googleStunUsed(false, { STUN_URLS: "none" }), false);
 });
 
 test("ICE servers: STUN by default, TURN credentials in coturn's REST style from the secret", () => {
