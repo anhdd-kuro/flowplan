@@ -68,6 +68,7 @@ Write down, before merging, the list of items that need a hand: every `moved`, `
 node scripts/modules/sync-upstream.mjs     # --ref <ref> for anything other than upstream/main
 ```
 
+- **Warnings** (also with `--dry-run`): each `warning (tip only): …` line is a path or glob this sync brings that `move.mjs` left as is; fix it by hand where it says (for a glob over a whole root: the fork's own line in that file). Warnings on both the base and the tip are only counted.
 - **No conflicts**: the script commits the merge (parents HEAD and the upstream tip, `Upstream-Reviewed:` trailer, both co-author trailers), fast-forwards the branch and updates `upstream-moved`. Port the items from your list in follow-up commits (`fix: port upstream <name> into <file>`).
 - **Conflicts**: it prints `CONFLICT …` lines, `conflicts – nothing was changed` and the shas of the moved base and moved tip (their scratch worktrees are removed, the commits stay in the object store until gc). Merge by hand with those shas, or rebuild them if they are gone: [reference.md § Hand merge](reference.md#hand-merge). That recipe ends with the same merge commit the script would make.
 

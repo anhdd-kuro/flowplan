@@ -7,7 +7,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, mkdirSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { targetOf } from "../scripts/modules/move.mjs";
+import { compareWarnings, plannedTreeProblems, targetOf } from "../scripts/modules/move.mjs";
 import { forkPathOf } from "../scripts/modules/port-list.mjs";
 
 const MOVE = path.resolve("scripts/modules/move.mjs");
@@ -326,16 +326,71 @@ test("a glob the tool cannot evaluate in a JSON config fails and moves nothing",
   fails({ ...WORKERS, "tsconfig.json": tsconfig }, { "lib/pdf-text.ts": "platform", "lib/workers/job-worker.ts": "api" }, /tsconfig\.json: .*cannot evaluate the glob/, "lib/workers/pdf-worker.mjs");
 });
 
-test("a glob over a whole upstream root is left as is, with one warning", () => {
+test("a glob over a whole upstream root is left as is, with one warning that says what to check", () => {
   const config = `export default { x: ["./${L}/**/*.{ts,tsx}", "./${L}/**/*.{ts,tsx}"] };\n`;
   const dir = scratchRepo({ ...WORKERS, "next.config.ts": config }, { "lib/pdf-text.ts": "platform", "lib/workers/job-worker.ts": "api" });
   try {
     const out = run(dir);
-    assert.equal(out.match(/warning: next\.config\.ts: the glob \.\/lib\/\*\*\/\*\.\{ts,tsx\} left as is, the fork keeps its own line/g)?.length, 1);
+    assert.equal(out.match(/warning: next\.config\.ts: the glob \.\/lib\/\*\*\/\*\.\{ts,tsx\} names files that go to more than one place, left as is: check the fork's own line in next\.config\.ts/g)?.length, 1);
     assert.equal(readFileSync(path.join(dir, "next.config.ts"), "utf8"), config);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test("a glob whose files partly move and partly stay is left as is, with a warning", () => {
+  // Before: ./app/*.css silently stayed, and lost app/chat.css.
+  const A = "app";
+  const check = `export const sheets = "./${A}/*.css";\n`;
+  const dir = scratchRepo(
+    { "app/chat.css": ".chat {}\n", "app/globals.css": "body {}\n", "lib/chat.ts": "export const chat = 1;\n", "tests/css.test.ts": check },
+    { "app/chat.css": "chat", "lib/chat.ts": "chat" },
+  );
+  try {
+    const out = run(dir);
+    assert.match(out, /warning: tests\/css\.test\.ts: the glob \.\/app\/\*\.css names files that move \(app\/chat\.css → modules\/chat\/ui\/chat\.css\) and files that stay, left as is: check it in tests\/css\.test\.ts/);
+    assert.equal(readFileSync(path.join(dir, "tests/css.test.ts"), "utf8"), check);
+    assert.ok(existsSync(path.join(dir, "modules/chat/ui/chat.css")));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("a glob ending in ? is a glob and follows the file it names", () => {
+  // Before: the trailing ? was cut off and the plain pass sent the path to the folder rule (modules/platform/workers).
+  const config = `export default { includes: ["./${L}/workers/job-worker.t?"] };\n`;
+  const dir = scratchRepo({ ...WORKERS, "next.config.ts": config }, { "lib/pdf-text.ts": "platform", "lib/workers/job-worker.ts": "api" });
+  try {
+    run(dir);
+    assert.match(readFileSync(path.join(dir, "next.config.ts"), "utf8"), /\["\.\/modules\/api\/workers\/job-worker\.t\?"\]/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("a pattern that starts with a character class is rejected as one the tool cannot evaluate", () => {
+  // Before: lib/workers/[jp]*.ts was not seen as a pattern and its folder was rewritten by the plain pass.
+  const both = `export const g = "${L}/workers/[jp]*.ts";\n`;
+  fails({ ...WORKERS, "lib/both.ts": both }, SPLIT, /lib\/both\.ts: the glob lib\/workers\/\[… goes on with a pattern the tool cannot evaluate/, "lib/workers/pdf-worker.mjs");
+});
+
+test("a path that stays and differs only by case from a destination's folder is a planned-tree problem", () => {
+  // modules/ai/X stays, modules/ai/x/z.ts is planned: one cannot be a file and the other's folder on macOS.
+  assert.deepEqual(plannedTreeProblems(["modules/ai/X"], ["modules/ai/x/z.ts"]), ["modules/ai/X is a file and a folder of modules/ai/x/z.ts"]);
+  assert.deepEqual(plannedTreeProblems(["modules/ai/x"], ["modules/ai/x/z.ts"]), ["modules/ai/x is a file and a folder of modules/ai/x/z.ts"]);
+  assert.deepEqual(plannedTreeProblems(["modules/ai/X.ts"], ["modules/ai/x.ts"]), ["modules/ai/X.ts + modules/ai/x.ts differ only by case"]);
+  assert.deepEqual(plannedTreeProblems(["modules/ai/y/a.ts", "README.md"], ["modules/ai/x/z.ts", "modules/ai/y/b.ts"]), []);
+});
+
+test("sync-upstream reports the mover's warnings: tip-only in full, shared ones as a count", () => {
+  const base = "map: 1\n  warning: a.md: old\n  warning: b.md: gone at the tip\n  note: x\n";
+  const tip = "map: 2\n  warning: a.md: old\n  warning: c.ts: new at the tip\n  warning: c.ts: new at the tip\n";
+  assert.deepEqual(compareWarnings(base, tip), [
+    "1 move.mjs warning(s) on both the base and the tip (not new, not repeated)",
+    "1 move.mjs warning(s) only on the base (gone at the tip)",
+    "warning (tip only): c.ts: new at the tip",
+  ]);
+  assert.deepEqual(compareWarnings("", ""), []);
 });
 
 for (const [name, file, text] of [

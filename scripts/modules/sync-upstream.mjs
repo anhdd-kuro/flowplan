@@ -30,6 +30,7 @@ import { mkdtempSync, readFileSync, writeFileSync, rmSync, copyFileSync } from "
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { portList, render } from "./port-list.mjs";
+import { compareWarnings } from "./move.mjs";
 
 const argv = process.argv.slice(2);
 const dry = argv.includes("--dry-run");
@@ -75,6 +76,7 @@ const redirects = path.join(scratch, "redirects.json");
 copyFileSync(path.join(HERE, "redirect-imports.mjs"), redirectTool);
 copyFileSync(path.join(HERE, "redirects.json"), redirects);
 const worktrees = [];
+const moverOut = {}; // name → stdout of move.mjs (its warnings)
 // The move of one revision, as a commit in a scratch worktree.
 const moved = (rev, name) => {
   const dir = path.join(scratch, name);
@@ -86,7 +88,7 @@ const moved = (rev, name) => {
   writeFileSync(map, JSON.stringify(Object.fromEntries(Object.entries(assigned).filter(([f]) => tracked.has(f)))));
   try {
     // The copied tool loads typescript (its comment parser) from the fork.
-    execFileSync("node", [tool, "--repo", dir, "--map", map, "--all", "--ts-from", path.resolve(HERE, "../..")], { cwd: dir, encoding: "utf8", maxBuffer: 1 << 28, stdio: ["ignore", "pipe", "pipe"] });
+    moverOut[name] = execFileSync("node", [tool, "--repo", dir, "--map", map, "--all", "--ts-from", path.resolve(HERE, "../..")], { cwd: dir, encoding: "utf8", maxBuffer: 1 << 28, stdio: ["ignore", "pipe", "pipe"] });
   } catch (e) {
     die(`move.mjs failed on ${rev}:\n${e.stdout ?? ""}${e.stderr ?? ""}`);
   }
@@ -102,6 +104,8 @@ let code = 0;
 try {
   const movedBase = moved(base, "base");
   const movedTip = moved(tip, "tip");
+  // Paths the mover left as is (globs, split folders): those new at the tip are this sync's to check.
+  for (const line of compareWarnings(moverOut.base, moverOut.tip)) console.log(`sync-upstream: ${line}`);
   let out;
   try {
     out = git(["merge-tree", "--write-tree", "--name-only", `--merge-base=${movedBase}`, "HEAD", movedTip]);

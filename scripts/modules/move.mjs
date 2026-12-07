@@ -16,7 +16,8 @@
 //    renames the files (fs rename + git add, i.e. git mv) and stages the result.
 // 3. Self-check: every relative / @/ specifier in an import position resolves.
 // Idempotent: a module already moved has nothing left that resolves to an old path.
-// Imported (port-list.mjs): only FOLDERS and targetOf, nothing runs.
+// Imported (port-list.mjs, sync-upstream.mjs, tests): FOLDERS, targetOf,
+// plannedTreeProblems, compareWarnings; nothing runs.
 import { readFileSync, writeFileSync, existsSync, mkdirSync, renameSync, rmdirSync, realpathSync, lstatSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
@@ -360,7 +361,7 @@ function typescript() {
       const files = new Map();
       const api = new API({ cwd: "/", fs: { readFile: (f) => files.get(f), fileExists: (f) => files.has(f) } });
       process.on("exit", () => api.close());
-      return (ts = { api, files, K: SyntaxKind, scanner: createScanner(false), parses: 0 });
+      return (ts = { api, files, K: SyntaxKind, scanner: createScanner(false), parses: 0, open: null });
     } catch (e) {
       tried.push(`${from}: ${e.message.split("\n")[0]}`);
     }
@@ -374,7 +375,9 @@ function parsedComments(file, text) {
   const config = `${dir}/tsconfig.json`;
   files.set(config, JSON.stringify({ compilerOptions: { allowJs: true, noLib: true, noResolve: true, jsx: "preserve", types: [] }, files: [name] }));
   files.set(name, text);
-  const snapshot = api.updateSnapshot({ openProject: config });
+  // The previous parse's project is closed here; otherwise every project stays open until exit.
+  const snapshot = api.updateSnapshot({ openProject: config, ...(ts.open ? { closeProjects: [ts.open] } : {}) });
+  ts.open = config;
   const out = [];
   // Trivia tokens from `a` until `b`, or until the first other token (`first`).
   const scan = (a, b, first) => {
@@ -481,12 +484,17 @@ function longest(run, table, boundaryOk) {
 }
 const RIGHT_OK = (run, i) => i === run.length ? true : run[i] === "/" || (run[i] === "." && !/[\w]/.test(run[i + 1] ?? ""));
 const PLAIN = /(?<![\w@.\-\/\\:])(@\/|\/|(?:\.{1,2}\/)*)((?:lib|components|app)\/[\w\-.\/]*)/g;
-// A path with *, **, ? and {a,b} in it; one with any of them is a glob.
-const GLOB = /(?<![\w@.\-\/\\:])(@\/|\/|(?:\.{1,2}\/)*)((?:lib|components|app)\/(?:[\w\-.\/*?]|\{[\w\-.,\/*?]*\})*(?:[\w\-*]|\{[\w\-.,\/*?]*\}))/g;
+// A path with *, **, ? and {a,b} in it; one with any of them is a glob. A
+// trailing ? is part of it unless a space or the end follows (prose: "lib/x.ts?").
+const GLOB = /(?<![\w@.\-\/\\:])(@\/|\/|(?:\.{1,2}\/)*)((?:lib|components|app)\/(?:[\w\-.\/*?]|\{[\w\-.,\/*?]*\})*(?:[\w\-*]|\?(?!\s|$)|\{[\w\-.,\/*?]*\}))/g;
 const GLOB_CHARS = /[*?]|\{[^}]*,[^}]*\}/;
-// A glob that goes on with [, ( or an unclosed { (character classes, extglobs)
-// or an escaped character (\. or \\. in a string) is not evaluated.
-const GLOB_UNSUPPORTED_NEXT = /^[\w\-.\/*?]*(?:[[({]|\\[^\w\s])/;
+// A glob that goes on with [, ( or an unclosed { (character classes,
+// extglobs) or an escaped character (\. or \\. in a string, not an escaped
+// quote), or a path that goes on with [ (lib/x/[jp]*.ts), is a pattern the
+// tool does not evaluate. (A path's own [ is a route folder, app/api/[id]/,
+// below a folder where nothing moves, so it is not reported.)
+const GLOB_UNSUPPORTED_NEXT = /^[\w\-.\/*?]*(?:[[({]|\\[^\w\s"'`])/;
+const PATH_UNSUPPORTED_NEXT = /^[\w\-.\/]*\[/;
 function globRe(glob) {
   let out = "";
   for (let i = 0; i < glob.length; ) {
@@ -528,32 +536,44 @@ function pathPass(file, text, table, stats) {
   // a JSON file (tsconfig, package.json: configuration that tools read) – and
   // is a warning in prose. Except a glob over a whole root (lib/**/*.ts): its
   // files go to many modules, upstream keeps it, the fork keeps its own line
-  // next to it (next.config.ts), so it is left as is with a warning.
+  // next to it (next.config.ts), so it is left as is with a warning. A glob
+  // whose files partly move and partly stay (./app/*.css) is left as is with
+  // a warning too. Every pattern that names files and is not rewritten here
+  // is kept from the plain pass.
   const globComment = commentsOf(text);
-  const kept = new Set(); // globs left as is: the plain pass leaves their folder too
+  const kept = new Set(); // patterns left as is: the plain pass leaves their folder too
+  const shown = table.moving.get(file) ?? file;
   let changed = text.replace(GLOB, (whole, prefix, glob, offset, all) => {
-    if (!GLOB_CHARS.test(glob)) return whole;
+    const rest = all.slice(offset + whole.length, offset + whole.length + 80);
+    const isGlob = GLOB_CHARS.test(glob);
+    const unsupported = rest.match(isGlob ? GLOB_UNSUPPORTED_NEXT : PATH_UNSUPPORTED_NEXT);
+    if (!unsupported && !isGlob) return whole;
     const segs = glob.split("/");
     const k = segs.findIndex((s) => /[*?{]/.test(s));
-    const base = segs.slice(0, k).join("/");
+    const literal = glob + (unsupported?.[0] ?? "");
+    const base = k >= 0 ? segs.slice(0, k).join("/") : literal.slice(0, literal.lastIndexOf("/"));
     const inCode = () => (CODE.test(file) && !globComment(offset)) || file.endsWith(".json");
-    const leave = (problem, note) => {
-      if (inCode()) planProblems.push(`${file}: ${problem}`);
-      else planNotes.push(`${file}: ${note}`);
-      kept.add(whole);
+    const keep = (pattern = whole) => {
+      kept.add(pattern);
       return whole;
     };
-    const rest = all.slice(offset + whole.length, offset + whole.length + 80);
-    if (GLOB_UNSUPPORTED_NEXT.test(rest)) {
-      if (![...table.world.set].some((f) => f.startsWith(`${base}/`) && table.moving.has(f))) return whole;
-      const msg = `the glob ${whole}${rest.match(GLOB_UNSUPPORTED_NEXT)[0]}… goes on with a pattern the tool cannot evaluate`;
-      return leave(`${msg} (cannot evaluate the glob); rewrite it by hand`, `${msg}, left as is`);
+    const leave = (problem, note, pattern) => {
+      if (inCode()) planProblems.push(`${file}: ${problem}`);
+      else planNotes.push(`${file}: ${note}`);
+      return keep(pattern);
+    };
+    if (unsupported) {
+      const pattern = whole + unsupported[0];
+      if (![...table.world.set].some((f) => f.startsWith(`${base}/`) && table.moving.has(f))) return keep(pattern);
+      const msg = `the glob ${pattern}… goes on with a pattern the tool cannot evaluate`;
+      return leave(`${msg} (cannot evaluate the glob); rewrite it by hand`, `${msg}, left as is`, pattern);
     }
     const re = new RegExp(`^${globRe(glob)}$`);
     const named = [...table.world.set].filter((f) => re.test(f));
+    // Names no file: not a pattern over files (a query, ../lib/x.ts?v=${n}), its path is a plain path.
     if (!named.length) return whole;
     // Catch-up sees only the files modules.json names, not an override's folder siblings.
-    if (CATCH_UP && named.some((f) => table.moving.has(f) && isOverride(f, table.moving.get(f)))) return whole;
+    if (CATCH_UP && named.some((f) => table.moving.has(f) && isOverride(f, table.moving.get(f)))) return keep();
     const placeOf = (f) => {
       const to = table.moving.get(f);
       if (!to) return false;
@@ -564,12 +584,17 @@ function pathPass(file, text, table, stats) {
     const places = [...to].filter(Boolean);
     if (places.length > 1) {
       if (!base.includes("/")) {
-        planNotes.push(`${file}: the glob ${whole} left as is, the fork keeps its own line`);
-        return whole;
+        planNotes.push(`${file}: the glob ${whole} names files that go to more than one place, left as is: check the fork's own line in ${shown}`);
+        return keep();
       }
       return leave(`the glob ${whole} names files that go to more than one place (${places.join(", ")}); rewrite it by hand`, `the glob ${whole} left as is, its files go to more than one place (${places.join(", ")})`);
     }
-    if (to.size !== 1 || to.has(false)) return whole;
+    if (!places.length) return keep();
+    if (to.has(false)) {
+      const moves = named.filter((f) => table.moving.has(f)).map((f) => `${f} → ${table.moving.get(f)}`);
+      planNotes.push(`${file}: the glob ${whole} names files that move (${moves.join(", ")}) and files that stay, left as is: check it in ${shown}`);
+      return keep();
+    }
     const moved = `${[...to][0]}${glob.slice(base.length)}`;
     const movedRe = new RegExp(`^${globRe(moved)}$`);
     const want = named.map((f) => table.moving.get(f)).sort();
@@ -666,6 +691,42 @@ function selfCheck(files, label) {
   console.log(`self-check (${label}): ${bad.length} unresolved relative/@/ specifiers in import positions`);
   for (const b of bad) console.log(`  ${b}`);
   return bad;
+}
+
+// The planned tree itself, on any file system (a fork checked out on macOS
+// is the norm): a destination that differs from another path only by case,
+// or whose path is also a folder of another path or has another path (a file
+// that stays too) as one of its folders. (A destination equal to a path that
+// stays is a map collision, found in buildMap.)
+export function plannedTreeProblems(staying, destinations) {
+  const out = new Set();
+  const finals = [...staying, ...destinations];
+  const dest = new Set(destinations.map((b) => b.toLowerCase()));
+  const byLower = new Map();
+  for (const f of finals) byLower.set(f.toLowerCase(), [...(byLower.get(f.toLowerCase()) ?? []), f]);
+  for (const [low, same] of byLower) if (same.length > 1 && dest.has(low)) out.add(`${same.join(" + ")} differ only by case`);
+  for (const f of finals)
+    for (let d = path.posix.dirname(f); d !== "."; d = path.posix.dirname(d))
+      if (byLower.has(d.toLowerCase()) && (dest.has(d.toLowerCase()) || dest.has(f.toLowerCase())))
+        out.add(`${byLower.get(d.toLowerCase()).join(" + ")} is a file and a folder of ${f}`);
+  return [...out];
+}
+
+// sync-upstream.mjs: the `warning:` lines of the mover's runs on the merge
+// base and the upstream tip. Those on both are not new (one count line),
+// those only on the base are gone (one count line), those only on the tip
+// come with this sync and are listed in full.
+export function compareWarnings(baseOut, tipOut) {
+  const warnings = (out) => new Set(out.split("\n").map((l) => l.match(/^\s*warning: (.*)$/)?.[1]).filter(Boolean));
+  const base = warnings(baseOut);
+  const tip = warnings(tipOut);
+  const both = [...tip].filter((w) => base.has(w)).length;
+  const gone = [...base].filter((w) => !tip.has(w)).length;
+  return [
+    ...(both ? [`${both} move.mjs warning(s) on both the base and the tip (not new, not repeated)`] : []),
+    ...(gone ? [`${gone} move.mjs warning(s) only on the base (gone at the tip)`] : []),
+    ...[...tip].filter((w) => !base.has(w)).map((w) => `warning (tip only): ${w}`),
+  ];
 }
 
 // ---------------------------------------------------------------- main
@@ -791,18 +852,7 @@ function main() {
       if (st && !st.isDirectory()) occupied.add(`${d} is not a folder (untracked file or symlink?), ${b} goes below it`);
     }
   }
-  // The planned tree itself, on any file system (a fork checked out on macOS
-  // is the norm): a destination that differs from another path only by case,
-  // or that is also a folder of another path. (A destination equal to a path
-  // that stays is a map collision, found above.)
-  const finals = [...files.filter((f) => !moving.has(f)), ...moving.values()];
-  const dest = new Set([...moving.values()].map((b) => b.toLowerCase()));
-  const byLower = new Map();
-  for (const f of finals) byLower.set(f.toLowerCase(), [...(byLower.get(f.toLowerCase()) ?? []), f]);
-  for (const [low, same] of byLower) if (same.length > 1 && dest.has(low)) occupied.add(`${same.join(" + ")} differ only by case`);
-  for (const f of finals)
-    for (let d = path.posix.dirname(f); d !== "."; d = path.posix.dirname(d))
-      if (dest.has(d.toLowerCase())) occupied.add(`${byLower.get(d.toLowerCase()).join(" + ")} is a file and a folder of ${f}`);
+  for (const p of plannedTreeProblems(files.filter((f) => !moving.has(f)), [...moving.values()])) occupied.add(p);
   if (occupied.size) {
     for (const o of occupied) console.error(`  ERROR: ${o}`);
     die(`${occupied.size} destination problem(s) – nothing moved`);
