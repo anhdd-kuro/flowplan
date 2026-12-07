@@ -278,6 +278,91 @@ test("a dangling symlink at a destination stops the move and stays", () => {
   }
 });
 
+// Paths built from L, so that move.mjs --catch-up on this repository does not read them as mentions.
+const L = "lib";
+const SPLIT = { "lib/pdf-text.ts": "platform", "lib/both.ts": "platform", "lib/workers/job-worker.ts": "api" };
+const fails = (files: Record<string, string>, map: Record<string, string>, error: RegExp, kept: string) => {
+  const dir = scratchRepo(files, map);
+  try {
+    assert.throws(() => run(dir), (e: { stderr?: string }) => error.test(e.stderr ?? ""));
+    assert.ok(existsSync(path.join(dir, kept)));
+    assert.ok(!existsSync(path.join(dir, "modules")));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+};
+
+test("two destinations that differ only by case stop the move before the first rename", () => {
+  fails({ "lib/X.ts": "export const a = 1;\n", "lib/ai/x.ts": "export const b = 1;\n" }, { "lib/X.ts": "ai" }, /modules\/ai\/X\.ts \+ modules\/ai\/x\.ts differ only by case/, "lib/X.ts");
+});
+
+test("a destination that is a folder of another destination stops the move before the first rename", () => {
+  fails({ "lib/x": "data\n", "lib/ai/x/z.ts": "export const z = 1;\n" }, { "lib/x": "ai" }, /modules\/ai\/x is a file and a folder of modules\/ai\/x\/z\.ts/, "lib/ai/x/z.ts");
+});
+
+test("a rewritten glob that does not match the destinations of its files stops the move", () => {
+  const config = `export default { includes: ["./${L}/c*/*.ts"] };\n`;
+  fails({ "lib/calls/foo.ts": "export const foo = 1;\n", "next.config.ts": config }, { "lib/calls/foo.ts": "api" }, /the glob \.\/lib\/c\*\/\*\.ts cannot be rewritten to match the destinations of its files/, "lib/calls/foo.ts");
+});
+
+test("a pattern with only ? or {a,b} is a glob and follows the files it names", () => {
+  const config = `export default { includes: ["./${L}/workers/job-worke?.ts", "./${L}/workers/{job-worker,gone}.ts"] };\n`;
+  const dir = scratchRepo({ ...WORKERS, "next.config.ts": config }, { "lib/pdf-text.ts": "platform", "lib/workers/job-worker.ts": "api" });
+  try {
+    run(dir);
+    assert.match(readFileSync(path.join(dir, "next.config.ts"), "utf8"), /\["\.\/modules\/api\/workers\/job-worke\?\.ts", "\.\/modules\/api\/workers\/\{job-worker,gone\}\.ts"\]/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("a glob that goes on with an escaped character is rejected as one the tool cannot evaluate", () => {
+  const both = `export const g = "${L}/workers/*\\\\.mjs";\n`;
+  fails({ ...WORKERS, "lib/both.ts": both }, SPLIT, /the glob lib\/workers\/\*\\\\… goes on with a pattern the tool cannot evaluate/, "lib/workers/pdf-worker.mjs");
+});
+
+test("a glob the tool cannot evaluate in a JSON config fails and moves nothing", () => {
+  const tsconfig = `{ "include": ["${L}/workers/*.[jt]s"] }\n`;
+  fails({ ...WORKERS, "tsconfig.json": tsconfig }, { "lib/pdf-text.ts": "platform", "lib/workers/job-worker.ts": "api" }, /tsconfig\.json: .*cannot evaluate the glob/, "lib/workers/pdf-worker.mjs");
+});
+
+test("a glob over a whole upstream root is left as is, with one warning", () => {
+  const config = `export default { x: ["./${L}/**/*.{ts,tsx}", "./${L}/**/*.{ts,tsx}"] };\n`;
+  const dir = scratchRepo({ ...WORKERS, "next.config.ts": config }, { "lib/pdf-text.ts": "platform", "lib/workers/job-worker.ts": "api" });
+  try {
+    const out = run(dir);
+    assert.equal(out.match(/warning: next\.config\.ts: the glob \.\/lib\/\*\*\/\*\.\{ts,tsx\} left as is, the fork keeps its own line/g)?.length, 1);
+    assert.equal(readFileSync(path.join(dir, "next.config.ts"), "utf8"), config);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+for (const [name, file, text] of [
+  ["a regular expression after if (…)", "lib/both.ts", `let x: unknown; const ready = 1; if (ready) /[//]/.test("a") && (x = [["${L}", "workers"], "job-worker.ts"]);\nexport { x };\n`],
+  ["JSX text with //", "lib/both.tsx", `export const V = () => <p>see a // b</p>; export const d = [["${L}", "workers"], "job-worker.ts"];\n`],
+] as const)
+  test(`code after ${name} is code: the names in it place a split folder`, () => {
+    const dir = scratchRepo({ ...WORKERS, [file]: text }, { "lib/pdf-text.ts": "platform", [file]: "platform", "lib/workers/job-worker.ts": "api" });
+    try {
+      run(dir);
+      assert.match(readFileSync(path.join(dir, file.replace("lib/", "modules/platform/")), "utf8"), /\["modules", "api", "workers"\]/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+test("a file path in a comment is still rewritten per file", () => {
+  const notes = `// see ${L}/workers/job-worker.ts and ${L}/workers/pdf-core.mjs\nexport const n = 1;\n`;
+  const dir = scratchRepo({ ...WORKERS, "lib/notes.ts": notes }, { "lib/pdf-text.ts": "platform", "lib/notes.ts": "platform", "lib/workers/job-worker.ts": "api" });
+  try {
+    run(dir);
+    assert.match(readFileSync(path.join(dir, "modules/platform/notes.ts"), "utf8"), /^\/\/ see modules\/api\/workers\/job-worker\.ts and modules\/platform\/workers\/pdf-core\.mjs$/m);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("an untracked file at a destination stops the move before the first rename", () => {
   const dir = scratchRepo({ "lib/a.ts": "export const a = 1;\n", "lib/b.ts": "export const b = 1;\n" }, { "lib/a.ts": "x", "lib/b.ts": "x" });
   mkdirSync(path.join(dir, "modules/x"), { recursive: true });

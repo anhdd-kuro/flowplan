@@ -85,7 +85,8 @@ const moved = (rev, name) => {
   const map = path.join(scratch, `${name}.json`);
   writeFileSync(map, JSON.stringify(Object.fromEntries(Object.entries(assigned).filter(([f]) => tracked.has(f)))));
   try {
-    execFileSync("node", [tool, "--repo", dir, "--map", map, "--all"], { cwd: dir, encoding: "utf8", maxBuffer: 1 << 28, stdio: ["ignore", "pipe", "pipe"] });
+    // The copied tool loads typescript (its comment parser) from the fork.
+    execFileSync("node", [tool, "--repo", dir, "--map", map, "--all", "--ts-from", path.resolve(HERE, "../..")], { cwd: dir, encoding: "utf8", maxBuffer: 1 << 28, stdio: ["ignore", "pipe", "pipe"] });
   } catch (e) {
     die(`move.mjs failed on ${rev}:\n${e.stdout ?? ""}${e.stderr ?? ""}`);
   }
