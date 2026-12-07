@@ -6,7 +6,8 @@
 //   node scripts/modules/move.mjs --check            only the resolution self-check of the current tree
 //
 // 1. Builds the full old→new map for every tracked file under lib/ and
-//    components/ (modules.json + folder inference for unmapped siblings) and
+//    components/ (modules.json + folder inference for unmapped siblings; a
+//    modules.json entry wins over its folder's rule, see targetOf) and
 //    fails on any collision in the WHOLE map.
 // 2. For the selected modules: rewrites module specifiers (any quoted string
 //    that resolves to a moved file, or sits in a moved file), path strings and
@@ -92,6 +93,14 @@ const git = (...args) => execFileSync("git", args, { encoding: "utf8", maxBuffer
 const tracked = () => git("ls-files", "-z").split("\0").filter(Boolean).filter((f) => existsSync(f));
 
 // ---------------------------------------------------------------- the map
+// A file in a FOLDERS folder follows its folder's module unless modules.json
+// names it with another module (an override: one file of the folder moved on
+// by a later refactor). The override changes only the module segment; the
+// rest of the path is what the folder rule gives, the folder name kept or
+// dropped by its flag: lib/restarts/history.ts → modules/admin/restarts/history.ts
+// (not modules/admin/history.ts), components/home/format.ts → modules/ui/ui/format.ts.
+// The path does not depend on which files exist, so the base and tip trees of
+// a sync get the same one; a clash with another file is a map collision.
 export function targetOf(file, mod) {
   const parts = file.split("/");
   const top = parts[0];
@@ -99,9 +108,7 @@ export function targetOf(file, mod) {
   const folder = `${top}/${parts[1]}`;
   const rule = FOLDERS[folder];
   if (!rule) throw new Error(`no folder rule for ${folder} (${file})`);
-  const [fmod, keep] = rule;
-  if (fmod !== mod) throw new Error(`${file} is assigned to "${mod}" but its folder ${folder} belongs to "${fmod}"`);
-  const rest = parts.slice(keep ? 1 : 2).join("/");
+  const rest = parts.slice(rule[1] ? 1 : 2).join("/");
   return `modules/${mod}/${top === "components" ? "ui/" : ""}${rest}`;
 }
 

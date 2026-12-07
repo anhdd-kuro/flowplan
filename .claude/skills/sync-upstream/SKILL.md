@@ -161,7 +161,7 @@ The next sync can only point at fork code that is recorded. Any commit that move
 
 | The fork… | Record in | Effect at the next sync |
 |---|---|---|
-| moves a whole file to another module, same name | `scripts/modules/modules.json`: the upstream path's value becomes the new module (`"lib/cell-text.ts": "shared"`, `16d7d37a`) | upstream's edits follow the file |
+| moves a whole file to another module, same name | `scripts/modules/modules.json`: the upstream path's value becomes the new module (`"lib/cell-text.ts": "shared"`, `16d7d37a`). A file in a `FOLDERS` folder gets an entry of its own, which wins over the folder rule; only the module segment changes (`"lib/restarts/history.ts": "admin"` → `modules/admin/restarts/history.ts`) | upstream's edits follow the file |
 | cuts exports out of a file into another (a knot cut) | `scripts/modules/redirects.json` (`from`, `to`, `names`) | `redirect-imports.mjs` re-points upstream callers; edits show as `moved` |
 | re-implements declarations instead of moving them | `scripts/modules/rewrites.json` (`from`, `names`, `to`, `note`) | edits show as `rewritten` with their diff |
 
