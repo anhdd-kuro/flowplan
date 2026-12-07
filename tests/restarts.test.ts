@@ -21,7 +21,7 @@ const { run, id, one, all } = await import("../modules/platform/db");
 const { logSecrets, redactLogLine, maskAddresses } = await import("../modules/platform/restarts/redact");
 const logFile = await import("../modules/platform/restarts/log-file");
 const tracker = await import("../modules/platform/restarts/tracker");
-const history = await import("../modules/platform/restarts/history");
+const history = await import("../modules/admin/restarts/history");
 const { activeAlerts, checkHealthAlerts, sweepOpsEvents } = await import("../modules/admin/admin-ops");
 after(() => rmSync(data, { recursive: true, force: true }));
 

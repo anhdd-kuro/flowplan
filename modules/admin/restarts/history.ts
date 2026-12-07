@@ -14,12 +14,12 @@
 // `incident` is claimed atomically), then the operator's webhook (event
 // ops.unexpected_restart), the administrators' chat apps, the landing
 // page's tile (for 24 hours) and an activity log entry.
-import { all, audit, id, one, run } from "../db";
+import { all, audit, id, one, run } from "@/modules/platform/db";
 import { ct } from "@/modules/i18n/content-locale";
 import { HttpError } from "@/modules/platform/http-error";
 import { requireOpsAdmin } from "@/modules/admin/admin-ops";
 import type { Identity } from "@/modules/shared/types";
-import { claimPreviousRuns, classifyRun, memoryShare, sweepLogFiles, takePreviousRuns, type Heartbeat, type PreviousRun, type RestartReason } from "./tracker";
+import { claimPreviousRuns, classifyRun, memoryShare, sweepLogFiles, takePreviousRuns, type Heartbeat, type PreviousRun, type RestartReason } from "@/modules/platform/restarts/tracker";
 
 const HOUR = 3_600_000,
   DAY = 24 * HOUR;

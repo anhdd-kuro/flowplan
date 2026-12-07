@@ -3,10 +3,10 @@ import { isGuest, memberRole, pageRole, requireMember } from "@/modules/workspac
 import { lockedPageIds } from "@/modules/page-locks/page-locks";
 import { hiddenFileIds } from "@/modules/databases/row-files";
 import { usedFileIds } from "./file-usage";
-import { isPreviewableSheet } from "@/modules/viewers/sheet-files";
+import { isPreviewableSheet } from "@/modules/files/sheet-files";
 import type { Identity, Page } from "@/modules/shared/types";
 
-// "model": 3D and CAD files (#384, modules/viewers/model-formats.ts), stored as model/*.
+// "model": 3D and CAD files (#384, modules/files/model-formats.ts), stored as model/*.
 export type MediaKind = "all" | "image" | "video" | "audio" | "pdf" | "model" | "other";
 export type MediaUsage = "all" | "unused";
 export type MediaItem = {

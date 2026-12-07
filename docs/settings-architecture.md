@@ -253,7 +253,7 @@ Planned: `settings/webhooks` (Webhooks out of `api`).
   when a row is opened): `modules/platform/restarts/tracker.ts` writes a heartbeat every 30 s and an
   exit marker (clean on SIGTERM/SIGINT via `modules/platform/cluster/runtime.ts`, crash on
   an exit with another code) to `<data>/logs/`; the next start classifies
-  the previous run (clean, crash, oom, killed) and `modules/platform/restarts/history.ts`
+  the previous run (clean, crash, oom, killed) and `modules/admin/restarts/history.ts`
   keeps it in `restart_events` (30 days) with the run's last 200 log lines
   from `modules/platform/restarts/log-file.ts` (the app's stdout/stderr) and
   `docker/entrypoint.sh` (Litestream's output), both redacted by

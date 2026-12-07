@@ -194,7 +194,7 @@ export async function parseImport(name: string, input: Buffer | { path: string }
       if (!entries) throw new HttpError(400, "Bitte eine Word-Datei (.docx) oder ein ZIP mit Word-Dateien hochladen.");
       const single = posix.basename(name.replaceAll("\\", "/")).replace(/\.zip$/i, "").replace(/\.(docx|pages)$/i, "") || "dokument";
       // A Pages document (#799) is a ZIP as well, also a package folder
-      // the browser zipped (modules/viewers/pages-reader.ts finds it inside).
+      // the browser zipped (modules/files/pages-reader.ts finds it inside).
       const docEntries = entries.has("word/document.xml")
         ? new Map([[`${single}.docx`, bytes]])
         : isPagesPackage(entries) || /\.pages(?:\.zip)?$/i.test(name)

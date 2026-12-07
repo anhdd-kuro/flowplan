@@ -10,7 +10,7 @@
 import { Suspense, lazy, useEffect, useState } from "react";
 import { loadView } from "@/modules/ui/ui/view-fallback";
 import { ViewerLoading } from "@/modules/viewers/ui/viewer-state";
-import { isPreviewableOffice } from "@/modules/viewers/office-files";
+import { isPreviewableOffice } from "@/modules/files/office-files";
 import { fileLink } from "@/modules/pdf/ui/pdf-viewer";
 
 const OfficeViewerDialog = lazy(() => loadView(() => import("./office-viewer-dialog"), { viewer: true }));

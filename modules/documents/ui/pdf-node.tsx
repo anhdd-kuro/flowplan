@@ -13,7 +13,7 @@ import { openModel } from "@/modules/viewers/ui/model-viewer";
 import { openHtml } from "@/modules/viewers/ui/html-viewer";
 import { SheetCard } from "@/modules/viewers/ui/sheet-card";
 import { OfficeCard } from "@/modules/viewers/ui/office-card";
-import { MODEL_FORMAT_LABELS, isDrawingFormat, modelFormatOf } from "@/modules/viewers/model-formats";
+import { MODEL_FORMAT_LABELS, isDrawingFormat, modelFormatOf } from "@/modules/files/model-formats";
 import { useT } from "@/modules/i18n/ui/i18n";
 
 function PdfCard({ node, selected }: NodeViewProps) {

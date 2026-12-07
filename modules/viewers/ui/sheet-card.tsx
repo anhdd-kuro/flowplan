@@ -5,7 +5,7 @@
 // .xls is only downloaded, which the card says.
 import { NodeViewWrapper, type NodeViewProps } from "@tiptap/react";
 import { FileCsv, FileXls } from "@phosphor-icons/react";
-import { sheetKindOf } from "@/modules/viewers/sheet-files";
+import { sheetKindOf } from "@/modules/files/sheet-files";
 import { openSheet } from "./sheet-viewer";
 import { useT } from "@/modules/i18n/ui/i18n";
 

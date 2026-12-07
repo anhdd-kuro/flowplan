@@ -47,7 +47,7 @@ import { aiDaily } from "@/modules/ai/ai-statistics";
 import { recommendations } from "./recommendations-data";
 import type { UpdateStatus } from "./update-check";
 import type { Identity } from "@/modules/shared/types";
-import { systemOverview } from "@/modules/platform/cluster/system";
+import { systemOverview } from "@/modules/admin/cluster/system";
 import { mediaServerHealth } from "@/modules/calls/media-status";
 import { instanceSettings } from "./instance-settings";
 import { flushOpsEvents } from "./ops-events";
@@ -369,7 +369,7 @@ export async function monitoringEvents(now = Date.now(), update: UpdateStatus | 
   if (maintenance && maintenance.end > now) out.push({ kind: "maintenance", level: "info", at: maintenance.start, count: maintenance.end, detail: maintenance.message });
   if (pendingRestore()) out.push({ kind: "restore_pending", level: "warn", at: now });
   out.push({ kind: "started", level: "info", at: now - Math.round(process.uptime() * 1000), subject: buildInfo().version });
-  // Unexpected restarts (modules/platform/restarts/history.ts): the reason as subject.
+  // Unexpected restarts (modules/admin/restarts/history.ts): the reason as subject.
   for (const r of await all<{ at: number; reason: string; instance: string; error: string | null }>(
     "SELECT at,reason,instance,error FROM restart_events WHERE reason<>'clean' AND at>=? ORDER BY at DESC LIMIT 5",
     since,
@@ -518,7 +518,7 @@ export async function monitoringOverview(now = Date.now(), range: RequestRange =
     queues: await queues(),
     events: await monitoringEvents(now, update),
     // Single container or cluster, database, Redis, object storage,
-    // instances and leader (modules/platform/cluster/system.ts).
+    // instances and leader (modules/admin/cluster/system.ts).
     system: await systemOverview(now),
     server: await monitoringServer(now, range),
     advice: await recommendations(now),

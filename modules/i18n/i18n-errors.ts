@@ -319,7 +319,7 @@ const exact: Record<string, string> = {
   "Unbekannte Zeitzone.": "Unknown time zone.",
   // Starter content for new accounts (modules/workspaces/starter-content.ts, #381).
   "Ein Ende-zu-Ende-verschlüsselter Bereich kann kein Startinhalt sein.": "An end-to-end encrypted space cannot be starter content.",
-  // The restart history (modules/platform/restarts/history.ts).
+  // The restart history (modules/admin/restarts/history.ts).
   "Dieser Neustart ist nicht (mehr) gespeichert.": "This restart is not (or no longer) saved.",
   // The stuck Litestream replica (modules/admin/litestream-health.ts).
   "Litestream repliziert in diesem Container nicht (aus, PostgreSQL, kein S3 oder ein anderer Container hält das Datenverzeichnis).":

@@ -105,7 +105,7 @@ import {
   calloutLabels,
 } from "@/modules/document-model/callout-types";
 import { Modal, deviceOffline, offlineNotice } from "@/modules/ui/ui/ui";
-import { isPreviewableSheet } from "@/modules/viewers/sheet-files";
+import { isPreviewableSheet } from "@/modules/files/sheet-files";
 import EmojiPicker from "@/modules/ui/ui/emoji-picker";
 import { TEXT_DIRECTION_TYPES, setBlockDirection, textDirection, type BlockDirection } from "@/modules/document-model/text-direction";
 import { BlockMenu, usePhone, type BlockMenuClose, type BlockMenuItem, type BlockMenuView } from "./block-menu";

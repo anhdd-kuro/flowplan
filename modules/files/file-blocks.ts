@@ -5,10 +5,10 @@
 // modules/documents/ui/editor.tsx) and the server (a page made from a file,
 // modules/files/file-pages.ts, #569), so both give the same block. Pure: nothing here
 // reads a file.
-import { isModelName } from "@/modules/viewers/model-formats";
-import { isHtmlName } from "@/modules/viewers/html-files";
-import { isSheetName } from "@/modules/viewers/sheet-files";
-import { isOfficeName } from "@/modules/viewers/office-files";
+import { isModelName } from "@/modules/files/model-formats";
+import { isHtmlName } from "@/modules/files/html-files";
+import { isSheetName } from "@/modules/files/sheet-files";
+import { isOfficeName } from "@/modules/files/office-files";
 
 export type FileBlock = {
   type: string;

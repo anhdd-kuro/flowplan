@@ -12,7 +12,7 @@
 //   whose preview is a route of its own.
 // - The database import of an .xlsx or .numbers (POST
 //   /api/pages/<id>/import-sheet): the server reads the workbook
-//   (modules/viewers/sheet-xlsx.ts, modules/viewers/sheet-numbers.ts, the preview's limits),
+//   (modules/viewers/sheet-xlsx.ts, modules/files/sheet-numbers.ts, the preview's limits),
 //   the browser maps the rows like a CSV's (modules/import-export/sheet-records.ts
 //   sheetRecords, modules/databases/database-csv.ts csvImporter) – after the mapping
 //   step that may add properties (modules/databases/import-mapping.ts) – and imports them
@@ -37,7 +37,7 @@ import { kindModule, pageModule, requireModule } from "@/modules/feature-modules
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { requireMember, requirePage, spaceRole } from "@/modules/workspaces/permissions";
 import { requireRecordParent } from "@/modules/databases/record-pages";
-import { sheetKindOf, type SheetPreview } from "@/modules/viewers/sheet-files";
+import { sheetKindOf, type SheetPreview } from "@/modules/files/sheet-files";
 import { readSheet, readStoredSheet, sheetPreviewLimit } from "@/modules/viewers/sheet-preview";
 import { sheetDatabase } from "./sheet-records";
 import type { Identity, Page, Space, View } from "@/modules/shared/types";

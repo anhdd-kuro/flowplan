@@ -3151,7 +3151,7 @@ function migrateSharedJobState(d: DatabaseSync) {
     CREATE INDEX IF NOT EXISTS print_snapshots_user ON print_snapshots(user_id);
     CREATE INDEX IF NOT EXISTS print_snapshots_expires ON print_snapshots(expires_at);`);
 }
-// The restart history of the monitoring (modules/platform/restarts/history.ts): one row
+// The restart history of the monitoring (modules/admin/restarts/history.ts): one row
 // per previous run that ended – when it was noticed, when the run started
 // and ended, its uptime, the reason (clean, crash, oom, killed), signal or
 // exit code, the version, its last heartbeat (memory, JSON), the error

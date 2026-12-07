@@ -1,5 +1,5 @@
 // Evidence of a restart after the fact (Administration → Überwachung →
-// Neustarts; modules/platform/restarts/history.ts stores it). Every 30 s this process
+// Neustarts; modules/admin/restarts/history.ts stores it). Every 30 s this process
 // writes a heartbeat to <data>/logs/run-<key>.json (time, uptime, memory of
 // the process and of its container); it ends with an exit marker
 // exit-<key>.json:
@@ -427,7 +427,7 @@ export function setTrackerInstance(instance: string) {
   if (s) s.instance = instance;
   beat();
 }
-// What the previous runs left (once; modules/platform/restarts/history.ts stores it).
+// What the previous runs left (once; modules/admin/restarts/history.ts stores it).
 export function takePreviousRuns(): PreviousRun[] {
   const s = state();
   if (!s) return [];

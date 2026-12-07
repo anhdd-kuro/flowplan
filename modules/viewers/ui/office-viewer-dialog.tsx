@@ -16,7 +16,7 @@ import { CaretLeft, CaretRight, DownloadSimple, FileDoc, FilePpt, ImageBroken, I
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";
 import { useViewerDialog } from "./use-viewer-dialog";
 import { localeTag } from "@/modules/i18n/i18n";
-import { isPresentationKind, listNumbers, officeImageUrl, officeKindOf, officePreviewUrl, type OfficeBlock, type OfficePreview } from "@/modules/viewers/office-files";
+import { isPresentationKind, listNumbers, officeImageUrl, officeKindOf, officePreviewUrl, type OfficeBlock, type OfficePreview } from "@/modules/files/office-files";
 import "@/modules/viewers/ui/viewer3d.css";
 import "@/modules/viewers/ui/office-viewer.css";
 

@@ -10,7 +10,7 @@
 // it again every 30 s. Whoever does not get it logs a loud error and
 // records itself in flowplan_meta (`single_instance_conflict:<instance>`,
 // renewed with each check), which Administration → Überwachung shows as a
-// warning on every instance (modules/platform/cluster/system.ts). It still starts and
+// warning on every instance (modules/admin/cluster/system.ts). It still starts and
 // serves: a rolling restart or a blue-green switch overlaps two instances
 // for a moment. Once it gets the lock (the other one stopped) its record is
 // removed and the warning ends. The lock goes back when the instance stops

@@ -1,7 +1,7 @@
 // What the parsing worker (parse-worker.ts) hands the viewer: plain typed
 // arrays (transferred, not copied) that the scene turns into three.js
 // meshes. In the model's own coordinates and units.
-import type { ModelFormat } from "@/modules/viewers/model-formats";
+import type { ModelFormat } from "@/modules/files/model-formats";
 
 export type MeshData = {
   name: string;

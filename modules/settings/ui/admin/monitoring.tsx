@@ -35,7 +35,7 @@ import {
   type Icon,
 } from "@phosphor-icons/react";
 import type { MonitoringEvent, MonitoringOverview } from "@/modules/admin/admin-monitoring";
-import type { SystemOverview } from "@/modules/platform/cluster/system";
+import type { SystemOverview } from "@/modules/admin/cluster/system";
 import type { OpsOverview, WorkerStatus } from "@/modules/admin/admin-ops";
 import { AI_FEATURES } from "@/modules/ai/features";
 import { settingsHash } from "@/modules/settings/settings-sections";
@@ -1076,7 +1076,7 @@ function SecondInstanceWarning({ s }: { s: SystemOverview }) {
   );
 }
 
-// How the installation runs (modules/platform/cluster/system.ts): mode, database, Redis,
+// How the installation runs (modules/admin/cluster/system.ts): mode, database, Redis,
 // object storage, the instances alive and the leader, the shared queues.
 function System({ s }: { s: SystemOverview }) {
   const t = useT();

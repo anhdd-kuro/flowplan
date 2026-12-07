@@ -22,7 +22,7 @@ import { NodeSelection } from "@tiptap/pm/state";
 import { applyBlockChange } from "@/modules/documents/block-shortcuts";
 import { linkableBlocks, newBlockId, validBlockId } from "@/modules/document-model/block-ids";
 import { serverMessage } from "@/modules/i18n/server-message";
-import { sheetKindOf } from "@/modules/viewers/sheet-files";
+import { sheetKindOf } from "@/modules/files/sheet-files";
 import type { View } from "@/modules/shared/types";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { SheetPicker } from "./sheet-records-import";

@@ -134,7 +134,7 @@ const config: NextConfig = {
     "@simplewebauthn/server",
     "isomorphic-git",
     "emojibase-data",
-    // SheetJS (1 MB, only modules/viewers/sheet-numbers.ts, loaded on demand): once from
+    // SheetJS (1 MB, only modules/files/sheet-numbers.ts, loaded on demand): once from
     // node_modules instead of a copy in each route's chunks.
     "xlsx",
   ],

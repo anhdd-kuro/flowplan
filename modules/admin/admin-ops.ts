@@ -89,8 +89,8 @@ export async function sweepOpsEvents(now = Date.now()) {
   await run("DELETE FROM ops_events WHERE at<?", now - KEEP_EVENTS_DAYS * DAY);
   await run("DELETE FROM ops_alerts WHERE sent_at<?", now - 90 * DAY);
   // The restart history after 30 days, and the log files of containers
-  // that are long gone (modules/platform/restarts/history.ts).
-  await (await import("@/modules/platform/restarts/history")).sweepRestartEvents(now);
+  // that are long gone (modules/admin/restarts/history.ts).
+  await (await import("@/modules/admin/restarts/history")).sweepRestartEvents(now);
 }
 
 /* ---------- Background workers ---------- */
@@ -283,7 +283,7 @@ async function writeSetting(key: string, value: unknown) {
 // litestream_stuck: the Litestream replica in the bucket is stuck
 // (modules/admin/litestream-health.ts) – sent once per incident, not once a day.
 // unexpected_restart: a crash, or two unexpected restarts within an hour
-// (modules/platform/restarts/history.ts) – also once per incident.
+// (modules/admin/restarts/history.ts) – also once per incident.
 export const alertEvents = ["backup_failed", "storage_high", "worker_error", "login_failures", "security", "litestream_stuck", "unexpected_restart"] as const;
 export type AlertEvent = (typeof alertEvents)[number];
 type StoredAlerts = { url: string; events: AlertEvent[]; secret: string; version?: number };
@@ -373,7 +373,7 @@ export async function activeAlerts(now = Date.now()): Promise<{ event: AlertEven
         .filter(Boolean)
         .join(", "),
     });
-  const restarts = await (await import("@/modules/platform/restarts/history")).openRestartIncident(now).catch(() => null);
+  const restarts = await (await import("@/modules/admin/restarts/history")).openRestartIncident(now).catch(() => null);
   if (restarts) result.push({ event: "unexpected_restart", detail: String(restarts.restarts) });
   return result;
 }
@@ -454,7 +454,7 @@ export async function checkHealthAlerts(now = Date.now()) {
 
 // An alert once per incident, right away (`key` names the incident; the
 // stuck Litestream replica, modules/admin/litestream-health.ts; unexpected restarts,
-// modules/platform/restarts/history.ts): to the operator's
+// modules/admin/restarts/history.ts): to the operator's
 // webhook when it chose the event, and to the administrators' chat apps.
 export async function sendIncidentAlert(event: AlertEvent, key: string, detail: string, now = Date.now()) {
   const config = await storedAlerts();

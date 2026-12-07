@@ -29,7 +29,7 @@
 import { useEffect, useRef, useState } from "react";
 import { DownloadSimple, FileHtml, Info, Play, Stop, X } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
-import { htmlPreviewUrl } from "@/modules/viewers/html-files";
+import { htmlPreviewUrl } from "@/modules/files/html-files";
 import { api } from "@/modules/ui/ui/ui";
 import { useViewerDialog } from "./use-viewer-dialog";
 import "@/modules/viewers/ui/viewer3d.css";

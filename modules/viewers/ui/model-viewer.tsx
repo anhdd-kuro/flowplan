@@ -11,7 +11,7 @@
 import { Suspense, lazy, useEffect, useState } from "react";
 import { loadView } from "@/modules/ui/ui/view-fallback";
 import { ViewerLoading } from "@/modules/viewers/ui/viewer-state";
-import { isDrawingFormat, modelFormatOf, type ModelFormat } from "@/modules/viewers/model-formats";
+import { isDrawingFormat, modelFormatOf, type ModelFormat } from "@/modules/files/model-formats";
 import { fileLink } from "@/modules/pdf/ui/pdf-viewer";
 
 const ModelViewerDialog = lazy(() => loadView(() => import("./viewer3d/dialog"), { viewer: true }));

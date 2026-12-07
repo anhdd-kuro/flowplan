@@ -10,7 +10,7 @@ import { ArrowsIn, Blueprint, DownloadSimple, MagnifyingGlassMinus, MagnifyingGl
 import { useT } from "@/modules/i18n/ui/i18n";
 import { useViewerDialog } from "../use-viewer-dialog";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
-import { MODEL_FORMAT_LABELS } from "@/modules/viewers/model-formats";
+import { MODEL_FORMAT_LABELS } from "@/modules/files/model-formats";
 import { formatLength, roundLength } from "@/modules/viewers/model-geometry";
 import { drawingUnit, hexColor } from "@/modules/viewers/drawing-model";
 import { INK, initialVisibility, layerCounts, setAllLayers, shownBounds, toggleLayer, type DrawingScene } from "@/modules/viewers/drawing-scene";

@@ -115,8 +115,8 @@ Xong khi: `shared`, `i18n`, `platform`, `ui` không còn import ngược tầng 
 
 - [x] U0 tooling: `targetOf` của `move.mjs` cho một mục `modules.json` gán lại một file nằm trong folder có luật `FOLDERS` (cần cho U3, U14, và file `components/home/` của U8). Chỉ đổi đoạn module, phần còn lại theo luật folder: `lib/restarts/history.ts` → `modules/admin/restarts/history.ts`.
 - [x] U1 `app-shell/keymap.ts` → `ui` (1.943).
-- [ ] U2 detector định dạng file của viewer (`sheet-files`, `model-formats`, `office-files`, `html-files`, `sheet-numbers`, `pages-reader`) → `files` (1.921).
-- [ ] U3 `platform/restarts/history.ts`, `cluster/system.ts` → `admin`; `platform/facts.ts` → `api` (1.914).
+- [x] U2 detector định dạng file của viewer (`sheet-files`, `model-formats`, `office-files`, `html-files`, `sheet-numbers`, `pages-reader`) → `files`. Runtime vi phạm 1.943 → 1.921, type-only 146 → 145; baseline bớt 23 cạnh, không thêm cạnh nào.
+- [x] U3 `platform/restarts/history.ts`, `cluster/system.ts` → `admin`; `platform/facts.ts` → `api`. Hai file đầu dùng mục riêng trong `modules.json` (`modules/admin/restarts/history.ts`, `modules/admin/cluster/system.ts`). Runtime vi phạm 1.921 → 1.914, type-only 145 → 144; baseline thêm 1 cạnh cũ đổi tên (`admin/cluster/system.ts` → `files/storage.ts`).
 - [ ] U4 hạ tầng về `platform`: `storage`, `deleted-uploads`, `search-store`, `ai/vector-store`, `ai/secrets`, `ai/redact`, `workflows/limits`, `formatted-text`, `template-categories`, `notification-kinds`, `instance-restore-apply`, `pg-backup`, `content-locale`, chuỗi `error-details` + `ops-events` + `error-report` (1.853).
 - [ ] U5 module mới `database-model` (tầng `document-model`): 43 file thuần của `databases`; `study-schema`, `recurrence`, `durations` → `shared` (1.630).
 - [ ] U6 module mới `editor-kit`, tầng mới ngay trên `document-model`: 21 plugin/helper của editor; `heading-folds`, `done-strike-pref`, `caret-popover` → `ui` (1.594).

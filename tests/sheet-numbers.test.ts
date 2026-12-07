@@ -1,5 +1,5 @@
 // Apple Numbers files (.numbers, #790) wherever an .xlsx works: the reader
-// (modules/viewers/sheet-numbers.ts – sheets, text, numbers, dates, booleans, formulas'
+// (modules/files/sheet-numbers.ts – sheets, text, numbers, dates, booleans, formulas'
 // saved values, empty cells, a table not at A1, the caps), its guard before
 // SheetJS (zip bombs counted by their real bytes, Snappy bombs, entry
 // counts, other zips, corrupt and password-protected files), and the ways
@@ -24,10 +24,10 @@ const { command, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { readableFile } = await import("../modules/files/file-access");
 const { readSheet, sheetPreviewResponse } = await import("../modules/viewers/sheet-preview");
-const { NUMBERS_LIMITS, isoDate, numbersCellText, numbersRows, numbersText, readNumbers, snappyLength } = await import("../modules/viewers/sheet-numbers");
+const { NUMBERS_LIMITS, isoDate, numbersCellText, numbersRows, numbersText, readNumbers, snappyLength } = await import("../modules/files/sheet-numbers");
 const { canMakeDatabase, importSheetCells, sheetToDatabase, uploadedSheetToDatabase } = await import("../modules/import-export/sheet-database");
 const { sheetRecords } = await import("../modules/import-export/sheet-records");
-const files = await import("../modules/viewers/sheet-files");
+const files = await import("../modules/files/sheet-files");
 const { fileBlock } = await import("../modules/files/file-blocks");
 const { HttpError } = await import("../modules/platform/http-error");
 

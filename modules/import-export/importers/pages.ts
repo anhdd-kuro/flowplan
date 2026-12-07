@@ -1,6 +1,6 @@
 // Apple Pages (.pages, #799) for the Word import (modules/import-export/importers/word.ts):
 // a document becomes a page with what the Office preview shows of it
-// (modules/viewers/pages-reader.ts) – headings, paragraphs, bulleted and numbered
+// (modules/files/pages-reader.ts) – headings, paragraphs, bulleted and numbered
 // lists with their levels and the pictures placed in the text. Not the
 // layout, tables, text boxes beside the body, headers, footers or
 // footnotes. The pictures are read one by one with a cap each and their
@@ -8,7 +8,7 @@
 import { sniffImage } from "@/modules/auth/avatars";
 import { HttpError } from "@/modules/platform/http-error";
 import { ct } from "@/modules/i18n/content-locale";
-import { PagesError, readPages, type PagesFailure } from "@/modules/viewers/pages-reader";
+import { PagesError, readPages, type PagesFailure } from "@/modules/files/pages-reader";
 import { zipParts } from "@/modules/viewers/sheet-xlsx";
 import { esc, fileRef, nestedList, type ListItem } from "./html";
 import type { ImportFile } from "./types";

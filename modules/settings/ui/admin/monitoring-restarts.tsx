@@ -6,14 +6,14 @@
 // and its last log lines (redacted on the server, shown as plain text) and
 // offers them as a .txt file. Data: /api/admin/monitoring?view=restarts
 // when the section opens, ?view=restart&id=… when a row is opened
-// (modules/platform/restarts/history.ts). Newest first, 20 a page with "Weitere laden"
+// (modules/admin/restarts/history.ts). Newest first, 20 a page with "Weitere laden"
 // and the filter "Nur unerwartete" (the server pages and counts, like the
 // incidents in security-center.tsx). Its code loads only when the card comes into
 // view (monitoring.tsx, RestartsWhenVisible): the dashboard's JavaScript
 // budget is tight.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowClockwise, CheckCircle, DownloadSimple } from "@phosphor-icons/react";
-import type { RestartDetail, RestartFilter, RestartHistory, RestartRow } from "@/modules/platform/restarts/history";
+import type { RestartDetail, RestartFilter, RestartHistory, RestartRow } from "@/modules/admin/restarts/history";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { api, downloadBlob } from "@/modules/ui/ui/ui";
 import { EmptyState, StatusBadge, type Tone } from "@/modules/ui/ui/form-primitives";

@@ -1,5 +1,5 @@
 // The spreadsheet preview (#402): the cells of an uploaded .csv, .xlsx or
-// .numbers (#790, modules/viewers/sheet-numbers.ts) file as JSON for the read-only viewer (modules/viewers/ui/sheet-viewer-dialog.tsx)
+// .numbers (#790, modules/files/sheet-numbers.ts) file as JSON for the read-only viewer (modules/viewers/ui/sheet-viewer-dialog.tsx)
 // – the sheets' names and, of one sheet, the first SHEET_MAX_ROWS rows and
 // SHEET_MAX_COLUMNS columns as the text a spreadsheet shows. Nothing of the
 // file is served as it is, nothing calculated. An old binary Excel file
@@ -11,10 +11,10 @@ import Papa from "papaparse";
 import { HttpError } from "@/modules/platform/http-error";
 import { ct } from "@/modules/i18n/content-locale";
 import { localUpload, uploadPath } from "@/modules/files/storage";
-import { SHEET_MAX_COLUMNS, SHEET_MAX_ROWS, SHEET_PREVIEW_LIMIT, sheetKindOf, type SheetPreview } from "./sheet-files";
+import { SHEET_MAX_COLUMNS, SHEET_MAX_ROWS, SHEET_PREVIEW_LIMIT, sheetKindOf, type SheetPreview } from "@/modules/files/sheet-files";
 import { readXlsx } from "./sheet-xlsx";
 // SheetJS only when a Numbers file is read.
-const readNumbers = async (bytes: Buffer, sheet: number) => (await import("./sheet-numbers")).readNumbers(bytes, sheet);
+const readNumbers = async (bytes: Buffer, sheet: number) => (await import("@/modules/files/sheet-numbers")).readNumbers(bytes, sheet);
 
 // The largest file the preview reads: FLOWPLAN_SHEET_PREVIEW_MB, default
 // 20 MB, at most 100 MB – the whole file is read into memory.

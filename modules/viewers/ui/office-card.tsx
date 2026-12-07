@@ -6,7 +6,7 @@
 // downloaded, which the card says.
 import { NodeViewWrapper, type NodeViewProps } from "@tiptap/react";
 import { FileDoc, FilePpt } from "@phosphor-icons/react";
-import { isPresentationKind, officeKindOf } from "@/modules/viewers/office-files";
+import { isPresentationKind, officeKindOf } from "@/modules/files/office-files";
 import { openOffice } from "./office-viewer";
 import { useT } from "@/modules/i18n/ui/i18n";
 

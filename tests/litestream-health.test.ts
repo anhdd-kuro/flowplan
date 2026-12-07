@@ -28,7 +28,7 @@ delete process.env.FLOWPLAN_LITESTREAM_AUTOHEAL;
 const data = process.env.FLOWPLAN_DATA_DIR;
 const { run, id, one, all } = await import("../modules/platform/db");
 const health = await import("../modules/admin/litestream-health");
-const { systemOverview } = await import("../modules/platform/cluster/system");
+const { systemOverview } = await import("../modules/admin/cluster/system");
 const { activeAlerts, checkHealthAlerts } = await import("../modules/admin/admin-ops");
 after(() => s3.close());
 

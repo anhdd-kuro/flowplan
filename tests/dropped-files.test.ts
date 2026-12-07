@@ -14,8 +14,8 @@ import { ensureReadable, explainFailure, isPackageName, UnreadableFile } from ".
 import { sendWithProgress, postUpload } from "../modules/files/upload-progress";
 import { uploadInParts } from "../modules/files/chunked-upload-client";
 import { crc32, storedZip } from "../modules/import-export/stored-zip";
-import { officeKindOf } from "../modules/viewers/office-files";
-import { readPages } from "../modules/viewers/pages-reader";
+import { officeKindOf } from "../modules/files/office-files";
+import { readPages } from "../modules/files/pages-reader";
 import { pagesParts, zipOf, LETTER } from "./helpers/pages-fixture";
 
 // A tree of FileSystemEntry look-alikes: a folder's entries come in

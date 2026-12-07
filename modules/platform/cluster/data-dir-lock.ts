@@ -4,7 +4,7 @@
 // on one volume) serves anyway but starts no Litestream until the lock is
 // free; while it waits it writes <data>/.flowplan-waiting (since, host,
 // litestream) and rewrites it every 30 s. Administration → Überwachung
-// shows that file as a warning on both containers (modules/platform/cluster/system.ts),
+// shows that file as a warning on both containers (modules/admin/cluster/system.ts),
 // like the PostgreSQL conflict (modules/platform/cluster/single-instance.ts). A file not
 // rewritten for SINGLE_INSTANCE_STALE_MS belongs to a container that is gone.
 import { readFileSync, statSync } from "node:fs";

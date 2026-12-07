@@ -1,6 +1,6 @@
 // Apple Pages documents (.pages, #799) for the tests, built at test time:
 // a small Protocol Buffers and Snappy (literals only) encoder writes the
-// IWA files the reader (modules/viewers/pages-reader.ts) expects – a body storage with
+// IWA files the reader (modules/files/pages-reader.ts) expects – a body storage with
 // its text, paragraph and list styles, list levels and pictures anchored
 // in the text – into a zip with yazl. No Pages and no fixture file.
 import { ZipFile } from "yazl";

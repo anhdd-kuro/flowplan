@@ -10,7 +10,7 @@
 // threshold of modules/admin/litestream-memory.ts, for whatever reason).
 import { useState } from "react";
 import { ArrowClockwise, ArrowsCounterClockwise, WarningCircle } from "@phosphor-icons/react";
-import type { SystemOverview } from "@/modules/platform/cluster/system";
+import type { SystemOverview } from "@/modules/admin/cluster/system";
 import type { LitestreamAction } from "@/modules/admin/litestream-health";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { confirmDanger } from "@/modules/ui/ui/confirm-dialog";

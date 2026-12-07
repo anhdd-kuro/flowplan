@@ -1,8 +1,8 @@
 // A package dropped as a folder (#799) – a Pages, Numbers or Keynote
 // document or an RTFD text, which the Finder shows as one file – zipped in
 // the browser into "Name.pages.zip", exactly what Safari uploads for it, so
-// the server takes it as it takes Safari's (modules/viewers/office-files.ts
-// isZippedPages, modules/viewers/pages-reader.ts). Stored, not compressed: the parts of
+// the server takes it as it takes Safari's (modules/files/office-files.ts
+// isZippedPages, modules/files/pages-reader.ts). Stored, not compressed: the parts of
 // a package are compressed already. Loaded only when a folder is dropped.
 import { storedZipParts } from "@/modules/import-export/stored-zip";
 import { tr } from "@/modules/i18n/locale-tag";

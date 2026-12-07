@@ -13,7 +13,7 @@ import { onPostgres } from "./helpers/backend";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-single-instance-"));
 process.env.FLOWPLAN_INSTANCE_ID = "second-one";
 const guard = await import("../modules/platform/cluster/single-instance");
-const { systemOverview } = await import("../modules/platform/cluster/system");
+const { systemOverview } = await import("../modules/admin/cluster/system");
 const { postgresSessionUrl } = await import("../modules/platform/db-driver/context");
 const { closeSession } = await import("../modules/platform/cluster/pg-session");
 after(async () => {

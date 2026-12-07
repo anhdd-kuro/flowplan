@@ -5,7 +5,7 @@
 // error details (modules/admin/error-details.ts, with `range` for the counts and
 // trend), `?view=upstream` the failures of third-party services counted
 // apart from the server errors (#514, same `range`), `?view=restarts` the restart history (`&offset=&limit=&only=unexpected`, 20 a page) and `?view=restart&id=…`
-// one restart with its saved log lines (modules/platform/restarts/history.ts, loaded
+// one restart with its saved log lines (modules/admin/restarts/history.ts, loaded
 // when the section opens and when a row is opened); `?range=1h|24h|7d` picks the request chart's span. POST switches the usage statistics on or
 // off (`metrics.save`), deletes them (`metrics.clear`) or the error
 // details (`errors.clear`, answers the empty list), marks an error
@@ -35,7 +35,7 @@ import { warmPushChecks } from "@/modules/notifications/push-status";
 import { clearErrorDetails, upstreamFailures } from "@/modules/admin/error-details";
 import { applyErrorMark, errorDetailsView, errorMarkActions } from "@/modules/admin/error-digest";
 import { litestreamActions, litestreamAdminAction } from "@/modules/admin/litestream-health";
-import { restartsForAdmin } from "@/modules/platform/restarts/history";
+import { restartsForAdmin } from "@/modules/admin/restarts/history";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 

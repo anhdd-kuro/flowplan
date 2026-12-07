@@ -19,7 +19,7 @@ import {
   modelTooLarge,
   modelUnit,
   modelUploadMime,
-} from "../modules/viewers/model-formats";
+} from "../modules/files/model-formats";
 import {
   FACE_VIEWS,
   VIEW_KEYS,

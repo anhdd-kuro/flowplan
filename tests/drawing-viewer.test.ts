@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { MB, MODEL_LIMITS, isDrawingFormat, looksLikeModel, modelFormatOf, modelFormatOfFile, modelFormatOfMime, modelTooLarge, modelUploadMime } from "../modules/viewers/model-formats";
+import { MB, MODEL_LIMITS, isDrawingFormat, looksLikeModel, modelFormatOf, modelFormatOfFile, modelFormatOfMime, modelTooLarge, modelUploadMime } from "../modules/files/model-formats";
 import { uploadMime } from "../modules/files/upload-safety";
 import {
   SnapIndex,

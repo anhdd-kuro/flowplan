@@ -1,6 +1,6 @@
 // The Office preview (#562): the content of an uploaded presentation
 // (.pptx, .odp) or text document (.docx, .odt; Apple Pages .pages through
-// modules/viewers/pages-reader.ts, #799) as JSON for the read-only
+// modules/files/pages-reader.ts, #799) as JSON for the read-only
 // viewer (modules/viewers/ui/office-viewer-dialog.tsx) – slides with their title,
 // paragraphs with list levels, tables, pictures and speaker notes, or a
 // document's headings, paragraphs, lists, tables and pictures. Never the
@@ -23,10 +23,10 @@ import { HttpError } from "@/modules/platform/http-error";
 import { sniffImage } from "@/modules/auth/avatars";
 import { ct } from "@/modules/i18n/content-locale";
 import { decode } from "./office-text";
-import { OFFICE_LIMITS, OFFICE_PREVIEW_LIMIT, officeKindOf, type OfficeBlock, type OfficePreview, type OfficeSlide } from "./office-files";
+import { OFFICE_LIMITS, OFFICE_PREVIEW_LIMIT, officeKindOf, type OfficeBlock, type OfficePreview, type OfficeSlide } from "@/modules/files/office-files";
 import { attributes, isType, relationships, relsOf, zipParts, type Part } from "./sheet-xlsx";
 import { localUpload, uploadPath } from "@/modules/files/storage";
-import { PAGES_LIMITS, readPages } from "./pages-reader";
+import { PAGES_LIMITS, readPages } from "@/modules/files/pages-reader";
 
 // The largest file the preview reads: FLOWPLAN_OFFICE_PREVIEW_MB, default
 // 20 MB, at most 100 MB – the whole file is read into memory.

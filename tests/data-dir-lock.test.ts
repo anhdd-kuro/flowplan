@@ -1,7 +1,7 @@
 // SQLite, two containers on one data folder (docker/entrypoint.sh): the one
 // waiting for the lock writes .flowplan-waiting, and Administration →
 // Überwachung shows it as a warning on both containers
-// (modules/platform/cluster/data-dir-lock.ts, modules/platform/cluster/system.ts) until the file goes
+// (modules/platform/cluster/data-dir-lock.ts, modules/admin/cluster/system.ts) until the file goes
 // or is no longer rewritten. PostgreSQL has its own guard.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -13,7 +13,7 @@ import { onPostgres } from "./helpers/backend";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-data-dir-lock-"));
 const { waitingContainer } = await import("../modules/platform/cluster/data-dir-lock");
 const { SINGLE_INSTANCE_STALE_MS } = await import("../modules/platform/cluster/single-instance");
-const { systemOverview } = await import("../modules/platform/cluster/system");
+const { systemOverview } = await import("../modules/admin/cluster/system");
 const marker = join(process.env.FLOWPLAN_DATA_DIR, ".flowplan-waiting");
 
 test("no marker: no warning", { skip: onPostgres && "PostgreSQL" }, async () => {

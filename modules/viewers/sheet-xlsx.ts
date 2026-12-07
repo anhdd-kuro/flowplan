@@ -16,7 +16,7 @@ import { fromBuffer, type Entry } from "yauzl";
 import { HttpError } from "@/modules/platform/http-error";
 import { ct } from "@/modules/i18n/content-locale";
 import { decode } from "./office-text";
-import { SHEET_MAX_COLUMNS, SHEET_MAX_ROWS, columnIndex } from "./sheet-files";
+import { SHEET_MAX_COLUMNS, SHEET_MAX_ROWS, columnIndex } from "@/modules/files/sheet-files";
 
 export type XlsxLimits = {
   // Unpacked bytes of the sheet read at most (the rest is left out).

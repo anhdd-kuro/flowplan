@@ -28,7 +28,7 @@ export const OFFICE_LIMITS = {
 
 export type OfficeKind = "pptx" | "odp" | "docx" | "odt" | "pages" | "ppt" | "doc";
 
-// By the name only, as for spreadsheets (modules/viewers/sheet-files.ts): browsers send
+// By the name only, as for spreadsheets (modules/files/sheet-files.ts): browsers send
 // differing types for Office files, and the preview reads the content.
 export function officeKindOf(name: string): OfficeKind | null {
   // A Pages document that is a package (a folder on the Mac) arrives zipped

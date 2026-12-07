@@ -1,8 +1,8 @@
 // Fetches and reads a DXF or DWG drawing for the drawing viewer (#384):
-// the size limits of modules/viewers/model-formats.ts first (from the answer's
+// the size limits of modules/files/model-formats.ts first (from the answer's
 // length, before the file is downloaded), then the worker
 // (parse-worker.ts), which answers with the scene to draw.
-import { modelTooLarge } from "@/modules/viewers/model-formats";
+import { modelTooLarge } from "@/modules/files/model-formats";
 import { dwgVersion } from "@/modules/viewers/drawing-model";
 import type { DrawingScene } from "@/modules/viewers/drawing-scene";
 import type { DrawingJob, DrawingResult } from "./drawing-data";

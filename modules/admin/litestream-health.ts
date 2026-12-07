@@ -407,7 +407,7 @@ export type LitestreamStatus = {
   // Litestream's memory in this container (null when not found).
   memory: LitestreamMemory | null;
 };
-// For Administration → Überwachung (modules/platform/cluster/system.ts): null when it
+// For Administration → Überwachung (modules/admin/cluster/system.ts): null when it
 // does not apply at all (PostgreSQL, no S3, Litestream off).
 export async function litestreamStatus(): Promise<LitestreamStatus | null> {
   if (postgresUrl() || !storageConfig() || process.env.FLOWPLAN_LITESTREAM === "off" || process.env.FLOWPLAN_LITESTREAM_ACTIVE !== "1") return null;

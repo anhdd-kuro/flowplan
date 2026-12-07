@@ -1,5 +1,5 @@
 // Liveness and readiness (both modes), and the system overview for the
-// administration (modules/platform/cluster/system.ts uses these checks).
+// administration (modules/admin/cluster/system.ts uses these checks).
 //
 // - Liveness (/api/health/live): the process answers. A failing database
 //   does not make it "dead" – restarting would not help.

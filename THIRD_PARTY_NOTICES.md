@@ -14,7 +14,7 @@ draw.io bundles further open-source components under their own licences, whose n
 
 ## SheetJS Community Edition
 
-The server reads Apple Numbers files (`.numbers`, #790) with SheetJS CE (the npm package `xlsx`), only in `modules/viewers/sheet-numbers.ts`. Current versions are not on the npm registry (its `xlsx` 0.18.5 is outdated), so `package.json` installs version 0.20.3 from SheetJS's own CDN (`https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz`), pinned by its integrity hash in `pnpm-lock.yaml`. It ships unchanged in the server's `node_modules` and never reaches the browser.
+The server reads Apple Numbers files (`.numbers`, #790) with SheetJS CE (the npm package `xlsx`), only in `modules/files/sheet-numbers.ts`. Current versions are not on the npm registry (its `xlsx` 0.18.5 is outdated), so `package.json` installs version 0.20.3 from SheetJS's own CDN (`https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz`), pinned by its integrity hash in `pnpm-lock.yaml`. It ships unchanged in the server's `node_modules` and never reaches the browser.
 
 - Project: SheetJS, <https://sheetjs.com>, <https://git.sheetjs.com/sheetjs/sheetjs>
 - Copyright (C) 2012-present SheetJS LLC

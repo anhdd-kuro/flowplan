@@ -3,17 +3,17 @@
 // the object storage, the instances alive, the leader and what the
 // distributed queues hold. Part of the monitoring overview
 // (modules/admin/admin-monitoring.ts); no secrets (hosts only, no credentials).
-import { one } from "../db";
-import { database, poolStats } from "../db-driver";
-import { postgresTimeouts } from "../db-driver/postgres";
-import { clusterMode, instanceId } from "./config";
-import { busStats, redis } from "./bus";
-import { checkBucket, checkDatabase, checkRedis, type Check } from "./health";
-import { liveInstances, type InstanceBeat } from "./instances";
-import { isLeader, leaderError, leaderSince } from "./leader";
+import { one } from "@/modules/platform/db";
+import { database, poolStats } from "@/modules/platform/db-driver";
+import { postgresTimeouts } from "@/modules/platform/db-driver/postgres";
+import { clusterMode, instanceId } from "@/modules/platform/cluster/config";
+import { busStats, redis } from "@/modules/platform/cluster/bus";
+import { checkBucket, checkDatabase, checkRedis, type Check } from "@/modules/platform/cluster/health";
+import { liveInstances, type InstanceBeat } from "@/modules/platform/cluster/instances";
+import { isLeader, leaderError, leaderSince } from "@/modules/platform/cluster/leader";
 import { storageConfig, storageStatus } from "@/modules/files/storage";
-import { secondInstances, type SecondInstance } from "./single-instance";
-import { waitingContainer, type WaitingContainer } from "./data-dir-lock";
+import { secondInstances, type SecondInstance } from "@/modules/platform/cluster/single-instance";
+import { waitingContainer, type WaitingContainer } from "@/modules/platform/cluster/data-dir-lock";
 import { litestreamStatus, type LitestreamStatus } from "@/modules/admin/litestream-health";
 
 export type SystemOverview = {

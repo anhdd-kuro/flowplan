@@ -22,7 +22,7 @@ const { createWorkspace } = await import("../modules/workspaces/seed");
 const { readableFile } = await import("../modules/files/file-access");
 const { csvRows, csvText, readSheet, sheetPreviewLimit, sheetPreviewResponse } = await import("../modules/viewers/sheet-preview");
 const { readXlsx, serialDate, isDateFormat, XLSX_LIMITS } = await import("../modules/viewers/sheet-xlsx");
-const files = await import("../modules/viewers/sheet-files");
+const files = await import("../modules/files/sheet-files");
 const { HttpError } = await import("../modules/platform/http-error");
 
 async function user(name: string): Promise<Identity> {

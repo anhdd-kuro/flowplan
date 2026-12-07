@@ -63,7 +63,7 @@ export async function register() {
     // minutes runs of other containers on this data folder that went stale.
     const { instanceId } = await import("./modules/platform/cluster/config");
     setTrackerInstance(instanceId());
-    const { startRestartWorker } = await import("./modules/platform/restarts/history");
+    const { startRestartWorker } = await import("./modules/admin/restarts/history");
     await startRestartWorker().catch((e) => console.error("Restart history failed:", (e as Error)?.message));
     // A new instance on a public address without FLOWPLAN_SETUP_TOKEN: the
     // first visitor could create the administrator (modules/auth/local-auth.ts).

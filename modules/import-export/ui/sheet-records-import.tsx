@@ -20,7 +20,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { serverMessage } from "@/modules/i18n/server-message";
 import type { CreatedFilePage, FilePagePlace } from "@/modules/files/file-page-uploads";
-import type { SheetPreview } from "@/modules/viewers/sheet-files";
+import type { SheetPreview } from "@/modules/files/sheet-files";
 import { sheetRecords } from "@/modules/import-export/sheet-records";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Modal } from "@/modules/ui/ui/ui";

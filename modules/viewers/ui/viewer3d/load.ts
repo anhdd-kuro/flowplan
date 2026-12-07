@@ -1,10 +1,10 @@
 // Fetches and reads a 3D file for the viewer (#384): the size limits of
-// modules/viewers/model-formats.ts first (from the answer's length, before the file is
+// modules/files/model-formats.ts first (from the answer's length, before the file is
 // downloaded), then STL, OBJ, STEP and IGES in the worker
 // (parse-worker.ts), glTF/GLB and 3MF on the page with three.js's loaders.
 // The result is a three.js object in the model's own coordinates.
 import * as THREE from "three";
-import { modelTooLarge, modelUnit, type LengthUnit, type ModelFormat } from "@/modules/viewers/model-formats";
+import { modelTooLarge, modelUnit, type LengthUnit, type ModelFormat } from "@/modules/files/model-formats";
 import type { Up } from "@/modules/viewers/model-geometry";
 import type { MeshData, ParseJob, ParseResult } from "./mesh-data";
 

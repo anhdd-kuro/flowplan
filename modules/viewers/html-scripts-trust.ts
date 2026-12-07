@@ -17,7 +17,7 @@ import { all, one, run } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
 import { readableFile, type StoredFile } from "@/modules/files/file-access";
 import { localUpload, uploadPath } from "@/modules/files/storage";
-import { isHtmlName } from "./html-files";
+import { isHtmlName } from "@/modules/files/html-files";
 import { htmlPreviewLimit, htmlPreviewScriptsAllowed } from "./html-preview";
 import { ct } from "@/modules/i18n/content-locale";
 import type { Identity } from "@/modules/shared/types";

@@ -1,4 +1,4 @@
-// Apple Pages documents (.pages, #799): the reader (modules/viewers/pages-reader.ts –
+// Apple Pages documents (.pages, #799): the reader (modules/files/pages-reader.ts –
 // paragraphs, headings from the paragraph styles, bulleted and numbered
 // lists with levels, pictures anchored in the text, the single file and
 // the zipped package with Index.zip, text boxes of a page layout document,
@@ -24,12 +24,12 @@ const { command, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { readableFile } = await import("../modules/files/file-access");
 const { readOffice, officePreviewResponse, officeImageResponse, shownImages } = await import("../modules/viewers/office-preview");
-const { PAGES_LIMITS, PagesError, fields, headingLevel, pagesPackage, pagesText, readPages, unsnappy } = await import("../modules/viewers/pages-reader");
+const { PAGES_LIMITS, PagesError, fields, headingLevel, pagesPackage, pagesText, readPages, unsnappy } = await import("../modules/files/pages-reader");
 const { importFromSource, parseImport, detectSource, zipEntries } = await import("../modules/import-export/importers");
 const { PAGES_LOCKED, PAGES_OLD } = await import("../modules/import-export/importers/pages");
 const { englishMessage } = await import("../modules/i18n/i18n-errors");
 const { extractPendingFileTexts } = await import("../modules/files/file-text");
-const files = await import("../modules/viewers/office-files");
+const files = await import("../modules/files/office-files");
 const { HttpError } = await import("../modules/platform/http-error");
 
 async function user(name: string): Promise<Identity> {

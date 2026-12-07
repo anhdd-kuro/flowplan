@@ -10,7 +10,7 @@
 import { open } from "node:fs/promises";
 import { HttpError } from "@/modules/platform/http-error";
 import { localUpload, uploadPath } from "@/modules/files/storage";
-import { HTML_PREVIEW_LIMIT, isHtmlName } from "./html-files";
+import { HTML_PREVIEW_LIMIT, isHtmlName } from "@/modules/files/html-files";
 import { ct } from "@/modules/i18n/content-locale";
 
 // The largest file the preview shows: FLOWPLAN_HTML_PREVIEW_MB (#398), default

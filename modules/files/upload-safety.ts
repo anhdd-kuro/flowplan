@@ -4,7 +4,7 @@
 import { closeSync, createReadStream, createWriteStream, fstatSync, openSync, readSync, renameSync, rmSync } from "node:fs";
 import { pipeline } from "node:stream/promises";
 import { HttpError } from "@/modules/platform/http-error";
-import { modelUploadMime } from "@/modules/viewers/model-formats";
+import { modelUploadMime } from "@/modules/files/model-formats";
 
 // Uploads must say how large they are; a body without Content-Length
 // (chunked) would be read into memory before any limit applies.

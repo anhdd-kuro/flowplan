@@ -1,5 +1,5 @@
 import { ensureLocal } from "./storage";
-import { isPagesName } from "@/modules/viewers/office-files";
+import { isPagesName } from "@/modules/files/office-files";
 import { readFileSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 import { all, run } from "@/modules/platform/db";
@@ -50,17 +50,17 @@ async function extract(file: { id: string; name: string; mime: string }) {
     };
   }
   // Apple Numbers (#790): the cells of every sheet, read like the
-  // spreadsheet preview (modules/viewers/sheet-numbers.ts, with its caps).
+  // spreadsheet preview (modules/files/sheet-numbers.ts, with its caps).
   if (/\.numbers$/i.test(file.name.trim())) {
     if (size > MAX_PDF_BYTES) return { text: "", status: "too-large" };
-    const { numbersText } = await import("@/modules/viewers/sheet-numbers");
+    const { numbersText } = await import("@/modules/files/sheet-numbers");
     return { text: await withTimeout(numbersText(readFileSync(path), MAX_PDF_TEXT)), status: "ok" };
   }
   // Apple Pages (#799): the body text, read like the Office preview
-  // (modules/viewers/pages-reader.ts, with its caps).
+  // (modules/files/pages-reader.ts, with its caps).
   if (isPagesName(file.name)) {
     if (size > MAX_PDF_BYTES) return { text: "", status: "too-large" };
-    const { pagesText } = await import("@/modules/viewers/pages-reader");
+    const { pagesText } = await import("@/modules/files/pages-reader");
     return { text: await withTimeout(pagesText(readFileSync(path), MAX_PDF_TEXT)), status: "ok" };
   }
   if (IMAGE_TYPES.includes(file.mime)) {

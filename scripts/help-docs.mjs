@@ -28,7 +28,7 @@ if (check && !existsSync(docs)) {
   console.log(`help-docs: skipped – no flowplan-docs checkout at ${docs} (set FLOWPLAN_DOCS_DIR).`);
   process.exit(0);
 }
-// Counts the docs fill in ({{facts.templates}}, modules/platform/facts.ts there).
+// Counts the docs fill in ({{facts.templates}}, modules/api/facts.ts there).
 let facts = {};
 try {
   facts = JSON.parse(readFileSync(join(docs, "..", "facts.json"), "utf8"));

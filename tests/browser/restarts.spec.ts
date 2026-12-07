@@ -6,7 +6,7 @@ import { join } from "node:path";
 
 // Administration → Überwachung → Neustarts (modules/settings/ui/admin/
 // monitoring-restarts.tsx): the restart history the server keeps in
-// restart_events (modules/platform/restarts/history.ts). The specs' server does not
+// restart_events (modules/admin/restarts/history.ts). The specs' server does not
 // restart, so the rows are put into its database here: a crash with its
 // error and log lines – one of them looks like HTML and must stay text –
 // and a clean restart. Checked: the list with reason badges and memory,
