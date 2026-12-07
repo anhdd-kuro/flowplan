@@ -121,7 +121,7 @@ const React = await import("react");
 const { act } = React;
 const { createRoot } = await import("react-dom/client");
 const { Toaster, showToast, showUndo, dismissToast, undoShownSince, toastSerial } = await import("../modules/ui/ui/toast");
-const { isMacPlatform } = await import("../modules/app-shell/keymap");
+const { isMacPlatform } = await import("../modules/ui/keymap");
 const mod = isMacPlatform() ? { metaKey: true } : { ctrlKey: true };
 const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
 const press = (target: EventTarget, init: { key: string; code: string; ctrlKey?: boolean; metaKey?: boolean }) =>

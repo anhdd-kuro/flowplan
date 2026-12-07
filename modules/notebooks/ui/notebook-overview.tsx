@@ -38,7 +38,7 @@ import type { Paper, PaperLayout } from "@/modules/notebooks/notebook-paper";
 import type { NotebookSheet } from "@/modules/notebooks/notebook";
 import { BookmarkRibbon, SheetPicture } from "./sheet-thumb";
 import { NotebookOutline } from "./notebook-outline";
-import { shortcutLetter } from "@/modules/app-shell/keymap";
+import { shortcutLetter } from "@/modules/ui/keymap";
 
 export type OverviewActions = {
   show: (sheetId: string, y?: number) => void;

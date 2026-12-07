@@ -21,7 +21,7 @@ import {
   resolveKeymap,
   shortcutLetter,
   type KeyLike,
-} from "../modules/app-shell/keymap";
+} from "../modules/ui/keymap";
 
 const key = (k: string, mods: Partial<KeyLike> = {}, code?: string): KeyLike => ({
   key: k,

@@ -10,7 +10,7 @@ import { safeCollisionPadding } from "@/modules/ui/ui/safe-area";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { STATUS_SYMBOL, TASK_STATUSES, continuedOn, shownStatusOf, statusName, uncontinuedAttrs, type TaskStatus } from "@/modules/document-model/task-status";
 import { setTaskStatus } from "@/modules/document-model/task-status-commands";
-import { formatCombo, isMacPlatform } from "@/modules/app-shell/keymap";
+import { formatCombo, isMacPlatform } from "@/modules/ui/keymap";
 
 export type TaskStatusTarget = { pos: number; anchor: DOMRect };
 

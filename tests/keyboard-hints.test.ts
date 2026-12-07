@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { appleOS, detectOS } from "../modules/shared/device-os";
 import { fromHardwareKeyboard, hintsVisible } from "../modules/ui/keyboard-hints";
-import { cleanOverrides, comboFromEvent, eventMatches, formatCombo, resolveKeymap, type KeyLike } from "../modules/app-shell/keymap";
+import { cleanOverrides, comboFromEvent, eventMatches, formatCombo, resolveKeymap, type KeyLike } from "../modules/ui/keymap";
 
 const UA = {
   mac: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36",

@@ -51,7 +51,7 @@ export const blockStyleShort = (style: BlockStyle | null) => (style === null || 
 
 // The list menu (#785): one button for the bulleted, numbered and task
 // lists, showing the kind of list at the caret. The keys of the editor's
-// lists (modules/app-shell/keymap.ts).
+// lists (modules/ui/keymap.ts).
 export const LIST_KINDS = ["bulletList", "orderedList", "taskList"] as const;
 export type ListKind = (typeof LIST_KINDS)[number];
 export const LIST_SHORTCUTS: Record<ListKind, string> = {

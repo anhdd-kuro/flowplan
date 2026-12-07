@@ -96,7 +96,7 @@ import { InkShapeItem, paintDraft } from "./ink-shape";
 import { ShapeEditor, formatAngle, formatLength } from "./shape-editor";
 import { InkRuler, rulerGuide, type InkGuide } from "./ink-ruler";
 import { getShapeSettings, useRuler, type ShapeToolSettings } from "./ink-stores";
-import { shortcutLetter } from "@/modules/app-shell/keymap";
+import { shortcutLetter } from "@/modules/ui/keymap";
 
 type XY = { x: number; y: number };
 // Pen styles and scratch-out (#815): loaded once an editor is there, so

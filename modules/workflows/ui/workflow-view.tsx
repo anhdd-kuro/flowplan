@@ -50,7 +50,7 @@ import { RunList, RunView, stepStatuses, useRun } from "./runs";
 import { AiBuilderDialog, StartScreen } from "./start";
 import { localizedMessage } from "@/modules/i18n/i18n-errors";
 import type { CanvasProps, NodeStatus } from "./canvas";
-import { shortcutLetter } from "@/modules/app-shell/keymap";
+import { shortcutLetter } from "@/modules/ui/keymap";
 import { useMedia } from "@/modules/ui/ui/use-media";
 import { PHONE_MEDIA } from "@/modules/ui/phone-media";
 

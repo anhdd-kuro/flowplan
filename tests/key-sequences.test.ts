@@ -24,7 +24,7 @@ import {
   sequenceForEvent,
   type KeyLike,
   type SequenceState,
-} from "../modules/app-shell/keymap";
+} from "../modules/ui/keymap";
 import { appKeyCommands } from "../modules/mobile/app-shortcuts";
 
 const key = (k: string, mods: Partial<KeyLike> = {}): KeyLike => ({

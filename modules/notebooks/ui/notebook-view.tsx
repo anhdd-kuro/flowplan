@@ -98,7 +98,7 @@ import { clipFileName, pdfFileId, registerClipTarget, trackClipTarget, type PdfC
 import type { NotebookAttachment } from "@/modules/notebooks/notebook";
 import { addOutlineHeading, NOTEBOOK_STRUCTURE_EVENT, type NotebookStructureEvent } from "./outline-api";
 import { TAPE_COLORS, type NotebookLink, type NotebookLinkTarget, type NotebookTape, type OutlineEntry, type TapeColor } from "@/modules/notebooks/notebook-organize-model";
-import { shortcutLetter } from "@/modules/app-shell/keymap";
+import { shortcutLetter } from "@/modules/ui/keymap";
 
 export type { NotebookPayload };
 type CommandAnswer = {

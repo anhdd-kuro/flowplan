@@ -51,7 +51,7 @@ import {
   type InkFavorite,
 } from "@/modules/notebooks/ink/favorites";
 import { forgetPen, onPencilAction, penOnlySetting, setPenOnly as storePenOnly } from "@/modules/notebooks/stylus";
-import { shortcutLetter } from "@/modules/app-shell/keymap";
+import { shortcutLetter } from "@/modules/ui/keymap";
 
 export type InkSelection = { page: string; ids: string[] };
 // The picture or sticker in its frame (modules/notebooks/ui/ink/ink-picture.tsx).

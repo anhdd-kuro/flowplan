@@ -20,7 +20,7 @@ import { createPortal } from "react-dom";
 import { ArrowCounterClockwise, Check, WarningCircle, X } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { useKeyboardHints } from "@/modules/ui/keyboard-hints";
-import { eventMatches } from "@/modules/app-shell/keymap";
+import { eventMatches } from "@/modules/ui/keymap";
 import { tr } from "@/modules/i18n/locale-tag";
 
 export type ToastTone = "info" | "error" | "undo";

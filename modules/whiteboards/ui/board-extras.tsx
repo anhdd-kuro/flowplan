@@ -57,7 +57,7 @@ import { continueList, insertLink, toggleList, toggleMark, type Edit } from "@/m
 import { boardEmbed, cleanCrop, type PlayerEmbed } from "@/modules/whiteboards/whiteboard-embeds";
 import { parsePageLocation } from "@/modules/document-model/page-location";
 import type { Draft } from "@/modules/whiteboards/whiteboard-template-gallery";
-import { shortcutLetter } from "@/modules/app-shell/keymap";
+import { shortcutLetter } from "@/modules/ui/keymap";
 import type { FrameFolding } from "./frame-collapse";
 
 type View = { x: number; y: number; zoom: number };

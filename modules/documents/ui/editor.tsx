@@ -311,7 +311,7 @@ import { resolveDropped, takeDropped, type Dropped } from "@/modules/files/dropp
 import { ensureReadable } from "@/modules/files/unreadable-file";
 import { addPlaceholder, announce, placeholderPosition, removePlaceholder, UploadPlaceholders } from "@/modules/documents/upload-placeholders";
 import { blockPaste, syncDomSelection, syncDomSelectionOnKey } from "@/modules/documents/block-paste";
-import { shortcutLetter } from "@/modules/app-shell/keymap";
+import { shortcutLetter } from "@/modules/ui/keymap";
 import { fileBlock } from "@/modules/files/file-blocks";
 import { useDatabaseEntries } from "@/modules/databases/ui/database-picker";
 import { useMedia } from "@/modules/ui/ui/use-media";

@@ -226,7 +226,7 @@ import { TableTools } from "./table-tools";
 import { exportWholeBoard } from "./board-export";
 import { trimFills } from "@/modules/whiteboards/whiteboard-tables";
 import { RACK_DRAG_TYPE, RackInspector, RackStyleControls, RackWorld, dropRackItem, rackItemClass, rackKey, setRackFocus } from "./rack-panels";
-import { shortcutLetter } from "@/modules/app-shell/keymap";
+import { shortcutLetter } from "@/modules/ui/keymap";
 import { placeStyleBar, type ScreenRect } from "@/modules/whiteboards/whiteboard-style-bar";
 import { BoardColors, DARK_CANVAS_CLASS } from "./board-colors";
 import { boardPalette } from "@/modules/whiteboards/whiteboard-display-colors";

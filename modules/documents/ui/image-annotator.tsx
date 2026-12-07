@@ -73,7 +73,7 @@ import {
   type Shape,
 } from "@/modules/documents/image-markup-edit";
 import { Modal } from "@/modules/ui/ui/ui";
-import { shortcutLetter } from "@/modules/app-shell/keymap";
+import { shortcutLetter } from "@/modules/ui/keymap";
 
 export { parseShapes, shapeHit, type Shape };
 type Tool = "select" | "pen" | "marker" | "arrow" | "rect" | "ellipse" | "text" | "eraser";

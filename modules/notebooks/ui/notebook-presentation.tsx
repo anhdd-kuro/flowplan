@@ -25,7 +25,7 @@ import type { Paper, PaperLayout } from "@/modules/notebooks/notebook-paper";
 import type { NotebookSheet } from "@/modules/notebooks/notebook";
 import type { NotebookLinkTarget } from "@/modules/notebooks/notebook-organize-model";
 import { pointerTrail, type TrailPoint } from "@/modules/notebooks/notebook-pointer";
-import { shortcutLetter } from "@/modules/app-shell/keymap";
+import { shortcutLetter } from "@/modules/ui/keymap";
 import { exitAnyFullscreen, fullscreenElement, requestFullscreen } from "@/modules/shared/fullscreen";
 
 type Tool = "laser" | "marker" | "hand";

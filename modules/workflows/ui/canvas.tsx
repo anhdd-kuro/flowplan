@@ -33,7 +33,7 @@ import { displayContext, issuesOf, nodeSummary, orderedNodes, portLabel, typeNam
 import { NodeCard, inlineNodes, type CardNode } from "./node-card";
 import { DRAG_TYPE } from "./palette";
 import { stepStatus } from "./node-panel";
-import { shortcutLetter } from "@/modules/app-shell/keymap";
+import { shortcutLetter } from "@/modules/ui/keymap";
 
 export type NodeStatus = { status: string; duration: string };
 export type CanvasProps = {

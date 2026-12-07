@@ -1,13 +1,13 @@
 // The records of the template "Flowplan-Tastenkürzel" (modules/templates/template-catalog.ts
 // key "shortcuts", docs/specs/flashcards.md §8.5), made from the keymap: the
-// changeable actions with their default combinations (modules/app-shell/keymap.ts) and the
+// changeable actions with their default combinations (modules/ui/keymap.ts) and the
 // fixed shortcuts of the editor, the flashcard session and presentations,
 // named as the overview names them (modules/app-shell/ui/keyboard-shortcuts.tsx), each
 // with its keys on the Mac and on Windows and Linux. The catalog is plain
 // data, so ./shortcut-cards.mjs writes these rows into
 // modules/templates/template-shortcut-cards.ts; tests/study-templates.test.ts fails when
 // the checked-in rows no longer match the keymap.
-import { DEFAULT_KEYMAP, SHORTCUT_ACTIONS, formatCombo } from "../modules/app-shell/keymap";
+import { DEFAULT_KEYMAP, SHORTCUT_ACTIONS, formatCombo } from "../modules/ui/keymap";
 import { actionLabel, fixedShortcutGroups } from "../modules/app-shell/ui/keyboard-shortcuts";
 
 type T = (de: string, en: string) => string;

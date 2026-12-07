@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { appKeyCommands, pressGuard } from "../modules/mobile/app-shortcuts";
-import { DEFAULT_KEYMAP, resolveKeymap } from "../modules/app-shell/keymap";
+import { DEFAULT_KEYMAP, resolveKeymap } from "../modules/ui/keymap";
 
 const title = (action: string) => `T:${action}`;
 

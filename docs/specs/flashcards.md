@@ -841,7 +841,7 @@ Ellipsen auf einem Bild zeichnen und speichert Formen in Bildpixeln
 | Esc | Sitzung beenden (mit Rückfrage nur, wenn ein Eintippfeld Text hat) |
 | ? | Tastenübersicht |
 
-Eingetragen in `modules/app-shell/keymap.ts`/`modules/ui/keyboard-hints.ts`; im Eintippfeld
+Eingetragen in `modules/ui/keymap.ts`/`modules/ui/keyboard-hints.ts`; im Eintippfeld
 greifen nur Enter und Esc. Persönliche Tastenbelegung über
 `modules/app-shell/user-shortcuts.ts` (sofern dort Bereiche vorgesehen sind).
 
@@ -1160,7 +1160,7 @@ landen sie automatisch als offizielle Pakete im Marketplace.
    Wortart (Auswahl), Lektion (Auswahl), „auch umgekehrt“ an, Eintippen mit
    „Akzente ignorieren“ aus. Ansichten „Lernen“, „Lernen: Lektion 1“ (Filter).
 3. **„Flowplan-Tastenkürzel“** (`knowledge`): erzeugt aus den Kurzbefehlen
-   (`modules/app-shell/keymap.ts`, `modules/app-shell/shortcut-search.ts`) beim Bau der Vorlage, je
+   (`modules/ui/keymap.ts`, `modules/app-shell/shortcut-search.ts`) beim Bau der Vorlage, je
    Betriebssystem (⌘ vs. Strg) als Spalte; Vorderseite „Was macht ⌘K?“ und
    umgekehrt. Achtung: der Katalog ist „client-safe: plain data only“ – die
    Zeilen werden per Skript generiert und als Daten eingecheckt, nicht zur
@@ -1790,7 +1790,7 @@ weil sie erst mit Zuordnung sichtbar wird.
   nacheinander, „Weiter mit …“ in der Zusammenfassung. `SCREENS`
   (`modules/app-shell/history-nav.ts`), `TOP_SCREENS` (`modules/mobile/app-back.ts`), Seitenleiste
   (Werkzeuge), Befehl der Suchpalette „Lernen: fällige Karten“, neue
-  Aktion `study` in `modules/app-shell/keymap.ts` (ohne Vorgabe-Kombination), die Tasten
+  Aktion `study` in `modules/ui/keymap.ts` (ohne Vorgabe-Kombination), die Tasten
   der Sitzung in der Tastenübersicht. Die Suchpalette listet keine
   einzelnen Stapel (die Stapelliste steht nicht im Bootstrap) – später.
 - MCP `study_decks` nutzt jetzt `studyDue` (vorher eine Warteschlange je
@@ -2408,7 +2408,7 @@ Navigationsgruppe „Lernkarten“ (Datenbanken hätte 9 Seiten gehabt).
 - „Flowplan-Tastenkürzel“ (`knowledge`): Spalten macOS / Windows und Linux,
   Vorderseite macOS, Rückseite die Aktion, umgekehrt an, Bereich als
   Hinweis. Die Einträge schreibt `pnpm run shortcut-cards`
-  (`scripts/shortcut-card-rows.ts`: Standard-Kürzel aus `modules/app-shell/keymap.ts`,
+  (`scripts/shortcut-card-rows.ts`: Standard-Kürzel aus `modules/ui/keymap.ts`,
   Editor, Lernkarten und Präsentation aus der Übersicht, Namen wie in
   `modules/app-shell/ui/keyboard-shortcuts.tsx`, keine Maus-Kombinationen) nach
   `modules/templates/template-shortcut-cards.ts`; ein Test meldet, wenn sie nicht mehr zur

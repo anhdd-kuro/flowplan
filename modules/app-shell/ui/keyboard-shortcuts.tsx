@@ -3,7 +3,7 @@
 // of inputs), ⌘/Ctrl + /, the command "Tastenkürzel", the "?" in the
 // sidebar tools and the link in Settings → Konto. The global shortcuts can
 // be changed here ("Ändern" records a new combination); they are stored per
-// person (command shortcuts.save) and applied by modules/app-shell/keymap.ts. Shortcuts of
+// person (command shortcuts.save) and applied by modules/ui/keymap.ts. Shortcuts of
 // the page tree, the editor, presentations and the split view are fixed and
 // listed for reference.
 import { useEffect, useRef, useState } from "react";
@@ -28,7 +28,7 @@ import {
   type KeymapOverrides,
   type ShortcutAction,
   type ShortcutChange,
-} from "@/modules/app-shell/keymap";
+} from "@/modules/ui/keymap";
 import { shortcutMatches } from "@/modules/app-shell/shortcut-search";
 import { desktopApp } from "@/modules/mobile/native-app";
 
@@ -175,7 +175,7 @@ export function fixedShortcutGroups(t: T, ai: boolean, mac: boolean): ShortcutGr
       ],
     },
     {
-      // A flashcard session (modules/study/ui/focus.tsx, modules/app-shell/keymap.ts STUDY_KEYS).
+      // A flashcard session (modules/study/ui/focus.tsx, modules/ui/keymap.ts STUDY_KEYS).
       title: t("Lernkarten", "Flashcards"),
       items: [
         { label: t("Antwort zeigen; aufgedeckt: Gut oder der Vorschlag", "Show the answer; revealed: Good or the suggestion"), keys: [t("Leertaste", "Space"), "↵"] },
@@ -280,7 +280,7 @@ export function KeyboardShortcuts({
   onClose: () => void;
   ai: boolean;
   // The own shortcuts; without onSave the list is read-only. onSave gets
-  // what changed (modules/app-shell/keymap.ts shortcutChange, #945).
+  // what changed (modules/ui/keymap.ts shortcutChange, #945).
   overrides?: KeymapOverrides;
   onSave?: (change: ShortcutChange) => Promise<void>;
 }) {

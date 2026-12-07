@@ -12,7 +12,7 @@ import { displayContext, issuesOf, nodeSummary, outline, portLabel, typeName, wo
 import { NodeIcon } from "./node-icon";
 import { stepStatus } from "./node-panel";
 import type { NodeStatus } from "./canvas";
-import { shortcutLetter } from "@/modules/app-shell/keymap";
+import { shortcutLetter } from "@/modules/ui/keymap";
 
 export function ListView({
   graph,

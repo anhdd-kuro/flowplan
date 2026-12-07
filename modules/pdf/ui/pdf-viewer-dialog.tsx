@@ -25,7 +25,7 @@ import { PdfOutlineList, PdfPageLinks, scrollToPlace, usePdfOutline } from "./pd
 import type { PdfPlace } from "@/modules/pdf/pdf-links";
 import { stepZoom } from "@/modules/shared/pinch-zoom";
 import { usePinchZoom } from "@/modules/notebooks/ui/use-pinch-zoom";
-import { shortcutLetter } from "@/modules/app-shell/keymap";
+import { shortcutLetter } from "@/modules/ui/keymap";
 
 // "Lernkarten erstellen" (#342): the AI flashcards dialog of the workspace
 // (modules/study/ui/ai-cards.tsx, opened by its event) with this PDF and

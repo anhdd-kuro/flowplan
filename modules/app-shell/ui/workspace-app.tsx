@@ -65,7 +65,7 @@ import { useDrawerSwipe } from "./drawer-swipe";
 import { useForwardSwipe } from "./forward-swipe";
 import { OVERLAY_MAX, OVERLAY_MIN, readOverlayWidth, writeOverlayWidth } from "@/modules/app-shell/edge-swipe";
 import { useKeyboardHints } from "@/modules/ui/keyboard-hints";
-import { activeKeymap, matchKey, shortcutLetter, SEQUENCE_TIMEOUT_MS, preferredCombo, setKeymapOverrides, shortcutHint, subscribeKeymap, type KeymapOverrides, type ShortcutAction } from "@/modules/app-shell/keymap";
+import { activeKeymap, matchKey, shortcutLetter, SEQUENCE_TIMEOUT_MS, preferredCombo, setKeymapOverrides, shortcutHint, subscribeKeymap, type KeymapOverrides, type ShortcutAction } from "@/modules/ui/keymap";
 import { openPageReview } from "@/modules/documents/ui/page-review";
 import { TagView } from "@/modules/documents/ui/tag-view";
 import { CollectionView } from "@/modules/search/ui/collection-view";
@@ -1155,7 +1155,7 @@ export default function WorkspaceApp({
     else url.searchParams.delete("split");
     window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
   }, [split]);
-  // The own keyboard shortcuts (modules/app-shell/keymap.ts) for every global handler.
+  // The own keyboard shortcuts (modules/ui/keymap.ts) for every global handler.
   useEffect(() => setKeymapOverrides(boot.shortcuts), [boot.shortcuts]);
   useSyncExternalStore(subscribeKeymap, activeKeymap, activeKeymap);
   // Sidebar multi-selection (Ctrl/⌘/Shift-click or selection mode on touch).
@@ -2535,7 +2535,7 @@ export default function WorkspaceApp({
       setRouteSettled(true);
     }
     window.addEventListener("hashchange", navigate);
-    // The global shortcuts, as the keymap says (modules/app-shell/keymap.ts; own
+    // The global shortcuts, as the keymap says (modules/ui/keymap.ts; own
     // combinations in the shortcut overlay). Combinations without Ctrl, ⌘ or
     // Alt ("?") do not count while typing.
     const key = (e: KeyboardEvent) => {

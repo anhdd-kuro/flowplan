@@ -1,10 +1,10 @@
-// A person's own keyboard shortcuts (modules/app-shell/keymap.ts): stored per user, only
+// A person's own keyboard shortcuts (modules/ui/keymap.ts): stored per user, only
 // the actions that differ from the defaults. Sent along with the bootstrap,
 // changed with the command `shortcuts.save`.
 import { z } from "zod";
 import { one, run, sql } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
-import { cleanOverrides, MAX_COMBOS, normalizeCombo, SHORTCUT_ACTIONS, type KeymapOverrides } from "./keymap";
+import { cleanOverrides, MAX_COMBOS, normalizeCombo, SHORTCUT_ACTIONS, type KeymapOverrides } from "@/modules/ui/keymap";
 import type { Identity } from "@/modules/shared/types";
 
 export async function userShortcuts(user: Pick<Identity, "id">): Promise<KeymapOverrides> {

@@ -58,7 +58,7 @@ import { useAiAvailability } from "@/modules/ai/ui/ai-context";
 import { BlockIdAttribute, blockLinkHref, linkableBlockAt, linkableBlocks, newBlockId, validBlockId } from "@/modules/document-model/block-ids";
 import { BlockIds, HeadingLinks } from "@/modules/document-model/block-ids-plugin";
 import { showToast } from "@/modules/ui/ui/toast";
-import { shortcutLetter } from "@/modules/app-shell/keymap";
+import { shortcutLetter } from "@/modules/ui/keymap";
 
 type LogEntry = { seq: number; version: number; data: string };
 type Log = { keyVersion: number; snapshot: { upto: number; version: number; data: string } | null; updates: LogEntry[]; more: boolean; pending: number };

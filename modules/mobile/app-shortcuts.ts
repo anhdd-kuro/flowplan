@@ -1,4 +1,4 @@
-// The global shortcuts (modules/app-shell/keymap.ts) for the apps' hardware keyboard
+// The global shortcuts (modules/ui/keymap.ts) for the apps' hardware keyboard
 // support (flowplan-app on the iPad and iPhone): the page lists them with
 // `FlowplanApp.shortcuts`, the app makes key commands of them – holding ⌘
 // shows them in the system's overlay – and runs a pressed one with
@@ -7,7 +7,7 @@
 //
 // Depending on the system the key reaches the page as well; an action that
 // both the key event and the app report runs once (`firstRun`).
-import { activeKeymap, editsText, isMacPlatform, parseCombo, subscribeKeymap, SHORTCUT_ACTIONS, type Keymap, type ShortcutAction } from "@/modules/app-shell/keymap";
+import { activeKeymap, editsText, isMacPlatform, parseCombo, subscribeKeymap, SHORTCUT_ACTIONS, type Keymap, type ShortcutAction } from "@/modules/ui/keymap";
 import { nativeApp } from "./native-app";
 import { noteHardwareKeyboard } from "@/modules/ui/keyboard-hints";
 

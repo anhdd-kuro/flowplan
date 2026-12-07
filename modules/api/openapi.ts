@@ -49,7 +49,7 @@ import { repeatSchema } from "@/modules/calendar/recurrence";
 import { settingsSchema } from "@/modules/databases/database-settings-schema";
 import { studyPrefsInput, studySettingsSchema } from "@/modules/study/study-schema";
 import { chatFormats, hookConfigSchema, noticeEvents, templatesSchema } from "@/modules/notifications/notification-templates";
-import { MAX_COMBOS, SHORTCUT_ACTIONS } from "@/modules/app-shell/keymap";
+import { MAX_COMBOS, SHORTCUT_ACTIONS } from "@/modules/ui/keymap";
 import { toRecordsInput } from "@/modules/whiteboards/whiteboard-ai";
 import { tasksToDatabaseInput } from "@/modules/tasks/tasks-to-database-schema";
 import { workflowEdgeSchema, workflowNodeSchema, workflowSettingsSchema } from "@/modules/workflows/graph";

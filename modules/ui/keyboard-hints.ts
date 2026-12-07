@@ -12,7 +12,7 @@
 // gives text hints for titles and sentences, written for this device's
 // system (⌘ ⌥ ⇧ ⌃ on Apple devices, Ctrl/Alt/Shift elsewhere).
 import { useSyncExternalStore } from "react";
-import { formatCombo, isMacPlatform, shortcutHint, type ShortcutAction } from "@/modules/app-shell/keymap";
+import { formatCombo, isMacPlatform, shortcutHint, type ShortcutAction } from "@/modules/ui/keymap";
 
 export type HintEnvironment = {
   // (hover: none) and (pointer: coarse): the main input is a finger.
@@ -128,7 +128,7 @@ export function useKeyboardHints() {
     const text = keys(combo);
     return text ? ` (${text})` : "";
   };
-  // The person's own combination of a global action (modules/app-shell/keymap.ts).
+  // The person's own combination of a global action (modules/ui/keymap.ts).
   const action = (name: ShortcutAction) => (hints.visible ? shortcutHint(name, hints.mac) : "");
   return { ...hints, keys, suffix, action };
 }

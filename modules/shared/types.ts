@@ -502,7 +502,7 @@ export type Bootstrap = {
   incidentThreshold?: import("@/modules/notifications/notification-kinds").IncidentThreshold;
   weeklyDigest?: import("@/modules/notifications/weekly-digest").WeeklyDigestPrefs;
   // Own keyboard shortcuts, only those that differ from the defaults.
-  shortcuts?: import("@/modules/app-shell/keymap").KeymapOverrides;
+  shortcuts?: import("@/modules/ui/keymap").KeymapOverrides;
   // Folded and unfolded in the sidebar (#97, modules/app-shell/sidebar-folds.ts); null: nothing yet.
   sidebar?: { keys: string[]; updatedAt: number } | null;
   // The start page: layout, where it comes from, what "Reset" leads to.

@@ -1338,7 +1338,7 @@
   "lib/kept-answers.ts": "platform",
   "lib/keyboard-caret.ts": "documents",
   "lib/keyboard-hints.ts": "ui",
-  "lib/keymap.ts": "app-shell",
+  "lib/keymap.ts": "ui",
   "lib/last-workspace.ts": "workspaces",
   "lib/latex-convert.ts": "math",
   "lib/layout-cookie.ts": "app-shell",

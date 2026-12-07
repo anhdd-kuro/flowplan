@@ -9,7 +9,7 @@ import { CaretDown, CaretUp, MagnifyingGlass, Tag, X } from "@phosphor-icons/rea
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Select } from "@/modules/ui/ui/select";
 import type { BoardMatch } from "@/modules/whiteboards/whiteboard-search";
-import { shortcutLetter } from "@/modules/app-shell/keymap";
+import { shortcutLetter } from "@/modules/ui/keymap";
 
 export function BoardSearch({
   query,

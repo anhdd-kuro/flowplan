@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { follow, LIST_SIZE, stepOf, stepsAround, trailEntries, type EntryLike } from "../modules/app-shell/history-nav";
-import { actionForEvent, DEFAULT_KEYMAP, preferredCombo, conflictsOf, type KeyLike } from "../modules/app-shell/keymap";
+import { actionForEvent, DEFAULT_KEYMAP, preferredCombo, conflictsOf, type KeyLike } from "../modules/ui/keymap";
 import { appKeyCommands } from "../modules/mobile/app-shortcuts";
 
 const A = "11111111-1111-4111-8111-111111111111",

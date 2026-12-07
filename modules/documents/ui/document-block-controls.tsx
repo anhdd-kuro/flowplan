@@ -114,7 +114,7 @@ import { layerHost } from "@/modules/ui/ui/layer-host";
 import { CAPTION_KINDS, captionText } from "@/modules/document-model/block-captions";
 import { editCaption } from "./block-captions-view";
 import { useBlockHandlesAlways } from "@/modules/documents/block-handle-prefs";
-import { shortcutLetter } from "@/modules/app-shell/keymap";
+import { shortcutLetter } from "@/modules/ui/keymap";
 import { serverMessage } from "@/modules/i18n/server-message";
 import { LINKED_SEARCH_EVENT, linkedBlockOptions } from "@/modules/databases/linked-block-options";
 type Positioned = DocumentBlock & {

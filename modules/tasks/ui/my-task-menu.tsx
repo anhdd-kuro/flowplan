@@ -23,7 +23,7 @@ import { touchHold } from "@/modules/ui/ui/pointer-drag";
 import { choiceChipClass } from "@/modules/databases/option-colors";
 import { isMenuKey, type StatusOption } from "@/modules/tasks/my-task-menu";
 import { nextStatus, type TaskStatus } from "@/modules/document-model/task-status";
-import { eventMatches, isMacPlatform } from "@/modules/app-shell/keymap";
+import { eventMatches, isMacPlatform } from "@/modules/ui/keymap";
 
 export type TaskMenuStatus =
   | { kind: "task"; current: TaskStatus; onChoose: (status: TaskStatus) => void }

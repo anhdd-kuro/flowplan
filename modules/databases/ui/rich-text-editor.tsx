@@ -36,7 +36,7 @@ import type { Node as PMNode } from "@tiptap/pm/model";
 import { NOTIFY_TEXT, parseNotify, runsTemplate, templateRuns } from "@/modules/notifications/notify-text";
 import { escapeInline, MAX_INLINE_MATH } from "@/modules/shared/inline-markdown";
 import { renderMathInto } from "@/modules/math/math-render-lazy";
-import { formatCombo, isMacPlatform, shortcutLetter } from "@/modules/app-shell/keymap";
+import { formatCombo, isMacPlatform, shortcutLetter } from "@/modules/ui/keymap";
 import { htmlRuns, mergeRuns, parseInline, safeHref, serializeInline, type HtmlNode, type InlineOptions, type InlineRun } from "@/modules/shared/inline-markdown";
 import { isTextColorId, textColorList, type TextColorId } from "@/modules/shared/text-colors";
 import { useT } from "@/modules/i18n/ui/i18n";

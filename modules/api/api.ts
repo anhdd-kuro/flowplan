@@ -608,7 +608,7 @@ export async function bootstrap(user: Identity, wid?: string) {
     notificationPrefs: await notificationPrefs(user),
     ...(user.isAdmin ? { incidentThreshold: await incidentThreshold(user.id) } : {}),
     weeklyDigest: await weeklyDigestPrefs(user),
-    // Own keyboard shortcuts (modules/app-shell/keymap.ts), only those that differ.
+    // Own keyboard shortcuts (modules/ui/keymap.ts), only those that differ.
     shortcuts: await userShortcuts(user),
     // What this person folded and unfolded in the sidebar (#97,
     // modules/app-shell/sidebar-state.ts); null: nothing yet.

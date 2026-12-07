@@ -1510,7 +1510,7 @@ mobilen Ansichten sind also responsive Web-Ansichten.
   Knoten an (Palette als Befehlsliste), `C` „Verbinden mit …“ (Listbox der
   möglichen Ziele und Ausgänge), Strg/Cmd+Z/Y, Strg/Cmd+D duplizieren,
   `L` Listenansicht, `F` Ansicht einpassen. Eintrag in
-  `modules/ui/keyboard-hints.ts`/`modules/app-shell/keymap.ts`.
+  `modules/ui/keyboard-hints.ts`/`modules/ui/keymap.ts`.
 - Die Listenansicht ist die gleichwertige Alternative zur Fläche (alles,
   was die Fläche kann, außer Positionen).
 - Kontrast und Fokusring nach Tokens; `prefers-reduced-motion` schaltet
