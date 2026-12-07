@@ -1,6 +1,6 @@
 /* ---------- Drawing viewer for DXF and DWG (#384, modules/viewers/ui/viewer2d) ----------
    Loaded with the viewer; shares the frame, bar, tools and footer of the
-   3D viewer (app/viewer3d.css). The canvas gets its size from here and
+   3D viewer (modules/viewers/ui/viewer3d.css). The canvas gets its size from here and
    paints its own paper (white or dark); the stage behind it matches. */
 .viewer2d-stage,
 .viewer2d-stage[data-paper="light"] {

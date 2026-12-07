@@ -271,6 +271,7 @@ function buildDirMap(allFiles, moving) {
 }
 
 // Path mentions: plain (lib/x.ts, ./lib/x, @/lib/x, /lib/x), escaped (lib\/x\.ts), segments ("lib", "x.ts").
+// Under app/ only the files in the map match (the CSS that modules.json names).
 function buildPathTable(moving, world) {
   const files = new Map(moving); // with extension
   const stems = new Map(); // extensionless (lib/x for lib/x.ts), never a folder's name
@@ -294,11 +295,11 @@ function longest(run, table, boundaryOk) {
   return null;
 }
 const RIGHT_OK = (run, i) => i === run.length ? true : run[i] === "/" || (run[i] === "." && !/[\w]/.test(run[i + 1] ?? ""));
-const PLAIN = /(?<![\w@.\-\/\\:])(@\/|\/|(?:\.{1,2}\/)*)((?:lib|components)\/[\w\-.\/]*)/g;
-const GLOB = /(?<![\w@.\-\/\\:])(@\/|\/|(?:\.{1,2}\/)*)((?:lib|components)\/(?:[\w\-.]+\/)*)([\w\-.]*)\*/g;
-const WRAPPED = /(?<![\w@.\-\/\\:])(@\/|\/|(?:\.{1,2}\/)*)((?:lib|components)\/(?:[\w\-.\/]*[\-\/])?)(\n[ \t]*(?:\/\/+|\*|#)?[ \t]*)([\w\-.\/]+)/g;
-const ESCAPED = /(?<![\w@\-])((?:lib|components)\\\/(?:[\w\-]|\\\.|\\\/)*)/g;
-const SEGMENTS = /(["'])(lib|components)\1((?:\s*,\s*(["'])[\w.\-]+\4)+)/g;
+const PLAIN = /(?<![\w@.\-\/\\:])(@\/|\/|(?:\.{1,2}\/)*)((?:lib|components|app)\/[\w\-.\/]*)/g;
+const GLOB = /(?<![\w@.\-\/\\:])(@\/|\/|(?:\.{1,2}\/)*)((?:lib|components|app)\/(?:[\w\-.]+\/)*)([\w\-.]*)\*/g;
+const WRAPPED = /(?<![\w@.\-\/\\:])(@\/|\/|(?:\.{1,2}\/)*)((?:lib|components|app)\/(?:[\w\-.\/]*[\-\/])?)(\n[ \t]*(?:\/\/+|\*|#)?[ \t]*)([\w\-.\/]+)/g;
+const ESCAPED = /(?<![\w@\-])((?:lib|components|app)\\\/(?:[\w\-]|\\\.|\\\/)*)/g;
+const SEGMENTS = /(["'])(lib|components|app)\1((?:\s*,\s*(["'])[\w.\-]+\4)+)/g;
 
 function pathPass(file, text, table, stats) {
   const { files, stems } = table;

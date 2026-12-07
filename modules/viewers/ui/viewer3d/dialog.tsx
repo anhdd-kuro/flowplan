@@ -81,7 +81,7 @@ export default function ModelViewerDialog({ src, title, format, onClose }: { src
 
   // After each picture: the view cube turns with the camera, the labels of
   // the dimension lines go to their lines. Custom properties set from
-  // script – the CSP allows no style attributes (app/viewer3d.css).
+  // script – the CSP allows no style attributes (modules/viewers/ui/viewer3d.css).
   const placeOverlay = () => {
     const scene = sceneRef.current;
     if (!scene) return;
@@ -174,7 +174,7 @@ export default function ModelViewerDialog({ src, title, format, onClose }: { src
     if (!current) return;
     const next = !dimensions;
     if (next) {
-      // Lines in the theme's accent, as the labels (app/viewer3d.css).
+      // Lines in the theme's accent, as the labels (modules/viewers/ui/viewer3d.css).
       const color = getComputedStyle(current.canvas).getPropertyValue("--blue").trim();
       current.setDimensions(true, color || undefined);
       setDimensions(current.dimensionLabels().map(({ axis, value }) => ({ axis, value })));

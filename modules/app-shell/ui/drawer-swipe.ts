@@ -214,7 +214,7 @@ export function useDrawerSwipe(
         sidebar.style.transform = next ? "translateX(0)" : "translateX(-100%)";
       }
       if (scrim) {
-        // The fade is the stylesheet's (app/drawer-swipe.css), so it
+        // The fade is the stylesheet's (modules/app-shell/ui/drawer-swipe.css), so it
         // follows "reduce motion" (#701).
         scrim.style.removeProperty("transition");
         scrim.classList.add("drawer-settling");

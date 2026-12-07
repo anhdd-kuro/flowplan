@@ -27,7 +27,7 @@ import "@/modules/viewers/ui/sheet-viewer.css";
 
 type State = { status: "loading" } | { status: "ready"; data: SheetPreview } | { status: "large" | "missing" | "unreadable" | "failed" };
 
-// Must match .sheet-grid's row height in app/sheet-viewer.css.
+// Must match .sheet-grid's row height in modules/viewers/ui/sheet-viewer.css.
 const ROW = 28;
 // Rows rendered above and below those in view.
 const MARGIN = 30;
