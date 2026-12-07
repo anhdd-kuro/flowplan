@@ -31,8 +31,8 @@ import { guestTagOptions } from "./tag-fields";
 // subscriptions without a person) only ever see properties without a read
 // rule; share links with edit rights change only properties without a write
 // rule narrower than "editors".
-import type { AccessRule, FieldAccess } from "./field-access-rules";
-export type { AccessRule, FieldAccess } from "./field-access-rules";
+import type { AccessRule, FieldAccess } from "@/modules/shared/field-access-rules";
+export type { AccessRule, FieldAccess } from "@/modules/shared/field-access-rules";
 export type FieldViewer = {
   role: Role | null;
   groups: ReadonlySet<string>;

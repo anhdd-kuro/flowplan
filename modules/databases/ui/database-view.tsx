@@ -201,7 +201,7 @@ import { FieldDefaultEditor } from "./field-default-editor";
 import { FieldRequiredEditor, RequiredMark, RequiredMissing } from "./field-required";
 import { isMissing, isRequired } from "@/modules/databases/field-required";
 import { renameDefault } from "@/modules/databases/field-defaults";
-import { describeRule } from "@/modules/databases/field-access-rules";
+import { describeRule } from "@/modules/shared/field-access-rules";
 export { CellInput } from "./cell-input";
 import { AI_OUTPUT_TYPES, AiCellControl, AiFieldEditor, AiFillAll, AiFillDialog, unknownReferences, useAiDatabaseStatus } from "@/modules/ai/ui/ai-database";
 import { aiPageReadable, aiUsable, type AiStatus } from "@/modules/ai/client";

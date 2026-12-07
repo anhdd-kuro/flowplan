@@ -10,7 +10,7 @@ import type { Editor } from "@tiptap/core";
 import { safeCollisionPadding } from "@/modules/ui/ui/safe-area";
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";
 import { BUILTINS, type Builtin } from "@/modules/templates/record-placeholders";
-import { readRestricted } from "@/modules/databases/field-access-rules";
+import { readRestricted } from "@/modules/shared/field-access-rules";
 import type { Field } from "@/modules/shared/types";
 
 // The editor of a document inside `root` (Tiptap keeps it on its element).

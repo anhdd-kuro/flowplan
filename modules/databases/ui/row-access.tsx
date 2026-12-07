@@ -6,7 +6,7 @@ import {
   rowAccessLabels,
   rowAccessModes,
   type RowAccessMode,
-} from "@/modules/databases/row-access-modes";
+} from "@/modules/shared/row-access-modes";
 import type { Row, User } from "@/modules/shared/types";
 
 type Grant = { userId?: string; groupId?: string; role: "viewer" | "editor" };

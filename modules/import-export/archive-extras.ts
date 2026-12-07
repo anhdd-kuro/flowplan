@@ -10,7 +10,7 @@ import { z } from "zod";
 import { all, id, one, run } from "@/modules/platform/db";
 import { settingsSchema, type DatabaseSettings } from "@/modules/databases/database-settings-schema";
 import { studyFieldIds } from "@/modules/study/study-content";
-import { rowAccessModes } from "@/modules/databases/row-access-modes";
+import { rowAccessModes } from "@/modules/shared/row-access-modes";
 import { journalOptionsSchema, trackerSchema } from "@/modules/journal/journal-extras";
 import { parseLayout, layoutBytes, MAX_LAYOUT_BYTES } from "@/modules/home/home-layout-schema";
 import { parseInk, serializeInk, inkText, INK_LIMITS } from "@/modules/notebooks/ink/model";

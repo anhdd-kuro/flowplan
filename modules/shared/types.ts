@@ -262,7 +262,7 @@ export type Row = {
   recurrence?: string;
   // Repeating record: rule for the successor once it is done (JSON, modules/calendar/recurrence.ts).
   repeat?: string;
-  access?: import("@/modules/databases/row-access-modes").RowAccessMode;
+  access?: import("./row-access-modes").RowAccessMode;
   // The viewer's role on this record (from the record permissions).
   role?: Role;
   grants?: { user_id: string; group_id: string; role: "viewer" | "editor" }[];

@@ -3,7 +3,7 @@ import { all, one, run, audit } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
 import { memoized } from "@/modules/platform/read-memo";
-import { rowAccessModes, type RowAccessMode } from "./row-access-modes";
+import { rowAccessModes, type RowAccessMode } from "@/modules/shared/row-access-modes";
 import { hiddenFieldsFor, stripCells } from "./field-access";
 import type { Identity, Page, Role } from "@/modules/shared/types";
 

@@ -10,7 +10,7 @@
 // renamed later no longer matches and its placeholder stays as written.
 // Pure and client-safe.
 import { BUILTINS, FIELD_PREFIX, placeholderTarget, type Builtin } from "@/modules/templates/record-placeholders";
-import { readRestricted } from "@/modules/databases/field-access-rules";
+import { readRestricted } from "@/modules/shared/field-access-rules";
 import type { Field, FieldType } from "@/modules/shared/types";
 
 export type RulePlaceholder =

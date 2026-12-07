@@ -2,8 +2,8 @@
 import { Lock } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Select } from "@/modules/ui/ui/select";
-import type { AccessRule, FieldAccess } from "@/modules/databases/field-access-rules";
-import { describeRule, restrictedAccess } from "@/modules/databases/field-access-rules";
+import type { AccessRule, FieldAccess } from "@/modules/shared/field-access-rules";
+import { describeRule, restrictedAccess } from "@/modules/shared/field-access-rules";
 import type { Field } from "@/modules/shared/types";
 
 type Group = { id: string; name: string };
