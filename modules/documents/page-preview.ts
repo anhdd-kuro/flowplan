@@ -1,4 +1,4 @@
-import { journalLocked } from "@/modules/journal/journal-extras";
+import { journalLocked } from "@/modules/page-locks/page-locks";
 import { one } from "@/modules/platform/db";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { hiddenRowIds } from "@/modules/databases/row-access";

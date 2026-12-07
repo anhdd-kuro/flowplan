@@ -19,7 +19,7 @@ import { z } from "zod";
 import { HttpError } from "@/modules/auth/auth";
 import { ct } from "@/modules/i18n/content-locale";
 import { one } from "@/modules/platform/db";
-import { requireUnlocked } from "@/modules/journal/journal-extras";
+import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { requireRow } from "@/modules/databases/row-documents";
 import type { Identity, Page } from "@/modules/shared/types";

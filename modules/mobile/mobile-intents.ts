@@ -17,7 +17,7 @@
 import { z } from "zod";
 import { all, sql } from "@/modules/platform/db";
 import { ct } from "@/modules/i18n/content-locale";
-import { lockedPageIds } from "@/modules/journal/journal-extras";
+import { lockedPageIds } from "@/modules/page-locks/page-locks";
 import { pageLocationHash } from "@/modules/documents/page-location";
 import { pageRole } from "@/modules/workspaces/permissions";
 import { MARK_END, MARK_START, searchWorkspace } from "@/modules/search/search-index";

@@ -186,7 +186,7 @@ const LINK_COOKIE = "flowplan_link";
 // "Stay signed in on this device" from the sign-in form.
 const wantsRemember = (input: unknown) => !!input && typeof input === "object" && (input as { remember?: unknown }).remember === true;
 import { addressKey, clientAddress } from "@/modules/platform/client-address";
-import { unlockSpaceWithPasskey } from "@/modules/documents/protected-pages";
+import { unlockSpaceWithPasskey } from "@/modules/page-locks/protected-pages";
 import { groupsClaimMissing, groupsClaimName, recordSsoGroups } from "@/modules/auth/sso-group-report";
 import { demoSignInAllowed } from "@/modules/platform/e2e-build";
 import { SIGNED_OUT_HEADERS } from "@/modules/auth/sign-out";
@@ -696,7 +696,7 @@ async function handlePOST(
         await rememberChallenge(token);
         return NextResponse.json(options);
       }
-      // Protected pages (#950, modules/documents/protected-pages.ts): unlocking a space
+      // Protected pages (#950, modules/page-locks/protected-pages.ts): unlocking a space
       // with a passkey of the person, the device verifying them (Face ID,
       // Touch ID, Windows Hello …). A failed passkey counts against the
       // same limits as confirming a step.

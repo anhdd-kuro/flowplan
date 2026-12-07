@@ -7,7 +7,7 @@ import * as Y from "yjs";
 import { HttpError } from "@/modules/auth/auth";
 import { id, one, run } from "@/modules/platform/db";
 import { requirePage, isGuest } from "@/modules/workspaces/permissions";
-import { requireUnlocked } from "@/modules/journal/journal-extras";
+import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { commentMentions, type CommentNode } from "@/modules/comments/comment-content";
 import { attachmentNote, mentionReader, trashDroppedAttachments } from "@/modules/comments/comment-extras";
 import { mayHearComment } from "@/modules/comments/comment-recipients";

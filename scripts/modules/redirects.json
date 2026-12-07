@@ -1,0 +1,27 @@
+{
+  "$comment": "Exports that a fork commit moved out of a file into another one; modules.json can only move whole files. Read by redirect-imports.mjs, which sync-upstream.mjs runs on the moved merge base and upstream tip so their import lines match HEAD. One entry per split; names are the exported names that left `from`.",
+  "redirects": [
+    {
+      "from": "modules/journal/journal-extras.ts",
+      "to": "modules/page-locks/page-locks.ts",
+      "names": [
+        "settingsRow",
+        "JOURNAL_TREE",
+        "inPinJournal",
+        "pinJournalPageIds",
+        "PIN_JOURNAL_NOT_SHARED",
+        "PageLock",
+        "pageLock",
+        "journalUnlock",
+        "lockingJournal",
+        "journalLocked",
+        "requireUnlocked",
+        "shieldsCover",
+        "SHIELDED_FILE",
+        "LOCKED_NOTICE",
+        "lockedNotification",
+        "lockedPageIds"
+      ]
+    }
+  ]
+}

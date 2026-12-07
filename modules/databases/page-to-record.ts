@@ -28,7 +28,7 @@ import type { Node as PMNode } from "@tiptap/pm/model";
 import { all, id, inSavepoint, one, run, nowText, sql } from "@/modules/platform/db";
 import { HttpError } from "@/modules/auth/auth";
 import { requirePage } from "@/modules/workspaces/permissions";
-import { requireUnlocked } from "@/modules/journal/journal-extras";
+import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { rewriteDocument } from "@/modules/documents/document-rewrite";
 import { htmlState } from "@/modules/documents/document-server";
 import { selectedRowTemplate } from "./row-documents";

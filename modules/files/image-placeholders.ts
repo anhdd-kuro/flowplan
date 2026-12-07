@@ -15,7 +15,7 @@ import { all, one, run } from "@/modules/platform/db";
 import { avatarFor } from "@/modules/auth/avatars";
 import { decodeImageInSlices } from "./image-decode";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
-import { requireUnlocked } from "@/modules/journal/journal-extras";
+import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { hiddenFileIds } from "@/modules/databases/row-files";
 import { readableThroughLink } from "./file-links";

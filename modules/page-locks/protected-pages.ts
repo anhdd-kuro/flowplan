@@ -250,7 +250,7 @@ export async function lockSpaceNow(user: Identity, spaceId: string | null) {
   if (!user.unlockKey) return;
   if (spaceId) await run("DELETE FROM space_unlocks WHERE session_key=? AND space_id=?", user.unlockKey, spaceId);
   else await run("DELETE FROM space_unlocks WHERE session_key=?", user.unlockKey);
-  // Its live streams of the space's pages close at once (modules/documents/unlock-streams.ts).
+  // Its live streams of the space's pages close at once (modules/page-locks/unlock-streams.ts).
   closeUnlockedStreams(user.unlockKey, spaceId);
 }
 
@@ -540,7 +540,7 @@ export async function requireOpenProtected(user: Identity, pageId: string) {
 }
 // What a live stream of the page (its document, a record's, the board's
 // cursors) depends on: the session's unlock of the protecting space – the
-// stream closes when it ends (modules/documents/unlock-streams.ts). null: the page is
+// stream closes when it ends (modules/page-locks/unlock-streams.ts). null: the page is
 // not protected.
 export async function streamProtection(user: Identity, pageId: string) {
   if (!(await anyProtected())) return null;

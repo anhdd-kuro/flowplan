@@ -27,7 +27,7 @@ import { HttpError } from "@/modules/auth/auth";
 import { all, audit, one } from "@/modules/platform/db";
 import { command } from "@/modules/platform/api";
 import { requireMember, requirePage } from "@/modules/workspaces/permissions";
-import { requireUnlocked } from "@/modules/journal/journal-extras";
+import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { databaseSettings } from "@/modules/databases/database-settings";
 import { hiddenFieldsFor } from "@/modules/databases/field-access";
 import { rowRoleResolver } from "@/modules/databases/row-access";

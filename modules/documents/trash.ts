@@ -4,7 +4,7 @@ import { all, audit, one, run, transaction, daysAgoText } from "@/modules/platfo
 import { HttpError } from "@/modules/auth/auth";
 import { instanceSettings } from "@/modules/admin/instance-settings";
 import { pageRole, requireMember, requirePage } from "@/modules/workspaces/permissions";
-import { journalLocked, requireUnlocked } from "@/modules/journal/journal-extras";
+import { journalLocked, requireUnlocked } from "@/modules/page-locks/page-locks";
 import { listRowTrash, purgeTrashedRow, ROW_TRASH_DAYS } from "@/modules/databases/row-trash";
 import { expireTrashedFiles, listFileTrash, purgeFiles } from "@/modules/files/file-trash";
 import { canManageSpace, purgePages, purgeSpace } from "@/modules/workspaces/workspace-lifecycle";

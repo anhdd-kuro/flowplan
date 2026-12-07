@@ -6,7 +6,7 @@ import { all, one, run } from "@/modules/platform/db";
 import { HttpError } from "@/modules/auth/auth";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { hiddenRowIds } from "./row-access";
-import { journalLocked } from "@/modules/journal/journal-extras";
+import { journalLocked } from "@/modules/page-locks/page-locks";
 import { cellText } from "./cell-text";
 import { ticketId } from "./ticket-ids";
 import type { Field, Identity, Page } from "@/modules/shared/types";

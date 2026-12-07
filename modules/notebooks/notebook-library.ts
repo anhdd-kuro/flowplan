@@ -25,7 +25,7 @@ import { z } from "zod";
 import { all, id, one, run } from "@/modules/platform/db";
 import { HttpError } from "@/modules/auth/auth";
 import { isGuest, requireMember, requirePage } from "@/modules/workspaces/permissions";
-import { requireUnlocked } from "@/modules/journal/journal-extras";
+import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { hiddenFileIds } from "@/modules/databases/row-files";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import { ensureLocal } from "@/modules/files/storage";

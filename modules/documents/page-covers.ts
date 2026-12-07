@@ -15,8 +15,8 @@ import {
 async function withoutShielded<T extends { id: string; page_id: string }>(pageId: string, files: T[]) {
   const others = new Set(files.filter((f) => f.page_id !== pageId).map((f) => f.page_id));
   if (!others.size) return files;
-  // Loaded when needed: modules/journal/journal-extras.ts reaches much of lib/.
-  const { shieldsCover } = await import("@/modules/journal/journal-extras");
+  // Loaded when needed: modules/page-locks/page-locks.ts reaches auth and with it much of modules/.
+  const { shieldsCover } = await import("@/modules/page-locks/page-locks");
   const shut = new Set<string>();
   for (const owner of others) if (!(await shieldsCover(owner, pageId))) shut.add(owner);
   return shut.size ? files.filter((f) => !shut.has(f.page_id)) : files;

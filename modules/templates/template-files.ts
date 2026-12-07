@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync, writeFileSync, unlinkSync } from "node:fs";
 import { resolve } from "node:path";
 import { all, one, run, id, onTransactionRollback } from "@/modules/platform/db";
 import { requirePage } from "@/modules/workspaces/permissions";
-import { requireUnlocked } from "@/modules/journal/journal-extras";
+import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { hiddenFileIds } from "@/modules/databases/row-files";
 import { cleanHtml } from "@/modules/documents/document-server";
 import { HttpError } from "@/modules/auth/auth";

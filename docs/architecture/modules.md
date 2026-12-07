@@ -5,7 +5,7 @@ violations are listed in a baseline, new ones fail `pnpm test`.
 
 ## 1. Layout
 
-All sources live in `modules/<module>/`, one folder per module (45 today):
+All sources live in `modules/<module>/`, one folder per module (46 today):
 
 ```
 modules/<module>/          what was lib/  (server and shared code)
@@ -31,6 +31,7 @@ layer. `app/` (with `proxy.ts` and `instrumentation.ts`) sits on top.
 | platform | `platform` | database, HTTP plumbing, workers, cluster; knows no feature |
 | ui | `ui` | design-system components; may translate and call platform helpers |
 | cross-cutting | `auth`, `workspaces`, `admin`, `feature-modules`, `appearance`, `notifications`, `files` | services every feature uses; they must not know the features |
+| page-access | `page-locks` | whether a page is behind a journal PIN or a protection password the person has not opened; needs `auth` and `workspaces`, so it sits above them |
 | feature | every other module | documents, databases, whiteboards, journal, … |
 | settings | `settings` | the settings screen composes every feature's settings panel |
 | shell | `app-shell` | the client frame (sidebar, routing, dialogs) may import anything |
@@ -104,6 +105,14 @@ conflicts on every moved file and every changed import line.
 applies the same deterministic move (`move.mjs` with `modules.json`) to the
 merge base and to the upstream tip in scratch worktrees, then merges HEAD
 against those two moved trees. Only real content conflicts remain.
+
+`modules.json` moves whole files and keeps their names. When the fork moves
+some exports of a file into another file (a knot cut),
+`scripts/modules/redirects.json` lists them; `redirect-imports.mjs`
+re-points the import lines in both moved trees, so callers merge cleanly
+and a new upstream caller imports from the new file. An upstream edit
+inside a moved declaration still conflicts in the old file (HEAD deleted
+it there): port it to the new file by hand.
 
 Before running it, add every new top-level upstream file under `lib/` or
 `components/` to `modules.json`; the script lists the missing ones and

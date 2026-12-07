@@ -16,7 +16,7 @@ import { z } from "zod";
 import { all, daysAgoText, one } from "@/modules/platform/db";
 import { HttpError } from "@/modules/auth/auth";
 import { isGuest, memberRole, pageRole, workspaceRoles } from "@/modules/workspaces/permissions";
-import { lockedPageIds } from "@/modules/journal/journal-extras";
+import { lockedPageIds } from "@/modules/page-locks/page-locks";
 import { canManageSpace } from "@/modules/workspaces/workspace-lifecycle";
 import type { Identity, Page, Space } from "@/modules/shared/types";
 

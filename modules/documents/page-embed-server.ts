@@ -12,7 +12,7 @@ import { parseDocument, DomUtils } from "htmlparser2";
 import type { ChildNode, Element } from "domhandler";
 import { one } from "@/modules/platform/db";
 import { memberRole, pageRole } from "@/modules/workspaces/permissions";
-import { journalLocked } from "@/modules/journal/journal-extras";
+import { journalLocked } from "@/modules/page-locks/page-locks";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import { documentPreview } from "./document-preview";
 import {

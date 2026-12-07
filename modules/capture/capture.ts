@@ -6,7 +6,7 @@ import { z } from "zod";
 import { all, id, one, run } from "@/modules/platform/db";
 import { HttpError } from "@/modules/auth/auth";
 import { pageRole, requireMember, requirePage } from "@/modules/workspaces/permissions";
-import { journalLocked, lockedPageIds } from "@/modules/journal/journal-extras";
+import { journalLocked, lockedPageIds } from "@/modules/page-locks/page-locks";
 import { cleanHtml } from "@/modules/documents/document-server";
 import { replaceRowDocument, selectedRowTemplate } from "@/modules/databases/row-documents";
 import { fillNewRecord } from "@/modules/templates/record-template-apply";

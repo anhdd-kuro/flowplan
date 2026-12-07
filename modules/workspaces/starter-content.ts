@@ -22,7 +22,7 @@ import { forEachAsync } from "@/modules/shared/each-async";
 import { instanceSettings, type InstanceSettings } from "@/modules/admin/instance-settings";
 import { duplicatePages } from "@/modules/documents/page-tree";
 import { spaceRole } from "./permissions";
-import { protectedTreeIds } from "@/modules/documents/protected-pages";
+import { protectedTreeIds } from "@/modules/page-locks/protected-pages";
 import { createWorkspace, seedExamples, seedWelcome } from "./seed";
 import type { Identity, Page, Space, User } from "@/modules/shared/types";
 

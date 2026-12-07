@@ -33,7 +33,7 @@ import { ct } from "@/modules/i18n/content-locale";
 import { all } from "@/modules/platform/db";
 import { requirePlaintext } from "@/modules/auth/e2ee-server";
 import { filterAsync } from "@/modules/shared/each-async";
-import { requireUnlocked } from "@/modules/journal/journal-extras";
+import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
 import { canvasBoard, type CanvasJson } from "@/modules/import-export/importers/obsidian-canvas";
 import { whiteboardData, whiteboardItems, whiteboardSnapshotItems } from "@/modules/whiteboards/whiteboard";

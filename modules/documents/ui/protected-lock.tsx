@@ -1,5 +1,5 @@
 "use client";
-// The lock screen of a protected page (#950, modules/documents/protected-pages.ts):
+// The lock screen of a protected page (#950, modules/page-locks/protected-pages.ts):
 // the space's protection password, or a passkey of the person – Face ID,
 // Touch ID, Windows Hello or the fingerprint, where the browser offers
 // passkeys for this instance. The iPhone, iPad and Android app and the

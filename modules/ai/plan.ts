@@ -31,7 +31,7 @@ import { HttpError } from "@/modules/auth/auth";
 import { audit, one } from "@/modules/platform/db";
 import { command, database } from "@/modules/platform/api";
 import { requireMember, requirePage, spaceRole } from "@/modules/workspaces/permissions";
-import { requireUnlocked } from "@/modules/journal/journal-extras";
+import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { requireRow } from "@/modules/databases/row-documents";
 import { readOnlyFieldIds, readableDatabase } from "@/modules/databases/field-access";
 import { markdownToHtml } from "@/modules/import-export/markdown-import";

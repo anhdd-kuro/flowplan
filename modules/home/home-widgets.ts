@@ -25,7 +25,7 @@ import { rewriteDocument, rewriteSchema } from "@/modules/documents/document-rew
 import { hiddenFieldsFor, visibleFields } from "@/modules/databases/field-access";
 import { databaseSettings } from "@/modules/databases/database-settings";
 import { doneRule } from "@/modules/databases/database-settings-schema";
-import { lockedPageIds, requireUnlocked } from "@/modules/journal/journal-extras";
+import { lockedPageIds, requireUnlocked } from "@/modules/page-locks/page-locks";
 import { recordPageEdit } from "@/modules/documents/page-activity";
 import { myActivity as myActivityData } from "./my-activity";
 import { pagePreview } from "@/modules/documents/page-preview";

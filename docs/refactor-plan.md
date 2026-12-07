@@ -69,7 +69,7 @@ Nút thắt là một file bị nhiều module import vì một phần nhỏ c�
 
 Thứ tự từ ít rủi ro đến nhiều:
 
-- [ ] `journal/journal-extras.ts` (136 file import): tách guard khoá PIN (`requireUnlocked`, `journalLocked`, `lockedPageIds`) xuống tầng cross-cutting.
+- [x] `journal/journal-extras.ts` (136 → 23 file import): guard khoá trang (`requireUnlocked`, `journalLocked`, `lockedPageIds`…) tách sang module mới `page-locks`, tầng mới `page-access` ngay trên cross-cutting (guard cần `auth` và `workspaces`, đặt chung tầng sẽ tạo vòng mới). Runtime vi phạm 2.935 → 2.824; vòng file lớn nhất vẫn 436 vì `page-locks.ts` còn import `HttpError` từ `auth/auth.ts`.
 - [ ] `auth/auth.ts` (73 file import): chuyển `HttpError` và `appUrl` xuống `platform` hoặc `shared`.
 - [ ] `databases/cell-text.ts` (66): chuyển `cellText` xuống `shared` nếu thuần.
 - [ ] `databases/row-access.ts` (67), `databases/field-access.ts` (65), `databases/row-documents.ts` (51): quyền xem row/field xuống dưới tầng feature.
@@ -101,6 +101,7 @@ Từ nút đầu tiên của 4a, `sync-upstream.mjs` không còn bảo đảm 0 
 
 - Nút nhỏ (guard, `HttpError`, `cellText`): chủ yếu đổi dòng import ở file gọi, conflict ít và dễ giải.
 - `api.ts`, `db.ts`, `types.ts`: upstream sửa thường xuyên, conflict ở mỗi lần sync.
+- Nút tách nội dung một file sang file khác (không phải chuyển cả file): khai báo export đã chuyển trong `scripts/modules/redirects.json`; `sync-upstream.mjs` chạy `redirect-imports.mjs` để trỏ caller của upstream sang file mới. Upstream sửa đúng vùng đã cắt thì conflict ở file gốc, phải chép tay sang file mới.
 
 Vì vậy sync upstream ngay trước mỗi nút lớn, và ghi lại số conflict của mỗi lần sync để quyết định mục 1 trong "Quyết định còn mở".
 

@@ -17,7 +17,7 @@ import { z } from "zod";
 import { all, one, run, sql, transaction } from "@/modules/platform/db";
 import { HttpError } from "@/modules/auth/auth";
 import { requirePage } from "@/modules/workspaces/permissions";
-import { requireUnlocked } from "@/modules/journal/journal-extras";
+import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { databaseSettings, storeSettings } from "@/modules/databases/database-settings";
 import { hiddenFieldsFor, stripCells } from "@/modules/databases/field-access";
 import { rowRoleResolver } from "@/modules/databases/row-access";

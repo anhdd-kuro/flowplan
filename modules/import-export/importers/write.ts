@@ -14,7 +14,7 @@ import { HttpError } from "@/modules/auth/auth";
 import { isGuest, memberRole, pageRole, requireMember, spaceRole } from "@/modules/workspaces/permissions";
 import { createPage } from "@/modules/workspaces/seed";
 import { journalDayTitle } from "@/modules/journal/journal";
-import { journalLocked } from "@/modules/journal/journal-extras";
+import { journalLocked } from "@/modules/page-locks/page-locks";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import { appendHtmlToPage } from "@/modules/mcp/mcp";
 import { boardState, storeBoardImages } from "@/modules/whiteboards/whiteboard-import-server";

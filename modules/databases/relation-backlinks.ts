@@ -4,7 +4,7 @@ import { all, one } from "@/modules/platform/db";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
 import { cellText } from "./cell-text";
 import { textBacklinks } from "@/modules/documents/text-backlinks";
-import { journalLocked, requireUnlocked } from "@/modules/journal/journal-extras";
+import { journalLocked, requireUnlocked } from "@/modules/page-locks/page-locks";
 import type { Field, Identity, Page } from "@/modules/shared/types";
 
 export type Backlink = {

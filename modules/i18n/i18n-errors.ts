@@ -6,7 +6,7 @@ import { securityRules } from "@/modules/auth/security-kinds";
 import { REPORT_LIMITS, REPORT_REASON_TEXTS } from "@/modules/publishing/content-report-reasons";
 
 const exact: Record<string, string> = {
-  // Protected pages (#950, modules/documents/protected-pages.ts).
+  // Protected pages (#950, modules/page-locks/protected-pages.ts).
   "Diese Seite ist geschützt. Entsperre sie mit dem Schutzpasswort des Bereichs.": "This page is protected. Unlock it with the space's protection password.",
   "Diese Seite ist geschützt. API-Tokens und MCP können geschützte Seiten nicht lesen.": "This page is protected. API tokens and MCP cannot read protected pages.",
   "Bitte bestätige das Zurücksetzen des Schutzpassworts zur Sicherheit noch einmal.": "Please confirm resetting the protection password once more for security.",

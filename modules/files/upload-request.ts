@@ -16,7 +16,7 @@ import { createFilePage, filePagePlace } from "./file-pages";
 import { createFileRecord, fileFieldChoiceOf, resolveFileField } from "./file-records";
 import { placeholderForUpload, storePlaceholder } from "./image-placeholders";
 import { enforceQuota } from "@/modules/admin/instance-ops";
-import { requireUnlocked } from "@/modules/journal/journal-extras";
+import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { imageMimes } from "@/modules/documents/page-appearance";
 import { storeUploadFile } from "./page-upload";
 import { requirePage } from "@/modules/workspaces/permissions";

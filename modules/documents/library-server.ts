@@ -14,7 +14,7 @@
 import { all, one, sql } from "@/modules/platform/db";
 import { HttpError } from "@/modules/auth/auth";
 import { filterAsync } from "@/modules/shared/each-async";
-import { lockedPageIds } from "@/modules/journal/journal-extras";
+import { lockedPageIds } from "@/modules/page-locks/page-locks";
 import { libraryBooks, libraryIndex, libraryShelves, readingNow, type LibraryBook, type LibraryPlace } from "./library";
 import { isGuest, memberRole, pageRole, requireMember, spaceRole, workspaceRoles } from "@/modules/workspaces/permissions";
 import { SPACE_ORDER } from "@/modules/workspaces/space-order";

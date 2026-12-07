@@ -21,7 +21,7 @@ import { db } from "@/modules/platform/db-driver";
 import { HttpError } from "@/modules/auth/auth";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import { isGuest, pageRole } from "@/modules/workspaces/permissions";
-import { lockedPageIds } from "@/modules/journal/journal-extras";
+import { lockedPageIds } from "@/modules/page-locks/page-locks";
 import { rowRoleResolver } from "./row-access";
 import { hiddenFieldsFor } from "./field-access";
 import { databaseSnapshot } from "./database-operations";

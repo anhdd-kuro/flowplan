@@ -29,7 +29,7 @@ import { limitInviter, requireAllowed } from "@/modules/platform/action-limits";
 import { isGuest, pageRole, requirePage } from "./permissions";
 import { canSharePage, sharePage } from "./page-share";
 import { encryptedSpace } from "@/modules/auth/e2ee-server";
-import { journalLocked, requireUnlocked } from "@/modules/journal/journal-extras";
+import { journalLocked, requireUnlocked } from "@/modules/page-locks/page-locks";
 import { notificationsChanged } from "@/modules/app-shell/workspace-live";
 import { NOTIFICATION_FIELDS, NOTIFICATION_FIELD_VALUES, notificationFields } from "@/modules/notifications/notification-fields";
 import type { Identity, Page } from "@/modules/shared/types";

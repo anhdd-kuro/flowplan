@@ -13,7 +13,7 @@ import { userLocale } from "@/modules/i18n/user-locale";
 import { localizedMessage } from "@/modules/i18n/i18n-errors";
 import { translate } from "@/modules/i18n/i18n";
 import { focusSilences } from "@/modules/mobile/mobile-focus";
-import { lockedNotification } from "@/modules/journal/journal-extras";
+import { lockedNotification } from "@/modules/page-locks/page-locks";
 import { openSecret } from "@/modules/platform/secret-box";
 import { notePushResult, type PushResult } from "@/modules/admin/metrics";
 import { NOTIFICATION_CATEGORIES, notificationCategory, openApprovalOf, type NotificationCategory } from "./notification-targets";

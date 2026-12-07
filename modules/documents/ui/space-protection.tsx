@@ -1,5 +1,5 @@
 "use client";
-// "Schutzpasswort" in a space's settings (#950, modules/documents/protected-pages.ts):
+// "Schutzpasswort" in a space's settings (#950, modules/page-locks/protected-pages.ts):
 // who manages the space sets it, changes it with the current one or
 // removes it (every protected page of the space opens again). Pages are
 // marked "Geschützt" in their page menu. A lock against glances on the

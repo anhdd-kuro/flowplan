@@ -106,7 +106,7 @@ const taskTargetSchema = z.discriminatedUnion("kind", [
 // Administration (admin.*), tokens (token.*), AI (ai.*), the emergency
 // access (emergency.*, modules/auth/emergency-access.ts) and the inactivity message
 // (deadman.*, modules/auth/dead-man-switch.ts) and protected pages (protection.*,
-// modules/documents/protected-pages.ts) are refused for API tokens and
+// modules/page-locks/protected-pages.ts) are refused for API tokens and
 // therefore not listed.
 export const commandActionNames = [
   "workspace.create", "workspace.update", "workspace.delete", "workspace.leave", "workspace.import",

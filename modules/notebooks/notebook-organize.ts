@@ -18,7 +18,7 @@ import { z } from "zod";
 import { all, id, inTransaction, one, onTransactionRollback, run } from "@/modules/platform/db";
 import { HttpError } from "@/modules/auth/auth";
 import { requirePage } from "@/modules/workspaces/permissions";
-import { requireUnlocked } from "@/modules/journal/journal-extras";
+import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import { quotaCheckpoint } from "@/modules/admin/instance-ops";
 import { copyPageInk, deleteSurface, pageInkDocs, writeSurface } from "./page-ink-store";

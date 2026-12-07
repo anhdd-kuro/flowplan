@@ -22,7 +22,7 @@ import http from "isomorphic-git/http/node";
 import type { HttpClient } from "isomorphic-git";
 import { id, one, run, transaction, nowText } from "@/modules/platform/db";
 import { requirePage } from "@/modules/workspaces/permissions";
-import { requireUnlocked } from "@/modules/journal/journal-extras";
+import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { htmlState } from "@/modules/documents/document-server";
 import { documentChanged } from "@/modules/documents/document-live";
 import { replacedState } from "@/modules/documents/document-lineage";

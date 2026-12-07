@@ -25,7 +25,7 @@ import { canGroupField } from "@/modules/databases/database-groups";
 import { readableDatabase } from "@/modules/databases/field-access";
 import { findProperty } from "./mcp-properties";
 import { requirePage, spaceRole } from "@/modules/workspaces/permissions";
-import { requireUnlocked } from "@/modules/journal/journal-extras";
+import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { requirePlaintext, requirePlaintextSpace } from "@/modules/auth/e2ee-server";
 import { spaceColorSchema } from "@/modules/workspaces/space-appearance";
 import type { Field, Filter, FilterGroup, FilterNode, Identity, Page, Space, View } from "@/modules/shared/types";

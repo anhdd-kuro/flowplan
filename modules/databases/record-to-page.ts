@@ -15,7 +15,7 @@ import { SPACE_ORDER } from "@/modules/workspaces/space-order";
 import { HttpError } from "@/modules/auth/auth";
 import { quotaCheckpoint } from "@/modules/admin/instance-ops";
 import { pageRole, requireMember, requirePage, spaceRole } from "@/modules/workspaces/permissions";
-import { lockedPageIds, requireUnlocked } from "@/modules/journal/journal-extras";
+import { lockedPageIds, requireUnlocked } from "@/modules/page-locks/page-locks";
 import { requireRow } from "./row-documents";
 import { hiddenRowIds } from "./row-access";
 import { hiddenFileIds } from "./row-files";

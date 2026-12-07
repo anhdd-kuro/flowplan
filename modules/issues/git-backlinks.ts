@@ -24,7 +24,7 @@ import { audit, one, run } from "@/modules/platform/db";
 import { afterTransaction } from "@/modules/platform/db-driver/context";
 import { appUrl, HttpError } from "@/modules/auth/auth";
 import { databaseSettings, storeSettings } from "@/modules/databases/database-settings";
-import { journalLocked } from "@/modules/journal/journal-extras";
+import { journalLocked } from "@/modules/page-locks/page-locks";
 import { cellText } from "@/modules/databases/cell-text";
 import { ticketId } from "@/modules/databases/ticket-ids";
 import { ISSUE_PROVIDERS, IssueRateLimit, ProviderError, issueEndpoint, providerCall, type IssueProvider } from "./issue-sync";

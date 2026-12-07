@@ -6,7 +6,7 @@ import { z } from "zod";
 import { all, id, one, run } from "@/modules/platform/db";
 import { HttpError } from "@/modules/auth/auth";
 import { pageRole, requireMember, requirePage } from "@/modules/workspaces/permissions";
-import { lockedPageIds } from "@/modules/journal/journal-extras";
+import { lockedPageIds } from "@/modules/page-locks/page-locks";
 import { visibleRows } from "@/modules/databases/row-access";
 import { hiddenFieldsFor, unwritableFieldIds } from "@/modules/databases/field-access";
 import { cellText } from "@/modules/databases/cell-text";

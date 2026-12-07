@@ -7,8 +7,8 @@
 // (hidden records, field permissions in modules/databases/field-access.ts).
 import { all, one } from "@/modules/platform/db";
 import { requireMember, pageRole } from "@/modules/workspaces/permissions";
-import { lockedPageIds } from "@/modules/journal/journal-extras";
-import { protectedTreeIds } from "@/modules/documents/protected-pages";
+import { lockedPageIds } from "@/modules/page-locks/page-locks";
+import { protectedTreeIds } from "@/modules/page-locks/protected-pages";
 import { hiddenRowIds } from "@/modules/databases/row-access";
 import type { Identity, Page } from "@/modules/shared/types";
 import { filterAsync } from "@/modules/shared/each-async";

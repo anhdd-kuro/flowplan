@@ -22,7 +22,7 @@ import { useImagePlaceholder } from "@/modules/files/ui/image-placeholder";
 import { showToast } from "./toast";
 import { keepDialogForLayer } from "./layer-host";
 import { noteCreated } from "@/modules/documents/page-mode-client";
-import { noteLocked } from "@/modules/documents/unlock-signal";
+import { noteLocked } from "@/modules/page-locks/unlock-signal";
 import { usingKeyboard } from "./input-modality";
 import * as Dialog from "@radix-ui/react-dialog";
 import {

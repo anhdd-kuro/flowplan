@@ -6,7 +6,7 @@ import { Transform } from "@tiptap/pm/transform";
 import type { Node as PMNode } from "@tiptap/pm/model";
 import { all, one, sql } from "@/modules/platform/db";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
-import { journalLocked, lockedPageIds } from "@/modules/journal/journal-extras";
+import { journalLocked, lockedPageIds } from "@/modules/page-locks/page-locks";
 import { htmlParagraphs } from "./version-history";
 import { rewriteDocument } from "./document-rewrite";
 import { assertRowAccess, rowRoleResolver } from "@/modules/databases/row-access";

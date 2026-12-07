@@ -10,7 +10,7 @@ import { relatedPages } from "@/modules/documents/related-pages";
 import { issueLinkOf } from "@/modules/issues/issue-sync";
 import { teamThread } from "@/modules/forms/service-desk";
 import { requirePage } from "@/modules/workspaces/permissions";
-import { requireUnlocked } from "@/modules/journal/journal-extras";
+import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { requireRow } from "./row-documents";
 
 export const RECORD_CONTEXT_PARTS = ["backlinks", "unlinked", "related", "issue", "ticketThread"] as const;

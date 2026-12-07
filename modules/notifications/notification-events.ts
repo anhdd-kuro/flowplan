@@ -8,7 +8,7 @@ import { databaseSettings } from "@/modules/databases/database-settings";
 import { doneRule, dueField, isDone } from "@/modules/databases/database-settings-schema";
 import type { Notice, NoticeEvent, NoticeItem } from "./notification-templates";
 import { pageRole } from "@/modules/workspaces/permissions";
-import { journalLocked } from "@/modules/journal/journal-extras";
+import { journalLocked } from "@/modules/page-locks/page-locks";
 import { visibleRows } from "@/modules/databases/row-access";
 import type { Field, Identity, Page } from "@/modules/shared/types";
 import { filterAsync, mapAsync } from "@/modules/shared/each-async";

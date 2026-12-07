@@ -34,7 +34,7 @@ import { HttpError } from "@/modules/auth/auth";
 import { moduleOff, requireModule } from "@/modules/feature-modules/instance-modules";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
 import { assertRowAccess, rowRoleResolver } from "@/modules/databases/row-access";
-import { inPinJournal, lockedPageIds, pinJournalPageIds, PIN_JOURNAL_NOT_SHARED, requireUnlocked, shieldsCover } from "@/modules/journal/journal-extras";
+import { inPinJournal, lockedPageIds, pinJournalPageIds, PIN_JOURNAL_NOT_SHARED, requireUnlocked, shieldsCover } from "@/modules/page-locks/page-locks";
 import { privateRecordPageIds, recordSubPageIds, recordSubTree } from "@/modules/databases/record-pages";
 import { checkShareProtection, protectionChanges } from "./share-access";
 import { publicHiddenFieldIds, readRestricted, stripCells } from "@/modules/databases/field-access";

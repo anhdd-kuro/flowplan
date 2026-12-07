@@ -28,7 +28,7 @@ import { HttpError, appUrl, hash } from "@/modules/auth/auth";
 import { moduleOff } from "@/modules/feature-modules/instance-modules";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
 import { visibleRows } from "@/modules/databases/row-access";
-import { journalLocked, requireUnlocked } from "@/modules/journal/journal-extras";
+import { journalLocked, requireUnlocked } from "@/modules/page-locks/page-locks";
 import { assertFieldsWritable } from "@/modules/databases/field-access";
 import { queryRows } from "@/modules/databases/database";
 import { calendarRange, calendarSchema } from "@/modules/databases/database-calendar";

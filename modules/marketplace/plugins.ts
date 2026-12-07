@@ -16,7 +16,7 @@ import { safeFetch } from "@/modules/platform/safe-fetch";
 import { instanceSettings } from "@/modules/admin/instance-settings";
 import { envPluginOrigins } from "./plugin-origins";
 import { visibleRows } from "@/modules/databases/row-access";
-import { requireUnlocked } from "@/modules/journal/journal-extras";
+import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { visibleFields } from "@/modules/databases/field-access";
 import { publicTree } from "@/modules/publishing/publication";
 import { recordScope } from "@/modules/publishing/record-share";

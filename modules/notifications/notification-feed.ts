@@ -13,7 +13,7 @@ import { notificationOn } from "./notification-kinds";
 import { notificationUrl } from "@/modules/documents/page-location";
 import { pageRole } from "@/modules/workspaces/permissions";
 import { hiddenRowIds } from "@/modules/databases/row-access";
-import { LOCKED_NOTICE, lockedNotification } from "@/modules/journal/journal-extras";
+import { LOCKED_NOTICE, lockedNotification } from "@/modules/page-locks/page-locks";
 import type { Field, Identity, Page } from "@/modules/shared/types";
 import { mapAsync } from "@/modules/shared/each-async";
 

@@ -18,7 +18,7 @@ import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { id, one, run } from "@/modules/platform/db";
 import { HttpError } from "@/modules/auth/auth";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
-import { journalLocked, requireUnlocked } from "@/modules/journal/journal-extras";
+import { journalLocked, requireUnlocked } from "@/modules/page-locks/page-locks";
 import { isContactsDatabase, requireContactsDatabase } from "./contacts";
 import { contactsAsVCards, readableContactRows } from "./contacts-io";
 import { serializeVCard } from "./vcard";

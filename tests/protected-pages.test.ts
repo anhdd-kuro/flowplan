@@ -1,4 +1,4 @@
-// Protected pages (#950, modules/documents/protected-pages.ts): a space's protection
+// Protected pages (#950, modules/page-locks/protected-pages.ts): a space's protection
 // password, pages marked "Geschützt", and every way the server could give
 // away their content while the space is locked for the session – the page
 // itself, its sub-pages, records and record documents, search, exports,
@@ -27,8 +27,8 @@ const { pagePreview } = await import("../modules/documents/page-preview");
 const { handleMcpMessage } = await import("../modules/mcp/mcp");
 const { aiMayRead } = await import("../modules/ai/access");
 const { readableOfflinePages } = await import("../modules/offline/offline-changes");
-const { inPinJournal, lockedPageIds, lockedNotification } = await import("../modules/journal/journal-extras");
-const protection = await import("../modules/documents/protected-pages");
+const { inPinJournal, lockedPageIds, lockedNotification } = await import("../modules/page-locks/page-locks");
+const protection = await import("../modules/page-locks/protected-pages");
 const { sessionUnlockKey } = await import("../modules/auth/auth");
 
 async function account(name: string) {

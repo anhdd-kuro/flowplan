@@ -6,7 +6,7 @@
 import { one } from "@/modules/platform/db";
 import { HttpError } from "@/modules/auth/auth";
 import { requirePage } from "@/modules/workspaces/permissions";
-import { requireUnlocked } from "@/modules/journal/journal-extras";
+import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { hiddenFileIds } from "@/modules/databases/row-files";
 import { readableThroughLink } from "./file-links";
 import type { Identity } from "@/modules/shared/types";

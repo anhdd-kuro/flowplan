@@ -2,7 +2,7 @@ import { all, one, run } from "@/modules/platform/db";
 import { HttpError } from "@/modules/auth/auth";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { requireRow } from "@/modules/databases/row-documents";
-import { requireUnlocked } from "@/modules/journal/journal-extras";
+import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { changedClients } from "./authorship";
 import type { Identity } from "@/modules/shared/types";
 

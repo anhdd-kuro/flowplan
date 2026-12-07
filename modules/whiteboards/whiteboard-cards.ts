@@ -5,7 +5,7 @@
 // empty title stays empty and the card says "Untitled" in their language.
 import { all, one } from "@/modules/platform/db";
 import { pageRole } from "@/modules/workspaces/permissions";
-import { journalLocked } from "@/modules/journal/journal-extras";
+import { journalLocked } from "@/modules/page-locks/page-locks";
 import { hiddenRowIds } from "@/modules/databases/row-access";
 import { visibleFields } from "@/modules/databases/field-access";
 import { cellText } from "@/modules/databases/cell-text";

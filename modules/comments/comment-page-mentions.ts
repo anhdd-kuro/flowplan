@@ -4,7 +4,7 @@
 // author may read (both leave out everything else, modules/search/search-index.ts).
 import { z } from "zod";
 import { requirePage } from "@/modules/workspaces/permissions";
-import { requireUnlocked } from "@/modules/journal/journal-extras";
+import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { requireRow } from "@/modules/databases/row-documents";
 import { recentlyVisited, searchWorkspace } from "@/modules/search/search-index";
 import type { Identity } from "@/modules/shared/types";

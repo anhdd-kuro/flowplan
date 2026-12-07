@@ -11,7 +11,7 @@ import { updateYFragment, yDocToProsemirrorJSON } from "y-prosemirror";
 import { all, one, run, sql } from "@/modules/platform/db";
 import { HttpError } from "@/modules/auth/auth";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
-import { journalLocked } from "@/modules/journal/journal-extras";
+import { journalLocked } from "@/modules/page-locks/page-locks";
 import { isEncryptedPage, PLAINTEXT_REFUSED } from "@/modules/auth/e2ee-server";
 import { requireRow } from "@/modules/databases/row-documents";
 import { cellText } from "@/modules/databases/cell-text";

@@ -29,7 +29,7 @@ import { all, one, run } from "@/modules/platform/db";
 import { pageRole, requireMember } from "@/modules/workspaces/permissions";
 import { captureTargets, writable } from "@/modules/capture/capture";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
-import { journalLocked } from "@/modules/journal/journal-extras";
+import { journalLocked } from "@/modules/page-locks/page-locks";
 import { databaseSettings } from "@/modules/databases/database-settings";
 import { doneRule } from "@/modules/databases/database-settings-schema";
 import { hiddenFieldsFor, unwritableFieldIds } from "@/modules/databases/field-access";

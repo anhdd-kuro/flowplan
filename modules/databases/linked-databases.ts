@@ -15,7 +15,7 @@ import { pageData, database, command } from "@/modules/platform/api";
 import { moveRow, validateViewRowOrders } from "./row-order-server";
 import { transformFilterGroup } from "./database-filters";
 import { ensureRowDocument, requireRow } from "./row-documents";
-import { requireUnlocked } from "@/modules/journal/journal-extras";
+import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import type { Identity, Filter, View } from "@/modules/shared/types";
 import { documentChanged } from "@/modules/documents/document-live";
 import type { ThisRecord } from "./this-record";

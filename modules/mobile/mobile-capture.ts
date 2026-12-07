@@ -31,7 +31,7 @@ import { rewriteDocument, rewriteSchema } from "@/modules/documents/document-rew
 import { openTasksEverywhere } from "@/modules/tasks/doc-tasks";
 import { visibleFields } from "@/modules/databases/field-access";
 import { enforceQuota } from "@/modules/admin/instance-ops";
-import { lockedPageIds } from "@/modules/journal/journal-extras";
+import { lockedPageIds } from "@/modules/page-locks/page-locks";
 import { captureTarget, subPage, type UploadFile } from "./mobile-widget-actions";
 import { captureTargetList, myRecordTasks, pageAccess, writerOf } from "./mobile-widgets";
 import { recordPageEdit } from "@/modules/documents/page-activity";

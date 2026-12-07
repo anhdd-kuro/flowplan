@@ -13,7 +13,7 @@
 import { z } from "zod";
 import { all, one, run } from "@/modules/platform/db";
 import { pageRole } from "@/modules/workspaces/permissions";
-import { journalLocked } from "@/modules/journal/journal-extras";
+import { journalLocked } from "@/modules/page-locks/page-locks";
 import { openTasksEverywhere } from "@/modules/tasks/doc-tasks";
 import { translate, type Locale } from "@/modules/i18n/i18n";
 import { userLocale } from "@/modules/i18n/user-locale";

@@ -21,7 +21,7 @@
 import { Temporal } from "@js-temporal/polyfill";
 import { all, one, sql } from "@/modules/platform/db";
 import { editActions } from "@/modules/platform/api";
-import { lockedPageIds } from "@/modules/journal/journal-extras";
+import { lockedPageIds } from "@/modules/page-locks/page-locks";
 import { pageRole } from "@/modules/workspaces/permissions";
 import type { ActivityPeriod } from "./home-layout-schema";
 import type { Identity, Page } from "@/modules/shared/types";

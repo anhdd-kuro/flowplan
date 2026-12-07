@@ -15,7 +15,7 @@ import { localizedMessage } from "@/modules/i18n/i18n-errors";
 import { userLocale } from "@/modules/i18n/user-locale";
 import { notificationOn } from "./notification-kinds";
 import { notificationUrl } from "@/modules/documents/page-location";
-import { LOCKED_NOTICE, lockedNotification } from "@/modules/journal/journal-extras";
+import { LOCKED_NOTICE, lockedNotification } from "@/modules/page-locks/page-locks";
 import { notifyHtml } from "./notify-text";
 import { mapAsync } from "@/modules/shared/each-async";
 import { leaderDuty } from "@/modules/platform/cluster/leader";

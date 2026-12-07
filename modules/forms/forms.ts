@@ -7,7 +7,7 @@ import { fieldWriteMessage, publicWritable } from "@/modules/databases/field-acc
 import { all, one, run, id, nowText } from "@/modules/platform/db";
 import { HttpError } from "@/modules/auth/auth";
 import { isGuest, pageRole, requireMember, requirePage } from "@/modules/workspaces/permissions";
-import { inPinJournal, journalLocked } from "@/modules/journal/journal-extras";
+import { inPinJournal, journalLocked } from "@/modules/page-locks/page-locks";
 import { cellText } from "@/modules/databases/cell-text";
 import {
   formConfigSchema,

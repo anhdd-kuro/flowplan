@@ -16,7 +16,7 @@ import { readOnlyRefusal } from "@/modules/admin/instance-read-only";
 import { HttpError } from "@/modules/auth/auth";
 import { moduleOff } from "@/modules/feature-modules/instance-modules";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
-import { journalLocked } from "@/modules/journal/journal-extras";
+import { journalLocked } from "@/modules/page-locks/page-locks";
 import { visibleRows, assertRowAccess } from "@/modules/databases/row-access";
 import { queryRows } from "@/modules/databases/database";
 import { calendarRange, calendarSchema } from "@/modules/databases/database-calendar";

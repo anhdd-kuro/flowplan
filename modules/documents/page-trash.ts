@@ -3,7 +3,7 @@
 // Inside the command transaction.
 import { all, nowText, run } from "@/modules/platform/db";
 import { requirePage } from "@/modules/workspaces/permissions";
-import { requireUnlocked } from "@/modules/journal/journal-extras";
+import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { revokeRecordSharesOfPage } from "@/modules/publishing/record-share";
 import { dropLiveProjectionsOfRoot } from "@/modules/publishing/shared-live";
 import { forEachAsync } from "@/modules/shared/each-async";

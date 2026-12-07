@@ -12,7 +12,7 @@ import { z } from "zod";
 import { all, one, run } from "@/modules/platform/db";
 import { HttpError } from "@/modules/auth/auth";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
-import { lockedPageIds } from "@/modules/journal/journal-extras";
+import { lockedPageIds } from "@/modules/page-locks/page-locks";
 import { exportFolder, exportMarkdown } from "@/modules/import-export/markdown-export";
 import { instanceSettings } from "./instance-settings";
 import { bucketFetch, storageConfig } from "@/modules/files/storage";

@@ -18,7 +18,7 @@ import { all, audit, nowText, one, run, transaction } from "@/modules/platform/d
 import { removeEntry } from "@/modules/search/search-store";
 import { HttpError } from "@/modules/auth/auth";
 import { pageRole, requireMember } from "@/modules/workspaces/permissions";
-import { journalLocked, lockedPageIds } from "@/modules/journal/journal-extras";
+import { journalLocked, lockedPageIds } from "@/modules/page-locks/page-locks";
 import { hiddenFileIds, hiddenRowFileIds } from "@/modules/databases/row-files";
 import { mayDeleteFiles, mediaEntries } from "./media-library";
 import { usedFileIds } from "./file-usage";

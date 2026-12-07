@@ -17,7 +17,7 @@ import { z } from "zod";
 import { all, id, one, run, transaction, nowText } from "@/modules/platform/db";
 import { HttpError } from "@/modules/auth/auth";
 import { requirePage } from "@/modules/workspaces/permissions";
-import { requireUnlocked } from "@/modules/journal/journal-extras";
+import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { signalBoard } from "./whiteboard-presence";
 import { boardChanged, whiteboardItems, whiteboardSnapshotItems, whiteboardSummary } from "./whiteboard";
 import { PRIVATE_LIMITS, privateItemCount, updateClients } from "./whiteboard-private-mode";

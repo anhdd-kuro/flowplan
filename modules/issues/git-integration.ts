@@ -9,7 +9,7 @@ import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { all, id, one, run, nowText } from "@/modules/platform/db";
 import { HttpError } from "@/modules/auth/auth";
 import { requirePage } from "@/modules/workspaces/permissions";
-import { requireUnlocked } from "@/modules/journal/journal-extras";
+import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { requireRow } from "@/modules/databases/row-documents";
 import { databaseSettings, storeSettings } from "@/modules/databases/database-settings";
 import { doneRule, isDone } from "@/modules/databases/database-settings-schema";

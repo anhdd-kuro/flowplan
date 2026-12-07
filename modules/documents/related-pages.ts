@@ -21,7 +21,7 @@ import { all, one } from "@/modules/platform/db";
 import { pageRole, requireMember, requirePage } from "@/modules/workspaces/permissions";
 import { hiddenRowIds } from "@/modules/databases/row-access";
 import { hiddenFieldsFor } from "@/modules/databases/field-access";
-import { journalLocked } from "@/modules/journal/journal-extras";
+import { journalLocked } from "@/modules/page-locks/page-locks";
 import { requireRow } from "@/modules/databases/row-documents";
 import { refreshSearchIndex, termMatches } from "@/modules/search/search-index";
 import { questionTerms } from "@/modules/ai/chunks";

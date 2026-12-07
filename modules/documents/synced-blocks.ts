@@ -3,7 +3,7 @@
 import { all, one } from "@/modules/platform/db";
 import { pageRole } from "@/modules/workspaces/permissions";
 import { htmlParagraphs } from "./version-history";
-import { lockedPageIds } from "@/modules/journal/journal-extras";
+import { lockedPageIds } from "@/modules/page-locks/page-locks";
 import type { Identity, Page } from "@/modules/shared/types";
 import { filterAsync, mapAsync } from "@/modules/shared/each-async";
 

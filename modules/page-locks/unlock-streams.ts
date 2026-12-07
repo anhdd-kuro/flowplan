@@ -1,4 +1,4 @@
-// Live streams of protected pages (#950, modules/documents/protected-pages.ts): a
+// Live streams of protected pages (#950, modules/page-locks/protected-pages.ts): a
 // document's or record's changes, a board's cursors. They are opened while
 // the session has the page's space unlocked and must end the moment that
 // unlock does – "Sperren", a new protection password, or the 15 minutes

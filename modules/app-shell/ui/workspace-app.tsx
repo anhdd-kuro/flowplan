@@ -145,7 +145,7 @@ import { ancestorIds, journalFoldKey, journalFolds, spaceFoldChanges } from "@/m
 import { branchPath, branchUp, leavesBranch, readBranch, writeBranch } from "@/modules/app-shell/sidebar-branch";
 import type { UndoPlan } from "@/modules/app-shell/undo";
 import { appCache, bootKey, clearAppCache, pageCachePolicy, pageKey } from "@/modules/shared/swr-cache";
-import { announceLock } from "@/modules/documents/unlock-signal";
+import { announceLock } from "@/modules/page-locks/unlock-signal";
 import { useUnlockWatch } from "@/modules/documents/ui/use-unlock-watch";
 import { clearAccountData } from "@/modules/auth/ui/sign-out";
 import { workspaceCookie } from "@/modules/workspaces/last-workspace";
@@ -350,7 +350,7 @@ import { E2eeSetupDialog, E2eeUnlockDialog, EncryptedPage, EncryptedSpaceMembers
 import { createEncryptedSpace, encryptTitle, loadIdentity, openSpace, useE2ee } from "@/modules/auth/ui/e2ee-store";
 import { ENCRYPTED_TITLE } from "@/modules/auth/e2ee";
 import { Archive, BellRinging, Books, Broom, CloudCheck, Compass, ListChecks, LockKey, Storefront } from "@phosphor-icons/react";
-import { PROTECTABLE_KINDS } from "@/modules/documents/protected-kinds";
+import { PROTECTABLE_KINDS } from "@/modules/page-locks/protected-kinds";
 import { PAGE_REMINDER_EVENT, openPageReminder, type PageReminderTarget } from "@/modules/notifications/ui/page-reminder-open";
 import { queueDrawioOpen, setDrawioEditor } from "@/modules/drawio/drawio-prefs";
 import { PersonalFontStyle } from "@/modules/settings/ui/personal-font-style";

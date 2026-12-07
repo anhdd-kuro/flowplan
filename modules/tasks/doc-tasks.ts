@@ -15,7 +15,7 @@ import { rewriteDocument } from "@/modules/documents/document-rewrite";
 import { HttpError } from "@/modules/auth/auth";
 import { pageRole, requirePage, workspaceRoles } from "@/modules/workspaces/permissions";
 import { ensureRowDocument, requireRow } from "@/modules/databases/row-documents";
-import { journalLocked } from "@/modules/journal/journal-extras";
+import { journalLocked } from "@/modules/page-locks/page-locks";
 import { notificationOn } from "@/modules/notifications/notification-kinds";
 import { rememberTaskTarget } from "@/modules/notifications/notification-targets";
 import { mayHear } from "@/modules/comments/comment-recipients";

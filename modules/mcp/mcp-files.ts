@@ -23,7 +23,7 @@ import { z } from "zod";
 import { HttpError, appUrl } from "@/modules/auth/auth";
 import { requirePlaintext } from "@/modules/auth/e2ee-server";
 import { mimeOf } from "@/modules/import-export/importers/html";
-import { requireUnlocked } from "@/modules/journal/journal-extras";
+import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { markdownLink, markdownText } from "@/modules/import-export/markdown";
 import { HEAD_BYTES, incomingDir, sweepIncoming } from "@/modules/files/multipart-stream";
 import { requirePage } from "@/modules/workspaces/permissions";

@@ -7,7 +7,7 @@
 import { all, audit, one, run, transaction } from "@/modules/platform/db";
 import { HttpError } from "@/modules/auth/auth";
 import { requirePage } from "@/modules/workspaces/permissions";
-import { requireUnlocked } from "@/modules/journal/journal-extras";
+import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import { hiddenFileIds } from "@/modules/databases/row-files";
 import { publicFile } from "@/modules/publishing/publication";

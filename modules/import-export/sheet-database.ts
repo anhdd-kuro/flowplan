@@ -34,7 +34,7 @@ import { forEachAsync } from "@/modules/shared/each-async";
 import { readableFile, type StoredFile } from "@/modules/files/file-access";
 import { filePagePlace } from "@/modules/files/file-pages";
 import { kindModule, pageModule, requireModule } from "@/modules/feature-modules/instance-modules";
-import { requireUnlocked } from "@/modules/journal/journal-extras";
+import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { requireMember, requirePage, spaceRole } from "@/modules/workspaces/permissions";
 import { requireRecordParent } from "@/modules/databases/record-pages";
 import { sheetKindOf, type SheetPreview } from "@/modules/viewers/sheet-files";

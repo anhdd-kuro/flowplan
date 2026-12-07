@@ -10,7 +10,7 @@ import { HttpError } from "@/modules/auth/auth";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { visibleRows } from "@/modules/databases/row-access";
 import { requireRow, replaceRowDocument } from "@/modules/databases/row-documents";
-import { requireUnlocked } from "@/modules/journal/journal-extras";
+import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { assertFieldsWritable, visibleFields } from "@/modules/databases/field-access";
 import { cellText } from "@/modules/databases/cell-text";
 import { rowCreated } from "@/modules/workflows/automations";

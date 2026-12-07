@@ -9,7 +9,7 @@ import { id, one, run } from "@/modules/platform/db";
 import { HttpError } from "@/modules/auth/auth";
 import { moduleOff } from "@/modules/feature-modules/instance-modules";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
-import { journalLocked } from "@/modules/journal/journal-extras";
+import { journalLocked } from "@/modules/page-locks/page-locks";
 import { queryDatabaseRows } from "@/modules/databases/database-query";
 import { calendarRange, calendarSchema } from "@/modules/databases/database-calendar";
 import { cellText } from "@/modules/databases/cell-text";

@@ -947,7 +947,7 @@ export async function passkeyConfirm(userId: string, token: string | undefined, 
 }
 
 // Unlocking a space of protected pages with a passkey (#950,
-// modules/documents/protected-pages.ts): like confirming a step, but the device must
+// modules/page-locks/protected-pages.ts): like confirming a step, but the device must
 // verify the person (Face ID, Touch ID, Windows Hello, fingerprint or
 // device PIN) – a security key that only proves presence does not do.
 export async function passkeyUnlockOptions(userId: string, locale: Locale) {

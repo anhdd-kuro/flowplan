@@ -9,7 +9,7 @@ import { imageFileId } from "@/modules/documents/page-appearance";
 import { all, one, run, id, nowText } from "@/modules/platform/db";
 import { HttpError } from "@/modules/auth/auth";
 import { requirePage } from "@/modules/workspaces/permissions";
-import { inPinJournal, lockedPageIds, pinJournalPageIds, PIN_JOURNAL_NOT_SHARED, shieldsCover } from "@/modules/journal/journal-extras";
+import { inPinJournal, lockedPageIds, pinJournalPageIds, PIN_JOURNAL_NOT_SHARED, shieldsCover } from "@/modules/page-locks/page-locks";
 import { cleanHtml, cleanHtmlAsync } from "@/modules/documents/document-server";
 import { checkShareProtection } from "./share-access";
 import type { Identity, Page } from "@/modules/shared/types";

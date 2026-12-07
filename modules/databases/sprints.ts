@@ -7,7 +7,7 @@ import { all, id, one, run, nowText } from "@/modules/platform/db";
 import { HttpError } from "@/modules/auth/auth";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { hiddenRowIds } from "./row-access";
-import { requireUnlocked } from "@/modules/journal/journal-extras";
+import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { databaseSettings, storeSettings } from "./database-settings";
 import { doneRule, isDone, type Sprint } from "./database-settings-schema";
 import type { Field, Identity, Page, View } from "@/modules/shared/types";

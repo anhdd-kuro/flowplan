@@ -19,7 +19,7 @@ import { z } from "zod";
 import { all, one } from "@/modules/platform/db";
 import { HttpError } from "@/modules/auth/auth";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
-import { lockedPageIds, requireUnlocked } from "@/modules/journal/journal-extras";
+import { lockedPageIds, requireUnlocked } from "@/modules/page-locks/page-locks";
 import { databaseSettings } from "@/modules/databases/database-settings";
 import { hiddenFieldsFor } from "@/modules/databases/field-access";
 import { hiddenRowIds } from "@/modules/databases/row-access";

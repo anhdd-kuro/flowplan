@@ -22,7 +22,7 @@
 import { HttpError } from "@/modules/auth/auth";
 import { all, audit, nowText, one, run } from "@/modules/platform/db";
 import { pageRole } from "@/modules/workspaces/permissions";
-import { journalLocked } from "@/modules/journal/journal-extras";
+import { journalLocked } from "@/modules/page-locks/page-locks";
 import { rowRoleResolver } from "@/modules/databases/row-access";
 import { publicHiddenFieldIds } from "@/modules/databases/field-access";
 import { cellText } from "@/modules/databases/cell-text";

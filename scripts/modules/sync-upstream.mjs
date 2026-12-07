@@ -10,6 +10,10 @@
 // scratch worktrees; the three-way merge of HEAD against those two moved
 // trees then only conflicts where both sides changed the same content.
 //
+// Exports the fork moved from one file into another (redirects.json) are
+// then re-pointed in both moved trees by redirect-imports.mjs, so callers'
+// import lines match HEAD as well.
+//
 // Before running: add every new upstream file under lib/ or components/
 // (top level) to modules.json – the script lists the missing ones and stops.
 // Result: one merge commit with parents HEAD and the upstream ref,
@@ -46,6 +50,10 @@ if (missing.length) die(`add these upstream files to scripts/modules/modules.jso
 const scratch = mkdtempSync(path.join(tmpdir(), "flowplan-sync-"));
 const tool = path.join(scratch, "move.mjs");
 copyFileSync(path.join(HERE, "move.mjs"), tool);
+const redirectTool = path.join(scratch, "redirect-imports.mjs");
+const redirects = path.join(scratch, "redirects.json");
+copyFileSync(path.join(HERE, "redirect-imports.mjs"), redirectTool);
+copyFileSync(path.join(HERE, "redirects.json"), redirects);
 const worktrees = [];
 // The move of one revision, as a commit in a scratch worktree.
 const moved = (rev, name) => {
@@ -61,6 +69,8 @@ const moved = (rev, name) => {
   } catch (e) {
     die(`move.mjs failed on ${rev}:\n${e.stdout ?? ""}${e.stderr ?? ""}`);
   }
+  const redirected = execFileSync("node", [redirectTool, "--repo", dir, "--map", redirects], { cwd: dir, encoding: "utf8", maxBuffer: 1 << 28 });
+  console.log(`sync-upstream: ${name}: ${redirected.trim().split("\n").pop()}`);
   git(["add", "-A"], { cwd: dir });
   git(["-c", "user.name=sync", "-c", "user.email=sync@invalid", "commit", "--no-verify", "-q", "-m", `moved ${rev}`], { cwd: dir });
   return git(["rev-parse", "HEAD"], { cwd: dir });

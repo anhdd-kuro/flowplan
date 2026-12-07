@@ -33,7 +33,7 @@ import { pageRole, requireMember } from "@/modules/workspaces/permissions";
 import { ct } from "@/modules/i18n/content-locale";
 import { rewriteDocument, rewriteSchema } from "@/modules/documents/document-rewrite";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
-import { journalLocked } from "@/modules/journal/journal-extras";
+import { journalLocked } from "@/modules/page-locks/page-locks";
 import { validZone } from "@/modules/shared/date-values";
 import { findMember, parseCapture, type CaptureMember } from "@/modules/capture/capture-parse";
 import { findRepeatPhrase, withoutPhrase } from "./task-repeat-parse";

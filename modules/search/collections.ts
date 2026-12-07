@@ -24,7 +24,7 @@ import { textMatch } from "./search-store";
 import { refreshSearchIndex } from "./search-index";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import { hiddenFieldsFor } from "@/modules/databases/field-access";
-import { lockedPageIds } from "@/modules/journal/journal-extras";
+import { lockedPageIds } from "@/modules/page-locks/page-locks";
 import { isGuest, memberRole, pageRole, requireMember, spaceRole } from "@/modules/workspaces/permissions";
 import { rowRoleResolver } from "@/modules/databases/row-access";
 import { cellText } from "@/modules/databases/cell-text";

@@ -55,7 +55,7 @@ import { HttpError } from "@/modules/auth/auth";
 import { requireModuleIn } from "@/modules/feature-modules/workspace-modules";
 import { requireMember, requirePage } from "@/modules/workspaces/permissions";
 import { ensureRowDocument, requireRow } from "@/modules/databases/row-documents";
-import { requireUnlocked } from "@/modules/journal/journal-extras";
+import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import { htmlJson, htmlState, jsonHtml } from "@/modules/documents/document-server";
 import { rewriteDocument, rewriteSchema } from "@/modules/documents/document-rewrite";

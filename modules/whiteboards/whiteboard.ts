@@ -5,7 +5,7 @@ import { HttpError } from "@/modules/auth/auth";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
 import { retitleMentions, summaryHtml } from "./whiteboard-richtext";
 import { NOTIFICATION_FIELDS, NOTIFICATION_FIELD_VALUES, notificationFields } from "@/modules/notifications/notification-fields";
-import { requireUnlocked } from "@/modules/journal/journal-extras";
+import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { escaped } from "@/modules/documents/document-server";
 import { itemText, type WhiteboardItem } from "./whiteboard-model";
 import { applyRackLayout } from "./whiteboard-rack";

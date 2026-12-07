@@ -21,7 +21,7 @@ import { all, id, one, run } from "@/modules/platform/db";
 import { HttpError } from "@/modules/auth/auth";
 import { ct } from "@/modules/i18n/content-locale";
 import { pageRole, requireMember, requirePage, spaceRole } from "@/modules/workspaces/permissions";
-import { lockedPageIds, requireUnlocked } from "@/modules/journal/journal-extras";
+import { lockedPageIds, requireUnlocked } from "@/modules/page-locks/page-locks";
 import { writable } from "./capture";
 import { pageTargets } from "@/modules/databases/record-to-page";
 import { hiddenRowIds } from "@/modules/databases/row-access";

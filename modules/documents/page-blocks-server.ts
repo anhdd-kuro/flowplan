@@ -8,7 +8,7 @@
 import { z } from "zod";
 import { all } from "@/modules/platform/db";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
-import { lockedPageIds } from "@/modules/journal/journal-extras";
+import { lockedPageIds } from "@/modules/page-locks/page-locks";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import { escaped } from "./document-server";
 import { ct } from "@/modules/i18n/content-locale";

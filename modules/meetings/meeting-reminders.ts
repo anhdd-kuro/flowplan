@@ -25,7 +25,7 @@ import { HttpError } from "@/modules/auth/auth";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
 import { requireRow } from "@/modules/databases/row-documents";
 import { rowRole } from "@/modules/databases/row-access";
-import { requireUnlocked } from "@/modules/journal/journal-extras";
+import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { htmlState } from "@/modules/documents/document-server";
 import { rewriteSchema } from "@/modules/documents/document-rewrite";
 import { validBlockId } from "@/modules/documents/block-ids";

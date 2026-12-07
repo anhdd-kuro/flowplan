@@ -3,7 +3,7 @@ import { purgeRecordInk } from "@/modules/notebooks/page-ink-store";
 import { all, id, one, run, nowText, daysAgoText } from "@/modules/platform/db";
 import { HttpError } from "@/modules/auth/auth";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
-import { lockedPageIds, requireUnlocked } from "@/modules/journal/journal-extras";
+import { lockedPageIds, requireUnlocked } from "@/modules/page-locks/page-locks";
 import { maintainRowOrders } from "./row-order-server";
 import { reindexRowTasks } from "@/modules/tasks/doc-tasks";
 import { roleWithGrants, rowGrants, type RowGrant } from "./row-access";

@@ -29,7 +29,7 @@ import { HttpError } from "@/modules/auth/auth";
 import { privateAddress, safeSend } from "@/modules/platform/safe-fetch";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
 import { rowRoleResolver } from "@/modules/databases/row-access";
-import { journalLocked, requireUnlocked } from "@/modules/journal/journal-extras";
+import { journalLocked, requireUnlocked } from "@/modules/page-locks/page-locks";
 import { openWebhookSecret, openWebhookUrl, sealWebhookSecret, sealWebhookUrl } from "@/modules/platform/sealed-values";
 import { openSecret, sealSecret } from "@/modules/ai/secrets";
 import {

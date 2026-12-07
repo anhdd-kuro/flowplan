@@ -16,7 +16,7 @@ const { commentTextMentions } = await import("../modules/comments/comment-recipi
 const { htmlState } = await import("../modules/documents/document-server");
 const { commentAnchor } = await import("../modules/comments/comment-positions");
 const { withCommentDocument } = await import("../modules/comments/inline-comments");
-const { LOCKED_NOTICE, lockedNotification } = await import("../modules/journal/journal-extras");
+const { LOCKED_NOTICE, lockedNotification } = await import("../modules/page-locks/page-locks");
 
 async function user(name: string, email = `${name.toLowerCase().replace(/\s+/g, ".")}@example.test`): Promise<Identity> {
   const uid = id();
@@ -106,7 +106,7 @@ test("a mention in a journal behind a PIN shows only the locked notice", async (
   await command(owner, { action: "comment.create", pageId: journal, body: "@Bob private words" });
   assert.deepEqual((await of(journal, bob)).map((n) => n.kind), ["mention"]);
   // Bob has not entered the PIN: inbox, push, mail and chat apps show only
-  // the locked notice instead of the text (modules/journal/journal-extras.ts).
+  // the locked notice instead of the text (modules/page-locks/page-locks.ts).
   assert.equal(await (await lockedNotification())({ user_id: bob.id, page_id: journal, kind: "mention" }), true);
   assert.ok(LOCKED_NOTICE);
 });

@@ -16,7 +16,7 @@ import { HttpError } from "@/modules/auth/auth";
 import { ct } from "@/modules/i18n/content-locale";
 import { memberRole, isGuest, pageRole, requireMember, requirePage } from "@/modules/workspaces/permissions";
 import { hiddenRowIds, rowRoleResolver } from "@/modules/databases/row-access";
-import { journalLocked, requireUnlocked } from "@/modules/journal/journal-extras";
+import { journalLocked, requireUnlocked } from "@/modules/page-locks/page-locks";
 import { hiddenFieldsFor, readOnlyFieldIds } from "@/modules/databases/field-access";
 import { cellText, CSV_FORMULA } from "@/modules/databases/cell-text";
 import { hours } from "./durations";

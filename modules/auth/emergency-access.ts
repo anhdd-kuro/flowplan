@@ -31,7 +31,7 @@ import { HttpError } from "./auth";
 import { allow } from "@/modules/platform/action-limits";
 import { instanceSettings } from "@/modules/admin/instance-settings";
 import { pageRole } from "@/modules/workspaces/permissions";
-import { inPinJournal, pinJournalPageIds } from "@/modules/journal/journal-extras";
+import { inPinJournal, pinJournalPageIds } from "@/modules/page-locks/page-locks";
 import { encryptedLog, sealedKey, type SpaceFlags } from "./e2ee-server";
 import { signValue, validSignature } from "@/modules/platform/secret-box";
 import { mailAppUrl, mailConfig, mailEscape, mailLayout, queueMail } from "@/modules/notifications/mail";

@@ -11,7 +11,7 @@ import { posix, resolve } from "node:path";
 import { all, id, one, onTransactionRollback, run, transaction, nowText } from "@/modules/platform/db";
 import { HttpError } from "@/modules/auth/auth";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
-import { requireUnlocked } from "@/modules/journal/journal-extras";
+import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { readZip } from "./archive";
 import { htmlState } from "@/modules/documents/document-server";
 import { markdownToHtmlAsync } from "./markdown-import";

@@ -1,6 +1,6 @@
 import { all, sql } from "@/modules/platform/db";
 import { isGuest, memberRole, pageRole, requireMember } from "@/modules/workspaces/permissions";
-import { lockedPageIds } from "@/modules/journal/journal-extras";
+import { lockedPageIds } from "@/modules/page-locks/page-locks";
 import { hiddenFileIds } from "@/modules/databases/row-files";
 import { usedFileIds } from "./file-usage";
 import { isPreviewableSheet } from "@/modules/viewers/sheet-files";

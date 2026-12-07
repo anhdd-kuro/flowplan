@@ -8,7 +8,7 @@
 import { all, one } from "@/modules/platform/db";
 import { HttpError } from "@/modules/auth/auth";
 import { allow } from "@/modules/platform/action-limits";
-import { journalLocked } from "@/modules/journal/journal-extras";
+import { journalLocked } from "@/modules/page-locks/page-locks";
 import { visibleRows } from "@/modules/databases/row-access";
 import { cellText } from "@/modules/databases/cell-text";
 import { isFormattedText, toPlain } from "@/modules/databases/inline-markdown";

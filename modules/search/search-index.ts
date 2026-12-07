@@ -1,7 +1,7 @@
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import { archivedPageIds } from "@/modules/documents/page-archive";
-import { lockedPageIds } from "@/modules/journal/journal-extras";
-import { protectedTreeIds, underProtection } from "@/modules/documents/protected-pages";
+import { lockedPageIds } from "@/modules/page-locks/page-locks";
+import { protectedTreeIds, underProtection } from "@/modules/page-locks/protected-pages";
 import { publicHiddenFieldIds } from "@/modules/databases/field-access";
 import { hiddenFileIds } from "@/modules/databases/row-files";
 import { all, one, run, sql, transaction } from "@/modules/platform/db";

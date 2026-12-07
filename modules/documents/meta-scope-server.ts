@@ -22,7 +22,7 @@ import { HttpError } from "@/modules/auth/auth";
 import { all, audit, id, one, run, sql } from "@/modules/platform/db";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import { pageRole, requireMember, spaceRole } from "@/modules/workspaces/permissions";
-import { journalLocked } from "@/modules/journal/journal-extras";
+import { journalLocked } from "@/modules/page-locks/page-locks";
 import {
   asDef,
   asTag,

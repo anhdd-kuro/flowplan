@@ -24,7 +24,7 @@ import { z } from "zod";
 import { all, audit, one, run } from "@/modules/platform/db";
 import { HttpError } from "@/modules/auth/auth";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
-import { journalLocked, requireUnlocked, SHIELDED_FILE, shieldsCover } from "@/modules/journal/journal-extras";
+import { journalLocked, requireUnlocked, SHIELDED_FILE, shieldsCover } from "@/modules/page-locks/page-locks";
 import { hiddenRowFileIds } from "@/modules/databases/row-files";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import { pageUsesFile } from "./file-usage";
@@ -50,7 +50,7 @@ export async function readableThroughLink(user: Identity, file: Pick<LinkedFile,
     if (await journalLocked(user, page)) continue;
     if (await isEncryptedPage(page)) continue;
     // A file of a protected page or a PIN journal only where the same lock
-    // keeps the page shut (modules/journal/journal-extras.ts shieldsCover).
+    // keeps the page shut (modules/page-locks/page-locks.ts shieldsCover).
     if (!(await shieldsCover(owner, page.id))) continue;
     if ((await hiddenRowFileIds(user, page)).has(file.id)) continue;
     if (await pageUsesFile(page.workspace_id, page.id, file.id)) return true;

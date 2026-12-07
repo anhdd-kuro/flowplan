@@ -22,7 +22,7 @@ import { all } from "@/modules/platform/db";
 import { isGuest, pageRole, requirePage, workspaceRoles } from "@/modules/workspaces/permissions";
 import { evaluateQuery, getCollection, listCollections } from "@/modules/search/collections";
 import { crossRecords } from "@/modules/tasks/cross-records";
-import { journalLocked } from "@/modules/journal/journal-extras";
+import { journalLocked } from "@/modules/page-locks/page-locks";
 import { hiddenRowIds } from "@/modules/databases/row-access";
 import { workspaceTags, workspaceTaxonomy } from "./page-properties-server";
 import { foldName } from "./page-properties";

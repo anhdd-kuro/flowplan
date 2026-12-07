@@ -34,7 +34,7 @@ import { all, audit, id, one, run, transaction, nowText, lockFor } from "@/modul
 import { appUrl, HttpError } from "@/modules/auth/auth";
 import { isGuest, memberRole, pageRole, requirePage } from "@/modules/workspaces/permissions";
 import { hiddenRowIds } from "@/modules/databases/row-access";
-import { journalLocked, pageLock, requireUnlocked } from "@/modules/journal/journal-extras";
+import { journalLocked, pageLock, requireUnlocked } from "@/modules/page-locks/page-locks";
 import { requireRow, replaceRowDocument } from "@/modules/databases/row-documents";
 import { rowChanged, rowCreated } from "@/modules/workflows/automations";
 import { cellText } from "@/modules/databases/cell-text";

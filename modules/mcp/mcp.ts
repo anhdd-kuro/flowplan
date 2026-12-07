@@ -38,7 +38,7 @@ import { searchWorkspace, MARK_START, MARK_END } from "@/modules/search/search-i
 import { libraryOverview, searchLibrary, spaceLibrary } from "@/modules/documents/library-server";
 import { listCollections, runCollection } from "@/modules/search/collections";
 import { extractTasks, myTasks, taskKey } from "@/modules/tasks/doc-tasks";
-import { lockedPageIds, requireUnlocked } from "@/modules/journal/journal-extras";
+import { lockedPageIds, requireUnlocked } from "@/modules/page-locks/page-locks";
 import { validateCellPatch } from "@/modules/databases/database-operations";
 import { readableDatabase, stripHiddenCells } from "@/modules/databases/field-access";
 import { ensureRowDocument, requireRow, rowDocumentRevision } from "@/modules/databases/row-documents";

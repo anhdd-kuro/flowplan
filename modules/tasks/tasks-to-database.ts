@@ -34,7 +34,7 @@ import { prosemirrorJSONToYDoc } from "y-prosemirror";
 import { HttpError } from "@/modules/auth/auth";
 import { one, sql } from "@/modules/platform/db";
 import { requirePage } from "@/modules/workspaces/permissions";
-import { requireUnlocked } from "@/modules/journal/journal-extras";
+import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import { rewriteDocument, rewriteSchema } from "@/modules/documents/document-rewrite";
 import { stateHtml } from "@/modules/documents/document-server";

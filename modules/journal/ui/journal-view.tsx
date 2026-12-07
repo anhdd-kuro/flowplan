@@ -313,7 +313,7 @@ export function JournalView({
               const { api } = await import("@/modules/ui/ui/ui");
               await api("/api/command", { action: "journal.relock", pageId });
               // The other tabs of this browser show the lock screen too.
-              const { announceLock } = await import("@/modules/documents/unlock-signal");
+              const { announceLock } = await import("@/modules/page-locks/unlock-signal");
               announceLock(`journal:${pageId}`);
               await onChanged();
             }}

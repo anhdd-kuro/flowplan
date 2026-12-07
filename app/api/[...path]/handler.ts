@@ -105,8 +105,8 @@ import {
 } from "@/modules/workspaces/permissions";
 import { one, all, run, id, audit, sql, isUnstorableText } from "@/modules/platform/db";
 import type { Identity, Page } from "@/modules/shared/types";
-import { noOfflineCopy, requireOpenProtected, streamProtection } from "@/modules/documents/protected-pages";
-import { guardUnlockedStream } from "@/modules/documents/unlock-streams";
+import { noOfflineCopy, requireOpenProtected, streamProtection } from "@/modules/page-locks/protected-pages";
+import { guardUnlockedStream } from "@/modules/page-locks/unlock-streams";
 import { searchWorkspace, recentlyVisited, refreshSearchIndex } from "@/modules/search/search-index";
 import { listContent } from "@/modules/documents/content-manager";
 import { offThread } from "@/modules/platform/worker-pool";
@@ -173,9 +173,11 @@ import {
   journalEventChoice,
   journalEventSources,
   journalReview,
+} from "@/modules/journal/journal-extras";
+import {
   requireUnlocked,
   lockedPageIds,
-} from "@/modules/journal/journal-extras";
+} from "@/modules/page-locks/page-locks";
 import { journalDayCompleted } from "@/modules/journal/journal-completed";
 import { existingAiSummary, existingSummary } from "@/modules/journal/journal-summary";
 import { wholeMonth } from "@/modules/journal/journal-nav";
@@ -1426,7 +1428,7 @@ async function handleUserGET(req: Request, url: URL, path: string[], user: Ident
         }
       };
       await check();
-      // Behind a protection: ends with the session's unlock (modules/documents/unlock-streams.ts).
+      // Behind a protection: ends with the session's unlock (modules/page-locks/unlock-streams.ts).
       const shield = await streamProtection(user, pageId);
       const session = hash((await cookies()).get(cookieName)?.value || "");
       const allowed = streamGuard(session, check);
@@ -1515,7 +1517,7 @@ async function handleUserGET(req: Request, url: URL, path: string[], user: Ident
           headers: { "Cache-Control": "no-store" },
         });
       // Live stream of the other cursors on this board; behind a protection
-      // it ends with the session's unlock (modules/documents/unlock-streams.ts).
+      // it ends with the session's unlock (modules/page-locks/unlock-streams.ts).
       const shield = await streamProtection(user, page.id);
       const encoder = new TextEncoder();
       let stop = () => {};

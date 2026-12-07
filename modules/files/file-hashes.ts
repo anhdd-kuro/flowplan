@@ -109,7 +109,7 @@ export async function reusableFile(
     if (!owner || (await isEncryptedPage(owner))) continue;
     // Not a file of a protected page or a PIN journal for a page outside
     // that lock (#950): the upload is stored as a copy of its own.
-    const { shieldsCover } = await import("@/modules/journal/journal-extras");
+    const { shieldsCover } = await import("@/modules/page-locks/page-locks");
     if (!(await shieldsCover(owner.id, target.id))) continue;
     try {
       await readableFile(user, file.id);

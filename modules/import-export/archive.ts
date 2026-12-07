@@ -21,7 +21,7 @@ import { hiddenRowIds, visibleRows } from "@/modules/databases/row-access";
 import { visibleFields } from "@/modules/databases/field-access";
 import { readableTemplateCells } from "@/modules/databases/row-documents";
 import { hiddenFileIds } from "@/modules/databases/row-files";
-import { lockedPageIds } from "@/modules/journal/journal-extras";
+import { lockedPageIds } from "@/modules/page-locks/page-locks";
 import { parseRecurrence, parseRepeat } from "@/modules/calendar/recurrence";
 import { quotaCheckpoint } from "@/modules/admin/instance-ops";
 import { instanceSettings } from "@/modules/admin/instance-settings";

@@ -1797,7 +1797,7 @@ function migrate(d: DatabaseSync) {
   // (#947, modules/files/file-links.ts, modules/files/file-hashes.ts): files.sha256 and
   // file_links.
   migrateFileReuse(d);
-  // Schema 168 – protected pages (#950, modules/documents/protected-pages.ts):
+  // Schema 168 – protected pages (#950, modules/page-locks/protected-pages.ts):
   // pages.protected_at, space_protection and space_unlocks.
   migrateProtectedPages(d);
   // "Verwandte Seiten" of records folded or open (modules/documents/page-view-prefs.ts):
@@ -1992,7 +1992,7 @@ export function migrateFileReuse(d: DatabaseSync) {
     CREATE TABLE IF NOT EXISTS file_links(file_id TEXT NOT NULL REFERENCES files(id) ON DELETE CASCADE,page_id TEXT NOT NULL REFERENCES pages(id) ON DELETE CASCADE,created_by TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(file_id,page_id));
     CREATE INDEX IF NOT EXISTS file_links_page ON file_links(page_id);`);
 }
-// Schema 168 (#950, modules/documents/protected-pages.ts): protected pages – a lock on
+// Schema 168 (#950, modules/page-locks/protected-pages.ts): protected pages – a lock on
 // the server, not encryption. pages.protected_at – when the page was
 // marked "Geschützt" (NULL: not protected); the page and everything below
 // it (sub-pages, records and their documents) are delivered only to a

@@ -59,7 +59,7 @@ export type Identity = User & {
   stepUp?: boolean;
   // Set only for a browser or app session (modules/auth/auth.ts identityFromToken):
   // a key derived from the session, under which the spaces it unlocked are
-  // kept (protected pages, modules/documents/protected-pages.ts). API tokens, workflows
+  // kept (protected pages, modules/page-locks/protected-pages.ts). API tokens, workflows
   // and background work have none, so protected pages stay closed to them.
   unlockKey?: string;
 };
@@ -151,7 +151,7 @@ export type Page = {
   archived_by?: string | null;
   // Other names of the page as a JSON array (modules/documents/aliases.ts).
   aliases?: string | null;
-  // Marked "Geschützt" (#950, schema 168, modules/documents/protected-pages.ts): when;
+  // Marked "Geschützt" (#950, schema 168, modules/page-locks/protected-pages.ts): when;
   // NULL when not.
   protected_at?: string | null;
   // When the page was created (schema 82; null for older pages).

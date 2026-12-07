@@ -14,7 +14,7 @@ import { HttpError, appUrl } from "@/modules/auth/auth";
 import { identityFromApiToken } from "@/modules/auth/api-tokens";
 import { blockedRequest } from "@/modules/auth/security-events";
 import { pageRole, requireMember, requirePage, spaceRole } from "@/modules/workspaces/permissions";
-import { journalLocked, lockedPageIds } from "@/modules/journal/journal-extras";
+import { journalLocked, lockedPageIds } from "@/modules/page-locks/page-locks";
 import { createPage } from "@/modules/workspaces/seed";
 import { cleanHtml, htmlState } from "@/modules/documents/document-server";
 import { captureRecord } from "./capture";

@@ -26,7 +26,7 @@ import { HttpError } from "@/modules/auth/auth";
 import { all, audit } from "@/modules/platform/db";
 import { command, database } from "@/modules/platform/api";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
-import { requireUnlocked } from "@/modules/journal/journal-extras";
+import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { escaped } from "@/modules/documents/document-server";
 import { whiteboardSnapshotItems } from "@/modules/whiteboards/whiteboard";
 import { whiteboardRowCards } from "@/modules/whiteboards/whiteboard-cards";

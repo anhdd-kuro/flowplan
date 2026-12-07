@@ -21,7 +21,7 @@ import { ct } from "@/modules/i18n/content-locale";
 import { cleanHtml, htmlState, jsonHtml } from "@/modules/documents/document-server";
 import { fileBlock, filePageTitle } from "./file-blocks";
 import { kindModule, requireModule } from "@/modules/feature-modules/instance-modules";
-import { requireUnlocked } from "@/modules/journal/journal-extras";
+import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { pageLocationHash } from "@/modules/documents/page-location";
 import { storeUpload, storeUploadFile } from "./page-upload";
 import { isGuest, requireMember, requirePage, spaceRole } from "@/modules/workspaces/permissions";

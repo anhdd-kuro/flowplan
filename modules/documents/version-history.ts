@@ -4,7 +4,7 @@ import { all, one, run, transaction, nowText, daysAgoText } from "@/modules/plat
 import { instanceSettings } from "@/modules/admin/instance-settings";
 import { HttpError } from "@/modules/auth/auth";
 import { requirePage } from "@/modules/workspaces/permissions";
-import { requireUnlocked } from "@/modules/journal/journal-extras";
+import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { ensureRowDocument, requireRow } from "@/modules/databases/row-documents";
 import { expireTrash } from "./trash";
 import { expireTemplateDrafts } from "@/modules/templates/template-drafts";

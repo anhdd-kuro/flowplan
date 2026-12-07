@@ -17,7 +17,7 @@ const { createWorkspace } = await import("../modules/workspaces/seed");
 const api = await import("../modules/platform/api");
 const { htmlState } = await import("../modules/documents/document-server");
 const { listSyncedBlocks } = await import("../modules/documents/synced-blocks");
-const { journalLocked } = await import("../modules/journal/journal-extras");
+const { journalLocked } = await import("../modules/page-locks/page-locks");
 const { runDataSteps, SYNCED_JOURNAL_STEP } = await import("../modules/platform/data-steps");
 
 async function account(name: string) {

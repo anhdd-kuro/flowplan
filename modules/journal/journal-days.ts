@@ -25,14 +25,16 @@ import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import { validZone } from "@/modules/shared/date-values";
 import {
   hasEntryData,
-  journalLocked,
-  lockedPageIds,
   journalSettings,
   onlyTemplate,
   readableText,
   templateNodesOf,
   templateTaskTexts,
 } from "./journal-extras";
+import {
+  journalLocked,
+  lockedPageIds,
+} from "@/modules/page-locks/page-locks";
 import { dayDoc, dayStart, hasOwnEntry, journalDate, journalDayTitle, openTasks, rollJournal } from "./journal";
 import { automaticDayTitle } from "./journal-title";
 import type { Identity, Page, PageCounts } from "@/modules/shared/types";

@@ -6,7 +6,7 @@ import { HttpError } from "@/modules/auth/auth";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { assertRowAccess } from "./row-access";
 import { hiddenFieldsFor, stripCells, unwritableFieldIds } from "./field-access";
-import { requireUnlocked } from "@/modules/journal/journal-extras";
+import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { applyDocumentUpdate, cleanHtml, escaped, htmlState, stateHtml } from "@/modules/documents/document-server";
 import type { Identity, Page, Row, Field } from "@/modules/shared/types";
 import { documentChanged } from "@/modules/documents/document-live";

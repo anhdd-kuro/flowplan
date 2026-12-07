@@ -126,12 +126,7 @@ import { transcriptionEnabled } from "@/modules/transcription/transcribe";
 import { drawioServerConfig } from "@/modules/drawio/drawio-bundle";
 import {
   dayEntry,
-  inPinJournal,
-  PIN_JOURNAL_NOT_SHARED,
   journalDayDetails,
-  journalLocked,
-  pageLock,
-  journalUnlock,
   mayResetJournalLock,
   journalOf,
   journalSettings,
@@ -140,7 +135,6 @@ import {
   lockJournalNow,
   pinAttemptKey,
   pinSchema,
-  requireUnlocked,
   saveDayEntry,
   setJournalCalendar,
   setJournalLock,
@@ -151,7 +145,15 @@ import {
   trackerSchema,
   unlockJournal,
 } from "@/modules/journal/journal-extras";
-import { lockSpaceNow, openProtection, PROTECTED_NO_TEMPLATE, protectedLockInfo, renewWhileEditing, protectionAttemptKey, protectionStatus, reindexIfShielded, requireProtectionIn, setPageProtected, setSpaceProtection, underProtection, unlockSpace } from "@/modules/documents/protected-pages";
+import {
+  inPinJournal,
+  PIN_JOURNAL_NOT_SHARED,
+  journalLocked,
+  pageLock,
+  journalUnlock,
+  requireUnlocked,
+} from "@/modules/page-locks/page-locks";
+import { lockSpaceNow, openProtection, PROTECTED_NO_TEMPLATE, protectedLockInfo, renewWhileEditing, protectionAttemptKey, protectionStatus, reindexIfShielded, requireProtectionIn, setPageProtected, setSpaceProtection, underProtection, unlockSpace } from "@/modules/page-locks/protected-pages";
 import { setCompletedMine } from "@/modules/journal/journal-completed";
 import { templateFromSaved } from "@/modules/journal/journal-saved-template";
 import { transferPages } from "@/modules/documents/page-transfer";
@@ -2621,7 +2623,7 @@ async function runCommand(
         await lockJournalNow(user, journal);
         break;
       }
-      // Protected pages (#950, modules/documents/protected-pages.ts): the space's
+      // Protected pages (#950, modules/page-locks/protected-pages.ts): the space's
       // protection password, unlocking and locking the space in this
       // session, and the "Geschützt" mark of a page. Never with an API token
       // (refused above with the other "protection." actions).
@@ -4278,7 +4280,7 @@ async function runCommand(
               : cleanFormConfigTexts(formConfigSchema.parse(b.config));
         const enabled = b.enabled === undefined ? previous?.enabled || 0 : b.enabled ? 1 : 0,
           internal = b.internal === undefined ? (previous?.internal ?? 1) : b.internal ? 1 : 0;
-        // No public form in a journal with a PIN (modules/journal/journal-extras.ts).
+        // No public form in a journal with a PIN (modules/page-locks/page-locks.ts).
         if (enabled && !internal && await inPinJournal({ id: pid() })) throw new HttpError(423, PIN_JOURNAL_NOT_SHARED);
         // A form that becomes public counts against who may share publicly
         // (#819, modules/publishing/public-sharing.ts); one that stays public does not.

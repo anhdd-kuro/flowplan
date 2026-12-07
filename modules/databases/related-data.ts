@@ -2,7 +2,7 @@ import { visibleRows } from "./row-access";
 import { visibleFields } from "./field-access";
 import { all, one } from "@/modules/platform/db";
 import { requirePage } from "@/modules/workspaces/permissions";
-import { journalLocked } from "@/modules/journal/journal-extras";
+import { journalLocked } from "@/modules/page-locks/page-locks";
 import { HttpError } from "@/modules/auth/auth";
 import { allowedAggregates } from "./rollups";
 import { formulaReferences } from "./formula";

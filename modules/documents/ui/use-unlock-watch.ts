@@ -6,7 +6,7 @@
 // loads the page again.
 import { useEffect, useRef } from "react";
 import { flushOpenDocuments } from "@/modules/documents/document-flush";
-import { shieldWatch } from "@/modules/documents/unlock-signal";
+import { shieldWatch } from "@/modules/page-locks/unlock-signal";
 
 export function useUnlockWatch(data: Parameters<typeof shieldWatch>[0], check: () => Promise<unknown>) {
   const shield = shieldWatch(data);

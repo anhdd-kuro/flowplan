@@ -17,7 +17,7 @@ import { z } from "zod";
 import { HttpError } from "@/modules/auth/auth";
 import { ct } from "@/modules/i18n/content-locale";
 import { requirePage } from "@/modules/workspaces/permissions";
-import { requireUnlocked } from "@/modules/journal/journal-extras";
+import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { cleanRecognizedText, RECOGNIZED_LIMITS } from "@/modules/notebooks/ink/recognized";
 import type { Identity } from "@/modules/shared/types";
 import type { AiRunInput } from "./run";

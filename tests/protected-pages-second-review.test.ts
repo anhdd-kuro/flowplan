@@ -17,7 +17,7 @@ const { createWorkspace } = await import("../modules/workspaces/seed");
 const api = await import("../modules/platform/api");
 const { htmlState } = await import("../modules/documents/document-server");
 const { sessionUnlockKey } = await import("../modules/auth/auth");
-const protection = await import("../modules/documents/protected-pages");
+const protection = await import("../modules/page-locks/protected-pages");
 
 async function account(name: string) {
   const uid = id();
@@ -119,7 +119,7 @@ test("leftover (a): only who may read the space or one of its protected pages ma
 });
 
 test("leftover (b): live streams of a protected page end with the unlock – on Sperren and on expiry", async () => {
-  const { guardUnlockedStream } = await import("../modules/documents/unlock-streams");
+  const { guardUnlockedStream } = await import("../modules/page-locks/unlock-streams");
   await unlock(max);
   const open = async (as: Identity) => {
     const shield = await protection.streamProtection(as, secret);

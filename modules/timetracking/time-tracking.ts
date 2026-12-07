@@ -8,7 +8,7 @@ import { HttpError } from "@/modules/auth/auth";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
 import { hiddenRowIds } from "@/modules/databases/row-access";
 import { requireRow } from "@/modules/databases/row-documents";
-import { requireUnlocked } from "@/modules/journal/journal-extras";
+import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { assertFieldsWritable, hiddenFieldsFor } from "@/modules/databases/field-access";
 import { cellText } from "@/modules/databases/cell-text";
 import type { Field, Identity, Page } from "@/modules/shared/types";

@@ -24,8 +24,8 @@ import { pageData } from "@/modules/platform/api";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { notePresence, pagePresence } from "@/modules/documents/page-presence";
 import { withActivity } from "@/modules/documents/page-activity";
-import { lockingJournal } from "@/modules/journal/journal-extras";
-import { underProtection } from "@/modules/documents/protected-pages";
+import { lockingJournal } from "@/modules/page-locks/page-locks";
+import { underProtection } from "@/modules/page-locks/protected-pages";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import { contentTag } from "@/modules/platform/etag";
 import { offThread } from "@/modules/platform/worker-pool";
@@ -52,7 +52,7 @@ export async function openedDatabaseJson(user: Identity, pageId: string, present
 export async function openDatabase(user: Identity, pageId: string, presence: boolean): Promise<OpenedDatabase | null> {
   const page = await requirePage(user, pageId);
   // A protected database (#950) is built on the request thread, where its
-  // opening keeps the space unlocked (modules/documents/protected-pages.ts).
+  // opening keeps the space unlocked (modules/page-locks/protected-pages.ts).
   if (page.kind !== "database" || (await lockingJournal(user, page)) || (await isEncryptedPage(page)) || (await underProtection(page.id))) return null;
   const present = await pagePresence(pageId, Date.now(), user.id);
   if (presence) await notePresence(pageId, user.id);

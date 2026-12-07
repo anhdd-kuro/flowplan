@@ -10,10 +10,10 @@
 //   keeps its space open, and anything not sent stays on this device and
 //   goes out after the next unlock (modules/documents/ui/editor.tsx, IndexedDB);
 // - a request of this tab about the page answered 423, or its live
-//   channel closed by the server's lock (modules/documents/unlock-streams.ts);
-// - "Sperren" in another tab of this browser (modules/documents/unlock-signal.ts);
+//   channel closed by the server's lock (modules/page-locks/unlock-streams.ts);
+// - "Sperren" in another tab of this browser (modules/page-locks/unlock-signal.ts);
 // - the tab shown again after the time passed (timers sleep in hidden tabs).
-import { LOCKED_EVENT, UNLOCK_CHANNEL, type LockedDetail } from "@/modules/documents/unlock-signal";
+import { LOCKED_EVENT, UNLOCK_CHANNEL, type LockedDetail } from "@/modules/page-locks/unlock-signal";
 
 export const FLUSH_LEAD_MS = 5_000;
 export const RECHECK_MS = 3_000;

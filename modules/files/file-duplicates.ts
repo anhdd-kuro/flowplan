@@ -34,7 +34,7 @@ import { linkFile } from "./file-links";
 import { moveFileToTrash } from "./file-trash";
 import { rewriteDocument, rewriteReferences } from "@/modules/documents/document-rewrite";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
-import { inPinJournal, journalLocked, SHIELDED_FILE, shieldsCover } from "@/modules/journal/journal-extras";
+import { inPinJournal, journalLocked, SHIELDED_FILE, shieldsCover } from "@/modules/page-locks/page-locks";
 import { inkItemCount, parseInk } from "@/modules/notebooks/ink/model";
 import type { Identity, Page } from "@/modules/shared/types";
 
@@ -364,7 +364,7 @@ export async function mergeFiles(user: Identity, input: Record<string, unknown>)
     if (blockers.length) throw new HttpError(403, "Du darfst nicht alle Seiten bearbeiten, die diese Dateien verwenden.");
     const keeper = owners.get(keepId)!;
     // The kept file of a protected page or a PIN journal is not shown on
-    // a page outside that lock (#950, modules/journal/journal-extras.ts shieldsCover).
+    // a page outside that lock (#950, modules/page-locks/page-locks.ts shieldsCover).
     for (const from of others)
       for (const pageId of uses.get(from.toLowerCase()) || [])
         // (null: the workspace's own settings, which everyone sees)

@@ -15,7 +15,7 @@ import { HttpError } from "@/modules/auth/auth";
 import { one } from "@/modules/platform/db";
 import { command, database } from "@/modules/platform/api";
 import { requirePage } from "@/modules/workspaces/permissions";
-import { requireUnlocked } from "@/modules/journal/journal-extras";
+import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { validateCellPatch } from "@/modules/databases/database-operations";
 import { replaceRowDocument } from "@/modules/databases/row-documents";
 import { escaped } from "@/modules/documents/document-server";

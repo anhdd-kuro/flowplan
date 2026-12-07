@@ -12,7 +12,7 @@ import { resolve } from "node:path";
 import { all, one, transaction } from "@/modules/platform/db";
 import { HttpError, appUrl } from "@/modules/auth/auth";
 import { requirePage, pageRole, spaceRole } from "@/modules/workspaces/permissions";
-import { lockedPageIds, requireUnlocked } from "@/modules/journal/journal-extras";
+import { lockedPageIds, requireUnlocked } from "@/modules/page-locks/page-locks";
 import { requirePlaintext, requirePlaintextSpace } from "@/modules/auth/e2ee-server";
 import { database, rows } from "@/modules/platform/api";
 import { orderRecordFields } from "@/modules/databases/record-layout";

@@ -15,7 +15,7 @@ g.window = win;
 g.document = win.document;
 g.CustomEvent = win.CustomEvent;
 g.localStorage = win.localStorage;
-const { LOCKED_EVENT, UNLOCK_CHANNEL, announceLock, noteLocked, shieldWatch } = await import("../modules/documents/unlock-signal");
+const { LOCKED_EVENT, UNLOCK_CHANNEL, announceLock, noteLocked, shieldWatch } = await import("../modules/page-locks/unlock-signal");
 const { FLUSH_LEAD_MS, RECHECK_MS, matchesLock, watchUnlock } = await import("../modules/documents/ui/unlock-watch");
 
 const PAGE = "11111111-1111-4111-8111-111111111111",
@@ -213,7 +213,7 @@ test("wired up: requests, the live channel, Sperren, the open page", () => {
   const source = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
   // Every 423 of an API request (modules/ui/ui/ui.tsx readAnswer).
   assert.match(source("modules/ui/ui/ui.tsx"), /if \(r\.status === 423\) noteLocked\(url, body\)/);
-  // The document's live channel closed by the lock (modules/documents/unlock-streams.ts).
+  // The document's live channel closed by the lock (modules/page-locks/unlock-streams.ts).
   assert.match(source("modules/documents/ui/editor.tsx"), /message\.type === "revoked"[\s\S]{0,600}noteLocked\(source\.url, \{ pageId \}\)/);
   // "Sperren" tells the other tabs.
   assert.match(source("modules/app-shell/ui/workspace-app.tsx"), /announceLock\(`protected:\$\{spaceId\}`\)/);

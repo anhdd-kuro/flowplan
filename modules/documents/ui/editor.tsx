@@ -75,7 +75,7 @@ import {
 import { BlockIds, HeadingLinks } from "@/modules/documents/block-ids-plugin";
 import { showToast, showUndo } from "@/modules/ui/ui/toast";
 import { documentStoreName, markUnsent, rescueOlderGenerations } from "./unsent-rescue";
-import { noteLocked } from "@/modules/documents/unlock-signal";
+import { noteLocked } from "@/modules/page-locks/unlock-signal";
 import { copyImage } from "@/modules/documents/copy-image";
 import { whiteboardEmbedNode } from "@/modules/whiteboards/ui/embed";
 import { drawBlockNode } from "@/modules/notebooks/ui/ink/draw-block";
@@ -1743,7 +1743,7 @@ export default function DocumentEditor({
       }
       if (message.type === "revoked") {
         // Access ended: no reconnect; the next check reports it. Ended by
-        // the lock of a protected page (modules/documents/unlock-streams.ts): the page
+        // the lock of a protected page (modules/page-locks/unlock-streams.ts): the page
         // shows its lock screen now (modules/documents/ui/unlock-watch.ts).
         live.current = false;
         setLiveState(key, false);

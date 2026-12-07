@@ -21,7 +21,7 @@ import { all, one } from "@/modules/platform/db";
 import type { FeedbackView } from "@/modules/app-shell/feedback";
 import { instanceSettings, type InstanceSettings } from "./instance-settings";
 import { moduleOff } from "@/modules/feature-modules/instance-modules";
-import { inPinJournal } from "@/modules/journal/journal-extras";
+import { inPinJournal } from "@/modules/page-locks/page-locks";
 import { memberRole, pageRole } from "@/modules/workspaces/permissions";
 import type { Identity, Page, View } from "@/modules/shared/types";
 
