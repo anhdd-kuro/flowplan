@@ -187,7 +187,7 @@ import {
   validateFieldAccess,
   visibleFields,
 } from "@/modules/databases/field-access";
-import { cellText } from "@/modules/databases/cell-text";
+import { cellText } from "@/modules/shared/cell-text";
 import { scheduleRow, cascadeTimeline, linkTimeline, restoreTimeline, unlinkTimeline } from "@/modules/databases/row-schedule";
 import { recordDocumentAuthors } from "@/modules/documents/document-authors";
 import { importBibliography, removeFromBibliography } from "@/modules/documents/citations-server";

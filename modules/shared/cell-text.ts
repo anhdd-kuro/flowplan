@@ -1,4 +1,4 @@
-import { foldName } from "@/modules/documents/page-properties";
+import { foldName } from "@/modules/shared/fold-name";
 
 export function cellText(value: unknown): string {
   if (value === null || value === undefined) return "";

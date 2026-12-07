@@ -8,7 +8,7 @@
 // Writes on the triggering record are collected and made in one update at
 // the end; they cause no further rules or immediate parts (no loops).
 import { all, nowText, one, run } from "@/modules/platform/db";
-import { cellText } from "@/modules/databases/cell-text";
+import { cellText } from "@/modules/shared/cell-text";
 import { computedCells } from "@/modules/databases/database";
 import { databaseSettings } from "@/modules/databases/database-settings";
 import { doneRule, type Automation } from "@/modules/databases/database-settings-schema";

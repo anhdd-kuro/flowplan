@@ -8,7 +8,7 @@ import { all, id, inSavepoint, one, run, transaction, nowText } from "@/modules/
 import { HttpError } from "@/modules/platform/http-error";
 import { pageRole } from "@/modules/workspaces/permissions";
 import { hiddenRowIds } from "@/modules/databases/row-access";
-import { cellText } from "@/modules/databases/cell-text";
+import { cellText } from "@/modules/shared/cell-text";
 import { Temporal } from "@/modules/shared/date-values";
 import { computedCells } from "@/modules/databases/database";
 import { matchesFilterGroup } from "@/modules/databases/database-filters";

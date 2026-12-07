@@ -35,7 +35,7 @@ import { assertFieldsWritable } from "@/modules/databases/field-access";
 import { queryRows } from "@/modules/databases/database";
 import { calendarRange, calendarSchema } from "@/modules/databases/database-calendar";
 import { scheduleFields } from "@/modules/databases/database-timeline";
-import { cellText } from "@/modules/databases/cell-text";
+import { cellText } from "@/modules/shared/cell-text";
 import { rowChanged, rowCreated } from "@/modules/workflows/automations";
 import { trashRow } from "@/modules/databases/row-trash";
 import { maintainRowOrders } from "@/modules/databases/row-order-server";

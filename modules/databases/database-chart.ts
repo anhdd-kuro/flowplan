@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { cellText } from "./cell-text";
+import { cellText } from "@/modules/shared/cell-text";
 import { MAX_FLOW_UNIT, cleanFlowUnit, flowGraph, type FlowGraph } from "@/modules/documents/flow-diagram";
 import type { Field, Row, User } from "@/modules/shared/types";
 

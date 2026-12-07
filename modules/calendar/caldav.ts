@@ -21,7 +21,7 @@ import { visibleRows, assertRowAccess } from "@/modules/databases/row-access";
 import { queryRows } from "@/modules/databases/database";
 import { calendarRange, calendarSchema } from "@/modules/databases/database-calendar";
 import { scheduleFields } from "@/modules/databases/database-timeline";
-import { cellText } from "@/modules/databases/cell-text";
+import { cellText } from "@/modules/shared/cell-text";
 import { eventDecor, type EventDecor } from "./calendar-event-context";
 import { icsRecurrenceLines, localDay, parseRecurrence, recurrenceSchema, type Recurrence } from "./recurrence";
 import { rowChanged, rowCreated } from "@/modules/workflows/automations";

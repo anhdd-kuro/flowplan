@@ -41,6 +41,13 @@
       "names": [
         "appUrl"
       ]
+    },
+    {
+      "from": "modules/documents/page-properties.ts",
+      "to": "modules/shared/fold-name.ts",
+      "names": [
+        "foldName"
+      ]
     }
   ]
 }

@@ -7,7 +7,7 @@ import { hiddenFileIds } from "@/modules/databases/row-files";
 import { all, one, run, sql, transaction } from "@/modules/platform/db";
 import { addEntry, clearIndex, entryId, entryIdIn, entryOrder, foldText, refreshSearchStats, removeEntry, snippet, textMatch } from "./search-store";
 import { personalBoost, personalSignals, titleScore } from "./search-visits";
-import { cellText } from "@/modules/databases/cell-text";
+import { cellText } from "@/modules/shared/cell-text";
 import { clozeFilled } from "@/modules/study/study-cloze";
 import { isGuest, pageRole, workspaceRoles } from "@/modules/workspaces/permissions";
 import { hiddenRowIds } from "@/modules/databases/row-access";

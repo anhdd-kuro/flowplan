@@ -11,7 +11,7 @@ import { HttpError } from "@/modules/platform/http-error";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
 import { hiddenRowIds } from "@/modules/databases/row-access";
 import { requireRow } from "@/modules/databases/row-documents";
-import { cellText } from "@/modules/databases/cell-text";
+import { cellText } from "@/modules/shared/cell-text";
 import { formConfigSchema, orderedFormFields } from "./form-settings";
 import { contentLocale } from "@/modules/i18n/content-locale";
 import { translate, isLocale, type Locale } from "@/modules/i18n/i18n";

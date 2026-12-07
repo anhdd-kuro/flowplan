@@ -26,7 +26,7 @@ import { appUrl } from "@/modules/platform/app-url";
 import { HttpError } from "@/modules/platform/http-error";
 import { databaseSettings, storeSettings } from "@/modules/databases/database-settings";
 import { journalLocked } from "@/modules/page-locks/page-locks";
-import { cellText } from "@/modules/databases/cell-text";
+import { cellText } from "@/modules/shared/cell-text";
 import { ticketId } from "@/modules/databases/ticket-ids";
 import { ISSUE_PROVIDERS, IssueRateLimit, ProviderError, issueEndpoint, providerCall, type IssueProvider } from "./issue-sync";
 import { openGitAccess, sealGitAccess } from "@/modules/platform/sealed-values";

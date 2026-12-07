@@ -2,7 +2,7 @@
 // (docs/specs/workflows.md §8.2): one call per place, next to the webhook
 // events. Each costs one indexed lookup when no workflow listens.
 import { all, one } from "@/modules/platform/db";
-import { cellText } from "@/modules/databases/cell-text";
+import { cellText } from "@/modules/shared/cell-text";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import type { Identity, Page } from "@/modules/shared/types";
 import { emitWorkflowEvent, workflowListeners } from "./events";

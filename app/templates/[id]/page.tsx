@@ -4,7 +4,7 @@ import { publicTemplate } from "@/modules/templates/public-templates";
 import { ReadOnlyDocument } from "@/modules/documents/ui/read-only-document";
 import { publicField } from "@/modules/publishing/shared-content";
 import { displayText } from "@/modules/databases/field-format";
-import { cellText } from "@/modules/databases/cell-text";
+import { cellText } from "@/modules/shared/cell-text";
 import { HttpError } from "@/modules/platform/http-error";
 import { resolveCatalogDates } from "@/modules/templates/template-catalog";
 import { catalogFor } from "@/modules/templates/template-catalogs";

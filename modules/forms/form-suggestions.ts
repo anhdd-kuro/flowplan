@@ -10,7 +10,7 @@ import { HttpError } from "@/modules/platform/http-error";
 import { allow } from "@/modules/platform/action-limits";
 import { journalLocked } from "@/modules/page-locks/page-locks";
 import { visibleRows } from "@/modules/databases/row-access";
-import { cellText } from "@/modules/databases/cell-text";
+import { cellText } from "@/modules/shared/cell-text";
 import { isFormattedText, toPlain } from "@/modules/databases/inline-markdown";
 import { getForm } from "./forms";
 import { formSuggestionsAllowed, suggestionScope } from "./form-settings";

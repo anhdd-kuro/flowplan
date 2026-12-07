@@ -7,7 +7,7 @@ import { HttpError } from "@/modules/platform/http-error";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { hiddenRowIds } from "./row-access";
 import { journalLocked } from "@/modules/page-locks/page-locks";
-import { cellText } from "./cell-text";
+import { cellText } from "@/modules/shared/cell-text";
 import { ticketId } from "./ticket-ids";
 import type { Field, Identity, Page } from "@/modules/shared/types";
 import { filterAsync } from "@/modules/shared/each-async";

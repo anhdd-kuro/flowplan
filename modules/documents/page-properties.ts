@@ -8,6 +8,8 @@
 // the commands. Pages of end-to-end encrypted spaces have neither: the
 // server would read them.
 
+import { foldName } from "@/modules/shared/fold-name";
+
 export const PAGE_TAG_COLORS = ["gray", "blue", "green", "red", "yellow", "orange", "purple", "pink", "teal"] as const;
 export type PageTagColor = (typeof PAGE_TAG_COLORS)[number];
 
@@ -106,8 +108,6 @@ export const contextOf = <T extends { spaceId?: string | null }>(items: readonly
 // tags (issue #79, modules/databases/tag-fields.ts).
 export const isTagField = (field: { type: string; tagOptions?: boolean }) => field.type === "multiselect" && !!field.tagOptions;
 
-// Names are compared without case and surrounding space.
-export const foldName = (name: string) => name.replace(/\s+/g, " ").trim().toLocaleLowerCase();
 export const cleanName = (name: string, max: number) => name.replace(/[\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
 // ---- Types only databases have (#853) ----
 // A page's "+ Eigenschaft" offers the page property types above; formulas,

@@ -20,9 +20,9 @@
 //   text is escaped so it shows as written (as the CSV import does); the
 //   cloze syntax {{c1::…}} stays as it is.
 import Papa from "papaparse";
-import { csvImportText } from "@/modules/databases/cell-text";
+import { csvImportText } from "@/modules/shared/cell-text";
 import { escapeInline, isFormattedText } from "@/modules/databases/inline-markdown";
-import { foldName } from "@/modules/documents/page-properties";
+import { foldName } from "@/modules/shared/fold-name";
 import { clozeNumbers } from "./study-cloze";
 import type { StudySettings } from "./study-schema";
 import type { Field } from "@/modules/shared/types";

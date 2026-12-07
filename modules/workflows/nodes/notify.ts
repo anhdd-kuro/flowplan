@@ -8,7 +8,7 @@ import { isAtom, type InlineRun } from "@/modules/databases/inline-markdown";
 import { pageRole } from "@/modules/workspaces/permissions";
 import { hiddenRowIds } from "@/modules/databases/row-access";
 import { hiddenFieldsFor, stripCells } from "@/modules/databases/field-access";
-import { cellText } from "@/modules/databases/cell-text";
+import { cellText } from "@/modules/shared/cell-text";
 import type { Identity, Page } from "@/modules/shared/types";
 import { headerSafe, isEmpty, renderText, renderValue } from "../placeholders";
 import { hasNotifyMarkup, MAX_NOTIFY_MARKUP, notifyEscape, notifyMarkup, notifyPlain, renderNotifyRuns } from "@/modules/notifications/notify-text";

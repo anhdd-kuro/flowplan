@@ -39,7 +39,8 @@ import {
   type MetaTable,
   type TagRow,
 } from "./page-properties-server";
-import { cleanName, cleanTagName, foldName, isTagField, MAX_OPTIONS, MAX_PROPERTY_NAME, MAX_TAG_NAME, type PortableMeta } from "./page-properties";
+import { cleanName, cleanTagName, isTagField, MAX_OPTIONS, MAX_PROPERTY_NAME, MAX_TAG_NAME, type PortableMeta } from "./page-properties";
+import { foldName } from "@/modules/shared/fold-name";
 import { rewriteTagValues, syncTagFieldOptions } from "@/modules/databases/tag-fields";
 import { choiceFor, metaKey, type ForeignMeta, type MetaChoice, type MetaKind, type MetaPlan } from "./meta-scope";
 import type { Field, Identity, Page, Space } from "@/modules/shared/types";

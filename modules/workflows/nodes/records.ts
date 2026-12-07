@@ -13,7 +13,7 @@ import { behindJournalPin } from "../runner";
 import { computedCells } from "@/modules/databases/database";
 import { matches } from "@/modules/databases/database-filters";
 import { isFormattedText } from "@/modules/databases/inline-markdown";
-import { cellText } from "@/modules/databases/cell-text";
+import { cellText } from "@/modules/shared/cell-text";
 import { replaceRowDocument, type RowTemplate } from "@/modules/databases/row-documents";
 import { applyTemplate, auditApply, fillNewRecord } from "@/modules/templates/record-template-apply";
 import { recordStatusChange } from "../automations";

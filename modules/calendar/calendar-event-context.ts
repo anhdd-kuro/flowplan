@@ -9,7 +9,7 @@ import { relatedData } from "@/modules/databases/related-data";
 import { computedCells } from "@/modules/databases/database";
 import { databaseSettings } from "@/modules/databases/database-settings";
 import { ct } from "@/modules/i18n/content-locale";
-import { cellText } from "@/modules/databases/cell-text";
+import { cellText } from "@/modules/shared/cell-text";
 import type { CellLabelContext } from "@/modules/databases/cell-label";
 import {
   MAX_TEXT,

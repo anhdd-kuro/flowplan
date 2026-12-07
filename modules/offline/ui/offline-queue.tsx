@@ -30,7 +30,7 @@ import {
   type FailedChange,
 } from "@/modules/offline/offline-create";
 import { setKick, setPending, setPreview, setUploader } from "@/modules/offline/offline-pending";
-import { cellText } from "@/modules/databases/cell-text";
+import { cellText } from "@/modules/shared/cell-text";
 import { browserZone } from "@/modules/shared/date-values";
 import { endedSession, friendlyError, Modal, sessionEnded } from "@/modules/ui/ui/ui";
 import { IDEMPOTENCY_CODES, IDEMPOTENCY_HEADER, idempotencyKeyOf, newIdempotencyKey } from "@/modules/platform/idempotency-key";

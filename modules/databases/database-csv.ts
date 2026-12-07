@@ -7,13 +7,13 @@
 // them back unchanged; it looks the names up again. Client-safe and pure.
 import { personCell } from "./person-values";
 import Papa from "papaparse";
-import { CSV_FORMULA, cellText, csvImportText, csvListSplitter } from "./cell-text";
+import { CSV_FORMULA, cellText, csvImportText, csvListSplitter } from "@/modules/shared/cell-text";
 import { validDateValue } from "@/modules/shared/date-values";
 import { sqlTimestampToIso } from "@/modules/shared/date-values";
 import { isTimestampType, stripUnit } from "./field-format";
 import { fileIdOf, fileUrls } from "./file-cells";
 import { escapeInline, isFormattedText, toPlain } from "./inline-markdown";
-import { foldName } from "@/modules/documents/page-properties";
+import { foldName } from "@/modules/shared/fold-name";
 import { parseCheckbox, parseDate, parseNumber } from "./table-database";
 import type { Field, Row, View } from "@/modules/shared/types";
 

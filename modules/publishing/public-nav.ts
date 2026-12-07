@@ -5,7 +5,7 @@
 // the record's title – when visitors may read the title property.
 // Plain functions (no database, no React): the server page and the client
 // helpers (modules/publishing/ui/public-view-memory.tsx) share them.
-import { cellText } from "@/modules/databases/cell-text";
+import { cellText } from "@/modules/shared/cell-text";
 import type { Field } from "@/modules/shared/types";
 
 // The query parameters that make up a view's state (the view, its month,

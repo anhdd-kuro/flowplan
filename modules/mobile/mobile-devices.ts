@@ -30,7 +30,7 @@ import { z } from "zod";
 import { all, id, lockFor, one, run, transaction } from "@/modules/platform/db";
 import { adminGroup, refuseReadToken, touchSession } from "@/modules/auth/auth";
 import { HttpError } from "@/modules/platform/http-error";
-import { cellText } from "@/modules/databases/cell-text";
+import { cellText } from "@/modules/shared/cell-text";
 import { openTasksEverywhere } from "@/modules/tasks/doc-tasks";
 import { sortTasks } from "@/modules/tasks/task-order";
 import { pageLocationHash } from "@/modules/documents/page-location";

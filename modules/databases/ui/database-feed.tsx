@@ -15,7 +15,7 @@ import {
 import { ReadOnlyDocument } from "@/modules/documents/ui/read-only-document";
 import { FeedCompact } from "./feed-compact";
 import { defaultFeed, feedExcerpt } from "@/modules/databases/database-feed";
-import { cellText } from "@/modules/databases/cell-text";
+import { cellText } from "@/modules/shared/cell-text";
 import type { Comment, Field, Row, User, View } from "@/modules/shared/types";
 import { Avatar } from "@/modules/ui/ui/ui";
 function FeedEntry({

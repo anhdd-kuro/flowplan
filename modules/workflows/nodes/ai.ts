@@ -32,7 +32,7 @@ import { databaseFields, recordValue, type RecordValue } from "./data";
 import { targetPage } from "./pages";
 import { asCommand, databasePage, requireRecordWrite, targetRecord } from "./records";
 import { dryRun, StepError, type NodeImpl, type NodeRun } from "./types";
-import { cellText } from "@/modules/databases/cell-text";
+import { cellText } from "@/modules/shared/cell-text";
 import { cleanDefault } from "@/modules/databases/field-defaults";
 import { languageName, summaryLanguage, WRITE_LANGUAGES, type AiLocale } from "@/modules/ai/prompts";
 import { parseTitles, TITLE_LIMITS } from "@/modules/ai/title-shared";

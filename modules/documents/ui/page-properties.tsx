@@ -44,7 +44,6 @@ import { TagSymbol } from "./tag-symbol";
 import { colorLabel } from "@/modules/databases/ui/color-label";
 import {
   contextOf,
-  foldName,
   isBarCollapsed,
   isDatabaseOnlyTypeQuery,
   matchesTypeQuery,
@@ -64,6 +63,9 @@ import {
   type PageTagColor,
   type WorkspaceTaxonomy,
 } from "@/modules/documents/page-properties";
+import {
+  foldName,
+} from "@/modules/shared/fold-name";
 import type { Field, Page, User } from "@/modules/shared/types";
 import { docsLanguage } from "@/modules/i18n/i18n";
 import { pageLocationHash } from "@/modules/documents/page-location";

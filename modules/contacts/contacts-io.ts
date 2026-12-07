@@ -12,7 +12,7 @@ import { visibleRows } from "@/modules/databases/row-access";
 import { requireRow, replaceRowDocument } from "@/modules/databases/row-documents";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { assertFieldsWritable, visibleFields } from "@/modules/databases/field-access";
-import { cellText } from "@/modules/databases/cell-text";
+import { cellText } from "@/modules/shared/cell-text";
 import { rowCreated } from "@/modules/workflows/automations";
 import { autoDatabaseSnapshot } from "@/modules/databases/database-operations";
 import {

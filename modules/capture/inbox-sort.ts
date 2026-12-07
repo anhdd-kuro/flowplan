@@ -27,7 +27,7 @@ import { pageTargets } from "@/modules/databases/record-to-page";
 import { hiddenRowIds } from "@/modules/databases/row-access";
 import { snapshotRow, replaceRowDocument } from "@/modules/databases/row-documents";
 import { htmlText } from "@/modules/search/search-index";
-import { cellText } from "@/modules/databases/cell-text";
+import { cellText } from "@/modules/shared/cell-text";
 import { titleMode } from "@/modules/databases/title-input";
 import { markdownToHtml } from "@/modules/import-export/markdown-import";
 import { moveTargets, type MoveTarget } from "@/modules/documents/move-targets";

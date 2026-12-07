@@ -4,7 +4,7 @@
 // of a database with date properties (reusing modules/databases/database-timeline.ts).
 // Everything here is pure: layout, dragging, bound records and the SVG.
 import { DAY, dateDay, dayKey, rowRange } from "@/modules/databases/database-timeline";
-import { cellText } from "@/modules/databases/cell-text";
+import { cellText } from "@/modules/shared/cell-text";
 import type { Field, Row } from "@/modules/shared/types";
 import type { TimelineBar, TimelineData, TimelineLane, TimelineScale, TimelineSource } from "./whiteboard-diagram-model";
 

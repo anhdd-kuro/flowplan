@@ -9,7 +9,7 @@ import { isMultiPerson, personIds } from "./person-values";
 import { parseCheckbox, parseNumber } from "./table-database";
 import { browserZone, draftDateValue, fieldValue, isTimed, validDateValue } from "@/modules/shared/date-values";
 import { currencies, displayText, fieldUnit, formatFieldDate, formatNumber, ratingMax, stripUnit } from "./field-format";
-import { cellText, csvListValues } from "./cell-text";
+import { cellText, csvListValues } from "@/modules/shared/cell-text";
 import type { Field, FieldType } from "@/modules/shared/types";
 
 type Translate = (de: string, en: string) => string;

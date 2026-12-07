@@ -6,7 +6,7 @@
 // (Settings → Notifications), so the app shows a system notification only
 // where push would have arrived too.
 import { all, one } from "@/modules/platform/db";
-import { cellText } from "@/modules/databases/cell-text";
+import { cellText } from "@/modules/shared/cell-text";
 import { contentLocale } from "@/modules/i18n/content-locale";
 import { localizedMessage } from "@/modules/i18n/i18n-errors";
 import { notificationOn } from "./notification-kinds";

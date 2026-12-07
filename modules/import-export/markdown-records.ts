@@ -17,7 +17,7 @@ import { htmlState } from "@/modules/documents/document-server";
 import { markdownToHtmlAsync } from "./markdown-import";
 import { enforceQuota } from "@/modules/admin/instance-ops";
 import { enforceUserStorage } from "@/modules/admin/user-limits";
-import { cellText } from "@/modules/databases/cell-text";
+import { cellText } from "@/modules/shared/cell-text";
 import { autoDatabaseSnapshot } from "@/modules/databases/database-operations";
 import { rowCreated } from "@/modules/workflows/automations";
 import { assertRowAccess } from "@/modules/databases/row-access";

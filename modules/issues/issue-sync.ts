@@ -38,7 +38,7 @@ import { hiddenRowIds } from "@/modules/databases/row-access";
 import { journalLocked, pageLock, requireUnlocked } from "@/modules/page-locks/page-locks";
 import { requireRow, replaceRowDocument } from "@/modules/databases/row-documents";
 import { rowChanged, rowCreated } from "@/modules/workflows/automations";
-import { cellText } from "@/modules/databases/cell-text";
+import { cellText } from "@/modules/shared/cell-text";
 import { validDateValue } from "@/modules/shared/date-values";
 import { markdownSource } from "@/modules/import-export/markdown";
 import { markdownToHtml } from "@/modules/import-export/markdown-import";

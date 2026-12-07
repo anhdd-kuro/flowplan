@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import Papa from "papaparse";
-import { CSV_FORMULA, cellText, csvImportText, csvListValues } from "../modules/databases/cell-text";
+import { CSV_FORMULA, cellText, csvImportText, csvListValues } from "../modules/shared/cell-text";
 
 // Export and import as the database view does them.
 const exported = (fields: string[], rows: unknown[][]) =>

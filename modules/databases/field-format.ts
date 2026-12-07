@@ -1,6 +1,6 @@
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { formatDateValue, sqlTimestampToIso } from "@/modules/shared/date-values";
-import { cellText } from "./cell-text";
+import { cellText } from "@/modules/shared/cell-text";
 import type { Field } from "@/modules/shared/types";
 
 // Display formats of number and date properties. Stored values never change;

@@ -8,7 +8,7 @@ import { Plus } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { TagChip, TagPicker } from "@/modules/documents/ui/page-properties";
 import { tagByName, useTagOptions } from "@/modules/documents/ui/tag-options-context";
-import { foldName } from "@/modules/documents/page-properties";
+import { foldName } from "@/modules/shared/fold-name";
 import type { Field } from "@/modules/shared/types";
 
 export function TagCellInput({

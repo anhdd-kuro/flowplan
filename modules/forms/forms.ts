@@ -8,7 +8,7 @@ import { all, one, run, id, nowText } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
 import { isGuest, pageRole, requireMember, requirePage } from "@/modules/workspaces/permissions";
 import { inPinJournal, journalLocked } from "@/modules/page-locks/page-locks";
-import { cellText } from "@/modules/databases/cell-text";
+import { cellText } from "@/modules/shared/cell-text";
 import {
   formConfigSchema,
   orderedFormFields,

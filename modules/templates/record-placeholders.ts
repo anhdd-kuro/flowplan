@@ -11,7 +11,7 @@
 // escaped – a value never becomes markup. Pure and client-safe; the server
 // side (values of a record, applying a template) is in
 // modules/templates/record-template-apply.ts.
-import { cellText } from "@/modules/databases/cell-text";
+import { cellText } from "@/modules/shared/cell-text";
 import { isTimed, localValue, validDateValue, Temporal } from "@/modules/shared/date-values";
 import { formatFieldNumber, formatNumber } from "@/modules/databases/field-format";
 import type { Field } from "@/modules/shared/types";

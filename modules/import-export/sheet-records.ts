@@ -17,7 +17,7 @@
 // left out, and an apostrophe the CSV export put before formula-like text
 // comes off (csvImportText): what was text stays text, nothing is
 // calculated.
-import { csvImportText } from "@/modules/databases/cell-text";
+import { csvImportText } from "@/modules/shared/cell-text";
 import { tableToDatabase, type TableCell, type TableDatabase } from "@/modules/databases/table-database";
 
 const cellOf = (value: string | undefined) => csvImportText(value ?? "");

@@ -8,7 +8,7 @@ import {
   validTimeZone,
 } from "./relative-dates";
 import { z } from "zod";
-import { cellText } from "./cell-text";
+import { cellText } from "@/modules/shared/cell-text";
 import { isFormattedText, toPlain } from "./inline-markdown";
 import { isEmptyValue } from "./empty-value";
 import { isFormulaError } from "./formula";

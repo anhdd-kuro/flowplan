@@ -22,7 +22,7 @@ import { ensureRowDocument } from "@/modules/databases/row-documents";
 import type { Field, Row } from "@/modules/shared/types";
 import { formulaReferences } from "@/modules/databases/formula";
 import { publicHiddenFieldIds, readRestricted, stripCells, writeRestricted } from "@/modules/databases/field-access";
-import { cellText } from "@/modules/databases/cell-text";
+import { cellText } from "@/modules/shared/cell-text";
 import {
   fileIdOf,
   fileRefSchema,

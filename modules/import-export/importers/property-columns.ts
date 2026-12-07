@@ -8,7 +8,8 @@
 import type { Field, FieldType } from "@/modules/shared/types";
 import type { FrontmatterValue } from "../frontmatter";
 import { guessPropertyType, type PropertyHints } from "../frontmatter-types";
-import { cleanName, foldName, isComputedProperty, MAX_OPTION_LENGTH, MAX_OPTIONS, MAX_PROPERTY_NAME, MAX_TEXT_VALUE } from "@/modules/documents/page-properties";
+import { cleanName, isComputedProperty, MAX_OPTION_LENGTH, MAX_OPTIONS, MAX_PROPERTY_NAME, MAX_TEXT_VALUE } from "@/modules/documents/page-properties";
+import { foldName } from "@/modules/shared/fold-name";
 import { NOT_PROPERTIES } from "@/modules/documents/page-properties-server";
 import { validDateValue } from "@/modules/shared/date-values";
 import { ct } from "@/modules/i18n/content-locale";

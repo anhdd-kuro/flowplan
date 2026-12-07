@@ -12,7 +12,7 @@ import { pageRole, requirePage } from "@/modules/workspaces/permissions";
 import { journalLocked } from "@/modules/page-locks/page-locks";
 import { queryDatabaseRows } from "@/modules/databases/database-query";
 import { calendarRange, calendarSchema } from "@/modules/databases/database-calendar";
-import { cellText } from "@/modules/databases/cell-text";
+import { cellText } from "@/modules/shared/cell-text";
 import { eventDecor } from "./calendar-event-context";
 import { icsRecurrenceLines, parseRecurrence } from "./recurrence";
 import type { Field, Identity, Page, Row, View } from "@/modules/shared/types";

@@ -32,7 +32,7 @@ import { databaseSettings } from "@/modules/databases/database-settings";
 import { hiddenFieldsFor } from "@/modules/databases/field-access";
 import { rowRoleResolver } from "@/modules/databases/row-access";
 import { hiddenFileIds } from "@/modules/databases/row-files";
-import { cellText } from "@/modules/databases/cell-text";
+import { cellText } from "@/modules/shared/cell-text";
 import { isFormattedText, toPlain } from "@/modules/databases/inline-markdown";
 import { clozeFilled, clozeNumbers } from "@/modules/study/study-cloze";
 import { foldChoice, htmlPlain, splitCardHtml, usesDocument } from "@/modules/study/study-content";

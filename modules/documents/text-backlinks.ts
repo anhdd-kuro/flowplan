@@ -2,7 +2,7 @@ import { all } from "@/modules/platform/db";
 import { pageRole } from "@/modules/workspaces/permissions";
 import { rowRoleResolver } from "@/modules/databases/row-access";
 import { journalLocked } from "@/modules/page-locks/page-locks";
-import { cellText } from "@/modules/databases/cell-text";
+import { cellText } from "@/modules/shared/cell-text";
 import { drainTextLinks, LINK_ID } from "./text-links";
 import type { Field, Identity, Page } from "@/modules/shared/types";
 

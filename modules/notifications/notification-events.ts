@@ -3,7 +3,7 @@
 // names and readable values of what changed, the address in Flowplan, and
 // the due records of a workspace for the daily digest.
 import { all, one } from "@/modules/platform/db";
-import { cellText } from "@/modules/databases/cell-text";
+import { cellText } from "@/modules/shared/cell-text";
 import { databaseSettings } from "@/modules/databases/database-settings";
 import { doneRule, dueField, isDone } from "@/modules/databases/database-settings-schema";
 import type { Notice, NoticeEvent, NoticeItem } from "./notification-templates";

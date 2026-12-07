@@ -16,7 +16,7 @@ import {
   type BlockChange,
   type DiffLimit,
 } from "./text-diff";
-import { cellText } from "@/modules/databases/cell-text";
+import { cellText } from "@/modules/shared/cell-text";
 import type { Field, Identity } from "@/modules/shared/types";
 import { leaderDuty } from "@/modules/platform/cluster/leader";
 import { workersPaused } from "@/modules/admin/instance-read-only";

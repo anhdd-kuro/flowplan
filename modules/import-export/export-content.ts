@@ -19,7 +19,7 @@ import { database, rows } from "@/modules/platform/api";
 import { orderRecordFields } from "@/modules/databases/record-layout";
 import { relatedData } from "@/modules/databases/related-data";
 import { computedCells } from "@/modules/databases/database";
-import { cellText } from "@/modules/databases/cell-text";
+import { cellText } from "@/modules/shared/cell-text";
 import { sqlTimestampToIso } from "@/modules/shared/date-values";
 import { visibleRows } from "@/modules/databases/row-access";
 import { hiddenFileIds } from "@/modules/databases/row-files";

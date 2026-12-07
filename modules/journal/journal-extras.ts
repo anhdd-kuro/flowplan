@@ -16,7 +16,7 @@ import { HttpError } from "@/modules/platform/http-error";
 import { isGuest, memberRole, pageRole } from "@/modules/workspaces/permissions";
 import { calendarRange } from "@/modules/databases/database-calendar";
 import { visibleRows } from "@/modules/databases/row-access";
-import { cellText } from "@/modules/databases/cell-text";
+import { cellText } from "@/modules/shared/cell-text";
 import {
   occurrenceDates,
   parseRecurrence,

@@ -30,7 +30,6 @@ import { guessPropertyType, type PropertyHints } from "@/modules/import-export/f
 import {
   cleanName,
   cleanTagName,
-  foldName,
   isComputedProperty,
   isEmptyValue,
   matchesPropertyFilter,
@@ -57,6 +56,9 @@ import {
   type WorkspaceTaxonomy,
   inScope,
 } from "./page-properties";
+import {
+  foldName,
+} from "@/modules/shared/fold-name";
 import type { Identity, Page, Space } from "@/modules/shared/types";
 import { rewriteTagValues, syncTagFieldOptions, syncTagFieldOptionsAsync, taggedRecords } from "@/modules/databases/tag-fields";
 import { filterAsync, forEachAsync, mapAsync } from "@/modules/shared/each-async";

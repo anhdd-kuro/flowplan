@@ -18,7 +18,7 @@ import { memberRole, isGuest, pageRole, requireMember, requirePage } from "@/mod
 import { hiddenRowIds, rowRoleResolver } from "@/modules/databases/row-access";
 import { journalLocked, requireUnlocked } from "@/modules/page-locks/page-locks";
 import { hiddenFieldsFor, readOnlyFieldIds } from "@/modules/databases/field-access";
-import { cellText, CSV_FORMULA } from "@/modules/databases/cell-text";
+import { cellText, CSV_FORMULA } from "@/modules/shared/cell-text";
 import { hours } from "./durations";
 import type { Field, Identity, Page, Role } from "@/modules/shared/types";
 import { mapAsync } from "@/modules/shared/each-async";

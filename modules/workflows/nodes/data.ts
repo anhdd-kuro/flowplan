@@ -5,7 +5,7 @@ import { all, one } from "@/modules/platform/db";
 import { computedCells } from "@/modules/databases/database";
 import { hiddenFieldsFor } from "@/modules/databases/field-access";
 import { rowRole } from "@/modules/databases/row-access";
-import { cellText } from "@/modules/databases/cell-text";
+import { cellText } from "@/modules/shared/cell-text";
 import { recordUrl } from "@/modules/notifications/notification-events";
 import { plainText } from "../placeholders";
 import type { Field, Identity, Page, Row } from "@/modules/shared/types";

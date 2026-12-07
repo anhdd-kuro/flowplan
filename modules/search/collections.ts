@@ -27,7 +27,7 @@ import { hiddenFieldsFor } from "@/modules/databases/field-access";
 import { lockedPageIds } from "@/modules/page-locks/page-locks";
 import { isGuest, memberRole, pageRole, requireMember, spaceRole } from "@/modules/workspaces/permissions";
 import { rowRoleResolver } from "@/modules/databases/row-access";
-import { cellText } from "@/modules/databases/cell-text";
+import { cellText } from "@/modules/shared/cell-text";
 import {
   conditions,
   dateRange,
@@ -42,7 +42,8 @@ import {
   type ItemType,
   type QueryNode,
 } from "./collection-query";
-import { foldName, isComputedProperty, isTagField, matchesPropertyFilter, propertyFilter, type PagePropertyDef, type PagePropertyType } from "@/modules/documents/page-properties";
+import { isComputedProperty, isTagField, matchesPropertyFilter, propertyFilter, type PagePropertyDef, type PagePropertyType } from "@/modules/documents/page-properties";
+import { foldName } from "@/modules/shared/fold-name";
 import { workspaceProperties, workspaceTags } from "@/modules/documents/page-properties-server";
 import { inScope } from "@/modules/documents/page-properties";
 import type { Field, Identity, Page, Space } from "@/modules/shared/types";

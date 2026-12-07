@@ -31,7 +31,7 @@ import { dayOrDraft } from "./journal-days";
 import { hiddenRowIds, visibleRows } from "@/modules/databases/row-access";
 import { databaseSettings } from "@/modules/databases/database-settings";
 import { doneRule, isDone } from "@/modules/databases/database-settings-schema";
-import { cellText } from "@/modules/databases/cell-text";
+import { cellText } from "@/modules/shared/cell-text";
 import { Temporal, validZone } from "@/modules/shared/date-values";
 import type { Field, Identity, Page } from "@/modules/shared/types";
 

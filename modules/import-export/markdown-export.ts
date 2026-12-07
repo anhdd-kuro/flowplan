@@ -23,7 +23,7 @@ import { encryptedPageIds, requirePlaintext, requirePlaintextSpace } from "@/mod
 import { database, rows } from "@/modules/platform/api";
 import { relatedData } from "@/modules/databases/related-data";
 import { computedCells } from "@/modules/databases/database";
-import { cellText } from "@/modules/databases/cell-text";
+import { cellText } from "@/modules/shared/cell-text";
 import { sqlTimestampToIso } from "@/modules/shared/date-values";
 // Created and edited time (SQLite text, UTC) export as ISO 8601 instants.
 const timestampTypes = new Set<string>(["created_at", "updated_at"]);

@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { Plus, TreeStructure } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
-import { cellText } from "@/modules/databases/cell-text";
+import { cellText } from "@/modules/shared/cell-text";
 import { pageLocationHash } from "@/modules/documents/page-location";
 import { doneRule, isDone } from "@/modules/databases/database-settings-schema";
 import { parseTitleInput, titleDisplayText } from "@/modules/databases/title-input";

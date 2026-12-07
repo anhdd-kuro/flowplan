@@ -18,7 +18,8 @@ import { TagChip } from "./page-properties";
 import { ScopeBadge } from "./meta-scope";
 import { TagSymbol } from "./tag-symbol";
 import { loadView } from "@/modules/ui/ui/view-fallback";
-import { foldName, type PageTag } from "@/modules/documents/page-properties";
+import type { PageTag } from "@/modules/documents/page-properties";
+import { foldName } from "@/modules/shared/fold-name";
 import type { Bootstrap, Page } from "@/modules/shared/types";
 
 const TagLookDialog = dynamic(() => loadView(() => import("./tag-look-dialog")), { ssr: false });

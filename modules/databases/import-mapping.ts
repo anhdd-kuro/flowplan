@@ -12,7 +12,7 @@
 //   property of its name fills the title, so the records are not untitled.
 // - Every column named like a property (a CSV exported from Flowplan): the
 //   step is left out, the import goes ahead as before (mappingNeeded).
-import { foldName } from "@/modules/documents/page-properties";
+import { foldName } from "@/modules/shared/fold-name";
 import { detectColumnType, headerNames } from "./table-database";
 import type { Field, FieldType } from "@/modules/shared/types";
 

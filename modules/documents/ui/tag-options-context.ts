@@ -3,7 +3,8 @@
 // (issue #79): their colours, order and whether the person may create new
 // ones (modules/databases/ui/cell-input.tsx, modules/databases/ui/database-view.tsx).
 import { createContext, useContext } from "react";
-import { foldName, type PageTag, type PageTagColor } from "@/modules/documents/page-properties";
+import type { PageTag, PageTagColor } from "@/modules/documents/page-properties";
+import { foldName } from "@/modules/shared/fold-name";
 
 export type TagOptions = { tags: PageTag[]; createTags: boolean };
 export const TagOptionsContext = createContext<TagOptions>({ tags: [], createTags: false });

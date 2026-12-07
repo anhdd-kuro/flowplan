@@ -7,7 +7,7 @@
 // that moment (after the reload that followed the change): records carry
 // their new version then. A change someone else made to the same values in
 // between makes the server refuse the undo instead of overwriting it.
-import { cellText } from "@/modules/databases/cell-text";
+import { cellText } from "@/modules/shared/cell-text";
 import { isEmptyValue } from "@/modules/databases/empty-value";
 import { tr } from "@/modules/i18n/locale-tag";
 import { subtree, type Command, type PageLike } from "./optimistic-commands";

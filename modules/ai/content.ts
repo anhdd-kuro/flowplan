@@ -8,7 +8,7 @@ import { all, one } from "@/modules/platform/db";
 import { exportMarkdown, computedTypes } from "@/modules/import-export/markdown-export";
 import { database, rows as databaseRows } from "@/modules/platform/api";
 import { visibleRows } from "@/modules/databases/row-access";
-import { cellText } from "@/modules/databases/cell-text";
+import { cellText } from "@/modules/shared/cell-text";
 import { markdownSymbol } from "@/modules/tasks/task-status";
 import type { Field, Identity, Page, Row } from "@/modules/shared/types";
 import { aiFilter, requireAiRead } from "./access";

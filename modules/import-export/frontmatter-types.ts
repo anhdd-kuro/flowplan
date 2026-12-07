@@ -6,7 +6,8 @@
 // tests call it without a database.
 import { validDateValue } from "@/modules/shared/date-values";
 import type { FrontmatterValue } from "./frontmatter";
-import { cleanName, foldName, MAX_OPTION_LENGTH, MAX_OPTIONS, type PagePropertyType } from "@/modules/documents/page-properties";
+import { cleanName, MAX_OPTION_LENGTH, MAX_OPTIONS, type PagePropertyType } from "@/modules/documents/page-properties";
+import { foldName } from "@/modules/shared/fold-name";
 
 // A single value's type: booleans, numbers, lists, dates, links and
 // e-mail addresses; any other text is text.

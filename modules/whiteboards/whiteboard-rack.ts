@@ -18,7 +18,7 @@
 // checked before it is drawn, counted or exported; wrong values are dropped.
 // Client-safe: no server imports.
 import type { ConnectorEnd, Point, WhiteboardItem } from "./whiteboard-model";
-import { CSV_FORMULA } from "@/modules/databases/cell-text";
+import { CSV_FORMULA } from "@/modules/shared/cell-text";
 
 // ---- sizes on the board (px) ----
 

@@ -8,7 +8,7 @@ import { pageRole } from "@/modules/workspaces/permissions";
 import { journalLocked } from "@/modules/page-locks/page-locks";
 import { hiddenRowIds } from "@/modules/databases/row-access";
 import { visibleFields } from "@/modules/databases/field-access";
-import { cellText } from "@/modules/databases/cell-text";
+import { cellText } from "@/modules/shared/cell-text";
 import type { Field, Identity, Page } from "@/modules/shared/types";
 
 const shown: Field["type"][] = ["select", "multiselect", "date", "person", "number", "checkbox", "text", "url"];

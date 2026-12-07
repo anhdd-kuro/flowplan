@@ -1,5 +1,5 @@
 import { Temporal } from "@js-temporal/polyfill";
-import { cellText } from "./cell-text";
+import { cellText } from "@/modules/shared/cell-text";
 import { validDateValue, validZone, hasOffset, isTimed } from "@/modules/shared/date-values";
 import { formulaFunctionByName } from "./formula-catalog";
 import type { Field } from "@/modules/shared/types";

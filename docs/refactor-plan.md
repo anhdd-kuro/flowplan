@@ -72,7 +72,7 @@ Thứ tự từ ít rủi ro đến nhiều:
 - [x] `journal/journal-extras.ts` (136 → 23 file import): guard khoá trang (`requireUnlocked`, `journalLocked`, `lockedPageIds`…) tách sang module mới `page-locks`, tầng mới `page-access` ngay trên cross-cutting (guard cần `auth` và `workspaces`, đặt chung tầng sẽ tạo vòng mới). Runtime vi phạm 2.935 → 2.824; vòng file lớn nhất vẫn 436 vì `page-locks.ts` còn import `HttpError` từ `auth/auth.ts`.
 - [x] `auth/auth.ts` (73 → 10 file import vi phạm): `HttpError` cùng `upstreamError`/`isUpstreamError`/`upstreamHost` sang `platform/http-error.ts`, `appUrl` sang `platform/app-url.ts`. Runtime vi phạm 2.824 → 2.762. Thêm 1 cạnh ngược tầng mới `platform/http-error.ts → admin/ops-events.ts` (constructor của `HttpError` gọi `recordOpsEvent`), nên vòng file lớn nhất là 437.
 - [ ] `admin/ops-events.ts`: chuyển `recordOpsEvent` xuống `platform` để gỡ cạnh trên. Còn lại trong `auth.ts`: `adminUserIds`, `adminGroup`, `cookieName`, `hash`, nhóm invite, `currentUser` (10 file import).
-- [ ] `databases/cell-text.ts` (66): chuyển `cellText` xuống `shared` nếu thuần.
+- [x] `databases/cell-text.ts` (66 → 0 file import vi phạm): cả file sang `shared/cell-text.ts`; `foldName` (một dòng, thuần) tách từ `documents/page-properties.ts` sang `shared/fold-name.ts`. Runtime vi phạm 2.762 → 2.690, không thêm cạnh mới.
 - [ ] `databases/row-access.ts` (67), `databases/field-access.ts` (65), `databases/row-documents.ts` (51): quyền xem row/field xuống dưới tầng feature.
 - [ ] `documents/document-server.ts` (63): tách chuyển đổi Yjs ↔ HTML (`htmlState`, `stateHtml`) xuống tầng thấp hơn.
 - [ ] `settings/ui/settings-ui.tsx`: form primitive chuyển sang `ui` (21 trong 28 import vào `settings` là file này).

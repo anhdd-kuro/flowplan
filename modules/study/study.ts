@@ -38,7 +38,7 @@ import { DEFAULT_WEIGHTS, MIN_REVIEWS, DEFAULT_COSTS, OptimizeTimeout, clampWeig
 import { htmlToMarkdown, type MarkdownContext } from "@/modules/import-export/markdown";
 import { inlineToHtml, toPlain } from "@/modules/databases/inline-markdown";
 import { readUpload } from "@/modules/files/storage";
-import { CSV_FORMULA } from "@/modules/databases/cell-text";
+import { CSV_FORMULA } from "@/modules/shared/cell-text";
 import { ct } from "@/modules/i18n/content-locale";
 import { exportName } from "@/modules/import-export/export-name";
 import type { Field, Identity, Page, View } from "@/modules/shared/types";

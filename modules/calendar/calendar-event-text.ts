@@ -12,7 +12,7 @@
 // see are gathered on the server (modules/calendar/calendar-event-context.ts).
 import { z } from "zod";
 import { cellLabel, type CellLabelContext } from "@/modules/databases/cell-label";
-import { cellText } from "@/modules/databases/cell-text";
+import { cellText } from "@/modules/shared/cell-text";
 import { isEmptyValue } from "@/modules/databases/empty-value";
 import type { Field } from "@/modules/shared/types";
 

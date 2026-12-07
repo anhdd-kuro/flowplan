@@ -29,7 +29,7 @@ import { command, database } from "@/modules/platform/api";
 import { relatedData } from "@/modules/databases/related-data";
 import { computedCells } from "@/modules/databases/database";
 import { queryDatabaseRows } from "@/modules/databases/database-query";
-import { cellText } from "@/modules/databases/cell-text";
+import { cellText } from "@/modules/shared/cell-text";
 import { exportMarkdown } from "@/modules/import-export/markdown-export";
 import { htmlToMarkdown, type MarkdownContext } from "@/modules/import-export/markdown";
 import { markdownToHtml } from "@/modules/import-export/markdown-import";

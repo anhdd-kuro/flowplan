@@ -11,7 +11,7 @@ import { htmlParagraphs } from "./version-history";
 import { rewriteDocument } from "./document-rewrite";
 import { assertRowAccess, rowRoleResolver } from "@/modules/databases/row-access";
 import { requireRow } from "@/modules/databases/row-documents";
-import { cellText } from "@/modules/databases/cell-text";
+import { cellText } from "@/modules/shared/cell-text";
 import { HttpError } from "@/modules/platform/http-error";
 import { aliasIndex, MIN_ALIAS_MENTION, pageAliases, recordAliases } from "./aliases";
 import { contentLocale } from "@/modules/i18n/content-locale";

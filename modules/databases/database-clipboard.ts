@@ -3,7 +3,7 @@
 // and as an HTML table (rich editors such as a Flowplan document). Values are
 // written as people read them in the table – names instead of ids, formatted
 // numbers and dates. Client-safe and pure.
-import { CSV_FORMULA, cellText } from "./cell-text";
+import { CSV_FORMULA, cellText } from "@/modules/shared/cell-text";
 import { fieldUnit, formatFieldDate, formatFieldNumber, formatTimestamp } from "./field-format";
 import { fileLabel, fileUrls } from "./file-cells";
 import { formatDuration } from "@/modules/timetracking/durations";

@@ -7,7 +7,7 @@ import { lockedPageIds, requireUnlocked } from "@/modules/page-locks/page-locks"
 import { maintainRowOrders } from "./row-order-server";
 import { reindexRowTasks } from "@/modules/tasks/doc-tasks";
 import { roleWithGrants, rowGrants, type RowGrant } from "./row-access";
-import { cellText } from "./cell-text";
+import { cellText } from "@/modules/shared/cell-text";
 import { ct } from "@/modules/i18n/content-locale";
 import type { Field, Identity, Page } from "@/modules/shared/types";
 import { filterAsync } from "@/modules/shared/each-async";

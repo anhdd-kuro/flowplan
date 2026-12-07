@@ -19,7 +19,7 @@ import { escapeFormattedCells } from "@/modules/databases/formatted-text";
 import { all, one, run } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
 import { ct } from "@/modules/i18n/content-locale";
-import { cellText } from "@/modules/databases/cell-text";
+import { cellText } from "@/modules/shared/cell-text";
 import { parseRecordLayout } from "@/modules/databases/record-layout";
 import { emptyContact, type VCardContact } from "./vcard";
 import { colorOptions } from "@/modules/databases/option-colors";

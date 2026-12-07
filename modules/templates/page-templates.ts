@@ -21,7 +21,6 @@ import { canSeeScopedTemplate, createTemplateCopies, parseMetaPlan, resolveTempl
 import { metaKey, type ForeignMeta, type MetaKind, type MetaPlan } from "@/modules/documents/meta-scope";
 import {
   cleanName,
-  foldName,
   isComputedProperty,
   isTagField,
   MAX_OPTIONS,
@@ -30,6 +29,9 @@ import {
   type PortableMeta,
   type TemplatePropertyField,
 } from "@/modules/documents/page-properties";
+import {
+  foldName,
+} from "@/modules/shared/fold-name";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import { z } from "zod";
 import { all, one, run, id, nowText, sql } from "@/modules/platform/db";

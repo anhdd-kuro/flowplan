@@ -25,7 +25,7 @@ import { unwritableFieldIds, visibleFields } from "@/modules/databases/field-acc
 import { rowRoleResolver } from "@/modules/databases/row-access";
 import { validateCellPatch } from "@/modules/databases/database-operations";
 import { isMultiPerson } from "@/modules/databases/person-values";
-import { cellText } from "@/modules/databases/cell-text";
+import { cellText } from "@/modules/shared/cell-text";
 import { localToInstant, validZone } from "@/modules/shared/date-values";
 import { norm, relationQueries, type CaptureMember, type CaptureProperty, type CaptureRecord } from "./capture-parse";
 import type { Field, Identity, Page } from "@/modules/shared/types";

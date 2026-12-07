@@ -14,7 +14,7 @@ import { pageRole, requirePage } from "@/modules/workspaces/permissions";
 import { journalLocked } from "@/modules/page-locks/page-locks";
 import { isEncryptedPage, PLAINTEXT_REFUSED } from "@/modules/auth/e2ee-server";
 import { requireRow } from "@/modules/databases/row-documents";
-import { cellText } from "@/modules/databases/cell-text";
+import { cellText } from "@/modules/shared/cell-text";
 import { cleanHtml, htmlState, stateHtml, htmlJson } from "./document-server";
 import { rewriteSchema } from "./document-rewrite";
 import { documentKey, documentChanged, publishDocumentUpdate } from "./document-live";

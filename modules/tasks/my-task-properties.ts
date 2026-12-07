@@ -24,7 +24,7 @@ import { requirePage } from "@/modules/workspaces/permissions";
 import { journalLocked } from "@/modules/page-locks/page-locks";
 import { visibleRows } from "@/modules/databases/row-access";
 import { hiddenFieldsFor } from "@/modules/databases/field-access";
-import { cellText } from "@/modules/databases/cell-text";
+import { cellText } from "@/modules/shared/cell-text";
 import { isEmptyValue } from "@/modules/databases/empty-value";
 import { optionColor, type OptionColor } from "@/modules/databases/option-colors";
 import { isTagField } from "@/modules/documents/page-properties";

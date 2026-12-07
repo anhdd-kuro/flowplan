@@ -879,7 +879,7 @@
   "lib/caret-popover.ts": "documents",
   "lib/cell-label.ts": "databases",
   "lib/cell-links.ts": "databases",
-  "lib/cell-text.ts": "databases",
+  "lib/cell-text.ts": "shared",
   "lib/chart-colors.ts": "ui",
   "lib/chat-paste.ts": "documents",
   "lib/chunked-upload-client.ts": "files",

@@ -21,7 +21,7 @@ import { all, one, run, sql } from "@/modules/platform/db";
 import { adminGroup } from "@/modules/auth/auth";
 import { HttpError } from "@/modules/platform/http-error";
 import { allow } from "@/modules/platform/action-limits";
-import { cellText } from "@/modules/databases/cell-text";
+import { cellText } from "@/modules/shared/cell-text";
 import { contentLocale, ct } from "@/modules/i18n/content-locale";
 import { calendarRange } from "@/modules/databases/database-calendar";
 import { queryRows } from "@/modules/databases/database";

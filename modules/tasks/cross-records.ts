@@ -9,7 +9,7 @@ import { pageRole, requireMember, requirePage } from "@/modules/workspaces/permi
 import { lockedPageIds } from "@/modules/page-locks/page-locks";
 import { visibleRows } from "@/modules/databases/row-access";
 import { hiddenFieldsFor, unwritableFieldIds } from "@/modules/databases/field-access";
-import { cellText } from "@/modules/databases/cell-text";
+import { cellText } from "@/modules/shared/cell-text";
 import { databaseSettings } from "@/modules/databases/database-settings";
 import { doneRule, dueField, isDone } from "@/modules/databases/database-settings-schema";
 import { ticketId } from "@/modules/databases/ticket-ids";

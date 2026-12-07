@@ -26,7 +26,7 @@ import { readingNow } from "@/modules/documents/library";
 import { libraryPages } from "@/modules/documents/library-server";
 import { hiddenRowIds, visibleRows } from "@/modules/databases/row-access";
 import { toPlain } from "@/modules/databases/inline-markdown";
-import { cellText } from "@/modules/databases/cell-text";
+import { cellText } from "@/modules/shared/cell-text";
 import type { Field, Identity, Page, Row } from "@/modules/shared/types";
 import { mapAsync } from "@/modules/shared/each-async";
 import {

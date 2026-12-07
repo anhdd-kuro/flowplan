@@ -14,7 +14,7 @@ import { computedCells } from "@/modules/databases/database";
 import { contentLocale } from "@/modules/i18n/content-locale";
 import { localeTag } from "@/modules/i18n/i18n";
 import { browserZone, Temporal, validZone } from "@/modules/shared/date-values";
-import { cellText } from "@/modules/databases/cell-text";
+import { cellText } from "@/modules/shared/cell-text";
 import { isEmptyValue } from "@/modules/databases/empty-value";
 import { publicHiddenFieldIds } from "@/modules/databases/field-access";
 import { ensureRowDocument, replaceRowDocument, requireRow, type RowTemplate } from "@/modules/databases/row-documents";

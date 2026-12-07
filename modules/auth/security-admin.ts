@@ -4,7 +4,7 @@
 // sessions, disable an account, revoke tokens and links.
 import { unverifiedTls } from "@/modules/platform/tls-trust";
 import { z } from "zod";
-import { CSV_FORMULA } from "@/modules/databases/cell-text";
+import { CSV_FORMULA } from "@/modules/shared/cell-text";
 import { all, id, one, run, sql } from "@/modules/platform/db";
 import { adminUserIds } from "./auth";
 import { HttpError } from "@/modules/platform/http-error";

@@ -6,7 +6,7 @@
 // from cells – a property side stays text (inline Markdown, shown as React
 // text), a document side is the record's sanitized HTML.
 import { Parser } from "htmlparser2";
-import { cellText } from "@/modules/databases/cell-text";
+import { cellText } from "@/modules/shared/cell-text";
 import { isFormattedText, toPlain } from "@/modules/databases/inline-markdown";
 import { clozeFilled, clozeNumbers } from "./study-cloze";
 import { typeOfOption, type CardType, type StudySettings } from "./study-schema";

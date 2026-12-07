@@ -8,7 +8,7 @@ import { all } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
 import { jobProgress } from "@/modules/platform/background-jobs";
 import { maxUploadMbFor } from "@/modules/admin/user-limits";
-import { foldName } from "@/modules/documents/page-properties";
+import { foldName } from "@/modules/shared/fold-name";
 import { checkNotionToken, listNotionRoots, parseNotionApi, type NotionClientOptions } from "./notion-api";
 import { requireSpace, writeImport, type ImportResult } from "./write";
 import type { Identity } from "@/modules/shared/types";

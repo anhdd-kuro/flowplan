@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import Papa from "papaparse";
-import { csvImportText } from "../modules/databases/cell-text";
+import { csvImportText } from "../modules/shared/cell-text";
 import { type CsvContext, csvImporter, databaseCsv, parseCsvFile, viewCsvFields } from "../modules/databases/database-csv";
 import type { Field } from "../modules/shared/types";
 

@@ -6,7 +6,7 @@ import { useT, useLocale } from "@/modules/i18n/ui/i18n";
 import { localeTag } from "@/modules/i18n/i18n";
 import { Select } from "@/modules/ui/ui/select";
 import { Modal, api } from "@/modules/ui/ui/ui";
-import { cellText } from "@/modules/databases/cell-text";
+import { cellText } from "@/modules/shared/cell-text";
 import { doneRule, isDone, type Sprint } from "@/modules/databases/database-settings-schema";
 import { ticketId } from "@/modules/databases/ticket-ids";
 import { usePointerDrag, type DragPoint } from "@/modules/ui/ui/pointer-drag";

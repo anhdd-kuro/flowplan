@@ -6,7 +6,7 @@ import { Select } from "@/modules/ui/ui/select";
 import { MetaResolution, moveIntro } from "./meta-scope";
 import { planFrom, type ForeignMeta, type MetaChoice, type MetaPlan } from "@/modules/documents/meta-scope";
 import type { Field, Page, Space } from "@/modules/shared/types";
-import { cellText } from "@/modules/databases/cell-text";
+import { cellText } from "@/modules/shared/cell-text";
 import { moveTargets, parseTargetValue, rememberMoveTarget, withDescendants } from "@/modules/documents/move-targets";
 import { MoveTargetPicker, searchHoldsEscape, touchInput } from "./move-target-picker";
 

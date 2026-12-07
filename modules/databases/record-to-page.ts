@@ -27,7 +27,7 @@ import { cleanHtml, escaped, htmlState, htmlJson } from "@/modules/documents/doc
 import { rewriteDocument, rewriteReferences, rewriteSchema, rewriteStoredDocument } from "@/modules/documents/document-rewrite";
 import { relinkDocument } from "./page-to-record";
 import { createPage } from "@/modules/workspaces/seed";
-import { cellText } from "./cell-text";
+import { cellText } from "@/modules/shared/cell-text";
 import { fileUrls } from "./file-cells";
 import { ct } from "@/modules/i18n/content-locale";
 import type { Field, Identity, Page, Space } from "@/modules/shared/types";

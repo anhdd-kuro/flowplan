@@ -2,7 +2,7 @@ import { currentRequestId, serverError } from "@/modules/platform/request-contex
 import { requireModule } from "@/modules/feature-modules/instance-modules";
 import { e2eBuild } from "@/modules/platform/e2e-build";
 import { e2eFailure, failForE2e } from "@/modules/platform/e2e-failure";
-import { CSV_FORMULA } from "@/modules/databases/cell-text";
+import { CSV_FORMULA } from "@/modules/shared/cell-text";
 import { jsonTextWithTag, jsonWithTag } from "@/modules/platform/etag";
 import { openDatabase } from "@/modules/databases/page-open";
 import { bootstrapResponse } from "@/modules/workspaces/bootstrap-pages";
