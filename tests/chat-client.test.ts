@@ -159,8 +159,8 @@ test("the chat's code loads with the chat only and sets no inline styles", () =>
   const root = join(import.meta.dirname, "..");
   const app = readFileSync(join(root, "modules/app-shell/ui/workspace-app.tsx"), "utf8");
   // Only through next/dynamic (the store is the one small static part).
-  assert.doesNotMatch(app, /^import (?!type )[^\n]*from "\.\/chat\/chat-(view|nav|conversation|composer|message|dialogs)"/m);
-  assert.match(app, /dynamic\(\(\) => loadView\(\(\) => import\("\.\/chat\/chat-view"\)\)/);
+  assert.doesNotMatch(app, /^import (?!type )[^\n]*from "@\/modules\/chat\/ui\/chat-(view|nav|conversation|composer|message|dialogs)"/m);
+  assert.match(app, /dynamic\(\(\) => loadView\(\(\) => import\("@\/modules\/chat\/ui\/chat-view"\)\)/);
   for (const file of readdirSync(join(root, "modules/chat/ui"))) {
     const source = readFileSync(join(root, "modules/chat/ui", file), "utf8");
     assert.doesNotMatch(source, /\bstyle=\{/, `${file}: no style attributes (CSP)`);
