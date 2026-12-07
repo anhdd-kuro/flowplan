@@ -12,7 +12,7 @@ import { useT } from "@/modules/i18n/ui/i18n";
 import { Modal } from "@/modules/ui/ui/ui";
 import { Select } from "@/modules/ui/ui/select";
 import { browserZone } from "@/modules/shared/date-values";
-import { toPlain } from "@/modules/databases/inline-markdown";
+import { toPlain } from "@/modules/shared/inline-markdown";
 import {
   IMPORTABLE,
   IMPORT_BATCH,

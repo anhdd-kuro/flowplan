@@ -6,7 +6,7 @@ import type { Node as PMNode } from "@tiptap/pm/model";
 import { TableMap } from "@tiptap/pm/tables";
 import { captionText } from "../document-model/block-captions";
 import type { TableCell } from "@/modules/databases/table-database";
-import { escapeInline, safeHref, serializeInline, type InlineRun } from "@/modules/databases/inline-markdown";
+import { escapeInline, safeHref, serializeInline, type InlineRun } from "@/modules/shared/inline-markdown";
 
 function leafText(node: PMNode) {
   if (node.type.name === "hardBreak") return "\n";

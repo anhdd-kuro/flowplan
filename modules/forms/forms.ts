@@ -1,4 +1,4 @@
-import { escapeInline, isFormattedText } from "@/modules/databases/inline-markdown";
+import { escapeInline, isFormattedText } from "@/modules/shared/inline-markdown";
 import { personIds } from "@/modules/databases/person-values";
 import { requireModule } from "@/modules/feature-modules/instance-modules";
 import { z } from "zod";

@@ -53,7 +53,7 @@ test("a task in a private record: no notice and no morning reminder for a member
   const db = ((await command(anna, { action: "page.create", workspaceId: wid, spaceId: team, title: "Personal", kind: "database" })) as { id: string }).id;
   const rowId = ((await command(anna, { action: "row.create", pageId: db, cells: { title: "Gehälter" } })) as { id: string }).id;
   await command(anna, { action: "row.access", pageId: db, rowId, access: "private", grants: [] });
-  const { ensureRowDocument } = await import("../modules/databases/row-documents");
+  const { ensureRowDocument } = await import("../modules/document-model/row-document");
   const row = (await one<{ id: string; page_id: string }>("SELECT * FROM rows WHERE id=?", rowId))!;
   const stored = await ensureRowDocument(row as never);
   const html = `<ul data-type="taskList">${task(`Gehalt Ben auf 99999 senken ${mention(ben)}`, today)}</ul>`;

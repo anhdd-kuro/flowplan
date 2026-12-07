@@ -7,7 +7,7 @@
 // text), a document side is the record's sanitized HTML.
 import { Parser } from "htmlparser2";
 import { cellText } from "@/modules/shared/cell-text";
-import { isFormattedText, toPlain } from "@/modules/databases/inline-markdown";
+import { isFormattedText, toPlain } from "@/modules/shared/inline-markdown";
 import { clozeFilled, clozeNumbers } from "./study-cloze";
 import { typeOfOption, type CardType, type StudySettings } from "./study-schema";
 import { occludedImages, occlusionTargets, withoutOccludedImages, type OcclusionMask, type OcclusionMode, type OcclusionText } from "../document-model/study-occlusion";

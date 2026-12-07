@@ -9,7 +9,7 @@
 // - The first column is the title; every other column is typed by its
 //   values (empty cells do not count): number, date, checkbox, URL, else text.
 import type { Field, FieldType } from "@/modules/shared/types";
-import { escapeInline } from "./inline-markdown";
+import { escapeInline } from "@/modules/shared/inline-markdown";
 
 // The limits of the CSV import (modules/import-export/zip-import.ts MAX_IMPORT_ROWS and its
 // 80 columns, 200 characters per name, 10,000 per value).

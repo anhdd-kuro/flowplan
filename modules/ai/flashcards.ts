@@ -33,7 +33,7 @@ import { hiddenFieldsFor } from "@/modules/record-access/field-access";
 import { rowRoleResolver } from "@/modules/record-access/row-access";
 import { hiddenFileIds } from "@/modules/databases/row-files";
 import { cellText } from "@/modules/shared/cell-text";
-import { isFormattedText, toPlain } from "@/modules/databases/inline-markdown";
+import { isFormattedText, toPlain } from "@/modules/shared/inline-markdown";
 import { clozeFilled, clozeNumbers } from "@/modules/study/study-cloze";
 import { foldChoice, htmlPlain, splitCardHtml, usesDocument } from "@/modules/study/study-content";
 import { documentHtml } from "@/modules/study/study";

@@ -21,7 +21,7 @@
 //   cloze syntax {{c1::…}} stays as it is.
 import Papa from "papaparse";
 import { csvImportText } from "@/modules/shared/cell-text";
-import { escapeInline, isFormattedText } from "@/modules/databases/inline-markdown";
+import { escapeInline, isFormattedText } from "@/modules/shared/inline-markdown";
 import { foldName } from "@/modules/shared/fold-name";
 import { clozeNumbers } from "./study-cloze";
 import type { StudySettings } from "./study-schema";

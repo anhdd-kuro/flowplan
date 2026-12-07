@@ -54,7 +54,8 @@ import { all, audit, id as newId, lockFor, one, onTransactionRollback, run, tran
 import { HttpError } from "@/modules/platform/http-error";
 import { requireModuleIn } from "@/modules/feature-modules/workspace-modules";
 import { requireMember, requirePage } from "@/modules/workspaces/permissions";
-import { ensureRowDocument, requireRow } from "@/modules/databases/row-documents";
+import { ensureRowDocument } from "@/modules/document-model/row-document";
+import { requireRow } from "@/modules/record-access/require-row";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import { htmlJson, htmlState, jsonHtml } from "@/modules/document-model/document-server";

@@ -27,7 +27,7 @@ import { Parser } from "htmlparser2";
 import { clozeHtml, parseClozeText } from "@/modules/study/study-cloze";
 import { deriveCards, sideIsEmpty, sidePlain, type CardSide, type DerivedCard } from "@/modules/study/study-content";
 import { cardTypes, fittingStudySettings, type CardType } from "@/modules/study/study-schema";
-import { toPlain } from "@/modules/databases/inline-markdown";
+import { toPlain } from "@/modules/shared/inline-markdown";
 import type { Field } from "@/modules/shared/types";
 
 export const STUDY_META_FORMAT = "flowplan.study-meta";

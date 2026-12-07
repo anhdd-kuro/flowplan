@@ -1,5 +1,5 @@
 import { cellText } from "./database";
-import { toPlain } from "./inline-markdown";
+import { toPlain } from "@/modules/shared/inline-markdown";
 import { tr } from "@/modules/i18n/locale-tag";
 import { orderedGroupRows } from "./row-order";
 import type { Field, Row, View, User } from "@/modules/shared/types";

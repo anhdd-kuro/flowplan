@@ -11,7 +11,7 @@ import { publicFile, publicTree } from "./publication";
 import { publicField } from "./shared-content";
 import { publicHiddenFieldIds } from "@/modules/record-access/field-access";
 import { cleanHtml, cleanHtmlAsync, htmlState } from "@/modules/document-model/document-server";
-import { ensureRowDocument } from "@/modules/databases/row-documents";
+import { ensureRowDocument } from "@/modules/document-model/row-document";
 import { createPage } from "@/modules/workspaces/seed";
 import { imageFileId } from "@/modules/documents/page-appearance";
 import { fileIdOf } from "@/modules/databases/file-cells";

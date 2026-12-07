@@ -5,7 +5,7 @@
 import { z } from "zod";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
-import { requireRow } from "@/modules/databases/row-documents";
+import { requireRow } from "@/modules/record-access/require-row";
 import { recentlyVisited, searchWorkspace } from "@/modules/search/search-index";
 import type { Identity } from "@/modules/shared/types";
 

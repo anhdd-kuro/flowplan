@@ -21,7 +21,7 @@ import { recordHtml, recordReferenceNames, recordSharePages, recordSubPagesPlace
 import { publicHiddenFieldIds, stripCells } from "@/modules/record-access/field-access";
 import { computedCells } from "@/modules/databases/database";
 import { displayText } from "@/modules/databases/field-format";
-import { isFormattedText } from "@/modules/databases/inline-markdown";
+import { isFormattedText } from "@/modules/shared/inline-markdown";
 import { fileIdOf, fileUrls } from "@/modules/databases/file-cells";
 import { publicPluginIds } from "@/modules/marketplace/plugins";
 import { cleanHtml } from "@/modules/document-model/document-server";

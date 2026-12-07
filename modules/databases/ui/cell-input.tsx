@@ -132,7 +132,7 @@ function CellInputBody({
   // for people who may change its properties. Left out (forms, bulk
   // changes, shared records): the plain list and checkboxes.
   optionPicker?: { create?: CreateOption };
-  // A formatted text property (#126, modules/databases/inline-markdown.ts) edited with
+  // A formatted text property (#126, modules/shared/inline-markdown.ts) edited with
   // its formatting. Left out for the title, page properties and forms
   // (answers are plain text; the server escapes them).
   formatted?: boolean;

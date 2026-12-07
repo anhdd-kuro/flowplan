@@ -2,7 +2,7 @@
 // The editor of a formatted text property (#126), loaded on demand: one
 // paragraph with bold, italic, strike, code, links and line breaks – no
 // headings, lists or other blocks. It reads and writes the inline Markdown
-// of modules/databases/inline-markdown.ts.
+// of modules/shared/inline-markdown.ts.
 //
 // Keys: ⌘/Ctrl B bold, I italic, ⇧X strike, E code, K link; Shift+Enter a
 // line break. Enter ends the edit in a table cell (single line) and is a
@@ -34,11 +34,11 @@ import { Code, LinkSimple, MathOperations, Palette, TextB, TextItalic, TextStrik
 import { InputRule } from "@tiptap/core";
 import type { Node as PMNode } from "@tiptap/pm/model";
 import { NOTIFY_TEXT, parseNotify, runsTemplate, templateRuns } from "@/modules/notifications/notify-text";
-import { escapeInline, MAX_INLINE_MATH } from "@/modules/databases/inline-markdown";
+import { escapeInline, MAX_INLINE_MATH } from "@/modules/shared/inline-markdown";
 import { renderMathInto } from "@/modules/math/math-render-lazy";
 import { formatCombo, isMacPlatform, shortcutLetter } from "@/modules/app-shell/keymap";
-import { htmlRuns, mergeRuns, parseInline, safeHref, serializeInline, type HtmlNode, type InlineOptions, type InlineRun } from "@/modules/databases/inline-markdown";
-import { isTextColorId, textColorList, type TextColorId } from "@/modules/document-model/text-colors";
+import { htmlRuns, mergeRuns, parseInline, safeHref, serializeInline, type HtmlNode, type InlineOptions, type InlineRun } from "@/modules/shared/inline-markdown";
+import { isTextColorId, textColorList, type TextColorId } from "@/modules/shared/text-colors";
 import { useT } from "@/modules/i18n/ui/i18n";
 
 // A document of exactly one paragraph.

@@ -13,7 +13,7 @@ import { all, lockFor, one, run, sql, tableColumns, transaction, untimed, update
 import { database } from "./db-driver";
 import { emojiPresentation } from "@/modules/comments/emoji-presentation";
 import { escapeFormattedCells, FORMATTED_TEXT_MIGRATION } from "@/modules/databases/formatted-text";
-import { isFormattedText } from "@/modules/databases/inline-markdown";
+import { isFormattedText } from "@/modules/shared/inline-markdown";
 import { isSealed, sealGit, sealWebhookSecret, sealWebhookUrl, SEALED_SECRETS_MIGRATION, type StoredGit } from "./sealed-values";
 import type { Field } from "@/modules/shared/types";
 import { RETENTION_DAYS } from "@/modules/search/search-visits";

@@ -18,7 +18,7 @@ import { HttpError } from "@/modules/platform/http-error";
 import { moduleOff, moduleOffError } from "@/modules/feature-modules/instance-modules";
 import { publicPage, publicFile, publishedHtml } from "./publication";
 import { cleanHtml, cleanHtmlAsync, htmlState, stateHtml } from "@/modules/document-model/document-server";
-import { ensureRowDocument } from "@/modules/databases/row-documents";
+import { ensureRowDocument } from "@/modules/document-model/row-document";
 import type { Field, Row } from "@/modules/shared/types";
 import { formulaReferences } from "@/modules/shared/formula";
 import { publicHiddenFieldIds, readRestricted, stripCells, writeRestricted } from "@/modules/record-access/field-access";

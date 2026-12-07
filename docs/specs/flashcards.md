@@ -308,7 +308,7 @@ export const studyViewSchema = z.object({
 
 #### Vorder-/Rückseite aus dem Eintragsdokument
 
-Das Dokument eines Eintrags (`row_documents.html`, `modules/databases/row-documents.ts:48`
+Das Dokument eines Eintrags (`row_documents.html`, `modules/document-model/row-document.ts:8`
 `ensureRowDocument`) kann Bilder, Formeln und Code enthalten. Zwei Optionen,
 wie es sich auf Vorder- und Rückseite verteilt:
 
@@ -681,7 +681,7 @@ Gemeinsam: die Darstellung nutzt `modules/documents/ui/read-only-document.tsx`
 (Formeln über `renderMathInto`, Code über `enhanceCodeBlock`, Mermaid,
 draw.io, Bilder), die Eingabe immer serverseitig bereinigtes HTML
 (`cleanHtml`, `modules/document-model/document-server.ts`). Textfelder mit Inline-Markdown
-(`modules/databases/inline-markdown.ts`) werden wie in der Tabelle dargestellt. Nichts
+(`modules/shared/inline-markdown.ts`) werden wie in der Tabelle dargestellt. Nichts
 wird als rohes HTML aus Zellen gerendert.
 
 ### 5.1 Vorder-/Rückseite (`basic`), auch umgekehrt

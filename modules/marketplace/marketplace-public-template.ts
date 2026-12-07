@@ -78,7 +78,7 @@ export function withoutMentions(html: string): { html: string; count: number } {
 }
 
 const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-// A mention in a plain text (notifications, workflow messages; modules/databases/inline-markdown.ts).
+// A mention in a plain text (notifications, workflow messages; modules/shared/inline-markdown.ts).
 const INLINE_MENTION = /\[@(?:\\.|[^\]\\\n])*\]\{\s*data-mention=[0-9a-fA-F-]{36}\s*\}/g;
 
 // Strings without the people of `people`: "" for a string that is a

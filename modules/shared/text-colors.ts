@@ -1,6 +1,6 @@
 // Text colours strong enough to stand out on the light and the dark
 // background (the document editor's palette). `id` names the colour in
-// inline Markdown ("[text]{.color-blue}", modules/databases/inline-markdown.ts) and in
+// inline Markdown ("[text]{.color-blue}", modules/shared/inline-markdown.ts) and in
 // the class that shows it (.text-color-blue in globals.css) – no style
 // attributes, so the strict CSP of published pages holds.
 export const textColorList = [

@@ -35,8 +35,8 @@ layer. `app/` (with `proxy.ts` and `instrumentation.ts`) sits on top.
 | platform | `platform` | database, HTTP plumbing, workers, cluster; knows no feature |
 | ui | `ui` | design-system components; may translate and call platform helpers |
 | cross-cutting | `auth`, `workspaces`, `admin`, `feature-modules`, `appearance`, `notifications`, `files` | services every feature uses; they must not know the features |
-| page-access | `page-locks`, `record-access` | whether a page is behind a journal PIN or a protection password the person has not opened; who sees and changes which records and properties of a database. Both need `auth` or `workspaces`, so they sit above them |
-| document-model | `document-model` | the editor's document schema, with the blocks other features contribute (tasks, draw.io, meetings, study, …), and the Yjs ↔ HTML conversion; features that read or write document content import it instead of `documents` |
+| page-access | `page-locks`, `record-access` | whether a page is behind a journal PIN or a protection password the person has not opened; who sees and changes which records and properties of a database (with `requireRow`). Both need `auth` or `workspaces`, so they sit above them |
+| document-model | `document-model` | the editor's document schema, with the blocks other features contribute (tasks, draw.io, meetings, study, …), the Yjs ↔ HTML conversion and a record's stored document (`ensureRowDocument`); features that read or write document content import it instead of `documents` |
 | feature | every other module | documents, databases, whiteboards, journal, chat, calls, scheduling, … |
 | settings | `settings` | the settings screen composes every feature's settings panel |
 | shell | `app-shell` | the client frame (sidebar, routing, dialogs) may import anything |

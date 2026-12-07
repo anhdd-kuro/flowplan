@@ -39,7 +39,7 @@
 // are read one at a time (ADoc.load); a workspace with more pages than one
 // import may bring is only counted (#82).
 import { tagColorFrom } from "@/modules/document-model/page-properties";
-import { annotatedToInline, escapeInline } from "@/modules/databases/inline-markdown";
+import { annotatedToInline, escapeInline } from "@/modules/shared/inline-markdown";
 import { randomUUID } from "node:crypto";
 import { ct } from "@/modules/i18n/content-locale";
 import { calloutIcon } from "@/modules/document-model/callout-types";

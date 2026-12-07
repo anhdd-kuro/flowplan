@@ -22,7 +22,7 @@ import { pageModule, requireModule } from "@/modules/feature-modules/instance-mo
 import { dayTitle } from "@/modules/journal/journal";
 import { recordPageEdit } from "@/modules/documents/page-activity";
 import { requirePage } from "@/modules/workspaces/permissions";
-import { requireRow } from "@/modules/databases/row-documents";
+import { requireRow } from "@/modules/record-access/require-row";
 import { transcribe, transcriptionEnabled } from "@/modules/transcription/transcribe";
 import { sanitizeFileName, stripLocation, verifiedMime } from "@/modules/files/upload-safety";
 import { enforceUserStorage, maxUploadMbFor } from "@/modules/admin/user-limits";

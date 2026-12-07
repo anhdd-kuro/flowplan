@@ -12,7 +12,7 @@ import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import { behindJournalPin } from "../runner";
 import { computedCells } from "@/modules/databases/database";
 import { matches } from "@/modules/databases/database-filters";
-import { isFormattedText } from "@/modules/databases/inline-markdown";
+import { isFormattedText } from "@/modules/shared/inline-markdown";
 import { cellText } from "@/modules/shared/cell-text";
 import { replaceRowDocument, type RowTemplate } from "@/modules/databases/row-documents";
 import { applyTemplate, auditApply, fillNewRecord } from "@/modules/templates/record-template-apply";

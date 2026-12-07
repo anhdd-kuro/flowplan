@@ -3,7 +3,7 @@ import { run, nowText } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
 import { coverSchema, pageIconSchema } from "@/modules/documents/page-appearance";
 import { validateCover, validateIcon } from "@/modules/documents/page-covers";
-import { requireRow } from "./row-documents";
+import { requireRow } from "@/modules/record-access/require-row";
 import { recurrenceSchema } from "@/modules/calendar/recurrence";
 import type { Identity } from "@/modules/shared/types";
 

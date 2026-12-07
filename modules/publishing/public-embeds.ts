@@ -1,5 +1,5 @@
 import { replaceAsync } from "@/modules/shared/each-async";
-import { inlineToHtml, isFormattedText } from "@/modules/databases/inline-markdown";
+import { inlineToHtml, isFormattedText } from "@/modules/shared/inline-markdown";
 import { cleanHtml, escaped } from "@/modules/document-model/document-server";
 import { cellText, computedCells, queryRows } from "@/modules/databases/database";
 import { database, publicRows as rows } from "@/modules/platform/api";

@@ -13,7 +13,7 @@ import { HttpError } from "@/modules/platform/http-error";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
 import { journalLocked } from "@/modules/page-locks/page-locks";
 import { isEncryptedPage, PLAINTEXT_REFUSED } from "@/modules/auth/e2ee-server";
-import { requireRow } from "@/modules/databases/row-documents";
+import { requireRow } from "@/modules/record-access/require-row";
 import { cellText } from "@/modules/shared/cell-text";
 import { cleanHtml, htmlState, stateHtml, htmlJson } from "../document-model/document-server";
 import { rewriteSchema } from "./document-rewrite";

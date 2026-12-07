@@ -24,7 +24,7 @@ import { copyNotebook } from "@/modules/notebooks/notebook";
 import { copyPageInk, copyRecordInk } from "@/modules/notebooks/page-ink-store";
 import { claimTicketPrefix } from "@/modules/databases/ticket-refs";
 import { copyPageMeta } from "./page-properties-server";
-import { readableTemplateCells } from "@/modules/databases/row-documents";
+import { readableTemplateCells } from "@/modules/record-access/template-cells";
 import type { Identity, Page, Field, Row } from "@/modules/shared/types";
 import { flatMapAsync, forEachAsync } from "@/modules/shared/each-async";
 import { localUpload, publishUpload } from "@/modules/files/storage";

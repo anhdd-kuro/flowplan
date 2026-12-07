@@ -1,12 +1,12 @@
 // Formatted descriptions of forms and their questions (#306): inline
-// Markdown with bracketed spans (modules/databases/inline-markdown.ts, `{ spans: true }`)
+// Markdown with bracketed spans (modules/shared/inline-markdown.ts, `{ spans: true }`)
 // – bold, italic, underline, strike, code, links (http, https, mailto),
 // the document editor's text colours and line breaks. Descriptions saved
 // before are plain text and read the same way: their line breaks stay, and
 // they only change their look if they happen to contain Markdown.
 //
 // Rendering never goes through HTML (modules/databases/ui/inline-text.tsx).
-import { normalizeInline, parseInline, toPlain, type InlineOptions } from "@/modules/databases/inline-markdown";
+import { normalizeInline, parseInline, toPlain, type InlineOptions } from "@/modules/shared/inline-markdown";
 import type { FormConfig } from "./form-settings";
 import type { Survey } from "./survey";
 

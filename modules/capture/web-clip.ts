@@ -2,7 +2,7 @@
 // the SSRF-safe fetch), a bookmarks database per space, and importing the
 // bookmarks file browsers export (Netscape format).
 import { colorOptions } from "@/modules/databases/option-colors";
-import { escapeInline } from "@/modules/databases/inline-markdown";
+import { escapeInline } from "@/modules/shared/inline-markdown";
 import sanitize from "sanitize-html";
 import { z } from "zod";
 import { all, id, one, run, nowText, sql } from "@/modules/platform/db";

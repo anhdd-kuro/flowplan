@@ -10,7 +10,7 @@ import { journalLocked, lockedPageIds } from "@/modules/page-locks/page-locks";
 import { htmlParagraphs } from "./version-history";
 import { rewriteDocument } from "./document-rewrite";
 import { assertRowAccess, rowRoleResolver } from "@/modules/record-access/row-access";
-import { requireRow } from "@/modules/databases/row-documents";
+import { requireRow } from "@/modules/record-access/require-row";
 import { cellText } from "@/modules/shared/cell-text";
 import { HttpError } from "@/modules/platform/http-error";
 import { aliasIndex, MIN_ALIAS_MENTION, pageAliases, recordAliases } from "./aliases";

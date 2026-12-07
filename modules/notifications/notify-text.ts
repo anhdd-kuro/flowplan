@@ -3,7 +3,7 @@
 // Inline Markdown in the dialect of form descriptions (modules/forms/form-text.ts,
 // #306) – bold, italic, underline, strike, code, links (http, https,
 // mailto), line breaks – plus mentions of members ([@Anna]{data-mention=
-// <id>}) and inline formulas ($x^2$), see modules/databases/inline-markdown.ts. Text
+// <id>}) and inline formulas ($x^2$), see modules/shared/inline-markdown.ts. Text
 // colours are not part of it.
 //
 // A workflow's message is a template (modules/workflows/placeholders.ts) whose
@@ -22,7 +22,7 @@
 // text.tsx, never as HTML); e-mails get escaped HTML (notifyHtml); push,
 // chat apps, widgets and the API read the plain text (notifyPlain), stored
 // as the notification's body as before.
-import { escapeInline, isAtom, mergeRuns, parseInline, safeHref, serializeInline, slotMarker, type InlineOptions, type InlineRun } from "@/modules/databases/inline-markdown";
+import { escapeInline, isAtom, mergeRuns, parseInline, safeHref, serializeInline, slotMarker, type InlineOptions, type InlineRun } from "@/modules/shared/inline-markdown";
 
 export const NOTIFY_TEXT: InlineOptions = { spans: true, mentions: true, math: true };
 const WITH_SLOTS: InlineOptions = { ...NOTIFY_TEXT, slots: true };

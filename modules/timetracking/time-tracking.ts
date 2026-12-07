@@ -7,7 +7,7 @@ import { all, id, one, run, nowText } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
 import { hiddenRowIds } from "@/modules/record-access/row-access";
-import { requireRow } from "@/modules/databases/row-documents";
+import { requireRow } from "@/modules/record-access/require-row";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { assertFieldsWritable, hiddenFieldsFor } from "@/modules/record-access/field-access";
 import { cellText } from "@/modules/shared/cell-text";

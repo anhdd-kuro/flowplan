@@ -31,7 +31,7 @@ import { all, audit, one } from "@/modules/platform/db";
 import { command, database } from "@/modules/platform/api";
 import { pageRole, requireMember, requirePage, spaceRole } from "@/modules/workspaces/permissions";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
-import { requireRow } from "@/modules/databases/row-documents";
+import { requireRow } from "@/modules/record-access/require-row";
 import { readableDatabase, readOnlyFieldIds } from "@/modules/record-access/field-access";
 import { validateCellPatch } from "@/modules/databases/database-operations";
 import { markdownToHtml } from "@/modules/import-export/markdown-import";

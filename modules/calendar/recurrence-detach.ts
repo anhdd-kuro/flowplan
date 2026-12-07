@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { all, id, one, run, nowText } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
-import { requireRow, replaceRowDocument } from "@/modules/databases/row-documents";
+import { replaceRowDocument } from "@/modules/databases/row-documents";
+import { requireRow } from "@/modules/record-access/require-row";
 import { maintainRowOrders } from "@/modules/databases/row-order-server";
 import { Temporal, validZone } from "@/modules/shared/date-values";
 import {

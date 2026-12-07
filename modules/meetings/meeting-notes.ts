@@ -17,7 +17,7 @@ import { Temporal } from "@js-temporal/polyfill";
 import { all, one, run } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
-import { requireRow } from "@/modules/databases/row-documents";
+import { requireRow } from "@/modules/record-access/require-row";
 import type { DayEvent } from "@/modules/journal/journal-extras";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { createPage } from "@/modules/workspaces/seed";

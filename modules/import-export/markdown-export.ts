@@ -3,7 +3,7 @@ import { expandPageBlocks } from "@/modules/documents/page-blocks-server";
 import { pageFileIds, serverImageLoader } from "@/modules/notebooks/notebook-library";
 import { withLookups, type Awaitable } from "@/modules/shared/resolve-ahead";
 import { workflowExportGraph } from "@/modules/workflows/archive";
-import { isFormattedText, toPlain } from "@/modules/databases/inline-markdown";
+import { isFormattedText, toPlain } from "@/modules/shared/inline-markdown";
 import { readableDatabase } from "@/modules/record-access/field-access";
 import { visibleRows } from "@/modules/record-access/row-access";
 import { hiddenFileIds } from "@/modules/databases/row-files";

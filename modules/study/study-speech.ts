@@ -4,7 +4,7 @@
 // app, whose WebView offers the same API – there is no native bridge for
 // speech (modules/mobile/native-app.ts).
 import { parseClozeText } from "./study-cloze";
-import { toPlain } from "@/modules/databases/inline-markdown";
+import { toPlain } from "@/modules/shared/inline-markdown";
 import type { DeckOptions } from "./study-schema";
 
 export type SpeechSide = { text: string; formatted?: boolean; cloze?: { n: number; reveal: boolean } } | { html: string };

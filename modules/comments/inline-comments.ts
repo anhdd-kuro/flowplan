@@ -24,7 +24,8 @@ import { all, one, run, id, nowText } from "@/modules/platform/db";
 import { isGuest, requirePage, pageRole } from "@/modules/workspaces/permissions";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { HttpError } from "@/modules/platform/http-error";
-import { requireRow, ensureRowDocument } from "@/modules/databases/row-documents";
+import { requireRow } from "@/modules/record-access/require-row";
+import { ensureRowDocument } from "@/modules/document-model/row-document";
 import { documentSchema } from "@/modules/document-model/document-schema";
 import {
   commentAnchorSchema,

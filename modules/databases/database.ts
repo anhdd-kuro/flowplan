@@ -2,7 +2,7 @@ import { rowOrderRanks } from "./row-order";
 import { aggregateRollup } from "./rollups";
 import type { Field, Row, View } from "@/modules/shared/types";
 import { cellText } from "@/modules/shared/cell-text";
-import { isFormattedText, toPlain } from "./inline-markdown";
+import { isFormattedText, toPlain } from "@/modules/shared/inline-markdown";
 export { cellText } from "@/modules/shared/cell-text";
 export { matches } from "./database-filters";
 import { effectiveFilterGroup, matchesFilterGroup } from "./database-filters";

@@ -15,7 +15,8 @@ import { htmlState } from "../document-model/document-server";
 import { requireDocumentSize } from "./document-size";
 import { mergeUnsent } from "./document-lineage";
 import { syncDocTasks } from "@/modules/tasks/doc-tasks";
-import { ensureRowDocument, requireRow } from "@/modules/databases/row-documents";
+import { ensureRowDocument } from "@/modules/document-model/row-document";
+import { requireRow } from "@/modules/record-access/require-row";
 import type { Identity, Page } from "@/modules/shared/types";
 
 const input = z.object({

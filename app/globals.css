@@ -9538,7 +9538,7 @@ input:is([type="date"], [type="datetime-local"], [type="time"])::-webkit-date-an
   font-size: 12px;
 }
 /* Form descriptions (#306): the palette of the document editor as classes
-   (modules/document-model/text-colors.ts) – published forms allow no style attributes. */
+   (modules/shared/text-colors.ts) – published forms allow no style attributes. */
 .text-color-gray { color: #8b8a92; }
 .text-color-brown { color: #b5703c; }
 .text-color-orange { color: #ec6c0e; }

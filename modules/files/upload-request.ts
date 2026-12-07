@@ -21,7 +21,7 @@ import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { imageMimes } from "@/modules/documents/page-appearance";
 import { storeUploadFile } from "./page-upload";
 import { requirePage } from "@/modules/workspaces/permissions";
-import { requireRow } from "@/modules/databases/row-documents";
+import { requireRow } from "@/modules/record-access/require-row";
 import { uploadPath } from "./storage";
 import type { Identity } from "@/modules/shared/types";
 import { sanitizeFileName, stripLocationFile, uploadMime } from "./upload-safety";

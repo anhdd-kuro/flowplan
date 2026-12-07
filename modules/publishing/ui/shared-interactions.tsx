@@ -1,5 +1,5 @@
 "use client";
-import { isFormattedText } from "@/modules/databases/inline-markdown";
+import { isFormattedText } from "@/modules/shared/inline-markdown";
 import { serverMessage } from "@/modules/i18n/server-message";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { useRef, useState } from "react";

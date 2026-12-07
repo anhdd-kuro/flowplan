@@ -35,7 +35,7 @@ import { jobProgress } from "@/modules/platform/background-jobs";
 import { ct } from "@/modules/i18n/content-locale";
 import { instanceSettings } from "@/modules/admin/instance-settings";
 import { htmlToInline } from "../inline-markdown-html";
-import { toPlain } from "@/modules/databases/inline-markdown";
+import { toPlain } from "@/modules/shared/inline-markdown";
 import { parseClozeText } from "@/modules/study/study-cloze";
 import { fromAnkiOcclusion, type Occlusion } from "@/modules/document-model/study-occlusion";
 import { imageSize } from "../export-docx";

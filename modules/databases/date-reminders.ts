@@ -4,7 +4,7 @@ import { HttpError } from "@/modules/platform/http-error";
 import { pageRole } from "@/modules/workspaces/permissions";
 import { rowRole } from "@/modules/record-access/row-access";
 import { hiddenFieldsFor } from "@/modules/record-access/field-access";
-import { requireRow } from "./row-documents";
+import { requireRow } from "@/modules/record-access/require-row";
 import { cellText } from "./database";
 import {
   formatDateValue,

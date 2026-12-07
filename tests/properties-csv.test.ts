@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import fc from "fast-check";
 import { check, nastyText } from "./helpers/properties";
 import { type CsvContext, csvImporter, databaseCsv, parseCsvFile } from "../modules/databases/database-csv";
-import { escapeInline } from "../modules/databases/inline-markdown";
+import { escapeInline } from "../modules/shared/inline-markdown";
 import type { Field } from "../modules/shared/types";
 
 const ctx: CsvContext = { untitled: "Untitled", unavailable: "Not available" };

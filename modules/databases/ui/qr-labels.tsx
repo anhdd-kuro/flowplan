@@ -15,7 +15,7 @@ import { Select } from "@/modules/ui/ui/select";
 import { printPage } from "@/modules/import-export/ui/print-page";
 import { cellText } from "@/modules/shared/cell-text";
 import { clipboardCell, type ClipboardContext } from "@/modules/databases/database-clipboard";
-import { isFormattedText } from "@/modules/databases/inline-markdown";
+import { isFormattedText } from "@/modules/shared/inline-markdown";
 import { QR_MAX_BYTES, qrBytes, qrFits, qrModules, qrPath, QR_QUIET_ZONE } from "@/modules/shared/qr";
 import {
   LABEL_LIMITS,

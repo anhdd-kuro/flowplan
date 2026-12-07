@@ -10,7 +10,7 @@ import { all, id, one, run, nowText } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
-import { requireRow } from "@/modules/databases/row-documents";
+import { requireRow } from "@/modules/record-access/require-row";
 import { databaseSettings, storeSettings } from "@/modules/databases/database-settings";
 import { doneRule, isDone } from "@/modules/databases/database-settings-schema";
 import { resolveTicket } from "@/modules/databases/ticket-refs";

@@ -1,8 +1,8 @@
 // Formatted text properties (#126) on the server: the one-time migration
 // that keeps every existing value showing as before (schema 90) and the
 // conversion when a property becomes or stops being formatted text (a type
-// change, a different title). Values themselves: modules/databases/inline-markdown.ts.
-import { escapeInline, isFormattedText, toPlain } from "./inline-markdown";
+// change, a different title). Values themselves: modules/shared/inline-markdown.ts.
+import { escapeInline, isFormattedText, toPlain } from "@/modules/shared/inline-markdown";
 import type { Field } from "@/modules/shared/types";
 import { all, run } from "@/modules/platform/db";
 

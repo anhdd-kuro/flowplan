@@ -25,7 +25,7 @@ import { visibleFields } from "@/modules/record-access/field-access";
 import { readingNow } from "@/modules/documents/library";
 import { libraryPages } from "@/modules/documents/library-server";
 import { hiddenRowIds, visibleRows } from "@/modules/record-access/row-access";
-import { toPlain } from "@/modules/databases/inline-markdown";
+import { toPlain } from "@/modules/shared/inline-markdown";
 import { cellText } from "@/modules/shared/cell-text";
 import type { Field, Identity, Page, Row } from "@/modules/shared/types";
 import { mapAsync } from "@/modules/shared/each-async";

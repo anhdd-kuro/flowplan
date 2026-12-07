@@ -6,7 +6,7 @@
 import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
 import { requirePage } from "@/modules/workspaces/permissions";
-import { requireRow } from "@/modules/databases/row-documents";
+import { requireRow } from "@/modules/record-access/require-row";
 import type { Identity } from "@/modules/shared/types";
 import { aiDatabaseText, aiPageMarkdown } from "./content";
 import { encodeLinkTargets, findLinkCandidates } from "./link-candidates";

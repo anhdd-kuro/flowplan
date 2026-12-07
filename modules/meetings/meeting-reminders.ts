@@ -23,7 +23,7 @@ import { yDocToProsemirrorJSON } from "y-prosemirror";
 import { all, id as newId, one, run, transaction } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
-import { requireRow } from "@/modules/databases/row-documents";
+import { requireRow } from "@/modules/record-access/require-row";
 import { rowRole } from "@/modules/record-access/row-access";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { htmlState } from "@/modules/document-model/document-server";

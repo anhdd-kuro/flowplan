@@ -1,11 +1,11 @@
 // A formatted text value (#126) as React elements – never as HTML: the
-// inline Markdown of modules/databases/inline-markdown.ts becomes <strong>, <em>, <s>,
+// inline Markdown of modules/shared/inline-markdown.ts becomes <strong>, <em>, <s>,
 // <code>, <br> and links to http, https or mailto that open in a new tab.
 // Inside a button (board and gallery cards) links stay text (`links`
 // false): a link there would be a control inside a control.
 import { Fragment, type ReactNode } from "react";
-import { hasInlineMarkup, parseInline } from "@/modules/databases/inline-markdown";
-import { isTextColorId } from "@/modules/document-model/text-colors";
+import { hasInlineMarkup, parseInline } from "@/modules/shared/inline-markdown";
+import { isTextColorId } from "@/modules/shared/text-colors";
 
 function lines(text: string, key: string, oneLine: boolean): ReactNode {
   if (!text.includes("\n")) return text;

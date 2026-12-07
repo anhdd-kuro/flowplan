@@ -22,7 +22,7 @@ import { pageRole, requireMember, requirePage } from "@/modules/workspaces/permi
 import { hiddenRowIds } from "@/modules/record-access/row-access";
 import { hiddenFieldsFor } from "@/modules/record-access/field-access";
 import { journalLocked } from "@/modules/page-locks/page-locks";
-import { requireRow } from "@/modules/databases/row-documents";
+import { requireRow } from "@/modules/record-access/require-row";
 import { refreshSearchIndex, termMatches } from "@/modules/search/search-index";
 import { questionTerms } from "@/modules/ai/chunks";
 import { entryOrder, textMatch } from "@/modules/search/search-store";

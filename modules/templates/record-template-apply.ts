@@ -4,7 +4,7 @@ import { withLookups, type Awaitable } from "@/modules/shared/resolve-ahead";
 // by hand (row.template.apply) or by an automation ("apply template").
 // An existing record's text is never overwritten: the template fills an
 // empty document or is appended below it, and fills only empty properties.
-import { escapeInline, isFormattedText, toPlain } from "@/modules/databases/inline-markdown";
+import { escapeInline, isFormattedText, toPlain } from "@/modules/shared/inline-markdown";
 import { z } from "zod";
 import { all, audit, id, one, run } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
@@ -17,7 +17,9 @@ import { browserZone, Temporal, validZone } from "@/modules/shared/date-values";
 import { cellText } from "@/modules/shared/cell-text";
 import { isEmptyValue } from "@/modules/databases/empty-value";
 import { publicHiddenFieldIds } from "@/modules/record-access/field-access";
-import { ensureRowDocument, replaceRowDocument, requireRow, type RowTemplate } from "@/modules/databases/row-documents";
+import { replaceRowDocument, type RowTemplate } from "@/modules/databases/row-documents";
+import { ensureRowDocument } from "@/modules/document-model/row-document";
+import { requireRow } from "@/modules/record-access/require-row";
 import {
   mapHtmlPlaceholders,
   mapPlaceholders,

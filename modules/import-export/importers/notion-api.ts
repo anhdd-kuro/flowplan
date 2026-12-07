@@ -29,7 +29,7 @@ import { HttpError } from "@/modules/platform/http-error";
 import { safeFetch } from "@/modules/platform/safe-fetch";
 import { jobProgress } from "@/modules/platform/background-jobs";
 import { ct } from "@/modules/i18n/content-locale";
-import { escapeInline } from "@/modules/databases/inline-markdown";
+import { escapeInline } from "@/modules/shared/inline-markdown";
 import { calloutIcon } from "@/modules/document-model/callout-types";
 import { CALLOUT_COLORS } from "@/modules/document-model/callout-types";
 import { codeBlockHtml, esc, fileRef, pageRef } from "./html";

@@ -8,7 +8,7 @@
 // gives it a number in the new database. Its sub-pages go along (#231).
 import { revokeRecordSharesOfRow } from "@/modules/publishing/record-share";
 import { moveRecordSubPages } from "./record-pages";
-import { escapeInline, isFormattedText, toPlain } from "./inline-markdown";
+import { escapeInline, isFormattedText, toPlain } from "@/modules/shared/inline-markdown";
 import { isTagField, syncTagFieldOptions, tagCells } from "./tag-fields";
 import { assertFieldsWritable, hiddenFieldsFor } from "@/modules/record-access/field-access";
 import { aliasList } from "@/modules/documents/aliases";

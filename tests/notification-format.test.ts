@@ -22,7 +22,7 @@ const { createWorkspace } = await import("../modules/workspaces/seed");
 const { drainWorkflows } = await import("../modules/workflows/queue");
 const { queueNotificationDigests } = await import("../modules/notifications/mail");
 const { databaseSettings } = await import("../modules/databases/database-settings");
-const { parseInline, serializeInline } = await import("../modules/databases/inline-markdown");
+const { parseInline, serializeInline } = await import("../modules/shared/inline-markdown");
 const notify = await import("../modules/notifications/notify-text");
 const { NotificationText } = await import("../modules/notifications/ui/notification-text");
 const { NOTIFY_TEXT, cleanNotifyMessage, templateRuns, runsTemplate, renderNotifyRuns, notifyPlain, notifyHtml, notifyMarkup, templatePieces } = notify;
@@ -51,7 +51,7 @@ test("mentions and formulas are atoms of the notification dialect only", () => {
 });
 
 test("round trips: runs → Markdown → the same runs", () => {
-  const samples: import("../modules/databases/inline-markdown").InlineRun[][] = [
+  const samples: import("../modules/shared/inline-markdown").InlineRun[][] = [
     [{ text: "a" }, { text: "@Anna", mention: ANNA }, { text: " " }, { text: "@Anna", mention: ANNA }],
     [{ text: "x^2", math: true }, { text: "5 Äpfel" }],
     [{ text: "price $5 " }, { text: "a$b", math: true }],

@@ -7,7 +7,7 @@
 // Templates: {match} is the whole match, $1 … $9 and {1} … {9} its capture
 // groups. Every value is URL-encoded (encodeURIComponent) when it goes into
 // the template, and the result must be an http(s) or mailto address
-// (safeHref of modules/databases/inline-markdown.ts) – otherwise nothing is linked.
+// (safeHref of modules/shared/inline-markdown.ts) – otherwise nothing is linked.
 //
 // Regular expressions of others run in every member's browser, so they are
 // kept small and simple: at most 200 characters, no pattern that can match
@@ -15,7 +15,7 @@
 // catastrophic backtracking), and the editors only ever look at the text
 // around what was just typed or pasted, capped in length.
 import { z } from "zod";
-import { safeHref } from "@/modules/databases/inline-markdown";
+import { safeHref } from "@/modules/shared/inline-markdown";
 
 export type AutoLinkRule = {
   id: string;

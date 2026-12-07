@@ -1,8 +1,8 @@
 // HTML → inline Markdown on the server (imports): htmlparser2's tree mapped
-// to the small element tree of modules/databases/inline-markdown.ts.
+// to the small element tree of modules/shared/inline-markdown.ts.
 import { parseDocument } from "htmlparser2";
 import type { ChildNode } from "domhandler";
-import { htmlNodesToInline, type HtmlNode } from "@/modules/databases/inline-markdown";
+import { htmlNodesToInline, type HtmlNode } from "@/modules/shared/inline-markdown";
 
 export function domToHtmlNodes(nodes: ChildNode[]): HtmlNode[] {
   const out: HtmlNode[] = [];

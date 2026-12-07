@@ -40,7 +40,8 @@ import { isGuest, requireMember, requirePage, spaceRole } from "@/modules/worksp
 import { cleanHtml, htmlState } from "@/modules/document-model/document-server";
 import { field, view } from "@/modules/databases/database-schema";
 import { databaseSnapshot } from "@/modules/databases/database-operations";
-import { readableTemplateCells, replaceRowDocument } from "@/modules/databases/row-documents";
+import { replaceRowDocument } from "@/modules/databases/row-documents";
+import { readableTemplateCells } from "@/modules/record-access/template-cells";
 import {
   relationPairSchema,
   relationPairs,

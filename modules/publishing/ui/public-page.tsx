@@ -41,7 +41,7 @@ import {
   groupingField,
 } from "@/modules/databases/database-groups";
 import { displayText } from "@/modules/databases/field-format";
-import { isFormattedText } from "@/modules/databases/inline-markdown";
+import { isFormattedText } from "@/modules/shared/inline-markdown";
 import { InlineText } from "@/modules/databases/ui/inline-text";
 import { PublicationCopy } from "./publication-copy";
 import { HttpError } from "@/modules/platform/http-error";

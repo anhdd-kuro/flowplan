@@ -31,7 +31,7 @@ import { placeholderForUpload } from "./image-placeholders";
 import { instanceSettings } from "@/modules/admin/instance-settings";
 import { storeUpload } from "./page-upload";
 import { requireAdmin, requirePage } from "@/modules/workspaces/permissions";
-import { requireRow } from "@/modules/databases/row-documents";
+import { requireRow } from "@/modules/record-access/require-row";
 import { safeFetch } from "@/modules/platform/safe-fetch";
 import type { Identity, Page } from "@/modules/shared/types";
 import { sanitizeFileName, stripLocation, verifiedMime } from "./upload-safety";

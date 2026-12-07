@@ -36,7 +36,7 @@ import { foldCard, isBuried, type FoldEvent } from "./study-actions";
 import { GROUP_KEY, MAX_GROUPS, decksWithWeights, groupOf, groupParams, parseGroups, personalWeights, storedWeights, subdeckValue, type ParamsScope } from "./study-params";
 import { DEFAULT_WEIGHTS, MIN_REVIEWS, DEFAULT_COSTS, OptimizeTimeout, clampWeights, evaluate, memoryOf as foldMemory, optimizeAsync, pause, workload, type ReviewCosts, type TrainingCard } from "./fsrs/optimize";
 import { htmlToMarkdown, type MarkdownContext } from "@/modules/import-export/markdown";
-import { inlineToHtml, toPlain } from "@/modules/databases/inline-markdown";
+import { inlineToHtml, toPlain } from "@/modules/shared/inline-markdown";
 import { readUpload } from "@/modules/files/storage";
 import { CSV_FORMULA } from "@/modules/shared/cell-text";
 import { ct } from "@/modules/i18n/content-locale";
@@ -81,7 +81,7 @@ const hashOf = (card: DerivedCard) =>
     )
     .digest("hex")
     .slice(0, 32);
-// The HTML of a record's document as modules/databases/row-documents.ts ensureRowDocument
+// The HTML of a record's document as modules/document-model/row-document.ts ensureRowDocument
 // would create it, without creating it.
 export function documentHtml(row: Pick<StoredRow, "content">, stored: string | undefined) {
   if (stored !== undefined) return stored;

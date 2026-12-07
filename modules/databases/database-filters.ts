@@ -9,7 +9,7 @@ import {
 } from "./relative-dates";
 import { z } from "zod";
 import { cellText } from "@/modules/shared/cell-text";
-import { isFormattedText, toPlain } from "./inline-markdown";
+import { isFormattedText, toPlain } from "@/modules/shared/inline-markdown";
 import { isEmptyValue } from "./empty-value";
 import { isFormulaError } from "@/modules/shared/formula";
 import type { Field, Filter, FilterGroup, FilterNode, View } from "@/modules/shared/types";

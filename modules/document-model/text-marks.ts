@@ -1,11 +1,11 @@
 import { Mark } from "@tiptap/core";
 import Code from "@tiptap/extension-code";
-import { textColorList } from "./text-colors";
+import { textColorList } from "@/modules/shared/text-colors";
 
 // Text colours strong enough to stand out on the light and the dark
 // background; highlight colours clearly tinted (the text on them stays
 // dark, also in the dark theme – see globals.css).
-// The palette lives in modules/document-model/text-colors.ts (shared with inline Markdown).
+// The palette lives in modules/shared/text-colors.ts (shared with inline Markdown).
 export const textColors = textColorList.map((c) => [c.de, c.hex] as const);
 export const highlightColors = [
   ["Grau", "#e2e1dd"],

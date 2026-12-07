@@ -8,7 +8,7 @@ import { formatDuration } from "@/modules/timetracking/durations";
 import { isEmptyValue } from "./empty-value";
 import { formatFieldDate, formatFieldNumber, formatTimestamp, isTimestampType, displayText } from "./field-format";
 import { fileLabel, fileUrls } from "./file-cells";
-import { isFormattedText, toPlain } from "./inline-markdown";
+import { isFormattedText, toPlain } from "@/modules/shared/inline-markdown";
 import { personIds } from "./person-values";
 import type { Field } from "@/modules/shared/types";
 

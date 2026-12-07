@@ -11,7 +11,7 @@ import { issueLinkOf } from "@/modules/issues/issue-sync";
 import { teamThread } from "@/modules/forms/service-desk";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
-import { requireRow } from "./row-documents";
+import { requireRow } from "@/modules/record-access/require-row";
 
 export const RECORD_CONTEXT_PARTS = ["backlinks", "unlinked", "related", "issue", "ticketThread"] as const;
 export type RecordContextPart = (typeof RECORD_CONTEXT_PARTS)[number];

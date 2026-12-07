@@ -1,6 +1,6 @@
 // Logic nodes (docs/specs/workflows.md §6.3): If, Set values, Stop.
 import { matches } from "@/modules/databases/database-filters";
-import { isFormattedText } from "@/modules/databases/inline-markdown";
+import { isFormattedText } from "@/modules/shared/inline-markdown";
 import type { Field, Filter } from "@/modules/shared/types";
 import type { WorkflowCondition, WorkflowConditionGroup } from "../catalog";
 import { conditionField } from "../legacy";

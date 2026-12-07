@@ -12,7 +12,7 @@ import { validDateValue } from "@/modules/shared/date-values";
 import { sqlTimestampToIso } from "@/modules/shared/date-values";
 import { isTimestampType, stripUnit } from "./field-format";
 import { fileIdOf, fileUrls } from "./file-cells";
-import { escapeInline, isFormattedText, toPlain } from "./inline-markdown";
+import { escapeInline, isFormattedText, toPlain } from "@/modules/shared/inline-markdown";
 import { foldName } from "@/modules/shared/fold-name";
 import { parseCheckbox, parseDate, parseNumber } from "./table-database";
 import type { Field, Row, View } from "@/modules/shared/types";

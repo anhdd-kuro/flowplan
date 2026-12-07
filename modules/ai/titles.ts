@@ -21,7 +21,7 @@ import { ct } from "@/modules/i18n/content-locale";
 import { one } from "@/modules/platform/db";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { requirePage } from "@/modules/workspaces/permissions";
-import { requireRow } from "@/modules/databases/row-documents";
+import { requireRow } from "@/modules/record-access/require-row";
 import type { Identity, Page } from "@/modules/shared/types";
 import { aiPageMarkdown } from "./content";
 import { DATA_RULE, fence, languageName, summaryLanguage, type AiLocale, type TextLanguage } from "./prompts";

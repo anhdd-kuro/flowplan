@@ -19,7 +19,7 @@
 // can be big trees of their own and are duplicated as pages when wanted.
 import { all, one, run } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
-import { requireRow } from "./row-documents";
+import { requireRow } from "@/modules/record-access/require-row";
 import { rowRole } from "@/modules/record-access/row-access";
 import { cellText } from "@/modules/shared/cell-text";
 import { trashPageTree } from "@/modules/documents/page-trash";

@@ -313,16 +313,16 @@ import { templateKeys } from "@/modules/templates/template-catalog";
 import { catalogRows } from "@/modules/templates/template-rows";
 import { claimPageId, claimRowIds, claimSheetId } from "@/modules/offline/client-ids";
 import {
-  requireRow,
   rowTemplates,
   selectedRowTemplate,
   replaceRowDocument,
   syncRowDocument,
-  snapshotRow,
   restoreRow,
   saveRowTemplate,
   manageRowTemplate,
 } from "@/modules/databases/row-documents";
+import { requireRow } from "@/modules/record-access/require-row";
+import { snapshotRow } from "@/modules/document-model/row-document";
 import { applyTemplate, fillNewRecord, prepareManualApply, rawTemplate, storeTemplateNames } from "@/modules/templates/record-template-apply";
 import { z } from "zod";
 import * as Y from "yjs";
@@ -5474,7 +5474,7 @@ import {
   archivedThreadsSchema,
   importInlineComments,
 } from "@/modules/comments/inline-comment-archive";
-import { ensureRowDocument } from "@/modules/databases/row-documents";
+import { ensureRowDocument } from "@/modules/document-model/row-document";
 import { createCalendarFeed, revokeCalendarFeed } from "@/modules/calendar/calendar-feed";
 import { createApiToken, revokeApiToken } from "@/modules/auth/api-tokens";
 import { deleteWebhook, emitWebhook, mentionWebhook } from "@/modules/notifications/webhooks";

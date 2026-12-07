@@ -10,7 +10,7 @@ import { formatDuration } from "@/modules/timetracking/durations";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { percentAggregate } from "./rollups";
 import type { Field, Row } from "@/modules/shared/types";
-import { isFormattedText, toPlain } from "./inline-markdown";
+import { isFormattedText, toPlain } from "@/modules/shared/inline-markdown";
 
 export type ClipboardContext = {
   // People by id (person, created_by and updated_by).

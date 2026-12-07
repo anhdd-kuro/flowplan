@@ -11,7 +11,7 @@ import { allow } from "@/modules/platform/action-limits";
 import { journalLocked } from "@/modules/page-locks/page-locks";
 import { visibleRows } from "@/modules/record-access/row-access";
 import { cellText } from "@/modules/shared/cell-text";
-import { isFormattedText, toPlain } from "@/modules/databases/inline-markdown";
+import { isFormattedText, toPlain } from "@/modules/shared/inline-markdown";
 import { getForm } from "./forms";
 import { formSuggestionsAllowed, suggestionScope } from "./form-settings";
 import type { Field, Identity, Page } from "@/modules/shared/types";

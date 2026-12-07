@@ -36,13 +36,13 @@
       "name": "page-access",
       "modules": {
         "page-locks": "whether a page is behind a journal PIN or a protection password the person has not opened; every feature that reads pages asks it (requireUnlocked, journalLocked, lockedPageIds). Above cross-cutting: it needs auth (encryptedPageIds, failuresSince) and workspaces (permissions), which are in one peer cycle; files, notifications, workspaces, auth and admin calling it are the remaining upward edges",
-        "record-access": "who sees and changes which records and properties of a database (row-access, field-access, the tags a guest sees); every feature that reads database records asks it. Needs workspaces (pageRole) and the formula parser (shared/formula.ts) only; workspaces, files, notifications and platform/api.ts calling it are upward edges"
+        "record-access": "who sees and changes which records and properties of a database (row-access, field-access, the tags a guest sees, requireRow, a template's readable cells); every feature that reads database records asks it. Needs workspaces (pageRole, requirePage), page-locks (requireUnlocked) and the formula parser (shared/formula.ts) only; workspaces, files, notifications and platform/api.ts calling it are upward edges"
       }
     },
     {
       "name": "document-model",
       "modules": {
-        "document-model": "the editor's document schema (every node and mark, including the blocks other features contribute: tasks, draw.io, meetings, study, metrics, plugins, function plots, drawings, workflow buttons) and the Yjs ↔ HTML conversion (document-server.ts); every feature that reads or writes document content asks it. Imports only lower layers (i18n, shared, ui, files/image-view); platform, auth, files, notifications and workspaces calling it are upward edges"
+        "document-model": "the editor's document schema (every node and mark, including the blocks other features contribute: tasks, draw.io, meetings, study, metrics, plugins, function plots, drawings, workflow buttons) the Yjs ↔ HTML conversion (document-server.ts) and a record's stored document (row-document.ts: ensureRowDocument, snapshotRow); every feature that reads or writes document content asks it. Imports only lower layers (i18n, shared, ui, files/image-view, platform/db, record-access/require-row); platform, auth, files, notifications and workspaces calling it are upward edges"
       }
     },
     {

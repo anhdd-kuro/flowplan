@@ -28,7 +28,7 @@ import type { Param } from "@/modules/platform/db-driver/types";
 import { computedCells, needsRelatedRows, queryRows, rowComparator, type QueryLabels } from "./database";
 import { effectiveFilterGroup, filterCount, matchesFilterGroup } from "./database-filters";
 import { calendarDay } from "./relative-dates";
-import { isFormattedText } from "./inline-markdown";
+import { isFormattedText } from "@/modules/shared/inline-markdown";
 import { ticketId } from "./ticket-ids";
 import { relatedData } from "./related-data";
 import { rowRoleResolver } from "@/modules/record-access/row-access";
@@ -128,7 +128,7 @@ const dialect = () => (sql.name === "postgres" ? postgresSql : sqliteSql);
 
 const FALSE: Fragment = { sql: "1=0", params: [] };
 const list = (values: string[]) => `(${values.map(() => "?").join(",")})`;
-// Text with none of the characters inline Markdown reads (modules/databases/inline-markdown.ts
+// Text with none of the characters inline Markdown reads (modules/shared/inline-markdown.ts
 // toPlain()): its plain text is itself.
 function plainMarkdown(d: Dialect, x: string) {
   return [...["\\", "*", "_", "~", "`", "["].map((c) => `'${c}'`), d.cr].map((c) => `NOT (${d.has(x, c)})`).join(" AND ");

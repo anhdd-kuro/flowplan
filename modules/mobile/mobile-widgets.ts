@@ -13,7 +13,7 @@
 // whose content the server cannot read anyway. Titles follow the language
 // of the profile, else the app's (`lang`, Accept-Language).
 import { serverError } from "@/modules/platform/request-context";
-import { toPlain } from "@/modules/databases/inline-markdown";
+import { toPlain } from "@/modules/shared/inline-markdown";
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import { Temporal } from "@js-temporal/polyfill";

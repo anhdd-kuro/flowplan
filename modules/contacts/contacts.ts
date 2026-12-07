@@ -14,7 +14,7 @@
 //   view "Geburtstage" shows it every year.
 // - Records that came from the LDAP directory (modules/contacts/contacts-ldap.ts) keep
 //   the directory's values: those properties are read-only here.
-import { escapeInline, toPlain } from "@/modules/databases/inline-markdown";
+import { escapeInline, toPlain } from "@/modules/shared/inline-markdown";
 import { escapeFormattedCells } from "@/modules/databases/formatted-text";
 import { all, one, run } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";

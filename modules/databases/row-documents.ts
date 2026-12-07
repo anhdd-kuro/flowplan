@@ -4,11 +4,11 @@ import { z } from "zod";
 import { all, one, run, id, nowText, inSavepoint, sql } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
 import { requirePage } from "@/modules/workspaces/permissions";
-import { assertRowAccess } from "@/modules/record-access/row-access";
-import { hiddenFieldsFor, stripCells, unwritableFieldIds } from "@/modules/record-access/field-access";
-import { requireUnlocked } from "@/modules/page-locks/page-locks";
-import { applyDocumentUpdate, cleanHtml, escaped, htmlState, stateHtml } from "@/modules/document-model/document-server";
-import type { Identity, Page, Row, Field } from "@/modules/shared/types";
+import { requireRow } from "@/modules/record-access/require-row";
+import { unwritableFieldIds } from "@/modules/record-access/field-access";
+import { ensureRowDocument, snapshotRow, type StoredDocument } from "@/modules/document-model/row-document";
+import { applyDocumentUpdate, cleanHtml, htmlState, stateHtml } from "@/modules/document-model/document-server";
+import type { Identity, Row, Field } from "@/modules/shared/types";
 import { documentChanged } from "@/modules/documents/document-live";
 import { recordDocumentAuthors } from "@/modules/documents/document-authors";
 import { upgradePageChips } from "@/modules/documents/page-chip-upgrade";
@@ -17,7 +17,6 @@ import { mapHtmlPlaceholders, mapPlaceholders, mapTextCells, storeKey } from "@/
 import { NOTIFICATION_FIELDS, NOTIFICATION_FIELD_VALUES, notificationFields } from "@/modules/notifications/notification-fields";
 import { documentRevision } from "@/modules/documents/document-revision";
 import { replacedState } from "@/modules/documents/document-lineage";
-type StoredDocument = { state: Uint8Array; html: string; generation: string };
 export type RowTemplate = {
   id: string;
   page_id: string;
@@ -26,55 +25,6 @@ export type RowTemplate = {
   html: string;
   is_default: number;
 };
-export async function requireRow(
-  user: Identity,
-  pageId: string,
-  rowId: string,
-  write = false,
-) {
-  const page = await requirePage(user, pageId, write);
-  if (page.kind !== "database") throw new HttpError(400, "Keine Datenbank.");
-  // Records of a database below a journal stay behind its PIN.
-  await requireUnlocked(user, page);
-  if (write && page.locked)
-    throw new HttpError(409, "Diese Seite ist gesperrt.");
-  const row = await one<Row>(
-    "SELECT * FROM rows WHERE id=? AND page_id=?",
-    rowId,
-    pageId,
-  );
-  if (!row) throw new HttpError(404, "Datensatz nicht gefunden.");
-  await assertRowAccess(user, page, row, write);
-  return { page, row };
-}
-// `forUpdate`: the row stays locked until the commit (PostgreSQL), for a
-// merge that writes the state back (syncRowDocument).
-export async function ensureRowDocument(row: Row, forUpdate = false): Promise<StoredDocument> {
-  const lock = forUpdate ? sql.forUpdate() : "";
-  let d = await one<StoredDocument>(
-    `SELECT * FROM row_documents WHERE row_id=?${lock}`,
-    row.id,
-  );
-  if (!d) {
-    const source = row.content || "";
-    const html = source.startsWith("<")
-      ? cleanHtml(source)
-      : `<p>${escaped(source).replaceAll("\n", "</p><p>")}</p>`;
-    d = { state: htmlState(html), html, generation: id() };
-    await run(
-      "INSERT INTO row_documents(row_id,state,html,generation) VALUES(?,?,?,?) ON CONFLICT DO NOTHING",
-      row.id,
-      d.state,
-      d.html,
-      d.generation,
-    );
-    d = (await one<StoredDocument>(
-      `SELECT * FROM row_documents WHERE row_id=?${lock}`,
-      row.id,
-    ))!;
-  }
-  return d;
-}
 // The revision of a record's document as MCP reads and writes it (#925,
 // modules/documents/document-revision.ts): of the stored document, or – before anyone
 // opened it – of the record's text, without storing anything.
@@ -176,20 +126,6 @@ export async function syncRowDocument(
     doc.destroy();
   }
 }
-export async function snapshotRow(user: Identity, pageId: string, rowId: string) {
-  const { row } = await requireRow(user, pageId, rowId, true),
-    d = await ensureRowDocument(row);
-  const sid = id();
-  await run(
-    "INSERT INTO row_snapshots(id,row_id,state,html,created_by,kind) VALUES(?,?,?,?,?,'manual')",
-    sid,
-    rowId,
-    d.state,
-    d.html,
-    user.id,
-  );
-  return { id: sid };
-}
 export async function restoreRow(
   user: Identity,
   pageId: string,
@@ -257,12 +193,6 @@ export async function selectedRowTemplate(
   if (templateId && !template)
     throw new HttpError(404, "Datensatzvorlage nicht gefunden.");
   return template;
-}
-// A stored template's cells without the properties hidden from a reader
-// (archives, page templates, copies).
-export async function readableTemplateCells(user: Identity, page: Page, cells: string, hidden?: Awaited<ReturnType<typeof hiddenFieldsFor>>) {
-  if (hidden === undefined) hidden = await hiddenFieldsFor(user, page);
-  return stripCells(JSON.parse(cells) as Record<string, unknown>, hidden);
 }
 export async function saveRowTemplate(
   user: Identity,

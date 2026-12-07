@@ -1,4 +1,4 @@
-import { escapeInline } from "@/modules/databases/inline-markdown";
+import { escapeInline } from "@/modules/shared/inline-markdown";
 import { mkdirSync, rmSync, statSync } from "node:fs";
 import { posix, resolve } from "node:path";
 import Papa from "papaparse";

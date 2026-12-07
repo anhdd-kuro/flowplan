@@ -1,4 +1,4 @@
-import { escapeInline, isFormattedText } from "@/modules/databases/inline-markdown";
+import { escapeInline, isFormattedText } from "@/modules/shared/inline-markdown";
 import { spacePageModeOf } from "@/modules/documents/page-mode";
 import { OVERVIEWS, SUBSPACE_DEPTH } from "@/modules/workspaces/subspace-tree";
 import { exportNavigation, importNavigation } from "@/modules/workspaces/workspace-navigation-server";
@@ -20,7 +20,7 @@ import { whiteboardData, writeWhiteboard } from "@/modules/whiteboards/whiteboar
 import { parseRecordLayout, recordLayoutSchema } from "@/modules/databases/record-layout";
 import { hiddenRowIds, visibleRows } from "@/modules/record-access/row-access";
 import { visibleFields } from "@/modules/record-access/field-access";
-import { readableTemplateCells } from "@/modules/databases/row-documents";
+import { readableTemplateCells } from "@/modules/record-access/template-cells";
 import { hiddenFileIds } from "@/modules/databases/row-files";
 import { lockedPageIds } from "@/modules/page-locks/page-locks";
 import { parseRecurrence, parseRepeat } from "@/modules/calendar/recurrence";
@@ -1633,7 +1633,7 @@ async function importEntries(
             JSON.stringify(d.recordLayout || {}),
           );
           // A record's editable document (row_documents) is made from its
-          // content when it is first opened (modules/databases/row-documents.ts), as for
+          // content when it is first opened (modules/document-model/row-document.ts), as for
           // records created in the app. Only records with text comments need
           // it now, for their anchors: converting HTML to a Yjs state takes
           // milliseconds and memory per record, too much for a database with

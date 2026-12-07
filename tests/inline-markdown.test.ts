@@ -14,7 +14,7 @@ import {
   serializeInline,
   toPlain,
   type InlineRun,
-} from "../modules/databases/inline-markdown";
+} from "../modules/shared/inline-markdown";
 import { htmlToInline } from "../modules/import-export/inline-markdown-html";
 
 test("parses bold, italic, strike, code, links and line breaks", () => {

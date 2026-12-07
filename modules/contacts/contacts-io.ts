@@ -2,14 +2,15 @@
 // mentions (issue #64). Permissions as everywhere: reading needs read access
 // to the database and the record, hidden properties stay out (field-level
 // permissions); importing needs edit rights and writable properties.
-import { toPlain } from "@/modules/databases/inline-markdown";
+import { toPlain } from "@/modules/shared/inline-markdown";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 import { all, audit, id, one, run, transaction, nowText } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { visibleRows } from "@/modules/record-access/row-access";
-import { requireRow, replaceRowDocument } from "@/modules/databases/row-documents";
+import { replaceRowDocument } from "@/modules/databases/row-documents";
+import { requireRow } from "@/modules/record-access/require-row";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { assertFieldsWritable, visibleFields } from "@/modules/record-access/field-access";
 import { cellText } from "@/modules/shared/cell-text";

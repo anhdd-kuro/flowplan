@@ -4,7 +4,7 @@
 // apps; the person's own settings per kind and channel always win. A link
 // only goes to recipients who may see the page or record.
 import { all, id, nowText, one, run } from "@/modules/platform/db";
-import { isAtom, type InlineRun } from "@/modules/databases/inline-markdown";
+import { isAtom, type InlineRun } from "@/modules/shared/inline-markdown";
 import { pageRole } from "@/modules/workspaces/permissions";
 import { hiddenRowIds } from "@/modules/record-access/row-access";
 import { hiddenFieldsFor, stripCells } from "@/modules/record-access/field-access";

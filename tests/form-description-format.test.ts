@@ -18,8 +18,8 @@ const { createWorkspace } = await import("../modules/workspaces/seed");
 const { formSettings } = await import("../modules/forms/forms");
 const { formConfigSchema } = await import("../modules/forms/form-settings");
 const { cleanFormText, formTextPlain, FORM_TEXT } = await import("../modules/forms/form-text");
-const { parseInline, serializeInline, htmlRuns } = await import("../modules/databases/inline-markdown");
-type HtmlNode = import("../modules/databases/inline-markdown").HtmlNode;
+const { parseInline, serializeInline, htmlRuns } = await import("../modules/shared/inline-markdown");
+type HtmlNode = import("../modules/shared/inline-markdown").HtmlNode;
 const { htmlToInline } = await import("../modules/import-export/inline-markdown-html");
 const { FormText, InlineText } = await import("../modules/databases/ui/inline-text");
 

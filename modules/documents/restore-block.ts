@@ -11,7 +11,7 @@ import { yDocToProsemirrorJSON } from "y-prosemirror";
 import { one } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
 import { requirePage } from "@/modules/workspaces/permissions";
-import { requireRow } from "@/modules/databases/row-documents";
+import { requireRow } from "@/modules/record-access/require-row";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { htmlState, jsonHtml } from "../document-model/document-server";
 import { htmlBlocks } from "./text-diff";
