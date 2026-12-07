@@ -282,7 +282,7 @@ function StartRows({ className, title, rows }: { className: string; title: strin
   );
 }
 
-// Offline use on this device (modules/offline/ui/offline.ts), loaded on demand.
+// Offline use on this device (modules/ui/offline-marker.ts), loaded on demand.
 function useOfflineState(userId: string) {
   const [state, setState] = useState<"on" | "off" | "unsupported" | null>(null);
   useEffect(() => {

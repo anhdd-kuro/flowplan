@@ -24,7 +24,7 @@ export type TxScope = {
 // there, so the drivers need not import the features): the relation sync
 // before the commit, the upload cleanup after it, and what the first use
 // of the database does (PostgreSQL: a staged restore, the object storage
-// queue; both: the data steps of modules/platform/data-steps.ts).
+// queue; both: the data steps of modules/api/data-steps.ts).
 export type DbHooks = {
   beforeCommit?: (actor: unknown) => Promise<void>;
   afterCommit?: () => Promise<void>;

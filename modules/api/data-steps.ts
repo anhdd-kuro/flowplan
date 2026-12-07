@@ -9,15 +9,16 @@
 // tried again at the next start. New data steps go here, never into
 // migrate(): they must run on both databases.
 import { randomUUID } from "node:crypto";
-import { all, lockFor, one, run, sql, tableColumns, transaction, untimed, updateIgnoringConflicts } from "./db";
-import { database } from "./db-driver";
+import { all, lockFor, one, run, sql, tableColumns, transaction, untimed, updateIgnoringConflicts } from "@/modules/platform/db";
+import { database } from "@/modules/platform/db-driver";
 import { emojiPresentation } from "@/modules/document-model/emoji-presentation";
 import { escapeFormattedCells, FORMATTED_TEXT_MIGRATION } from "@/modules/platform/formatted-text";
 import { isFormattedText } from "@/modules/shared/inline-markdown";
-import { isSealed, sealGit, sealWebhookSecret, sealWebhookUrl, SEALED_SECRETS_MIGRATION, type StoredGit } from "./sealed-values";
+import { isSealed, sealGit, sealWebhookSecret, sealWebhookUrl, SEALED_SECRETS_MIGRATION, type StoredGit } from "@/modules/platform/sealed-values";
 import type { Field } from "@/modules/shared/types";
 import { RETENTION_DAYS } from "@/modules/search/search-visits";
 import { drainTextLinks, markAllTextLinks } from "@/modules/document-model/text-links";
+import { registerDataSteps } from "@/modules/platform/data-steps-registry";
 
 type Cells = Record<string, unknown>;
 export type DataStep = { name: string; run: () => Promise<void> };
@@ -539,3 +540,9 @@ async function keepDynamicMailForExistingWorkflows() {
     JSON.stringify({ at: Date.now(), workflows: workflows.slice(0, 200) }),
   );
 }
+
+// The database's opening (modules/platform/db.ts) and the cluster's restore and
+// readiness run the steps through this registration, so platform need not
+// import the features the steps read: every entry point loads this file
+// before the database is opened (docs/architecture/modules.md, "Data steps").
+registerDataSteps({ runDataSteps, failedDataSteps });

@@ -25,7 +25,7 @@ const { setUserDisabled } = await import("../modules/auth/account-deletion");
 const { saveInstanceSettings } = await import("../modules/instance/instance-settings");
 const { knownAccount } = await import("../modules/auth/oidc-link");
 const { completeSignIn, pendingToken } = await import("../modules/auth/two-factor");
-const { runDataSteps, DISABLED_REASON_STEP } = await import("../modules/platform/data-steps");
+const { runDataSteps, DISABLED_REASON_STEP } = await import("../modules/api/data-steps");
 
 const DAY = 86400_000;
 const PASSWORD = "a-long-password";

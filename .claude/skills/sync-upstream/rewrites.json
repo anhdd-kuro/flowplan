@@ -12,6 +12,28 @@
         "modules/app-shell/watch-workspace.ts"
       ],
       "note": "The lazy import(\"@/modules/chat/chat\") (readableChats) and import(\"@/modules/chat/chat-calls\") became calls of loaders that modules/app-shell/watch-workspace.ts registers (registerChatModules), so the signal sits in workspaces without importing the chat."
+    },
+    {
+      "from": "modules/platform/cluster/health.ts",
+      "names": [
+        "checkOpening"
+      ],
+      "to": [
+        "modules/platform/cluster/health.ts",
+        "modules/platform/data-steps-registry.ts"
+      ],
+      "note": "The lazy import(\"../data-steps\") (failedDataSteps, runDataSteps) became registeredDataSteps() of modules/platform/data-steps-registry.ts, which modules/api/data-steps.ts fills when it loads, so platform does not import the steps' features."
+    },
+    {
+      "from": "modules/platform/cluster/duties.ts",
+      "names": [
+        "deferRestoreToLeader"
+      ],
+      "to": [
+        "modules/platform/cluster/duties.ts",
+        "modules/platform/data-steps-registry.ts"
+      ],
+      "note": "The lazy import(\"../data-steps\") (runDataSteps) after a restore became registeredDataSteps().runDataSteps(), registered by modules/api/data-steps.ts; the same change in modules/platform/db.ts (dbContext.hooks.open, a statement, not a declaration) is not listed here."
     }
   ]
 }

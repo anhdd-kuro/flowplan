@@ -40,6 +40,9 @@ export async function register() {
     // modes: a graceful shutdown on SIGTERM/SIGINT.
     const { startInstance } = await import("./modules/platform/cluster/runtime");
     const { poolStats } = await import("./modules/platform/db-driver");
+    // The data steps the database's opening runs (modules/platform/data-steps-registry.ts):
+    // registered before anything opens it, in every process of the host.
+    await import("./modules/api/data-steps");
     await startInstance({ pool: poolStats, version: buildInfo().version || null });
     // Event-loop delay and SQLite time for load tests (FLOWPLAN_METRICS_LOOP=1).
     const { startRuntimeMetrics } = await import("./modules/platform/runtime-metrics");

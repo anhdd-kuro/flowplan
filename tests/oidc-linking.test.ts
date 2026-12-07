@@ -13,7 +13,7 @@ delete process.env.SMTP_HOST;
 delete process.env.OIDC_LINKED_SSO_ONLY;
 delete process.env.OIDC_NEW_ACCOUNTS;
 const { one, all, run, id, migrateIdentities } = await import("../modules/platform/db");
-const { runDataSteps, IDENTITIES_STEP } = await import("../modules/platform/data-steps");
+const { runDataSteps, IDENTITIES_STEP } = await import("../modules/api/data-steps");
 const { sqliteOnly } = await import("./helpers/backend");
 const auth = await import("../modules/auth/local-auth");
 const { hash, adminGroup } = await import("../modules/auth/auth");
@@ -69,7 +69,7 @@ test("migration: existing SSO subjects become identities, once", async () => {
   const uids = users.map(() => id());
   for (const [i, [subject, name, email, last]] of users.entries())
     await run("INSERT INTO users(id,subject,name,email,last_login_at) VALUES(?,?,?,?,?)", uids[i], subject, name, email, last);
-  // The data step (modules/platform/data-steps.ts) as on a database that just got
+  // The data step (modules/api/data-steps.ts) as on a database that just got
   // user_identities (schema 88), on both databases.
   await run("DELETE FROM data_migrations WHERE name=?", IDENTITIES_STEP);
   await runDataSteps([IDENTITIES_STEP]);

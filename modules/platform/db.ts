@@ -16,6 +16,7 @@ import { notificationDefaults, notificationOn } from "@/modules/platform/notific
 import { noteStatement, noteTransaction as noteTransactionMetric, runtimeMetricsOn } from "./runtime-metrics";
 import { currentTx, dbContext, postgresUrl, readerThread } from "./db-driver/context";
 import { closeDatabase, database } from "./db-driver";
+import { registeredDataSteps } from "./data-steps-registry";
 // SQL that differs between SQLite and PostgreSQL (modules/platform/db-driver/dialect.ts):
 // `sql` is the dialect of this process, `nowText()` the CURRENT_TIMESTAMP text.
 export { sql, nowText, daysAgoText } from "./db-driver/dialect";
@@ -67,7 +68,7 @@ function migrate(d: DatabaseSync) {
   if (globalDb.flowplanSchema === SCHEMA_VERSION) return;
   // Columns change below: cached `SELECT *` statements would keep the old ones.
   forgetStatements(d);
-  // One-time data steps done (modules/platform/data-steps.ts).
+  // One-time data steps done (modules/api/data-steps.ts).
   d.exec("CREATE TABLE IF NOT EXISTS data_migrations(name TEXT PRIMARY KEY,at INTEGER NOT NULL)");
   d.exec(`
     CREATE TABLE IF NOT EXISTS publications(page_id TEXT PRIMARY KEY REFERENCES pages(id) ON DELETE CASCADE,include_children INTEGER DEFAULT 0);
@@ -914,7 +915,7 @@ function migrate(d: DatabaseSync) {
     CREATE TABLE IF NOT EXISTS metrics_hour(at INTEGER PRIMARY KEY,requests INTEGER NOT NULL DEFAULT 0,errors INTEGER NOT NULL DEFAULT 0,hist TEXT NOT NULL DEFAULT '',active INTEGER NOT NULL DEFAULT 0);
     CREATE TABLE IF NOT EXISTS metrics_day(day TEXT PRIMARY KEY,database_bytes INTEGER NOT NULL,upload_bytes INTEGER NOT NULL,files INTEGER NOT NULL,disk_total INTEGER,disk_free INTEGER,at INTEGER NOT NULL);
     CREATE TABLE IF NOT EXISTS metrics_ai(day TEXT NOT NULL,feature TEXT NOT NULL,requests INTEGER NOT NULL DEFAULT 0,tokens_in INTEGER NOT NULL DEFAULT 0,tokens_out INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(day,feature));`);
-  // Comment reactions with a redundant U+FE0F: a data step (modules/platform/data-steps.ts).
+  // Comment reactions with a redundant U+FE0F: a data step (modules/api/data-steps.ts).
   // Ink on PDFs (modules/pdf/ink-store.ts, modules/notebooks/ink/README.md): the markings of a file
   // next to the untouched original, with the text typed on it (search) and
   // every saved state as a version. Never for pages of encrypted spaces.
@@ -1207,7 +1208,7 @@ function migrate(d: DatabaseSync) {
     CREATE INDEX IF NOT EXISTS collections_workspace ON collections(workspace_id,owner_id);
     CREATE TABLE IF NOT EXISTS collection_order(user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,collection_id TEXT NOT NULL REFERENCES collections(id) ON DELETE CASCADE,position REAL NOT NULL,PRIMARY KEY(user_id,collection_id));
     CREATE INDEX IF NOT EXISTS collection_order_collection ON collection_order(collection_id);`);
-  // The saved searches become collections in a data step (modules/platform/data-steps.ts).
+  // The saved searches become collections in a data step (modules/api/data-steps.ts).
   // Schema 86 – rack planning on whiteboards (#90,
   // modules/whiteboards/whiteboard-rack-server.ts): own devices of a workspace for the
   // device library (the device as JSON, its colour). Racks, devices and
@@ -1233,7 +1234,7 @@ function migrate(d: DatabaseSync) {
   // Schema 90 – formatted text properties (#126, modules/platform/formatted-text.ts):
   // the existing values of text properties (not titles) are escaped once
   // so they show as before; data_migrations remembers one-time steps.
-  // Their values are escaped in a data step (modules/platform/data-steps.ts).
+  // Their values are escaped in a data step (modules/api/data-steps.ts).
   migrateMetaScopes(d);
   // Used one-time values of signed deliveries (Mailgun's token, Slack's
   // event_id), kept a short while against replays (modules/platform/replay-guard.ts).
@@ -1242,7 +1243,7 @@ function migrate(d: DatabaseSync) {
   // Schema 92 – integration secrets at rest (modules/platform/sealed-values.ts): webhook
   // signing secrets and addresses and the Git connections of databases are
   // sealed once. An older version cannot read them, hence the new number.
-  // Sealed in a data step (modules/platform/data-steps.ts).
+  // Sealed in a data step (modules/api/data-steps.ts).
   // Schema 93 – files in the trash (#164, modules/files/file-trash.ts): a file deleted
   // in the media library keeps its row, upload and derived data with
   // deleted_at set; it is no longer served and goes for good with the trash.
@@ -1288,7 +1289,7 @@ function migrate(d: DatabaseSync) {
       END;`);
   // Schema 95 – Forgejo/Gitea as a third provider of the issue sync (#162):
   // issue_connections.provider allows 'forgejo' (migrateIssueProviders; on
-  // PostgreSQL the data step "issue-providers-95", modules/platform/data-steps.ts). An
+  // PostgreSQL the data step "issue-providers-95", modules/api/data-steps.ts). An
   // older version could not read such a connection, hence the new number.
   // Schema 96 – "Nur meine" below a journal day (#169, modules/journal/journal-completed.ts):
   // the status log records who made a record done or open again
@@ -1316,7 +1317,7 @@ function migrate(d: DatabaseSync) {
   // kind ('page' or 'space') and the workspace of the resource a grant was
   // written for. Pages and spaces could share an id (an encrypted space
   // chose its own), so a space's grant counted for the page with that id.
-  // Existing grants are filled in a data step (modules/platform/data-steps.ts,
+  // Existing grants are filled in a data step (modules/api/data-steps.ts,
   // "grant-kinds-100"); an older version would not write them, hence the
   // new number.
   migrateGrantKinds(d);
@@ -1404,13 +1405,13 @@ function migrate(d: DatabaseSync) {
   // The settings level per person (#294, modules/settings-kit/settings-level.ts):
   // users.settings_level, NULL = the instance's default, or 'beginner',
   // 'normal', 'expert'. Accounts from before get 'expert' once
-  // (modules/platform/data-steps.ts). An older version ignores the column, so the schema
+  // (modules/api/data-steps.ts). An older version ignores the column, so the schema
   // number stays.
   if (!(d.prepare("PRAGMA table_info(users)").all() as { name: string }[]).some((c) => c.name === "settings_level"))
     d.exec("ALTER TABLE users ADD COLUMN settings_level TEXT");
   // Switched-off features per person (#378, modules/instance/feature-modules.ts):
   // users.modules, NULL = the instance's default, or the hidden features as
-  // JSON. Accounts from before get "[]" once (modules/platform/data-steps.ts). Only the
+  // JSON. Accounts from before get "[]" once (modules/api/data-steps.ts). Only the
   // interface reads it – an older version ignores the column – so the
   // schema number stays.
   if (!(d.prepare("PRAGMA table_info(users)").all() as { name: string }[]).some((c) => c.name === "modules"))
@@ -1782,7 +1783,7 @@ function migrate(d: DatabaseSync) {
   migrateInviteGroups(d);
   // Schema 163 – every option of a select or multi-select has its colour
   // (#868, modules/database-model/option-colors.ts): the options from before get theirs in
-  // the data step option-colors-163 (modules/platform/data-steps.ts, on both
+  // the data step option-colors-163 (modules/api/data-steps.ts, on both
   // databases). No table changes; the number marks the stored colours.
   // Schema 164 – "Seiten öffnen zum" (#938, modules/document-model/page-mode.ts):
   // users.page_mode and spaces.page_mode.
@@ -2016,7 +2017,7 @@ export function migrateInboxSort(d: DatabaseSync) {
 // turn), 0 once someone chose one (never replaced then); page_tags.icon –
 // an emoji or "icon:<Name>" of the icon library shown in the tag's chip
 // (NULL: none). Existing tags start automatic; the data step
-// tag-colors-166 (modules/platform/data-steps.ts, on both databases) keeps the colours
+// tag-colors-166 (modules/api/data-steps.ts, on both databases) keeps the colours
 // of tags someone changed and gives the others named like a colour that
 // colour. An older version would insert tags without the flag and drop
 // icons from archives, hence the number.
@@ -2479,7 +2480,7 @@ function migratePersonalLook(d: DatabaseSync) {
 // wake it up with a sign-in and an e-mail link), 'admin' for one an
 // administrator, SCIM, the directory or a report locked (only an
 // administrator enables it). NULL with disabled=1 counts as locked: the
-// data step "disabled-reason-144" (modules/platform/data-steps.ts) marks the accounts
+// data step "disabled-reason-144" (modules/api/data-steps.ts) marks the accounts
 // disabled before as 'admin', so nothing locked on purpose is reopened. An
 // older version would ignore the reason, hence the number.
 function migrateDisabledReason(d: DatabaseSync) {
@@ -2533,7 +2534,7 @@ function migrateModelRuleDefault(d: DatabaseSync) {
 // members may also pick the instance's smaller models (allowedByRule); 0
 // (the default, every older rule) exactly this model. Rules of directory
 // groups the limits file wrote as aiModels "all" get it in a data step
-// (modules/platform/data-steps.ts MODEL_CHOICE_STEP). An older version would ignore
+// (modules/api/data-steps.ts MODEL_CHOICE_STEP). An older version would ignore
 // the mark and give everyone the rule's model, hence the number.
 function migrateModelRuleChoice(d: DatabaseSync) {
   if (!(d.prepare("PRAGMA table_info(ai_model_rules)").all() as { name: string }[]).some((c) => c.name === "choice"))
@@ -3008,7 +3009,7 @@ function migrateFlashcards(d: DatabaseSync) {
 // counts new cards counts cards without a row, and every query of due or
 // learning cards leaves suspended ones out, so a state-0 row is a
 // suspended card and nothing else. SQLite copies the table (its CHECK);
-// PostgreSQL gets the wider CHECK in a data step (modules/platform/data-steps.ts,
+// PostgreSQL gets the wider CHECK in a data step (modules/api/data-steps.ts,
 // "card-states-new-105"). An older version would refuse to write such a
 // row back after a rating, hence the new number.
 export function migrateSuspendedNewCards(d: DatabaseSync) {
@@ -3066,7 +3067,7 @@ function migrateStudyReminders(d: DatabaseSync) {
 //   person's own), workspace, person and feature, with errors, timeouts and
 //   response times – counts only, never a prompt or an answer. Kept 90
 //   days (metrics_ai keeps the totals per feature longer). Existing
-//   metrics_ai rows are copied once with an unknown model (modules/platform/data-steps.ts
+//   metrics_ai rows are copied once with an unknown model (modules/api/data-steps.ts
 //   AI_DETAIL_STEP, both databases), so the detailed view starts with what
 //   was counted before.
 // New tables and columns with defaults only – an older version leaves them
@@ -3381,7 +3382,7 @@ export function migrateIdentities(d: DatabaseSync) {
   if (!flows.includes("link_user_id")) d.exec("ALTER TABLE oidc_flows ADD COLUMN link_user_id TEXT REFERENCES users(id) ON DELETE CASCADE");
   if (!flows.includes("link_session")) d.exec("ALTER TABLE oidc_flows ADD COLUMN link_session TEXT");
   // Existing SSO accounts get their identity in a data step
-  // (modules/platform/data-steps.ts) – only where the table is new: a disconnected
+  // (modules/api/data-steps.ts) – only where the table is new: a disconnected
   // identity of an older database must not come back.
   if (!fresh) {
     d.exec("CREATE TABLE IF NOT EXISTS data_migrations(name TEXT PRIMARY KEY,at INTEGER NOT NULL)");
@@ -3439,8 +3440,8 @@ dbContext.hooks.open = async (backend) => {
     await (await import("@/modules/platform/search-store")).ensureSearchStore().catch((error) => console.error("Search: indexes not made", error));
     await (await import("@/modules/platform/vector-store")).ensureVectorStore().catch((error) => console.error("pgvector: not used", error));
   }
-  // Loaded here, not at the top: the steps' modules import this one.
-  await (await import("./data-steps")).runDataSteps();
+  // Registered by modules/api/data-steps.ts (modules/platform/data-steps-registry.ts).
+  await registeredDataSteps().runDataSteps();
 };
 
 // How the SQLite file is used (#383, docs/architecture/database.md

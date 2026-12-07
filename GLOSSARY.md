@@ -40,7 +40,7 @@ A rank of modules; a module may import lower layers and same-layer peers without
 - **feature**: every module not listed elsewhere (the default)
 - **settings**: `settings`
 - **shell**: `app-shell`
-- **api**: `api` (the command API `api.ts` and the OpenAPI document `openapi.ts`, which compose every feature)
+- **api**: `api` (the command API `api.ts` and the OpenAPI document `openapi.ts`, which compose every feature, and the data steps of the migrations `data-steps.ts`)
 `app/` sits above all layers and nothing imports it.
 
 **Feature module**:
@@ -84,6 +84,9 @@ A fork file that some exports left, the `from` of a redirect (`modules/journal/j
 
 **Rewrite**:
 A record that the fork re-implemented upstream declarations instead of moving them (`.claude/skills/sync-upstream/rewrites.json`), so upstream's edits to them must be ported by hand.
+
+**Data-steps provider**:
+What `modules/api/data-steps.ts` registers with `platform` when it loads (`registerDataSteps` in `modules/platform/data-steps-registry.ts`: `runDataSteps`, `failedDataSteps`), so the database's opening runs the data steps without `platform` importing the features they read. An entry point that opens the database without loading that file fails at the opening with "Data steps are not registered"; the entry points: `docs/architecture/modules.md` "Data steps".
 
 **Provenance** (bản đồ nguồn gốc):
 Where each piece of upstream code lives in the fork, at three levels: file → module (`modules.json`), exported name → file (`redirects.json`), re-implemented declaration → fork files (`rewrites.json`).

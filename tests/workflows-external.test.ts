@@ -566,7 +566,7 @@ test("notify.email: members and addresses, escaped HTML, at most N a day, outsid
 });
 
 test("update to 0.10.0: an instance whose active workflows mail addresses from placeholders keeps that, and the administration says which", async () => {
-  const { runDataSteps, WORKFLOW_DYNAMIC_MAIL_STEP } = await import("../modules/platform/data-steps");
+  const { runDataSteps, WORKFLOW_DYNAMIC_MAIL_STEP } = await import("../modules/api/data-steps");
   const { adminWorkflows } = await import("../modules/workflows/commands");
   const rerun = async () => {
     await run("DELETE FROM data_migrations WHERE name=?", WORKFLOW_DYNAMIC_MAIL_STEP);

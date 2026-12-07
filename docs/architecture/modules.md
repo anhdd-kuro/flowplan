@@ -33,7 +33,7 @@ layer. `app/` (with `proxy.ts` and `instrumentation.ts`) sits on top.
 | Layer | Modules | Why |
 |---|---|---|
 | base | `shared`, `i18n` | types, pure helpers (among them what browser and server share of the AI features, the editor toolbar layout schema, the start page's widget kinds, the types the bridges to the native apps carry, the LaTeX-as-text pattern and the offline budget and keep planning), translations: used by everything, including `ui` |
-| platform | `platform` | database, HTTP plumbing, workers, cluster (with the slots counted across processes, `concurrency.ts`); knows no feature |
+| platform | `platform` | database, HTTP plumbing, workers, cluster (with the slots counted across processes, `concurrency.ts`); knows no feature: the data steps the database's opening runs are registered by `api` (`data-steps-registry.ts`, see "Data steps" below) |
 | ui | `ui`, `settings-kit` | design-system components and the client-safe code they and the frame share: page image types with their validation schemas and helpers (`page-appearance`, `cover-credit`), keymap, heading folds, client prefs and their browser stores (motion, sidebar tools, start screen, sidebar folds, side-panel widths), the workspace live signal in the browser (`ui/workspace-live.ts`, `ui/use-workspace-signals.ts`), page locations, date formatting, the bridge to the iPhone, iPad, Android and desktop apps (`native-app.ts`), the offline copy's storage (`offline-store.ts`) and its marker (`offline-marker.ts`: whether offline use is on); may translate and call platform helpers. `settings-kit` holds the building blocks of settings screens that features use for their own panels and that know no feature: the level-aware cards and rows (`SettingGroup`, `SettingRow`, `SwitchRow`, `DangerZone`), the settings level, the list of settings sections with their hash routes and search, the onboarding goals, sources and the getting-started checklist data |
 | instance | `instance` | the instance's own configuration that `auth`, `workspaces` and every feature read, knowing none of them: the instance settings administrators change (`instance-settings.ts`), the list of features that can be switched off with their entry points (`feature-modules.ts`, with its schema), the read-only state of a moving instance, version, licence and source address (`about.ts`), the upload size limits, the group keys that limits are set for, the update-notes level with the release-note types and its browser state; imports `platform`, `settings-kit` and `shared` |
 | cross-cutting | `auth`, `workspaces`, `admin`, `feature-modules`, `appearance`, `notifications`, `files` | services every feature uses; they must not know the features. `workspaces` holds the live signal (`pagesChanged`, `chatsChanged`, …); following it (`watchWorkspace`) stays in `app-shell` |
@@ -43,7 +43,7 @@ layer. `app/` (with `proxy.ts` and `instrumentation.ts`) sits on top.
 | feature | every other module | documents, databases, whiteboards, journal, chat, calls, scheduling, …; appending HTML to a stored document (`documents/append-html.ts`) is in `documents`, so its callers need not import `mcp` |
 | settings | `settings` | the settings screen composes every feature's settings panel |
 | shell | `app-shell` | the client frame (sidebar, routing, dialogs) may import anything |
-| api | `api` | the command API (`api.ts`) and its OpenAPI document (`openapi.ts`) compose every feature and read `app-shell` preferences; lower files that call `command()` back are upward edges |
+| api | `api` | the command API (`api.ts`) and its OpenAPI document (`openapi.ts`) compose every feature and read `app-shell` preferences; the data steps of the migrations (`data-steps.ts`) read features and register themselves with `platform` when the file loads; lower files that call `command()` back are upward edges |
 
 The table is data: `scripts/modules/layers.json`, with a one-line reason
 per module. A module not listed there is a feature.
@@ -56,6 +56,34 @@ the level-aware cards and rows (`SettingGroup`, `SettingRow`, `SwitchRow`,
 `DangerZone` in `settings-kit/ui/settings-ui.tsx`) with the settings level
 and the section list in `settings-kit`. It sits below
 `app-shell` because the frame opens the settings screen.
+
+### Data steps
+
+The data steps of the migrations (`modules/api/data-steps.ts`) read
+features, so `platform` does not import them. The file registers them when
+it loads (`registerDataSteps` in `modules/platform/data-steps-registry.ts`);
+the database's opening (`dbContext.hooks.open` in `platform/db.ts`), the
+restore of the cluster leader (`cluster/duties.ts`) and readiness
+(`cluster/health.ts`) take them with `registeredDataSteps()`. Without a
+registration that call throws `Data steps are not registered: import
+"@/modules/api/data-steps" before the database is opened …`; at the opening
+it marks the opening failed (logged, readiness reports it) and no step runs.
+
+Every entry point that opens the database loads the file first:
+
+| Entry point | Registration |
+|---|---|
+| Next server (`next dev`, `next start`, the standalone `server.js`, each process of `scripts/processes.mjs`) | `instrumentation.ts`, before `startInstance` and before the `!primary` return |
+| the tests (`pnpm test`, `test:db`, `fuzz`, children started with `cleanup.mjs`) | `tests/helpers/cleanup.mjs`: loads the file when the database opens |
+| test children without `cleanup.mjs` | `tests/helpers/cluster-instance.ts`, `process-worker.ts`, `workflow-instance.ts`, `migrate-fixture.ts` |
+| scripts | `scripts/marketplace-official.mjs`, `push-relay-key.mjs`, `db-pg-schema.mjs`, `db-bench.mjs`, `bench-import.ts` |
+
+Worker threads (`platform/worker-pool.ts`) read on a connection of their own
+and never run the opening steps. The container's helper scripts
+(`db-migrate.mjs`, `db-schema.mjs`, `db-search-rebuild.mjs`, `move.mjs`,
+`decrypt.mjs`) do not open the database through `platform/db.ts`. A new
+entry point that opens the database adds `await import("@/modules/api/data-steps")`
+before it does.
 
 ## 3. Rules
 

@@ -307,7 +307,7 @@ test("schema 95: issue connections allow Forgejo/Gitea, mappings survive the cop
 });
 
 test("schema 95 on PostgreSQL: the data step widens the CHECK of an existing table", { skip: backend !== "postgres" }, async () => {
-  const { runDataSteps, ISSUE_PROVIDERS_STEP } = await import("../modules/platform/data-steps");
+  const { runDataSteps, ISSUE_PROVIDERS_STEP } = await import("../modules/api/data-steps");
   const uid = await user("Forge");
   const wid = await createWorkspace(uid, "Forge");
   const insert = (cid: string, provider: string) =>

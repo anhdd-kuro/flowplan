@@ -268,7 +268,7 @@ test("options created in a cell, on the board, by an import, a survey or the con
 });
 
 test("data step option-colors-163: options from before get their colours once (#868)", async () => {
-  const { dataSteps, OPTION_COLORS_STEP } = await import("../modules/platform/data-steps");
+  const { dataSteps, OPTION_COLORS_STEP } = await import("../modules/api/data-steps");
   const { one } = await import("../modules/platform/db");
   const pageId = (await act({ action: "page.create", workspaceId: wid, spaceId: boot.spaces[0].id, title: "Von früher", kind: "database", databaseKind: "empty" })).id as string;
   const old: Field[] = [

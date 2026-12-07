@@ -25,6 +25,8 @@ process.env.FLOWPLAN_DATA_DIR = dir;
 const postgres = /^postgres(ql)?:\/\//i.test(process.env.DATABASE_URL || "");
 if (postgres) await (await import("../tests/helpers/postgres-backend")).preparePostgres(process.env.DATABASE_URL!);
 await import("../modules/i18n/i18n-catalogs-server");
+// Registers the data steps the database's opening runs (modules/platform/data-steps-registry.ts).
+await import("../modules/api/data-steps");
 const { run, id } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { bootstrap } = await import("../modules/api/api");

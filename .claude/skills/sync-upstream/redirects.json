@@ -190,7 +190,11 @@
       "from": "modules/mcp/mcp.ts",
       "to": "modules/documents/append-html.ts",
       "names": [
-        "appendHtmlToPage"
+        "appendHtmlToPage",
+        "documentUpdate",
+        "htmlNode",
+        "documentRewrite",
+        "pageLink"
       ]
     },
     {
@@ -200,7 +204,9 @@
         "OfflineMarker",
         "OfflineApp",
         "offlineSupported",
-        "offlineMarker"
+        "offlineMarker",
+        "browserSupported",
+        "store"
       ]
     }
   ]

@@ -16,6 +16,8 @@ const { startWorkflowWorker, stopWorkflowWorker } = await import("../../modules/
 const { processWorkflowSchedules } = await import("../../modules/workflows/schedules");
 const { command } = await import("../../modules/api/api");
 const { one } = await import("../../modules/platform/db");
+// Registers the data steps the database's opening runs (modules/platform/data-steps-registry.ts).
+await import("../../modules/api/data-steps");
 
 const say = (message: unknown) => process.stdout.write(`${JSON.stringify(message)}\n`);
 await startBus();

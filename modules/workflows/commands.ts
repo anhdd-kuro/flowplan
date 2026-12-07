@@ -106,7 +106,7 @@ export async function workflowCommand(user: Identity, action: string, b: Record<
 // GET /api/admin/workflows: the limits in force, what is stored, the
 // environment's defaults, the monitoring counters – and, after the update
 // to 0.10.0, the workflows for which e-mail to addresses from placeholders
-// stayed allowed (modules/platform/data-steps.ts WORKFLOW_DYNAMIC_MAIL_STEP).
+// stayed allowed (modules/api/data-steps.ts WORKFLOW_DYNAMIC_MAIL_STEP).
 export async function adminWorkflows(user: Identity) {
   requireAdmin(user);
   return { limits: await workflowLimits(), stored: await storedWorkflowLimits(), defaults: envLimits(), monitoring: await workflowMonitoring(), mailMigration: await mailMigration() };

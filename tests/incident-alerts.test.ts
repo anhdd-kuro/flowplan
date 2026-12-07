@@ -244,7 +244,7 @@ test("the inbox item leads to the incident; only in-app routes are honoured as t
 });
 
 test("incident notices stored with the old wording name the settings (#535)", async () => {
-  const { dataSteps, INCIDENT_NOTICE_STEP } = await import("../modules/platform/data-steps");
+  const { dataSteps, INCIDENT_NOTICE_STEP } = await import("../modules/api/data-steps");
   const old = id(),
     other = id(),
     incidentId = "5aa9f3fa-1912-4c2b-9e8a-0123456789ab";

@@ -74,5 +74,5 @@ export async function convertFormattedValues(pageId: string, before: Field[], af
 // are escaped so they show exactly as before ("*stars*" stays with its
 // stars): records, record templates, records in the trash, database
 // versions and saved database templates. Titles stay as they are. The
-// step itself: modules/platform/data-steps.ts.
+// step itself: modules/api/data-steps.ts.
 export const FORMATTED_TEXT_MIGRATION = "formatted-text-126";

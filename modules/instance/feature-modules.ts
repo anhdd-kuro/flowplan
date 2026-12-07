@@ -13,7 +13,7 @@ import type { HomeWidgetKind } from "@/modules/shared/home-widget-kinds";
 //   users.modules  the hidden features as a JSON array, NULL: none of their
 //                  own – the instance's default (modulesDefault,
 //                  Administration → Instanz)
-// Accounts from before #378 got "[]" once (modules/platform/data-steps.ts), so nothing
+// Accounts from before #378 got "[]" once (modules/api/data-steps.ts), so nothing
 // they knew disappears when an administrator changes the default; new
 // accounts follow the default until they choose themselves. "Allen
 // bestehenden Konten zuweisen" sets every account back to NULL.

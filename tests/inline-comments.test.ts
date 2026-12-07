@@ -15,7 +15,7 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(
   join(tmpdir(), "flowplan-inline-comments-"),
 );
 const { one, all, run, id } = await import("../modules/platform/db");
-const { runDataSteps, REACTION_EMOJI_STEP } = await import("../modules/platform/data-steps");
+const { runDataSteps, REACTION_EMOJI_STEP } = await import("../modules/api/data-steps");
 const { command } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { htmlState } = await import("../modules/document-model/document-server");
@@ -254,7 +254,7 @@ test("reactions with a redundant U+FE0F (emojibase-data 17) are read and stored 
   await run("INSERT INTO inline_reactions VALUES(?,?,?)", c.messageId, f.viewer.id, "👍️");
   await run("INSERT INTO inline_reactions VALUES(?,?,?)", c.messageId, f.owner.id, "⌚️");
   await run("INSERT INTO inline_reactions VALUES(?,?,?)", c.messageId, f.owner.id, "⌚");
-  // The data step (modules/platform/data-steps.ts) as on a server that has not had it yet.
+  // The data step (modules/api/data-steps.ts) as on a server that has not had it yet.
   await run("DELETE FROM data_migrations WHERE name=?", REACTION_EMOJI_STEP);
   await runDataSteps([REACTION_EMOJI_STEP]);
   // An older client still sends 👍️; the heart keeps its FE0F.

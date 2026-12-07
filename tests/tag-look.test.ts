@@ -17,7 +17,7 @@ const { command, bootstrap } = await import("../modules/api/api");
 const { tagColorForName, cleanTagIcon, tagIconName, newTagColor } = await import("../modules/document-model/tag-look");
 const { writeImport } = await import("../modules/import-export/importers/write");
 const { exportArchive, importArchive } = await import("../modules/import-export/archive");
-const { dataSteps, TAG_COLORS_STEP } = await import("../modules/platform/data-steps");
+const { dataSteps, TAG_COLORS_STEP } = await import("../modules/api/data-steps");
 const { TagSymbol } = await import("../modules/documents/ui/tag-symbol");
 
 async function account(name: string) {

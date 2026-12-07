@@ -30,7 +30,7 @@ const SWITCHES = {
   // E-mail to outside addresses that come from a placeholder or a property
   // (a form answer, an e-mail's sender, an AI answer), not written in the
   // node: off unless allowed. Instances whose workflows used it before keep
-  // it (modules/platform/data-steps.ts, WORKFLOW_DYNAMIC_MAIL_STEP).
+  // it (modules/api/data-steps.ts, WORKFLOW_DYNAMIC_MAIL_STEP).
   externalMailDynamic: { env: "FLOWPLAN_WORKFLOW_EXTERNAL_MAIL_DYNAMIC", fallback: false },
 } as const;
 export type WorkflowLimitName = keyof typeof LIMITS;

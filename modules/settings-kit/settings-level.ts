@@ -11,7 +11,7 @@ import type { SectionMeta, SettingsEntry } from "./settings-sections";
 //                         instance's default (settingsLevelDefault,
 //                         Administration → Instanz; "Instanz-Standard" in
 //                         Administration → Benutzer)
-// Accounts from before #294 got "expert" once (modules/platform/data-steps.ts), so
+// Accounts from before #294 got "expert" once (modules/api/data-steps.ts), so
 // nothing they knew disappears; new accounts follow the default ("normal").
 export const SETTINGS_LEVELS = ["beginner", "normal", "expert"] as const;
 export type SettingsLevel = (typeof SETTINGS_LEVELS)[number];

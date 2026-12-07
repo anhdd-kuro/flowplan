@@ -28,6 +28,19 @@ const databaseUrl = process.env.DATABASE_URL || "";
 if (isMainThread && /^postgres(ql)?:\/\//i.test(databaseUrl))
   await (await import("./postgres-backend.ts")).preparePostgres(databaseUrl);
 
+// The data steps (modules/platform/data-steps-registry.ts): the test files are
+// the entry points here, and most open the database without loading
+// modules/api/data-steps.ts. Registered so that file loads when the database
+// opens – the moment the opening loaded it before it moved to api – and
+// replaces this registration with its own; nothing failed before it ran.
+if (isMainThread) {
+  const { registerDataSteps } = await import("../../modules/platform/data-steps-registry.ts");
+  registerDataSteps({
+    runDataSteps: async (only) => (await import("../../modules/api/data-steps.ts")).runDataSteps(only),
+    failedDataSteps: () => new Map(),
+  });
+}
+
 process.on("exit", () => {
   // Only the test's own process: a worker thread that ends (OCR,
   // modules/platform/worker-pool.ts) shares the folder and leaves it alone.

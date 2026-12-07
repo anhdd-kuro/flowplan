@@ -27,7 +27,7 @@ export function parseOfferAnswer(value: string | null | undefined): { kind: "ena
 }
 
 export type OfferFacts = {
-  // Offline use works in this browser (modules/offline/ui/offline.ts offlineSupported).
+  // Offline use works in this browser (modules/ui/offline-marker.ts offlineSupported).
   supported: boolean;
   // The phone and tablet app (window.FlowplanApp): it offers offline itself.
   nativeApp: boolean;

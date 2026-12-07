@@ -12,7 +12,7 @@ const { run, id, one, all } = await import("../modules/platform/db");
 const metrics = await import("../modules/admin/metrics");
 const server = await import("../modules/platform/server-metrics");
 const { aiLatency, aiStatistics, costOf } = await import("../modules/ai/ai-statistics");
-const { runDataSteps, AI_DETAIL_STEP } = await import("../modules/platform/data-steps");
+const { runDataSteps, AI_DETAIL_STEP } = await import("../modules/api/data-steps");
 const { database } = await import("../modules/platform/db-driver");
 // pnpm run test:db runs this file on PostgreSQL too (DATABASE_URL).
 const postgres = () => database().backend === "postgres";

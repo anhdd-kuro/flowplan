@@ -14,7 +14,7 @@ const { command, pageData, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { requirePage, spaceRole } = await import("../modules/workspaces/permissions");
 const { makeSpaceEncrypted } = await import("../modules/auth/e2ee-server");
-const { runDataSteps, GRANT_KINDS_STEP } = await import("../modules/platform/data-steps");
+const { runDataSteps, GRANT_KINDS_STEP } = await import("../modules/api/data-steps");
 const e2ee = await import("../modules/auth/e2ee");
 
 const onPostgres = /^postgres(ql)?:\/\//i.test(process.env.DATABASE_URL || "");

@@ -6,7 +6,7 @@
 // hand, in a cell, on the board, through the API, an import, a template or
 // the AI: the fixed words keep their earlier colour (Done green, High
 // red …), the others take the next colour in turn. Options from before got
-// theirs once (data step option-colors-163, modules/platform/data-steps.ts); an option
+// theirs once (data step option-colors-163, modules/api/data-steps.ts); an option
 // whose colour was removed ("{}") shows the earlier look (the fixed words,
 // otherwise grey). Client-safe.
 import { PAGE_TAG_COLORS, type PageTagColor } from "@/modules/document-model/page-properties";
@@ -74,7 +74,7 @@ export function newOptionColor(option: string, previous: OptionColor | undefined
   return fixedColor(option) ?? freeColor(nextColor(previous, index), taken);
 }
 
-// The colour an option without one gets once (#868, modules/platform/data-steps.ts),
+// The colour an option without one gets once (#868, modules/api/data-steps.ts),
 // and options of old copies (backups, versions) when they come back: a
 // fixed word its colour, the others the colour of their place – as the
 // timeline showed them before – or the next one in the round that is not

@@ -20,6 +20,8 @@ const { stopInstance } = await import("../../modules/platform/cluster/runtime");
 const { publishDocumentUpdate, watchDocument } = await import("../../modules/document-model/document-live");
 const { allow, settleLimits } = await import("../../modules/platform/action-limits");
 const { instanceId } = await import("../../modules/platform/cluster/config");
+// Registers the data steps the database's opening runs (modules/platform/data-steps-registry.ts).
+await import("../../modules/api/data-steps");
 
 const say = (message: unknown) => process.stdout.write(`${JSON.stringify(message)}\n`);
 onLeadership((leader) => say({ leader }));

@@ -111,5 +111,5 @@ Found in review, not on upstream today, left as they are. If a sync shows one, f
 
 Found in review of `1b8a213a`. Read the diff of each item, not only its category.
 
-- An upstream rename of a cut declaration shows as two items: `moved` (removed, old name) for the cut file, and `auto` (added, new name) for the file it was cut from. The new name belongs in the cut file (`to` of the `moved` item) and in that split's `names` in `redirects.json`; left where the merge puts it, the lower file imports upward or names a missing export.
+- An upstream rename of a cut declaration shows as two items: `moved` (removed, old name) for the cut file, and `auto` or `new-in-split-file` (added, new name) for the file it was cut from. The new name belongs in the cut file (`to` of the `moved` item) and in that split's `names` in `redirects.json`; left where the merge puts it, the lower file imports upward or names a missing export.
 - A leading comment is counted to the declaration that follows it in the upstream file. Where the fork cut that declaration and kept the comment with the code after it (the desktop connection comment above `DesktopHistory`, `modules/app-shell/history-nav.ts`), an upstream edit of the comment shows as `moved` to the cut file; apply it where the fork keeps the comment.

@@ -985,7 +985,7 @@
   "lib/dashboard-metric.ts": "home",
   "lib/dashboard-schema.ts": "home",
   "lib/dashboard.ts": "home",
-  "lib/data-steps.ts": "platform",
+  "lib/data-steps.ts": "api",
   "lib/database-calendar.ts": "database-model",
   "lib/database-chart.ts": "database-model",
   "lib/database-clipboard.ts": "databases",

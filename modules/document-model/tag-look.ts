@@ -7,7 +7,7 @@
 // chooses one: new tags named like a colour get that colour, the others
 // the next colour in turn (modules/documents/page-properties-server.ts). A chosen colour
 // is never replaced – not by a rename, an import or the backfill of
-// existing tags (data step tag-colors-166, modules/platform/data-steps.ts).
+// existing tags (data step tag-colors-166, modules/api/data-steps.ts).
 import { tagColorFrom, type PageTagColor } from "./page-properties";
 import { iconLibrary } from "@/modules/ui/icon-library";
 

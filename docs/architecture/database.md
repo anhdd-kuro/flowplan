@@ -113,7 +113,7 @@ SQLite. `pg` is a plain dependency (added by the spike, no ORM); it is in
 - **Opening.** The first call waits for the opening steps
   (`dbContext.hooks.open`): on Postgres a staged restore and the object
   storage queue (what opening the SQLite file does), on both the data steps
-  (`modules/platform/data-steps.ts`, §12).
+  (`modules/api/data-steps.ts`, §12).
 
 ### The transitional bridge (phase 1, removed in phase 2)
 
@@ -1085,7 +1085,7 @@ out). SQLite runs the same statements on the same connection as before.
 
 ### Data steps on both databases
 
-`modules/platform/data-steps.ts`: what migrations did to the *data* (saved searches →
+`modules/api/data-steps.ts`: what migrations did to the *data* (saved searches →
 collections, schema 85; identities from SSO subjects, 88; formatted text
 escaped, 90; secrets sealed, 92; reaction emoji without a redundant
 U+FE0F) is written once against the asynchronous helpers and runs at the

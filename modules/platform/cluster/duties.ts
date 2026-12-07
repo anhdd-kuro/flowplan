@@ -4,6 +4,7 @@
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { isLeader, onLeadership } from "./leader";
+import { registeredDataSteps } from "../data-steps-registry";
 
 const holder = globalThis as unknown as { flowplanRestoreDeferred?: boolean };
 
@@ -29,7 +30,7 @@ export function deferRestoreToLeader() {
         await (await import("@/modules/platform/storage")).ensureStorageTriggers().catch((error) => console.error("Dateispeicher: Trigger nicht angelegt", error));
         await (await import("@/modules/platform/search-store")).ensureSearchStore().catch((error) => console.error("Search: indexes not made", error));
         await (await import("@/modules/platform/vector-store")).ensureVectorStore().catch((error) => console.error("pgvector: not used", error));
-        await (await import("../data-steps")).runDataSteps();
+        await registeredDataSteps().runDataSteps();
       }
     } catch (error) {
       console.error("Wiederherstellung fehlgeschlagen", error);

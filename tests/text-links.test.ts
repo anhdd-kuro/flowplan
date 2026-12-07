@@ -10,7 +10,7 @@ const { createWorkspace } = await import("../modules/workspaces/seed");
 const { command, bootstrap } = await import("../modules/api/api");
 const { textBacklinks } = await import("../modules/document-model/text-backlinks");
 const { drainTextLinks, linkTargets, markAllTextLinks } = await import("../modules/document-model/text-links");
-const { runDataSteps, TEXT_LINKS_STEP } = await import("../modules/platform/data-steps");
+const { runDataSteps, TEXT_LINKS_STEP } = await import("../modules/api/data-steps");
 const { pageLocationHash } = await import("../modules/ui/page-location");
 
 // The backlinks from the links table (#383) are the ones the scan over all

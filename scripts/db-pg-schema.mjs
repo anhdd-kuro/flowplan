@@ -11,6 +11,8 @@ const target = new URL("../modules/platform/db-driver/postgres-schema.json", imp
 const dir = mkdtempSync(join(tmpdir(), "flowplan-pgschema-"));
 process.env.FLOWPLAN_DATA_DIR = dir;
 delete process.env.DATABASE_URL;
+// Registers the data steps the database's opening runs (modules/platform/data-steps-registry.ts).
+await import("../modules/api/data-steps.ts");
 const { db } = await import("../modules/platform/db.ts");
 const { translateSqliteSchema } = await import("../modules/platform/db-driver/pg-schema.ts");
 // One table, index or skipped object per line: readable diffs.

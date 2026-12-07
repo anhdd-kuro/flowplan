@@ -3,7 +3,7 @@
 // or Teams are the credential themselves), and the token and secret of a
 // database's Git connection. Values stored before they were sealed are read
 // as they are until the one-time data step sealed-secrets-92 (schema 92,
-// modules/platform/data-steps.ts) or
+// modules/api/data-steps.ts) or
 // the next change seals them. No database access here.
 import { createHash } from "node:crypto";
 import { openSecret, sealSecret } from "./secret-box";
@@ -66,7 +66,7 @@ export function openGitAccess(pageId: string, sealed: string): string | null {
 // Schema 92: seals the values stored in plain text before, once
 // (data_migrations). A value that cannot be sealed now (no key can be
 // written) stays readable and is sealed at the next start. The step
-// itself: modules/platform/data-steps.ts.
+// itself: modules/api/data-steps.ts.
 export const SEALED_SECRETS_MIGRATION = "sealed-secrets-92";
 
 // Workflows (#168, docs/specs/workflows.md §9.5): the credentials of HTTP

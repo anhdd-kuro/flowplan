@@ -23,7 +23,7 @@ const { formSettings } = await import("../modules/forms/forms");
 const { formConfigSchema } = await import("../modules/forms/form-settings");
 const { hash } = await import("../modules/auth/auth");
 const { ipKey } = await import("../modules/auth/security-events");
-const { dataSteps, FORM_FINGERPRINT_STEP } = await import("../modules/platform/data-steps");
+const { dataSteps, FORM_FINGERPRINT_STEP } = await import("../modules/api/data-steps");
 const { solvedProof } = await import("./helpers/form-proof");
 const route = await import("../app/api/forms/[token]/handler");
 

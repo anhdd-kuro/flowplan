@@ -20,7 +20,7 @@ const { identityFromToken } = await import("../modules/auth/auth");
 const { command, database: databaseOf } = await import("../modules/api/api");
 const { createWebhook, updateWebhook, listWebhooks, processDigests } = await import("../modules/notifications/webhooks");
 const { SEALED_SECRETS_MIGRATION } = await import("../modules/platform/sealed-values");
-const { runDataSteps } = await import("../modules/platform/data-steps");
+const { runDataSteps } = await import("../modules/api/data-steps");
 const { receiveGitWebhook, gitConfig } = await import("../modules/issues/git-integration");
 
 async function person(name: string) {

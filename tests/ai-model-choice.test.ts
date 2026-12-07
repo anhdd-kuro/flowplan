@@ -31,7 +31,7 @@ const { aiComplete } = await import("../modules/ai/run");
 const { resolveAi, aiStatus } = await import("../modules/ai/resolve");
 const { userAiSettings } = await import("../modules/ai/settings");
 const { runnerIdentity } = await import("../modules/workflows/runner");
-const { runDataSteps, MODEL_CHOICE_STEP } = await import("../modules/platform/data-steps");
+const { runDataSteps, MODEL_CHOICE_STEP } = await import("../modules/api/data-steps");
 const { aiRuleView } = await import("../modules/ai/admin-rule");
 const { startOllamaMock } = await import("./helpers/ai-mock");
 import type { Identity } from "../modules/shared/types";

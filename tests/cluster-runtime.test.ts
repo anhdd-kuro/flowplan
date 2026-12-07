@@ -16,7 +16,7 @@ import { onPostgres } from "./helpers/backend";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-cluster-runtime-"));
 const { run, one, id } = await import("../modules/platform/db");
 const { readiness } = await import("../modules/platform/cluster/health");
-const { failedDataSteps, dataSteps } = await import("../modules/platform/data-steps");
+const { failedDataSteps, dataSteps } = await import("../modules/api/data-steps");
 const { prometheusMetrics } = await import("../modules/admin/instance-ops");
 const { leaderDuty } = await import("../modules/platform/cluster/leader");
 const { shutdownBudgetMs } = await import("../modules/platform/cluster/runtime");

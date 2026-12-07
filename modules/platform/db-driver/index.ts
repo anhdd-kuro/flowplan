@@ -45,7 +45,7 @@ const applicationName = () => `flowplan${process.env.FLOWPLAN_INSTANCE_ID ? `:${
 // The first use of the database runs its opening steps (dbContext.hooks.open,
 // modules/platform/db.ts): on PostgreSQL what opening the SQLite file does (a staged
 // restore is loaded, the object storage queue set up), on both the data
-// steps (modules/platform/data-steps.ts). Every call waits for that; the calls they
+// steps (modules/api/data-steps.ts). Every call waits for that; the calls they
 // make themselves do not.
 // How far the opening steps are, for readiness (modules/platform/cluster/health.ts): an
 // instance is ready only once they are done; when they failed, it stays

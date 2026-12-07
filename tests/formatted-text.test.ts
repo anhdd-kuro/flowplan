@@ -11,7 +11,7 @@ import { join } from "node:path";
 import type { Field, Identity, Row, View } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-formatted-"));
 const { all, one, run, id } = await import("../modules/platform/db");
-const { runDataSteps } = await import("../modules/platform/data-steps");
+const { runDataSteps } = await import("../modules/api/data-steps");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { bootstrap, command, database, rows } = await import("../modules/api/api");
 const { queryRows, computedCells } = await import("../modules/database-model/database");

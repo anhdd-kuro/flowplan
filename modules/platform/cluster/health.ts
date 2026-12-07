@@ -9,6 +9,7 @@
 //   two count: FLOWPLAN_READY_REQUIRE); not while the instance is stopping
 //   (modules/platform/cluster/runtime.ts).
 import { one } from "../db";
+import { registeredDataSteps } from "../data-steps-registry";
 import { clusterMode } from "./config";
 import { redis } from "./bus";
 import { shuttingDown } from "./runtime";
@@ -84,7 +85,7 @@ export async function checkOpening(now = Date.now()): Promise<Check> {
   }
   if (opening.state === "pending" || opening.state === "running") return { ok: false, ms: ms(), error: "opening steps still running" };
   if (opening.state === "failed") return { ok: false, ms: ms(), error: `opening steps failed: ${opening.error}` };
-  const { failedDataSteps, runDataSteps } = await import("../data-steps");
+  const { failedDataSteps, runDataSteps } = registeredDataSteps();
   const failed = failedDataSteps();
   if (failed.size) {
     if (now - (retry.flowplanStepRetry ?? 0) > 60_000) {

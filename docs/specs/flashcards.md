@@ -390,7 +390,7 @@ der Schreibaktion für die betroffenen Einträge (kleine Mengen, `afterCommit`
 in `modules/api/api.ts`) und (b) von einem Takt für alles andere (Import, Änderung
 der Zuordnung → ganze Datenbank). Das Ergebnis ist reproduzierbar: der
 Index lässt sich jederzeit aus `rows`/`row_documents` neu bauen (Datenschritt
-in `modules/platform/data-steps.ts` beim ersten Start, „Kartenindex neu aufbauen“ in der
+in `modules/api/data-steps.ts` beim ersten Start, „Kartenindex neu aufbauen“ in der
 Administration).
 
 Alternative ohne Index: Karten bei jeder Anfrage aus allen Einträgen

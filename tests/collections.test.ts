@@ -9,7 +9,7 @@ import { join } from "node:path";
 import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-collections-"));
 const { one, run, id } = await import("../modules/platform/db");
-const { runDataSteps, SAVED_SEARCHES_STEP } = await import("../modules/platform/data-steps");
+const { runDataSteps, SAVED_SEARCHES_STEP } = await import("../modules/api/data-steps");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { command, bootstrap, database: schemaOf } = await import("../modules/api/api");
 const { searchWorkspace } = await import("../modules/search/search-index");

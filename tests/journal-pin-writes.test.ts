@@ -18,7 +18,7 @@ const api = await import("../modules/api/api");
 const { htmlState } = await import("../modules/document-model/document-server");
 const { listSyncedBlocks } = await import("../modules/documents/synced-blocks");
 const { journalLocked } = await import("../modules/page-locks/page-locks");
-const { runDataSteps, SYNCED_JOURNAL_STEP } = await import("../modules/platform/data-steps");
+const { runDataSteps, SYNCED_JOURNAL_STEP } = await import("../modules/api/data-steps");
 
 async function account(name: string) {
   const uid = id();
