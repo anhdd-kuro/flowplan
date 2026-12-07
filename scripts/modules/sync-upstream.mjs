@@ -1,0 +1,101 @@
+#!/usr/bin/env node
+// Merges an upstream ref whose sources still live in lib/ and components/
+// into this tree, where they live in modules/.
+//
+//   node scripts/modules/sync-upstream.mjs [--ref upstream/main] [--dry-run]
+//
+// A plain `git merge` conflicts on every changed import line and on every
+// new upstream file. Instead the same deterministic move (move.mjs with
+// modules.json) is applied to both the merge base and the upstream tip in
+// scratch worktrees; the three-way merge of HEAD against those two moved
+// trees then only conflicts where both sides changed the same content.
+//
+// Before running: add every new upstream file under lib/ or components/
+// (top level) to modules.json – the script lists the missing ones and stops.
+// Result: one merge commit with parents HEAD and the upstream ref,
+// fast-forwarded onto the current branch. With conflicts nothing is changed;
+// the conflicted paths are printed.
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readFileSync, writeFileSync, rmSync, copyFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+
+const argv = process.argv.slice(2);
+const dry = argv.includes("--dry-run");
+const ref = argv.includes("--ref") ? argv[argv.indexOf("--ref") + 1] : "upstream/main";
+const HERE = path.dirname(new URL(import.meta.url).pathname);
+const git = (args, opts = {}) => execFileSync("git", args, { encoding: "utf8", maxBuffer: 1 << 28, ...opts }).trim();
+const die = (msg) => {
+  console.error(`sync-upstream: ${msg}`);
+  process.exit(1);
+};
+
+if (git(["status", "--porcelain", "--untracked-files=no"])) die("the working tree has uncommitted changes");
+const tip = git(["rev-parse", ref]);
+const base = git(["merge-base", "HEAD", tip]);
+if (base === tip) {
+  console.log(`sync-upstream: ${ref} is already merged`);
+  process.exit(0);
+}
+
+const assigned = JSON.parse(readFileSync(path.join(HERE, "modules.json"), "utf8"));
+const sources = (rev) => git(["ls-tree", "-r", "--name-only", rev, "--", "lib", "components"]).split("\n").filter(Boolean);
+const missing = sources(tip).filter((f) => f.split("/").length === 2 && !assigned[f]);
+if (missing.length) die(`add these upstream files to scripts/modules/modules.json first:\n  ${missing.join("\n  ")}`);
+
+const scratch = mkdtempSync(path.join(tmpdir(), "flowplan-sync-"));
+const tool = path.join(scratch, "move.mjs");
+copyFileSync(path.join(HERE, "move.mjs"), tool);
+const worktrees = [];
+// The move of one revision, as a commit in a scratch worktree.
+const moved = (rev, name) => {
+  const dir = path.join(scratch, name);
+  git(["worktree", "add", "--detach", dir, rev]);
+  worktrees.push(dir);
+  // The tool refuses map entries for files a tree does not have.
+  const tracked = new Set(sources(rev));
+  const map = path.join(scratch, `${name}.json`);
+  writeFileSync(map, JSON.stringify(Object.fromEntries(Object.entries(assigned).filter(([f]) => tracked.has(f)))));
+  try {
+    execFileSync("node", [tool, "--repo", dir, "--map", map, "--all"], { cwd: dir, encoding: "utf8", maxBuffer: 1 << 28, stdio: ["ignore", "pipe", "pipe"] });
+  } catch (e) {
+    die(`move.mjs failed on ${rev}:\n${e.stdout ?? ""}${e.stderr ?? ""}`);
+  }
+  git(["add", "-A"], { cwd: dir });
+  git(["-c", "user.name=sync", "-c", "user.email=sync@invalid", "commit", "--no-verify", "-q", "-m", `moved ${rev}`], { cwd: dir });
+  return git(["rev-parse", "HEAD"], { cwd: dir });
+};
+
+let code = 0;
+try {
+  const movedBase = moved(base, "base");
+  const movedTip = moved(tip, "tip");
+  let out;
+  try {
+    out = git(["merge-tree", "--write-tree", "--name-only", `--merge-base=${movedBase}`, "HEAD", movedTip]);
+  } catch (e) {
+    console.error(`sync-upstream: conflicts – nothing was changed.\n${e.stdout}`);
+    console.error(`Resolve them by hand: git merge-tree --write-tree --merge-base=<moved base> HEAD <moved tip> in a worktree.`);
+    code = 1;
+    out = null;
+  }
+  if (out) {
+    const tree = out.split("\n")[0];
+    const count = git(["rev-list", "--count", `${base}..${tip}`]);
+    console.log(`sync-upstream: ${count} upstream commits (${base.slice(0, 8)}..${tip.slice(0, 8)}) merge without conflicts`);
+    if (!dry) {
+      const message = `Merge ${ref} (${tip.slice(0, 8)}) into the modules layout\n\n${count} upstream commits, moved with scripts/modules/move.mjs before the\nthree-way merge (scripts/modules/sync-upstream.mjs).\n\nUpstream-Reviewed: ${tip}\n\nCo-Authored-By: anhdd-kuro <13819766+anhdd-kuro@users.noreply.github.com>\nCo-Authored-By: Claude <noreply@anthropic.com>`;
+      const commit = git(["commit-tree", tree, "-p", "HEAD", "-p", tip, "-m", message]);
+      git(["merge", "--ff-only", commit]);
+      console.log(`sync-upstream: ${commit.slice(0, 8)} – run pnpm install and the checks now`);
+    }
+  }
+} finally {
+  for (const dir of worktrees) {
+    try {
+      git(["worktree", "remove", "--force", dir]);
+    } catch {}
+  }
+  rmSync(scratch, { recursive: true, force: true });
+}
+process.exit(code);
