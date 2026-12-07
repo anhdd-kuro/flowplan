@@ -576,6 +576,56 @@ export const DEMOS: Demo[] = [
       await clickOn(page, button(page, ctx.tx("Kommentar senden", "Send comment")), { pause: 700 });
     },
   },
+  // Chat (#951): its pictures are still pending (modules/feature-modules/feature-media.ts
+  // MEDIA_PENDING) – this demo makes them with
+  // `npm run feature-media -- --only chat`, then "chat" leaves that list.
+  {
+    id: "chat",
+    shows: "A message with a mention goes to the space's General channel and gets a reaction.",
+    prepare: async (page, ctx) => {
+      await ctx.command({ action: "workspace.modules", workspaceId: ctx.ids.workspaceId, turnOn: ["chat"] });
+      const list = await (await ctx.api.get(`/api/chat/channels?workspace=${ctx.ids.workspaceId}`)).json();
+      const general = list.channels.find((c: { general: boolean; spaceId: string }) => c.general && c.spaceId === ctx.ids.spaceId);
+      await ctx.command({ action: "chat.send", channelId: general.id, text: ctx.tx("Die Roadmap für Oktober steht – Feedback bis Freitag?", "The roadmap for October is ready – feedback by Friday?") });
+      await ctx.open(`#chat/${general.id}`);
+      await page.locator("[data-chat-message]").first().waitFor();
+    },
+    play: async (page, ctx) => {
+      const field = page.getByRole("combobox", { name: rx(ctx.tx("Nachricht an #", "Message #")) });
+      await clickOn(page, field, { pause: 300 });
+      await typeText(page, ctx.tx("Sieht gut aus, ich schaue heute drauf! ", "Looks good, I'll have a look today! "), 30);
+      await ctx.still();
+      await page.keyboard.press("Enter");
+      await pause(page, 600);
+      const first = page.locator("[data-chat-message]").first();
+      await first.hover();
+      await clickOn(page, button(first, ctx.tx("Reagieren", "React")), { pause: 300 });
+      await clickOn(page, button(first, ctx.tx("Mit 👍 reagieren", "React with 👍")), { pause: 800 });
+    },
+  },
+  {
+    id: "calls",
+    shows: "A call starts on a whiteboard and docks beside it; a hand goes up, a reaction rises.",
+    prepare: async (page, ctx) => {
+      // Calls are off until the workspace switches them on (#952).
+      await ctx.command({ action: "workspace.modules", workspaceId: ctx.ids.workspaceId, turnOn: ["calls"] });
+      const id = await ctx.fixture({ kind: "whiteboard", title: ctx.tx("Retro Sprint 14", "Sprint 14 retro") });
+      await ctx.open(`#page=${id}`);
+      await page.locator(".wb-canvas").first().waitFor({ timeout: 20_000 });
+      await loaded(page);
+      await button(page, ctx.tx("Anruf starten", "Start a call")).waitFor({ timeout: 20_000 });
+    },
+    play: async (page, ctx) => {
+      await clickOn(page, button(page, ctx.tx("Anruf starten", "Start a call")), { pause: 900 });
+      const panel = page.locator(".side-panel-call");
+      await panel.locator(".call-tile").first().waitFor({ timeout: 20_000 });
+      await clickOn(page, button(panel, ctx.tx("Hand heben", "Raise hand")), { pause: 500 });
+      await clickOn(page, button(panel, ctx.tx("Reagieren", "React")), { pause: 300 });
+      await clickOn(page, panel.locator(".call-reaction").nth(4), { pause: 500 });
+      await ctx.still();
+      await pause(page, 900);
+    },
+  },
   {
     id: "calendar",
     shows: "A calendar view of a database and its iCal subscription.",

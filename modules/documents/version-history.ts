@@ -252,6 +252,10 @@ export async function startRetentionWorker() {
       await pruneNotifications();
       // The quick search's visit history (#243).
       await pruneSearchVisits();
+      // Chat messages past their workspace's retention (#951, modules/chat/chat.ts).
+      await (await import("@/modules/chat/chat")).pruneChatMessages();
+      // Call recordings past the instance's retention (#954).
+      await (await import("@/modules/calls/recording")).pruneCallRecordings();
     } catch (error) {
       console.error("Snapshot retention failed", error);
     }

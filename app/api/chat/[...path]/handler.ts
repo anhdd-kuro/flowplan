@@ -1,0 +1,78 @@
+// Reading the chat (#951, modules/chat/chat.ts) – writing goes through /api/command
+// (chat.* actions). Everything as the signed-in person (or API token), with
+// the space's rights; only full members of the workspace.
+//
+//   GET /api/chat/channels?workspace=        the conversations with unread counts
+//   GET /api/chat/channel?id=                one conversation
+//   GET /api/chat/messages?channel=&before=&after=&limit=
+//                                            a page of messages (cursor: seq)
+//   GET /api/chat/thread?message=            a message with its replies
+//   GET /api/chat/search?workspace=&q=       messages with these words
+//   GET /api/chat/scheduled?channel=         one's own messages sent later (modules/chat/chat-extras.ts)
+//   GET /api/chat/presence?workspace=&active=1  online, away, in a call, status of
+//                                            the workspace's full members (modules/chat/chat-presence.ts);
+//                                            active=1: this tab is in use
+//   GET /api/chat/status                     one's own status, do not disturb, quiet hours
+//   GET /api/chat/retention?workspace=       how long the workspace keeps messages
+import { serverError } from "@/modules/platform/request-context";
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { requireUser } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
+import { withRequestLocale } from "@/modules/i18n/content-locale";
+import { withReadMemo } from "@/modules/platform/read-memo";
+import { channelInfo, channelMessages, listChannels, searchChat, threadMessages } from "@/modules/chat/chat";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+const noStore = { headers: { "Cache-Control": "no-store" } };
+const uuid = z.uuid();
+const seq = z.coerce.number().int().min(0).max(Number.MAX_SAFE_INTEGER);
+type Context = { params: Promise<{ path: string[] }> };
+
+export const GET = withRequestLocale(async (req: Request, { params }: Context) => {
+  try {
+    const user = await requireUser();
+    const { path } = await params;
+    const url = new URL(req.url);
+    const q = (name: string) => url.searchParams.get(name);
+    const answer = await withReadMemo(async () => {
+      switch (path.join("/")) {
+        case "channels":
+          return await listChannels(user, uuid.parse(q("workspace")));
+        case "channel":
+          return await channelInfo(user, uuid.parse(q("id")));
+        case "messages":
+          return await channelMessages(user, {
+            channelId: uuid.parse(q("channel")),
+            before: q("before") === null ? undefined : seq.parse(q("before")),
+            after: q("after") === null ? undefined : seq.parse(q("after")),
+            limit: q("limit") === null ? undefined : z.coerce.number().int().min(1).max(100).parse(q("limit")),
+          });
+        case "thread":
+          return await threadMessages(user, uuid.parse(q("message")));
+        case "scheduled":
+          return await (await import("@/modules/chat/chat-extras")).scheduledMessages(user, uuid.parse(q("channel")));
+        case "presence":
+          return await (await import("@/modules/chat/chat-presence")).workspacePresence(user, q("workspace"), { active: q("active") === "1" });
+        case "status":
+          return await (await import("@/modules/chat/chat-presence")).ownStatus(user.id);
+        case "retention":
+          return await (await import("@/modules/chat/chat")).chatRetention(user, uuid.parse(q("workspace")));
+        case "search":
+          return await searchChat(user, uuid.parse(q("workspace")), z.string().max(500).parse(q("q") ?? ""));
+        default:
+          throw new HttpError(404, "Nicht gefunden.");
+      }
+    });
+    return NextResponse.json(answer, noStore);
+  } catch (e) {
+    if (e instanceof z.ZodError) return NextResponse.json({ error: "Ungültige Eingabe." }, { status: 400 });
+    if (!(e instanceof HttpError)) console.error(e);
+    return NextResponse.json(
+      { error: e instanceof HttpError ? e.message : "Die Anfrage konnte nicht verarbeitet werden." },
+      { status: e instanceof HttpError ? e.status : serverError(e) },
+    );
+  }
+});

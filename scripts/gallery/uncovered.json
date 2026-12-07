@@ -62,6 +62,7 @@
     "modules/pdf/ui/pdf-viewer-dialog.tsx",
     "modules/publishing/ui/link-question.tsx",
     "modules/publishing/ui/public-calendar-grid.tsx",
+    "modules/scheduling/ui/meeting-dialog.tsx",
     "modules/settings/ui/admin/push.tsx",
     "modules/settings/ui/admin/users.tsx",
     "modules/settings/ui/user/group-edit.tsx",

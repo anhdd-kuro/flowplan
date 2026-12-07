@@ -25,6 +25,7 @@ import { useMedia } from "@/modules/ui/ui/use-media";
 import { PHONE_MEDIA } from "@/modules/ui/phone-media";
 import { dragCursor, usePointerDrag } from "@/modules/ui/ui/pointer-drag";
 import { CalendarSubscribe } from "@/modules/calendar/ui/calendar-subscribe";
+import { ScheduleButton } from "@/modules/scheduling/ui/schedule-button";
 import DateInput from "./date-input";
 import {
   OCCURRENCE_SEPARATOR,
@@ -715,6 +716,7 @@ export default function DatabaseCalendar({
               <Globe size={15} /> {t("Zeitzone", "Time zone")}
             </button>
           )}
+          <ScheduleButton pageId={pageId} viewId={view.id} editable={canEdit} />
           <CalendarSubscribe pageId={pageId} viewId={view.id} />
         </div>
       </div>

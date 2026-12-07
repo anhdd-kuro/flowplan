@@ -1030,6 +1030,233 @@
       }
     },
     {
+      "id": "chat",
+      "group": "planning",
+      "fixed": false,
+      "icon": "ChatsCircle",
+      "requires": [],
+      "label": {
+        "de": "Chat",
+        "en": "Chat",
+        "fr": "Chat",
+        "pl": "Czat",
+        "pt": "Chat",
+        "zh": "聊天",
+        "ru": "Чат"
+      },
+      "description": {
+        "de": "Kanäle in Bereichen, Direktnachrichten und Threads – mit den Rechten des Bereichs.",
+        "en": "Channels in spaces, direct messages and threads – with the space's permissions.",
+        "fr": "Des canaux dans les espaces, des messages directs et des fils – avec les droits de l’espace.",
+        "pl": "Kanały w miejscach, wiadomości bezpośrednie i wątki – z uprawnieniami miejsca.",
+        "pt": "Canais nos espaços, mensagens diretas e conversas – com as permissões do espaço.",
+        "zh": "空间中的频道、私信和话题——沿用空间的权限。",
+        "ru": "Каналы в разделах, личные сообщения и ветки – с правами раздела."
+      },
+      "content": {
+        "one": {
+          "de": "Chatnachricht",
+          "en": "chat message",
+          "fr": "message de chat",
+          "pl": "wiadomość czatu",
+          "pt": "mensagem de chat",
+          "zh": "条聊天消息",
+          "ru": "сообщение чата"
+        },
+        "other": {
+          "de": "Chatnachrichten",
+          "en": "chat messages",
+          "fr": "messages de chat",
+          "pl": "wiadomości czatu",
+          "pt": "mensagens de chat",
+          "zh": "条聊天消息",
+          "ru": "сообщений чата"
+        }
+      },
+      "optIn": true,
+      "media": {
+        "still": "/features/en/chat.webp",
+        "video": "/features/en/chat.webm",
+        "made": false,
+        "fallback": "en",
+        "files": {
+          "de": {
+            "still": "/features/de/chat.webp",
+            "video": "/features/de/chat.webm",
+            "stillDark": "/features/de/chat-dark.webp",
+            "videoDark": "/features/de/chat-dark.webm"
+          },
+          "en": {
+            "still": "/features/en/chat.webp",
+            "video": "/features/en/chat.webm",
+            "stillDark": "/features/en/chat-dark.webp",
+            "videoDark": "/features/en/chat-dark.webm"
+          }
+        }
+      }
+    },
+    {
+      "id": "calls",
+      "group": "planning",
+      "fixed": false,
+      "icon": "PhoneCall",
+      "requires": [],
+      "label": {
+        "de": "Anrufe",
+        "en": "Calls",
+        "fr": "Appels",
+        "pl": "Połączenia",
+        "pt": "Chamadas",
+        "zh": "通话",
+        "ru": "Звонки"
+      },
+      "description": {
+        "de": "Mit Audio, Video und Bildschirm direkt auf Seiten und Whiteboards sprechen – Peer-to-Peer, ohne Medienserver.",
+        "en": "Talk with audio, video and screen sharing right on pages and whiteboards – peer to peer, without a media server.",
+        "fr": "Parler avec audio, vidéo et partage d’écran directement sur les pages et tableaux blancs – en pair à pair, sans serveur média.",
+        "pl": "Rozmawiaj z dźwiękiem, wideo i udostępnianiem ekranu bezpośrednio na stronach i tablicach – peer to peer, bez serwera multimediów.",
+        "pt": "Converse com áudio, vídeo e compartilhamento de tela direto nas páginas e quadros brancos – ponto a ponto, sem servidor de mídia.",
+        "zh": "直接在页面和白板上进行音频、视频和屏幕共享通话 – 点对点，无需媒体服务器。",
+        "ru": "Разговаривайте со звуком, видео и показом экрана прямо на страницах и досках – напрямую, без медиасервера."
+      },
+      "optIn": true,
+      "media": {
+        "still": "/features/en/calls.webp",
+        "video": "/features/en/calls.webm",
+        "made": false,
+        "fallback": "en",
+        "files": {
+          "de": {
+            "still": "/features/de/calls.webp",
+            "video": "/features/de/calls.webm",
+            "stillDark": "/features/de/calls-dark.webp",
+            "videoDark": "/features/de/calls-dark.webm"
+          },
+          "en": {
+            "still": "/features/en/calls.webp",
+            "video": "/features/en/calls.webm",
+            "stillDark": "/features/en/calls-dark.webp",
+            "videoDark": "/features/en/calls-dark.webm"
+          }
+        }
+      }
+    },
+    {
+      "id": "scheduling",
+      "group": "planning",
+      "fixed": false,
+      "icon": "CalendarCheck",
+      "requires": [],
+      "label": {
+        "de": "Meetings planen",
+        "en": "Scheduled meetings",
+        "fr": "Réunions planifiées",
+        "pl": "Zaplanowane spotkania",
+        "pt": "Reuniões agendadas",
+        "zh": "已安排的会议",
+        "ru": "Запланированные встречи"
+      },
+      "description": {
+        "de": "Termine mit Einladung, Agenda, Protokollseite und Beitrittslink – auch als Serie.",
+        "en": "Meetings with invitation, agenda, minutes page and join link – also as a series.",
+        "fr": "Des réunions avec invitation, ordre du jour, page de compte rendu et lien de participation – aussi en série.",
+        "pl": "Spotkania z zaproszeniem, porządkiem obrad, stroną protokołu i linkiem do dołączenia – także w serii.",
+        "pt": "Reuniões com convite, agenda, página de ata e ligação de acesso – também em série.",
+        "zh": "带邀请、议程、纪要页面和加入链接的会议——也可以是系列会议。",
+        "ru": "Встречи с приглашением, повесткой, страницей протокола и ссылкой для входа – в том числе серией."
+      },
+      "content": {
+        "one": {
+          "de": "Meeting",
+          "en": "meeting",
+          "fr": "réunion",
+          "pl": "spotkanie",
+          "pt": "reunião",
+          "zh": "个会议",
+          "ru": "встреча"
+        },
+        "other": {
+          "de": "Meetings",
+          "en": "meetings",
+          "fr": "réunions",
+          "pl": "spotkań",
+          "pt": "reuniões",
+          "zh": "个会议",
+          "ru": "встреч"
+        }
+      },
+      "optIn": true,
+      "media": {
+        "still": "/features/en/scheduling.webp",
+        "video": "/features/en/scheduling.webm",
+        "made": false,
+        "fallback": "en",
+        "files": {
+          "de": {
+            "still": "/features/de/scheduling.webp",
+            "video": "/features/de/scheduling.webm",
+            "stillDark": "/features/de/scheduling-dark.webp",
+            "videoDark": "/features/de/scheduling-dark.webm"
+          },
+          "en": {
+            "still": "/features/en/scheduling.webp",
+            "video": "/features/en/scheduling.webm",
+            "stillDark": "/features/en/scheduling-dark.webp",
+            "videoDark": "/features/en/scheduling-dark.webm"
+          }
+        }
+      }
+    },
+    {
+      "id": "guestlinks",
+      "group": "planning",
+      "fixed": false,
+      "icon": "UserCirclePlus",
+      "requires": [
+        "scheduling",
+        "calls"
+      ],
+      "label": {
+        "de": "Gastlinks",
+        "en": "Guest links",
+        "fr": "Liens d’invité",
+        "pl": "Linki gościnne",
+        "pt": "Ligações de convidado",
+        "zh": "访客链接",
+        "ru": "Гостевые ссылки"
+      },
+      "description": {
+        "de": "Menschen ohne Konto kommen über einen Link und einen Warteraum in den Anruf eines Meetings.",
+        "en": "People without an account join a meeting's call through a link and a waiting room.",
+        "fr": "Des personnes sans compte rejoignent l’appel d’une réunion via un lien et une salle d’attente.",
+        "pl": "Osoby bez konta dołączają do połączenia spotkania przez link i poczekalnię.",
+        "pt": "Pessoas sem conta entram na chamada de uma reunião através de uma ligação e de uma sala de espera.",
+        "zh": "没有帐户的人可以通过链接和等候室加入会议通话。",
+        "ru": "Люди без учётной записи присоединяются к звонку встречи по ссылке через зал ожидания."
+      },
+      "optIn": true,
+      "media": {
+        "still": "/features/en/guestlinks.webp",
+        "video": "/features/en/guestlinks.webm",
+        "made": false,
+        "fallback": "en",
+        "files": {
+          "de": {
+            "still": "/features/de/guestlinks.webp",
+            "video": "/features/de/guestlinks.webm",
+            "stillDark": "/features/de/guestlinks-dark.webp",
+            "videoDark": "/features/de/guestlinks-dark.webm"
+          },
+          "en": {
+            "still": "/features/en/guestlinks.webp",
+            "video": "/features/en/guestlinks.webm",
+            "stillDark": "/features/en/guestlinks-dark.webp",
+            "videoDark": "/features/en/guestlinks-dark.webm"
+          }
+        }
+      }
+    },
+    {
       "id": "flashcards",
       "group": "learning",
       "fixed": false,
@@ -1821,7 +2048,11 @@
       "answer": "alone",
       "off": [
         "comments",
-        "meetings"
+        "meetings",
+        "chat",
+        "calls",
+        "scheduling",
+        "guestlinks"
       ]
     },
     {
@@ -1829,7 +2060,8 @@
       "answer": "small",
       "on": [
         "comments",
-        "meetings"
+        "meetings",
+        "scheduling"
       ]
     },
     {
@@ -1839,7 +2071,11 @@
         "comments",
         "meetings",
         "views",
-        "calendar"
+        "calendar",
+        "chat",
+        "calls",
+        "scheduling",
+        "guestlinks"
       ]
     },
     {

@@ -41,7 +41,7 @@ function outsideAsyncTransaction(write: boolean) {
 // PRAGMA user_version: a restore refuses a backup from a newer version
 // (modules/admin/setup-restore.ts); older ones are brought up to date by migrate().
 // Raise it together with the "Schema NN" step at the end of migrate().
-export const SCHEMA_VERSION = 168;
+export const SCHEMA_VERSION = 174;
 // Tables with an explicit insertion order (schema 94): `ORDER BY …,seq`
 // (pages have one as well, filled by the trigger pages_created_at).
 // Schema 97 (workflows): tables created with their seq column (and its
@@ -216,8 +216,8 @@ function migrate(d: DatabaseSync) {
     CREATE TRIGGER IF NOT EXISTS search_comment_delete AFTER DELETE ON comments BEGIN INSERT INTO search_dirty SELECT OLD.page_id,'c:'||OLD.id WHERE NOT EXISTS(SELECT 1 FROM search_dirty WHERE page_id=OLD.page_id AND row_id='c:'||OLD.id); END;
     CREATE TRIGGER IF NOT EXISTS search_message_insert AFTER INSERT ON inline_messages BEGIN INSERT INTO search_dirty SELECT t.page_id,'m:'||NEW.id FROM inline_threads t WHERE t.id=NEW.thread_id AND NOT EXISTS(SELECT 1 FROM search_dirty WHERE page_id=t.page_id AND row_id='m:'||NEW.id); END;
     CREATE TRIGGER IF NOT EXISTS search_message_update AFTER UPDATE OF body,deleted ON inline_messages BEGIN INSERT INTO search_dirty SELECT t.page_id,'m:'||NEW.id FROM inline_threads t WHERE t.id=NEW.thread_id AND NOT EXISTS(SELECT 1 FROM search_dirty WHERE page_id=t.page_id AND row_id='m:'||NEW.id); END;
-    CREATE TRIGGER IF NOT EXISTS search_file_insert AFTER INSERT ON files BEGIN INSERT INTO search_dirty SELECT NEW.page_id,'f:'||NEW.id WHERE NOT EXISTS(SELECT 1 FROM search_dirty WHERE page_id=NEW.page_id AND row_id='f:'||NEW.id); END;
-    CREATE TRIGGER IF NOT EXISTS search_file_delete AFTER DELETE ON files BEGIN INSERT INTO search_dirty SELECT OLD.page_id,'f:'||OLD.id WHERE NOT EXISTS(SELECT 1 FROM search_dirty WHERE page_id=OLD.page_id AND row_id='f:'||OLD.id); END;`);
+    CREATE TRIGGER IF NOT EXISTS search_file_insert AFTER INSERT ON files WHEN NEW.page_id IS NOT NULL BEGIN INSERT INTO search_dirty SELECT NEW.page_id,'f:'||NEW.id WHERE NOT EXISTS(SELECT 1 FROM search_dirty WHERE page_id=NEW.page_id AND row_id='f:'||NEW.id); END;
+    CREATE TRIGGER IF NOT EXISTS search_file_delete AFTER DELETE ON files WHEN OLD.page_id IS NOT NULL BEGIN INSERT INTO search_dirty SELECT OLD.page_id,'f:'||OLD.id WHERE NOT EXISTS(SELECT 1 FROM search_dirty WHERE page_id=OLD.page_id AND row_id='f:'||OLD.id); END;`);
   // The index finds an entry by page and key only by reading every entry
   // (both columns are UNINDEXED), which made refreshing N entries cost N
   // full scans. An index on its content table (c0 = page_id, c1 = row_id)
@@ -1800,6 +1800,34 @@ function migrate(d: DatabaseSync) {
   // Schema 168 – protected pages (#950, modules/page-locks/protected-pages.ts):
   // pages.protected_at, space_protection and space_unlocks.
   migrateProtectedPages(d);
+  // Schema 169 – chat (#951, modules/chat/chat.ts): channels per space, direct
+  // conversations, messages, reactions, read state, attachments, links to
+  // what was made of a message; workspaces.modules_on (features that are
+  // off until switched on) and workspaces.chat_retention_days.
+  migrateChat(d);
+  // Schema 170 – calls on pages and whiteboards (#952, modules/calls/store.ts):
+  // calls and call_members; workspaces.modules_on (features that are off
+  // until the owners switch them on, modules/feature-modules/feature-modules.ts OPT_IN_MODULES).
+  migrateCalls(d);
+  // Schema 171 – the chat's extras (#951, modules/chat/chat-extras.ts): encrypted
+  // channel names, pinned messages, scheduled messages, reminders of
+  // messages, read receipts in direct conversations, files uploaded into a
+  // conversation.
+  migrateChatExtras(d);
+  // Schema 173 – scheduled meetings (#953, modules/scheduling/): meetings with
+  // their attendees (members and invited addresses), occurrences of a
+  // series with their minutes pages, time polls, the waiting room of guest
+  // links, action items taken over; users.freebusy_off. (172 is taken by
+  // the chat's and calls' extras of a parallel branch.)
+  migrateScheduling(d);
+  // Schema 172 – presence and status in the chat (#951, modules/chat/chat-presence.ts):
+  // user_status (a custom status, do not disturb, quiet hours) and
+  // chat_messages.call_id (the message that announces a call, #952).
+  migrateChatStatus(d);
+  // Schema 174 – the media server of calls (#954, modules/calls/media.ts):
+  // recordings with everyone's consent, webinars and their Q&A, breakout
+  // rooms, people removed from a call.
+  migrateCallMedia(d);
   // "Verwandte Seiten" of records folded or open (modules/documents/page-view-prefs.ts):
   // a new nullable column an older version leaves alone, so the schema
   // number stays.
@@ -1991,6 +2019,243 @@ export function migrateFileReuse(d: DatabaseSync) {
   d.exec(`CREATE INDEX IF NOT EXISTS files_sha256 ON files(sha256) WHERE sha256 IS NOT NULL;
     CREATE TABLE IF NOT EXISTS file_links(file_id TEXT NOT NULL REFERENCES files(id) ON DELETE CASCADE,page_id TEXT NOT NULL REFERENCES pages(id) ON DELETE CASCADE,created_by TEXT,created_at TEXT DEFAULT CURRENT_TIMESTAMP,PRIMARY KEY(file_id,page_id));
     CREATE INDEX IF NOT EXISTS file_links_page ON file_links(page_id);`);
+}
+// Schema 169 (#951, modules/chat/chat.ts): chat.
+// chat_channels – a channel of a space (kind 'channel', space_id set) or a
+//   direct conversation (kind 'direct', space_id NULL) of two to
+//   CHAT_DIRECT_MAX members of one workspace. `general`: the space's channel
+//   "Allgemein"/"General" (name NULL, shown in the reader's language), one
+//   per space. `private`: only its members (chat_members) see it. dm_key:
+//   the sorted member ids of a direct conversation, so opening it again
+//   finds the same one. last_seq counts the messages (the cursor of a page
+//   of messages), last_message_at sorts the list.
+// chat_members – who belongs to a private channel or a direct conversation
+//   (public channels have no member list: the space's readers).
+// chat_messages – text (Markdown, the editor's subset, with <@user>,
+//   <!channel> and <#page:…> references) or, in an end-to-end encrypted
+//   space, `cipher` from the browser ({"v":keyVersion,"d":base64}) and
+//   text NULL. thread_id: the message a reply answers (one level);
+//   also_channel: a reply also shown in the channel. mentions: JSON array
+//   of mentioned account ids (and "channel"). deleted_at keeps the place of
+//   a deleted message (its text is gone).
+// chat_reactions – one emoji per person and message.
+// chat_reads – per person and conversation: the last read seq (unread
+//   counts) and when it notifies: 'all', 'mentions' or 'muted' (NULL: the
+//   default – channels mentions only, direct conversations all).
+// chat_attachments – files of the media library a message shows (no copy,
+//   modules/files/file-links.ts: readable for who may read the conversation).
+// chat_links – a page or record made of a message ("Als Aufgabe", "Als
+//   Seite"), for the way back.
+// workspaces.modules_on – features of OPT_IN_MODULES (modules/feature-modules/feature-modules.ts)
+//   the owners switched on (JSON array, NULL: none);
+//   workspaces.chat_retention_days – chat messages older than this are
+//   deleted (NULL: kept, the default).
+// An older version would not know the tables, hence the number.
+// Schema 171 (#951, modules/chat/chat-extras.ts): the chat's extras.
+// chat_channels.name_cipher – a channel's name in an end-to-end encrypted
+//   space, encrypted in the browser like a page title (name stays NULL).
+// chat_messages.pinned_at/pinned_by – pinned to the conversation.
+// chat_scheduled – a message to send at send_at as its writer (content as
+//   chat.send takes it; mentions and attachments as JSON).
+// chat_reminders – "Später erinnern": a notification about a message at `at`.
+// users.chat_receipts – 0: this person neither shows nor sees read receipts
+//   in direct conversations (NULL: on).
+// files.chat_channel_id – a file uploaded into a conversation (page_id NULL):
+//   readable for who may read the conversation, deleted with its message.
+export function migrateChatExtras(d: DatabaseSync) {
+  const cols = (table: string) => (d.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).map((c) => c.name);
+  if (!cols("chat_channels").includes("name_cipher")) d.exec("ALTER TABLE chat_channels ADD COLUMN name_cipher TEXT");
+  const messages = cols("chat_messages");
+  if (!messages.includes("pinned_at")) d.exec("ALTER TABLE chat_messages ADD COLUMN pinned_at INTEGER");
+  if (!messages.includes("pinned_by")) d.exec("ALTER TABLE chat_messages ADD COLUMN pinned_by TEXT");
+  if (!cols("users").includes("chat_receipts")) d.exec("ALTER TABLE users ADD COLUMN chat_receipts INTEGER");
+  if (!cols("files").includes("chat_channel_id")) d.exec("ALTER TABLE files ADD COLUMN chat_channel_id TEXT");
+  d.exec(`CREATE TABLE IF NOT EXISTS chat_scheduled(id TEXT PRIMARY KEY,channel_id TEXT NOT NULL REFERENCES chat_channels(id) ON DELETE CASCADE,user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,thread_id TEXT,also_channel INTEGER NOT NULL DEFAULT 0,text TEXT,cipher TEXT,mentions TEXT,attachments TEXT,send_at INTEGER NOT NULL,created_at INTEGER NOT NULL);
+    CREATE INDEX IF NOT EXISTS chat_scheduled_due ON chat_scheduled(send_at);
+    CREATE INDEX IF NOT EXISTS chat_scheduled_user ON chat_scheduled(user_id);
+    CREATE TABLE IF NOT EXISTS chat_reminders(id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,message_id TEXT NOT NULL REFERENCES chat_messages(id) ON DELETE CASCADE,at INTEGER NOT NULL,created_at INTEGER NOT NULL);
+    CREATE INDEX IF NOT EXISTS chat_reminders_due ON chat_reminders(at);
+    CREATE INDEX IF NOT EXISTS chat_reminders_user ON chat_reminders(user_id);
+    CREATE INDEX IF NOT EXISTS chat_messages_pinned ON chat_messages(channel_id) WHERE pinned_at IS NOT NULL;
+    CREATE INDEX IF NOT EXISTS files_chat_channel ON files(chat_channel_id) WHERE chat_channel_id IS NOT NULL;`);
+}
+// Schema 174 (#954, modules/calls/media.ts, modules/calls/recording.ts): what the
+// media server's features need. Nothing said or shown in a call is stored,
+// except a recording everyone agreed to (a file of the page or conversation
+// the call belongs to) and the questions of a webinar while it runs.
+// calls.webinar – a webinar (1): only who presents sends.
+// calls.breakout – the breakout rooms while open: JSON { rooms, endsAt,
+//   message, at } (NULL: everyone in the main room).
+// calls.removed – who a moderator removed (JSON array of account ids):
+//   they cannot join again while this call runs.
+// call_members.room – the breakout room they are in (0: the main room);
+//   call_members.moderator – they moderate (who started it, or the context
+//   says so: modules/calls/media-rules.ts isModerator).
+// call_recordings – one per recording requested: the call (no foreign key:
+//   it outlives the call), the context it belongs to, video+audio or audio
+//   only, whether a transcript follows, its status (consent, recording,
+//   stopping, processing, done, failed, declined, expired), who asked and
+//   when, LiveKit's egress ids and the files they finished (egress_done,
+//   JSON), the stored file, the page with transcript
+//   and summary, an error for administrators, and when it is deleted
+//   (the instance's retention, default 30 days).
+// call_consents – each person's answer to a recording request.
+// call_questions, call_question_votes – a webinar's Q&A list and its votes;
+//   gone with the call.
+// An older version would not know the tables, hence the number.
+export function migrateCallMedia(d: DatabaseSync) {
+  const callColumns = (d.prepare("PRAGMA table_info(calls)").all() as { name: string }[]).map((c) => c.name);
+  if (!callColumns.includes("webinar")) d.exec("ALTER TABLE calls ADD COLUMN webinar INTEGER NOT NULL DEFAULT 0");
+  if (!callColumns.includes("breakout")) d.exec("ALTER TABLE calls ADD COLUMN breakout TEXT");
+  if (!callColumns.includes("removed")) d.exec("ALTER TABLE calls ADD COLUMN removed TEXT");
+  if (!(d.prepare("PRAGMA table_info(call_members)").all() as { name: string }[]).some((c) => c.name === "room"))
+    d.exec("ALTER TABLE call_members ADD COLUMN room INTEGER NOT NULL DEFAULT 0");
+  if (!(d.prepare("PRAGMA table_info(call_members)").all() as { name: string }[]).some((c) => c.name === "moderator"))
+    d.exec("ALTER TABLE call_members ADD COLUMN moderator INTEGER NOT NULL DEFAULT 0");
+  d.exec(`CREATE TABLE IF NOT EXISTS call_recordings(id TEXT PRIMARY KEY,call_id TEXT NOT NULL,workspace_id TEXT NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,context_kind TEXT NOT NULL,context_id TEXT NOT NULL,title TEXT NOT NULL DEFAULT '',kind TEXT NOT NULL CHECK(kind IN ('av','audio')),transcript INTEGER NOT NULL DEFAULT 0,status TEXT NOT NULL,requested_by TEXT REFERENCES users(id) ON DELETE SET NULL,requested_at INTEGER NOT NULL,started_at INTEGER,ended_at INTEGER,egress_id TEXT,audio_egress_id TEXT,egress_done TEXT,file_id TEXT REFERENCES files(id) ON DELETE SET NULL,page_id TEXT REFERENCES pages(id) ON DELETE SET NULL,error TEXT,delete_at INTEGER);
+    CREATE INDEX IF NOT EXISTS call_recordings_call ON call_recordings(call_id);
+    CREATE INDEX IF NOT EXISTS call_recordings_egress ON call_recordings(egress_id);
+    CREATE INDEX IF NOT EXISTS call_recordings_audio_egress ON call_recordings(audio_egress_id);
+    CREATE INDEX IF NOT EXISTS call_recordings_delete ON call_recordings(delete_at) WHERE delete_at IS NOT NULL;
+    CREATE INDEX IF NOT EXISTS call_recordings_workspace ON call_recordings(workspace_id);
+    CREATE INDEX IF NOT EXISTS call_recordings_requested_by ON call_recordings(requested_by);
+    CREATE INDEX IF NOT EXISTS call_recordings_file ON call_recordings(file_id);
+    CREATE INDEX IF NOT EXISTS call_recordings_page ON call_recordings(page_id);
+    CREATE TABLE IF NOT EXISTS call_consents(recording_id TEXT NOT NULL REFERENCES call_recordings(id) ON DELETE CASCADE,user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,agreed INTEGER NOT NULL,at INTEGER NOT NULL,PRIMARY KEY(recording_id,user_id));
+    CREATE INDEX IF NOT EXISTS call_consents_user ON call_consents(user_id);
+    CREATE TABLE IF NOT EXISTS call_questions(id TEXT PRIMARY KEY,call_id TEXT NOT NULL REFERENCES calls(id) ON DELETE CASCADE,user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,text TEXT NOT NULL,at INTEGER NOT NULL,answered INTEGER NOT NULL DEFAULT 0);
+    CREATE INDEX IF NOT EXISTS call_questions_call ON call_questions(call_id);
+    CREATE INDEX IF NOT EXISTS call_questions_user ON call_questions(user_id);
+    CREATE TABLE IF NOT EXISTS call_question_votes(question_id TEXT NOT NULL REFERENCES call_questions(id) ON DELETE CASCADE,user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,PRIMARY KEY(question_id,user_id));
+    CREATE INDEX IF NOT EXISTS call_question_votes_user ON call_question_votes(user_id);`);
+}
+// Schema 172 (#951, modules/chat/chat-presence.ts, modules/chat/chat-calls.ts): presence and
+// status in the chat, calls in conversations.
+// user_status – per person: a custom status (emoji, text, optional
+//   expires_at), do not disturb until dnd_until (epoch ms; silences push and
+//   ringing, the inbox still collects) and daily quiet hours (quiet_from,
+//   quiet_to: minutes after midnight in time_zone; NULL: none). Shown only
+//   to full members of a workspace the person is a full member of.
+// chat_messages.call_id – the message announces the call of its
+//   conversation (the call's id; the call itself lives in `calls`).
+// The search triggers on files skip files without a page (a file uploaded
+// into a conversation, files.chat_channel_id of schema 171).
+// Who is online is never stored (modules/chat/chat-presence.ts keeps it in memory).
+// An older version would not know the table, hence the number.
+export function migrateChatStatus(d: DatabaseSync) {
+  if (!(d.prepare("PRAGMA table_info(chat_messages)").all() as { name: string }[]).some((c) => c.name === "call_id"))
+    d.exec("ALTER TABLE chat_messages ADD COLUMN call_id TEXT");
+  // Files of a conversation have no page: the search's triggers on files
+  // leave them out (they were made for page files only before).
+  for (const [name, when] of [["search_file_insert", "NEW"], ["search_file_delete", "OLD"]] as const) {
+    const stored = (d.prepare("SELECT sql FROM sqlite_master WHERE type='trigger' AND name=?").get(name) as { sql: string } | undefined)?.sql ?? "";
+    if (stored && !stored.includes(`WHEN ${when}.page_id IS NOT NULL`)) {
+      d.exec(`DROP TRIGGER ${name}`);
+      d.exec(
+        name === "search_file_insert"
+          ? "CREATE TRIGGER search_file_insert AFTER INSERT ON files WHEN NEW.page_id IS NOT NULL BEGIN INSERT INTO search_dirty SELECT NEW.page_id,'f:'||NEW.id WHERE NOT EXISTS(SELECT 1 FROM search_dirty WHERE page_id=NEW.page_id AND row_id='f:'||NEW.id); END"
+          : "CREATE TRIGGER search_file_delete AFTER DELETE ON files WHEN OLD.page_id IS NOT NULL BEGIN INSERT INTO search_dirty SELECT OLD.page_id,'f:'||OLD.id WHERE NOT EXISTS(SELECT 1 FROM search_dirty WHERE page_id=OLD.page_id AND row_id='f:'||OLD.id); END",
+      );
+    }
+  }
+  d.exec(`CREATE TABLE IF NOT EXISTS user_status(user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,emoji TEXT,text TEXT,expires_at INTEGER,dnd_until INTEGER,quiet_from INTEGER,quiet_to INTEGER,time_zone TEXT,updated_at INTEGER NOT NULL);`);
+}
+export function migrateChat(d: DatabaseSync) {
+  const columns = (d.prepare("PRAGMA table_info(workspaces)").all() as { name: string }[]).map((c) => c.name);
+  if (!columns.includes("modules_on")) d.exec("ALTER TABLE workspaces ADD COLUMN modules_on TEXT");
+  if (!columns.includes("chat_retention_days")) d.exec("ALTER TABLE workspaces ADD COLUMN chat_retention_days INTEGER");
+  d.exec(`CREATE TABLE IF NOT EXISTS chat_channels(id TEXT PRIMARY KEY,workspace_id TEXT NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,space_id TEXT REFERENCES spaces(id) ON DELETE CASCADE,kind TEXT NOT NULL CHECK(kind IN ('channel','direct')),name TEXT,topic TEXT,private INTEGER NOT NULL DEFAULT 0,general INTEGER NOT NULL DEFAULT 0,dm_key TEXT,created_by TEXT REFERENCES users(id) ON DELETE SET NULL,created_at INTEGER NOT NULL,archived_at INTEGER,last_seq INTEGER NOT NULL DEFAULT 0,last_message_at INTEGER);
+    CREATE INDEX IF NOT EXISTS chat_channels_workspace ON chat_channels(workspace_id,kind);
+    CREATE INDEX IF NOT EXISTS chat_channels_space ON chat_channels(space_id);
+    CREATE UNIQUE INDEX IF NOT EXISTS chat_channels_general ON chat_channels(space_id) WHERE general=1;
+    CREATE UNIQUE INDEX IF NOT EXISTS chat_channels_dm ON chat_channels(workspace_id,dm_key) WHERE dm_key IS NOT NULL;
+    CREATE TABLE IF NOT EXISTS chat_members(channel_id TEXT NOT NULL REFERENCES chat_channels(id) ON DELETE CASCADE,user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,added_by TEXT REFERENCES users(id) ON DELETE SET NULL,joined_at INTEGER NOT NULL,PRIMARY KEY(channel_id,user_id));
+    CREATE INDEX IF NOT EXISTS chat_members_user ON chat_members(user_id);
+    CREATE TABLE IF NOT EXISTS chat_messages(id TEXT PRIMARY KEY,channel_id TEXT NOT NULL REFERENCES chat_channels(id) ON DELETE CASCADE,seq INTEGER NOT NULL,author_id TEXT REFERENCES users(id) ON DELETE SET NULL,thread_id TEXT REFERENCES chat_messages(id) ON DELETE CASCADE,also_channel INTEGER NOT NULL DEFAULT 0,text TEXT,cipher TEXT,mentions TEXT,reply_count INTEGER NOT NULL DEFAULT 0,last_reply_at INTEGER,created_at INTEGER NOT NULL,edited_at INTEGER,deleted_at INTEGER,UNIQUE(channel_id,seq));
+    CREATE INDEX IF NOT EXISTS chat_messages_thread ON chat_messages(thread_id,seq) WHERE thread_id IS NOT NULL;
+    CREATE INDEX IF NOT EXISTS chat_messages_author ON chat_messages(author_id);
+    CREATE INDEX IF NOT EXISTS chat_messages_created ON chat_messages(created_at);
+    CREATE TABLE IF NOT EXISTS chat_reactions(message_id TEXT NOT NULL REFERENCES chat_messages(id) ON DELETE CASCADE,user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,emoji TEXT NOT NULL,created_at INTEGER NOT NULL,PRIMARY KEY(message_id,user_id,emoji));
+    CREATE INDEX IF NOT EXISTS chat_reactions_user ON chat_reactions(user_id);
+    CREATE TABLE IF NOT EXISTS chat_reads(channel_id TEXT NOT NULL REFERENCES chat_channels(id) ON DELETE CASCADE,user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,read_seq INTEGER NOT NULL DEFAULT 0,notify TEXT CHECK(notify IN ('all','mentions','muted')),updated_at INTEGER NOT NULL,PRIMARY KEY(channel_id,user_id));
+    CREATE INDEX IF NOT EXISTS chat_reads_user ON chat_reads(user_id);
+    CREATE TABLE IF NOT EXISTS chat_attachments(message_id TEXT NOT NULL REFERENCES chat_messages(id) ON DELETE CASCADE,file_id TEXT NOT NULL REFERENCES files(id) ON DELETE CASCADE,position INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(message_id,file_id));
+    CREATE INDEX IF NOT EXISTS chat_attachments_file ON chat_attachments(file_id);
+    CREATE TABLE IF NOT EXISTS chat_links(message_id TEXT NOT NULL REFERENCES chat_messages(id) ON DELETE CASCADE,page_id TEXT NOT NULL REFERENCES pages(id) ON DELETE CASCADE,row_id TEXT,created_by TEXT REFERENCES users(id) ON DELETE SET NULL,created_at INTEGER NOT NULL,PRIMARY KEY(message_id,page_id));
+    CREATE INDEX IF NOT EXISTS chat_links_page ON chat_links(page_id);`);
+}
+// Schema 173 (#953, modules/scheduling/): scheduled meetings.
+// sched_meetings – one meeting or series: its workspace and space (where
+//   the minutes pages go), organiser, title, agenda, the first start as a
+//   local time in its time zone (start_local, time_zone), the duration, the
+//   series rule (rrule: modules/calendar/recurrence.ts JSON, NULL: once), starts_at /
+//   ends_at in UTC ms (ends_at NULL: a series without end), the ICS uid and
+//   sequence, status 'scheduled' or 'poll' (times are being voted on),
+//   the minutes page of a single meeting (page_id), a calendar record it
+//   came from (db_page_id, row_id), how long before a start members are
+//   reminded (remind_min), the guest link's nonce (guest_nonce: NULL – none;
+//   a new one ends every link handed out before) and the share link of a
+//   page guests may see (guest_share).
+// sched_attendees – members (user_id) and invited addresses (email, only
+//   while the meeting exists – deleting the meeting deletes them), their
+//   answer ('needs','accepted','declined','tentative'), a token nonce for
+//   the links in the mail.
+// sched_occurrences – one row per occurrence of a series that has its own
+//   minutes page (made when it starts or is opened), or was cancelled.
+// sched_poll_slots / sched_poll_votes – proposed times and the votes.
+// sched_guests – people who came through the guest link: their name, the
+//   waiting room's state, last seen; never an address or an account.
+// sched_actions – action items of a minutes page taken over as records.
+// sched_sent – reminders already sent per occurrence.
+// users.freebusy_off – the person keeps their busy times out of "finding a
+//   time".
+export function migrateScheduling(d: DatabaseSync) {
+  if (!(d.prepare("PRAGMA table_info(users)").all() as { name: string }[]).some((c) => c.name === "freebusy_off"))
+    d.exec("ALTER TABLE users ADD COLUMN freebusy_off INTEGER NOT NULL DEFAULT 0");
+  d.exec(`CREATE TABLE IF NOT EXISTS sched_meetings(id TEXT PRIMARY KEY,workspace_id TEXT NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,space_id TEXT REFERENCES spaces(id) ON DELETE SET NULL,organizer_id TEXT REFERENCES users(id) ON DELETE SET NULL,title TEXT NOT NULL,agenda TEXT NOT NULL DEFAULT '',start_local TEXT NOT NULL,time_zone TEXT NOT NULL,duration_min INTEGER NOT NULL,rrule TEXT,starts_at INTEGER NOT NULL,ends_at INTEGER,uid TEXT NOT NULL UNIQUE,sequence INTEGER NOT NULL DEFAULT 0,status TEXT NOT NULL DEFAULT 'scheduled',page_id TEXT REFERENCES pages(id) ON DELETE SET NULL,db_page_id TEXT REFERENCES pages(id) ON DELETE SET NULL,row_id TEXT,remind_min INTEGER NOT NULL DEFAULT 10,guest_nonce TEXT,guest_share TEXT,created_at INTEGER NOT NULL,updated_at INTEGER NOT NULL);
+    CREATE INDEX IF NOT EXISTS sched_meetings_workspace ON sched_meetings(workspace_id,starts_at);
+    CREATE INDEX IF NOT EXISTS sched_meetings_organizer ON sched_meetings(organizer_id);
+    CREATE INDEX IF NOT EXISTS sched_meetings_page ON sched_meetings(page_id);
+    CREATE TABLE IF NOT EXISTS sched_attendees(id TEXT PRIMARY KEY,meeting_id TEXT NOT NULL REFERENCES sched_meetings(id) ON DELETE CASCADE,user_id TEXT REFERENCES users(id) ON DELETE CASCADE,email TEXT,name TEXT NOT NULL DEFAULT '',response TEXT NOT NULL DEFAULT 'needs',responded_at INTEGER,nonce TEXT NOT NULL,created_at INTEGER NOT NULL,UNIQUE(meeting_id,user_id),UNIQUE(meeting_id,email));
+    CREATE INDEX IF NOT EXISTS sched_attendees_user ON sched_attendees(user_id);
+    CREATE TABLE IF NOT EXISTS sched_occurrences(meeting_id TEXT NOT NULL REFERENCES sched_meetings(id) ON DELETE CASCADE,start_ms INTEGER NOT NULL,page_id TEXT REFERENCES pages(id) ON DELETE SET NULL,cancelled INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(meeting_id,start_ms));
+    CREATE INDEX IF NOT EXISTS sched_occurrences_page ON sched_occurrences(page_id);
+    CREATE TABLE IF NOT EXISTS sched_poll_slots(id TEXT PRIMARY KEY,meeting_id TEXT NOT NULL REFERENCES sched_meetings(id) ON DELETE CASCADE,start_local TEXT NOT NULL,starts_at INTEGER NOT NULL,position INTEGER NOT NULL DEFAULT 0);
+    CREATE INDEX IF NOT EXISTS sched_poll_slots_meeting ON sched_poll_slots(meeting_id);
+    CREATE TABLE IF NOT EXISTS sched_poll_votes(slot_id TEXT NOT NULL REFERENCES sched_poll_slots(id) ON DELETE CASCADE,attendee_id TEXT NOT NULL REFERENCES sched_attendees(id) ON DELETE CASCADE,vote TEXT NOT NULL,PRIMARY KEY(slot_id,attendee_id));
+    CREATE INDEX IF NOT EXISTS sched_poll_votes_attendee ON sched_poll_votes(attendee_id);
+    CREATE TABLE IF NOT EXISTS sched_guests(id TEXT PRIMARY KEY,meeting_id TEXT NOT NULL REFERENCES sched_meetings(id) ON DELETE CASCADE,name TEXT NOT NULL,state TEXT NOT NULL DEFAULT 'waiting',client_id TEXT,call_id TEXT,media TEXT,created_at INTEGER NOT NULL,seen_at INTEGER NOT NULL);
+    CREATE INDEX IF NOT EXISTS sched_guests_meeting ON sched_guests(meeting_id,state);
+    CREATE INDEX IF NOT EXISTS sched_guests_call ON sched_guests(call_id);
+    CREATE TABLE IF NOT EXISTS sched_actions(meeting_id TEXT NOT NULL REFERENCES sched_meetings(id) ON DELETE CASCADE,page_id TEXT NOT NULL REFERENCES pages(id) ON DELETE CASCADE,task_key TEXT NOT NULL,record_page TEXT,row_id TEXT,created_by TEXT REFERENCES users(id) ON DELETE SET NULL,created_at INTEGER NOT NULL,PRIMARY KEY(page_id,task_key));
+    CREATE INDEX IF NOT EXISTS sched_actions_meeting ON sched_actions(meeting_id);
+    CREATE TABLE IF NOT EXISTS sched_sent(meeting_id TEXT NOT NULL REFERENCES sched_meetings(id) ON DELETE CASCADE,start_ms INTEGER NOT NULL,PRIMARY KEY(meeting_id,start_ms));`);
+  // Invitations carry an iCalendar part (METHOD:REQUEST/CANCEL) – mail_queue.ics.
+  if (!(d.prepare("PRAGMA table_info(mail_queue)").all() as { name: string }[]).some((c) => c.name === "ics"))
+    d.exec("ALTER TABLE mail_queue ADD COLUMN ics TEXT");
+}
+// Schema 170 (#952, modules/calls/store.ts): calls without a media server.
+// Only what a running call needs, never anything said or shown in it:
+// calls – one running call per context (context_kind 'page' now; channels
+//   and direct messages of the chat later), who started it and when. The
+//   row goes when the last participant leaves (or drops out).
+// call_members – who is in it right now: one row per person (their newest
+//   tab, client_id), when they joined and were last seen (a heartbeat),
+//   whether they may speak (speaker), a raised hand, and their media state
+//   (microphone, camera, screen: a short JSON object) for those joining
+//   later. Rows go when the person leaves or drops out.
+// workspaces.modules_on – features of OPT_IN_MODULES (modules/feature-modules/feature-modules.ts)
+//   the owners switched on (JSON array, NULL: none) – added by schema 169
+//   (chat, #951) already; kept here for a database that skipped it.
+// An older version would not know the tables, hence the number.
+export function migrateCalls(d: DatabaseSync) {
+  const columns = (d.prepare("PRAGMA table_info(workspaces)").all() as { name: string }[]).map((c) => c.name);
+  if (!columns.includes("modules_on")) d.exec("ALTER TABLE workspaces ADD COLUMN modules_on TEXT");
+  d.exec(`CREATE TABLE IF NOT EXISTS calls(id TEXT PRIMARY KEY,workspace_id TEXT NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,context_kind TEXT NOT NULL,context_id TEXT NOT NULL,started_by TEXT REFERENCES users(id) ON DELETE SET NULL,started_at INTEGER NOT NULL,UNIQUE(context_kind,context_id));
+    CREATE INDEX IF NOT EXISTS calls_workspace ON calls(workspace_id);
+    CREATE TABLE IF NOT EXISTS call_members(call_id TEXT NOT NULL REFERENCES calls(id) ON DELETE CASCADE,user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,client_id TEXT NOT NULL,joined_at INTEGER NOT NULL,seen_at INTEGER NOT NULL,speaker INTEGER NOT NULL DEFAULT 0,hand_at INTEGER,media TEXT,PRIMARY KEY(call_id,user_id));
+    CREATE INDEX IF NOT EXISTS call_members_user ON call_members(user_id);
+    CREATE INDEX IF NOT EXISTS call_members_seen ON call_members(seen_at);`);
 }
 // Schema 168 (#950, modules/page-locks/protected-pages.ts): protected pages – a lock on
 // the server, not encryption. pages.protected_at – when the page was

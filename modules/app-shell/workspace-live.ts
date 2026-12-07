@@ -21,11 +21,22 @@
 // - "pages": ids of pages whose content changed (records, comments, …),
 //   only those this person may read – nobody learns the id of a page they
 //   cannot see. The tab refetches its open page when it is among them.
+// - "chat" (#951, modules/chat/chat.ts): ids of chat conversations (channels and
+//   direct messages) with new, changed or deleted messages, reactions or
+//   members – only those this person may read (readableChats). The tab
+//   asks GET /api/chat/messages for what is new.
 // - "maintenance": the instance's notices changed – a maintenance was
 //   announced or called off (modules/admin/admin-ops.ts), the instance became
 //   read-only for a move, moved or was unfrozen (modules/admin/instance-move.ts) – to
 //   every listener; the banners ask /api/maintenance again (#515), so open
 //   tabs no longer poll it every minute. Older tabs ignore the part.
+// - "calls" (#952): a call started, ended or someone joined or left – with
+//   the contexts ("page:<id>") of the calls, only those this person may
+//   read. The page's "Anruf läuft" asks /api/calls/state again.
+// And one message of its own, not a "changed" signal:
+// - "ring" (#952): someone asks this person to join a call (direct messages
+//   and mentions of the chat, #951; modules/calls/store.ts ringCall): the call's
+//   id, its context and who rings – only to that person's tabs.
 // No titles, no content: the answers come from the usual requests with
 // their usual permission checks.
 //
@@ -42,18 +53,23 @@ import { hasPeers } from "@/modules/platform/cluster/processes";
 import { all, sql, writeGeneration } from "@/modules/platform/db";
 import { dbContext } from "@/modules/platform/db-driver/context";
 import { pageRole } from "@/modules/workspaces/permissions";
+import { noteStream } from "@/modules/chat/chat-presence";
 import { withReadMemo } from "@/modules/platform/read-memo";
 import type { Identity, Page } from "@/modules/shared/types";
 
-export type LivePart = "tree" | "notifications" | "profile" | "pages" | "maintenance";
-export type LiveSignal = { type: "changed"; parts: LivePart[]; pages?: string[] };
+export type LivePart = "tree" | "notifications" | "profile" | "pages" | "chat" | "maintenance" | "calls";
+export type LiveSignal = { type: "changed"; parts: LivePart[]; pages?: string[]; chats?: string[]; calls?: string[] };
+// A call that rings for someone (#952).
+// quiet: the person does not want to be disturbed now (#951,
+// modules/chat/chat-presence.ts) – the tab shows the ring without a sound.
+export type CallRing = { to: string; call: string; context: string; by: string; at: number; quiet?: boolean };
 
 type Listener = { user: Identity; workspaceId: string; send: (event: string) => void };
 // What changed since the last delivery: workspaces whose tree changed ("*":
 // all), people whose notifications changed, people whose own settings
 // changed, changed pages, the instance's notices.
-type Changes = { trees: Set<string>; people: Set<string>; profiles: Set<string>; pages: Set<string>; notices: boolean };
-type BusMessage = { trees: string[]; people: string[]; profiles?: string[]; pages: string[]; versions?: Record<string, string>; notices?: boolean };
+type Changes = { trees: Set<string>; people: Set<string>; profiles: Set<string>; pages: Set<string>; chats: Set<string>; notices: boolean; calls: Set<string>; rings: CallRing[] };
+type BusMessage = { trees: string[]; people: string[]; profiles?: string[]; pages: string[]; chats?: string[]; versions?: Record<string, string>; notices?: boolean; calls?: string[]; rings?: CallRing[] };
 
 const TICK_MS = 250;
 const hub = globalThis as unknown as {
@@ -71,7 +87,7 @@ const hub = globalThis as unknown as {
     bus: boolean;
   };
 };
-const empty = (): Changes => ({ trees: new Set(), people: new Set(), profiles: new Set(), pages: new Set(), notices: false });
+const empty = (): Changes => ({ trees: new Set(), people: new Set(), profiles: new Set(), pages: new Set(), chats: new Set(), notices: false, calls: new Set(), rings: [] });
 const state = (hub.flowplanWorkspaceLive ??= {
   listeners: new Set(),
   local: empty(),
@@ -103,6 +119,12 @@ export function pagesChanged(pageIds: Iterable<string | null | undefined>) {
   for (const id of pageIds) if (id) state.local.pages.add(id);
   ensureTimer();
 }
+// Messages of these chat conversations changed (#951, modules/chat/chat.ts).
+export function chatsChanged(channelIds: Iterable<string | null | undefined>) {
+  if (!needed()) return;
+  for (const id of channelIds) if (id) state.local.chats.add(id);
+  ensureTimer();
+}
 // The notifications of these people changed (new, read, deleted).
 export function notificationsChanged(userIds: Iterable<string | null | undefined>) {
   if (!needed()) return;
@@ -127,6 +149,27 @@ export function treeChanged(workspaceId: string) {
   ensureTimer();
 }
 
+// Calls in these contexts ("page:<id>") started, ended or changed who is in
+// them (#952, modules/calls/store.ts).
+export function callsChanged(contexts: Iterable<string>) {
+  if (!needed()) return;
+  for (const key of contexts) if (/^[a-z]+:[0-9a-f-]{36}$/.test(key)) state.local.calls.add(key);
+  ensureTimer();
+}
+// A call rings for these people (#952): their tabs show it.
+export function ringPeople(rings: CallRing[]) {
+  if (!needed() || !rings.length) return;
+  state.local.rings.push(...rings);
+  ensureTimer();
+}
+// Who may hear of a call in a context of a kind other than a page (the
+// chat's channels, #951): registered by that feature. Without one, nobody.
+type CallReaders = (user: Identity, ids: string[], workspaceId: string) => Promise<string[]>;
+const callReaders = ((globalThis as { flowplanCallReaders?: Map<string, CallReaders> }).flowplanCallReaders ??= new Map());
+export function registerCallReaders(kind: string, readers: CallReaders) {
+  callReaders.set(kind, readers);
+}
+
 // The maintenance notice or the move state changed (#515): every open tab
 // asks for them again.
 export function instanceNoticesChanged() {
@@ -143,7 +186,10 @@ function received(message: BusMessage) {
   for (const u of message.people ?? []) state.remote.people.add(u);
   for (const u of message.profiles ?? []) state.remote.profiles.add(u);
   for (const p of message.pages ?? []) state.remote.pages.add(p);
+  for (const c of message.chats ?? []) state.remote.chats.add(c);
   if (message.notices === true) state.remote.notices = true;
+  for (const c of message.calls ?? []) if (typeof c === "string") state.remote.calls.add(c);
+  for (const r of message.rings ?? []) if (r && typeof r.to === "string") state.remote.rings.push(r);
   // The versions the other instance saw: the next comparison here does not
   // report the same change again.
   if (message.versions && state.versions) for (const [name, version] of Object.entries(message.versions)) state.versions.set(name, version);
@@ -197,23 +243,29 @@ async function round() {
     }
     const remote = state.remote;
     state.remote = empty();
-    if (hasPeers() && (local.trees.size || local.people.size || local.profiles.size || local.pages.size || versions || local.notices))
+    if (hasPeers() && (local.trees.size || local.people.size || local.profiles.size || local.pages.size || local.chats.size || versions || local.notices || local.calls.size || local.rings.length))
       publish("workspace", {
         trees: [...local.trees],
         people: [...local.people],
         ...(local.profiles.size ? { profiles: [...local.profiles] } : {}),
         pages: [...local.pages],
+        ...(local.chats.size ? { chats: [...local.chats] } : {}),
         versions,
         ...(local.notices ? { notices: true } : {}),
+        ...(local.calls.size ? { calls: [...local.calls] } : {}),
+        ...(local.rings.length ? { rings: local.rings } : {}),
       } satisfies BusMessage);
     const merged: Changes = {
       trees: new Set([...local.trees, ...remote.trees]),
       people: new Set([...local.people, ...remote.people]),
       profiles: new Set([...local.profiles, ...remote.profiles]),
       pages: new Set([...local.pages, ...remote.pages]),
+      chats: new Set([...local.chats, ...remote.chats]),
       notices: local.notices || remote.notices,
+      calls: new Set([...local.calls, ...remote.calls]),
+      rings: [...local.rings, ...remote.rings],
     };
-    if (merged.trees.size || merged.people.size || merged.profiles.size || merged.pages.size || merged.notices) await deliver(merged);
+    if (merged.trees.size || merged.people.size || merged.profiles.size || merged.pages.size || merged.chats.size || merged.notices || merged.calls.size || merged.rings.length) await deliver(merged);
   } catch (error) {
     console.error("Workspace live signal failed", error);
   } finally {
@@ -233,7 +285,20 @@ async function deliver(changes: Changes) {
   const pages = changes.pages.size
     ? await all<Page>(`SELECT * FROM pages WHERE id IN ${sql.jsonValues()}`, JSON.stringify([...changes.pages]))
     : [];
+  // Loaded when needed: modules/chat/chat.ts signals through this module.
+  const readableChats = changes.chats.size ? (await import("@/modules/chat/chat")).readableChats : null;
+  // The pages of calls that changed (#952), and the other kinds' ids.
+  const callKeys = [...changes.calls];
+  const callPageIds = callKeys.filter((k) => k.startsWith("page:")).map((k) => k.slice(5));
+  const callPages = callPageIds.length ? await all<Page>(`SELECT * FROM pages WHERE id IN ${sql.jsonValues()}`, JSON.stringify(callPageIds)) : [];
   for (const listener of [...state.listeners]) {
+    for (const ring of changes.rings)
+      if (ring.to === listener.user.id)
+        try {
+          listener.send(`data: ${JSON.stringify({ type: "ring", call: ring.call, context: ring.context, by: ring.by, at: ring.at, ...(ring.quiet ? { quiet: true } : {}) })}\n\n`);
+        } catch {
+          state.listeners.delete(listener);
+        }
     const parts: LivePart[] = [];
     if (changes.trees.has("*") || changes.trees.has(listener.workspaceId)) parts.push("tree");
     if (changes.people.has(listener.user.id)) parts.push("notifications");
@@ -241,9 +306,13 @@ async function deliver(changes: Changes) {
     const mine = pages.filter((p) => p.workspace_id === listener.workspaceId);
     const readable = mine.length ? await readablePages(listener.user, mine) : [];
     if (readable.length) parts.push("pages");
+    const chats = readableChats ? await withReadMemo(async () => await readableChats(listener.user, listener.workspaceId, [...changes.chats])) : [];
+    if (chats.length) parts.push("chat");
     if (changes.notices) parts.push("maintenance");
+    const calls = callKeys.length ? await readableCalls(listener, callKeys, callPages) : [];
+    if (calls.length) parts.push("calls");
     if (!parts.length) continue;
-    const signal: LiveSignal = { type: "changed", parts, ...(readable.length ? { pages: readable } : {}) };
+    const signal: LiveSignal = { type: "changed", parts, ...(readable.length ? { pages: readable } : {}), ...(chats.length ? { chats } : {}), ...(calls.length ? { calls } : {}) };
     try {
       listener.send(`data: ${JSON.stringify(signal)}\n\n`);
     } catch {
@@ -263,14 +332,36 @@ async function readablePages(user: Identity, pages: Page[]) {
   });
 }
 
+// The call contexts of `keys` this listener may know of: pages of its
+// workspace it may read, and what a registered kind allows.
+async function readableCalls(listener: Listener, keys: string[], pages: Page[]) {
+  const mine = pages.filter((p) => p.workspace_id === listener.workspaceId);
+  const out = (mine.length ? await readablePages(listener.user, mine) : []).map((id) => `page:${id}`);
+  const byKind = new Map<string, string[]>();
+  for (const key of keys) {
+    const [kind, id] = key.split(":");
+    if (kind !== "page") byKind.set(kind, [...(byKind.get(kind) ?? []), id]);
+  }
+  // The chat's conversations register their readers when first needed.
+  if ((byKind.has("channel") || byKind.has("direct")) && !callReaders.has("channel")) await import("@/modules/chat/chat-calls");
+  for (const [kind, ids] of byKind) {
+    const readers = callReaders.get(kind);
+    if (readers) for (const id of await readers(listener.user, ids, listener.workspaceId)) out.push(`${kind}:${id}`);
+  }
+  return out;
+}
+
 // A tab of `user` follows `workspaceId`; returns the function that stops it.
 export function watchWorkspace(user: Identity, workspaceId: string, send: (event: string) => void) {
   const listener: Listener = { user, workspaceId, send };
   state.listeners.add(listener);
   ensureTimer();
+  // The person is there (the chat's presence, modules/chat/chat-presence.ts).
+  const gone = user.apiScope ? () => {} : noteStream(user.id);
   send(`data: ${JSON.stringify({ type: "ready" })}\n\n`);
   return () => {
     state.listeners.delete(listener);
+    gone();
   };
 }
 

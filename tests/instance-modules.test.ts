@@ -67,6 +67,8 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const admin = await account("Admin", true);
 const anna = await account("Anna");
 const wid = await createWorkspace(anna.id, "Instanz");
+// Chat is off until a workspace switches it on (#951): on here.
+await run("UPDATE workspaces SET modules_on=? WHERE id=?", JSON.stringify(["chat"]), wid);
 const space = (await bootstrap(anna, wid)).spaces[0].id;
 const act = async (body: Record<string, unknown>): Promise<any> => await command(anna, body);
 const setOff = async (off: string[]) => await command(admin, { action: "admin.settings", settings: { modulesOff: off } });
@@ -92,6 +94,9 @@ test("stored strictly, read leniently, audited per change, admins only", async (
 });
 
 test("the person's switches and the instance's: effective = on for the instance and not hidden by the person", async () => {
+  // Calls (#952) are off until a workspace switches them on: on here, so
+  // only the person's and the instance's switches count.
+  await act({ action: "workspace.modules", workspaceId: wid, turnOn: ["calls", "scheduling", "guestlinks"] });
   await act({ action: "profile.modules", hidden: ["journal"] });
   assert.deepEqual((await bootstrap(anna, wid)).modules, { hidden: ["journal"], own: true, standard: [] });
   await saveInstanceSettings({ modulesOff: ["workflows"] });

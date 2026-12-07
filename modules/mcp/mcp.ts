@@ -54,6 +54,8 @@ import { featureTools } from "@/modules/feature-modules/feature-assistant/mcp-to
 import { fileTools } from "./mcp-files";
 import { directiveMarkdown, mcpMarkdownHtml } from "./mcp-blocks";
 import { boardSource, boardSourceFields, fillBoard, whiteboardTools } from "./mcp-whiteboard";
+import { chatTools } from "./mcp-chat";
+import { schedulingTools } from "./mcp-scheduling";
 import { offThread } from "@/modules/platform/worker-pool";
 import { rewriteFormulaReferences } from "@/modules/databases/formula";
 import {
@@ -1540,6 +1542,10 @@ const tools: Tool[] = [
   ...fileTools,
   // Whiteboards (#923, modules/mcp/mcp-whiteboard.ts).
   ...whiteboardTools,
+  // Chat (#951, modules/mcp/mcp-chat.ts): read conversations, threads, search; post.
+  ...chatTools,
+  // Scheduled meetings (#953, modules/mcp/mcp-scheduling.ts): list and plan.
+  ...schedulingTools,
 ];
 
 async function createMeetingNote(

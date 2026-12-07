@@ -49,7 +49,8 @@ test("every entry point names a known feature; table, list, documents and databa
     }
   }
   // Comments (#794) are hidden where they show (tests/comments-module.test.ts).
-  for (const module of FEATURE_MODULES) if (module !== "comments") assert.ok(used.has(module), module);
+  // Chat (#951): its sidebar section comes with its interface.
+  for (const module of FEATURE_MODULES) if (module !== "comments" && module !== "chat") assert.ok(used.has(module), module);
   // The "/" menu ids exist in the editor.
   const editor = readFileSync("modules/documents/ui/editor.tsx", "utf8");
   for (const id of Object.keys(SLASH_MODULE)) assert.ok(editor.includes(`id: "${id}"`), `slash entry ${id}`);
@@ -126,22 +127,27 @@ const status = async (fn: () => Promise<unknown>) => {
 };
 const stored = async (uid: string) => (await one<{ modules: string | null }>("SELECT modules FROM users WHERE id=?", uid))!.modules;
 
+// A new workspace has calls (#952), scheduled meetings and guest links
+// (#953) off until its owners switch them on.
+const optIn = { workspaceOff: ["calls", "scheduling", "guestlinks"], workspaceOffBy: null };
 test("new accounts follow the instance's default; an own choice wins and stays", async () => {
   assert.deepEqual((await instanceSettings()).modulesDefault, []);
   const anna = await account("Anna");
   const wid = await createWorkspace(anna.id, "Funktionen");
+  // Chat is off until a workspace switches it on (#951): on here.
+  await run("UPDATE workspaces SET modules_on=? WHERE id=?", JSON.stringify(["chat"]), wid);
   assert.equal(await stored(anna.id), null);
-  assert.deepEqual((await bootstrap(anna, wid)).modules, { hidden: [], own: false, standard: [] });
+  assert.deepEqual((await bootstrap(anna, wid)).modules, { hidden: [], own: false, standard: [], ...optIn });
   await saveInstanceSettings({ modulesDefault: ["whiteboards", "flashcards"] });
   assert.deepEqual((await instanceSettings()).modulesDefault, ["flashcards", "whiteboards"]);
-  assert.deepEqual((await bootstrap(anna, wid)).modules, { hidden: ["flashcards", "whiteboards"], own: false, standard: ["flashcards", "whiteboards"] });
+  assert.deepEqual((await bootstrap(anna, wid)).modules, { hidden: ["flashcards", "whiteboards"], own: false, standard: ["flashcards", "whiteboards"], ...optIn });
   assert.deepEqual(await command(anna, { action: "profile.modules", hidden: ["ai"] }), { modules: { hidden: ["ai"], own: true, standard: ["flashcards", "whiteboards"] } });
   await saveInstanceSettings({ modulesDefault: ["journal"] });
-  assert.deepEqual((await bootstrap(anna, wid)).modules, { hidden: ["ai"], own: true, standard: ["journal"] });
+  assert.deepEqual((await bootstrap(anna, wid)).modules, { hidden: ["ai"], own: true, standard: ["journal"], ...optIn });
   // Showing everything is a choice of its own too.
   await command(anna, { action: "profile.modules", hidden: [] });
   assert.equal(await stored(anna.id), "[]");
-  assert.deepEqual((await bootstrap(anna, wid)).modules, { hidden: [], own: true, standard: ["journal"] });
+  assert.deepEqual((await bootstrap(anna, wid)).modules, { hidden: [], own: true, standard: ["journal"], ...optIn });
   // null: back to the default.
   await command(anna, { action: "profile.modules", hidden: null });
   assert.equal(await stored(anna.id), null);

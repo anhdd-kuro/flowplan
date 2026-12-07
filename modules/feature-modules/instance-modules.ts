@@ -46,6 +46,10 @@ export const MODULE_OFF_TEXT: Record<FeatureModule, string> = {
   timetracking: "Die Zeiterfassung ist auf dieser Instanz ausgeschaltet.",
   publishing: "Veröffentlichen und öffentliche Links sind auf dieser Instanz ausgeschaltet.",
   marketplace: "Marketplace und Block-Erweiterungen sind auf dieser Instanz ausgeschaltet.",
+  chat: "Der Chat ist auf dieser Instanz ausgeschaltet.",
+  scheduling: "Meetings sind auf dieser Instanz ausgeschaltet.",
+  guestlinks: "Gastlinks sind auf dieser Instanz ausgeschaltet.",
+  calls: "Anrufe sind auf dieser Instanz ausgeschaltet.",
 };
 export const moduleOffError = (module: FeatureModule) => new HttpError(403, MODULE_OFF_TEXT[module]);
 
@@ -75,6 +79,12 @@ const COMMAND_PREFIXES: [string, FeatureModule][] = [
   ["workflow.", "workflows"],
   // Time tracking (#836): starting, stopping, adding and deleting entries.
   ["time.", "timetracking"],
+  // Chat (#951, modules/chat/chat.ts): every command; what exists stays readable
+  // through GET /api/chat/….
+  ["chat.", "chat"],
+  // Scheduled meetings (#953, modules/scheduling/): every command; guest links
+  // have their own switch, checked where they are made.
+  ["scheduling.", "scheduling"],
 ];
 const COMMANDS: Record<string, FeatureModule> = {
   "whiteboard.sync": "whiteboards",
@@ -126,8 +136,10 @@ export function addedOffFields(off: readonly FeatureModule[], before: readonly P
 // tools that use the AI (tool.ai) count as "ai" there.
 export function toolModule(name: string): FeatureModule | undefined {
   if (name === "study_decks" || name.endsWith("_flashcard_parameters")) return "flashcards";
+  if (/(^|_)scheduled_meetings?(_|$)/.test(name)) return "scheduling";
   if (name.endsWith("_meeting_note")) return "meetings";
   if (/(^|_)workflows?(_|$)/.test(name)) return "workflows";
+  if (/(^|_)chat(_|$)/.test(name)) return "chat";
   return undefined;
 }
 

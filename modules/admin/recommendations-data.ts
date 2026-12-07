@@ -25,6 +25,8 @@ import { knownUpdate } from "./update-check";
 import { plainHttpInstance } from "@/modules/platform/instance-https";
 import { transactionTimes } from "@/modules/platform/runtime-metrics";
 import { instanceMetrics } from "./instance-ops";
+import { callFailures } from "@/modules/calls/failures";
+import { iceConfig } from "@/modules/calls/turn";
 import { AI_LATENCY_FEATURES, cleanThresholds, dataGrowthPerDay, evaluate, RECOMMENDATION_IDS, type Recommendation, type RecommendationId, type RecommendationInput, type Thresholds } from "./recommendations";
 
 const MINUTE = 60_000,
@@ -159,6 +161,7 @@ export async function recommendationInput(now = Date.now()): Promise<Recommendat
       plainHttp: plainHttpInstance(),
       metricsToken: process.env.FLOWPLAN_METRICS_TOKEN?.trim() || null,
     },
+    calls: { turn: iceConfig().turn, failed: await callFailures(now).catch(() => 0) },
     routes,
     searchBacklog,
     live: { documents: current.live.documents, connections: current.live.connections, activeNow: activeRecently(now) ?? 0 },

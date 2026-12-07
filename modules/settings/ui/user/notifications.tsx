@@ -12,6 +12,7 @@ import PushSettings from "@/modules/notifications/ui/push-settings";
 import { api } from "@/modules/ui/ui/ui";
 import { useUserSettings } from "../user-context";
 import { NotificationPreview } from "../previews";
+import { FreeBusySetting } from "@/modules/scheduling/ui/freebusy-setting";
 
 export default function NotificationsSection() {
   const { boot, mutate, onError } = useUserSettings();
@@ -46,6 +47,7 @@ export default function NotificationsSection() {
       {chatApps && <MessengerSettings overview={messengers} onChange={setMessengers} />}
       <WeeklyDigestSettings prefs={boot.weeklyDigest} ai={boot.ai} mail={!!boot.instance?.mail} save={mutate} />
       <PushSettings group />
+      <FreeBusySetting />
     </>
   );
 }

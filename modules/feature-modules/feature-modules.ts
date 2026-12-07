@@ -38,8 +38,27 @@ export const FEATURE_MODULES = [
   "timetracking",
   "publishing",
   "marketplace",
+  // Communication (epic #956): chat in spaces and direct messages (#951),
+  // calls on pages and whiteboards (#952).
+  "chat",
+  "calls",
+  // Scheduled meetings with invitations, minutes pages, series and finding
+  // a time (#953, modules/scheduling/) – "meetings" above is the meeting notes
+  // block (#199) – and guest links into a meeting's call.
+  "scheduling",
+  "guestlinks",
 ] as const;
 export type FeatureModule = (typeof FEATURE_MODULES)[number];
+
+// Features that are off until someone switches them on (#951, #952): unlike the
+// others ("a feature a later version adds … shows"), a workspace has them
+// only once its owners switched them on (workspaces.modules_on, Settings →
+// Arbeitsbereich → Funktionen; modules/feature-modules/workspace-modules.ts). Chat and calls
+// change how a team works together, so nobody finds them unasked.
+// Scheduled meetings and their guest links (#953) as well: guest links let
+// people without an account into a call, so they stay off until the owners
+// decide.
+export const OPT_IN_MODULES: readonly FeatureModule[] = ["chat", "calls", "scheduling", "guestlinks"];
 
 const known = new Set<string>(FEATURE_MODULES);
 export const isFeatureModule = (value: unknown): value is FeatureModule => typeof value === "string" && known.has(value);
@@ -150,6 +169,12 @@ export const OTHER_ENTRY_POINTS: Partial<Record<FeatureModule, string[]>> = {
   publishing: ["modules/publishing/ui/share-links.tsx", "modules/publishing/ui/share-dialog.tsx"],
   // Templates from the marketplace and the block extensions.
   marketplace: ["modules/marketplace/ui/marketplace.tsx", "modules/settings/ui/user/extensions.tsx"],
+  // "Anruf starten" and "Anruf läuft – beitreten" on a page (#952).
+  calls: ["modules/calls/ui/call-button.tsx"],
+  // "Meeting planen" in calendar views and the meetings screen (#953).
+  scheduling: ["modules/scheduling/ui/schedule-button.tsx"],
+  // "Gastlink erstellen" of a meeting (#953).
+  guestlinks: ["modules/scheduling/ui/meeting-view.tsx"],
 };
 
 // Whether an entry point belonging to `module` (none: always) shows.

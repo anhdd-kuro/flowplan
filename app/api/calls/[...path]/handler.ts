@@ -1,0 +1,290 @@
+// Calls without a media server (#952, modules/calls/store.ts):
+//
+//   GET  /api/calls/state?kind=page&id=      whether a call runs there, as you
+//                                            may see it, and your right
+//   GET  /api/calls/stream?call=&client=     the call's events for one tab
+//                                            (server-sent events; keepalive
+//                                            and rights check every 15 s)
+//   POST /api/calls/join    { kind, id, client }      start or join – with the
+//                                            ICE servers (STUN, TURN credentials)
+//   POST /api/calls/leave   { call, client }
+//   POST /api/calls/signal  { call, client, kind, … } signalling, chat,
+//                                            reactions, pointer (modules/calls/signal.ts)
+//   POST /api/calls/media   { call, client, media }   microphone, camera, screen
+//   POST /api/calls/hand    { call, client, up }
+//   POST /api/calls/speak   { call, client, user, allow }   let someone speak
+//   POST /api/calls/ring    { call, client, users }   ring people (#951 uses it)
+//   POST /api/calls/failed  { call, client, peer }    a connection did not come
+//                                            about (counted per day for the
+//                                            administrators' TURN hint)
+//
+// With the media server (#954, modules/calls/media.ts, modules/calls/recording.ts):
+//   POST /api/calls/join    … consent?, webinar?  agree to a running
+//                                            recording (428 without); start as
+//                                            a webinar. The answer carries
+//                                            `media`: the mesh, or LiveKit's
+//                                            address and a token for the room
+//   POST /api/calls/token   { call, client }  a fresh token for the room now
+//   POST /api/calls/server-info { call, client, version }  LiveKit's version
+//                                            as the browser learned it
+//   POST /api/calls/record  { call, client, kind: av|audio, transcript }
+//   POST /api/calls/consent { call, client, recording, agree }
+//   POST /api/calls/record-stop { call, client }      anyone in the call
+//   POST /api/calls/mute-all | lower-hands { call, client }   moderators
+//   POST /api/calls/remove  { call, client, user }    moderators
+//   POST /api/calls/webinar { call, client, on }      moderators
+//   POST /api/calls/breakout { call, client, rooms, mode, assign?, minutes?, message? }
+//   POST /api/calls/breakout-move { call, client, user, room }
+//   POST /api/calls/breakout-close | broadcast { call, client, text? }
+//   POST /api/calls/question { call, client, text }   a webinar's Q&A
+//   POST /api/calls/question-vote | question-answer { call, client, question, on }
+//   POST /api/calls/question-remove { call, client, question }
+//
+// Browser sessions only – API tokens are refused; changes also need the
+// origin check. The feature switch "calls" (off by default) is checked
+// with the rights of the context on every request.
+import { cookies } from "next/headers";
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { checkOrigin, cookieName, hash, sessionIdentityFromRequest } from "@/modules/auth/auth";
+import { HttpError } from "@/modules/platform/http-error";
+import { withRequestLocale } from "@/modules/i18n/content-locale";
+import { one } from "@/modules/platform/db";
+import { readTextLimited } from "@/modules/platform/request-body";
+import { serverError } from "@/modules/platform/request-context";
+import { onShutdown } from "@/modules/platform/cluster/runtime";
+import { watchCall } from "@/modules/calls/hub";
+import { SDP_MAX } from "@/modules/calls/signal";
+import { noteCallFailure } from "@/modules/calls/failures";
+import {
+  KEEPALIVE_MS,
+  allowSpeaking,
+  callState,
+  joinCall,
+  keepalive,
+  leaveCall,
+  parseContext,
+  raiseHand,
+  relaySignal,
+  ringCall,
+  setMedia,
+  mediaToken,
+  participant,
+} from "@/modules/calls/store";
+import * as media from "@/modules/calls/media";
+import * as recording from "@/modules/calls/recording";
+import { noteMediaServerVersion } from "@/modules/calls/media-status";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+type Context = { params: Promise<{ path: string[] }> };
+const noStore = { headers: { "Cache-Control": "no-store" } };
+const uuid = z.uuid();
+
+async function signedIn(req: Request) {
+  if (req.headers.get("authorization")) throw new HttpError(403, "Nur im Browser verfügbar.");
+  const user = await sessionIdentityFromRequest(req);
+  if (!user) throw new HttpError(401, "Bitte melde dich an.");
+  if (user.twoFactorSetup) throw new HttpError(403, "Bitte richte zuerst die Zwei-Faktor-Anmeldung ein.");
+  return user;
+}
+function error(e: unknown) {
+  if (e instanceof z.ZodError)
+    return NextResponse.json({ error: "Ungültige Eingabe.", details: e.issues.map((i) => i.message) }, { status: 400 });
+  if (e instanceof SyntaxError) return NextResponse.json({ error: "Ungültige Eingabe." }, { status: 400 });
+  if (!(e instanceof HttpError)) console.error(e);
+  return NextResponse.json(
+    { error: e instanceof HttpError ? e.message : "Die Anfrage konnte nicht verarbeitet werden." },
+    { status: e instanceof HttpError ? e.status : serverError(e) },
+  );
+}
+// The session still valid (signed out elsewhere, disabled): checked with
+// every keepalive like the other live streams.
+async function sessionAlive(token: string) {
+  return !!(await one(
+    "SELECT 1 ok FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token=? AND s.expires>? AND u.disabled=0",
+    token,
+    Date.now(),
+  ));
+}
+
+export const GET = withRequestLocale(async (req: Request, { params }: Context) => {
+  try {
+    const user = await signedIn(req);
+    const path = (await params).path ?? [];
+    const url = new URL(req.url);
+    if (path.length === 1 && path[0] === "state") {
+      const context = parseContext({ kind: url.searchParams.get("kind"), id: url.searchParams.get("id") });
+      return NextResponse.json(await callState(user, context), noStore);
+    }
+    if (path.length === 1 && path[0] === "stream") {
+      const callId = uuid.parse(url.searchParams.get("call"));
+      const clientId = uuid.parse(url.searchParams.get("client"));
+      if (!(await keepalive(user, callId, clientId))) throw new HttpError(409, "Du bist nicht (mehr) in diesem Anruf.");
+      const session = hash((await cookies()).get(cookieName)?.value || "");
+      const encoder = new TextEncoder();
+      let stop = () => {};
+      const stream = new ReadableStream<Uint8Array>({
+        start(controller) {
+          const send = (chunk: string) => controller.enqueue(encoder.encode(chunk));
+          const unwatch = watchCall(callId, user.id, clientId, send);
+          send(`data: ${JSON.stringify({ type: "ready" })}\n\n`);
+          // The instance stops: the browser reconnects to another one.
+          const forget = onShutdown(() => stop());
+          const ping = setInterval(async () => {
+            try {
+              if (!(await sessionAlive(session)) || !(await keepalive(user, callId, clientId))) {
+                send(`data: ${JSON.stringify({ type: "revoked" })}\n\n`);
+                return stop();
+              }
+              send(": ping\n\n");
+            } catch {
+              stop();
+            }
+          }, KEEPALIVE_MS);
+          stop = () => {
+            clearInterval(ping);
+            unwatch();
+            forget();
+            try {
+              controller.close();
+            } catch {}
+          };
+          req.signal.addEventListener("abort", () => stop());
+        },
+        cancel() {
+          stop();
+        },
+      });
+      return new Response(stream, {
+        headers: {
+          "Content-Type": "text/event-stream; charset=utf-8",
+          "Cache-Control": "no-cache, no-transform",
+          "X-Accel-Buffering": "no",
+        },
+      });
+    }
+    throw new HttpError(404, "Nicht gefunden.");
+  } catch (e) {
+    return error(e);
+  }
+});
+
+const callBody = z.object({ call: uuid, client: uuid });
+export const POST = withRequestLocale(async (req: Request, { params }: Context) => {
+  try {
+    await checkOrigin(req);
+    const user = await signedIn(req);
+    const path = (await params).path ?? [];
+    const action = path.length === 1 ? path[0] : "";
+    const body = JSON.parse((await readTextLimited(req, SDP_MAX + 8192)) || "{}") as Record<string, unknown>;
+    switch (action) {
+      case "join": {
+        const b = z.object({ kind: z.string(), id: z.string(), client: uuid, consent: z.boolean().optional(), webinar: z.boolean().optional() }).parse(body);
+        return NextResponse.json(await joinCall(user, parseContext({ kind: b.kind, id: b.id }), b.client, Date.now(), { consent: b.consent, webinar: b.webinar }), noStore);
+      }
+      case "leave": {
+        const b = callBody.parse(body);
+        return NextResponse.json(await leaveCall(user, b.call, b.client), noStore);
+      }
+      case "signal": {
+        const { call, client, ...signal } = callBody.passthrough().parse(body);
+        return NextResponse.json(await relaySignal(user, call, client, signal), noStore);
+      }
+      case "media": {
+        const b = callBody.extend({ media: z.unknown() }).parse(body);
+        return NextResponse.json(await setMedia(user, b.call, b.client, b.media), noStore);
+      }
+      case "hand": {
+        const b = callBody.extend({ up: z.boolean() }).parse(body);
+        return NextResponse.json(await raiseHand(user, b.call, b.client, b.up), noStore);
+      }
+      case "speak": {
+        const b = callBody.extend({ user: uuid, allow: z.boolean() }).parse(body);
+        return NextResponse.json(await allowSpeaking(user, b.call, b.client, b.user, b.allow), noStore);
+      }
+      case "failed": {
+        const b = callBody.extend({ peer: z.string() }).parse(body);
+        return NextResponse.json({ counted: await noteCallFailure(user, b.call, b.client, b.peer) }, noStore);
+      }
+      case "ring": {
+        const b = callBody.extend({ users: z.array(z.string()).max(20) }).parse(body);
+        return NextResponse.json(await ringCall(user, b.call, b.client, b.users), noStore);
+      }
+      case "server-info": {
+        // The media server's version as the browser learned it (monitoring).
+        const b = callBody.extend({ version: z.string().max(40) }).parse(body);
+        await participant(user, b.call, b.client);
+        return NextResponse.json({ noted: await noteMediaServerVersion(b.version) }, noStore);
+      }
+      case "token": {
+        const b = callBody.parse(body);
+        return NextResponse.json(await mediaToken(user, b.call, b.client), noStore);
+      }
+      case "record": {
+        const { call, client, ...rest } = callBody.passthrough().parse(body);
+        return NextResponse.json(await recording.requestRecording(user, call, client, rest), noStore);
+      }
+      case "consent": {
+        const b = callBody.extend({ recording: z.string(), agree: z.boolean() }).parse(body);
+        return NextResponse.json(await recording.answerConsent(user, b.call, b.client, b.recording, b.agree), noStore);
+      }
+      case "record-stop": {
+        const b = callBody.parse(body);
+        return NextResponse.json(await recording.stopRecording(user, b.call, b.client), noStore);
+      }
+      case "mute-all": {
+        const b = callBody.parse(body);
+        return NextResponse.json(await media.muteAll(user, b.call, b.client), noStore);
+      }
+      case "lower-hands": {
+        const b = callBody.parse(body);
+        return NextResponse.json(await media.lowerHands(user, b.call, b.client), noStore);
+      }
+      case "remove": {
+        const b = callBody.extend({ user: z.string() }).parse(body);
+        return NextResponse.json(await media.removeParticipant(user, b.call, b.client, b.user), noStore);
+      }
+      case "webinar": {
+        const b = callBody.extend({ on: z.boolean() }).parse(body);
+        return NextResponse.json(await media.setWebinar(user, b.call, b.client, b.on), noStore);
+      }
+      case "breakout": {
+        const { call, client, ...rest } = callBody.passthrough().parse(body);
+        return NextResponse.json(await media.openBreakouts(user, call, client, rest), noStore);
+      }
+      case "breakout-move": {
+        const b = callBody.extend({ user: z.string(), room: z.number() }).parse(body);
+        return NextResponse.json(await media.moveToRoom(user, b.call, b.client, b.user, b.room), noStore);
+      }
+      case "breakout-close": {
+        const b = callBody.parse(body);
+        return NextResponse.json(await media.closeBreakouts(user, b.call, b.client), noStore);
+      }
+      case "broadcast": {
+        const b = callBody.extend({ text: z.string() }).parse(body);
+        return NextResponse.json(await media.broadcast(user, b.call, b.client, b.text), noStore);
+      }
+      case "question": {
+        const b = callBody.extend({ text: z.string() }).parse(body);
+        return NextResponse.json(await media.askQuestion(user, b.call, b.client, b.text), noStore);
+      }
+      case "question-vote": {
+        const b = callBody.extend({ question: z.string(), on: z.boolean() }).parse(body);
+        return NextResponse.json(await media.voteQuestion(user, b.call, b.client, b.question, b.on), noStore);
+      }
+      case "question-answer": {
+        const b = callBody.extend({ question: z.string(), on: z.boolean() }).parse(body);
+        return NextResponse.json(await media.answerQuestion(user, b.call, b.client, b.question, b.on), noStore);
+      }
+      case "question-remove": {
+        const b = callBody.extend({ question: z.string() }).parse(body);
+        return NextResponse.json(await media.removeQuestion(user, b.call, b.client, b.question), noStore);
+      }
+    }
+    throw new HttpError(404, "Nicht gefunden.");
+  } catch (e) {
+    return error(e);
+  }
+});

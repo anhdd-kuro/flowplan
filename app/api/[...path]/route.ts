@@ -41,6 +41,8 @@ import * as backup from "../backup/handler";
 import * as banners from "../banners/handler";
 import * as calendarProfile from "../calendar-profile/handler";
 import * as calendarSyncPath from "../calendar-sync/[...path]/handler";
+import * as callsPath from "../calls/[...path]/handler";
+import * as chatPath from "../chat/[...path]/handler";
 import * as clipperAction from "../clipper/[action]/handler";
 import * as contacts from "../contacts/handler";
 import * as exportConfluence from "../export/confluence/handler";
@@ -69,6 +71,7 @@ import * as issueSync from "../issue-sync/handler";
 import * as maintenance from "../maintenance/handler";
 import * as markdownExport from "../markdown-export/handler";
 import * as mcp from "../mcp/handler";
+import * as meetPath from "../meet/[...path]/handler";
 import * as meetingsPath from "../meetings/[[...path]]/handler";
 import * as messengers from "../messengers/handler";
 import * as metrics from "../metrics/handler";
@@ -86,6 +89,7 @@ import * as print from "../print/handler";
 import * as publicTemplatesIdFilesFileId from "../public-templates/[id]/files/[fileId]/handler";
 import * as related from "../related/handler";
 import * as report from "../report/handler";
+import * as schedulingPath from "../scheduling/[...path]/handler";
 import * as scimV2Path from "../scim/v2/[...path]/handler";
 import * as setupRestore from "../setup/restore/handler";
 import * as shareTokenBoard from "../share/[token]/board/handler";
@@ -108,6 +112,7 @@ import * as timeReports from "../time-reports/handler";
 import * as transcribePath from "../transcribe/[...path]/handler";
 import * as uploadsPath from "../uploads/[[...path]]/handler";
 import * as webhooksSlackId from "../webhooks/slack/[id]/handler";
+import * as webhooksLivekit from "../webhooks/livekit/handler";
 import * as whiteboardsIdComments from "../whiteboards/[id]/comments/handler";
 import * as whiteboardsIdFacilitation from "../whiteboards/[id]/facilitation/handler";
 import * as whiteboardsIdLinks from "../whiteboards/[id]/links/handler";
@@ -137,6 +142,8 @@ const routes = apiRoutes([
   ["banners", banners],
   ["calendar-profile", calendarProfile],
   ["calendar-sync/[...path]", calendarSyncPath],
+  ["calls/[...path]", callsPath],
+  ["chat/[...path]", chatPath],
   ["clipper/[action]", clipperAction],
   ["contacts", contacts],
   ["export/confluence", exportConfluence],
@@ -165,6 +172,7 @@ const routes = apiRoutes([
   ["maintenance", maintenance],
   ["markdown-export", markdownExport],
   ["mcp", mcp],
+  ["meet/[...path]", meetPath],
   ["meetings/[[...path]]", meetingsPath],
   ["messengers", messengers],
   ["metrics", metrics],
@@ -182,6 +190,7 @@ const routes = apiRoutes([
   ["public-templates/[id]/files/[fileId]", publicTemplatesIdFilesFileId],
   ["related", related],
   ["report", report],
+  ["scheduling/[...path]", schedulingPath],
   ["scim/v2/[...path]", scimV2Path],
   ["setup/restore", setupRestore],
   ["share/[token]/board", shareTokenBoard],
@@ -203,6 +212,7 @@ const routes = apiRoutes([
   ["time-reports", timeReports],
   ["transcribe/[...path]", transcribePath],
   ["uploads/[[...path]]", uploadsPath],
+  ["webhooks/livekit", webhooksLivekit],
   ["webhooks/slack/[id]", webhooksSlackId],
   ["whiteboards/[id]/comments", whiteboardsIdComments],
   ["whiteboards/[id]/facilitation", whiteboardsIdFacilitation],

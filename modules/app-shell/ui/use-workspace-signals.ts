@@ -20,9 +20,13 @@ export const POLL_REFRESH_MS = 10_000;
 export const PRESENCE_REFRESH_MS = 30_000;
 
 export type Wanted = { boot: boolean; page: boolean };
+// The chat's signal in the tab: detail is the ids of the conversations that
+// changed, or null for "maybe all" (after a reconnect).
+export const CHAT_CHANGED_EVENT = "flowplan:chat-changed";
 // What a message asks this tab to fetch (null: nothing). Exported for tests.
 export function wantedFor(event: LiveEvent, openPageId: string | null): Wanted | null {
   if (event.type === "ready") return { boot: true, page: true };
+  if (event.type === "ring") return null;
   // "profile" (#945): the person's own settings changed in another tab or
   // app – the bootstrap carries them.
   const boot = event.parts.includes("tree") || event.parts.includes("notifications") || event.parts.includes("profile");
@@ -108,6 +112,13 @@ export function useWorkspaceSignals(
           first = false;
           return;
         }
+        // Calls (#952): the page's "Anruf läuft" asks again; a ring shows.
+        if (event.type === "ring") {
+          window.dispatchEvent(new CustomEvent("flowplan:call-ring", { detail: event }));
+          return;
+        }
+        if (event.type === "ready" || event.parts.includes("calls"))
+          window.dispatchEvent(new CustomEvent("flowplan:calls-changed", { detail: event.type === "changed" ? (event.calls ?? []) : null }));
         if (event.type === "ready" || event.parts.includes("notifications")) notified?.current?.();
         // Pages or the tree changed (or a reconnect may have missed it): the
         // query blocks of the open page refresh (#808, modules/documents/ui/query-block-view.tsx).
@@ -115,6 +126,10 @@ export function useWorkspaceSignals(
         // updated" blocks, #807, modules/documents/ui/page-blocks-view.tsx).
         if (event.type === "ready" || event.parts.includes("tree") || event.parts.includes("pages"))
           window.dispatchEvent(new CustomEvent("flowplan:workspace-changed", { detail: event.type === "changed" ? (event.pages ?? []) : [] }));
+        // The chat (#951, modules/chat/ui/): the conversations named, or
+        // all of them after (re)connecting.
+        if (event.type === "ready" || event.parts.includes("chat"))
+          window.dispatchEvent(new CustomEvent(CHAT_CHANGED_EVENT, { detail: event.type === "changed" ? (event.chats ?? []) : null }));
         const wanted = wantedFor(event, openPage.current);
         if (wanted) want(wanted);
       },

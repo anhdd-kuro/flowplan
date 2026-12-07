@@ -349,7 +349,12 @@ import { templateCategories } from "@/modules/templates/template-categories";
 import { E2eeSetupDialog, E2eeUnlockDialog, EncryptedPage, EncryptedSpaceMembers, EncryptedTitleInput, useDecryptedTitles } from "@/modules/auth/ui/e2ee";
 import { createEncryptedSpace, encryptTitle, loadIdentity, openSpace, useE2ee } from "@/modules/auth/ui/e2ee-store";
 import { ENCRYPTED_TITLE } from "@/modules/auth/e2ee";
-import { Archive, BellRinging, Books, Broom, CloudCheck, Compass, ListChecks, LockKey, Storefront } from "@phosphor-icons/react";
+import { Archive, BellRinging, Books, Broom, ChatsCircle, CloudCheck, Compass, ListChecks, LockKey, Storefront } from "@phosphor-icons/react";
+import { chatHash, conversationTitle, isChatPlace, parseChatHash, type ChatPlace } from "@/modules/chat/chat-client";
+import { knownConversation as knownChat } from "@/modules/chat/ui/chat-store";
+import { parseMeetingHash } from "@/modules/scheduling/ui/meeting-format";
+import { PLAN_MEETING_EVENT, type PlanMeeting } from "@/modules/scheduling/ui/schedule-button";
+import type { ChatContext } from "@/modules/chat/ui/chat-view";
 import { PROTECTABLE_KINDS } from "@/modules/page-locks/protected-kinds";
 import { PAGE_REMINDER_EVENT, openPageReminder, type PageReminderTarget } from "@/modules/notifications/ui/page-reminder-open";
 import { queueDrawioOpen, setDrawioEditor } from "@/modules/drawio/drawio-prefs";
@@ -392,6 +397,10 @@ import { visiblePoll } from "@/modules/app-shell/visible-poll";
 import { LIVE_REFRESH_MS, POLL_REFRESH_MS, PRESENCE_REFRESH_MS, useWorkspaceSignals } from "./use-workspace-signals";
 import { useNotificationSoundAlerts } from "@/modules/notifications/ui/use-notification-sound-alerts";
 import { WhatsNew } from "@/modules/admin/ui/whats-new";
+// Calls (#952): the header's button and the call screen's place; the call
+// itself loads with the first call (modules/calls/ui/call-host.tsx).
+import { CallButton } from "@/modules/calls/ui/call-button";
+import { CallHost } from "@/modules/calls/ui/call-host";
 // Shown while the parts load (they use the reader's language).
 function Loading({ what }: { what: "document" | "whiteboard" }) {
   const t = useT();
@@ -508,6 +517,15 @@ const ShareDialog = dynamic(() => loadView(() => import("@/modules/publishing/ui
 // "Meine Aufgaben" brings the task status commands (Yjs): loaded when opened.
 // The lock screen of a protected page (#950): loaded when one is opened locked.
 const ProtectedLockScreen = dynamic(() => import("@/modules/documents/ui/protected-lock"), { ssr: false });
+// The chat (#951, modules/chat/ui/): the screen and the sidebar section,
+// loaded only while chat is on for the workspace.
+const ChatView = dynamic(() => loadView(() => import("@/modules/chat/ui/chat-view")), { ssr: false, loading: () => <ListSkeleton rows={6} /> });
+const ChatNav = dynamic(() => import("@/modules/chat/ui/chat-nav"), { ssr: false });
+const ChatNewDialogs = dynamic(() => import("@/modules/chat/ui/chat-dialogs").then((m) => ({ default: m.NewChatDialogs })), { ssr: false });
+// Scheduled meetings (#953, modules/scheduling/ui/): the screen (#meetings,
+// #meeting/<id>) and the dialog "Meeting planen" (also from calendar views).
+const MeetingScreen = dynamic(() => loadView(() => import("@/modules/scheduling/ui/meeting-view")), { ssr: false, loading: () => <ListSkeleton rows={6} /> });
+const MeetingDialog = dynamic(() => import("@/modules/scheduling/ui/meeting-dialog").then((m) => ({ default: m.MeetingDialog })), { ssr: false });
 const MyTasks = dynamic(() => loadView(() => import("@/modules/tasks/ui/my-tasks").then((m) => ({ default: m.MyTasks }))), { ssr: false, loading: () => <ListSkeleton rows={6} /> });
 type PageData = DatabaseData & {
   whiteboard?: { state: string; generation: string };
@@ -602,7 +620,11 @@ type Screen =
   // Flashcards of all decks (modules/study/ui/screen.tsx): #study.
   | "study"
   // A sub-space's overview page (#818, modules/workspaces/ui/subspace-overview.tsx): #space/<id>.
-  | "subspace";
+  | "subspace"
+  // The chat (#951, modules/chat/ui/): #chat, #chat/<conversation>[/<message>].
+  | "chat"
+  // Scheduled meetings (#953, modules/scheduling/ui/): #meetings, #meeting/<id>.
+  | "meetings";
 export default function WorkspaceApp({
   initial,
   useTemplate,
@@ -1211,6 +1233,10 @@ export default function WorkspaceApp({
   // The library shown (#329): its space and the book opened, if any; null
   // on the library's start (#library).
   const [libraryPlace, setLibraryPlace] = useState<ReturnType<typeof parseLibraryHash>>(null);
+  const [chatPlace, setChatPlace] = useState<ChatPlace | null>(null);
+  const [meetingId, setMeetingId] = useState<string | null>(null);
+  const [planning, setPlanning] = useState<PlanMeeting | null>(null);
+  const [newChat, setNewChat] = useState<"channel" | "direct" | null>(null);
   // The sub-space whose overview is shown (#818) and the one a new
   // sub-space goes into ("Unterbereich hinzufügen").
   const [subspaceId, setSubspaceId] = useState<string | null>(null),
@@ -2382,6 +2408,30 @@ export default function WorkspaceApp({
             },
           });
         }
+      } else if (parseMeetingHash(fragment)) {
+        setMeetingId(parseMeetingHash(fragment)!.id);
+        if (screenRef.current !== "meetings") {
+          screenRef.current = "meetings";
+          transitionView(
+            () => {
+              setScreen("meetings");
+              if (!keepNav) setMobile(false);
+            },
+            { kind: "page" },
+          );
+        } else if (!keepNav) setMobile(false);
+      } else if (parseChatHash(fragment)) {
+        setChatPlace(parseChatHash(fragment));
+        if (screenRef.current !== "chat") {
+          screenRef.current = "chat";
+          transitionView(
+            () => {
+              setScreen("chat");
+              if (!keepNav) setMobile(false);
+            },
+            { kind: "page" },
+          );
+        } else if (!keepNav) setMobile(false);
       } else if (parseSubspaceHash(fragment)) {
         setSubspaceId(parseSubspaceHash(fragment));
         if (screenRef.current !== "subspace") {
@@ -2861,6 +2911,11 @@ export default function WorkspaceApp({
       return { title: name || kept?.title || t("Sammlung", "Collection"), icon: <FolderSimple size={16} />, remember: name ? { title: name } : undefined };
     }
     if (base === "tags" && id) return { title: kept?.title || t("Tag", "Tag"), detail: t("Tags", "Tags"), icon: <TagIcon size={16} /> };
+    if (base === "chat") {
+      const conversation = id ? knownChat(id) : undefined;
+      const name = conversation ? conversationTitle(conversation, boot.user.id, { general: t("Allgemein", "General"), self: t("Nur du", "Just you") }) : "";
+      return { title: name || kept?.title || t("Chat", "Chat"), detail: id ? t("Chat", "Chat") : undefined, icon: <ChatsCircle size={16} />, remember: name ? { title: name } : undefined };
+    }
     switch (base) {
       case "inbox":
         return screenLook(t("Posteingang", "Inbox"), Bell);
@@ -3064,9 +3119,58 @@ export default function WorkspaceApp({
   // Favoriten and Sammlungen: open on wider screens until folded (g:), on
   // phones folded until opened (go:, #616) – there the spaces come first.
   // Either choice is stored for every device, as before.
-  const groupFolded = (group: "favorites" | "collections") =>
+  // The chat (#951): on for the workspace (an opt-in feature) and only for
+  // full members, never guests.
+  const chatShown = featureShown("chat") && !boot.workspace.guest;
+  const chatPages = useMemo(
+    () => activePages.map((p) => ({ id: p.id, title: p.title, icon: shownPageIcon(p.icon, p.kind), kind: p.kind, space_id: p.space_id })),
+    [activePages],
+  );
+  const chatCtx = useMemo<ChatContext>(
+    () => ({
+      workspaceId: boot.workspace.id,
+      me: { id: boot.user.id, name: boot.user.name },
+      members: boot.members,
+      spaces: boot.spaces,
+      writableSpaces: boot.workspace.role === "viewer" ? new Set<string>() : writableSpaces,
+      pages: chatPages,
+      onOpenPage: (pageId, rowId) => {
+        location.hash = pageLocationHash({ pageId, rowId: rowId ?? undefined });
+      },
+      navigate: (hash) => {
+        location.hash = hash;
+      },
+    }),
+    [boot.workspace.id, boot.workspace.role, boot.user.id, boot.user.name, boot.members, boot.spaces, writableSpaces, chatPages],
+  );
+  // Scheduled meetings (#953): on for the workspace (opt-in), full members only.
+  const meetingsShown = featureShown("scheduling") && !boot.workspace.guest;
+  const meetingCtx = useMemo(
+    () => ({
+      workspaceId: boot.workspace.id,
+      me: { id: boot.user.id, name: boot.user.name },
+      members: boot.members,
+      spaces: boot.spaces.filter((sp) => !sp.deleted_at && (!writableSpaces || writableSpaces.has(sp.id)) && boot.workspace.role !== "viewer").map((sp) => ({ id: sp.id, name: sp.name })),
+      guestLinks: featureShown("guestlinks") && featureShown("calls"),
+      mail: !!boot.instance?.mail,
+    }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [boot.workspace.id, boot.workspace.role, boot.user.id, boot.user.name, boot.members, boot.spaces, writableSpaces, boot.instance?.mail, hiddenModules],
+  );
+  const meetingDatabases = useMemo(() => activePages.filter((p) => p.kind === "database").map((p) => ({ id: p.id, title: p.title || t("Ohne Titel", "Untitled") })), [activePages, t]);
+  useEffect(() => {
+    const plan = (e: Event) => setPlanning((e as CustomEvent<PlanMeeting>).detail ?? {});
+    window.addEventListener(PLAN_MEETING_EVENT, plan);
+    return () => window.removeEventListener(PLAN_MEETING_EVENT, plan);
+  }, []);
+  const openChatPlace = (place: string, e?: React.MouseEvent) => {
+    if (e && tabs.on && openModeOf(e) !== "here" && tabs.openPlace(place, openModeOf(e))) return;
+    setMobile(false);
+    location.hash = place;
+  };
+  const groupFolded = (group: "favorites" | "collections" | "chat") =>
     folds.has(`g:${group}`) || (phone && !folds.has(`go:${group}`));
-  const foldGroup = (group: "favorites" | "collections", fold: boolean) =>
+  const foldGroup = (group: "favorites" | "collections" | "chat", fold: boolean) =>
     folds.change({ [`g:${group}`]: fold, [`go:${group}`]: !fold });
   // A library (#329) starts folded: its tree opens by hand (so:<space>).
   const foldSpace = (id: string, fold: boolean) =>
@@ -4913,6 +5017,13 @@ export default function WorkspaceApp({
         },
       },
       { label: t("Posteingang öffnen", "Open inbox"), keywords: "inbox benachrichtigungen", icon: Bell, run: () => go("inbox") },
+      ...(chatShown ? [{ label: t("Chat öffnen", "Open chat"), keywords: "chat kanal channel nachricht message", icon: ChatsCircle, module: "chat" as const, run: () => go("chat") }] : []),
+      ...(meetingsShown
+        ? [
+            { label: t("Meetings öffnen", "Open meetings"), keywords: t("meetings termine besprechung kalender", "meetings termine appointments calendar"), icon: CalendarCheck, module: "scheduling" as const, run: () => go("meetings") },
+            { label: t("Meeting planen", "Plan a meeting"), keywords: t("meeting einladen termin", "meeting invite schedule"), icon: CalendarCheck, module: "scheduling" as const, run: () => setPlanning({}) },
+          ]
+        : []),
       { label: t("Meine Aufgaben", "My tasks"), keywords: t("tasks todo fällig", "tasks todo fällig due aufgaben"), icon: CheckSquare, run: () => go("tasks"), place: "tasks" },
       { label: t("Tags", "Tags"), keywords: t("tags schlagwörter eigenschaften", "tags labels properties schlagwörter"), icon: TagIcon, run: () => go("tags") },
       ...(hasLibrary ? [{ label: t("Bibliothek öffnen", "Open library"), keywords: t("bibliothek regale bücher wissen", "bibliothek regale bücher library shelves books knowledge"), icon: Books, run: openLibraryHome }] : []),
@@ -5456,6 +5567,13 @@ export default function WorkspaceApp({
                 </span>
               )}
             </button>
+            {/* Scheduled meetings (#953): only while switched on. */}
+            {meetingsShown && (
+              <button title={navCompact ? t("Meetings", "Meetings") : undefined} className={screen === "meetings" ? "selected" : ""} onClick={() => go("meetings")}>
+                <CalendarCheck size={19} />
+                <span className="main-nav-label">{t("Meetings", "Meetings")}</span>
+              </button>
+            )}
             {/* Hidden by the workspace (#564) – while open, it stays. */}
             {(placeShown("tasks") || screen === "tasks") && (
             <button title={navCompact ? t("Meine Aufgaben", "My tasks") : undefined}
@@ -5603,6 +5721,19 @@ export default function WorkspaceApp({
               ) : null}
               </Collapse>
             </section>
+          )}
+          {!filterMatches && !branchPage && chatShown && (
+            <ChatNav
+              workspaceId={boot.workspace.id}
+              userId={boot.user.id}
+              spaces={boot.spaces}
+              current={screen === "chat" ? (chatPlace?.channelId ?? "") : null}
+              folded={groupFolded("chat")}
+              onFold={(fold) => foldGroup("chat", fold)}
+              onOpen={openChatPlace}
+              onNewChannel={canCreate ? () => setNewChat("channel") : null}
+              onNewDirect={() => setNewChat("direct")}
+            />
           )}
           {!filterMatches && !branchPage && (
             <CollectionsNav
@@ -6117,6 +6248,8 @@ export default function WorkspaceApp({
                     trash: t("Papierkorb", "Trash"),
                     inbox: t("Posteingang", "Inbox"),
                     tasks: t("Meine Aufgaben", "My tasks"),
+                    chat: t("Chat", "Chat"),
+                    meetings: t("Meetings", "Meetings"),
                     tags: t("Tags", "Tags"),
                     collection: boot.collections?.find((c) => c.id === collectionId)?.name ?? t("Sammlung", "Collection"),
                     library: t("Bibliothek", "Library"),
@@ -6158,6 +6291,7 @@ export default function WorkspaceApp({
                   the icon before it is the one indicator (#332). */}
               <SaveStatusBadge store={saveStatus} online={online} />
               <PresenceAvatars users={data.present.filter((u) => u.id !== boot.user.id).slice(0, 3)} />
+              {!recordFull && !signedOut && <CallButton pageId={data.page.id} self={{ id: boot.user.id, name: boot.user.name }} />}
               {/* A record as a page (#231) has its own actions above it;
                   these belong to the database. */}
               {!recordFull && (<>
@@ -7281,6 +7415,26 @@ export default function WorkspaceApp({
               onSeen={markTasksSeen}
             />
           )}
+          {screen === "chat" && chatPlace && (chatShown || chatPlace.channelId) && <ChatView ctx={chatCtx} place={chatPlace} />}
+          {screen === "meetings" && (meetingsShown || meetingId) && (
+            <MeetingScreen
+              ctx={meetingCtx}
+              selected={meetingId}
+              databases={meetingDatabases}
+              navigate={(hash) => {
+                location.hash = hash;
+              }}
+              openPage={(pageId) => {
+                location.hash = pageLocationHash({ pageId });
+              }}
+            />
+          )}
+          {screen === "meetings" && !meetingsShown && !meetingId && (
+            <div className="loading-content">{t("Meetings sind in diesem Arbeitsbereich ausgeschaltet.", "Meetings are switched off in this workspace.")}</div>
+          )}
+          {screen === "chat" && chatPlace && !chatShown && !chatPlace.channelId && (
+            <div className="loading-content">{t("Der Chat ist in diesem Arbeitsbereich ausgeschaltet.", "Chat is switched off in this workspace.")}</div>
+          )}
           {screen === "inbox" && (
             <div className="utility-content inbox-screen">
               <Inbox
@@ -7331,6 +7485,17 @@ export default function WorkspaceApp({
                     panelId="frame-panel-1"
                   />
                 );
+                // The chat (#951) shows in the split view as well.
+                const sideChat = !split && sidePlace ? parseChatHash(sidePlace) : null;
+                if (sideChat)
+                  return (
+                    <section className="split-pane chat-pane" aria-label={t(`Geteilte Ansicht: ${describeTab(sidePlace!).title}`, `Split view: ${describeTab(sidePlace!).title}`)}>
+                      {bar}
+                      <div className="split-pane-scroll" id="frame-panel-1" role="tabpanel">
+                        <ChatView key={sidePlace!} ctx={{ ...chatCtx, navigate: (hash) => void tabs.openPlace(hash, "here", 1) }} place={sideChat} pane />
+                      </div>
+                    </section>
+                  );
                 // A screen of the app (start page, inbox, settings …) shows
                 // in the left frame only.
                 if (!split)
@@ -7384,8 +7549,22 @@ export default function WorkspaceApp({
           )}
         </div>
       </main>
+      {newChat && <ChatNewDialogs ctx={chatCtx} kind={newChat} onClose={() => setNewChat(null)} />}
+      {planning && meetingsShown && (
+        <MeetingDialog
+          ctx={meetingCtx}
+          calendar={planning.calendar ?? null}
+          initialStart={planning.start}
+          onClose={() => setPlanning(null)}
+          onSaved={(id) => {
+            setPlanning(null);
+            location.hash = `meeting/${id}`;
+          }}
+        />
+      )}
       {/* The docked side panel's place (modules/app-shell/ui/side-panel.tsx). */}
       <div id="side-dock-root" className="side-dock-root" />
+      {!signedOut && <CallHost self={{ id: boot.user.id, name: boot.user.name, admin: !!boot.user.isAdmin }} />}
       <AppPromo paused={onboarding} />
       {/* Offline use on a device the introduction did not run on (#295):
           for people who went through the introduction (it asks there), once
@@ -7596,6 +7775,11 @@ export default function WorkspaceApp({
       <CommandPalette
         handle={palette}
         workspaceId={boot.workspace.id}
+        chatSearch={chatShown}
+        onOpenChat={(hash, mode) => {
+          if (mode !== "here" && tabs.on && tabs.openPlace(hash, mode)) return;
+          location.hash = hash;
+        }}
         pages={activePages}
         spaces={boot.spaces}
         recordParents={boot.recordParents ?? NO_RECORD_PARENTS}

@@ -145,6 +145,8 @@ export const commandActionNames = [
   "study.settings", "study.queue", "study.review", "study.reviews", "study.undo", "study.prefs", "study.reminder", "study.history", "study.params", "study.optimize", "study.cards", "study.card", "study.card.undo", "study.info", "study.custom", "study.occlusion.create", "study.due", "study.stats",
   "recordView.save", "recordView.delete", "git.setup", "git.disable", "git.token",
   "time.start", "time.stop", "time.add", "time.delete", "ticket.reply",
+  "chat.channel.create", "chat.channel.update", "chat.channel.delete", "chat.channel.members", "chat.channel.leave", "chat.dm.open", "chat.send", "chat.edit", "chat.delete", "chat.react", "chat.read", "chat.notify", "chat.toTask", "chat.toPage", "chat.retention", "chat.pin", "chat.schedule", "chat.schedule.cancel", "chat.remind", "chat.receipts", "chat.status", "chat.dnd", "chat.quiet",
+  "scheduling.create", "scheduling.update", "scheduling.cancel", "scheduling.respond", "scheduling.vote", "scheduling.decide", "scheduling.minutes", "scheduling.actions", "scheduling.guestLink", "scheduling.guest", "scheduling.freebusy",
   "member.invite", "invite.cancel", "invite.resend", "inviteLink.create", "inviteLink.revoke", "member.role", "member.guest",
   "sso.mapping.add", "sso.mapping.delete", "grant.set", "group.create", "group.member", "group.rename", "group.delete", "group.usage", "space.access",
   "template.save", "template.update", "template.delete", "template.restore", "template.purge", "template.apply", "template.copy", "template.dependencies", "template.properties", "template.draft", "template.draft.discard", "template.content",
@@ -185,6 +187,15 @@ const cells = z
   .describe(
     "Property values by property ID (the first property is the title). Text properties other than the title hold inline Markdown (#126): **bold**, _italic_ (or *italic*), ~~strike~~, `code`, [label](https://…) links (http, https and mailto only) and \\n for a line break – no headings, lists or other blocks. A backslash keeps * _ ~ ` [ ] \\ literal, so plain text is sent escaped. Records are read the same way; the title is plain text.",
   );
+// One's own chat status (modules/chat/chat-presence.ts ownStatus).
+const chatOwnStatus = z.object({
+  emoji: z.string().nullable(),
+  text: z.string().nullable(),
+  expiresAt: z.number().int().nullable(),
+  dndUntil: z.number().int().nullable(),
+  quiet: z.object({ from: z.number().int(), to: z.number().int(), timeZone: z.string() }).nullable(),
+  silenced: z.boolean(),
+});
 // Actions with their own schema: the ones integrations use. Everything else
 // is accepted as `{ action, ... }` (CommandOther) and checked by the server.
 export const commandActions: ActionDoc[] = [
@@ -744,7 +755,7 @@ export const commandActions: ActionDoc[] = [
   {
     action: "workspace.modules",
     summary: "Features switched off for a workspace (owners)",
-    description: `The features (${FEATURE_MODULES.join(", ")}) nobody can create anything of inside the workspace: hidden for every member and refused by the server (403 “… in diesem Arbeitsbereich ausgeschaltet”) when creating pages, views, properties, comments, calendar links, meeting notes, public links, plugins or using the AI there – also through the API and MCP. What exists stays readable and editable. Features needing a switched-off one go with it (calendar sync needs “views”). Workspace owners only; in the activity log. The bootstrap's \`modules.workspaceOff\` (only when there are any) carries the list and \`workspaceOffBy\` who changed it last. Instead of the whole \`off\` list, \`turnOff\` and \`turnOn\` change only the features they name, merged into the list as stored now – a change another owner made meanwhile is kept.`,
+    description: `The features (${FEATURE_MODULES.join(", ")}) nobody can create anything of inside the workspace: hidden for every member and refused by the server (403 “… in diesem Arbeitsbereich ausgeschaltet”) when creating pages, views, properties, comments, calendar links, meeting notes, public links, plugins or using the AI there – also through the API and MCP. What exists stays readable and editable. Features needing a switched-off one go with it (calendar sync needs “views”). Workspace owners only; in the activity log. The bootstrap's \`modules.workspaceOff\` (only when there are any) carries the list and \`workspaceOffBy\` who changed it last. Instead of the whole \`off\` list, \`turnOff\` and \`turnOn\` change only the features they name, merged into the list as stored now – a change another owner made meanwhile is kept. Chat is off in a workspace until its owners switch it on: only \`turnOn: ["chat"]\` does (a whole \`off\` list without it keeps its state).`,
     input: z.object({
       action: z.literal("workspace.modules"),
       workspaceId: z.uuid(),
@@ -2155,6 +2166,260 @@ export const commandActions: ActionDoc[] = [
     input: saveSchema.extend({ action: z.literal("home.save") }),
     result: z.object({ layout: z.unknown(), source: z.enum(["workspace", "personal", "team", "builtin"]), fallback: z.unknown(), fallbackSource: z.string(), teamDefault: z.boolean(), updatedAt: z.number().nullable() }),
   },
+  // Chat (#951, modules/chat/chat.ts). Full members of the workspace only (never
+  // guests); off until the workspace's owners switch it on
+  // (workspace.modules turnOn ["chat"]).
+  {
+    action: "chat.channel.create",
+    summary: "Create a chat channel in a space",
+    description:
+      "Who may edit the space creates channels (every space also has its channel “General”, made when chat is listed). `private`: only its members see it (`members`: people who may read the space; the creator is one). Names are unique per space (409). In an end-to-end encrypted space send `nameCipher` (encrypted with the space key, bound to `id`, a client-chosen id) instead of `name`, and no topic.",
+    input: z.object({ action: z.literal("chat.channel.create"), id: uuid.optional(), spaceId: uuid, name: z.string().min(1).max(80).optional(), nameCipher: z.string().max(64000).optional(), topic: z.string().max(250).optional(), private: z.boolean().optional(), members: z.array(uuid).max(200).optional() }),
+    result: idResult,
+  },
+  {
+    action: "chat.dm.open",
+    summary: "Open a direct conversation",
+    description: "With up to 8 other full members of the workspace: the existing conversation of exactly these people, else a new one (`created`). An empty list is a conversation with yourself.",
+    input: z.object({ action: z.literal("chat.dm.open"), workspaceId: uuid, userIds: z.array(uuid).max(8) }),
+    result: z.object({ id: uuid, created: z.boolean() }),
+  },
+  {
+    action: "chat.send",
+    summary: "Post a chat message",
+    description:
+      "Markdown (the editor's subset, up to 8000 characters) to a channel or direct conversation; needs comment rights in the space (every reader of a space may comment) and membership of a private channel. References: `<@accountId>` mentions a person, `<!channel>` everyone in the conversation (each is notified unless they muted it), `<#page:pageId>` or `<#page:pageId/recordId>` a page or record – readers get its title only when they may open it. `threadId`: a reply in that message's thread (`alsoChannel`: also shown in the channel). `attachments`: files of the media library you may read (no copy; not of encrypted spaces, protected pages or journals with a PIN), or files you uploaded into this conversation (POST /api/upload with `purpose=chat` and `channelId`; each shown by one message, deleted with it). `call`: the announcement of the conversation's running call you are in – it may be empty, and it rings everyone in a direct conversation, in a channel only the people it mentions. In an end-to-end encrypted space send `cipher` (`{\"v\":keyVersion,\"d\":base64}`, encrypted with the space key) instead of `text`, plus `mentions`/`mentionsChannel` for the notifications. `messageId`: a client-chosen id – a repeat answers with the stored message.",
+    input: z.object({
+      action: z.literal("chat.send"),
+      channelId: uuid,
+      messageId: uuid.optional(),
+      text: z.string().max(8000).optional(),
+      cipher: z.string().max(64000).optional(),
+      mentions: z.array(uuid).max(50).optional(),
+      mentionsChannel: z.boolean().optional(),
+      threadId: uuid.optional(),
+      alsoChannel: z.boolean().optional(),
+      attachments: z.array(uuid).max(10).optional(),
+      call: z.boolean().optional(),
+    }),
+    result: z.object({ message: z.record(z.string(), z.unknown()) }),
+  },
+  {
+    action: "chat.edit",
+    summary: "Edit your own chat message",
+    description: "Your own messages stay editable for good; the message shows as edited. Only people newly mentioned are notified.",
+    input: z.object({ action: z.literal("chat.edit"), messageId: uuid, text: z.string().max(8000).optional(), cipher: z.string().max(64000).optional(), mentions: z.array(uuid).max(50).optional(), mentionsChannel: z.boolean().optional() }),
+    result: z.object({ message: z.record(z.string(), z.unknown()) }),
+  },
+  {
+    action: "chat.delete",
+    summary: "Delete a chat message",
+    description: "Your own messages, or anyone's in a space you manage (logged). Its text, reactions, attachments and notifications go; the place stays (`deleted`) and so does its thread.",
+    input: z.object({ action: z.literal("chat.delete"), messageId: uuid }),
+    result: okResult,
+  },
+  {
+    action: "chat.react",
+    summary: "React to a chat message",
+    description: "One emoji; `on: false` takes your reaction back.",
+    input: z.object({ action: z.literal("chat.react"), messageId: uuid, emoji: z.string().max(32), on: z.boolean().optional() }),
+    result: z.object({ reactions: z.array(z.object({ emoji: z.string(), count: z.number().int(), mine: z.boolean() })) }),
+  },
+  {
+    action: "chat.read",
+    summary: "Mark a conversation as read",
+    description: "Up to message number `seq` (default: the latest). A read mark never goes back.",
+    input: z.object({ action: z.literal("chat.read"), channelId: uuid, seq: z.number().int().min(0).optional() }),
+    result: z.object({ unread: z.object({ messages: z.number().int(), mentions: z.number().int() }) }),
+  },
+  {
+    action: "chat.notify",
+    summary: "When a conversation notifies you",
+    description: "`all` (every message), `mentions` (only when you are mentioned – the default of channels), `muted` (never); `null` goes back to the default (direct conversations: all).",
+    input: z.object({ action: z.literal("chat.notify"), channelId: uuid, level: z.enum(["all", "mentions", "muted"]).nullable() }),
+    result: z.object({ notify: z.enum(["all", "mentions", "muted"]), own: z.boolean() }),
+  },
+  {
+    action: "chat.toTask",
+    summary: "Make a task (record) of a chat message",
+    description: "A record in `databaseId` (default: your capture database of the workspace) with the message as its text and a link back. Not for messages of encrypted spaces.",
+    input: z.object({ action: z.literal("chat.toTask"), messageId: uuid, databaseId: uuid.optional(), title: z.string().max(300).optional() }),
+    result: z.object({ pageId: uuid, rowId: uuid }),
+  },
+  {
+    action: "chat.retention",
+    summary: "How long the workspace keeps chat messages (owners)",
+    description: "`days` (1–36500), or `null` to keep them for good (the default). Older messages are deleted automatically, with their threads once the last reply is that old too.",
+    input: z.object({ action: z.literal("chat.retention"), workspaceId: uuid, days: z.number().int().min(1).max(36500).nullable() }),
+    result: z.object({ retentionDays: z.number().int().nullable() }),
+  },
+  {
+    action: "chat.pin",
+    summary: "Pin a chat message to its conversation",
+    description: "Who may post there pins (`on: false` unpins); at most 50 per conversation. GET /api/chat/messages lists them in `pinned`.",
+    input: z.object({ action: z.literal("chat.pin"), messageId: uuid, on: z.boolean().optional() }),
+    result: z.object({ pinned: z.array(uuid) }),
+  },
+  {
+    action: "chat.schedule",
+    summary: "Send a chat message later",
+    description: "The content as `chat.send` takes it, sent at `sendAt` (epoch milliseconds, one minute to a year ahead) as you – if you may still post there then, else it lapses. At most 100 waiting; GET /api/chat/scheduled?channel= lists yours, `chat.schedule.cancel` takes one back.",
+    input: z.object({
+      action: z.literal("chat.schedule"),
+      channelId: uuid,
+      sendAt: z.number().int(),
+      text: z.string().max(8000).optional(),
+      cipher: z.string().max(64000).optional(),
+      mentions: z.array(uuid).max(50).optional(),
+      mentionsChannel: z.boolean().optional(),
+      threadId: uuid.optional(),
+      alsoChannel: z.boolean().optional(),
+      attachments: z.array(uuid).max(10).optional(),
+    }),
+    result: z.object({ id: uuid, sendAt: z.number().int() }),
+  },
+  {
+    action: "chat.schedule.cancel",
+    summary: "Take back a message sent later",
+    description: "One of your messages that has not gone yet.",
+    input: z.object({ action: z.literal("chat.schedule.cancel"), id: uuid }),
+    result: okResult,
+  },
+  {
+    action: "chat.remind",
+    summary: "Remind me of a chat message later",
+    description: "At `at` (epoch milliseconds, one minute to a year ahead) you get a notification (inbox and push) that opens the message – only while you may still read it. At most 200 open reminders.",
+    input: z.object({ action: z.literal("chat.remind"), messageId: uuid, at: z.number().int() }),
+    result: z.object({ id: uuid, at: z.number().int() }),
+  },
+  {
+    action: "chat.receipts",
+    summary: "Read receipts in direct conversations",
+    description: "Off: you neither show the others how far you read nor see how far they did (conversation `receipts`). On by default.",
+    input: z.object({ action: z.literal("chat.receipts"), on: z.boolean() }),
+    result: z.object({ receipts: z.boolean() }),
+  },
+  // Scheduled meetings (#953, modules/scheduling/). Full members of the
+  // workspace only; off until the owners switch it on (workspace.modules
+  // turnOn ["scheduling"]); guest links need "guestlinks" as well.
+  {
+    action: "scheduling.create",
+    summary: "Plan a meeting",
+    description:
+      "A meeting at `start` (local time `YYYY-MM-DDTHH:MM`) in `timeZone` (IANA) for `duration` minutes, optionally a series (`rule`: `freq` daily/weekly/monthly/yearly, `interval`, `until` or `count`, `exclude`). `members`: user ids of full members of the workspace; `emails`: addresses without an account (needs SMTP, 400 otherwise) – they answer through a signed link in their mail and are kept only while the meeting exists and at most 30 days after its end. Everyone invited gets a notification (kind `meeting`) and an e-mail with an iCalendar file (`METHOD:REQUEST`, the meeting's UID, `SEQUENCE`). `spaceId`: the agenda and minutes page is made there from a template (you need edit rights; a series gets a series page and each occurrence its own page once it starts or is opened). `poll`: 2–20 proposed local times instead of one – the meeting waits for the vote (`scheduling.vote`, `scheduling.decide`). `calendar`: a calendar view the meeting was planned in – a record for it is added there. `guestLink`: create a guest link right away (also done when addresses are invited and guest links are on). `remindMin`: the reminder before each start (default 10, 0: none). Returns the meeting as `GET /api/scheduling/meeting` shows it.",
+    input: z.object({
+      action: z.literal("scheduling.create"),
+      workspaceId: uuid,
+      spaceId: uuid.nullable().optional(),
+      title: z.string().min(1).max(200),
+      agenda: z.string().max(5000).optional(),
+      start: z.string(),
+      timeZone: z.string().max(100),
+      duration: z.number().int().min(5).max(1440),
+      rule: z.object({ freq: z.enum(["daily", "weekly", "monthly", "yearly"]), interval: z.number().int(), until: z.string().optional(), count: z.number().int().optional(), exclude: z.array(z.string()).optional() }).nullable().optional(),
+      members: z.array(uuid).max(100).optional(),
+      emails: z.array(z.object({ email: z.string(), name: z.string().max(120).optional() })).max(50).optional(),
+      remindMin: z.number().int().min(0).max(10080).optional(),
+      poll: z.array(z.string()).min(2).max(20).optional(),
+      calendar: z.object({ pageId: uuid, viewId: z.string() }).optional(),
+      guestLink: z.boolean().optional(),
+    }),
+    result: z.object({ id: uuid }).passthrough(),
+  },
+  {
+    action: "scheduling.update",
+    summary: "Change a meeting",
+    description:
+      "Organiser and moderators (who may edit the meeting's space; without a space the workspace's owners and editors). A new time, title or agenda sends everyone an update (`SEQUENCE` + 1, same UID); a new time asks everyone to answer again. `members` and `emails` replace the lists: new people are invited, removed ones get a cancellation (`METHOD:CANCEL`) and removed addresses are deleted – their links stop working.",
+    input: z.object({ action: z.literal("scheduling.update"), meetingId: uuid, title: z.string().max(200).optional(), agenda: z.string().max(5000).optional(), start: z.string().optional(), timeZone: z.string().optional(), duration: z.number().int().optional(), rule: z.unknown().optional(), members: z.array(uuid).optional(), emails: z.array(z.object({ email: z.string(), name: z.string().optional() })).optional(), remindMin: z.number().int().optional() }),
+    result: z.object({ id: uuid }).passthrough(),
+  },
+  {
+    action: "scheduling.cancel",
+    summary: "Cancel a meeting or one occurrence",
+    description:
+      "Moderators. Without `occurrence`: everyone gets a cancellation (`METHOD:CANCEL`), the meeting is deleted with its invited addresses, the record of a calendar view goes to its trash; minutes pages stay. With `occurrence` (its start, epoch ms) of a series: only that one is skipped (`EXDATE`) and announced with its `RECURRENCE-ID`.",
+    input: z.object({ action: z.literal("scheduling.cancel"), meetingId: uuid, occurrence: z.number().int().optional() }),
+    result: z.object({ ok: z.boolean() }).passthrough(),
+  },
+  {
+    action: "scheduling.respond",
+    summary: "Answer a meeting invitation",
+    description: "Members invited answer `accepted`, `tentative` or `declined` (addresses answer through their link, `POST /api/meet/respond`). Who accepted (or tentatively) shows as “im Meeting” while it runs.",
+    input: z.object({ action: z.literal("scheduling.respond"), meetingId: uuid, response: z.enum(["accepted", "declined", "tentative"]) }),
+    result: z.object({ id: uuid }).passthrough(),
+  },
+  {
+    action: "scheduling.vote",
+    summary: "Vote on the proposed times",
+    description: "Members invited to a meeting whose time is being voted on: `votes` maps slot ids to `yes`, `maybe` or `no`.",
+    input: z.object({ action: z.literal("scheduling.vote"), meetingId: uuid, votes: z.record(z.string(), z.enum(["yes", "maybe", "no"])) }),
+    result: z.object({ id: uuid }).passthrough(),
+  },
+  {
+    action: "scheduling.decide",
+    summary: "Pick the time of a poll",
+    description: "Moderators: the meeting gets this slot's time, the votes go and the invitations with their calendar files are sent.",
+    input: z.object({ action: z.literal("scheduling.decide"), meetingId: uuid, slotId: uuid }),
+    result: z.object({ id: uuid }).passthrough(),
+  },
+  {
+    action: "scheduling.minutes",
+    summary: "The minutes page of an occurrence",
+    description: "The page of a single meeting, or of a series' occurrence (`occurrence`: its start, epoch ms; default the next) – made from the template under the series page when it does not exist yet. `pageId` null: the meeting has no space for pages, or no occurrence starts then.",
+    input: z.object({ action: z.literal("scheduling.minutes"), meetingId: uuid, occurrence: z.number().int().optional() }),
+    result: z.object({ pageId: uuid.nullable() }),
+  },
+  {
+    action: "scheduling.actions",
+    summary: "Take over action items as records",
+    description: "The open tasks of one of the meeting's minutes pages become records of a database you may add to (`databaseId`), each task once; the records link back to the meeting.",
+    input: z.object({ action: z.literal("scheduling.actions"), meetingId: uuid, pageId: uuid, databaseId: uuid }),
+    result: z.object({ created: z.array(z.object({ text: z.string(), rowId: uuid })) }),
+  },
+  {
+    action: "scheduling.guestLink",
+    summary: "A meeting's guest link",
+    description:
+      "Moderators, while guest links are on for the workspace (403 otherwise). `on`: a link (kept when there is one), `new`: a new one – every earlier link stops working and waiting guests go, `off`: none. `share`: the token of a share link of the workspace whose page guests may see beside the call (null: none). Guests come into a waiting room and join only the meeting's call (audio, video, screen) once let in; never the chat, nothing else of the workspace.",
+    input: z.object({ action: z.literal("scheduling.guestLink"), meetingId: uuid, mode: z.enum(["on", "new", "off"]), share: uuid.nullable().optional() }),
+    result: z.object({ url: z.string().nullable(), share: z.string().nullable() }),
+  },
+  {
+    action: "scheduling.guest",
+    summary: "Admit or send away a guest",
+    description: "Moderators: `allow` lets a guest from the waiting room in; false refuses them or takes them out of the call at once.",
+    input: z.object({ action: z.literal("scheduling.guest"), meetingId: uuid, guestId: uuid, allow: z.boolean() }),
+    result: z.object({ guests: z.array(z.object({ id: uuid, name: z.string(), since: z.number(), state: z.string() })) }),
+  },
+  {
+    action: "scheduling.freebusy",
+    summary: "Show your busy times in finding a time",
+    description: "`off`: nobody sees when you are busy (not even that you are free) – `GET /api/scheduling/freebusy` says `shared: false` for you. On by default; only busy blocks are ever shown, never titles.",
+    input: z.object({ action: z.literal("scheduling.freebusy"), off: z.boolean() }),
+    result: z.object({ off: z.boolean() }),
+  },
+  {
+    action: "chat.status",
+    summary: "Set your chat status",
+    description: "An emoji and a short text (up to 100 characters) the full members of your workspaces see next to your name, with an optional end (`expiresAt`, epoch milliseconds, up to a year ahead). Both empty or null clears it.",
+    input: z.object({ action: z.literal("chat.status"), emoji: z.string().max(32).nullable().optional(), text: z.string().max(100).nullable().optional(), expiresAt: z.number().int().nullable().optional() }),
+    result: chatOwnStatus,
+  },
+  {
+    action: "chat.dnd",
+    summary: "Do not disturb",
+    description: "Until `until` (epoch milliseconds, up to a year ahead; null: off) no push notifications reach you and calls ring without a sound and without a push; the inbox still collects everything.",
+    input: z.object({ action: z.literal("chat.dnd"), until: z.number().int().nullable() }),
+    result: chatOwnStatus,
+  },
+  {
+    action: "chat.quiet",
+    summary: "Quiet hours",
+    description: "Every day from `from` to `to` (minutes after midnight in `timeZone`, an IANA zone; across midnight when `from` is later) do not disturb applies. null: none.",
+    input: z.object({ action: z.literal("chat.quiet"), quiet: z.object({ from: z.number().int().min(0).max(1439), to: z.number().int().min(0).max(1439), timeZone: z.string().max(64) }).nullable() }),
+    result: chatOwnStatus,
+  },
 ];
 const otherActions = commandActionNames.filter((name) => !commandActions.some((a) => a.action === name));
 export const commandSchemaName = (action: string) =>
@@ -2889,6 +3154,18 @@ const operations: { path: string; method: "get" | "post" | "put" | "delete"; op:
   { path: "/api/metrics", method: "get", op: { id: "metrics", tag: "Instance", summary: "Prometheus metrics", description: "Only with `FLOWPLAN_METRICS_TOKEN` set, sent as bearer token. 404 when metrics are off.", security: "metrics", ok: { content: "text/plain", description: "Prometheus text format" }, errors: [401, 404] } },
   // Workspace
   { path: "/api/bootstrap", method: "get", op: { id: "bootstrap", tag: "Workspace", summary: "Workspaces, spaces, pages and members", description: "Without `workspace` the first workspace. Start here to find IDs.", params: [q("workspace", "Workspace ID (default: the first)", { type: "string", format: "uuid" })], ok: { schema: ref("Bootstrap"), description: "The workspace" }, errors: [401, 404] } },
+  // Chat (#951, modules/chat/chat.ts): reading; writing is chat.* through /api/command.
+  { path: "/api/chat/channels", method: "get", op: { id: "chatChannels", tag: "Workspace", summary: "Chat conversations of a workspace", description: `The channels of the spaces you may read (each space's “General”, private channels only as a member) and your direct conversations, with \`unread\` and \`mentions\` counts, your notification level and what you may do. \`enabled\`: whether chat is switched on for the workspace (off until its owners switch it on). Full members only (403 for guests). ${noStore}`, params: [workspace], ok: { schema: { type: "object", additionalProperties: true }, description: "Conversations" }, errors: [400, 401, 403] } },
+  { path: "/api/chat/channel", method: "get", op: { id: "chatChannel", tag: "Workspace", summary: "One chat conversation", description: `Its name, members (private channels and direct conversations), unread counts and rights. ${noStore}`, params: [q("id", "Conversation ID", { type: "string", format: "uuid" }, true)], ok: { schema: { type: "object", additionalProperties: true }, description: "The conversation" }, errors: [400, 401, 404] } },
+  { path: "/api/chat/messages", method: "get", op: { id: "chatMessages", tag: "Workspace", summary: "Messages of a chat conversation", description: `Oldest first: the latest \`limit\` (default 50, at most 100), older ones with \`before\` (a \`seq\`; \`hasOlder\`), newer ones with \`after\` (\`hasNewer\`). Replies of threads only when also sent to the channel. \`refs\`: the people and pages the texts name (\`<@id>\`, \`<#page:id>\`) – a page's title only when you may open it, else null. In encrypted spaces \`cipher\` instead of \`text\`. ${noStore}`, params: [q("channel", "Conversation ID", { type: "string", format: "uuid" }, true), q("before", "Only messages before this seq", { type: "integer" }), q("after", "Only messages after this seq", { type: "integer" }), q("limit", "At most this many (1–100)", { type: "integer" })], ok: { schema: { type: "object", additionalProperties: true }, description: "Messages" }, errors: [400, 401, 404] } },
+  { path: "/api/chat/thread", method: "get", op: { id: "chatThread", tag: "Workspace", summary: "A chat thread", description: `A message (or a reply's thread) with all its replies. ${noStore}`, params: [q("message", "Message ID", { type: "string", format: "uuid" }, true)], ok: { schema: { type: "object", additionalProperties: true }, description: "The thread" }, errors: [400, 401, 404] } },
+  { path: "/api/chat/scheduled", method: "get", op: { id: "chatScheduled", tag: "Workspace", summary: "Your chat messages sent later", description: `Your messages waiting in a conversation (\`chat.schedule\`), the next first. ${noStore}`, params: [q("channel", "Conversation ID", { type: "string", format: "uuid" }, true)], ok: { schema: { type: "object", additionalProperties: true }, description: "Scheduled messages" }, errors: [400, 401, 404] } },
+  // Scheduled meetings (#953, app/api/scheduling/[...path]/handler.ts).
+  { path: "/api/scheduling/meetings", method: "get", op: { id: "schedulingMeetings", tag: "Workspace", summary: "Scheduled meetings of a workspace", description: `The meetings you organise, are invited to or moderate, one item per occurrence in [\`from\`, \`to\`) (epoch ms, at most 400 days), and polls still running. Full members only. ${noStore}`, params: [workspace, q("from", "Start of the span (epoch ms)", { type: "integer" }, true), q("to", "End of the span (epoch ms)", { type: "integer" }, true)], ok: { schema: { type: "object", additionalProperties: true }, description: "Meetings" }, errors: [400, 401, 403] } },
+  { path: "/api/scheduling/meeting", method: "get", op: { id: "schedulingMeeting", tag: "Workspace", summary: "One scheduled meeting", description: `Time, zone, series rule, agenda, who is invited with their answers (addresses only for moderators), your answer and rights, the minutes page, the next occurrence and whether it runs; for moderators the guest link and the waiting room. 404 when you may not see it. ${noStore}`, params: [q("id", "Meeting ID", { type: "string", format: "uuid" }, true)], ok: { schema: { type: "object", additionalProperties: true }, description: "The meeting" }, errors: [400, 401, 404] } },
+  { path: "/api/scheduling/freebusy", method: "get", op: { id: "schedulingFreeBusy", tag: "Workspace", summary: "When members are busy", description: `Busy blocks (start and end, epoch ms) of up to 30 members over at most 62 days – from their meetings, their connected calendars and calendar records that name them – never titles or sources. Someone who switched it off shows \`shared: false\` without blocks. With \`duration\` (minutes) and \`zone\`: free \`slots\` for everyone on weekdays, 8–18 h. Full members only. ${noStore}`, params: [workspace, q("users", "Member ids, comma-separated", { type: "string" }, true), q("from", "Start (epoch ms)", { type: "integer" }, true), q("to", "End (epoch ms)", { type: "integer" }, true), q("duration", "Length of a free slot in minutes", { type: "integer" }), q("zone", "IANA time zone of the working hours", { type: "string" }), q("except", "A meeting whose own times are not busy", { type: "string", format: "uuid" })], ok: { schema: { type: "object", additionalProperties: true }, description: "Busy blocks and free slots" }, errors: [400, 401, 403] } },
+  { path: "/api/scheduling/status", method: "get", op: { id: "schedulingStatus", tag: "Workspace", summary: "Whether someone is in a meeting", description: `\`status: "meeting"\` while a meeting runs that the member organises or accepted, with \`until\` – never which meeting. Only about people you share a workspace with as a full member. ${noStore}`, params: [q("user", "User ID", { type: "string", format: "uuid" }, true)], ok: { schema: { type: "object", additionalProperties: true }, description: "Status" }, errors: [400, 401, 404] } },
+  { path: "/api/chat/search", method: "get", op: { id: "chatSearch", tag: "Workspace", summary: "Search chat messages", description: `Messages containing all words of \`q\`, newest first, in the conversations you may read – never of end-to-end encrypted spaces. ${noStore}`, params: [workspace, q("q", "Search words", { type: "string" }, true)], ok: { schema: { type: "object", additionalProperties: true }, description: "Matches" }, errors: [400, 401, 403] } },
   { path: "/api/search", method: "get", op: { id: "search", tag: "Workspace", summary: "Full-text search", description: `Pages, records, comments and file contents of a workspace. In \`q\`, \`#tag\` (or \`#"two words"\`) keeps pages with that tag, \`-#tag\` leaves them out, and \`name:value\` compares a page property (text contains; select and multiselect equal an option; numbers and dates also \`>\`, \`<\`, \`>=\`, \`<=\`, \`a..b\`; checkboxes yes/no; people by name or \`me\`; \`name:*\` set, \`name:-\` empty). Tokens that name no tag or property are searched as words; with only tokens, the matching pages are listed by last change. Also \`OR\` (or \`|\`), \`AND\` (implicit), \`NOT\` or \`-\` before any term or group, parentheses (NOT binds tightest, then AND, then OR), \`created_by:\`/\`creator:\` and \`updated_by:\`/\`editor:\` (a name or \`me\`), \`created:\` and \`updated:\` (\`2026-03\`, \`>2026-01-01\`, \`a..b\`, \`-7d\`, \`-2w\`, \`-3m\`, \`-1y\`, \`today\`, \`yesterday\`, \`this-week\`, \`last-week\`, \`this-month\`, \`last-month\`, \`this-year\`, \`last-year\`), \`type:document|database|whiteboard|record\`, \`in:\"Space name\"\` and \`title:\`; such queries list the matching pages and records (without snippets) by last change. ${noStore}`, params: [workspace, q("q", "Search words", { type: "string" }, true), q("kind", "Only this kind", { type: "string", enum: ["all", "document", "database", "whiteboard", "row", "comment", "file"], default: "all" }), q("space", "Only in this space", { type: "string", format: "uuid" }), q("days", "0: leave out journal days (they are ranked after other pages otherwise)", { type: "string", enum: ["0", "1"] }), q("tz", "IANA time zone for relative dates such as created:today (default UTC)"), q("sort", "`relevance`: the best match – text relevance (exact and prefix title matches first) plus your own visits, recent edits and favourites; `edited`/`created`: newest first", { type: "string", enum: ["relevance", "edited", "created"], default: "relevance" }), q("archived", "1: include archived pages (left out by default)", { type: "string", enum: ["0", "1"] })], ok: { schema: { type: "array", items: ref("SearchResult") }, description: "Matches" }, errors: [400, 401, 403] } },
   { path: "/api/content", method: "get", op: { id: "contentManager", tag: "Workspace", summary: "Pages that need upkeep (content manager)", description: `One filter at a time: \`stale\` – not edited for \`months\` months; \`unowned\` – no owner, or the owner left the workspace or was disabled; \`overdue\` – the review date has come; \`archived\` – archived pages (each once, with \`subPages\` archived with it). Journal days are left out of \`stale\` and \`unowned\`. With \`space\` the list of one space: its managers (workspace owners, the space's owner) see every filter, every member its archive. Without \`space\` the whole workspace, for its owners. Lists only pages you may read; \`editable\` says whether you may change one. Bulk actions: \`pages.bulk\` with \`operation\` \`archive\`, \`unarchive\`, \`owner\` (\`ownerId\`) or \`review\` (\`reviewAt\`, \`everyDays\`) via POST /api/command – pages you may not change are skipped and counted. ${noStore}`, params: [workspace, q("space", "Only this space", { type: "string", format: "uuid" }), q("filter", "Which pages", { type: "string", enum: ["stale", "unowned", "overdue", "archived"], default: "stale" }), q("months", "For `stale`: not edited for this many months (1–120)", { type: "integer", default: 6 }), q("offset", "Skip this many (pagination)", { type: "integer", default: 0 }), q("limit", "At most this many (1–200)", { type: "integer", default: 50 })], ok: { schema: { type: "object", properties: { filter: { type: "string" }, items: { type: "array", items: { type: "object", properties: { id: { type: "string" }, title: { type: "string" }, icon: { type: "string" }, kind: { type: "string" }, spaceId: { type: "string" }, path: { type: "array", items: { type: "string" } }, updatedAt: { type: "string" }, ownerId: { type: ["string", "null"] }, ownerName: { type: ["string", "null"] }, ownerGone: { type: "boolean" }, reviewAt: { type: ["string", "null"] }, reviewEveryDays: { type: ["integer", "null"] }, verifiedAt: { type: ["string", "null"] }, archivedAt: { type: ["string", "null"] }, archivedBy: { type: ["string", "null"] }, subPages: { type: "integer" }, editable: { type: "boolean" } }, required: ["id", "title", "spaceId", "editable"] } }, total: { type: "integer" }, next: { type: ["integer", "null"], description: "The offset of the next page, null at the end" }, capped: { type: "boolean", description: "More candidates than the 5000 looked at: total is a lower bound" } }, required: ["filter", "items", "total", "next"] }, description: "The pages of this filter" }, errors: [400, 401, 403, 404] } },
   { path: "/api/library", method: "get", op: { id: "library", tag: "Workspace", summary: "The workspace's library", description: `Every space shown as a library (“Show as library”, \`library\` of \`space.update\`) is a shelf; its top-level pages are the books. \`personal\` are your own private spaces, \`shared\` the team's spaces and private spaces shared with you, in the sidebar's order. A book lists its pages (its own page included), the number of chapters and its latest change; \`GET /api/spaces/{spaceId}/library\` has the chapters and pages. \`continueReading\`: per book the page you visited last, most recent first (at most 6). Only pages you may read – permissions are those of the spaces and pages (space access per person and group, “Share” of a page), there is no separate library permission; \`canManage\` says whether you may change who can see a shelf (\`space.update\`, \`grant.set\`). ${noStore}`, params: [workspace], ok: { schema: ref("LibraryOverview"), description: "Shelves with their books" }, errors: [401, 403] } },
@@ -3167,8 +3444,11 @@ export const routesOutsideSpec: Record<string, string> = {
   "app/api/tickets/[token]/handler.ts": "Service desk links for customers",
   "app/api/transcribe/[...path]/handler.ts": "Voice notes of the browser app (chunked upload to the transcription service; tokens need “AI and transcription”); GET /api/transcribe/quota is described",
   "app/api/whiteboards/[id]/comments/handler.ts": "Comment pins on whiteboards (titles of mentioned pages, mention notifications, trash for attachments) of the browser app",
+  "app/api/calls/[...path]/handler.ts": "Calls (#952, with the optional media server #954) of the browser app: browser sessions only, API tokens are refused",
+  "app/api/meet/[...path]/handler.ts": "Scheduled meetings for people without an account (#953): answer links of invitations and guest links, each a signed token – no session, no API token",
   "app/api/whiteboards/[id]/facilitation/handler.ts": "Workshop facilitation on whiteboards (private mode, planning poker, gathering everyone) of the browser app",
   "app/api/whiteboards/[id]/links/handler.ts": "Link cards on whiteboards of the browser app (the preview with its pictures stored as files of the board)",
+  "app/api/webhooks/livekit/handler.ts": "LiveKit's webhooks for calls with the media server (#954), signed with LIVEKIT_API_SECRET",
   "app/api/webhooks/slack/[id]/handler.ts": "Slack Event Subscriptions of a Slack webhook, signed with its signing secret",
 };
 

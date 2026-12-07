@@ -492,7 +492,7 @@ async function handleUserGET(req: Request, url: URL, path: string[], user: Ident
         { headers: { "Cache-Control": "no-store" } },
       );
     if (path.length === 1 && path[0] === "notifications")
-      return NextResponse.json(await notificationFeed(user, parseSince(url.searchParams.get("since"))), {
+      return NextResponse.json(await notificationFeed(user, parseSince(url.searchParams.get("since")), { pushOnly: url.searchParams.get("push") === "1" }), {
         headers: { "Cache-Control": "no-store" },
       });
     // Tags and property definitions of pages (#70); /api/tags/<id> also
@@ -1311,6 +1311,9 @@ async function handleUserGET(req: Request, url: URL, path: string[], user: Ident
           pageId: url.searchParams.get("page") ? z.uuid().parse(url.searchParams.get("page")) : undefined,
           offset: Number(url.searchParams.get("offset") || 0) || 0,
           usage: z.enum(["all", "unused"]).catch("all").parse(url.searchParams.get("usage") || "all"),
+          // The media library itself: also the files uploaded into chat
+          // conversations (#951, modules/chat/chat-files.ts).
+          chat: url.searchParams.get("chat") === "1",
         }),
         { headers: { "Cache-Control": "no-store" } },
       );
@@ -1761,6 +1764,9 @@ async function handleUserGET(req: Request, url: URL, path: string[], user: Ident
           exportedAt: new Date().toISOString(),
           // Name, icon, look and link rules (modules/import-export/archive.ts).
           workspace: await jsonExportWorkspace(wid),
+          // Scheduled meetings this person organises, is invited to or
+          // moderates (#953), as the meeting screen shows them.
+          meetings: await (await import("@/modules/scheduling/meetings")).exportMeetings(user, wid),
           pages: await mapAsync(pages, async (p) => ({
             ...p,
             data:

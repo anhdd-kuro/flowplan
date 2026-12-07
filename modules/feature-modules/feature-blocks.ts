@@ -141,6 +141,25 @@ const BLOCK_DETAILS: Record<BlockId, Pick<FeatureBlock, "icon" | "description" |
     description: { de: "Mit Stoppuhr oder von Hand erfassen, wie lange an Einträgen gearbeitet wurde.", en: "Track with a stopwatch or by hand how long was spent on records." },
     content: { one: { de: "Zeiteintrag", en: "time entry" }, other: { de: "Zeiteinträge", en: "time entries" } },
   },
+  chat: {
+    icon: "ChatsCircle",
+    description: { de: "Kanäle in Bereichen, Direktnachrichten und Threads – mit den Rechten des Bereichs.", en: "Channels in spaces, direct messages and threads – with the space's permissions." },
+    content: { one: { de: "Chatnachricht", en: "chat message" }, other: { de: "Chatnachrichten", en: "chat messages" } },
+  },
+  // Nothing of a call is stored: no content to count.
+  calls: {
+    icon: "PhoneCall",
+    description: { de: "Mit Audio, Video und Bildschirm direkt auf Seiten und Whiteboards sprechen – Peer-to-Peer, ohne Medienserver.", en: "Talk with audio, video and screen sharing right on pages and whiteboards – peer to peer, without a media server." },
+  },
+  scheduling: {
+    icon: "CalendarCheck",
+    description: { de: "Termine mit Einladung, Agenda, Protokollseite und Beitrittslink – auch als Serie.", en: "Meetings with invitation, agenda, minutes page and join link – also as a series." },
+    content: { one: { de: "Meeting", en: "meeting" }, other: { de: "Meetings", en: "meetings" } },
+  },
+  guestlinks: {
+    icon: "UserCirclePlus",
+    description: { de: "Menschen ohne Konto kommen über einen Link und einen Warteraum in den Anruf eines Meetings.", en: "People without an account join a meeting's call through a link and a waiting room." },
+  },
   // ---- Learning
   flashcards: {
     icon: "Cards",

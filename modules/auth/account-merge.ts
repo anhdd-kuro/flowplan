@@ -32,6 +32,7 @@ import { userAiKeyAad } from "@/modules/ai/settings";
 import { rewriteDocument, rewriteReferences } from "@/modules/documents/document-rewrite";
 import type { Identity } from "@/modules/shared/types";
 import { mapAsync } from "@/modules/shared/each-async";
+import { rekeyDirectConversations } from "@/modules/chat/chat";
 
 export type MergeStrategy = "move" | "role" | "drop" | "custom" | "none";
 
@@ -103,6 +104,15 @@ export const USER_REFERENCES: Record<string, MergeStrategy> = {
   "push_tests.user_id": "drop",
   "presence.user_id": "drop",
   "whiteboard_presence.user_id": "drop",
+  // Who is in a call right now (#952): the source's tab leaves it.
+  "call_members.user_id": "drop",
+  // The media server's features (#954): answers to recording requests and
+  // a webinar's questions and votes live as long as their call.
+  "call_consents.user_id": "drop",
+  "call_questions.user_id": "drop",
+  "call_question_votes.user_id": "drop",
+  // The chat status (#951, modules/chat/chat-presence.ts): the target keeps its own.
+  "user_status.user_id": "drop",
   "calendar_oauth_flows.user_id": "drop",
   "telegram_links.user_id": "drop",
   "carddav_profile_links.user_id": "drop",
@@ -124,6 +134,10 @@ export const USER_REFERENCES: Record<string, MergeStrategy> = {
   // Who last switched building blocks off for a workspace (#836,
   // modules/feature-modules/workspace-modules.ts): members see the target's name then.
   "workspaces.modules_off_by": "move",
+  // Who started a running call (#952).
+  "calls.started_by": "move",
+  // Who asked for a call's recording (its storage counted for them).
+  "call_recordings.requested_by": "move",
   // Who created an invitation link (#320).
   "invite_links.created_by": "move",
   "group_members.user_id": "move",
@@ -181,6 +195,31 @@ export const USER_REFERENCES: Record<string, MergeStrategy> = {
   // the sessions); who set a space's protection password moves.
   "space_unlocks.user_id": "drop",
   "space_protection.set_by": "move",
+  // Chat (#951, modules/chat/chat.ts): messages, reactions, read state, memberships
+  // of private channels and direct conversations move (a row the target
+  // already has stays its own); direct conversations get the key of their
+  // members again afterwards (rekeyDirectConversations).
+  "chat_channels.created_by": "move",
+  "chat_members.user_id": "move",
+  "chat_members.added_by": "move",
+  "chat_messages.author_id": "move",
+  "chat_reactions.user_id": "move",
+  "chat_reads.user_id": "move",
+  "chat_links.created_by": "move",
+  // The chat's extras (schema 171, modules/chat/chat-extras.ts): who pinned a
+  // message, messages to send later (they go out as the target, with its
+  // rights of then) and "Später erinnern" reminders move too.
+  "chat_messages.pinned_by": "move",
+  "chat_scheduled.user_id": "move",
+  "chat_reminders.user_id": "move",
+  // Scheduled meetings (#953, modules/scheduling/): the meetings the source
+  // organises, its invitations with their answers (an invitation the
+  // target has to the same meeting stays its own) and the action items it
+  // took over move; its place in a running call's waiting room has no
+  // account (sched_guests).
+  "sched_meetings.organizer_id": "move",
+  "sched_attendees.user_id": "move",
+  "sched_actions.created_by": "move",
   "notifications.user_id": "move",
   // Who caused a notification: the merged account from now on.
   "notifications.actor_id": "move",
@@ -306,6 +345,10 @@ const CONTENT_COLUMNS = [
   "home_layouts.layout",
   "home_defaults.layout",
   "page_property_values.value",
+  // Mentions in chat messages (<@account>) and the list of who a message
+  // mentions (#951).
+  "chat_messages.text",
+  "chat_messages.mentions",
 ];
 
 // Columns of the live schema that refer to accounts: a foreign key to
@@ -537,6 +580,8 @@ export async function mergeAccounts(admin: Identity, sourceId: string, targetId:
     if (strategy === "move") await move(table, column, from, to);
     else if (strategy === "drop") await run(`DELETE FROM "${table}" WHERE "${column}"=?`, from);
   }
+  // Direct conversations of the merged account (#951).
+  await rekeyDirectConversations(to);
   // The target is the one that stays: active if either was in use.
   await run(`UPDATE users SET last_login_at=${sql.greatest("COALESCE(last_login_at,0)", "COALESCE((SELECT last_login_at FROM users WHERE id=?),0)")} WHERE id=?`, from, to);
   // AI counts of the merged account (modules/admin/metrics.ts): kept without a person.

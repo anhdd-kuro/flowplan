@@ -77,6 +77,8 @@ import { prepareSubtaskFields } from "@/modules/databases/subtasks-server";
 import { timeCommand } from "@/modules/timetracking/time-tracking";
 import { sprintCommand } from "@/modules/databases/sprints";
 import { saveStudySettings, studyCommand, studyOptimize } from "@/modules/study/study";
+import { chatCommand, isChatAction, UNAUDITED_CHAT_ACTIONS } from "@/modules/chat/chat";
+import { MAILING_ACTIONS, isSchedulingAction, schedulingCommand } from "@/modules/scheduling/commands";
 import { clearHtmlScripts, htmlScriptsHash, setHtmlScripts } from "@/modules/viewers/html-scripts-trust";
 import { gitSetup } from "@/modules/issues/git-integration";
 import { gitAccessCommand } from "@/modules/issues/git-backlinks";
@@ -1579,6 +1581,22 @@ async function runCommand(
         requireAdmin(user);
         result = await applyModulesToAll();
         break;
+      // Chat (#951) switched on in every workspace at once; owners can
+      // switch it off again. In the activity log.
+      case "admin.chatOnAll": {
+        requireAdmin(user);
+        const { hiddenModulesOf } = await import("@/modules/feature-modules/feature-modules");
+        let changed = 0;
+        for (const w of await all<{ id: string; modules_on: string | null; modules_off: string | null }>("SELECT id,modules_on,modules_off FROM workspaces")) {
+          const on = hiddenModulesOf(w.modules_on);
+          if (on.includes("chat")) continue;
+          await run("UPDATE workspaces SET modules_on=?,modules_off=? WHERE id=?", JSON.stringify([...on, "chat"]), JSON.stringify(hiddenModulesOf(w.modules_off).filter((m) => m !== "chat")), w.id);
+          changed++;
+        }
+        await audit(user.id, "admin.chatOnAll", "instance", String(changed));
+        result = { changed };
+        break;
+      }
       case "admin.updateNotes": {
         requireAdmin(user);
         result = await adminSetUpdateNotes(b);
@@ -5066,6 +5084,50 @@ async function runCommand(
         await run("DELETE FROM sessions WHERE user_id=?", uuid.parse(b.userId));
         securityEvent("session.revoked", { actorId: user.id, detail: `all sessions of ${b.userId}` });
         break;
+      // Chat (#951, modules/chat/chat.ts): channels, direct messages, threads.
+      case "chat.channel.create":
+      case "chat.channel.update":
+      case "chat.channel.delete":
+      case "chat.channel.members":
+      case "chat.channel.leave":
+      case "chat.dm.open":
+      case "chat.send":
+      case "chat.edit":
+      case "chat.delete":
+      case "chat.react":
+      case "chat.read":
+      case "chat.notify":
+      case "chat.toTask":
+      case "chat.toPage":
+      case "chat.retention":
+      case "chat.pin":
+      case "chat.schedule":
+      case "chat.schedule.cancel":
+      case "chat.remind":
+      case "chat.receipts":
+      case "chat.status":
+      case "chat.dnd":
+      case "chat.quiet":
+        if (!isChatAction(action)) throw new HttpError(400, "Unbekannte Aktion.");
+        result = await chatCommand(user, action, b);
+        break;
+      // Scheduled meetings (#953, modules/scheduling/): invitations go out by
+      // e-mail once the command committed.
+      case "scheduling.create":
+      case "scheduling.update":
+      case "scheduling.cancel":
+      case "scheduling.respond":
+      case "scheduling.vote":
+      case "scheduling.decide":
+      case "scheduling.minutes":
+      case "scheduling.actions":
+      case "scheduling.guestLink":
+      case "scheduling.guest":
+      case "scheduling.freebusy":
+        if (!isSchedulingAction(action)) throw new HttpError(400, "Unbekannte Aktion.");
+        result = await schedulingCommand(user, action, b);
+        if (MAILING_ACTIONS.includes(action)) afterCommit.push(() => void dispatchMail());
+        break;
       default:
         throw new HttpError(400, "Unbekannte Aktion.");
     }
@@ -5150,6 +5212,8 @@ async function runCommand(
         "study.due",
         "study.stats",
       ].includes(action) &&
+      // Chat messages, reactions and read marks are private (#951).
+      !UNAUDITED_CHAT_ACTIONS.has(action) &&
       // Favourites of a selection: as unaudited as a single favourite.
       !(action === "pages.bulk" && (b.operation === "favorite" || b.operation === "unfavorite"))
     )

@@ -17,6 +17,7 @@
         "journalLocked",
         "requireUnlocked",
         "shieldsCover",
+        "pageShielded",
         "SHIELDED_FILE",
         "LOCKED_NOTICE",
         "lockedNotification",
