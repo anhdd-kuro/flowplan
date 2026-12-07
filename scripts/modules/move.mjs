@@ -14,7 +14,9 @@
 //    renames the files (fs rename + git add, i.e. git mv) and stages the result.
 // 3. Self-check: every relative / @/ specifier in an import position resolves.
 // Idempotent: a module already moved has nothing left that resolves to an old path.
-import { readFileSync, writeFileSync, existsSync, mkdirSync, renameSync, rmdirSync, statSync } from "node:fs";
+// Imported (port-list.mjs): only FOLDERS and targetOf, nothing runs.
+import { readFileSync, writeFileSync, existsSync, mkdirSync, renameSync, rmdirSync, realpathSync, statSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
 import path from "node:path";
 
@@ -41,7 +43,8 @@ const CHECK_ONLY = flag("--check");
 const CATCH_UP = flag("--catch-up");
 const ALL = flag("--all");
 const selected = new Set(argv);
-process.chdir(REPO);
+const MAIN = process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url));
+if (MAIN) process.chdir(REPO);
 
 const die = (msg) => {
   console.error(`move: ${msg}`);
@@ -50,7 +53,7 @@ const die = (msg) => {
 
 // ---------------------------------------------------------------- layout rules
 // Sub-folders of lib/ and components/: [module, keep the folder name?]
-const FOLDERS = {
+export const FOLDERS = {
   "lib/ai": ["ai", false],
   "lib/workflows": ["workflows", false],
   "lib/fsrs": ["study", true],
@@ -89,7 +92,7 @@ const git = (...args) => execFileSync("git", args, { encoding: "utf8", maxBuffer
 const tracked = () => git("ls-files", "-z").split("\0").filter(Boolean).filter((f) => existsSync(f));
 
 // ---------------------------------------------------------------- the map
-function targetOf(file, mod) {
+export function targetOf(file, mod) {
   const parts = file.split("/");
   const top = parts[0];
   if (parts.length === 2) return top === "lib" ? `modules/${mod}/${parts[1]}` : `modules/${mod}/ui/${parts[1]}`;
@@ -408,122 +411,125 @@ function selfCheck(files, label) {
 }
 
 // ---------------------------------------------------------------- main
-const files = tracked();
-if (CHECK_ONLY) process.exit(selfCheck(files, "current tree").length ? 1 : 0);
-if (CATCH_UP) {
-  // Path mentions of files moved by earlier runs (e.g. before the tool learnt a form).
-  const assigned = JSON.parse(readFileSync(MAP_FILE, "utf8"));
-  const full = new Map();
-  for (const [k, mod] of Object.entries(assigned)) {
-    const t = targetOf(k, mod);
-    if (!existsSync(k) && existsSync(t)) full.set(k, t);
+if (MAIN) main();
+function main() {
+  const files = tracked();
+  if (CHECK_ONLY) process.exit(selfCheck(files, "current tree").length ? 1 : 0);
+  if (CATCH_UP) {
+    // Path mentions of files moved by earlier runs (e.g. before the tool learnt a form).
+    const assigned = JSON.parse(readFileSync(MAP_FILE, "utf8"));
+    const full = new Map();
+    for (const [k, mod] of Object.entries(assigned)) {
+      const t = targetOf(k, mod);
+      if (!existsSync(k) && existsSync(t)) full.set(k, t);
+    }
+    dirMap = buildDirMap([...full.keys()], full);
+    const table = buildPathTable(full, makeWorld([...full.keys()]));
+    const stats = { specifiers: 0, paths: 0, globs: 0, wrapped: 0, escaped: 0, segments: 0, resorted: 0 };
+    const changedFiles = [];
+    for (const f of files) {
+      if (EXCLUDE.some((r) => r.test(f)) || !TEXT.test(f)) continue;
+      const text = readFileSync(f, "utf8");
+      if (text.includes("\0")) continue;
+      let next = pathPass(f, text, table, stats);
+      if (next !== text && f.endsWith(".json")) next = resortJson(f, text, next, stats);
+      if (next === text) continue;
+      changedFiles.push(f);
+      if (!DRY) writeFileSync(f, next);
+    }
+    console.log(`catch-up: ${stats.paths} plain, ${stats.globs} globs, ${stats.wrapped} wrapped, ${stats.escaped} escaped, ${stats.segments} segments in ${changedFiles.length} files${DRY ? " (dry run)" : ""}`);
+    if (!DRY && changedFiles.length) execFileSync("git", ["add", "--pathspec-from-file=-", "--pathspec-file-nul"], { input: changedFiles.join("\0") });
+    process.exit(0);
   }
-  dirMap = buildDirMap([...full.keys()], full);
-  const table = buildPathTable(full, makeWorld([...full.keys()]));
-  const stats = { specifiers: 0, paths: 0, globs: 0, wrapped: 0, escaped: 0, segments: 0, resorted: 0 };
-  const changedFiles = [];
+  const { map, problems, unmapped, ambiguous, shadow } = buildMap(files);
+  console.log(`map: ${map.size} files under lib/ and components/ still to place (of ${map.size} tracked there)`);
+  for (const u of unmapped) console.log(`  unmapped: ${u}`);
+  for (const a of ambiguous) console.log(`  warning: ${a}`);
+  for (const s of shadow) console.log(`  warning: ${s}`);
+  if (problems.length) {
+    for (const p of problems) console.error(`  ERROR: ${p}`);
+    die(`${problems.length} problem(s) in the full map – nothing moved`);
+  }
+  if (!ALL && !selected.size) die("name the module(s) to move, or --all");
+  const mods = new Set([...map.values()].map((v) => v.mod));
+  for (const m of selected) if (!mods.has(m) && !existsSync(`modules/${m}`)) die(`unknown module "${m}"`);
+  const moving = new Map([...map].filter(([, v]) => ALL || selected.has(v.mod)).map(([k, v]) => [k, v.to]));
+  console.log(`moving ${moving.size} file(s) of ${ALL ? "all modules" : [...selected].join(", ")}`);
+  if (!moving.size) {
+    console.log("nothing to move (already done?)");
+    selfCheck(files, "current tree");
+    process.exit(0);
+  }
+  dirMap = buildDirMap(files, moving);
+  const world = makeWorld(files);
+  const table = buildPathTable(moving, world);
+  const stats = { specifiers: 0, paths: 0, globs: 0, wrapped: 0, escaped: 0, segments: 0, resorted: 0, filesChanged: 0 };
+  const writes = new Map(); // final path → content
   for (const f of files) {
     if (EXCLUDE.some((r) => r.test(f)) || !TEXT.test(f)) continue;
     const text = readFileSync(f, "utf8");
     if (text.includes("\0")) continue;
-    let next = pathPass(f, text, table, stats);
+    const nf = moving.get(f) ?? f;
+    let next = CODE.test(f) ? specifierPass(f, nf, text, world, moving, stats) : text;
+    next = pathPass(f, next, table, stats);
     if (next !== text && f.endsWith(".json")) next = resortJson(f, text, next, stats);
-    if (next === text) continue;
-    changedFiles.push(f);
-    if (!DRY) writeFileSync(f, next);
+    if (next !== text) {
+      writes.set(nf, next);
+      stats.filesChanged++;
+    }
   }
-  console.log(`catch-up: ${stats.paths} plain, ${stats.globs} globs, ${stats.wrapped} wrapped, ${stats.escaped} escaped, ${stats.segments} segments in ${changedFiles.length} files${DRY ? " (dry run)" : ""}`);
-  if (!DRY && changedFiles.length) execFileSync("git", ["add", "--pathspec-from-file=-", "--pathspec-file-nul"], { input: changedFiles.join("\0") });
-  process.exit(0);
-}
-const { map, problems, unmapped, ambiguous, shadow } = buildMap(files);
-console.log(`map: ${map.size} files under lib/ and components/ still to place (of ${map.size} tracked there)`);
-for (const u of unmapped) console.log(`  unmapped: ${u}`);
-for (const a of ambiguous) console.log(`  warning: ${a}`);
-for (const s of shadow) console.log(`  warning: ${s}`);
-if (problems.length) {
-  for (const p of problems) console.error(`  ERROR: ${p}`);
-  die(`${problems.length} problem(s) in the full map – nothing moved`);
-}
-if (!ALL && !selected.size) die("name the module(s) to move, or --all");
-const mods = new Set([...map.values()].map((v) => v.mod));
-for (const m of selected) if (!mods.has(m) && !existsSync(`modules/${m}`)) die(`unknown module "${m}"`);
-const moving = new Map([...map].filter(([, v]) => ALL || selected.has(v.mod)).map(([k, v]) => [k, v.to]));
-console.log(`moving ${moving.size} file(s) of ${ALL ? "all modules" : [...selected].join(", ")}`);
-if (!moving.size) {
-  console.log("nothing to move (already done?)");
-  selfCheck(files, "current tree");
-  process.exit(0);
-}
-dirMap = buildDirMap(files, moving);
-const world = makeWorld(files);
-const table = buildPathTable(moving, world);
-const stats = { specifiers: 0, paths: 0, globs: 0, wrapped: 0, escaped: 0, segments: 0, resorted: 0, filesChanged: 0 };
-const writes = new Map(); // final path → content
-for (const f of files) {
-  if (EXCLUDE.some((r) => r.test(f)) || !TEXT.test(f)) continue;
-  const text = readFileSync(f, "utf8");
-  if (text.includes("\0")) continue;
-  const nf = moving.get(f) ?? f;
-  let next = CODE.test(f) ? specifierPass(f, nf, text, world, moving, stats) : text;
-  next = pathPass(f, next, table, stats);
-  if (next !== text && f.endsWith(".json")) next = resortJson(f, text, next, stats);
-  if (next !== text) {
-    writes.set(nf, next);
-    stats.filesChanged++;
-  }
-}
-// Template-literal paths that the tool cannot follow (checked on the rewritten text).
-const dynamic = [];
-const movedKeys = [...moving.keys(), ...dirMap.keys()];
-for (const f of files) {
-  if (!CODE.test(f) || EXCLUDE.some((r) => r.test(f))) continue;
-  const nf = moving.get(f) ?? f;
-  const text = writes.get(nf) ?? readFileSync(f, "utf8");
-  for (const m of text.matchAll(/`((?:\.{1,2}\/|@\/)[^`\n$?]*)[?$][^`\n]*`/g)) {
-    if (!m[0].includes("${")) continue;
-    const p = m[1].startsWith("@/") ? m[1].slice(2) : path.posix.join(path.posix.dirname(f), m[1]);
-    const stale = movedKeys.some((k) => p === k || p.startsWith(`${k}/`) || (p.length > 4 && k.startsWith(p)));
-    if (stale || (nf !== f && !m[1].startsWith("@/"))) dynamic.push(`${nf}: ${m[0]}`);
-  }
-}
-// Extensionless mentions (lib/x without .ts) are not rewritten: report them.
-const residual = [];
-{
-  const stems = [...moving.keys()].map((k) => k.replace(/\.(tsx?|mjs|js)$/, "")).filter((s) => !dirMap.has(s));
-  const esc = (x) => x.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
-  const re = stems.length ? new RegExp(`(?<![\\w@.\\-/])(?:\\.{1,2}/)*(${stems.map(esc).join("|")})(?![\\w\\-/]|\\.\\w)`, "g") : null;
-  if (re) for (const f of files) {
-    if (EXCLUDE.some((r) => r.test(f)) || !TEXT.test(f)) continue;
+  // Template-literal paths that the tool cannot follow (checked on the rewritten text).
+  const dynamic = [];
+  const movedKeys = [...moving.keys(), ...dirMap.keys()];
+  for (const f of files) {
+    if (!CODE.test(f) || EXCLUDE.some((r) => r.test(f))) continue;
     const nf = moving.get(f) ?? f;
     const text = writes.get(nf) ?? readFileSync(f, "utf8");
-    if (text.includes("\0")) continue;
-    for (const m of text.matchAll(re)) residual.push(`${nf}:${text.slice(0, m.index).split("\n").length}: ${m[0]}`);
+    for (const m of text.matchAll(/`((?:\.{1,2}\/|@\/)[^`\n$?]*)[?$][^`\n]*`/g)) {
+      if (!m[0].includes("${")) continue;
+      const p = m[1].startsWith("@/") ? m[1].slice(2) : path.posix.join(path.posix.dirname(f), m[1]);
+      const stale = movedKeys.some((k) => p === k || p.startsWith(`${k}/`) || (p.length > 4 && k.startsWith(p)));
+      if (stale || (nf !== f && !m[1].startsWith("@/"))) dynamic.push(`${nf}: ${m[0]}`);
+    }
   }
-}
-console.log(`planned: ${moving.size} moves; ${stats.specifiers} specifiers, ${stats.paths} plain paths, ${stats.globs} globs, ${stats.wrapped} wrapped, ${stats.escaped} regex-escaped paths, ${stats.segments} path segments, ${stats.resorted} JSON lists re-sorted; ${stats.filesChanged} files with changed contents`);
-if (dynamic.length) for (const d of dynamic) console.log(`  warning: template path (not rewritten): ${d}`);
-for (const r of residual) console.log(`  note: extensionless mention left as is: ${r}`);
-console.log(`folders moved whole: ${[...dirMap].map(([a, b]) => `${a} → ${b}`).join(", ") || "none"}`);
-if (DRY || VERBOSE) for (const [a, b] of moving) console.log(`  mv ${a} → ${b}`);
-if (DRY) process.exit(0);
+  // Extensionless mentions (lib/x without .ts) are not rewritten: report them.
+  const residual = [];
+  {
+    const stems = [...moving.keys()].map((k) => k.replace(/\.(tsx?|mjs|js)$/, "")).filter((s) => !dirMap.has(s));
+    const esc = (x) => x.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
+    const re = stems.length ? new RegExp(`(?<![\\w@.\\-/])(?:\\.{1,2}/)*(${stems.map(esc).join("|")})(?![\\w\\-/]|\\.\\w)`, "g") : null;
+    if (re) for (const f of files) {
+      if (EXCLUDE.some((r) => r.test(f)) || !TEXT.test(f)) continue;
+      const nf = moving.get(f) ?? f;
+      const text = writes.get(nf) ?? readFileSync(f, "utf8");
+      if (text.includes("\0")) continue;
+      for (const m of text.matchAll(re)) residual.push(`${nf}:${text.slice(0, m.index).split("\n").length}: ${m[0]}`);
+    }
+  }
+  console.log(`planned: ${moving.size} moves; ${stats.specifiers} specifiers, ${stats.paths} plain paths, ${stats.globs} globs, ${stats.wrapped} wrapped, ${stats.escaped} regex-escaped paths, ${stats.segments} path segments, ${stats.resorted} JSON lists re-sorted; ${stats.filesChanged} files with changed contents`);
+  if (dynamic.length) for (const d of dynamic) console.log(`  warning: template path (not rewritten): ${d}`);
+  for (const r of residual) console.log(`  note: extensionless mention left as is: ${r}`);
+  console.log(`folders moved whole: ${[...dirMap].map(([a, b]) => `${a} → ${b}`).join(", ") || "none"}`);
+  if (DRY || VERBOSE) for (const [a, b] of moving) console.log(`  mv ${a} → ${b}`);
+  if (DRY) process.exit(0);
 
-const baseline = selfCheck(files, "before the move (baseline)");
-// Apply: renames (= git mv), then the rewritten contents, then stage.
-for (const [a, b] of moving) {
-  mkdirSync(path.dirname(b), { recursive: true });
-  if (existsSync(b)) die(`refusing to overwrite ${b}`);
-  renameSync(a, b);
-}
-// Folders left empty by the renames go too.
-for (const a of moving.keys())
-  for (let d = path.dirname(a); d !== "."; d = path.dirname(d)) {
-    try { rmdirSync(d); } catch { break; }
+  const baseline = selfCheck(files, "before the move (baseline)");
+  // Apply: renames (= git mv), then the rewritten contents, then stage.
+  for (const [a, b] of moving) {
+    mkdirSync(path.dirname(b), { recursive: true });
+    if (existsSync(b)) die(`refusing to overwrite ${b}`);
+    renameSync(a, b);
   }
-for (const [f, content] of writes) writeFileSync(f, content);
-const stage = [...moving.keys(), ...moving.values(), ...writes.keys()];
-execFileSync("git", ["add", "-A", "--pathspec-from-file=-", "--pathspec-file-nul"], { input: stage.join("\0") });
-const after = tracked();
-const bad = selfCheck(after, "after the move");
-if (bad.length > baseline.length) die("the move left unresolved specifiers");
-console.log("done");
+  // Folders left empty by the renames go too.
+  for (const a of moving.keys())
+    for (let d = path.dirname(a); d !== "."; d = path.dirname(d)) {
+      try { rmdirSync(d); } catch { break; }
+    }
+  for (const [f, content] of writes) writeFileSync(f, content);
+  const stage = [...moving.keys(), ...moving.values(), ...writes.keys()];
+  execFileSync("git", ["add", "-A", "--pathspec-from-file=-", "--pathspec-file-nul"], { input: stage.join("\0") });
+  const after = tracked();
+  const bad = selfCheck(after, "after the move");
+  if (bad.length > baseline.length) die("the move left unresolved specifiers");
+  console.log("done");
+}

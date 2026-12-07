@@ -1,0 +1,384 @@
+#!/usr/bin/env node
+// What the fork must do with each upstream change, declaration by declaration.
+//
+//   node scripts/modules/port-list.mjs [--from <sha>] [--to <ref>] [--json] [--only <category,…>]
+//
+// --from defaults to the last `Upstream-Reviewed:` sha in the log of HEAD,
+// --to to upstream/main. Every file upstream changed is mapped to its fork
+// path (move.mjs rules + modules.json); in code files each changed hunk is
+// attributed to its enclosing top-level declaration (typescript parser), in
+// the tip and, for deleted lines, in the base. Each declaration then gets
+// one category from the provenance data of the fork:
+//
+//   rewritten          rewrites.json lists it: the fork has its own version, port by hand
+//   moved              redirects.json lists it, or (private helpers) it is gone from the
+//                      fork file and exists in the redirect's `to` file at HEAD: apply there
+//   new-in-split-file  added to a file the fork split, and it uses or sits next to moved
+//                      declarations: it probably belongs in their file (the hint)
+//   unmapped           a file without a fork path: map it in modules.json / move.mjs first
+//   gone               the fork deleted the file or declaration and nothing says where it went
+//   other              a non-code file: one line, its fork path
+//   auto               the three-way merge carries it
+//
+// Reads modules.json, redirects.json and rewrites.json of the checkout it runs
+// in (the fork state); the fork's files are read from the working tree.
+import { execFileSync } from "node:child_process";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import path from "node:path";
+import { API } from "typescript/unstable/sync";
+import { createVirtualFileSystem } from "typescript/unstable/fs";
+import { SyntaxKind } from "typescript/unstable/ast";
+import { FOLDERS, targetOf } from "./move.mjs";
+
+export const CATEGORIES = ["rewritten", "moved", "new-in-split-file", "unmapped", "gone", "other", "auto"];
+const WORK = CATEGORIES.filter((c) => c !== "auto");
+const CODE = /\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;
+export const MODULE_SCOPE = "(module scope)";
+const NOTES = { "package-lock.json": "the fork uses pnpm: keep it deleted, run `pnpm import` if dependencies changed" };
+
+const git = (args, cwd) => execFileSync("git", args, { cwd, encoding: "utf8", maxBuffer: 1 << 30, stdio: ["ignore", "pipe", "pipe"] });
+
+// ---------------------------------------------------------------- fork paths
+// { path } or { unmapped: reason }: the same rules as move.mjs's map.
+export function forkPathOf(file, assigned, cssImported = new Set()) {
+  const parts = file.split("/");
+  if (/^(lib|components)\//.test(file)) {
+    const rule = parts.length > 2 ? FOLDERS[`${parts[0]}/${parts[1]}`] : null;
+    const mod = assigned[file] ?? rule?.[0];
+    if (!mod) return { unmapped: parts.length > 2 ? `no folder rule for ${parts[0]}/${parts[1]} in move.mjs` : "not in modules.json" };
+    try {
+      return { path: targetOf(file, mod) };
+    } catch (e) {
+      return { unmapped: e.message };
+    }
+  }
+  if (file.startsWith("app/") && assigned[file]) return { path: targetOf(file, assigned[file]) };
+  if (cssImported.has(file)) return { unmapped: "a style sheet that lib/ or components/ import: not in modules.json" };
+  return { path: file };
+}
+
+// ---------------------------------------------------------------- parsing
+// TypeScript 7 has no in-process parser: its (unstable) API runs tsgo, here
+// once for all files, over a virtual file system.
+const K = SyntaxKind;
+const bindingNames = (n) => (n.kind === K.Identifier ? [n.text] : n.elements.flatMap((e) => (e.kind === K.OmittedExpression ? [] : bindingNames(e.name))));
+const NAMED = new Set([K.FunctionDeclaration, K.ClassDeclaration, K.InterfaceDeclaration, K.TypeAliasDeclaration, K.EnumDeclaration, K.ModuleDeclaration]);
+function namesOf(st) {
+  if (st.kind === K.VariableStatement) return st.declarationList.declarations.flatMap((d) => bindingNames(d.name));
+  if (st.kind === K.ExportAssignment) return ["default"];
+  if (NAMED.has(st.kind)) return [st.name?.text ?? "default"];
+  return []; // imports, re-exports, loose statements
+}
+
+// Top-level declarations in source order: { key, names, ranges: [[first, last]] (1-based lines), nodes }.
+// A declaration's leading comments belong to it; overloads share one entry.
+function declarationsOf(sf, text) {
+  const starts = [0];
+  for (let i = text.indexOf("\n"); i >= 0; i = text.indexOf("\n", i + 1)) starts.push(i + 1);
+  const line = (pos) => {
+    let lo = 0, hi = starts.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      if (starts[mid] <= pos) lo = mid;
+      else hi = mid - 1;
+    }
+    return lo + 1;
+  };
+  const byKey = new Map();
+  for (const st of sf.statements) {
+    const names = namesOf(st);
+    if (!names.length) continue;
+    const start = st.getStart(sf);
+    const lead = text.slice(st.pos, start).search(/\S/);
+    const range = [line(lead < 0 ? start : st.pos + lead), line(Math.max(start, st.end - 1))];
+    const key = names.join(", ");
+    const d = byKey.get(key) ?? { key, names, ranges: [], nodes: [] };
+    d.ranges.push(range);
+    d.nodes.push(st);
+    byKey.set(key, d);
+  }
+  return [...byKey.values()];
+}
+
+// [{ id, file, text }] → Map id → declarations. `file` only gives the syntax (its extension).
+export function parseFiles(entries) {
+  const out = new Map();
+  if (!entries.length) return out;
+  const names = entries.map((e, i) => `f${i}${path.extname(e.file) || ".ts"}`);
+  const files = Object.fromEntries(entries.map((e, i) => [`/v/${names[i]}`, e.text]));
+  const compilerOptions = { noResolve: true, noLib: true, types: [], allowJs: true, jsx: "preserve" };
+  files["/v/tsconfig.json"] = JSON.stringify({ files: names, compilerOptions });
+  const api = new API({ cwd: "/v", fs: createVirtualFileSystem(files) });
+  try {
+    const program = api.updateSnapshot({ openProjects: ["/v/tsconfig.json"] }).getProject("/v/tsconfig.json").program;
+    entries.forEach((e, i) => out.set(e.id, declarationsOf(program.getSourceFile(`/v/${names[i]}`), e.text)));
+  } finally {
+    api.close();
+  }
+  return out;
+}
+
+// `git diff -U0` → Map file → [{ oldStart, oldCount, newStart, newCount, text }]
+export function parseHunks(diff) {
+  const out = new Map();
+  let file = null, hunk = null;
+  for (const l of diff.split("\n")) {
+    if (l.startsWith("diff --git ")) file = hunk = null;
+    else if (!hunk && l.startsWith("--- ")) file = l === "--- /dev/null" ? null : l.slice(6).replace(/\t$/, "");
+    else if (!hunk && l.startsWith("+++ ")) {
+      if (l !== "+++ /dev/null") file = l.slice(6).replace(/\t$/, "");
+      out.set(file, []);
+    } else if (l.startsWith("@@ ")) {
+      const m = l.match(/^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/);
+      hunk = { oldStart: +m[1], oldCount: m[2] === undefined ? 1 : +m[2], newStart: +m[3], newCount: m[4] === undefined ? 1 : +m[4], text: l };
+      out.get(file).push(hunk);
+    } else if (hunk && /^[-+ ]/.test(l)) hunk.text += `\n${l}`;
+  }
+  return out;
+}
+
+// The lines of a hunk inside the given base / tip line ranges (all of it for module scope).
+function sliceHunk(h, base, tip) {
+  if (!base && !tip) return h.text;
+  const [header, ...lines] = h.text.split("\n");
+  const inside = (ranges, n) => ranges?.some(([a, b]) => a <= n && n <= b);
+  let o = h.oldStart, n = h.newStart;
+  const kept = lines.filter((l) => (l[0] === "-" ? inside(base, o++) : inside(tip, n++)));
+  return [header, ...kept].join("\n");
+}
+
+// Changed declarations: [{ key, names, kind: added|changed|removed, diff }]
+export function attribute(hunks, baseDecls, tipDecls) {
+  const hit = new Map();
+  const touch = (decls, from, count, side, h) => {
+    if (!count) return;
+    const to = from + count - 1;
+    const found = decls.filter((d) => d.ranges.some(([a, b]) => a <= to && b >= from));
+    for (const d of found.length ? found : [{ key: MODULE_SCOPE, names: [] }]) {
+      const e = hit.get(d.key) ?? { key: d.key, names: d.names, hunks: [] };
+      if (d.ranges) e[side] = d.ranges;
+      if (!e.hunks.includes(h)) e.hunks.push(h);
+      hit.set(d.key, e);
+    }
+  };
+  for (const h of hunks) {
+    touch(baseDecls, h.oldStart, h.oldCount, "base", h);
+    touch(tipDecls, h.newStart, h.newCount, "tip", h);
+  }
+  const inBase = new Set(baseDecls.map((d) => d.key)), inTip = new Set(tipDecls.map((d) => d.key));
+  return [...hit.values()].map((e) => ({
+    key: e.key,
+    names: e.names,
+    kind: e.key === MODULE_SCOPE || (inBase.has(e.key) && inTip.has(e.key)) ? "changed" : inTip.has(e.key) ? "added" : "removed",
+    diff: e.hunks.map((h) => sliceHunk(h, e.base, e.tip)).join("\n"),
+  }));
+}
+
+function identifiers(node, out = new Set()) {
+  if (node.kind === K.Identifier) out.add(node.text);
+  node.forEachChild((c) => void identifiers(c, out));
+  return out;
+}
+
+// ---------------------------------------------------------------- classification
+// One upstream code file (status A, M or D). fork.names(path) → Set of top-level names at HEAD, or null (no such file).
+/** @param {{ file: string, status: string, forkFile: string, baseDecls?: any[], tipDecls?: any[], hunks: any[], fork: { names: (p: string) => Set<string> | null }, redirects?: { from: string, to: string, names: string[] }[], rewrites?: { from: string, to: string | string[], names: string[], note: string }[] }} input */
+export function analyzeFile({ file, status, forkFile, baseDecls = [], tipDecls = [], hunks, fork, redirects = [], rewrites = [] }) {
+  const item = (category, extra) => ({ category, file, forkFile, status, ...extra });
+  if (status === "A") return [item("auto", { declaration: "(new file)", kind: "added" })];
+  const splits = redirects.filter((r) => r.from === forkFile);
+  const rewritten = rewrites.filter((r) => r.from === forkFile);
+  const own = fork.names(forkFile);
+  // Where a name of this file lives in the fork, when not in forkFile.
+  const whereIs = (name) => {
+    const rw = rewritten.find((r) => r.names.includes(name));
+    if (rw) return { category: "rewritten", to: [rw.to].flat().join(", "), note: rw.note };
+    const rd = splits.find((r) => r.names.includes(name));
+    if (rd) return { category: "moved", to: rd.to };
+    if (own?.has(name)) return null;
+    // A private helper moved along with the exports: absent here, present in a destination.
+    for (const r of [...splits, ...rewritten]) for (const to of [r.to].flat()) if (fork.names(to)?.has(name)) return { category: "moved", to, derived: true };
+    return null;
+  };
+  const named = tipDecls.filter((d) => d.key !== "default");
+  // Destinations of the moved declarations that `key` uses or sits next to.
+  const hint = (key) => {
+    const self = named.findIndex((n) => n.key === key);
+    const why = new Map(); // destination → reasons
+    const add = (to, reason) => why.set(to, [...(why.get(to) ?? []), reason]);
+    const used = new Set();
+    for (const node of named[self]?.nodes ?? []) identifiers(node, used);
+    for (const n of named) {
+      if (n === named[self] || !n.names.some((x) => used.has(x))) continue;
+      const w = n.names.map(whereIs).find(Boolean);
+      if (w) add(w.to, `uses ${n.key}`);
+    }
+    for (const n of [named[self - 1], named[self + 1]]) {
+      const w = n && n.names.map(whereIs).find(Boolean);
+      if (w) add(w.to, `next to ${n.key}`);
+    }
+    return [...why].map(([to, reasons]) => ({ to, reasons }));
+  };
+  const items = [];
+  for (const c of attribute(hunks, baseDecls, tipDecls)) {
+    const decl = { declaration: c.key, kind: c.kind, diff: c.diff };
+    if (c.key === MODULE_SCOPE) {
+      items.push(item(own ? "auto" : "gone", decl));
+      continue;
+    }
+    const w = c.names.map(whereIs).find(Boolean);
+    if (w) items.push(item(w.category, { ...decl, to: w.to, ...(w.note ? { note: w.note } : {}), ...(w.derived ? { derived: true } : {}) }));
+    else if (c.names.some((n) => own?.has(n)) || c.kind === "removed") items.push(item("auto", decl));
+    else if (!own || c.kind !== "added") items.push(item("gone", decl));
+    else {
+      const h = splits.length || rewritten.length ? hint(c.key) : [];
+      items.push(h.length ? item("new-in-split-file", { ...decl, hint: h }) : item("auto", decl));
+    }
+  }
+  return items;
+}
+
+// ---------------------------------------------------------------- the report
+function blobs(specs, cwd) {
+  const out = execFileSync("git", ["cat-file", "--batch"], { cwd, input: specs.map((s) => `${s}\n`).join(""), maxBuffer: 1 << 30 });
+  const map = new Map();
+  let i = 0;
+  for (const spec of specs) {
+    const nl = out.indexOf(10, i);
+    const head = out.toString("utf8", i, nl).split(" ");
+    i = nl + 1;
+    if (head[1] !== "blob") {
+      map.set(spec, null);
+      continue;
+    }
+    map.set(spec, out.toString("utf8", i, i + Number(head[2])));
+    i += Number(head[2]) + 1;
+  }
+  return map;
+}
+
+const readJson = (file, fallback) => (existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : fallback);
+
+export function lastReviewed(repo = process.cwd()) {
+  const body = git(["log", "-1", "--grep=^Upstream-Reviewed:", "--format=%B", "HEAD"], repo);
+  const sha = body.match(/^Upstream-Reviewed:\s*([0-9a-f]{7,40})\s*$/m)?.[1];
+  if (!sha) throw new Error("no Upstream-Reviewed: trailer in the log of HEAD: pass --from");
+  return sha;
+}
+
+export function portList({ from, to = "upstream/main", repo = process.cwd() } = {}) {
+  const top = git(["rev-parse", "--show-toplevel"], repo).trim();
+  from = git(["rev-parse", "--verify", `${from ?? lastReviewed(top)}^{commit}`], top).trim();
+  to = git(["rev-parse", "--verify", `${to}^{commit}`], top).trim();
+  const commits = Number(git(["rev-list", "--count", `${from}..${to}`], top).trim());
+  const report = { from, to, commits, counts: Object.fromEntries(CATEGORIES.map((c) => [c, 0])), items: [] };
+  if (!commits) return report;
+  const conf = (name, fallback) => readJson(path.join(top, "scripts/modules", name), fallback);
+  const assigned = conf("modules.json", {});
+  const redirects = conf("redirects.json", { redirects: [] }).redirects;
+  const rewrites = conf("rewrites.json", { rewrites: [] }).rewrites;
+  let cssGrep = "";
+  try {
+    cssGrep = git(["grep", "-hoE", `import[[:space:]]+["'][^"']*app/[^"'/]+\\.css["']`, to, "--", "lib", "components"], top);
+  } catch {} // no match
+  const cssImported = new Set([...cssGrep.matchAll(/\bapp\/[^"'/]+\.css/g)].map((m) => m[0]));
+  const changed = git(["-c", "core.quotePath=false", "diff", "--name-status", "--no-renames", from, to], top)
+    .split("\n").filter(Boolean).map((l) => l.split("\t")).map(([status, file]) => ({ status, file }));
+  for (const c of changed) c.where = forkPathOf(c.file, assigned, cssImported);
+  // Code files to attribute: both upstream versions, the fork file and every split's destination, parsed at once.
+  const code = changed.filter((c) => CODE.test(c.file) && c.where.path && c.status !== "A");
+  const hunks = code.length ? parseHunks(git(["--literal-pathspecs", "-c", "core.quotePath=false", "diff", "-U0", "--no-renames", from, to, "--", ...code.map((c) => c.file)], top)) : new Map();
+  const content = blobs(code.flatMap((c) => [`${from}:${c.file}`, `${to}:${c.file}`]), top);
+  const forkFiles = [...new Set([...code.map((c) => c.where.path), ...[...redirects, ...rewrites].flatMap((r) => [r.to].flat())])].filter((p) => existsSync(path.join(top, p)));
+  const parsed = parseFiles([
+    ...code.flatMap((c) => [[`b:${c.file}`, content.get(`${from}:${c.file}`)], [`t:${c.file}`, content.get(`${to}:${c.file}`)]].filter(([, text]) => text != null).map(([id, text]) => ({ id, file: c.file, text }))),
+    ...forkFiles.map((p) => ({ id: `f:${p}`, file: p, text: readFileSync(path.join(top, p), "utf8") })),
+  ]);
+  const fork = { names: (p) => (parsed.has(`f:${p}`) ? new Set(parsed.get(`f:${p}`).flatMap((d) => d.names)) : null) };
+  for (const { status, file, where } of changed) {
+    if (where.unmapped) {
+      report.items.push({ category: "unmapped", file, status, note: where.unmapped });
+      continue;
+    }
+    const forkFile = where.path;
+    if (!CODE.test(file)) {
+      const note = NOTES[file] ?? (status === "M" && !existsSync(path.join(top, forkFile)) ? "the fork deleted it" : undefined);
+      report.items.push({ category: "other", file, forkFile, status, ...(note ? { note } : {}) });
+      continue;
+    }
+    const decls = { baseDecls: parsed.get(`b:${file}`), tipDecls: parsed.get(`t:${file}`) };
+    report.items.push(...analyzeFile({ file, status, forkFile, ...decls, hunks: hunks.get(file) ?? [], fork, redirects, rewrites }));
+  }
+  for (const it of report.items) report.counts[it.category]++;
+  return report;
+}
+
+// ---------------------------------------------------------------- Markdown
+const INTRO = {
+  rewritten: "The fork has its own implementation: port the upstream change by hand.",
+  moved: "The declaration lives in another fork file: apply the change there.",
+  "new-in-split-file": "Added to a file the fork split: it probably belongs with the moved code (hint).",
+  unmapped: "No fork path: add it to modules.json (or a folder rule to move.mjs) first.",
+  gone: "The fork deleted the file or declaration and nothing records where it went: decide.",
+  other: "Non-code files, merged as they are.",
+};
+const fence = (diff) => (diff ? [`  \`\`\`diff`, ...diff.split("\n").map((l) => `  ${l}`), "  ```"] : []);
+
+export function render(report, { skipAuto = false } = {}) {
+  const short = (s) => s.slice(0, 8);
+  const lines = [`# Port list: upstream ${short(report.from)}..${short(report.to)} (${report.commits} commits)`, ""];
+  if (!report.commits) return `${lines[0]}\n\nNo new upstream commits.\n`;
+  lines.push(CATEGORIES.map((c) => `${c} ${report.counts[c]}`).join(" · "), "");
+  for (const c of WORK) {
+    const items = report.items.filter((i) => i.category === c);
+    if (!items.length) continue;
+    lines.push(`## ${c}`, "", INTRO[c], "");
+    for (const i of items) {
+      if (c === "unmapped") lines.push(`- \`${i.file}\` (${i.status}): ${i.note}`);
+      else if (c === "other") lines.push(`- \`${i.file}\`${i.forkFile !== i.file ? ` → \`${i.forkFile}\`` : ""} (${i.status})${i.note ? `: ${i.note}` : ""}`);
+      else {
+        lines.push(`- \`${i.declaration}\` (${i.kind}) in \`${i.file}\` → fork \`${i.to ?? i.forkFile}\`${i.derived ? " (private helper, found there)" : ""}`);
+        if (i.note) lines.push(`  note: ${i.note}`);
+        for (const h of i.hint ?? []) lines.push(`  hint: \`${h.to}\` (${h.reasons.join("; ")})`);
+        if (c !== "gone" || i.diff) lines.push(...fence(i.diff));
+      }
+    }
+    lines.push("");
+  }
+  const auto = report.items.filter((i) => i.category === "auto");
+  if (!skipAuto && auto.length) {
+    const per = new Map();
+    for (const i of auto) per.set(i.forkFile, (per.get(i.forkFile) ?? 0) + 1);
+    lines.push("## auto", "", "Carried by the three-way merge (changed declarations per fork file):", "");
+    for (const [f, n] of [...per].sort()) lines.push(`- \`${f}\` ${n}`);
+    lines.push("");
+  }
+  return lines.join("\n");
+}
+
+// ---------------------------------------------------------------- CLI
+if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
+  const args = process.argv.slice(2);
+  const usage = (msg) => {
+    console.error(`port-list: ${msg}\nusage: port-list.mjs [--from <sha>] [--to <ref>] [--json] [--only <${CATEGORIES.join(",")}>]`);
+    process.exit(2);
+  };
+  const opts = { json: false };
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i];
+    if (a === "--json") opts.json = true;
+    else if (["--from", "--to", "--only"].includes(a) && args[i + 1]) opts[a.slice(2)] = args[++i];
+    else usage(`unknown argument ${a}`);
+  }
+  const only = opts.only?.split(",");
+  for (const c of only ?? []) if (!CATEGORIES.includes(c)) usage(`unknown category ${c}`);
+  try {
+    const report = portList({ from: opts.from, to: opts.to });
+    if (only) report.items = report.items.filter((i) => only.includes(i.category));
+    process.stdout.write(opts.json ? `${JSON.stringify(report, null, 2)}\n` : render(report));
+  } catch (e) {
+    console.error(`port-list: ${e.stderr?.toString().trim() || e.message}`);
+    process.exit(1);
+  }
+}

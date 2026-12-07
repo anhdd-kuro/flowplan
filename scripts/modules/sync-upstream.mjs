@@ -14,6 +14,11 @@
 // then re-pointed in both moved trees by redirect-imports.mjs, so callers'
 // import lines match HEAD as well.
 //
+// Before merging (also with --dry-run) it prints the port list
+// (port-list.mjs): what upstream changed in code the fork moved, split or
+// rewrote. After a real merge the local branch upstream-moved gets a commit
+// whose tree is the moved upstream tip.
+//
 // Before running: add every new upstream file under lib/ or components/
 // (top level), and every app/*.css that lib/ or components/ import, to
 // modules.json – the script lists the missing ones and stops.
@@ -24,6 +29,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, writeFileSync, rmSync, copyFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { portList, render } from "./port-list.mjs";
 
 const argv = process.argv.slice(2);
 const dry = argv.includes("--dry-run");
@@ -53,6 +59,13 @@ try {
 const css = [...new Set([...cssImports.matchAll(/\bapp\/[^"'/]+\.css/g)].map((m) => m[0]))];
 const missing = [...sources(tip).filter((f) => f.split("/").length === 2), ...css].filter((f) => !assigned[f]);
 if (missing.length) die(`add these upstream files to scripts/modules/modules.json first:\n  ${missing.join("\n  ")}`);
+
+// What to port by hand (port-list.mjs): the counts and every item the merge does not carry.
+try {
+  console.log(render(portList({ from: base, to: tip }), { skipAuto: true }));
+} catch (e) {
+  console.error(`sync-upstream: the port list failed: ${e.message}`);
+}
 
 const scratch = mkdtempSync(path.join(tmpdir(), "flowplan-sync-"));
 const tool = path.join(scratch, "move.mjs");
@@ -106,6 +119,15 @@ try {
       const commit = git(["commit-tree", tree, "-p", "HEAD", "-p", tip, "-m", message]);
       git(["merge", "--ff-only", commit]);
       console.log(`sync-upstream: ${commit.slice(0, 8)} – run pnpm install and the checks now`);
+      // Mirror branch: one commit per sync with the moved upstream tip as its tree (the moved base first, on the first sync),
+      // so `git diff upstream-moved~1 upstream-moved -- modules/<m>` shows upstream's change in fork paths.
+      const mirror = (rev, tree, parent) => git(["commit-tree", `${tree}^{tree}`, ...(parent ? ["-p", parent] : []), "-m", `moved ${rev}`]);
+      let previous = "";
+      try {
+        previous = git(["rev-parse", "--verify", "-q", "refs/heads/upstream-moved"]);
+      } catch {} // first sync
+      git(["update-ref", "refs/heads/upstream-moved", mirror(tip, movedTip, previous || mirror(base, movedBase, ""))]);
+      console.log(`sync-upstream: upstream-moved → moved ${tip.slice(0, 8)}`);
     }
   }
 } finally {

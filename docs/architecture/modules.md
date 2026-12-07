@@ -126,3 +126,26 @@ script lists the missing ones and stops. With conflicts nothing is
 changed and the conflicted paths are printed. Without, the result is one merge commit with HEAD and the upstream
 ref as parents. After a merge, run the boundary check: new upstream code
 can add violations, which go into the baseline with the merge commit.
+
+### The port list
+
+`node scripts/modules/port-list.mjs [--from <sha>] [--to <ref>] [--json] [--only <category,…>]`
+says, per upstream declaration, what the fork must do with an upstream
+range (default: the last `Upstream-Reviewed:` sha → `upstream/main`).
+`sync-upstream.mjs` prints it before merging, in dry runs too. Categories:
+`rewritten` (port by hand), `moved` (apply in the file it moved to),
+`new-in-split-file` (added to a split file next to or using moved code:
+the hint names where it probably belongs), `unmapped` (map it first),
+`gone` (the fork deleted it, decide), `other` (non-code files), `auto`
+(the merge carries it).
+
+Provenance has three levels: `modules.json` (file → module),
+`redirects.json` (exported names moved to another file) and
+`rewrites.json` (declarations the fork re-implemented: `from` the fork
+path of the upstream file, `names`, `to` the fork file or files, `note`).
+Private helpers that moved with a split are not listed: a name missing
+from the `from` file and present in a `to` file at HEAD counts as moved.
+
+After a real sync the local branch `upstream-moved` gets a commit whose
+tree is the moved upstream tip: `git diff upstream-moved~1 upstream-moved
+-- modules/<m>` shows upstream's change in fork paths.
