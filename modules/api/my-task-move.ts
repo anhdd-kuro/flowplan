@@ -39,22 +39,22 @@ import { stateHtml } from "@/modules/document-model/document-server";
 import { prosemirrorJSONToYDoc } from "y-prosemirror";
 import { replaceRowDocument } from "@/modules/document-model/row-document";
 import { requireRow } from "@/modules/record-access/require-row";
-import { syncDocTasks, writableTaskDocument, sameTaskLine } from "./doc-tasks";
-import { removeTaskAt, restoreTask, taskItemPath, nodeAtPath, type RemovedTask } from "./doc-task-remove";
-import { appendTask, taskItemJson } from "./task-append";
-import { collectTasks, type JsonNode } from "./tasks-to-database";
+import { syncDocTasks, writableTaskDocument, sameTaskLine } from "@/modules/tasks/doc-tasks";
+import { removeTaskAt, restoreTask, taskItemPath, nodeAtPath, type RemovedTask } from "@/modules/tasks/doc-task-remove";
+import { appendTask, taskItemJson } from "@/modules/tasks/task-append";
+import { collectTasks, type JsonNode } from "@/modules/tasks/tasks-to-database";
 import { doneRule, dueField, isDone } from "@/modules/database-model/database-settings-schema";
 import { hiddenFieldsFor } from "@/modules/record-access/field-access";
 import { cellText } from "@/modules/shared/cell-text";
 import { newBlockId, validBlockId } from "@/modules/document-model/block-ids";
 import { taskStatusAttrs } from "@/modules/document-model/task-status";
 import { moveTargets, type MoveTarget } from "@/modules/documents/move-targets";
-import { TASK_TEXT_MAX } from "./task-text-max";
+import { TASK_TEXT_MAX } from "@/modules/tasks/task-text-max";
 import type { Field, Identity, Page, Space as BareSpace } from "@/modules/shared/types";
 
 type Space = BareSpace & { encrypted?: number };
 // modules/api/api.ts lazily (it imports this module).
-const api = () => import("@/modules/api/api");
+const api = () => import("./api");
 
 const uuid = z.uuid();
 const TITLE_MAX = 1000;

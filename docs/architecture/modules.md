@@ -40,10 +40,10 @@ layer. `app/` (with `proxy.ts` and `instrumentation.ts`) sits on top.
 | page-access | `page-locks`, `record-access` | whether a page is behind a journal PIN or a protection password the person has not opened; who sees and changes which records and properties of a database (with `requireRow`). Both need `auth` or `workspaces`, so they sit above them |
 | document-model | `document-model`, `database-model` | the editor's document schema, with the blocks other features contribute (tasks, draw.io, meetings, study, …), the Yjs ↔ HTML conversion, a record's stored document and its writes (`ensureRowDocument`, `replaceRowDocument`, `syncRowDocument`, `restoreRow`), what every stored document shares (size cap, revision, lineage, authorship, server-side rewrites, share-link projections), the document's live channel (`documentChanged`) and the page helpers features share (page path, mode and width, covers, archive, presence, text links and backlinks, link targets, embeds, oEmbed, library, save status) and a comment's stored content with what reads it on the server and the attachment cleanup of comments (`comment-content`, `comment-extras`, `comment-recipients`); features that read or write document content import it instead of `documents`. `database-model` is the model of a database (schema and settings types, filters, rollups, field formats, the data of calendar, timeline, gallery, chart and feed views), pure except four files that read and write the database (`related-data`, `relation-sync`, `repeat-records`, `ticket-refs`); the database screens in `databases` import it |
 | editor-kit | `editor-kit` | the editor's plugins and helpers that features build on and that know no feature: auto-links, heading folds, IME guard, block gaps, slash-command matching, collaborators' cursors and selections, node views for captions, flow diagrams and Mermaid, the link icons in front of links |
-| feature | every other module | documents, databases, whiteboards, journal, chat, calls, scheduling, …; appending HTML to a stored document (`documents/append-html.ts`) is in `documents`, so its callers need not import `mcp` |
+| feature | every other module | documents, databases, whiteboards, journal, chat, calls, scheduling, …; appending HTML to a stored document (`documents/append-html.ts`) is in `documents` and changing a stored whiteboard (`whiteboards/whiteboard-change.ts`) in `whiteboards`, so their callers need not import `mcp` |
 | settings | `settings` | the settings screen composes every feature's settings panel |
 | shell | `app-shell` | the client frame (sidebar, routing, dialogs) may import anything |
-| api | `api` | the command API (`api.ts`) and its OpenAPI document (`openapi.ts`) compose every feature and read `app-shell` preferences; the data steps of the migrations (`data-steps.ts`) read features and register themselves with `platform` when the file loads; the worker jobs (`worker-jobs.ts`) and the worker thread's entry (`workers/job-worker.ts`) import features, and `job-worker-start.ts` registers with `platform` how a thread starts; lower files that call `command()` back are upward edges |
+| api | `api` | the command API (`api.ts`) and its OpenAPI document (`openapi.ts`) compose every feature and read `app-shell` preferences; the data steps of the migrations (`data-steps.ts`) read features and register themselves with `platform` when the file loads; the worker jobs (`worker-jobs.ts`) and the worker thread's entry (`workers/job-worker.ts`) import features, and `job-worker-start.ts` registers with `platform` how a thread starts; moving a task of My tasks and changing several at once (`my-task-move.ts`, `my-tasks-batch.ts`) only the command API calls, and they call it back; lower files that call `command()` back are upward edges |
 
 The table is data: `scripts/modules/layers.json`, with a one-line reason
 per module. A module not listed there is a feature.
@@ -69,9 +69,11 @@ registration that call throws `Data steps are not registered: import
 "@/modules/api/data-steps" before the database is opened …`
 (`DataStepsNotRegisteredError`, code `DATA_STEPS_NOT_REGISTERED`). The
 opening hook takes the registration before anything else, so without it no
-step runs; the query that started the opening, and every later query of
-that process, rejects with that error, also after a late registration (the
-opening is not tried again: the entry point has to be fixed). The opening
+step runs; the query that started the opening, and every later query on
+that database handle, rejects with that error, also after a late
+registration (the handle does not try the opening again: the entry point
+has to be fixed). `closeDatabase()` and `reopenDatabase()` drop the handle;
+the next one runs an opening of its own. The opening
 shows as failed, readiness reports it, and the health routes answer 503 or
 fail. Every other failure of the opening is logged, marks it failed and
 done, and the query goes on.

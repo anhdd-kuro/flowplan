@@ -52,7 +52,8 @@ const applicationName = () => `flowplan${process.env.FLOWPLAN_INSTANCE_ID ? `:${
 // instance is ready only once they are done; when they failed, it stays
 // unready with the error (requests are still answered, as before). Data
 // steps that are not registered (modules/platform/data-steps-registry.ts)
-// fail every query of the process instead; the opening is not tried again.
+// fail every query on that database handle instead; the handle does not try
+// the opening again (closeDatabase() drops it, the next one opens anew).
 export type OpeningState = { state: "pending" | "running" | "done" | "failed"; error?: string; since?: number };
 const opening = globalThis as unknown as { flowplanOpening?: OpeningState };
 export const openingState = (): OpeningState => opening.flowplanOpening ?? { state: "pending" };
@@ -75,8 +76,10 @@ function opened(inner: Db): Db {
       opening.flowplanOpening = { state: "running", since: Date.now() };
       // An entry point that did not register the data steps: the opening
       // stays failed and not done, and its rejection stays cached, so every
-      // query of this process rejects with that error, also after a late
+      // query on this handle rejects with that error, also after a late
       // registration (a bug of the entry point, not a state to recover from).
+      // closeDatabase()/reopenDatabase() drop the handle; the next one has an
+      // opening of its own.
       let unregistered = false;
       try {
         await dbContext.hooks.open?.(inner.backend);

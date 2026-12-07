@@ -113,8 +113,8 @@ import { taskBadges } from "@/modules/tasks/task-badges";
 import { addPersonalTask } from "@/modules/tasks/personal-tasks";
 import { setMyTaskTarget } from "@/modules/tasks/my-task-target";
 import { setUserUnassignedTasks } from "@/modules/tasks/unassigned-tasks-pref";
-import { moveMyTask, taskMoveTargets, undoMoveMyTask } from "@/modules/tasks/my-task-move";
-import { runTasksBatch, undoTasksBatch } from "@/modules/tasks/my-tasks-batch";
+import { moveMyTask, taskMoveTargets, undoMoveMyTask } from "@/modules/api/my-task-move";
+import { runTasksBatch, undoTasksBatch } from "@/modules/api/my-tasks-batch";
 import { setTaskProperties } from "@/modules/tasks/my-task-properties";
 import { syncedUsage } from "@/modules/documents/synced-blocks";
 import { linkMention } from "@/modules/documents/page-graph";
@@ -2452,14 +2452,14 @@ async function runCommand(
         if (typeof b.pageId === "string") await recordPageEdit(user, b.pageId);
         break;
       }
-      // "In Seite verschieben …" in My tasks (#969, modules/tasks/my-task-move.ts).
+      // "In Seite verschieben …" in My tasks (#969, modules/api/my-task-move.ts).
       case "task.move":
         result = await moveMyTask(user, b, afterCommit);
         break;
       case "task.move.undo":
         result = await undoMoveMyTask(user, b, afterCommit);
         break;
-      // Several tasks at once in My tasks (#971, modules/tasks/my-tasks-batch.ts).
+      // Several tasks at once in My tasks (#971, modules/api/my-tasks-batch.ts).
       case "tasks.batch":
         result = await runTasksBatch(user, b);
         break;

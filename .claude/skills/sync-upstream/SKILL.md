@@ -126,7 +126,7 @@ pnpm run check:fast
 pnpm run build && pnpm run check:standalone
 ```
 
-Known failures that are not code: `docker-user` ×2, `sheet-numbers` ×3 (pass with `TZ=UTC`), `space-git-export` ×1 on macOS/JST; flaky under load: `text-links`, `text-backlinks`, `reactions`, `study-custom`, `document-conversion-limits` (timing), `zip-import-batches`, `affine-large-import`, `mobile-widgets` "time this week…". Any other failure: rerun that file alone three times (`node --import tsx --import ./tests/helpers/cleanup.mjs --test tests/<name>.test.ts`) before blaming anything.
+Known failures that are not code: `docker-user` ×2, `sheet-numbers` ×3 (pass with `TZ=UTC`), `space-git-export` ×1 on macOS/JST, `task-reminders` "quick add" (upstream test; fails 00:00–09:01 JST, passes with `TZ=UTC`); flaky under load: `text-links`, `text-backlinks`, `reactions`, `study-custom`, `document-conversion-limits` (timing), `zip-import-batches`, `affine-large-import`, `mobile-widgets` "time this week…", `properties-yjs` "formatted text merges the same in any order". Any other failure: rerun that file alone three times (`node --import tsx --import ./tests/helpers/cleanup.mjs --test tests/<name>.test.ts`) before blaming anything.
 
 Then sort each real failure:
 

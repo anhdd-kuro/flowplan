@@ -20,11 +20,11 @@ import { ct } from "@/modules/platform/content-locale";
 import { requireRow } from "@/modules/record-access/require-row";
 import { doneRule, dueField } from "@/modules/database-model/database-settings-schema";
 import { isClosedStatus, TASK_STATUSES, type TaskStatus } from "@/modules/document-model/task-status";
-import { TASK_TEXT_MAX } from "./task-text-max";
+import { TASK_TEXT_MAX } from "@/modules/tasks/task-text-max";
 import type { Field, Identity } from "@/modules/shared/types";
 
 // modules/api/api.ts lazily (it imports this module).
-const api = () => import("@/modules/api/api");
+const api = () => import("./api");
 const uuid = z.uuid();
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 export const BATCH_MAX = 200;

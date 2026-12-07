@@ -38,7 +38,7 @@ The checks only compare keys. Also look for these, using a subagent per reposito
 
 1. **Missing keys:** a key in the source catalogue that is missing in a target catalogue, or `t(de, en)` pairs with no entry in a catalogue.
 2. **Untranslated values:** a target value identical to the German or English source (ignore product names, code, units, short words that really are the same such as "OK", "Mermaid"); German words in an English/French/… catalogue, English left in a German UI.
-3. **Hard-coded texts:** visible strings in components that bypass `t()` (JSX text, `aria-label`, `title`, `placeholder`, toasts, `alert`, e-mail and push texts, server error messages without `modules/i18n/i18n-errors.ts`). Grep for capitalised string literals in `components/`, `app/`, `lib/` outside the catalogues.
+3. **Hard-coded texts:** visible strings in components that bypass `t()` (JSX text, `aria-label`, `title`, `placeholder`, toasts, `alert`, e-mail and push texts, server error messages without `modules/i18n/i18n-errors.ts`). Grep for capitalised string literals in `modules/` and `app/` outside the catalogues.
 4. **Locale unions too narrow:** types like `"de" | "en"` or `"de" | "en" | "fr"` in code that should know every language (e-mails, push, release notes "Neu in Flowplan", calendar export, PDF export, OCR, templates `modules/templates/template-catalog*.ts`, feature-block texts `modules/feature-modules/feature-block-texts.ts`, the feature assistant's catalogue).
 5. **Placeholders:** `{0}`, `{name}`, `%s`, HTML/Markdown markers that differ between source and translation.
 6. **Stale translations:** the source text changed after the translation (git log on the key's source vs. the target file), e.g. a renamed feature still under its old name in one language.

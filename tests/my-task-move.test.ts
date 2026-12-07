@@ -1,4 +1,4 @@
-// "In Seite verschieben …" in My tasks (#969, modules/tasks/my-task-move.ts): a task
+// "In Seite verschieben …" in My tasks (#969, modules/api/my-task-move.ts): a task
 // moves document → document, document → database and a record database →
 // document; every move is undone exactly; rights, locked pages and the
 // destinations offered are checked.

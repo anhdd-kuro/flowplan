@@ -112,7 +112,7 @@
 // empties it. While something is selected, a bar offers "Fälligkeit …",
 // "Erledigt", "In Seite verschieben …", "Löschen" and "Auswahl aufheben";
 // dragging a selected row or card takes all selected ones to that group.
-// One command for the batch (tasks.batch, modules/tasks/my-tasks-batch.ts) with each
+// One command for the batch (tasks.batch, modules/api/my-tasks-batch.ts) with each
 // task's own checks: what the person may not change is skipped and
 // counted; one "Rückgängig" puts the whole batch back.
 //

@@ -3525,7 +3525,7 @@ dbContext.hooks.afterCommit = () => cleanDeletedFiles();
 dbContext.hooks.open = async (backend) => {
   // Registered by modules/api/data-steps.ts (modules/platform/data-steps-registry.ts).
   // Taken first: without it the opening fails before any step, and every
-  // query of the process rejects (modules/platform/db-driver/index.ts).
+  // query on that database handle rejects (modules/platform/db-driver/index.ts).
   const dataSteps = registeredDataSteps();
   if (backend === "postgres") {
     // A new or older database gets this version's schema first.

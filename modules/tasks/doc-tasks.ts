@@ -93,7 +93,7 @@ function sameTask(line: string, change: { text?: string; key?: string }) {
   return text.length > 1 && text.endsWith("…") && stored.length >= text.length && stored.startsWith(text.slice(0, -1));
 }
 // Is this task item still the task with the line `text` (as My tasks shows
-// it)? For moving a task (#969, modules/tasks/my-task-move.ts).
+// it)? For moving a task (#969, modules/api/my-task-move.ts).
 export const sameTaskLine = (item: PMNode, text: string) => sameTask(lineOf(item.toJSON() as JsonNode).text, { text });
 export function extractTasks(json: JsonNode): DocTask[] {
   const tasks: DocTask[] = [];

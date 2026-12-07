@@ -208,6 +208,15 @@
         "browserSupported",
         "store"
       ]
+    },
+    {
+      "from": "modules/mcp/mcp-whiteboard.ts",
+      "to": "modules/whiteboards/whiteboard-change.ts",
+      "names": [
+        "board",
+        "changeBoard",
+        "setItem"
+      ]
     }
   ]
 }

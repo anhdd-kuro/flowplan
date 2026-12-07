@@ -1,4 +1,4 @@
-// Several tasks at once in My tasks (#971, modules/tasks/my-tasks-batch.ts): due date,
+// Several tasks at once in My tasks (#971, modules/api/my-tasks-batch.ts): due date,
 // done, delete and move for a selection of tasks and records in one
 // command; read-only items are skipped and counted; one undo puts the whole
 // batch back.

@@ -44,7 +44,7 @@
         "modules/platform/db-driver/index.ts",
         "modules/platform/data-steps-registry.ts"
       ],
-      "note": "wait() passes a DataStepsNotRegisteredError of the opening hook (isDataStepsNotRegistered, code DATA_STEPS_NOT_REGISTERED) to the waiting queries and keeps that rejected ready promise with the opening failed and not done, so every later query of the process rejects with it and the hook never runs again; every other error is logged, marks the opening failed and done (in finally) as upstream does. The hook in modules/platform/db.ts (dbContext.hooks.open, a statement) takes registeredDataSteps() first, before the PostgreSQL steps."
+      "note": "wait() passes a DataStepsNotRegisteredError of the opening hook (isDataStepsNotRegistered, code DATA_STEPS_NOT_REGISTERED) to the waiting queries and keeps that rejected ready promise with the opening failed and not done, so every later query on that database handle rejects with it and the hook never runs again for it (closeDatabase()/reopenDatabase() drop the handle; the next one has an opening of its own); every other error is logged, marks the opening failed and done (in finally) as upstream does. The hook in modules/platform/db.ts (dbContext.hooks.open, a statement) takes registeredDataSteps() first, before the PostgreSQL steps."
     },
     {
       "from": "modules/platform/worker-pool.ts",

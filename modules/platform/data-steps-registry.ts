@@ -4,7 +4,9 @@
 // restore (cluster/duties.ts) and readiness (cluster/health.ts) take them from
 // here. Every entry point loads it before the database is opened
 // (docs/architecture/modules.md, "Data steps"); one that does not gets this
-// error from every query until it registers them. On globalThis
+// error from every query on that database handle, also after a late
+// registration (closeDatabase() starts a new handle with an opening of its
+// own). On globalThis
 // because bundles may hold this module more than once.
 export type DataStepsProvider = {
   runDataSteps: (only?: string[]) => Promise<void>;
@@ -20,7 +22,7 @@ export function registerDataSteps(provider: DataStepsProvider): void {
 // The error of a missing registration, recognised by its code (not by
 // `instanceof`: a bundle may hold another copy of this class). The database's
 // opening (modules/platform/db-driver/index.ts) passes it to the query instead
-// of absorbing it, and keeps failing in that process.
+// of absorbing it, and keeps failing on that database handle.
 export const DATA_STEPS_NOT_REGISTERED = "DATA_STEPS_NOT_REGISTERED";
 export class DataStepsNotRegisteredError extends Error {
   readonly code = DATA_STEPS_NOT_REGISTERED;

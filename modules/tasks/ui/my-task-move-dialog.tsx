@@ -1,6 +1,6 @@
 "use client";
 // "In Seite verschieben …" / "Move to page …" in My tasks (#969,
-// modules/tasks/my-task-move.ts): where a task or record goes – a document or a task
+// modules/api/my-task-move.ts): where a task or record goes – a document or a task
 // database, found with the move picker (modules/documents/ui/move-target-picker.tsx,
 // "Zuletzt benutzt" first). Only destinations the person may write to can
 // be chosen (task.moveTargets marks the rest). Opened from the row's menu

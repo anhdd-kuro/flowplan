@@ -122,7 +122,7 @@ export async function prepareBreakoutBoard(
   existing: BreakoutBoard | null,
 ): Promise<BreakoutBoard> {
   const pageId = await roomsBoard(user, context, choice, existing);
-  const { board, changeBoard, setItem } = await import("@/modules/mcp/mcp-whiteboard");
+  const { board, changeBoard, setItem } = await import("@/modules/whiteboards/whiteboard-change");
   const { ct } = await import("@/modules/platform/content-locale");
   let page: Awaited<ReturnType<typeof board>>;
   try {
