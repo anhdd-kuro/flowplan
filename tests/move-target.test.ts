@@ -1,4 +1,4 @@
-// Fork paths of scripts/modules/move.mjs: targetOf, and a modules.json entry
+// Fork paths of .claude/skills/sync-upstream/move.mjs: targetOf, and a modules.json entry
 // for one file inside a FOLDERS folder winning over the folder rule – as a
 // unit and in a real run of the tool on a scratch repository.
 import test from "node:test";
@@ -7,10 +7,10 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, mkdirSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { compareWarnings, plannedTreeProblems, targetOf } from "../scripts/modules/move.mjs";
-import { forkPathOf } from "../scripts/modules/port-list.mjs";
+import { compareWarnings, plannedTreeProblems, targetOf } from "../.claude/skills/sync-upstream/move.mjs";
+import { forkPathOf } from "../.claude/skills/sync-upstream/port-list.mjs";
 
-const MOVE = path.resolve("scripts/modules/move.mjs");
+const MOVE = path.resolve(".claude/skills/sync-upstream/move.mjs");
 
 test("top-level files go to the named module, components into ui/", () => {
   assert.equal(targetOf("lib/keymap.ts", "ui"), "modules/ui/keymap.ts");

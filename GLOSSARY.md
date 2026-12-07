@@ -21,7 +21,7 @@ The trailer in a sync's merge commit holding the full upstream sha it merged; th
 ## Layout
 
 **Module**:
-A folder `modules/<m>/` that owns one area of the code; the unit of layers and boundaries. Every upstream file is assigned to one (`scripts/modules/modules.json`).
+A folder `modules/<m>/` that owns one area of the code; the unit of layers and boundaries. Every upstream file is assigned to one (`.claude/skills/sync-upstream/modules.json`).
 
 **`ui/` folder**:
 `modules/<m>/ui/`, where a module's React components and their style sheets live (what upstream keeps in `components/`).
@@ -73,16 +73,16 @@ A file that many modules import for a small part of it, so that cutting that par
 The commit that moves a knot's widely-used part into a lower module, verbatim, and records it.
 
 **Whole-file move**:
-Moving an upstream file unchanged to its module; recorded as the file's module in `modules.json` and performed by `scripts/modules/move.mjs`.
+Moving an upstream file unchanged to its module; recorded as the file's module in `modules.json` and performed by `.claude/skills/sync-upstream/move.mjs`.
 
 **Redirect**:
-A record that some exported names left one fork file for another (`scripts/modules/redirects.json`); `scripts/modules/redirect-imports.mjs` uses it to re-point upstream's import lines.
+A record that some exported names left one fork file for another (`.claude/skills/sync-upstream/redirects.json`); `.claude/skills/sync-upstream/redirect-imports.mjs` uses it to re-point upstream's import lines.
 
 **Split file**:
 A fork file that some exports left, the `from` of a redirect (`modules/journal/journal-extras.ts`, `modules/auth/auth.ts`, …).
 
 **Rewrite**:
-A record that the fork re-implemented upstream declarations instead of moving them (`scripts/modules/rewrites.json`), so upstream's edits to them must be ported by hand.
+A record that the fork re-implemented upstream declarations instead of moving them (`.claude/skills/sync-upstream/rewrites.json`), so upstream's edits to them must be ported by hand.
 
 **Provenance** (bản đồ nguồn gốc):
 Where each piece of upstream code lives in the fork, at three levels: file → module (`modules.json`), exported name → file (`redirects.json`), re-implemented declaration → fork files (`rewrites.json`).
@@ -97,7 +97,7 @@ To carry an upstream change by hand into the fork file where that code now lives
 _Avoid_: cherry-pick
 
 **Port list** (danh sách port):
-The per-declaration report of what the fork must do with an upstream range (`scripts/modules/port-list.mjs`). Each declaration has one category:
+The per-declaration report of what the fork must do with an upstream range (`.claude/skills/sync-upstream/port-list.mjs`). Each declaration has one category:
 - **auto**: the merge carries it.
 - **moved**: the declaration lives in another fork file (a redirect, or a private helper found there); apply the change there.
 - **new-in-split-file**: added next to or using moved code in a split file; the hint names where it probably belongs.

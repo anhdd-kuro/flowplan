@@ -476,7 +476,7 @@ function summary(r) {
   lines.push(`module cycles (runtime): ${r.moduleCycles.length}${r.moduleCycles.map((c) => `\n  [${c.length}] ${c.join(", ")}`).join("")}`);
   lines.push(`peer cycles (runtime, same layer): ${r.peerCycles.length}${r.peerCycles.map((c) => `\n  [${c.length}] ${c.join(", ")}`).join("")}`);
   lines.push(`file cycles (runtime): ${r.fileCycles.count}, largest ${r.fileCycles.largest} files`);
-  if (r.upstreamFiles.length) lines.push(`files in the upstream layout (lib/, components/): ${r.upstreamFiles.length} – add them to scripts/modules/modules.json and run move.mjs`);
+  if (r.upstreamFiles.length) lines.push(`files in the upstream layout (lib/, components/): ${r.upstreamFiles.length} – add them to .claude/skills/sync-upstream/modules.json and run move.mjs`);
   lines.push("per module: files, runtime edges out → modules, in ← modules");
   const width = Math.max(...Object.keys(r.perModule).map((m) => m.length));
   for (const [m, p] of Object.entries(r.perModule)) {

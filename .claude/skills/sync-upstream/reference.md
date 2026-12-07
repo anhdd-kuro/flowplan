@@ -4,7 +4,7 @@ Read from [SKILL.md](SKILL.md) when a step points here.
 
 ## Port list categories
 
-`node scripts/modules/port-list.mjs [--from <sha>] [--to <ref>] [--json] [--only <category,…>]`. Each changed hunk of an upstream code file is attributed to its top-level declaration; each declaration gets one category from `modules.json`, `redirects.json`, `rewrites.json` and the fork files at HEAD. `sync-upstream.mjs` prints the same list (without `auto`) before merging.
+`node .claude/skills/sync-upstream/port-list.mjs [--from <sha>] [--to <ref>] [--json] [--only <category,…>]`. Each changed hunk of an upstream code file is attributed to its top-level declaration; each declaration gets one category from `modules.json`, `redirects.json`, `rewrites.json` and the fork files at HEAD. `sync-upstream.mjs` prints the same list (without `auto`) before merging.
 
 | Category | Means | Do |
 |---|---|---|
@@ -39,7 +39,7 @@ Knot cut `3706b8dd` had moved the page lock guards from `modules/journal/journal
 3. Added `"pageShielded"` to the `journal-extras.ts → page-locks.ts` entry of `redirects.json`.
 4. Upstream's new caller `chat.ts` imported it from `journal-extras`; pointed it at `@/modules/page-locks/page-locks` by hand.
 
-With today's `redirects.json` the same range reports both names as `moved` (`node scripts/modules/port-list.mjs --from 231d5488 --to 5967a7e5 --only moved`).
+With today's `redirects.json` the same range reports both names as `moved` (`node .claude/skills/sync-upstream/port-list.mjs --from 231d5488 --to 5967a7e5 --only moved`).
 
 ## Hand merge
 
@@ -56,9 +56,9 @@ moved() { # <rev> <name> → sha of <rev> after move.mjs and redirect-imports.mj
   git ls-tree -r --name-only "$1" -- lib components app > "$dir.files"
   # modules.json filtered to files this revision has (move.mjs refuses entries for missing files)
   node -e 'const fs=require("fs");const [m,f,o]=process.argv.slice(1);const t=new Set(fs.readFileSync(f,"utf8").split("\n"));const a=JSON.parse(fs.readFileSync(m,"utf8"));fs.writeFileSync(o,JSON.stringify(Object.fromEntries(Object.entries(a).filter(([k])=>t.has(k)))))' \
-    "$REPO/scripts/modules/modules.json" "$dir.files" "$dir.map.json"
-  (cd "$dir" && node "$REPO/scripts/modules/move.mjs" --repo . --map "$dir.map.json" --all >/dev/null \
-    && node "$REPO/scripts/modules/redirect-imports.mjs" --repo . --map "$REPO/scripts/modules/redirects.json" >&2 \
+    "$REPO/.claude/skills/sync-upstream/modules.json" "$dir.files" "$dir.map.json"
+  (cd "$dir" && node "$REPO/.claude/skills/sync-upstream/move.mjs" --repo . --map "$dir.map.json" --all >/dev/null \
+    && node "$REPO/.claude/skills/sync-upstream/redirect-imports.mjs" --repo . --map "$REPO/.claude/skills/sync-upstream/redirects.json" >&2 \
     && git add -A && git -c user.name=sync -c user.email=sync@invalid commit -q --no-verify -m "moved $1" \
     && git rev-parse HEAD)
 }

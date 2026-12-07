@@ -1,9 +1,9 @@
-// The port list (scripts/modules/port-list.mjs): upstream hunks attributed to
+// The port list (.claude/skills/sync-upstream/port-list.mjs): upstream hunks attributed to
 // top-level declarations and classified against the fork's provenance data,
 // on inline fixtures (no upstream remote needed).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { analyzeFile, attribute, forkPathOf, parseFiles, parseHunks } from "../scripts/modules/port-list.mjs";
+import { analyzeFile, attribute, forkPathOf, parseFiles, parseHunks } from "../.claude/skills/sync-upstream/port-list.mjs";
 
 type Item = { category: string; declaration?: string; kind?: string; to?: string; note?: string; derived?: boolean; diff?: string; hint?: { to: string; reasons: string[] }[] };
 

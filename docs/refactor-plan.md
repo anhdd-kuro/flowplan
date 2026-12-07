@@ -41,9 +41,9 @@ Script chạy `move.mjs` lên merge base và lên upstream tip trong worktree t�
 Quy trình mỗi lần sync:
 
 1. `git fetch upstream`
-2. `node scripts/modules/sync-upstream.mjs --dry-run` — script liệt kê file mới của upstream chưa có trong `scripts/modules/modules.json`.
+2. `node .claude/skills/sync-upstream/sync-upstream.mjs --dry-run` — script liệt kê file mới của upstream chưa có trong `.claude/skills/sync-upstream/modules.json`.
 3. Thêm các file đó vào `modules.json`, commit.
-4. `node scripts/modules/sync-upstream.mjs`, rồi `pnpm install` và chạy bộ verify.
+4. `node .claude/skills/sync-upstream/sync-upstream.mjs`, rồi `pnpm install` và chạy bộ verify.
 
 Upstream SHA đã merge: `5967a7e5` (ghi trong trailer `Upstream-Reviewed` của merge commit).
 
@@ -161,7 +161,7 @@ Kết quả 4a: 6 nút cắt được bằng di chuyển nguyên văn (thêm `ro
 Quyết định (2026-12-07): không giới hạn refactor để giữ merge sạch. Yêu cầu là mỗi thay đổi của upstream phải chỉ ra đúng chỗ cần sửa trong fork.
 
 - [x] **Bản đồ nguồn gốc ba mức**: `modules.json` (file → module), `redirects.json` (tên export chuyển sang file khác), `rewrites.json` (declaration fork tự viết lại; mục đầu: `deliver`, `readableCalls` của `workspace-live.ts`).
-- [x] **Danh sách port mỗi lần sync**: `scripts/modules/port-list.mjs` (`sync-upstream.mjs` in ra trước khi merge) cắt diff upstream theo declaration, tra bản đồ. Code chỉ chuyển chỗ thì merge tự động; code `rewritten` thì giữ bản của fork và sinh một mục "upstream sửa hàm X, port sang file Y"; file/hàm mới thì báo cần map.
+- [x] **Danh sách port mỗi lần sync**: `.claude/skills/sync-upstream/port-list.mjs` (`sync-upstream.mjs` in ra trước khi merge) cắt diff upstream theo declaration, tra bản đồ. Code chỉ chuyển chỗ thì merge tự động; code `rewritten` thì giữ bản của fork và sinh một mục "upstream sửa hàm X, port sang file Y"; file/hàm mới thì báo cần map.
 - [x] **Nhánh mirror** `upstream-moved` (local, tạo ở lần sync kế tiếp): cây upstream sau `move.mjs`, không có sửa đổi của fork. Diff giữa hai điểm trên nhánh này là nội dung cần port, đọc theo module.
 - [ ] **Test của upstream làm thước đo**: test đi theo merge nguyên vẹn; port thiếu thì test fail.
 - [x] Quy trình cho agent: skill `.claude/skills/sync-upstream/`, từ vựng ở `GLOSSARY.md`, quy tắc ghi sổ ở `AGENTS.md`.
@@ -173,7 +173,7 @@ Từ nút đầu tiên của 4a, `sync-upstream.mjs` không còn bảo đảm 0 
 
 - Nút nhỏ (guard, `HttpError`, `cellText`): chủ yếu đổi dòng import ở file gọi, conflict ít và dễ giải.
 - `api.ts`, `db.ts`, `types.ts`: upstream sửa thường xuyên, conflict ở mỗi lần sync.
-- Nút tách nội dung một file sang file khác (không phải chuyển cả file): khai báo export đã chuyển trong `scripts/modules/redirects.json`; `sync-upstream.mjs` chạy `redirect-imports.mjs` để trỏ caller của upstream sang file mới. Upstream sửa đúng vùng đã cắt thì conflict ở file gốc, phải chép tay sang file mới.
+- Nút tách nội dung một file sang file khác (không phải chuyển cả file): khai báo export đã chuyển trong `.claude/skills/sync-upstream/redirects.json`; `sync-upstream.mjs` chạy `redirect-imports.mjs` để trỏ caller của upstream sang file mới. Upstream sửa đúng vùng đã cắt thì conflict ở file gốc, phải chép tay sang file mới.
 
 Vì vậy sync upstream ngay trước mỗi nút lớn và ghi lại số conflict của mỗi lần sync (bảng ở Bước 2).
 

@@ -2,7 +2,7 @@
 // Merges an upstream ref whose sources still live in lib/ and components/
 // into this tree, where they live in modules/.
 //
-//   node scripts/modules/sync-upstream.mjs [--ref upstream/main] [--dry-run]
+//   node .claude/skills/sync-upstream/sync-upstream.mjs [--ref upstream/main] [--dry-run]
 //
 // A plain `git merge` conflicts on every changed import line and on every
 // new upstream file. Instead the same deterministic move (move.mjs with
@@ -59,7 +59,7 @@ try {
 } catch {} // no match
 const css = [...new Set([...cssImports.matchAll(/\bapp\/[^"'/]+\.css/g)].map((m) => m[0]))];
 const missing = [...sources(tip).filter((f) => f.split("/").length === 2), ...css].filter((f) => !assigned[f]);
-if (missing.length) die(`add these upstream files to scripts/modules/modules.json first:\n  ${missing.join("\n  ")}`);
+if (missing.length) die(`add these upstream files to .claude/skills/sync-upstream/modules.json first:\n  ${missing.join("\n  ")}`);
 
 // What to port by hand (port-list.mjs): the counts and every item the merge does not carry.
 try {
@@ -88,7 +88,7 @@ const moved = (rev, name) => {
   writeFileSync(map, JSON.stringify(Object.fromEntries(Object.entries(assigned).filter(([f]) => tracked.has(f)))));
   try {
     // The copied tool loads typescript (its comment parser) from the fork.
-    moverOut[name] = execFileSync("node", [tool, "--repo", dir, "--map", map, "--all", "--ts-from", path.resolve(HERE, "../..")], { cwd: dir, encoding: "utf8", maxBuffer: 1 << 28, stdio: ["ignore", "pipe", "pipe"] });
+    moverOut[name] = execFileSync("node", [tool, "--repo", dir, "--map", map, "--all", "--ts-from", path.resolve(HERE, "../../..")], { cwd: dir, encoding: "utf8", maxBuffer: 1 << 28, stdio: ["ignore", "pipe", "pipe"] });
   } catch (e) {
     die(`move.mjs failed on ${rev}:\n${e.stdout ?? ""}${e.stderr ?? ""}`);
   }
@@ -120,7 +120,7 @@ try {
     const count = git(["rev-list", "--count", `${base}..${tip}`]);
     console.log(`sync-upstream: ${count} upstream commits (${base.slice(0, 8)}..${tip.slice(0, 8)}) merge without conflicts`);
     if (!dry) {
-      const message = `Merge ${ref} (${tip.slice(0, 8)}) into the modules layout\n\n${count} upstream commits, moved with scripts/modules/move.mjs before the\nthree-way merge (scripts/modules/sync-upstream.mjs).\n\nUpstream-Reviewed: ${tip}\n\nCo-Authored-By: anhdd-kuro <13819766+anhdd-kuro@users.noreply.github.com>\nCo-Authored-By: Claude <noreply@anthropic.com>`;
+      const message = `Merge ${ref} (${tip.slice(0, 8)}) into the modules layout\n\n${count} upstream commits, moved with .claude/skills/sync-upstream/move.mjs\nbefore the three-way merge (.claude/skills/sync-upstream/sync-upstream.mjs).\n\nUpstream-Reviewed: ${tip}\n\nCo-Authored-By: anhdd-kuro <13819766+anhdd-kuro@users.noreply.github.com>\nCo-Authored-By: Claude <noreply@anthropic.com>`;
       const commit = git(["commit-tree", tree, "-p", "HEAD", "-p", tip, "-m", message]);
       git(["merge", "--ff-only", commit]);
       console.log(`sync-upstream: ${commit.slice(0, 8)} – run pnpm install and the checks now`);

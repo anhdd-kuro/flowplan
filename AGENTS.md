@@ -5,9 +5,9 @@ A fork of `yannicschuller/flowplan` whose sources moved from `lib/` and `compone
 - Code goes in `modules/<m>/`, React components and their style sheets in `modules/<m>/ui/`. `lib/` and `components/` stay empty; a file there fails `pnpm test`.
 - `pnpm test` runs the boundary check (`tests/module-boundaries.test.ts`). A new violation is fixed, not added to `scripts/modules/boundaries-baseline.json`; an intended one is justified in the commit message. Outside an upstream sync the baseline should only shrink (`node scripts/modules/boundaries.mjs --write-baseline`).
 - Moving or re-implementing upstream code records it in the same commit, so the next sync can find it:
-  - whole file to another module → `scripts/modules/modules.json`
-  - exports cut into another file → `scripts/modules/redirects.json`
-  - declarations re-implemented → `scripts/modules/rewrites.json`
+  - whole file to another module → `.claude/skills/sync-upstream/modules.json`
+  - exports cut into another file → `.claude/skills/sync-upstream/redirects.json`
+  - declarations re-implemented → `.claude/skills/sync-upstream/rewrites.json`
 - Bringing in upstream changes: the `sync-upstream` skill (`.claude/skills/sync-upstream/SKILL.md`).
 - Package manager: pnpm. `package-lock.json` stays deleted.
 

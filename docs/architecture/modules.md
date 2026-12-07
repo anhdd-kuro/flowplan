@@ -17,11 +17,12 @@ app/                       Next.js routes and the global style sheets;
 
 `lib/` and `components/` must stay empty: upstream still uses them, and a
 file there is a violation of its own (see §5).
-`scripts/modules/modules.json` maps every original `lib/` or
+`.claude/skills/sync-upstream/modules.json` maps every original `lib/` or
 `components/` file to its module, and each style sheet that moved out of
 `app/` (`app/<name>.css` → `modules/<module>/ui/<name>.css`);
-`scripts/modules/move.mjs` moves files by that map and rewrites their
-imports.
+`.claude/skills/sync-upstream/move.mjs` moves files by that map and
+rewrites their imports. Both belong to the `sync-upstream` skill, with the
+other mapping data and tools of §6.
 
 ## 2. Layers
 
@@ -110,14 +111,14 @@ fails as stale.
 
 Upstream still has `lib/` and `components/`, so a plain `git merge`
 conflicts on every moved file and every changed import line.
-`node scripts/modules/sync-upstream.mjs [--ref upstream/main] [--dry-run]`
+`node .claude/skills/sync-upstream/sync-upstream.mjs [--ref upstream/main] [--dry-run]`
 applies the same deterministic move (`move.mjs` with `modules.json`) to the
 merge base and to the upstream tip in scratch worktrees, then merges HEAD
 against those two moved trees. Only real content conflicts remain.
 
 `modules.json` moves whole files and keeps their names. When the fork moves
 some exports of a file into another file (a knot cut),
-`scripts/modules/redirects.json` lists them; `redirect-imports.mjs`
+`.claude/skills/sync-upstream/redirects.json` lists them; `redirect-imports.mjs`
 re-points the import lines in both moved trees, so callers merge cleanly
 and a new upstream caller imports from the new file. An upstream edit
 inside a moved declaration still conflicts in the old file (HEAD deleted
@@ -132,7 +133,7 @@ can add violations, which go into the baseline with the merge commit.
 
 ### The port list
 
-`node scripts/modules/port-list.mjs [--from <sha>] [--to <ref>] [--json] [--only <category,…>]`
+`node .claude/skills/sync-upstream/port-list.mjs [--from <sha>] [--to <ref>] [--json] [--only <category,…>]`
 says, per upstream declaration, what the fork must do with an upstream
 range (default: the last `Upstream-Reviewed:` sha → `upstream/main`).
 `sync-upstream.mjs` prints it before merging, in dry runs too. Categories:

@@ -1,11 +1,13 @@
 ---
 name: sync-upstream
-description: Bring new upstream commits (yannicschuller/flowplan) into this fork's modules/ layout – map new upstream files, read the port list, run scripts/modules/sync-upstream.mjs, resolve conflicts and port changes into code the fork moved or rewrote, then lockfile, verify suite and boundaries baseline. Also says what a fork refactor must record so the next sync finds its code. Use when the user says "sync upstream", "merge upstream", "cập nhật upstream", "lấy commit upstream", asks what upstream changed, hands you a port list, or when `git fetch upstream` shows new commits.
+description: Bring new upstream commits (yannicschuller/flowplan) into this fork's modules/ layout – map new upstream files, read the port list, run the skill's sync-upstream.mjs, resolve conflicts and port changes into code the fork moved or rewrote, then lockfile, verify suite and boundaries baseline. Also says what a fork refactor must record so the next sync finds its code. Use when the user says "sync upstream", "merge upstream", "cập nhật upstream", "lấy commit upstream", asks what upstream changed, hands you a port list, or when `git fetch upstream` shows new commits.
 ---
 
 # /sync-upstream – upstream commits into the modules layout
 
-Upstream keeps its sources in `lib/` and `components/`; the fork moved them to `modules/<m>/` and has since cut some files apart. A plain `git merge` conflicts everywhere. `scripts/modules/sync-upstream.mjs` moves the merge base and the upstream tip the same way first, so only real content conflicts remain, and `scripts/modules/port-list.mjs` says, per upstream declaration, where its change has to land in the fork.
+Upstream keeps its sources in `lib/` and `components/`; the fork moved them to `modules/<m>/` and has since cut some files apart. A plain `git merge` conflicts everywhere. [sync-upstream.mjs](sync-upstream.mjs) moves the merge base and the upstream tip the same way first, so only real content conflicts remain, and [port-list.mjs](port-list.mjs) says, per upstream declaration, where its change has to land in the fork.
+
+This folder holds the tools (`move.mjs`, `redirect-imports.mjs`, `sync-upstream.mjs`, `port-list.mjs`) and the mapping they read (`modules.json`, `redirects.json`, `rewrites.json`). Commands below run from the repository root.
 
 The owner's rule (2026-12-07): refactors may cause conflicts; what must hold is that **every upstream change points at the exact place in the fork that needs it**. Your job is that every upstream change ends up in the right fork file, and every one that the tools could not place is named in your report.
 
@@ -23,7 +25,7 @@ Announce and continue unless told otherwise: **upstream adds a new feature area*
 git status --short                 # nothing staged or modified; untracked files are left alone
 git fetch upstream                 # remote `upstream` = yannicschuller/flowplan
 git log --oneline HEAD..upstream/main | wc -l   # 0 → nothing to do, stop
-node scripts/modules/port-list.mjs > "${TMPDIR:-/tmp}/port-list.md"   # last Upstream-Reviewed sha → upstream/main
+node .claude/skills/sync-upstream/port-list.mjs > "${TMPDIR:-/tmp}/port-list.md"   # last Upstream-Reviewed sha → upstream/main
 ```
 
 Read the counts line first (`rewritten 0 · moved 2 · … · auto 378`). Keep the file: the report quotes it.
@@ -32,16 +34,16 @@ Read the counts line first (`rewritten 0 · moved 2 · … · auto 378`). Keep t
 
 Look at `## unmapped`. The preflight of `sync-upstream.mjs` only lists new **top-level** files and imported `app/*.css`; a new **folder** shows up only here (`no folder rule for lib/<x> in move.mjs`), and without a rule `move.mjs` fails mid-sync.
 
-- New top-level file `lib/<f>.ts` / `components/<f>.tsx` → an entry in `scripts/modules/modules.json` (`"lib/<f>.ts": "<module>"`). Pick the module of its name-siblings (`grep '"lib/<prefix>' scripts/modules/modules.json`) or of what it imports: `lib/mcp-chat.ts` went to `mcp`.
-- New folder `lib/<x>/` or `components/<x>/` → a line in `FOLDERS` in `scripts/modules/move.mjs`: `"lib/<x>": ["<module>", false]` (false: the folder name is dropped, `lib/calls/a.ts` → `modules/calls/a.ts`; `components/…` lands in `modules/<module>/ui/`).
+- New top-level file `lib/<f>.ts` / `components/<f>.tsx` → an entry in [modules.json](modules.json) (`"lib/<f>.ts": "<module>"`). Pick the module of its name-siblings (`grep '"lib/<prefix>' .claude/skills/sync-upstream/modules.json`) or of what it imports: `lib/mcp-chat.ts` went to `mcp`.
+- New folder `lib/<x>/` or `components/<x>/` → a line in `FOLDERS` in [move.mjs](move.mjs): `"lib/<x>": ["<module>", false]` (false: the folder name is dropped, `lib/calls/a.ts` → `modules/calls/a.ts`; `components/…` lands in `modules/<module>/ui/`).
 - `app/<name>.css` that upstream components import → `"app/<name>.css": "<module>"` in `modules.json`; it moves to `modules/<module>/ui/<name>.css`.
 - New feature area: folder and `lib/<x>*.ts` files form a new module named after the folder; it needs no `scripts/modules/layers.json` entry (feature is the default layer).
 
 ```bash
-node scripts/modules/port-list.mjs --only unmapped    # must show unmapped 0
-git add scripts/modules/modules.json scripts/modules/move.mjs
+node .claude/skills/sync-upstream/port-list.mjs --only unmapped    # must show unmapped 0
+git add .claude/skills/sync-upstream/modules.json .claude/skills/sync-upstream/move.mjs
 git commit                                             # chore: map upstream <area> to modules (cf. 01921b5f)
-node scripts/modules/sync-upstream.mjs --dry-run       # needs the commit (clean tree); previews the conflicts
+node .claude/skills/sync-upstream/sync-upstream.mjs --dry-run       # needs the commit (clean tree); previews the conflicts
 ```
 
 The dry run changes nothing. It must get past "add these upstream files"; its `CONFLICT` lines are the files step 4 will make you resolve.
@@ -65,7 +67,7 @@ Write down, before merging, the list of items that need a hand: every `moved`, `
 ## 4. Merge
 
 ```bash
-node scripts/modules/sync-upstream.mjs     # --ref <ref> for anything other than upstream/main
+node .claude/skills/sync-upstream/sync-upstream.mjs     # --ref <ref> for anything other than upstream/main
 ```
 
 - **Warnings** (also with `--dry-run`): each `warning (tip only): …` line is a path or glob this sync brings that `move.mjs` left as is; fix it by hand where it says (for a glob over a whole root: the fork's own line in that file). Warnings on both the base and the tip are only counted.
@@ -75,7 +77,7 @@ node scripts/modules/sync-upstream.mjs     # --ref <ref> for anything other than
 While resolving:
 
 1. Resolve each conflicted file by its recipe in [reference.md § Conflict recipes](reference.md#conflict-recipes); port the `moved`/`rewritten` items from your list into their fork files in the same merge.
-2. A name you ported into another file goes into `scripts/modules/redirects.json` (that split's `names`); a re-implemented one into `scripts/modules/rewrites.json`. Fix the import lines of new upstream callers of that name by hand (this merge's trees were built without the entry).
+2. A name you ported into another file goes into [redirects.json](redirects.json) (that split's `names`); a re-implemented one into [rewrites.json](rewrites.json). Fix the import lines of new upstream callers of that name by hand (this merge's trees were built without the entry).
 3. Stage exactly the paths you resolved (`git add <path>`, `git rm package-lock.json`), never `git add -A`.
 4. Grep the tree you are about to commit. Last sync, a merge was committed with markers because the resolved files were never staged:
 
@@ -88,8 +90,8 @@ Merge commit message (what the script writes, plus your conflicts):
 ```
 Merge upstream/main (<tip 8>) into the modules layout
 
-<n> upstream commits, moved with scripts/modules/move.mjs before the
-three-way merge (scripts/modules/sync-upstream.mjs).
+<n> upstream commits, moved with .claude/skills/sync-upstream/move.mjs
+before the three-way merge (.claude/skills/sync-upstream/sync-upstream.mjs).
 
 <k> conflicts, resolved by hand:
 - <fork path>: <cause>; <what you did>.
@@ -162,8 +164,8 @@ The next sync can only point at fork code that is recorded. Any commit that move
 
 | The fork… | Record in | Effect at the next sync |
 |---|---|---|
-| moves a whole file to another module, same name | `scripts/modules/modules.json`: the upstream path's value becomes the new module (`"lib/cell-text.ts": "shared"`, `16d7d37a`). A file in a `FOLDERS` folder gets an entry of its own, which wins over the folder rule; only the module segment changes (`"lib/restarts/history.ts": "admin"` → `modules/admin/restarts/history.ts`) | upstream's edits follow the file |
-| cuts exports out of a file into another (a knot cut) | `scripts/modules/redirects.json` (`from`, `to`, `names`) | `redirect-imports.mjs` re-points upstream callers; edits show as `moved` |
-| re-implements declarations instead of moving them | `scripts/modules/rewrites.json` (`from`, `names`, `to`, `note`) | edits show as `rewritten` with their diff |
+| moves a whole file to another module, same name | [modules.json](modules.json): the upstream path's value becomes the new module (`"lib/cell-text.ts": "shared"`, `16d7d37a`). A file in a `FOLDERS` folder gets an entry of its own, which wins over the folder rule; only the module segment changes (`"lib/restarts/history.ts": "admin"` → `modules/admin/restarts/history.ts`) | upstream's edits follow the file |
+| cuts exports out of a file into another (a knot cut) | [redirects.json](redirects.json) (`from`, `to`, `names`) | `redirect-imports.mjs` re-points upstream callers; edits show as `moved` |
+| re-implements declarations instead of moving them | [rewrites.json](rewrites.json) (`from`, `names`, `to`, `note`) | edits show as `rewritten` with their diff |
 
 Private helpers that moved along with listed exports need no entry. `modules.json` cannot express a rename. A renamed or deleted file has no record of its own, so upstream's edits to it show up as `gone`. How to record a rename is not decided yet: ask the owner before renaming an upstream file.

@@ -2,8 +2,8 @@
 // Deterministic mover: lib/ + components/ → modules/<module>/…
 // (and app/<x>.css files that modules.json names → modules/<module>/ui/<x>.css)
 //
-//   node scripts/modules/move.mjs [--repo DIR] [--map FILE] [--dry-run] [--verbose] <module…> | --all
-//   node scripts/modules/move.mjs --check            only the resolution self-check of the current tree
+//   node .claude/skills/sync-upstream/move.mjs [--repo DIR] [--map FILE] [--dry-run] [--verbose] <module…> | --all
+//   node .claude/skills/sync-upstream/move.mjs --check  only the resolution self-check of the current tree
 //   --ts-from DIR: where to load typescript from when the tool runs outside the fork (sync-upstream.mjs)
 //
 // 1. Builds the full old→new map for every tracked file under lib/ and

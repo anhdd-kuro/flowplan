@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Points imports of names that moved to another file at their new home.
 //
-//   node scripts/modules/redirect-imports.mjs [--repo DIR] [--map FILE] [--dry-run]
+//   node .claude/skills/sync-upstream/redirect-imports.mjs [--repo DIR] [--map FILE] [--dry-run]
 //
 // modules.json moves whole files: lib/x.ts → modules/<module>/x.ts. When a
 // fork commit later moves some exports of a file into another file (a knot

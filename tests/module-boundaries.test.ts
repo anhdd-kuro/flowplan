@@ -21,7 +21,7 @@ const STALE = "The baseline is stale: run `node scripts/modules/boundaries.mjs -
 
 test("lib/ and components/ stay empty (sources live in modules/<module>/)", () => {
   assert.deepEqual(
-    result.upstreamFiles.map((f: string) => `${f}: upstream layout: add it to scripts/modules/modules.json and run move.mjs`),
+    result.upstreamFiles.map((f: string) => `${f}: upstream layout: add it to .claude/skills/sync-upstream/modules.json and run move.mjs`),
     [],
   );
 });

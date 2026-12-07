@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // What the fork must do with each upstream change, declaration by declaration.
 //
-//   node scripts/modules/port-list.mjs [--from <sha>] [--to <ref>] [--json] [--only <category,…>]
+//   node .claude/skills/sync-upstream/port-list.mjs [--from <sha>] [--to <ref>] [--json] [--only <category,…>]
 //
 // --from defaults to the last `Upstream-Reviewed:` sha in the log of HEAD,
 // --to to upstream/main. Every file upstream changed is mapped to its fork
@@ -274,7 +274,7 @@ export function portList({ from, to = "upstream/main", repo = process.cwd() } = 
   const commits = Number(git(["rev-list", "--count", `${from}..${to}`], top).trim());
   const report = { from, to, commits, counts: Object.fromEntries(CATEGORIES.map((c) => [c, 0])), items: [] };
   if (!commits) return report;
-  const conf = (name, fallback) => readJson(path.join(top, "scripts/modules", name), fallback);
+  const conf = (name, fallback) => readJson(path.join(top, ".claude/skills/sync-upstream", name), fallback);
   const assigned = conf("modules.json", {});
   const redirects = conf("redirects.json", { redirects: [] }).redirects;
   const rewrites = conf("rewrites.json", { rewrites: [] }).rewrites;
