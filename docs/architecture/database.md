@@ -326,7 +326,7 @@ EXISTS` (READ COMMITTED lets two transactions pass the guard).
 | Snapshot appearance, page `created_at` (+ `seq` on SQLite), space position, home layouts, document tasks | 6 | PL/pgSQL; `spaces_position_insert` and `pages_created_at` hand-written (no rowid) |
 | Cache versions (`cache_*` → `cache_versions`, schema 109: a new random value per change of what the bootstrap keeps across requests – page roles, page lists, member lists; modules/platform/cache-versions.ts) | 32 | PL/pgSQL (they must catch every writer, also other instances) |
 | Record previews (`row_previews_*` → `row_preview_dirty`, schema 110: records whose text changed; modules/databases/record-previews.ts) | 4 | PL/pgSQL |
-| Object storage queue (`storage_file_*`, only with S3) | 2 | SQLite: calls a JS function; Postgres: a PL/pgSQL trigger fills the queue, the worker polls it every 0.5 s (modules/files/storage.ts) |
+| Object storage queue (`storage_file_*`, only with S3) | 2 | SQLite: calls a JS function; Postgres: a PL/pgSQL trigger fills the queue, the worker polls it every 0.5 s (modules/platform/storage.ts) |
 
 ### Backups, restores, instance moves
 
@@ -346,7 +346,7 @@ Two formats (phase 3):
   identities moved on); the search index is rebuilt, pgvector's table
   filled in, the data steps run. A backup made on either database restores
   on either – the format for moving between them.
-- **`pg_dump` on Postgres** (modules/admin/pg-backup.ts) – the scheduled backups and
+- **`pg_dump` on Postgres** (modules/platform/pg-backup.ts) – the scheduled backups and
   "Back up now" (modules/admin/backup-copy.ts): `flowplan-<time>.dump[.enc]` in the
   custom format of the instance's schema, encrypted with
   `FLOWPLAN_ENCRYPTION_KEY`, uploaded to S3/SFTP or kept in the data folder
@@ -392,7 +392,7 @@ Two formats (phase 3):
     rights of Flowplan's database role – definitions of functions, triggers,
     rules, defaults, checks or index expressions are arbitrary SQL, and
     with a superuser role `COPY … TO PROGRAM` runs commands on the database
-    host. So (modules/admin/pg-backup.ts):
+    host. So (modules/platform/pg-backup.ts):
     - the table of contents may hold only Flowplan's own objects, in the
       one schema: its tables (with data, constraints, foreign keys, indexes,
       defaults, identity sequences and their values), the trigger functions
@@ -541,7 +541,7 @@ impossible: 2 constructors and 1 module top level (`modules/ai/access.ts`).
    SQLite-only refusal.
 2. **Dialect pass, synchronous – done (phase 1, §11).** All SQL runs on
    both databases; the whole suite passes on SQLite and on Postgres through
-   the bridge. Search keeps a dialect seam (`modules/search/search-store.ts`) until its
+   the bridge. Search keeps a dialect seam (`modules/platform/search-store.ts`) until its
    `tsvector` design.
 3. **Async sweep – done (phase 2, §12)** with `scripts/codemod-async-sweep.mjs`
    (whole program, one run; the plan below was the spike's, with
@@ -624,7 +624,7 @@ slots ("out of shared memory"), hence 256 above.
 
 ## 5a. Search on Postgres (phase 3)
 
-`modules/search/search-store.ts` is the one place that stores and matches search
+`modules/platform/search-store.ts` is the one place that stores and matches search
 entries (modules/search/search-index.ts decides what goes in, modules/search/collections.ts and
 modules/documents/related-pages.ts query it). SQLite: FTS5 with the trigram tokenizer,
 BM25 with the title ten times the text – unchanged.
@@ -698,7 +698,7 @@ its non-immutable index expressions.
 
 ## 5b. pgvector for semantic search (phase 3)
 
-`modules/ai/vector-store.ts`. With the `vector` extension the nearest chunks are
+`modules/platform/vector-store.ts`. With the `vector` extension the nearest chunks are
 found by the database; without it (or `FLOWPLAN_PGVECTOR=off`) the
 JavaScript scan of modules/ai/semantic.ts answers, as on SQLite.
 
@@ -953,7 +953,7 @@ What changed, beyond the rules of §2 and §3:
   `inSavepoint`, `updateIgnoringConflicts`, `lockFor` and the schema
   helpers in `modules/platform/db.ts` work on both.
 - **Things that wrote into the SQLite file in Postgres mode** – the object
-  storage queue (modules/files/storage.ts), the conversion of formatted text values,
+  storage queue (modules/platform/storage.ts), the conversion of formatted text values,
   the upload cleanup – go through `one/all/run` now.
 - **Isolation.** Postgres runs `READ COMMITTED`. The synchronous path has
   one bridge connection per process, so its transactions are serialised as
@@ -1183,17 +1183,17 @@ What changed (details in §3, §5a, §5b, §6):
 - **Search on PostgreSQL**: pg_trgm GIN indexes on the folded title and
   text, FTS5's BM25 in SQL, FTS5's snippet window ported – instead of the
   `tsvector` of the plan, which cannot find parts of words or CJK text
-  (§5a). Same API (`modules/search/search-store.ts`); SQLite unchanged. The stop-gap
+  (§5a). Same API (`modules/platform/search-store.ts`); SQLite unchanged. The stop-gap
   table of phase 2 is kept and extended in place (no data migration).
   `entryOrder()` makes equal ranks deterministic; the indexer drains its
   queue in key order.
 - **Fixes found on the way**: a rebuilt index (after a restore, a move, a
   migration) left out comments, messages and files; BM25's statistics
   stayed at their defaults after a rebuild.
-- **pgvector** (`modules/ai/vector-store.ts`): a trigger-maintained table, one
+- **pgvector** (`modules/platform/vector-store.ts`): a trigger-maintained table, one
   HNSW index per vector size, exact SQL where the index cannot serve, the
   JavaScript scan without the extension.
-- **pg_dump backups** (`modules/admin/pg-backup.ts`): scheduled backups and "Back up
+- **pg_dump backups** (`modules/platform/pg-backup.ts`): scheduled backups and "Back up
   now" on PostgreSQL; restore of the dump's rows only, through psql, into a
   schema made from this code (§3, "Restores run no SQL of the dump"); setup restore from upload, S3 and SFTP; the Docker image has
   the PostgreSQL 18 client tools (without Perl); the container start leaves a pending restore to
@@ -1300,7 +1300,7 @@ pod name).
 | File | What |
 |---|---|
 | `config.ts` | the switch, the requirement check, instance id, Redis key prefix (`FLOWPLAN_REDIS_PREFIX`) |
-| `redis.ts` | a small RESP2 client (commands, `EVAL`, pub/sub, reconnect with back-off, TLS, AUTH/SELECT from the URL) – written here, not a dependency, as `modules/files/storage.ts` signs its own S3 requests; it keeps the process alive only while it connects or waits for a reply |
+| `redis.ts` | a small RESP2 client (commands, `EVAL`, pub/sub, reconnect with back-off, TLS, AUTH/SELECT from the URL) – written here, not a dependency, as `modules/platform/storage.ts` signs its own S3 requests; it keeps the process alive only while it connects or waits for a reply |
 | `bus.ts` | pub/sub between instances: one Redis channel, messages `{origin, topic, payload}`, own messages ignored |
 | `pg-session.ts` | one dedicated PostgreSQL connection per process outside the pool: `LISTEN` and the leader's session lock; reconnects and listens again |
 | `leader.ts` | leader election: `pg_try_advisory_lock` on that connection every `FLOWPLAN_LEADER_INTERVAL` (5 s); the lock dies with the connection, so a crashed leader is replaced within a round; `resignLeadership()` on shutdown |
@@ -1350,7 +1350,7 @@ starts, MCP) were already shared.
   leads (a warning says so while another leads), then runs the data steps
   for the restored data; the SQLite refill also takes
   `lockFor("flowplan:restore")`. pgvector's filling of missing vectors
-  (`syncVectors`, modules/ai/vector-store.ts) runs on the leader – also when an
+  (`syncVectors`, modules/platform/vector-store.ts) runs on the leader – also when an
   instance becomes leader after the opening; the others only check whether
   nothing is missing and then answer from the vector index as well. Data
   steps keep their per-step advisory locks, wherever they start.
@@ -1535,7 +1535,7 @@ shared queues (files due/in flight, mail, push, webhooks, chat apps).
   `pg_dump`/`pg_restore`/`psql` need a session of their own:
   `DATABASE_SESSION_URL` (the server itself or a session-mode pool;
   `postgresSessionUrl()` in modules/platform/db-driver/context.ts, used by
-  modules/platform/cluster/pg-session.ts and modules/admin/pg-backup.ts) – without it they use
+  modules/platform/cluster/pg-session.ts and modules/platform/pg-backup.ts) – without it they use
   `DATABASE_URL`. Pool connections pass `search_path` and the timeouts as
   startup parameter `options`: a PgBouncer that refuses it needs
   `ignore_startup_parameters = options`, and then the schema `public` and
@@ -1559,7 +1559,7 @@ What the Helm chart (`deploy/helm/flowplan`, its README) and the app need
 for several pods that can come and go at any time:
 
 - **Files: the bucket is the truth (cluster mode).** `publishUpload()`
-  (modules/files/storage.ts) puts the object into the bucket – sealed, three tries –
+  (modules/platform/storage.ts) puts the object into the bucket – sealed, three tries –
   before the request that stored the file answers; a failure is a 503 and
   rolls the transaction back. Every writer calls it after writing the file
   (`writeUpload`/`copyUpload` for new code), the queue's job then only

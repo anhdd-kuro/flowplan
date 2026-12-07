@@ -113,7 +113,7 @@ const dataDir = () => resolve(process.env.FLOWPLAN_DATA_DIR || "./data");
 // A copy of the egress's file next to the uploads (the same file system:
 // storing it links instead of copying again).
 async function localCopy(file: RecordingFile): Promise<RecordingFile> {
-  const { uploadsDir } = await import("@/modules/files/storage");
+  const { uploadsDir } = await import("@/modules/platform/storage");
   const { incomingDir } = await import("@/modules/files/multipart-stream");
   const dir = incomingDir(uploadsDir());
   mkdirSync(dir, { recursive: true });
@@ -147,7 +147,7 @@ const pageTarget: RecordingTarget = {
   async results(user, contextId, info) {
     const { createPage } = await import("@/modules/workspaces/seed");
     const { htmlState, markdownHtml } = await import("@/modules/document-model/document-server");
-    const { ct } = await import("@/modules/i18n/content-locale");
+    const { ct } = await import("@/modules/platform/content-locale");
     const page = await one<Page>("SELECT * FROM pages WHERE id=? AND deleted_at IS NULL", contextId);
     if (!page) return { pageId: null };
     const html = resultsHtml(info, ct, markdownHtml);
@@ -188,7 +188,7 @@ async function postChatFile(user: Identity, contextId: string, file: RecordingFi
   const channel = await chatChannel(user, contextId);
   const { enforceQuota } = await import("@/modules/admin/instance-ops");
   const { enforceUserStorage } = await import("@/modules/admin/user-limits");
-  const { publishUpload, unpublishUpload, uploadPath, uploadsDir } = await import("@/modules/files/storage");
+  const { publishUpload, unpublishUpload, uploadPath, uploadsDir } = await import("@/modules/platform/storage");
   const { sha256File } = await import("@/modules/files/file-hashes");
   const { sendMessage } = await import("@/modules/chat/chat");
   const { linkSync } = await import("node:fs");
@@ -221,11 +221,11 @@ const chatTarget: RecordingTarget = {
     await chatChannel(user, contextId);
   },
   async store(user, contextId, file) {
-    const { ct } = await import("@/modules/i18n/content-locale");
+    const { ct } = await import("@/modules/platform/content-locale");
     return { fileId: await postChatFile(user, contextId, file, ct("Aufzeichnung des Anrufs", "Recording of the call")), pageId: null };
   },
   async results(user, contextId, info) {
-    const { ct } = await import("@/modules/i18n/content-locale");
+    const { ct } = await import("@/modules/platform/content-locale");
     const md = [info.summary ? `## ${ct("Zusammenfassung", "Summary")}\n\n${info.summary}` : "", `## ${ct("Transkript", "Transcript")}\n\n${info.transcript}`].filter(Boolean).join("\n\n");
     const dir = resolve(dataDir(), "uploads");
     mkdirSync(dir, { recursive: true });
@@ -543,7 +543,7 @@ export async function processRecording(rid: string, now = Date.now()) {
     const target = targetFor(r.context_kind);
     const info = { title: r.title, startedAt: r.started_at ?? r.requested_at };
     const ext = r.kind === "audio" ? "ogg" : "mp4";
-    const { ct } = await import("@/modules/i18n/content-locale");
+    const { ct } = await import("@/modules/platform/content-locale");
     const name = `${ct("Aufzeichnung", "Recording")}${r.title ? ` ${r.title.replace(/[\\/:*?"<>|]/g, " ").slice(0, 80)}` : ""} ${when(info.startedAt)}.${ext}`;
     const stored = await target.store(user, r.context_id, { path: mainPath, name, mime: r.kind === "audio" ? "audio/ogg" : "video/mp4", size: statSync(mainPath).size }, info);
     const { instanceSettings } = await import("@/modules/admin/instance-settings");

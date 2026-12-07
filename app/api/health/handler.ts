@@ -5,7 +5,7 @@ import { resolve } from "node:path";
 import { sessionIdentityFromRequest } from "@/modules/auth/auth";
 import { one } from "@/modules/platform/db";
 import { metricsAuthorized } from "@/modules/admin/instance-ops";
-import { storageStatus, uploadCacheStatus } from "@/modules/files/storage";
+import { storageStatus, uploadCacheStatus } from "@/modules/platform/storage";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

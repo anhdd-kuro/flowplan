@@ -1,12 +1,12 @@
 // PostgreSQL extensions Flowplan uses when the server has them: pg_trgm
-// for the full-text search (modules/search/search-store.ts) and pgvector for semantic
-// search (modules/ai/vector-store.ts). Both are optional – without them the
+// for the full-text search (modules/platform/search-store.ts) and pgvector for semantic
+// search (modules/platform/vector-store.ts). Both are optional – without them the
 // same features work, only slower.
 //
 // Where they live: an extension someone installed already is used where it
 // is. Otherwise Flowplan installs it into a schema of its own,
 // `flowplan_ext`, not into the instance's schema: a backup with pg_dump
-// (modules/admin/pg-backup.ts) covers the instance's schema, and a restore empties it
+// (modules/platform/pg-backup.ts) covers the instance's schema, and a restore empties it
 // – the extensions must survive that and are shared by every instance in
 // the database. Without the right to create a schema, into the instance's
 // schema (a restore leaves extension objects alone). pg_trgm is a "trusted"

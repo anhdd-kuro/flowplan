@@ -4,7 +4,7 @@ import { NextResponse } from "next/server";
 import { serverError } from "@/modules/platform/request-context";
 import { activeUserFromRequest } from "@/modules/auth/auth";
 import { HttpError } from "@/modules/platform/http-error";
-import { withRequestLocale } from "@/modules/i18n/content-locale";
+import { withRequestLocale } from "@/modules/platform/content-locale";
 import { formSuggestions } from "@/modules/forms/form-suggestions";
 
 async function handleGET(req: Request, { params }: { params: Promise<{ token: string }> }) {

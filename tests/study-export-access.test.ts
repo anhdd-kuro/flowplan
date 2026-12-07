@@ -16,7 +16,7 @@ const { id, run } = await import("../modules/platform/db");
 const { command, database, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { studyExport, studyAnkiExport } = await import("../modules/study/study");
-const { writeUpload } = await import("../modules/files/storage");
+const { writeUpload } = await import("../modules/platform/storage");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();

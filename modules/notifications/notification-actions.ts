@@ -20,7 +20,7 @@ import { all, one, run } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
 import { allow } from "@/modules/platform/action-limits";
 import { command } from "@/modules/api/api";
-import { ct } from "@/modules/i18n/content-locale";
+import { ct } from "@/modules/platform/content-locale";
 import { validDateValue } from "@/modules/shared/date-values";
 import { taskKey } from "@/modules/tasks/doc-tasks";
 import { widgetAction } from "@/modules/mobile/mobile-widget-actions";

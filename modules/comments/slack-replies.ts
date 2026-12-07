@@ -7,7 +7,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { all, one } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
 import { command } from "@/modules/api/api";
-import { openSecret } from "@/modules/ai/secrets";
+import { openSecret } from "@/modules/platform/secrets";
 import { quietly } from "@/modules/notifications/webhooks";
 import { moduleOff } from "@/modules/feature-modules/instance-modules";
 import { claimOnce } from "@/modules/platform/replay-guard";

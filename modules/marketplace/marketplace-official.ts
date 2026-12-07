@@ -39,7 +39,7 @@ import { LINK_RULES_FORMAT, LOOK_FORMAT, MARKETPLACE_FORMAT, type MarketplaceKin
 import { packageMinVersion } from "./marketplace-config";
 import { workflowMeta, workflowMetaBytes, WORKFLOW_META_PATH } from "./marketplace-workflow-meta";
 import { STUDY_META_PATH, studyMetaBytes, templateStudyMeta } from "./marketplace-study-meta";
-import { templateCategoryLabels, type TemplateCategory } from "@/modules/templates/template-categories";
+import { templateCategoryLabels, type TemplateCategory } from "@/modules/platform/template-categories";
 import { extraOfficial, type ExtraItem } from "./marketplace-official-extra";
 
 const MTIME = new Date(Date.UTC(2026, 0, 1));

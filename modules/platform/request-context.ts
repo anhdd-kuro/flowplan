@@ -1,5 +1,5 @@
 // What the server knows about the request it is working on, for the error
-// details of the monitoring (modules/admin/error-details.ts): a request id, its route
+// details of the monitoring (modules/platform/error-details.ts): a request id, its route
 // pattern, the command it runs and the kind of caller – and the exception
 // that made it answer with a 5xx.
 //

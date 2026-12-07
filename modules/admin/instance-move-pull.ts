@@ -415,7 +415,7 @@ export function checkStagedDatabase(staging: string, manifest: Pick<MoveManifest
 
 // Hands the staging folder to the restore on the next start (the same
 // <data>/restore-pending as Administration → Aus Sicherung wiederherstellen,
-// modules/admin/instance-restore-apply.ts and docker/entrypoint.sh): the previous
+// modules/platform/instance-restore-apply.ts and docker/entrypoint.sh): the previous
 // state is kept as pre-move-<time>.
 export function stageMove(dataDir: string, staging: string, summary: MoveSummary) {
   const pending = resolve(dataDir, "restore-pending");

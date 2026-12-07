@@ -4,7 +4,7 @@ import { NextResponse } from "next/server";
 import { ZodError } from "zod";
 import { activeUser, checkOrigin } from "@/modules/auth/auth";
 import { HttpError } from "@/modules/platform/http-error";
-import { withRequestLocale } from "@/modules/i18n/content-locale";
+import { withRequestLocale } from "@/modules/platform/content-locale";
 import { createProfileLink, profileCalendars, redeemProfileLink } from "@/modules/calendar/caldav-profile";
 
 export const runtime = "nodejs";

@@ -14,7 +14,7 @@
 // the budget per page and per import fall back to links and are reported.
 // Every inserted piece counts its bytes before anything below it is
 // expanded, so the work never grows beyond the budget.
-import { ct } from "@/modules/i18n/content-locale";
+import { ct } from "@/modules/platform/content-locale";
 import type { ImportReport } from "./types";
 
 export const MAX_EMBED_DEPTH = 3;

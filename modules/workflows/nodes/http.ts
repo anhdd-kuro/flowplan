@@ -11,10 +11,10 @@ import { one } from "@/modules/platform/db";
 import { appUrl } from "@/modules/platform/app-url";
 import { allow } from "@/modules/platform/action-limits";
 import { redirectHop, safeSend } from "@/modules/platform/safe-fetch";
-import { redactSecrets } from "@/modules/ai/redact";
+import { redactSecrets } from "@/modules/platform/redact";
 import { openWorkflowCredential } from "@/modules/platform/sealed-values";
 import { fixedHost } from "../catalog";
-import { workflowLimits } from "../limits";
+import { workflowLimits } from "@/modules/platform/limits";
 import { headerSafe, parseTemplate, renderTemplate, renderText } from "../placeholders";
 import { dryRun, offlineRun, StepError, type NodeImpl, type NodeRun } from "./types";
 

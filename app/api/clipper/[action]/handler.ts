@@ -8,7 +8,7 @@ import { z } from "zod";
 import { refuseWhileReadOnly } from "@/modules/auth/auth";
 import { HttpError } from "@/modules/platform/http-error";
 import { clipInputError, clipperCors, clipperTargets, clipperUser, saveClip } from "@/modules/capture/clipper";
-import { localeOfRequest, withRequestLocale } from "@/modules/i18n/content-locale";
+import { localeOfRequest, withRequestLocale } from "@/modules/platform/content-locale";
 import { localizedMessage } from "@/modules/i18n/i18n-errors";
 import { withIdempotency } from "@/modules/platform/idempotency";
 

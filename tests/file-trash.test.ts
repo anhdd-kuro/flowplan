@@ -158,7 +158,7 @@ test("deleting for good removes the upload, the bucket copy and everything deriv
     assert.equal(await one(`SELECT 1 FROM ${table} WHERE file_id=?`, fid), undefined, table);
   assert.equal(await one("SELECT 1 FROM search_index WHERE row_id=?", `f:${fid}`), undefined);
   assert.equal(await one("SELECT 1 FROM pending_file_deletions WHERE id=?", fid), undefined);
-  // The bucket copy leaves uploads/ (moved aside for the kept backups, modules/admin/deleted-uploads.ts).
+  // The bucket copy leaves uploads/ (moved aside for the kept backups, modules/platform/deleted-uploads.ts).
   await until(() => !objects.has(object(fid)), "removed from the bucket");
   assert.ok(objects.has(object(other)));
   assert.ok(existsSync(join(uploads, other)));

@@ -9,7 +9,7 @@
 import { run } from "@/modules/platform/db";
 import { createPage } from "@/modules/workspaces/seed";
 import { cleanHtml, htmlState } from "@/modules/document-model/document-server";
-import { ct } from "@/modules/i18n/content-locale";
+import { ct } from "@/modules/platform/content-locale";
 import { esc } from "./html";
 import type { ImportReport, ReportEntry, ReportKind } from "./types";
 

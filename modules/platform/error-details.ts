@@ -43,7 +43,7 @@ import { SourceMap } from "node:module";
 import { isAbsolute, relative } from "node:path";
 import { all, lockFor, one, run, transaction } from "@/modules/platform/db";
 import { afterTransaction } from "@/modules/platform/db-driver/context";
-import { redactSecrets } from "@/modules/ai/redact";
+import { redactSecrets } from "@/modules/platform/redact";
 import { buildInfo } from "@/modules/platform/build-info";
 import { instanceId } from "@/modules/platform/cluster/config";
 import { hasPeers } from "@/modules/platform/cluster/processes";
@@ -216,7 +216,7 @@ function describe(error: unknown, status: number) {
 // error_groups): "fp-err-v1-" and 16 hex characters of a SHA-256 over the
 // kind, route, command, error name, class of the database code, the
 // message's template and the top frame only when it is mapped to the
-// project's source (modules/admin/error-report.ts signatureParts). The same error in
+// project's source (modules/platform/error-report.ts signatureParts). The same error in
 // the next build – other chunk names, other minified functions – has the
 // same signature, while its fingerprint (the group) may change.
 export function errorSignature(g: Pick<ErrorGroupView, "kind" | "route" | "action" | "name" | "message" | "frames" | "dbCode">) {
@@ -305,7 +305,7 @@ export function captureHandledError(error: unknown, action?: string) {
   const context = requestContext();
   captureError({ method: context?.method, route: context?.route || "(no request)", action: action || context?.action, status: 500, requestId: context?.id, role: context ? roleOf(context) : "", error });
 }
-// A background worker reported a failure (modules/admin/ops-events.ts noteWorkerRun).
+// A background worker reported a failure (modules/platform/ops-events.ts noteWorkerRun).
 // One that reports a failing third-party service goes to the upstream
 // failures (#514).
 export function captureWorkerError(name: string, error: unknown) {

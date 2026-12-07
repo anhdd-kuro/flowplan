@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { serverT, requestLocale } from "@/modules/i18n/i18n-server";
 import { HttpError } from "@/modules/platform/http-error";
-import { withContentLocale } from "@/modules/i18n/content-locale";
+import { withContentLocale } from "@/modules/platform/content-locale";
 import { customerTicket } from "@/modules/forms/service-desk";
 import TicketClient from "@/modules/issues/ui/ticket-client";
 export const dynamic = "force-dynamic";

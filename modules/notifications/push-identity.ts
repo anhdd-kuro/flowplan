@@ -1,7 +1,7 @@
 // The instance's identity towards the push relay (PROTOCOL.md §1 and §3 of
 // flowplan-push): an Ed25519 key pair, created on first use. The public key
 // is published at /.well-known/flowplan-push; the private key is stored only
-// sealed (modules/ai/secrets.ts, bound to its key id) and never leaves this file.
+// sealed (modules/platform/secrets.ts, bound to its key id) and never leaves this file.
 //
 // Rotation (rotatePushIdentity): the new key is listed at once but signs
 // only after PUBLISH_DELAY, so a relay (or a cache in between) that still

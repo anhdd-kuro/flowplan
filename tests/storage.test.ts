@@ -58,7 +58,7 @@ process.env.S3_BUCKET = "bucket";
 process.env.S3_ACCESS_KEY_ID = "key";
 process.env.S3_SECRET_ACCESS_KEY = "secret";
 const { run, id, one, transaction } = await import("../modules/platform/db");
-const { ensureLocal, storageStatus, kickStorage } = await import("../modules/files/storage");
+const { ensureLocal, storageStatus, kickStorage } = await import("../modules/platform/storage");
 const { createWorkspace, createPage } = await import("../modules/workspaces/seed");
 const user = id();
 await run("INSERT INTO users(id,subject,name,email) VALUES(?,?,?,?)", user, user, "S", "s@example.test");

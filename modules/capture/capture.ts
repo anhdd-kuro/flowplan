@@ -15,7 +15,7 @@ import { rowCreated } from "@/modules/workflows/automations";
 import { indexRowTasks } from "@/modules/tasks/doc-tasks";
 import { autoDatabaseSnapshot } from "@/modules/databases/database-operations";
 import { stripCells, unwritableFieldIds } from "@/modules/record-access/field-access";
-import { ct } from "@/modules/i18n/content-locale";
+import { ct } from "@/modules/platform/content-locale";
 import type { Field, Identity, Page } from "@/modules/shared/types";
 import { filterAsync } from "@/modules/shared/each-async";
 import { withDefaults } from "@/modules/databases/field-defaults";

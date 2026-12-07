@@ -1,4 +1,4 @@
-import { ensureLocal } from "./storage";
+import { ensureLocal } from "@/modules/platform/storage";
 import { isPagesName } from "@/modules/files/office-files";
 import { readFileSync, statSync } from "node:fs";
 import { resolve } from "node:path";

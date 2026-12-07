@@ -6,7 +6,7 @@ import { join } from "node:path";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-locale-"));
 const { run, id, all, one } = await import("../modules/platform/db");
 const { ensureWorkspace } = await import("../modules/workspaces/seed");
-const { withContentLocale, localeOfRequest } = await import("../modules/i18n/content-locale");
+const { withContentLocale, localeOfRequest } = await import("../modules/platform/content-locale");
 const { isAutoDayTitle, dayTitle } = await import("../modules/journal/journal-title");
 
 const user = async (name: string) => {

@@ -17,12 +17,12 @@ const { id, one, all, run } = await import("../modules/platform/db");
 const { command, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { registerMobileDevice } = await import("../modules/mobile/mobile-devices");
-const { withContentLocale } = await import("../modules/i18n/content-locale");
+const { withContentLocale } = await import("../modules/platform/content-locale");
 const { widgetUser } = await import("../modules/mobile/mobile-widgets");
 const { fileBlock, filePageTitle } = await import("../modules/files/file-blocks");
 const F = await import("../modules/files/file-pages");
 const C = await import("../modules/mobile/mobile-capture");
-const { uploadPath } = await import("../modules/files/storage");
+const { uploadPath } = await import("../modules/platform/storage");
 const route = await import("../app/api/mobile/capture/[action]/handler");
 
 async function account(name: string) {

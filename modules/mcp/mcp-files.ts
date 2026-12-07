@@ -29,7 +29,7 @@ import { markdownLink, markdownText } from "@/modules/import-export/markdown";
 import { HEAD_BYTES, incomingDir, sweepIncoming } from "@/modules/files/multipart-stream";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { safeFetch } from "@/modules/platform/safe-fetch";
-import { uploadsDir } from "@/modules/files/storage";
+import { uploadsDir } from "@/modules/platform/storage";
 import type { Identity } from "@/modules/shared/types";
 import { IN_MEMORY_FILE_MB } from "@/modules/files/upload-limit";
 import { acceptUpload, uploadTooLarge, type UploadFields } from "@/modules/files/upload-request";

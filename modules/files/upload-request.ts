@@ -22,7 +22,7 @@ import { imageMimes } from "@/modules/documents/page-appearance";
 import { storeUploadFile } from "./page-upload";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { requireRow } from "@/modules/record-access/require-row";
-import { uploadPath } from "./storage";
+import { uploadPath } from "@/modules/platform/storage";
 import type { Identity } from "@/modules/shared/types";
 import { sanitizeFileName, stripLocationFile, uploadMime } from "./upload-safety";
 import { reusableFile, sha256File } from "./file-hashes";

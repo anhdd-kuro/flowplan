@@ -12,7 +12,7 @@ import { id, one, run } from "@/modules/platform/db";
 import { isGuest, memberRole, pageRole } from "@/modules/workspaces/permissions";
 import { Temporal } from "@/modules/shared/date-values";
 import { durationMs } from "../catalog";
-import { lower, workflowLimits } from "../limits";
+import { lower, workflowLimits } from "@/modules/platform/limits";
 import { runnerIdentity } from "../runner";
 import { opsNotify } from "../notices";
 

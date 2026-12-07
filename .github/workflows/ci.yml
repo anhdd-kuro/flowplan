@@ -241,7 +241,7 @@ jobs:
           docker restart ${{ job.services.postgres.id }}
           for i in $(seq 1 60); do pg_isready -h localhost -p 5432 -U postgres && break; sleep 1; done
           psql "$DATABASE_URL" -tAc "SHOW max_locks_per_transaction" | grep -qx 256
-      # pg_dump/pg_restore/psql for the backups (modules/admin/pg-backup.ts): the
+      # pg_dump/pg_restore/psql for the backups (modules/platform/pg-backup.ts): the
       # runner's client must be at least the server's version.
       - name: PostgreSQL client tools
         run: |

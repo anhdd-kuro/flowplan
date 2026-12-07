@@ -35,7 +35,7 @@ import { takeAnonymousBudget } from "@/modules/platform/anonymous-budget";
 import { sanitizeFileName, stripLocation, verifiedMime } from "@/modules/files/upload-safety";
 import { openSecret, sealSecret } from "@/modules/platform/secret-box";
 import { claimOnce } from "@/modules/platform/replay-guard";
-import { ct } from "@/modules/i18n/content-locale";
+import { ct } from "@/modules/platform/content-locale";
 import { addresses, parseHeaders, parseMime, parseDate, type MimeAttachment } from "./mime-parse";
 import { ImapClient, type ImapOptions } from "./imap";
 import type { Field, Identity, Page } from "@/modules/shared/types";
@@ -43,7 +43,7 @@ import { mapAsync } from "@/modules/shared/each-async";
 import { mailVerdict, sendgridVerdict, type MailVerdict } from "./mail-auth";
 import { leaderDuty } from "@/modules/platform/cluster/leader";
 import { workersPaused } from "@/modules/admin/instance-read-only";
-import { publishUpload } from "@/modules/files/storage";
+import { publishUpload } from "@/modules/platform/storage";
 import { withDefaults } from "@/modules/databases/field-defaults";
 
 export const INBOUND_MAILS_PER_HOUR = 60;

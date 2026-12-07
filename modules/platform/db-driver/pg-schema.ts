@@ -89,7 +89,7 @@ function checks(sql: string): string[] {
   return out;
 }
 
-// Postgres' search index (modules/search/search-store.ts): the entries of SQLite's
+// Postgres' search index (modules/platform/search-store.ts): the entries of SQLite's
 // FTS5 table plus their text folded for matching (lower case, without
 // diacritics), as the trigram tokenizer with remove_diacritics compares.
 const SEARCH_INDEX: PgTable = {
@@ -122,7 +122,7 @@ export function translateSqliteSchema(d: DatabaseSync): PgSchema {
     }
     if (o.type !== "table") continue;
     if (virtual.has(o.name)) {
-      skipped.push({ kind: "table", name: o.name, reason: "FTS5 virtual table: a plain table in Postgres (modules/search/search-store.ts)" });
+      skipped.push({ kind: "table", name: o.name, reason: "FTS5 virtual table: a plain table in Postgres (modules/platform/search-store.ts)" });
       continue;
     }
     if (shadow(o.name) || o.name.startsWith("sqlite_")) continue;
@@ -188,7 +188,7 @@ export function translateSqliteSchema(d: DatabaseSync): PgSchema {
   const sqlite = objects
     .filter((o) => o.sql && !o.name.startsWith("sqlite_") && !shadow(o.name))
     .map((o) => ({ type: o.type, name: o.name, table: o.tbl_name, sql: o.sql! }));
-  // The FTS5 search index: a plain table in Postgres (modules/search/search-store.ts).
+  // The FTS5 search index: a plain table in Postgres (modules/platform/search-store.ts).
   tables.push(SEARCH_INDEX);
   indexes.push({ name: "search_index_key", table: "search_index", sql: "CREATE INDEX IF NOT EXISTS search_index_key ON search_index(page_id,row_id)" });
   const seed: PgSchema["seed"] = [];

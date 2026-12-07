@@ -15,7 +15,7 @@
 //   and label.
 // Colours: the presets "1"–"6" map to the board palette, hex stays.
 import { BOARD_IMPORT_LIMITS, IMPORT_IMAGE_PREFIX, imageSignature, importColor, importText, normalise, type BoardDraft, type ImportedBoard, type ImportedImage } from "@/modules/whiteboards/whiteboard-import";
-import { ct } from "@/modules/i18n/content-locale";
+import { ct } from "@/modules/platform/content-locale";
 import { sideMidpoint } from "@/modules/whiteboards/whiteboard-connect";
 import type { AnchorSide } from "@/modules/whiteboards/whiteboard-model";
 

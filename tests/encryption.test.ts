@@ -50,7 +50,7 @@ process.env.S3_SECRET_ACCESS_KEY = "secret";
 delete process.env.FLOWPLAN_ENCRYPTION_KEY;
 const { run, id, one } = await import("../modules/platform/db");
 const { seal, unseal, isEncrypted, sealStream, unsealFile, encryptionKeyStatus } = await import("../modules/platform/encryption");
-const { ensureLocal, storageEncryption, encryptExistingObjects } = await import("../modules/files/storage");
+const { ensureLocal, storageEncryption, encryptExistingObjects } = await import("../modules/platform/storage");
 const { createWorkspace, createPage } = await import("../modules/workspaces/seed");
 const { runScheduledBackup } = await import("../modules/admin/scheduled-backup");
 const { instanceBackupStream, stageInstanceRestore } = await import("../modules/admin/instance-backup");

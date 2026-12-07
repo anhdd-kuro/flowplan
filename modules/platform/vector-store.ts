@@ -9,7 +9,7 @@
 // backed up, moved and restored on both databases. `ai_embedding_vectors`
 // is derived from it and PostgreSQL's alone: not in the translated schema,
 // snapshots or instance moves, and left out of pg_dump backups
-// (modules/admin/pg-backup.ts), so a backup restores on a server without pgvector.
+// (modules/platform/pg-backup.ts), so a backup restores on a server without pgvector.
 // A trigger on ai_embeddings keeps it current for every write, whichever
 // code makes it (the bytes are decoded in SQL, flowplan_floats()); what
 // bypassed the trigger – a restore, the migration tool, a database made
@@ -36,7 +36,7 @@ const disabled = () => sql.name === "sqlite" || /^(off|0|false|no)$/i.test(proce
 export const vectorStoreActive = () => !!state.ext && !disabled();
 
 // The objects of pgvector's side, by name: a pg_dump backup leaves them
-// out (modules/admin/pg-backup.ts) and ensureVectorStore makes them anew.
+// out (modules/platform/pg-backup.ts) and ensureVectorStore makes them anew.
 export const VECTOR_TABLE = "ai_embedding_vectors";
 export const VECTOR_TRIGGER = "ai_embeddings_vector_sync";
 // Its functions, as pg_restore --list names them (a dump may hold them;

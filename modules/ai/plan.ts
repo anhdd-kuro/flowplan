@@ -39,7 +39,7 @@ import { cleanHtml, htmlJson } from "@/modules/document-model/document-server";
 import { rewriteDocument } from "@/modules/document-model/document-rewrite";
 import { resolveSuggestions } from "@/modules/document-model/suggestions";
 import { newBlockId } from "@/modules/document-model/block-ids";
-import { ct } from "@/modules/i18n/content-locale";
+import { ct } from "@/modules/platform/content-locale";
 import { contextProperties, contextTags, canCreateTags, pageMeta, parsePropertyValue } from "@/modules/documents/page-properties-server";
 import { propertyText } from "@/modules/document-model/page-properties";
 import { foldName } from "@/modules/shared/fold-name";

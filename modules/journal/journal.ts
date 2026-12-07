@@ -1,6 +1,6 @@
 import { journalDayEvent } from "@/modules/workflows/hooks";
 import { dayTitle as localDayTitle, type DayTitleFormat } from "./journal-title";
-import { contentLocale } from "@/modules/i18n/content-locale";
+import { contentLocale } from "@/modules/platform/content-locale";
 // Journals: a page that keeps one sub page per day. When a new day starts,
 // its page is created and the open tasks of the last day move over to it –
 // or, with the journal option "Offene Aufgaben: kopieren" (#469), are

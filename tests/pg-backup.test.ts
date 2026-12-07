@@ -1,4 +1,4 @@
-// Backups of a PostgreSQL instance with pg_dump (modules/admin/pg-backup.ts): the
+// Backups of a PostgreSQL instance with pg_dump (modules/platform/pg-backup.ts): the
 // scheduled backup is a custom-format dump (encrypted with the key), the
 // restore brings back exactly that state with pg_restore – search index
 // rebuilt, pgvector's table filled in, sequences and triggers working – and
@@ -17,7 +17,7 @@ process.env.FLOWPLAN_DATA_DIR = dir;
 delete process.env.FLOWPLAN_ENCRYPTION_KEY;
 const { onPostgres } = await import("./helpers/backend");
 const { id, one, all, run, reopenDatabase, transaction } = await import("../modules/platform/db");
-const backup = await import("../modules/admin/pg-backup");
+const backup = await import("../modules/platform/pg-backup");
 const skip = !onPostgres ? "PostgreSQL only" : !(await backup.pgDumpAvailable()) ? "pg_dump/pg_restore are not installed" : false;
 
 const { createWorkspace } = await import("../modules/workspaces/seed");
@@ -25,7 +25,7 @@ const { command, bootstrap } = await import("../modules/api/api");
 const { runScheduledBackup } = await import("../modules/admin/scheduled-backup");
 const { searchWorkspace, refreshSearchIndex } = await import("../modules/search/search-index");
 const { toVector } = await import("../modules/ai/semantic");
-const vectors = await import("../modules/ai/vector-store");
+const vectors = await import("../modules/platform/vector-store");
 const { unseal, parseKey } = await import("../modules/platform/encryption");
 
 const uid = id();

@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { checkOrigin } from "@/modules/auth/auth";
 import { HttpError } from "@/modules/platform/http-error";
-import { withRequestLocale } from "@/modules/i18n/content-locale";
+import { withRequestLocale } from "@/modules/platform/content-locale";
 import { transaction } from "@/modules/platform/db";
 import { readTextLimited } from "@/modules/platform/request-body";
 import { customerReply, requireTicketLink } from "@/modules/forms/service-desk";

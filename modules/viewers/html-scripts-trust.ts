@@ -16,10 +16,10 @@ import { z } from "zod";
 import { all, one, run } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
 import { readableFile, type StoredFile } from "@/modules/files/file-access";
-import { localUpload, uploadPath } from "@/modules/files/storage";
+import { localUpload, uploadPath } from "@/modules/platform/storage";
 import { isHtmlName } from "@/modules/files/html-files";
 import { htmlPreviewLimit, htmlPreviewScriptsAllowed } from "./html-preview";
-import { ct } from "@/modules/i18n/content-locale";
+import { ct } from "@/modules/platform/content-locale";
 import type { Identity } from "@/modules/shared/types";
 
 export const HTML_SCRIPTS_MAX = 500;

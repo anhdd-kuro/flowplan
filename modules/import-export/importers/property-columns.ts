@@ -12,7 +12,7 @@ import { cleanName, isComputedProperty, MAX_OPTION_LENGTH, MAX_OPTIONS, MAX_PROP
 import { foldName } from "@/modules/shared/fold-name";
 import { NOT_PROPERTIES } from "@/modules/documents/page-properties-server";
 import { validDateValue } from "@/modules/shared/date-values";
-import { ct } from "@/modules/i18n/content-locale";
+import { ct } from "@/modules/platform/content-locale";
 import type { ImportReport } from "./types";
 
 // The fields a database may have (modules/databases/database-schema.ts users: max(80)).

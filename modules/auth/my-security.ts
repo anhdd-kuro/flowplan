@@ -15,7 +15,7 @@ import { notificationPrefs } from "@/modules/notifications/notification-prefs";
 import { deviceLabel } from "./device-name";
 import { subjectHash } from "./security-events";
 import type { Identity } from "@/modules/shared/types";
-import { ct } from "@/modules/i18n/content-locale";
+import { ct } from "@/modules/platform/content-locale";
 import { htmlScriptsList } from "@/modules/viewers/html-scripts-trust";
 
 const DAY = 86_400_000;

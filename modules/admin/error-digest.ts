@@ -4,11 +4,11 @@
 // were new in the last seven days or came back after four quiet weeks – only
 // counts, route and error name, and a link to the error details. Reporting
 // stays in the instance: the administrator opens a GitHub issue from the
-// page (modules/admin/error-report.ts githubIssue, built in the browser); nothing
+// page (modules/platform/error-report.ts githubIssue, built in the browser); nothing
 // leaves the instance without that click.
 //
 // Errors are told apart by their build-independent signature
-// (modules/admin/error-details.ts errorSignature), so the next build's same error is
+// (modules/platform/error-details.ts errorSignature), so the next build's same error is
 // not new again. What the digest knows of a signature – first and last
 // seen, when a digest last named it, reported (and the issue's address),
 // muted until – is kept in error_digest_state, beyond the 14 days of the
@@ -33,8 +33,8 @@
 import { z } from "zod";
 import { all, audit, id, one, run } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
-import { errorDetails, type ErrorRange } from "./error-details";
-import { isErrorSignature, type ErrorGroupView, type ErrorSignatureMark } from "./error-report";
+import { errorDetails, type ErrorRange } from "@/modules/platform/error-details";
+import { isErrorSignature, type ErrorGroupView, type ErrorSignatureMark } from "@/modules/platform/error-report";
 import { leaderDuty } from "@/modules/platform/cluster/leader";
 import type { Identity } from "@/modules/shared/types";
 

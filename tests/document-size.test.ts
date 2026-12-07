@@ -16,7 +16,7 @@ const { run, one, id } = await import("../modules/platform/db");
 const { createWorkspace, createPage } = await import("../modules/workspaces/seed");
 const { identityFromToken } = await import("../modules/auth/auth");
 const { command } = await import("../modules/api/api");
-const { withContentLocale } = await import("../modules/i18n/content-locale");
+const { withContentLocale } = await import("../modules/platform/content-locale");
 const { rowDocumentData } = await import("../modules/document-model/row-document");
 import type { Identity } from "../modules/shared/types";
 

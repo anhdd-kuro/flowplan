@@ -9,7 +9,7 @@ import { all, id, lockMembership, one, run } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
 import { requireMember } from "./permissions";
 import { createPage } from "./seed";
-import { contentLocale, ct } from "@/modules/i18n/content-locale";
+import { contentLocale, ct } from "@/modules/platform/content-locale";
 import { applyStarterTemplate } from "@/modules/templates/starter-templates";
 import { callout, table, task, tasks, toggle } from "@/modules/templates/template-catalog";
 import { purgePages, purgeSpace } from "./workspace-lifecycle";

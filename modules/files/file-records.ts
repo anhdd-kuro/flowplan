@@ -19,7 +19,7 @@
 import { z } from "zod";
 import { id, one, run } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
-import { ct } from "@/modules/i18n/content-locale";
+import { ct } from "@/modules/platform/content-locale";
 import { autoDatabaseSnapshot } from "@/modules/databases/database-operations";
 import { unwritableFieldIds } from "@/modules/record-access/field-access";
 import { writable } from "@/modules/capture/capture";

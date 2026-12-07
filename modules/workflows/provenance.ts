@@ -161,7 +161,7 @@ export function untrustedTargetIssues(graph: WorkflowGraph): GraphIssue[] {
 }
 // An e-mail recipient entry whose address is not written in the node: a
 // placeholder or a property of the triggering record (the instance switch
-// `externalMailDynamic`, modules/workflows/limits.ts, ./nodes/notify.ts).
+// `externalMailDynamic`, modules/platform/limits.ts, ./nodes/notify.ts).
 export const dynamicMailEntry = (entry: unknown) => typeof entry === "string" && (entry.includes("{{") || entry.startsWith("field:"));
 // Whether a graph mails addresses that are not written in it.
 export const mailsDynamically = (graph: { nodes: { type: string; disabled?: boolean; config: Record<string, unknown> }[] }) =>

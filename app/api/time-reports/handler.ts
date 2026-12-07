@@ -6,7 +6,7 @@ import { serverError } from "@/modules/platform/request-context";
 import { z } from "zod";
 import { checkOrigin, requireUser } from "@/modules/auth/auth";
 import { HttpError } from "@/modules/platform/http-error";
-import { withRequestLocale } from "@/modules/i18n/content-locale";
+import { withRequestLocale } from "@/modules/platform/content-locale";
 import { requireModule } from "@/modules/feature-modules/instance-modules";
 import { withIdempotency } from "@/modules/platform/idempotency";
 import { setBilling, setCurrency, setRate, timeReportCsv, timeReportData } from "@/modules/timetracking/time-reports";

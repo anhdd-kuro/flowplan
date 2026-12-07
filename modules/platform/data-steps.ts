@@ -12,7 +12,7 @@ import { randomUUID } from "node:crypto";
 import { all, lockFor, one, run, sql, tableColumns, transaction, untimed, updateIgnoringConflicts } from "./db";
 import { database } from "./db-driver";
 import { emojiPresentation } from "@/modules/comments/emoji-presentation";
-import { escapeFormattedCells, FORMATTED_TEXT_MIGRATION } from "@/modules/databases/formatted-text";
+import { escapeFormattedCells, FORMATTED_TEXT_MIGRATION } from "@/modules/platform/formatted-text";
 import { isFormattedText } from "@/modules/shared/inline-markdown";
 import { isSealed, sealGit, sealWebhookSecret, sealWebhookUrl, SEALED_SECRETS_MIGRATION, type StoredGit } from "./sealed-values";
 import type { Field } from "@/modules/shared/types";
@@ -503,7 +503,7 @@ async function modulesForExistingAccounts() {
 
 // 0.10.0 – e-mail from workflows to outside addresses that come from a
 // placeholder or a property (not written in the node) needs the switch
-// `externalMailDynamic`, off by default (modules/workflows/limits.ts). An
+// `externalMailDynamic`, off by default (modules/platform/limits.ts). An
 // instance whose activated workflows already send such mail keeps it: the
 // switch is stored as on, and the administration says why and which
 // workflows (instance setting `workflowMailMigration`). Unless the
@@ -512,7 +512,7 @@ async function modulesForExistingAccounts() {
 async function keepDynamicMailForExistingWorkflows() {
   if ((process.env.FLOWPLAN_WORKFLOW_EXTERNAL_MAIL_DYNAMIC || "").trim()) return;
   if (!(await tableColumns("workflow_versions")).length) return;
-  const { storedWorkflowLimits } = await import("@/modules/workflows/limits");
+  const { storedWorkflowLimits } = await import("@/modules/platform/limits");
   const { mailsDynamically } = await import("@/modules/workflows/provenance");
   const stored = await storedWorkflowLimits();
   const decided = (stored as Record<string, unknown>).externalMailDynamic;

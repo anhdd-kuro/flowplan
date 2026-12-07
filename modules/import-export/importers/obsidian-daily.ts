@@ -7,7 +7,7 @@
 // {{time}} Flowplan's placeholders (modules/templates/page-placeholders.ts). Both are
 // switched on in the import preview unless the person turns them off.
 import { posix } from "node:path";
-import { ct } from "@/modules/i18n/content-locale";
+import { ct } from "@/modules/platform/content-locale";
 import type { ImportReport } from "./types";
 import { zipText, type ZipData } from "../zip-file";
 

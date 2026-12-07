@@ -100,7 +100,7 @@ export function postgresUrl(): string | null {
 }
 // The connection for what needs a session of its own: LISTEN, the leader's
 // session-level advisory lock (modules/platform/cluster/pg-session.ts) and pg_dump,
-// pg_restore, psql (modules/admin/pg-backup.ts). Behind PgBouncer in transaction mode
+// pg_restore, psql (modules/platform/pg-backup.ts). Behind PgBouncer in transaction mode
 // DATABASE_URL points at the pooler; DATABASE_SESSION_URL then names the
 // server itself or a session-mode pool. Without it: DATABASE_URL.
 export function postgresSessionUrl(env: Record<string, string | undefined> = process.env): string | null {

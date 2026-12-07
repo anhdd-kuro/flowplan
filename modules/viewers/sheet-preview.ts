@@ -9,8 +9,8 @@
 import { open } from "node:fs/promises";
 import Papa from "papaparse";
 import { HttpError } from "@/modules/platform/http-error";
-import { ct } from "@/modules/i18n/content-locale";
-import { localUpload, uploadPath } from "@/modules/files/storage";
+import { ct } from "@/modules/platform/content-locale";
+import { localUpload, uploadPath } from "@/modules/platform/storage";
 import { SHEET_MAX_COLUMNS, SHEET_MAX_ROWS, SHEET_PREVIEW_LIMIT, sheetKindOf, type SheetPreview } from "@/modules/files/sheet-files";
 import { readXlsx } from "./sheet-xlsx";
 // SheetJS only when a Numbers file is read.

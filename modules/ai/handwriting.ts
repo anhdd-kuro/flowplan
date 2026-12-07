@@ -15,7 +15,7 @@
 // (aiComplete in modules/ai/run.ts).
 import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
-import { ct } from "@/modules/i18n/content-locale";
+import { ct } from "@/modules/platform/content-locale";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { cleanRecognizedText, RECOGNIZED_LIMITS } from "@/modules/notebooks/ink/recognized";

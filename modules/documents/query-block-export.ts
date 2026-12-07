@@ -5,7 +5,7 @@
 // settings; this replaces each block by static HTML the exporters already
 // know. The printed page prints what the editor shows.
 import { escaped } from "../document-model/document-server";
-import { ct } from "@/modules/i18n/content-locale";
+import { ct } from "@/modules/platform/content-locale";
 import { runQueryBlock, type QueryBlockResult, type QueryGroup } from "./query-block-server";
 import { normalizeQueryConfig, isPropKey, propName, type QueryBlockConfig } from "../document-model/query-block";
 import type { Identity, Page } from "@/modules/shared/types";

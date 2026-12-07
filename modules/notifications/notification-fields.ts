@@ -8,7 +8,7 @@
 //       …, ...notificationFields({ actorId: user.id, subtype: "mention", params: { page: p.title } }))
 // The recipient stays a plain parameter, so modules/platform/db.ts still finds it for
 // the live signal.
-import type { NotificationSubtype } from "./notification-kinds";
+import type { NotificationSubtype } from "@/modules/platform/notification-kinds";
 
 export const NOTIFICATION_FIELDS = "actor_id,subtype,severity,params,excerpt";
 export const NOTIFICATION_FIELD_VALUES = "?,?,?,?,?";

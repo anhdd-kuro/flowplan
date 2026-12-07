@@ -8,7 +8,7 @@ import { recordScope } from "./record-share";
 import { enforceQuota } from "@/modules/admin/instance-ops";
 import { takeAnonymousBudget } from "@/modules/platform/anonymous-budget";
 import { limitShareRequests } from "./shared-content";
-import { publishUpload } from "@/modules/files/storage";
+import { publishUpload } from "@/modules/platform/storage";
 
 export const MAX_GUEST_UPLOAD = 10 * 1024 * 1024;
 // Guests may add pictures, PDFs and plain text; nothing that runs in a browser.

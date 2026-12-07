@@ -17,7 +17,7 @@
 // the same parseTitles (modules/ai/title-shared.ts).
 import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
-import { ct } from "@/modules/i18n/content-locale";
+import { ct } from "@/modules/platform/content-locale";
 import { one } from "@/modules/platform/db";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { requirePage } from "@/modules/workspaces/permissions";

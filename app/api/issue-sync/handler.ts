@@ -4,7 +4,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { checkOrigin, requireUser } from "@/modules/auth/auth";
 import { HttpError } from "@/modules/platform/http-error";
-import { withRequestLocale } from "@/modules/i18n/content-locale";
+import { withRequestLocale } from "@/modules/platform/content-locale";
 import { withIdempotency } from "@/modules/platform/idempotency";
 import { issueLinkOf, issueSyncDatabase, issueSyncOverview, runIssueSync, testIssueConnection } from "@/modules/issues/issue-sync";
 

@@ -45,7 +45,7 @@ import { AI_BLOCKED_MESSAGE, aiMayRead, requireAiRead } from "./access";
 import { aiPageMarkdown } from "./content";
 import { aiJson } from "./json";
 import { chunkText, fence, guessLanguage, type TextLanguage } from "./prompts";
-import { redactSecrets } from "./redact";
+import { redactSecrets } from "@/modules/platform/redact";
 import { isLocalProvider } from "./resolve";
 import { requireAi, type AiRunOptions } from "./run";
 import { AI_CARDS_MAX, AI_CARD_TYPES, type AiCardType, type CardSuggestion, type ProposeCardsResult } from "./flashcards-shared";

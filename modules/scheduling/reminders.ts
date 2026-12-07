@@ -8,7 +8,7 @@
 //     meetings that ended more than 30 days ago (purgeEnded).
 import { all, id as newId, one, run, transaction } from "@/modules/platform/db";
 import { NOTIFICATION_FIELDS, NOTIFICATION_FIELD_VALUES, notificationFields } from "@/modules/notifications/notification-fields";
-import { contentLocale } from "@/modules/i18n/content-locale";
+import { contentLocale } from "@/modules/platform/content-locale";
 import { userLocale } from "@/modules/i18n/user-locale";
 import { ensureOccurrencePage, meetingHash, purgeEnded, ruleOf, timeOf, whenText, type MeetingRow } from "./meetings";
 import { dropStale } from "./guests";

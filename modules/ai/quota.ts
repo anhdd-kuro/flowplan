@@ -17,7 +17,7 @@
 //
 // What counts: the instance's provider only. A person's own provider and the
 // on-device model never count and keep working when a quota is used up.
-// Workflows keep their own daily budget (modules/workflows/limits.ts); their
+// Workflows keep their own daily budget (modules/platform/limits.ts); their
 // usage counts towards the instance ceiling (switchable), never towards the
 // person a workflow runs as. Embeddings count towards the instance ceiling.
 //
@@ -51,7 +51,7 @@ import { HttpError } from "@/modules/platform/http-error";
 import { requireAdmin } from "@/modules/workspaces/permissions";
 import type { Identity } from "@/modules/shared/types";
 import { Temporal, validZone } from "@/modules/shared/date-values";
-import { contentLocale, ct } from "@/modules/i18n/content-locale";
+import { contentLocale, ct } from "@/modules/platform/content-locale";
 import { localeTag } from "@/modules/i18n/i18n";
 import { costOf } from "./ai-statistics";
 import { instanceAiSettings, type AiPrice } from "./settings";

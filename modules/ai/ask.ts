@@ -32,7 +32,7 @@ import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
 import { limitAi } from "@/modules/platform/action-limits";
 import { all, one } from "@/modules/platform/db";
-import { contentLocale, ct } from "@/modules/i18n/content-locale";
+import { contentLocale, ct } from "@/modules/platform/content-locale";
 import { pageRole, requirePage, spaceRole } from "@/modules/workspaces/permissions";
 import { JOURNAL_DAY_SQL, refreshSearchIndex, termMatches } from "@/modules/search/search-index";
 import type { Identity, Page, Space } from "@/modules/shared/types";

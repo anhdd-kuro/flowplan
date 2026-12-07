@@ -19,7 +19,7 @@ import { offThread, type PoolJobOptions } from "@/modules/platform/worker-pool";
 import { calloutType, type CalloutType } from "@/modules/document-model/document-schema";
 import { continuedSuffix, shownStatusOf, type TaskStatus } from "@/modules/document-model/task-status";
 import { citedWorks, formatReference, inlineCitation, parseItemAttribute } from "@/modules/document-model/citations";
-import { ct } from "@/modules/i18n/content-locale";
+import { ct } from "@/modules/platform/content-locale";
 import { footnoteText } from "@/modules/document-model/footnotes";
 import { noteSpans } from "@/modules/document-model/footnote-format";
 import { captionCounter, captionText } from "@/modules/document-model/block-captions";

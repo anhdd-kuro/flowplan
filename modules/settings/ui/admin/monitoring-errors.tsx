@@ -5,14 +5,14 @@
 // time); opened, its occurrences (time, request id, status, instance,
 // version, role) and the stack frames. Per group its build-independent
 // signature, "GitHub-Issue öffnen" (a preview of exactly the public report –
-// modules/admin/error-report.ts publicReport, no request ids or host names – then the
+// modules/platform/error-report.ts publicReport, no request ids or host names – then the
 // new issue in a new tab, built in the browser), "Schon gemeldet?" (GitHub's
 // search for the signature), "Als gemeldet markieren" and "Stummschalten"
 // (for the weekly digest, modules/admin/error-digest.ts), and an internal plain-text
 // report with request ids for this instance's log. The switch
 // "Wöchentliche Fehlerübersicht" below the list. A click on the error chart
 // above filters to that time slot.
-// Data: /api/admin/monitoring?view=errors (modules/admin/error-details.ts), loaded
+// Data: /api/admin/monitoring?view=errors (modules/platform/error-details.ts), loaded
 // when the section opens and whenever the dashboard counts new errors.
 //
 // Below it, "Fehler bei Fremddiensten" (#settings/instance/monitoring/upstream, #514):
@@ -22,8 +22,8 @@
 // Data: /api/admin/monitoring?view=upstream.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowClockwise, ArrowSquareOut, CheckCircle, Copy, GithubLogo, MagnifyingGlass, Trash, X } from "@phosphor-icons/react";
-import type { ErrorDetails, UpstreamFailures } from "@/modules/admin/error-details";
-import { frameText, githubSearchUrl, issueReport, publicReport, type BuildVersion, type ErrorGroupView, type ErrorOccurrence, type UpstreamFailureView } from "@/modules/admin/error-report";
+import type { ErrorDetails, UpstreamFailures } from "@/modules/platform/error-details";
+import { frameText, githubSearchUrl, issueReport, publicReport, type BuildVersion, type ErrorGroupView, type ErrorOccurrence, type UpstreamFailureView } from "@/modules/platform/error-report";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { confirmDanger } from "@/modules/ui/ui/confirm-dialog";
 import { api } from "@/modules/ui/ui/ui";

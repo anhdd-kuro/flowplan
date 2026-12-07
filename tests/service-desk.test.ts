@@ -13,7 +13,7 @@ const { command, database, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { formSettings, getForm, saveFormSubmission } = await import("../modules/forms/forms");
 const { createTicket, customerTicket, customerReply, teamThread, teamReply } = await import("../modules/forms/service-desk");
-const { withContentLocale } = await import("../modules/i18n/content-locale");
+const { withContentLocale } = await import("../modules/platform/content-locale");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();

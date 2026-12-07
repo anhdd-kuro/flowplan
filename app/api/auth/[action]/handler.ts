@@ -1,6 +1,6 @@
 import { serverError } from "@/modules/platform/request-context";
 import { z } from "zod";
-import { withRequestLocale } from "@/modules/i18n/content-locale";
+import { withRequestLocale } from "@/modules/platform/content-locale";
 import { DEMO_MAX_MS, demoSessionExpiry, endDemo, startDemo } from "@/modules/auth/demo";
 import { syncAvatar } from "@/modules/auth/avatars";
 import { loginReturnPath } from "@/modules/document-model/page-location";

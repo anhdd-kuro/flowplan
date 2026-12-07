@@ -47,7 +47,7 @@ import { syncDocTasks } from "./doc-tasks";
 import { captureTargets } from "@/modules/capture/capture";
 import { newBlockId, validBlockId } from "@/modules/document-model/block-ids";
 import { taskStatusOf, isClosedStatus } from "../document-model/task-status";
-import { ct } from "@/modules/i18n/content-locale";
+import { ct } from "@/modules/platform/content-locale";
 import type { Field, Identity } from "@/modules/shared/types";
 import {
   TASKS_TO_DATABASE_MAX,

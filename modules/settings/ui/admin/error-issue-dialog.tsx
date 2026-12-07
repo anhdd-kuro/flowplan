@@ -1,14 +1,14 @@
 "use client";
 // Administration → Überwachung → Fehler im Detail: "GitHub-Issue öffnen"
 // shows exactly what goes to GitHub – the title and the fields of the bug
-// report template, from the public report (modules/admin/error-report.ts publicReport:
+// report template, from the public report (modules/platform/error-report.ts publicReport:
 // no request ids, instance or host names, roles, addresses) – and opens the
 // new issue in a new tab. The address is built here in the browser; the
 // server never talks to GitHub. "Als gemeldet markieren" stores the fact
 // (and the issue's address, if pasted) for the weekly digest.
 import { useState } from "react";
 import { ArrowSquareOut, Copy } from "@phosphor-icons/react";
-import { githubIssue, publicReportText, type PublicErrorReport } from "@/modules/admin/error-report";
+import { githubIssue, publicReportText, type PublicErrorReport } from "@/modules/platform/error-report";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Modal } from "@/modules/ui/ui/ui";
 

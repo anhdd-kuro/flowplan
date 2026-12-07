@@ -1,4 +1,4 @@
-import { ct } from "@/modules/i18n/content-locale";
+import { ct } from "@/modules/platform/content-locale";
 import { embedPageId } from "@/modules/document-model/page-embed";
 import { copyFileSync, mkdirSync, unlinkSync } from "node:fs";
 import { quotaCheckpoint } from "@/modules/admin/instance-ops";
@@ -16,7 +16,7 @@ import { createPage } from "@/modules/workspaces/seed";
 import { imageFileId } from "@/modules/documents/page-appearance";
 import { fileIdOf } from "@/modules/databases/file-cells";
 import type { Field, Identity, Page, Row, Space, View } from "@/modules/shared/types";
-import { localUpload, publishUpload } from "@/modules/files/storage";
+import { localUpload, publishUpload } from "@/modules/platform/storage";
 import { pageModule, requireModule } from "@/modules/feature-modules/instance-modules";
 import { databaseSettings, storeSettings } from "@/modules/databases/database-settings";
 import { fittingStudySettings } from "@/modules/study/study-schema";

@@ -30,7 +30,7 @@ import { sanitizeFileName, verifiedMime } from "@/modules/files/upload-safety";
 import { storedAliases } from "@/modules/documents/aliases";
 import { applyPortableMeta, canManageScope, frontmatterMeta, memberByName } from "@/modules/documents/page-properties-server";
 import type { PropertyHints } from "../frontmatter-types";
-import { ct } from "@/modules/i18n/content-locale";
+import { ct } from "@/modules/platform/content-locale";
 import { requirePlaintextSpace } from "@/modules/auth/e2ee-server";
 import { esc, isImage, pageRef } from "./html";
 import { MAX_IMPORT_ROWS, importFileData, importFileHead, importFileSize, maxImportPages, tooManyPages, tooManyRecords, type ImportPage, type ImportTemplate, type ImportTree } from "./types";
@@ -42,7 +42,7 @@ import type { Field, Identity, Page, Space } from "@/modules/shared/types";
 import { filterAsync, forEachLimited } from "@/modules/shared/each-async";
 import { sourceName, writeImportReport, type ReportSummary } from "./report";
 import { propertyColumns } from "./property-columns";
-import { publishUpload } from "@/modules/files/storage";
+import { publishUpload } from "@/modules/platform/storage";
 import { jobProgress } from "@/modules/platform/background-jobs";
 
 export type ImportMode = "pages" | "database";

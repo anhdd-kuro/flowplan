@@ -2,7 +2,7 @@
 // note becomes a page with its ENML turned into HTML, its resources
 // (base64 with MIME type, referenced by MD5 hash from <en-media>) become
 // files, and its tags, dates and source address are kept.
-import { ct } from "@/modules/i18n/content-locale";
+import { ct } from "@/modules/platform/content-locale";
 import { createHash } from "node:crypto";
 import { attr, children, esc, fileRef, isElement, mergeLists, parseHtml, parseXml, renderNodes, text, type Element } from "./html";
 import { EXT_BY_MIME, find, byTag, taskItem } from "./html";

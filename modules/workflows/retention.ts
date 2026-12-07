@@ -5,7 +5,7 @@
 // after a day, undispatched ones after seven (counted). Versions stay as
 // long as the page.
 import { all, run, sql } from "@/modules/platform/db";
-import { workflowLimits } from "./limits";
+import { workflowLimits } from "@/modules/platform/limits";
 
 const BATCH = 500;
 const FINISHED = "('succeeded','failed','cancelled')";

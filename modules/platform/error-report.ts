@@ -1,5 +1,5 @@
 // The error details of the monitoring as the browser gets them
-// (modules/admin/error-details.ts errorDetails), the internal plain-text report of a
+// (modules/platform/error-details.ts errorDetails), the internal plain-text report of a
 // group, and the public report for a GitHub issue (publicReport,
 // githubIssue) – shared by the server and the administration page, so
 // nothing here may import Node.js modules.
@@ -42,7 +42,7 @@ export type ErrorGroupView = {
 
 // A failing third-party service (#514): per place (kind, route or worker,
 // command), service and host, the count and last time – counted apart from
-// the server errors (modules/admin/error-details.ts upstreamFailures).
+// the server errors (modules/platform/error-details.ts upstreamFailures).
 export type UpstreamFailureView = {
   key: string;
   kind: ErrorKind;
@@ -140,7 +140,7 @@ export const stableErrorName = (name: string) => (!name || /^[A-Za-z_$][A-Za-z0-
 // A frame in the repository's own source (app/, modules/), mapped
 // through the build's source map.
 const repoFrame = (f: StackFrame) => f.mapped && /^(?:app|modules)\//.test(f.file) && !f.file.includes("node_modules/");
-// What the signature is made of (modules/admin/error-details.ts errorSignature hashes
+// What the signature is made of (modules/platform/error-details.ts errorSignature hashes
 // it): never a compiled chunk name, a minified function or a line.
 export function signatureParts(g: Pick<ErrorGroupView, "kind" | "route" | "action" | "name" | "message" | "frames" | "dbCode">): string[] {
   const top = g.frames[0] && repoFrame(g.frames[0]) ? `${g.frames[0].file}#${g.frames[0].fn}` : "";

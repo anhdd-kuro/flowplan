@@ -15,7 +15,7 @@ const { searchWorkspace, recentlyVisited, refreshSearchIndex } = await import(".
 const { recordSearchVisit, pruneSearchVisits, frecency, ENTRIES_KEPT, RETENTION_DAYS, VISITS_KEPT } = await import("../modules/search/search-visits");
 const { visitPage } = await import("../modules/documents/page-activity");
 const { groupByDay, hitPath } = await import("../modules/search/search-palette");
-const { refreshSearchStats } = await import("../modules/search/search-store");
+const { refreshSearchStats } = await import("../modules/platform/search-store");
 
 async function account(name: string) {
   const uid = id();

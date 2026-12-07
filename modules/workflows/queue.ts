@@ -16,7 +16,7 @@ import { onShutdown, onShutdownTask, SHUTDOWN_PHASE, untilDeadline } from "@/mod
 import { afterTransaction } from "@/modules/platform/db-driver/context";
 import { backoff, executeStep, LEASE_MS, type StepRow } from "./engine";
 import { dispatchEvents } from "./events";
-import { workflowLimits } from "./limits";
+import { workflowLimits } from "@/modules/platform/limits";
 import { workersPaused } from "@/modules/admin/instance-read-only";
 import { moduleOff } from "@/modules/feature-modules/instance-modules";
 import { noteWorkflow } from "./monitoring";

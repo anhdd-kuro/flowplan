@@ -12,7 +12,7 @@ import { audit, onTransactionRollback, run, transaction } from "@/modules/platfo
 import { enforceQuota } from "@/modules/admin/instance-ops";
 import { enforceUserStorage } from "@/modules/admin/user-limits";
 import type { Identity, Page } from "@/modules/shared/types";
-import { publishUpload, unpublishUpload, uploadPath, uploadsDir } from "./storage";
+import { publishUpload, unpublishUpload, uploadPath, uploadsDir } from "@/modules/platform/storage";
 import { sha256Buffer, sha256File } from "./file-hashes";
 
 // The page a file belongs to: an existing one, or one made for it in the
@@ -88,7 +88,7 @@ async function store(
         // a later file of the same share is refused (modules/files/file-pages.ts).
         void unpublishUpload(file.id).catch(() => {});
       });
-      // Cluster mode: into the bucket before the answer (modules/files/storage.ts).
+      // Cluster mode: into the bucket before the answer (modules/platform/storage.ts).
       await publishUpload(file.id);
     }
     await run(

@@ -1,7 +1,7 @@
 // Admin → Versions and backup → Encryption: which key, what in the bucket is
 // still plain, and what leaves the server unencrypted regardless.
 import { encryptionKeyStatus } from "@/modules/platform/encryption";
-import { encryptExistingObjects, storageConfig, storageEncryption } from "@/modules/files/storage";
+import { encryptExistingObjects, storageConfig, storageEncryption } from "@/modules/platform/storage";
 import { gitConfig } from "@/modules/import-export/git-export";
 import { HttpError } from "@/modules/platform/http-error";
 import type { Identity } from "@/modules/shared/types";

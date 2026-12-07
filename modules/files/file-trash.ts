@@ -5,7 +5,7 @@
 // not copied or exported; documents that still show it get a missing-image
 // placeholder. "Restore" brings it back unchanged. It goes for good – row,
 // upload (pending_file_deletions, modules/platform/db.ts), the object storage copy
-// (storage_queue trigger, modules/files/storage.ts), extracted text, handwriting,
+// (storage_queue trigger, modules/platform/storage.ts), extracted text, handwriting,
 // placeholder and search entries – when it is deleted permanently from the
 // trash, the trash is emptied, or the trash period ends (modules/documents/trash.ts).
 // Removing an image from a document never deletes the file by itself.
@@ -15,7 +15,7 @@
 // journals behind a PIN and guests keep their protections.
 import { z } from "zod";
 import { all, audit, nowText, one, run, transaction } from "@/modules/platform/db";
-import { removeEntry } from "@/modules/search/search-store";
+import { removeEntry } from "@/modules/platform/search-store";
 import { HttpError } from "@/modules/platform/http-error";
 import { pageRole, requireMember } from "@/modules/workspaces/permissions";
 import { journalLocked, lockedPageIds } from "@/modules/page-locks/page-locks";

@@ -1,6 +1,6 @@
 // The full-text search gives the same hits in the same order on SQLite (FTS5,
 // trigram tokenizer, bm25) and on PostgreSQL (pg_trgm, BM25 in SQL,
-// modules/search/search-store.ts): one corpus, one set of expectations, run on
+// modules/platform/search-store.ts): one corpus, one set of expectations, run on
 // whichever database the test run uses (docs/architecture/database.md §5a).
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -14,7 +14,7 @@ const { onPostgres } = await import("./helpers/backend");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { command, bootstrap } = await import("../modules/api/api");
 const { searchWorkspace, termMatches, refreshSearchIndex, MARK_START, MARK_END } = await import("../modules/search/search-index");
-const { searchStoreInfo, refreshSearchStats } = await import("../modules/search/search-store");
+const { searchStoreInfo, refreshSearchStats } = await import("../modules/platform/search-store");
 
 const uid = id();
 await run("INSERT INTO users(id,subject,name,email) VALUES(?,?,?,?)", uid, uid, "Parity", "parity@example.test");
@@ -104,7 +104,7 @@ test("several phrases: the rarer one weighs more (IDF)", async () => {
 });
 
 test("title-only matches (duplicate titles, related pages)", async () => {
-  const { textMatch } = await import("../modules/search/search-store");
+  const { textMatch } = await import("../modules/platform/search-store");
   const match = textMatch(["planung", "notiz"], { titleOnly: true });
   const { all } = await import("../modules/platform/db");
   const rows = await all<{ title: string }>(

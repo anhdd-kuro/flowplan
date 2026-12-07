@@ -22,7 +22,7 @@ const { command } = await import("../modules/api/api");
 const { register, AccountExists } = await import("../modules/auth/local-auth");
 const { saveInstanceSettings, instanceSettings } = await import("../modules/admin/instance-settings");
 const { enforceQuota, setWorkspaceQuota } = await import("../modules/admin/instance-ops");
-const { claimStorageJobs } = await import("../modules/files/storage");
+const { claimStorageJobs } = await import("../modules/platform/storage");
 const { stateHtml } = await import("../modules/document-model/document-server");
 import type { Identity } from "../modules/shared/types";
 

@@ -2,7 +2,7 @@
 // a stream (modules/files/multipart-stream.ts) and the file goes to disk as it
 // arrives; idempotency keys hash large bodies on the way
 // (modules/platform/idempotency.ts); large files go into the bucket as multipart uploads
-// and come back streamed (modules/files/storage.ts); photos lose their location on
+// and come back streamed (modules/platform/storage.ts); photos lose their location on
 // disk (stripLocationFile). Memory stays flat whatever the size.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -23,7 +23,7 @@ process.env.S3_SECRET_ACCESS_KEY = "secret";
 const { readMultipartStream, sweepIncoming, incomingDir, HEAD_BYTES } = await import("../modules/files/multipart-stream");
 const { streamedHash } = await import("../modules/platform/idempotency");
 const { stripLocation, stripLocationFile } = await import("../modules/files/upload-safety");
-const { putObject, ensureLocal, storageConfig, uploadsDir, PART_BYTES, SINGLE_PUT_BYTES } = await import("../modules/files/storage");
+const { putObject, ensureLocal, storageConfig, uploadsDir, PART_BYTES, SINGLE_PUT_BYTES } = await import("../modules/platform/storage");
 const { HttpError } = await import("../modules/platform/http-error");
 const { MAX_UPLOAD_MB, IN_MEMORY_FILE_MB } = await import("../modules/files/upload-limit");
 const { instanceSettingsSchema } = await import("../modules/admin/instance-settings");

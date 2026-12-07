@@ -22,7 +22,7 @@
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
-import { ct } from "@/modules/i18n/content-locale";
+import { ct } from "@/modules/platform/content-locale";
 import { featureBlock } from "@/modules/feature-modules/feature-blocks";
 import { FEATURE_MODULES, type FeatureModule } from "@/modules/feature-modules/feature-modules";
 import { requireMember } from "@/modules/workspaces/permissions";

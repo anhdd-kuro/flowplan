@@ -27,7 +27,7 @@ const {
   pendingRestore,
   cancelRestore,
 } = await import("../modules/admin/instance-backup");
-const { applyPendingRestore } = await import("../modules/admin/instance-restore-apply");
+const { applyPendingRestore } = await import("../modules/platform/instance-restore-apply");
 
 test("instance backups restore database and uploads on the next start", async () => {
   const uid = id();

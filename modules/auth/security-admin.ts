@@ -28,7 +28,7 @@ import { isSecurityKind, securityRules, type SecurityRule } from "./security-kin
 import { incidentThreshold, notificationPrefs } from "@/modules/notifications/notification-prefs";
 import type { Identity } from "@/modules/shared/types";
 import { dropLiveProjections } from "@/modules/document-model/shared-live";
-import { ct } from "@/modules/i18n/content-locale";
+import { ct } from "@/modules/platform/content-locale";
 import { proxyAuthConfig, wideTrustedProxies } from "./proxy-auth-config";
 
 const HOUR = 3_600_000,

@@ -8,7 +8,7 @@ import { ZipFile } from "yazl";
 import { audit } from "@/modules/platform/db";
 import { offThread, type PoolJobOptions } from "@/modules/platform/worker-pool";
 import { HttpError } from "@/modules/platform/http-error";
-import { ct, contentLocale } from "@/modules/i18n/content-locale";
+import { ct, contentLocale } from "@/modules/platform/content-locale";
 import { exportName } from "./export-name";
 import { collectExportContent, withExportLookups, type ExportContent } from "./export-content";
 import { creditHtml, documentXhtml, xml } from "./export-xhtml";

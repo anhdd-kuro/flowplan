@@ -4,7 +4,7 @@
 // comments as comments and attachments as links (the files themselves stay
 // at Jira or Trello, which need a sign-in to download them).
 import { colorOptions } from "@/modules/databases/option-colors";
-import { escapeFormattedCells } from "@/modules/databases/formatted-text";
+import { escapeFormattedCells } from "@/modules/platform/formatted-text";
 import Papa from "papaparse";
 import { all, id, one, run, transaction } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
@@ -12,7 +12,7 @@ import { requireMember, spaceRole } from "@/modules/workspaces/permissions";
 import { createPage } from "@/modules/workspaces/seed";
 import { htmlState, escaped } from "@/modules/document-model/document-server";
 import { markdownToHtml } from "./markdown-import";
-import { ct } from "@/modules/i18n/content-locale";
+import { ct } from "@/modules/platform/content-locale";
 import type { Field, Identity, Space, View } from "@/modules/shared/types";
 import { forEachAsync } from "@/modules/shared/each-async";
 

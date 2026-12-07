@@ -31,9 +31,9 @@ import { firstAccount, localLoginEnabled, setupAllowed, setupToken } from "@/mod
 import { encryptionEnabled, fileIsEncrypted, fileKeyKnown, isEncrypted, parseKey, unseal, unsealFile, type Key } from "@/modules/platform/encryption";
 import { INSTANCE_ARCHIVE_LIMIT, PGDUMP_MAGIC, cancelRestore, checkBackupDatabase, checkDumpBackup, stageInstanceRestore, type Summary } from "./instance-backup";
 import { BACKUP_FILE } from "./backup-copy";
-import { DELETED_UPLOADS, newestDeleted, parseDeleted, type DeletedCopy } from "./deleted-uploads";
+import { DELETED_UPLOADS, newestDeleted, parseDeleted, type DeletedCopy } from "@/modules/platform/deleted-uploads";
 import { HostKeyError, connectSftp, remoteDirectory, remotePath, sftpDownload, sftpHost, sftpList, type SftpLogin, type SftpSession } from "./sftp";
-import { storageConfig } from "@/modules/files/storage";
+import { storageConfig } from "@/modules/platform/storage";
 import { answerPeers, askPeers, multiProcess } from "@/modules/platform/cluster/processes";
 
 const dataDir = () => resolve(/* turbopackIgnore: true */ process.env.FLOWPLAN_DATA_DIR || "./data");
@@ -184,7 +184,7 @@ export async function restoreBackupFile(path: string, keys: Key[], progress: Res
         }
       } else {
         // A scheduled backup of a PostgreSQL instance (pg_dump,
-        // modules/admin/pg-backup.ts): restored with pg_restore, so only into
+        // modules/platform/pg-backup.ts): restored with pg_restore, so only into
         // PostgreSQL. modules/platform/db-restore.ts loads it when the database opens.
         if (sql.name !== "postgres") await checkDumpBackup(file);
         const dump = resolve(staging, "flowplan.dump");
@@ -232,7 +232,7 @@ export async function restoreBackupFile(path: string, keys: Key[], progress: Res
 }
 
 // The uploads in the bucket this instance is configured with (S3_*): they
-// are fetched from there when needed (modules/files/storage.ts, ensureLocal).
+// are fetched from there when needed (modules/platform/storage.ts, ensureLocal).
 async function bucketUploads() {
   const config = storageConfig();
   if (!config) return new Set<string>();
@@ -387,7 +387,7 @@ async function fromS3(input: unknown, keys: Key[], progress: RestoreProgress) {
     await saveBody(response, file, progress);
     const fetchFiles: Fetcher = async (ids, folder) => {
       // Files deleted after the backup was made wait in .deleted/uploads/
-      // (modules/admin/deleted-uploads.ts).
+      // (modules/platform/deleted-uploads.ts).
       let deleted: Map<string, DeletedCopy> | null = null;
       const deletedCopy = async (name: string) => {
         deleted ??= newestDeleted(
@@ -457,7 +457,7 @@ async function fromSftp(input: unknown, keys: Key[], progress: RestoreProgress) 
         (await sftpList(session.sftp, remotePath(directory, "uploads")).catch(() => [])).map((e) => e.filename).filter((n) => UPLOAD.test(n)),
       );
       // Files deleted after the backup was made wait in .deleted/uploads/
-      // (modules/admin/deleted-uploads.ts).
+      // (modules/platform/deleted-uploads.ts).
       const deleted = newestDeleted(
         (await sftpList(session.sftp, remotePath(directory, DELETED_UPLOADS)).catch(() => []))
           .map((e) => parseDeleted(e.filename))

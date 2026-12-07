@@ -13,7 +13,7 @@ import type { MarketplaceClientConfig } from "@/modules/marketplace/marketplace-
 import {
   templateCategories,
   type TemplateCategory,
-} from "@/modules/templates/template-categories";
+} from "@/modules/platform/template-categories";
 type Template = {
   id: string;
   name: string;

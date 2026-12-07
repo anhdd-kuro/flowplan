@@ -5,7 +5,7 @@ import { protectedTreeIds, underProtection } from "@/modules/page-locks/protecte
 import { publicHiddenFieldIds } from "@/modules/record-access/field-access";
 import { hiddenFileIds } from "@/modules/databases/row-files";
 import { all, one, run, sql, transaction } from "@/modules/platform/db";
-import { addEntry, clearIndex, entryId, entryIdIn, entryOrder, foldText, refreshSearchStats, removeEntry, snippet, textMatch } from "./search-store";
+import { addEntry, clearIndex, entryId, entryIdIn, entryOrder, foldText, refreshSearchStats, removeEntry, snippet, textMatch } from "@/modules/platform/search-store";
 import { personalBoost, personalSignals, titleScore } from "./search-visits";
 import { cellText } from "@/modules/shared/cell-text";
 import { clozeFilled } from "@/modules/study/study-cloze";
@@ -245,7 +245,7 @@ export async function ensureSearchIndex() {
 // Returns the number of processed entries; call repeatedly until 0.
 export async function processSearchIndex(limit = BATCH) {
   await ensureSearchIndex();
-  // PostgreSQL's BM25 statistics, every few minutes (modules/search/search-store.ts).
+  // PostgreSQL's BM25 statistics, every few minutes (modules/platform/search-store.ts).
   await refreshSearchStats();
   const dirty = await all<{ page_id: string; row_id: string }>(
     // In key order: a rebuild fills the index in the same order on both
@@ -691,7 +691,7 @@ const PAGE_BATCH = 100;
 // The best match first (#243): where the query stands in the title (exact,
 // start of the title or a word, inside it – modules/search/search-visits.ts
 // titleScore), the text relevance relative to the best hit (BM25 of
-// modules/search/search-store.ts, 0 … 1) and the person's own use of the page or
+// modules/platform/search-store.ts, 0 … 1) and the person's own use of the page or
 // record (frecency of their visits, own recent edits, favourites; at most
 // PERSONAL_MAX). The title tiers are further apart than the text part can
 // make up, and the personal part stays below the step from a hit in the
@@ -704,7 +704,7 @@ async function rankHits(user: Identity, hits: Candidate[], query: string) {
   if (!hits.length) return;
   const signals = await personalSignals(user, hits.map((h) => h.id));
   const folded = foldText(query);
-  // BM25 is negative, the best the lowest (FTS5 and modules/search/search-store.ts).
+  // BM25 is negative, the best the lowest (FTS5 and modules/platform/search-store.ts).
   const best = Math.min(0, ...hits.map((h) => Number(h.hit_rank) || 0));
   const score = new Map<object, number>();
   for (const hit of hits) {

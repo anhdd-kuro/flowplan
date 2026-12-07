@@ -1,6 +1,6 @@
 // Administration → Operations: what an operator checks first. Refused
 // requests (failed sign-ins, 429s, anonymous uploads over budget – counted in
-// modules/admin/ops-events.ts), storage per workspace against its quota, the mail
+// modules/platform/ops-events.ts), storage per workspace against its quota, the mail
 // queue, failing webhooks, the last run and error of background workers, an
 // export of the activity log, health alerts to a webhook of the operator and
 // a scheduled maintenance notice shown to everyone. Administrators only;
@@ -10,8 +10,8 @@ import { z } from "zod";
 import { all, audit, one, run } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
 import { CSV_FORMULA } from "@/modules/shared/cell-text";
-import { ct } from "@/modules/i18n/content-locale";
-import { flushOpsEvents, opsEventKinds, type OpsEventKind } from "./ops-events";
+import { ct } from "@/modules/platform/content-locale";
+import { flushOpsEvents, opsEventKinds, type OpsEventKind } from "@/modules/platform/ops-events";
 import { sweepIdempotencyKeys } from "@/modules/platform/idempotency";
 import { instanceMetrics, workspaceUsage } from "./instance-ops";
 import { mailStatus } from "@/modules/notifications/mail";

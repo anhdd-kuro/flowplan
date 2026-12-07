@@ -224,7 +224,7 @@ Planned: `settings/webhooks` (Webhooks out of `api`).
 - Error details (`#settings/instance/monitoring/errors`,
   `modules/settings/ui/admin/monitoring-errors.tsx`,
   `/api/admin/monitoring?view=errors`, POST `errors.clear`):
-  `modules/admin/error-details.ts` groups every 5xx (and failing workers, jobs, MCP
+  `modules/platform/error-details.ts` groups every 5xx (and failing workers, jobs, MCP
   tools) by route, command, error name and top app frame in `error_groups`
   (14 days, 500 groups, the last 20 occurrences). The request's context
   (`modules/platform/request-context.ts`: request id, route pattern, command, role, the
@@ -241,7 +241,7 @@ Planned: `settings/webhooks` (Webhooks out of `api`).
   context; when the answer has its status (and no exception made it a 500)
   `modules/platform/request-metrics.ts` counts it as a request but not as a 5xx (chart,
   KPI "Fehler 24 Std.", recommendations, time per endpoint) and
-  `modules/admin/error-details.ts` keeps it in `upstream_failures` (per place, service
+  `modules/platform/error-details.ts` keeps it in `upstream_failures` (per place, service
   and host: count, first/last time; 14 days, 200 rows) instead of
   `error_groups`. Failing workers and jobs with such an error go there too.
   Mark only failures of the other service, never Flowplan's own.

@@ -44,7 +44,7 @@ const { FEATURE_BLOCKS } = await import("../modules/feature-modules/feature-bloc
 const { handleMcpMessage, mcpToolNames } = await import("../modules/mcp/mcp");
 const { importSettingsFile } = await import("../modules/admin/settings-file");
 const { decodeSetupConfig, setupCodeOf } = await import("../modules/feature-modules/feature-assistant/setup-link");
-const { withContentLocale } = await import("../modules/i18n/content-locale");
+const { withContentLocale } = await import("../modules/platform/content-locale");
 
 async function account(name: string, admin = false) {
   const uid = id();

@@ -14,7 +14,7 @@ import { limitedRequest } from "@/modules/platform/request-body";
 import { serverError } from "@/modules/platform/request-context";
 import { HttpError } from "@/modules/platform/http-error";
 import { authorizeMove, envReport, finishSource, freezeSource, moveManifest, movePath, serveMoveFile, serveMoveUpload, snapshotPath } from "@/modules/admin/instance-move";
-import { localCacheMode } from "@/modules/files/storage";
+import { localCacheMode } from "@/modules/platform/storage";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 

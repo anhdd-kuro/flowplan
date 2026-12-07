@@ -15,7 +15,7 @@ delete process.env.FLOWPLAN_METRICS;
 const { run, id, one, all, tableNames, tableColumns } = await import("../modules/platform/db");
 const metrics = await import("../modules/admin/metrics");
 const { startRequestMetrics, countedPath } = await import("../modules/platform/request-metrics");
-const { recordOpsEvent, flushOpsEvents } = await import("../modules/admin/ops-events");
+const { recordOpsEvent, flushOpsEvents } = await import("../modules/platform/ops-events");
 const { monitoringFor, monitoringOverview, monitoringLive, monitoringEvents } = await import("../modules/admin/admin-monitoring");
 const { adminSummary } = await import("../modules/admin/admin-summary");
 const { streamChat } = await import("../modules/ai/providers");

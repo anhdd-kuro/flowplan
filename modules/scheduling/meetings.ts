@@ -27,7 +27,7 @@ import { requireModuleIn, moduleOffIn } from "@/modules/feature-modules/workspac
 import { requireAllowed } from "@/modules/platform/action-limits";
 import { mailConfig, mailEscape, mailLayout, queueMail, senderAddress } from "@/modules/notifications/mail";
 import { NOTIFICATION_FIELDS, NOTIFICATION_FIELD_VALUES, notificationFields } from "@/modules/notifications/notification-fields";
-import { contentLocale } from "@/modules/i18n/content-locale";
+import { contentLocale } from "@/modules/platform/content-locale";
 import { localeTag, translate, type Locale } from "@/modules/i18n/i18n";
 import { userLocale } from "@/modules/i18n/user-locale";
 import { recurrenceSchema, recurrenceText, type Recurrence } from "@/modules/calendar/recurrence";

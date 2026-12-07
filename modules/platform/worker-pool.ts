@@ -35,7 +35,7 @@ import { availableParallelism } from "node:os";
 import { performance } from "node:perf_hooks";
 import { z } from "zod";
 import { HttpError, type UpstreamMark } from "@/modules/platform/http-error";
-import { contentLocale } from "@/modules/i18n/content-locale";
+import { contentLocale } from "@/modules/platform/content-locale";
 import { currentTx } from "./db-driver/context";
 import type { AuditEntry } from "./db";
 import type { WorkerJobName } from "./worker-jobs";

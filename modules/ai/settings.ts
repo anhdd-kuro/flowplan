@@ -1,5 +1,5 @@
 // Stored AI settings: the instance's (Administration → KI) and each
-// person's (Settings → KI). API keys are kept only sealed (modules/ai/secrets.ts)
+// person's (Settings → KI). API keys are kept only sealed (modules/platform/secrets.ts)
 // in their own columns, are written but never read back by any view, and
 // are deleted whenever the provider's kind or address changes – a stored
 // key can never be sent to another host.
@@ -27,7 +27,7 @@ import { all, audit, one, run } from "@/modules/platform/db";
 import { requireAdmin } from "@/modules/workspaces/permissions";
 import type { Identity } from "@/modules/shared/types";
 import { AI_DEFAULTS, AI_FEATURE_IDS, AI_PROVIDER_KINDS, DEVICE_AI_MODES, FEATURE_DEFAULTS, withFeatureDefaults, withoutDerivedFeatures, type AiFeature, type AiProviderKind } from "./features";
-import { keyHint, openSecret, sealSecret, secretsKeySource } from "./secrets";
+import { keyHint, openSecret, sealSecret, secretsKeySource } from "@/modules/platform/secrets";
 import { checkAiUrl } from "./transport";
 
 export const aiProviderSchema = z.object({

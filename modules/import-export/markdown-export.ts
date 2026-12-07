@@ -39,7 +39,7 @@ import { exportName } from "./export-name";
 // The lookups of the Markdown conversion as this export answers them:
 // from the database, so they may return a promise (withLookups in render()).
 type AsyncMarkdownContext = Awaitable<MarkdownContext>;
-import { contentLocale, ct } from "@/modules/i18n/content-locale";
+import { contentLocale, ct } from "@/modules/platform/content-locale";
 import { dayTitle as localDayTitle, dayTitleFormatOf } from "@/modules/journal/journal-title";
 import { dashboardSummary } from "@/modules/home/dashboard";
 import { readableRecords, inkPicture } from "@/modules/notebooks/ink-export";
@@ -60,7 +60,7 @@ import type { Identity, Page, Row, Field, Space } from "@/modules/shared/types";
 import { linkedBlockIds } from "@/modules/documents/block-links";
 import { MAX_ARCHIVE_ROWS } from "./archive-limits";
 import { filterAsync, flatMapAsync, mapAsync } from "@/modules/shared/each-async";
-import { uploadSource } from "@/modules/files/storage";
+import { uploadSource } from "@/modules/platform/storage";
 import { offThread, type PoolJobOptions } from "@/modules/platform/worker-pool";
 import { splitViewSource, viewFromParams, viewQuery, viewSource } from "@/modules/files/image-view";
 import { drawImageView, viewableMime } from "@/modules/files/image-view-render";

@@ -11,7 +11,7 @@ import { Fragment } from "@tiptap/pm/model";
 import { audit, id, one, onTransactionRollback, run, transaction } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
 import { command } from "@/modules/api/api";
-import { ct } from "@/modules/i18n/content-locale";
+import { ct } from "@/modules/platform/content-locale";
 import { doneRule, writableDueField } from "@/modules/databases/database-settings-schema";
 import { databaseSettings } from "@/modules/databases/database-settings";
 import { cleanHtml, escaped, htmlState } from "@/modules/document-model/document-server";
@@ -40,7 +40,7 @@ import {
 import type { Field, Identity, Page } from "@/modules/shared/types";
 import { actionSchemas, widgetActions } from "./mobile-widget-schema";
 import { markLiveActivity } from "./live-activity-queue";
-import { publishUpload } from "@/modules/files/storage";
+import { publishUpload } from "@/modules/platform/storage";
 
 export { actionSchemas, widgetActions, type WidgetAction } from "./mobile-widget-schema";
 const url = (pageId: string, rowId?: string | null) => `/#page=${pageId}${rowId ? `&row=${rowId}` : ""}`;

@@ -5,10 +5,10 @@ import { calloutType, documentSchema } from "@/modules/document-model/document-s
 import { calloutColor, calloutIcon } from "@/modules/document-model/callout-types";
 import { cleanHtml, htmlJson, jsonHtml } from "@/modules/document-model/document-server";
 import { citedWorks, formatReference, pandocCitation } from "@/modules/document-model/citations";
-import { ct } from "@/modules/i18n/content-locale";
+import { ct } from "@/modules/platform/content-locale";
 import { footnoteText } from "@/modules/document-model/footnotes";
 import { noteSpans } from "@/modules/document-model/footnote-format";
-import { ct as tr } from "@/modules/i18n/content-locale";
+import { ct as tr } from "@/modules/platform/content-locale";
 import { captionText } from "@/modules/document-model/block-captions";
 import { fenceMeta, type CodeBlockOptions } from "@/modules/document-model/code-block-options";
 import { fenceLanguage } from "@/modules/document-model/code-languages";

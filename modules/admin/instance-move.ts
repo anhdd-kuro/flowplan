@@ -35,9 +35,9 @@ import { securityEvent } from "@/modules/auth/security-events";
 import { pinnedLookup, privateAddress } from "@/modules/platform/safe-fetch";
 import { encryptionKeys, currentKeyId } from "@/modules/platform/encryption";
 import { openSecret, sealSecret } from "@/modules/platform/secret-box";
-import { secretKeyIds, secretsKeySource } from "@/modules/ai/secrets";
+import { secretKeyIds, secretsKeySource } from "@/modules/platform/secrets";
 import { mailConfig, smtpHint, smtpOptions } from "@/modules/notifications/mail";
-import { bucketFetch, storageConfig, localCacheMode, localUploadNames, openUpload, withUploadFile } from "@/modules/files/storage";
+import { bucketFetch, storageConfig, localCacheMode, localUploadNames, openUpload, withUploadFile } from "@/modules/platform/storage";
 import { confirmsWithPassword } from "@/modules/auth/account-deletion";
 import { passwordLogin } from "@/modules/auth/local-auth";
 import { sessionStartedAt } from "@/modules/auth/step-up";
@@ -471,7 +471,7 @@ export function comparePreflight(source: EnvReport, target: EnvReport): Prefligh
   else if (enc && target.encryption.all.includes(enc)) items.push({ id: "encryption", level: "ok", code: "encryption.previous" });
   else if (enc) items.push({ id: "encryption", level: "error", code: target.encryption.current ? "encryption.differs" : "encryption.missing" });
   else items.push({ id: "encryption", level: "warn", code: "encryption.added" });
-  // Stored secrets (modules/ai/secrets.ts: AI keys, calendar and issue-sync
+  // Stored secrets (modules/platform/secrets.ts: AI keys, calendar and issue-sync
   // connections, two-factor secrets, webhook signing secrets, addresses and
   // credentials, the Git connections of databases, inbound mail keys, chat
   // apps): sealed with the first key; the generated secrets.key moves along.

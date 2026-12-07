@@ -17,7 +17,7 @@ import { pageRole, requirePage, workspaceRoles } from "@/modules/workspaces/perm
 import { ensureRowDocument } from "@/modules/document-model/row-document";
 import { requireRow } from "@/modules/record-access/require-row";
 import { journalLocked } from "@/modules/page-locks/page-locks";
-import { notificationOn } from "@/modules/notifications/notification-kinds";
+import { notificationOn } from "@/modules/platform/notification-kinds";
 import { rememberTaskTarget } from "@/modules/notifications/notification-targets";
 import { mayHear } from "@/modules/comments/comment-recipients";
 import type { Identity, Page, Row } from "@/modules/shared/types";

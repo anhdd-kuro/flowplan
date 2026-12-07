@@ -28,7 +28,7 @@ import { isGuest, requireMember, requirePage } from "@/modules/workspaces/permis
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { hiddenFileIds } from "@/modules/databases/row-files";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
-import { ensureLocal } from "@/modules/files/storage";
+import { ensureLocal } from "@/modules/platform/storage";
 import { storeUpload } from "@/modules/files/page-upload";
 import { enforceQuota } from "@/modules/admin/instance-ops";
 import { enforceUserStorage, maxUploadMbFor } from "@/modules/admin/user-limits";

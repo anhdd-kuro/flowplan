@@ -53,7 +53,7 @@ COPY --from=build /app/.next/standalone /out
 COPY scripts/standalone-arch.mjs /tmp/standalone-arch.mjs
 RUN --mount=type=cache,target=/root/.npm node /tmp/standalone-arch.mjs /out "$TARGETARCH"
 # The PostgreSQL client tools (pg_dump, pg_restore, psql) for the backups of
-# an instance on PostgreSQL (modules/admin/pg-backup.ts): from the PostgreSQL project's
+# an instance on PostgreSQL (modules/platform/pg-backup.ts): from the PostgreSQL project's
 # own repository (Debian's are older), the newest major version – a client
 # dumps servers up to its own version, never newer ones. Only the three
 # programs and the packages of the libraries they link go into the image:

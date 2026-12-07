@@ -36,7 +36,7 @@ import { mkdir, open, rename, rm, stat, unlink } from "node:fs/promises";
 import { resolve } from "node:path";
 import { staging } from "@/modules/files/staging";
 import { releaseStaged, reserveStaged, sweepStaged } from "@/modules/files/staging-quota";
-import { publishUpload } from "@/modules/files/storage";
+import { publishUpload } from "@/modules/platform/storage";
 import { pipeline } from "node:stream/promises";
 import { z } from "zod";
 import { all, audit, id, nowText, one, onTransactionRollback, run, transaction } from "@/modules/platform/db";
@@ -385,7 +385,7 @@ export async function finishRecording(user: Identity, pageId: string, input: unk
               renameSync(final, part);
             } catch {}
           });
-          // Cluster mode: into the bucket before the answer (modules/files/storage.ts).
+          // Cluster mode: into the bucket before the answer (modules/platform/storage.ts).
           await publishUpload(fid);
           await run("INSERT INTO files(id,page_id,name,mime,size,created_by) VALUES(?,?,?,?,?,?)", fid, page.id, fileName, mime, stored, user.id);
           await run(

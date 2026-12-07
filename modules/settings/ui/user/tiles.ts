@@ -1,7 +1,7 @@
 // The tiles of the settings' landing page: what the bootstrap already says
 // about each section. Sections without a summary show their description.
 import { LANGUAGES } from "@/modules/i18n/i18n";
-import { kindsFor, notificationDefaults } from "@/modules/notifications/notification-kinds";
+import { kindsFor, notificationDefaults } from "@/modules/platform/notification-kinds";
 import type { Bootstrap } from "@/modules/shared/types";
 import type { ThemeChoice } from "@/modules/appearance/theme";
 import type { QuotaStatus } from "@/modules/ai/quota-shared";

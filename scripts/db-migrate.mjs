@@ -22,7 +22,7 @@
 // is compared by row count and an order-independent checksum of its
 // canonical values. Derived data is not copied but rebuilt by Flowplan at
 // its first start: the search index (FTS5 / the trigram table), pgvector's
-// table (from ai_embeddings, modules/ai/vector-store.ts).
+// table (from ai_embeddings, modules/platform/vector-store.ts).
 // First: started with docker exec as root, continue as PUID:PGID (#193).
 import "./drop-root.mjs";
 import { DatabaseSync } from "node:sqlite";

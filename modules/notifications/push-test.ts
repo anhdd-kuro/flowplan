@@ -19,7 +19,7 @@ import { all, one, run } from "@/modules/platform/db";
 import { adminGroup } from "@/modules/auth/auth";
 import { HttpError } from "@/modules/platform/http-error";
 import { allow } from "@/modules/platform/action-limits";
-import { ct } from "@/modules/i18n/content-locale";
+import { ct } from "@/modules/platform/content-locale";
 import { deviceName } from "@/modules/auth/my-sessions";
 import { focusActive } from "@/modules/mobile/mobile-focus";
 import { mobilePushEnabled } from "@/modules/mobile/mobile-devices";

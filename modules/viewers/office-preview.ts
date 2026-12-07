@@ -21,11 +21,11 @@ import { open } from "node:fs/promises";
 import { posix } from "node:path";
 import { HttpError } from "@/modules/platform/http-error";
 import { sniffImage } from "@/modules/auth/avatars";
-import { ct } from "@/modules/i18n/content-locale";
+import { ct } from "@/modules/platform/content-locale";
 import { decode } from "./office-text";
 import { OFFICE_LIMITS, OFFICE_PREVIEW_LIMIT, officeKindOf, type OfficeBlock, type OfficePreview, type OfficeSlide } from "@/modules/files/office-files";
 import { attributes, isType, relationships, relsOf, zipParts, type Part } from "./sheet-xlsx";
-import { localUpload, uploadPath } from "@/modules/files/storage";
+import { localUpload, uploadPath } from "@/modules/platform/storage";
 import { PAGES_LIMITS, readPages } from "@/modules/files/pages-reader";
 
 // The largest file the preview reads: FLOWPLAN_OFFICE_PREVIEW_MB, default

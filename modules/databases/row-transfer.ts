@@ -29,7 +29,7 @@ import { cellText } from "@/modules/shared/cell-text";
 import type { Field, Identity, Page, Row } from "@/modules/shared/types";
 import { filterAsync, mapAsync } from "@/modules/shared/each-async";
 import { colorOptions, hasOwnOptions, optionColor } from "./option-colors";
-import { localUpload, publishUpload } from "@/modules/files/storage";
+import { localUpload, publishUpload } from "@/modules/platform/storage";
 
 const input = z.object({
   rowIds: z.array(z.uuid()).min(1).max(ROWS_BULK_MAX),

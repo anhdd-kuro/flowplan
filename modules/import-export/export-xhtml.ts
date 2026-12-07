@@ -12,7 +12,7 @@ import { calloutType } from "@/modules/document-model/document-schema";
 import { STATUS_BOX, continuedSuffix, shownStatusOf, taskSymbolOf } from "@/modules/document-model/task-status";
 import { CALLOUT_COLORS, calloutColor, calloutFill, calloutIcon } from "@/modules/document-model/callout-types";
 import { citedWorks, formatReference, inlineCitation, parseItemAttribute } from "@/modules/document-model/citations";
-import { ct, contentLocale } from "@/modules/i18n/content-locale";
+import { ct, contentLocale } from "@/modules/platform/content-locale";
 import { localeTag } from "@/modules/i18n/i18n";
 import { flowSourceSvg } from "@/modules/document-model/flow-diagram";
 import { footnoteText } from "@/modules/document-model/footnotes";

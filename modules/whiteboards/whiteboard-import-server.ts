@@ -21,7 +21,7 @@ import {
   type ImportedBoard,
 } from "./whiteboard-import";
 import type { Identity, Space } from "@/modules/shared/types";
-import { publishUpload } from "@/modules/files/storage";
+import { publishUpload } from "@/modules/platform/storage";
 
 // Excalidraw and draw.io files onto whiteboards: parsed by
 // modules/whiteboards/whiteboard-import.ts, embedded pictures stored as files of the page

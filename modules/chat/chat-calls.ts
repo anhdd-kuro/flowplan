@@ -22,7 +22,7 @@ import { all, id, one, run } from "@/modules/platform/db";
 import { registerCallContext, type ContextAccess } from "@/modules/calls/rights";
 import { registerCallRingHook, ringInCall } from "@/modules/calls/store";
 import { registerCallReaders } from "@/modules/workspaces/workspace-live";
-import { notificationOn } from "@/modules/notifications/notification-kinds";
+import { notificationOn } from "@/modules/platform/notification-kinds";
 import { NOTIFICATION_FIELDS, NOTIFICATION_FIELD_VALUES, notificationFields } from "@/modules/notifications/notification-fields";
 import type { ChatChannel } from "./chat";
 import type { Identity } from "@/modules/shared/types";

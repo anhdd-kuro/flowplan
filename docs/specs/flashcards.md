@@ -1132,7 +1132,7 @@ Ein Stapel ist ein **Datenbank-Paket** (`kind: "database"`,
 Optionale Erweiterungen (**Vertragsänderung, nur gemeinsam mit
 flowplan-marketplace und flowplan-admin**):
 
-1. Neue Kategorie **„Lernen“** (`learning`): `modules/templates/template-categories.ts` hier,
+1. Neue Kategorie **„Lernen“** (`learning`): `modules/platform/template-categories.ts` hier,
    `CATEGORIES` in `flowplan-marketplace/lib/catalog.ts:6`, Filter und
    Übersetzungen in flowplan-admin. Ältere Flowplan-Versionen lehnen die
    Kategorie beim Import ab (`z.enum(templateCategoryIds)` – mit `.catch("")`
@@ -1296,7 +1296,7 @@ Kartentypen brauchen kein App-Update. Nativ kommen dazu:
 
 ### 10.3 Push-Erinnerung
 
-- Neue Benachrichtigungsart `study` in `modules/notifications/notification-kinds.ts:2`:
+- Neue Benachrichtigungsart `study` in `modules/platform/notification-kinds.ts:2`:
   `"Lernerinnerungen"` (Standard: Push an, Inbox aus, E-Mail aus).
 - Einstellung global in `study_prefs` (`remind_at`, z. B. 18:00, Zone).
   Ein Leader-Takt (`leaderDuty("study-reminders", …)`, Muster

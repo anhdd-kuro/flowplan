@@ -41,7 +41,7 @@
 import { tagColorFrom } from "@/modules/document-model/page-properties";
 import { annotatedToInline, escapeInline } from "@/modules/shared/inline-markdown";
 import { randomUUID } from "node:crypto";
-import { ct } from "@/modules/i18n/content-locale";
+import { ct } from "@/modules/platform/content-locale";
 import { calloutIcon } from "@/modules/document-model/callout-types";
 import { codeBlockHtml, esc, fileRef, mimeOf, pageRef, withBlockId } from "./html";
 import { AText, propertyValue, type ABlock, type ADoc, type AFilter, type AWorkspace, type DeltaOp } from "./affine-read";

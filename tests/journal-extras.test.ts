@@ -280,7 +280,7 @@ test("streaks and memories are computed from the days", () => {
 // renamed one keeps its name.
 test("the default mood tracker is named in the reader's language", async () => {
   const { journalSettings } = await import("../modules/journal/journal-extras");
-  const { withContentLocale } = await import("../modules/i18n/content-locale");
+  const { withContentLocale } = await import("../modules/platform/content-locale");
   const other = ((await command(user, { action: "page.create", workspaceId: wid, spaceId: space, title: "Tracker", kind: "journal" })) as { id: string }).id;
   await run("INSERT INTO journal_settings(page_id,trackers) VALUES(?,?) ON CONFLICT DO NOTHING", other, JSON.stringify([{ id: "mood", name: "Stimmung", kind: "mood" }]));
   await run("UPDATE journal_settings SET trackers=? WHERE page_id=?", JSON.stringify([{ id: "mood", name: "Stimmung", kind: "mood" }]), other);

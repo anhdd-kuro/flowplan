@@ -29,7 +29,7 @@ import { requireAllowed } from "@/modules/platform/action-limits";
 import { all, one } from "@/modules/platform/db";
 import { sessionIdentity } from "@/modules/calls/app-tokens";
 import { incomingDir } from "@/modules/files/multipart-stream";
-import { uploadsDir } from "@/modules/files/storage";
+import { uploadsDir } from "@/modules/platform/storage";
 import { translate, type Locale } from "@/modules/i18n/i18n";
 import type { Identity } from "@/modules/shared/types";
 

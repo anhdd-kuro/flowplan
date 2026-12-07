@@ -23,7 +23,7 @@ import { unwritableFieldIds } from "@/modules/record-access/field-access";
 import { addBookmarks, bookmarksDatabase } from "./web-clip";
 import { hiddenRowIds } from "@/modules/record-access/row-access";
 import { appendHtmlToPage } from "@/modules/mcp/mcp";
-import { ct } from "@/modules/i18n/content-locale";
+import { ct } from "@/modules/platform/content-locale";
 import { encryptedSpace, requirePlaintext, requirePlaintextSpace } from "@/modules/auth/e2ee-server";
 import type { Field, Identity, Page, Space } from "@/modules/shared/types";
 import { filterAsync, mapAsync } from "@/modules/shared/each-async";

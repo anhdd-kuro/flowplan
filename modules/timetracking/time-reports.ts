@@ -13,7 +13,7 @@
 import { z } from "zod";
 import { all, audit, one, run, transaction } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
-import { ct } from "@/modules/i18n/content-locale";
+import { ct } from "@/modules/platform/content-locale";
 import { memberRole, isGuest, pageRole, requireMember, requirePage } from "@/modules/workspaces/permissions";
 import { hiddenRowIds, rowRoleResolver } from "@/modules/record-access/row-access";
 import { journalLocked, requireUnlocked } from "@/modules/page-locks/page-locks";

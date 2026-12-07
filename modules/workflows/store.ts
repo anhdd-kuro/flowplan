@@ -14,7 +14,7 @@ import { allow } from "@/modules/platform/action-limits";
 import { createPage } from "@/modules/workspaces/seed";
 import { databaseSettings, storeSettings } from "@/modules/databases/database-settings";
 import type { Identity, Page } from "@/modules/shared/types";
-import { contentLocale } from "@/modules/i18n/content-locale";
+import { contentLocale } from "@/modules/platform/content-locale";
 import { AI_TYPES, isTrigger, nodeSpec, triggerScope } from "./catalog";
 import { requireTokenAi, tokenAiAllowed } from "@/modules/ai/token-access";
 import { instanceAiSettings } from "@/modules/ai/settings";
@@ -28,7 +28,7 @@ import { cancelOpenRuns, cancelRun, createRun, holdRuns, resumeRuns, type RunRow
 import { emitWorkflowEvent } from "./events";
 import { wakeAfterCommit } from "./queue";
 import { graphOf } from "./engine";
-import { workflowLimits } from "./limits";
+import { workflowLimits } from "@/modules/platform/limits";
 import { mayObserve, runnerIdentity } from "./runner";
 import { personValue } from "./nodes/data";
 import { outputFor, sampleOutput, triggerOutput } from "./nodes/triggers";

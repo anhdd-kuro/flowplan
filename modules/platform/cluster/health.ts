@@ -12,7 +12,7 @@ import { one } from "../db";
 import { clusterMode } from "./config";
 import { redis } from "./bus";
 import { shuttingDown } from "./runtime";
-import { bucketFetch, storageConfig } from "@/modules/files/storage";
+import { bucketFetch, storageConfig } from "@/modules/platform/storage";
 
 export type Check = { ok: boolean; ms: number; error?: string };
 

@@ -4,7 +4,7 @@
 import { serverError } from "@/modules/platform/request-context";
 import { requireUser } from "@/modules/auth/auth";
 import { HttpError } from "@/modules/platform/http-error";
-import { withRequestLocale } from "@/modules/i18n/content-locale";
+import { withRequestLocale } from "@/modules/platform/content-locale";
 import { requireOpsAdmin } from "@/modules/admin/admin-ops";
 import { adminSummaryFor } from "@/modules/admin/admin-summary";
 import { updateStatus } from "@/modules/admin/update-check";

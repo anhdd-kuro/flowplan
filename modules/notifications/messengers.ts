@@ -2,7 +2,7 @@
 // to push and e-mail. Each person connects at most one target per service
 // (Settings → Benachrichtigungen → Chat-Apps) and switches the channel per
 // kind of notification in the same matrix as push and e-mail
-// (modules/notifications/notification-kinds.ts). Every notification that reaches the inbox
+// (modules/platform/notification-kinds.ts). Every notification that reaches the inbox
 // is queued per connected target by a trigger (modules/platform/db.ts, schema 79) and
 // sent by a worker, like push: retried with a growing pause, given up after
 // MAX_ATTEMPTS, at most RATE_PER_MINUTE messages a minute per target, and a
@@ -22,7 +22,7 @@
 // address serves self-hosted Bot API servers and relays.
 //
 // Secrets (bot, app and access tokens, passwords) are sealed like the other
-// stored secrets (modules/ai/secrets.ts, bound to their connection) and never
+// stored secrets (modules/platform/secrets.ts, bound to their connection) and never
 // leave the server: the browser sees "…" plus the last four characters.
 // Outgoing requests go through modules/platform/safe-fetch.ts; internal addresses are
 // refused unless FLOWPLAN_MESSENGER_ALLOW_PRIVATE=true (by default the value
@@ -35,12 +35,12 @@ import { z } from "zod";
 import { all, audit, id, one, run, sql } from "@/modules/platform/db";
 import { adminUserIds } from "@/modules/auth/auth";
 import { HttpError } from "@/modules/platform/http-error";
-import { ct } from "@/modules/i18n/content-locale";
+import { ct } from "@/modules/platform/content-locale";
 import { pickLocale, translate, type Locale } from "@/modules/i18n/i18n";
 import { localizedMessage } from "@/modules/i18n/i18n-errors";
 import { userLocale } from "@/modules/i18n/user-locale";
 import { ensureCatalog } from "@/modules/i18n/i18n-catalogs-server";
-import { openSecret, sealSecret, keyHint } from "@/modules/ai/secrets";
+import { openSecret, sealSecret, keyHint } from "@/modules/platform/secrets";
 import { privateAddress } from "@/modules/platform/safe-fetch";
 import { securityEvent } from "@/modules/auth/security-events";
 import { notificationUrl } from "@/modules/document-model/page-location";
@@ -48,7 +48,7 @@ import { pageRole } from "@/modules/workspaces/permissions";
 import { lockedNotification } from "@/modules/page-locks/page-locks";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import { instanceSettings } from "@/modules/admin/instance-settings";
-import type { NotificationKind } from "./notification-kinds";
+import type { NotificationKind } from "@/modules/platform/notification-kinds";
 import type { Identity, Page } from "@/modules/shared/types";
 import {
   messengerNames,

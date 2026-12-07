@@ -83,7 +83,7 @@ import {
   type CallTokenCaller,
 } from "@/modules/calls/app-tokens";
 import type { Identity } from "@/modules/shared/types";
-import { withRequestLocale } from "@/modules/i18n/content-locale";
+import { withRequestLocale } from "@/modules/platform/content-locale";
 import { one } from "@/modules/platform/db";
 import { readTextLimited } from "@/modules/platform/request-body";
 import { serverError } from "@/modules/platform/request-context";

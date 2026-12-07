@@ -1,7 +1,7 @@
 import { createWorkflowRecord } from "@/modules/workflows/store";
 import { createNotebook } from "@/modules/notebooks/notebook";
 import { id, run, all, one, transaction } from "@/modules/platform/db";
-import { ct } from "@/modules/i18n/content-locale";
+import { ct } from "@/modules/platform/content-locale";
 import { databaseKinds, databaseSetup as setupDatabase, defaultFields as setupDefaultFields, defaultViews as setupDefaultViews, flashcardsSetup as setupFlashcards, type DatabaseKind } from "@/modules/databases/database-setup";
 import { forEachAsync } from "@/modules/shared/each-async";
 // A new database starts as a task list, in the language of the request

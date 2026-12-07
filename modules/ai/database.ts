@@ -25,8 +25,8 @@ import { aiJson } from "./json";
 import { AiQuotaError } from "./quota";
 import { instanceAiSettings } from "./settings";
 import { resolveAi } from "./resolve";
-import { redactSecrets } from "./redact";
-import { noteWorkerRun } from "@/modules/admin/ops-events";
+import { redactSecrets } from "@/modules/platform/redact";
+import { noteWorkerRun } from "@/modules/platform/ops-events";
 import { enterArea } from "@/modules/platform/server-metrics";
 import {
   AI_FILL_TYPES,

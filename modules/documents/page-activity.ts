@@ -7,7 +7,7 @@ import { hiddenRowIds } from "@/modules/record-access/row-access";
 import { compareParagraphs, type TextChange } from "./text-diff";
 import { htmlParagraphs } from "./version-history";
 import type { Identity, Page } from "@/modules/shared/types";
-import { notificationOn } from "@/modules/notifications/notification-kinds";
+import { notificationOn } from "@/modules/platform/notification-kinds";
 import { filterAsync } from "@/modules/shared/each-async";
 import { recordSearchVisit } from "@/modules/search/search-visits";
 import { NOTIFICATION_FIELDS, NOTIFICATION_FIELD_VALUES, notificationFields } from "@/modules/notifications/notification-fields";

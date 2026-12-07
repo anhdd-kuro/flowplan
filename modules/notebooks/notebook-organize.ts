@@ -57,7 +57,7 @@ import {
   type NotebookBackground,
 } from "./notebook";
 import type { Identity, Page } from "@/modules/shared/types";
-import { localUpload, publishUpload } from "@/modules/files/storage";
+import { localUpload, publishUpload } from "@/modules/platform/storage";
 
 export const ORGANIZE_ACTIONS = new Set([
   "notebook.sheet.meta",

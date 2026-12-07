@@ -1,6 +1,6 @@
 import { copyWorkflow } from "@/modules/workflows/store";
 import { reconcileTagFields } from "@/modules/databases/tag-fields";
-import { ct } from "@/modules/i18n/content-locale";
+import { ct } from "@/modules/platform/content-locale";
 import { copyWhiteboard } from "@/modules/whiteboards/whiteboard";
 import { visibleRows } from "@/modules/record-access/row-access";
 import { mapFileCell } from "@/modules/databases/file-cells";
@@ -27,7 +27,7 @@ import { copyPageMeta } from "./page-properties-server";
 import { readableTemplateCells } from "@/modules/record-access/template-cells";
 import type { Identity, Page, Field, Row } from "@/modules/shared/types";
 import { flatMapAsync, forEachAsync } from "@/modules/shared/each-async";
-import { localUpload, publishUpload } from "@/modules/files/storage";
+import { localUpload, publishUpload } from "@/modules/platform/storage";
 // Called inside the command transaction. Permission-check the complete source
 // tree before copying anything; never silently copy a restricted descendant.
 export async function duplicatePageTree(user: Identity, root: Page) {

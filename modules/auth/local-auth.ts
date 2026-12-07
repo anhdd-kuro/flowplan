@@ -33,7 +33,7 @@ import type { User } from "@/modules/shared/types";
 import { allow } from "@/modules/platform/action-limits";
 import { lockedOut } from "./dormant-accounts";
 import { addressKey } from "@/modules/platform/client-address";
-import { recordOpsEvent } from "@/modules/admin/ops-events";
+import { recordOpsEvent } from "@/modules/platform/ops-events";
 import { blockedAddress, securityEvent } from "./security-events";
 import { translate, type Locale } from "@/modules/i18n/i18n";
 import { ldapConfigured } from "./ldap";

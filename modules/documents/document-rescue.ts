@@ -10,7 +10,7 @@ import * as Y from "yjs";
 import { z } from "zod";
 import { all, id, nowText, one, run, sql } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
-import { ct } from "@/modules/i18n/content-locale";
+import { ct } from "@/modules/platform/content-locale";
 import { htmlState } from "../document-model/document-server";
 import { requireDocumentSize } from "@/modules/document-model/document-size";
 import { mergeUnsent } from "@/modules/document-model/document-lineage";

@@ -1,4 +1,4 @@
-import { localUpload, uploadPath } from "./storage";
+import { localUpload, uploadPath } from "@/modules/platform/storage";
 import { open, readFile } from "node:fs/promises";
 import { isPlainView, viewFromParams } from "./image-view";
 import { drawImageView, viewableMime } from "./image-view-render";

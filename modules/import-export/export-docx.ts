@@ -18,7 +18,7 @@ import { writeZip } from "./archive";
 import { calloutType } from "@/modules/document-model/document-schema";
 import { CALLOUT_COLORS, calloutColor, calloutFill, calloutIcon } from "@/modules/document-model/callout-types";
 import { citedWorks, formatReference, inlineCitation, parseItemAttribute } from "@/modules/document-model/citations";
-import { ct, contentLocale } from "@/modules/i18n/content-locale";
+import { ct, contentLocale } from "@/modules/platform/content-locale";
 import { localeTag } from "@/modules/i18n/i18n";
 import { footnoteText } from "@/modules/document-model/footnotes";
 import { noteSpans } from "@/modules/document-model/footnote-format";

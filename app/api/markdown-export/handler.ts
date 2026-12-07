@@ -3,7 +3,7 @@ import { z } from "zod";
 import { requireUser, checkOrigin } from "@/modules/auth/auth";
 import { HttpError } from "@/modules/platform/http-error";
 import { exportMarkdown } from "@/modules/import-export/markdown-export";
-import { withRequestLocale } from "@/modules/i18n/content-locale";
+import { withRequestLocale } from "@/modules/platform/content-locale";
 import { trackJob } from "@/modules/platform/background-jobs";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

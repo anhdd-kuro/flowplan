@@ -287,7 +287,7 @@ async function report(incident: string, rule: SecurityRule, detail: string, now:
   try {
     const { adminUserIds } = await import("./auth");
     const { incidentThreshold } = await import("@/modules/notifications/notification-prefs");
-    const { incidentPasses } = await import("@/modules/notifications/notification-kinds");
+    const { incidentPasses } = await import("@/modules/platform/notification-kinds");
     const { de: title, severity } = securityRules[rule];
     // Each administrator chose the channels (notification kind "incident")
     // and from which severity on; the incident shows under Administration →

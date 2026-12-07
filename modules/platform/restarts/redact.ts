@@ -4,10 +4,10 @@
 // a restart: the values of secret environment variables (names with TOKEN,
 // SECRET, PASSWORD, KEY, CREDENTIAL – S3 keys, the encryption key, OIDC and
 // SMTP passwords …), bearer tokens, credentials in URLs, key=value pairs
-// that name a secret, the known key shapes (modules/ai/redact.ts), e-mail
+// that name a secret, the known key shapes (modules/platform/redact.ts), e-mail
 // addresses and IP addresses (v4 and v6; Flowplan never stores addresses).
 // docker/entrypoint.sh masks Litestream's lines the same way in awk.
-import { redactSecrets } from "@/modules/ai/redact";
+import { redactSecrets } from "@/modules/platform/redact";
 
 const SECRET_NAME = /TOKEN|SECRET|PASSWORD|PASSWD|KEY|CREDENTIAL/i;
 // Names that hold a path or a switch, not the secret itself.

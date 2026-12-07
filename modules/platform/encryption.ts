@@ -100,7 +100,7 @@ export function unseal(data: Uint8Array, extra: Key[] = []): Buffer {
 }
 
 // The same piece by piece, for code that cuts the output itself (the parts
-// of a multipart upload, modules/files/storage.ts): null without a key. The pieces
+// of a multipart upload, modules/platform/storage.ts): null without a key. The pieces
 // joined – head, every update(), final() – are what seal() returns.
 export function sealer(): { head: Buffer; update(chunk: Uint8Array): Buffer; final(): Buffer } | null {
   const key = encryptionKeys().current;

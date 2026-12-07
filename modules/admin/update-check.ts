@@ -3,7 +3,7 @@ import { releaseChannel } from "./about";
 import { all, one, run } from "@/modules/platform/db";
 import { instanceSettings } from "./instance-settings";
 import { HttpError } from "@/modules/platform/http-error";
-import { ct } from "@/modules/i18n/content-locale";
+import { ct } from "@/modules/platform/content-locale";
 
 // Whether a newer Flowplan release than the running one exists, for the
 // instance's administrators (Settings → Instanz auf einen Blick, Instanz →

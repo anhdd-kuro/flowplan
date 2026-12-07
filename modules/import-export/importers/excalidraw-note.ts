@@ -5,7 +5,7 @@
 // importer, the pictures of its "Embedded Files" taken from the files
 // beside it. What did not come along is returned for the import report;
 // a drawing that cannot be read is an error, and the file stays a page.
-import { contentLocale, ct } from "@/modules/i18n/content-locale";
+import { contentLocale, ct } from "@/modules/platform/content-locale";
 import { localizedMessage } from "@/modules/i18n/i18n-errors";
 import { readExcalidrawMarkdown } from "../excalidraw-markdown";
 import { BOARD_IMPORT_LIMITS, BoardImportError, parseExcalidraw, type ImportedBoard } from "@/modules/whiteboards/whiteboard-import";

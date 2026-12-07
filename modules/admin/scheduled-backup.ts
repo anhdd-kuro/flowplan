@@ -8,17 +8,17 @@
 // hourly when Litestream is off and the encrypted copies replace it.
 // An SFTP server (modules/admin/sftp-backup.ts, #128) receives the same copy as well.
 // Files deleted here stay in the bucket under .deleted/uploads/ as long as a
-// kept backup may refer to them (modules/admin/deleted-uploads.ts).
+// kept backup may refer to them (modules/platform/deleted-uploads.ts).
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { moveFile } from "./move-file";
 import { resolve } from "node:path";
 import { one, run } from "@/modules/platform/db";
 import { instanceSettings } from "./instance-settings";
-import { bucketFetch, storageConfig } from "@/modules/files/storage";
+import { bucketFetch, storageConfig } from "@/modules/platform/storage";
 import { lastMarkdownExport, runMarkdownExports } from "./scheduled-markdown-export";
 import { encryptionEnabled } from "@/modules/platform/encryption";
 import { backupName, beyondKeep, copyPath, databaseCopy } from "./backup-copy";
-import { DELETED_UPLOADS, oldestBackup, parseDeleted, purgeable } from "./deleted-uploads";
+import { DELETED_UPLOADS, oldestBackup, parseDeleted, purgeable } from "@/modules/platform/deleted-uploads";
 import { sendToSftp, sftpBackupActive, sftpBackupStatus } from "./sftp-backup";
 import { runDueSpaceGitExports } from "@/modules/import-export/space-git-export";
 import { firstAccount } from "@/modules/auth/local-auth";
@@ -81,7 +81,7 @@ async function listBucket(prefix: string) {
   return keys;
 }
 
-// Delayed deletion in the bucket (modules/admin/deleted-uploads.ts, modules/files/storage.ts
+// Delayed deletion in the bucket (modules/platform/deleted-uploads.ts, modules/platform/storage.ts
 // moves deleted files to .deleted/uploads/): removes the copies moved before
 // the oldest kept backup – and at least a day ago, Litestream's history in
 // the same bucket reaches that far back – and those of files that are back.

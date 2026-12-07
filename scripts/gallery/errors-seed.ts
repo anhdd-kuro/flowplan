@@ -1,7 +1,7 @@
 // An example error for the error details of the monitoring
 // (#settings/instance/monitoring/errors): one group with a mapped and a
 // compiled frame, written straight into the database of the gallery's own
-// server, the way modules/admin/error-details.ts stores it. Its times are real (the
+// server, the way modules/platform/error-details.ts stores it. Its times are real (the
 // server keeps 14 days), so the scenes that show it run in real time.
 import { DatabaseSync } from "node:sqlite";
 import { join } from "node:path";

@@ -497,9 +497,9 @@ export type Bootstrap = {
   dueTasks?: number;
   // Open tasks given to the person by others since they last opened My tasks (#208).
   newTasks?: number;
-  notificationPrefs?: import("@/modules/notifications/notification-kinds").NotificationPrefs;
+  notificationPrefs?: import("@/modules/platform/notification-kinds").NotificationPrefs;
   // Administrators: from which severity incidents of the instance arrive.
-  incidentThreshold?: import("@/modules/notifications/notification-kinds").IncidentThreshold;
+  incidentThreshold?: import("@/modules/platform/notification-kinds").IncidentThreshold;
   weeklyDigest?: import("@/modules/notifications/weekly-digest").WeeklyDigestPrefs;
   // Own keyboard shortcuts, only those that differ from the defaults.
   shortcuts?: import("@/modules/ui/keymap").KeymapOverrides;

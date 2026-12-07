@@ -785,7 +785,7 @@
   {"table":"offline_log","rows":[{"id":1,"started":"now"}]}
  ],
  "skipped": [
-  {"kind":"table","name":"search_index","reason":"FTS5 virtual table: a plain table in Postgres (modules/search/search-store.ts)"},
+  {"kind":"table","name":"search_index","reason":"FTS5 virtual table: a plain table in Postgres (modules/platform/search-store.ts)"},
   {"kind":"trigger","name":"snapshots_seq","reason":"seq is an identity column in Postgres"},
   {"kind":"trigger","name":"row_snapshots_seq","reason":"seq is an identity column in Postgres"},
   {"kind":"trigger","name":"notifications_seq","reason":"seq is an identity column in Postgres"},

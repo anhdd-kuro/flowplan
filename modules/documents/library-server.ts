@@ -19,7 +19,7 @@ import { libraryBooks, libraryIndex, libraryShelves, readingNow, type LibraryBoo
 import { isGuest, memberRole, pageRole, requireMember, spaceRole, workspaceRoles } from "@/modules/workspaces/permissions";
 import { SPACE_ORDER } from "@/modules/workspaces/space-order";
 import { MARK_START, searchWorkspace, type SearchResult } from "@/modules/search/search-index";
-import { foldText } from "@/modules/search/search-store";
+import { foldText } from "@/modules/platform/search-store";
 import type { Identity, Page, Space } from "@/modules/shared/types";
 import { spacesAsShown } from "@/modules/workspaces/workspace-navigation";
 import { workspaceNavigation } from "@/modules/workspaces/workspace-navigation-server";

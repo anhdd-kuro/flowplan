@@ -1,6 +1,6 @@
 // Delayed deletion of the files mirrored next to the scheduled backups
-// (SFTP: modules/admin/sftp-backup.ts, S3: modules/files/storage.ts and modules/admin/scheduled-backup.ts).
-// No imports: modules/files/storage.ts is loaded by modules/platform/db.ts.
+// (SFTP: modules/admin/sftp-backup.ts, S3: modules/platform/storage.ts and modules/admin/scheduled-backup.ts).
+// No imports: modules/platform/storage.ts is loaded by modules/platform/db.ts.
 
 // When a backup was made, from its name (minutes, UTC); null for others.
 export function backupTime(name: string) {

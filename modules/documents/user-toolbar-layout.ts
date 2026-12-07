@@ -3,7 +3,7 @@
 // instance's default applies – toolbarLayoutDefault in
 // modules/admin/instance-settings.ts, else the built-in one).
 import { HttpError } from "@/modules/platform/http-error";
-import { ct } from "@/modules/i18n/content-locale";
+import { ct } from "@/modules/platform/content-locale";
 import { one, run, sql } from "@/modules/platform/db";
 import { instanceSettings } from "@/modules/admin/instance-settings";
 import { defaultToolbarLayout, parsedToolbarLayout, sameToolbarLayout, toolbarLayoutOf, toolbarLayoutSchema, type ToolbarLayout } from "./toolbar-layout";

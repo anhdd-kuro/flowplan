@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { templateCategoryIds } from "./template-categories";
+import { templateCategoryIds } from "@/modules/platform/template-categories";
 import { quotaCheckpoint } from "@/modules/admin/instance-ops";
 import { z } from "zod";
 import { all, id, run, transaction } from "@/modules/platform/db";

@@ -24,7 +24,7 @@ import { AwsClient } from "aws4fetch";
 const TIMEOUT_MS = 30_000;
 const MAX_PAGES = 10_000;
 
-/** The replica's prefix from S3_PREFIX (as modules/files/storage.ts reads it), or an error. */
+/** The replica's prefix from S3_PREFIX (as modules/platform/storage.ts reads it), or an error. */
 export function replicaPrefixFrom(env) {
   const raw = env.S3_PREFIX ?? "flowplan";
   // eslint-disable-next-line no-control-regex

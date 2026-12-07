@@ -11,7 +11,7 @@ import { HttpError } from "@/modules/platform/http-error";
 import { pageRole } from "@/modules/workspaces/permissions";
 import { hiddenRowIds } from "@/modules/record-access/row-access";
 import { computedCells } from "@/modules/databases/database";
-import { contentLocale } from "@/modules/i18n/content-locale";
+import { contentLocale } from "@/modules/platform/content-locale";
 import { localeTag } from "@/modules/i18n/i18n";
 import { browserZone, Temporal, validZone } from "@/modules/shared/date-values";
 import { cellText } from "@/modules/shared/cell-text";

@@ -21,7 +21,7 @@ import { answerText, answersByName, fillPlaceholders } from "./form-logic";
 import type { Identity, Field, Page } from "@/modules/shared/types";
 import { emitWebhook } from "@/modules/notifications/webhooks";
 import { rowCreated } from "@/modules/workflows/automations";
-import { contentLocale, ct } from "@/modules/i18n/content-locale";
+import { contentLocale, ct } from "@/modules/platform/content-locale";
 import { translate } from "@/modules/i18n/i18n";
 import { mailConfig, queueFormConfirmationMail } from "@/modules/notifications/mail";
 import { allow, mailAllowed } from "@/modules/platform/action-limits";

@@ -38,7 +38,7 @@ import { HttpError } from "@/modules/platform/http-error";
 import { privateAddress, safeFetch } from "@/modules/platform/safe-fetch";
 import { securityEvent } from "@/modules/auth/security-events";
 import { jobProgress } from "@/modules/platform/background-jobs";
-import { ct } from "@/modules/i18n/content-locale";
+import { ct } from "@/modules/platform/content-locale";
 import { markdownToRawHtml } from "../markdown-html";
 import { attr, esc, fileRef, find, hasClass, isElement, isImage, mimeOf, pageRef, parseHtml, renderNodes, text, type Element, type Rule } from "./html";
 import { importReport, isoDate, maxImportFiles, maxImportPages, tooManyFiles, tooManyPages, warningList, type ImportFile, type ImportPage, type ImportReport, type ImportTree } from "./types";

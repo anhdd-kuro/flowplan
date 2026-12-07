@@ -9,7 +9,7 @@
 // blocks, status lozenges status badges, excerpts synced blocks shown where
 // they are included, page properties the page's properties (their report a
 // sub-page list filtered by the label).
-import { ct } from "@/modules/i18n/content-locale";
+import { ct } from "@/modules/platform/content-locale";
 import { posix } from "node:path";
 import {
   attr, byTag, children, codeBlockHtml, esc, fileRef, find, findOne, hasClass, isElement, mergeLists, mimeOf, pageRef,

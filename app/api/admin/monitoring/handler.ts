@@ -2,7 +2,7 @@
 // polled while the page is open. `?view=live` answers only the live panels
 // of the settings' start page (modules/admin/admin-monitoring.ts monitoringStart), `?view=ai`
 // the AI statistics (`&days=7|30|90`, per person too), `?view=errors` the
-// error details (modules/admin/error-details.ts, with `range` for the counts and
+// error details (modules/platform/error-details.ts, with `range` for the counts and
 // trend), `?view=upstream` the failures of third-party services counted
 // apart from the server errors (#514, same `range`), `?view=restarts` the restart history (`&offset=&limit=&only=unexpected`, 20 a page) and `?view=restart&id=…`
 // one restart with its saved log lines (modules/admin/restarts/history.ts, loaded
@@ -24,7 +24,7 @@ import { z } from "zod";
 import { checkOrigin, requireUser } from "@/modules/auth/auth";
 import { HttpError } from "@/modules/platform/http-error";
 import { audit } from "@/modules/platform/db";
-import { withRequestLocale } from "@/modules/i18n/content-locale";
+import { withRequestLocale } from "@/modules/platform/content-locale";
 import { requireOpsAdmin } from "@/modules/admin/admin-ops";
 import { forgetMonitoringGlance, monitoringLive, monitoringOverview, monitoringStart } from "@/modules/admin/admin-monitoring";
 import { aiStatistics } from "@/modules/ai/ai-statistics";
@@ -32,7 +32,7 @@ import { applyRecommendationAction, recommendationAction, recommendations } from
 import { clearMetrics, metricsSetting, resetAiPing, saveMetricsSetting, REQUEST_RANGES, type RequestRange } from "@/modules/admin/metrics";
 import { updateStatus } from "@/modules/admin/update-check";
 import { warmPushChecks } from "@/modules/notifications/push-status";
-import { clearErrorDetails, upstreamFailures } from "@/modules/admin/error-details";
+import { clearErrorDetails, upstreamFailures } from "@/modules/platform/error-details";
 import { applyErrorMark, errorDetailsView, errorMarkActions } from "@/modules/admin/error-digest";
 import { litestreamActions, litestreamAdminAction } from "@/modules/admin/litestream-health";
 import { restartsForAdmin } from "@/modules/admin/restarts/history";

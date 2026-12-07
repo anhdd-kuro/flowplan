@@ -14,7 +14,7 @@ const { one, all, run, id, transaction } = await import("../../modules/platform/
 const { closeDatabase } = await import("../../modules/platform/db-driver");
 const { searchWorkspace, refreshSearchIndex, termMatches } = await import("../../modules/search/search-index");
 const { nearestChunks, toVector, fromVector } = await import("../../modules/ai/semantic");
-const vectors = await import("../../modules/ai/vector-store");
+const vectors = await import("../../modules/platform/vector-store");
 
 const vector = (seed: number, dims: number) => toVector(Array.from({ length: dims }, (_, i) => Math.sin(seed * 7.13 + i * 0.37) + Math.cos(seed * i * 0.011)));
 const QUERIES = ["planung", "Projekt", "kuhlschrank", "réunion", "eleve", "项目计划", "测试", "budget", "Angebot", "kommentar", "anhang", "ab", "zz-nichts"];

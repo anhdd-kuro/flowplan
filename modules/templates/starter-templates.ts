@@ -5,7 +5,7 @@ import { id, run } from "@/modules/platform/db";
 import { htmlState } from "@/modules/document-model/document-server";
 import { resolveCatalogDates, templateCatalog, type TemplateKey } from "./template-catalog";
 import { catalogFor } from "./template-catalogs";
-import { contentLocale } from "@/modules/i18n/content-locale";
+import { contentLocale } from "@/modules/platform/content-locale";
 import { starterSurvey } from "@/modules/forms/survey-server";
 import { forEachAsync } from "@/modules/shared/each-async";
 import { catalogRows } from "./template-rows";

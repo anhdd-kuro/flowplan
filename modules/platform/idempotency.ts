@@ -27,7 +27,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { one, run } from "./db";
 import { cookieName } from "@/modules/auth/auth";
 import { HttpError } from "@/modules/platform/http-error";
-import { localeOfRequest } from "@/modules/i18n/content-locale";
+import { localeOfRequest } from "@/modules/platform/content-locale";
 import { localizedMessage } from "@/modules/i18n/i18n-errors";
 import {
   IDEMPOTENCY_CODES,

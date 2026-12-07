@@ -22,7 +22,7 @@ import { Modal } from "@/modules/ui/ui/ui";
 import { Select } from "@/modules/ui/ui/select";
 import { showToast } from "@/modules/ui/ui/toast";
 import { serverMessage } from "@/modules/i18n/server-message";
-import { templateCategoryLabels, templateCategoryIds } from "@/modules/templates/template-categories";
+import { templateCategoryLabels, templateCategoryIds } from "@/modules/platform/template-categories";
 import {
   MAX_PACKAGE_BYTES,
   browseAddress,

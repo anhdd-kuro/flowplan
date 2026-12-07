@@ -12,7 +12,7 @@ import { catalogRows } from "@/modules/templates/template-rows";
 import { requestLocale } from "@/modules/i18n/i18n-server";
 import { computedCells } from "@/modules/databases/database";
 import type { Row } from "@/modules/shared/types";
-import { templateCategories } from "@/modules/templates/template-categories";
+import { templateCategories } from "@/modules/platform/template-categories";
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {

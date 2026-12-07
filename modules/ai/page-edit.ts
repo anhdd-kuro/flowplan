@@ -16,7 +16,7 @@ import { HttpError } from "@/modules/platform/http-error";
 import { one } from "@/modules/platform/db";
 import { cleanHtml, htmlState, htmlJson } from "@/modules/document-model/document-server";
 import { rewriteDocument, rewriteSchema } from "@/modules/document-model/document-rewrite";
-import { ct } from "@/modules/i18n/content-locale";
+import { ct } from "@/modules/platform/content-locale";
 import { requirePage } from "@/modules/workspaces/permissions";
 import type { Identity } from "@/modules/shared/types";
 import { aiMarkdownToHtml } from "./insert";

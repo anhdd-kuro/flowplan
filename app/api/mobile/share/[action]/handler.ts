@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { HttpError } from "@/modules/platform/http-error";
-import { withContentLocale } from "@/modules/i18n/content-locale";
+import { withContentLocale } from "@/modules/platform/content-locale";
 import { pickLocale } from "@/modules/i18n/i18n";
 import { readFormData, readTextLimited } from "@/modules/platform/request-body";
 import { deviceFailure, refuseDeviceWrite } from "@/modules/mobile/mobile-device-route";

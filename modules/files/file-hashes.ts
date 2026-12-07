@@ -14,7 +14,7 @@ import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
 import { all, one, run } from "@/modules/platform/db";
 import { leaderDuty } from "@/modules/platform/cluster/leader";
-import { withUploadFile } from "./storage";
+import { withUploadFile } from "@/modules/platform/storage";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import type { Identity, Page } from "@/modules/shared/types";
 import type { LinkedFile } from "./file-links";

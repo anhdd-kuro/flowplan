@@ -11,7 +11,7 @@
 // (Slack, Matrix, Microsoft Teams, Discord): the message is rendered from
 // the event at delivery time with the webhook's templates
 // (modules/notifications/notification-templates.ts). Credentials for the Matrix client API
-// and Slack's chat.postMessage are sealed (modules/ai/secrets.ts), and so are
+// and Slack's chat.postMessage are sealed (modules/platform/secrets.ts), and so are
 // the signing secret and the address (the credential itself for Slack,
 // Discord and Teams incoming webhooks) – modules/platform/sealed-values.ts.
 //
@@ -31,7 +31,7 @@ import { pageRole, requirePage } from "@/modules/workspaces/permissions";
 import { rowRoleResolver } from "@/modules/record-access/row-access";
 import { journalLocked, requireUnlocked } from "@/modules/page-locks/page-locks";
 import { openWebhookSecret, openWebhookUrl, sealWebhookSecret, sealWebhookUrl } from "@/modules/platform/sealed-values";
-import { openSecret, sealSecret } from "@/modules/ai/secrets";
+import { openSecret, sealSecret } from "@/modules/platform/secrets";
 import {
   chatFormats,
   hookConfigSchema,

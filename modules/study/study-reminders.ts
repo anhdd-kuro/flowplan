@@ -18,7 +18,7 @@
 // modules/platform/db.ts migrateStudyReminders), which the inbox never lists.
 // A leader duty every 5 minutes, like the date reminders.
 import { all, id, one, run, transaction } from "@/modules/platform/db";
-import { notificationOn } from "@/modules/notifications/notification-kinds";
+import { notificationOn } from "@/modules/platform/notification-kinds";
 import { leaderDuty } from "@/modules/platform/cluster/leader";
 import { workersPaused } from "@/modules/admin/instance-read-only";
 import { moduleOff } from "@/modules/feature-modules/instance-modules";

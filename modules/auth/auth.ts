@@ -6,7 +6,7 @@ import type { Identity, User } from "@/modules/shared/types";
 import { isPublicApiPath, publicPagesOrigin } from "@/modules/publishing/public-pages";
 import { identityFromApiToken } from "./api-tokens";
 import { needsTwoFactorSetup } from "./two-factor-policy";
-import { recordOpsEvent } from "@/modules/admin/ops-events";
+import { recordOpsEvent } from "@/modules/platform/ops-events";
 import { blockedRequest, securityEvent } from "./security-events";
 import { noteActive } from "@/modules/admin/metrics";
 import { noteRequestCaller } from "@/modules/platform/request-context";

@@ -3,7 +3,7 @@
 // its synchronous, transactional behaviour. Triggers on the files table queue
 // every new and deleted file in the same transaction; a background worker
 // then uploads the object, or moves it to .deleted/uploads/ (removed there
-// once no kept scheduled backup refers to it, modules/admin/deleted-uploads.ts). A
+// once no kept scheduled backup refers to it, modules/platform/deleted-uploads.ts). A
 // container started without the local files (new host, lost volume) fetches
 // them back from the bucket.
 // With FLOWPLAN_ENCRYPTION_KEY the objects are encrypted before they leave
@@ -39,7 +39,7 @@ import { resolve } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 import { all, one, run, sql } from "@/modules/platform/db";
 import { currentKeyId, fileIsEncrypted, OVERHEAD, seal, sealer, unsealFile } from "@/modules/platform/encryption";
-import { DELETED_UPLOADS, deletedName } from "@/modules/admin/deleted-uploads";
+import { DELETED_UPLOADS, deletedName } from "@/modules/platform/deleted-uploads";
 import { clusterMode } from "@/modules/platform/cluster/config";
 import { channelName, listen } from "@/modules/platform/cluster/pg-session";
 import { onShutdownTask, SHUTDOWN_PHASE } from "@/modules/platform/cluster/runtime";
@@ -351,7 +351,7 @@ async function drain() {
             // Now confirmed in the bucket: may leave the cache if it is full.
             schedulePrune(30_000);
           } else {
-            // Delayed deletion (modules/admin/deleted-uploads.ts): the object moves to
+            // Delayed deletion (modules/platform/deleted-uploads.ts): the object moves to
             // .deleted/uploads/ first, so the scheduled backups in the bucket
             // that still refer to it keep their file; modules/admin/scheduled-backup.ts
             // removes it once no kept backup does. Without scheduled backups

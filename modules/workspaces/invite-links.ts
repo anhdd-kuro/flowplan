@@ -7,7 +7,7 @@
 // Security:
 // - the token is 32 random bytes (256 bit, base64url). The database keeps
 //   its SHA-256 for the lookup, compared once more in constant time, and a
-//   sealed copy (AES-256-GCM, modules/ai/secrets.ts, bound to the link's id) so
+//   sealed copy (AES-256-GCM, modules/platform/secrets.ts, bound to the link's id) so
 //   owners can copy the link again. A database copy alone opens no link; a
 //   backup restored without the secrets key just cannot show "Copy" any more.
 // - the token never goes into a log or a security event; events name the
@@ -31,7 +31,7 @@ import { appUrl } from "@/modules/platform/app-url";
 import { HttpError } from "@/modules/platform/http-error";
 import { allow, limitInviter } from "@/modules/platform/action-limits";
 import { instanceSettings } from "@/modules/admin/instance-settings";
-import { openSecret, sealSecret } from "@/modules/ai/secrets";
+import { openSecret, sealSecret } from "@/modules/platform/secrets";
 import { securityEvent } from "@/modules/auth/security-events";
 import { addInviteGroups, chosenInviteGroups, inviteGroupIdsInput, inviteGroupNames, workspaceGroupMap } from "./invite-groups";
 import type { User } from "@/modules/shared/types";

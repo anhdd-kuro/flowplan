@@ -14,7 +14,7 @@
 // nothing else about the person.
 import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
-import { ct } from "@/modules/i18n/content-locale";
+import { ct } from "@/modules/platform/content-locale";
 import { one } from "@/modules/platform/db";
 import type { Field, Identity } from "@/modules/shared/types";
 import { itemOf, requireInbox, sortDestinations, SORT_LIMITS } from "@/modules/capture/inbox-sort";

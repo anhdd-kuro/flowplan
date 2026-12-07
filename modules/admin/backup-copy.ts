@@ -2,12 +2,12 @@
 // data folder, modules/admin/sftp-backup.ts for SFTP): the consistent copy of the
 // database (encrypted with FLOWPLAN_ENCRYPTION_KEY), its name and which old
 // copies go. SQLite: VACUUM INTO, flowplan-….sqlite. PostgreSQL: pg_dump in
-// its custom format, flowplan-….dump (modules/admin/pg-backup.ts) – restored with
+// its custom format, flowplan-….dump (modules/platform/pg-backup.ts) – restored with
 // pg_restore on PostgreSQL; without the client tools, or with
 // FLOWPLAN_BACKUP_FORMAT=sqlite, the portable SQLite copy as on SQLite
 // (modules/platform/db-snapshot.ts; restores on either database).
 import { snapshotDatabase } from "@/modules/platform/db-snapshot";
-import { dumpDatabase, pgDumpAvailable } from "./pg-backup";
+import { dumpDatabase, pgDumpAvailable } from "@/modules/platform/pg-backup";
 import { sql } from "@/modules/platform/db";
 import { mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";

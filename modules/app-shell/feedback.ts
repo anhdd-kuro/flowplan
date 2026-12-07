@@ -19,7 +19,7 @@
 //
 // No server-only imports: the menu builds the links in the page.
 import { DISCORD_URL } from "@/modules/admin/about";
-import { ISSUE_REPOSITORY } from "@/modules/admin/error-report";
+import { ISSUE_REPOSITORY } from "@/modules/platform/error-report";
 
 export const FEEDBACK_TARGETS = ["github", "form", "off"] as const;
 export type FeedbackTarget = (typeof FEEDBACK_TARGETS)[number];

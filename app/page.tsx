@@ -6,7 +6,7 @@ import type { Bootstrap, User } from "@/modules/shared/types";
 import { legalLinks } from "@/modules/platform/legal-links";
 import { bootstrap } from "@/modules/api/api";
 import { ensureWorkspace } from "@/modules/workspaces/seed";
-import { withContentLocale } from "@/modules/i18n/content-locale";
+import { withContentLocale } from "@/modules/platform/content-locale";
 import { rememberLocale } from "@/modules/i18n/user-locale";
 import { requestLocale } from "@/modules/i18n/i18n-server";
 import { AppEntry } from "@/modules/app-shell/ui/app-entry";

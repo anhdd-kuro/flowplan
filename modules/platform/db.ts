@@ -1,8 +1,8 @@
-import { setupStorage, stopStorage } from "@/modules/files/storage";
+import { setupStorage, stopStorage } from "@/modules/platform/storage";
 import { DatabaseSync, type StatementSync } from "node:sqlite";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { mkdirSync, statSync, unlinkSync } from "node:fs";
-import { applyPendingRestore } from "@/modules/admin/instance-restore-apply";
+import { applyPendingRestore } from "@/modules/platform/instance-restore-apply";
 import { restorePendingIntoPostgres } from "./db-restore";
 import { ensureCurrentPostgresSchema } from "./db-driver/pg-current";
 import { clusterMode } from "./cluster/config";
@@ -12,7 +12,7 @@ import { resolve } from "node:path";
 import { randomUUID } from "node:crypto";
 import { flushRelationChanges } from "@/modules/databases/relation-sync";
 import type { Identity } from "@/modules/shared/types";
-import { notificationDefaults, notificationOn } from "@/modules/notifications/notification-kinds";
+import { notificationDefaults, notificationOn } from "@/modules/platform/notification-kinds";
 import { noteStatement, noteTransaction as noteTransactionMetric, runtimeMetricsOn } from "./runtime-metrics";
 import { currentTx, dbContext, postgresUrl, readerThread } from "./db-driver/context";
 import { closeDatabase, database } from "./db-driver";
@@ -468,7 +468,7 @@ function migrate(d: DatabaseSync) {
     inbox INTEGER NOT NULL DEFAULT 1,
     push INTEGER NOT NULL DEFAULT 1,
     PRIMARY KEY(user_id,kind));
-    -- Defaults per kind (modules/notifications/notification-kinds.ts), refreshed below.
+    -- Defaults per kind (modules/platform/notification-kinds.ts), refreshed below.
     CREATE TABLE IF NOT EXISTS notification_defaults(kind TEXT PRIMARY KEY,inbox INTEGER NOT NULL,push INTEGER NOT NULL,email INTEGER NOT NULL);
     -- A notification for push only (notifications.push_only, added in
     -- migrateStudyReminders before anything is inserted) passes.
@@ -624,7 +624,7 @@ function migrate(d: DatabaseSync) {
   // its device registered at the first one (only the hash is kept).
   d.exec(`CREATE TABLE IF NOT EXISTS app_devices(user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,device_id TEXT NOT NULL,secret_hash BLOB NOT NULL,created_at INTEGER NOT NULL,last_used_at INTEGER NOT NULL,PRIMARY KEY(user_id,device_id));`);
   // AI (modules/ai): settings of the instance and of each person, who may use
-  // it, what the AI may read. API keys only sealed (modules/ai/secrets.ts).
+  // it, what the AI may read. API keys only sealed (modules/platform/secrets.ts).
   d.exec(`CREATE TABLE IF NOT EXISTS ai_instance(id INTEGER PRIMARY KEY CHECK(id=1),config TEXT NOT NULL DEFAULT '{}',key_cipher TEXT,key_hint TEXT NOT NULL DEFAULT '',updated_at INTEGER);
     CREATE TABLE IF NOT EXISTS ai_user_settings(user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,config TEXT NOT NULL DEFAULT '{}',key_cipher TEXT,key_hint TEXT NOT NULL DEFAULT '',updated_at INTEGER);
     CREATE TABLE IF NOT EXISTS ai_user_policy(user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,allowed INTEGER NOT NULL);
@@ -962,7 +962,7 @@ function migrate(d: DatabaseSync) {
   }
   // Schema 61 – the push relay (modules/notifications/push-relay.ts, PROTOCOL.md of
   // flowplan-push): the instance's Ed25519 signing keys (private key only
-  // sealed, modules/ai/secrets.ts), per app installation the relay token (sealed)
+  // sealed, modules/platform/secrets.ts), per app installation the relay token (sealed)
   // and the X25519 public key notifications are encrypted to, the relay
   // tokens of its Live Activities and the queue of their updates.
   d.exec(`CREATE TABLE IF NOT EXISTS push_identity_keys(kid TEXT PRIMARY KEY,public_key TEXT NOT NULL,private_key TEXT NOT NULL,created_at INTEGER NOT NULL,active_from INTEGER NOT NULL,retire_at INTEGER);
@@ -1153,7 +1153,7 @@ function migrate(d: DatabaseSync) {
     CREATE INDEX IF NOT EXISTS carddav_accesses_user ON carddav_accesses(user_id,page_id);
     CREATE TABLE IF NOT EXISTS carddav_profile_links(token_hash TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,page_id TEXT NOT NULL REFERENCES pages(id) ON DELETE CASCADE,expires INTEGER NOT NULL);`);
   // Schema 81 – incidents of the instance as their own notification kind
-  // "incident" (modules/notifications/notification-kinds.ts), for administrators: where a
+  // "incident" (modules/platform/notification-kinds.ts), for administrators: where a
   // notification leads beyond pages (notifications.link, e.g.
   // "#settings/instance/threats/incident/<id>") and from which severity an
   // administrator wants them (notification_prefs.min_severity of the
@@ -1230,7 +1230,7 @@ function migrate(d: DatabaseSync) {
     CREATE INDEX IF NOT EXISTS snapshots_author ON snapshots(created_by,created_at);
     CREATE INDEX IF NOT EXISTS audit_actor ON audit(actor_id,created_at);
     CREATE INDEX IF NOT EXISTS page_edits_user ON page_edits(user_id,at);`);
-  // Schema 90 – formatted text properties (#126, modules/databases/formatted-text.ts):
+  // Schema 90 – formatted text properties (#126, modules/platform/formatted-text.ts):
   // the existing values of text properties (not titles) are escaped once
   // so they show as before; data_migrations remembers one-time steps.
   // Their values are escaped in a data step (modules/platform/data-steps.ts).
@@ -1698,7 +1698,7 @@ function migrate(d: DatabaseSync) {
   // Schema 133 – "Schriftart" per person (#512, modules/settings/personal-font.ts).
   migratePersonalFont(d);
   // Schema 134 – failures of third-party services, counted apart from the
-  // server errors (#514, modules/admin/error-details.ts).
+  // server errors (#514, modules/platform/error-details.ts).
   migrateUpstreamFailures(d);
   // Schema 135 – the appearance a shared or published page shows its
   // visitors (#526, modules/publishing/public-appearance.ts).
@@ -2551,7 +2551,7 @@ function migrateTodayFavorites(d: DatabaseSync) {
 // Schema 136 – notifications.actor_id, subtype, severity, params and
 // excerpt: who caused a notification (a user id, no foreign key: the
 // line stays when the person goes), its type within the kind ("assignment",
-// "comment_mention", "incident" … – modules/notifications/notification-kinds.ts
+// "comment_mention", "incident" … – modules/platform/notification-kinds.ts
 // notificationSubtypes), the severity of an incident ("warn", "critical"),
 // the values the inbox builds its line from in the reader's language (JSON,
 // e.g. {"page":"Roadmap"}) and a short excerpt of a comment (plain text, at
@@ -2575,7 +2575,7 @@ function migratePublicAppearance(d: DatabaseSync) {
     if (!(d.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).some((c) => c.name === "appearance"))
       d.exec(`ALTER TABLE ${table} ADD COLUMN appearance TEXT`);
 }
-// Schema 134 – upstream_failures (#514, modules/admin/error-details.ts): 5xx answers
+// Schema 134 – upstream_failures (#514, modules/platform/error-details.ts): 5xx answers
 // that report a failing third-party service (an HttpError marked
 // `upstream`: the AI provider, a linked site, the image search, a calendar
 // server …), one row per place (kind, route or worker/job, command),
@@ -3115,7 +3115,7 @@ export function migrateAiQuotas(d: DatabaseSync) {
     CREATE TABLE IF NOT EXISTS ai_quota_rules(scope TEXT NOT NULL CHECK(scope IN ('instance','default','role','group','user')),target TEXT NOT NULL DEFAULT '',exempt INTEGER NOT NULL DEFAULT 0,limits TEXT NOT NULL DEFAULT '{}',updated_at INTEGER NOT NULL,PRIMARY KEY(scope,target));
     CREATE TABLE IF NOT EXISTS ai_quota_alerts(period_key TEXT PRIMARY KEY,level INTEGER NOT NULL,at INTEGER NOT NULL);`);
 }
-// Error details of the monitoring (modules/admin/error-details.ts): one row per kind
+// Error details of the monitoring (modules/platform/error-details.ts): one row per kind
 // of 5xx (fingerprint: route, command, error name, top stack frame) with
 // the scrubbed message, the frames, the database's code, count, first and
 // last time, counts per 5 minutes and per hour (JSON) and the last 20
@@ -3436,8 +3436,8 @@ dbContext.hooks.open = async (backend) => {
     // The search's trigram indexes and the vector index (when the server has
     // pg_trgm and pgvector): what the translated schema leaves to them.
     // Neither stops the opening: the search works without them, slower.
-    await (await import("@/modules/search/search-store")).ensureSearchStore().catch((error) => console.error("Search: indexes not made", error));
-    await (await import("@/modules/ai/vector-store")).ensureVectorStore().catch((error) => console.error("pgvector: not used", error));
+    await (await import("@/modules/platform/search-store")).ensureSearchStore().catch((error) => console.error("Search: indexes not made", error));
+    await (await import("@/modules/platform/vector-store")).ensureVectorStore().catch((error) => console.error("pgvector: not used", error));
   }
   // Loaded here, not at the top: the steps' modules import this one.
   await (await import("./data-steps")).runDataSteps();

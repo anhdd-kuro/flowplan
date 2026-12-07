@@ -10,7 +10,7 @@ import { NextResponse } from "next/server";
 import { ZodError } from "zod";
 import { refuseWhileReadOnly } from "@/modules/auth/auth";
 import { HttpError } from "@/modules/platform/http-error";
-import { withContentLocale } from "@/modules/i18n/content-locale";
+import { withContentLocale } from "@/modules/platform/content-locale";
 import { localizedMessage } from "@/modules/i18n/i18n-errors";
 import { pickLocale, type Locale } from "@/modules/i18n/i18n";
 import { widgetLocale, widgetUser } from "./mobile-widgets";

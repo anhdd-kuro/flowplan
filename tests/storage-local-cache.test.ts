@@ -1,4 +1,4 @@
-// S3_LOCAL_CACHE (#389, modules/files/storage.ts): with S3 on, the uploads folder is a
+// S3_LOCAL_CACHE (#389, modules/platform/storage.ts): with S3 on, the uploads folder is a
 // bounded cache – the least recently used files confirmed in the bucket
 // leave it, every reader fetches them back on demand, the background
 // restore does not refill them, and whole-instance copies (instance backup,
@@ -31,7 +31,7 @@ process.env.FLOWPLAN_METRICS_TOKEN = "metrics-token-0123456789";
 delete process.env.FLOWPLAN_CLUSTER;
 delete process.env.FLOWPLAN_ENCRYPTION_KEY;
 const { run, id, one } = await import("../modules/platform/db");
-const storage = await import("../modules/files/storage");
+const storage = await import("../modules/platform/storage");
 const { storeUpload } = await import("../modules/files/page-upload");
 const { createWorkspace, createPage } = await import("../modules/workspaces/seed");
 const { fileResponse } = await import("../modules/files/file-response");

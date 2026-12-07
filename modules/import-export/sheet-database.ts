@@ -27,7 +27,7 @@
 //   database where the dialog would have made the page; nothing is kept.
 import { command } from "@/modules/api/api";
 import { HttpError } from "@/modules/platform/http-error";
-import { ct } from "@/modules/i18n/content-locale";
+import { ct } from "@/modules/platform/content-locale";
 import { id, one, run, transaction } from "@/modules/platform/db";
 import { requirePlaintext } from "@/modules/auth/e2ee-server";
 import { forEachAsync } from "@/modules/shared/each-async";

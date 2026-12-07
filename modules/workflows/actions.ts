@@ -18,7 +18,7 @@ import { afterStep, graphOf, type RunRow } from "./engine";
 import { approvalResult } from "./nodes/logic";
 import { personValue } from "./nodes/data";
 import { requireWorkflow, draftOf } from "./store";
-import { workflowLimits } from "./limits";
+import { workflowLimits } from "@/modules/platform/limits";
 import { wakeAfterCommit } from "./queue";
 import { ensureHook, hookCommandSchema, hookViews } from "./inbound";
 import { RESERVED_HEADERS } from "./nodes/http";

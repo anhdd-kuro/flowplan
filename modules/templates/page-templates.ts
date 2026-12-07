@@ -2,7 +2,7 @@ import { reconcileTagFields } from "@/modules/databases/tag-fields";
 import { reindexRowTasks } from "@/modules/tasks/doc-tasks";
 import { hiddenRowIds } from "@/modules/record-access/row-access";
 import { appearanceSchema, pageIconSchema } from "@/modules/documents/page-appearance";
-import { templateCategoryIds } from "./template-categories";
+import { templateCategoryIds } from "@/modules/platform/template-categories";
 import { quotaCheckpoint } from "@/modules/admin/instance-ops";
 import { applyAppearance } from "@/modules/documents/page-covers";
 import { remapViewReferences } from "@/modules/databases/view-references";

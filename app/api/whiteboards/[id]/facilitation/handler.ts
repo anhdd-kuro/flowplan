@@ -8,7 +8,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { checkOrigin, sessionIdentityFromRequest } from "@/modules/auth/auth";
 import { HttpError } from "@/modules/platform/http-error";
-import { withRequestLocale } from "@/modules/i18n/content-locale";
+import { withRequestLocale } from "@/modules/platform/content-locale";
 import { facilitate, facilitationState } from "@/modules/whiteboards/whiteboard-facilitation";
 import { PRIVATE_LIMITS } from "@/modules/whiteboards/whiteboard-private-mode";
 

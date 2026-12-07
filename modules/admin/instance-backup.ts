@@ -17,8 +17,8 @@ import { open as openZip, type Entry } from "yauzl";
 import { ZipFile } from "yazl";
 import { SCHEMA_VERSION, id, run, sql } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
-import { ForeignObjectsError, dumpSummary } from "./pg-backup";
-import { localCacheMode, localUploadNames, openUploadStream } from "@/modules/files/storage";
+import { ForeignObjectsError, dumpSummary } from "@/modules/platform/pg-backup";
+import { localCacheMode, localUploadNames, openUploadStream } from "@/modules/platform/storage";
 
 // Whole-instance backups for admins: a consistent SQLite copy, all uploads
 // and a manifest, streamed as ZIP. Restores are validated and applied on
@@ -240,7 +240,7 @@ export async function stageInstanceRestore(zipPath: string): Promise<Summary> {
 
 // pg_dump's custom format: a scheduled backup of a PostgreSQL instance.
 export const PGDUMP_MAGIC = Buffer.from("PGDMP");
-// Checks a pg_dump backup (modules/admin/pg-backup.ts): only into PostgreSQL, a
+// Checks a pg_dump backup (modules/platform/pg-backup.ts): only into PostgreSQL, a
 // Flowplan database, not from a newer version. Its counts and the files it
 // refers to.
 export async function checkDumpBackup(dump: string) {
@@ -254,7 +254,7 @@ export async function checkDumpBackup(dump: string) {
     found = await dumpSummary(dump);
   } catch (error) {
     // Functions, triggers, views … that Flowplan does not make: a restore
-    // would not run them (modules/admin/pg-backup.ts restoreDump), but such a dump
+    // would not run them (modules/platform/pg-backup.ts restoreDump), but such a dump
     // was not made by Flowplan – refused before it is staged.
     if (error instanceof ForeignObjectsError) {
       console.error("Wiederherstellung: Dump mit fremden Objekten abgelehnt", error.message);

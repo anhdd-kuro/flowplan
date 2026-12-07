@@ -1,4 +1,4 @@
-// Semantic search through pgvector (modules/ai/vector-store.ts): on PostgreSQL
+// Semantic search through pgvector (modules/platform/vector-store.ts): on PostgreSQL
 // with the extension the database finds the nearest chunks – the same ones
 // the JavaScript scan finds – and its table follows ai_embeddings whatever
 // writes it; without the extension (or FLOWPLAN_PGVECTOR=off) the scan
@@ -12,7 +12,7 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-pgvector-")
 const { run, one, id, transaction } = await import("../modules/platform/db");
 const { onPostgres } = await import("./helpers/backend");
 const { toVector, fromVector } = await import("../modules/ai/semantic");
-const store = await import("../modules/ai/vector-store");
+const store = await import("../modules/platform/vector-store");
 
 const withVector = onPostgres && !!(await one("SELECT 1 FROM pg_available_extensions WHERE name='vector'").catch(() => null));
 const skip = !onPostgres ? "PostgreSQL only" : !withVector ? "pgvector is not installed on this server" : false;

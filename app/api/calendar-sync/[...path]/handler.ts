@@ -10,7 +10,7 @@ import { z } from "zod";
 import { checkOrigin, requireUser } from "@/modules/auth/auth";
 import { appUrl } from "@/modules/platform/app-url";
 import { HttpError } from "@/modules/platform/http-error";
-import { withRequestLocale } from "@/modules/i18n/content-locale";
+import { withRequestLocale } from "@/modules/platform/content-locale";
 import { requireModule } from "@/modules/feature-modules/instance-modules";
 import { requestLocale } from "@/modules/i18n/i18n-server";
 import { translate } from "@/modules/i18n/i18n";

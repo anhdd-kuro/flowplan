@@ -110,7 +110,7 @@ if ! { [ -d "$DATA" ] && [ -w "$DATA" ] && touch "$DATA/.write-test" 2>/dev/null
   exit 1
 fi
 
-# Same swap as modules/admin/instance-restore-apply.ts, but before Litestream opens the
+# Same swap as modules/platform/instance-restore-apply.ts, but before Litestream opens the
 # database. The previous state stays in pre-restore-<time>, after an
 # instance move (Administration → Instanz umziehen, or /app/move.mjs) in
 # pre-move-<time>; a move also brings the Web Push keys and secrets.key.

@@ -3,7 +3,7 @@ import { randomUUID, randomBytes, createHash } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { join } from "node:path";
 
-// Administration → Überwachung → Fehler im Detail (modules/admin/error-details.ts):
+// Administration → Überwachung → Fehler im Detail (modules/platform/error-details.ts):
 // a 5xx of the specs' failing endpoint (modules/platform/e2e-failure.ts, only in this
 // build) shows up as a group with its route, error name and scrubbed
 // message; opened, with the stack frames and the request id the answer

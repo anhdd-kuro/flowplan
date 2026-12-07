@@ -10,7 +10,7 @@
 // knows a template by its file name, renaming it makes a new one.
 import type { CatalogRow } from "@/modules/templates/template-catalog";
 import type { Field, View } from "@/modules/shared/types";
-import type { TemplateCategory } from "@/modules/templates/template-categories";
+import type { TemplateCategory } from "@/modules/platform/template-categories";
 import type { Draft } from "@/modules/whiteboards/whiteboard-template-gallery";
 import type { WorkflowEdge, WorkflowNode } from "@/modules/workflows/graph";
 import type { GapKind } from "@/modules/workflows/templates";

@@ -19,7 +19,7 @@ import { mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs/promises"
 import { resolve } from "node:path";
 import { clusterMode } from "@/modules/platform/cluster/config";
 import { encryptionEnabled, OVERHEAD, seal, unseal } from "@/modules/platform/encryption";
-import { bucketFetch, storageConfig } from "./storage";
+import { bucketFetch, storageConfig } from "@/modules/platform/storage";
 
 export type StagedObject = { name: string; size: number; at: number };
 export type Staging = {

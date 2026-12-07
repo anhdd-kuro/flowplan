@@ -31,7 +31,7 @@ import { all, audit } from "@/modules/platform/db";
 import { isGuest, pageRole, requireMember } from "@/modules/workspaces/permissions";
 import { requireModuleIn } from "@/modules/feature-modules/workspace-modules";
 import { readZip, writeZip } from "@/modules/import-export/archive";
-import { templateCategoryIds } from "@/modules/templates/template-categories";
+import { templateCategoryIds } from "@/modules/platform/template-categories";
 import { requireTemplate } from "@/modules/templates/page-templates";
 import { exportTemplate, importTemplate, TEMPLATE_FORMAT } from "@/modules/templates/template-exchange";
 import { exportWorkflow, parseExport, type WorkflowExport } from "@/modules/workflows/portable";

@@ -19,7 +19,7 @@ const { identityFromApiToken } = await import("../modules/auth/api-tokens");
 const { handleMcpMessage, mcpToolNames } = await import("../modules/mcp/mcp");
 const { uploadFile, MCP_CONTENT_MAX_BYTES, MCP_MAX_BODY } = await import("../modules/mcp/mcp-files");
 const { setUserLimits } = await import("../modules/admin/user-limits");
-const { uploadPath } = await import("../modules/files/storage");
+const { uploadPath } = await import("../modules/platform/storage");
 import type { Identity } from "../modules/shared/types";
 
 async function person(name: string) {

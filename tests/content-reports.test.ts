@@ -26,7 +26,7 @@ const { setMailSender } = await import("../modules/notifications/mail");
 const { saveInstanceSettings } = await import("../modules/admin/instance-settings");
 const reports = await import("../modules/publishing/content-reports");
 const { englishMessage } = await import("../modules/i18n/i18n-errors");
-const { withContentLocale } = await import("../modules/i18n/content-locale");
+const { withContentLocale } = await import("../modules/platform/content-locale");
 const handler = await import("../app/api/report/handler");
 
 // Mails leave the queue through this instead of SMTP; the tests read the
@@ -349,7 +349,7 @@ test("retention: closed reports keep no notifier data and go after two years; op
 });
 
 test("the notification kind is for administrators only and on every channel but chat apps by default", async () => {
-  const kinds = await import("../modules/notifications/notification-kinds");
+  const kinds = await import("../modules/platform/notification-kinds");
   assert.ok(kinds.adminOnlyKinds.includes("content_report"));
   assert.ok(!kinds.kindsFor(false).includes("content_report"));
   assert.deepEqual(kinds.notificationDefaults.content_report, { inbox: true, push: true, email: true, messenger: false });

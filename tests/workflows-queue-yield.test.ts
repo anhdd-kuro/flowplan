@@ -20,7 +20,7 @@ const { command, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { emitWorkflowEvent } = await import("../modules/workflows/events");
 const { startWorkflowWorker, stopWorkflowWorker, workDue } = await import("../modules/workflows/queue");
-const { workflowLimits } = await import("../modules/workflows/limits");
+const { workflowLimits } = await import("../modules/platform/limits");
 
 const uid = id();
 await run("INSERT INTO users(id,subject,name,email) VALUES(?,?,?,?)", uid, uid, "owner", "owner@test.invalid");

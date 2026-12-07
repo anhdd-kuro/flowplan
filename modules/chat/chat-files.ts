@@ -29,7 +29,7 @@ import { all, id, one, run, sql, transaction } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
 import { enforceQuota } from "@/modules/admin/instance-ops";
 import { enforceUserStorage, maxUploadMbFor } from "@/modules/admin/user-limits";
-import { publishUpload, unpublishUpload, uploadPath, uploadsDir } from "@/modules/files/storage";
+import { publishUpload, unpublishUpload, uploadPath, uploadsDir } from "@/modules/platform/storage";
 import { sanitizeFileName, stripLocationFile, uploadMime } from "@/modules/files/upload-safety";
 import { sha256File } from "@/modules/files/file-hashes";
 import { requireModuleIn } from "@/modules/feature-modules/workspace-modules";

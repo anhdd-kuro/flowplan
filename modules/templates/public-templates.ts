@@ -2,7 +2,7 @@ import { all, one } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
 import { cleanHtml } from "@/modules/document-model/document-server";
 import { mapTemplateFiles } from "./template-files";
-import { templateCategories } from "./template-categories";
+import { templateCategories } from "@/modules/platform/template-categories";
 import type { Field } from "@/modules/shared/types";
 
 // Templates admins published for everyone, including visitors without an

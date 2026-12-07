@@ -25,7 +25,7 @@ import { journalLocked } from "@/modules/page-locks/page-locks";
 import { requireRow } from "@/modules/record-access/require-row";
 import { refreshSearchIndex, termMatches } from "@/modules/search/search-index";
 import { questionTerms } from "@/modules/ai/chunks";
-import { entryOrder, textMatch } from "@/modules/search/search-store";
+import { entryOrder, textMatch } from "@/modules/platform/search-store";
 import { aiFilter, aiMayRead } from "@/modules/ai/access";
 import { semanticNeighbours } from "@/modules/ai/semantic";
 import { allow } from "@/modules/platform/action-limits";

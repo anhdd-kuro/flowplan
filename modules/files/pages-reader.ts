@@ -34,7 +34,7 @@
 //   pictures (`truncated` beyond).
 import { fromBuffer, type Entry } from "yauzl";
 import { HttpError } from "@/modules/platform/http-error";
-import { ct } from "@/modules/i18n/content-locale";
+import { ct } from "@/modules/platform/content-locale";
 import { OFFICE_LIMITS, type OfficeBlock } from "./office-files";
 
 export type PagesLimits = {

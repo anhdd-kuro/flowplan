@@ -25,10 +25,10 @@ import type { Identity } from "@/modules/shared/types";
 import { featureAllowed, instanceAiSettings, normalizeUrl } from "./settings";
 import { instanceProviderConfig, resolveAi } from "./resolve";
 import { embed, type AiConfig } from "./providers";
-import { redactSecrets } from "./redact";
+import { redactSecrets } from "@/modules/platform/redact";
 import { sourceText } from "./sources";
 import { forEachAsync } from "@/modules/shared/each-async";
-import { nearestVectors, syncVectors, vectorsStored } from "./vector-store";
+import { nearestVectors, syncVectors, vectorsStored } from "@/modules/platform/vector-store";
 
 // The instance's embedding configuration, or null when semantic search is off.
 export async function semanticConfig(): Promise<(AiConfig & { embeddingModel: string }) | null> {
@@ -227,7 +227,7 @@ export async function processEmbeddings(maxTexts = 64, signal?: AbortSignal): Pr
       });
     });
     // PostgreSQL with pgvector: a trigger copies the vectors into its table;
-    // a new size gets its index (modules/ai/vector-store.ts).
+    // a new size gets its index (modules/platform/vector-store.ts).
     if (vectors.length) await vectorsStored(vectors[0].length);
     result.embedded += unique.length;
     result.reused += hashes.length - missing.length;
@@ -281,7 +281,7 @@ export async function semanticQueryVector(
 }
 
 // The best chunks of a workspace for a vector: on PostgreSQL with pgvector
-// by the database (modules/ai/vector-store.ts), else scanning at most
+// by the database (modules/platform/vector-store.ts), else scanning at most
 // MAX_SCANNED rows. The scan reads SCAN_SLICE rows at a time and gives the
 // event loop a turn between slices (setImmediate), so a large workspace
 // (100,000 vectors take ~100 ms) does not hold up every other request. A

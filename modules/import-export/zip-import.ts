@@ -36,8 +36,8 @@ import type { PageTagColor } from "@/modules/document-model/page-properties";
 import { notionCsvColumns, notionPropertyTypes, type NotionType, type RelationItem } from "./importers/notion-props";
 import { importReport } from "./importers/types";
 import { writeImportReport } from "./importers/report";
-import { ct } from "@/modules/i18n/content-locale";
-import { publishUpload } from "@/modules/files/storage";
+import { ct } from "@/modules/platform/content-locale";
+import { publishUpload } from "@/modules/platform/storage";
 
 // Imports Markdown/CSV exports (Notion, AppFlowy, Obsidian-like folders):
 // every .md becomes a document, every .csv a database; a folder named like a

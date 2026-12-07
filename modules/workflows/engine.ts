@@ -6,7 +6,7 @@
 // step is open any more. Retries with backoff for transient errors; the
 // node's onError decides what happens after that.
 import { all, id, inSavepoint, lockFor, one, run, transaction } from "@/modules/platform/db";
-import { redactSecrets } from "@/modules/ai/redact";
+import { redactSecrets } from "@/modules/platform/redact";
 import { recordUrl } from "@/modules/notifications/notification-events";
 import type { Identity, Page } from "@/modules/shared/types";
 import { userLocale } from "@/modules/i18n/user-locale";
@@ -21,7 +21,7 @@ export { FAR };
 import { PlaceholderError, renderText, type RenderScope } from "./placeholders";
 import { ValueError } from "./values";
 import { withinRun } from "./context";
-import { lower, workflowLimits } from "./limits";
+import { lower, workflowLimits } from "@/modules/platform/limits";
 import { mayObserve, runnerIdentity, runnerProblem } from "./runner";
 import { builtins, flushInline, inlineBatch, walkInline } from "./inline";
 import { noteWorkflow } from "./monitoring";

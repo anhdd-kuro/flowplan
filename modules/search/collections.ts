@@ -20,7 +20,7 @@
 import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
 import { all, audit, id, one, run, sql, lockFor } from "@/modules/platform/db";
-import { textMatch } from "./search-store";
+import { textMatch } from "@/modules/platform/search-store";
 import { refreshSearchIndex } from "./search-index";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import { hiddenFieldsFor } from "@/modules/record-access/field-access";

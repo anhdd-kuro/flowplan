@@ -10,7 +10,7 @@ import { ldapStatus, syncLdapAccounts, testLdapConnection } from "@/modules/auth
 import { contactsLdapConfig, contactsLdapStatus, saveContactsLdapSettings } from "@/modules/contacts/contacts-ldap";
 import { ldapTest } from "@/modules/auth/ldap";
 import { proxyAuthStatus } from "@/modules/auth/proxy-auth";
-import { withRequestLocale } from "@/modules/i18n/content-locale";
+import { withRequestLocale } from "@/modules/platform/content-locale";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 

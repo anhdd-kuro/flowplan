@@ -167,7 +167,7 @@ function minuteFor(s: State, now: number) {
 // One finished HTTP request: its status and duration (null: not measured,
 // e.g. an event stream that stayed open), and its route (routeKey) for the
 // time per endpoint. `upstream`: the 5xx reports a failing third-party
-// service (#514, modules/admin/error-details.ts "Fehler bei Fremddiensten") – a
+// service (#514, modules/platform/error-details.ts "Fehler bei Fremddiensten") – a
 // request, but no server error and no client error.
 export function noteRequest(status: number, ms: number | null, now = Date.now(), route: string | null = null, upstream = false) {
   const s = state();

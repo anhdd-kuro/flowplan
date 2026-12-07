@@ -9,7 +9,7 @@ import { z } from "zod";
 import { all, audit, id, lockFor, one, refuseKeeping, run, nowText, sql } from "@/modules/platform/db";
 import { documentSchema } from "@/modules/document-model/document-schema";
 import { isContinuedTask, taskStatusOf } from "@/modules/document-model/task-status";
-import { ct } from "@/modules/i18n/content-locale";
+import { ct } from "@/modules/platform/content-locale";
 import { failuresSince } from "@/modules/auth/local-auth";
 import { htmlState, stateHtml } from "@/modules/document-model/document-server";
 import { HttpError } from "@/modules/platform/http-error";

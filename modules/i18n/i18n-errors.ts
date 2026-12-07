@@ -1930,7 +1930,7 @@ const exact: Record<string, string> = {
   "Exporte dürfen höchstens 100 MB groß sein; größer dürfen die AFFiNE-Arbeitsbereichsdatei (.affine) und ZIPs von Obsidian und Confluence sein.": "Exports may be at most 100 MB; the AFFiNE workspace file (.affine) and Obsidian and Confluence ZIPs may be larger.",
   "Die Datei konnte nicht hochgeladen werden.": "The file could not be uploaded.",
   "Die hochgeladene Datei ist nicht mehr vorhanden. Bitte wähle sie erneut aus.": "The uploaded file is no longer there. Please choose it again.",
-  // Cluster mode: files only count as stored once they are in the bucket (modules/files/storage.ts, modules/import-export/importers/upload.ts).
+  // Cluster mode: files only count as stored once they are in the bucket (modules/platform/storage.ts, modules/import-export/importers/upload.ts).
   "Die Datei konnte nicht gespeichert werden (Objektspeicher nicht erreichbar). Bitte versuche es gleich noch einmal.": "The file could not be stored (object storage unreachable). Please try again in a moment.",
   "Die Datei konnte nicht zwischengespeichert werden (Objektspeicher nicht erreichbar). Bitte versuche es gleich noch einmal.": "The file could not be kept for the import (object storage unreachable). Please try again in a moment.",
   // Imports in the background (#163).

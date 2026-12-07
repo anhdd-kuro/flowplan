@@ -11,7 +11,7 @@ import { pageRole, requirePage } from "@/modules/workspaces/permissions";
 import { lockedPageIds } from "@/modules/page-locks/page-locks";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import { escaped } from "../document-model/document-server";
-import { ct } from "@/modules/i18n/content-locale";
+import { ct } from "@/modules/platform/content-locale";
 import { filterAsync } from "@/modules/shared/each-async";
 import { recentConfig, subPagesConfig, tocLevel, type RecentConfig, type SubPagesConfig } from "../document-model/page-blocks";
 import type { Identity, Page } from "@/modules/shared/types";

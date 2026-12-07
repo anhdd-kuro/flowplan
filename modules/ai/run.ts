@@ -12,7 +12,7 @@ import { estimateTokens, noteAiCall } from "@/modules/admin/metrics";
 import { shiftArea } from "@/modules/platform/server-metrics";
 import { one } from "@/modules/platform/db";
 import { AI_MESSAGES } from "./transport";
-import { redactSecrets } from "./redact";
+import { redactSecrets } from "@/modules/platform/redact";
 import { resolveAi } from "./resolve";
 import { takeAiSlot } from "./concurrency";
 import { recordQuotaUsage, requireQuota } from "./quota";

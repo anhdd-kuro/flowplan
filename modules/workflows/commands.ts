@@ -7,7 +7,7 @@ import { HttpError } from "@/modules/platform/http-error";
 import { requireAdmin, requireMember } from "@/modules/workspaces/permissions";
 import type { Identity } from "@/modules/shared/types";
 import { catalogJson } from "./catalog";
-import { envLimits, saveWorkflowLimits, storedWorkflowLimits, workflowLimits } from "./limits";
+import { envLimits, saveWorkflowLimits, storedWorkflowLimits, workflowLimits } from "@/modules/platform/limits";
 import { workflowMonitoring } from "./monitoring";
 import {
   activateWorkflow,
@@ -31,7 +31,7 @@ import {
 } from "./store";
 import { validateGraph } from "./validate";
 import { issueMessage, parseGraph } from "./graph";
-import { contentLocale } from "@/modules/i18n/content-locale";
+import { contentLocale } from "@/modules/platform/content-locale";
 import { exportWorkflow, importCommand } from "./portable";
 import { approvalDetail, decideApproval, hookCommand, listApprovals, listCredentials, listHooks, removeCredential, retryRun, setCredential, workflowResources } from "./actions";
 

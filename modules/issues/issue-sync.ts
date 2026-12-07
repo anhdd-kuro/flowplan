@@ -46,7 +46,7 @@ import { markdownToHtml } from "@/modules/import-export/markdown-import";
 import { privateAddress, safeFetch } from "@/modules/platform/safe-fetch";
 import { openSecret, sealSecret } from "@/modules/platform/secret-box";
 import { onIssueQueued, quietly } from "./issue-sync-queue";
-import { noteWorkerRun } from "@/modules/admin/ops-events";
+import { noteWorkerRun } from "@/modules/platform/ops-events";
 import type { Field, Identity, Page, User } from "@/modules/shared/types";
 import { mapAsync } from "@/modules/shared/each-async";
 import { leaderDuty } from "@/modules/platform/cluster/leader";

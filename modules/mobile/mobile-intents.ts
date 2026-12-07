@@ -16,7 +16,7 @@
 // journals behind a PIN only by name, as in the sidebar.
 import { z } from "zod";
 import { all, sql } from "@/modules/platform/db";
-import { ct } from "@/modules/i18n/content-locale";
+import { ct } from "@/modules/platform/content-locale";
 import { lockedPageIds } from "@/modules/page-locks/page-locks";
 import { pageLocationHash } from "@/modules/document-model/page-location";
 import { pageRole } from "@/modules/workspaces/permissions";

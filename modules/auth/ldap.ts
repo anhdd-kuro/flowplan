@@ -28,7 +28,7 @@ import { connect as netConnect, type Socket } from "node:net";
 import { connect as tlsConnect, type TLSSocket } from "node:tls";
 import { readFileSync } from "node:fs";
 import { certificateProblem, hostnameProblem, tlsIdentity, tlsServername, tlsVerifyOff } from "@/modules/platform/tls-trust";
-import { ct } from "@/modules/i18n/content-locale";
+import { ct } from "@/modules/platform/content-locale";
 
 // ---- BER ----
 

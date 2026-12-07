@@ -8,7 +8,7 @@ import { pageInkSearchText } from "@/modules/notebooks/page-ink-store";
 import { parseRecognizedMap } from "@/modules/notebooks/ink/recognized";
 import { all, one } from "@/modules/platform/db";
 import { publicHiddenFieldIds } from "@/modules/record-access/field-access";
-import { ct } from "@/modules/i18n/content-locale";
+import { ct } from "@/modules/platform/content-locale";
 import { ticketId } from "@/modules/databases/ticket-ids";
 import type { Field, Page } from "@/modules/shared/types";
 import { whiteboardSnapshotItems } from "@/modules/whiteboards/whiteboard";

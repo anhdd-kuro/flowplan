@@ -14,7 +14,7 @@ const { command, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { drainWorkflows } = await import("../modules/workflows/queue");
 const { catalogFor } = await import("../modules/templates/template-catalogs");
-const { contentLocale } = await import("../modules/i18n/content-locale");
+const { contentLocale } = await import("../modules/platform/content-locale");
 
 const uid = id();
 await run("INSERT INTO users(id,subject,name,email) VALUES(?,?,?,?)", uid, uid, "owner", "owner@test.invalid");

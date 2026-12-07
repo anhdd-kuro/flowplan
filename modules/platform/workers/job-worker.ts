@@ -7,7 +7,7 @@ import "./job-worker-globals";
 import { parentPort } from "node:worker_threads";
 import { workerJobs } from "../worker-jobs";
 import { collectingAudits, noteUnknownWrite } from "../db";
-import { withContentLocale } from "@/modules/i18n/content-locale";
+import { withContentLocale } from "@/modules/platform/content-locale";
 import { withReadMemo } from "../read-memo";
 import { serializeError, transferables, type JobMessage, type ResultMessage } from "../worker-pool";
 import type { Locale } from "@/modules/i18n/i18n";

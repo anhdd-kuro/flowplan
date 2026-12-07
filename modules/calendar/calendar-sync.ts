@@ -48,7 +48,7 @@ import { privateAddress, safeSend } from "@/modules/platform/safe-fetch";
 import { CalDavClient, DavAuthError, DavChanged, DavFailed, DavTokenInvalid, canonicalUrl, excludeIcsOccurrence, icsOccurrences, newIcsEvent, patchIcsEvent, ridStart, type DavRequest } from "./caldav-client";
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
-import { ct } from "@/modules/i18n/content-locale";
+import { ct } from "@/modules/platform/content-locale";
 import { instantOf, isTimed, validDateValue, validZone } from "@/modules/shared/date-values";
 import { documentText, htmlToText, normalizeText } from "./calendar-event-text";
 import { eventDecor, type EventDecor } from "./calendar-event-context";

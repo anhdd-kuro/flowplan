@@ -17,7 +17,7 @@ import {
   type NotificationChannels,
   type NotificationKind,
   type NotificationPrefs,
-} from "@/modules/notifications/notification-kinds";
+} from "@/modules/platform/notification-kinds";
 import { securityRules } from "@/modules/auth/security-kinds";
 import { SettingGroup } from "@/modules/settings/ui/settings-ui";
 import { SaveState, Switch, useSaveState } from "@/modules/ui/ui/form-primitives";

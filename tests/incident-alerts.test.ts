@@ -1,5 +1,5 @@
 // Incidents of the instance for administrators (notification kind
-// "incident", modules/notifications/notification-kinds.ts): only administrators get them, each
+// "incident", modules/platform/notification-kinds.ts): only administrators get them, each
 // through the channels and from the severity they chose; the notification
 // leads to the incident's page; earlier choices for "security" carry over.
 import { sqliteOnly } from "./helpers/backend";

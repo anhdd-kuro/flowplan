@@ -37,9 +37,9 @@ import { GROUP_KEY, MAX_GROUPS, decksWithWeights, groupOf, groupParams, parseGro
 import { DEFAULT_WEIGHTS, MIN_REVIEWS, DEFAULT_COSTS, OptimizeTimeout, clampWeights, evaluate, memoryOf as foldMemory, optimizeAsync, pause, workload, type ReviewCosts, type TrainingCard } from "./fsrs/optimize";
 import { htmlToMarkdown, type MarkdownContext } from "@/modules/import-export/markdown";
 import { inlineToHtml, toPlain } from "@/modules/shared/inline-markdown";
-import { readUpload } from "@/modules/files/storage";
+import { readUpload } from "@/modules/platform/storage";
 import { CSV_FORMULA } from "@/modules/shared/cell-text";
-import { ct } from "@/modules/i18n/content-locale";
+import { ct } from "@/modules/platform/content-locale";
 import { exportName } from "@/modules/import-export/export-name";
 import type { Field, Identity, Page, View } from "@/modules/shared/types";
 import { withInkPictures } from "@/modules/notebooks/ink-export";

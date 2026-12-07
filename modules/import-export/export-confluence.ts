@@ -12,7 +12,7 @@ import { tabTitle } from "@/modules/document-model/tabs-commands";
 import type { Node } from "@tiptap/pm/model";
 import { calloutType } from "@/modules/document-model/document-schema";
 import { continuedSuffix, shownStatusOf } from "@/modules/document-model/task-status";
-import { ct } from "@/modules/i18n/content-locale";
+import { ct } from "@/modules/platform/content-locale";
 import { documentXhtml, xml } from "./export-xhtml";
 import { noteHtml } from "@/modules/document-model/footnote-format";
 import { CALLOUT_MACROS, calloutLabel, codeLanguage, exportText, taskDone, type TextExportContext } from "./export-jira";

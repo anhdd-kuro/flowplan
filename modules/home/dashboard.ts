@@ -16,7 +16,7 @@ import { journalLocked, lockedPageIds, requireUnlocked } from "@/modules/page-lo
 import { myTasks } from "@/modules/tasks/doc-tasks";
 import { markdownToHtml } from "@/modules/import-export/markdown-import";
 import { escaped } from "@/modules/document-model/document-server";
-import { ct } from "@/modules/i18n/content-locale";
+import { ct } from "@/modules/platform/content-locale";
 import { parseTiles, tilesSchema, type Tile } from "./dashboard-schema";
 import type { Field, Identity, Page, Role, View } from "@/modules/shared/types";
 import { filterAsync, flatMapAsync, mapAsync } from "@/modules/shared/each-async";

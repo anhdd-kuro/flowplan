@@ -6,7 +6,7 @@
 // Numbers, states and codes only – the browser words them.
 //
 // Data sources: modules/admin/metrics.ts (requests, people, tokens, storage per day –
-// collected since this version), modules/admin/ops-events.ts (sign-ins and refusals),
+// collected since this version), modules/platform/ops-events.ts (sign-ins and refusals),
 // and tables the instance keeps anyway (mail, push, webhooks, workers …).
 // Expensive parts (sizes per workspace, uploads by type) are cached for a
 // minute.
@@ -18,7 +18,7 @@ import { instanceMetrics } from "./instance-ops";
 import { mailStatus } from "@/modules/notifications/mail";
 import { backupRuns, scheduledBackupStatus } from "./scheduled-backup";
 import { markdownExportStatus } from "./scheduled-markdown-export";
-import { storageStatus } from "@/modules/files/storage";
+import { storageStatus } from "@/modules/platform/storage";
 import { instanceAiSettings } from "@/modules/ai/settings";
 import { instanceProviderConfig } from "@/modules/ai/resolve";
 import { listModels } from "@/modules/ai/providers";
@@ -50,7 +50,7 @@ import type { Identity } from "@/modules/shared/types";
 import { systemOverview } from "@/modules/admin/cluster/system";
 import { mediaServerHealth } from "@/modules/calls/media-status";
 import { instanceSettings } from "./instance-settings";
-import { flushOpsEvents } from "./ops-events";
+import { flushOpsEvents } from "@/modules/platform/ops-events";
 
 const MINUTE = 60_000,
   HOUR = 3_600_000,
@@ -413,7 +413,7 @@ export async function accountsGlance(now = Date.now(), days = 30) {
   };
 }
 
-// Sign-ins per hour, the last 24 hours (modules/admin/ops-events.ts): failed ones
+// Sign-ins per hour, the last 24 hours (modules/platform/ops-events.ts): failed ones
 // always, successful ones only with the statistics on (null otherwise).
 export async function signinsGlance(now = Date.now(), withSuccess = true) {
   await flushOpsEvents();

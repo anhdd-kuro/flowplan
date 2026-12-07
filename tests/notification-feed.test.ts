@@ -11,7 +11,7 @@ const { run, id } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { command, bootstrap, database } = await import("../modules/api/api");
 const { notificationFeed } = await import("../modules/notifications/notification-feed");
-const { withContentLocale } = await import("../modules/i18n/content-locale");
+const { withContentLocale } = await import("../modules/platform/content-locale");
 
 async function account(name: string) {
   const uid = id();

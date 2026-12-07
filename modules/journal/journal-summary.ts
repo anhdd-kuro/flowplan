@@ -18,7 +18,7 @@ import { pageRole } from "@/modules/workspaces/permissions";
 import { createPage } from "@/modules/workspaces/seed";
 import { cleanHtml, escaped, htmlState } from "@/modules/document-model/document-server";
 import { openTasks } from "./journal";
-import { contentLocale, ct } from "@/modules/i18n/content-locale";
+import { contentLocale, ct } from "@/modules/platform/content-locale";
 import { localeTag } from "@/modules/i18n/i18n";
 import { journalReview, plainText } from "./journal-extras";
 import { aiSummaryKey, monthPattern, monthRange, reviewPeriod, summaryKey } from "./journal-nav";

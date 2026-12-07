@@ -20,7 +20,7 @@ import { clientAddress } from "./client-address";
 import { noteRefusal } from "@/modules/auth/security-detect";
 import { securityEvent } from "@/modules/auth/security-events";
 import { enterRequest, newRequestId, roleOf, upstreamFailure, REQUEST_ID_HEADER, type RequestContext } from "./request-context";
-import { captureError, captureUpstream } from "@/modules/admin/error-details";
+import { captureError, captureUpstream } from "@/modules/platform/error-details";
 
 const SKIP = /^\/(?:_next\/(?:static|image|webpack-hmr)|__nextjs|fonts\/|icons\/|favicon\.ico|sw\.js|manifest\.webmanifest|icon\.svg|fonts\.css|api\/health(?:[/?]|$)|api\/metrics(?:[/?]|$))/;
 
@@ -54,7 +54,7 @@ export function startRequestMetrics() {
       const stream = String(request.headers?.accept || "").includes("text/event-stream");
       if (stream) noteStream(1);
       const route = routeKey(request.method, request.url);
-      // The request's id and context for the error details (modules/admin/error-details.ts):
+      // The request's id and context for the error details (modules/platform/error-details.ts):
       // carried by everything this request runs, and named in the answer.
       const context: RequestContext = { id: newRequestId(), method: route.split(" ")[0], route };
       enterRequest(context);
@@ -105,7 +105,7 @@ export function startRequestMetrics() {
   });
 }
 
-// An answer with status ≥ 500 is kept in detail (modules/admin/error-details.ts) with
+// An answer with status ≥ 500 is kept in detail (modules/platform/error-details.ts) with
 // the exception the request noted, if any – and so is an exception Next.js
 // reported for a request that still answered below 500 (server rendering
 // that showed an error boundary). A 5xx that reports a failing third-party

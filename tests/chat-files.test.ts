@@ -22,7 +22,7 @@ const { readableFile } = await import("../modules/files/file-access");
 const { acceptUpload, checkUploadStart } = await import("../modules/files/upload-request");
 const { mediaLibrary } = await import("../modules/files/media-library");
 const { workspaceBytes } = await import("../modules/admin/instance-ops");
-const { uploadPath } = await import("../modules/files/storage");
+const { uploadPath } = await import("../modules/platform/storage");
 const { localizedMessage } = await import("../modules/i18n/i18n-errors");
 
 async function account(name: string, admin = false) {

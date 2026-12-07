@@ -1,5 +1,5 @@
 // A restore (or an instance move) on PostgreSQL. Backups are SQLite files
-// on both databases (modules/platform/db-snapshot.ts); modules/admin/instance-restore-apply.ts
+// on both databases (modules/platform/db-snapshot.ts); modules/platform/instance-restore-apply.ts
 // swaps a staged one into the data folder before the database is used. On
 // SQLite that file is the database. On PostgreSQL its content is loaded:
 // the file is brought to this version's schema by the SQLite migrations,
@@ -13,9 +13,9 @@ import { existsSync, renameSync, rmSync } from "node:fs";
 import { resolve } from "node:path";
 import { SCHEMA_VERSION, all, lockFor, migrateFile, one, run, transaction, untimed } from "./db";
 import { db } from "./db-driver";
-import { dumpDatabase, requireTool, restoreDump } from "@/modules/admin/pg-backup";
+import { dumpDatabase, requireTool, restoreDump } from "@/modules/platform/pg-backup";
 import { snapshotDatabase } from "./db-snapshot";
-import { applyPendingRestore } from "@/modules/admin/instance-restore-apply";
+import { applyPendingRestore } from "@/modules/platform/instance-restore-apply";
 import { pgSchemaJson } from "./db-driver/pg-schema-file";
 import { ensurePostgresSchema } from "./db-driver/pg-schema";
 import { foreignKeySql, quoteIdent } from "./db-driver/pg-ddl.mjs";
@@ -67,7 +67,7 @@ export async function restorePendingIntoPostgres(load: (path: string) => Promise
 }
 
 // A dump's rows into the instance's schema, made anew from this version's
-// schema in the same transaction (modules/admin/pg-backup.ts restoreDump: nothing
+// schema in the same transaction (modules/platform/pg-backup.ts restoreDump: nothing
 // but the rows of the dump is run). The state before is kept as a dump in
 // `previous` and put back should the restore fail – loaded the same way,
 // without the check for objects Flowplan does not make (it is this
@@ -141,7 +141,7 @@ export async function loadSqliteFile(path: string) {
       for (const name of names) await run(`ALTER TABLE ${name} ENABLE TRIGGER USER`);
       for (const t of tables) for (const fk of t.foreignKeys) await run(foreignKeySql(t, fk));
       // Built again from the restored data: the search index, pgvector's
-      // table (modules/ai/vector-store.ts, filled in at the next opening).
+      // table (modules/platform/vector-store.ts, filled in at the next opening).
       await run("DELETE FROM search_index");
       await run("DELETE FROM search_state");
       if (await one("SELECT to_regclass('ai_embedding_vectors') t WHERE to_regclass('ai_embedding_vectors') IS NOT NULL")) await run("TRUNCATE ai_embedding_vectors");

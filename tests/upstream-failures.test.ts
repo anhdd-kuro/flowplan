@@ -1,7 +1,7 @@
 // Failures of third-party services (#514): an HttpError marked `upstream`
 // (modules/auth/auth.ts) is counted as a request but not as a server error
 // (modules/admin/metrics.ts, the error chart, the KPI "Fehler 24 Std.", the
-// recommendations) and kept apart in modules/admin/error-details.ts
+// recommendations) and kept apart in modules/platform/error-details.ts
 // ("Fehler bei Fremddiensten"); an unmarked 500 stays a server error.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -16,7 +16,7 @@ delete process.env.FLOWPLAN_METRICS;
 const { all } = await import("../modules/platform/db");
 const { HttpError, upstreamError, upstreamHost, isUpstreamError } = await import("../modules/platform/http-error");
 const { AiError } = await import("../modules/ai/transport");
-const details = await import("../modules/admin/error-details");
+const details = await import("../modules/platform/error-details");
 const metrics = await import("../modules/admin/metrics");
 const context = await import("../modules/platform/request-context");
 const { startRequestMetrics } = await import("../modules/platform/request-metrics");

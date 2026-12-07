@@ -2,7 +2,7 @@
 // page and record covers. Only the server talks to Pexels:
 //
 // - the API key is the administration's (Administration → Erweiterungen &
-//   Domains, stored sealed like the AI keys, modules/ai/secrets.ts) or
+//   Domains, stored sealed like the AI keys, modules/platform/secrets.ts) or
 //   PEXELS_API_KEY; it never reaches a browser. Without a key, or with the
 //   switch off (instance setting imageLibrary), every route answers 404 and
 //   the tab is hidden.
@@ -23,7 +23,7 @@
 import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
 import { allow } from "@/modules/platform/action-limits";
-import { keyHint, openSecret, sealSecret } from "@/modules/ai/secrets";
+import { keyHint, openSecret, sealSecret } from "@/modules/platform/secrets";
 import { pexelsLink, type CoverCredit } from "@/modules/documents/cover-credit";
 import { audit, id as newId, one, run } from "@/modules/platform/db";
 import { requirePlaintext } from "@/modules/auth/e2ee-server";

@@ -11,7 +11,7 @@ import { mailStatus } from "@/modules/notifications/mail";
 import { scheduledBackupStatus } from "./scheduled-backup";
 import { markdownExportStatus } from "./scheduled-markdown-export";
 import { encryptionKeyStatus } from "@/modules/platform/encryption";
-import { storageStatus } from "@/modules/files/storage";
+import { storageStatus } from "@/modules/platform/storage";
 import { ldapStatus } from "@/modules/auth/ldap-auth";
 import { localLoginEnabled } from "@/modules/auth/local-auth";
 import { instanceAiSettings } from "@/modules/ai/settings";

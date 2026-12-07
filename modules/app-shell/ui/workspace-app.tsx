@@ -346,7 +346,7 @@ import {
 import { JournalCompleted } from "@/modules/journal/ui/journal-completed";
 import type { ShareLink } from "@/modules/publishing/share-links";
 import { catalogFor } from "@/modules/templates/template-catalogs";
-import { templateCategories } from "@/modules/templates/template-categories";
+import { templateCategories } from "@/modules/platform/template-categories";
 import { E2eeSetupDialog, E2eeUnlockDialog, EncryptedPage, EncryptedSpaceMembers, EncryptedTitleInput, useDecryptedTitles } from "@/modules/auth/ui/e2ee";
 import { createEncryptedSpace, encryptTitle, loadIdentity, openSpace, useE2ee } from "@/modules/auth/ui/e2ee-store";
 import { ENCRYPTED_TITLE } from "@/modules/auth/e2ee";

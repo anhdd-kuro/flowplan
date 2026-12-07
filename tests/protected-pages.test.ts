@@ -87,7 +87,7 @@ await act({ action: "page.snapshot", pageId: secret });
 const fileId = id();
 await run("INSERT INTO files(id,page_id,name,mime,size,created_by) VALUES(?,?,?,?,?,?)", fileId, secret, "lohn.pdf", "application/pdf", 3, owner.id);
 {
-  const { uploadPath } = await import("../modules/files/storage");
+  const { uploadPath } = await import("../modules/platform/storage");
   const { mkdirSync, writeFileSync } = await import("node:fs");
   const { dirname } = await import("node:path");
   mkdirSync(dirname(uploadPath(fileId)), { recursive: true });

@@ -33,7 +33,7 @@ import { storeContactPhoto } from "./contacts-ldap";
 import { MAX_VCARD_BYTES, parseVCards, serializeVCards, type VCardContact } from "./vcard";
 import type { Field, Identity, Page, Row } from "@/modules/shared/types";
 import { mapAsync } from "@/modules/shared/each-async";
-import { uploadSource } from "@/modules/files/storage";
+import { uploadSource } from "@/modules/platform/storage";
 import { withDefaults } from "@/modules/databases/field-defaults";
 
 const MAX_PHOTO = 256 * 1024;

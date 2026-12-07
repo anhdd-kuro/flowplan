@@ -33,7 +33,7 @@ export async function noteWorkerRun(name: string, error?: unknown, at = Date.now
   const written = (state.flowplanOpsWorkers ??= new Map());
   if (error === undefined && at - (written.get(name) ?? -Infinity) < 60_000) return;
   written.set(name, error === undefined ? at : -Infinity);
-  // A failure also goes to the error details of the monitoring (modules/admin/error-details.ts).
+  // A failure also goes to the error details of the monitoring (modules/platform/error-details.ts).
   if (error !== undefined) captureWorkerError(name, error);
   try {
     if (error === undefined)

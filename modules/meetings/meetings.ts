@@ -73,7 +73,7 @@ import { enforceQuota } from "@/modules/admin/instance-ops";
 import { enforceUserStorage } from "@/modules/admin/user-limits";
 import { purgeFiles } from "@/modules/files/file-trash";
 import { sanitizeFileName } from "@/modules/files/upload-safety";
-import { contentLocale, ct } from "@/modules/i18n/content-locale";
+import { contentLocale, ct } from "@/modules/platform/content-locale";
 import { requireTokenAi } from "@/modules/ai/token-access";
 import { aiJson } from "@/modules/ai/json";
 import { aiStreamResponse } from "@/modules/ai/run";
@@ -119,7 +119,7 @@ import {
 } from "./meeting-core";
 import { MEETING_LANGUAGES } from "@/modules/shared/meeting-languages";
 import type { Field, Identity, Page } from "@/modules/shared/types";
-import { publishUpload, readUpload } from "@/modules/files/storage";
+import { publishUpload, readUpload } from "@/modules/platform/storage";
 import { leaderDuty } from "@/modules/platform/cluster/leader";
 import { workersPaused } from "@/modules/admin/instance-read-only";
 
@@ -1126,7 +1126,7 @@ async function keepOrDropAudio(actor: Identity, row: MeetingRow, session: Meetin
               renameSync(final, part);
             } catch {}
           });
-          // Cluster mode: into the bucket before it counts (modules/files/storage.ts).
+          // Cluster mode: into the bucket before it counts (modules/platform/storage.ts).
           await publishUpload(fid);
           const name = sanitizeFileName(`${ct("Besprechung", "Meeting")}-${session.n}-${track}.${extension(session.mime)}`, `besprechung.${extension(session.mime)}`);
           await run("INSERT INTO files(id,page_id,name,mime,size,created_by) VALUES(?,?,?,?,?,?)", fid, page.id, name, session.mime, audio.length, actor.id);

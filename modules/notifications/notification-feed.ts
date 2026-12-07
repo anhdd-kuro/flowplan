@@ -11,9 +11,9 @@
 // (do not disturb, quiet hours: `quiet`).
 import { all, one } from "@/modules/platform/db";
 import { cellText } from "@/modules/shared/cell-text";
-import { contentLocale } from "@/modules/i18n/content-locale";
+import { contentLocale } from "@/modules/platform/content-locale";
 import { localizedMessage } from "@/modules/i18n/i18n-errors";
-import { notificationOn } from "./notification-kinds";
+import { notificationOn } from "@/modules/platform/notification-kinds";
 import { notificationUrl } from "@/modules/document-model/page-location";
 import { pageRole } from "@/modules/workspaces/permissions";
 import { hiddenRowIds } from "@/modules/record-access/row-access";

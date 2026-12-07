@@ -5,7 +5,7 @@
 // newest N are kept. With "files" on, <folder>/uploads/ mirrors the uploads
 // (each encrypted on its own with the key). Files deleted here are moved to
 // <folder>/.deleted/uploads/ and removed only once no kept backup refers to
-// them any more (modules/admin/deleted-uploads.ts), so database and files of every kept
+// them any more (modules/platform/deleted-uploads.ts), so database and files of every kept
 // backup can be restored on a new instance (modules/admin/setup-restore.ts).
 //
 // Stored in instance_settings under "sftpBackup"; password, private key
@@ -22,7 +22,7 @@ import { HttpError } from "@/modules/platform/http-error";
 import { openSecret, sealSecret } from "@/modules/platform/secret-box";
 import { encryptionEnabled, sealStream } from "@/modules/platform/encryption";
 import { BACKUP_FILE, beyondKeep, copyPath, databaseCopy } from "./backup-copy";
-import { DELETED_UPLOADS, deletedName, newestDeleted, oldestBackup, parseDeleted, purgeable, type DeletedCopy } from "./deleted-uploads";
+import { DELETED_UPLOADS, deletedName, newestDeleted, oldestBackup, parseDeleted, purgeable, type DeletedCopy } from "@/modules/platform/deleted-uploads";
 import {
   HostKeyError,
   connectSftp,
@@ -37,7 +37,7 @@ import {
   type SftpLogin,
   type SftpSession,
 } from "./sftp";
-import { localCacheMode, localUploadNames, withUploadFile } from "@/modules/files/storage";
+import { localCacheMode, localUploadNames, withUploadFile } from "@/modules/platform/storage";
 
 const SETTING = "sftpBackup";
 const LAST = "sftpBackup";
@@ -229,7 +229,7 @@ export async function trustSftpHostKey(actor: string, fingerprint: unknown) {
 }
 
 // Uploads missing files to <folder>/uploads/. What is gone here is moved to
-// <folder>/.deleted/uploads/ (modules/admin/deleted-uploads.ts) and removed from there
+// <folder>/.deleted/uploads/ (modules/platform/deleted-uploads.ts) and removed from there
 // only once it was moved before the oldest kept backup (`oldest`); a file
 // that comes back here is moved back instead of uploaded again. A file the
 // files table still lists is never moved or removed there, even when it is

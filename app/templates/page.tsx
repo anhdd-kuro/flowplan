@@ -1,6 +1,6 @@
 import { serverT } from "@/modules/i18n/i18n-server";
 import { publicTemplates } from "@/modules/templates/public-templates";
-import { templateCategories } from "@/modules/templates/template-categories";
+import { templateCategories } from "@/modules/platform/template-categories";
 import { PageIcon } from "@/modules/ui/ui/ui";
 import { catalogFor } from "@/modules/templates/template-catalogs";
 import { requestLocale } from "@/modules/i18n/i18n-server";

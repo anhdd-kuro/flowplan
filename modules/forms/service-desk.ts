@@ -13,7 +13,7 @@ import { hiddenRowIds } from "@/modules/record-access/row-access";
 import { requireRow } from "@/modules/record-access/require-row";
 import { cellText } from "@/modules/shared/cell-text";
 import { formConfigSchema, orderedFormFields } from "./form-settings";
-import { contentLocale } from "@/modules/i18n/content-locale";
+import { contentLocale } from "@/modules/platform/content-locale";
 import { translate, isLocale, type Locale } from "@/modules/i18n/i18n";
 import { ensureCatalog } from "@/modules/i18n/i18n-catalogs-server";
 import { queueCustomerMail } from "@/modules/notifications/mail";

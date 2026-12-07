@@ -8,7 +8,7 @@
 import { all, one } from "@/modules/platform/db";
 import { decodeHist, flushAi, localDay, percentile } from "@/modules/admin/metrics";
 import { instanceAiSettings, type AiPrice } from "./settings";
-import { workflowLimits } from "@/modules/workflows/limits";
+import { workflowLimits } from "@/modules/platform/limits";
 
 const DAY = 86_400_000;
 
@@ -119,7 +119,7 @@ export async function aiStatistics(now = Date.now(), days = 30, people = true) {
     workspaces: [...workspaces].map(([id, s]) => ({ id, name: id ? (workspaceNames.get(id) ?? null) : null, ...view(s) })).sort(byTokens).slice(0, 50),
     people: people ? [...persons].map(([id, s]) => ({ id, name: id ? (personNames.get(id) ?? null) : null, ...view(s) })).sort(byTokens).slice(0, 50) : null,
     // The limits that exist: requests per person and hour (modules/platform/action-limits.ts)
-    // and tokens per workflow and day (modules/workflows/limits.ts). There is no
+    // and tokens per workflow and day (modules/platform/limits.ts). There is no
     // limit per workspace.
     limits: {
       requestsPerPersonHour: Math.max(1, Number(process.env.FLOWPLAN_AI_REQUESTS_PER_HOUR) || 300),

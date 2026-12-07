@@ -1,4 +1,4 @@
-import { recordOpsEvent } from "@/modules/admin/ops-events";
+import { recordOpsEvent } from "@/modules/platform/ops-events";
 import { noteRequestUpstream } from "./request-context";
 // A third-party service that failed (#514): its kind ("ai", "oembed",
 // "calendar" …) and, where known, its host (a URL is cut to its host).

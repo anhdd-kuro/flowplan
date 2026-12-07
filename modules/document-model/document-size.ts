@@ -3,7 +3,7 @@
 // (~30 ms per MB), so one very large document slows down everyone editing
 // it and the server. FLOWPLAN_MAX_DOCUMENT_MB changes the cap (default 16).
 import { HttpError } from "@/modules/platform/http-error";
-import { ct } from "@/modules/i18n/content-locale";
+import { ct } from "@/modules/platform/content-locale";
 
 export function maxDocumentMb() {
   const value = Number(process.env.FLOWPLAN_MAX_DOCUMENT_MB);

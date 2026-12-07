@@ -10,7 +10,7 @@ import { pageInkDocs } from "./page-ink-store";
 import { one } from "@/modules/platform/db";
 import { inkSvg } from "./ink/svg";
 import { inkFiles, inkText, type InkItem } from "./ink/model";
-import { ct } from "@/modules/i18n/content-locale";
+import { ct } from "@/modules/platform/content-locale";
 import { escaped } from "@/modules/document-model/document-server";
 import { publicFile } from "@/modules/publishing/publication";
 import type { Identity, Page } from "@/modules/shared/types";

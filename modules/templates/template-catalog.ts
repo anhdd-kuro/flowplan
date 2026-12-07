@@ -4,7 +4,7 @@
 // entries. Dates in examples are relative ("@+3" = in three days) so they
 // always look current. Client-safe: plain data only.
 import type { Field, View } from "@/modules/shared/types";
-import type { TemplateCategory } from "./template-categories";
+import type { TemplateCategory } from "@/modules/platform/template-categories";
 
 export type CatalogRow = { cells: Record<string, unknown>; content?: string };
 export type CatalogTemplate = {

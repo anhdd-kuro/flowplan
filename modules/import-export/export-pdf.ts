@@ -7,7 +7,7 @@
 // fill in the page numbers of the table of contents.
 import { audit } from "@/modules/platform/db";
 import { offThread, type PoolJobOptions } from "@/modules/platform/worker-pool";
-import { ct, contentLocale } from "@/modules/i18n/content-locale";
+import { ct, contentLocale } from "@/modules/platform/content-locale";
 import { localeTag } from "@/modules/i18n/i18n";
 import { exportName } from "./export-name";
 import { collectExportContent, withExportLookups, type ExportContent } from "./export-content";

@@ -16,7 +16,7 @@ import { databaseFields } from "./nodes/data";
 import { behindJournalPin } from "./runner";
 import { AI_TYPES, fixedHost } from "./catalog";
 import { dynamicMailEntry, untrustedOrigin, untrustedTargetIssues } from "./provenance";
-import { workflowLimits } from "./limits";
+import { workflowLimits } from "@/modules/platform/limits";
 import { resolveAi } from "@/modules/ai/resolve";
 import { workflowChatHooks } from "@/modules/notifications/webhooks";
 import { titlePatternProblems } from "./title-pattern";

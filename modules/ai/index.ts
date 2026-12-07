@@ -136,8 +136,8 @@
 //   runRouted lets the server take over where the person may use it – never
 //   for encrypted pages. Nothing of it reaches this server.
 //
-// KEYS are sealed (modules/ai/secrets.ts), write-only and never returned by any
-// view, export, log or error (modules/ai/redact.ts). Features never see them
+// KEYS are sealed (modules/platform/secrets.ts), write-only and never returned by any
+// view, export, log or error (modules/platform/redact.ts). Features never see them
 // except inside the AiConfig they pass straight to modules/ai/providers.ts.
 import type { Identity } from "@/modules/shared/types";
 import type { AiFeature } from "./features";
@@ -150,7 +150,7 @@ export { resolveAi, aiStatus, isLocalProvider, type AiResolution } from "./resol
 export { aiMayRead, aiFilter, aiReadablePages, requireAiRead, aiPageAccess, AI_BLOCKED_MESSAGE, type AiTarget } from "./access";
 export { aiStream, aiComplete, aiStreamResponse, requireAi, AI_LIMITS, AI_STREAM_ERROR_MARK, type AiRunInput, type AiRunOptions } from "./run";
 export type { AiConfig, ChatMessage, ChatInput } from "./providers";
-export { redactSecrets } from "./redact";
+export { redactSecrets } from "@/modules/platform/redact";
 export { aiJson, extractJson } from "./json";
 
 // Vectors for the texts with the person's provider (rate-limited like a

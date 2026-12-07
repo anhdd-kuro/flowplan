@@ -29,7 +29,7 @@ import { dataDir, pushDeliveries, type PushDeliveries } from "@/modules/admin/me
 import { allow } from "@/modules/platform/action-limits";
 import { requireOpsAdmin } from "@/modules/admin/admin-ops";
 import { HttpError } from "@/modules/platform/http-error";
-import { ct } from "@/modules/i18n/content-locale";
+import { ct } from "@/modules/platform/content-locale";
 import type { Identity } from "@/modules/shared/types";
 
 export const PROBE_TIMEOUT_MS = 5000;

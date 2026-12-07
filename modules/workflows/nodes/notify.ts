@@ -15,7 +15,7 @@ import { hasNotifyMarkup, MAX_NOTIFY_MARKUP, notifyEscape, notifyMarkup, notifyP
 import { mailConfig, mailEscape, mailLayout, queueMail } from "@/modules/notifications/mail";
 import { queueWorkflowMessage } from "@/modules/notifications/webhooks";
 import { recordUrl } from "@/modules/notifications/notification-events";
-import { workflowLimits } from "../limits";
+import { workflowLimits } from "@/modules/platform/limits";
 import { refId } from "./data";
 import { addedPeople, personIds } from "@/modules/databases/person-values";
 import { dryRun, StepError, type NodeImpl, type NodeRun } from "./types";
@@ -210,7 +210,7 @@ export const notifyEmail: NodeImpl = async (ctx) => {
   if (list.length > MAX_RECIPIENTS) throw new StepError(`Höchstens ${MAX_RECIPIENTS} Empfänger je Schritt.`, "limit");
   if (external.length && !limits.externalMail) throw new StepError("E-Mails an Adressen außerhalb der Mitglieder sind auf dieser Instanz abgeschaltet.", "permission");
   // An outside address from a placeholder (a form answer, a sender, an AI
-  // answer) only when the instance allows it (modules/workflows/limits.ts).
+  // answer) only when the instance allows it (modules/platform/limits.ts).
   if (dynamic.length && !limits.externalMailDynamic) throw new StepError(DYNAMIC_MAIL_OFF, "permission");
   const subject = headerSafe(renderText(c.subject || "", ctx.scope)).trim().slice(0, 200) || ctx.workflowPage?.title || "Workflow";
   const text = renderText(c.message || "", ctx.scope).slice(0, 20_000);

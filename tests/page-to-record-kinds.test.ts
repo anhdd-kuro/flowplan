@@ -17,11 +17,11 @@ process.env.FLOWPLAN_OCR = "0";
 const { id, one, run } = await import("../modules/platform/db");
 const { command, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { withContentLocale } = await import("../modules/i18n/content-locale");
+const { withContentLocale } = await import("../modules/platform/content-locale");
 const F = await import("../modules/files/file-pages");
 const { pageToRecordPlan, soleFileId } = await import("../modules/databases/page-to-record");
 const { acceptUpload, checkUploadFields } = await import("../modules/files/upload-request");
-const { uploadPath } = await import("../modules/files/storage");
+const { uploadPath } = await import("../modules/platform/storage");
 const { htmlState } = await import("../modules/document-model/document-server");
 
 async function person(name: string): Promise<Identity> {

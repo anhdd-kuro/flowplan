@@ -1,5 +1,5 @@
 import { buildInfo } from "@/modules/platform/build-info";
-import { storageStatus, uploadsInFlightCount } from "@/modules/files/storage";
+import { storageStatus, uploadsInFlightCount } from "@/modules/platform/storage";
 import { timingSafeEqual } from "node:crypto";
 import { statSync } from "node:fs";
 import { resolve } from "node:path";

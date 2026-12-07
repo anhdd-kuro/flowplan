@@ -25,7 +25,7 @@ import { Fragment, type Node as PMNode } from "@tiptap/pm/model";
 import { all, audit, id, one, onTransactionRollback, run, transaction } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
 import { command } from "@/modules/api/api";
-import { ct } from "@/modules/i18n/content-locale";
+import { ct } from "@/modules/platform/content-locale";
 import { cleanHtml, escaped } from "@/modules/document-model/document-server";
 import { rewriteDocument, rewriteSchema } from "@/modules/document-model/document-rewrite";
 import { openTasksEverywhere } from "@/modules/tasks/doc-tasks";
@@ -45,7 +45,7 @@ import { createFilePage, filePagePlace, filePageSpaces, type FilePage } from "@/
 import { enforceUserStorage, maxUploadMbFor } from "@/modules/admin/user-limits";
 import type { Field, Identity, Page } from "@/modules/shared/types";
 import { filterAsync } from "@/modules/shared/each-async";
-import { publishUpload } from "@/modules/files/storage";
+import { publishUpload } from "@/modules/platform/storage";
 
 export const MAX_CAPTURE_FILES = 10;
 export const MAX_SPOTLIGHT_PAGES = 500;

@@ -16,7 +16,7 @@
 // go into the journal and the templates folder becomes saved templates (#668, modules/import-export/importers/obsidian-daily.ts); embedded
 // notes are inserted as content when switched on (#672,
 // modules/import-export/importers/obsidian-embeds.ts).
-import { ct } from "@/modules/i18n/content-locale";
+import { ct } from "@/modules/platform/content-locale";
 import { posix } from "node:path";
 import { markdownToRawHtml } from "../markdown-html";
 import { blockMarkers } from "../markdown-import";

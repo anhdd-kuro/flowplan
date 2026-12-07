@@ -18,12 +18,12 @@ import { takeAnonymousBudget } from "@/modules/platform/anonymous-budget";
 import { enforceUserStorage } from "@/modules/admin/user-limits";
 import { clientAddress } from "@/modules/platform/client-address";
 import { accountKey, ipKey } from "@/modules/auth/security-events";
-import { contentLocale, withRequestLocale } from "@/modules/i18n/content-locale";
+import { contentLocale, withRequestLocale } from "@/modules/platform/content-locale";
 import { createTicket, mailTicketLink } from "@/modules/forms/service-desk";
 import { surveyClosed } from "@/modules/forms/survey";
 import { readFormData, readTextLimited } from "@/modules/platform/request-body";
 import { mapAsync } from "@/modules/shared/each-async";
-import { publishUpload } from "@/modules/files/storage";
+import { publishUpload } from "@/modules/platform/storage";
 import {
   BlockedAnswer,
   checkAnonymousAnswer,

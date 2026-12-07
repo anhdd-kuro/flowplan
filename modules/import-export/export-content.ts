@@ -28,13 +28,13 @@ import { cleanHtml, escaped, htmlJson } from "@/modules/document-model/document-
 import { documentSchema } from "@/modules/document-model/document-schema";
 import { whiteboardSnapshotItems } from "@/modules/whiteboards/whiteboard";
 import { whiteboardSvg, type WhiteboardSvgContext } from "@/modules/whiteboards/whiteboard-svg";
-import { ct } from "@/modules/i18n/content-locale";
+import { ct } from "@/modules/platform/content-locale";
 import { dashboardSummary } from "@/modules/home/dashboard";
 import { readableRecords, inkPicture, notebookExportHtml, type InkPicture } from "@/modules/notebooks/ink-export";
 import { markdownToHtml } from "./markdown-import";
 import type { Identity, Page, Row, Field, Space } from "@/modules/shared/types";
 import { filterAsync, mapAsync } from "@/modules/shared/each-async";
-import { uploadSource } from "@/modules/files/storage";
+import { uploadSource } from "@/modules/platform/storage";
 import { createHash } from "node:crypto";
 import { isPlainView, splitViewSource, viewQuery, viewSource } from "@/modules/files/image-view";
 import { fileCredit } from "@/modules/files/file-credits";

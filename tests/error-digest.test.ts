@@ -16,7 +16,7 @@ process.env.APP_URL = "https://flowplan.example.test";
 const { run, one, all, id } = await import("../modules/platform/db");
 const { hash } = await import("../modules/auth/auth");
 const { requireOpsAdmin } = await import("../modules/admin/admin-ops");
-const details = await import("../modules/admin/error-details");
+const details = await import("../modules/platform/error-details");
 const digest = await import("../modules/admin/error-digest");
 const { englishMessage } = await import("../modules/i18n/i18n-errors");
 
@@ -55,7 +55,7 @@ const reset = async () => {
 const notices = () => all<{ user_id: string; body: string; link: string }>("SELECT user_id,body,link FROM notifications WHERE kind='error_digest'");
 
 test("the notification kind: admin-only, inbox on, e-mail off; its text in English", async () => {
-  const kinds = await import("../modules/notifications/notification-kinds");
+  const kinds = await import("../modules/platform/notification-kinds");
   assert.ok(kinds.adminOnlyKinds.includes("error_digest"));
   assert.deepEqual(kinds.notificationDefaults.error_digest, { inbox: true, push: false, email: false, messenger: false });
   assert.ok(!kinds.kindsFor(false).includes("error_digest"));

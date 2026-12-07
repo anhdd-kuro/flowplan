@@ -30,7 +30,7 @@
 //   so renamed or moved entries keep their record.
 // - Every search is bounded (entries, buffered bytes, operation timeout of
 //   the client) and runs outside the database transaction.
-import { escapeFormattedCells } from "@/modules/databases/formatted-text";
+import { escapeFormattedCells } from "@/modules/platform/formatted-text";
 import { createHash } from "node:crypto";
 import { mkdirSync, writeFileSync, unlinkSync } from "node:fs";
 import { resolve } from "node:path";
@@ -39,7 +39,7 @@ import { all, audit, id, one, run, transaction, onTransactionRollback, nowText, 
 import { adminUserIds } from "@/modules/auth/auth";
 import { HttpError } from "@/modules/platform/http-error";
 import { requirePage } from "@/modules/workspaces/permissions";
-import { ct } from "@/modules/i18n/content-locale";
+import { ct } from "@/modules/platform/content-locale";
 import { enforceQuota } from "@/modules/admin/instance-ops";
 import {
   LdapError,
@@ -60,7 +60,7 @@ import { CONTACT_FIELDS, MISSING_TAGS, ensureOptions, requireContactsDatabase, s
 import type { Field, Identity } from "@/modules/shared/types";
 import { leaderDuty } from "@/modules/platform/cluster/leader";
 import { workersPaused } from "@/modules/admin/instance-read-only";
-import { publishUpload } from "@/modules/files/storage";
+import { publishUpload } from "@/modules/platform/storage";
 
 export const DEFAULT_PERSON_FILTER = "(&(|(objectClass=inetOrgPerson)(objectClass=user)(objectClass=contact))(!(objectClass=computer)))";
 const OU_FILTER = "(|(objectClass=organizationalUnit)(objectClass=container)(objectClass=organization)(objectClass=domain))";

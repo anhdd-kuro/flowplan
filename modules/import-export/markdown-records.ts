@@ -29,7 +29,7 @@ import { computedTypes } from "./markdown-export";
 import { exportTitle, importDate } from "./zip-import";
 import type { Field, Identity, Page } from "@/modules/shared/types";
 import { forEachAsync, mapAsync } from "@/modules/shared/each-async";
-import { publishUpload } from "@/modules/files/storage";
+import { publishUpload } from "@/modules/platform/storage";
 import { withDefaults } from "@/modules/databases/field-defaults";
 
 export const MAX_MARKDOWN_RECORDS = 5000;

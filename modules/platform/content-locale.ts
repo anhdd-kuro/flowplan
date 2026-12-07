@@ -2,9 +2,9 @@
 // first workspace, new databases, journal day titles, copies. Set at the
 // entry points (API routes, the start page); German outside of a request.
 import { AsyncLocalStorage } from "node:async_hooks";
-import { LOCALE_COOKIE, pickLocale, translate, type Locale } from "./i18n";
+import { LOCALE_COOKIE, pickLocale, translate, type Locale } from "@/modules/i18n/i18n";
 import { withReadMemo } from "@/modules/platform/read-memo";
-import { ensureCatalog } from "./i18n-catalogs-server";
+import { ensureCatalog } from "@/modules/i18n/i18n-catalogs-server";
 
 const store = new AsyncLocalStorage<Locale>();
 export const contentLocale = (): Locale => store.getStore() ?? "de";

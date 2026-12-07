@@ -28,7 +28,7 @@ import { resolve } from "node:path";
 import { HttpError } from "@/modules/platform/http-error";
 import { safeFetch } from "@/modules/platform/safe-fetch";
 import { jobProgress } from "@/modules/platform/background-jobs";
-import { ct } from "@/modules/i18n/content-locale";
+import { ct } from "@/modules/platform/content-locale";
 import { escapeInline } from "@/modules/shared/inline-markdown";
 import { calloutIcon } from "@/modules/document-model/callout-types";
 import { CALLOUT_COLORS } from "@/modules/document-model/callout-types";

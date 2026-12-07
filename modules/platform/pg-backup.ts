@@ -8,7 +8,7 @@
 //
 // What a dump holds: the instance's schema (FLOWPLAN_PG_SCHEMA), without
 // what is rebuilt from the data – the search index and pgvector's table
-// and trigger (modules/search/search-store.ts, modules/ai/vector-store.ts). So a dump
+// and trigger (modules/platform/search-store.ts, modules/platform/vector-store.ts). So a dump
 // restores on a server without pg_trgm or pgvector, and it is smaller.
 // Extensions live outside the schema (modules/platform/pg-extensions.ts).
 //
@@ -26,7 +26,7 @@ import { postgresSchema, postgresSessionUrl } from "@/modules/platform/db-driver
 import { ensurePostgresSchema, foreignKeySql, quoteIdent } from "@/modules/platform/db-driver/pg-ddl.mjs";
 import type { PgSchema } from "@/modules/platform/db-driver/pg-schema";
 import { pgSchemaJson } from "@/modules/platform/db-driver/pg-schema-file";
-import { VECTOR_FUNCTIONS, VECTOR_TABLE, VECTOR_TRIGGER } from "@/modules/ai/vector-store";
+import { VECTOR_FUNCTIONS, VECTOR_TABLE, VECTOR_TRIGGER } from "@/modules/platform/vector-store";
 
 // The first bytes of a custom-format archive.
 export const PGDUMP_MAGIC = Buffer.from("PGDMP");
@@ -238,7 +238,7 @@ function parseToc(list: string): TocEntry[] {
 // tables (modules/platform/db-driver/postgres-schema.json) with their data, keys,
 // indexes and identity sequences; the trigger functions and triggers
 // translated from SQLite (modules/platform/db-driver/pg-triggers.ts), pgvector's
-// (modules/ai/vector-store.ts) and the file queue's (modules/files/storage.ts) – all in
+// (modules/platform/vector-store.ts) and the file queue's (modules/platform/storage.ts) – all in
 // the one schema of the instance; the schema itself and the extensions of
 // modules/platform/pg-extensions.ts when they are in it. Anything else (another
 // function, a trigger, a rule, a view, an event trigger, a type, a policy,

@@ -15,10 +15,10 @@
 // - Records that came from the LDAP directory (modules/contacts/contacts-ldap.ts) keep
 //   the directory's values: those properties are read-only here.
 import { escapeInline, toPlain } from "@/modules/shared/inline-markdown";
-import { escapeFormattedCells } from "@/modules/databases/formatted-text";
+import { escapeFormattedCells } from "@/modules/platform/formatted-text";
 import { all, one, run } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
-import { ct } from "@/modules/i18n/content-locale";
+import { ct } from "@/modules/platform/content-locale";
 import { cellText } from "@/modules/shared/cell-text";
 import { parseRecordLayout } from "@/modules/databases/record-layout";
 import { emptyContact, type VCardContact } from "./vcard";

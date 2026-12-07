@@ -42,7 +42,7 @@ import { hostname } from "node:os";
 import { resolve } from "node:path";
 import { audit, one, run } from "@/modules/platform/db";
 import { postgresUrl } from "@/modules/platform/db-driver/context";
-import { bucketFetch, storageConfig } from "@/modules/files/storage";
+import { bucketFetch, storageConfig } from "@/modules/platform/storage";
 import { waitingContainer } from "@/modules/platform/cluster/data-dir-lock";
 import { HttpError } from "@/modules/platform/http-error";
 import { requireOpsAdmin } from "./admin-ops";

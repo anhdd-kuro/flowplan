@@ -29,12 +29,12 @@ import { relinkDocument } from "./page-to-record";
 import { createPage } from "@/modules/workspaces/seed";
 import { cellText } from "@/modules/shared/cell-text";
 import { fileUrls } from "./file-cells";
-import { ct } from "@/modules/i18n/content-locale";
+import { ct } from "@/modules/platform/content-locale";
 import type { Field, Identity, Page, Space } from "@/modules/shared/types";
 import { applyPortableMeta } from "@/modules/documents/page-properties-server";
 import { isTagField } from "@/modules/shared/tag-field";
 import { filterAsync, mapAsync } from "@/modules/shared/each-async";
-import { localUpload, publishUpload } from "@/modules/files/storage";
+import { localUpload, publishUpload } from "@/modules/platform/storage";
 
 // Values the database computes (or that only make sense inside it) do not
 // become text.

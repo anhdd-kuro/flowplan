@@ -31,7 +31,7 @@ const { writeZip, ARCHIVE_LIMIT } = await import("../modules/import-export/archi
 const { importZip } = await import("../modules/import-export/zip-import");
 const { writeImport } = await import("../modules/import-export/importers/write");
 const { importRun, sweepAbandonedImports, IMPORT_RUN_STALE_MS } = await import("../modules/import-export/importers/batches");
-const { uploadsDir } = await import("../modules/files/storage");
+const { uploadsDir } = await import("../modules/platform/storage");
 const general = await import("../app/api/[...path]/handler");
 
 const APP = "https://flowplan.example.test";

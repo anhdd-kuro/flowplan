@@ -8,7 +8,7 @@ import { join } from "node:path";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-ai-providers-"));
 const { streamChat, complete, embed, listModels, testConnection, pullModel } = await import("../modules/ai/providers");
-const { redactSecrets } = await import("../modules/ai/redact");
+const { redactSecrets } = await import("../modules/platform/redact");
 const { checkAiUrl } = await import("../modules/ai/transport");
 
 const KEY = "sk-test-SUPERSECRET-0123456789";

@@ -176,7 +176,7 @@ export async function register() {
 
 // An error Next.js caught itself (a route handler or server rendering that
 // threw, a server action): the request it belongs to keeps it for the error
-// details of the monitoring (modules/admin/error-details.ts) – the 5xx answer that
+// details of the monitoring (modules/platform/error-details.ts) – the 5xx answer that
 // follows is captured with it. Synchronous and without I/O.
 export async function onRequestError(error: unknown, request: { path: string; method: string }, context: { routePath?: string; routeType?: string }) {
   if (process.env.NEXT_RUNTIME !== "nodejs") return;
@@ -187,7 +187,7 @@ export async function onRequestError(error: unknown, request: { path: string; me
   }
   // No request context (should not happen): kept on its own, with the
   // route file Next.js names – never the path as typed.
-  const { captureError } = await import("./modules/admin/error-details");
+  const { captureError } = await import("./modules/platform/error-details");
   const { routeKey } = await import("./modules/admin/metrics");
   const route = String(request?.path || "").startsWith("/api/") ? routeKey(request.method, request.path) : `${/^[A-Z]{3,7}$/.test(request?.method || "") ? request.method : "GET"} (pages)`;
   captureError({ method: request?.method, route: context?.routePath ? `${route} [${String(context.routePath).slice(0, 80)}]` : route, status: 500, error });

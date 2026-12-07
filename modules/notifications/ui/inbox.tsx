@@ -34,7 +34,7 @@ import { NotificationText } from "./notification-text";
 import { relativeTime } from "@/modules/home/ui/format";
 import { serverMessage } from "@/modules/i18n/server-message";
 import { categoryLabel, notificationActionLabel, notificationLine, notificationParams, similarKey, type NotificationLine } from "@/modules/notifications/notification-display";
-import { notificationCategories, type NotificationCategory } from "@/modules/notifications/notification-kinds";
+import { notificationCategories, type NotificationCategory } from "@/modules/platform/notification-kinds";
 import type { Locale } from "@/modules/i18n/i18n";
 import type { Bootstrap } from "@/modules/shared/types";
 

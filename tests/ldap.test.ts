@@ -313,7 +313,7 @@ test("an extensible filter restricts sign-in to a (nested) group", async () => {
 });
 
 test("a broken LDAP_USER_FILTER: logged, a configuration message at sign-in, reported by Test connection", async (t) => {
-  const { withContentLocale } = await import("../modules/i18n/content-locale");
+  const { withContentLocale } = await import("../modules/platform/content-locale");
   const log = t.mock.method(console, "error", () => {});
   process.env.LDAP_USER_FILTER = `(&(uid={user})(memberOf:1.2.3))`;
   try {
@@ -349,7 +349,7 @@ test("a broken LDAP_USER_FILTER: logged, a configuration message at sign-in, rep
 });
 
 test("a refused search account is a configuration error, not a wrong password", async (t) => {
-  const { withContentLocale } = await import("../modules/i18n/content-locale");
+  const { withContentLocale } = await import("../modules/platform/content-locale");
   const log = t.mock.method(console, "error", () => {});
   process.env.LDAP_BIND_PASSWORD = "not-the-service-pw";
   try {
@@ -378,7 +378,7 @@ test("a refused search account is a configuration error, not a wrong password", 
 });
 
 test("Test connection names the cause: TLS required, anonymous search, base DN, refused, timeout", async () => {
-  const { withContentLocale } = await import("../modules/i18n/content-locale");
+  const { withContentLocale } = await import("../modules/platform/content-locale");
   const config = ldap.ldapConfig()!;
   const en = (c: Parameters<typeof ldap.ldapTest>[0]) => withContentLocale("en", () => ldap.ldapTest(c));
   assert.match((await en({ ...config, bindDn: NEEDS_TLS, bindPassword: "x" })).error, /requires an encrypted connection \(strongerAuthRequired\) – use ldaps:\/\/ in LDAP_URL or LDAP_STARTTLS=true/);

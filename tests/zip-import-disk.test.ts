@@ -23,7 +23,7 @@ const { bootstrap } = await import("../modules/api/api");
 const { writeZip, readZipFile, ARCHIVE_LIMIT } = await import("../modules/import-export/archive");
 const { readZipEntrySync, readZipEntryHead } = await import("../modules/import-export/zip-file");
 const { importFromSource, parseImport } = await import("../modules/import-export/importers");
-const { uploadsDir } = await import("../modules/files/storage");
+const { uploadsDir } = await import("../modules/platform/storage");
 
 const uid = id();
 await run("INSERT INTO users(id,subject,name,email) VALUES(?,?,?,?)", uid, uid, "disk", "disk@example.test");

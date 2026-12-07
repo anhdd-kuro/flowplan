@@ -658,7 +658,7 @@ Text eingefügt, nie als HTML (Abschnitt 7.4).
 
 | Typ | Konfiguration | Anmerkung |
 |---|---|---|
-| `notify.person` | Empfänger (Personen, Personenfeld, Gruppe, `@actor`, `@creator`, `@runner`); Titel, Text (Platzhalter, ≤ 2000 Zeichen; formatiert wie Formularbeschreibungen plus Erwähnungen und Formeln, #330 – `modules/notifications/notify-text.ts`: Werte von Platzhaltern bleiben Text, Erwähnungen benachrichtigen niemanden, Posteingang und E-Mail formatiert, Push/Chat-Apps/API Klartext), Link (Seite/Eintrag); Kanäle: In-App, Push, E-Mail, Chat-Apps (Telegram, Gotify, ntfy, Matrix – `modules/notifications/messengers.ts`) | Neue Benachrichtigungsart `workflow` in `modules/notifications/notification-kinds.ts` (Standard: In-App + Push an, E-Mail + Chat-Apps an); der Knoten wählt Kanäle aus, die Person kann jede Art je Kanal abschalten – die Person gewinnt. Empfänger müssen Mitglieder sein; ein Link wird nur mitgeschickt, wenn der Empfänger die Seite/den Eintrag sehen darf (wie `notify()` in `modules/workflows/automations.ts`). Inline-fähig (In-App-Zeile in der Transaktion, Fan-out wie gehabt) |
+| `notify.person` | Empfänger (Personen, Personenfeld, Gruppe, `@actor`, `@creator`, `@runner`); Titel, Text (Platzhalter, ≤ 2000 Zeichen; formatiert wie Formularbeschreibungen plus Erwähnungen und Formeln, #330 – `modules/notifications/notify-text.ts`: Werte von Platzhaltern bleiben Text, Erwähnungen benachrichtigen niemanden, Posteingang und E-Mail formatiert, Push/Chat-Apps/API Klartext), Link (Seite/Eintrag); Kanäle: In-App, Push, E-Mail, Chat-Apps (Telegram, Gotify, ntfy, Matrix – `modules/notifications/messengers.ts`) | Neue Benachrichtigungsart `workflow` in `modules/platform/notification-kinds.ts` (Standard: In-App + Push an, E-Mail + Chat-Apps an); der Knoten wählt Kanäle aus, die Person kann jede Art je Kanal abschalten – die Person gewinnt. Empfänger müssen Mitglieder sein; ein Link wird nur mitgeschickt, wenn der Empfänger die Seite/den Eintrag sehen darf (wie `notify()` in `modules/workflows/automations.ts`). Inline-fähig (In-App-Zeile in der Transaktion, Fan-out wie gehabt) |
 | `notify.email` | An: Personen (deren Adresse) und/oder Adressen (Platzhalter erlaubt); Betreff, Text (Klartext/Markdown-light) | über `queueMail()` (`modules/notifications/mail.ts`, `mail_queue`); Absender = Instanz; `Reply-To` optional; Grenzen Abschnitt 12 |
 | `notify.chat` | Chat-Webhook des Arbeitsbereichs (Slack, Matrix, Teams, Discord – `chatFormats` in `modules/notifications/notification-templates.ts`), Text | nur Webhooks, die ein Eigentümer „für Workflows freigegeben“ hat (neues Feld `config.workflows` in `hookConfigSchema`); Zustellung über `webhook_deliveries` mit Ereignis `workflow.message` – Wiederholungen, versiegelte Zugangsdaten und Rate-Limits von `modules/notifications/webhooks.ts` gelten |
 
@@ -896,7 +896,7 @@ Code: `modules/workflows/events.ts` (Outbox, Verteiler), `queue.ts`
   Ereignis. Eigene Änderungen lösen den eigenen Workflow nicht aus, außer
   `settings.triggerOnOwnChanges`.
 - **Verteiler** (jede Instanz, geweckt): claimt Ereignisse wie die
-  Speicher-Warteschlange (`claimStorageJobs` in `modules/files/storage.ts`:
+  Speicher-Warteschlange (`claimStorageJobs` in `modules/platform/storage.ts`:
   `UPDATE … WHERE id IN (SELECT … ORDER BY due_at LIMIT n` +
   `sql.skipLocked()` `) RETURNING`, Lease 2 Min.), sucht passende Auslöser
   (`workflow_triggers`), prüft Konfiguration (Felder, Werte, Bereich),
@@ -1186,7 +1186,7 @@ angeboten, wenn die testende Person es sehen darf (erneute
   (ausführende bzw. testende Person). Andere sehen „Inhalte sieht nur
   ‹Name›“ und Fehlermeldungen ohne Daten. (Siehe offene Frage 1.)
 - Fehlermeldungen werden vor dem Speichern geschwärzt (`redactSecrets`
-  aus `modules/ai/redact.ts`, auch für HTTP).
+  aus `modules/platform/redact.ts`, auch für HTTP).
 
 ### 9.4 SSRF
 
@@ -2225,7 +2225,7 @@ erst am Ende nach `main`.
    aber Spam-/Abfluss-Risiko. *Empfehlung: erlauben mit 100/Tag je Workflow,
    Admin-Schalter `FLOWPLAN_WORKFLOW_EXTERNAL_MAIL`, Absender immer die
    Instanz, Audit je Versand an Fremdadresse nicht nötig (Zähler genügt).*
-   **Entschieden:** wie empfohlen – erlaubt, 100/Tag je Workflow (`FLOWPLAN_WORKFLOW_MAILS_PER_DAY`), Admin-Schalter `FLOWPLAN_WORKFLOW_EXTERNAL_MAIL` (beide in `modules/workflows/limits.ts`; der Knoten folgt in Welle 2).
+   **Entschieden:** wie empfohlen – erlaubt, 100/Tag je Workflow (`FLOWPLAN_WORKFLOW_MAILS_PER_DAY`), Admin-Schalter `FLOWPLAN_WORKFLOW_EXTERNAL_MAIL` (beide in `modules/platform/limits.ts`; der Knoten folgt in Welle 2).
 4. **Wer darf einen Workflow-Knopf auf einer Seite auslösen?**
    *Empfehlung: Standard „Bearbeitende des Workflows“, je Auslöser
    umschaltbar auf „alle Mitglieder, die die Seite mit dem Knopf sehen“ (nie

@@ -14,7 +14,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { checkOrigin, sessionIdentityFromRequest } from "@/modules/auth/auth";
 import { HttpError } from "@/modules/platform/http-error";
-import { withRequestLocale } from "@/modules/i18n/content-locale";
+import { withRequestLocale } from "@/modules/platform/content-locale";
 import { boardMentionTitles, MENTION_KEYS_LIMIT, notifyBoardMentions, trashBoardCommentFiles } from "@/modules/whiteboards/whiteboard-comments-server";
 
 export const runtime = "nodejs";

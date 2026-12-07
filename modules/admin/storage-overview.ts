@@ -5,7 +5,7 @@ import { AwsClient } from "aws4fetch";
 import { statSync } from "node:fs";
 import { resolve } from "node:path";
 import { all, databaseBytes, one, tableSizes } from "@/modules/platform/db";
-import { storageConfig, storageStatus, uploadCacheStatus } from "@/modules/files/storage";
+import { storageConfig, storageStatus, uploadCacheStatus } from "@/modules/platform/storage";
 
 const dataDir = () => resolve(/*turbopackIgnore: true*/ process.env.FLOWPLAN_DATA_DIR || "./data");
 function fileSize(path: string) {

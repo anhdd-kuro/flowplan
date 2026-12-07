@@ -20,7 +20,7 @@ const { rollJournal } = await import("../modules/journal/journal");
 const { exportMarkdown, exportFolder } = await import("../modules/import-export/markdown-export");
 const { importZip } = await import("../modules/import-export/zip-import");
 const { writeZip } = await import("../modules/import-export/archive");
-const { withContentLocale } = await import("../modules/i18n/content-locale");
+const { withContentLocale } = await import("../modules/platform/content-locale");
 const { setMarkdownExport, runMarkdownExports, markdownExportStatus } = await import("../modules/admin/scheduled-markdown-export");
 const { readExportZip } = await import("./helpers/read-export-zip");
 

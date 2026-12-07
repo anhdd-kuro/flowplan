@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { all, one, run, sql } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
-import { ct } from "@/modules/i18n/content-locale";
+import { ct } from "@/modules/platform/content-locale";
 import type { Identity } from "@/modules/shared/types";
 import {
   adminOnlyKinds,
@@ -12,7 +12,7 @@ import {
   type IncidentThreshold,
   type NotificationKind,
   type NotificationPrefs,
-} from "./notification-kinds";
+} from "@/modules/platform/notification-kinds";
 export { notificationKinds, type NotificationKind, type NotificationPrefs };
 
 const kindIds = Object.keys(notificationKinds) as [

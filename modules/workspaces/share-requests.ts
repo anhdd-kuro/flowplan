@@ -24,7 +24,7 @@
 import { z } from "zod";
 import { all, audit, id, lockMembership, one, run } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
-import { ct } from "@/modules/i18n/content-locale";
+import { ct } from "@/modules/platform/content-locale";
 import { limitInviter, requireAllowed } from "@/modules/platform/action-limits";
 import { isGuest, pageRole, requirePage } from "./permissions";
 import { canSharePage, sharePage } from "./page-share";

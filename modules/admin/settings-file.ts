@@ -62,7 +62,7 @@ import { instanceSettingsChanged } from "./instance-settings-events";
 import { feedbackSettingsInput } from "./feedback-target";
 import { toolbarLayoutSchema } from "@/modules/documents/toolbar-layout";
 import { hiddenModulesSchema } from "@/modules/feature-modules/feature-modules-schema";
-import { saveWorkflowLimits, storedWorkflowLimits, workflowLimitsSchema } from "@/modules/workflows/limits";
+import { saveWorkflowLimits, storedWorkflowLimits, workflowLimitsSchema } from "@/modules/platform/limits";
 import { maintenanceNotice, maintenanceSchema, saveMaintenance } from "./admin-ops";
 import { removeSftpBackup, saveSftpBackup, sftpBackupSettings, sftpOptionsSchema } from "./sftp-backup";
 import { aiFeatureFlags, aiInstanceSchema, aiPriceSchema, aiProviderSchema, instanceAiSettings, instanceKey, saveInstanceAi } from "@/modules/ai/settings";

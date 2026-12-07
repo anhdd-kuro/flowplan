@@ -105,7 +105,7 @@ import { cleanHtml, htmlState } from "@/modules/document-model/document-server";
 import type { Identity, Page, Field, Space } from "@/modules/shared/types";
 import { MANIFEST_LIMIT, MANIFEST_TOO_LARGE, MAX_ARCHIVE_ROWS } from "./archive-limits";
 import { filterAsync, flatMapAsync, mapAsync } from "@/modules/shared/each-async";
-import { publishUpload, uploadSource } from "@/modules/files/storage";
+import { publishUpload, uploadSource } from "@/modules/platform/storage";
 import { withOptionColors } from "@/modules/databases/option-colors";
 
 export const ARCHIVE_LIMIT = 100 * 1024 * 1024;

@@ -269,7 +269,7 @@ test("a library of 1,000 pages on several shelves: bounded statements, fast", as
   const measure = async <T,>(fn: () => Promise<T>) => {
     const before = statements();
     const start = performance.now();
-    // As in an API request (modules/i18n/content-locale.ts): one read memo.
+    // As in an API request (modules/platform/content-locale.ts): one read memo.
     const value = await withReadMemo(fn);
     return { value, statements: statements() - before, ms: performance.now() - start };
   };

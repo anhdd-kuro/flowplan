@@ -11,7 +11,7 @@ import { busStats, redis } from "@/modules/platform/cluster/bus";
 import { checkBucket, checkDatabase, checkRedis, type Check } from "@/modules/platform/cluster/health";
 import { liveInstances, type InstanceBeat } from "@/modules/platform/cluster/instances";
 import { isLeader, leaderError, leaderSince } from "@/modules/platform/cluster/leader";
-import { storageConfig, storageStatus } from "@/modules/files/storage";
+import { storageConfig, storageStatus } from "@/modules/platform/storage";
 import { secondInstances, type SecondInstance } from "@/modules/platform/cluster/single-instance";
 import { waitingContainer, type WaitingContainer } from "@/modules/platform/cluster/data-dir-lock";
 import { litestreamStatus, type LitestreamStatus } from "@/modules/admin/litestream-health";

@@ -5,7 +5,7 @@
 // Rows without a subtype (older ones, kinds that only carry a text) show
 // their `body` as it is (translated where the server's catalogue knows it).
 import { securityRules, type SecurityRule } from "@/modules/auth/security-kinds";
-import { isNotificationSubtype, notificationCategory, type NotificationCategory, type NotificationSubtype } from "./notification-kinds";
+import { isNotificationSubtype, notificationCategory, type NotificationCategory, type NotificationSubtype } from "@/modules/platform/notification-kinds";
 import type { Bootstrap } from "@/modules/shared/types";
 
 type Note = Bootstrap["notifications"][number];

@@ -28,7 +28,7 @@ import type { Identity } from "@/modules/shared/types";
 import { enterArea, shiftArea } from "./server-metrics";
 import { instanceId } from "./cluster/config";
 import { hasPeers } from "./cluster/processes";
-import { captureJobError } from "@/modules/admin/error-details";
+import { captureJobError } from "@/modules/platform/error-details";
 
 export const jobKinds = ["import", "export", "archive", "git"] as const;
 export type JobKind = (typeof jobKinds)[number];

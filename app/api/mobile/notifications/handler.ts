@@ -1,7 +1,7 @@
 import { readTextLimited } from "@/modules/platform/request-body";
 import { NextResponse } from "next/server";
 import { HttpError } from "@/modules/platform/http-error";
-import { withContentLocale } from "@/modules/i18n/content-locale";
+import { withContentLocale } from "@/modules/platform/content-locale";
 import { pickLocale } from "@/modules/i18n/i18n";
 import { deviceFromToken } from "@/modules/mobile/mobile-devices";
 import { notificationAction } from "@/modules/notifications/notification-actions";

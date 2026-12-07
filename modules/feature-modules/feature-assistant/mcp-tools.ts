@@ -28,7 +28,7 @@ import { z } from "zod";
 import { appUrl } from "@/modules/platform/app-url";
 import { HttpError } from "@/modules/platform/http-error";
 import { command } from "@/modules/api/api";
-import { ct } from "@/modules/i18n/content-locale";
+import { ct } from "@/modules/platform/content-locale";
 import { FEATURE_BLOCKS, FEATURE_GROUPS, GROUP_TEXTS, dependentsOf, featureBlock, isFixedBlock, requirementsOf, withDependents, withRequirements, type BlockId } from "../feature-blocks";
 import { cardState, offReason, resolveLevels } from "../feature-levels";
 import { FEATURE_MODULES, type FeatureModule } from "../feature-modules";

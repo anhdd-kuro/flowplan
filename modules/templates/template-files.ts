@@ -8,7 +8,7 @@ import { hiddenFileIds } from "@/modules/databases/row-files";
 import { cleanHtml } from "@/modules/document-model/document-server";
 import { HttpError } from "@/modules/platform/http-error";
 import type { Identity, Field } from "@/modules/shared/types";
-import { publishUpload, uploadSource } from "@/modules/files/storage";
+import { publishUpload, uploadSource } from "@/modules/platform/storage";
 
 type Payload = {
   appearance?: { cover: string; coverPosition: number };

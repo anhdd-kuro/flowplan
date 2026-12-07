@@ -42,7 +42,7 @@
 // summarises its text. The people it mentions come along as a list
 // (`mentions`), for the notifications.
 //
-// Notifications (modules/notifications/notification-kinds.ts): a mention is a "mention"
+// Notifications (modules/platform/notification-kinds.ts): a mention is a "mention"
 // (subtype chat_mention, also in the inbox), a direct message, a reply in a
 // thread one wrote in, or a message in a channel set to "Alle Nachrichten"
 // is a "chat" notification (push only by default). Per conversation and
@@ -61,7 +61,7 @@ import { canManageSpace } from "@/modules/workspaces/workspace-lifecycle";
 import { encryptedSpace } from "@/modules/auth/e2ee-server";
 import { lockedPageIds, pageShielded } from "@/modules/page-locks/page-locks";
 import { moduleOffWhere, requireModuleIn } from "@/modules/feature-modules/workspace-modules";
-import { notificationOn } from "@/modules/notifications/notification-kinds";
+import { notificationOn } from "@/modules/platform/notification-kinds";
 import { NOTIFICATION_FIELDS, NOTIFICATION_FIELD_VALUES, notificationExcerpt, notificationFields } from "@/modules/notifications/notification-fields";
 import { chatsChanged } from "@/modules/workspaces/workspace-live";
 import type { Identity, Page, Role, Space } from "@/modules/shared/types";

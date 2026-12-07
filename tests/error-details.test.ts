@@ -1,4 +1,4 @@
-// Error details of the monitoring (modules/admin/error-details.ts, modules/platform/request-context.ts,
+// Error details of the monitoring (modules/platform/error-details.ts, modules/platform/request-context.ts,
 // modules/platform/request-metrics.ts, app/api/admin/monitoring): what a 5xx keeps, how
 // it is grouped, kept and shown – and what it never keeps.
 import { test } from "node:test";
@@ -11,10 +11,10 @@ import type { AddressInfo } from "node:net";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-errors-"));
 const { run, one, all } = await import("../modules/platform/db");
-const details = await import("../modules/admin/error-details");
+const details = await import("../modules/platform/error-details");
 const context = await import("../modules/platform/request-context");
 const { startRequestMetrics } = await import("../modules/platform/request-metrics");
-const { noteWorkerRun } = await import("../modules/admin/ops-events");
+const { noteWorkerRun } = await import("../modules/platform/ops-events");
 const { classifyError, describeError } = await import("../modules/shared/error-kinds");
 
 const HOUR = 3_600_000,
@@ -286,8 +286,8 @@ test("the test endpoint exists only in the browser specs' build", () => {
 
 /* ---------- The build-independent signature and the public report ---------- */
 
-const report = await import("../modules/admin/error-report");
-type Frame = import("../modules/admin/error-report").StackFrame;
+const report = await import("../modules/platform/error-report");
+type Frame = import("../modules/platform/error-report").StackFrame;
 const compiled = (fn: string, file: string, line = 1, column = 4711): Frame => ({ fn, file, line, column, mapped: false });
 const baseGroup = {
   kind: "request" as "request" | "worker" | "job",

@@ -44,7 +44,7 @@ import { applyReferences, resolveReferences } from "@/modules/workflows/portable
 import { checkGraph, issueMessage, parseGraph, type GraphIssue } from "@/modules/workflows/graph";
 import { validateGraph } from "@/modules/workflows/validate";
 import { nodeSpec } from "@/modules/workflows/catalog";
-import { workflowLimits } from "@/modules/workflows/limits";
+import { workflowLimits } from "@/modules/platform/limits";
 import type { Identity, Page, Space } from "@/modules/shared/types";
 
 export const TOKEN_MARKETPLACE_MISSING = "Dieses API-Token hat keine Berechtigung „Marketplace-Prüfung“.";

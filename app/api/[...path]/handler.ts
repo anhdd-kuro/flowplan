@@ -8,7 +8,7 @@ import { openDatabase } from "@/modules/databases/page-open";
 import { bootstrapResponse } from "@/modules/workspaces/bootstrap-pages";
 import { keepAnswer, keptNotModified, trackedAnswer } from "@/modules/platform/kept-answers";
 import { linkTargets } from "@/modules/documents/link-targets";
-import { contentLocale, withRequestLocale } from "@/modules/i18n/content-locale";
+import { contentLocale, withRequestLocale } from "@/modules/platform/content-locale";
 import { notePresence } from "@/modules/documents/page-presence";
 import { listPlugins, pluginsForPage, publicPlugin, queryPluginDatabase, registerPlugin } from "@/modules/marketplace/plugins";
 import { domainAllowed, domainRobots, domainSettings, domainSitemap, verifyDomain } from "@/modules/publishing/custom-domains";
@@ -25,7 +25,7 @@ import { transferTargets } from "@/modules/databases/row-transfer";
 import { computeMetric, metricSchema, metricSources } from "@/modules/home/dashboard-metric";
 import { limitedRequest, readFormData, readJsonLimited, readTextLimited } from "@/modules/platform/request-body";
 import { requireBodySize } from "@/modules/files/upload-safety";
-import { uploadsDir } from "@/modules/files/storage";
+import { uploadsDir } from "@/modules/platform/storage";
 import { readMultipartStream, sweepIncoming } from "@/modules/files/multipart-stream";
 import { boardCursors, moveCursor, watchBoard } from "@/modules/whiteboards/whiteboard-presence";
 import { notebookPeers, sheetTrash } from "@/modules/notebooks/notebook-organize";
@@ -231,7 +231,7 @@ function error(e: unknown) {
   if (e instanceof SyntaxError || isUnstorableText(e)) return NextResponse.json({ error: "Ungültige Eingabe." }, { status: 400 });
   if (!(e instanceof HttpError)) console.error(e);
   const status = e instanceof HttpError ? e.status : serverError(e);
-  // The request id (also in X-Request-Id) for a person to quote (modules/admin/error-details.ts).
+  // The request id (also in X-Request-Id) for a person to quote (modules/platform/error-details.ts).
   const requestId = status >= 500 ? currentRequestId() : undefined;
   return NextResponse.json(
     {

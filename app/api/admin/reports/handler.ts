@@ -6,7 +6,7 @@ import { serverError } from "@/modules/platform/request-context";
 import { z } from "zod";
 import { checkOrigin, requireUser } from "@/modules/auth/auth";
 import { HttpError } from "@/modules/platform/http-error";
-import { withRequestLocale } from "@/modules/i18n/content-locale";
+import { withRequestLocale } from "@/modules/platform/content-locale";
 import { decideReport, reportDetail, reportList, requireReportAdmin } from "@/modules/publishing/content-reports";
 import { readJsonLimited } from "@/modules/platform/request-body";
 export const runtime = "nodejs";

@@ -1,4 +1,4 @@
-// The rows of a pg_dump restore inside a COPY (modules/admin/pg-backup.ts copyLine):
+// The rows of a pg_dump restore inside a COPY (modules/platform/pg-backup.ts copyLine):
 // what psql gets for each line of pg_restore's output. No PostgreSQL needed.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-pg-copy-"));
-const { copyLine, ForeignObjectsError } = await import("../modules/admin/pg-backup");
+const { copyLine, ForeignObjectsError } = await import("../modules/platform/pg-backup");
 
 const all = { keep: null, fields: 3, skip: false };
 const filtered = { keep: [1, 2], fields: 3, skip: false };

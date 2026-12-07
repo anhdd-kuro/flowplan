@@ -1,6 +1,6 @@
 // A small Redis client (RESP2 over TCP or TLS) for cluster mode: commands,
 // Lua scripts and pub/sub – what modules/platform/cluster needs, no more. Written here
-// rather than added as a dependency, as modules/files/storage.ts signs its own S3
+// rather than added as a dependency, as modules/platform/storage.ts signs its own S3
 // requests: a few hundred lines we can read, nothing to bundle.
 //
 //   const redis = new RedisClient("redis://:secret@redis:6379/0");

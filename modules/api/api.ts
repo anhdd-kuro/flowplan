@@ -252,7 +252,7 @@ import { homeLayout, resetHomeLayout, saveHomeConfig, saveHomeLayout, saveHomeNo
 import { sharePage, updatePageShare } from "@/modules/workspaces/page-share";
 import { decideShareRequest, requestShare, withdrawShareRequest } from "@/modules/workspaces/share-requests";
 import { limitInviter, mailAllowed } from "@/modules/platform/action-limits";
-import { templateCategoryIds } from "@/modules/templates/template-categories";
+import { templateCategoryIds } from "@/modules/platform/template-categories";
 import {
   createCollection,
   deleteCollection,
@@ -331,7 +331,7 @@ import { z } from "zod";
 import * as Y from "yjs";
 import { todayFavoriteIds, setTodayFavorite } from "@/modules/journal/today-favorites";
 import { all, one, run, id, transaction, transactionKeepingRefusals, audit, db, nowText, sql, lockMembership } from "@/modules/platform/db";
-import { convertFormattedValues } from "@/modules/databases/formatted-text";
+import { convertFormattedValues } from "@/modules/platform/formatted-text";
 import { applyOptionRenames } from "@/modules/databases/option-renames-server";
 import { optionRenamesSchema } from "@/modules/databases/option-renames";
 import { colorOptions, fillOptionColors, withOptionColors } from "@/modules/databases/option-colors";
@@ -5536,7 +5536,7 @@ import { commentEvent, pageChangedEvent, pageCreatedEvent, pageMovedEvent } from
 import { assertWorkflowsEnabled, createWorkflowRecord, restoreVersion, workflowState } from "@/modules/workflows/store";
 import { emptyGraph } from "@/modules/workflows/graph";
 import { applyDatabaseProposal, forgetAiFields, prepareAiFields } from "@/modules/ai/database-fields";
-import { ct, contentLocale } from "@/modules/i18n/content-locale";
+import { ct, contentLocale } from "@/modules/platform/content-locale";
 import { TABLE_DATABASE_LIMITS, tableToDatabase } from "@/modules/databases/table-database";
 import { ensureBlockIds, linkedBlockIds } from "@/modules/documents/block-links";
 import { filterAsync, forEachAsync, mapAsync } from "@/modules/shared/each-async";
