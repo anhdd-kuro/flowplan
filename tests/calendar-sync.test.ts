@@ -272,7 +272,7 @@ test("Google: records go out, events come in, changes and deletions both ways", 
 });
 
 test("Google: a document with angle brackets or tag-like text survives its own echo", async () => {
-  const { replaceRowDocument } = await import("../modules/databases/row-documents");
+  const { replaceRowDocument } = await import("../modules/document-model/row-document");
   const pageId = await calendarDatabase("Termine Klammern");
   const cid = (await one<{ id: string }>("SELECT id FROM calendar_connections WHERE user_id=? AND provider='google'", owner.id))!.id;
   await run("DELETE FROM calendar_sync_mappings WHERE connection_id=?", cid);

@@ -1,4 +1,4 @@
-// "Autoren anzeigen": colours the text by who wrote it (modules/documents/authorship.ts).
+// "Autoren anzeigen": colours the text by who wrote it (modules/document-model/authorship.ts).
 // Only decorations – the document itself is never touched. Switched on and
 // off with a meta transaction carrying the sessions → people table.
 import { Extension } from "@tiptap/core";
@@ -7,7 +7,7 @@ import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import type { Node as PMNode } from "@tiptap/pm/model";
 import { ySyncPluginKey } from "@tiptap/y-tiptap";
 import type * as Y from "yjs";
-import { attributeRuns, authorColor, authorRuns, authorShares } from "./authorship";
+import { attributeRuns, authorColor, authorRuns, authorShares } from "@/modules/document-model/authorship";
 
 export type AuthorshipInfo = {
   clients: Record<string, string>;

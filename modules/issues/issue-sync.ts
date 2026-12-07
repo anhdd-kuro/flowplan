@@ -36,7 +36,7 @@ import { HttpError } from "@/modules/platform/http-error";
 import { isGuest, memberRole, pageRole, requirePage } from "@/modules/workspaces/permissions";
 import { hiddenRowIds } from "@/modules/record-access/row-access";
 import { journalLocked, pageLock, requireUnlocked } from "@/modules/page-locks/page-locks";
-import { replaceRowDocument } from "@/modules/databases/row-documents";
+import { replaceRowDocument } from "@/modules/document-model/row-document";
 import { requireRow } from "@/modules/record-access/require-row";
 import { rowChanged, rowCreated } from "@/modules/workflows/automations";
 import { cellText } from "@/modules/shared/cell-text";

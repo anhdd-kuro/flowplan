@@ -29,7 +29,7 @@ import { HttpError } from "@/modules/platform/http-error";
 import { securityEvent } from "./security-events";
 import { openSecret, sealSecret } from "@/modules/platform/secret-box";
 import { userAiKeyAad } from "@/modules/ai/settings";
-import { rewriteDocument, rewriteReferences } from "@/modules/documents/document-rewrite";
+import { rewriteDocument, rewriteReferences } from "@/modules/document-model/document-rewrite";
 import type { Identity } from "@/modules/shared/types";
 import { mapAsync } from "@/modules/shared/each-async";
 import { rekeyDirectConversations } from "@/modules/chat/chat";

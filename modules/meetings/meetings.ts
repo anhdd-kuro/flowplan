@@ -59,7 +59,7 @@ import { requireRow } from "@/modules/record-access/require-row";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import { htmlJson, htmlState, jsonHtml } from "@/modules/document-model/document-server";
-import { rewriteDocument, rewriteSchema } from "@/modules/documents/document-rewrite";
+import { rewriteDocument, rewriteSchema } from "@/modules/document-model/document-rewrite";
 import { extractTasks, syncDocTasks } from "@/modules/tasks/doc-tasks";
 import { TASK_TEXT_MAX } from "@/modules/tasks/task-text-max";
 import { mayHear } from "@/modules/comments/comment-recipients";

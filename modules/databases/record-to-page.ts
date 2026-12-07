@@ -24,7 +24,7 @@ import { copyRecordInk } from "@/modules/notebooks/page-ink-store";
 import { maintainRowOrders } from "./row-order-server";
 import { autoDatabaseSnapshot } from "./database-operations";
 import { cleanHtml, escaped, htmlState, htmlJson } from "@/modules/document-model/document-server";
-import { rewriteDocument, rewriteReferences, rewriteSchema, rewriteStoredDocument } from "@/modules/documents/document-rewrite";
+import { rewriteDocument, rewriteReferences, rewriteSchema, rewriteStoredDocument } from "@/modules/document-model/document-rewrite";
 import { relinkDocument } from "./page-to-record";
 import { createPage } from "@/modules/workspaces/seed";
 import { cellText } from "@/modules/shared/cell-text";

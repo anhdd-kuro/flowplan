@@ -283,7 +283,7 @@ test("restoring a version rejects stale collaboration generations", async () => 
 });
 
 test("record documents retain rich content and enforce database permissions", async () => {
-  const { rowDocumentData } = await import("../modules/databases/row-documents");
+  const { rowDocumentData } = await import("../modules/document-model/row-document");
   const r = (await command(owner, {
     action: "row.create",
     pageId: database.id,
@@ -356,7 +356,7 @@ test("record documents retain rich content and enforce database permissions", as
 });
 test("record templates clone properties, relations and rich documents with independent CRDT identities", async () => {
   const { rowDocumentData, replaceRowDocument } =
-    await import("../modules/databases/row-documents");
+    await import("../modules/document-model/row-document");
   const original = (await command(owner, {
     action: "row.create",
     pageId: database.id,
@@ -440,7 +440,7 @@ test("record templates clone properties, relations and rich documents with indep
 
 test("recursive page copies preserve children, rich row content and internal relations without sharing CRDT IDs", async () => {
   const { replaceRowDocument, rowDocumentData } =
-    await import("../modules/databases/row-documents");
+    await import("../modules/document-model/row-document");
   const root = (await command(owner, {
     action: "page.create",
     workspaceId: wid,
@@ -804,7 +804,7 @@ test("legacy JSON import remaps page links and row relations without changing li
 test("bulk operations reject stale versions atomically, clone rich rows and restore deleted discussions", async () => {
   const { rows, database: readDatabase } = await import("../modules/platform/api");
   const { replaceRowDocument, rowDocumentData } =
-    await import("../modules/databases/row-documents");
+    await import("../modules/document-model/row-document");
   const table = (await command(owner, {
     action: "page.create",
     workspaceId: wid,
@@ -1057,7 +1057,7 @@ test("form configuration validates required fields, types and hidden answers on 
 test("saved database page templates copy records, self-relations, rich text, row templates and form design atomically", async () => {
   const { database: readDatabase, rows: readRows } = await import("../modules/platform/api");
   const { replaceRowDocument, rowDocumentData } =
-    await import("../modules/databases/row-documents");
+    await import("../modules/document-model/row-document");
   const create = async (title: string, extra = {}) =>
     (await command(owner, {
       action: "page.create",

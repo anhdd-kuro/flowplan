@@ -9,7 +9,7 @@ import { all, audit, id, one, run, transaction, nowText } from "@/modules/platfo
 import { HttpError } from "@/modules/platform/http-error";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { visibleRows } from "@/modules/record-access/row-access";
-import { replaceRowDocument } from "@/modules/databases/row-documents";
+import { replaceRowDocument } from "@/modules/document-model/row-document";
 import { requireRow } from "@/modules/record-access/require-row";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { assertFieldsWritable, visibleFields } from "@/modules/record-access/field-access";

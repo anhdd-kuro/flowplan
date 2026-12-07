@@ -77,7 +77,7 @@ const { createWorkspace } = await import("../modules/workspaces/seed");
 const { exportArchive, importArchive } = await import("../modules/import-export/archive");
 const { sharedContent, mutateSharedContent } =
   await import("../modules/publishing/shared-content");
-const { replaceRowDocument } = await import("../modules/databases/row-documents");
+const { replaceRowDocument } = await import("../modules/document-model/row-document");
 const uid = id();
 await run(
   "INSERT INTO users(id,subject,name,email) VALUES(?,?,?,?)",

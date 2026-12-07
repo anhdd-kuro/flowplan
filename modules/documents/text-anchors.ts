@@ -1,5 +1,5 @@
 // Positions that mean the same in a member's document and in a guest's
-// projection (modules/publishing/shared-live.ts): the n-th text block and the character
+// projection (modules/document-model/shared-live.ts): the n-th text block and the character
 // offset in it. The projection keeps the block structure (hidden content
 // becomes placeholders), so these addresses carry over, unlike Yjs
 // positions, which belong to one Yjs document.

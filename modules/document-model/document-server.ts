@@ -537,7 +537,7 @@ export function cleanHtmlState(clean: string) {
 //
 // Returns the state vector of what was written for the sender – the update
 // and text re-attached for it, not the record of a replaced paragraph – for
-// "who wrote what" (modules/documents/document-authors.ts).
+// "who wrote what" (modules/document-model/document-authors.ts).
 export function applyDocumentUpdate(doc: Y.Doc, update: Uint8Array) {
   const fragment = doc.getXmlFragment("default");
   const only = fragment.length === 1 ? fragment.get(0) : null;

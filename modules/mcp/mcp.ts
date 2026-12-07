@@ -13,7 +13,7 @@ import { aliasList } from "@/modules/documents/aliases";
 import * as Y from "yjs";
 import { z } from "zod";
 import { Node as PMNode } from "@tiptap/pm/model";
-import { documentRevision } from "@/modules/documents/document-revision";
+import { documentRevision } from "@/modules/document-model/document-revision";
 import { requirePlaintext } from "@/modules/auth/e2ee-server";
 import { trashDays } from "@/modules/documents/trash";
 import { TASK_STATUSES } from "@/modules/document-model/task-status";
@@ -34,7 +34,7 @@ import { exportMarkdown } from "@/modules/import-export/markdown-export";
 import { htmlToMarkdown, type MarkdownContext } from "@/modules/import-export/markdown";
 import { markdownToHtml } from "@/modules/import-export/markdown-import";
 import { cleanHtml, htmlState, htmlJson } from "@/modules/document-model/document-server";
-import { rewriteSchema } from "@/modules/documents/document-rewrite";
+import { rewriteSchema } from "@/modules/document-model/document-rewrite";
 import { searchWorkspace, MARK_START, MARK_END } from "@/modules/search/search-index";
 import { libraryOverview, searchLibrary, spaceLibrary } from "@/modules/documents/library-server";
 import { listCollections, runCollection } from "@/modules/search/collections";
@@ -42,7 +42,7 @@ import { extractTasks, myTasks, taskKey } from "@/modules/tasks/doc-tasks";
 import { lockedPageIds, requireUnlocked } from "@/modules/page-locks/page-locks";
 import { validateCellPatch } from "@/modules/databases/database-operations";
 import { readableDatabase, stripHiddenCells } from "@/modules/record-access/field-access";
-import { rowDocumentRevision } from "@/modules/databases/row-documents";
+import { rowDocumentRevision } from "@/modules/document-model/row-document";
 import { ensureRowDocument } from "@/modules/document-model/row-document";
 import { requireRow } from "@/modules/record-access/require-row";
 import { localizedMessage } from "@/modules/i18n/i18n-errors";
@@ -563,7 +563,7 @@ function documentRewrite(state: Uint8Array | null, html: string, change: (doc: P
 }
 // A record's document (Markdown) written like an edit in the record's
 // editor ("row.document.sync"): versions, mentions, tasks, live editors,
-// the activity and the same access checks (modules/databases/row-documents.ts).
+// the activity and the same access checks (modules/document-model/row-document.ts).
 // `section` replaces one section, `revision` (from get_record) refuses the
 // write when the document changed since (#925), as update_page does.
 async function writeRecordDocument(
@@ -585,7 +585,7 @@ async function writeRecordDocument(
       rowId: row.id,
       generation: stored.generation,
       update: Buffer.from(update).toString("base64"),
-      // Checked again under the document's lock (modules/databases/row-documents.ts).
+      // Checked again under the document's lock (modules/document-model/row-document.ts).
       ...(args.revision !== undefined ? { revision: documentRevision(stored) } : {}),
     });
   } catch (e) {

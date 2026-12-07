@@ -42,7 +42,7 @@ import { maintainRowOrders } from "@/modules/databases/row-order-server";
 import { cellsFromFilters } from "@/modules/databases/filter-cells";
 import { validFilterCells } from "@/modules/databases/database-operations";
 import { escaped } from "@/modules/document-model/document-server";
-import { replaceRowDocument } from "@/modules/databases/row-documents";
+import { replaceRowDocument } from "@/modules/document-model/row-document";
 import { openSecret, sealSecret } from "@/modules/platform/secret-box";
 import { privateAddress, safeSend } from "@/modules/platform/safe-fetch";
 import { CalDavClient, DavAuthError, DavChanged, DavFailed, DavTokenInvalid, canonicalUrl, excludeIcsOccurrence, icsOccurrences, newIcsEvent, patchIcsEvent, ridStart, type DavRequest } from "./caldav-client";

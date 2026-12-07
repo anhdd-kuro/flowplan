@@ -19,7 +19,7 @@ const { createWorkspace } = await import("../modules/workspaces/seed");
 const F = await import("../modules/files/file-pages");
 const { pageToRecordPlan, shownFileBlock } = await import("../modules/databases/page-to-record");
 const { usedFileIds } = await import("../modules/files/file-usage");
-const { replaceRowDocument } = await import("../modules/databases/row-documents");
+const { replaceRowDocument } = await import("../modules/document-model/row-document");
 
 async function person(name: string): Promise<Identity> {
   const uid = id();

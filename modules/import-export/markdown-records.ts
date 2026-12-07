@@ -21,7 +21,7 @@ import { cellText } from "@/modules/shared/cell-text";
 import { autoDatabaseSnapshot } from "@/modules/databases/database-operations";
 import { rowCreated } from "@/modules/workflows/automations";
 import { assertRowAccess } from "@/modules/record-access/row-access";
-import { replaceRowDocument } from "@/modules/databases/row-documents";
+import { replaceRowDocument } from "@/modules/document-model/row-document";
 import { snapshotRow } from "@/modules/document-model/row-document";
 import { splitFrontmatter, type FrontmatterValue } from "./frontmatter";
 import { aliasField, aliasList, frontmatterAliases } from "@/modules/documents/aliases";

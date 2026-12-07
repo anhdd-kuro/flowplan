@@ -33,7 +33,7 @@ import { requireRow } from "@/modules/record-access/require-row";
 import { withPlaceholders } from "@/modules/templates/record-template-apply";
 import { mapPlaceholders } from "@/modules/templates/record-placeholders";
 import { appendTask, taskItemJson } from "@/modules/tasks/task-append";
-import { rewriteSchema } from "@/modules/documents/document-rewrite";
+import { rewriteSchema } from "@/modules/document-model/document-rewrite";
 import { flushRelationChanges } from "@/modules/databases/relation-sync";
 import { runnerIdentity } from "./runner";
 import type { Field, Identity, Page, Row } from "@/modules/shared/types";

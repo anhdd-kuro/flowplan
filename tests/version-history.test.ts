@@ -200,7 +200,7 @@ test("retention thins and expires automatic versions but keeps manual ones", asy
 
 test("two saved versions compare with each other, also for record documents", async () => {
   const { rowSnapshotChanges } = await import("../modules/documents/version-history");
-  const { replaceRowDocument } = await import("../modules/databases/row-documents");
+  const { replaceRowDocument } = await import("../modules/document-model/row-document");
   const page = await create("Zwei Versionen");
   const save = async () =>
     (

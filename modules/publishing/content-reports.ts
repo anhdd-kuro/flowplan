@@ -565,7 +565,7 @@ export const decisionSchema = z.object({
 // switches take (modules/publishing/publication.ts publishPage, the share and record
 // links, the form's switch).
 async function restrict(admin: Identity, r: ReportRow) {
-  const { dropLiveProjections } = await import("./shared-live");
+  const { dropLiveProjections } = await import("@/modules/document-model/shared-live");
   switch (r.target) {
     case "publication": {
       const page = await one<import("@/modules/shared/types").Page>("SELECT * FROM pages WHERE public_token=?", r.token);

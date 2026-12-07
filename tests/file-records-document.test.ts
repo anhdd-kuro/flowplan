@@ -20,7 +20,7 @@ const { id, one, run } = await import("../modules/platform/db");
 const { command, bootstrap } = await import("../modules/platform/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { acceptUpload } = await import("../modules/files/upload-request");
-const { replaceRowDocument } = await import("../modules/databases/row-documents");
+const { replaceRowDocument } = await import("../modules/document-model/row-document");
 const { workspaceBytes } = await import("../modules/admin/instance-ops");
 const { shownBlockOf } = await import("../modules/files/file-records");
 

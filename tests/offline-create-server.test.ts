@@ -87,7 +87,7 @@ test("an upload's id from the device: new, the same upload again, someone else's
 
 test("a record made offline gets a blank document with the generation the device chose; its offline text merges in (#370)", async () => {
   const Y = await import("yjs");
-  const { rowDocumentData } = await import("../modules/databases/row-documents");
+  const { rowDocumentData } = await import("../modules/document-model/row-document");
   const pid = (await create(owner, { kind: "database" })).id;
   const rid = randomUUID();
   await command(owner, { action: "row.create", pageId: pid, rowId: rid, cells: {}, templateId: null, documentGeneration: rid });

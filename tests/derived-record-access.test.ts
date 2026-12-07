@@ -8,7 +8,7 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-derived-acc
 const { one, run, id } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { command, bootstrap, database } = await import("../modules/platform/api");
-const { rowDocumentData, replaceRowDocument } = await import("../modules/databases/row-documents");
+const { rowDocumentData, replaceRowDocument } = await import("../modules/document-model/row-document");
 const { rowRole } = await import("../modules/record-access/row-access");
 
 // Records derived from another record (a detached occurrence, the next

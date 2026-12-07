@@ -14,7 +14,7 @@ import { databaseSettings } from "./database-settings";
 import { assertFieldsWritable } from "@/modules/record-access/field-access";
 import { isTagField } from "@/modules/shared/tag-field";
 import { pageRole } from "@/modules/workspaces/permissions";
-import { rewriteDocument } from "@/modules/documents/document-rewrite";
+import { rewriteDocument } from "@/modules/document-model/document-rewrite";
 import { linkedViewsSchema } from "./linked-views";
 import {
   mergesOf,

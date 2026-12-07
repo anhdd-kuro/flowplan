@@ -19,7 +19,7 @@ const { command, pageData, rows, database } = await import("../modules/platform/
 const { exportArchive, importArchive, readZip, writeZip } =
   await import("../modules/import-export/archive");
 const { replaceRowDocument, rowDocumentData } =
-  await import("../modules/databases/row-documents");
+  await import("../modules/document-model/row-document");
 const { htmlState } = await import("../modules/document-model/document-server");
 async function user(name: string): Promise<Identity> {
   const uid = id();

@@ -16,7 +16,7 @@ import { requirePage } from "@/modules/workspaces/permissions";
 import { rowGrants, rowRoleResolver } from "@/modules/record-access/row-access";
 import { HttpError } from "@/modules/platform/http-error";
 import { assertFieldsWritable } from "@/modules/record-access/field-access";
-import { replaceRowDocument } from "./row-documents";
+import { replaceRowDocument } from "@/modules/document-model/row-document";
 import { relationPairs } from "./relation-sync";
 import { parseAliases } from "@/modules/documents/page-aliases";
 import { colorOptions } from "./option-colors";

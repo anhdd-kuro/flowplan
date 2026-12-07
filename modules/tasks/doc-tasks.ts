@@ -11,7 +11,7 @@ import { yDocToProsemirrorJSON } from "y-prosemirror";
 import { z } from "zod";
 import { all, id, one, run } from "@/modules/platform/db";
 import { htmlState } from "@/modules/document-model/document-server";
-import { rewriteDocument } from "@/modules/documents/document-rewrite";
+import { rewriteDocument } from "@/modules/document-model/document-rewrite";
 import { HttpError } from "@/modules/platform/http-error";
 import { pageRole, requirePage, workspaceRoles } from "@/modules/workspaces/permissions";
 import { ensureRowDocument } from "@/modules/document-model/row-document";

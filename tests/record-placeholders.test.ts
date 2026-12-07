@@ -19,7 +19,7 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-placeholder
 const { id, run, one, all } = await import("../modules/platform/db");
 const { command, database, bootstrap } = await import("../modules/platform/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { replaceRowDocument } = await import("../modules/databases/row-documents");
+const { replaceRowDocument } = await import("../modules/document-model/row-document");
 
 /* ---------- Parsing, escaping, formatting ---------- */
 

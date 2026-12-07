@@ -288,7 +288,7 @@ import { imagePlaceholderView } from "./image-placeholder-view";
 import { viewedImageNodeView, viewedImageNodeViews } from "./image-view-node";
 import { boardFileName } from "@/modules/whiteboards/whiteboard-file-name";
 import { Authorship, authorshipKey, type AuthorShares } from "@/modules/documents/authorship-plugin";
-import { authorColor } from "@/modules/documents/authorship";
+import { authorColor } from "@/modules/document-model/authorship";
 import { BibliographyView, CitationView } from "./citation-views";
 import { CitationDialog } from "./citation-dialog";
 import { Footnote, footnoteText, MAX_FOOTNOTE, type FootnoteEdit } from "@/modules/document-model/footnotes";
@@ -577,7 +577,7 @@ export default function DocumentEditor({
     [boardSearch, setBoardSearch] = useState("");
   const [voice, setVoice] = useState(false);
   const [citeOpen, setCiteOpen] = useState(false);
-  // "Autoren anzeigen": who wrote what, as colours (modules/documents/authorship.ts).
+  // "Autoren anzeigen": who wrote what, as colours (modules/document-model/authorship.ts).
   const [authorsOn, setAuthorsOn] = useState(false),
     [authorPeople, setAuthorPeople] = useState<Record<string, string>>({}),
     [authorShares, setAuthorShares] = useState<AuthorShares["shares"]>([]);

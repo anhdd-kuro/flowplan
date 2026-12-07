@@ -13,7 +13,7 @@ const { command, bootstrap } = await import("../modules/platform/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { mutateSharedContent, sharedContent } =
   await import("../modules/publishing/shared-content");
-const { applyHtml } = await import("../modules/publishing/shared-live");
+const { applyHtml } = await import("../modules/document-model/shared-live");
 const { htmlState, stateHtml } = await import("../modules/document-model/document-server");
 async function user(name: string): Promise<Identity> {
   const uid = id();
@@ -208,7 +208,7 @@ test("a link may not grow a document without bound: size cap, daily byte budget,
   await fails(async () => await g2.sync(), 413);
   await run("DELETE FROM anonymous_uploads WHERE scope=?", `live:${token}`);
   // A stored projection past 8 MB is rebuilt: guests get a reset.
-  const key = (await import("../modules/publishing/shared-live")).liveKey(token, pid);
+  const key = (await import("../modules/document-model/shared-live")).liveKey(token, pid);
   await run("UPDATE share_live SET state=? WHERE key=?", Buffer.alloc(8_000_001), key);
   const g3 = guest(token, pid);
   await g3.sync();
@@ -263,7 +263,7 @@ test("readers cannot edit live; a restored version keeps guest projections and a
 
 test("updates that change nothing visible are counted and not kept; revoking a link removes its projections", async () => {
   const { pid, token } = await setup("<p>Start</p>");
-  const { liveKey } = await import("../modules/publishing/shared-live");
+  const { liveKey } = await import("../modules/document-model/shared-live");
   const { anonymousBytesToday } = await import("../modules/platform/anonymous-budget");
   const key = liveKey(token, pid);
   const g = guest(token, pid);

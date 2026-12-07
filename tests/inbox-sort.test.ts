@@ -23,7 +23,7 @@ const { command, bootstrap } = await import("../modules/platform/api");
 const { sortQueue, rememberSort, sortHistory, captureInboxBadge } = await import("../modules/capture/inbox-sort");
 const { HISTORY_MAX } = await import("../modules/capture/inbox-sort-match");
 const { suggestInboxSort } = await import("../modules/ai/inbox-sort");
-const { replaceRowDocument } = await import("../modules/databases/row-documents");
+const { replaceRowDocument } = await import("../modules/document-model/row-document");
 const { undoFor } = await import("../modules/app-shell/undo");
 const { startOllamaMock } = await import("./helpers/ai-mock");
 import type { Bootstrap, Identity } from "../modules/shared/types";

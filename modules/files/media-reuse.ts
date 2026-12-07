@@ -12,7 +12,7 @@ import { createFileRecord, fileFieldChoiceSchema } from "./file-records";
 import { fileAnswer, linkReadableFile, linkTarget } from "./file-links";
 import { fileBlock } from "./file-blocks";
 import { requireRow } from "@/modules/record-access/require-row";
-import { rewriteDocument, rewriteSchema } from "@/modules/documents/document-rewrite";
+import { rewriteDocument, rewriteSchema } from "@/modules/document-model/document-rewrite";
 import type { Identity } from "@/modules/shared/types";
 
 const uuid = z.string().uuid();

@@ -6,7 +6,7 @@
 // Encrypted documents (the server cannot read them) keep their links.
 import { transaction } from "@/modules/platform/db";
 import { rewriteDocument } from "./document-rewrite";
-import { chipsFromLinks, hasLinkMarkChips } from "../document-model/page-chip";
+import { chipsFromLinks, hasLinkMarkChips } from "./page-chip";
 
 // Documents whose links stay links (formatting inside a link): not tried
 // again until their HTML changes. Bounded; forgetting only costs a try.

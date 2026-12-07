@@ -11,9 +11,9 @@ const { id, run, all } = await import("../modules/platform/db");
 const { command, bootstrap, pageData } = await import("../modules/platform/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { documentSchema } = await import("../modules/document-model/document-schema");
-const { rowDocumentData } = await import("../modules/databases/row-documents");
-const { documentAuthors, recordDocumentAuthors } = await import("../modules/documents/document-authors");
-const { authorRuns, attributeRuns, authorShares, authorHue, authorColor, changedClients } = await import("../modules/documents/authorship");
+const { rowDocumentData } = await import("../modules/document-model/row-document");
+const { documentAuthors, recordDocumentAuthors } = await import("../modules/document-model/document-authors");
+const { authorRuns, attributeRuns, authorShares, authorHue, authorColor, changedClients } = await import("../modules/document-model/authorship");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();

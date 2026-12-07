@@ -6,7 +6,7 @@ import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { changedClients } from "./authorship";
 import type { Identity } from "@/modules/shared/types";
 
-// Who wrote what (modules/documents/authorship.ts): when the server stores changes of a
+// Who wrote what (modules/document-model/authorship.ts): when the server stores changes of a
 // document, it notes which person the editor sessions (Yjs clients) in them
 // belong to – the first person who sends a session's changes keeps it.
 // Per document and CRDT generation; a restored version starts over.

@@ -25,7 +25,7 @@ import { unwritableFieldIds } from "@/modules/record-access/field-access";
 import { writable } from "@/modules/capture/capture";
 import { fileBlock, filePageTitle, type FileBlock } from "./file-blocks";
 import { htmlJson, jsonHtml } from "@/modules/document-model/document-server";
-import { replaceRowDocument } from "@/modules/databases/row-documents";
+import { replaceRowDocument } from "@/modules/document-model/row-document";
 import type { Field, Identity, Page } from "@/modules/shared/types";
 
 export const MAX_FIELDS = 80;

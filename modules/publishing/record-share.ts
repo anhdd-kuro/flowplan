@@ -43,7 +43,7 @@ import { imageFileId } from "@/modules/documents/page-appearance";
 import { cleanHtml } from "@/modules/document-model/document-server";
 import { fileIdOf, fileUrls } from "@/modules/databases/file-cells";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
-import { dropLiveProjections } from "./shared-live";
+import { dropLiveProjections } from "@/modules/document-model/shared-live";
 import { securityEvent } from "@/modules/auth/security-events";
 import { publicAppearanceJson } from "./public-appearance";
 import { userPublicAppearance } from "./user-public-appearance";

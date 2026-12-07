@@ -472,7 +472,7 @@ test("the record's document as Markdown body", async () => {
   const html = (await one<{ html: string }>("SELECT html FROM row_documents WHERE row_id=?", rid))!.html;
   assert.match(html, /<h2[^>]*>Goal<\/h2>/);
   assert.match(html, /<strong>it<\/strong>/);
-  const { replaceRowDocument } = await import("../modules/databases/row-documents");
+  const { replaceRowDocument } = await import("../modules/document-model/row-document");
   await replaceRowDocument(rid, "<h2>Goal</h2><p>Ship <em>soon</em></p>", owner.id);
   await run("UPDATE rows SET updated_at='2099-01-01 00:00:00' WHERE id=?", rid);
   docs.requests = [];

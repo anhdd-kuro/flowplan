@@ -31,7 +31,7 @@ import { all, one, run, id, nowText, transaction, audit, lockFor, sql } from "@/
 import { HttpError } from "@/modules/platform/http-error";
 import { publicFile, publicPage } from "./publication";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
-import { liveKey, loadLive, saveLive } from "./shared-live";
+import { liveKey, loadLive, saveLive } from "@/modules/document-model/shared-live";
 import { limitLiveChanges, limitShareRequests } from "./shared-content";
 import { GUEST_LIVE_MB, takeAnonymousBudget } from "@/modules/platform/anonymous-budget";
 import { boardChanged, missingFor, whiteboardData, whiteboardItems, whiteboardSummary } from "@/modules/whiteboards/whiteboard";

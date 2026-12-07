@@ -21,7 +21,7 @@ import { command } from "@/modules/platform/api";
 import { cellText } from "@/modules/shared/cell-text";
 import { ct } from "@/modules/i18n/content-locale";
 import { myTasks, taskKey } from "@/modules/tasks/doc-tasks";
-import { rewriteDocument, rewriteSchema } from "@/modules/documents/document-rewrite";
+import { rewriteDocument, rewriteSchema } from "@/modules/document-model/document-rewrite";
 import { hiddenFieldsFor, visibleFields } from "@/modules/record-access/field-access";
 import { databaseSettings } from "@/modules/databases/database-settings";
 import { doneRule } from "@/modules/databases/database-settings-schema";

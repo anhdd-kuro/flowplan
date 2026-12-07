@@ -1,6 +1,6 @@
 import { MAX_PROPERTIES } from "@/modules/document-model/page-properties";
 import { fillPagePlaceholders } from "@/modules/templates/page-placeholders";
-import { replacedState } from "@/modules/documents/document-lineage";
+import { replacedState } from "@/modules/document-model/document-lineage";
 import { rescuePageDocument, rescueRowDocument } from "@/modules/documents/document-rescue";
 import { withReadMemo } from "./read-memo";
 import { duplicateNewOptions } from "@/modules/databases/option-search";
@@ -38,7 +38,7 @@ import { importLinkRules, saveWorkspaceLinkRules, workspaceLinkRules } from "@/m
 import { importNavigation, saveWorkspaceNavigation, workspaceNavigation } from "@/modules/workspaces/workspace-navigation-server";
 import { spacesAsShown } from "@/modules/workspaces/workspace-navigation";
 import { importPrintPresets, saveWorkspacePrintPresets, setUserPrintSettings, userPrintSettings, workspacePrintPresets } from "@/modules/import-export/print-settings";
-import { requireDocumentSize } from "@/modules/documents/document-size";
+import { requireDocumentSize } from "@/modules/document-model/document-size";
 import { patchStillApplies } from "@/modules/databases/row-patch";
 import { bannersFor } from "@/modules/admin/instance-banners";
 import type { TransactionHook } from "./idempotency";
@@ -191,7 +191,7 @@ import {
 } from "@/modules/record-access/field-access";
 import { cellText } from "@/modules/shared/cell-text";
 import { scheduleRow, cascadeTimeline, linkTimeline, restoreTimeline, unlinkTimeline } from "@/modules/databases/row-schedule";
-import { recordDocumentAuthors } from "@/modules/documents/document-authors";
+import { recordDocumentAuthors } from "@/modules/document-model/document-authors";
 import { importBibliography, removeFromBibliography } from "@/modules/documents/citations-server";
 import { rewriteFormulaReferences } from "@/modules/shared/formula";
 import { validateCalculations } from "@/modules/databases/database-summary";
@@ -315,12 +315,14 @@ import { claimPageId, claimRowIds, claimSheetId } from "@/modules/offline/client
 import {
   rowTemplates,
   selectedRowTemplate,
-  replaceRowDocument,
-  syncRowDocument,
-  restoreRow,
   saveRowTemplate,
   manageRowTemplate,
 } from "@/modules/databases/row-documents";
+import {
+  replaceRowDocument,
+  syncRowDocument,
+  restoreRow,
+} from "@/modules/document-model/row-document";
 import { requireRow } from "@/modules/record-access/require-row";
 import { snapshotRow } from "@/modules/document-model/row-document";
 import { applyTemplate, fillNewRecord, prepareManualApply, rawTemplate, storeTemplateNames } from "@/modules/templates/record-template-apply";
@@ -340,8 +342,8 @@ import { acceptInvite, acceptPendingInvites, inviteToken, type Invite } from "@/
 import { HttpError } from "@/modules/platform/http-error";
 import { chosenInviteGroups } from "@/modules/workspaces/invite-groups";
 import { createInviteLink, revokeInviteLink } from "@/modules/workspaces/invite-links";
-import { documentRevision } from "@/modules/documents/document-revision";
-import { upgradePageChips } from "@/modules/documents/page-chip-upgrade";
+import { documentRevision } from "@/modules/document-model/document-revision";
+import { upgradePageChips } from "@/modules/document-model/page-chip-upgrade";
 import {
   applyDocumentUpdate,
   cleanHtml,
@@ -912,7 +914,7 @@ async function pageContent(user: Identity, pid: string, options: { presence?: bo
     "SELECT * FROM documents WHERE page_id=?",
     pid,
   );
-  // Page links stored as link marks become chips (#466, modules/documents/page-chip-upgrade.ts).
+  // Page links stored as link marks become chips (#466, modules/document-model/page-chip-upgrade.ts).
   if (doc?.state && await upgradePageChips(pid, null, doc.html))
     doc = await one<{ state: Uint8Array | null; html: string; generation: string }>("SELECT * FROM documents WHERE page_id=?", pid);
   if (doc && !doc.state) {
@@ -2849,7 +2851,7 @@ async function runCommand(
           );
         // Writes without an editor (MCP update_page): based on the revision
         // they read, checked under the lock – a change saved since (also
-        // from a collaborator's editor) refuses them (modules/documents/document-revision.ts).
+        // from a collaborator's editor) refuses them (modules/document-model/document-revision.ts).
         if (typeof b.revision === "string" && b.revision !== documentRevision({ ...existing!, title: p.title, icon: p.icon }))
           throw new HttpError(409, "Die Seite wurde inzwischen geändert. Bitte neu lesen und erneut versuchen.");
         // Replacing text keeps the state before it as a version, however
@@ -2879,7 +2881,7 @@ async function runCommand(
           // Who wrote what: the editor sessions in this update are this person's.
           await recordDocumentAuthors(p.id, null, existing!.generation, user.id, before, written);
           const merged = Y.encodeStateAsUpdate(d);
-          // Refused above the size cap (modules/documents/document-size.ts) – before the
+          // Refused above the size cap (modules/document-model/document-size.ts) – before the
           // document is rendered or anything is written.
           requireDocumentSize(merged, existing?.state?.byteLength || 0);
           const canonical = stateHtml(d);
@@ -3056,7 +3058,7 @@ async function runCommand(
               user.id,
             );
           // A new generation that keeps the document's lineage: what another
-          // device has not sent yet still merges (modules/documents/document-lineage.ts).
+          // device has not sent yet still merges (modules/document-model/document-lineage.ts).
           const restored = replacedState(current?.state, s.html);
           await run(
             "UPDATE documents SET state=?,html=?,generation=? WHERE page_id=?",

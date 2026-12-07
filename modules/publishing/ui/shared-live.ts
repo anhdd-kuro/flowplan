@@ -14,7 +14,7 @@ const from64 = (text: string) =>
   Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
 
 // Live editing through a share link: the guest's Yjs document is exchanged
-// with the server's projection (see modules/publishing/shared-live.ts) shortly after
+// with the server's projection (see modules/document-model/shared-live.ts) shortly after
 // typing and whenever the push channel reports a change; the interval is
 // the fallback when the channel is down.
 export function useSharedLive({

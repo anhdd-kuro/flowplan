@@ -16,7 +16,7 @@ const { createWorkspace } = await import("../modules/workspaces/seed");
 const api = await import("../modules/platform/api");
 const { exportArchive } = await import("../modules/import-export/archive");
 const { readExportZip } = await import("./helpers/read-export-zip");
-const { replaceRowDocument, rowDocumentData } = await import("../modules/databases/row-documents");
+const { replaceRowDocument, rowDocumentData } = await import("../modules/document-model/row-document");
 
 async function account(name: string) {
   const uid = id();

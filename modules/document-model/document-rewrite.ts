@@ -6,8 +6,8 @@ import { Node as PMNode } from "@tiptap/pm/model";
 import { Transform } from "@tiptap/pm/transform";
 import { updateYFragment, yDocToProsemirrorJSON } from "y-prosemirror";
 import { one, run, nowText, sql } from "@/modules/platform/db";
-import { documentSchema } from "../document-model/document-schema";
-import { htmlState, stateHtml } from "../document-model/document-server";
+import { documentSchema } from "./document-schema";
+import { htmlState, stateHtml } from "./document-server";
 import { documentKey, documentChanged, publishDocumentUpdate } from "@/modules/document-model/document-live";
 import { HttpError } from "@/modules/platform/http-error";
 
@@ -76,7 +76,7 @@ export async function rewriteDocument(
   rowId: string | null,
   userId: string,
   change: (doc: PMNode) => PMNode | null,
-  // false: a change of form only (modules/documents/page-chip-upgrade.ts) – the page or
+  // false: a change of form only (modules/document-model/page-chip-upgrade.ts) – the page or
   // record keeps its "changed" time and author.
   options: { touch?: boolean } = {},
 ) {

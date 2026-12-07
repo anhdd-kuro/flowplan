@@ -119,7 +119,7 @@ test("a database template: the link to its own page is rewritten on install, peo
     { id: "who", name: "Zuständig", type: "person" },
   ] as never);
   const rowId = (await act({ action: "row.create", pageId: db, cells: { title: "Start", who: erika.id } })).id as string;
-  const { replaceRowDocument } = await import("../modules/databases/row-documents");
+  const { replaceRowDocument } = await import("../modules/document-model/row-document");
   await replaceRowDocument(rowId, `<p>Siehe <a href="/#page=${db}">Projekte</a>, frag <span data-mention="${erika.id}" class="mention">@${erika.name}</span> (${erika.email}).</p>`, owner.id);
   const templateId = (await act({ action: "template.save", pageId: db, name: "Projekte" })).id as string;
   const built = await pkgs.buildPackage(owner, { kind: "database", workspaceId: wid, id: templateId }, meta("Projects"), []);

@@ -8,7 +8,7 @@ import { HttpError } from "@/modules/platform/http-error";
 import { requireModule } from "@/modules/feature-modules/instance-modules";
 import { protectionChanges } from "./share-access";
 import type { Identity, Page } from "@/modules/shared/types";
-import { dropLiveProjections } from "./shared-live";
+import { dropLiveProjections } from "@/modules/document-model/shared-live";
 import { publicAppearanceJson } from "./public-appearance";
 import { userPublicAppearance } from "./user-public-appearance";
 

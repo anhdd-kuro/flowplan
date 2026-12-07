@@ -30,7 +30,7 @@ import { HttpError } from "@/modules/platform/http-error";
 import { command, database } from "@/modules/platform/api";
 import { ct } from "@/modules/i18n/content-locale";
 import { cleanHtml, escaped, htmlJson } from "@/modules/document-model/document-server";
-import { rewriteDocument, rewriteSchema } from "@/modules/documents/document-rewrite";
+import { rewriteDocument, rewriteSchema } from "@/modules/document-model/document-rewrite";
 import { readableDatabase, readOnlyFieldIds, visibleFields } from "@/modules/record-access/field-access";
 import { writableDueField } from "@/modules/databases/database-settings-schema";
 import { enforceQuota } from "@/modules/admin/instance-ops";

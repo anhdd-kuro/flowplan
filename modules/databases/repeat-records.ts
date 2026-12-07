@@ -6,7 +6,7 @@
 import { z } from "zod";
 import { id, one, run, nowText } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
-import { replaceRowDocument } from "./row-documents";
+import { replaceRowDocument } from "@/modules/document-model/row-document";
 import { requireRow } from "@/modules/record-access/require-row";
 import { localDay, nextOccurrence, parseRepeat, repeatSchema, shiftDateValue } from "@/modules/calendar/recurrence";
 import { Temporal, validDateValue } from "@/modules/shared/date-values";

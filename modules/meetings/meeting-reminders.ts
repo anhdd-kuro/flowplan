@@ -27,7 +27,7 @@ import { requireRow } from "@/modules/record-access/require-row";
 import { rowRole } from "@/modules/record-access/row-access";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { htmlState } from "@/modules/document-model/document-server";
-import { rewriteSchema } from "@/modules/documents/document-rewrite";
+import { rewriteSchema } from "@/modules/document-model/document-rewrite";
 import { validBlockId } from "@/modules/document-model/block-ids";
 import { reminderTarget } from "@/modules/databases/date-reminder-options";
 import { validZone } from "@/modules/shared/date-values";

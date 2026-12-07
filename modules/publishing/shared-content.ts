@@ -7,7 +7,7 @@ import {
   loadLive,
   newProjection,
   saveLive,
-} from "./shared-live";
+} from "@/modules/document-model/shared-live";
 import { numberCell } from "@/modules/databases/field-format";
 import { createHash } from "node:crypto";
 import { z } from "zod";
@@ -752,7 +752,7 @@ export async function mutateSharedContent(token: string, input: unknown) {
   });
 }
 
-// Live editing (see modules/publishing/shared-live.ts). Without `update` it only pulls.
+// Live editing (see modules/document-model/shared-live.ts). Without `update` it only pulls.
 async function liveSync(
   token: string,
   s: Awaited<ReturnType<typeof source>>,

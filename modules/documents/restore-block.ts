@@ -15,7 +15,7 @@ import { requireRow } from "@/modules/record-access/require-row";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { htmlState, jsonHtml } from "../document-model/document-server";
 import { htmlBlocks } from "./text-diff";
-import { rewriteDocument, rewriteSchema } from "./document-rewrite";
+import { rewriteDocument, rewriteSchema } from "@/modules/document-model/document-rewrite";
 import type { Identity } from "@/modules/shared/types";
 
 const input = z.object({

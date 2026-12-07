@@ -96,7 +96,7 @@ const { id, run, one } = await import("../modules/platform/db");
 const { command, database, rows, bootstrap, pageData } =
   await import("../modules/platform/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { replaceRowDocument } = await import("../modules/databases/row-documents");
+const { replaceRowDocument } = await import("../modules/document-model/row-document");
 const { exportArchive, importArchive } = await import("../modules/import-export/archive");
 async function user(name: string): Promise<Identity> {
   const uid = id();

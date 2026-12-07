@@ -13,7 +13,7 @@ const { one, run, id } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { command, bootstrap, rows, database } = await import("../modules/platform/api");
 const { listRowTrash, expireRowTrash } = await import("../modules/databases/row-trash");
-const { replaceRowDocument } = await import("../modules/databases/row-documents");
+const { replaceRowDocument } = await import("../modules/document-model/row-document");
 
 async function account(name: string) {
   const uid = id();

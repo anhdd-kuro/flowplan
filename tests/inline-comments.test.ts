@@ -23,7 +23,7 @@ const { inlineThreads, withCommentDocument } =
   await import("../modules/comments/inline-comments");
 const { exportArchive, importArchive, readZip, writeZip } =
   await import("../modules/import-export/archive");
-const { rowDocumentData } = await import("../modules/databases/row-documents");
+const { rowDocumentData } = await import("../modules/document-model/row-document");
 async function fixture() {
   async function user(name: string): Promise<Identity> {
     const uid = id();

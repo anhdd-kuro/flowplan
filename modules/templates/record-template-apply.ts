@@ -17,7 +17,8 @@ import { browserZone, Temporal, validZone } from "@/modules/shared/date-values";
 import { cellText } from "@/modules/shared/cell-text";
 import { isEmptyValue } from "@/modules/databases/empty-value";
 import { publicHiddenFieldIds } from "@/modules/record-access/field-access";
-import { replaceRowDocument, type RowTemplate } from "@/modules/databases/row-documents";
+import type { RowTemplate } from "@/modules/databases/row-documents";
+import { replaceRowDocument } from "@/modules/document-model/row-document";
 import { ensureRowDocument } from "@/modules/document-model/row-document";
 import { requireRow } from "@/modules/record-access/require-row";
 import {

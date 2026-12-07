@@ -21,7 +21,7 @@ const { createWorkspace } = await import("../modules/workspaces/seed");
 const { publicFile } = await import("../modules/publishing/publication");
 const { exportArchive, importArchive, readZip, writeZip } =
   await import("../modules/import-export/archive");
-const { replaceRowDocument } = await import("../modules/databases/row-documents");
+const { replaceRowDocument } = await import("../modules/document-model/row-document");
 async function user(name: string): Promise<Identity> {
   const uid = id();
   await run(

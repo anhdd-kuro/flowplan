@@ -62,7 +62,7 @@ import { readableFile } from "@/modules/files/file-access";
 import { MAX_PLACEHOLDER_IDS, placeholderForUpload, placeholdersFor } from "@/modules/files/image-placeholders";
 import { publicFile } from "@/modules/publishing/publication";
 import { withShareRequest } from "@/modules/publishing/share-access";
-import { rowDocumentData } from "@/modules/databases/row-documents";
+import { rowDocumentData } from "@/modules/document-model/row-document";
 import { requireRow } from "@/modules/record-access/require-row";
 import { documentKey, publishCursor, watchDocument } from "@/modules/document-model/document-live";
 import { watchWorkspace } from "@/modules/app-shell/watch-workspace";
@@ -124,7 +124,7 @@ import { rowSnapshotChanges, snapshotChanges } from "@/modules/documents/version
 import { importZip } from "@/modules/import-export/zip-import";
 import { noteGettingStarted } from "@/modules/onboarding/getting-started";
 import { importWhiteboardFile } from "@/modules/whiteboards/whiteboard-import-server";
-import { documentAuthors } from "@/modules/documents/document-authors";
+import { documentAuthors } from "@/modules/document-model/document-authors";
 import { bibliography, bibliographyForDoi, resolveDoi } from "@/modules/documents/citations-server";
 import { transaction } from "@/modules/platform/db";
 import { BOARD_IMPORT_LIMITS } from "@/modules/whiteboards/whiteboard-import";

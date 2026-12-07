@@ -31,7 +31,7 @@ import { z } from "zod";
 import { all, lockFor, one, run } from "@/modules/platform/db";
 import { pageRole, requireMember } from "@/modules/workspaces/permissions";
 import { ct } from "@/modules/i18n/content-locale";
-import { rewriteDocument, rewriteSchema } from "@/modules/documents/document-rewrite";
+import { rewriteDocument, rewriteSchema } from "@/modules/document-model/document-rewrite";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import { journalLocked } from "@/modules/page-locks/page-locks";
 import { validZone } from "@/modules/shared/date-values";

@@ -10,7 +10,7 @@ import { removePages } from "@/modules/search/search-store";
 import { HttpError } from "@/modules/platform/http-error";
 import { memberRole, requireMember, spaceRole } from "./permissions";
 import type { Field, Identity, Page, Space } from "@/modules/shared/types";
-import { dropLiveProjectionsOfRoot } from "@/modules/publishing/shared-live";
+import { dropLiveProjectionsOfRoot } from "@/modules/document-model/shared-live";
 import { emptyIntoParent, storedAncestors, storedDescendants } from "./subspaces";
 import { pinnedIds } from "./subspace-tree";
 import { fileHeirs } from "@/modules/files/file-usage";

@@ -685,7 +685,7 @@ function migrate(d: DatabaseSync) {
   if (!(d.prepare("PRAGMA table_info(user_totp)").all() as { name: string }[]).some((c) => c.name === "after_passkey"))
     d.exec("ALTER TABLE user_totp ADD COLUMN after_passkey INTEGER NOT NULL DEFAULT 0");
   // Who wrote what: the person behind each editor session (Yjs client) of
-  // a document, noted as their changes arrive (modules/documents/document-authors.ts).
+  // a document, noted as their changes arrive (modules/document-model/document-authors.ts).
   d.exec(`CREATE TABLE IF NOT EXISTS document_authors(page_id TEXT NOT NULL REFERENCES pages(id) ON DELETE CASCADE,row_id TEXT NOT NULL DEFAULT '',generation TEXT NOT NULL,client_id INTEGER NOT NULL,user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,at INTEGER NOT NULL,PRIMARY KEY(page_id,row_id,client_id));
     CREATE INDEX IF NOT EXISTS document_authors_user ON document_authors(user_id);`);
   // Citations: the workspace's bibliography (CSL-JSON items by citation

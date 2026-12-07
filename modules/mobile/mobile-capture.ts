@@ -27,7 +27,7 @@ import { HttpError } from "@/modules/platform/http-error";
 import { command } from "@/modules/platform/api";
 import { ct } from "@/modules/i18n/content-locale";
 import { cleanHtml, escaped } from "@/modules/document-model/document-server";
-import { rewriteDocument, rewriteSchema } from "@/modules/documents/document-rewrite";
+import { rewriteDocument, rewriteSchema } from "@/modules/document-model/document-rewrite";
 import { openTasksEverywhere } from "@/modules/tasks/doc-tasks";
 import { visibleFields } from "@/modules/record-access/field-access";
 import { enforceQuota } from "@/modules/admin/instance-ops";

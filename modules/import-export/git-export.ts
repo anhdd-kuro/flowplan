@@ -25,7 +25,7 @@ import { requirePage } from "@/modules/workspaces/permissions";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { htmlState } from "@/modules/document-model/document-server";
 import { documentChanged } from "@/modules/document-model/document-live";
-import { replacedState } from "@/modules/documents/document-lineage";
+import { replacedState } from "@/modules/document-model/document-lineage";
 import { markdownToHtmlAsync } from "./markdown-import";
 import { splitFrontmatter } from "./frontmatter";
 import { numberedInFrontmatter } from "@/modules/document-model/block-captions";
@@ -219,7 +219,7 @@ async function updateDocument(user: Identity, pageId: string, markdown: string, 
     user.id,
   );
   // A new generation that keeps the lineage: what a device has not sent
-  // yet still merges (#943, modules/documents/document-lineage.ts).
+  // yet still merges (#943, modules/document-model/document-lineage.ts).
   const imported = replacedState(current.state, html);
   await run("UPDATE documents SET state=?,html=?,generation=?,updated_at=? WHERE page_id=?", imported.state, imported.html, id(), nowText(), page.id);
   await run("UPDATE pages SET updated_at=? WHERE id=?", nowText(), page.id);

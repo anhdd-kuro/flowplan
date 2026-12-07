@@ -8,7 +8,7 @@ import { all, one, sql } from "@/modules/platform/db";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
 import { journalLocked, lockedPageIds } from "@/modules/page-locks/page-locks";
 import { htmlParagraphs } from "./version-history";
-import { rewriteDocument } from "./document-rewrite";
+import { rewriteDocument } from "@/modules/document-model/document-rewrite";
 import { assertRowAccess, rowRoleResolver } from "@/modules/record-access/row-access";
 import { requireRow } from "@/modules/record-access/require-row";
 import { cellText } from "@/modules/shared/cell-text";

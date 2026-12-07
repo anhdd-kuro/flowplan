@@ -32,7 +32,7 @@ import { fileUses } from "./file-usage";
 import { hashPendingFiles } from "./file-hashes";
 import { linkFile } from "./file-links";
 import { moveFileToTrash } from "./file-trash";
-import { rewriteDocument, rewriteReferences } from "@/modules/documents/document-rewrite";
+import { rewriteDocument, rewriteReferences } from "@/modules/document-model/document-rewrite";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import { inPinJournal, journalLocked, SHIELDED_FILE, shieldsCover } from "@/modules/page-locks/page-locks";
 import { inkItemCount, parseInk } from "@/modules/notebooks/ink/model";

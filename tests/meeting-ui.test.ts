@@ -8,7 +8,7 @@ import { ySyncPluginKey } from "@tiptap/y-tiptap";
 
 const ui = await import("../modules/meetings/meeting-ui");
 const edit = await import("../modules/meetings/meeting-transcript-edit");
-const { rewriteSchema } = await import("../modules/documents/document-rewrite");
+const { rewriteSchema } = await import("../modules/document-model/document-rewrite");
 const { htmlJson } = await import("../modules/document-model/document-server");
 const { meetingHtml } = await import("../modules/document-model/meeting-schema");
 

@@ -3,7 +3,7 @@
 // The editor keeps them on the device under the old generation (IndexedDB)
 // and sends its whole document of that generation here once it is back
 // (modules/documents/ui/editor.tsx). They merge into the current document when they
-// fit onto it (modules/documents/document-lineage.ts); otherwise the device's document is
+// fit onto it (modules/document-model/document-lineage.ts); otherwise the device's document is
 // kept as a version of its own, "Nicht gesendete Änderungen von …", and the
 // person is told. Nothing of it is lost silently, nothing is overwritten.
 import * as Y from "yjs";
@@ -12,8 +12,8 @@ import { all, id, nowText, one, run, sql } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
 import { ct } from "@/modules/i18n/content-locale";
 import { htmlState } from "../document-model/document-server";
-import { requireDocumentSize } from "./document-size";
-import { mergeUnsent } from "./document-lineage";
+import { requireDocumentSize } from "@/modules/document-model/document-size";
+import { mergeUnsent } from "@/modules/document-model/document-lineage";
 import { syncDocTasks } from "@/modules/tasks/doc-tasks";
 import { ensureRowDocument } from "@/modules/document-model/row-document";
 import { requireRow } from "@/modules/record-access/require-row";

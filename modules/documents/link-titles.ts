@@ -8,7 +8,7 @@ import type { Mark, Node as PMNode } from "@tiptap/pm/model";
 import { all, sql } from "@/modules/platform/db";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { journalLocked } from "@/modules/page-locks/page-locks";
-import { rewriteDocument } from "./document-rewrite";
+import { rewriteDocument } from "@/modules/document-model/document-rewrite";
 import { assertRowAccess } from "@/modules/record-access/row-access";
 import type { Identity, Page } from "@/modules/shared/types";
 import { BLOCK_LINK_SEPARATOR } from "../document-model/block-ids";

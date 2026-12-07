@@ -2,17 +2,17 @@
 // template – starts a new generation (open editors load it afresh), but
 // keeps the CRDT lineage (#943): the new state is the current one with the
 // difference applied as a minimal Yjs change, as guest edits are carried
-// over (modules/publishing/shared-live.ts applyHtml). Changes another device wrote in the
+// over (modules/document-model/shared-live.ts applyHtml). Changes another device wrote in the
 // old generation and could not send yet still fit onto it and merge
 // (mergeUnsent, modules/documents/document-rescue.ts) instead of being lost.
 import * as Y from "yjs";
-import { applyDocumentUpdate, htmlState, stateHtml } from "../document-model/document-server";
-import { applyHtml } from "@/modules/publishing/shared-live";
+import { applyDocumentUpdate, htmlState, stateHtml } from "./document-server";
+import { applyHtml } from "@/modules/document-model/shared-live";
 import { maxDocumentMb } from "./document-size";
 
 // The state for `html` on top of `current`. A fresh state only without a
 // current one, when it cannot be carried over, or when the history would
-// grow the document beyond the size cap (modules/documents/document-size.ts).
+// grow the document beyond the size cap (modules/document-model/document-size.ts).
 export function replacedState(current: Uint8Array | null | undefined, html: string): { state: Uint8Array; html: string } {
   if (current?.byteLength) {
     const doc = new Y.Doc();

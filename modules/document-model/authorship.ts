@@ -1,7 +1,7 @@
 // "Wer hat was geschrieben": every character of a Yjs document carries the
 // id of the editor session (Yjs client) that typed it. The server notes which
 // person each client belongs to when it stores their changes
-// (modules/documents/document-authors.ts); here the text is split into runs per client and
+// (modules/document-model/document-authors.ts); here the text is split into runs per client and
 // mapped onto ProseMirror positions. Text from sessions the server never
 // recorded (before this was tracked, imports, restored versions) has no
 // author: it is shown as "früher". Client-safe; changes nothing in the

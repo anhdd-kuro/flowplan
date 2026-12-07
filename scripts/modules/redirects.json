@@ -125,7 +125,12 @@
       "to": "modules/document-model/row-document.ts",
       "names": [
         "ensureRowDocument",
-        "snapshotRow"
+        "snapshotRow",
+        "rowDocumentRevision",
+        "rowDocumentData",
+        "syncRowDocument",
+        "restoreRow",
+        "replaceRowDocument"
       ]
     },
     {

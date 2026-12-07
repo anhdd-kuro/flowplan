@@ -20,7 +20,7 @@ import { HttpError } from "@/modules/platform/http-error";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { assertRowAccess } from "@/modules/record-access/row-access";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
-import { replaceRowDocument } from "./row-documents";
+import { replaceRowDocument } from "@/modules/document-model/row-document";
 import { hiddenFileIds } from "./row-files";
 import { maintainRowOrders } from "./row-order-server";
 import { ROWS_BULK_MAX } from "@/modules/shared/bulk-limits";

@@ -9,7 +9,7 @@
 //
 // Before, such links were link marks on text. Both stay readable: HTML
 // anchors to pages become chips when parsed (paste, imports, Markdown),
-// stored documents are converted when opened (modules/documents/page-chip-upgrade.ts,
+// stored documents are converted when opened (modules/document-model/page-chip-upgrade.ts,
 // chipsFromLinks), and a link mark that is left (formatting inside the
 // link) works as it always did.
 import { type Mark, type Node as PMNode, type NodeType } from "@tiptap/pm/model";

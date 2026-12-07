@@ -120,7 +120,7 @@ test("people: who triggered it, the creator, a fixed member, nobody", async () =
 
 test("a template of the same rule still finds the document empty", async () => {
   const template = (await act({ action: "row.create", pageId: tickets, cells: { title: "Tpl" } })).id;
-  const { replaceRowDocument } = await import("../modules/databases/row-documents");
+  const { replaceRowDocument } = await import("../modules/document-model/row-document");
   await replaceRowDocument(template, "<p>From the template</p>", owner.id);
   const tid = (await act({ action: "row.template.save", pageId: tickets, rowId: template, name: "Tpl" })).id;
   await rules([{ id: "both", name: "Both", trigger: { type: "created" }, actions: [{ type: "template", template: tid }, task({ text: "After the template" })] }]);

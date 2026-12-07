@@ -5,7 +5,7 @@ import { all, nowText, run } from "@/modules/platform/db";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { revokeRecordSharesOfPage } from "@/modules/publishing/record-share";
-import { dropLiveProjectionsOfRoot } from "@/modules/publishing/shared-live";
+import { dropLiveProjectionsOfRoot } from "@/modules/document-model/shared-live";
 import { forEachAsync } from "@/modules/shared/each-async";
 import type { Identity } from "@/modules/shared/types";
 

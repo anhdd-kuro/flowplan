@@ -30,7 +30,7 @@ import { scheduleFields } from "@/modules/databases/database-timeline";
 import { validZone } from "@/modules/shared/date-values";
 import { openTasksEverywhere, taskKey } from "@/modules/tasks/doc-tasks";
 import { priorityField, priorityRank, sortTasks, type OrderedTask } from "@/modules/tasks/task-order";
-import { rewriteStoredDocument } from "@/modules/documents/document-rewrite";
+import { rewriteStoredDocument } from "@/modules/document-model/document-rewrite";
 import { unwritableFieldIds, visibleFields } from "@/modules/record-access/field-access";
 import { assignedTo } from "@/modules/tasks/cross-records";
 import { formatFieldNumber } from "@/modules/databases/field-format";

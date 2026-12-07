@@ -27,7 +27,7 @@ import { SECURITY_THRESHOLDS } from "./security-detect";
 import { isSecurityKind, securityRules, type SecurityRule } from "./security-kinds";
 import { incidentThreshold, notificationPrefs } from "@/modules/notifications/notification-prefs";
 import type { Identity } from "@/modules/shared/types";
-import { dropLiveProjections } from "@/modules/publishing/shared-live";
+import { dropLiveProjections } from "@/modules/document-model/shared-live";
 import { ct } from "@/modules/i18n/content-locale";
 import { proxyAuthConfig, wideTrustedProxies } from "./proxy-auth-config";
 

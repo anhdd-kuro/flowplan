@@ -415,7 +415,7 @@ test("checking off from the phone: long tasks, mentions with a due date, records
     { id: "done", name: "Erledigt", type: "checkbox" },
   ]);
   const record = await addRow(owner.user, db, { title: "Order paper", due: TODAY });
-  const { rowDocumentData } = await import("../modules/databases/row-documents");
+  const { rowDocumentData } = await import("../modules/document-model/row-document");
   const Y = await import("yjs");
   const initial = await rowDocumentData(owner.user, db, record);
   const rowDoc = new Y.Doc();

@@ -29,7 +29,7 @@ import { all, id, inSavepoint, one, run, nowText, sql } from "@/modules/platform
 import { HttpError } from "@/modules/platform/http-error";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
-import { rewriteDocument } from "@/modules/documents/document-rewrite";
+import { rewriteDocument } from "@/modules/document-model/document-rewrite";
 import { htmlState } from "@/modules/document-model/document-server";
 import { selectedRowTemplate } from "./row-documents";
 import { fillTemplateCells } from "@/modules/templates/record-template-apply";
@@ -41,7 +41,7 @@ import { hiddenFieldsFor, readOnlyFieldIds, stripCells, unwritableFieldIds } fro
 import { pageTagNames } from "@/modules/documents/page-properties-server";
 import { isTagField } from "@/modules/shared/tag-field";
 import { findAsync, mapAsync } from "@/modules/shared/each-async";
-import { dropLiveProjectionsOfRoot } from "@/modules/publishing/shared-live";
+import { dropLiveProjectionsOfRoot } from "@/modules/document-model/shared-live";
 import { withDefaults } from "./field-defaults";
 import { moveSurfaces } from "@/modules/notebooks/page-ink-store";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";

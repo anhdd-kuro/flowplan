@@ -36,7 +36,7 @@ import { requireRow } from "@/modules/record-access/require-row";
 import { readOnlyFieldIds, readableDatabase } from "@/modules/record-access/field-access";
 import { markdownToHtml } from "@/modules/import-export/markdown-import";
 import { cleanHtml, htmlJson } from "@/modules/document-model/document-server";
-import { rewriteDocument } from "@/modules/documents/document-rewrite";
+import { rewriteDocument } from "@/modules/document-model/document-rewrite";
 import { resolveSuggestions } from "@/modules/document-model/suggestions";
 import { newBlockId } from "@/modules/document-model/block-ids";
 import { ct } from "@/modules/i18n/content-locale";

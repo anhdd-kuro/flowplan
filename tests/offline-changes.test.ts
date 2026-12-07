@@ -9,7 +9,7 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-offline-cha
 const { id, run } = await import("../modules/platform/db");
 const { command, bootstrap, pageData } = await import("../modules/platform/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { rowDocumentData } = await import("../modules/databases/row-documents");
+const { rowDocumentData } = await import("../modules/document-model/row-document");
 const { htmlState } = await import("../modules/document-model/document-server");
 const { offlineChanges, parseSince } = await import("../modules/offline/offline-changes");
 

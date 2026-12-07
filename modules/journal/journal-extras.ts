@@ -28,7 +28,7 @@ import { safeFetch } from "@/modules/platform/safe-fetch";
 import type { Field, Identity, Page, Row, View } from "@/modules/shared/types";
 import { DEFAULT_SIDEBAR_MODE, SIDEBAR_MODES, sidebarMode, type SidebarMode } from "./journal-nav";
 import { DAY_TITLE_FORMATS, MAX_DAY_TITLE_PATTERN, type DayTitleFormat } from "./journal-title";
-import { dropLiveProjections } from "@/modules/publishing/shared-live";
+import { dropLiveProjections } from "@/modules/document-model/shared-live";
 import { JOURNAL_TREE, journalLocked, settingsRow } from "@/modules/page-locks/page-locks";
 
 let cachedSchema: Awaited<ReturnType<typeof documentSchema>> | undefined;

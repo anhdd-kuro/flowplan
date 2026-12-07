@@ -15,9 +15,9 @@ const { id, run, one, all } = await import("../modules/platform/db");
 const { command, bootstrap, pageData } = await import("../modules/platform/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { htmlState, stateHtml } = await import("../modules/document-model/document-server");
-const { applyHtml } = await import("../modules/publishing/shared-live");
-const { rowDocumentData } = await import("../modules/databases/row-documents");
-const { mergeUnsent, replacedState } = await import("../modules/documents/document-lineage");
+const { applyHtml } = await import("../modules/document-model/shared-live");
+const { rowDocumentData } = await import("../modules/document-model/row-document");
+const { mergeUnsent, replacedState } = await import("../modules/document-model/document-lineage");
 
 const uid = id();
 await run("INSERT INTO users(id,subject,name,email) VALUES(?,?,?,?)", uid, uid, "Owner", "owner@test.invalid");

@@ -2,7 +2,7 @@
 // the conversation about the open page into edits of that page, and they
 // go into the stored document as suggested changes (modules/ai/page-edits.ts,
 // modules/document-model/suggestions.ts) – merged into its Yjs state and sent to every open
-// editor like an edit by the person (modules/documents/document-rewrite.ts). Nothing is
+// editor like an edit by the person (modules/document-model/document-rewrite.ts). Nothing is
 // overwritten: each edit is accepted or rejected in the document.
 //
 // Only for people who may edit the page (and only documents that are not
@@ -15,7 +15,7 @@ import { Node as PMNode } from "@tiptap/pm/model";
 import { HttpError } from "@/modules/platform/http-error";
 import { one } from "@/modules/platform/db";
 import { cleanHtml, htmlState, htmlJson } from "@/modules/document-model/document-server";
-import { rewriteDocument, rewriteSchema } from "@/modules/documents/document-rewrite";
+import { rewriteDocument, rewriteSchema } from "@/modules/document-model/document-rewrite";
 import { ct } from "@/modules/i18n/content-locale";
 import { requirePage } from "@/modules/workspaces/permissions";
 import type { Identity } from "@/modules/shared/types";
