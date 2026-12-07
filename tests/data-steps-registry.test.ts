@@ -1,9 +1,9 @@
 // The data steps are registered, not imported, by the database's opening
 // (modules/platform/data-steps-registry.ts): modules/api/data-steps.ts registers
-// them when it loads. Without that registration every query rejects with an
-// error that names the import, the opening reports it as failed and is not
-// done, and no step runs; the first query after the registration opens the
-// database as before.
+// them when it loads. Without that registration every query of the process
+// rejects with an error that names the import, also after a late
+// registration; the opening reports it as failed and no step runs. Any other
+// failure of the opening is logged and the queries go on.
 // Each case runs in a process of its own: this test process has the
 // registration of tests/helpers/cleanup.mjs.
 import { test } from "node:test";
@@ -40,7 +40,7 @@ ${code}`;
   }
 }
 
-test("data steps: without a registered provider every query rejects with the error that names the import, until the registration", () => {
+test("data steps: without a registered provider every query of the process rejects with the error that names the import, also after a late registration", () => {
   const out = child(`
 const { registeredDataSteps } = await import("./modules/platform/data-steps-registry.ts");
 let thrown = {};
@@ -50,10 +50,11 @@ await one("SELECT 1").then(() => {}, (error) => { first = failure(error); });
 const before = { opening: openingState(), done: sqliteAll("SELECT name FROM data_migrations").length };
 let second = null;
 await all("SELECT 1").then(() => {}, (error) => { second = failure(error); });
-const { dataSteps } = await import("./modules/api/data-steps.ts");
-const after = await one("SELECT 1 AS x");
-const done = sqliteAll("SELECT name FROM data_migrations ORDER BY rowid").map((r) => r.name);
-process.stdout.write(JSON.stringify({ thrown, first, before, second, after, opening: openingState().state, steps: dataSteps().map((s) => s.name), done }));
+await import("./modules/api/data-steps.ts");
+let after = null;
+await one("SELECT 1 AS x").then((row) => { after = row; }, (error) => { after = failure(error); });
+const done = sqliteAll("SELECT name FROM data_migrations").length;
+process.stdout.write(JSON.stringify({ thrown, first, before, second, after, opening: openingState().state, done }));
 `);
   assert.deepEqual(out.thrown, { message: NOT_REGISTERED, code: "DATA_STEPS_NOT_REGISTERED" });
   assert.deepEqual(out.first, out.thrown);
@@ -61,10 +62,30 @@ process.stdout.write(JSON.stringify({ thrown, first, before, second, after, open
   assert.equal(out.before.opening.error, NOT_REGISTERED);
   assert.equal(out.before.done, 0);
   assert.deepEqual(out.second, out.thrown);
-  assert.deepEqual(out.after, { x: 1 });
-  assert.equal(out.opening, "done");
-  assert.equal(out.steps.length, 21);
-  assert.deepEqual(out.done, out.steps);
+  assert.deepEqual(out.after, out.thrown);
+  assert.equal(out.opening, "failed");
+  assert.equal(out.done, 0);
+});
+
+test("data steps: any other failure of the opening is logged, marks it failed and done, and the queries go on", () => {
+  const out = child(`
+const { dbContext } = await import("./modules/platform/db-driver/context.ts");
+let calls = 0;
+dbContext.hooks.open = async () => { calls++; throw new Error("boom"); };
+const logged = [];
+console.error = (...args) => { logged.push(args.map((a) => a?.message ?? String(a)).join(" ")); };
+const first = await one("SELECT 1 AS x");
+const state = openingState();
+const second = await all("SELECT 2 AS y");
+process.stdout.write(JSON.stringify({ first, second, state: state.state, error: state.error, after: openingState().state, calls, logged }));
+`);
+  assert.deepEqual(out.first, { x: 1 });
+  assert.deepEqual(out.second, [{ y: 2 }]);
+  assert.equal(out.state, "failed");
+  assert.equal(out.error, "boom");
+  assert.equal(out.after, "failed");
+  assert.equal(out.calls, 1);
+  assert.deepEqual(out.logged, ["Database: opening steps failed boom"]);
 });
 
 test("data steps: queries that start together before the registration all reject, none stays pending", () => {

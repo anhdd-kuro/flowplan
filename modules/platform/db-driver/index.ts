@@ -52,7 +52,7 @@ const applicationName = () => `flowplan${process.env.FLOWPLAN_INSTANCE_ID ? `:${
 // instance is ready only once they are done; when they failed, it stays
 // unready with the error (requests are still answered, as before). Data
 // steps that are not registered (modules/platform/data-steps-registry.ts)
-// fail every query instead, and the opening is tried again.
+// fail every query of the process instead; the opening is not tried again.
 export type OpeningState = { state: "pending" | "running" | "done" | "failed"; error?: string; since?: number };
 const opening = globalThis as unknown as { flowplanOpening?: OpeningState };
 export const openingState = (): OpeningState => opening.flowplanOpening ?? { state: "pending" };
@@ -73,21 +73,22 @@ function opened(inner: Db): Db {
     if (done || store.getStore() || currentTx() || readerThread()) return null;
     return (ready ??= store.run(true, async () => {
       opening.flowplanOpening = { state: "running", since: Date.now() };
+      // An entry point that did not register the data steps: the opening
+      // stays failed and not done, and its rejection stays cached, so every
+      // query of this process rejects with that error, also after a late
+      // registration (a bug of the entry point, not a state to recover from).
+      let unregistered = false;
       try {
         await dbContext.hooks.open?.(inner.backend);
         opening.flowplanOpening = { state: "done", since: Date.now() };
       } catch (error) {
+        unregistered = isDataStepsNotRegistered(error);
+        if (!unregistered) console.error("Database: opening steps failed", error);
         opening.flowplanOpening = { state: "failed", error: String((error as Error)?.message || error).slice(0, 300), since: Date.now() };
-        // An entry point that did not register the data steps: every query
-        // rejects with that error, and the first one after the registration
-        // opens the database again.
-        if (isDataStepsNotRegistered(error)) {
-          ready = null;
-          throw error;
-        }
-        console.error("Database: opening steps failed", error);
+        if (unregistered) throw error;
+      } finally {
+        if (!unregistered) done = true;
       }
-      done = true;
     }));
   };
   const gate = <T>(fn: () => Promise<T>): Promise<T> => {

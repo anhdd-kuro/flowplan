@@ -20,7 +20,7 @@ export function registerDataSteps(provider: DataStepsProvider): void {
 // The error of a missing registration, recognised by its code (not by
 // `instanceof`: a bundle may hold another copy of this class). The database's
 // opening (modules/platform/db-driver/index.ts) passes it to the query instead
-// of absorbing it, and opens again once the steps are registered.
+// of absorbing it, and keeps failing in that process.
 export const DATA_STEPS_NOT_REGISTERED = "DATA_STEPS_NOT_REGISTERED";
 export class DataStepsNotRegisteredError extends Error {
   readonly code = DATA_STEPS_NOT_REGISTERED;

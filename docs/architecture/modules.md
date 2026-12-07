@@ -69,11 +69,12 @@ registration that call throws `Data steps are not registered: import
 "@/modules/api/data-steps" before the database is opened …`
 (`DataStepsNotRegisteredError`, code `DATA_STEPS_NOT_REGISTERED`). The
 opening hook takes the registration before anything else, so without it no
-step runs; the query that started the opening, and every query until the
-registration, rejects with that error. Meanwhile the opening shows as failed
-(readiness and `/api/health` report it) but not done: the first query after
-the registration opens the database as usual. Every other failure of the
-opening is logged, marks it failed and done, and the query goes on.
+step runs; the query that started the opening, and every later query of
+that process, rejects with that error, also after a late registration (the
+opening is not tried again: the entry point has to be fixed). The opening
+shows as failed, readiness reports it, and the health routes answer 503 or
+fail. Every other failure of the opening is logged, marks it failed and
+done, and the query goes on.
 
 Every entry point that opens the database loads the file first:
 
