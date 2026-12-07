@@ -9,6 +9,9 @@ Mục tiêu: tự quản lý codebase này về lâu dài — modular monolith, 
 | npm → pnpm, đổi owner sang `anhdd-kuro`, bỏ sponsor | `07582a06` |
 | Chuyển `lib/` + `components/` (2.017 file) vào `modules/<module>/` (45 module) | `7329dd34` |
 | Merge 50 commit upstream (đến `231d5488`) bằng `scripts/modules/sync-upstream.mjs`, 0 conflict | `ef7ead19` |
+| Bước 3: check ranh giới module + baseline | `06eb1bbb` |
+| Bước 4a: 6 nút cắt được bằng di chuyển nguyên văn (2.935 → 2.655 import runtime vi phạm) | `3706b8dd` … `8e56738b` |
+| Merge 50 commit upstream tiếp theo (đến `5967a7e5`; chat, calls, scheduling), 4 conflict | `bb114088` |
 
 Layout hiện tại: `modules/<m>/` chứa logic, `modules/<m>/ui/` chứa React component. Commit `7329dd34` chỉ di chuyển file và sửa path; phụ thuộc giữa các module chưa đổi.
 
@@ -42,7 +45,17 @@ Quy trình mỗi lần sync:
 3. Thêm các file đó vào `modules.json`, commit.
 4. `node scripts/modules/sync-upstream.mjs`, rồi `pnpm install` và chạy bộ verify.
 
-Upstream SHA đã merge: `231d5488` (ghi trong trailer `Upstream-Reviewed` của merge commit).
+Upstream SHA đã merge: `5967a7e5` (ghi trong trailer `Upstream-Reviewed` của merge commit).
+
+Lần sync thứ hai (50 commit, 214 file, +27.840 dòng, sau 6 nút của 4a): 4 conflict.
+
+| File | Nguyên nhân | Cách giải |
+|---|---|---|
+| `journal/journal-extras.ts` | upstream thêm `pageShielded` vào vùng đã cắt sang `page-locks.ts` (nút 1) | chép nguyên văn sang `page-locks.ts`, thêm tên vào `redirects.json` |
+| `feature-modules/feature-media.ts`, `scripts/feature-media/check.ts` | upstream sửa cạnh dòng fork đã đổi npm → pnpm | giữ cả hai |
+| `package-lock.json` | fork dùng `pnpm-lock.yaml` | giữ xoá; `pnpm import` để lấy dependency mới |
+
+Sau merge: 3 module mới (`chat`, `calls`, `scheduling`, tổng 49); import runtime vi phạm 2.655 → 2.744 (+64 từ module mới, +2 từ file `mcp` mới, +23 từ thay đổi của upstream trong file cũ).
 
 ## Bước 3 — Khoá ranh giới module
 
@@ -59,7 +72,7 @@ Xong khi: check chạy trong CI và baseline được commit.
 
 ## Bước 4 — Gỡ phụ thuộc giữa các module
 
-Trạng thái đầu bước: cả 45 module nằm trong một vòng phụ thuộc; 2.935 import runtime vi phạm (774 đi ngược tầng, 2.161 tạo vòng cùng tầng); vòng import mức file lớn nhất có 435 file. Đo bằng `node scripts/modules/boundaries.mjs`.
+Trạng thái đầu bước (trước lần sync thứ hai): cả 45 module nằm trong một vòng phụ thuộc; 2.935 import runtime vi phạm (774 đi ngược tầng, 2.161 tạo vòng cùng tầng); vòng import mức file lớn nhất có 435 file. Đo bằng `node scripts/modules/boundaries.mjs`.
 
 Không untangle cả repo một lần (2.176 file, không review được) và chưa untangle từng module (module chưa đóng: sửa một module sẽ kéo theo file ở module khác). Làm hai giai đoạn.
 
@@ -100,6 +113,18 @@ Chạy `/kuro-untangled` trên một module mỗi lần, chỉ với module đã
 
 Xong khi: không còn vòng giữa các module; baseline ở bước 3 về gần 0.
 
+Kết quả 4a: 6 nút cắt được bằng di chuyển nguyên văn. Các nút còn lại (`row-access`/`field-access`, `document-server`, `instance-ops`, `ops-events`, bốn component level của settings, `shared/types.ts`, `api.ts`, `db.ts`) đều cần sửa thân hàm hoặc đổi thiết kế. Chúng làm sau khi có tooling ở mục "Chiến lược sync" bên dưới.
+
+### Chiến lược sync: khoanh vùng thay vì tránh conflict
+
+Quyết định (2026-12-07): không giới hạn refactor để giữ merge sạch. Yêu cầu là mỗi thay đổi của upstream phải chỉ ra đúng chỗ cần sửa trong fork.
+
+- [ ] **Bản đồ nguồn gốc ba mức**: `modules.json` (file → file, có), `redirects.json` (tên export → file mới, có), và mức mới cho code đã viết lại: hàm/vùng của upstream → vị trí trong fork, trạng thái `moved` hoặc `rewritten`.
+- [ ] **Danh sách port mỗi lần sync**: script cắt diff upstream theo hàm, tra bản đồ. Code chỉ chuyển chỗ thì merge tự động; code `rewritten` thì giữ bản của fork và sinh một mục "upstream sửa hàm X, port sang file Y"; file/hàm mới thì báo cần map.
+- [ ] **Nhánh mirror**: cây upstream sau `move.mjs`, không có sửa đổi của fork. Diff giữa hai điểm trên nhánh này là nội dung cần port, đọc theo module.
+- [ ] **Test của upstream làm thước đo**: test đi theo merge nguyên vẹn; port thiếu thì test fail.
+- [ ] Sync hằng ngày (upstream ~50 commit mỗi đợt) bằng scheduled task chạy `sync-upstream.mjs --dry-run`.
+
 ### Ảnh hưởng tới sync upstream
 
 Từ nút đầu tiên của 4a, `sync-upstream.mjs` không còn bảo đảm 0 conflict: file nào fork đã sửa nội dung mà upstream cũng sửa thì conflict.
@@ -108,7 +133,7 @@ Từ nút đầu tiên của 4a, `sync-upstream.mjs` không còn bảo đảm 0 
 - `api.ts`, `db.ts`, `types.ts`: upstream sửa thường xuyên, conflict ở mỗi lần sync.
 - Nút tách nội dung một file sang file khác (không phải chuyển cả file): khai báo export đã chuyển trong `scripts/modules/redirects.json`; `sync-upstream.mjs` chạy `redirect-imports.mjs` để trỏ caller của upstream sang file mới. Upstream sửa đúng vùng đã cắt thì conflict ở file gốc, phải chép tay sang file mới.
 
-Vì vậy sync upstream ngay trước mỗi nút lớn, và ghi lại số conflict của mỗi lần sync để quyết định mục 1 trong "Quyết định còn mở".
+Vì vậy sync upstream ngay trước mỗi nút lớn và ghi lại số conflict của mỗi lần sync (bảng ở Bước 2).
 
 ## Bước 5 — Đổi công nghệ
 
@@ -120,7 +145,7 @@ Làm theo từng module, mỗi module một commit.
 
 ## Quyết định còn mở
 
-1. **Mô hình sync upstream**: hiện dùng `sync-upstream.mjs` (0 conflict khi fork chưa sửa nội dung file). Khi số conflict mỗi lần sync vượt mức chấp nhận được trong bước 4a hoặc 5, chuyển sang hard fork + cherry-pick từng fix. Nếu muốn giữ merge 0 conflict lâu dài thì dừng trước `api.ts`/`db.ts`.
+1. ~~Mô hình sync upstream~~: đã quyết định, xem "Chiến lược sync" ở bước 4.
 2. **Database cho Drizzle**: giữ cả SQLite và PostgreSQL, hay chỉ PostgreSQL.
 
 ## Cách verify mỗi bước
