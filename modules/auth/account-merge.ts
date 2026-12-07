@@ -143,6 +143,8 @@ export const USER_REFERENCES: Record<string, MergeStrategy> = {
   "calls.started_by": "move",
   // Who asked for a call's recording (its storage counted for them).
   "call_recordings.requested_by": "move",
+  // Who created a call's guest link (#974).
+  "call_guest_links.created_by": "move",
   // Who created an invitation link (#320).
   "invite_links.created_by": "move",
   "group_members.user_id": "move",
@@ -217,6 +219,10 @@ export const USER_REFERENCES: Record<string, MergeStrategy> = {
   "chat_messages.pinned_by": "move",
   "chat_scheduled.user_id": "move",
   "chat_reminders.user_id": "move",
+  // A channel's settings (schema 185, modules/chat/chat-settings.ts): channel admins
+  // move (a row the target already has stays its own).
+  "chat_admins.user_id": "move",
+  "chat_admins.added_by": "move",
   // Scheduled meetings (#953, modules/scheduling/): the meetings the source
   // organises, its invitations with their answers (an invitation the
   // target has to the same meeting stays its own) and the action items it

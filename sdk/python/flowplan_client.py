@@ -697,7 +697,7 @@ CommandResult = dict[str, Any]
 
 # Every other action the interface sends. The server validates the fields of each; see modules/api/api.ts command() in the source.
 CommandOther = TypedDict("CommandOther", {
-    "action": Required[Literal["workspace.delete", "workspace.leave", "workspace.import", "workspace.look", "workspace.font.rename", "workspace.font.delete", "profile.onboarded", "gettingStarted.start", "gettingStarted.mark", "gettingStarted.hide", "sample.create", "sample.remove", "profile.language", "notification.reset", "notification.email", "home.reset", "home.note", "home.config", "home.default", "account.deletePlan", "account.delete", "account.keepLink", "space.delete", "space.restore", "space.purge", "space.duplicate", "space.gitExport", "page.import", "pages.bulk", "page.snapshot", "page.publish", "page.share", "page.shareUpdate", "share.request", "share.request.withdraw", "share.request.decide", "page.fromShare", "record.toPage", "tag.delete", "tag.merge", "tag.reorder", "property.delete", "property.reorder", "favorite.row", "synced.create", "table.toDatabase", "mention.link", "journal.settings", "journal.lock", "journal.unlock", "journal.relock", "journal.entry", "journal.roll", "journal.link", "journal.removeEmpty", "journal.summary", "journal.aiSummary", "linked.command", "document.sync", "document.rescue", "document.markdown", "document.markdown.apply", "snapshot.restoreBlock", "snapshot.restore", "database.recordLayout", "row.move", "row.schedule", "row.access", "row.appearance", "row.recurrence", "row.detachOccurrence", "row.document.sync", "row.document.rescue", "row.snapshot", "row.snapshot.restore", "row.template.save", "row.template.default", "row.template.delete", "row.template.apply", "row.trash.restore", "row.trash.purge", "rows.bulk", "rows.transfer", "timeline.cascade", "timeline.link", "timeline.unlink", "timeline.restore", "citation.import", "citation.remove", "whiteboard.sync", "notebook.paper", "notebook.sheet.duplicate", "notebook.sheet.delete", "notebook.sheet.move", "notebook.sheet.paper", "notebook.import", "notebook.attach", "notebook.detach", "notebook.pictures", "notebook.stickers", "notebook.sticker.save", "notebook.sticker.rename", "notebook.sticker.delete", "notebook.sticker.insert", "notebook.templates", "notebook.template.update", "notebook.template.delete", "notebook.sheet.meta", "notebook.sheet.links", "notebook.sheet.tapes", "notebook.outline", "notebook.outline.add", "notebook.sheets.duplicate", "notebook.sheets.delete", "notebook.trash.restore", "notebook.sheets.transfer", "search.save", "search.delete", "collection.delete", "collection.restore", "collection.duplicate", "collection.reorder", "thread.create", "thread.reply", "thread.resolve", "thread.color", "thread.reanchor", "thread.edit", "thread.deleteMessage", "thread.react", "comment.react", "reminder.set", "notification.prefs", "notification.read", "notification.mark", "notification.delete", "notification.bulk", "share.create", "share.revoke", "share.protect", "publication.protect", "publication.copy", "publication.theme", "record.shares", "record.share.create", "record.share.revoke", "record.share.protect", "record.share.fields", "record.publish", "record.publication.protect", "domain.add", "domain.remove", "plugin.update", "plugin.delete", "form.update", "form.submit", "survey.save", "sprint.setup", "sprint.create", "sprint.update", "sprint.start", "sprint.complete", "sprint.delete", "sprint.points", "recordView.save", "recordView.delete", "git.setup", "git.disable", "git.token", "time.start", "time.stop", "time.add", "time.delete", "ticket.reply", "chat.channel.update", "chat.channel.delete", "chat.channel.members", "chat.channel.leave", "chat.toPage", "invite.cancel", "invite.resend", "member.role", "member.guest", "sso.mapping.add", "sso.mapping.delete", "grant.set", "group.create", "group.member", "template.save", "template.update", "template.delete", "template.restore", "template.apply", "capture.record", "capture.target", "bookmarks.import", "calendar.caldav", "calendar.caldav.revoke", "e2ee.identity.setup", "e2ee.identity.update", "e2ee.identity.reset", "e2ee.member.add", "e2ee.member.remove", "e2ee.rotate", "e2ee.compact", "e2ee.title", "workflow.sync", "workflow.draft", "workflow.validate", "workflow.activate", "workflow.pause", "workflow.test", "workflow.run", "workflow.run.cancel", "workflow.restore", "workflow.fromRule", "workflow.run.retry", "workflow.approve", "workflow.hook", "workflow.credential.set", "workflow.credential.remove", "workflow.import"]],
+    "action": Required[Literal["workspace.delete", "workspace.leave", "workspace.import", "workspace.look", "workspace.font.rename", "workspace.font.delete", "profile.onboarded", "gettingStarted.start", "gettingStarted.mark", "gettingStarted.hide", "sample.create", "sample.remove", "profile.language", "notification.reset", "notification.email", "home.reset", "home.note", "home.config", "home.default", "account.deletePlan", "account.delete", "account.keepLink", "space.delete", "space.restore", "space.purge", "space.duplicate", "space.gitExport", "page.import", "pages.bulk", "page.snapshot", "page.publish", "page.share", "page.shareUpdate", "share.request", "share.request.withdraw", "share.request.decide", "page.fromShare", "record.toPage", "tag.delete", "tag.merge", "tag.reorder", "property.delete", "property.reorder", "favorite.row", "synced.create", "table.toDatabase", "mention.link", "journal.settings", "journal.lock", "journal.unlock", "journal.relock", "journal.entry", "journal.roll", "journal.link", "journal.removeEmpty", "journal.summary", "journal.aiSummary", "linked.command", "document.sync", "document.rescue", "document.markdown", "document.markdown.apply", "snapshot.restoreBlock", "snapshot.restore", "database.recordLayout", "row.move", "row.schedule", "row.access", "row.appearance", "row.recurrence", "row.detachOccurrence", "row.document.sync", "row.document.rescue", "row.snapshot", "row.snapshot.restore", "row.template.save", "row.template.default", "row.template.delete", "row.template.apply", "row.trash.restore", "row.trash.purge", "rows.bulk", "rows.transfer", "timeline.cascade", "timeline.link", "timeline.unlink", "timeline.restore", "citation.import", "citation.remove", "whiteboard.sync", "notebook.paper", "notebook.sheet.duplicate", "notebook.sheet.delete", "notebook.sheet.move", "notebook.sheet.paper", "notebook.import", "notebook.attach", "notebook.detach", "notebook.pictures", "notebook.stickers", "notebook.sticker.save", "notebook.sticker.rename", "notebook.sticker.delete", "notebook.sticker.insert", "notebook.templates", "notebook.template.update", "notebook.template.delete", "notebook.sheet.meta", "notebook.sheet.links", "notebook.sheet.tapes", "notebook.outline", "notebook.outline.add", "notebook.sheets.duplicate", "notebook.sheets.delete", "notebook.trash.restore", "notebook.sheets.transfer", "search.save", "search.delete", "collection.delete", "collection.restore", "collection.duplicate", "collection.reorder", "thread.create", "thread.reply", "thread.resolve", "thread.color", "thread.reanchor", "thread.edit", "thread.deleteMessage", "thread.react", "comment.react", "reminder.set", "notification.prefs", "notification.read", "notification.mark", "notification.delete", "notification.bulk", "share.create", "share.revoke", "share.protect", "publication.protect", "publication.copy", "publication.theme", "record.shares", "record.share.create", "record.share.revoke", "record.share.protect", "record.share.fields", "record.publish", "record.publication.protect", "domain.add", "domain.remove", "plugin.update", "plugin.delete", "form.update", "form.submit", "survey.save", "sprint.setup", "sprint.create", "sprint.update", "sprint.start", "sprint.complete", "sprint.delete", "sprint.points", "recordView.save", "recordView.delete", "git.setup", "git.disable", "git.token", "time.start", "time.stop", "time.add", "time.delete", "ticket.reply", "chat.channel.delete", "chat.channel.members", "chat.channel.leave", "chat.toPage", "invite.cancel", "invite.resend", "member.role", "member.guest", "member.changeName", "sso.mapping.add", "sso.mapping.delete", "grant.set", "group.create", "group.member", "template.save", "template.update", "template.delete", "template.restore", "template.apply", "capture.record", "capture.target", "bookmarks.import", "calendar.caldav", "calendar.caldav.revoke", "e2ee.identity.setup", "e2ee.identity.update", "e2ee.identity.reset", "e2ee.member.add", "e2ee.member.remove", "e2ee.rotate", "e2ee.compact", "e2ee.title", "workflow.sync", "workflow.draft", "workflow.validate", "workflow.activate", "workflow.pause", "workflow.test", "workflow.run", "workflow.run.cancel", "workflow.restore", "workflow.fromRule", "workflow.run.retry", "workflow.approve", "workflow.hook", "workflow.credential.set", "workflow.credential.remove", "workflow.import"]],
 }, total=False)
 
 # A node: `type` from the catalogue (GET /api/workflows/catalog), `config` per its schema; ids n_ + 6–12 of [a-z0-9]; labels unique, without . | { } [ ].
@@ -2322,7 +2322,7 @@ CommandTaskAddResult = TypedDict("CommandTaskAddResult", {
     "fallback": Required[Optional[Literal["missing", "readonly", "untracked", "locked", "encrypted"]]],  # Your chosen task database or journal could not take the task, so it went to your own page
 }, total=False)
 
-# Change a task in a document: its state, due date, person or repeat. The task is found by its position `index` among the task items of the page (or of the record's document with `rowId`) and checked by its `text` or `key` (the hash the widgets send): a document changed meanwhile gives 409, never the wrong task. `checked` or `status` sets its state (ticking a task off ticks off its subtasks), `due` its due date, `assignee` the one @mention in its line (null removes every mention). `repeat` makes it a recurring task (#810): a rule as text (`daily/1`, `weekly/1/d=1,3`, `monthly/1/m=31`, `yearly/1`, optionally `/done`) or as `{ freq, interval, weekdays, day, done }` – `weekdays` ISO (1 = Monday) for weekly rules, `day` the day of the month for monthly and yearly ones (31: the last day), `done` counts the next date from the day it is ticked off instead of from its due date; null makes it a one-off. Ticking a recurring task off (to done) puts the next occurrence right after it – the same text and subtasks, open, due on the rule's next day – and the rule moves on to it. `today` (YYYY-MM-DD) is your today for rules with `done`; without it the server's. Needs edit rights.
+# Change a task in a document: its state, due date, person or repeat. The task is found by its position `index` among the task items of the page (or of the record's document with `rowId`) and checked by its `text` or `key` (the hash the widgets send): a document changed meanwhile gives 409, never the wrong task. `checked` or `status` sets its state (ticking a task off ticks off its subtasks), `due` its due date, `assignee` the one @mention in its line (null removes every mention). `repeat` makes it a recurring task (#810): a rule as text (`daily/1`, `weekly/1/d=1,3`, `monthly/1/m=31`, `yearly/1`, optionally `/done`) or as `{ freq, interval, weekdays, day, done }` – `weekdays` ISO (1 = Monday) for weekly rules, `day` the day of the month for monthly and yearly ones (31: the last day), `done` counts the next date from the day it is ticked off instead of from its due date; null makes it a one-off. Ticking a recurring task off (to done) puts the next occurrence right after it – the same text and subtasks, open, due on the rule's next day – and the rule moves on to it. `today` (YYYY-MM-DD) is your today for rules with `done`; without it the server's. `newText` (#962) changes the text of the task's line, given as the line reads (mentions as `@Name`): only the part that differs is replaced – mentions, formatting, subtasks and the rest of the document stay; a line longer than 500 characters gives 409. Needs edit rights (not on locked pages or locked journals).
 CommandTaskUpdate = TypedDict("CommandTaskUpdate", {
     "action": Required[Literal["task.update"]],
     "pageId": Required[str],
@@ -2336,6 +2336,7 @@ CommandTaskUpdate = TypedDict("CommandTaskUpdate", {
     "assignee": Optional[str],
     "repeat": Optional[Union[str, dict[str, Any]]],
     "today": str,
+    "newText": str,
 }, total=False)
 
 CommandTaskUpdateResult = TypedDict("CommandTaskUpdateResult", {
@@ -2366,6 +2367,63 @@ CommandTaskRestore = TypedDict("CommandTaskRestore", {
 
 CommandTaskRestoreResult = TypedDict("CommandTaskRestoreResult", {
     "ok": Required[Literal[True]],
+}, total=False)
+
+# Move a task to another document or database. My tasks' “Move to page …” (#969). `source` is a task in a document (`kind: "task"`, found and checked like `task.update`) or a record (`kind: "record"`); `targetId` a document or a task database (one with a status or done checkbox) of the same workspace. Document → document: the task item with its state, due date, person, repeat rule, notes and subtasks leaves its document and joins the task list at the end of the target. Document → database: a new record – the line without the person's mention as title, the due date in the due date property, the person in the first person property, a closed task done; notes and subtasks become the record's document – and the task leaves its document. Record → document: a task item with the record's title, due date, person and done state at the end of the document, and the record goes to the trash. Needs edit rights on both sides; locked pages, journals behind a PIN not entered and encrypted spaces are refused. The answer's `undo` goes to `task.move.undo` unchanged.
+CommandTaskMove = TypedDict("CommandTaskMove", {
+    "action": Required[Literal["task.move"]],
+    "source": Required[dict[str, Any]],
+    "targetId": Required[str],
+}, total=False)
+
+CommandTaskMoveResult = TypedDict("CommandTaskMoveResult", {
+    "target": Required[dict[str, Any]],
+    "undo": Required[dict[str, Any]],
+}, total=False)
+
+# Undo moving a task to another document or database. Undoes `task.move` with its answer's `undo`: the task item (found by its block id) or the record it made leaves the destination, and the original goes back – the task item to its place in its document, the record out of the trash. 409 when a document changed so that it no longer fits. Needs edit rights on both sides.
+CommandTaskMoveUndo = TypedDict("CommandTaskMoveUndo", {
+    "action": Required[Literal["task.move.undo"]],
+    "from": Required[dict[str, Any]],
+    "to": Required[dict[str, Any]],
+}, total=False)
+
+CommandTaskMoveUndoResult = TypedDict("CommandTaskMoveUndoResult", {
+    "ok": Required[Literal[True]],
+}, total=False)
+
+# Change several tasks at once. My tasks' selection (#971): up to 200 `items` – tasks in documents (`kind: "task"`, found and checked like `task.update`) and records (`kind: "record"`) – get the same `op`: `due` sets the due date (an item's own `due` wins; null removes it), `done` ticks them off, `delete` removes the tasks from their documents and moves the records to the trash, `move` moves them like `task.move` to `targetId`. Each item goes through the command for one task with its own checks; items you may not change (read-only, locked, behind a PIN, changed meanwhile) are skipped and counted in `skipped`. `undo` goes to `tasks.batch.undo` unchanged and puts the whole batch back.
+CommandTasksBatch = TypedDict("CommandTasksBatch", {
+    "action": Required[Literal["tasks.batch"]],
+    "items": Required[list[dict[str, Any]]],
+    "op": Required[dict[str, Any]],
+}, total=False)
+
+CommandTasksBatchResult = TypedDict("CommandTasksBatchResult", {
+    "done": Required[int],
+    "skipped": Required[int],
+    "undo": Required[list[dict[str, Any]]],
+}, total=False)
+
+# Undo a change of several tasks. Runs the `undo` of a `tasks.batch` answer: every task and record back as it was before. Needs the same rights.
+CommandTasksBatchUndo = TypedDict("CommandTasksBatchUndo", {
+    "action": Required[Literal["tasks.batch.undo"]],
+    "undo": Required[list[dict[str, Any]]],
+}, total=False)
+
+CommandTasksBatchUndoResult = TypedDict("CommandTasksBatchUndoResult", {
+    "ok": Required[Literal[True]],
+}, total=False)
+
+# Where a task can be moved. The destinations of `task.move` in a workspace as a tree – spaces, pages and databases in sidebar order, without encrypted spaces. Entries with `disabled` are shown for orientation only: only documents and task databases you may write to, unlocked, can be chosen. `exclude` (a page id) marks that page as not choosable.
+CommandTaskMoveTargets = TypedDict("CommandTaskMoveTargets", {
+    "action": Required[Literal["task.moveTargets"]],
+    "workspaceId": Required[str],
+    "exclude": str,
+}, total=False)
+
+CommandTaskMoveTargetsResult = TypedDict("CommandTaskMoveTargetsResult", {
+    "targets": Required[list[dict[str, Any]]],
 }, total=False)
 
 # Remind yourself of a page or record at a date and time. "Remind me …" (#810): at `at` (ISO 8601 with offset, or epoch milliseconds; seconds are dropped, not in the past, at most ten years ahead) you get a notification of the kind `page_reminder` – in the inbox, by push, e-mail and chat apps as your notification settings say – that opens the page (or the record with `rowId`). `timeZone` (IANA) is kept for showing the time again; `note` (at most 300 characters, not on end-to-end encrypted pages) is shown with it. With `id` one of your reminders changes instead. Reminders are private: only you see them, they are not in the activity log. Needs read access; a reminder lapses unseen when you can no longer read the page or the page is in the trash at its time, and goes with the page when it is deleted for good. Reminders of archived pages still arrive. At most 500 open reminders per person.
@@ -2425,6 +2483,16 @@ CommandTasksUnassigned = TypedDict("CommandTasksUnassigned", {
 
 CommandTasksUnassignedResult = TypedDict("CommandTasksUnassignedResult", {
     "unassigned": Required[bool],
+}, total=False)
+
+# Fold due groups in My tasks. For you, in every workspace and on all devices (#961): `folded` lists the due groups of My tasks' list whose tasks are folded away – any of `Überfällig` (overdue), `Heute` (today), `Nächste 7 Tage` (next 7 days), `Später` (later), `Ohne Datum` (no date) and `Erledigt` (completed); their headers and counts stay. The whole list is replaced; an empty list unfolds them all. Display only: the tasks, the board and the widgets are not affected. Delivered with the bootstrap as `myTasksFolded`.
+CommandTasksFolded = TypedDict("CommandTasksFolded", {
+    "action": Required[Literal["tasks.folded"]],
+    "folded": Required[list[Literal["Überfällig", "Heute", "Nächste 7 Tage", "Später", "Ohne Datum", "Erledigt"]]],
+}, total=False)
+
+CommandTasksFoldedResult = TypedDict("CommandTasksFoldedResult", {
+    "folded": Required[list[Literal["Überfällig", "Heute", "Nächste 7 Tage", "Später", "Ohne Datum", "Erledigt"]]],
 }, total=False)
 
 # Choose the properties My tasks shows for the records of a task database. For you, per database: `fields` lists the properties shown on the records' cards and rows in My tasks (#820), at most 12; null goes back to the default – the properties the database's first board view shows on its cards. Properties you may not read, and those My tasks shows anyway or cannot show (title, status, due date, person properties, ID, formulas, rollups, progress, time, files, checklists), are left out. GET /api/records and /api/tasks/all return the choice per database as `properties` and each record's values as `properties`. The answer is the choice as stored.
@@ -2979,6 +3047,53 @@ CommandChatChannelCreateResult = TypedDict("CommandChatChannelCreateResult", {
     "id": Required[str],
 }, total=False)
 
+# Change a chat channel's settings. Who may edit the space or is a channel admin changes `name` (not of “General”; `nameCipher` in end-to-end encrypted spaces), `topic`, `description` (up to 1000 characters), `icon` (one emoji; null removes it), `linkedPageId` (a page or database of the workspace you may read, shown in the channel's header only to people who may read it; null removes it) and `archived` (not “General”). Channel admins – who manages the space, who created the channel and people promoted with `chat.channel.admins` – also change `private` (public → private: who has opened the channel and not left it becomes a member; “General” stays public), the rules `postRule` (`all`, `editors`: editors of the space and channel admins, `admins`: an announcement channel), `mentionRule` (`all`, `admins`: who may use `<!channel>`), `callRule` (`all`, `editors`, `none`: who starts calls – joining a running one stays open), `threadsOnly` (replies only in threads, never also to the channel; then everyone who may write there replies, while `postRule` limits new messages), `slowMode` (5 to 21600 seconds between two messages of one person, channel admins exempt; null: off) and `retentionDays` (shorter than or as long as the workspace's retention; null: as the workspace). Topic, description and icon are not possible in end-to-end encrypted spaces.
+CommandChatChannelUpdate = TypedDict("CommandChatChannelUpdate", {
+    "action": Required[Literal["chat.channel.update"]],
+    "channelId": Required[str],
+    "name": str,
+    "nameCipher": str,
+    "topic": Optional[str],
+    "archived": bool,
+    "icon": Optional[str],
+    "description": Optional[str],
+    "linkedPageId": Optional[str],
+    "private": bool,
+    "postRule": Literal["all", "editors", "admins"],
+    "mentionRule": Literal["all", "admins"],
+    "callRule": Literal["all", "editors", "none"],
+    "threadsOnly": bool,
+    "slowMode": Optional[int],
+    "retentionDays": Optional[int],
+}, total=False)
+
+CommandChatChannelUpdateResult = TypedDict("CommandChatChannelUpdateResult", {
+    "ok": Required[Literal[True]],
+}, total=False)
+
+# Join a public chat channel again. After `chat.channel.leave` of a public channel: it is in your list again and notifies you as before. Private channels and direct conversations: nothing to do (you read them as a member).
+CommandChatChannelJoin = TypedDict("CommandChatChannelJoin", {
+    "action": Required[Literal["chat.channel.join"]],
+    "channelId": Required[str],
+}, total=False)
+
+CommandChatChannelJoinResult = TypedDict("CommandChatChannelJoinResult", {
+    "ok": Required[Literal[True]],
+}, total=False)
+
+# Promote or demote channel admins. Channel admins promote people who may read the channel (`add`) or demote promoted ones (`remove`); who manages the space or created the channel stays one. Answers with the conversation's people as `GET /api/chat/people` does.
+CommandChatChannelAdmins = TypedDict("CommandChatChannelAdmins", {
+    "action": Required[Literal["chat.channel.admins"]],
+    "channelId": Required[str],
+    "add": list[str],
+    "remove": list[str],
+}, total=False)
+
+CommandChatChannelAdminsResult = TypedDict("CommandChatChannelAdminsResult", {
+    "people": Required[list[dict[str, Any]]],
+    "more": Required[bool],
+}, total=False)
+
 # Open a direct conversation. With up to 8 other full members of the workspace: the existing conversation of exactly these people, else a new one (`created`). An empty list is a conversation with yourself.
 CommandChatDmOpen = TypedDict("CommandChatDmOpen", {
     "action": Required[Literal["chat.dm.open"]],
@@ -2991,7 +3106,7 @@ CommandChatDmOpenResult = TypedDict("CommandChatDmOpenResult", {
     "created": Required[bool],
 }, total=False)
 
-# Post a chat message. Markdown (the editor's subset, up to 8000 characters) to a channel or direct conversation; needs comment rights in the space (every reader of a space may comment) and membership of a private channel. References: `<@accountId>` mentions a person, `<!channel>` everyone in the conversation (each is notified unless they muted it), `<#page:pageId>` or `<#page:pageId/recordId>` a page or record – readers get its title only when they may open it. `threadId`: a reply in that message's thread (`alsoChannel`: also shown in the channel). `attachments`: files of the media library you may read (no copy; not of encrypted spaces, protected pages or journals with a PIN), or files you uploaded into this conversation (POST /api/upload with `purpose=chat` and `channelId`; each shown by one message, deleted with it). `call`: the announcement of the conversation's running call you are in – it may be empty, and it rings everyone in a direct conversation, in a channel only the people it mentions. In an end-to-end encrypted space send `cipher` (`{"v":keyVersion,"d":base64}`, encrypted with the space key) instead of `text`, plus `mentions`/`mentionsChannel` for the notifications. `messageId`: a client-chosen id – a repeat answers with the stored message.
+# Post a chat message. Markdown (the editor's subset, up to 8000 characters) to a channel or direct conversation; needs comment rights in the space (every reader of a space may comment) and membership of a private channel. References: `<@accountId>` mentions a person, `<!channel>` everyone in the conversation (each is notified unless they muted it), `<#page:pageId>` or `<#page:pageId/recordId>` a page or record – readers get its title only when they may open it. `threadId`: a reply in that message's thread (`alsoChannel`: also shown in the channel). `attachments`: files of the media library you may read (no copy; not of encrypted spaces, protected pages or journals with a PIN), or files you uploaded into this conversation (POST /api/upload with `purpose=chat` and `channelId`; each shown by one message, deleted with it). `call`: the announcement of the conversation's running call you are in – it may be empty, and it rings everyone in a direct conversation, in a channel only the people it mentions. In an end-to-end encrypted space send `cipher` (`{"v":keyVersion,"d":base64}`, encrypted with the space key) instead of `text`, plus `mentions`/`mentionsChannel` for the notifications. `messageId`: a client-chosen id – a repeat answers with the stored message. A channel's rules apply (`chat.channel.update`): who may post (403), threads only (no `alsoChannel`), who may use `<!channel>` (403) and slow mode (429 with the seconds to wait; channel admins exempt).
 CommandChatSend = TypedDict("CommandChatSend", {
     "action": Required[Literal["chat.send"]],
     "channelId": Required[str],
@@ -3057,16 +3172,18 @@ CommandChatReadResult = TypedDict("CommandChatReadResult", {
     "unread": Required[dict[str, Any]],
 }, total=False)
 
-# When a conversation notifies you. `all` (every message), `mentions` (only when you are mentioned – the default of channels), `muted` (never); `null` goes back to the default (direct conversations: all).
+# When a conversation notifies you. `all` (every message), `mentions` (only when you are mentioned – the default of channels), `muted` (never); `null` goes back to the default (direct conversations: all). `mutedUntil` (ms since 1970, up to eight days ahead): muted until then whatever the level – a snooze; null ends it.
 CommandChatNotify = TypedDict("CommandChatNotify", {
     "action": Required[Literal["chat.notify"]],
     "channelId": Required[str],
-    "level": Required[Optional[Literal["all", "mentions", "muted"]]],
+    "level": Optional[Literal["all", "mentions", "muted"]],
+    "mutedUntil": Optional[int],
 }, total=False)
 
 CommandChatNotifyResult = TypedDict("CommandChatNotifyResult", {
     "notify": Required[Literal["all", "mentions", "muted"]],
     "own": Required[bool],
+    "mutedUntil": Required[Optional[int]],
 }, total=False)
 
 # Make a task (record) of a chat message. A record in `databaseId` (default: your capture database of the workspace) with the message as its text and a link back. Not for messages of encrypted spaces.
@@ -3369,7 +3486,7 @@ CommandChatShowTypingResult = TypedDict("CommandChatShowTypingResult", {
 }, total=False)
 
 # One action of the interface, as sent by POST /api/command.
-Command = Union["CommandInboxApply", "CommandInboxRules", "CommandStudySettings", "CommandStudyQueue", "CommandStudyReview", "CommandStudyReviews", "CommandStudyReminder", "CommandStudyUndo", "CommandStudyPrefs", "CommandStudyCards", "CommandStudyCustom", "CommandStudyOcclusionCreate", "CommandStudyCard", "CommandStudyCardUndo", "CommandStudyInfo", "CommandStudyHistory", "CommandStudyParams", "CommandStudyOptimize", "CommandStudyDue", "CommandStudyStats", "CommandWorkspaceCreate", "CommandWorkspaceUpdate", "CommandWorkspaceTheme", "CommandWorkspaceLinkRules", "CommandWorkspacePrintPresets", "CommandProfilePrint", "CommandProfilePlainLook", "CommandProfilePersonalLook", "CommandProfileFont", "CommandProfileTextSize", "CommandProfileSidebarTools", "CommandProfileTextMenu", "CommandProfilePageIcon", "CommandProfileExternalLinkIcon", "CommandProfileQuoteShortcut", "CommandProfileFormattingToolbar", "CommandProfileToolbarLayout", "CommandProfileToolbarLayoutState", "CommandProfileMotion", "CommandProfileFullWidthPages", "CommandProfileCommentMargin", "CommandProfileStrikeDoneTasks", "CommandProfileWhiteboardCanvas", "CommandProfilePageOpen", "CommandProfilePageMode", "CommandProfileNotificationSound", "CommandProfileTaskDoneSound", "CommandProfileStartScreen", "CommandProfileUpdateNotes", "CommandProfileSettingsLevel", "CommandProfileModules", "CommandFeaturesCounts", "CommandWorkspaceModules", "CommandProfileHtmlScripts", "CommandProfileHtmlScriptsClear", "CommandReleaseNotesList", "CommandSpaceCreate", "CommandSpaceOverview", "CommandSpaceMove", "CommandSpaceUpdate", "CommandSpaceReorder", "CommandSpaceReorderChildren", "CommandPageCreate", "CommandBlockIds", "CommandPageUpdate", "CommandE2eeAppend", "CommandPageOwner", "CommandPageReview", "CommandPageAliases", "CommandPageProperties", "CommandPagesTag", "CommandTagSave", "CommandCollectionCreate", "CommandCollectionUpdate", "CommandPropertySave", "CommandTagScope", "CommandPropertyScope", "CommandGroupRename", "CommandGroupUsage", "CommandGroupDelete", "CommandSpaceAccess", "CommandMetaUsage", "CommandPageMoveCheck", "CommandTemplateCopy", "CommandTemplateDependencies", "CommandTemplateProperties", "CommandRowRepeat", "CommandDatabaseSettings", "CommandPageMove", "CommandPageDelete", "CommandPageArchive", "CommandPageUnarchive", "CommandPageRestore", "CommandPagePurge", "CommandFileDelete", "CommandFilesDeleteUnused", "CommandFileRestore", "CommandFilePurge", "CommandMediaUse", "CommandMediaToRecord", "CommandMediaToPage", "CommandFilesMerge", "CommandTemplatePurge", "CommandTemplateDraft", "CommandTemplateDraftDiscard", "CommandTemplateContent", "CommandTrashEmpty", "CommandPageDuplicate", "CommandPageFollow", "CommandPageCollapseProperties", "CommandDatabaseCollapseRecordProperties", "CommandDatabaseCollapseRelated", "CommandJournalCompletedMine", "CommandSidebarState", "CommandTaskAdd", "CommandTaskUpdate", "CommandTaskDelete", "CommandTaskRestore", "CommandPageReminderSet", "CommandPageReminderDelete", "CommandPageReminderList", "CommandTaskTarget", "CommandTasksUnassigned", "CommandTasksProperties", "CommandTasksSeen", "CommandFavorite", "CommandFavoriteToday", "CommandDatabaseUpdate", "CommandRowCreate", "CommandRowUpdate", "CommandRowDelete", "CommandWhiteboardToRecords", "CommandPageToRecord", "CommandPagesToRecordsPlan", "CommandPagesToRecords", "CommandPageTasksToDatabase", "CommandPageTasksToDatabaseUndo", "CommandRowsImport", "CommandCommentCreate", "CommandCommentResolve", "CommandCommentEdit", "CommandCommentDelete", "CommandMemberInvite", "CommandInviteLinkCreate", "CommandInviteLinkRevoke", "CommandCalendarFeed", "CommandCalendarFeedRevoke", "CommandDashboardSave", "CommandNotebookSheetAdd", "CommandWebhookDelete", "CommandInboundSave", "CommandInboundRotate", "CommandInboundDelete", "CommandIssueSyncConnect", "CommandIssueSyncDisconnect", "CommandIssueSyncMap", "CommandIssueSyncUnmap", "CommandCalendarSyncMap", "CommandCalendarSyncUnmap", "CommandCalendarSyncDisconnect", "CommandMeetingNote", "CommandNotificationWeekly", "CommandShortcutsSave", "CommandHomeSave", "CommandChatChannelCreate", "CommandChatDmOpen", "CommandChatSend", "CommandChatEdit", "CommandChatDelete", "CommandChatReact", "CommandChatRead", "CommandChatNotify", "CommandChatToTask", "CommandChatRetention", "CommandChatPin", "CommandChatSchedule", "CommandChatScheduleCancel", "CommandChatRemind", "CommandChatReceipts", "CommandSchedulingCreate", "CommandSchedulingUpdate", "CommandSchedulingCancel", "CommandSchedulingRespond", "CommandSchedulingVote", "CommandSchedulingDecide", "CommandSchedulingMinutes", "CommandSchedulingActions", "CommandSchedulingGuestLink", "CommandSchedulingGuest", "CommandSchedulingFreebusy", "CommandChatStatus", "CommandChatDnd", "CommandChatQuiet", "CommandChatTyping", "CommandChatShowTyping", "CommandOther"]
+Command = Union["CommandInboxApply", "CommandInboxRules", "CommandStudySettings", "CommandStudyQueue", "CommandStudyReview", "CommandStudyReviews", "CommandStudyReminder", "CommandStudyUndo", "CommandStudyPrefs", "CommandStudyCards", "CommandStudyCustom", "CommandStudyOcclusionCreate", "CommandStudyCard", "CommandStudyCardUndo", "CommandStudyInfo", "CommandStudyHistory", "CommandStudyParams", "CommandStudyOptimize", "CommandStudyDue", "CommandStudyStats", "CommandWorkspaceCreate", "CommandWorkspaceUpdate", "CommandWorkspaceTheme", "CommandWorkspaceLinkRules", "CommandWorkspacePrintPresets", "CommandProfilePrint", "CommandProfilePlainLook", "CommandProfilePersonalLook", "CommandProfileFont", "CommandProfileTextSize", "CommandProfileSidebarTools", "CommandProfileTextMenu", "CommandProfilePageIcon", "CommandProfileExternalLinkIcon", "CommandProfileQuoteShortcut", "CommandProfileFormattingToolbar", "CommandProfileToolbarLayout", "CommandProfileToolbarLayoutState", "CommandProfileMotion", "CommandProfileFullWidthPages", "CommandProfileCommentMargin", "CommandProfileStrikeDoneTasks", "CommandProfileWhiteboardCanvas", "CommandProfilePageOpen", "CommandProfilePageMode", "CommandProfileNotificationSound", "CommandProfileTaskDoneSound", "CommandProfileStartScreen", "CommandProfileUpdateNotes", "CommandProfileSettingsLevel", "CommandProfileModules", "CommandFeaturesCounts", "CommandWorkspaceModules", "CommandProfileHtmlScripts", "CommandProfileHtmlScriptsClear", "CommandReleaseNotesList", "CommandSpaceCreate", "CommandSpaceOverview", "CommandSpaceMove", "CommandSpaceUpdate", "CommandSpaceReorder", "CommandSpaceReorderChildren", "CommandPageCreate", "CommandBlockIds", "CommandPageUpdate", "CommandE2eeAppend", "CommandPageOwner", "CommandPageReview", "CommandPageAliases", "CommandPageProperties", "CommandPagesTag", "CommandTagSave", "CommandCollectionCreate", "CommandCollectionUpdate", "CommandPropertySave", "CommandTagScope", "CommandPropertyScope", "CommandGroupRename", "CommandGroupUsage", "CommandGroupDelete", "CommandSpaceAccess", "CommandMetaUsage", "CommandPageMoveCheck", "CommandTemplateCopy", "CommandTemplateDependencies", "CommandTemplateProperties", "CommandRowRepeat", "CommandDatabaseSettings", "CommandPageMove", "CommandPageDelete", "CommandPageArchive", "CommandPageUnarchive", "CommandPageRestore", "CommandPagePurge", "CommandFileDelete", "CommandFilesDeleteUnused", "CommandFileRestore", "CommandFilePurge", "CommandMediaUse", "CommandMediaToRecord", "CommandMediaToPage", "CommandFilesMerge", "CommandTemplatePurge", "CommandTemplateDraft", "CommandTemplateDraftDiscard", "CommandTemplateContent", "CommandTrashEmpty", "CommandPageDuplicate", "CommandPageFollow", "CommandPageCollapseProperties", "CommandDatabaseCollapseRecordProperties", "CommandDatabaseCollapseRelated", "CommandJournalCompletedMine", "CommandSidebarState", "CommandTaskAdd", "CommandTaskUpdate", "CommandTaskDelete", "CommandTaskRestore", "CommandTaskMove", "CommandTaskMoveUndo", "CommandTasksBatch", "CommandTasksBatchUndo", "CommandTaskMoveTargets", "CommandPageReminderSet", "CommandPageReminderDelete", "CommandPageReminderList", "CommandTaskTarget", "CommandTasksUnassigned", "CommandTasksFolded", "CommandTasksProperties", "CommandTasksSeen", "CommandFavorite", "CommandFavoriteToday", "CommandDatabaseUpdate", "CommandRowCreate", "CommandRowUpdate", "CommandRowDelete", "CommandWhiteboardToRecords", "CommandPageToRecord", "CommandPagesToRecordsPlan", "CommandPagesToRecords", "CommandPageTasksToDatabase", "CommandPageTasksToDatabaseUndo", "CommandRowsImport", "CommandCommentCreate", "CommandCommentResolve", "CommandCommentEdit", "CommandCommentDelete", "CommandMemberInvite", "CommandInviteLinkCreate", "CommandInviteLinkRevoke", "CommandCalendarFeed", "CommandCalendarFeedRevoke", "CommandDashboardSave", "CommandNotebookSheetAdd", "CommandWebhookDelete", "CommandInboundSave", "CommandInboundRotate", "CommandInboundDelete", "CommandIssueSyncConnect", "CommandIssueSyncDisconnect", "CommandIssueSyncMap", "CommandIssueSyncUnmap", "CommandCalendarSyncMap", "CommandCalendarSyncUnmap", "CommandCalendarSyncDisconnect", "CommandMeetingNote", "CommandNotificationWeekly", "CommandShortcutsSave", "CommandHomeSave", "CommandChatChannelCreate", "CommandChatChannelUpdate", "CommandChatChannelJoin", "CommandChatChannelAdmins", "CommandChatDmOpen", "CommandChatSend", "CommandChatEdit", "CommandChatDelete", "CommandChatReact", "CommandChatRead", "CommandChatNotify", "CommandChatToTask", "CommandChatRetention", "CommandChatPin", "CommandChatSchedule", "CommandChatScheduleCancel", "CommandChatRemind", "CommandChatReceipts", "CommandSchedulingCreate", "CommandSchedulingUpdate", "CommandSchedulingCancel", "CommandSchedulingRespond", "CommandSchedulingVote", "CommandSchedulingDecide", "CommandSchedulingMinutes", "CommandSchedulingActions", "CommandSchedulingGuestLink", "CommandSchedulingGuest", "CommandSchedulingFreebusy", "CommandChatStatus", "CommandChatDnd", "CommandChatQuiet", "CommandChatTyping", "CommandChatShowTyping", "CommandOther"]
 
 # ---- Parameters of the operations ----
 
@@ -3394,6 +3511,15 @@ ChatMessagesQuery = TypedDict("ChatMessagesQuery", {
 
 ChatThreadQuery = TypedDict("ChatThreadQuery", {
     "message": Required[str],  # Message ID
+}, total=False)
+
+ChatPeopleQuery = TypedDict("ChatPeopleQuery", {
+    "channel": Required[str],  # Conversation ID
+}, total=False)
+
+ChatExportQuery = TypedDict("ChatExportQuery", {
+    "channel": Required[str],  # Conversation ID
+    "format": Literal["md", "json"],  # md or json
 }, total=False)
 
 ChatTypingQuery = TypedDict("ChatTypingQuery", {
@@ -4251,6 +4377,14 @@ class FlowplanClient:
     def chat_thread(self, query: "ChatThreadQuery", headers: Optional[dict[str, str]] = None) -> dict[str, Any]:
         """A chat thread — A message (or a reply's thread) with all its replies. Answered with `Cache-Control: no-store`. (GET /api/chat/thread)"""
         return self._json("GET", "/api/chat/thread", query=dict(query) if query else None, headers=headers)
+
+    def chat_people(self, query: "ChatPeopleQuery", headers: Optional[dict[str, str]] = None) -> dict[str, Any]:
+        """Who is in a chat conversation — The members of a private channel or direct conversation, the readers of a public channel who have not left it (up to 500; `more` when there are more) – each with `admin`: why they are a channel admin (`space`: manages the space, `creator`, `promoted`) or null. Answered with `Cache-Control: no-store`. (GET /api/chat/people)"""
+        return self._json("GET", "/api/chat/people", query=dict(query) if query else None, headers=headers)
+
+    def chat_export(self, query: "ChatExportQuery", headers: Optional[dict[str, str]] = None) -> str:
+        """Export a chat conversation's history — The conversation's messages as a file (`format`: `md` Markdown, thread replies quoted under their message; `json` with authors, times, threads, files and reactions) – for whoever may read it, references resolved as you may see them (a page's title only when you may read it), deleted messages left out, at most the newest 20000. Not for end-to-end encrypted spaces (409): the server cannot read their messages. (GET /api/chat/export)"""
+        return self._json("GET", "/api/chat/export", query=dict(query) if query else None, headers=headers)
 
     def chat_typing(self, query: "ChatTypingQuery", headers: Optional[dict[str, str]] = None) -> dict[str, Any]:
         """Who is writing in a chat conversation — The people writing there now (`userId`, and `threadId` when in a thread), not you – as `chat.typing` says it; the live channel (`GET /api/live`) carries the changes as `typing` events. Answered with `Cache-Control: no-store`. (GET /api/chat/typing)"""

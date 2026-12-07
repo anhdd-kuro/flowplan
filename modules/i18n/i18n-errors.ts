@@ -68,6 +68,10 @@ const exact: Record<string, string> = {
   "Dafür braucht die Instanz einen Medienserver (LiveKit).": "This needs a media server (LiveKit) for the instance.",
   "Dich selbst kannst du so nicht entfernen.": "You cannot remove yourself this way.",
   "Gerade sind keine Breakout-Räume offen.": "No breakout rooms are open right now.",
+  // Breakout rooms on a whiteboard (modules/calls/breakout-board.ts).
+  "Für diesen Anruf gibt es kein Whiteboard mit denselben Rechten.": "This call has no whiteboard with the same rights.",
+  "Der Anruf läuft nicht auf einem Whiteboard.": "The call does not run on a whiteboard.",
+  "Rahmen für die Räume legt an, wer moderiert und das Whiteboard bearbeiten darf.": "Frames for the rooms are created by moderators who may edit the whiteboard.",
   "Diese Frage gibt es nicht mehr.": "This question no longer exists.",
   "Es sind schon sehr viele Fragen offen.": "There are already very many questions.",
   "Das gibt es nur in einem Webinar.": "This is only available in a webinar.",
@@ -109,6 +113,9 @@ const exact: Record<string, string> = {
   "Das Meeting hat noch nicht begonnen. Bitte warte, bis jemand den Anruf startet.": "The meeting has not started yet. Please wait until someone starts the call.",
   "Du wartest noch darauf, hereingelassen zu werden.": "You are still waiting to be let in.",
   "Gäste können im Anruf sprechen, die Kamera und den Bildschirm teilen.": "Guests can speak, share their camera and their screen in the call.",
+  // A guest link for a running call (#974, modules/scheduling/call-guest-link.ts).
+  "Einen Gastlink für diesen Anruf erstellt, wer ihn moderiert.": "Only the call's moderators can create a guest link for it.",
+  "Dieser Anruf gehört zu einem Meeting – nimm dessen Gastlink.": "This call belongs to a meeting – use the meeting's guest link.",
   // Chat × calls, files, presence and status (#951, modules/chat/chat-files.ts,
   // modules/chat/chat-calls.ts, modules/chat/chat-presence.ts).
   "In Kanälen klingelt es nur bei den Personen, die die Ankündigung des Anrufs erwähnt.": "In channels only the people the call's announcement mentions are rung.",
@@ -116,6 +123,21 @@ const exact: Record<string, string> = {
   "In verschlüsselten Bereichen lassen sich keine Dateien in den Chat hochladen.": "In encrypted spaces files cannot be uploaded into the chat.",
   "Wähle ein Ende zwischen jetzt und einem Jahr.": "Choose an end between now and one year from now.",
   "Beginn und Ende der Ruhezeit sind gleich.": "The quiet hours start and end at the same time.",
+  // A channel's settings (#951, modules/chat/chat-rules.ts, modules/chat/chat-settings.ts).
+  "In diesem Kanal schreiben nur Kanal-Admins.": "Only channel admins write in this channel.",
+  "In diesem Kanal schreiben nur Kanal-Admins und wer den Bereich bearbeiten darf.": "Only channel admins and people who may edit the space write in this channel.",
+  "In diesem Kanal antwortest du in Threads.": "In this channel you reply in threads.",
+  "In diesem Kanal bleiben Antworten im Thread.": "In this channel replies stay in their thread.",
+  "@channel verwenden in diesem Kanal nur Kanal-Admins.": "Only channel admins use @channel in this channel.",
+  "In dieser Unterhaltung darfst du keinen Anruf starten.": "You may not start a call in this conversation.",
+  "Das ändern nur Kanal-Admins.": "Only channel admins change this.",
+  "Kanal-Admin wird nur, wer den Kanal lesen darf.": "Only people who may read the channel become channel admins.",
+  "Ein Kanal bewahrt Nachrichten höchstens so lange auf wie der Arbeitsbereich.": "A channel keeps messages at most as long as the workspace.",
+  "Diese Seite lässt sich hier nicht verknüpfen.": "This page can't be linked here.",
+  "Der Kanal „Allgemein“ bleibt öffentlich, und niemand verlässt ihn.": "The channel “General” stays public, and nobody leaves it.",
+  "In verschlüsselten Bereichen haben Kanäle kein Thema, keine Beschreibung und kein Symbol.": "In encrypted spaces channels have no topic, description or icon.",
+  "Unterhaltungen verschlüsselter Bereiche lassen sich nicht exportieren: Der Server kann sie nicht lesen.": "Conversations of encrypted spaces can't be exported: the server can't read them.",
+  "Wähle ein Ende zwischen jetzt und acht Tagen.": "Choose an end between now and eight days from now.",
   // The chat's Slack import (#951, modules/chat/chat-slack-import.ts).
   "Einen Slack-Export importieren nur die Eigentümer des Arbeitsbereichs.": "Only the workspace's owners can import a Slack export.",
   "In diesen Bereich darfst du keine Kanäle anlegen.": "You may not create channels in this space.",
@@ -1109,6 +1131,12 @@ const exact: Record<string, string> = {
   "Diese Wiederholung kann Flowplan nicht abbilden (nur täglich, wöchentlich, monatlich oder jährlich mit Intervall, Anzahl oder Enddatum).":
     "Flowplan cannot represent this repetition (only daily, weekly, monthly or yearly with an interval, a count or an end date).",
   "Die Aufgabe wurde inzwischen geändert. Bitte neu laden.": "The task was changed in the meantime. Please reload.",
+  "Diese Aufgabe ist zu lang, um sie hier zu bearbeiten – öffne ihr Dokument.": "This task is too long to edit here – open its document.",
+  // "In Seite verschieben …" (#969, modules/tasks/my-task-move.ts).
+  "Dorthin lässt sich die Aufgabe nicht verschieben.": "The task cannot be moved there.",
+  "Aufgaben in verschlüsselten Bereichen lassen sich nicht verschieben – der Server kann ihren Inhalt nicht lesen.":
+    "Tasks in encrypted spaces cannot be moved – the server cannot read their content.",
+  "Dieses Ziel ist gesperrt.": "This destination is locked.",
   "Die Aufgabe lässt sich nicht mehr zurückholen – das Dokument wurde inzwischen geändert.": "The task can no longer be put back – the document was changed in the meantime.",
   "Bitte gültige Blöcke auswählen.": "Please select valid blocks.",
   "Bitte benachbarte Blöcke derselben Ebene auswählen.": "Please select neighbouring blocks on the same level.",
@@ -2075,6 +2103,8 @@ const exact: Record<string, string> = {
   "url und title gibt es nur bei Linkkarten.": "Only link cards have url and title.",
 };
 const patterns: [RegExp, string][] = [
+  // Slow mode of a channel (#951, modules/chat/chat.ts slowModeText).
+  [/^Langsamer Modus: Du kannst in (\d+) Sekunden wieder schreiben\.$/, "Slow mode: you can write again in $1 seconds."],
   // The chat's Slack import (#951, modules/chat/chat-slack-import.ts).
   [/^Der Slack-Export darf höchstens (\d+) MB groß sein \(FLOWPLAN_SLACK_IMPORT_MAX_MB\)\.$/, "The Slack export may be at most $1 MB (FLOWPLAN_SLACK_IMPORT_MAX_MB)."],
   // modules/mcp/mcp-files.ts: a url that answered with an error (#924).

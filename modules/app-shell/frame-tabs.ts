@@ -500,6 +500,10 @@ export function moveGroup(layout: Layout, frame: number, groupId: string, delta:
 // Kept per device (modules/app-shell/ui/frame-tabs.tsx: localStorage and the
 // browser tab's sessionStorage).
 
+// The storage keys and forgetting them live in modules/shared/tab-store.ts (no imports:
+// the error screen loads it on every page, the sign-in page too).
+export { TABS_STORE_PREFIX, forgetTabLayouts, tabsStoreKey } from "@/modules/shared/tab-store";
+
 // `pinned` and the groups (#444) are only written when set: layouts from
 // before stay valid and older versions of the app read the new ones
 // (without pins and groups). A tab's `group` is the index in its frame's

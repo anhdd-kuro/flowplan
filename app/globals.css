@@ -4780,6 +4780,12 @@ tr:hover .row-open,
   color: var(--secondary);
   margin: 0;
 }
+.app-error-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
 .empty-state p {
   font-size: var(--text-md);
   margin: 0;
@@ -20068,18 +20074,12 @@ li[data-journal-since] > label::after {
   color: var(--muted);
 }
 /* Journal settings and review dialogs. */
-.journal-settings section,
 .journal-review section {
   display: grid;
   gap: 8px;
   padding: 14px 0;
   border-top: 1px solid var(--border);
 }
-.journal-settings section:first-of-type {
-  border-top: 0;
-  padding-top: 0;
-}
-.journal-settings h3,
 .journal-review h3 {
   margin: 0;
   font-size: 14px;
@@ -20796,6 +20796,135 @@ label.task-due {
 .my-tasks-group.overdue h2 {
   color: var(--danger);
 }
+/* Folding a due group (#961, modules/tasks/ui/my-tasks.tsx): the header is a
+   button – the chevron points down while the group is open, right while it
+   is folded; the count stays. */
+.my-tasks-group-toggle {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 0 0 -6px;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+.my-tasks-group-toggle:hover {
+  background: var(--hover);
+}
+.my-tasks-group-caret {
+  flex-shrink: 0;
+  align-self: center;
+  transform: rotate(90deg);
+  transition: transform 0.15s ease;
+}
+.my-tasks-group-toggle[aria-expanded="false"] .my-tasks-group-caret {
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .my-tasks-group-caret {
+    transition: none;
+  }
+}
+/* A title edited in place (#962, modules/tasks/ui/task-title-edit.tsx): as wide
+   as the text's column, growing with the text. */
+.my-task-title-edit {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  margin: -3px 0;
+  padding: 2px 6px;
+  border: 1px solid var(--blue);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  line-height: 1.4;
+  text-decoration: none;
+  resize: none;
+  overflow: hidden;
+  field-sizing: content;
+}
+.my-task-title-edit:focus {
+  outline: 2px solid var(--blue-light);
+  outline-offset: 0;
+}
+.my-record-editing {
+  width: 100%;
+}
+/* Several tasks at once (#971): selected rows and cards are tinted and
+   outlined; the bar of the selection sticks to the bottom of the list. */
+.my-tasks-group li.selected,
+.my-task-card.selected {
+  background: var(--blue-light);
+  box-shadow: inset 3px 0 0 var(--blue);
+}
+.my-tasks-bulk {
+  position: sticky;
+  bottom: 12px;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin: 10px 0;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.my-tasks-bulk-count {
+  font-weight: 600;
+  margin-right: 4px;
+}
+.my-tasks-bulk-clear {
+  margin-left: auto;
+}
+.my-tasks-bulk-due {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  flex-basis: 100%;
+}
+.my-tasks-bulk-due input[type="date"] {
+  padding: 4px 6px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+}
+/* The source label moves the task to another page (#969, "In Seite
+   verschieben …"): it reads as a button. */
+.my-record-db.my-task-source {
+  cursor: pointer;
+  border-radius: 4px;
+}
+.my-record-db.my-task-source:hover,
+.my-task-page.my-task-source:hover {
+  color: var(--blue);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.my-record-editing .my-record-title {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  width: 100%;
+  -webkit-line-clamp: none;
+  line-clamp: none;
+}
+.my-record-editing .my-record-title .my-task-title-edit {
+  flex: 1 1 auto;
+}
 .my-tasks-group ul {
   list-style: none;
   margin: 0;
@@ -20808,9 +20937,11 @@ label.task-due {
   --my-task-move: 24px;
   /* The column of "×" (40 px on phones, app/mobile-ux.css). */
   --my-task-clear: 24px;
+  /* The reminder's bell (#973; 40 px on phones). */
+  --my-task-bell: 24px;
   position: relative;
   display: grid;
-  grid-template-columns: auto 1fr auto auto var(--my-task-clear) var(--my-task-move);
+  grid-template-columns: auto 1fr auto auto var(--my-task-clear) var(--my-task-bell) var(--my-task-move);
   align-items: center;
   gap: 10px;
   padding: 9px 4px;
@@ -20997,7 +21128,51 @@ label.task-due {
 }
 /* A task with its state (#201): one more column, after the text. */
 .my-tasks-group li:has(> .my-task-status) {
-  grid-template-columns: auto 1fr auto auto auto var(--my-task-clear) var(--my-task-move);
+  grid-template-columns: auto 1fr auto auto auto var(--my-task-clear) var(--my-task-bell) var(--my-task-move);
+}
+/* The last three columns stay in place whether a row has its "×" or not. */
+.my-tasks-group li:not(.my-record) > .my-task-clear {
+  grid-column: -4;
+}
+.my-tasks-group li:not(.my-record) > .my-task-bell {
+  grid-column: -3;
+}
+.my-tasks-group li:not(.my-record) > .my-task-move {
+  grid-column: -2;
+}
+/* The bell (#973, modules/tasks/ui/task-bell.tsx): quiet until hovered or set. */
+.my-task-bell {
+  color: var(--muted);
+}
+.my-task-bell.on {
+  color: var(--blue);
+}
+@media (hover: hover) {
+  .my-tasks-group li:not(:hover, :focus-within) > .my-task-bell:not(.on, [aria-expanded="true"]) {
+    opacity: 0;
+  }
+}
+.my-record-meta .my-task-bell {
+  width: 24px;
+  height: 24px;
+}
+.my-task-bell-menu .dropdown-hint {
+  max-width: 240px;
+  margin: 4px 10px 6px;
+  font-size: var(--text-sm);
+}
+/* The reminder "!" asks for in "Aufgabe hinzufügen …" (#973). */
+.my-tasks-reminder-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--blue-light);
+  color: var(--accent-strong);
+  font-size: var(--text-sm);
+  white-space: nowrap;
 }
 /* Narrow (#958): the text on the first line, next to the box, with the
    whole width to wrap in; below it, flush right as on wide screens, the
@@ -21006,11 +21181,11 @@ label.task-due {
    date and buttons under those of the others. */
 @container main (max-width: 700px) {
   .my-tasks-group li {
-    grid-template-columns: auto minmax(0, 1fr) auto var(--my-task-clear) var(--my-task-move);
+    grid-template-columns: auto minmax(0, 1fr) auto var(--my-task-clear) var(--my-task-bell) var(--my-task-move);
     gap: 8px 6px;
   }
   .my-tasks-group li:has(> .my-task-status) {
-    grid-template-columns: auto minmax(0, 1fr) auto auto var(--my-task-clear) var(--my-task-move);
+    grid-template-columns: auto minmax(0, 1fr) auto auto var(--my-task-clear) var(--my-task-bell) var(--my-task-move);
   }
   /* On the text's first line (the box keeps its 3 px margin at the top),
      as far from the text as on wide screens. */
@@ -21034,19 +21209,24 @@ label.task-due {
   }
   .my-tasks-group li:not(.my-record) > .my-task-status {
     grid-row: 2;
-    grid-column: -5;
+    grid-column: -6;
   }
   .my-tasks-group li:not(.my-record) > .task-due {
     grid-row: 2;
-    grid-column: -4;
+    grid-column: -5;
     margin-left: 0;
   }
   .my-tasks-group li:not(.my-record) > .my-task-clear {
+    grid-row: 2;
+    grid-column: -4;
+  }
+  .my-tasks-group li:not(.my-record) > .my-task-bell {
     grid-row: 2;
     grid-column: -3;
   }
   .my-tasks-group li:not(.my-record) > .my-task-move {
     grid-row: 2;
+    grid-column: -2;
   }
 }
 
@@ -23585,46 +23765,8 @@ h3 .block-reactions {
   min-width: 180px;
 }
 
-/* Journal settings: tabs with one topic each. */
-.journal-settings.modal {
-  width: min(680px, calc(100vw - 24px));
-}
-.js-tabs {
-  display: flex;
-  gap: 2px;
-  padding: 3px;
-  margin-bottom: 16px;
-  border-radius: 10px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-}
-.js-tabs button {
-  flex: 1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  padding: 7px 8px;
-  border-radius: 8px;
-  font-size: 13.5px;
-  color: var(--secondary);
-}
-.js-tabs button.active {
-  background: var(--bg);
-  color: var(--text);
-  font-weight: 600;
-  box-shadow: 0 1px 3px #1d1a1418;
-}
-.js-panel {
-  display: grid;
-  gap: 12px;
-  min-height: 260px;
-  align-content: start;
-}
-.journal-settings .js-panel {
-  padding: 0;
-  border: 0;
-}
+/* Journal settings (modules/journal/ui/journal-parts.tsx), in the settings
+   dialog's layout (app/settings-dialog.css). */
 .js-intro {
   margin: 0;
   font-size: 13.5px;
@@ -23637,13 +23779,6 @@ h3 .block-reactions {
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--muted);
-}
-.js-current {
-  display: grid;
-  gap: 8px;
-  padding: 12px;
-  border-radius: 12px;
-  background: var(--surface);
 }
 .js-current-head {
   display: flex;
@@ -23658,13 +23793,9 @@ h3 .block-reactions {
   flex-wrap: wrap;
   gap: 4px 12px;
 }
-/* Saved templates as the daily template (#316), below the current one. */
-.journal-saved-templates {
-  display: grid;
-  gap: 6px;
-}
+/* The current template's preview. */
 .js-current .journal-template-preview {
-  background: var(--bg);
+  background: var(--surface);
   border-style: solid;
 }
 .js-trackers {
@@ -23704,66 +23835,9 @@ h3 .block-reactions {
   gap: 10px;
   margin-top: 4px;
 }
-.js-switch {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 12px;
-  margin: 0;
-  padding: 12px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  cursor: pointer;
-  font-weight: 400;
-}
-.js-switch span {
-  display: grid;
-  gap: 1px;
-}
-.js-switch small {
-  color: var(--muted);
-  font-size: 12.5px;
-}
-.js-switch input {
-  appearance: none;
-  flex: none;
-  width: 36px;
-  height: 20px;
-  margin: 0;
-  border-radius: 999px;
-  background: var(--hover);
-  position: relative;
-  cursor: pointer;
-  transition: background 0.15s ease;
-}
-.js-switch input::after {
-  content: "";
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 1px 2px #0003;
-  transition: translate 0.15s var(--ease-out);
-}
-.js-switch input:checked {
-  background: var(--blue);
-}
-.js-switch input:checked::after {
-  translate: 16px 0;
-}
-.js-switch input:focus-visible {
-  outline: 2px solid var(--blue);
-  outline-offset: 2px;
-}
 .js-field {
   display: grid;
   gap: 6px;
-  padding: 12px;
-  border-radius: 12px;
-  background: var(--surface);
 }
 .js-status {
   display: flex;
@@ -23789,55 +23863,13 @@ h3 .block-reactions {
   background: var(--bg);
   letter-spacing: 0.2em;
 }
-/* Journal settings → Tage (#49): when today's page is created, and the
-   preview of "Leere Tage entfernen". Long day names never widen the panel. */
-.js-panel {
-  grid-template-columns: minmax(0, 1fr);
+@media (max-width: 600px) {
+  .js-pin input {
+    flex-basis: 100%;
+  }
 }
-.js-choices {
-  display: grid;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  min-width: 0;
-}
-.js-choices legend {
-  margin-bottom: 8px;
-  padding: 0;
-}
-.js-choice {
-  display: flex;
-  flex-direction: row;
-  align-items: flex-start;
-  min-width: 0;
-  gap: 10px;
-  margin: 0;
-  padding: 12px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  cursor: pointer;
-  font-weight: 400;
-}
-.js-choice.active {
-  border-color: color-mix(in srgb, var(--blue) 55%, var(--border));
-  background: color-mix(in srgb, var(--blue-light) 60%, transparent);
-}
-.js-choice input {
-  flex: none;
-  margin: 3px 0 0;
-  accent-color: var(--blue);
-}
-.js-choice span {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
-.js-choice small {
-  color: var(--muted);
-  font-size: 12.5px;
-  line-height: 1.45;
-}
+/* Journal settings → Tage (#49): the preview of "Leere Tage entfernen".
+   Long day names never widen the panel. */
 /* Journal settings → Tagesleiste → "Termine aus" (#830): a checkbox per
    database and calendar, the date property beside it when there are
    several. Long titles wrap, never widen the panel. */
@@ -23928,8 +23960,7 @@ h3 .block-reactions {
   font-weight: 400;
   cursor: pointer;
 }
-.js-empty-list input,
-.js-choice input {
+.js-empty-list input {
   width: auto;
 }
 .js-empty-list label span {
@@ -23949,10 +23980,6 @@ h3 .block-reactions {
   border-top: 1px solid var(--border);
 }
 @media (max-width: 700px) {
-  .js-tabs button {
-    padding: 7px 4px;
-    font-size: 12.5px;
-  }
   .js-trackers li {
     grid-template-columns: minmax(0, 1fr) auto;
   }
@@ -23967,18 +23994,6 @@ h3 .block-reactions {
     grid-column: 2;
     grid-row: 1;
   }
-}
-.js-tabs button:not(.active) {
-  background: transparent;
-  box-shadow: none;
-  font-weight: 400;
-}
-.js-tabs button:focus-visible {
-  outline: 2px solid var(--blue);
-  outline-offset: -2px;
-}
-.js-tabs button.active {
-  color: var(--blue);
 }
 
 /* Text menu (modules/documents/ui/text-menu.tsx): after selecting or on right click. */
@@ -34752,6 +34767,20 @@ td.ai-filled {
   margin: -8px 0 12px;
   font-size: 12px;
 }
+/* "Ansicht konfigurieren": the view's type as the section's description,
+   the properties as compact rows. */
+.sd-head .view-type-line {
+  margin: 0;
+  font-size: inherit;
+}
+.property-order-list > .sd-row.property-order {
+  padding: 8px 16px;
+}
+.property-order-list .column-width-input {
+  width: 84px;
+  margin: 0;
+  padding: 7px 9px;
+}
 .modal .settings-heading {
   margin: 8px 0 4px;
   font-size: var(--text-md);
@@ -38318,6 +38347,12 @@ html.split-resizing.split-resizing-stacked * {
 }
 .ws-item-controls .ws-role {
   width: 150px;
+}
+/* "Namen ändern" of a member whose name this owner may not change (#975):
+   looks disabled, stays focusable and says why when pressed. */
+.ws-item-controls .button[aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 .ws-item .icon-button,
 .setting-group-actions .icon-button {
@@ -41999,43 +42034,6 @@ html[data-route-pending] .mobile-tab[aria-current="page"] > span:last-child {
 .journal-month-picker [role="gridcell"] button:focus-visible {
   outline: 2px solid var(--blue);
   outline-offset: 1px;
-}
-.js-choices {
-  display: grid;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-.js-choice {
-  display: flex;
-  flex-direction: row;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 12px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  cursor: pointer;
-  font-weight: 400;
-}
-.js-choice:has(input:checked) {
-  border-color: color-mix(in srgb, var(--blue) 50%, var(--border));
-  background: var(--blue-light);
-}
-.js-choice input {
-  flex: none;
-  width: 16px;
-  height: 16px;
-  margin: 2px 0 0;
-  accent-color: var(--blue);
-}
-.js-choice span {
-  display: grid;
-  gap: 1px;
-}
-.js-choice small {
-  color: var(--muted);
-  font-size: 12.5px;
 }
 /* "Mit KI zusammenfassen" in the review (#170): the preview above the buttons. */
 .journal-ai-summary {

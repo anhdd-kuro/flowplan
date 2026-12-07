@@ -301,6 +301,64 @@ const RICH_HTML =
 const TABLE_HTML =
   "<p>Budget</p><table><tbody><tr><th><p>Item</p></th><th><p>Amount</p></th></tr><tr><td><p>Design</p></td><td><p>1200</p></td></tr><tr><td><p>Printing</p></td><td><p>300</p></td></tr></tbody></table><p>End</p>";
 
+// A few meetings in the next days (#953), planned once per server: one
+// later today, one tomorrow, a weekly series. Their ids, soonest first.
+// Scenes run in parallel: the first one plans them, the others wait for it.
+const meetingSeeds = new Map<string, Promise<string[]>>();
+function seedMeetings(ctx: SceneContext): Promise<string[]> {
+  const key = `${ctx.origin} ${ctx.ids.workspaceId}`;
+  if (!meetingSeeds.has(key)) meetingSeeds.set(key, planMeetings(ctx));
+  return meetingSeeds.get(key)!;
+}
+async function planMeetings(ctx: SceneContext): Promise<string[]> {
+  const { workspaceId, spaceId } = ctx.ids;
+  await ctx.command({ action: "workspace.modules", workspaceId, turnOn: ["scheduling", "calls"] });
+  const zone = "Europe/Berlin";
+  const list = async () => {
+    const from = Date.now() - 86_400_000;
+    const answer = await ctx.api.get(`/api/scheduling/meetings?workspace=${workspaceId}&from=${from}&to=${from + 28 * 86_400_000}`);
+    return ((await answer.json()).meetings ?? []) as { id: string; title: string; start: number }[];
+  };
+  const titles = ["Design review", "Sprint planning", "Weekly sync"];
+  let meetings = await list();
+  if (!titles.every((title) => meetings.some((m) => m.title === title))) {
+    // A local time in the zone, `days` from today at `hour` (today: at least an hour from now).
+    const local = (days: number, hour: number) => {
+      const d = new Date(Date.now() + days * 86_400_000);
+      const day = new Intl.DateTimeFormat("en-CA", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+      return `${day}T${String(hour).padStart(2, "0")}:00`;
+    };
+    const nowHour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: zone, hour: "2-digit", hourCycle: "h23" }).format(new Date()));
+    const today = nowHour < 21 ? { days: 0, hour: nowHour + 2 } : { days: 1, hour: 8 };
+    const plan = [
+      { title: titles[0], start: local(today.days, today.hour), duration: 45, agenda: "Walk through the new onboarding screens.\nDecide on the empty states." },
+      { title: titles[1], start: local(today.days + 1, 10), duration: 60, agenda: "Goals of the next sprint" },
+      { title: titles[2], start: local(today.days + 3, 14), duration: 30, rule: { freq: "weekly", interval: 1 } },
+    ];
+    for (const m of plan)
+      if (!meetings.some((x) => x.title === m.title))
+        await ctx.command({ action: "scheduling.create", workspaceId, spaceId, timeZone: zone, ...m }).catch(() => ctx.command({ action: "scheduling.create", workspaceId, spaceId, timeZone: zone, ...m, rule: undefined }));
+    meetings = await list();
+  }
+  return meetings.filter((m) => titles.includes(m.title)).map((m) => m.id);
+}
+
+// The meetings page through the sidebar (or, on a phone, its address).
+async function openMeetings(page: Page, ctx: SceneContext) {
+  await ctx.open("#home");
+  const link = page.locator("aside.sidebar").getByRole("button", { name: "Meetings", exact: true });
+  if (!ctx.phone) await link.click();
+  // The address once the app has settled (set earlier, the start page may win).
+  else
+    for (let attempt = 0; attempt < 3; attempt++) {
+      await page.evaluate(() => (location.hash = "#meetings"));
+      if (await page.locator(".meetings-screen").waitFor({ timeout: 4000 }).then(() => true, () => false)) break;
+      await page.evaluate(() => (location.hash = "#home"));
+    }
+  await page.locator(".meetings-screen").waitFor();
+  await ctx.settle();
+}
+
 // ------------------------------------------------------------------- scenes
 
 const pages: Scene[] = [
@@ -368,6 +426,24 @@ const pages: Scene[] = [
       await dialog.getByRole("combobox", { name: /Mitglieder|Members/ }).waitFor();
     },
   },
+  // A channel's settings (#951, schema 185): the section list and its
+  // "Rechte" with the post rule as cards.
+  {
+    id: "chat-channel-settings",
+    group: "Dialogs",
+    title: "Chat – channel settings (permissions)",
+    covers: ["modules/chat/ui/channel-settings.tsx", "modules/settings-kit/ui/settings-dialog.tsx"],
+    steps: async (page, ctx) => {
+      await ctx.command({ action: "workspace.modules", workspaceId: ctx.ids.workspaceId, turnOn: ["chat"] });
+      const list = await (await ctx.api.get(`/api/chat/channels?workspace=${ctx.ids.workspaceId}`)).json();
+      const known = list.channels.find((c: { name: string | null }) => c.name === "projekt-alpha") as { id: string } | undefined;
+      const channel = known ?? ((await ctx.command({ action: "chat.channel.create", spaceId: ctx.ids.spaceId, name: "projekt-alpha", topic: "Alles rund um das Projekt" })) as { id: string });
+      await ctx.open(`#chat/${channel.id}`);
+      await page.getByRole("button", { name: /Einstellungen der Unterhaltung|Conversation settings/ }).click();
+      const dialog = page.getByRole("dialog");
+      await dialog.getByRole("tab", { name: /Rechte|Permissions/ }).click();
+    },
+  },
   // A channel's call (#952): the card below the header's call button.
   {
     id: "chat-call-announce",
@@ -382,6 +458,75 @@ const pages: Scene[] = [
       await ctx.open(`#chat/${general.id}`);
       await page.locator(".chat-call-start").click();
       await page.getByRole("dialog", { name: /Anruf im Kanal starten|Start a call in the channel/ }).waitFor();
+    },
+  },
+  // Scheduled meetings (#953): the meetings page without any meeting (the
+  // list answered empty, whatever other scenes planned), with a few in the
+  // next days, one opened, and the dialog to plan one.
+  {
+    id: "meetings-empty",
+    group: "Pages",
+    title: "Meetings – none planned yet",
+    realTime: true,
+    steps: async (page, ctx) => {
+      await ctx.command({ action: "workspace.modules", workspaceId: ctx.ids.workspaceId, turnOn: ["scheduling", "calls"] });
+      await page.route("**/api/scheduling/meetings?*", (route) => route.fulfill({ json: { meetings: [] } }));
+      await openMeetings(page, ctx);
+    },
+  },
+  {
+    id: "meetings-list",
+    group: "Pages",
+    title: "Meetings – the next days",
+    realTime: true,
+    steps: async (page, ctx) => {
+      await seedMeetings(ctx);
+      await openMeetings(page, ctx);
+      await page.locator(".meetings-screen").getByText("Design review").first().waitFor();
+    },
+  },
+  {
+    id: "meetings-detail",
+    group: "Pages",
+    title: "Meetings – one opened",
+    realTime: true,
+    steps: async (page, ctx) => {
+      await seedMeetings(ctx);
+      await openMeetings(page, ctx);
+      await page.locator(".meetings-screen").getByText("Design review").first().click();
+      await page.locator(".meeting-head h1").first().waitFor();
+    },
+  },
+  {
+    id: "meetings-plan",
+    group: "Dialogs",
+    title: "Meetings – plan a meeting",
+    covers: ["modules/scheduling/ui/meeting-dialog.tsx"],
+    realTime: true,
+    steps: async (page, ctx) => {
+      await ctx.command({ action: "workspace.modules", workspaceId: ctx.ids.workspaceId, turnOn: ["scheduling", "calls"] });
+      await openMeetings(page, ctx);
+      await page.locator(".meetings-screen").getByRole("button", { name: /^(\+ )?(Plan|Plan a meeting|Planen|Meeting planen)$/ }).first().click();
+      await page.getByRole("dialog").waitFor();
+    },
+  },
+  // The invitees: the members listed on focus, an address typed in (no
+  // e-mail on the gallery's server: offered disabled, with the reason).
+  {
+    id: "meetings-plan-invitees",
+    group: "Dialogs",
+    title: "Meetings – plan a meeting, choosing who is invited",
+    covers: ["modules/scheduling/ui/meeting-dialog.tsx", "modules/chat/ui/people-picker.tsx"],
+    realTime: true,
+    steps: async (page, ctx) => {
+      await ctx.command({ action: "workspace.modules", workspaceId: ctx.ids.workspaceId, turnOn: ["scheduling", "calls"] });
+      await openMeetings(page, ctx);
+      await page.locator(".meetings-screen").getByRole("button", { name: /^(\+ )?(Plan|Plan a meeting|Planen|Meeting planen)$/ }).first().click();
+      const dialog = page.getByRole("dialog");
+      await dialog.getByLabel(/^(Title|Titel)$/).fill("Weekly sync");
+      const invitees = dialog.getByRole("combobox", { name: /^(Invited|Eingeladen)$/ });
+      await invitees.click();
+      await invitees.fill("ada@example.org");
     },
   },
   // Similar notifications collapsed into one row, opened.
@@ -2212,7 +2357,7 @@ const dialogScenes: Scene[] = [
       await button(page, "Manage space Teamspace").click();
       await page.getByRole("menuitem", { name: "Content upkeep …" }).click();
       await waitDialog(page, "Content upkeep");
-      await page.getByRole("dialog").last().getByRole("button", { name: "No owner" }).click();
+      await page.getByRole("dialog").last().getByRole("tab", { name: "No owner" }).click();
     },
   },
   {
@@ -2306,7 +2451,7 @@ const dialogScenes: Scene[] = [
       const assistant = dialog(page, "What does your instance need?");
       await assistant.waitFor();
       await assistant.getByText("Club & community", { exact: true }).click();
-      for (let i = 0; i < 6; i++) await button(assistant, "Continue").click();
+      for (let i = 0; i < 9; i++) await button(assistant, "Continue").click(); // purpose … ai (team unanswered: chat, calls and guests are asked)
       await assistant.getByText("Anyone", { exact: true }).click();
       await button(assistant, "Continue").click();
       await assistant.getByText("More than 100", { exact: true }).click();

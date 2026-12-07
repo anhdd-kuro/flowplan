@@ -20,6 +20,7 @@ import { fullWidthPagesSchema } from "@/modules/document-model/page-width-pref";
 import { commentMarginSchema } from "@/modules/comments/comment-margin-pref";
 import { strikeDoneTasksSchema } from "@/modules/ui/done-strike-pref";
 import { unassignedTasksSchema } from "@/modules/tasks/unassigned-tasks-pref";
+import { foldedGroupsSchema } from "@/modules/shared/my-tasks-folded";
 import { MY_TASK_PROPERTIES_MAX, taskPropertiesSchema } from "@/modules/tasks/my-task-properties";
 import { whiteboardCanvasSchema } from "@/modules/whiteboards/whiteboard-canvas-pref";
 import { pageOpenSchema } from "@/modules/app-shell/page-open-pref";
@@ -119,7 +120,7 @@ export const commandActionNames = [
   "page.create", "page.update", "page.delete", "page.restore", "page.purge", "page.archive", "page.unarchive", "trash.empty", "file.delete", "files.deleteUnused", "file.restore", "file.purge", "media.use", "media.toRecord", "media.toPage", "files.merge", "page.duplicate", "page.move", "page.moveCheck", "page.import",
   "pages.bulk", "page.follow", "page.collapseProperties", "database.collapseRecordProperties", "database.collapseRelated", "sidebar.state", "page.snapshot", "page.publish", "page.share", "page.shareUpdate", "share.request", "share.request.withdraw", "share.request.decide", "page.fromShare",
   "page.toRecord", "pages.toRecordsPlan", "pages.toRecords", "record.toPage", "page.owner", "page.review", "page.aliases",
-  "page.properties", "pages.tag", "tag.save", "tag.delete", "tag.merge", "tag.reorder", "tag.scope", "property.save", "property.delete", "property.reorder", "property.scope", "meta.usage", "favorite", "favorite.today", "favorite.row", "task.update", "task.delete", "task.restore", "task.add", "task.target", "tasks.unassigned", "tasks.properties", "tasks.seen", "synced.create", "table.toDatabase", "page.tasksToDatabase", "page.tasksToDatabase.undo", "mention.link",
+  "page.properties", "pages.tag", "tag.save", "tag.delete", "tag.merge", "tag.reorder", "tag.scope", "property.save", "property.delete", "property.reorder", "property.scope", "meta.usage", "favorite", "favorite.today", "favorite.row", "task.update", "task.delete", "task.restore", "task.move", "task.move.undo", "task.moveTargets", "tasks.batch", "tasks.batch.undo", "task.add", "task.target", "tasks.unassigned", "tasks.folded", "tasks.properties", "tasks.seen", "synced.create", "table.toDatabase", "page.tasksToDatabase", "page.tasksToDatabase.undo", "mention.link",
   "journal.settings", "journal.lock", "journal.unlock", "journal.relock", "journal.entry", "journal.roll", "journal.link", "journal.removeEmpty", "journal.summary", "journal.aiSummary", "journal.completedMine", "block.ids",
   "linked.command", "document.sync", "document.rescue", "document.markdown", "document.markdown.apply",
   "snapshot.restoreBlock", "snapshot.restore",
@@ -146,9 +147,9 @@ export const commandActionNames = [
   "study.settings", "study.queue", "study.review", "study.reviews", "study.undo", "study.prefs", "study.reminder", "study.history", "study.params", "study.optimize", "study.cards", "study.card", "study.card.undo", "study.info", "study.custom", "study.occlusion.create", "study.due", "study.stats",
   "recordView.save", "recordView.delete", "git.setup", "git.disable", "git.token",
   "time.start", "time.stop", "time.add", "time.delete", "ticket.reply",
-  "chat.channel.create", "chat.channel.update", "chat.channel.delete", "chat.channel.members", "chat.channel.leave", "chat.dm.open", "chat.send", "chat.edit", "chat.delete", "chat.react", "chat.read", "chat.notify", "chat.toTask", "chat.toPage", "chat.retention", "chat.pin", "chat.schedule", "chat.schedule.cancel", "chat.remind", "chat.receipts", "chat.status", "chat.dnd", "chat.quiet", "chat.typing", "chat.showTyping",
+  "chat.channel.create", "chat.channel.update", "chat.channel.delete", "chat.channel.members", "chat.channel.leave", "chat.channel.join", "chat.channel.admins", "chat.dm.open", "chat.send", "chat.edit", "chat.delete", "chat.react", "chat.read", "chat.notify", "chat.toTask", "chat.toPage", "chat.retention", "chat.pin", "chat.schedule", "chat.schedule.cancel", "chat.remind", "chat.receipts", "chat.status", "chat.dnd", "chat.quiet", "chat.typing", "chat.showTyping",
   "scheduling.create", "scheduling.update", "scheduling.cancel", "scheduling.respond", "scheduling.vote", "scheduling.decide", "scheduling.minutes", "scheduling.actions", "scheduling.guestLink", "scheduling.guest", "scheduling.freebusy",
-  "member.invite", "invite.cancel", "invite.resend", "inviteLink.create", "inviteLink.revoke", "member.role", "member.guest",
+  "member.invite", "invite.cancel", "invite.resend", "inviteLink.create", "inviteLink.revoke", "member.role", "member.guest", "member.changeName",
   "sso.mapping.add", "sso.mapping.delete", "grant.set", "group.create", "group.member", "group.rename", "group.delete", "group.usage", "space.access",
   "template.save", "template.update", "template.delete", "template.restore", "template.purge", "template.apply", "template.copy", "template.dependencies", "template.properties", "template.draft", "template.draft.discard", "template.content",
   "capture.record", "capture.target", "inbox.apply", "inbox.rules", "bookmarks.import",
@@ -1581,7 +1582,7 @@ export const commandActions: ActionDoc[] = [
     action: "task.update",
     summary: "Change a task in a document: its state, due date, person or repeat",
     description:
-      "The task is found by its position `index` among the task items of the page (or of the record's document with `rowId`) and checked by its `text` or `key` (the hash the widgets send): a document changed meanwhile gives 409, never the wrong task. `checked` or `status` sets its state (ticking a task off ticks off its subtasks), `due` its due date, `assignee` the one @mention in its line (null removes every mention). `repeat` makes it a recurring task (#810): a rule as text (`daily/1`, `weekly/1/d=1,3`, `monthly/1/m=31`, `yearly/1`, optionally `/done`) or as `{ freq, interval, weekdays, day, done }` – `weekdays` ISO (1 = Monday) for weekly rules, `day` the day of the month for monthly and yearly ones (31: the last day), `done` counts the next date from the day it is ticked off instead of from its due date; null makes it a one-off. Ticking a recurring task off (to done) puts the next occurrence right after it – the same text and subtasks, open, due on the rule's next day – and the rule moves on to it. `today` (YYYY-MM-DD) is your today for rules with `done`; without it the server's. Needs edit rights.",
+      "The task is found by its position `index` among the task items of the page (or of the record's document with `rowId`) and checked by its `text` or `key` (the hash the widgets send): a document changed meanwhile gives 409, never the wrong task. `checked` or `status` sets its state (ticking a task off ticks off its subtasks), `due` its due date, `assignee` the one @mention in its line (null removes every mention). `repeat` makes it a recurring task (#810): a rule as text (`daily/1`, `weekly/1/d=1,3`, `monthly/1/m=31`, `yearly/1`, optionally `/done`) or as `{ freq, interval, weekdays, day, done }` – `weekdays` ISO (1 = Monday) for weekly rules, `day` the day of the month for monthly and yearly ones (31: the last day), `done` counts the next date from the day it is ticked off instead of from its due date; null makes it a one-off. Ticking a recurring task off (to done) puts the next occurrence right after it – the same text and subtasks, open, due on the rule's next day – and the rule moves on to it. `today` (YYYY-MM-DD) is your today for rules with `done`; without it the server's. `newText` (#962) changes the text of the task's line, given as the line reads (mentions as `@Name`): only the part that differs is replaced – mentions, formatting, subtasks and the rest of the document stay; a line longer than 500 characters gives 409. Needs edit rights (not on locked pages or locked journals).",
     input: z.object({
       action: z.literal("task.update"),
       pageId: uuid,
@@ -1607,6 +1608,7 @@ export const commandActions: ActionDoc[] = [
         .nullable()
         .optional(),
       today: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+      newText: z.string().min(1).max(500).optional(),
     }),
     result: okResult,
   },
@@ -1639,6 +1641,76 @@ export const commandActions: ActionDoc[] = [
       removed: z.object({ path: z.array(z.number().int().min(0)).min(1).max(64), node: z.record(z.string(), z.unknown()), placeholder: z.boolean().optional() }),
     }),
     result: okResult,
+  },
+  {
+    action: "task.move",
+    summary: "Move a task to another document or database",
+    description:
+      "My tasks' “Move to page …” (#969). `source` is a task in a document (`kind: \"task\"`, found and checked like `task.update`) or a record (`kind: \"record\"`); `targetId` a document or a task database (one with a status or done checkbox) of the same workspace. Document → document: the task item with its state, due date, person, repeat rule, notes and subtasks leaves its document and joins the task list at the end of the target. Document → database: a new record – the line without the person's mention as title, the due date in the due date property, the person in the first person property, a closed task done; notes and subtasks become the record's document – and the task leaves its document. Record → document: a task item with the record's title, due date, person and done state at the end of the document, and the record goes to the trash. Needs edit rights on both sides; locked pages, journals behind a PIN not entered and encrypted spaces are refused. The answer's `undo` goes to `task.move.undo` unchanged.",
+    input: z.object({
+      action: z.literal("task.move"),
+      source: z.discriminatedUnion("kind", [
+        z.object({ kind: z.literal("task"), pageId: uuid, rowId: uuid.nullable().optional(), index: z.number().int().min(0).max(5000), text: z.string().max(500) }),
+        z.object({ kind: z.literal("record"), pageId: uuid, rowId: uuid }),
+      ]),
+      targetId: uuid,
+    }),
+    result: z.object({
+      target: z.object({ id: uuid, kind: z.enum(["document", "database"]), title: z.string() }),
+      undo: z.object({ from: z.record(z.string(), z.unknown()), to: z.record(z.string(), z.unknown()) }),
+    }),
+  },
+  {
+    action: "task.move.undo",
+    summary: "Undo moving a task to another document or database",
+    description:
+      "Undoes `task.move` with its answer's `undo`: the task item (found by its block id) or the record it made leaves the destination, and the original goes back – the task item to its place in its document, the record out of the trash. 409 when a document changed so that it no longer fits. Needs edit rights on both sides.",
+    input: z.object({ action: z.literal("task.move.undo"), from: z.record(z.string(), z.unknown()), to: z.record(z.string(), z.unknown()) }),
+    result: okResult,
+  },
+  {
+    action: "tasks.batch",
+    summary: "Change several tasks at once",
+    description:
+      "My tasks' selection (#971): up to 200 `items` – tasks in documents (`kind: \"task\"`, found and checked like `task.update`) and records (`kind: \"record\"`) – get the same `op`: `due` sets the due date (an item's own `due` wins; null removes it), `done` ticks them off, `delete` removes the tasks from their documents and moves the records to the trash, `move` moves them like `task.move` to `targetId`. Each item goes through the command for one task with its own checks; items you may not change (read-only, locked, behind a PIN, changed meanwhile) are skipped and counted in `skipped`. `undo` goes to `tasks.batch.undo` unchanged and puts the whole batch back.",
+    input: z.object({
+      action: z.literal("tasks.batch"),
+      items: z
+        .array(
+          z.discriminatedUnion("kind", [
+            z.object({ kind: z.literal("task"), pageId: uuid, rowId: uuid.nullable().optional(), index: z.number().int().min(0).max(5000), text: z.string().max(500), due: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional() }),
+            z.object({ kind: z.literal("record"), pageId: uuid, rowId: uuid, due: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional() }),
+          ]),
+        )
+        .min(1)
+        .max(200),
+      op: z.discriminatedUnion("kind", [
+        z.object({ kind: z.literal("due"), due: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional() }),
+        z.object({ kind: z.literal("done"), today: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() }),
+        z.object({ kind: z.literal("delete") }),
+        z.object({ kind: z.literal("move"), targetId: uuid }),
+      ]),
+    }),
+    result: z.object({ done: z.number().int(), skipped: z.number().int(), undo: z.array(z.record(z.string(), z.unknown())) }),
+  },
+  {
+    action: "tasks.batch.undo",
+    summary: "Undo a change of several tasks",
+    description: "Runs the `undo` of a `tasks.batch` answer: every task and record back as it was before. Needs the same rights.",
+    input: z.object({ action: z.literal("tasks.batch.undo"), undo: z.array(z.record(z.string(), z.unknown())).max(400) }),
+    result: okResult,
+  },
+  {
+    action: "task.moveTargets",
+    summary: "Where a task can be moved",
+    description:
+      "The destinations of `task.move` in a workspace as a tree – spaces, pages and databases in sidebar order, without encrypted spaces. Entries with `disabled` are shown for orientation only: only documents and task databases you may write to, unlocked, can be chosen. `exclude` (a page id) marks that page as not choosable.",
+    input: z.object({ action: z.literal("task.moveTargets"), workspaceId: uuid, exclude: uuid.optional() }),
+    result: z.object({
+      targets: z.array(
+        z.object({ value: z.string(), label: z.string(), path: z.array(z.string()), level: z.number().int(), kind: z.enum(["space", "page", "database", "record"]), disabled: z.boolean().optional() }),
+      ),
+    }),
   },
   {
     action: "pageReminder.set",
@@ -1689,6 +1761,14 @@ export const commandActions: ActionDoc[] = [
       "For you, in every workspace: true also lists the open tasks without a person and without a date in pages you created (`fromMyPages` in GET /api/tasks) – in My tasks, your other workspaces, the start page's and the app's task widgets, the weekly digest and MCP's `tasks`; false (the default) lists unassigned tasks from your pages only when they have a due date. Tasks of your journals and your own task page are listed either way. GET /api/tasks returns the choice as `unassigned`.",
     input: z.object({ action: z.literal("tasks.unassigned"), unassigned: unassignedTasksSchema }),
     result: z.object({ unassigned: unassignedTasksSchema }),
+  },
+  {
+    action: "tasks.folded",
+    summary: "Fold due groups in My tasks",
+    description:
+      "For you, in every workspace and on all devices (#961): `folded` lists the due groups of My tasks' list whose tasks are folded away – any of `Überfällig` (overdue), `Heute` (today), `Nächste 7 Tage` (next 7 days), `Später` (later), `Ohne Datum` (no date) and `Erledigt` (completed); their headers and counts stay. The whole list is replaced; an empty list unfolds them all. Display only: the tasks, the board and the widgets are not affected. Delivered with the bootstrap as `myTasksFolded`.",
+    input: z.object({ action: z.literal("tasks.folded"), folded: foldedGroupsSchema }),
+    result: z.object({ folded: foldedGroupsSchema }),
   },
   {
     action: "tasks.properties",
@@ -2187,6 +2267,45 @@ export const commandActions: ActionDoc[] = [
     result: idResult,
   },
   {
+    action: "chat.channel.update",
+    summary: "Change a chat channel's settings",
+    description:
+      "Who may edit the space or is a channel admin changes `name` (not of “General”; `nameCipher` in end-to-end encrypted spaces), `topic`, `description` (up to 1000 characters), `icon` (one emoji; null removes it), `linkedPageId` (a page or database of the workspace you may read, shown in the channel's header only to people who may read it; null removes it) and `archived` (not “General”). Channel admins – who manages the space, who created the channel and people promoted with `chat.channel.admins` – also change `private` (public → private: who has opened the channel and not left it becomes a member; “General” stays public), the rules `postRule` (`all`, `editors`: editors of the space and channel admins, `admins`: an announcement channel), `mentionRule` (`all`, `admins`: who may use `<!channel>`), `callRule` (`all`, `editors`, `none`: who starts calls – joining a running one stays open), `threadsOnly` (replies only in threads, never also to the channel; then everyone who may write there replies, while `postRule` limits new messages), `slowMode` (5 to 21600 seconds between two messages of one person, channel admins exempt; null: off) and `retentionDays` (shorter than or as long as the workspace's retention; null: as the workspace). Topic, description and icon are not possible in end-to-end encrypted spaces.",
+    input: z.object({
+      action: z.literal("chat.channel.update"),
+      channelId: uuid,
+      name: z.string().min(1).max(80).optional(),
+      nameCipher: z.string().max(64000).optional(),
+      topic: z.string().max(250).nullable().optional(),
+      archived: z.boolean().optional(),
+      icon: z.string().max(32).nullable().optional(),
+      description: z.string().max(1000).nullable().optional(),
+      linkedPageId: uuid.nullable().optional(),
+      private: z.boolean().optional(),
+      postRule: z.enum(["all", "editors", "admins"]).optional(),
+      mentionRule: z.enum(["all", "admins"]).optional(),
+      callRule: z.enum(["all", "editors", "none"]).optional(),
+      threadsOnly: z.boolean().optional(),
+      slowMode: z.number().int().min(5).max(21600).nullable().optional(),
+      retentionDays: z.number().int().min(1).max(36500).nullable().optional(),
+    }),
+    result: okResult,
+  },
+  {
+    action: "chat.channel.join",
+    summary: "Join a public chat channel again",
+    description: "After `chat.channel.leave` of a public channel: it is in your list again and notifies you as before. Private channels and direct conversations: nothing to do (you read them as a member).",
+    input: z.object({ action: z.literal("chat.channel.join"), channelId: uuid }),
+    result: okResult,
+  },
+  {
+    action: "chat.channel.admins",
+    summary: "Promote or demote channel admins",
+    description: "Channel admins promote people who may read the channel (`add`) or demote promoted ones (`remove`); who manages the space or created the channel stays one. Answers with the conversation's people as `GET /api/chat/people` does.",
+    input: z.object({ action: z.literal("chat.channel.admins"), channelId: uuid, add: z.array(uuid).max(50).optional(), remove: z.array(uuid).max(50).optional() }),
+    result: z.object({ people: z.array(z.object({ id: uuid, name: z.string(), admin: z.enum(["space", "creator", "promoted"]).nullable() })), more: z.boolean() }),
+  },
+  {
     action: "chat.dm.open",
     summary: "Open a direct conversation",
     description: "With up to 8 other full members of the workspace: the existing conversation of exactly these people, else a new one (`created`). An empty list is a conversation with yourself.",
@@ -2197,7 +2316,7 @@ export const commandActions: ActionDoc[] = [
     action: "chat.send",
     summary: "Post a chat message",
     description:
-      "Markdown (the editor's subset, up to 8000 characters) to a channel or direct conversation; needs comment rights in the space (every reader of a space may comment) and membership of a private channel. References: `<@accountId>` mentions a person, `<!channel>` everyone in the conversation (each is notified unless they muted it), `<#page:pageId>` or `<#page:pageId/recordId>` a page or record – readers get its title only when they may open it. `threadId`: a reply in that message's thread (`alsoChannel`: also shown in the channel). `attachments`: files of the media library you may read (no copy; not of encrypted spaces, protected pages or journals with a PIN), or files you uploaded into this conversation (POST /api/upload with `purpose=chat` and `channelId`; each shown by one message, deleted with it). `call`: the announcement of the conversation's running call you are in – it may be empty, and it rings everyone in a direct conversation, in a channel only the people it mentions. In an end-to-end encrypted space send `cipher` (`{\"v\":keyVersion,\"d\":base64}`, encrypted with the space key) instead of `text`, plus `mentions`/`mentionsChannel` for the notifications. `messageId`: a client-chosen id – a repeat answers with the stored message.",
+      "Markdown (the editor's subset, up to 8000 characters) to a channel or direct conversation; needs comment rights in the space (every reader of a space may comment) and membership of a private channel. References: `<@accountId>` mentions a person, `<!channel>` everyone in the conversation (each is notified unless they muted it), `<#page:pageId>` or `<#page:pageId/recordId>` a page or record – readers get its title only when they may open it. `threadId`: a reply in that message's thread (`alsoChannel`: also shown in the channel). `attachments`: files of the media library you may read (no copy; not of encrypted spaces, protected pages or journals with a PIN), or files you uploaded into this conversation (POST /api/upload with `purpose=chat` and `channelId`; each shown by one message, deleted with it). `call`: the announcement of the conversation's running call you are in – it may be empty, and it rings everyone in a direct conversation, in a channel only the people it mentions. In an end-to-end encrypted space send `cipher` (`{\"v\":keyVersion,\"d\":base64}`, encrypted with the space key) instead of `text`, plus `mentions`/`mentionsChannel` for the notifications. `messageId`: a client-chosen id – a repeat answers with the stored message. A channel's rules apply (`chat.channel.update`): who may post (403), threads only (no `alsoChannel`), who may use `<!channel>` (403) and slow mode (429 with the seconds to wait; channel admins exempt).",
     input: z.object({
       action: z.literal("chat.send"),
       channelId: uuid,
@@ -2244,9 +2363,9 @@ export const commandActions: ActionDoc[] = [
   {
     action: "chat.notify",
     summary: "When a conversation notifies you",
-    description: "`all` (every message), `mentions` (only when you are mentioned – the default of channels), `muted` (never); `null` goes back to the default (direct conversations: all).",
-    input: z.object({ action: z.literal("chat.notify"), channelId: uuid, level: z.enum(["all", "mentions", "muted"]).nullable() }),
-    result: z.object({ notify: z.enum(["all", "mentions", "muted"]), own: z.boolean() }),
+    description: "`all` (every message), `mentions` (only when you are mentioned – the default of channels), `muted` (never); `null` goes back to the default (direct conversations: all). `mutedUntil` (ms since 1970, up to eight days ahead): muted until then whatever the level – a snooze; null ends it.",
+    input: z.object({ action: z.literal("chat.notify"), channelId: uuid, level: z.enum(["all", "mentions", "muted"]).nullable().optional(), mutedUntil: z.number().int().nullable().optional() }),
+    result: z.object({ notify: z.enum(["all", "mentions", "muted"]), own: z.boolean(), mutedUntil: z.number().int().nullable() }),
   },
   {
     action: "chat.toTask",
@@ -3182,6 +3301,8 @@ const operations: { path: string; method: "get" | "post" | "put" | "delete"; op:
   { path: "/api/chat/channel", method: "get", op: { id: "chatChannel", tag: "Workspace", summary: "One chat conversation", description: `Its name, members (private channels and direct conversations), unread counts and rights. ${noStore}`, params: [q("id", "Conversation ID", { type: "string", format: "uuid" }, true)], ok: { schema: { type: "object", additionalProperties: true }, description: "The conversation" }, errors: [400, 401, 404] } },
   { path: "/api/chat/messages", method: "get", op: { id: "chatMessages", tag: "Workspace", summary: "Messages of a chat conversation", description: `Oldest first: the latest \`limit\` (default 50, at most 100), older ones with \`before\` (a \`seq\`; \`hasOlder\`), newer ones with \`after\` (\`hasNewer\`). Replies of threads only when also sent to the channel. \`refs\`: the people and pages the texts name (\`<@id>\`, \`<#page:id>\`) – a page's title only when you may open it, else null. In encrypted spaces \`cipher\` instead of \`text\`. ${noStore}`, params: [q("channel", "Conversation ID", { type: "string", format: "uuid" }, true), q("before", "Only messages before this seq", { type: "integer" }), q("after", "Only messages after this seq", { type: "integer" }), q("limit", "At most this many (1–100)", { type: "integer" })], ok: { schema: { type: "object", additionalProperties: true }, description: "Messages" }, errors: [400, 401, 404] } },
   { path: "/api/chat/thread", method: "get", op: { id: "chatThread", tag: "Workspace", summary: "A chat thread", description: `A message (or a reply's thread) with all its replies. ${noStore}`, params: [q("message", "Message ID", { type: "string", format: "uuid" }, true)], ok: { schema: { type: "object", additionalProperties: true }, description: "The thread" }, errors: [400, 401, 404] } },
+  { path: "/api/chat/people", method: "get", op: { id: "chatPeople", tag: "Workspace", summary: "Who is in a chat conversation", description: `The members of a private channel or direct conversation, the readers of a public channel who have not left it (up to 500; \`more\` when there are more) – each with \`admin\`: why they are a channel admin (\`space\`: manages the space, \`creator\`, \`promoted\`) or null. ${noStore}`, params: [q("channel", "Conversation ID", { type: "string", format: "uuid" }, true)], ok: { schema: { type: "object", additionalProperties: true }, description: "People" }, errors: [400, 401, 404] } },
+  { path: "/api/chat/export", method: "get", op: { id: "chatExport", tag: "Workspace", summary: "Export a chat conversation's history", description: "The conversation's messages as a file (`format`: `md` Markdown, thread replies quoted under their message; `json` with authors, times, threads, files and reactions) – for whoever may read it, references resolved as you may see them (a page's title only when you may read it), deleted messages left out, at most the newest 20000. Not for end-to-end encrypted spaces (409): the server cannot read their messages.", params: [q("channel", "Conversation ID", { type: "string", format: "uuid" }, true), q("format", "md or json", { type: "string", enum: ["md", "json"] })], ok: { schema: { type: "string" }, description: "The file (Content-Disposition: attachment)" }, errors: [400, 401, 404, 409] } },
   { path: "/api/chat/typing", method: "get", op: { id: "chatTyping", tag: "Workspace", summary: "Who is writing in a chat conversation", description: `The people writing there now (\`userId\`, and \`threadId\` when in a thread), not you – as \`chat.typing\` says it; the live channel (\`GET /api/live\`) carries the changes as \`typing\` events. ${noStore}`, params: [q("channel", "Conversation ID", { type: "string", format: "uuid" }, true)], ok: { schema: { type: "object", additionalProperties: true }, description: "Who is writing" }, errors: [400, 401, 404] } },
   { path: "/api/chat/scheduled", method: "get", op: { id: "chatScheduled", tag: "Workspace", summary: "Your chat messages sent later", description: `Your messages waiting in a conversation (\`chat.schedule\`), the next first. ${noStore}`, params: [q("channel", "Conversation ID", { type: "string", format: "uuid" }, true)], ok: { schema: { type: "object", additionalProperties: true }, description: "Scheduled messages" }, errors: [400, 401, 404] } },
   // Scheduled meetings (#953, app/api/scheduling/[...path]/handler.ts).

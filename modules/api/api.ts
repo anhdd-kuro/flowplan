@@ -27,6 +27,7 @@ import { setUserTextSize, userTextSize } from "@/modules/appearance/user-text-si
 import { setUserHiddenSidebarTools, userHiddenSidebarTools } from "@/modules/app-shell/user-sidebar-tools";
 import { setUserNotificationSound, userNotificationSound } from "@/modules/notifications/user-notification-sound";
 import { setUserTaskDoneSound, userTaskDoneSound } from "@/modules/notifications/user-task-done-sound";
+import { setUserFoldedGroups, userFoldedGroups } from "@/modules/tasks/user-my-tasks-folded";
 import { setUserStartScreen, userStartScreen } from "@/modules/mobile/user-start-screen";
 import { adminSetUpdateNotes, recentReleaseNotes, setUserUpdateNotes, userUpdateNotes } from "@/modules/admin/user-update-notes";
 import { adminSetSettingsLevel, setUserSettingsLevel, userSettingsLevel } from "@/modules/settings/user-settings-level";
@@ -107,10 +108,13 @@ import { commentRecipients, commentTextMentions, mayHearComment } from "@/module
 import { MAX_ARCHIVE_ROWS } from "@/modules/import-export/archive-limits";
 import { propertiesCollapsed, recordPropertiesCollapsed, recordRelatedCollapsed, setPropertiesCollapsed, setRecordPropertiesCollapsed, setRecordRelatedCollapsed } from "@/modules/documents/page-view-prefs";
 import { saveSidebarState, sidebarState } from "@/modules/app-shell/sidebar-state";
-import { changeDocTask, deleteDocTask, indexPageTasks, markTasksSeen, reindexRowTasks, restoreDocTask, syncDocTasks, taskBadges } from "@/modules/tasks/doc-tasks";
+import { changeDocTask, deleteDocTask, indexPageTasks, markTasksSeen, reindexRowTasks, restoreDocTask, syncDocTasks } from "@/modules/tasks/doc-tasks";
+import { taskBadges } from "@/modules/tasks/task-badges";
 import { addPersonalTask } from "@/modules/tasks/personal-tasks";
 import { setMyTaskTarget } from "@/modules/tasks/my-task-target";
 import { setUserUnassignedTasks } from "@/modules/tasks/unassigned-tasks-pref";
+import { moveMyTask, taskMoveTargets, undoMoveMyTask } from "@/modules/tasks/my-task-move";
+import { runTasksBatch, undoTasksBatch } from "@/modules/tasks/my-tasks-batch";
 import { setTaskProperties } from "@/modules/tasks/my-task-properties";
 import { syncedUsage } from "@/modules/documents/synced-blocks";
 import { linkMention } from "@/modules/documents/page-graph";
@@ -164,6 +168,7 @@ import { demoAllows } from "@/modules/auth/demo";
 import { adminResetLink, isLocalAccount, setLocalAdmin } from "@/modules/auth/local-auth";
 import { adminCreateAccount, adminResendWelcome } from "@/modules/auth/account-create";
 import { adminChangeEmail } from "@/modules/auth/email-change";
+import { renameMember } from "@/modules/auth/member-name";
 import { cleanDefaults, creationTime, withDefaults } from "@/modules/database-model/field-defaults";
 import { cleanRequired } from "@/modules/database-model/field-required";
 import { isLdapAccount } from "@/modules/auth/ldap-auth";
@@ -546,6 +551,8 @@ export async function bootstrap(user: Identity, wid?: string) {
     notificationSound: await userNotificationSound(user.id),
     // "Ton beim Abhaken von Aufgaben" (#960, modules/notifications/task-done-sound.ts).
     taskDoneSound: await userTaskDoneSound(user.id),
+    // The due groups folded in My tasks (#961, modules/shared/my-tasks-folded.ts).
+    myTasksFolded: await userFoldedGroups(user.id),
     // "Beim Öffnen auf dem Handy" (modules/ui/start-screen.ts).
     startScreen: await userStartScreen(user.id),
     // "Neuigkeiten nach Updates" (#223, modules/admin/user-update-notes.ts): the level
@@ -2445,6 +2452,23 @@ async function runCommand(
         if (typeof b.pageId === "string") await recordPageEdit(user, b.pageId);
         break;
       }
+      // "In Seite verschieben …" in My tasks (#969, modules/tasks/my-task-move.ts).
+      case "task.move":
+        result = await moveMyTask(user, b, afterCommit);
+        break;
+      case "task.move.undo":
+        result = await undoMoveMyTask(user, b, afterCommit);
+        break;
+      // Several tasks at once in My tasks (#971, modules/tasks/my-tasks-batch.ts).
+      case "tasks.batch":
+        result = await runTasksBatch(user, b);
+        break;
+      case "tasks.batch.undo":
+        result = await undoTasksBatch(user, b);
+        break;
+      case "task.moveTargets":
+        result = { targets: await taskMoveTargets(user, uuid.parse(b.workspaceId), typeof b.exclude === "string" ? b.exclude : null) };
+        break;
       // "Aufgabe hinzufügen" in My tasks (#208, modules/tasks/personal-tasks.ts).
       case "task.add":
         result = await addPersonalTask(user, b, afterCommit);
@@ -2456,6 +2480,10 @@ async function runCommand(
       // "Auch Aufgaben ohne Person aus meinen Seiten" in My tasks (#511).
       case "tasks.unassigned":
         result = await setUserUnassignedTasks(user, b.unassigned);
+        break;
+      // The due groups folded in My tasks (#961, modules/shared/my-tasks-folded.ts).
+      case "tasks.folded":
+        result = await setUserFoldedGroups(user, b.folded);
         break;
       // The properties My tasks shows per task database (#820).
       case "tasks.properties":
@@ -4561,6 +4589,15 @@ async function runCommand(
         }
         break;
       }
+      // The same by a workspace owner (#975): only for people who belong to
+      // no workspace this owner does not own (modules/auth/member-name.ts).
+      case "member.changeName": {
+        await requireMember(user, wid(), "owner");
+        const uid = uuid.parse(b.userId);
+        result = { name: (await renameMember(user, uid, b, { workspaceId: wid() }, contentLocale())).name };
+        afterCommit.push(() => profileChanged([uid]));
+        break;
+      }
       // SSO groups → membership and groups of this workspace (modules/auth/sso-mappings.ts).
       // Only instance admins map SSO groups: a mapping brings people of the
       // whole instance into a workspace (and shows their addresses there).
@@ -5055,6 +5092,15 @@ async function runCommand(
         requireAdmin(user);
         result = await adminChangeEmail(user, uuid.parse(b.userId), b, contentLocale());
         break;
+      // "Namen ändern …" (#975, modules/auth/member-name.ts): an account's display
+      // name, in the activity log with both names and told to the person.
+      case "admin.changeName": {
+        requireAdmin(user);
+        const uid = uuid.parse(b.userId);
+        result = { name: (await renameMember(user, uid, b, { admin: true }, contentLocale())).name };
+        afterCommit.push(() => profileChanged([uid]));
+        break;
+      }
       case "admin.resetLink":
         requireAdmin(user);
         result = { url: await adminResetLink(uuid.parse(b.userId)) };
@@ -5099,6 +5145,8 @@ async function runCommand(
       case "chat.channel.delete":
       case "chat.channel.members":
       case "chat.channel.leave":
+      case "chat.channel.join":
+      case "chat.channel.admins":
       case "chat.dm.open":
       case "chat.send":
       case "chat.edit":
@@ -5169,6 +5217,9 @@ async function runCommand(
       ![
         // Written with the old and new address (modules/auth/email-change.ts).
         "admin.changeEmail",
+        // Written with the old and new name (modules/auth/member-name.ts).
+        "admin.changeName",
+        "member.changeName",
         // Written with the new account and its address (modules/auth/account-create.ts).
         "admin.createAccount",
         // Written as approved or declined (modules/workspaces/share-requests.ts).

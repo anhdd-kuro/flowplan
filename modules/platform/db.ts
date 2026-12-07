@@ -42,7 +42,7 @@ function outsideAsyncTransaction(write: boolean) {
 // PRAGMA user_version: a restore refuses a backup from a newer version
 // (modules/admin/setup-restore.ts); older ones are brought up to date by migrate().
 // Raise it together with the "Schema NN" step at the end of migrate().
-export const SCHEMA_VERSION = 183;
+export const SCHEMA_VERSION = 185;
 // Tables with an explicit insertion order (schema 94): `ORDER BY …,seq`
 // (pages have one as well, filled by the trigger pages_created_at).
 // Schema 97 (workflows): tables created with their seq column (and its
@@ -1843,12 +1843,24 @@ function migrate(d: DatabaseSync) {
   // Schema 178 – "Ton beim Abhaken von Aufgaben" (#960,
   // modules/notifications/task-done-sound.ts): users.task_done_sound. 
   migrateTaskDoneSound(d);
+  // Schema 179 – folded due groups in My tasks (#961,
+  // modules/shared/my-tasks-folded.ts): users.my_tasks_folded.
+  migrateMyTasksFolded(d);
   // Schema 183 – the chat's Slack import and typing indicator (#951,
   // modules/chat/chat-slack-import.ts, modules/chat/chat-typing.ts): where a channel or a
   // message came from (import_key), the name of an imported writer without
   // an account (import_author) and users.chat_typing. (179–182 are taken by
   // parallel branches.)
   migrateChatImport(d);
+  // Schema 184 – a guest link for a running call (#974,
+  // modules/scheduling/call-guest-link.ts): call_guest_links, and
+  // sched_guests.link_id with meeting_id no longer required.
+  migrateCallGuestLinks(d);
+  // Schema 185 – a channel's settings (#951, modules/chat/chat-settings.ts): its
+  // icon, description, linked page and rules (who posts, @channel, calls,
+  // threads only, slow mode, retention), channel admins, and per person a
+  // snooze and having left a public channel.
+  migrateChatSettings(d);
   // "Verwandte Seiten" of records folded or open (modules/documents/page-view-prefs.ts):
   // a new nullable column an older version leaves alone, so the schema
   // number stays.
@@ -2145,9 +2157,95 @@ export function migrateChatImport(d: DatabaseSync) {
   d.exec(`CREATE UNIQUE INDEX IF NOT EXISTS chat_channels_import ON chat_channels(workspace_id,import_key) WHERE import_key IS NOT NULL;
     CREATE UNIQUE INDEX IF NOT EXISTS chat_messages_import ON chat_messages(channel_id,import_key) WHERE import_key IS NOT NULL;`);
 }
+// Schema 185 (#951, modules/chat/chat-settings.ts): a channel's settings.
+// chat_channels.icon – an emoji shown instead of "#"; description – a longer
+//   text than the topic (neither in end-to-end encrypted spaces);
+//   linked_page_id – a page or database pinned to the channel (shown only
+//   to who may read it; NULL when the page goes);
+//   post_rule – who writes new messages: NULL/'all' everyone with access,
+//   'editors' editors of the space and channel admins, 'admins' channel
+//   admins only (an announcement channel); mention_rule – @channel: NULL/'all'
+//   or 'admins'; call_rule – who starts calls: NULL/'all', 'editors', 'none';
+//   threads_only – 1: replies only in threads (never also to the channel),
+//   open to everyone who may write there at all; slow_mode – seconds
+//   between two messages of one person (channel admins exempt);
+//   retention_days – kept shorter than (or as long as) the workspace's.
+// chat_admins – people promoted to channel admin (besides who manages the
+//   space and who created the channel).
+// chat_reads.muted_until – muted until then (a snooze); left_at – the
+//   person left this public channel (hidden from their list, no
+//   notifications but personal mentions) until they join again.
+// An older version would not know the table, hence the number.
+export function migrateChatSettings(d: DatabaseSync) {
+  const cols = (table: string) => (d.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).map((c) => c.name);
+  const channels = cols("chat_channels");
+  for (const [name, type] of [
+    ["icon", "TEXT"],
+    ["description", "TEXT"],
+    ["linked_page_id", "TEXT REFERENCES pages(id) ON DELETE SET NULL"],
+    ["post_rule", "TEXT"],
+    ["mention_rule", "TEXT"],
+    ["call_rule", "TEXT"],
+    ["threads_only", "INTEGER NOT NULL DEFAULT 0"],
+    ["slow_mode", "INTEGER"],
+    ["retention_days", "INTEGER"],
+  ])
+    if (!channels.includes(name)) d.exec(`ALTER TABLE chat_channels ADD COLUMN ${name} ${type}`);
+  const reads = cols("chat_reads");
+  if (!reads.includes("muted_until")) d.exec("ALTER TABLE chat_reads ADD COLUMN muted_until INTEGER");
+  if (!reads.includes("left_at")) d.exec("ALTER TABLE chat_reads ADD COLUMN left_at INTEGER");
+  d.exec(`CREATE TABLE IF NOT EXISTS chat_admins(channel_id TEXT NOT NULL REFERENCES chat_channels(id) ON DELETE CASCADE,user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,added_by TEXT REFERENCES users(id) ON DELETE SET NULL,added_at INTEGER NOT NULL,PRIMARY KEY(channel_id,user_id));
+    CREATE INDEX IF NOT EXISTS chat_admins_user ON chat_admins(user_id);
+    CREATE INDEX IF NOT EXISTS chat_channels_linked_page ON chat_channels(linked_page_id) WHERE linked_page_id IS NOT NULL;`);
+}
+// Schema 184 (#974, modules/scheduling/call-guest-link.ts): a guest link for a
+// running call on a page, a whiteboard or in the chat.
+// call_guest_links – at most one per call (call_id): its nonce (a new link
+//   makes every earlier one worthless), the title guests see (the page's or
+//   channel's, empty for a direct conversation), the share link of a page
+//   guests may see (share), who made it. Gone with the call (ON DELETE
+//   CASCADE) – the link ends when the call ends – or when revoked.
+// sched_guests.link_id – a guest who came through such a link (meeting_id
+//   NULL then); gone with the link. SQLite drops NOT NULL only by copying
+//   the table: the recording answers of guests (call_guest_consents) are
+//   kept aside meanwhile, since dropping the old table would delete them.
+//   PostgreSQL drops it in a data step (modules/api/data-steps.ts).
+// An older version would not know the table, hence the number.
+export function migrateCallGuestLinks(d: DatabaseSync) {
+  d.exec(`CREATE TABLE IF NOT EXISTS call_guest_links(id TEXT PRIMARY KEY,call_id TEXT NOT NULL UNIQUE REFERENCES calls(id) ON DELETE CASCADE,workspace_id TEXT NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,nonce TEXT NOT NULL,title TEXT NOT NULL DEFAULT '',share TEXT,created_by TEXT REFERENCES users(id) ON DELETE SET NULL,created_at INTEGER NOT NULL);
+    CREATE INDEX IF NOT EXISTS call_guest_links_workspace ON call_guest_links(workspace_id);`);
+  const table = d.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='sched_guests'").get() as { sql?: string } | undefined;
+  if (!table?.sql || table.sql.includes("link_id")) return;
+  const columns = "id,meeting_id,name,state,client_id,call_id,media,created_at,seen_at";
+  const consents = "recording_id,guest_id,agreed,at";
+  d.exec("SAVEPOINT call_guest_links");
+  try {
+    d.exec(`CREATE TABLE sched_guests_184(id TEXT PRIMARY KEY,meeting_id TEXT REFERENCES sched_meetings(id) ON DELETE CASCADE,link_id TEXT REFERENCES call_guest_links(id) ON DELETE CASCADE,name TEXT NOT NULL,state TEXT NOT NULL DEFAULT 'waiting',client_id TEXT,call_id TEXT,media TEXT,created_at INTEGER NOT NULL,seen_at INTEGER NOT NULL);
+      INSERT INTO sched_guests_184(${columns}) SELECT ${columns} FROM sched_guests;
+      CREATE TEMP TABLE call_guest_consents_184 AS SELECT ${consents} FROM call_guest_consents;
+      DROP TABLE sched_guests;
+      ALTER TABLE sched_guests_184 RENAME TO sched_guests;
+      CREATE INDEX IF NOT EXISTS sched_guests_meeting ON sched_guests(meeting_id,state);
+      CREATE INDEX IF NOT EXISTS sched_guests_call ON sched_guests(call_id);
+      CREATE INDEX IF NOT EXISTS sched_guests_link ON sched_guests(link_id,state);
+      INSERT OR IGNORE INTO call_guest_consents(${consents}) SELECT ${consents} FROM temp.call_guest_consents_184;
+      DROP TABLE temp.call_guest_consents_184;`);
+  } catch (error) {
+    d.exec("ROLLBACK TO call_guest_links; RELEASE call_guest_links");
+    throw error;
+  }
+  d.exec("RELEASE call_guest_links");
+}
 export function migrateTaskDoneSound(d: DatabaseSync) {
   if (!(d.prepare("PRAGMA table_info(users)").all() as { name: string }[]).some((c) => c.name === "task_done_sound"))
     d.exec("ALTER TABLE users ADD COLUMN task_done_sound INTEGER");
+}
+// Schema 179 – users.my_tasks_folded (#961, modules/shared/my-tasks-folded.ts): the
+// due groups of My tasks the person folded, as a JSON list of their keys
+// (NULL: none). An older version would ignore it, hence the number.
+export function migrateMyTasksFolded(d: DatabaseSync) {
+  if (!(d.prepare("PRAGMA table_info(users)").all() as { name: string }[]).some((c) => c.name === "my_tasks_folded"))
+    d.exec("ALTER TABLE users ADD COLUMN my_tasks_folded TEXT");
 }
 // Schema 176 – a person in a call on more than one device (modules/calls/
 // store.ts "Devices"): call_members keeps one row per person – their main

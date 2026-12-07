@@ -16,6 +16,7 @@ import { SettingGroup } from "@/modules/settings-kit/ui/settings-ui";
 import { EmptyState, SaveState, StatusBadge, useSaveState } from "@/modules/ui/ui/form-primitives";
 import { useUserSettings, type InviteLinkRow, type WorkspaceSettingsData } from "../user-context";
 import { useSsoVia } from "./sso-via";
+import { RenameSheet, useNameLockText } from "../member-rename";
 
 type Member = Bootstrap["members"][number];
 type Invite = WorkspaceSettingsData["invites"][number];
@@ -28,9 +29,13 @@ function useRoleName() {
 function MemberItem({ member: m }: { member: Member }) {
   const t = useT();
   const roleName = useRoleName();
-  const { boot, owner, mutate, reload, onError } = useUserSettings();
+  const { boot, owner, mutate, reload, onRefresh, workspace: settings } = useUserSettings();
   const { ssoVia, ssoNotice } = useSsoVia();
   const [status, run] = useSaveState();
+  // "Namen ändern …" (#975): open unless the server says why not.
+  const [renaming, setRenaming] = useState(false);
+  const lockText = useNameLockText();
+  const lock = settings?.nameRefusals?.[m.id] ?? null;
   const via = ssoVia(m.id, "");
   const save = (body: Record<string, unknown>) =>
     run(async () => {
@@ -103,8 +108,32 @@ function MemberItem({ member: m }: { member: Member }) {
               {m.guest ? t("Zum Mitglied machen", "Make member") : t("Zum Gast machen", "Make guest")}
             </button>
           )}
+          {settings && m.id !== boot.user.id && (
+            <button
+              type="button"
+              className="button"
+              aria-disabled={lock ? true : undefined}
+              title={lock ? lockText(lock) : undefined}
+              aria-label={t(`Namen von ${m.name} ändern`, `Change ${m.name}'s name`)}
+              onClick={() => (lock ? showToast({ text: lockText(lock) }) : setRenaming(true))}
+            >
+              {t("Namen ändern", "Change name")}
+            </button>
+          )}
           <SaveState status={status} />
         </div>
+      )}
+      {renaming && (
+        <RenameSheet
+          name={m.name}
+          onClose={() => setRenaming(false)}
+          save={async (name) => {
+            await mutate({ workspaceId: boot.workspace.id, action: "member.changeName", userId: m.id, name });
+            showToast({ text: t(`Name geändert: ${name}`, `Name changed: ${name}`) });
+            // The member list comes with the app's data.
+            await Promise.all([reload(), onRefresh()]);
+          }}
+        />
       )}
     </li>
   );

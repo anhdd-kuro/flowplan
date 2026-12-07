@@ -391,6 +391,7 @@ import { centerPageOf, pageClickOpen, withCenterPage, type PageOpenPref } from "
 import { OpenAsMenu, openAsLabel } from "./open-as-menu";
 import { setNotificationSoundLocal } from "@/modules/notifications/notification-sound-client";
 import { setTaskDoneSoundLocal } from "@/modules/notifications/task-done-sound-client";
+import { setFoldedGroupsLocal } from "@/modules/tasks/my-tasks-folded-client";
 import { setStartScreenLocal } from "@/modules/ui/start-screen-client";
 import { fullWidthPagesOf, showsFullWidth } from "@/modules/document-model/page-width-pref";
 import { HIDE_EXTERNAL_LINK_ICON_CLASS } from "@/modules/document-model/external-link-icon-pref";
@@ -925,6 +926,10 @@ export default function WorkspaceApp({
   useEffect(() => setNotificationSoundLocal(boot.notificationSound), [boot.notificationSound]);
   // "Ton beim Abhaken von Aufgaben" (#960, modules/notifications/task-done-sound.ts).
   useEffect(() => setTaskDoneSoundLocal(boot.taskDoneSound), [boot.taskDoneSound]);
+  // The due groups folded in My tasks (#961, modules/shared/my-tasks-folded.ts); as
+  // text, so an unchanged list in a new bootstrap changes nothing.
+  const myTasksFolded = (boot.myTasksFolded || []).join("\n");
+  useEffect(() => setFoldedGroupsLocal(myTasksFolded ? myTasksFolded.split("\n") : []), [myTasksFolded]);
   // Inside the iPhone, iPad and Android app: the app's profiles from the
   // workspace menu and a long press on the own account row (modules/ui/native-app.ts).
   const profileSwitcher = useProfileSwitcherWay();
@@ -2944,6 +2949,8 @@ export default function WorkspaceApp({
       return { title: name || kept?.title || t("Sammlung", "Collection"), icon: <FolderSimple size={16} />, remember: name ? { title: name } : undefined };
     }
     if (base === "tags" && id) return { title: kept?.title || t("Tag", "Tag"), detail: t("Tags", "Tags"), icon: <TagIcon size={16} /> };
+    if (base === "meetings" || base === "meeting")
+      return { title: kept?.title || t("Meetings", "Meetings"), detail: id ? t("Meetings", "Meetings") : undefined, icon: <CalendarCheck size={16} /> };
     if (base === "chat") {
       const conversation = id ? knownChat(id) : undefined;
       const name = conversation ? conversationTitle(conversation, boot.user.id, { general: t("Allgemein", "General"), self: t("Nur du", "Just you") }) : "";

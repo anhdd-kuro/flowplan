@@ -45,6 +45,7 @@ import { devicePeers, type CallSession, type Notice, type PointerShown, type Ses
 import { mediaSupported, outputSelectable, playOn, screenSupported, type Device } from "./media";
 import { BreakoutBar, Broadcasts, CallTools, ConsentGate, noticeText, QuestionList, RecordingNotice } from "./call-extras";
 import type { RemoteMedia } from "./transport";
+import { CallGuestLinkTool, CallWaitingGuests } from "./call-guests";
 import "@/modules/calls/ui/calls.css";
 import dynamic from "next/dynamic";
 import { moduleShownIn } from "@/modules/instance/feature-modules";
@@ -175,12 +176,14 @@ function CallPanel({ session, view, self, pageId }: { session: CallSession | nul
         {joined && view && (
           <>
             <Hints view={view} self={self} />
+            <PromotedPrompt view={view} session={session} />
             <RecordingNotice view={view} session={session} />
             <BreakoutBar view={view} />
             <Broadcasts view={view} session={session} />
             <Stage view={view} session={session} />
             <Tiles view={view} self={self} session={session} />
             <Hands view={view} session={session} />
+            <CallWaitingGuests view={view} />
             <QuestionList view={view} session={session} />
             <div className="call-controls-area">
               <CallNotice notice={notice ?? null} />
@@ -201,6 +204,7 @@ function CallPanel({ session, view, self, pageId }: { session: CallSession | nul
               />
             </div>
             {reactions && <ReactionPicker session={session} onDone={() => setReactions(false)} />}
+            {tools && <CallGuestLinkTool view={view} />}
             {tools && <CallTools view={view} session={session} admin={!!self.admin} />}
             {settings && <Settings view={view} session={session} />}
             {chatOpen && <CallChat view={view} session={session} />}
@@ -209,6 +213,42 @@ function CallPanel({ session, view, self, pageId }: { session: CallSession | nul
         )}
       </div>
     </SidePanel>
+  );
+}
+
+// This added device took over from the person's main device (it left or
+// dropped out, modules/calls/store.ts "Promotion"): sound and microphone stayed
+// off – the screen asks once, clearly.
+function PromotedPrompt({ view, session }: { view: SessionView; session: CallSession }) {
+  const t = useT();
+  if (!view.promoted) return null;
+  return (
+    <section className="call-consent call-promoted" role="alert" aria-label={t("Dieses Gerät ist jetzt im Anruf", "This device is now in the call")}>
+      <p>
+        <Devices size={16} aria-hidden /> {t("Du bist jetzt hier im Anruf – Ton an?", "You're now in the call on this device – turn the sound on?")}
+      </p>
+      {view.speaker && !view.mic && <p className="call-hint subtle">{t("Dein Mikrofon ist noch aus.", "Your microphone is still off.")}</p>}
+      <div className="call-consent-actions">
+        <button type="button" className="button compact primary" onClick={() => session.answerPromoted(true)}>
+          <SpeakerHigh size={14} aria-hidden /> {t("Ton an", "Sound on")}
+        </button>
+        {view.speaker && !view.mic && (
+          <button
+            type="button"
+            className="button compact"
+            onClick={() => {
+              session.answerPromoted(true);
+              void session.toggleMic();
+            }}
+          >
+            {t("Ton und Mikrofon an", "Sound and microphone on")}
+          </button>
+        )}
+        <button type="button" className="button compact" onClick={() => session.answerPromoted(false)}>
+          {t("Ton aus lassen", "Keep the sound off")}
+        </button>
+      </div>
+    </section>
   );
 }
 
@@ -571,7 +611,7 @@ function Controls({
           </button>
         </>
       )}
-      {view.added && (
+      {(view.added || view.handedOver || !view.sound) && (
         <button type="button" className={`call-control${view.sound ? " on" : ""}`} aria-pressed={view.sound} title={view.sound ? t("Ton auf diesem Gerät aus", "Sound off on this device") : t("Ton auf diesem Gerät an", "Sound on on this device")} aria-label={view.sound ? t("Ton auf diesem Gerät aus", "Sound off on this device") : t("Ton auf diesem Gerät an", "Sound on on this device")} onClick={() => session.toggleSound()}>
           {view.sound ? <SpeakerHigh size={20} /> : <SpeakerSlash size={20} />}
         </button>
