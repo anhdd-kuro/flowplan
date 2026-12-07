@@ -109,11 +109,46 @@ Mỗi nút giao cho một agent, chạy tuần tự (các nút sửa chung nhi�
 
 Xong khi: `shared`, `i18n`, `platform`, `ui` không còn import ngược tầng (774 → gần 0) và có ít nhất vài module lá rời khỏi vòng.
 
-### 4b — Untangle từng module
+### 4b — Gỡ vòng theo unit, rồi untangle từng module
 
-Chạy `/kuro-untangled` trên một module mỗi lần, chỉ với module đã rời khỏi vòng phụ thuộc. Thứ tự: module lá trước (`study`, `timetracking`, `contacts`, `drawio`), module lõi (`documents`, `databases`) sau cùng.
+Đầu 4b (sau sync 2026-12-07, `329d881a`): runtime vi phạm 1.966, type-only 146, vòng file lớn nhất 470. Số sau mỗi unit là runtime vi phạm, mô phỏng cộng dồn trên graph của `boundaries.mjs`. Mỗi unit một commit, chuyển nguyên văn trừ khi ghi "sửa thân hàm"; sau mỗi commit `boundaries.mjs --write-baseline`.
 
-- [ ] Thêm vào `boundaries.mjs` quy tắc "mỗi module có entry công khai" (phần còn lại của bước 3) trước khi untangle module đầu tiên.
+- [x] U0 tooling: `targetOf` của `move.mjs` cho một mục `modules.json` gán lại một file nằm trong folder có luật `FOLDERS` (cần cho U3, U14, và file `components/home/` của U8). Chỉ đổi đoạn module, phần còn lại theo luật folder: `lib/restarts/history.ts` → `modules/admin/restarts/history.ts`.
+- [x] U1 `app-shell/keymap.ts` → `ui` (1.943).
+- [ ] U2 detector định dạng file của viewer (`sheet-files`, `model-formats`, `office-files`, `html-files`, `sheet-numbers`, `pages-reader`) → `files` (1.921).
+- [ ] U3 `platform/restarts/history.ts`, `cluster/system.ts` → `admin`; `platform/facts.ts` → `api` (1.914).
+- [ ] U4 hạ tầng về `platform`: `storage`, `deleted-uploads`, `search-store`, `ai/vector-store`, `ai/secrets`, `ai/redact`, `workflows/limits`, `formatted-text`, `template-categories`, `notification-kinds`, `instance-restore-apply`, `pg-backup`, `content-locale`, chuỗi `error-details` + `ops-events` + `error-report` (1.853).
+- [ ] U5 module mới `database-model` (tầng `document-model`): 43 file thuần của `databases`; `study-schema`, `recurrence`, `durations` → `shared` (1.630).
+- [ ] U6 module mới `editor-kit`, tầng mới ngay trên `document-model`: 21 plugin/helper của editor; `heading-folds`, `done-strike-pref`, `caret-popover` → `ui` (1.594).
+- [ ] U7 35 helper trang của `documents` → `document-model`; `page-appearance`, `cover-credit` → `ui`; file `ui/` của chúng → `editor-kit` (1.519).
+- [ ] U8 helper thuần nhỏ: phần chung của `ai` → `shared`/`platform`, `toolbar-layout` → `shared`, pref/signal của `app-shell` + `page-location` → `ui`, 6 helper comment → `document-model` (1.454).
+- [ ] U9 `settings-ui.tsx`, `settings-level.tsx/.ts`, `settings-sections.ts`, `onboarding/getting-started-items.ts` → module mới `settings-kit` ở tầng `ui` (1.414).
+- [ ] U10 `mobile/native-app.ts` → `ui` + cắt type (1.386).
+- [ ] U11 module mới `instance`, tầng mới giữa `ui` và cross-cutting: `instance-settings`, `update-notes-pref`, `instance-read-only`, `group-keys`, `about`, `upload-limit`, `feature-modules(.ts, -schema)` (1.342). Chờ owner: tên và vị trí các module mới.
+- [ ] U12 tách `math`, `drawio`, `mcp` khỏi vòng feature bằng cắt nguyên văn (1.287; vòng feature 33 → 30 module).
+- [ ] U13 `platform/data-steps.ts` → `api`, provider do app đăng ký (sửa thân hàm; 1.278; vòng file lớn nhất 470 → 326). Chờ owner: điểm đăng ký.
+- [ ] U14 `worker-jobs.ts` + `workers/job-worker.ts` → `api` (sửa thân hàm; 1.266; vòng file lớn nhất → 293). Cùng quyết định với U13.
+- [ ] Sau đó: slot UI trong `database-view.tsx`/`editor.tsx` (~69 chỗ cắt → ~1.010, vòng feature còn 6 module). Chờ owner.
+
+Đích thực tế:
+
+| Mốc | Runtime vi phạm | Vòng file lớn nhất | Vòng feature |
+|---|---|---|---|
+| Đầu 4b | 1.966 | 470 | 34 module |
+| Sau U11 | 1.342 | 470 | 33 |
+| Sau U14 | 1.266 | 293 | 30 |
+| Slot UI | ~1.010 | — | 6 |
+
+Quyết định:
+
+- Không làm barrel `index.ts` cho mỗi module: 1.387 file đang bị import từ ngoài module, gần như mọi import giữa module phải viết lại. Thay vào đó: danh sách `"public"` tuỳ chọn trong `layers.json` cho module đã rời vòng.
+- Type `Bootstrap` trong `shared/types.ts` (42 trong 60 cạnh type-only): hoãn.
+- 0 vòng module cần đổi thiết kế (callback của `api.ts`, lõi `databases`↔`documents`, nút `admin`/`auth`/`notifications`); ngoài phạm vi các unit trên.
+- Cạnh upstream thêm ở sync 2026-12-07 (`329d881a`): `ui/motion.ts` → `notifications/task-done-sound.ts` (hai hằng số animation), ứng viên cắt nhỏ.
+- Fail đã biết của upstream: `study-templates` "Flowplan-Tastenkürzel" (`template-shortcut-cards.ts` cũ so với keymap). Để nguyên, không chạy `pnpm run shortcut-cards` trong commit của fork.
+
+Sau các unit: chạy `/kuro-untangled` trên một module mỗi lần, chỉ với module đã rời vòng; module lá trước, `documents`/`databases` sau cùng.
+
 - [ ] `app-shell/ui/workspace-app.tsx` (8.831 dòng) và `databases/ui/database-view.tsx` (8.297 dòng) tách trong lượt untangle của module chứa chúng.
 - [ ] Đổi tên `modules/ui/ui/`.
 
