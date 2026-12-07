@@ -51,7 +51,7 @@
 // conversations 'all'.
 //
 // Live: every change signals the conversation on the workspace's live
-// channel (modules/app-shell/workspace-live.ts "chat"), only to people who may read it;
+// channel (modules/workspaces/workspace-live.ts "chat"), only to people who may read it;
 // the tab then asks for the new messages.
 import { z } from "zod";
 import { all, audit, id, one, run, sql } from "@/modules/platform/db";
@@ -63,7 +63,7 @@ import { lockedPageIds, pageShielded } from "@/modules/page-locks/page-locks";
 import { moduleOffWhere, requireModuleIn } from "@/modules/feature-modules/workspace-modules";
 import { notificationOn } from "@/modules/notifications/notification-kinds";
 import { NOTIFICATION_FIELDS, NOTIFICATION_FIELD_VALUES, notificationExcerpt, notificationFields } from "@/modules/notifications/notification-fields";
-import { chatsChanged } from "@/modules/app-shell/workspace-live";
+import { chatsChanged } from "@/modules/workspaces/workspace-live";
 import type { Identity, Page, Role, Space } from "@/modules/shared/types";
 
 // ---- Limits ----
@@ -237,7 +237,7 @@ async function requirePost(user: Identity, channel: ChatChannel, access: ChatAcc
 }
 
 // The ids of `channelIds` in `workspaceId` the person may read (the live
-// signal, modules/app-shell/workspace-live.ts).
+// signal, modules/workspaces/workspace-live.ts).
 export async function readableChats(user: Identity, workspaceId: string, channelIds: string[]): Promise<string[]> {
   if (!channelIds.length || !(await chatRole(user, workspaceId))) return [];
   const rows = await all<ChatChannel>(`SELECT * FROM chat_channels WHERE workspace_id=? AND id IN ${sql.jsonValues()}`, workspaceId, JSON.stringify(channelIds));

@@ -1,4 +1,4 @@
-import type { CursorPeer } from "./cursor-protocol";
+import type { CursorPeer } from "@/modules/document-model/cursor-protocol";
 
 // #418: typing with others sent two requests per keystroke – the cursor
 // (/api/presence, modules/documents/collaboration-cursors.ts; guests modules/publishing/guest-cursors.ts)

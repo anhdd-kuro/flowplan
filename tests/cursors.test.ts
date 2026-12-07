@@ -9,7 +9,7 @@ import {
   relativePositionSchema,
   CURSOR_LEASE_MS,
   HEARTBEAT_WITH_PEERS_MS,
-} from "../modules/documents/cursor-protocol";
+} from "../modules/document-model/cursor-protocol";
 import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(
   join(tmpdir(), "flowplan-cursors-"),
@@ -214,7 +214,7 @@ test("stale requests and departures cannot resurrect cursors; leases expire", as
 });
 test("a closed live channel takes its tab's cursor along; the tab, if still there, shows it again", async () => {
   const { editorLeft } = await import("../modules/documents/editor-presence");
-  const { documentKey } = await import("../modules/documents/document-live");
+  const { documentKey } = await import("../modules/document-model/document-live");
   const f = await fixture(),
     a = f.request(),
     b = f.request({ cursor: null });
@@ -354,7 +354,7 @@ test("presence: every accepted update brings the cursor for the others' editors;
 test("presence: a heartbeat while alone, moves of the others by signal", async () => {
   // Imported here: the plugin module touches no DOM at import time.
   const { presenceDelay, peerSignature } = await import("../modules/documents/collaboration-cursors");
-  const { HEARTBEAT_ALONE_MS } = await import("../modules/documents/cursor-protocol");
+  const { HEARTBEAT_ALONE_MS } = await import("../modules/document-model/cursor-protocol");
   // Alone with the live channel open: a heartbeat of 15–30 s.
   assert.equal(presenceDelay(true, false), HEARTBEAT_ALONE_MS);
   assert.ok(HEARTBEAT_ALONE_MS >= 15_000 && HEARTBEAT_ALONE_MS <= 30_000);
@@ -453,7 +453,7 @@ test("audience: streams on other instances count (cluster bus); a stale instance
 test("a save carries the cursor: presence updated and sent to the others like a request of its own", async () => {
   const { carriedPresence, presenceAfterSync } = await import("../modules/documents/editor-presence");
   const { command } = await import("../modules/platform/api");
-  const { documentKey, watchDocument } = await import("../modules/documents/document-live");
+  const { documentKey, watchDocument } = await import("../modules/document-model/document-live");
   const f = await fixture();
   const base = new Y.Doc();
   await run("UPDATE documents SET state=? WHERE page_id=?", Y.encodeStateAsUpdate(base), f.page);

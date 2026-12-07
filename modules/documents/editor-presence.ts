@@ -7,9 +7,9 @@ import {
   HEARTBEAT_WITH_PEERS_MS,
   type CursorPeer,
   type CursorRequest,
-} from "./cursor-protocol";
+} from "@/modules/document-model/cursor-protocol";
 import type { Identity } from "@/modules/shared/types";
-import { documentKey, publishCursor, publishPresence } from "./document-live";
+import { documentKey, publishCursor, publishPresence } from "@/modules/document-model/document-live";
 import { presencePrefix, setTextPresence, textPeers } from "./text-presence";
 import { filterAsync } from "@/modules/shared/each-async";
 import { foreignKeyViolation } from "@/modules/platform/db-driver";
@@ -172,7 +172,7 @@ export async function editorPresence(
     previous.cursor === JSON.stringify(data.cursor) &&
     now - previous.seen < CURSOR_LEASE_MS - HEARTBEAT_WITH_PEERS_MS;
   return {
-    // What the others' editors draw of this cursor (modules/documents/document-live.ts
+    // What the others' editors draw of this cursor (modules/document-model/document-live.ts
     // publishCursor()): every accepted update that moved it or renews it
     // after a pause; null when the cursor went (or was not there).
     peer: !accepted || unchanged

@@ -2690,7 +2690,7 @@ function migrateEmailChange(d: DatabaseSync) {
 }
 // Schema 118 – what the sidebar shows of a space (its place in the order,
 // name, icon, colour, …) moves "pages:<workspace>" (modules/platform/cache-versions.ts)
-// like a page does: the workspace's live signal (modules/app-shell/workspace-live.ts) then
+// like a page does: the workspace's live signal (modules/workspaces/workspace-live.ts) then
 // tells the other members' tabs to fetch the sidebar again. Before, a space
 // moved or renamed by someone else showed up only with the minute's safety
 // refresh. An older version does not move the version (the others then wait
@@ -3671,7 +3671,7 @@ export function noteWriteOf(sql: string, params: readonly Param[] = []) {
 // For the Postgres driver: a transaction that wrote is committed. Its writes
 // were noted when they ran, but other connections only see them now – a read
 // on another connection in between (a memoized read, the workspace live
-// signal's version check, modules/app-shell/workspace-live.ts) saw the old rows under the
+// signal's version check, modules/workspaces/workspace-live.ts) saw the old rows under the
 // new write generation and would keep them. Noting the commit as a write
 // again outdates those.
 export function noteCommitted() {
@@ -3679,7 +3679,7 @@ export function noteCommitted() {
 }
 // A new notification, whoever inserts it (some thirty places): the
 // recipient's open tabs are told to fetch their notifications
-// (modules/app-shell/workspace-live.ts registers the hook). Found from the statement –
+// (modules/workspaces/workspace-live.ts registers the hook). Found from the statement –
 // `INSERT INTO notifications(…,user_id,…) VALUES(…)` with the recipient as
 // a parameter; anything else (a SELECT as the source) is not followed and
 // left to the timed refresh.

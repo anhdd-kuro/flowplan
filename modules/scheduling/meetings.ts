@@ -31,7 +31,7 @@ import { contentLocale } from "@/modules/i18n/content-locale";
 import { localeTag, translate, type Locale } from "@/modules/i18n/i18n";
 import { userLocale } from "@/modules/i18n/user-locale";
 import { recurrenceSchema, recurrenceText, type Recurrence } from "@/modules/calendar/recurrence";
-import { treeChanged } from "@/modules/app-shell/workspace-live";
+import { treeChanged } from "@/modules/workspaces/workspace-live";
 import type { Identity, Space } from "@/modules/shared/types";
 import { buildIcs, type IcsAttendee } from "./ics";
 import { MAX_DURATION_MIN, isOccurrence, localToMs, msToLocal, nextOccurrence, occurrenceStarts, parseRule, runningAt, seriesEndMs, validLocal, validZone, type MeetingTime } from "./time";

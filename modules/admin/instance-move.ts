@@ -44,7 +44,7 @@ import { sessionStartedAt } from "@/modules/auth/step-up";
 import { verifyLdapPassword } from "@/modules/auth/ldap-auth";
 import type { Locale } from "@/modules/i18n/i18n";
 import { INCOMING_KEY, MOVE_KEY, readOnlyState } from "./instance-read-only";
-import { instanceNoticesChanged } from "@/modules/app-shell/workspace-live";
+import { instanceNoticesChanged } from "@/modules/workspaces/workspace-live";
 import {
   INCOMING_DIR,
   MOVE_EXTRAS,

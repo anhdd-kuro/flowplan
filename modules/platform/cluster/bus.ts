@@ -1,7 +1,7 @@
 // What one instance tells the others, through Redis pub/sub (cluster mode):
 // Yjs updates and "check" signals of open documents, editor and whiteboard
 // presence, board signals – everything the in-process hubs
-// (modules/documents/document-live.ts, modules/whiteboards/whiteboard-presence.ts) deliver to the
+// (modules/document-model/document-live.ts, modules/whiteboards/whiteboard-presence.ts) deliver to the
 // server-sent event streams of their own instance. A hub delivers locally
 // first and then publishes; the other instances deliver what they receive
 // to their own listeners. Messages are signals, not storage: PostgreSQL

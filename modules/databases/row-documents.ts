@@ -9,7 +9,7 @@ import { unwritableFieldIds } from "@/modules/record-access/field-access";
 import { ensureRowDocument, snapshotRow, type StoredDocument } from "@/modules/document-model/row-document";
 import { applyDocumentUpdate, cleanHtml, htmlState, stateHtml } from "@/modules/document-model/document-server";
 import type { Identity, Row, Field } from "@/modules/shared/types";
-import { documentChanged } from "@/modules/documents/document-live";
+import { documentChanged } from "@/modules/document-model/document-live";
 import { recordDocumentAuthors } from "@/modules/documents/document-authors";
 import { upgradePageChips } from "@/modules/documents/page-chip-upgrade";
 import { mentionWebhook } from "@/modules/notifications/webhooks";

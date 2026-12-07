@@ -18,11 +18,11 @@ import {
   type Cursor,
   type CursorPeer,
   type CursorRequest,
-} from "./cursor-protocol";
+} from "@/modules/document-model/cursor-protocol";
 import { AUDIENCE_EVENT, audienceOthers, CURSOR_EVENT, LIVE_EVENT, liveOpen as isLiveOpen, type LiveCursor, type LiveState } from "./live-state";
 
 // The editor's live channel (modules/documents/live-state.ts) tells whether it is open:
-// then the others' cursors arrive with its signals (modules/documents/document-live.ts
+// then the others' cursors arrive with its signals (modules/document-model/document-live.ts
 // publishCursor()) and whether anyone else is there at all; the requests
 // only need a heartbeat.
 // The wait until the next request: with the live channel open a heartbeat

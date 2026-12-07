@@ -483,7 +483,7 @@ test("live signal: only conversations the listener may read", async () => {
   // Another workspace's listener learns nothing.
   const other = await createWorkspace(vera.id, "Privat");
   assert.deepEqual(await chat.readableChats(vera, other, [g.id]), []);
-  const live = await import("../modules/app-shell/workspace-live");
+  const live = { ...(await import("../modules/workspaces/workspace-live")), ...(await import("../modules/app-shell/watch-workspace")) };
   const events: string[] = [];
   const stop = live.watchWorkspace(vera, wid, (event) => events.push(event));
   const stopEd = live.watchWorkspace(ed, wid, () => {});

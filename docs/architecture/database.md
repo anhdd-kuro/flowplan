@@ -1314,7 +1314,7 @@ pod name).
 The in-process hubs stay the delivery to the instance's own server-sent
 event streams; each signal is delivered locally first and then published,
 the other instances deliver what they receive to their listeners:
-`modules/documents/document-live.ts` (Yjs updates, encrypted updates, members' cursors
+`modules/document-model/document-live.ts` (Yjs updates, encrypted updates, members' cursors
 with every accepted presence update, presence, "check"),
 `modules/documents/text-presence.ts` (cursors between members and guests, lease renewals
 included), `modules/whiteboards/whiteboard-presence.ts` (cursors, leaves, board signals),

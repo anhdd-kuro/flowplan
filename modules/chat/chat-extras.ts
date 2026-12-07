@@ -17,7 +17,7 @@ import { z } from "zod";
 import { all, id, one, run } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
 import { CHAT_LIMITS, requireChannel, sendMessage, type ChatChannel } from "./chat";
-import { chatsChanged } from "@/modules/app-shell/workspace-live";
+import { chatsChanged } from "@/modules/workspaces/workspace-live";
 import { NOTIFICATION_FIELDS, NOTIFICATION_FIELD_VALUES, notificationFields } from "@/modules/notifications/notification-fields";
 import type { Identity } from "@/modules/shared/types";
 

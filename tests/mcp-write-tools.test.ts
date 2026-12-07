@@ -15,7 +15,7 @@ const { identityFromToken } = await import("../modules/auth/auth");
 const { command } = await import("../modules/platform/api");
 const { identityFromApiToken } = await import("../modules/auth/api-tokens");
 const { handleMcpMessage, mcpToolNames, appendToPage } = await import("../modules/mcp/mcp");
-const { documentKey, watchDocument } = await import("../modules/documents/document-live");
+const { documentKey, watchDocument } = await import("../modules/document-model/document-live");
 import type { Identity } from "../modules/shared/types";
 
 async function person(name: string) {

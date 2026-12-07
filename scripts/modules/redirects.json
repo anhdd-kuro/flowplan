@@ -127,6 +127,13 @@
         "ensureRowDocument",
         "snapshotRow"
       ]
+    },
+    {
+      "from": "modules/workspaces/workspace-live.ts",
+      "to": "modules/app-shell/watch-workspace.ts",
+      "names": [
+        "watchWorkspace"
+      ]
     }
   ]
 }

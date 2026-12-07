@@ -131,7 +131,7 @@ import { TOOLBAR_DIVIDER, isToolbarBlock, isToolbarGroup, slashIdOf, toolbarEntr
 import { toolbarGroupLabel } from "@/modules/documents/toolbar-layout-labels";
 import { collaborationCursors } from "@/modules/documents/collaboration-cursors";
 import { registerSave, takeRide, type Ride } from "@/modules/documents/cursor-ride";
-import type { CursorPeer } from "@/modules/documents/cursor-protocol";
+import type { CursorPeer } from "@/modules/document-model/cursor-protocol";
 import { AUDIENCE_EVENT, audienceOthers, CURSOR_EVENT, setAudience, setLiveState, THREADS_EVENT, threadsKey, type LiveCursor, type LiveState } from "@/modules/documents/live-state";
 import { sameAsServer } from "@/modules/documents/yjs-compare";
 import { RemoteSelection } from "@/modules/documents/remote-selection";
@@ -457,7 +457,7 @@ export default function DocumentEditor({
     // The device refused to store this document (no room, #370).
     notKept = useRef(false),
     inflight = useRef(false),
-    // Live editing (modules/documents/document-live.ts): local changes not yet stored,
+    // Live editing (modules/document-model/document-live.ts): local changes not yet stored,
     // whether the next save must carry the whole state (first save, after
     // an error), the push channel and the last full poll.
     pending = useRef<Uint8Array[]>([]),

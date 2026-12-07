@@ -25,7 +25,7 @@ import { HttpError } from "@/modules/platform/http-error";
 import { pageRole, requireMember, spaceRole, workspaceRoles } from "./permissions";
 import type { Identity, Page, Space } from "@/modules/shared/types";
 import { filterAsync, forEachAsync, someAsync } from "@/modules/shared/each-async";
-import { treeChanged } from "@/modules/app-shell/workspace-live";
+import { treeChanged } from "@/modules/workspaces/workspace-live";
 
 // ORDER BY for every query that lists spaces for people.
 export const SPACE_ORDER = "position,seq";

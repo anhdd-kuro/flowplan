@@ -8,7 +8,7 @@ import { updateYFragment, yDocToProsemirrorJSON } from "y-prosemirror";
 import { one, run, nowText, sql } from "@/modules/platform/db";
 import { documentSchema } from "../document-model/document-schema";
 import { htmlState, stateHtml } from "../document-model/document-server";
-import { documentKey, documentChanged, publishDocumentUpdate } from "./document-live";
+import { documentKey, documentChanged, publishDocumentUpdate } from "@/modules/document-model/document-live";
 import { HttpError } from "@/modules/platform/http-error";
 
 let cachedSchema: Awaited<ReturnType<typeof documentSchema>> | undefined;

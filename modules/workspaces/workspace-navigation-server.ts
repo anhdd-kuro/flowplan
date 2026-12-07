@@ -7,7 +7,7 @@ import { z } from "zod";
 import { one, run } from "@/modules/platform/db";
 import { requireMember } from "./permissions";
 import { memoized } from "@/modules/platform/read-memo";
-import { treeChanged } from "@/modules/app-shell/workspace-live";
+import { treeChanged } from "@/modules/workspaces/workspace-live";
 import { isDefaultNavigation, navigationOf, WORKSPACE_PLACES, type WorkspaceNavigation } from "./workspace-navigation";
 import type { Identity } from "@/modules/shared/types";
 

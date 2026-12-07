@@ -24,7 +24,7 @@
       "name": "cross-cutting",
       "modules": {
         "auth": "who the user is; every feature checks it",
-        "workspaces": "spaces, members and permissions that every page lives in",
+        "workspaces": "spaces, members and permissions that every page lives in; the workspace's live signal (workspace-live.ts: pagesChanged, chatsChanged, treeChanged, …) that features and platform call; following it (watchWorkspace) needs the chat and stays in app-shell",
         "admin": "instance settings and limits read by features",
         "feature-modules": "which features are on; features ask it, it must not know them",
         "appearance": "theme and fonts",
@@ -42,7 +42,7 @@
     {
       "name": "document-model",
       "modules": {
-        "document-model": "the editor's document schema (every node and mark, including the blocks other features contribute: tasks, draw.io, meetings, study, metrics, plugins, function plots, drawings, workflow buttons) the Yjs ↔ HTML conversion (document-server.ts) and a record's stored document (row-document.ts: ensureRowDocument, snapshotRow); every feature that reads or writes document content asks it. Imports only lower layers (i18n, shared, ui, files/image-view, platform/db, record-access/require-row); platform, auth, files, notifications and workspaces calling it are upward edges"
+        "document-model": "the editor's document schema (every node and mark, including the blocks other features contribute: tasks, draw.io, meetings, study, metrics, plugins, function plots, drawings, workflow buttons) the Yjs ↔ HTML conversion (document-server.ts) and a record's stored document (row-document.ts: ensureRowDocument, snapshotRow) and the document's live channel (document-live.ts: documentChanged, watchDocument, with cursor-protocol.ts); every feature that reads or writes document content asks it. Imports only lower layers (i18n, shared, ui, files/image-view, platform, record-access/require-row, workspaces/workspace-live); platform, auth, files, notifications and workspaces calling it are upward edges"
       }
     },
     {

@@ -331,7 +331,8 @@ test("camera, microphone and screen are allowed for Flowplan itself only, never 
 });
 
 test("the workspace's live signal: who may read the page hears of its call; a ring reaches only its person", async () => {
-  const { watchWorkspace, tick, callsChanged, ringPeople } = await import("../modules/app-shell/workspace-live");
+  const { tick, callsChanged, ringPeople } = await import("../modules/workspaces/workspace-live");
+  const { watchWorkspace } = await import("../modules/app-shell/watch-workspace");
   const listen = (person: Identity) => {
     const got: Record<string, unknown>[] = [];
     const stop = watchWorkspace(person, wid, (event) => got.push(JSON.parse(event.replace(/^data: /, "").trim())));

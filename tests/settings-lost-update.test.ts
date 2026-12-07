@@ -32,7 +32,8 @@ const { defaultToolbarLayout, setToolbarItemShown } = await import("../modules/d
 const modulesClient = await import("../modules/feature-modules/feature-modules-client");
 const toolsClient = await import("../modules/app-shell/sidebar-tools-pref-client");
 const toolbarClient = await import("../modules/documents/toolbar-layout-client");
-const { watchWorkspace, tick } = await import("../modules/app-shell/workspace-live");
+const { tick } = await import("../modules/workspaces/workspace-live");
+const { watchWorkspace } = await import("../modules/app-shell/watch-workspace");
 const { wantedFor } = await import("../modules/app-shell/ui/use-workspace-signals");
 const { commandActions } = await import("../modules/platform/openapi");
 

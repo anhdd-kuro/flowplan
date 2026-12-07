@@ -1,4 +1,4 @@
-// The workspace's live signal in the browser (#383, modules/app-shell/workspace-live.ts):
+// The workspace's live signal in the browser (#383, modules/workspaces/workspace-live.ts):
 // the server says when the tree, the notifications or a page changed, and
 // the tab fetches just that instead of everything every 10 s.
 //

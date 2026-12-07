@@ -12,7 +12,7 @@ import { memoized } from "@/modules/platform/read-memo";
 import { HttpError } from "@/modules/platform/http-error";
 import { memberRole, pageRole, requirePage, spaceRole } from "@/modules/workspaces/permissions";
 import { canManageSpace } from "@/modules/workspaces/workspace-lifecycle";
-import { documentKey, publishEncryptedUpdate } from "@/modules/documents/document-live";
+import { documentKey, publishEncryptedUpdate } from "@/modules/document-model/document-live";
 import type { Identity, Page, Space } from "@/modules/shared/types";
 import { ENCRYPTED_TITLE } from "./e2ee";
 import { filterAsync, mapAsync } from "@/modules/shared/each-async";

@@ -3,7 +3,7 @@
 //
 // Presence is derived from what exists, never stored:
 //   - a tab follows the workspace's live channel (/api/live,
-//     modules/app-shell/workspace-live.ts watchWorkspace): the person is there;
+//     modules/app-shell/watch-workspace.ts watchWorkspace): the person is there;
 //   - the chat's tab says while someone works in it (GET /api/chat/presence
 //     with active=1 at most every minute, and every message one sends or
 //     reads): they are active.
@@ -113,7 +113,7 @@ function share(userId: string, now: number) {
   const s = seen.get(userId);
   if (s) publish("chat-presence", { u: userId, live: s.live, active: s.active });
 }
-// A tab of the person follows a workspace (modules/app-shell/workspace-live.ts): there
+// A tab of the person follows a workspace (modules/app-shell/watch-workspace.ts): there
 // until the returned function runs.
 export function noteStream(userId: string, now = Date.now()) {
   listen();

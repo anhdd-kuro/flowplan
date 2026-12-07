@@ -17,7 +17,7 @@ import { requireRow } from "@/modules/record-access/require-row";
 import { cellText } from "@/modules/shared/cell-text";
 import { cleanHtml, htmlState, stateHtml, htmlJson } from "../document-model/document-server";
 import { rewriteSchema } from "./document-rewrite";
-import { documentKey, documentChanged, publishDocumentUpdate } from "./document-live";
+import { documentKey, documentChanged, publishDocumentUpdate } from "@/modules/document-model/document-live";
 import { searchWorkspace } from "@/modules/search/search-index";
 import { blockText, findBlock, linkableBlocks, newBlockId, validBlockId } from "../document-model/block-ids";
 import type { Field, Identity, Page } from "@/modules/shared/types";

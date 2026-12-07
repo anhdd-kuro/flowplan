@@ -20,7 +20,7 @@ const { relatedPages } = await import("../modules/documents/related-pages");
 const { recordPart } = await import("../modules/databases/record-context-client");
 const { ticketPrefixes } = await import("../modules/databases/ticket-ref-plugin");
 const { sameAsServer } = await import("../modules/documents/yjs-compare");
-const { documentKey, threadsChanged, watchDocument } = await import("../modules/documents/document-live");
+const { documentKey, threadsChanged, watchDocument } = await import("../modules/document-model/document-live");
 
 const uid = id();
 await run("INSERT INTO users(id,subject,name,email) VALUES(?,?,?,?)", uid, uid, "owner", "owner@test.invalid");

@@ -24,7 +24,7 @@ import { id, one, run, transaction, nowText } from "@/modules/platform/db";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { htmlState } from "@/modules/document-model/document-server";
-import { documentChanged } from "@/modules/documents/document-live";
+import { documentChanged } from "@/modules/document-model/document-live";
 import { replacedState } from "@/modules/documents/document-lineage";
 import { markdownToHtmlAsync } from "./markdown-import";
 import { splitFrontmatter } from "./frontmatter";

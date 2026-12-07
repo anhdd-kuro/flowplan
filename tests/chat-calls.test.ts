@@ -81,7 +81,8 @@ test("call contexts: the chat's rights – readers listen, posters speak, nobody
 });
 
 test("the live signal names a conversation's call only to its readers", async () => {
-  const { watchWorkspace, tick, callsChanged } = await import("../modules/app-shell/workspace-live");
+  const { tick, callsChanged } = await import("../modules/workspaces/workspace-live");
+  const { watchWorkspace } = await import("../modules/app-shell/watch-workspace");
   const dm = (await act(ed, { action: "chat.dm.open", workspaceId: wid, userIds: [vera.id] })) as { id: string };
   const listen = (person: Identity) => {
     const got: Record<string, unknown>[] = [];

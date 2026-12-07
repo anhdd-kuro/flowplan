@@ -5,7 +5,7 @@
 // The feature switches "scheduling" and "calls" both have to be on.
 import { HttpError } from "@/modules/platform/http-error";
 import { registerCallContext } from "@/modules/calls/rights";
-import { registerCallReaders } from "@/modules/app-shell/workspace-live";
+import { registerCallReaders } from "@/modules/workspaces/workspace-live";
 import { requireModuleIn } from "@/modules/feature-modules/workspace-modules";
 import type { Identity } from "@/modules/shared/types";
 import { meetingAccess, meetingRow } from "./meetings";

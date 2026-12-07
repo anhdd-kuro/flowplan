@@ -3,7 +3,7 @@
 // changed and what – the tab then asks for just that (with its ETag, so an
 // unchanged part still costs only a 304). The timed refresh stays as a
 // safety net at 60 s (modules/app-shell/ui/workspace-app.tsx). Like the document
-// channel (modules/documents/document-live.ts) these are signals, not storage: a missed
+// channel (modules/document-model/document-live.ts) these are signals, not storage: a missed
 // one is caught up by that refresh, by the refresh on reconnect and by the
 // refresh when a hidden tab is shown again.
 //
@@ -43,7 +43,7 @@
 // Where changes come from: the versions are compared after writes (every
 // write moves modules/platform/db.ts writeGeneration(); a timer looks every TICK_MS
 // whether it moved); pages and notifications are named by the code that
-// changes them (a command, modules/documents/document-live.ts documentChanged, every
+// changes them (a command, modules/document-model/document-live.ts documentChanged, every
 // INSERT INTO notifications – modules/platform/db.ts finds the recipient). Text comment
 // threads have their own signal to the open editors. In cluster mode
 // each instance publishes what it saw on the bus (modules/platform/cluster/bus.ts) and
@@ -53,7 +53,6 @@ import { hasPeers } from "@/modules/platform/cluster/processes";
 import { all, sql, writeGeneration } from "@/modules/platform/db";
 import { dbContext } from "@/modules/platform/db-driver/context";
 import { pageRole } from "@/modules/workspaces/permissions";
-import { noteStream } from "@/modules/chat/chat-presence";
 import { withReadMemo } from "@/modules/platform/read-memo";
 import type { Identity, Page } from "@/modules/shared/types";
 
@@ -64,7 +63,7 @@ export type LiveSignal = { type: "changed"; parts: LivePart[]; pages?: string[];
 // modules/chat/chat-presence.ts) – the tab shows the ring without a sound.
 export type CallRing = { to: string; call: string; context: string; by: string; at: number; quiet?: boolean };
 
-type Listener = { user: Identity; workspaceId: string; send: (event: string) => void };
+export type Listener = { user: Identity; workspaceId: string; send: (event: string) => void };
 // What changed since the last delivery: workspaces whose tree changed ("*":
 // all), people whose notifications changed, people whose own settings
 // changed, changed pages, the instance's notices.
@@ -88,7 +87,7 @@ const hub = globalThis as unknown as {
   };
 };
 const empty = (): Changes => ({ trees: new Set(), people: new Set(), profiles: new Set(), pages: new Set(), chats: new Set(), notices: false, calls: new Set(), rings: [] });
-const state = (hub.flowplanWorkspaceLive ??= {
+export const state = (hub.flowplanWorkspaceLive ??= {
   listeners: new Set(),
   local: empty(),
   remote: empty(),
@@ -101,7 +100,7 @@ const state = (hub.flowplanWorkspaceLive ??= {
 
 // Something to look at: listeners here, or other instances to tell.
 const needed = () => state.listeners.size > 0 || hasPeers();
-function ensureTimer() {
+export function ensureTimer() {
   if (!state.bus) {
     state.bus = true;
     onBus("workspace", (payload) => received(payload as BusMessage));
@@ -168,6 +167,25 @@ type CallReaders = (user: Identity, ids: string[], workspaceId: string) => Promi
 const callReaders = ((globalThis as { flowplanCallReaders?: Map<string, CallReaders> }).flowplanCallReaders ??= new Map());
 export function registerCallReaders(kind: string, readers: CallReaders) {
   callReaders.set(kind, readers);
+}
+// How to load the chat (#951) when a round needs it: modules/chat/chat.ts
+// signals through this module, and the chat sits above it. Named by the
+// file that adds listeners (modules/app-shell/watch-workspace.ts), so it is
+// there whenever deliver() has someone to deliver to.
+type ChatModules = {
+  readableChats?: () => Promise<(user: Identity, workspaceId: string, channelIds: string[]) => Promise<string[]>>;
+  chatCalls?: () => Promise<unknown>;
+};
+const chatModules = ((globalThis as { flowplanLiveChat?: ChatModules }).flowplanLiveChat ??= {});
+export function registerChatModules(modules: ChatModules) {
+  Object.assign(chatModules, modules);
+}
+// A round with listeners and no loader would drop chat signals silently:
+// it fails instead (round() logs it).
+function chatModule<K extends keyof ChatModules>(name: K): NonNullable<ChatModules[K]> {
+  const load = chatModules[name];
+  if (!load) throw new Error(`workspace-live: ${name} is not registered (modules/app-shell/watch-workspace.ts)`);
+  return load;
 }
 
 // The maintenance notice or the move state changed (#515): every open tab
@@ -285,8 +303,8 @@ async function deliver(changes: Changes) {
   const pages = changes.pages.size
     ? await all<Page>(`SELECT * FROM pages WHERE id IN ${sql.jsonValues()}`, JSON.stringify([...changes.pages]))
     : [];
-  // Loaded when needed: modules/chat/chat.ts signals through this module.
-  const readableChats = changes.chats.size ? (await import("@/modules/chat/chat")).readableChats : null;
+  // Loaded when needed (registerChatModules).
+  const readableChats = changes.chats.size ? await chatModule("readableChats")() : null;
   // The pages of calls that changed (#952), and the other kinds' ids.
   const callKeys = [...changes.calls];
   const callPageIds = callKeys.filter((k) => k.startsWith("page:")).map((k) => k.slice(5));
@@ -343,26 +361,12 @@ async function readableCalls(listener: Listener, keys: string[], pages: Page[]) 
     if (kind !== "page") byKind.set(kind, [...(byKind.get(kind) ?? []), id]);
   }
   // The chat's conversations register their readers when first needed.
-  if ((byKind.has("channel") || byKind.has("direct")) && !callReaders.has("channel")) await import("@/modules/chat/chat-calls");
+  if ((byKind.has("channel") || byKind.has("direct")) && !callReaders.has("channel")) await chatModule("chatCalls")();
   for (const [kind, ids] of byKind) {
     const readers = callReaders.get(kind);
     if (readers) for (const id of await readers(listener.user, ids, listener.workspaceId)) out.push(`${kind}:${id}`);
   }
   return out;
-}
-
-// A tab of `user` follows `workspaceId`; returns the function that stops it.
-export function watchWorkspace(user: Identity, workspaceId: string, send: (event: string) => void) {
-  const listener: Listener = { user, workspaceId, send };
-  state.listeners.add(listener);
-  ensureTimer();
-  // The person is there (the chat's presence, modules/chat/chat-presence.ts).
-  const gone = user.apiScope ? () => {} : noteStream(user.id);
-  send(`data: ${JSON.stringify({ type: "ready" })}\n\n`);
-  return () => {
-    state.listeners.delete(listener);
-    gone();
-  };
 }
 
 // What this hub holds (server metrics): open workspace channels.

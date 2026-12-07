@@ -1,5 +1,5 @@
 // Who else has a document or a whiteboard open live (#383): the live
-// streams (modules/documents/document-live.ts, modules/whiteboards/whiteboard-presence.ts) join a "room"
+// streams (modules/document-model/document-live.ts, modules/whiteboards/whiteboard-presence.ts) join a "room"
 // per document or board, and each stream is told whether anyone else is in
 // it. A tab alone in its room keeps its cursor moves to itself – nobody
 // would see them – and sends them again as soon as someone arrives. Most

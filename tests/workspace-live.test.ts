@@ -1,4 +1,4 @@
-// The workspace's live signal (#383, modules/app-shell/workspace-live.ts): what changed
+// The workspace's live signal (#383, modules/workspaces/workspace-live.ts): what changed
 // reaches the open tabs of the workspace – the tree (versions moved), the
 // person's own notifications (wherever they are inserted), pages they may
 // read – and nothing names a page someone cannot see. Signals from other
@@ -13,8 +13,9 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-workspace-l
 const { id, run } = await import("../modules/platform/db");
 const { bootstrap, command } = await import("../modules/platform/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { watchWorkspace, tick, pagesChanged } = await import("../modules/app-shell/workspace-live");
-const { documentChanged } = await import("../modules/documents/document-live");
+const { tick, pagesChanged } = await import("../modules/workspaces/workspace-live");
+const { watchWorkspace } = await import("../modules/app-shell/watch-workspace");
+const { documentChanged } = await import("../modules/document-model/document-live");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();

@@ -32,7 +32,7 @@ import { opsMessengerAdmins, queueOpsAlert } from "@/modules/notifications/messe
 import { openWebhookUrl } from "@/modules/platform/sealed-values";
 import { mapAsync } from "@/modules/shared/each-async";
 import { leaderDuty } from "@/modules/platform/cluster/leader";
-import { instanceNoticesChanged } from "@/modules/app-shell/workspace-live";
+import { instanceNoticesChanged } from "@/modules/workspaces/workspace-live";
 
 const DAY = 86_400_000;
 

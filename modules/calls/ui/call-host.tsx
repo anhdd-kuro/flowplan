@@ -3,7 +3,7 @@
 // (modules/app-shell/ui/workspace-app.tsx): the call screen – docked beside the page
 // or, when the column is needed for something else or the person goes on to
 // other pages, a small bar – loaded with the first call; and an incoming
-// ring (the live signal's "ring", modules/app-shell/workspace-live.ts) with "Ablehnen" and
+// ring (the live signal's "ring", modules/workspaces/workspace-live.ts) with "Ablehnen" and
 // "Annehmen", ringing with the person's notification sound (the bell when
 // it is off) – silent when they do not want to be disturbed now (`quiet`,
 // modules/chat/chat-presence.ts). A conversation's call (#951) opens the

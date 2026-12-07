@@ -233,7 +233,7 @@ als das Formular). Abbildung:
 - **Live-Zusammenarbeit** (E14): der Entwurf ist ein Yjs-Dokument wie ein
   Whiteboard (`modules/whiteboards/whiteboard.ts`: `stored()`/`syncWhiteboard()` mit
   `generation`, Zusammenführen unter `sql.forUpdate()`), synchronisiert über
-  die Aktion `workflow.sync` und den Live-Kanal (`modules/documents/document-live.ts`,
+  die Aktion `workflow.sync` und den Live-Kanal (`modules/document-model/document-live.ts`,
   Präsenz wie `modules/whiteboards/whiteboard-presence.ts`, im Cluster über `modules/platform/cluster/bus.ts`).
   Sicher, weil nur der Entwurf gemeinsam bearbeitet wird; was läuft, ändert
   sich erst mit „Aktivieren“.
@@ -639,7 +639,7 @@ Benachrichtigungen. Kein Direktschreiben an `rows`/`documents` vorbei.
 `action.page.append` ist der Kern des Issues. Er schreibt über den
 Yjs-Pfad der Dokumente (wie `append_to_page` in `modules/mcp/mcp.ts` / `htmlState`
 in `modules/document-model/document-server.ts`), damit offene Editoren die Änderung live sehen
-(`documentChanged()` aus `modules/documents/document-live.ts`). Platzhalterwerte werden als
+(`documentChanged()` aus `modules/document-model/document-live.ts`). Platzhalterwerte werden als
 Text eingefügt, nie als HTML (Abschnitt 7.4).
 
 ### 6.3 Logik

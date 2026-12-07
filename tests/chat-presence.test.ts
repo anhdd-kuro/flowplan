@@ -16,7 +16,7 @@ const { id, one, run, SCHEMA_VERSION } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const api = await import("../modules/platform/api");
 const presence = await import("../modules/chat/chat-presence");
-const { watchWorkspace } = await import("../modules/app-shell/workspace-live");
+const { watchWorkspace } = await import("../modules/app-shell/watch-workspace");
 const { localizedMessage } = await import("../modules/i18n/i18n-errors");
 
 async function account(name: string) {

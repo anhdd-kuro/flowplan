@@ -29,7 +29,7 @@ import {
   fileUrls,
   MAX_CELL_FILES,
 } from "@/modules/databases/file-cells";
-import { documentChanged } from "@/modules/documents/document-live";
+import { documentChanged } from "@/modules/document-model/document-live";
 import { rowChanged, rowCreated } from "@/modules/workflows/automations";
 import { GUEST_LIVE_MB, takeAnonymousBudget } from "@/modules/platform/anonymous-budget";
 import { flatMapAsync, mapAsync } from "@/modules/shared/each-async";

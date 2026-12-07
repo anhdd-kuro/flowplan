@@ -1035,7 +1035,7 @@ async function restorableImage(
 // The commands that change the caller's own settings (#945): profile.*
 // (but the reads), the notification settings and the own shortcuts. Their
 // other tabs and apps hear of it over the live channel
-// (modules/app-shell/workspace-live.ts profileChanged) and load the bootstrap again.
+// (modules/workspaces/workspace-live.ts profileChanged) and load the bootstrap again.
 const OWN_SETTINGS_READS = new Set(["profile.toolbarLayoutState"]);
 const OWN_SETTINGS = new Set(["shortcuts.save", "notification.prefs", "notification.reset", "notification.email", "notification.weekly"]);
 export const changesOwnSettings = (action: string) => (action.startsWith("profile.") && !OWN_SETTINGS_READS.has(action)) || OWN_SETTINGS.has(action);
@@ -1084,7 +1084,7 @@ export async function command(
   }
 }
 // What a command changed, for the workspace's live signal
-// (modules/app-shell/workspace-live.ts): its page – tabs that have it open fetch it
+// (modules/workspaces/workspace-live.ts): its page – tabs that have it open fetch it
 // again – and, for the notification commands, the person's notifications.
 // Changes of the tree and the permissions are found by their versions.
 // Typing and drawing (LIVE_ACTIONS) have their own channels – but for
@@ -5480,8 +5480,8 @@ import { createApiToken, revokeApiToken } from "@/modules/auth/api-tokens";
 import { deleteWebhook, emitWebhook, mentionWebhook } from "@/modules/notifications/webhooks";
 import { addSsoMapping, deleteSsoMapping } from "@/modules/auth/sso-mappings";
 import { dispatchMail, mailConfig, queueInviteMail } from "@/modules/notifications/mail";
-import { documentChanged, documentKey, publishDocumentUpdate, threadsChanged } from "@/modules/documents/document-live";
-import { notificationsChanged, pagesChanged, profileChanged, treeChanged } from "@/modules/app-shell/workspace-live";
+import { documentChanged, documentKey, publishDocumentUpdate, threadsChanged } from "@/modules/document-model/document-live";
+import { notificationsChanged, pagesChanged, profileChanged, treeChanged } from "@/modules/workspaces/workspace-live";
 import { listDateReminders, setDateReminder } from "@/modules/databases/date-reminders";
 import { deletePageReminder, listPageReminders, setPageReminder } from "@/modules/notifications/page-reminders";
 import { setRowAppearance, setRowRecurrence } from "@/modules/databases/row-appearance";

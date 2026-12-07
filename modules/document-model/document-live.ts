@@ -5,7 +5,7 @@
 // the editors connected to it; in cluster mode every signal also goes to
 // the other instances (modules/platform/cluster/bus.ts), whose hubs deliver it to theirs.
 import { onBus, publish } from "@/modules/platform/cluster/bus";
-import { pagesChanged } from "@/modules/app-shell/workspace-live";
+import { pagesChanged } from "@/modules/workspaces/workspace-live";
 import { audienceEvent, documentRoom, joinAudience } from "@/modules/platform/live-audience";
 import type { CursorPeer } from "./cursor-protocol";
 

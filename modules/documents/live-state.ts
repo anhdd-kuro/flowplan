@@ -3,11 +3,11 @@
 // otherwise poll – the cursors (modules/documents/collaboration-cursors.ts), the comment
 // threads (modules/comments/ui/inline-comments.tsx) – rely on its signals then and
 // only ask now and then.
-import type { CursorPeer } from "./cursor-protocol";
+import type { CursorPeer } from "@/modules/document-model/cursor-protocol";
 
 export type LiveState = { key: string; open: boolean };
 export const LIVE_EVENT = "flowplan:live-state";
-// "pageId:rowId:generation" (modules/documents/document-live.ts documentKey()).
+// "pageId:rowId:generation" (modules/document-model/document-live.ts documentKey()).
 const open = new Set<string>();
 
 export function setLiveState(key: string, isOpen: boolean) {
@@ -27,7 +27,7 @@ export function liveOpenFor(pageId: string, rowId?: string | null) {
   return false;
 }
 // The live channel's signal that the comment threads of a page or record
-// changed (modules/documents/document-live.ts threadsChanged()).
+// changed (modules/document-model/document-live.ts threadsChanged()).
 export const THREADS_EVENT = "flowplan:threads";
 export const threadsKey = (pageId: string, rowId?: string | null) => `${pageId}:${rowId || ""}`;
 

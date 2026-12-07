@@ -64,8 +64,8 @@ import { publicFile } from "@/modules/publishing/publication";
 import { withShareRequest } from "@/modules/publishing/share-access";
 import { rowDocumentData } from "@/modules/databases/row-documents";
 import { requireRow } from "@/modules/record-access/require-row";
-import { documentKey, publishCursor, watchDocument } from "@/modules/documents/document-live";
-import { watchWorkspace } from "@/modules/app-shell/workspace-live";
+import { documentKey, publishCursor, watchDocument } from "@/modules/document-model/document-live";
+import { watchWorkspace } from "@/modules/app-shell/watch-workspace";
 import { calendarFeed, hasCalendarFeed } from "@/modules/calendar/calendar-feed";
 import { listApiTokens } from "@/modules/auth/api-tokens";
 import { createWebhook, listWebhooks, testWebhook, updateWebhook, webhookEvents } from "@/modules/notifications/webhooks";
@@ -1364,7 +1364,7 @@ async function handleUserGET(req: Request, url: URL, path: string[], user: Ident
       const wid = url.searchParams.get("workspace") || "";
       return NextResponse.json(await listPageTemplates(user, wid));
     }
-    // The workspace's live signal (modules/app-shell/workspace-live.ts): what changed –
+    // The workspace's live signal (modules/workspaces/workspace-live.ts): what changed –
     // the tree, the person's notifications, pages they may read – so the
     // tab asks for just that instead of every 10 s. One stream per browser
     // and workspace (modules/app-shell/ui/workspace-live.ts shares it between tabs).
@@ -1417,7 +1417,7 @@ async function handleUserGET(req: Request, url: URL, path: string[], user: Ident
       });
     }
     // Live stream of an open document or record content: changes and cursor
-    // moves of the others arrive as they happen (modules/documents/document-live.ts).
+    // moves of the others arrive as they happen (modules/document-model/document-live.ts).
     if (path.length === 2 && path[0] === "documents" && path[1] === "live") {
       const pageId = z.uuid().parse(url.searchParams.get("page"));
       const rowId = url.searchParams.get("row")

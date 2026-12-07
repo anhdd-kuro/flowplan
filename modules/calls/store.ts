@@ -24,7 +24,7 @@ import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
 import { all, id as newId, one, run, transaction } from "@/modules/platform/db";
 import { withReadMemo } from "@/modules/platform/read-memo";
-import { callsChanged, ringPeople, type CallRing } from "@/modules/app-shell/workspace-live";
+import { callsChanged, ringPeople, type CallRing } from "@/modules/workspaces/workspace-live";
 import type { Identity } from "@/modules/shared/types";
 import { callHasRoom, callMode, videoAllowed, type CallMode } from "./limits";
 import { callFeatures, callMaxPeople, mediaServerConfig, type CallFeatures } from "./media-config";

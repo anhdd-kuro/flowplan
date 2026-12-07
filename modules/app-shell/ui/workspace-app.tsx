@@ -1318,7 +1318,7 @@ export default function WorkspaceApp({
   const refreshCount = useRef(0),
     bootShown = useRef(0),
     dataShown = useRef(0);
-  // `only`: what the workspace's live signal says changed (modules/app-shell/workspace-live.ts)
+  // `only`: what the workspace's live signal says changed (modules/workspaces/workspace-live.ts)
   // – the bootstrap (tree, notifications) or the open page; by default both.
   const refresh = useCallback(async (only: { boot?: boolean; page?: boolean } = {}) => {
     if (navigationPending.current) return;

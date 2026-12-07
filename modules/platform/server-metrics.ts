@@ -37,8 +37,8 @@ import { availableParallelism, hostname, totalmem } from "node:os";
 import { performance, type EventLoopUtilization } from "node:perf_hooks";
 import { all, one, run, sqliteCacheBytes } from "./db";
 import { activeRecently, diskUsage } from "@/modules/admin/metrics";
-import { liveHubCounts } from "@/modules/documents/document-live";
-import { workspaceLiveCount } from "@/modules/app-shell/workspace-live";
+import { liveHubCounts } from "@/modules/document-model/document-live";
+import { workspaceLiveCount } from "@/modules/workspaces/workspace-live";
 import { instanceId } from "./cluster/config";
 import { hasPeers, multiProcess, processIndex, processTable, type ProcessRow } from "./cluster/processes";
 
@@ -303,7 +303,7 @@ export function sampleNow(now = Date.now(), take = true): ServerSample {
     workerHeapUsed: s.workerHeap?.used ?? null,
     workerHeapTotal: s.workerHeap?.total ?? null,
     documents: hub.documents,
-    // Editors, guests and the workspace signal streams (modules/app-shell/workspace-live.ts).
+    // Editors, guests and the workspace signal streams (modules/workspaces/workspace-live.ts).
     connections: hub.connections + workspaceLiveCount(),
     streams: s.streams,
     elu: Number.isFinite(usage.utilization) ? usage.utilization : 0,

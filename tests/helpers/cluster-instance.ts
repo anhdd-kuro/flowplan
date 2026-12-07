@@ -17,7 +17,7 @@ const { startBus } = await import("../../modules/platform/cluster/bus");
 const { leaderDuty, leaderTerm, onLeadership, startLeaderElection } = await import("../../modules/platform/cluster/leader");
 const { startHeartbeat, liveInstances } = await import("../../modules/platform/cluster/instances");
 const { stopInstance } = await import("../../modules/platform/cluster/runtime");
-const { publishDocumentUpdate, watchDocument } = await import("../../modules/documents/document-live");
+const { publishDocumentUpdate, watchDocument } = await import("../../modules/document-model/document-live");
 const { allow, settleLimits } = await import("../../modules/platform/action-limits");
 const { instanceId } = await import("../../modules/platform/cluster/config");
 

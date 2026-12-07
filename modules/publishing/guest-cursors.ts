@@ -7,7 +7,7 @@ import { DecorationSet } from "@tiptap/pm/view";
 import { decorations, type Peer } from "@/modules/documents/collaboration-cursors";
 import { toTextCursor } from "@/modules/documents/text-anchors";
 import { followCarets, type Point } from "@/modules/ui/motion";
-import { CURSOR_LEASE_MS, type CursorPeer } from "@/modules/documents/cursor-protocol";
+import { CURSOR_LEASE_MS, type CursorPeer } from "@/modules/document-model/cursor-protocol";
 import { registerRider, RIDE_FALLBACK_MS, RIDE_WINDOW_MS, savePending } from "@/modules/documents/cursor-ride";
 
 type State = { peers: Peer[]; decorations: DecorationSet };

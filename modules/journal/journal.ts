@@ -22,7 +22,7 @@ import { createPage } from "@/modules/workspaces/seed";
 import { pageRole } from "@/modules/workspaces/permissions";
 import { HttpError } from "@/modules/platform/http-error";
 import type { Identity, Page } from "@/modules/shared/types";
-import { documentChanged } from "@/modules/documents/document-live";
+import { documentChanged } from "@/modules/document-model/document-live";
 import { placeBlocks, type BlockPlace } from "./journal-place";
 import { indexPageTasks } from "@/modules/tasks/doc-tasks";
 import { isContinuedTask, statusAttrs, taskStatusOf } from "@/modules/document-model/task-status";

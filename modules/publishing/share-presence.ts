@@ -4,9 +4,9 @@ import { z } from "zod";
 import { one } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
 import { publicPage } from "./publication";
-import { textCursorSchema } from "@/modules/documents/cursor-protocol";
+import { textCursorSchema } from "@/modules/document-model/cursor-protocol";
 import { presencePrefix, setTextPresence, textPeers } from "@/modules/documents/text-presence";
-import { publishPresenceFor } from "@/modules/documents/document-live";
+import { publishPresenceFor } from "@/modules/document-model/document-live";
 import { recordScope } from "./record-share";
 
 // Only edit links have the live editor; the row must be shared too.
