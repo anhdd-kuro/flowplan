@@ -1,5 +1,5 @@
 "use client";
-import { pdfPageLink } from "@/modules/pdf/pdf-clip";
+import { pdfPageLink } from "@/modules/ui/pdf-clip";
 import { serverMessage } from "@/modules/i18n/server-message";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -7,7 +7,7 @@ import { api, PageIcon } from "@/modules/ui/ui/ui";
 import { shownPageIcon } from "@/modules/document-model/page-link-icons";
 import { linkTargetInfo } from "@/modules/editor-kit/ui/page-link-icons-store";
 import { parsePageLocation, pageLocationHash, inAppPageHash } from "@/modules/ui/page-location";
-import { openModeOf, requestOpen, type OpenMode } from "@/modules/app-shell/open-place";
+import { openModeOf, requestOpen, type OpenMode } from "@/modules/settings-kit/open-place";
 import type { ContactCardData } from "@/modules/contacts/contacts-io";
 import { ContactAvatar } from "@/modules/contacts/ui/contacts";
 import type { IssuePreviewResult } from "@/modules/issues/issue-preview";
@@ -42,7 +42,7 @@ export function revealSpoiler(event: MouseEvent | React.MouseEvent) {
   return true;
 }
 // Ctrl/⌘-click (or the middle button) on a page link: a new tab, with Shift
-// the other frame (#279, modules/app-shell/open-place.ts; modules/app-shell/ui/frame-tabs.tsx
+// the other frame (#279, modules/settings-kit/open-place.ts; modules/app-shell/ui/frame-tabs.tsx
 // answers). False when nobody took it (phones) – then as before.
 export function openInTab(href: string, mode: OpenMode, origin: Element | null = null) {
   const hash = href.indexOf("#page=");

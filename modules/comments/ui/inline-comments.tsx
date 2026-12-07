@@ -10,7 +10,7 @@ import type { Editor } from "@tiptap/core";
 import type { Transaction } from "@tiptap/pm/state";
 import { ChatCircle, X, Plus } from "@phosphor-icons/react";
 import { parsePageLocation, pageLocationHash } from "@/modules/ui/page-location";
-import { leaveTo } from "@/modules/app-shell/history-nav";
+import { leaveTo } from "@/modules/settings-kit/history-nav";
 import { api, Modal } from "@/modules/ui/ui/ui";
 import EmojiPicker from "@/modules/ui/ui/emoji-picker";
 import { readCommentDrafts, saveCommentDrafts } from "@/modules/comments/comment-drafts";
@@ -379,7 +379,7 @@ export function InlineComments({
       target.threadId
     ) {
       linkedThread.current = null;
-      // Back to the entry the thread was opened from, or in place (modules/app-shell/history-nav.ts).
+      // Back to the entry the thread was opened from, or in place (modules/settings-kit/history-nav.ts).
       leaveTo(pageLocationHash({ pageId, rowId }), "replace");
     }
   }

@@ -3,7 +3,7 @@
 // read or change something quickly and go back to where one was – opened by
 // "In der Mitte öffnen" (right-click on a page in an overview, a record, a
 // search result) or, with the person's "Seiten öffnen: In der Mitte"
-// (modules/app-shell/page-open-pref.ts), by a click in overviews and the search. It shows
+// (modules/database-model/page-open-pref.ts), by a click in overviews and the search. It shows
 // the page as the split view's frame does (modules/app-shell/ui/split-pane.tsx: the
 // editor, databases, boards, the page's head) – no renderer of its own, so
 // changes save as there. The head has "Ganz öffnen" (the page itself, the

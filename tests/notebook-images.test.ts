@@ -1,6 +1,6 @@
 // Pictures and stickers on notebook sheets (modules/notebooks/ink/model.ts InkImage,
 // modules/notebooks/ink/image.ts, modules/notebooks/ink/stickers.ts) and own paper templates
-// (modules/notebooks/notebook-paper.ts PaperImage): the stored form, the frame's
+// (modules/shared/notebook-paper.ts PaperImage): the stored form, the frame's
 // geometry (resize, rotate, crop, order), how erasers, lasso and merges
 // treat them, and the SVG and PDF exports.
 import { test } from "node:test";
@@ -32,7 +32,7 @@ import { inkSvg, inkSvgElements } from "../modules/notebooks/ink/svg";
 import { drawInk, imageMatrix, inkPdfContext } from "../modules/notebooks/ink/pdf-export";
 import { notebookPdf, notebookPdfSheets } from "../modules/notebooks/ink/notebook-pdf";
 import { STICKERS, stampItems, stickerSvg, stickerTintable } from "../modules/notebooks/ink/stickers";
-import { cleanPaper, DEFAULT_PAPER, effectivePaper, paperImageTiles, paperLayout, paperSvg } from "../modules/notebooks/notebook-paper";
+import { cleanPaper, DEFAULT_PAPER, effectivePaper, paperImageTiles, paperLayout, paperSvg } from "../modules/shared/notebook-paper";
 
 const FILE = "0b7c6c5e-3f43-4c1e-9a55-1d1f4f0a2b3c";
 const picture = (extra: Partial<InkImage> = {}): InkImage => ({ id: "img1", type: "image", file: FILE, x: 100, y: 100, w: 200, h: 100, ...extra });

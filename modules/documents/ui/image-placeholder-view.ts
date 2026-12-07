@@ -4,7 +4,7 @@
 // documents get a frame around the image as the schema renders it.
 import type { NodeViewRenderer } from "@tiptap/core";
 import { attachPlaceholder } from "@/modules/files/ui/image-placeholder";
-import { fileIdOf, onPreview, previewOf } from "@/modules/offline/offline-pending";
+import { fileIdOf, onPreview, previewOf } from "@/modules/ui/offline-pending";
 
 // A picture added offline that waits to be uploaded (#370): the image shows
 // its copy on this device; the document keeps /api/files/<id>, the address

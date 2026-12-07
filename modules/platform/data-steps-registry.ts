@@ -5,8 +5,10 @@
 // here. Every entry point loads it before the database is opened
 // (docs/architecture/modules.md, "Data steps"); one that does not gets this
 // error from every query on that database handle, also after a late
-// registration (closeDatabase() and reopenDatabase() drop the handle; the
-// next query builds a new one with an opening of its own). On globalThis
+// registration (closeDatabase() and reopenDatabase() drop the handle; a new
+// one with an opening of its own follows: on SQLite inside reopenDatabase(),
+// whose upload cleanup queries the file it opens at once, on PostgreSQL and
+// after closeDatabase() with the next query). On globalThis
 // because bundles may hold this module more than once.
 export type DataStepsProvider = {
   runDataSteps: (only?: string[]) => Promise<void>;

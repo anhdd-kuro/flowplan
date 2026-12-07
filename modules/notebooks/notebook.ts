@@ -1,5 +1,5 @@
 // Notebook pages: a sequence of sheets with paper (lined, grid, … –
-// modules/notebooks/notebook-paper.ts) or a page of an imported PDF as background, and
+// modules/shared/notebook-paper.ts) or a page of an imported PDF as background, and
 // handwriting on each sheet (modules/notebooks/page-ink-store.ts, surface = sheet id).
 //
 //   notebooks(page_id, paper)              the notebook's default paper
@@ -8,7 +8,7 @@
 //     background: {file, page, width, height} – page `page` of the PDF file
 //                 `file` (attached to the notebook page), its size as shown
 //                 in points; the ink lies over it like on a PDF.
-//     paper.image: an own paper template (modules/notebooks/notebook-paper.ts PaperImage),
+//     paper.image: an own paper template (modules/shared/notebook-paper.ts PaperImage),
 //                 a copy attached to the page (modules/notebooks/notebook-library.ts).
 //   notebooks.attachments: PDFs attached to the notebook page that stay
 //                 whole (#392): a list of file ids; they open in the side
@@ -16,7 +16,7 @@
 import { z } from "zod";
 import { all, id, one, run } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
-import { cleanPaper, DEFAULT_PAPER, fullPaper, insertAfter, MAX_IMPORT_PAGES, MAX_SHEETS, sameSheets, type Paper, type PaperOverride } from "./notebook-paper";
+import { cleanPaper, DEFAULT_PAPER, fullPaper, insertAfter, MAX_IMPORT_PAGES, MAX_SHEETS, sameSheets, type Paper, type PaperOverride } from "@/modules/shared/notebook-paper";
 import { copyPageInk, deleteSurface, mayEditInk, pageInkDocs, writeSurface } from "./page-ink-store";
 import { emptyInk, hasInk, inkText, mapInkFiles, parseInk, serializeInk, type InkDoc } from "./ink/model";
 import { resolvePaperImage } from "./notebook-library";

@@ -18,7 +18,7 @@ const { tagColorForName, cleanTagIcon, tagIconName, newTagColor } = await import
 const { writeImport } = await import("../modules/import-export/importers/write");
 const { exportArchive, importArchive } = await import("../modules/import-export/archive");
 const { dataSteps, TAG_COLORS_STEP } = await import("../modules/api/data-steps");
-const { TagSymbol } = await import("../modules/documents/ui/tag-symbol");
+const { TagSymbol } = await import("../modules/document-model/ui/tag-symbol");
 
 async function account(name: string) {
   const uid = id();

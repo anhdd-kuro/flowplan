@@ -228,7 +228,7 @@ Schwierigkeit, Zeit je Tag (§11).
   Datenbank mit Kartenzuordnung.
 - Startseite: Widget **„Fällige Karten“** (§10.1).
 - Neuer Bildschirm **`#study`** („Lernen“): alle Stapel mit fälligen Karten,
-  „Alle fälligen lernen“. Neu in `SCREENS` (`modules/app-shell/history-nav.ts:32`) und in
+  „Alle fälligen lernen“. Neu in `SCREENS` (`modules/settings-kit/history-nav.ts:32`) und in
   der Zurück-Logik (`modules/mobile/app-back.ts`).
 - Suchpalette: „Lernen: <Stapel>“ (`modules/search/search-palette.ts`).
 - App: Widget, Push-Erinnerung, Schnellaktion „Lernen“ (§10).
@@ -1788,7 +1788,7 @@ weil sie erst mit Zuordnung sichtbar wird.
   Grenzen. Ansichtsfilter und Geschwister-Zurückstellen gelten dort nicht
   (Hinweis in der Oberfläche). „Alle fälligen lernen“ = Stapel
   nacheinander, „Weiter mit …“ in der Zusammenfassung. `SCREENS`
-  (`modules/app-shell/history-nav.ts`), `TOP_SCREENS` (`modules/mobile/app-back.ts`), Seitenleiste
+  (`modules/settings-kit/history-nav.ts`), `TOP_SCREENS` (`modules/mobile/app-back.ts`), Seitenleiste
   (Werkzeuge), Befehl der Suchpalette „Lernen: fällige Karten“, neue
   Aktion `study` in `modules/ui/keymap.ts` (ohne Vorgabe-Kombination), die Tasten
   der Sitzung in der Tastenübersicht. Die Suchpalette listet keine

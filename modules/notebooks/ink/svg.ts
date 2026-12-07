@@ -104,7 +104,7 @@ export function inkSvgElements(items: InkItem[], { dark = false, imageHref }: { 
   return (highlights ? `<g style="mix-blend-mode:multiply">${highlights}</g>` : "") + ink;
 }
 
-// A whole picture: optional paper (SVG elements, modules/notebooks/notebook-paper.ts
+// A whole picture: optional paper (SVG elements, modules/shared/notebook-paper.ts
 // paperSvg) under the ink.
 export function inkSvg(
   items: InkItem[],

@@ -2,7 +2,7 @@
 // aloud and FSRS load balancing / easy days. Pure functions only.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import * as paper from "../modules/notebooks/notebook-paper";
+import * as paper from "../modules/shared/notebook-paper";
 import { isScratchOut, scratchOut, scratchedItems, styledPressures } from "../modules/notebooks/ink/pen-gestures";
 import { cleanFavorite, sameFavorite } from "../modules/notebooks/ink/favorites";
 import type { InkItem } from "../modules/notebooks/ink/model";

@@ -106,7 +106,7 @@ import { OFFLINE_JOURNAL_MAX, offlineEntryHasText } from "@/modules/journal/jour
 import { recentVisits, recordPageEdit, setFollowing } from "@/modules/documents/page-activity";
 import { commentRecipients, commentTextMentions, mayHearComment } from "@/modules/document-model/comment-recipients";
 import { MAX_ARCHIVE_ROWS } from "@/modules/import-export/archive-limits";
-import { propertiesCollapsed, recordPropertiesCollapsed, recordRelatedCollapsed, setPropertiesCollapsed, setRecordPropertiesCollapsed, setRecordRelatedCollapsed } from "@/modules/documents/page-view-prefs";
+import { propertiesCollapsed, recordPropertiesCollapsed, recordRelatedCollapsed, setPropertiesCollapsed, setRecordPropertiesCollapsed, setRecordRelatedCollapsed } from "@/modules/document-model/page-view-prefs";
 import { saveSidebarState, sidebarState } from "@/modules/app-shell/sidebar-state";
 import { changeDocTask, deleteDocTask, indexPageTasks, markTasksSeen, reindexRowTasks, restoreDocTask, syncDocTasks } from "@/modules/tasks/doc-tasks";
 import { taskBadges } from "@/modules/tasks/task-badges";
@@ -543,7 +543,7 @@ export async function bootstrap(user: Identity, wid?: string) {
     strikeDoneTasks: await userStrikeDoneTasks(user.id),
     // "Whiteboard-Fläche: folgt dem Farbschema / immer hell" (#399, modules/whiteboards/whiteboard-canvas-pref.ts).
     whiteboardCanvas: await userWhiteboardCanvas(user.id),
-    // "Seiten öffnen: ganz / in der Mitte / daneben" (#859, modules/app-shell/page-open-pref.ts).
+    // "Seiten öffnen: ganz / in der Mitte / daneben" (#859, modules/database-model/page-open-pref.ts).
     pageOpen: await userPageOpen(user.id),
     // "Seiten öffnen zum: Bearbeiten / Lesen" (#938, modules/document-model/page-mode.ts).
     pageMode: await userPageMode(user.id),
@@ -1413,7 +1413,7 @@ async function runCommand(
       case "profile.whiteboardCanvas":
         result = await setUserWhiteboardCanvas(user, b.whiteboardCanvas);
         break;
-      // How clicks in overviews, database views and the search open pages (#859, modules/app-shell/page-open-pref.ts).
+      // How clicks in overviews, database views and the search open pages (#859, modules/database-model/page-open-pref.ts).
       case "profile.pageOpen":
         result = await setUserPageOpen(user, b.pageOpen);
         break;

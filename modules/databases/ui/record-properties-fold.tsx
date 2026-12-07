@@ -12,7 +12,7 @@ import { api } from "@/modules/ui/ui/ui";
 import { appCache, pageKey } from "@/modules/shared/swr-cache";
 import { propertyCountLabel } from "@/modules/document-model/page-properties";
 import { isRecordFolded, PHONE_MEDIA, type RecordDevice } from "@/modules/databases/record-properties";
-import type { RecordPropertiesChoice } from "@/modules/documents/page-view-prefs";
+import type { RecordPropertiesChoice } from "@/modules/document-model/page-view-prefs";
 
 // Choices made in this tab, per database and kind of device, ahead of
 // database data that may still be cached from before.

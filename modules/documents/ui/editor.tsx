@@ -10,7 +10,7 @@ import { reveal } from "@/modules/ui/motion";
 import { nativeScan, nativeScanAvailable } from "@/modules/ui/native-app";
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";
 import { MentionPicker, linkJournalDay, type MentionChoice, type ReferenceOptionProps } from "./mention-picker";
-import { localDate as todayLocal } from "@/modules/journal/journal-links";
+import { localDate as todayLocal } from "@/modules/shared/journal-links";
 import { TaskDue, pickTaskDue } from "@/modules/editor-kit/task-due-plugin";
 import { CalcHint, calcHintShown } from "@/modules/math/calc-hint-plugin";
 import { atOpensMention, typedMenu } from "@/modules/editor-kit/mention-trigger";
@@ -79,7 +79,7 @@ import { noteLocked } from "@/modules/page-locks/unlock-signal";
 import { copyImage } from "@/modules/documents/copy-image";
 import { whiteboardEmbedNode } from "@/modules/whiteboards/ui/embed";
 import { drawBlockNode } from "@/modules/notebooks/ui/ink/draw-block";
-import { queueDrawingStart } from "@/modules/notebooks/ui/ink/drawing-start";
+import { queueDrawingStart } from "@/modules/ui/ui/ink/drawing-start";
 import { newDrawBlockId } from "@/modules/document-model/draw-block-node";
 import { Select } from "@/modules/ui/ui/select";
 import * as Dropdown from "@radix-ui/react-dropdown-menu";
@@ -150,7 +150,7 @@ import { freshLinkedIds } from "@/modules/documents/linked-paste";
 import { NodeSelection, Selection, TextSelection, type Transaction } from "@tiptap/pm/state";
 import { ReplaceStep } from "@tiptap/pm/transform";
 import { useEditor, EditorContent, useEditorState } from "@tiptap/react";
-import { CLIP_TYPE, clipFileName, clipHref, getClip, registerClipTarget, trackClipTarget, type PdfClip } from "@/modules/pdf/pdf-clip";
+import { CLIP_TYPE, clipFileName, clipHref, getClip, registerClipTarget, trackClipTarget, type PdfClip } from "@/modules/ui/pdf-clip";
 import StarterKit from "@tiptap/starter-kit";
 import TaskList from "@tiptap/extension-task-list";
 import {
@@ -252,7 +252,7 @@ import { followKeyboard, keepCaretAboveKeyboard } from "./keep-caret";
 import { PluginBlockView, pagePlugins, type PluginInfo } from "@/modules/editor-kit/ui/plugin-block";
 import { WorkflowButtonView } from "@/modules/editor-kit/ui/workflow-button";
 import { api, ApiError, apiIfChanged, deviceOffline, endedSession, heldBySession, isTransient, Modal, needsConnection, PageIcon, requireConnection, sessionEnded, showNotice } from "@/modules/ui/ui/ui";
-import { hasPendingUploads, isPendingPage, offlineUploader, onPendingChange } from "@/modules/offline/offline-pending";
+import { hasPendingUploads, isPendingPage, offlineUploader, onPendingChange } from "@/modules/ui/offline-pending";
 import { calloutDescriptions, calloutLabels } from "@/modules/document-model/callout-types";
 import { pageLocationHash } from "@/modules/ui/page-location";
 import { withPdfView } from "./pdf-node";
@@ -286,7 +286,7 @@ import { compressImage } from "@/modules/files/image-compress";
 import { primePlaceholder } from "@/modules/files/ui/image-placeholder";
 import { imagePlaceholderView } from "./image-placeholder-view";
 import { viewedImageNodeView, viewedImageNodeViews } from "./image-view-node";
-import { boardFileName } from "@/modules/whiteboards/whiteboard-file-name";
+import { boardFileName } from "@/modules/shared/whiteboard-file-name";
 import { Authorship, authorshipKey, type AuthorShares } from "@/modules/documents/authorship-plugin";
 import { authorColor } from "@/modules/document-model/authorship";
 import { BibliographyView, CitationView } from "./citation-views";
@@ -1199,7 +1199,7 @@ export default function DocumentEditor({
         handleDrop: (view, event, _slice, moved) => {
           // Folders apart (#799): a Pages package goes up zipped.
           const dropped = takeDropped(event.dataTransfer);
-          // A region of a PDF from the side panel (#392, modules/pdf/pdf-clip.ts).
+          // A region of a PDF from the side panel (#392, modules/ui/pdf-clip.ts).
           const clip = editable && !moved ? getClip(event.dataTransfer?.getData(CLIP_TYPE) || "") : null;
           if (clip) {
             const at = view.posAtCoords({ left: event.clientX, top: event.clientY });

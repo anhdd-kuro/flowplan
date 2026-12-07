@@ -11,7 +11,7 @@ import { PaperImageLayer } from "./custom-paper";
 import { useFileSrc } from "./ink/ink-picture";
 import type { InkDoc } from "@/modules/notebooks/ink/model";
 import type { PageSize } from "@/modules/notebooks/ink/coords";
-import type { PaperLayout } from "@/modules/notebooks/notebook-paper";
+import type { PaperLayout } from "@/modules/shared/notebook-paper";
 import type { NotebookSheet } from "@/modules/notebooks/notebook";
 
 // Whether the element is (nearly) in view; once seen it stays drawn.

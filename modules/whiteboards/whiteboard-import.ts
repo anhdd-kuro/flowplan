@@ -50,7 +50,7 @@ export function boardFormat(name: string, text: string): BoardFormat | null {
     return "drawio";
   return null;
 }
-export { boardFileName } from "./whiteboard-file-name";
+export { boardFileName } from "@/modules/shared/whiteboard-file-name";
 
 export async function parseBoardFile(name: string, text: string): Promise<ImportedBoard> {
   if (text.length > BOARD_IMPORT_LIMITS.bytes) fail("Die Datei ist zu groß (höchstens 20 MB).");

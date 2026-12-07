@@ -19,7 +19,7 @@ import {
   saveFavorites,
   type InkFavorite,
 } from "../modules/notebooks/ink/favorites";
-import { paperLayout } from "../modules/notebooks/notebook-paper";
+import { paperLayout } from "../modules/shared/notebook-paper";
 import { thumbLayout } from "../modules/notebooks/notebook-paper-thumb";
 
 const stroke = (id: string, type: "pen" | "highlighter", pts: [number, number][], width = type === "pen" ? 1.6 : 14): InkStroke => ({

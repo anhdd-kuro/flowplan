@@ -22,7 +22,7 @@ const { startRuntimeMetrics } = await import("../modules/platform/runtime-metric
 const { libraryOverview, searchLibrary, spaceLibrary, LIBRARY_GROUP_LIMIT } = await import("../modules/documents/library-server");
 const { refreshSearchIndex, drainSearchIndex } = await import("../modules/search/search-index");
 const { libraryIndex, libraryShelves, readingNow, LIBRARY_HOME } = await import("../modules/document-model/library");
-const { stepOf } = await import("../modules/app-shell/history-nav");
+const { stepOf } = await import("../modules/settings-kit/history-nav");
 startRuntimeMetrics();
 // Statements are counted where runtime metrics run (FLOWPLAN_METRICS_LOOP=1);
 // elsewhere (the PostgreSQL job) only the results are checked.

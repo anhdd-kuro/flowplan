@@ -1,7 +1,7 @@
-// The person's "Seiten öffnen" (#859, modules/app-shell/page-open-pref.ts), kept in
+// The person's "Seiten öffnen" (#859, modules/database-model/page-open-pref.ts), kept in
 // users.page_open (NULL: never chosen or the default – "full").
 import { one, run } from "@/modules/platform/db";
-import { DEFAULT_PAGE_OPEN, pageOpenOf, pageOpenSchema } from "@/modules/app-shell/page-open-pref";
+import { DEFAULT_PAGE_OPEN, pageOpenOf, pageOpenSchema } from "@/modules/database-model/page-open-pref";
 import type { Identity } from "@/modules/shared/types";
 
 export async function userPageOpen(userId: string) {

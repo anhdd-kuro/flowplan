@@ -1,4 +1,4 @@
-// Notebooks (modules/notebooks/notebook.ts, modules/notebooks/notebook-paper.ts) and the ink of page
+// Notebooks (modules/notebooks/notebook.ts, modules/shared/notebook-paper.ts) and the ink of page
 // surfaces (modules/notebooks/page-ink-store.ts): paper geometry, sheet order, storage
 // and migration, merging of concurrent saves, recognised text in search,
 // PDF import and export, copies and archives.
@@ -14,7 +14,7 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-notebook-")
 const { run, id, one, all, tableNames, tableColumns } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { command, bootstrap, pageData } = await import("../modules/api/api");
-const paper = await import("../modules/notebooks/notebook-paper");
+const paper = await import("../modules/shared/notebook-paper");
 const { notebookData, notebookSheets, pdfImportSheets, placeSheets, sheetPlace, notebookArchive, importNotebook, notebookText, MAX_SHEETS } = await import("../modules/notebooks/notebook");
 const store = await import("../modules/notebooks/page-ink-store");
 const { saveFileInk, saveFileRecognized, readFileInk } = await import("../modules/pdf/ink-store");

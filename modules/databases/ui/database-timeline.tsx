@@ -48,7 +48,7 @@ import {
 import { anchoredLinks, descendants, groupRange, summaryRanges, timelineOutline, type OutlineLine } from "@/modules/database-model/timeline-tree";
 import { barColor, timelineColorField, timelineGroupField, timelineGroups } from "@/modules/databases/timeline-groups";
 import type { Field, Row, View } from "@/modules/shared/types";
-import { tagByName, useTagOptions } from "@/modules/documents/ui/tag-options-context";
+import { tagByName, useTagOptions } from "@/modules/document-model/ui/tag-options-context";
 import { dragCursor, startPointerDrag } from "@/modules/ui/ui/pointer-drag";
 import { glide, layoutPosition, motionAllowed, prefersReducedMotion, type Point } from "@/modules/ui/motion";
 import { dataRange, dayAt, keyDay, outsideLabel, RESIZE_MIN_WIDTH, SCALE_DAY_WIDTH, scaleOf, scheduleSpan, type SavedRange } from "@/modules/database-model/timeline-scale";

@@ -14,7 +14,7 @@ import type { Field, Page, User } from "@/modules/shared/types";
 import { Select } from "@/modules/ui/ui/select";
 import { PlaceholderMenu, editorIn } from "@/modules/templates/ui/placeholder-menu";
 import type { SaveStatus } from "@/modules/document-model/save-status";
-import { isPendingRow, onPendingChange, sendPendingNow } from "@/modules/offline/offline-pending";
+import { isPendingRow, onPendingChange, sendPendingNow } from "@/modules/ui/offline-pending";
 import { offlineRowGeneration } from "@/modules/offline/ui/offline-uploads";
 const DocumentEditor = dynamic(() => loadView(() => import("@/modules/documents/ui/editor")), { ssr: false });
 type RowDocumentData = {

@@ -11436,7 +11436,7 @@ tr.order-drop-after > td {
   bottom: 12px;
   background: var(--bg);
 }
-/* Who made a cover from the image library (#831, modules/documents/ui/cover-credit.tsx):
+/* Who made a cover from the image library (#831, modules/document-model/ui/cover-credit.tsx):
    small at the bottom left, shown on hover and focus; always on touch
    screens, on public pages and in the cover dialog. */
 .cover-credit {
@@ -27354,7 +27354,7 @@ h3 .block-reactions {
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
-/* The time tracking button of database views (#963, modules/timetracking/ui/row-timer.tsx):
+/* The time tracking button of database views (#963, modules/ui/ui/row-timer.tsx):
    ▶️ on each record, ⏹️ with the elapsed time on the running one. */
 .row-timer {
   display: inline-flex;

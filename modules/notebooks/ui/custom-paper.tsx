@@ -12,7 +12,7 @@ import { api, Modal } from "@/modules/ui/ui/ui";
 import { PdfBackground } from "./paper";
 import { useFileSrc } from "./ink/ink-picture";
 import { loadPdf } from "@/modules/pdf/ui/pdf-viewer";
-import type { Paper, PaperFit, PaperImage } from "@/modules/notebooks/notebook-paper";
+import type { Paper, PaperFit, PaperImage } from "@/modules/shared/notebook-paper";
 import { createTemplate, listTemplates, preparePicture, type TemplateEntry } from "./notebook-media";
 
 

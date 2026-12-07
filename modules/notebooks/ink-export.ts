@@ -3,7 +3,7 @@
 // notebook sheets become SVG pictures (modules/notebooks/ink/svg.ts) with their typed and
 // recognised text; callers have checked that the page may be read.
 import { drawBlockHeight, drawBlockId, drawBlockPaper, DRAW_BLOCK_WIDTH } from "../document-model/draw-block-node";
-import { blockPaperLayout, effectivePaper, paperImageOf, paperLayout, paperSize, paperSvg } from "./notebook-paper";
+import { blockPaperLayout, effectivePaper, paperImageOf, paperLayout, paperSize, paperSvg } from "@/modules/shared/notebook-paper";
 import { imageDataUrls, pageFileIds } from "./notebook-library";
 import { notebookPaper, notebookSheets } from "./notebook";
 import { pageInkDocs } from "./page-ink-store";

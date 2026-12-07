@@ -6,7 +6,7 @@
 //
 // Below a record's properties the list folds like them (a chevron, "Verwandte
 // Seiten · 3"): folded unless the person opened it, one choice per database
-// kept in the account (modules/documents/page-view-prefs.ts, command
+// kept in the account (modules/document-model/page-view-prefs.ts, command
 // database.collapseRelated).
 import { shownPageIcon } from "@/modules/document-model/page-link-icons";
 import { useEffect, useId, useState } from "react";

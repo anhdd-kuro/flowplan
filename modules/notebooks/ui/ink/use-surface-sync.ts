@@ -12,7 +12,7 @@ import { mergePage } from "@/modules/notebooks/ink/merge";
 import { emptyInk, parseInk, type InkDoc, type InkItem } from "@/modules/notebooks/ink/model";
 import { recognitionAvailable, recognitionId, recognitionRequest, recognizeInk } from "@/modules/notebooks/ink/recognition";
 import type { InkEditor } from "./use-ink-editor";
-import { isPendingPage } from "@/modules/offline/offline-pending";
+import { isPendingPage } from "@/modules/ui/offline-pending";
 import { keepInk } from "@/modules/offline/ui/offline-uploads";
 
 export type SurfaceStatus = "saved" | "dirty" | "saving" | "error";

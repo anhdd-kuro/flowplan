@@ -1,7 +1,7 @@
 // What this browser tab keeps of the signed-in person in sessionStorage
 // besides the page cache (modules/shared/swr-cache.ts): the Ask-AI conversation per
 // workspace (modules/ai/ui/ai-ask.tsx), the titles of the back and forward
-// steps and the places visited in this tab (modules/app-shell/history-nav.ts, #647). clearAppCache removes all of it, so nothing of
+// steps and the places visited in this tab (modules/settings-kit/history-nav.ts, #647). clearAppCache removes all of it, so nothing of
 // the last person stays in the tab after signing out.
 export const ASK_STORAGE_PREFIX = "flowplan-ask:";
 export const HISTORY_TITLES_KEY = "flowplan-history-titles";

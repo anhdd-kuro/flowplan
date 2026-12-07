@@ -238,7 +238,7 @@ export function ReadOnlyDocument({
             const [{ inkSvg }, { parseInk }, paper, { drawBlockPaper }] = await Promise.all([
               import("@/modules/notebooks/ink/svg"),
               import("@/modules/notebooks/ink/model"),
-              import("@/modules/notebooks/notebook-paper"),
+              import("@/modules/shared/notebook-paper"),
               import("@/modules/document-model/draw-block-node"),
             ]);
             const size = { width: 720, height };

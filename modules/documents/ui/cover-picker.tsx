@@ -5,7 +5,7 @@ import { useT } from "@/modules/i18n/ui/i18n";
 import { useEffect, useId, useRef, useState } from "react";
 import { ArrowClockwise, ArrowCounterClockwise, Crop, PencilSimple, Trash, UploadSimple } from "@phosphor-icons/react";
 import dynamic from "next/dynamic";
-import { CoverView } from "./cover-frame";
+import { CoverView } from "@/modules/document-model/ui/cover-frame";
 import { isPlainView, PLAIN_VIEW, rotateView, splitViewSource, viewSource, type ImageView } from "@/modules/files/image-view";
 
 // Cropping (#804), loaded when opened.
@@ -29,7 +29,7 @@ import { idempotencyHeaders } from "@/modules/platform/idempotency-key";
 import { primePlaceholder } from "@/modules/files/ui/image-placeholder";
 import { COVER_DRAWING_NAME, inkFromPng, isCoverDrawing } from "@/modules/documents/cover-drawing";
 import { coverCredit } from "@/modules/ui/cover-credit";
-import { CoverCreditLine } from "./cover-credit";
+import { CoverCreditLine } from "@/modules/document-model/ui/cover-credit";
 import type { InkDoc } from "@/modules/notebooks/ink/model";
 
 // The drawing canvas, loaded only when "Zeichnen" is chosen.

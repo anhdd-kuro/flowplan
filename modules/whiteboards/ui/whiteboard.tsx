@@ -20,7 +20,7 @@ import { IndexeddbPersistence } from "y-indexeddb";
 import { createPortal, flushSync } from "react-dom";
 import dynamic from "next/dynamic";
 import { loadView } from "@/modules/ui/ui/view-fallback";
-import { requestOpen } from "@/modules/app-shell/open-place";
+import { requestOpen } from "@/modules/settings-kit/open-place";
 import { subPageCreator } from "@/modules/documents/ui/sub-page-create";
 import { newPageCard, wheelScrollsCard, type CardView } from "@/modules/whiteboards/whiteboard-page-cards";
 import {
@@ -91,7 +91,7 @@ import {
   Moon,
 } from "@phosphor-icons/react";
 import { Modal, api, requireConnection, sessionEnded } from "@/modules/ui/ui/ui";
-import { isPendingPage } from "@/modules/offline/offline-pending";
+import { isPendingPage } from "@/modules/ui/offline-pending";
 import { boardStore, OFFLINE_BOARD_GENERATION } from "@/modules/offline/ui/offline-uploads";
 import { shareBoardUrl, type ShareGuest } from "@/modules/publishing/ui/share-guest";
 import { SHEET_HANDLE, useSheetDrag } from "@/modules/ui/ui/sheet-drag";

@@ -17,7 +17,7 @@ import { Select } from "@/modules/ui/ui/select";
 import { PaperSvg } from "./paper";
 import { CustomPaperSection, PaperImageLayer } from "./custom-paper";
 import type { TemplateEntry } from "./notebook-media";
-import { CUSTOM_SIZE_LIMITS, MM, PAPER_COLORS, PAPER_ORIENTATIONS, PAPER_SIZES, PAPER_TEMPLATES, paperLayout, paperSize, type Paper } from "@/modules/notebooks/notebook-paper";
+import { CUSTOM_SIZE_LIMITS, MM, PAPER_COLORS, PAPER_ORIENTATIONS, PAPER_SIZES, PAPER_TEMPLATES, paperLayout, paperSize, type Paper } from "@/modules/shared/notebook-paper";
 import type { PaperThumb } from "@/modules/notebooks/notebook-paper-thumb";
 
 export type PaperScope = "sheet" | "new" | "all";

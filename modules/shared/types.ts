@@ -445,8 +445,8 @@ export type Bootstrap = {
   strikeDoneTasks?: boolean;
   // "Whiteboard-Fläche" (#399, modules/whiteboards/whiteboard-canvas-pref.ts).
   whiteboardCanvas?: import("@/modules/whiteboards/whiteboard-canvas-pref").WhiteboardCanvasPref;
-  // "Seiten öffnen" (#859, modules/app-shell/page-open-pref.ts).
-  pageOpen?: import("@/modules/app-shell/page-open-pref").PageOpenPref;
+  // "Seiten öffnen" (#859, modules/database-model/page-open-pref.ts).
+  pageOpen?: import("@/modules/database-model/page-open-pref").PageOpenPref;
   // "Seiten öffnen zum" (#938, modules/document-model/page-mode.ts).
   pageMode?: import("@/modules/document-model/page-mode").PageMode;
   // "Ton bei neuen Benachrichtigungen" (#401, modules/notifications/notification-sound.ts).

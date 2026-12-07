@@ -1191,7 +1191,7 @@ function migrate(d: DatabaseSync) {
       UPDATE pages SET created_at=CURRENT_TIMESTAMP WHERE id=NEW.id;
     END;`);
   // Schema 83 – how a person looks at a page, stored in their account and
-  // so the same on all their devices (#83, modules/documents/page-view-prefs.ts): whether
+  // so the same on all their devices (#83, modules/document-model/page-view-prefs.ts): whether
   // the bar with tags and properties is collapsed (NULL: never chosen, the
   // default applies). Gone with the person or the page.
   d.exec(`CREATE TABLE IF NOT EXISTS page_view_prefs(user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,page_id TEXT NOT NULL REFERENCES pages(id) ON DELETE CASCADE,properties_collapsed INTEGER,updated_at INTEGER NOT NULL,PRIMARY KEY(user_id,page_id));
@@ -1309,7 +1309,7 @@ function migrate(d: DatabaseSync) {
   d.exec(`CREATE TABLE IF NOT EXISTS git_backlinks(page_id TEXT NOT NULL REFERENCES pages(id) ON DELETE CASCADE,url TEXT NOT NULL,comment_id TEXT,body_hash TEXT NOT NULL DEFAULT '',status INTEGER,error TEXT,at INTEGER NOT NULL,PRIMARY KEY(page_id,url));
     CREATE INDEX IF NOT EXISTS git_backlinks_at ON git_backlinks(page_id,at);`);
   // Schema 99 – the record properties folded or open (#186,
-  // modules/documents/page-view-prefs.ts): the person's choice per database, separately
+  // modules/document-model/page-view-prefs.ts): the person's choice per database, separately
   // for phones and larger screens (page_view_prefs of the database page;
   // NULL: never chosen, the default applies).
   migrateRecordPropertyPrefs(d);
@@ -1861,11 +1861,11 @@ function migrate(d: DatabaseSync) {
   // threads only, slow mode, retention), channel admins, and per person a
   // snooze and having left a public channel.
   migrateChatSettings(d);
-  // "Verwandte Seiten" of records folded or open (modules/documents/page-view-prefs.ts):
+  // "Verwandte Seiten" of records folded or open (modules/document-model/page-view-prefs.ts):
   // a new nullable column an older version leaves alone, so the schema
   // number stays.
   migrateRelatedPref(d);
-  // "Seiten öffnen" per person (#859, modules/app-shell/page-open-pref.ts): a new
+  // "Seiten öffnen" per person (#859, modules/database-model/page-open-pref.ts): a new
   // nullable column an older version leaves alone, so the schema number
   // stays.
   migratePageOpenPref(d);
@@ -3403,7 +3403,7 @@ export function migrateRecordPropertyPrefs(d: DatabaseSync) {
 // page_view_prefs.related_collapsed: whether the person folds "Verwandte
 // Seiten" below the properties of a database's records (NULL: never chosen,
 // folded).
-// users.page_open (#859, modules/app-shell/page-open-pref.ts): NULL = the default
+// users.page_open (#859, modules/database-model/page-open-pref.ts): NULL = the default
 // ("full"), or 'center' / 'side'. Only the interface reads it.
 export function migratePageOpenPref(d: DatabaseSync) {
   if (!(d.prepare("PRAGMA table_info(users)").all() as { name: string }[]).some((c) => c.name === "page_open"))

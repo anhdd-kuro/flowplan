@@ -8,7 +8,7 @@
 // Collapsible (#83): a chevron folds the bar into one line – a few tags as
 // small chips, "+3" for the rest, and "5 Eigenschaften" – that opens it
 // again. The person's choice is stored per page in their account
-// (modules/documents/page-view-prefs.ts, command page.collapseProperties); without one the
+// (modules/document-model/page-view-prefs.ts, command page.collapseProperties); without one the
 // bar starts collapsed when the page shows more than four properties
 // (modules/document-model/page-properties.ts isBarCollapsed), decided when the page opens so it
 // never folds away while one is filling it in.
@@ -40,7 +40,7 @@ import { formatDateValue, sqlTimestampToIso } from "@/modules/shared/date-values
 import { appCache, pageKey } from "@/modules/shared/swr-cache";
 import { isLinkField } from "@/modules/database-model/cell-links";
 import { ScopeBadge, ScopeChoice } from "./meta-scope";
-import { TagSymbol } from "./tag-symbol";
+import { TagSymbol } from "@/modules/document-model/ui/tag-symbol";
 import { colorLabel } from "@/modules/databases/ui/color-label";
 import {
   contextOf,

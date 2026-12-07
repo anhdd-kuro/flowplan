@@ -10,8 +10,8 @@
 import { ArrowUpRight, Lock, Plus, Sparkle, X } from "@phosphor-icons/react";
 import dynamic from "next/dynamic";
 import { useEffect, useState, type ReactNode } from "react";
-import { CoverFrame } from "./cover-frame";
-import { CoverCreditLine } from "./cover-credit";
+import { CoverFrame } from "@/modules/document-model/ui/cover-frame";
+import { CoverCreditLine } from "@/modules/document-model/ui/cover-credit";
 import { HiddenFeatureHint } from "@/modules/feature-modules/ui/hidden-feature-hint";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { OfflineMark } from "@/modules/offline/ui/offline-mark";

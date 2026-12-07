@@ -29,7 +29,7 @@ import {
   uploadRoom,
   type FailedChange,
 } from "@/modules/offline/offline-create";
-import { setKick, setPending, setPreview, setUploader } from "@/modules/offline/offline-pending";
+import { setKick, setPending, setPreview, setUploader } from "@/modules/ui/offline-pending";
 import { cellText } from "@/modules/shared/cell-text";
 import { browserZone } from "@/modules/shared/date-values";
 import { endedSession, friendlyError, Modal, sessionEnded } from "@/modules/ui/ui/ui";

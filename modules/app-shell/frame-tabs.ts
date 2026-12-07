@@ -1,12 +1,12 @@
 // Tabs and frames of the workspace (#279, stage 1): every frame holds tabs,
 // every tab a place of the app (a page, a record, the start page, the inbox,
 // a section of the settings … – the hash route without "#", as stepOf() in
-// modules/app-shell/history-nav.ts writes it) and its own history of places. At most two
+// modules/settings-kit/history-nav.ts writes it) and its own history of places. At most two
 // frames side by side: the left one is the main view the address (#…)
 // follows, the right one the former split view (?split=<id>).
 // modules/app-shell/ui/frame-tabs.tsx keeps the layout per device and draws the tab
 // bars; this file is the pure model, without the DOM (tests/frame-tabs.test.ts).
-import { stepOf } from "./history-nav";
+import { stepOf } from "@/modules/settings-kit/history-nav";
 import { parsePageLocation } from "@/modules/ui/page-location";
 
 export type Tab = {
@@ -124,7 +124,7 @@ function pushed(tab: Tab, place: string): Tab {
 // place replaced ("replace"), back or forward through the history
 // ("back"/"forward") or not known (an address change without the
 // Navigation API: a place next to the current one counts as back or
-// forward, as modules/app-shell/history-nav.ts's trail does).
+// forward, as modules/settings-kit/history-nav.ts's trail does).
 export type Change = "push" | "replace" | "back" | "forward" | "unknown";
 
 // The active tab of `frame` follows a change of its place. `before`: the

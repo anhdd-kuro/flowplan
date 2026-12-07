@@ -318,7 +318,7 @@ export function tagToken(name: string) {
 // The bar under the title can be collapsed into one line: a few tags as
 // small chips ("+3" for the rest) and "N Eigenschaften". Whether it is, is
 // the person's own choice per page, stored in their account
-// (modules/documents/page-view-prefs.ts). Until they choose, it is open while small and
+// (modules/document-model/page-view-prefs.ts). Until they choose, it is open while small and
 // collapsed when the page shows more than COLLAPSE_AFTER properties
 // (filled ones and the automatic ones – what the bar would list).
 export const COLLAPSE_AFTER = 4;

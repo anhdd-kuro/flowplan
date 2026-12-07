@@ -16,7 +16,7 @@ import { api, PageIcon } from "@/modules/ui/ui/ui";
 import { pageLocationHash } from "@/modules/ui/page-location";
 import { TagChip } from "./page-properties";
 import { ScopeBadge } from "./meta-scope";
-import { TagSymbol } from "./tag-symbol";
+import { TagSymbol } from "@/modules/document-model/ui/tag-symbol";
 import { loadView } from "@/modules/ui/ui/view-fallback";
 import type { PageTag } from "@/modules/document-model/page-properties";
 import { foldName } from "@/modules/shared/fold-name";

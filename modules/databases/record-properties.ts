@@ -3,7 +3,7 @@
 // into one line – a few values as small chips (status first, then other
 // choices, dates and people) and "+N Eigenschaften" – that opens them again.
 // The person's choice holds for all records of the database, separately on
-// phones and larger screens (modules/documents/page-view-prefs.ts, command
+// phones and larger screens (modules/document-model/page-view-prefs.ts, command
 // database.collapseRecordProperties). Without one: open on larger screens;
 // on phones folded when the record shows more than COLLAPSE_AFTER
 // properties – decided when the record opens, never while one edits it. A

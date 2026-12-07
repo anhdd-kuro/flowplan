@@ -12,7 +12,7 @@ import * as Dropdown from "@radix-ui/react-dropdown-menu";
 import { ArrowClockwise, ArrowLeft, BookOpen, Books, CaretRight, GearSix, MagnifyingGlass, PencilSimple, Plus, UsersThree, WarningCircle } from "@phosphor-icons/react";
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";
 import { PageIcon } from "@/modules/ui/ui/ui";
-import { CoverFrame } from "./cover-frame";
+import { CoverFrame } from "@/modules/document-model/ui/cover-frame";
 import { SpaceIcon } from "@/modules/workspaces/ui/space-appearance";
 import { ReadOnlyDocument } from "./read-only-document";
 import { LibraryCreateDialog, type LibraryCreate } from "./library-create-dialog";

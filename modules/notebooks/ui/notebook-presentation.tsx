@@ -21,7 +21,7 @@ import { SheetLinks } from "./sheet-links";
 import { usePresenting, type LivePoint, type Presenter } from "./use-notebook-live";
 import { clientToPage, type PageSize } from "@/modules/notebooks/ink/coords";
 import type { InkDoc } from "@/modules/notebooks/ink/model";
-import type { Paper, PaperLayout } from "@/modules/notebooks/notebook-paper";
+import type { Paper, PaperLayout } from "@/modules/shared/notebook-paper";
 import type { NotebookSheet } from "@/modules/notebooks/notebook";
 import type { NotebookLinkTarget } from "@/modules/notebooks/notebook-organize-model";
 import { pointerTrail, type TrailPoint } from "@/modules/notebooks/notebook-pointer";

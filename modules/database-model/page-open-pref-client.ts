@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { DEFAULT_PAGE_OPEN, pageOpenOf, type PageOpenPref } from "./page-open-pref";
 
-// "Seiten öffnen" (#859, modules/app-shell/page-open-pref.ts) in the browser: set from the
+// "Seiten öffnen" (#859, modules/database-model/page-open-pref.ts) in the browser: set from the
 // bootstrap (modules/app-shell/ui/workspace-app.tsx) and by the settings; overviews,
 // database views and the search read it when a page or record is clicked.
 const listeners = new Set<() => void>();

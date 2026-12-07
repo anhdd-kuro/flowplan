@@ -23,7 +23,7 @@ import {
 } from "pdf-lib";
 import type { Matrix, PageSize } from "./coords";
 import type { InkDoc, InkItem } from "./model";
-import { effectivePaper, paperImageTiles, paperLayout, paperSize, type Paper, type PaperLayout, type PaperOverride } from "../notebook-paper";
+import { effectivePaper, paperImageTiles, paperLayout, paperSize, type Paper, type PaperLayout, type PaperOverride } from "@/modules/shared/notebook-paper";
 import { drawInk, inkPdfContext, shownPageMatrix, type InkImageLoader } from "./pdf-export";
 import { DARK_INK } from "./svg";
 

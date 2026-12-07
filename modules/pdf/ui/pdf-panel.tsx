@@ -7,7 +7,7 @@
 // at once for who may edit them, and they save as they are written. With
 // "Bereich" a lasso takes a region of a page: dragged into the notebook or
 // document beside it, or put there with "Einfügen", it becomes a picture
-// with a caption that links back to the page (modules/pdf/pdf-clip.ts). Loaded on
+// with a caption that links back to the page (modules/ui/pdf-clip.ts). Loaded on
 // first use, with pdf.js and the ink code.
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
@@ -33,7 +33,7 @@ import { PdfOutlineList, PdfPageLinks, scrollToPlace, usePdfOutline } from "./pd
 import type { PdfPlace } from "@/modules/pdf/pdf-links";
 import { clientToPage, type PageSize } from "@/modules/notebooks/ink/coords";
 import { stepZoom } from "@/modules/shared/pinch-zoom";
-import { CLIP_TYPE, clipScale, clipTarget, lassoRegion, onClipTargets, putClip, type LassoPoint, type PdfClip } from "@/modules/pdf/pdf-clip";
+import { CLIP_TYPE, clipScale, clipTarget, lassoRegion, onClipTargets, putClip, type LassoPoint, type PdfClip } from "@/modules/ui/pdf-clip";
 
 const ZOOMS = { min: 0.5, max: 3, step: 0.25 };
 // Page and zoom per PDF while the app is open: back to a PDF, back where it was.

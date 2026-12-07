@@ -1,9 +1,9 @@
-// Back and forward (#125, modules/app-shell/history-nav.ts): which addresses are places,
+// Back and forward (#125, modules/settings-kit/history-nav.ts): which addresses are places,
 // the lists before and after the current entry, the tab's trail without the
 // Navigation API, and the shortcuts (⌘[ / Alt+←) that stay out of typing.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { follow, LIST_SIZE, stepOf, stepsAround, trailEntries, type EntryLike } from "../modules/app-shell/history-nav";
+import { follow, LIST_SIZE, stepOf, stepsAround, trailEntries, type EntryLike } from "../modules/settings-kit/history-nav";
 import { actionForEvent, DEFAULT_KEYMAP, preferredCombo, conflictsOf, type KeyLike } from "../modules/ui/keymap";
 import { appKeyCommands } from "../modules/mobile/app-shortcuts";
 

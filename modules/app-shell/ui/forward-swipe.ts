@@ -1,7 +1,7 @@
 "use client";
 // The swipe from the right edge goes forward (#647, modules/app-shell/forward-swipe.ts):
 // in the app, with "Wischen vom linken Rand" on "Zurück" and a step forward
-// (modules/app-shell/history-nav.ts). A round chevron comes in from the right with the
+// (modules/settings-kit/history-nav.ts). A round chevron comes in from the right with the
 // finger; past the threshold it grows a little and the app taps once
 // (haptic), and letting go there – or a flick – goes forward. Released
 // before, it slides back out and nothing happens. Vertical swipes, the
@@ -13,7 +13,7 @@
 import { useEffect, useRef } from "react";
 import { atRightEdge, CHEVRON, FORWARD_EDGE, forwardCommits, forwardSwipeOn, forwardTravel } from "@/modules/app-shell/forward-swipe";
 import { edgeSwipePref, onEdgeSwipePref } from "@/modules/app-shell/edge-swipe-pref";
-import { goForward, historySteps, subscribeHistory } from "@/modules/app-shell/history-nav";
+import { goForward, historySteps, subscribeHistory } from "@/modules/settings-kit/history-nav";
 import { prefersReducedMotion } from "@/modules/ui/motion";
 import { nativeApp } from "@/modules/ui/native-app";
 import { canScrollForward, sidewaysBoxes } from "@/modules/app-shell/sideways-scroll";

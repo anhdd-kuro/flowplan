@@ -224,7 +224,7 @@ export async function completedMineChoice(user: Pick<Identity, "id">, journalId:
 const choiceInput = z.object({ pageId: z.uuid(), mine: z.boolean() });
 
 // The command `journal.completedMine`: { pageId (the journal), mine }. Like
-// the property bar (modules/documents/page-view-prefs.ts) a way of looking: anyone who may
+// the property bar (modules/document-model/page-view-prefs.ts) a way of looking: anyone who may
 // open the journal may choose, for themselves, on all their devices.
 export async function setCompletedMine(user: Identity, body: unknown) {
   const b = choiceInput.parse(body);

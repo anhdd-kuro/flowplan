@@ -16,7 +16,7 @@ import { placeImage } from "@/modules/notebooks/ink/image";
 import { inkId, type InkImage } from "@/modules/notebooks/ink/model";
 import { isPicture, notebookPictures, PICTURE_TYPES, preparePicture, uploadToPage, type NotebookPicture } from "./notebook-media";
 import { StickerPanel } from "./sticker-panel";
-import { CLIP_TYPE, getClip, type PdfClip } from "@/modules/pdf/pdf-clip";
+import { CLIP_TYPE, getClip, type PdfClip } from "@/modules/ui/pdf-clip";
 
 type XY = { x: number; y: number };
 // Points per pixel of a picture (96 per inch).
@@ -45,7 +45,7 @@ export function useNotebookInsert({
   onBusy: (text: string) => void;
   // A PDF dropped or pasted: imported as sheets.
   onPdf?: (file: File) => void;
-  // A region of a PDF dragged from the side panel (#392, modules/pdf/pdf-clip.ts).
+  // A region of a PDF dragged from the side panel (#392, modules/ui/pdf-clip.ts).
   onClip?: (clip: PdfClip, sheetId: string, at: XY | null) => void;
 }) {
   const t = useT();

@@ -1,4 +1,4 @@
-// "Seiten öffnen" (#859, modules/app-shell/page-open-pref.ts, modules/documents/user-page-open.ts): how
+// "Seiten öffnen" (#859, modules/database-model/page-open-pref.ts, modules/documents/user-page-open.ts): how
 // a click in overviews, database views and the search opens a page or a
 // record – full (the default), in the middle or beside – saved per person
 // on the server, validated and delivered with the bootstrap.
@@ -12,7 +12,7 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-page-open-"
 const { run, id, one } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { command, bootstrap } = await import("../modules/api/api");
-const pref = { ...(await import("../modules/app-shell/page-open-pref")), ...(await import("../modules/app-shell/page-open-pref-client")) };
+const pref = { ...(await import("../modules/database-model/page-open-pref")), ...(await import("../modules/database-model/page-open-pref-client")) };
 const { commandActions } = await import("../modules/api/openapi");
 const { SETTINGS_SECTIONS } = await import("../modules/settings-kit/settings-sections");
 

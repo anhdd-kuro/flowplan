@@ -38,7 +38,7 @@ export type AppOfflineStatus = {
 // What the app's print request carries (FlowplanApp.print).
 export type AppPrintRequest = { html: string; title: string; paper: "a4" | "letter" | null };
 
-// Back and forward in the desktop app (FlowplanDesktop.history, modules/app-shell/history-nav.ts).
+// Back and forward in the desktop app (FlowplanDesktop.history, modules/settings-kit/history-nav.ts).
 export type DesktopHistory = {
   state?: (back: boolean, forward: boolean) => void;
   onCommand?: (callback: (command: string) => void) => void;

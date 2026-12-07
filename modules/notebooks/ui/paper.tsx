@@ -1,9 +1,9 @@
 "use client";
 // What lies under the ink of a notebook sheet: the paper (lines, grid, dots
-// … as SVG in points, modules/notebooks/notebook-paper.ts) or a page of an imported PDF
+// … as SVG in points, modules/shared/notebook-paper.ts) or a page of an imported PDF
 // (pdf.js, drawn once the sheet comes near the visible area).
 import { memo, useEffect, useRef, useState } from "react";
-import { paperSvg, type PaperLayout } from "@/modules/notebooks/notebook-paper";
+import { paperSvg, type PaperLayout } from "@/modules/shared/notebook-paper";
 import { thumbLayout, type PaperThumb } from "@/modules/notebooks/notebook-paper-thumb";
 import { loadPdf, renderPage } from "@/modules/pdf/ui/pdf-viewer";
 

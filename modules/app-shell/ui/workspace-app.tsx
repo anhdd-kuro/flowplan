@@ -7,7 +7,7 @@ import { setPageModeLocal, setSpacePageModes, useOpenMode } from "@/modules/docu
 import { foldAllSections } from "@/modules/ui/heading-folds";
 import { PAGES_BULK_MAX } from "@/modules/shared/bulk-limits";
 import { findSection, parseSettingsHash, redirectedSettingsHash, settingsHash } from "@/modules/settings-kit/settings-sections";
-import { connectDesktop, goBack, goForward, installHistory, installMouseButtons, rememberedTitle } from "@/modules/app-shell/history-nav";
+import { connectDesktop, goBack, goForward, installHistory, installMouseButtons, rememberedTitle } from "@/modules/settings-kit/history-nav";
 import { usePaneScroll } from "@/modules/app-shell/pane-scroll";
 import { HistoryButtons, type StepLook } from "./history-buttons";
 import { addBackCloser, installAppBack, locationKey } from "@/modules/mobile/app-back";
@@ -32,7 +32,7 @@ import {
 } from "@/modules/offline/ui/offline-queue";
 import { applyQueue } from "@/modules/offline/offline-queue";
 import { isOfflinePageKind, localPage as localPageOf, localPageChange, offlineTemplate, pageChange, withLocalPages, type LocalState } from "@/modules/offline/offline-create";
-import { isPendingPage, sendPendingNow } from "@/modules/offline/offline-pending";
+import { isPendingPage, sendPendingNow } from "@/modules/ui/offline-pending";
 import { OfflineFailedUploads, OfflineMark, OfflinePageNotice } from "@/modules/offline/ui/offline-mark";
 import { STUDY_PENDING, studyPendingFlag } from "@/modules/study/study-pending-flag";
 import { draftKey, draftSent, keyed, newIdempotencyKey } from "@/modules/platform/idempotency-key";
@@ -58,7 +58,7 @@ import { PageEdgeDrop, useSplitRatio } from "./split-edge";
 import { TabBar, TabEdgeDrop, frameOfElement, pageOfPlace, useFrameTabs, validPlaceIn, type PlaceLook } from "./frame-tabs";
 import { setSubPageCreator, type SubPageCreator } from "@/modules/documents/ui/sub-page-create";
 import { placeOf, tabOf } from "@/modules/app-shell/frame-tabs";
-import { openModeOf } from "@/modules/app-shell/open-place";
+import { openModeOf } from "@/modules/settings-kit/open-place";
 import { SIDEBAR_WIDTH_KEY, SidebarResize } from "./sidebar-resize";
 import { ActivityPing } from "@/modules/auth/ui/activity-ping";
 import { useDrawerSwipe } from "./drawer-swipe";
@@ -77,7 +77,7 @@ import { LIBRARY_HOME, libraryHash, overviewHash, parseLibraryHash } from "@/mod
 import { CollectionsNav } from "@/modules/search/ui/collections-nav";
 import type { CollectionDraft } from "@/modules/search/ui/collection-editor";
 import type { CollectionInfo } from "@/modules/search/collections";
-import { TagOptionsContext } from "@/modules/documents/ui/tag-options-context";
+import { TagOptionsContext } from "@/modules/document-model/ui/tag-options-context";
 import { DatabaseLabelsContext } from "@/modules/databases/ui/database-picker";
 import { contextOf, type TemplatePropertyField } from "@/modules/document-model/page-properties";
 import { Tag as TagIcon, type Icon } from "@phosphor-icons/react";
@@ -386,8 +386,8 @@ import { setCommentMarginLocal } from "@/modules/comments/comment-margin-pref-cl
 import { setStrikeDoneTasksLocal, useStrikeDoneTasks } from "@/modules/documents/done-strike-pref-client";
 import { DONE_TASKS_PLAIN_CLASS } from "@/modules/ui/done-strike-pref";
 import { setWhiteboardCanvasLocal } from "@/modules/whiteboards/whiteboard-canvas-pref-client";
-import { pageOpen as pageOpenPref, setPageOpenLocal } from "@/modules/app-shell/page-open-pref-client";
-import { centerPageOf, pageClickOpen, withCenterPage, type PageOpenPref } from "@/modules/app-shell/page-open-pref";
+import { pageOpen as pageOpenPref, setPageOpenLocal } from "@/modules/database-model/page-open-pref-client";
+import { centerPageOf, pageClickOpen, withCenterPage, type PageOpenPref } from "@/modules/database-model/page-open-pref";
 import { OpenAsMenu, openAsLabel } from "./open-as-menu";
 import { setNotificationSoundLocal } from "@/modules/notifications/notification-sound-client";
 import { setTaskDoneSoundLocal } from "@/modules/notifications/task-done-sound-client";
@@ -1568,7 +1568,7 @@ export default function WorkspaceApp({
   // "Back" in the apps (swipe from the edge, Android's back): closes what is
   // open, then goes up and to the place before (modules/mobile/app-back.ts).
   useEffect(() => (nativeApp() ? installAppBack() : undefined), []);
-  // Back and forward (#125, modules/app-shell/history-nav.ts): the arrows in the top bar
+  // Back and forward (#125, modules/settings-kit/history-nav.ts): the arrows in the top bar
   // follow the tab's history; the desktop app's menu, swipe and mouse
   // buttons come through its bridge. Once per command, also when the key
   // event and the app's menu both report it (firstRun).
@@ -2300,7 +2300,7 @@ export default function WorkspaceApp({
     window.addEventListener("hashchange", changed);
     return () => window.removeEventListener("hashchange", changed);
   }, [centerId]);
-  // The three ways to open a page (#859, modules/app-shell/page-open-pref.ts): "beside"
+  // The three ways to open a page (#859, modules/database-model/page-open-pref.ts): "beside"
   // is the split view, where there is room for it (else the page itself).
   const besideRoom = wide && tabs.on;
   // Where the focus goes back to when the window closes: the element it

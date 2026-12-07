@@ -37,7 +37,7 @@ import { sanitizeFileName, stripLocation, verifiedMime } from "@/modules/files/u
 import { itemBounds, transformItems, unionBox } from "./ink/geometry";
 import { cleanItem, INK_LIMITS, type InkItem } from "./ink/model";
 import { withoutRec } from "./ink/audio-sync";
-import { cleanPaperImage, PAPER_FITS, type PaperFit, type PaperImage } from "./notebook-paper";
+import { cleanPaperImage, PAPER_FITS, type PaperFit, type PaperImage } from "@/modules/shared/notebook-paper";
 import type { Identity, Page } from "@/modules/shared/types";
 
 export const STICKER_IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp", "image/gif"] as const;

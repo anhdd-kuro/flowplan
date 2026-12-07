@@ -36,7 +36,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* A tag's icon (#948, modules/documents/ui/tag-symbol.tsx): in front of the name, in
+/* A tag's icon (#948, modules/document-model/ui/tag-symbol.tsx): in front of the name, in
    the chip's text colour (the tag's colour); emoji in their own colours. */
 .page-tag-icon {
   display: inline-block;

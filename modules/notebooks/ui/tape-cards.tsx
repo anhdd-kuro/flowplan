@@ -15,7 +15,7 @@ import { loadPdf, renderPage } from "@/modules/pdf/ui/pdf-viewer";
 import { uploadToPage } from "./notebook-media";
 import { inkFiles, type InkItem } from "@/modules/notebooks/ink/model";
 import { inkSvg } from "@/modules/notebooks/ink/svg";
-import { paperSvg, type PaperLayout } from "@/modules/notebooks/notebook-paper";
+import { paperSvg, type PaperLayout } from "@/modules/shared/notebook-paper";
 import { tapeMasks, type NotebookTape } from "@/modules/notebooks/notebook-organize-model";
 import type { PageSize } from "@/modules/notebooks/ink/coords";
 import type { NotebookBackground } from "@/modules/notebooks/notebook";

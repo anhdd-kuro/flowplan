@@ -6,7 +6,7 @@ import type { OfflinePageChange } from "@/modules/offline/offline-queue";
 import type { CatalogTemplate } from "@/modules/templates/template-catalog";
 import type { Translate } from "@/modules/databases/database-setup";
 import { localDatabase } from "@/modules/offline/offline-local-database";
-import { fullPaper } from "@/modules/notebooks/notebook-paper";
+import { fullPaper } from "@/modules/shared/notebook-paper";
 import { emptyInk } from "@/modules/notebooks/ink/model";
 import { OFFLINE_BOARD_GENERATION, keptInk } from "./offline-uploads";
 

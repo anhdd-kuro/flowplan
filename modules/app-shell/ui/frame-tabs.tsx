@@ -3,8 +3,8 @@
 // one frame or two side by side (the right one is the former split view).
 // The layout model is modules/app-shell/frame-tabs.ts; this hook keeps it per device,
 // keeps the address in step with the left frame's active tab, answers the
-// open requests of links and the page tree (modules/app-shell/open-place.ts), the tab
-// shortcuts and gives modules/app-shell/history-nav.ts the active tab's own steps. Not on
+// open requests of links and the page tree (modules/settings-kit/open-place.ts), the tab
+// shortcuts and gives modules/settings-kit/history-nav.ts the active tab's own steps. Not on
 // phones: there the app stays one page at a time, as before.
 //
 // Only the active tab of a frame is mounted: switching tabs in the left
@@ -77,8 +77,8 @@ import {
   type Layout,
   tabsStoreKey,
 } from "@/modules/app-shell/frame-tabs";
-import { browserGo, browserPlaceAt, LIST_SIZE, refreshSteps, setStepSource, stepOf, type Steps } from "@/modules/app-shell/history-nav";
-import { OPEN_PLACE_EVENT, type OpenRequest } from "@/modules/app-shell/open-place";
+import { browserGo, browserPlaceAt, LIST_SIZE, refreshSteps, setStepSource, stepOf, type Steps } from "@/modules/settings-kit/history-nav";
+import { OPEN_PLACE_EVENT, type OpenRequest } from "@/modules/settings-kit/open-place";
 import { inAppPageHash, parsePageLocation } from "@/modules/ui/page-location";
 import { eventKey, isMacPlatform } from "@/modules/ui/keymap";
 import { desktopApp } from "@/modules/ui/native-app";
@@ -378,7 +378,7 @@ export function useFrameTabs({
     [commit],
   );
 
-  // Requests of links, the page tree and the search (modules/app-shell/open-place.ts).
+  // Requests of links, the page tree and the search (modules/settings-kit/open-place.ts).
   useEffect(() => {
     if (!enabled) return;
     const request = (e: Event) => {

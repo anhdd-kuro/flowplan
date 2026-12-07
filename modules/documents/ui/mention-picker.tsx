@@ -12,7 +12,7 @@ import { CalendarBlank } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { api, Modal, PageIcon } from "@/modules/ui/ui/ui";
 import { matchedAlias, pageAliases } from "@/modules/documents/aliases";
-import { journalDayQuery, localDate as todayLocal } from "@/modules/journal/journal-links";
+import { journalDayQuery, localDate as todayLocal } from "@/modules/shared/journal-links";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { shownPageIcon } from "@/modules/document-model/page-link-icons";
 

@@ -33,7 +33,7 @@ import { DatabaseTools } from "./database-tools";
 import { RecordSubtasks } from "./record-subtasks";
 import { BoardWipSettings, WipCount } from "./board-wip";
 import { RecordTime } from "@/modules/timetracking/ui/record-time";
-import { RowTimerButton, useRunningTimer } from "@/modules/timetracking/ui/row-timer";
+import { RowTimerButton, useRunningTimer } from "@/modules/ui/ui/row-timer";
 import { TIMER_VIEWS, timerButtonShown, viewTimerField } from "@/modules/databases/view-timer";
 import { RecordGit } from "./record-git";
 import { IssueSyncChip } from "@/modules/issues/ui/issue-sync-database";
@@ -44,8 +44,8 @@ import { flushOpenDocuments } from "@/modules/document-model/document-flush";
 import { appCache, rowKey } from "@/modules/shared/swr-cache";
 import { ContextMenu } from "@/modules/ui/ui/context-menu";
 import { formatDuration } from "@/modules/shared/durations";
-import { tagByName, useTagOptions } from "@/modules/documents/ui/tag-options-context";
-import { TagSymbol } from "@/modules/documents/ui/tag-symbol";
+import { tagByName, useTagOptions } from "@/modules/document-model/ui/tag-options-context";
+import { TagSymbol } from "@/modules/document-model/ui/tag-symbol";
 import { isTagField } from "@/modules/shared/tag-field";
 import { cleanOptions, hasOwnSettings, mergesOf, optionRenames, type OptionRename } from "@/modules/databases/option-renames";
 import { OPTION_COLORS, carryColors, choiceChipClass, colorOptions, hasOwnOptions, legacyOptionColor, optionColor, type OptionColor } from "@/modules/database-model/option-colors";
@@ -56,7 +56,7 @@ import { RecordPropertyList } from "./record-property-order";
 import { RecordPropertiesFold, useRecordDevice } from "./record-properties-fold";
 import { recordDateExtras, reminderRowLabel, summaryFields, SUMMARY_VALUES, SUMMARY_VALUES_NARROW } from "@/modules/databases/record-properties";
 import { doneRule } from "@/modules/database-model/database-settings-schema";
-import type { RecordPropertiesChoice } from "@/modules/documents/page-view-prefs";
+import type { RecordPropertiesChoice } from "@/modules/document-model/page-view-prefs";
 import {
   defaultRecordLayout,
   emptyCell,
@@ -67,15 +67,15 @@ import {
 } from "@/modules/database-model/record-layout";
 import { sortByColumn } from "@/modules/databases/column-fit";
 import { canHideField, visibleViewTabs, viewHiddenFields, viewRecordOpenMode } from "@/modules/databases/view-toolbar";
-import { recordOpenFor } from "@/modules/app-shell/page-open-pref";
-import { usePageOpen } from "@/modules/app-shell/page-open-pref-client";
+import { recordOpenFor } from "@/modules/database-model/page-open-pref";
+import { usePageOpen } from "@/modules/database-model/page-open-pref-client";
 import { DatabaseToolbarChips, SearchChip } from "./database-toolbar";
 import * as Dropdown from "@radix-ui/react-dropdown-menu";
 import { parsePageLocation, pageLocationHash } from "@/modules/ui/page-location";
 import { plainClick, relationClick } from "@/modules/databases/related-record";
 import { RelatedRecord, useRelatedRecord } from "./related-record";
 import { shownPageIcon } from "@/modules/document-model/page-link-icons";
-import { leaveTo } from "@/modules/app-shell/history-nav";
+import { leaveTo } from "@/modules/settings-kit/history-nav";
 import { NEW_TIMELINE, scheduleFields } from "@/modules/database-model/database-timeline";
 import { RECORD_DROP_EVENT, RECORD_OVER_EVENT, usePointerDrag, type DragPoint, type RecordDropDetail } from "@/modules/ui/ui/pointer-drag";
 import { keyboardStep, nearestIndex, placementIn, slotFor, type KeyPosition } from "@/modules/ui/pointer-drag";
@@ -119,7 +119,7 @@ const ImportMapping = lazy(() => import("./import-mapping"));
 // the workspace loads it through this chunk (modules/app-shell/ui/workspace-app.tsx),
 // from the Excel import's.
 export const loadSheetDatabaseUpload = () => import("@/modules/import-export/ui/sheet-records-import").then((m) => ({ default: m.SheetDatabaseUpload }));
-import { CoverFrame } from "@/modules/documents/ui/cover-frame";
+import { CoverFrame } from "@/modules/document-model/ui/cover-frame";
 import { primePlaceholder } from "@/modules/files/ui/image-placeholder";
 import { ScrollFade } from "./scroll-fade";
 import { useStickyTableHead } from "./sticky-table-head";
@@ -256,7 +256,7 @@ import { InlineText } from "./inline-text";
 import { SettingsBlock, SettingsDialog, SettingsGroup, SettingsNote, SettingsRow, SettingsSection, SettingsToggle, type SettingsSectionItem } from "@/modules/settings-kit/ui/settings-dialog";
 import { Modal, viewIcons, download, Avatar, api, ApiError, PageIcon, reportError, requireConnection } from "@/modules/ui/ui/ui";
 import { CoverPicker } from "@/modules/documents/ui/cover-picker";
-import { CoverCreditLine } from "@/modules/documents/ui/cover-credit";
+import { CoverCreditLine } from "@/modules/document-model/ui/cover-credit";
 import { coverCredit } from "@/modules/ui/cover-credit";
 import { fileLabel, fileUrls } from "@/modules/database-model/file-cells";
 import { cellLabel } from "@/modules/database-model/cell-label";
@@ -730,7 +730,7 @@ function DatabaseViewBody({
       ownHash.current = hash;
       // Closing goes back to the database it was opened from – no step of
       // its own in the history; opened by a link from elsewhere, the
-      // database is a new step (modules/app-shell/history-nav.ts).
+      // database is a new step (modules/settings-kit/history-nav.ts).
       if (id) location.hash = hash;
       else leaveTo(hash);
     }
@@ -994,7 +994,7 @@ function DatabaseViewBody({
     visibleFields = orderedFields.filter((f) => !hiddenFields.includes(f.id));
   // How records open: as chosen in the right-click menu ("In der Mitte /
   // Daneben / Ganz öffnen", #859) or in the open record's head, until it
-  // closes; else the person's "Seiten öffnen" (modules/app-shell/page-open-pref.ts) – its
+  // closes; else the person's "Seiten öffnen" (modules/database-model/page-open-pref.ts) – its
   // default leaves the view's (or the database's) choice.
   const pageOpenChoice = usePageOpen();
   const [recordOpenAs, setRecordOpenAs] = useState<RecordOpenMode | null>(null);
@@ -1012,7 +1012,7 @@ function DatabaseViewBody({
   // "Zellen umbrechen" (#638): the table's cells show their whole content
   // (app/globals.css .wrap-cells caps each at ten lines).
   const wrapCells = view.type === "table" && !!view.wrapCells;
-  // "Zeiterfassung-Knopf zeigen" (#963, modules/timetracking/ui/row-timer.tsx): ▶️/⏹️
+  // "Zeiterfassung-Knopf zeigen" (#963, modules/ui/ui/row-timer.tsx): ▶️/⏹️
   // on every record for the view's time property.
   const timerField = viewTimerField(view, fields);
   const timeFields = fields.filter((f) => f.type === "time");

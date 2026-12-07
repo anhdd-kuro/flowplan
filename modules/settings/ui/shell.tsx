@@ -16,7 +16,7 @@ import { StatusBadge, type Tone } from "@/modules/ui/ui/form-primitives";
 import { Sparkline } from "@/modules/ui/ui/sparkline";
 import type { SectionDef } from "./registry";
 import { useHistorySteps } from "@/modules/app-shell/ui/history-buttons";
-import { goToStep } from "@/modules/app-shell/history-nav";
+import { goToStep } from "@/modules/settings-kit/history-nav";
 
 // What a tile says about its section besides the title. Optional and only
 // on wide tiles: a figure with its label (`value` + `valueLabel`), a trend

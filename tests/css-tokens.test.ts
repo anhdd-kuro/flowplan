@@ -41,7 +41,7 @@ const RUNTIME: [string, string[], string][] = [
   ["modules/documents/ui/document-outline.tsx", ["--dialog-top", "--dialog-right", "--dialog-bottom", "--outline-top", "--outline-right"], "the outline's measured position"],
   ["modules/comments/ui/comment-margin.tsx", ["--card-top", "--margin-extent"], "the comment cards' positions"],
   ["modules/files/image-view-dom.ts", ["--fp-view-x", "--fp-view-y", "--fp-view-w", "--fp-view-h", "--fp-view-rotate", "--fp-view-sx", "--fp-view-sy", "--fp-view-aspect", "--fp-view-width"], "a cropped or turned picture's placement (#804)"],
-  ["modules/documents/ui/cover-frame.tsx", ["--fp-cover-y"], "a cropped cover's vertical position (#804)"],
+  ["modules/document-model/ui/cover-frame.tsx", ["--fp-cover-y"], "a cropped cover's vertical position (#804)"],
   ["modules/calls/ui/call-panel.tsx", ["--call-pointer-x", "--call-pointer-y"], "a pointer on a shared screen in a call (#952)"],
   ["modules/pdf/ui/pdf-links.tsx", ["--pdf-link-x", "--pdf-link-y", "--pdf-link-w", "--pdf-link-h"], "a PDF link's area on its page (#813)"],
   ["modules/notebooks/ui/sheet-tapes.tsx", ["--tape-x", "--tape-y", "--tape-w", "--tape-h"], "a tape strip's box on its sheet (#814)"],

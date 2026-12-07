@@ -76,7 +76,7 @@ export const DEFAULT_KEYMAP: Keymap = {
   // not U/L/W/D: the page source, a locked screen, closing windows, the Dock.
   foldAll: ["Mod+Alt+X"],
   unfoldAll: ["Mod+Alt+O"],
-  // The place before and after (#125, modules/app-shell/history-nav.ts): ⌘[ / ⌘] as in
+  // The place before and after (#125, modules/settings-kit/history-nav.ts): ⌘[ / ⌘] as in
   // Safari and Finder, Alt+← / Alt+→ as in the browsers on Windows and
   // Linux – each works on every system. Alt with an arrow moves by words
   // while typing: there it stays with the text (actionForEvent).

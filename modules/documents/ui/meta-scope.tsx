@@ -9,7 +9,7 @@ import { FolderSimple, Globe } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Modal } from "@/modules/ui/ui/ui";
 import { Select } from "@/modules/ui/ui/select";
-import { TagSymbol } from "./tag-symbol";
+import { TagSymbol } from "@/modules/document-model/ui/tag-symbol";
 import { defaultChoice, planFrom, type ForeignMeta, type MetaChoice, type MetaPlan } from "@/modules/document-model/meta-scope";
 
 type SpaceRef = { id: string; name: string };

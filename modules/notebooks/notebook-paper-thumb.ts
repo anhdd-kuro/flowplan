@@ -3,7 +3,7 @@
 // hundredths of a pixel and vanishes. Lines and dots get a minimum width in
 // screen pixels, and the view can show only the top left part of the sheet
 // (`crop`: the share of width and height shown) so the ruling stays legible.
-import type { PaperLayout } from "./notebook-paper";
+import type { PaperLayout } from "@/modules/shared/notebook-paper";
 
 export type PaperThumb = { px: number; minStroke?: number; crop?: number };
 

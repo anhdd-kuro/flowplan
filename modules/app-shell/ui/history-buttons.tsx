@@ -1,7 +1,7 @@
 "use client";
 // Back and forward at the top left (#125): two arrows next to the sidebar
 // button (on phones only back, #647). A click goes one place back or
-// forward (modules/app-shell/history-nav.ts); a right click, a long press or the context
+// forward (modules/settings-kit/history-nav.ts); a right click, a long press or the context
 // menu key (Down too) lists places to jump to: forward the places ahead,
 // back the places visited in this tab, the most recent first and the
 // current one marked (#647) – back or forward through the history where it
@@ -11,7 +11,7 @@ import * as Dropdown from "@radix-ui/react-dropdown-menu";
 import { ArrowLeft, ArrowRight, Check } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { safeCollisionPadding } from "@/modules/ui/ui/safe-area";
-import { goToRecent, goToStep, historySteps, NO_STEPS, recentList, recentPlaces, rememberTitle, subscribeHistory, type RecentPlace, type Step } from "@/modules/app-shell/history-nav";
+import { goToRecent, goToStep, historySteps, NO_STEPS, recentList, recentPlaces, rememberTitle, subscribeHistory, type RecentPlace, type Step } from "@/modules/settings-kit/history-nav";
 
 export type StepLook = { title: string; detail?: string; icon: ReactNode; remember?: { title: string; icon?: string } };
 const LONG_PRESS_MS = 450;

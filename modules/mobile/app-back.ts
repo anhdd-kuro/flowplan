@@ -26,7 +26,7 @@
 import { parsePageLocation, pageLocationHash } from "@/modules/ui/page-location";
 import { parseSettingsHash, settingsHash } from "@/modules/settings-kit/settings-sections";
 import { createBackPreview, type BackEdge, type BackPhase, type BackTarget } from "./back-preview";
-import { browserGo, browserPlaceAt, goForward, historySteps, tabSteps } from "@/modules/app-shell/history-nav";
+import { browserGo, browserPlaceAt, goForward, historySteps, tabSteps } from "@/modules/settings-kit/history-nav";
 
 const TOP_SCREENS = ["home", "inbox", "tasks", "graph", "trash", "media", "settings", "study"];
 const MAX_STACK = 50;
@@ -57,7 +57,7 @@ export function remember(stack: string[], fragment: string) {
 export type BackStep = { hash: string; pop: boolean } | null;
 
 // Whether a step back is the browser's entry before this one (its place,
-// modules/app-shell/history-nav.ts browserPlaceAt): then back goes through the history
+// modules/settings-kit/history-nav.ts browserPlaceAt): then back goes through the history
 // (history.back()) instead of replacing the address, so the step stays
 // ahead – the swipe from the right edge and the forward arrow go there
 // again (#647). Not while tabs (#279) keep histories of their own.
@@ -67,7 +67,7 @@ export function backThroughHistory(step: BackStep, previousPlace: string | null,
 
 // Where back goes from a fragment (without "#"), given the places visited
 // (the current one last) and the place of the step before in the history
-// (modules/app-shell/history-nav.ts, historySteps().back[0]). pop: the current place
+// (modules/settings-kit/history-nav.ts, historySteps().back[0]). pop: the current place
 // leaves the list.
 export function parentLocation(fragment: string, stack: readonly string[], before: string | null = null): BackStep {
   const hash = fragment.replace(/^#/, "");
@@ -148,7 +148,7 @@ const placeBefore = () => historySteps().back[0]?.hash ?? null;
 type Navigation = {
   back: () => boolean;
   canGoBack: () => boolean;
-  // Forward through the history (#647, modules/app-shell/history-nav.ts): the swipe from
+  // Forward through the history (#647, modules/settings-kit/history-nav.ts): the swipe from
   // the right edge.
   forward: () => boolean;
   canGoForward: () => boolean;

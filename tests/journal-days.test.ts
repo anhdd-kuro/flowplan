@@ -20,7 +20,7 @@ const { journalDraftPage, journalDayLink, emptyJournalDays, removeEmptyJournalDa
 );
 const { searchWorkspace } = await import("../modules/search/search-index");
 const { pageGraph } = await import("../modules/documents/page-graph");
-const { journalDayQuery } = await import("../modules/journal/journal-links");
+const { journalDayQuery } = await import("../modules/shared/journal-links");
 
 async function person(name: string): Promise<Identity> {
   const uid = id();

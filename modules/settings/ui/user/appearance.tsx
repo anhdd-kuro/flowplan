@@ -54,8 +54,8 @@ import { commentMargin, setCommentMarginLocal, useCommentMargin } from "@/module
 import { setStrikeDoneTasksLocal, strikeDoneTasks, useStrikeDoneTasks } from "@/modules/documents/done-strike-pref-client";
 import type { WhiteboardCanvasPref } from "@/modules/whiteboards/whiteboard-canvas-pref";
 import { setWhiteboardCanvasLocal, useWhiteboardCanvas, whiteboardCanvas } from "@/modules/whiteboards/whiteboard-canvas-pref-client";
-import type { PageOpenPref } from "@/modules/app-shell/page-open-pref";
-import { pageOpen as pageOpenNow, setPageOpenLocal, usePageOpen } from "@/modules/app-shell/page-open-pref-client";
+import type { PageOpenPref } from "@/modules/database-model/page-open-pref";
+import { pageOpen as pageOpenNow, setPageOpenLocal, usePageOpen } from "@/modules/database-model/page-open-pref-client";
 import type { PageMode } from "@/modules/document-model/page-mode";
 import { pageModeDefaults, setPageModeLocal, usePageModeDefaults } from "@/modules/document-model/page-mode-client";
 import type { UpdateNotesLevel } from "@/modules/instance/update-notes-pref";
@@ -240,7 +240,7 @@ export default function AppearanceSection() {
       }
     });
   };
-  // "Seiten öffnen" (#859, modules/app-shell/page-open-pref.ts).
+  // "Seiten öffnen" (#859, modules/database-model/page-open-pref.ts).
   const opening = usePageOpen();
   const [openingStatus, runOpening] = useSaveState();
   const chooseOpening = (value: PageOpenPref) => {

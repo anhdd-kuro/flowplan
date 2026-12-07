@@ -1,6 +1,6 @@
 // "Zeiterfassung-Knopf zeigen" (#963): a table, list, board or gallery can
 // put ▶️/⏹️ on every record for one time property (View.timerField,
-// modules/timetracking/ui/row-timer.tsx). Client-safe.
+// modules/ui/ui/row-timer.tsx). Client-safe.
 import type { Field, View } from "@/modules/shared/types";
 
 export const TIMER_VIEWS: readonly View["type"][] = ["table", "list", "board", "gallery"];

@@ -72,7 +72,7 @@ import {
   MAX_SHEETS,
   type Paper,
   type PaperOverride,
-} from "@/modules/notebooks/notebook-paper";
+} from "@/modules/shared/notebook-paper";
 import type { NotebookPayload, NotebookSheet } from "@/modules/notebooks/notebook";
 import { idempotencyHeaders } from "@/modules/platform/idempotency-key";
 import { Select } from "@/modules/ui/ui/select";
@@ -94,7 +94,7 @@ import { useNotebookLive } from "./use-notebook-live";
 import { NotebookAttachments, SheetSources } from "./notebook-attachments";
 import { uploadToPage } from "./notebook-media";
 import { openPdfPanel } from "@/modules/pdf/ui/pdf-viewer";
-import { clipFileName, pdfFileId, registerClipTarget, trackClipTarget, type PdfClip } from "@/modules/pdf/pdf-clip";
+import { clipFileName, pdfFileId, registerClipTarget, trackClipTarget, type PdfClip } from "@/modules/ui/pdf-clip";
 import type { NotebookAttachment } from "@/modules/notebooks/notebook";
 import { addOutlineHeading, NOTEBOOK_STRUCTURE_EVENT, type NotebookStructureEvent } from "./outline-api";
 import { TAPE_COLORS, type NotebookLink, type NotebookLinkTarget, type NotebookTape, type OutlineEntry, type TapeColor } from "@/modules/notebooks/notebook-organize-model";
@@ -696,7 +696,7 @@ export default function NotebookView({
   const insertRef = useRef(insert);
   insertRef.current = insert;
   // "Einfügen" in the PDF side panel lands here while this notebook was
-  // worked in last (modules/pdf/pdf-clip.ts).
+  // worked in last (modules/ui/pdf-clip.ts).
   useEffect(() => {
     const el = scroller.current;
     if (!canEdit || guest || !el) return;

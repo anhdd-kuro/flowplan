@@ -34,7 +34,7 @@ import { useKeyboardHints } from "@/modules/ui/keyboard-hints";
 import { gridColumns, gridWindow, moveMany, rangeSelect, searchSheets, type OutlineEntry } from "@/modules/notebooks/notebook-organize-model";
 import type { InkDoc } from "@/modules/notebooks/ink/model";
 import type { PageSize } from "@/modules/notebooks/ink/coords";
-import type { Paper, PaperLayout } from "@/modules/notebooks/notebook-paper";
+import type { Paper, PaperLayout } from "@/modules/shared/notebook-paper";
 import type { NotebookSheet } from "@/modules/notebooks/notebook";
 import { BookmarkRibbon, SheetPicture } from "./sheet-thumb";
 import { NotebookOutline } from "./notebook-outline";

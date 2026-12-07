@@ -3,11 +3,11 @@
 // ways to open a page or a record, offered by right-click wherever one can
 // be opened – overviews, records of a database view (modules/databases/ui/
 // record-transfer.tsx RecordMenu) – whatever the person's "Seiten öffnen"
-// says (modules/app-shell/page-open-pref.ts).
+// says (modules/database-model/page-open-pref.ts).
 import { AppWindow, ArrowsOut, SquareSplitHorizontal } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { ContextMenu, type ContextMenuItem } from "@/modules/ui/ui/context-menu";
-import { openChoices, type PageOpenPref } from "@/modules/app-shell/page-open-pref";
+import { openChoices, type PageOpenPref } from "@/modules/database-model/page-open-pref";
 
 type T = ReturnType<typeof useT>;
 export function openAsLabel(t: T, mode: PageOpenPref) {

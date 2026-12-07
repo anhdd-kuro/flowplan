@@ -4,7 +4,7 @@ import { createPortal } from "react-dom";
 import { CaretDown } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { layerHost } from "@/modules/ui/ui/layer-host";
-import { TagSymbol } from "./tag-symbol";
+import { TagSymbol } from "@/modules/document-model/ui/tag-symbol";
 import { safeInsets } from "@/modules/ui/ui/safe-area";
 import { insertTagToken, rankTags, tagFragmentAt } from "@/modules/documents/tag-suggest";
 import type { PageTag } from "@/modules/document-model/page-properties";

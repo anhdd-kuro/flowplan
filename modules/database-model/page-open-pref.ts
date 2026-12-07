@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { openModeOf } from "./open-place";
-import type { RecordOpenMode } from "@/modules/database-model/record-layout";
+import { openModeOf } from "@/modules/settings-kit/open-place";
+import type { RecordOpenMode } from "./record-layout";
 
 // "Seiten öffnen" (#859, Settings → Appearance & language): how a click
 // opens a page or a record in an overview (a sub-space's wiki, cards and
@@ -31,7 +31,7 @@ type Click = { metaKey: boolean; ctrlKey: boolean; shiftKey: boolean; altKey?: b
 // How a click on a page opens it: the person's choice for a plain click
 // (or a keyboard's Enter: no click), null for any other (⌘/Ctrl-click, the
 // middle button, with Shift or Alt) – those keep their meaning (a new tab,
-// the other frame, modules/app-shell/open-place.ts). "Beside" needs the split view
+// the other frame, modules/settings-kit/open-place.ts). "Beside" needs the split view
 // (tablets and computers wider than 1024 px); without it the page opens
 // itself.
 export function pageClickOpen(pref: PageOpenPref, click: Click | null | undefined, room: { beside: boolean }): PageOpenPref | null {
@@ -54,7 +54,7 @@ export function openChoices(room: { beside: boolean }): PageOpenPref[] {
 
 // The address keeps a page open in the middle (?center=<id>, like
 // ?split=<id>; the hash stays the page underneath): a reload shows it
-// again. Like the split view it is no step of the history (modules/app-shell/history-nav.ts).
+// again. Like the split view it is no step of the history (modules/settings-kit/history-nav.ts).
 export const CENTER_PARAM = "center";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export function centerPageOf(search: string): string | null {
