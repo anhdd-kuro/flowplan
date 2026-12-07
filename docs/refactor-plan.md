@@ -12,6 +12,7 @@ Mục tiêu: tự quản lý codebase này về lâu dài — modular monolith, 
 | Bước 3: check ranh giới module + baseline | `06eb1bbb` |
 | Bước 4a: 6 nút cắt được bằng di chuyển nguyên văn (2.935 → 2.655 import runtime vi phạm) | `3706b8dd` … `8e56738b` |
 | Merge 50 commit upstream tiếp theo (đến `5967a7e5`; chat, calls, scheduling), 4 conflict | `bb114088` |
+| Sync 2026-12-08: 63 commit upstream (`f306709a..8bd47cba`; my tasks, cài đặt kênh chat, đổi tên thành viên, guest link cho cuộc gọi), 1 conflict | `6cf028cb` |
 
 Layout hiện tại: `modules/<m>/` chứa logic, `modules/<m>/ui/` chứa React component. Commit `7329dd34` chỉ di chuyển file và sửa path; phụ thuộc giữa các module chưa đổi.
 
@@ -45,7 +46,7 @@ Quy trình mỗi lần sync:
 3. Thêm các file đó vào `modules.json`, commit.
 4. `node .claude/skills/sync-upstream/sync-upstream.mjs`, rồi `pnpm install` và chạy bộ verify.
 
-Upstream SHA đã merge: `5967a7e5` (ghi trong trailer `Upstream-Reviewed` của merge commit).
+Upstream SHA đã merge: `8bd47cba` (ghi trong trailer `Upstream-Reviewed` của merge commit).
 
 Lần sync thứ hai (50 commit, 214 file, +27.840 dòng, sau 6 nút của 4a): 4 conflict.
 
@@ -56,6 +57,8 @@ Lần sync thứ hai (50 commit, 214 file, +27.840 dòng, sau 6 nút của 4a): 
 | `package-lock.json` | fork dùng `pnpm-lock.yaml` | giữ xoá; `pnpm import` để lấy dependency mới |
 
 Sau merge: 3 module mới (`chat`, `calls`, `scheduling`, tổng 49); import runtime vi phạm 2.655 → 2.744 (+64 từ module mới, +2 từ file `mcp` mới, +23 từ thay đổi của upstream trong file cũ).
+
+Sync 2026-12-08 (`f306709a..8bd47cba`, 63 commit, merge `6cf028cb`): port list `rewritten 0 · moved 0 · new-in-split-file 0 · unmapped 21 · gone 0 · other 25 · auto 359`. 21 file mới map theo file cùng tên (`4968622b`), không module mới: `tasks` 11, `chat` 5 (kể cả 2 CSS), `auth` (`member-name`), `settings` (`ui/member-rename`), `settings-kit` (`ui/settings-dialog`: chỉ import `ui`, `settings-ui`, `i18n`; 7 màn hình feature dùng), `shared` (`tab-store` cạnh `tab-storage`; `my-tasks-folded`, schema zod thuần mà `shared/types.ts` dùng type). 1 conflict: `.claude/skills/issue/SKILL.md` (upstream sửa cạnh chữ Yannic → anhdd-kuro của fork; giữ cả hai). package.json không đổi, không cần lockfile. Bước data mới `call-guest-links-184` vào `api/data-steps.ts` tự động; test `data-steps-registry` của fork đếm cứng 21 bước, sửa ở `de8ebb91`. Runtime vi phạm 1.263 → 1.313 (+35 cạnh cũ `mcp` → feature thành peer-cycle vì `mcp` vào lại vòng feature, +14 từ file mới, +2 từ thay đổi upstream trong file cũ), type-only 107 → 110 (3 từ file mới). Vòng feature 30 → 31: `calls/breakout-board.ts` (mới) `import()` `board`, `changeBoard`, `setItem` từ `mcp/mcp-whiteboard.ts`, làm mất kết quả U12 cho `mcp`; không phải re-point nguyên văn (fork chưa cắt các hàm này), chờ owner. Vòng file lớn nhất 293 → 301 (8 file mới của upstream nằm giữa `api.ts` và feature: `member-name`, `breakout-board`, `chat-settings`, `mcp-whiteboard`, `call-guest-link`, `my-task-move`, `my-tasks-batch`, `task-badges`); không cạnh nào của U13/U14 bị tạo lại.
 
 ## Bước 3 — Khoá ranh giới module
 
