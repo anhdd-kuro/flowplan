@@ -13,7 +13,7 @@ import { BellRinging, Cards, ChartBar, DownloadSimple, Fire, Play } from "@phosp
 import { useT } from "@/modules/i18n/ui/i18n";
 import { PageIcon, api } from "@/modules/ui/ui/ui";
 import { Switch } from "@/modules/ui/ui/form-primitives";
-import { shownPageIcon } from "@/modules/documents/page-link-icons";
+import { shownPageIcon } from "@/modules/document-model/page-link-icons";
 import { StudyFocus, studyZoneNow } from "./focus";
 import { StudyStatsPanel } from "./stats";
 import { useStudyPending } from "./offline";

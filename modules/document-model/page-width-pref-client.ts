@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { DEFAULT_FULL_WIDTH_PAGES, fullWidthPagesOf } from "./page-width-pref";
 
-// "Seiten in voller Breite anzeigen" (#257, modules/documents/page-width-pref.ts) in the
+// "Seiten in voller Breite anzeigen" (#257, modules/document-model/page-width-pref.ts) in the
 // browser: set from the bootstrap (modules/app-shell/ui/workspace-app.tsx) and by the
 // settings; the page view reads it.
 const listeners = new Set<() => void>();

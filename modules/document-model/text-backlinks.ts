@@ -22,7 +22,7 @@ export type TextBacklink = {
 
 const like = (value: string) => `%${value.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
 
-// The sources come from the links table (modules/documents/text-links.ts, #383): one
+// The sources come from the links table (modules/document-model/text-links.ts, #383): one
 // indexed lookup instead of a LIKE over every document and record of the
 // workspace. `scan` (and an id the table cannot hold) reads the HTML as
 // before – the reference the table is tested against.

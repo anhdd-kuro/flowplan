@@ -1,4 +1,4 @@
-import { HIDE_EXTERNAL_LINK_ICON_CLASS } from "@/modules/documents/external-link-icon-pref";
+import { HIDE_EXTERNAL_LINK_ICON_CLASS } from "@/modules/document-model/external-link-icon-pref";
 import { publicAppearanceClasses, type PublicAppearance } from "./public-appearance";
 
 // The classes on a published page's root (modules/publishing/ui/public-page.tsx):

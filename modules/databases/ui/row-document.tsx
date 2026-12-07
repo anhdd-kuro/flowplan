@@ -13,7 +13,7 @@ import { appCache, recordCachePolicy, rowKey } from "@/modules/shared/swr-cache"
 import type { Field, Page, User } from "@/modules/shared/types";
 import { Select } from "@/modules/ui/ui/select";
 import { PlaceholderMenu, editorIn } from "@/modules/templates/ui/placeholder-menu";
-import type { SaveStatus } from "@/modules/documents/save-status";
+import type { SaveStatus } from "@/modules/document-model/save-status";
 import { isPendingRow, onPendingChange, sendPendingNow } from "@/modules/offline/offline-pending";
 import { offlineRowGeneration } from "@/modules/offline/ui/offline-uploads";
 const DocumentEditor = dynamic(() => loadView(() => import("@/modules/documents/ui/editor")), { ssr: false });
@@ -82,7 +82,7 @@ export default function RowDocument({
     check();
     return onPendingChange(check);
   }, [pageId, rowId]);
-  // Saving state as a key (modules/documents/save-status.ts), put into words where shown.
+  // Saving state as a key (modules/document-model/save-status.ts), put into words where shown.
   // A record opened (or loaded ahead) recently shows at once; the editor's
   // sync and the reload below bring it up to date (modules/shared/swr-cache.ts).
   const [data, setData] = useState<RowDocumentData | null>(() =>

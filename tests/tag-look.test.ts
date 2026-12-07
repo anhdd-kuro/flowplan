@@ -1,4 +1,4 @@
-// A tag's colour and icon (#948, modules/documents/tag-look.ts): colour names in the
+// A tag's colour and icon (#948, modules/document-model/tag-look.ts): colour names in the
 // interface languages, the icon values, chosen colours that stay, imports,
 // archives, the backfill of existing tags (data step tag-colors-166) and
 // the chip's icon.
@@ -14,7 +14,7 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-tag-look-")
 const { one, run, id, tableColumns } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { command, bootstrap } = await import("../modules/api/api");
-const { tagColorForName, cleanTagIcon, tagIconName, newTagColor } = await import("../modules/documents/tag-look");
+const { tagColorForName, cleanTagIcon, tagIconName, newTagColor } = await import("../modules/document-model/tag-look");
 const { writeImport } = await import("../modules/import-export/importers/write");
 const { exportArchive, importArchive } = await import("../modules/import-export/archive");
 const { dataSteps, TAG_COLORS_STEP } = await import("../modules/platform/data-steps");

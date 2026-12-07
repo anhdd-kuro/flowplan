@@ -26,9 +26,9 @@ import type { RecentVisit, SearchKind, SearchResult, SearchSort } from "@/module
 import type { WorkspaceTaxonomy } from "@/modules/document-model/page-properties";
 import { contextOf, parseSearchTokens, tagToken } from "@/modules/document-model/page-properties";
 import { groupByDay, hitPath } from "@/modules/search/search-palette";
-import { indexById, type PathRecordParent } from "@/modules/documents/page-path";
+import { indexById, type PathRecordParent } from "@/modules/document-model/page-path";
 import { openModeOf, type OpenMode } from "@/modules/app-shell/open-place";
-import { shownPageIcon } from "@/modules/documents/page-link-icons";
+import { shownPageIcon } from "@/modules/document-model/page-link-icons";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";
 import { Modal, PageIcon, api, deviceOffline } from "@/modules/ui/ui/ui";

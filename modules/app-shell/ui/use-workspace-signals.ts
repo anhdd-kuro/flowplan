@@ -15,7 +15,7 @@ export const LIVE_REFRESH_MS = 60_000;
 export const POLL_REFRESH_MS = 10_000;
 // With the live signal the open page alone is asked for this often: it
 // keeps the person among those who have the page open (45 s,
-// modules/documents/page-presence.ts) and is a kept 304 while nothing changed
+// modules/document-model/page-presence.ts) and is a kept 304 while nothing changed
 // (modules/platform/kept-answers.ts).
 export const PRESENCE_REFRESH_MS = 30_000;
 

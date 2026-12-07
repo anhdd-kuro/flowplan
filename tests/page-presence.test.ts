@@ -10,7 +10,7 @@ const { purgePages } = await import("../modules/workspaces/workspace-lifecycle")
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { command, bootstrap, pageData } = await import("../modules/api/api");
 const { withReadMemo } = await import("../modules/platform/read-memo");
-const { notePresence, pagePresence, PRESENT_MS } = await import("../modules/documents/page-presence");
+const { notePresence, pagePresence, PRESENT_MS } = await import("../modules/document-model/page-presence");
 
 // Who has a page open (#383): kept in memory, no write per page GET; in
 // cluster mode also in the presence table, at most every 15 s.

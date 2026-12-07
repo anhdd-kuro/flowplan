@@ -1091,7 +1091,7 @@ export const Mention = Node.create({
 // A link to a page, record or block as one chip of the text (#466,
 // modules/document-model/page-chip.ts): an inline atom that arrows, Shift+arrows, Backspace
 // and dragging treat as a whole. Stored as the <a> it always was, marked
-// with data-page-link. The editors draw its icon (modules/documents/ui/page-link-icons.tsx).
+// with data-page-link. The editors draw its icon (modules/editor-kit/ui/page-link-icons.tsx).
 const chipKey = new PluginKey("pageLinkChips");
 export const PageLink = Node.create({
   name: PAGE_CHIP,

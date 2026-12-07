@@ -22,7 +22,7 @@ import { doneRule, dueField, isDone, type DatabaseSettings } from "@/modules/dat
 import { hasOffset, instantOf, isTimed, validDateValue } from "@/modules/shared/date-values";
 import { openTasksEverywhere, taskKey } from "@/modules/tasks/doc-tasks";
 import { visibleFields } from "@/modules/record-access/field-access";
-import { readingNow } from "@/modules/documents/library";
+import { readingNow } from "@/modules/document-model/library";
 import { libraryPages } from "@/modules/documents/library-server";
 import { hiddenRowIds, visibleRows } from "@/modules/record-access/row-access";
 import { toPlain } from "@/modules/shared/inline-markdown";

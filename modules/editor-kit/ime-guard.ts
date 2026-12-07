@@ -38,7 +38,7 @@ export const withoutImeGuards = (text: string) => text.split(IME_GUARD).join("")
 
 // The inline atoms drawn from their schema (no view of their own) that show
 // words. Page chips draw themselves and add the guards there
-// (modules/documents/ui/page-link-icons.tsx).
+// (modules/editor-kit/ui/page-link-icons.tsx).
 export const GUARDED_ATOMS = ["mention", "statusBadge"] as const;
 
 // The editor's view of such an atom: its usual element (toDOM) with the guards.

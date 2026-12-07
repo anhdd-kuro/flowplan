@@ -8,7 +8,7 @@
 //   <div data-recent-pages='{"scope":…}'></div> recently updated pages
 //   <span data-status-badge="green">Done</span> an inline status badge
 //
-// The lists are worked out for whoever reads the page (modules/documents/page-blocks-server.ts);
+// The lists are worked out for whoever reads the page (modules/document-model/page-blocks-server.ts);
 // the stored HTML holds none of them.
 import { PAGE_TAG_COLORS, type PageTagColor } from "./page-properties";
 

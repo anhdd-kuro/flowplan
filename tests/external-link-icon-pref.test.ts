@@ -1,5 +1,5 @@
-// "Symbol bei externen Links" (#217, modules/documents/external-link-icon-pref.ts,
-// modules/documents/user-external-link-icon.ts): the arrow after links to the web, on by
+// "Symbol bei externen Links" (#217, modules/document-model/external-link-icon-pref.ts,
+// modules/document-model/user-external-link-icon.ts): the arrow after links to the web, on by
 // default. The choice is saved per person on the server, validated and comes
 // with the bootstrap.
 import { test } from "node:test";
@@ -13,7 +13,7 @@ const { run, id, one } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { command, bootstrap } = await import("../modules/api/api");
 const { commandActionNames } = await import("../modules/api/openapi");
-const pref = { ...(await import("../modules/documents/external-link-icon-pref")), ...(await import("../modules/documents/external-link-icon-pref-client")) };
+const pref = { ...(await import("../modules/document-model/external-link-icon-pref")), ...(await import("../modules/documents/external-link-icon-pref-client")) };
 
 async function account(name: string) {
   const uid = id();

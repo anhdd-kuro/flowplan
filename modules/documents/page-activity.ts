@@ -4,7 +4,7 @@
 import { all, id, one, run, nowText } from "@/modules/platform/db";
 import { pageRole } from "@/modules/workspaces/permissions";
 import { hiddenRowIds } from "@/modules/record-access/row-access";
-import { compareParagraphs, type TextChange } from "./text-diff";
+import { compareParagraphs, type TextChange } from "@/modules/document-model/text-diff";
 import { htmlParagraphs } from "./version-history";
 import type { Identity, Page } from "@/modules/shared/types";
 import { notificationOn } from "@/modules/platform/notification-kinds";

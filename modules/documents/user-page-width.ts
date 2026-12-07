@@ -1,8 +1,8 @@
 // The person's "Seiten in voller Breite anzeigen" (#257,
-// modules/documents/page-width-pref.ts), kept in users.full_width_pages (NULL: never
+// modules/document-model/page-width-pref.ts), kept in users.full_width_pages (NULL: never
 // chosen, the default – off – applies).
 import { one, run } from "@/modules/platform/db";
-import { fullWidthPagesOf, fullWidthPagesSchema } from "./page-width-pref";
+import { fullWidthPagesOf, fullWidthPagesSchema } from "@/modules/document-model/page-width-pref";
 import type { Identity } from "@/modules/shared/types";
 
 export async function userFullWidthPages(userId: string) {

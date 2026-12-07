@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { collapsePath, isMore, structuralPath, type PathPage } from "../modules/documents/page-path";
+import { collapsePath, isMore, structuralPath, type PathPage } from "../modules/document-model/page-path";
 import { pageLocationHash, parsePageLocation, loginReturnPath } from "../modules/document-model/page-location";
 import { stepOf } from "../modules/app-shell/history-nav";
 

@@ -4,12 +4,12 @@ import { coloredChoices } from "./option-chips";
 import { choiceChipClass } from "@/modules/database-model/option-colors";
 import { requestLocale, serverT } from "@/modules/i18n/i18n-server";
 import { localeTag } from "@/modules/i18n/i18n";
-import { imageFileId } from "@/modules/documents/page-appearance";
+import { imageFileId } from "@/modules/ui/page-appearance";
 import { isPlainView, splitViewSource } from "@/modules/files/image-view";
 import { CoverView } from "@/modules/documents/ui/cover-frame";
 import { CoverCreditLine } from "@/modules/documents/ui/cover-credit";
 import { fileCredit } from "@/modules/files/file-credits";
-import { shownPageIcon } from "@/modules/documents/page-link-icons";
+import { shownPageIcon } from "@/modules/document-model/page-link-icons";
 import { pageLocationHash } from "@/modules/document-model/page-location";
 import { ReadOnlyDocument } from "@/modules/documents/ui/read-only-document";
 import { FeedCompact } from "@/modules/databases/ui/feed-compact";
@@ -34,7 +34,7 @@ import { withPublicationAccent } from "@/modules/appearance/workspace-theme";
 import { publicPluginIds } from "@/modules/marketplace/plugins";
 import { publicDocumentHtml } from "@/modules/publishing/public-document";
 import { cellText, computedCells, queryRows } from "@/modules/database-model/database";
-import { documentPreview } from "@/modules/documents/document-preview";
+import { documentPreview } from "@/modules/document-model/document-preview";
 import {
   configuredGroups,
   databaseGroups,

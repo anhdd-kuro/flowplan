@@ -11,7 +11,7 @@ import { ArrowClockwise, Check, Sparkle, X } from "@phosphor-icons/react";
 import { suggestTitlesAi } from "@/modules/ai/client";
 import { DeviceAiError, deviceErrorText, runOnDevice, runRouted, type AiRoute } from "@/modules/ai/device";
 import { cleanTitle, parseTitles, TITLE_LIMITS } from "@/modules/ai/title-shared";
-import { flushOpenDocuments } from "@/modules/documents/document-flush";
+import { flushOpenDocuments } from "@/modules/document-model/document-flush";
 import { textLocale } from "@/modules/i18n/i18n";
 import { AiProviderFooter, DeviceAiChip } from "./ai-context";
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";

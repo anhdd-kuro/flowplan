@@ -15,7 +15,7 @@ import {
   escaped,
   markdownHtml,
 } from "../modules/document-model/document-server";
-import { documentPreview } from "../modules/documents/document-preview";
+import { documentPreview } from "../modules/document-model/document-preview";
 import type { Identity } from "../modules/shared/types";
 const source = DEFAULT_DIAGRAM + '\n  C --> D["Prüfen & abschließen"]';
 const html = `<div data-mermaid="${escaped(source)}" class="mermaid-block">${escaped(source).replaceAll("&quot;", '"')}</div>`;

@@ -3,7 +3,7 @@
 // without an icon, so such chips look as before. The symbols come from
 // modules/ui/ui/library-icons.tsx, which the shell loads anyway (PageIcon).
 import { libraryIcons } from "@/modules/ui/ui/library-icons";
-import { tagIconName } from "@/modules/documents/tag-look";
+import { tagIconName } from "@/modules/document-model/tag-look";
 
 export function TagSymbol({ icon, size = 12 }: { icon?: string | null; size?: number }) {
   if (!icon) return null;

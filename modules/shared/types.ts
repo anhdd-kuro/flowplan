@@ -81,7 +81,7 @@ export type Space = {
   owner_id: string;
   deleted_at?: string | null;
   version?: number;
-  // 1: shown as a library of books (#329, modules/documents/library.ts).
+  // 1: shown as a library of books (#329, modules/document-model/library.ts).
   library?: number;
   // In the bootstrap while the workspace shows every space as a library
   // (#564, modules/workspaces/workspace-navigation.ts): `library` is then 1 and this the
@@ -101,7 +101,7 @@ export type Space = {
   // What the overview's cards show (#858, schema 161): JSON { tags, date,
   // properties } (modules/workspaces/subspace-tree.ts cardFieldsOf); null: the default.
   card_fields?: string | null;
-  // "Seiten in diesem Bereich öffnen zum" (#938, schema 164, modules/documents/page-mode.ts):
+  // "Seiten in diesem Bereich öffnen zum" (#938, schema 164, modules/document-model/page-mode.ts):
   // 'read' or 'edit' for everyone; null: as in each person's settings.
   page_mode?: string | null;
 };
@@ -144,7 +144,7 @@ export type Page = {
   // 148, modules/documents/page-verification.ts) and who did.
   verified_at?: string | null;
   verified_by?: string | null;
-  // Archived (#806, schema 148, modules/documents/page-archive.ts): out of the tree and
+  // Archived (#806, schema 148, modules/document-model/page-archive.ts): out of the tree and
   // the default search, still readable and linkable. A page and its
   // sub-pages archived together share the time.
   archived_at?: string | null;
@@ -266,7 +266,7 @@ export type Row = {
   // The viewer's role on this record (from the record permissions).
   role?: Role;
   grants?: { user_id: string; group_id: string; role: "viewer" | "editor" }[];
-  preview?: import("@/modules/documents/document-preview").DocumentPreview;
+  preview?: import("@/modules/document-model/document-preview").DocumentPreview;
 };
 export type Filter = {
   field: string;
@@ -417,9 +417,9 @@ export type Bootstrap = {
   // and own presets; the workspace's presets.
   print?: import("@/modules/import-export/print-options").UserPrintSettings;
   printPresets?: import("@/modules/import-export/print-options").WorkspacePrintPresets;
-  // "Seitensymbol" (#214, modules/documents/page-icon-pref.ts).
-  pageIcon?: import("@/modules/documents/page-icon-pref").PageIconPref;
-  // "Symbol bei externen Links" (#217, modules/documents/external-link-icon-pref.ts).
+  // "Seitensymbol" (#214, modules/document-model/page-icon-pref.ts).
+  pageIcon?: import("@/modules/document-model/page-icon-pref").PageIconPref;
+  // "Symbol bei externen Links" (#217, modules/document-model/external-link-icon-pref.ts).
   externalLinkIcon?: boolean;
   // "`>` erzeugt" (#230, modules/documents/quote-shortcut-pref.ts).
   quoteShortcut?: import("@/modules/documents/quote-shortcut-pref").QuoteShortcutPref;
@@ -437,7 +437,7 @@ export type Bootstrap = {
   modules?: import("@/modules/feature-modules/feature-modules").FeatureModulesBoot;
   // "Animationen" (#260, modules/ui/motion-pref.ts).
   motion?: import("@/modules/ui/motion-pref").MotionPref;
-  // "Seiten in voller Breite anzeigen" (#257, modules/documents/page-width-pref.ts).
+  // "Seiten in voller Breite anzeigen" (#257, modules/document-model/page-width-pref.ts).
   fullWidthPages?: boolean;
   // "Textkommentare: am Rand / unter dem Dokument" (#387, modules/comments/comment-margin-pref.ts).
   commentMargin?: boolean;
@@ -447,8 +447,8 @@ export type Bootstrap = {
   whiteboardCanvas?: import("@/modules/whiteboards/whiteboard-canvas-pref").WhiteboardCanvasPref;
   // "Seiten öffnen" (#859, modules/app-shell/page-open-pref.ts).
   pageOpen?: import("@/modules/app-shell/page-open-pref").PageOpenPref;
-  // "Seiten öffnen zum" (#938, modules/documents/page-mode.ts).
-  pageMode?: import("@/modules/documents/page-mode").PageMode;
+  // "Seiten öffnen zum" (#938, modules/document-model/page-mode.ts).
+  pageMode?: import("@/modules/document-model/page-mode").PageMode;
   // "Ton bei neuen Benachrichtigungen" (#401, modules/notifications/notification-sound.ts).
   notificationSound?: import("@/modules/notifications/notification-sound").NotificationSound;
   // "Ton beim Abhaken von Aufgaben" (#960, modules/notifications/task-done-sound.ts).

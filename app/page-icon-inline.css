@@ -1,4 +1,4 @@
-/* ===== "Seitensymbol: Neben dem Titel" (#214, modules/documents/page-icon-pref.ts): the
+/* ===== "Seitensymbol: Neben dem Titel" (#214, modules/document-model/page-icon-pref.ts): the
    page icon small on the title's first line instead of large above it – a
    classic document look with less space above the text. The header is the
    same for every kind of page (modules/app-shell/ui/workspace-app.tsx); the cover

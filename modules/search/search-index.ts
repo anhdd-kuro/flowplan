@@ -1,5 +1,5 @@
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
-import { archivedPageIds } from "@/modules/documents/page-archive";
+import { archivedPageIds } from "@/modules/document-model/page-archive";
 import { lockedPageIds } from "@/modules/page-locks/page-locks";
 import { protectedTreeIds, underProtection } from "@/modules/page-locks/protected-pages";
 import { publicHiddenFieldIds } from "@/modules/record-access/field-access";
@@ -379,7 +379,7 @@ export async function searchWorkspace(
   // spaceIds: only in these spaces (the shelves of the library, #329).
   // refresh: false – the caller brought the index up to date (a worker
   // thread, which only reads, gets the search after that).
-  // archived: also archived pages (#806, modules/documents/page-archive.ts) – left out by default.
+  // archived: also archived pages (#806, modules/document-model/page-archive.ts) – left out by default.
   options: { kind?: SearchKind; spaceId?: string; spaceIds?: readonly string[]; excludeDays?: boolean; timeZone?: string; sort?: SearchSort; refresh?: boolean; archived?: boolean } = {},
 ): Promise<SearchResult[]> {
   if (options.spaceIds && !options.spaceIds.length) return [];

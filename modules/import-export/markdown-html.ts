@@ -15,7 +15,7 @@ import { taskList } from "@/modules/tasks/task-list-html";
 import { attrsOfSymbol, statusHtml } from "@/modules/document-model/task-status";
 import { formatTaskRepeat } from "@/modules/document-model/task-repeat";
 import { findRepeatPhrase } from "@/modules/tasks/task-repeat-parse";
-import { splitTabs } from "@/modules/documents/tabs-markdown";
+import { splitTabs } from "@/modules/document-model/tabs-markdown";
 import { PAGE_BREAK_HTML } from "@/modules/document-model/page-break-node";
 import { BLOCK_COLOR_COMMENT, CELL_COLORS_COMMENT, blockColor, parseCellColors } from "@/modules/document-model/block-colors";
 import { dollarMathAt } from "@/modules/math/math-dollars";
@@ -457,7 +457,7 @@ export function markdownToRawHtml(
         const { language: written, meta } = splitInfo(token.lang);
         const language = written.toLowerCase();
         // Tabs (#272): the Obsidian Tabs plugin's code block, each tab's
-        // content Markdown of its own (modules/documents/tabs-markdown.ts).
+        // content Markdown of its own (modules/document-model/tabs-markdown.ts).
         if (language === "tabs") {
           const tabs = splitTabs(text);
           if (!tabs.length) return "";

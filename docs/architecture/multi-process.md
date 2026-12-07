@@ -178,7 +178,7 @@ N× PostgreSQL pools per pod (documented).
 - **AI parallel answers** (modules/ai/concurrency.ts): slots in the supervisor,
   with the same expiry and renewal as in Redis; the slots of a process that
   ends go back at once.
-- **Page presence** (modules/documents/page-presence.ts, in memory since wave 1): what a
+- **Page presence** (modules/document-model/page-presence.ts, in memory since wave 1): what a
   process sees goes over the bus (`presence`) at most every 15 s per person
   and page; the others keep it alongside their own. No table writes (they
   would bump `data_version` and empty every process's kept answers).

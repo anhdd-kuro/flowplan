@@ -13,7 +13,7 @@
 // - Links in plain comments (older ones, the API) become links as well.
 import { createElement, useState, type ReactNode } from "react";
 import { DownloadSimple, File as FileIcon, FilePdf, Lock, Paperclip } from "@phosphor-icons/react";
-import { LinkTargetIcon } from "@/modules/documents/ui/page-link-icons-store";
+import { LinkTargetIcon } from "@/modules/editor-kit/ui/page-link-icons-store";
 import { ImageViewer } from "@/modules/ui/ui/image-viewer";
 import { openPdf, PdfThumbnail } from "@/modules/pdf/ui/pdf-viewer";
 import { useT } from "@/modules/i18n/ui/i18n";

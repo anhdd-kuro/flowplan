@@ -1,7 +1,7 @@
 "use client";
 // The editor's side of the link icons (#96): a widget at the start of each
 // link. The store (pages, records asked for, read-only HTML, React links)
-// is modules/documents/ui/page-link-icons-store.tsx, re-exported here.
+// is modules/editor-kit/ui/page-link-icons-store.tsx, re-exported here.
 import { Extension } from "@tiptap/core";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";

@@ -205,7 +205,7 @@ als das Formular). Abbildung:
   (`modules/api/api.ts`, Zod-Enum dort und in `modules/api/openapi.ts` ergänzen), Symbol in
   `createPage()` (`modules/workspaces/seed.ts`), Zeile `workflows` wird angelegt.
 - Berührte Stellen (Muster: wie `notebook`/`dashboard` dazukamen):
-  `modules/documents/page-tree.ts`, `modules/documents/page-link-icons.ts`, `modules/search/search-index.ts`
+  `modules/documents/page-tree.ts`, `modules/document-model/page-link-icons.ts`, `modules/search/search-index.ts`
   (Zusammenfassung aus Knotentiteln und Notizen wie `whiteboardSummary` in
   `modules/whiteboards/whiteboard.ts`), `modules/import-export/archive.ts` (Entwurf + Versionen, keine Läufe,
   keine Zugangsdaten), `modules/import-export/markdown-export.ts`/`modules/import-export/export-content.ts`
@@ -1378,7 +1378,7 @@ vorhandenen Tokens, nicht durch bunte Flächen.
 - **Seitenpanel** rechts: Formular des Knotens aus seinem Zod-Schema mit
   Flowplan-Bausteinen (`modules/settings/ui/settings-ui.tsx`, `Select`), Auswahl von
   Datenbanken/Feldern/Seiten/Personen mit den vorhandenen Pickern
-  (Link-Ziele `modules/documents/link-targets.ts`), Bedingungen mit dem
+  (Link-Ziele `modules/document-model/link-targets.ts`), Bedingungen mit dem
   Filter-Editor der Datenbankansichten, Abschnitt „Bei Fehler“, Notiz,
   „Ein-/Ausgabe des letzten Tests“ (aufklappbar, JSON-Baum).
 - **Platzhalter-Picker**: in jedem Textfeld ein `{}`-Knopf, oder `{{`

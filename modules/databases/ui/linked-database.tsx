@@ -12,7 +12,7 @@ import { LinkedDatabase } from "@/modules/document-model/document-schema";
 import type { Page, User, Role } from "@/modules/shared/types";
 import type { DatabaseData } from "./database-view";
 import { api, PageIcon } from "@/modules/ui/ui/ui";
-import { shownPageIcon } from "@/modules/documents/page-link-icons";
+import { shownPageIcon } from "@/modules/document-model/page-link-icons";
 import { ViewSkeleton } from "@/modules/ui/ui/skeleton";
 import { useEditorEditable } from "@/modules/editor-kit/ui/editor-editable";
 import { linkedDatabaseAccess } from "@/modules/databases/embed-access";

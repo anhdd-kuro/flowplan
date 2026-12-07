@@ -11,7 +11,7 @@ import {
   countWords,
   MAX_DIFF_WORDS,
   type TextBlock,
-} from "../modules/documents/text-diff";
+} from "../modules/document-model/text-diff";
 
 function apply<T>(ops: { type: string; value: T }[]) {
   return {

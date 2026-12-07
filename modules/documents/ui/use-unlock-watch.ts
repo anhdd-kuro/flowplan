@@ -5,7 +5,7 @@
 // (modules/documents/ui/unlock-watch.ts) is loaded only for such a page; `check`
 // loads the page again.
 import { useEffect, useRef } from "react";
-import { flushOpenDocuments } from "@/modules/documents/document-flush";
+import { flushOpenDocuments } from "@/modules/document-model/document-flush";
 import { shieldWatch } from "@/modules/page-locks/unlock-signal";
 
 export function useUnlockWatch(data: Parameters<typeof shieldWatch>[0], check: () => Promise<unknown>) {

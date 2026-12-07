@@ -47,7 +47,7 @@ import { useT } from "@/modules/i18n/ui/i18n";
 import * as e2ee from "@/modules/auth/e2ee";
 import { documentMarkdown, type JsonNode } from "@/modules/auth/e2ee-markdown";
 import { exportName } from "@/modules/import-export/export-name";
-import type { SaveStatus } from "@/modules/documents/save-status";
+import type { SaveStatus } from "@/modules/document-model/save-status";
 import { beforeLock, openSpace, spaceKey } from "./e2ee-store";
 import { idempotencyHeaders } from "@/modules/platform/idempotency-key";
 import { aiTargetPlugin } from "@/modules/ai/target";

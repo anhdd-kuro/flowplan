@@ -13,7 +13,7 @@
 // the hidden page's own parent. The same for records: one that is not in
 // `records` (the bootstrap's recordParents, readable records only) ends
 // the path there.
-import { pageLocationHash } from "../document-model/page-location";
+import { pageLocationHash } from "./page-location";
 
 export type PathPage = {
   id: string;

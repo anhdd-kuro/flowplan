@@ -7,7 +7,7 @@ import {
   coverSchema,
   appearanceSchema,
   pageAppearance,
-} from "../modules/documents/page-appearance";
+} from "../modules/ui/page-appearance";
 import {
   defaultGallery,
   galleryImage,
@@ -433,7 +433,7 @@ test("document templates and archived cover snapshots retain images, while forei
   );
 });
 test("page image icons require own raster images and survive copies, publication and ZIP restoration", async () => {
-  const { pageIconSchema } = await import("../modules/documents/page-appearance");
+  const { pageIconSchema } = await import("../modules/ui/page-appearance");
   assert.equal(pageIconSchema.safeParse("🚀").success, true);
   assert.equal(pageIconSchema.safeParse("file").success, true);
   for (const bad of [

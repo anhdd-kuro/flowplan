@@ -3,11 +3,11 @@
 // (modules/import-export/export-content.ts), so every block gets a plain, self-contained form:
 // no scripts, no app classes, pictures where the context allows them.
 import { statusColor, statusText } from "@/modules/document-model/page-blocks";
-import { STATUS_HEX, blockOnly } from "@/modules/documents/page-blocks-text";
+import { STATUS_HEX, blockOnly } from "@/modules/document-model/page-blocks-text";
 import { tabTitle } from "@/modules/document-model/tabs-commands";
 import { columnShares, columnWidth } from "@/modules/document-model/columns-block";
 import type { Node } from "@tiptap/pm/model";
-import type { CoverCredit } from "@/modules/documents/cover-credit";
+import type { CoverCredit } from "@/modules/ui/cover-credit";
 import { calloutType } from "@/modules/document-model/document-schema";
 import { STATUS_BOX, continuedSuffix, shownStatusOf, taskSymbolOf } from "@/modules/document-model/task-status";
 import { CALLOUT_COLORS, calloutColor, calloutFill, calloutIcon } from "@/modules/document-model/callout-types";

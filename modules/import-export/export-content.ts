@@ -38,12 +38,12 @@ import { uploadSource } from "@/modules/platform/storage";
 import { createHash } from "node:crypto";
 import { isPlainView, splitViewSource, viewQuery, viewSource } from "@/modules/files/image-view";
 import { fileCredit } from "@/modules/files/file-credits";
-import { imageFileId } from "@/modules/documents/page-appearance";
-import type { CoverCredit } from "@/modules/documents/cover-credit";
+import { imageFileId } from "@/modules/ui/page-appearance";
+import type { CoverCredit } from "@/modules/ui/cover-credit";
 import { exportPicture } from "@/modules/files/image-view-render";
 import { expandQueryBlocks } from "@/modules/documents/query-block-export";
-import { expandPageBlocks } from "@/modules/documents/page-blocks-server";
-import { expandPageEmbeds } from "@/modules/documents/page-embed-export";
+import { expandPageBlocks } from "@/modules/document-model/page-blocks-server";
+import { expandPageEmbeds } from "@/modules/document-model/page-embed-export";
 
 export type ExportSelection = {
   pageId?: string;
@@ -68,7 +68,7 @@ export type ExportPage = {
   svg: string | null;
   // The cover image, as /api/files/<id>, when the person may see it.
   cover: string | null;
-  // Who made a cover from the image library (#831, modules/documents/cover-credit.ts).
+  // Who made a cover from the image library (#831, modules/ui/cover-credit.ts).
   coverCredit?: CoverCredit | null;
 };
 export type ExportFileInfo = { id: string; name: string; mime: string; ext: string };

@@ -39,7 +39,7 @@ import { privateRecordPageIds, recordSubPageIds, recordSubTree } from "@/modules
 import { checkShareProtection, protectionChanges } from "./share-access";
 import { publicHiddenFieldIds, readRestricted, stripCells } from "@/modules/record-access/field-access";
 import { publicFieldIds } from "./shared-content";
-import { imageFileId } from "@/modules/documents/page-appearance";
+import { imageFileId } from "@/modules/ui/page-appearance";
 import { cleanHtml } from "@/modules/document-model/document-server";
 import { fileIdOf, fileUrls } from "@/modules/database-model/file-cells";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";

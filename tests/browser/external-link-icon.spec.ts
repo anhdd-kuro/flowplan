@@ -4,7 +4,7 @@ import { join } from "node:path";
 
 const origin = process.env.TEST_BASE_URL || "http://127.0.0.1:3000";
 
-// "Symbol bei externen Links" (#217, modules/documents/external-link-icon-pref.ts): the
+// "Symbol bei externen Links" (#217, modules/document-model/external-link-icon-pref.ts): the
 // arrow after links to the web, on by default. Off, a class on <html> hides
 // it; the link keeps its colour and underline, and print shows the address
 // in both cases, never the arrow. A test server may sign every test in as

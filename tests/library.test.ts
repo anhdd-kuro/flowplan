@@ -1,5 +1,5 @@
 // A space as a library (#329): books, chapters and pages from the page tree
-// (modules/documents/library.ts), the reading order, "Weiterlesen", the setting on the
+// (modules/document-model/library.ts), the reading order, "Weiterlesen", the setting on the
 // space (space.update) and the server's library of what a person may see
 // (modules/documents/library-server.ts).
 import { test } from "node:test";
@@ -13,7 +13,7 @@ const { id, run, one } = await import("../modules/platform/db");
 const { command, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { spaceLibrary } = await import("../modules/documents/library-server");
-const { bookNavigation, bookOf, continueReading, firstPage, libraryBooks, libraryHash, overviewHash, parseLibraryHash } = await import("../modules/documents/library");
+const { bookNavigation, bookOf, continueReading, firstPage, libraryBooks, libraryHash, overviewHash, parseLibraryHash } = await import("../modules/document-model/library");
 const { isSidebarKey, pruneSidebarKeys } = await import("../modules/app-shell/sidebar-folds");
 const { stepOf } = await import("../modules/app-shell/history-nav");
 

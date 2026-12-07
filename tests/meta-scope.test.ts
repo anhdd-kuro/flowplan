@@ -17,7 +17,7 @@ const { command, bootstrap, pageData, database } = await import("../modules/api/
 const { searchWorkspace } = await import("../modules/search/search-index");
 const { listPageTemplates } = await import("../modules/templates/page-templates");
 const { contextOf, inScope, parseSearchTokens } = await import("../modules/document-model/page-properties");
-const { choiceFor, defaultChoice, metaKey, planFrom } = await import("../modules/documents/meta-scope");
+const { choiceFor, defaultChoice, metaKey, planFrom } = await import("../modules/document-model/meta-scope");
 const { commandActionNames } = await import("../modules/api/openapi");
 
 async function account(name: string) {

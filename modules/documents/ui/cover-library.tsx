@@ -11,7 +11,7 @@ import { CaretLeft, CaretRight, MagnifyingGlass, Shuffle } from "@phosphor-icons
 import { useT } from "@/modules/i18n/ui/i18n";
 import { needsConnection } from "@/modules/ui/ui/ui";
 import { serverMessage } from "@/modules/i18n/server-message";
-import type { CoverCredit } from "@/modules/documents/cover-credit";
+import type { CoverCredit } from "@/modules/ui/cover-credit";
 import type { LibraryPhoto } from "@/modules/files/image-library";
 import type { PlaceholderInfo } from "@/modules/files/image-placeholders";
 

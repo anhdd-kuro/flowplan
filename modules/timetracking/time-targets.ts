@@ -15,7 +15,7 @@ import { databaseSettings } from "@/modules/databases/database-settings";
 import { doneRule, isDone } from "@/modules/database-model/database-settings-schema";
 import { unwritableFieldIds, visibleFields } from "@/modules/record-access/field-access";
 import { pageAccess, rank, recentTimers, sourceEvents, url, type WidgetEvent } from "@/modules/mobile/mobile-widgets";
-import { archivedPageIds } from "@/modules/documents/page-archive";
+import { archivedPageIds } from "@/modules/document-model/page-archive";
 import { rowRoleResolver } from "@/modules/record-access/row-access";
 import { searchWorkspace } from "@/modules/search/search-index";
 import type { Field, Identity, Page, Role, View } from "@/modules/shared/types";

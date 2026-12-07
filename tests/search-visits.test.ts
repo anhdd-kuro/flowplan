@@ -213,7 +213,7 @@ test("path per hit: space, parents, a record's database; stops at what is not re
 // #610: the quick search asks for the path of every row; the lookup by id
 // is built once per page list (a new list after a change gets its own).
 test("the id index is built once per list and follows a replaced list", async () => {
-  const { indexById } = await import("../modules/documents/page-path");
+  const { indexById } = await import("../modules/document-model/page-path");
   const list = [{ id: "a", title: "A" }, { id: "b", title: "B" }];
   const index = indexById(list);
   assert.equal(index.get("b")?.title, "B");

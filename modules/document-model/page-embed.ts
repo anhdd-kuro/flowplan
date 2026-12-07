@@ -11,7 +11,7 @@
 // heading's block id is gone (and what imports and "![[…]]" know).
 //
 // The content is never stored in the host: it is read for whoever looks,
-// with their own rights (GET /api/page-embed, modules/documents/page-embed-server.ts),
+// with their own rights (GET /api/page-embed, modules/document-model/page-embed-server.ts),
 // and shown read-only; editing happens at the source.
 
 export const PAGE_EMBED_VERSION = 1;

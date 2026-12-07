@@ -13,7 +13,7 @@ import type { Editor } from "@tiptap/core";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { confirmDanger } from "@/modules/ui/ui/confirm-dialog";
 import { api } from "@/modules/ui/ui/ui";
-import { flushOpenDocuments } from "@/modules/documents/document-flush";
+import { flushOpenDocuments } from "@/modules/document-model/document-flush";
 
 type Source = {
   markdown: string;

@@ -14,7 +14,7 @@ import { emptyBibliography, renderReferences } from "./citation-views";
 import { finishDocumentHtml, wrapTables } from "@/modules/documents/document-html";
 import { mountPluginBlock } from "@/modules/marketplace/ui/plugin-block";
 import { mountWorkflowButton } from "@/modules/workflows/ui/workflow-button";
-import { decorateLinkIcons, setLinkTargetPages } from "./page-link-icons-store";
+import { decorateLinkIcons, setLinkTargetPages } from "@/modules/editor-kit/ui/page-link-icons-store";
 import { decorateIssueStates, issueStateLabel } from "@/modules/issues/ui/issue-links-store";
 // Callers provide server-sanitized HTML. Generated math is never stored as document content.
 export function ReadOnlyDocument({

@@ -20,9 +20,9 @@ import { LocaleProvider, useT } from "@/modules/i18n/ui/i18n";
 import { api, PageIcon } from "@/modules/ui/ui/ui";
 import { Select } from "@/modules/ui/ui/select";
 import { ReadOnlyDocument } from "./read-only-document";
-import { shownPageIcon } from "@/modules/documents/page-link-icons";
+import { shownPageIcon } from "@/modules/document-model/page-link-icons";
 import { PAGE_LOCALE } from "@/modules/i18n/locale-tag";
-import { PAGE_SAVED_EVENT } from "@/modules/documents/page-saved";
+import { PAGE_SAVED_EVENT } from "@/modules/document-model/page-saved";
 import {
   EMBED_MAX_BLOCKS,
   EMBED_MAX_DEPTH,
@@ -40,7 +40,7 @@ const LIVE_DELAY_MS = 600,
   LIVE_GAP_MS = 2500;
 
 // The section of a shared page's HTML (share links and publications fetch
-// the whole document through the link): as modules/documents/page-embed-server.ts cuts it.
+// the whole document through the link): as modules/document-model/page-embed-server.ts cuts it.
 const norm = (text: string) => text.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
 const levelOf = (el: Element) => Number(/^H([1-6])$/.exec(el.tagName)?.[1] || 0);
 export function sharedSection(html: string, blockId: string, heading: string): { html: string; section: EmbedHeading | null; truncated: boolean } | null {

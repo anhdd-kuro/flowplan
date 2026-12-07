@@ -4,7 +4,7 @@
 // side by side – each with its books as tiles, "Weiterlesen" for the books
 // read last, and a search over all shelves with its hits grouped by level
 // (GET /api/library/search). Shelves and books come from the pages the
-// person may see (the bootstrap's, modules/documents/library.ts); no permissions of its
+// person may see (the bootstrap's, modules/document-model/library.ts); no permissions of its
 // own: "Wer sieht dieses Regal?" leads to the space's access, a book's to
 // its page sharing. Loaded when the library opens.
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
@@ -14,9 +14,9 @@ import { PageIcon } from "@/modules/ui/ui/ui";
 import { SpaceIcon } from "@/modules/workspaces/ui/space-appearance";
 import { relativeTime } from "@/modules/home/ui/format";
 import { BookCard, SearchFailed, Snippet, WhoCanSee } from "./library-view";
-import { shownPageIcon } from "@/modules/documents/page-link-icons";
+import { shownPageIcon } from "@/modules/document-model/page-link-icons";
 import { pageLocationHash } from "@/modules/document-model/page-location";
-import { bookNavigation, libraryHash, libraryShelves, readingNow, type LibraryShelf } from "@/modules/documents/library";
+import { bookNavigation, libraryHash, libraryShelves, readingNow, type LibraryShelf } from "@/modules/document-model/library";
 import type { Page, Space } from "@/modules/shared/types";
 
 type T = ReturnType<typeof useT>;

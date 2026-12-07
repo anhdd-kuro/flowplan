@@ -1639,7 +1639,7 @@ const exact: Record<string, string> = {
   "Besitzer muss Mitglied des Arbeitsbereichs sein.": "The owner must be a member of the workspace.",
   "Der Besitzer hat keinen Zugriff auf diese Seite.": "The owner has no access to this page.",
   "Für diese Seite ist keine Prüfung geplant.": "No review is planned for this page.",
-  // Archived pages and the content manager (#806, modules/documents/page-archive.ts, modules/documents/content-manager.ts).
+  // Archived pages and the content manager (#806, modules/document-model/page-archive.ts, modules/documents/content-manager.ts).
   "Die Seite ist schon archiviert.": "The page is archived already.",
   "Die Seite ist nicht archiviert.": "The page is not archived.",
   "Entwürfe von Vorlagen lassen sich nicht archivieren.": "Drafts of templates cannot be archived.",

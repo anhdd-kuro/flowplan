@@ -3,7 +3,7 @@ import { useT } from "@/modules/i18n/ui/i18n";
 import { Select } from "@/modules/ui/ui/select";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Modal, api } from "@/modules/ui/ui/ui";
-import type { BlockKind, TextChange } from "@/modules/documents/text-diff";
+import type { BlockKind, TextChange } from "@/modules/document-model/text-diff";
 import type { DatabaseChanges, DocumentChanges } from "@/modules/documents/version-history";
 
 type Result = DocumentChanges | { kind: "database"; changes: DatabaseChanges };

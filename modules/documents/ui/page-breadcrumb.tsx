@@ -1,6 +1,6 @@
 "use client";
 // The path of the open page in the top bar (#231): ancestor pages, the
-// database and an open record (modules/documents/page-path.ts), each a real link (a new
+// database and an open record (modules/document-model/page-path.ts), each a real link (a new
 // tab with ⌘/Ctrl or the middle button). A long path folds its middle
 // into "…" with a menu of the hidden segments; phones show "…" and the
 // current segment.
@@ -8,8 +8,8 @@ import * as Dropdown from "@radix-ui/react-dropdown-menu";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { PageIcon } from "@/modules/ui/ui/ui";
 import { safeCollisionPadding } from "@/modules/ui/ui/safe-area";
-import { shownPageIcon } from "@/modules/documents/page-link-icons";
-import { collapsePath, isMore, type PathSegment } from "@/modules/documents/page-path";
+import { shownPageIcon } from "@/modules/document-model/page-link-icons";
+import { collapsePath, isMore, type PathSegment } from "@/modules/document-model/page-path";
 
 export function PageBreadcrumb({ segments, room }: { segments: PathSegment[]; room: number }) {
   const t = useT();

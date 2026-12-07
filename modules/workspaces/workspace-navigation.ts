@@ -5,7 +5,7 @@ import type { HomeWidgetKind } from "@/modules/home/home-layout-schema";
 // in workspaces.navigation (JSON, NULL: neither; modules/platform/db.ts schema 140):
 //
 //   library  every space of the workspace shows as a library (shelves of
-//            books, modules/documents/library.ts) – spaces created later as well. The
+//            books, modules/document-model/library.ts) – spaces created later as well. The
 //            spaces' own "Als Bibliothek anzeigen" stays as it is: off
 //            again, each space shows as it did before.
 //   hidden   places of the sidebar the workspace does without (My tasks,

@@ -17,7 +17,7 @@
     {
       "name": "ui",
       "modules": {
-        "ui": "design-system components; may translate (i18n) and call platform helpers, never a feature"
+        "ui": "design-system components and the client-safe page image types they show (page-appearance, cover-credit); may translate (i18n) and call platform helpers, never a feature"
       }
     },
     {
@@ -42,14 +42,14 @@
     {
       "name": "document-model",
       "modules": {
-        "document-model": "the editor's document schema (every node and mark, including the blocks other features contribute: tasks, draw.io, meetings, study, metrics, plugins, function plots, drawings, workflow buttons) the Yjs ↔ HTML conversion (document-server.ts) and a record's stored document (row-document.ts: ensureRowDocument, snapshotRow, rowDocumentData, syncRowDocument, restoreRow, replaceRowDocument, rowDocumentRevision) with what it needs: document-size, document-revision, document-lineage, document-authors + authorship, document-rewrite + page-chip-upgrade, and shared-live (the share-link projections, whose applyHtml the lineage uses), and the document's live channel (document-live.ts: documentChanged, watchDocument, with cursor-protocol.ts); every feature that reads or writes document content asks it. Imports only lower layers (i18n, shared, ui, platform, files/image-view, notifications/webhooks + notification-fields, workspaces/permissions + workspace-live, page-locks, record-access/require-row); platform, auth, files, notifications and workspaces calling it are upward edges",
+        "document-model": "the editor's document schema (every node and mark, including the blocks other features contribute: tasks, draw.io, meetings, study, metrics, plugins, function plots, drawings, workflow buttons) the Yjs ↔ HTML conversion (document-server.ts) and a record's stored document (row-document.ts: ensureRowDocument, snapshotRow, rowDocumentData, syncRowDocument, restoreRow, replaceRowDocument, rowDocumentRevision) with what it needs: document-size, document-revision, document-lineage, document-authors + authorship, document-rewrite + page-chip-upgrade, and shared-live (the share-link projections, whose applyHtml the lineage uses), and the document's live channel (document-live.ts: documentChanged, watchDocument, with cursor-protocol.ts), and the page helpers features share (page path, mode, width, icon and external-link prefs, covers, archive, presence, text links and backlinks, link targets, embeds, oEmbed, library, save status, text diff); every feature that reads or writes document content asks it. Imports only lower layers (i18n, shared, ui, platform, auth/e2ee-server, files/image-view, notifications/webhooks + notification-fields, workspaces/permissions + workspace-live, page-locks, record-access/require-row + row-access); i18n, shared, ui, platform, auth, files, notifications and workspaces calling it are upward edges",
         "database-model": "the model of a database (schema and settings types, filters, rollups, field formats and defaults, the data shapes of calendar, timeline, gallery, chart and feed views, relations and ticket ids); no React. Pure except four files that read and write the database: related-data, relation-sync, repeat-records, ticket-refs. Imports only lower layers and document-model; the database screens in databases import it"
       }
     },
     {
       "name": "editor-kit",
       "modules": {
-        "editor-kit": "the editor's plugins and helpers that features build on and that know no feature (auto-links, heading folds, IME guard, block gaps, slash-command matching, collaborators' cursors and selections, node views for captions, flow diagrams and Mermaid); imports only lower layers (document-model, shared, i18n, ui, platform, workspaces)"
+        "editor-kit": "the editor's plugins and helpers that features build on and that know no feature (auto-links, heading folds, IME guard, block gaps, slash-command matching, collaborators' cursors and selections, node views for captions, flow diagrams and Mermaid, the link icons in front of links); imports only lower layers (document-model, shared, i18n, ui, platform, workspaces)"
       }
     },
     {

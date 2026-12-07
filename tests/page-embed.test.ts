@@ -18,10 +18,10 @@ const { cleanHtml, htmlJson, jsonHtml, htmlState } = await import("../modules/do
 const { BLOCK_ID_TYPES } = await import("../modules/document-model/block-ids");
 const { htmlToMarkdown } = await import("../modules/import-export/markdown");
 const { documentXhtml } = await import("../modules/import-export/export-xhtml");
-const { textBacklinks } = await import("../modules/documents/text-backlinks");
+const { textBacklinks } = await import("../modules/document-model/text-backlinks");
 const { publishedHtml } = await import("../modules/publishing/publication");
-const { pageEmbed, embedSection, documentOutline } = await import("../modules/documents/page-embed-server");
-const { expandPageEmbeds } = await import("../modules/documents/page-embed-export");
+const { pageEmbed, embedSection, documentOutline } = await import("../modules/document-model/page-embed-server");
+const { expandPageEmbeds } = await import("../modules/document-model/page-embed-export");
 const { parseEmbedSyntax, embedSyntax, findEmbedPage, embedPageId, EMBED_MAX_BLOCKS } = await import("../modules/document-model/page-embed");
 
 async function account(name: string) {

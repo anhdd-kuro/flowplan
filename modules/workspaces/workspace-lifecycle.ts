@@ -1,6 +1,6 @@
 import { revokeRecordSharesOfPage } from "@/modules/publishing/record-share";
-import { spacePageModeOf } from "@/modules/documents/page-mode";
-import { forgetPagePresence } from "@/modules/documents/page-presence";
+import { spacePageModeOf } from "@/modules/document-model/page-mode";
+import { forgetPagePresence } from "@/modules/document-model/page-presence";
 import { duplicatePages } from "@/modules/documents/page-tree";
 import { placeAfter } from "./space-order";
 import { claimTicketPrefix } from "@/modules/database-model/ticket-refs";

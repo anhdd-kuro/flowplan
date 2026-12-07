@@ -30,7 +30,7 @@ import { useHiddenModules } from "@/modules/feature-modules/feature-modules-clie
 import { api, Modal } from "@/modules/ui/ui/ui";
 import { Select } from "@/modules/ui/ui/select";
 import { useCaptureTargets } from "@/modules/capture/ui/capture-target";
-import { imageFileId } from "@/modules/documents/page-appearance";
+import { imageFileId } from "@/modules/ui/page-appearance";
 import { reveal } from "@/modules/ui/motion";
 import type { Page, Space, Workspace } from "@/modules/shared/types";
 import type { HomeState } from "@/modules/home/home-layout";

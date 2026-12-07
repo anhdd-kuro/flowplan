@@ -7,7 +7,7 @@ import { headers } from "next/headers";
 import { CUSTOM_HOST_HEADER } from "./custom-domain-routing";
 import { customHostFor, publicationHost, renderedTheme } from "./custom-domains";
 import { one } from "@/modules/platform/db";
-import { imageFileId } from "@/modules/documents/page-appearance";
+import { imageFileId } from "@/modules/ui/page-appearance";
 import { publicFile, publicPage, publishedHtml } from "./publication";
 import { recordScope, recordTitle } from "./record-share";
 import { htmlText } from "@/modules/search/search-index";

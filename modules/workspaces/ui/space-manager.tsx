@@ -6,9 +6,9 @@ import { SpaceAppearance } from "./space-appearance";
 import { SpaceGitExport } from "@/modules/import-export/ui/space-git-export";
 import { useState } from "react";
 import dynamic from "next/dynamic";
-import { flushOpenDocuments } from "@/modules/documents/document-flush";
+import { flushOpenDocuments } from "@/modules/document-model/document-flush";
 import type { Space } from "@/modules/shared/types";
-import { spacePageModeOf, type SpacePageMode } from "@/modules/documents/page-mode";
+import { spacePageModeOf, type SpacePageMode } from "@/modules/document-model/page-mode";
 import { ownLibrary } from "@/modules/workspaces/workspace-navigation";
 import { api, Modal } from "@/modules/ui/ui/ui";
 // "Wer hat Zugriff" (#816), for workspace owners: loaded with the dialog.
@@ -52,7 +52,7 @@ export function SpaceManager({
     // The space's own choice, also while the workspace shows every space
     // as a library (#564: then `own_library`).
     [library, setLibrary] = useState(ownLibrary(space)),
-    // "Seiten in diesem Bereich öffnen zum" (#938, modules/documents/page-mode.ts).
+    // "Seiten in diesem Bereich öffnen zum" (#938, modules/document-model/page-mode.ts).
     [pageMode, setPageMode] = useState<SpacePageMode>(spacePageModeOf(space.page_mode) ?? "personal"),
     [confirmation, setConfirmation] = useState(""),
     // A sub-space's overview page and where its pages go when it is deleted.
@@ -278,7 +278,7 @@ export function SpaceManager({
               />
             )}
             {!duplicating && !sub && (
-              // "Als Bibliothek anzeigen" (#329, modules/documents/library.ts).
+              // "Als Bibliothek anzeigen" (#329, modules/document-model/library.ts).
               <label className="checkbox-label space-library-toggle">
                 <input type="checkbox" checked={library} disabled={busy} onChange={(event) => setLibrary(event.target.checked)} />
                 <span>

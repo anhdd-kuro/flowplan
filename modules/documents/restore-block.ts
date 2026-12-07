@@ -14,7 +14,7 @@ import { requirePage } from "@/modules/workspaces/permissions";
 import { requireRow } from "@/modules/record-access/require-row";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { htmlState, jsonHtml } from "../document-model/document-server";
-import { htmlBlocks } from "./text-diff";
+import { htmlBlocks } from "@/modules/document-model/text-diff";
 import { rewriteDocument, rewriteSchema } from "@/modules/document-model/document-rewrite";
 import type { Identity } from "@/modules/shared/types";
 
@@ -39,7 +39,7 @@ function docOf(state: Uint8Array | null, html: string) {
   return doc;
 }
 // The text blocks (paragraph, heading …) in order, with their text as the
-// comparison (modules/documents/text-diff.ts) shows it: split at line breaks, with the
+// comparison (modules/document-model/text-diff.ts) shows it: split at line breaks, with the
 // text of formulas and mentions – which ProseMirror's textContent lacks.
 type Found = { node: PMNode; pos: number; lines: string[] };
 function textBlocks(doc: PMNode) {

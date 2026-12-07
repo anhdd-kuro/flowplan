@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
-import { DEFAULT_EXTERNAL_LINK_ICON, externalLinkIconOf } from "./external-link-icon-pref";
+import { DEFAULT_EXTERNAL_LINK_ICON, externalLinkIconOf } from "@/modules/document-model/external-link-icon-pref";
 
-// "Symbol bei externen Links" (#217, modules/documents/external-link-icon-pref.ts) in the
+// "Symbol bei externen Links" (#217, modules/document-model/external-link-icon-pref.ts) in the
 // browser: the current choice, set from the bootstrap
 // (modules/app-shell/ui/workspace-app.tsx, which also puts the class on <html>) and by
 // the settings.

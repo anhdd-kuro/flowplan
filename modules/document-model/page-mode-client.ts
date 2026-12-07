@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 import { DEFAULT_PAGE_MODE, pageModeOf, resolvePageMode, spacePageModeOf, type PageMode } from "./page-mode";
 import { pageModeOverrides, usePageModeOverrides, type PageModeOverrides } from "./read-mode";
 
-// "Seiten öffnen zum" (#938, modules/documents/page-mode.ts) in the browser: the personal
+// "Seiten öffnen zum" (#938, modules/document-model/page-mode.ts) in the browser: the personal
 // setting and the spaces' defaults, set from the bootstrap (modules/app-shell/ui/
 // workspace-app.tsx) and by the settings; the page, the split view and the
 // records of a database read them through useOpenMode().

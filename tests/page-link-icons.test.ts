@@ -13,11 +13,11 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-link-icons-
 const { run, id } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { command, bootstrap } = await import("../modules/api/api");
-const { linkTargets, parseTargetKey, LINK_TARGETS_LIMIT } = await import("../modules/documents/link-targets");
-const { textBacklinks } = await import("../modules/documents/text-backlinks");
+const { linkTargets, parseTargetKey, LINK_TARGETS_LIMIT } = await import("../modules/document-model/link-targets");
+const { textBacklinks } = await import("../modules/document-model/text-backlinks");
 const { searchWorkspace } = await import("../modules/search/search-index");
 const { publishedLinkPages } = await import("../modules/publishing/publication");
-const { hasOwnIcon, iconType, linkLocation, shownPageIcon, targetKey } = await import("../modules/documents/page-link-icons");
+const { hasOwnIcon, iconType, linkLocation, shownPageIcon, targetKey } = await import("../modules/document-model/page-link-icons");
 
 test("the icon to show: own icon, else the kind's", () => {
   assert.equal(shownPageIcon("🚀", "document"), "🚀");
@@ -158,7 +158,7 @@ test("published pages: uploads through the share, unpublished uploads left out",
 });
 
 test("the tab's store and the editor's icons", async () => {
-  const icons = await import("../modules/documents/ui/page-link-icons");
+  const icons = await import("../modules/editor-kit/ui/page-link-icons");
   const { documentSchema } = await import("../modules/document-model/document-schema");
   const schema = documentSchema();
   const a = "0b7c6a4e-1d2f-4a3b-9c8d-7e6f5a4b3c2d",

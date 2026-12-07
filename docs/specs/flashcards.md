@@ -734,7 +734,7 @@ wird als rohes HTML aus Zellen gerendert.
   exakt → Vorschlag „Gut“ hervorgehoben; Levenshtein-Abstand ≤ 1 bei ≥ 6
   Zeichen → „Fast richtig“ mit Vorschlag „Schwer“; sonst Vorschlag „Nochmal“.
   Anzeige als **Diff** (eingetippt vs. erwartet, Zeichen markiert über
-  `<ins>/<del>`-Elemente mit Klassen; vorhanden ist `modules/documents/text-diff.ts`, zu
+  `<ins>/<del>`-Elemente mit Klassen; vorhanden ist `modules/document-model/text-diff.ts`, zu
   prüfen ob zeichengenau). Die Person entscheidet die Wertung trotzdem selbst
   (1–4), der Vorschlag ist vorausgewählt: `Enter` übernimmt ihn.
 - **Mehrere Karten:** `""` (+ `"r"`).
@@ -1721,7 +1721,7 @@ weil sie erst mit Zuordnung sichtbar wird.
 15. **Wischrichtungen** (links = Nochmal, rechts = Gut) kollidieren evtl. mit
     App-Gesten am Rand (`modules/app-shell/edge-swipe.ts`, Android-Zurück-Geste): Wisch-
     bereich nur auf der Karte, 24 px Abstand zum Rand.
-16. **Unsicher:** ob `modules/documents/text-diff.ts` zeichenweise vergleicht (für Eintippen)
+16. **Unsicher:** ob `modules/document-model/text-diff.ts` zeichenweise vergleicht (für Eintippen)
     und ob die Heatmap aus dem Gewohnheiten-Widget wiederverwendbar ist – beim
     Bau prüfen. → geklärt in §18.
 
@@ -1757,7 +1757,7 @@ weil sie erst mit Zuordnung sichtbar wird.
   umgeschrieben (`clozeHtml`, danach erneut `cleanHtml`), Textseiten tragen
   `cloze: { n, reveal }` und werden im Client als React-Text gerendert
   (`modules/study/ui/card-parts.tsx`).
-- `modules/documents/text-diff.ts` ist ein generischer Myers-Diff über Token; Eintippen
+- `modules/document-model/text-diff.ts` ist ein generischer Myers-Diff über Token; Eintippen
   vergleicht nach Graphemen (`Intl.Segmenter`). Toleranz je Stapel
   `typedCompare` (Standard: Groß/klein ignorieren an, Akzente aus,
   Satzzeichen an). Mehrere Antworten mit `|`. Erwartet wird bei

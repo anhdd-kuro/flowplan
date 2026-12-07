@@ -13,7 +13,7 @@ const { cleanHtml } = await import("../modules/document-model/document-server");
 const { renderCode } = await import("../modules/documents/code-highlight");
 const { numberedCode } = await import("../modules/documents/ui/code-block-static");
 const { URL_PATTERN } = await import("../modules/document-model/footnotes");
-const { imageFileId } = await import("../modules/documents/page-appearance");
+const { imageFileId } = await import("../modules/ui/page-appearance");
 const { markdownToRawHtml } = await import("../modules/import-export/markdown-html");
 const { noteHtml, rowNoteText } = await import("../modules/contacts/contacts");
 

@@ -10,7 +10,7 @@ import { noteCommand } from "@/modules/admin/metrics";
 import { shiftArea } from "@/modules/platform/server-metrics";
 import { setUserTextMenu, userTextMenu } from "@/modules/documents/user-text-menu";
 import { setUserPageIcon, userPageIcon } from "@/modules/documents/user-page-icon";
-import { setUserExternalLinkIcon, userExternalLinkIcon } from "@/modules/documents/user-external-link-icon";
+import { setUserExternalLinkIcon, userExternalLinkIcon } from "@/modules/document-model/user-external-link-icon";
 import { setUserQuoteShortcut, userQuoteShortcut } from "@/modules/documents/user-quote-shortcut";
 import { setUserFormattingToolbar, userFormattingToolbar } from "@/modules/documents/user-formatting-toolbar";
 import { setUserToolbarLayout, userToolbarLayoutState } from "@/modules/documents/user-toolbar-layout";
@@ -21,7 +21,7 @@ import { setUserStrikeDoneTasks, userStrikeDoneTasks } from "@/modules/documents
 import { setUserWhiteboardCanvas, userWhiteboardCanvas } from "@/modules/whiteboards/user-whiteboard-canvas";
 import { setUserPageOpen, userPageOpen } from "@/modules/documents/user-page-open";
 import { setUserPageMode, userPageMode } from "@/modules/documents/user-page-mode";
-import { spacePageModeColumn, spacePageModeOf, spacePageModeSchema } from "@/modules/documents/page-mode";
+import { spacePageModeColumn, spacePageModeOf, spacePageModeSchema } from "@/modules/document-model/page-mode";
 import { setUserFont, userFont } from "@/modules/appearance/user-font";
 import { setUserTextSize, userTextSize } from "@/modules/appearance/user-text-size";
 import { setUserHiddenSidebarTools, userHiddenSidebarTools } from "@/modules/app-shell/user-sidebar-tools";
@@ -121,8 +121,8 @@ import { deleteInboundAddress, rotateInboundToken, saveInboundAddress } from "@/
 import { pageToRecord, pagesToRecords, pagesToRecordsPlan } from "@/modules/databases/page-to-record";
 import { fileFieldChoiceSchema } from "@/modules/files/file-records";
 import { recordToPage } from "@/modules/databases/record-to-page";
-import { textBacklinks } from "@/modules/documents/text-backlinks";
-import { notePresence, pagePresence } from "@/modules/documents/page-presence";
+import { textBacklinks } from "@/modules/document-model/text-backlinks";
+import { notePresence, pagePresence } from "@/modules/document-model/page-presence";
 import { hiddenFileIds } from "@/modules/databases/row-files";
 import { addBookmarks, bookmarksDatabase, parseBookmarksHtml } from "@/modules/capture/web-clip";
 import { transcriptionEnabled } from "@/modules/transcription/transcribe";
@@ -217,7 +217,7 @@ import {
   pageAppearance,
   pageIconSchema,
   iconSizeSchema,
-} from "@/modules/documents/page-appearance";
+} from "@/modules/ui/page-appearance";
 import {
   pageImages,
   pageFiles,
@@ -225,10 +225,10 @@ import {
   validateIcon,
   applyAppearance,
   snapshotAppearance,
-} from "@/modules/documents/page-covers";
+} from "@/modules/document-model/page-covers";
 import { NOTIFICATION_FIELDS, NOTIFICATION_FIELD_VALUES, notificationFields } from "@/modules/notifications/notification-fields";
 import { inboxNotifications, notificationBulk, unreadNotifications } from "@/modules/notifications/notification-inbox";
-import { documentPreview } from "@/modules/documents/document-preview";
+import { documentPreview } from "@/modules/document-model/document-preview";
 import { recordPreviews } from "@/modules/databases/record-previews";
 import {
   moveRow,
@@ -516,9 +516,9 @@ export async function bootstrap(user: Identity, wid?: string) {
     // and own presets, the workspace's presets.
     print: await userPrintSettings(user.id),
     printPresets: await workspacePrintPresets(workspace.id),
-    // "Seitensymbol" (#214, modules/documents/page-icon-pref.ts).
+    // "Seitensymbol" (#214, modules/document-model/page-icon-pref.ts).
     pageIcon: await userPageIcon(user.id),
-    // "Symbol bei externen Links" (#217, modules/documents/external-link-icon-pref.ts).
+    // "Symbol bei externen Links" (#217, modules/document-model/external-link-icon-pref.ts).
     externalLinkIcon: await userExternalLinkIcon(user.id),
     // "`>` erzeugt" (#230, modules/documents/quote-shortcut-pref.ts).
     quoteShortcut: await userQuoteShortcut(user.id),
@@ -530,7 +530,7 @@ export async function bootstrap(user: Identity, wid?: string) {
     ...(await userToolbarLayoutState(user.id).then(({ layout, standard, custom }) => ({ toolbarLayout: layout, toolbarLayoutDefault: standard, toolbarLayoutCustom: custom }))),
     // "Animationen" (#260, modules/ui/motion-pref.ts).
     motion: await userMotion(user.id),
-    // "Seiten in voller Breite anzeigen" (#257, modules/documents/page-width-pref.ts).
+    // "Seiten in voller Breite anzeigen" (#257, modules/document-model/page-width-pref.ts).
     fullWidthPages: await userFullWidthPages(user.id),
     // "Textkommentare: am Rand / unter dem Dokument" (#387, modules/comments/comment-margin-pref.ts).
     commentMargin: await userCommentMargin(user.id),
@@ -540,7 +540,7 @@ export async function bootstrap(user: Identity, wid?: string) {
     whiteboardCanvas: await userWhiteboardCanvas(user.id),
     // "Seiten öffnen: ganz / in der Mitte / daneben" (#859, modules/app-shell/page-open-pref.ts).
     pageOpen: await userPageOpen(user.id),
-    // "Seiten öffnen zum: Bearbeiten / Lesen" (#938, modules/documents/page-mode.ts).
+    // "Seiten öffnen zum: Bearbeiten / Lesen" (#938, modules/document-model/page-mode.ts).
     pageMode: await userPageMode(user.id),
     // "Ton bei neuen Benachrichtigungen" (#401, modules/notifications/notification-sound.ts).
     notificationSound: await userNotificationSound(user.id),
@@ -798,7 +798,7 @@ async function pageContent(user: Identity, pid: string, options: { presence?: bo
     "SELECT id,title,created_at,kind FROM snapshots WHERE page_id=? ORDER BY created_at DESC,seq DESC LIMIT 50",
     pid,
   );
-  // Who else has the page open (modules/documents/page-presence.ts: in memory, #383).
+  // Who else has the page open (modules/document-model/page-presence.ts: in memory, #383).
   const present = await pagePresence(pid, Date.now(), user.id);
   if (options.presence !== false) await notePresence(pid, user.id);
   if (p.kind === "database") {
@@ -1357,11 +1357,11 @@ async function runCommand(
       case "profile.textMenu":
         result = await setUserTextMenu(user, b.textMenu);
         break;
-      // Where the page icon sits in the page header (#214, modules/documents/page-icon-pref.ts).
+      // Where the page icon sits in the page header (#214, modules/document-model/page-icon-pref.ts).
       case "profile.pageIcon":
         result = await setUserPageIcon(user, b.pageIcon);
         break;
-      // The arrow after links to the web (#217, modules/documents/external-link-icon-pref.ts).
+      // The arrow after links to the web (#217, modules/document-model/external-link-icon-pref.ts).
       case "profile.externalLinkIcon":
         result = await setUserExternalLinkIcon(user, b.externalLinkIcon);
         break;
@@ -1390,7 +1390,7 @@ async function runCommand(
       case "profile.motion":
         result = await setUserMotion(user, b.motion);
         break;
-      // Every page at full width for the caller (#257, modules/documents/page-width-pref.ts).
+      // Every page at full width for the caller (#257, modules/document-model/page-width-pref.ts).
       case "profile.fullWidthPages":
         result = await setUserFullWidthPages(user, b.fullWidthPages);
         break;
@@ -1410,7 +1410,7 @@ async function runCommand(
       case "profile.pageOpen":
         result = await setUserPageOpen(user, b.pageOpen);
         break;
-      // Whether documents and records open for editing or reading (#938, modules/documents/page-mode.ts).
+      // Whether documents and records open for editing or reading (#938, modules/document-model/page-mode.ts).
       case "profile.pageMode":
         result = await setUserPageMode(user, b.pageMode);
         break;
@@ -1982,7 +1982,7 @@ async function runCommand(
           );
         // "Als Bibliothek anzeigen" (#329): left as it is when not sent.
         const library = b.library === undefined ? (s.library ? 1 : 0) : z.boolean().parse(b.library) ? 1 : 0;
-        // "Seiten in diesem Bereich öffnen zum" (#938, modules/documents/page-mode.ts): left as it is when not sent.
+        // "Seiten in diesem Bereich öffnen zum" (#938, modules/document-model/page-mode.ts): left as it is when not sent.
         const pageMode = b.pageMode === undefined ? spacePageModeOf(s.page_mode) : spacePageModeColumn(spacePageModeSchema.parse(b.pageMode));
         await run(
           "UPDATE spaces SET name=?,visibility=?,icon=?,icon_color=?,library=?,page_mode=?,version=version+1 WHERE id=?",
@@ -2771,7 +2771,7 @@ async function runCommand(
       case "page.restore":
         await restoreTrashedPage(user, b);
         break;
-      // Archive (#806, modules/documents/page-archive.ts): rights as for moving or
+      // Archive (#806, modules/document-model/page-archive.ts): rights as for moving or
       // deleting the page, a locked page too.
       case "page.archive":
         result = await archivePageTree(user, b);
@@ -5513,7 +5513,7 @@ import {
 } from "@/modules/documents/page-properties-server";
 import { prepareTagFields, reconcileTagFields, tagCells } from "@/modules/databases/tag-fields";
 import { applyMovePlan, changeScope, metaUsage, moveForeignMeta, needsPlanMessage, parseMetaPlan } from "@/modules/documents/meta-scope-server";
-import { choiceFor } from "@/modules/documents/meta-scope";
+import { choiceFor } from "@/modules/document-model/meta-scope";
 import { splitFrontmatter } from "@/modules/import-export/frontmatter";
 import { frontmatterAliases, storedAliases } from "@/modules/documents/aliases";
 import { aliasField, aliasList } from "@/modules/documents/aliases";
@@ -5541,5 +5541,5 @@ import { TABLE_DATABASE_LIMITS, tableToDatabase } from "@/modules/database-model
 import { ensureBlockIds, linkedBlockIds } from "@/modules/documents/block-links";
 import { filterAsync, forEachAsync, mapAsync } from "@/modules/shared/each-async";
 import { trashPageTree } from "@/modules/documents/page-trash";
-import { archivePageTree, restoreArchivedPage } from "@/modules/documents/page-archive";
+import { archivePageTree, restoreArchivedPage } from "@/modules/document-model/page-archive";
 import { recordParents, requireRecordParent } from "@/modules/databases/record-pages";

@@ -5,7 +5,7 @@ import { useT } from "@/modules/i18n/ui/i18n";
 import { needsConnection } from "./ui";
 import { useRef, useState, type KeyboardEvent } from "react";
 import { columnsFromTops, nextGridIndex } from "@/modules/ui/menu-keys";
-import { imageAccept, type PageImage } from "@/modules/documents/page-appearance";
+import { imageAccept, type PageImage } from "@/modules/ui/page-appearance";
 import { compressImage } from "@/modules/files/image-compress";
 import { idempotencyHeaders } from "@/modules/platform/idempotency-key";
 

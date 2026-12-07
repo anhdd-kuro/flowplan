@@ -13,7 +13,7 @@ import { publicHiddenFieldIds } from "@/modules/record-access/field-access";
 import { cleanHtml, cleanHtmlAsync, htmlState } from "@/modules/document-model/document-server";
 import { ensureRowDocument } from "@/modules/document-model/row-document";
 import { createPage } from "@/modules/workspaces/seed";
-import { imageFileId } from "@/modules/documents/page-appearance";
+import { imageFileId } from "@/modules/ui/page-appearance";
 import { fileIdOf } from "@/modules/database-model/file-cells";
 import type { Field, Identity, Page, Row, Space, View } from "@/modules/shared/types";
 import { localUpload, publishUpload } from "@/modules/platform/storage";

@@ -1,5 +1,5 @@
 // The links in the text of pages and records, kept as a table for the
-// backlinks (modules/documents/text-backlinks.ts, #383) instead of a LIKE over all HTML of
+// backlinks (modules/document-model/text-backlinks.ts, #383) instead of a LIKE over all HTML of
 // the workspace on every page GET.
 //
 // text_links holds, per source, what its HTML points at: `p:<id>` for each
@@ -17,7 +17,7 @@ import { all, one, run, transaction } from "@/modules/platform/db";
 import { readerThread } from "@/modules/platform/db-driver/context";
 
 // The characters of a page or record id (UUIDs); an id with others is
-// looked up by the scan (modules/documents/text-backlinks.ts).
+// looked up by the scan (modules/document-model/text-backlinks.ts).
 export const LINK_ID = /^[A-Za-z0-9_-]+$/;
 const PAGE_TOKEN = /#page=([A-Za-z0-9_-]+)/g;
 const ROW_TOKEN = /row=([A-Za-z0-9_-]+)/g;

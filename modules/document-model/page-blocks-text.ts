@@ -1,5 +1,5 @@
 // The knowledge-base blocks (#807) in exports that cannot show their lists
-// (Word, PDF, Jira … without the person's lists, modules/documents/page-blocks-server.ts):
+// (Word, PDF, Jira … without the person's lists, modules/document-model/page-blocks-server.ts):
 // a note with the block's name. Server only.
 import { ct } from "@/modules/platform/content-locale";
 

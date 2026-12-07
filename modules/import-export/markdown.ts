@@ -1,6 +1,6 @@
 import type { DOMOutputSpec, Mark, Node } from "@tiptap/pm/model";
 import { tabTitle } from "@/modules/document-model/tabs-commands";
-import { tabsMarkdown, type MarkdownTab } from "@/modules/documents/tabs-markdown";
+import { tabsMarkdown, type MarkdownTab } from "@/modules/document-model/tabs-markdown";
 import { calloutType, documentSchema } from "@/modules/document-model/document-schema";
 import { calloutColor, calloutIcon } from "@/modules/document-model/callout-types";
 import { cleanHtml, htmlJson, jsonHtml } from "@/modules/document-model/document-server";
@@ -769,7 +769,7 @@ export function htmlToMarkdown(
         return columns.join("\n\n");
       }
       // Tabs (#272): the Obsidian Tabs plugin's code block
-      // (modules/documents/tabs-markdown.ts), read back by modules/import-export/markdown-html.ts.
+      // (modules/document-model/tabs-markdown.ts), read back by modules/import-export/markdown-html.ts.
       case "tabs": {
         const tabs: MarkdownTab[] = [];
         node.forEach((tab) => tabs.push({ title: tabTitle(tab.attrs.title), body: children(tab, inTable) }));
@@ -805,7 +805,7 @@ export function htmlToMarkdown(
         return text ? `${head}\n\n${markdownText(text)}` : head;
       }
       // Knowledge-base blocks (#807) not turned into lists before
-      // (modules/documents/page-blocks-server.ts does it for the download): a note.
+      // (modules/document-model/page-blocks-server.ts does it for the download): a note.
       case "tocBlock":
       case "subPages":
       case "recentPages":

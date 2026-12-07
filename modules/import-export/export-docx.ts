@@ -5,7 +5,7 @@
 // a monospace style and footnotes as real footnotes – packed as a ZIP
 // (modules/import-export/archive.ts).
 import { statusColor, statusText } from "@/modules/document-model/page-blocks";
-import { STATUS_HEX, blockOnly } from "@/modules/documents/page-blocks-text";
+import { STATUS_HEX, blockOnly } from "@/modules/document-model/page-blocks-text";
 import { tabTitle } from "@/modules/document-model/tabs-commands";
 import { columnShares } from "@/modules/document-model/columns-block";
 import type { Node } from "@tiptap/pm/model";

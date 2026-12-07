@@ -1,5 +1,5 @@
 "use client";
-import { announcePageSaved } from "@/modules/documents/page-saved";
+import { announcePageSaved } from "@/modules/document-model/page-saved";
 import { useKeyboardHints } from "@/modules/ui/keyboard-hints";
 import { safeCollisionPadding } from "@/modules/ui/ui/safe-area";
 import { TaskStatusMenu, type TaskStatusTarget } from "@/modules/tasks/ui/task-status-menu";
@@ -112,7 +112,7 @@ import { TextTurnShortcut, turnIntoText } from "@/modules/documents/block-turn";
 import { useCanCreatePages } from "@/modules/workspaces/ui/create-rights";
 import { readTable, tableTitle } from "@/modules/documents/table-read";
 import { TABLE_DATABASE_LIMITS } from "@/modules/database-model/table-database";
-import { flushOpenDocuments, registerDocumentFlush } from "@/modules/documents/document-flush";
+import { flushOpenDocuments, registerDocumentFlush } from "@/modules/document-model/document-flush";
 import { subPageCreator } from "./sub-page-create";
 import { HeadingFolds } from "@/modules/editor-kit/heading-folds-plugin";
 import { togglesAround, withTitleFocus } from "@/modules/document-model/toggle-view";
@@ -169,7 +169,7 @@ import { SlashMenu, type SlashItem } from "./slash-menu";
 import { EmojiSuggest, useEmojiSuggest } from "@/modules/ui/ui/emoji-suggest";
 import { AlignMenu, HeadingMenu, ListMenu, ToolbarDropdown, ToolbarGroupMenu, type ToolbarGroupEntry } from "./format-menus";
 import { readSlashRecents, rememberSlashCommand, slashSections, SUB_PAGE_KEYWORDS, type SlashSection } from "@/modules/editor-kit/slash-commands";
-import type { SaveStatus } from "@/modules/documents/save-status";
+import type { SaveStatus } from "@/modules/document-model/save-status";
 import { Fragment, type ReactNode, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as Y from "yjs";
 import { IndexeddbPersistence } from "y-indexeddb";
@@ -300,7 +300,7 @@ import { blockForInsert, blockRange, emptyBlockNear } from "@/modules/documents/
 import type { Node as PMNode } from "@tiptap/pm/model";
 import { ListTidy, TabStaysInText } from "@/modules/document-model/list-tidy";
 import { MarkdownSourceView } from "./markdown-source";
-import { PageLinkIcons } from "./page-link-icons";
+import { PageLinkIcons } from "@/modules/editor-kit/ui/page-link-icons";
 import { ImeGuards } from "@/modules/editor-kit/ime-guard";
 import { MarkShortcuts } from "@/modules/document-model/mark-shortcuts";
 import { IssueLinkStates, issueStateLabel } from "@/modules/issues/ui/issue-links";
@@ -400,7 +400,7 @@ export default function DocumentEditor({
   html: string;
   generation: string;
   editable: boolean;
-  // Saving state as a key (modules/documents/save-status.ts), put into words where shown.
+  // Saving state as a key (modules/document-model/save-status.ts), put into words where shown.
   onStatus: (v: SaveStatus) => void;
   onError: (v: string) => void;
   onHtml: (v: string) => void;

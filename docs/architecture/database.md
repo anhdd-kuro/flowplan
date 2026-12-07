@@ -1316,7 +1316,7 @@ event streams; each signal is delivered locally first and then published,
 the other instances deliver what they receive to their listeners:
 `modules/document-model/document-live.ts` (Yjs updates, encrypted updates, members' cursors
 with every accepted presence update, presence, "check"),
-`modules/documents/text-presence.ts` (cursors between members and guests, lease renewals
+`modules/document-model/text-presence.ts` (cursors between members and guests, lease renewals
 included), `modules/whiteboards/whiteboard-presence.ts` (cursors, leaves, board signals),
 `modules/platform/live-audience.ts` (which ids each instance has in a document's or
 board's room – join, leave and every 20 s, forgotten after a minute; an

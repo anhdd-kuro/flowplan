@@ -151,7 +151,7 @@ export function richTextHtml(raw: string) {
 
 // The board's text as HTML for documents.html (modules/whiteboards/whiteboard.ts
 // whiteboardSummary): plain text, with mentions as the page links and
-// person mentions documents use – what backlinks (modules/documents/text-links.ts), the
+// person mentions documents use – what backlinks (modules/document-model/text-links.ts), the
 // graph, renames and notifications read there. Every text escaped.
 export function summaryHtml(raw: string, max = 2000) {
   const html: string[] = [];

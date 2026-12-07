@@ -8,7 +8,7 @@ import { requireMember } from "@/modules/workspaces/permissions";
 import { readZip, writeZip } from "@/modules/import-export/archive";
 import { requireTemplate, requireTemplateSpace, savedDatabaseTemplateSchema } from "./page-templates";
 import { mapTemplateFiles } from "./template-files";
-import { appearanceSchema } from "@/modules/documents/page-appearance";
+import { appearanceSchema } from "@/modules/ui/page-appearance";
 import type { Identity } from "@/modules/shared/types";
 
 // Portable template files: template.json (manifest and content) plus the

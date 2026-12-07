@@ -1,11 +1,11 @@
 "use client";
 // Reading a page of a library (#329): where it sits in its book (library ›
 // book › chapter …) and the previous and next page in reading order
-// (modules/documents/library.ts bookNavigation). Kept small: one line above the page.
+// (modules/document-model/library.ts bookNavigation). Kept small: one line above the page.
 import { useMemo } from "react";
 import { Books, CaretLeft, CaretRight } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
-import { bookNavigation, libraryHash, opensAsOverview } from "@/modules/documents/library";
+import { bookNavigation, libraryHash, opensAsOverview } from "@/modules/document-model/library";
 import { pageLocationHash } from "@/modules/document-model/page-location";
 import type { Page, Space } from "@/modules/shared/types";
 

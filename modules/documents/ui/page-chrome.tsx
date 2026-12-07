@@ -22,14 +22,14 @@ import { RelatedPages } from "./related-pages";
 import { PageIcon } from "@/modules/ui/ui/ui";
 import { UnlinkedMentions } from "./unlinked-mentions";
 import { loadView } from "@/modules/ui/ui/view-fallback";
-import { useDiscoveryPanelsShown } from "@/modules/documents/discovery-panels-prefs";
-import { iconPixels, imageFileId, type PageImage } from "@/modules/documents/page-appearance";
-import { coverCredit } from "@/modules/documents/cover-credit";
+import { useDiscoveryPanelsShown } from "@/modules/document-model/discovery-panels-prefs";
+import { iconPixels, imageFileId, type PageImage } from "@/modules/ui/page-appearance";
+import { coverCredit } from "@/modules/ui/cover-credit";
 import { usePageIconPref } from "@/modules/documents/page-icon-pref-client";
-import { shownPageIcon } from "@/modules/documents/page-link-icons";
+import { shownPageIcon } from "@/modules/document-model/page-link-icons";
 import type { PageMeta } from "@/modules/document-model/page-properties";
 import type { AiRoute } from "@/modules/ai/device";
-import { dismissTitleHint, looksLikeFileName, titleHintDismissed } from "@/modules/documents/title-hint";
+import { dismissTitleHint, looksLikeFileName, titleHintDismissed } from "@/modules/document-model/title-hint";
 import type { Page } from "@/modules/shared/types";
 import { PAGE_KIND_MODULE } from "@/modules/feature-modules/feature-modules";
 
@@ -58,7 +58,7 @@ export function pageContentClass(
     .join(" ");
 }
 
-// credit: who made a cover from the image library (#831, modules/documents/cover-credit.ts).
+// credit: who made a cover from the image library (#831, modules/ui/cover-credit.ts).
 export function PageCover({ page, onChange, images }: { page: Page; onChange?: () => void; images?: PageImage[] }) {
   const t = useT();
   if (!page.cover) return null;

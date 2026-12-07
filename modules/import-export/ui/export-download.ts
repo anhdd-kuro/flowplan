@@ -2,7 +2,7 @@
 // The document exports (app/api/export/*): a Word file or e-book to
 // download, the combined print view handed to the print dialog.
 import { serverMessage } from "@/modules/i18n/server-message";
-import { flushOpenDocuments } from "@/modules/documents/document-flush";
+import { flushOpenDocuments } from "@/modules/document-model/document-flush";
 import { tr } from "@/modules/i18n/locale-tag";
 import { downloadBlob } from "@/modules/ui/ui/ui";
 import { printDocument } from "./print-page";

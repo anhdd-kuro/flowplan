@@ -1,5 +1,5 @@
 import { expandQueryBlocks } from "@/modules/documents/query-block-export";
-import { expandPageBlocks } from "@/modules/documents/page-blocks-server";
+import { expandPageBlocks } from "@/modules/document-model/page-blocks-server";
 import { pageFileIds, serverImageLoader } from "@/modules/notebooks/notebook-library";
 import { withLookups, type Awaitable } from "@/modules/shared/resolve-ahead";
 import { workflowExportGraph } from "@/modules/workflows/archive";

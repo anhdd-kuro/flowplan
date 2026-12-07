@@ -13,7 +13,7 @@ import { useT } from "@/modules/i18n/ui/i18n";
 import { OfflineMark } from "@/modules/offline/ui/offline-mark";
 import { PageIcon, SIDEBAR_EMOJI } from "@/modules/ui/ui/ui";
 import { nativeApp } from "@/modules/mobile/native-app";
-import { shownPageIcon } from "@/modules/documents/page-link-icons";
+import { shownPageIcon } from "@/modules/document-model/page-link-icons";
 import type { Page } from "@/modules/shared/types";
 
 /**

@@ -6,7 +6,7 @@
 // whole page, or one section: a top-level heading (found by its block id,
 // else by its text) up to the next heading of the same or a higher level.
 // At most EMBED_MAX_BLOCKS top-level blocks are sent; the HTML goes through
-// the read-only views' cleaning (modules/documents/document-preview.ts).
+// the read-only views' cleaning (modules/document-model/document-preview.ts).
 import { z } from "zod";
 import { parseDocument, DomUtils } from "htmlparser2";
 import type { ChildNode, Element } from "domhandler";
@@ -22,7 +22,7 @@ import {
   isEmbedPageId,
   type EmbedHeading,
   type PageEmbedResult,
-} from "../document-model/page-embed";
+} from "./page-embed";
 import type { Identity, Page } from "@/modules/shared/types";
 
 export const pageEmbedParams = z.object({

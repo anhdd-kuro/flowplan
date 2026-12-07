@@ -9,7 +9,7 @@
 // comes back (others' edits), cheaply: the server answers 304 while the
 // document is unchanged.
 import { useEffect, useState } from "react";
-import { PAGE_SAVED_EVENT } from "@/modules/documents/page-saved";
+import { PAGE_SAVED_EVENT } from "@/modules/document-model/page-saved";
 
 type Preview = { excerpt: string; at: number };
 const cache = new Map<string, Preview>();

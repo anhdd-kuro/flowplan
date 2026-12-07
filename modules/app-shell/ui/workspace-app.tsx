@@ -2,8 +2,8 @@
 import { setCanCreatePages } from "@/modules/workspaces/ui/create-rights";
 import { safeCollisionPadding } from "@/modules/ui/ui/safe-area";
 import { applyTheme, setThemeChoice, syncThemeColor, themeChoice, watchTheme, type ThemeChoice } from "@/modules/appearance/theme";
-import { setPageModeOverride } from "@/modules/documents/read-mode";
-import { setPageModeLocal, setSpacePageModes, useOpenMode } from "@/modules/documents/page-mode-client";
+import { setPageModeOverride } from "@/modules/document-model/read-mode";
+import { setPageModeLocal, setSpacePageModes, useOpenMode } from "@/modules/document-model/page-mode-client";
 import { foldAllSections } from "@/modules/ui/heading-folds";
 import { PAGES_BULK_MAX } from "@/modules/shared/bulk-limits";
 import { findSection, parseSettingsHash, redirectedSettingsHash, settingsHash } from "@/modules/settings/settings-sections";
@@ -73,7 +73,7 @@ import { BookNav, BookNext } from "@/modules/documents/ui/book-nav";
 // Built on the device for pages made offline (#370): in the shell, since the
 // connection is gone when such a page opens.
 import { localPageData as buildLocalPage } from "@/modules/offline/ui/offline-local-data";
-import { LIBRARY_HOME, libraryHash, overviewHash, parseLibraryHash } from "@/modules/documents/library";
+import { LIBRARY_HOME, libraryHash, overviewHash, parseLibraryHash } from "@/modules/document-model/library";
 import { CollectionsNav } from "@/modules/search/ui/collections-nav";
 import type { CollectionDraft } from "@/modules/search/ui/collection-editor";
 import type { CollectionInfo } from "@/modules/search/collections";
@@ -137,9 +137,9 @@ import { Toaster, currentToast, dismissToast, showToast, showUndo, toastSerial, 
 import { commandOverlay } from "@/modules/app-shell/optimistic-commands";
 import { dropSpace, moveSpaceBy } from "@/modules/workspaces/space-moves";
 import { useSidebarFolds } from "./sidebar-folds-state";
-import { setLinkTargetPages } from "@/modules/documents/ui/page-link-icons-store";
-import { shownPageIcon } from "@/modules/documents/page-link-icons";
-import { indexById, structuralPath } from "@/modules/documents/page-path";
+import { setLinkTargetPages } from "@/modules/editor-kit/ui/page-link-icons-store";
+import { shownPageIcon } from "@/modules/document-model/page-link-icons";
+import { indexById, structuralPath } from "@/modules/document-model/page-path";
 import { e2eBuild } from "@/modules/platform/e2e-build";
 import { PageBreadcrumb } from "@/modules/documents/ui/page-breadcrumb";
 import { ancestorIds, journalFoldKey, journalFolds, spaceFoldChanges } from "@/modules/app-shell/sidebar-folds";
@@ -292,7 +292,7 @@ import { MovePageDialog } from "@/modules/documents/ui/move-page-dialog";
 import { MoveTargetPicker, searchHoldsEscape, touchInput } from "@/modules/documents/ui/move-target-picker";
 import { moveTargets, rememberMoveTarget, withDescendants } from "@/modules/documents/move-targets";
 import { MetaResolveDialog, moveIntro, ScopeChoice } from "@/modules/documents/ui/meta-scope";
-import type { ForeignMeta, MetaPlan } from "@/modules/documents/meta-scope";
+import type { ForeignMeta, MetaPlan } from "@/modules/document-model/meta-scope";
 import { JournalView, localDay, localZone, type JournalDay } from "@/modules/journal/ui/journal-view";
 import { JournalDayNav, JournalTreeItem, monthLabel } from "@/modules/journal/ui/journal-nav";
 import { childSpaces, parseSubspaceHash, rootSpaces, spaceAncestors, spaceDescendants, subspaceHash, SUBSPACE_DEPTH } from "@/modules/workspaces/subspace-tree";
@@ -323,7 +323,7 @@ import {
   type DatabaseChoice,
 } from "@/modules/databases/ui/database-kind-picker";
 import { OfflinePending, PageCover, PageDiscovery, PageHeader, PageMetaBar, SubPages, pageContentClass } from "@/modules/documents/ui/page-chrome";
-import { htmlHasContent } from "@/modules/documents/title-hint";
+import { htmlHasContent } from "@/modules/document-model/title-hint";
 import { NewPageDialog } from "@/modules/documents/ui/new-page-dialog";
 import { FilePageUploadDialog, useFilePageUploads } from "@/modules/files/ui/file-page-uploads";
 import { carriesFiles, type CreatedFilePage, type FilePagePlace } from "@/modules/files/file-page-uploads";
@@ -381,7 +381,7 @@ import { moduleShownIn, PAGE_KIND_MODULE, type FeatureModule } from "@/modules/f
 import { placeShownIn, type WorkspacePlace } from "@/modules/workspaces/workspace-navigation";
 import { setMotionPrefLocal, useMotionPref } from "@/modules/ui/motion-pref-client";
 import { motionAttribute, motionPrefOf } from "@/modules/ui/motion-pref";
-import { setFullWidthPagesLocal, useFullWidthPages } from "@/modules/documents/page-width-pref-client";
+import { setFullWidthPagesLocal, useFullWidthPages } from "@/modules/document-model/page-width-pref-client";
 import { setCommentMarginLocal } from "@/modules/comments/comment-margin-pref-client";
 import { setStrikeDoneTasksLocal, useStrikeDoneTasks } from "@/modules/documents/done-strike-pref-client";
 import { DONE_TASKS_PLAIN_CLASS } from "@/modules/ui/done-strike-pref";
@@ -392,8 +392,8 @@ import { OpenAsMenu, openAsLabel } from "./open-as-menu";
 import { setNotificationSoundLocal } from "@/modules/notifications/notification-sound-client";
 import { setTaskDoneSoundLocal } from "@/modules/notifications/task-done-sound-client";
 import { setStartScreenLocal } from "@/modules/app-shell/start-screen-client";
-import { fullWidthPagesOf, showsFullWidth } from "@/modules/documents/page-width-pref";
-import { HIDE_EXTERNAL_LINK_ICON_CLASS } from "@/modules/documents/external-link-icon-pref";
+import { fullWidthPagesOf, showsFullWidth } from "@/modules/document-model/page-width-pref";
+import { HIDE_EXTERNAL_LINK_ICON_CLASS } from "@/modules/document-model/external-link-icon-pref";
 import { openWhatsNew, setUpdateNotesLevelLocal } from "@/modules/admin/update-notes-client";
 import { visiblePoll } from "@/modules/app-shell/visible-poll";
 import { LIVE_REFRESH_MS, POLL_REFRESH_MS, PRESENCE_REFRESH_MS, useWorkspaceSignals } from "./use-workspace-signals";
@@ -596,7 +596,7 @@ type PageData = DatabaseData & {
   present: { id: string; name: string }[];
 };
 // No record parents in the bootstrap: one empty list, so lookups over it
-// stay cached (modules/documents/page-path.ts).
+// stay cached (modules/document-model/page-path.ts).
 const NO_RECORD_PARENTS: NonNullable<Bootstrap["recordParents"]> = [];
 // Typing there: "?" is a character, not the shortcut overlay.
 const isTyping = (el: EventTarget | null) =>
@@ -861,7 +861,7 @@ export default function WorkspaceApp({
   useEffect(() => setPageIconPrefLocal(boot.pageIcon), [boot.pageIcon]);
   // "Neuigkeiten nach Updates" (#223): the settings read it.
   useEffect(() => setUpdateNotesLevelLocal(boot.updateNotes?.level), [boot.updateNotes?.level]);
-  // "Symbol bei externen Links" (#217, modules/documents/external-link-icon-pref.ts): off
+  // "Symbol bei externen Links" (#217, modules/document-model/external-link-icon-pref.ts): off
   // puts a class on <html> that hides the arrow everywhere in the app;
   // gone again when the app is left (published pages keep the arrow).
   useEffect(() => setExternalLinkIconLocal(boot.externalLinkIcon), [boot.externalLinkIcon]);
@@ -907,7 +907,7 @@ export default function WorkspaceApp({
   // Gone with the app.
   useEffect(() => setTextSizeLocal(boot.textSize), [boot.textSize]);
   const textSize = useTextSize(textSizeOf(boot.textSize));
-  // "Seiten in voller Breite anzeigen" (#257, modules/documents/page-width-pref.ts): every
+  // "Seiten in voller Breite anzeigen" (#257, modules/document-model/page-width-pref.ts): every
   // page at full width for this person; from the bootstrap until the
   // browser's copy is set, so the first paint has the width.
   useEffect(() => setFullWidthPagesLocal(boot.fullWidthPages), [boot.fullWidthPages]);
@@ -918,7 +918,7 @@ export default function WorkspaceApp({
   // "Whiteboard-Fläche: folgt dem Farbschema / immer hell" (#399, modules/whiteboards/whiteboard-canvas-pref.ts).
   useEffect(() => setWhiteboardCanvasLocal(boot.whiteboardCanvas), [boot.whiteboardCanvas]);
   useEffect(() => setPageOpenLocal(boot.pageOpen), [boot.pageOpen]);
-  // "Seiten öffnen zum" (#938, modules/documents/page-mode.ts): the person's choice and the spaces' defaults.
+  // "Seiten öffnen zum" (#938, modules/document-model/page-mode.ts): the person's choice and the spaces' defaults.
   useEffect(() => setPageModeLocal(boot.pageMode), [boot.pageMode]);
   useEffect(() => setSpacePageModes(boot.spaces), [boot.spaces]);
   // "Ton bei neuen Benachrichtigungen" (#401, modules/notifications/notification-sound.ts).
@@ -2704,7 +2704,7 @@ export default function WorkspaceApp({
         });
     }, PRESENCE_REFRESH_MS);
   }, [refresh, live]);
-  // Editing or reading by default (#938, modules/documents/page-mode-client.ts).
+  // Editing or reading by default (#938, modules/document-model/page-mode-client.ts).
   const openMode = useOpenMode();
   // A page whose kind is switched off for the instance (#386,
   // modules/feature-modules/instance-modules.ts) opens read-only with a notice.
@@ -2714,7 +2714,7 @@ export default function WorkspaceApp({
   const mayEdit = !!data && ["editor", "owner"].includes(data.role) && !data.page.locked && !kindOff,
     canRead = mayEdit && data?.page.kind === "document",
     // Documents open for reading as the person switched them on this device,
-    // else as the space or the personal setting says (#938, modules/documents/page-mode.ts).
+    // else as the space or the personal setting says (#938, modules/document-model/page-mode.ts).
     reading = canRead && openMode({ id: data!.page.id, spaceId: data!.page.space_id, offline: data!.page.offline }) === "read";
   const toggleReading = () => {
     if (!data || !canRead) return;
@@ -3092,7 +3092,7 @@ export default function WorkspaceApp({
     todayJournal = data?.page.kind === "journal" ? data.page : data?.journalDay ? activePages.find((p) => p.id === data.journalDay!.journalId) : undefined,
     shareSpace = boot.spaces.find((s) => s.id === data?.page.space_id);
   // Links in documents show the icons of these pages (#96) and follow
-  // their changes like titles do (modules/documents/ui/page-link-icons.tsx).
+  // their changes like titles do (modules/editor-kit/ui/page-link-icons.tsx).
   useEffect(() => setLinkTargetPages(activePages), [activePages]);
   // Editors deep below read whether pages may be created here (#118).
   useEffect(() => setCanCreatePages(canCreate), [canCreate]);

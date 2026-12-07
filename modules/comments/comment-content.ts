@@ -17,7 +17,7 @@ export type CommentAttachment = {
   missing?: boolean;
 };
 // The preview card of a link in the comment (#450), as GET /api/embed
-// resolved it while the comment was written (modules/documents/oembed.ts, SSRF-safe).
+// resolved it while the comment was written (modules/document-model/oembed.ts, SSRF-safe).
 export type CommentLinkPreview = {
   url: string;
   title: string;

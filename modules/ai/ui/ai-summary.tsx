@@ -17,7 +17,7 @@ import { aiMarkdownToHtml } from "@/modules/ai/insert";
 import { cleanAnswer, parseSummary } from "@/modules/ai/prompts";
 import { aiCanInsert, aiInsertInto, aiReadOpen } from "@/modules/ai/editor-bridge";
 import { DeviceAiError, deviceErrorText, deviceSummary, deviceSummaryFits, runRouted } from "@/modules/ai/device";
-import { flushOpenDocuments } from "@/modules/documents/document-flush";
+import { flushOpenDocuments } from "@/modules/document-model/document-flush";
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";
 import { AiProviderFooter, DeviceAiChip, useAiRoute } from "./ai-context";
 import { Modal } from "@/modules/ui/ui/ui";

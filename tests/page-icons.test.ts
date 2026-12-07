@@ -8,7 +8,7 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-icons-"));
 const { run, id, one } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { command, bootstrap } = await import("../modules/api/api");
-const { pageIconSchema } = await import("../modules/documents/page-appearance");
+const { pageIconSchema } = await import("../modules/ui/page-appearance");
 
 const uid = id();
 await run(

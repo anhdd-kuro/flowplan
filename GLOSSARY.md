@@ -34,8 +34,8 @@ A rank of modules; a module may import lower layers and same-layer peers without
 - **ui**: the `ui` module (design-system components)
 - **cross-cutting**: `auth`, `workspaces`, `admin`, `feature-modules`, `appearance`, `notifications`, `files`
 - **page-access**: `page-locks`, `record-access`
-- **document-model**: `document-model` (the editor schema, the Yjs ↔ HTML conversion, a record's stored document with its writes and versions, document size, revision, lineage and authorship, server-side rewrites, the share-link projections and the document's live channel), `database-model` (the model of a database, pure except four files that read the database – related-data, relation-sync, repeat-records, ticket-refs: schema and settings types, filters, rollups, field formats, the data of each view)
-- **editor-kit**: `editor-kit` (the editor's plugins and helpers that features build on and that know no feature)
+- **document-model**: `document-model` (the editor schema, the Yjs ↔ HTML conversion, a record's stored document with its writes and versions, document size, revision, lineage and authorship, server-side rewrites, the share-link projections, the document's live channel and the page helpers features share: page path, mode and width, covers, archive, presence, text links, embeds, library), `database-model` (the model of a database, pure except four files that read the database – related-data, relation-sync, repeat-records, ticket-refs: schema and settings types, filters, rollups, field formats, the data of each view)
+- **editor-kit**: `editor-kit` (the editor's plugins and helpers that features build on and that know no feature, the link icons among them)
 - **feature**: every module not listed elsewhere (the default)
 - **settings**: `settings`
 - **shell**: `app-shell`

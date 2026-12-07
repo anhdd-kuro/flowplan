@@ -2,15 +2,15 @@
 import { postUpload } from "@/modules/files/upload-progress";
 import { takeDropped, type Dropped } from "@/modules/files/dropped-files";
 import { carriesFiles } from "@/modules/files/file-page-uploads";
-import { useFullWidthPages } from "@/modules/documents/page-width-pref-client";
+import { useFullWidthPages } from "@/modules/document-model/page-width-pref-client";
 import { rowChanges } from "@/modules/databases/row-queue";
 import { ROWS_BULK_MAX } from "@/modules/shared/bulk-limits";
 import { patchBase } from "@/modules/databases/row-patch";
 import { useKeyboardHints } from "@/modules/ui/keyboard-hints";
 import { safeCollisionPadding } from "@/modules/ui/ui/safe-area";
 import { serverMessage } from "@/modules/i18n/server-message";
-import { setPageModeOverride } from "@/modules/documents/read-mode";
-import { useOpenMode } from "@/modules/documents/page-mode-client";
+import { setPageModeOverride } from "@/modules/document-model/read-mode";
+import { useOpenMode } from "@/modules/document-model/page-mode-client";
 import { pinnedColumnLeft, pinnedColumnWidth, SELECTION_COLUMN, tableWidth } from "@/modules/databases/pinned-column";
 import { defaultColumnWidth } from "@/modules/databases/column-widths";
 import { isLinkField, type LinkFieldType } from "@/modules/database-model/cell-links";
@@ -40,7 +40,7 @@ import { IssueSyncChip } from "@/modules/issues/ui/issue-sync-database";
 import { RecordMenu, TransferDialog } from "./record-transfer";
 import { openPageReminder } from "@/modules/notifications/ui/page-reminder-open";
 import { ApplyTemplateDialog } from "./apply-template";
-import { flushOpenDocuments } from "@/modules/documents/document-flush";
+import { flushOpenDocuments } from "@/modules/document-model/document-flush";
 import { appCache, rowKey } from "@/modules/shared/swr-cache";
 import { ContextMenu } from "@/modules/ui/ui/context-menu";
 import { formatDuration } from "@/modules/shared/durations";
@@ -74,7 +74,7 @@ import * as Dropdown from "@radix-ui/react-dropdown-menu";
 import { parsePageLocation, pageLocationHash } from "@/modules/document-model/page-location";
 import { plainClick, relationClick } from "@/modules/databases/related-record";
 import { RelatedRecord, useRelatedRecord } from "./related-record";
-import { shownPageIcon } from "@/modules/documents/page-link-icons";
+import { shownPageIcon } from "@/modules/document-model/page-link-icons";
 import { leaveTo } from "@/modules/app-shell/history-nav";
 import { NEW_TIMELINE, scheduleFields } from "@/modules/database-model/database-timeline";
 import { RECORD_DROP_EVENT, RECORD_OVER_EVENT, usePointerDrag, type DragPoint, type RecordDropDetail } from "@/modules/ui/ui/pointer-drag";
@@ -123,7 +123,7 @@ import { CoverFrame } from "@/modules/documents/ui/cover-frame";
 import { primePlaceholder } from "@/modules/files/ui/image-placeholder";
 import { ScrollFade } from "./scroll-fade";
 import { useStickyTableHead } from "./sticky-table-head";
-import type { PageImage } from "@/modules/documents/page-appearance";
+import type { PageImage } from "@/modules/ui/page-appearance";
 import {
   Fragment,
   lazy,
@@ -165,7 +165,7 @@ import { moduleOffHere, useHiddenModules } from "@/modules/feature-modules/featu
 import type { AiSummaryTarget } from "@/modules/ai/ui/ai-summary";
 import { UnlinkedMentions } from "@/modules/documents/ui/unlinked-mentions";
 import { DuplicateHint, RelatedPages } from "@/modules/documents/ui/related-pages";
-import { useDiscoveryPanelsShown } from "@/modules/documents/discovery-panels-prefs";
+import { useDiscoveryPanelsShown } from "@/modules/document-model/discovery-panels-prefs";
 import { MarkdownRecordsImport } from "@/modules/import-export/ui/markdown-records-import";
 import { DatabaseExportMenu, RecordExportMenu } from "@/modules/import-export/ui/record-export";
 import { DatabaseImportMenu } from "./database-import-menu";
@@ -254,7 +254,7 @@ import { InlineText } from "./inline-text";
 import { Modal, viewIcons, download, Avatar, api, ApiError, PageIcon, reportError, requireConnection } from "@/modules/ui/ui/ui";
 import { CoverPicker } from "@/modules/documents/ui/cover-picker";
 import { CoverCreditLine } from "@/modules/documents/ui/cover-credit";
-import { coverCredit } from "@/modules/documents/cover-credit";
+import { coverCredit } from "@/modules/ui/cover-credit";
 import { fileLabel, fileUrls } from "@/modules/database-model/file-cells";
 import { cellLabel } from "@/modules/database-model/cell-label";
 import type { Backlink } from "@/modules/databases/relation-backlinks";
@@ -928,7 +928,7 @@ function DatabaseViewBody({
   const [shareRecord, setShareRecord] = useState<{ id: string; title: string } | null>(null);
   // Records open for reading as the person switched them on this device
   // (same list as pages, by record id), else as the database's space or the
-  // personal setting says (#938, modules/documents/page-mode.ts); records as full pages
+  // personal setting says (#938, modules/document-model/page-mode.ts); records as full pages
   // across the whole width (issue #25).
   const recordModeOf = useOpenMode();
   const rowReading = (row: { id: string }) => recordModeOf({ id: row.id, spaceId: page.space_id }) === "read";

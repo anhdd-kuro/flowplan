@@ -4,7 +4,7 @@
 // its own text, its chapters (sub-pages) and their pages; a chapter's
 // overview with its text and its pages. Books and chapters are directories
 // ("books are like shelves"), the editor comes with the pages
-// (modules/documents/library.ts opensAsOverview). Everything comes from the pages the
+// (modules/document-model/library.ts opensAsOverview). Everything comes from the pages the
 // person may see (the bootstrap's); the search is the workspace's, limited
 // to the space. Loaded when a library opens.
 import { useEffect, useId, useMemo, useState } from "react";
@@ -17,8 +17,8 @@ import { SpaceIcon } from "@/modules/workspaces/ui/space-appearance";
 import { ReadOnlyDocument } from "./read-only-document";
 import { LibraryCreateDialog, type LibraryCreate } from "./library-create-dialog";
 import { relativeTime } from "@/modules/home/ui/format";
-import { shownPageIcon } from "@/modules/documents/page-link-icons";
-import { imageFileId } from "@/modules/documents/page-appearance";
+import { shownPageIcon } from "@/modules/document-model/page-link-icons";
+import { imageFileId } from "@/modules/ui/page-appearance";
 import { pageLocationHash } from "@/modules/document-model/page-location";
 import { settingsHash } from "@/modules/settings/settings-sections";
 import {
@@ -31,7 +31,7 @@ import {
   type LibraryBook,
   type LibraryChapter,
   type LibraryEntry,
-} from "@/modules/documents/library";
+} from "@/modules/document-model/library";
 import type { Page, Space } from "@/modules/shared/types";
 
 type Hit = { id: string; rowId?: string; title: string; pageTitle?: string; icon: string; kind: string; snippet: string };

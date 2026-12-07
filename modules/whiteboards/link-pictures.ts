@@ -171,7 +171,7 @@ export async function playerStillUrl(src: string, options: { allowPrivate?: bool
   }
 }
 
-type Resolve = (raw: string) => Promise<import("@/modules/documents/oembed").ResolvedEmbed>;
+type Resolve = (raw: string) => Promise<import("@/modules/document-model/oembed").ResolvedEmbed>;
 // Someone who may edit the board added an address: what GET /api/embed
 // finds for it, with its picture, icon or still picture stored as files of
 // the board. `resolve` and `allowPrivate` only for tests.
@@ -181,7 +181,7 @@ export async function boardLinkPreview(
   raw: string,
   deps: { resolve?: Resolve; allowPrivate?: boolean; still?: (src: string) => Promise<string | undefined> } = {},
 ): Promise<BoardLinkPreview> {
-  const resolve = deps.resolve ?? (await import("@/modules/documents/oembed")).resolveEmbed;
+  const resolve = deps.resolve ?? (await import("@/modules/document-model/oembed")).resolveEmbed;
   const found = await resolve(raw);
   const options = { allowPrivate: deps.allowPrivate };
   if (found.kind === "player") {

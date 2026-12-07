@@ -3,7 +3,7 @@
 // font (users.ui_font) and struck-through done tasks (users.strike_done_tasks).
 // No person (a creator who was deleted): the defaults.
 import { one } from "@/modules/platform/db";
-import { pageIconPrefOf } from "@/modules/documents/page-icon-pref";
+import { pageIconPrefOf } from "@/modules/document-model/page-icon-pref";
 import { personalFontOf } from "@/modules/settings/personal-font";
 import { strikeDoneTasksOf } from "@/modules/ui/done-strike-pref";
 import { DEFAULT_PUBLIC_APPEARANCE, publicAppearanceOf, type PublicAppearance } from "./public-appearance";

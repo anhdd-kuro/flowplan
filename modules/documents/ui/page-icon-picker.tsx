@@ -8,8 +8,8 @@
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Select } from "@/modules/ui/ui/select";
 import { Modal } from "@/modules/ui/ui/ui";
-import type { PageImage } from "@/modules/documents/page-appearance";
-import { hasOwnIcon } from "@/modules/documents/page-link-icons";
+import type { PageImage } from "@/modules/ui/page-appearance";
+import { hasOwnIcon } from "@/modules/document-model/page-link-icons";
 import type { Page } from "@/modules/shared/types";
 import dynamic from "next/dynamic";
 import { loadView } from "@/modules/ui/ui/view-fallback";

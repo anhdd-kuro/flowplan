@@ -5,7 +5,7 @@
 // sees a draft.
 import { useState } from "react";
 import { SquaresFour } from "@phosphor-icons/react";
-import { flushOpenDocuments } from "@/modules/documents/document-flush";
+import { flushOpenDocuments } from "@/modules/document-model/document-flush";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { api, ApiError, Modal } from "@/modules/ui/ui/ui";
 import { PlaceholderMenu, editorIn } from "./placeholder-menu";

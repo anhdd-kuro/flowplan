@@ -21,14 +21,14 @@ import {
   pageAppearance,
   type PageAppearance,
   type PageImage,
-} from "@/modules/documents/page-appearance";
+} from "@/modules/ui/page-appearance";
 import type { Page } from "@/modules/shared/types";
 import type { MediaItem } from "@/modules/files/media-library";
 import { compressImage } from "@/modules/files/image-compress";
 import { idempotencyHeaders } from "@/modules/platform/idempotency-key";
 import { primePlaceholder } from "@/modules/files/ui/image-placeholder";
 import { COVER_DRAWING_NAME, inkFromPng, isCoverDrawing } from "@/modules/documents/cover-drawing";
-import { coverCredit } from "@/modules/documents/cover-credit";
+import { coverCredit } from "@/modules/ui/cover-credit";
 import { CoverCreditLine } from "./cover-credit";
 import type { InkDoc } from "@/modules/notebooks/ink/model";
 

@@ -3,12 +3,12 @@ import { one } from "@/modules/platform/db";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { hiddenRowIds } from "@/modules/record-access/row-access";
 import { htmlText } from "@/modules/search/search-index";
-import { documentPreview } from "./document-preview";
+import { documentPreview } from "@/modules/document-model/document-preview";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 
 // Small summary for hover cards; the full page is loaded only on click.
 // With `full` (#549, large page cards on whiteboards): a document's whole
-// content too, as sanitized read-only HTML (modules/documents/document-preview.ts, the
+// content too, as sanitized read-only HTML (modules/document-model/document-preview.ts, the
 // HTML the database feed shows) – never for pages of an end-to-end
 // encrypted space (`encrypted`) or behind a journal PIN (`locked`).
 export async function pagePreview(

@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { htmlState, stateHtml, cleanHtml } from "../modules/document-model/document-server";
 import { renderMath, mathError, MAX_MATH_LENGTH } from "../modules/math/math-render";
-import { documentPreview } from "../modules/documents/document-preview";
+import { documentPreview } from "../modules/document-model/document-preview";
 import type { Identity } from "../modules/shared/types";
 const html =
   '<p>Die Gleichung <span data-math="E = mc^2" class="math-inline">E = mc^2</span> bleibt im Satz.</p><div data-math="\\frac{a}{b}" class="math-block">\\frac{a}{b}</div>';

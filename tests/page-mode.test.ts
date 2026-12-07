@@ -1,5 +1,5 @@
-// "Seiten öffnen zum" (#938, modules/documents/page-mode.ts, modules/documents/read-mode.ts,
-// modules/documents/page-mode-client.ts): documents and records open for editing or
+// "Seiten öffnen zum" (#938, modules/document-model/page-mode.ts, modules/document-model/read-mode.ts,
+// modules/document-model/page-mode-client.ts): documents and records open for editing or
 // reading – the person's own switch of a page on this device first, then
 // the space's default, then the personal setting, then editing; a page the
 // person has just created opens for editing. The personal setting is kept
@@ -15,9 +15,9 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-page-mode-"
 const { run, id, one, SCHEMA_VERSION } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { command, bootstrap } = await import("../modules/api/api");
-const mode = await import("../modules/documents/page-mode");
-const readMode = await import("../modules/documents/read-mode");
-const client = await import("../modules/documents/page-mode-client");
+const mode = await import("../modules/document-model/page-mode");
+const readMode = await import("../modules/document-model/read-mode");
+const client = await import("../modules/document-model/page-mode-client");
 const { commandActions } = await import("../modules/api/openapi");
 const { SETTINGS_SECTIONS } = await import("../modules/settings/settings-sections");
 const { exportArchive, importArchive } = await import("../modules/import-export/archive");

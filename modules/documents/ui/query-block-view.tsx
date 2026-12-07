@@ -16,7 +16,7 @@ import { api, PageIcon } from "@/modules/ui/ui/ui";
 import { Select } from "@/modules/ui/ui/select";
 import { GroupEditor, type FilterBoot } from "@/modules/search/ui/collection-editor";
 import { typeName } from "@/modules/search/ui/collection-view";
-import { shownPageIcon } from "@/modules/documents/page-link-icons";
+import { shownPageIcon } from "@/modules/document-model/page-link-icons";
 import { pageLocationHash } from "@/modules/document-model/page-location";
 import { LOCALE_TAG, PAGE_LOCALE } from "@/modules/i18n/locale-tag";
 import { builderCanShow, fromBuilder, parseQuery, queryText, toBuilder, type BuilderGroup } from "@/modules/search/collection-query";

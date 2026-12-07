@@ -10,7 +10,7 @@ import {
 } from "@/modules/document-model/cursor-protocol";
 import type { Identity } from "@/modules/shared/types";
 import { documentKey, publishCursor, publishPresence } from "@/modules/document-model/document-live";
-import { presencePrefix, setTextPresence, textPeers } from "./text-presence";
+import { presencePrefix, setTextPresence, textPeers } from "@/modules/document-model/text-presence";
 import { filterAsync } from "@/modules/shared/each-async";
 import { foreignKeyViolation } from "@/modules/platform/db-driver";
 

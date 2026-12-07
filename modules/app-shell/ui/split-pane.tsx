@@ -24,7 +24,7 @@ import { useT } from "@/modules/i18n/ui/i18n";
 import { api, ApiError, PageSkeleton, reportError } from "@/modules/ui/ui/ui";
 import type { DatabaseData } from "@/modules/databases/ui/database-view";
 import { ViewSkeleton } from "@/modules/ui/ui/skeleton";
-import { useOpenMode } from "@/modules/documents/page-mode-client";
+import { useOpenMode } from "@/modules/document-model/page-mode-client";
 import { featureModules } from "@/modules/feature-modules/feature-modules-client";
 import { PAGE_KIND_MODULE } from "@/modules/feature-modules/feature-modules";
 import { OfflinePending, PageCover, PageDiscovery, PageHeader, PageMetaBar, SubPages, pageContentClass, type Backlink } from "@/modules/documents/ui/page-chrome";
@@ -32,8 +32,8 @@ import { PageIconPicker } from "@/modules/documents/ui/page-icon-picker";
 import { appCache, pageKey, type CachePolicy } from "@/modules/shared/swr-cache";
 import { useUnlockWatch } from "@/modules/documents/ui/use-unlock-watch";
 import { applyQueue, type QueuedChange } from "@/modules/offline/offline-queue";
-import type { PageImage } from "@/modules/documents/page-appearance";
-import { showsFullWidth } from "@/modules/documents/page-width-pref";
+import type { PageImage } from "@/modules/ui/page-appearance";
+import { showsFullWidth } from "@/modules/document-model/page-width-pref";
 import { pageLocationHash } from "@/modules/document-model/page-location";
 import type { WorkspaceTaxonomy } from "@/modules/document-model/page-properties";
 import type { Page, Role, User } from "@/modules/shared/types";
@@ -175,7 +175,7 @@ export function SplitPane({
   taxonomy: WorkspaceTaxonomy | undefined;
   spaces: { id: string; name: string }[];
   recordParents: { pageId: string; rowId: string }[] | undefined;
-  // "Volle Breite" for every page (modules/documents/page-width-pref.ts).
+  // "Volle Breite" for every page (modules/document-model/page-width-pref.ts).
   allPagesWide: boolean;
   // "Unterseite hinzufügen": the new-page dialog of the main frame.
   onAddSubPage: (parentId: string, spaceId: string) => void;
@@ -290,7 +290,7 @@ export function SplitPane({
   const page = data?.page || pages.find((p) => p.id === pageId);
   // Read-only while its kind is switched off for the instance (#386).
   const kindOff = !!data && featureModules().off.some((m) => m === (data.page.journal_date ? "journal" : PAGE_KIND_MODULE[data.page.kind]));
-  // Documents open for reading as on the main frame (#938, modules/documents/page-mode.ts).
+  // Documents open for reading as on the main frame (#938, modules/document-model/page-mode.ts).
   const openMode = useOpenMode();
   const editable =
     !!data &&

@@ -36,7 +36,7 @@ import { esc, isImage, pageRef } from "./html";
 import { MAX_IMPORT_ROWS, importFileData, importFileHead, importFileSize, maxImportPages, tooManyPages, tooManyRecords, type ImportPage, type ImportTemplate, type ImportTree } from "./types";
 import { savedDatabaseTemplateSchema } from "@/modules/templates/page-templates";
 import { quotaCheckpoint } from "@/modules/admin/instance-ops";
-import { pageIconSchema } from "@/modules/documents/page-appearance";
+import { pageIconSchema } from "@/modules/ui/page-appearance";
 import { documentAnchors, findAnchor, type DocumentAnchors } from "../import-anchors";
 import type { Field, Identity, Page, Space } from "@/modules/shared/types";
 import { filterAsync, forEachLimited } from "@/modules/shared/each-async";

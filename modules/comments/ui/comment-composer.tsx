@@ -45,7 +45,7 @@ import {
 import { idempotencyHeaders } from "@/modules/platform/idempotency-key";
 import { CommentFiles, CommentPreviews } from "./comment-body";
 import { PageIcon } from "@/modules/ui/ui/ui";
-import { shownPageIcon } from "@/modules/documents/page-link-icons";
+import { shownPageIcon } from "@/modules/document-model/page-link-icons";
 export { CommentBody } from "./comment-body";
 import { AutoLinkRules } from "@/modules/editor-kit/auto-link-plugin";
 import { EmojiSuggest, useEmojiSuggest } from "@/modules/ui/ui/emoji-suggest";
@@ -424,7 +424,7 @@ export function CommentComposer({
     emit(normalizeCommentContent(editor.getJSON()), { files: live.current.files.filter((_, i) => i !== index) });
   };
   // Previews of the first links (#450): what GET /api/embed finds for them
-  // (server-side and SSRF-safe, modules/documents/oembed.ts); a removed one stays away.
+  // (server-side and SSRF-safe, modules/document-model/oembed.ts); a removed one stays away.
   const links = contentLinks(content || plainCommentContent(body)).join("\n");
   useEffect(() => {
     if (!editor) return;

@@ -5,7 +5,7 @@
 //   p:<page>            a page unfolded in the tree (pages start folded)
 //   s:<space>           a space folded
 //   so:<space>          a library space's page tree unfolded (#329; a
-//                       library starts folded, modules/documents/library.ts)
+//                       library starts folded, modules/document-model/library.ts)
 //   g:favorites         the favourites folded
 //   g:collections       the collections folded
 //   g:nav               the navigation at the top folded into a row of icons (#452)

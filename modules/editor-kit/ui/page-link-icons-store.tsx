@@ -11,11 +11,11 @@
 // link symbol of app/globals.css, with no hint of the target.
 // Drawn by the editor (PageLinkIcons, widget decorations inside the link),
 // read-only documents (decorateLinkIcons) and React links (LinkTargetIcon).
-// The store without the editor's extension (modules/documents/ui/page-link-icons.tsx),
+// The store without the editor's extension (modules/editor-kit/ui/page-link-icons.tsx),
 // so the workspace can feed it without loading the editor.
 import { useSyncExternalStore } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { hasOwnIcon, iconType, linkLocation, shownPageIcon, targetKey } from "@/modules/documents/page-link-icons";
+import { hasOwnIcon, iconType, linkLocation, shownPageIcon, targetKey } from "@/modules/document-model/page-link-icons";
 import type { PageLocation } from "@/modules/document-model/page-location";
 import { PageIcon } from "@/modules/ui/ui/ui";
 

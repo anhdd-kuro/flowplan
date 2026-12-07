@@ -63,7 +63,7 @@ import { EditableCodeBlock } from "@/modules/documents/ui/code-block";
 import { BlockCaptions } from "@/modules/editor-kit/ui/block-captions-view";
 import { embedProvider } from "@/modules/document-model/embed-providers";
 import { guestCursors } from "@/modules/publishing/guest-cursors";
-import { PageLinkIcons } from "@/modules/documents/ui/page-link-icons";
+import { PageLinkIcons } from "@/modules/editor-kit/ui/page-link-icons";
 export type GuestUpload = { url: string; name: string; mime: string };
 export default function SharedEditor({
   html,

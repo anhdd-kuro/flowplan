@@ -2,7 +2,7 @@
 // <photographer> auf Pexels", both linked, small on the cover (shown on
 // hover and focus, always on touch screens: app/globals.css). Without hooks,
 // so the app (useT) and the public pages (serverT) render it alike.
-import type { CoverCredit } from "@/modules/documents/cover-credit";
+import type { CoverCredit } from "@/modules/ui/cover-credit";
 
 export function CoverCreditLine({ credit, t, className = "" }: { credit: CoverCredit; t: (de: string, en: string) => string; className?: string }) {
   const link = { target: "_blank", rel: "noopener noreferrer nofollow" } as const;

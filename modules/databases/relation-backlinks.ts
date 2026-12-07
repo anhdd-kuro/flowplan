@@ -3,7 +3,7 @@ import { hiddenFieldsFor } from "@/modules/record-access/field-access";
 import { all, one } from "@/modules/platform/db";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
 import { cellText } from "@/modules/shared/cell-text";
-import { textBacklinks } from "@/modules/documents/text-backlinks";
+import { textBacklinks } from "@/modules/document-model/text-backlinks";
 import { journalLocked, requireUnlocked } from "@/modules/page-locks/page-locks";
 import type { Field, Identity, Page } from "@/modules/shared/types";
 

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { cellFill, cellLink, cellParts, isHeadCell, keptLinks, setFill, soleUrl, tableOwnColors, tablePageLinks, trimFills } from "../modules/whiteboards/whiteboard-tables";
 import { boardEmbed, withValidExtras } from "../modules/whiteboards/whiteboard-embeds";
 import { whiteboardSvg } from "../modules/whiteboards/whiteboard-svg";
-import { previewCard } from "../modules/documents/oembed";
+import { previewCard } from "../modules/document-model/oembed";
 import { cleanTemplateItems } from "../modules/whiteboards/whiteboard-user-templates";
 import type { WhiteboardItem } from "../modules/whiteboards/whiteboard-model";
 

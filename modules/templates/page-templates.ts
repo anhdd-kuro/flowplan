@@ -1,10 +1,10 @@
 import { reconcileTagFields } from "@/modules/databases/tag-fields";
 import { reindexRowTasks } from "@/modules/tasks/doc-tasks";
 import { hiddenRowIds } from "@/modules/record-access/row-access";
-import { appearanceSchema, pageIconSchema } from "@/modules/documents/page-appearance";
+import { appearanceSchema, pageIconSchema } from "@/modules/ui/page-appearance";
 import { templateCategoryIds } from "@/modules/platform/template-categories";
 import { quotaCheckpoint } from "@/modules/admin/instance-ops";
-import { applyAppearance } from "@/modules/documents/page-covers";
+import { applyAppearance } from "@/modules/document-model/page-covers";
 import { remapViewReferences } from "@/modules/database-model/view-references";
 import { instantiateTemplateFiles } from "./template-files";
 import {
@@ -18,7 +18,7 @@ import {
   portableMetaSchema,
 } from "@/modules/documents/page-properties-server";
 import { canSeeScopedTemplate, createTemplateCopies, parseMetaPlan, resolveTemplatePayload, templateDependencies, type MoveTarget } from "@/modules/documents/meta-scope-server";
-import { metaKey, type ForeignMeta, type MetaKind, type MetaPlan } from "@/modules/documents/meta-scope";
+import { metaKey, type ForeignMeta, type MetaKind, type MetaPlan } from "@/modules/document-model/meta-scope";
 import {
   cleanName,
   isComputedProperty,

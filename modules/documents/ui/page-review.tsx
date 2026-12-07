@@ -3,7 +3,7 @@
 // review is due, with "Geprüft", and the dialog to set owner and date. The
 // page menu opens the dialog with the event "flowplan:page-review".
 // Verified pages (#806, modules/documents/page-verification.ts): the badge "Geprüft bis …"
-// once the owner confirmed the review. Archived pages (modules/documents/page-archive.ts):
+// once the owner confirmed the review. Archived pages (modules/document-model/page-archive.ts):
 // the banner "Archiviert – Wiederherstellen".
 import { useEffect, useState } from "react";
 import { Archive, SealCheck, SealWarning, UserCircle } from "@phosphor-icons/react";

@@ -336,7 +336,7 @@ function migrate(d: DatabaseSync) {
     // and only publishes the stored list (the safe side), so the schema
     // number stays.
     ["auto_children", "INTEGER NOT NULL DEFAULT 0"],
-    // "Pfeil ↗ hinter Links zeigen" (#217, modules/documents/external-link-icon-pref.ts):
+    // "Pfeil ↗ hinter Links zeigen" (#217, modules/document-model/external-link-icon-pref.ts):
     // the publisher's choice, taken at publishing and changeable in the
     // dialog. Existing publications keep the arrow they always showed; an
     // older version ignores the column, so the schema number stays.
@@ -1341,13 +1341,13 @@ function migrate(d: DatabaseSync) {
   // column, so the schema number stays.
   if (!(d.prepare("PRAGMA table_info(users)").all() as { name: string }[]).some((c) => c.name === "text_menu"))
     d.exec("ALTER TABLE users ADD COLUMN text_menu TEXT");
-  // "Seitensymbol" per person (#214, modules/documents/page-icon-pref.ts): users.page_icon,
+  // "Seitensymbol" per person (#214, modules/document-model/page-icon-pref.ts): users.page_icon,
   // NULL = the default (above the title). An older version ignores the
   // column, so the schema number stays.
   if (!(d.prepare("PRAGMA table_info(users)").all() as { name: string }[]).some((c) => c.name === "page_icon"))
     d.exec("ALTER TABLE users ADD COLUMN page_icon TEXT");
   // "Symbol bei externen Links" per person (#217,
-  // modules/documents/external-link-icon-pref.ts): users.external_link_icon, NULL = the
+  // modules/document-model/external-link-icon-pref.ts): users.external_link_icon, NULL = the
   // default (on), 0 = off, 1 = on. An older version ignores the column, so
   // the schema number stays.
   if (!(d.prepare("PRAGMA table_info(users)").all() as { name: string }[]).some((c) => c.name === "external_link_icon"))
@@ -1373,7 +1373,7 @@ function migrate(d: DatabaseSync) {
   if (!(d.prepare("PRAGMA table_info(users)").all() as { name: string }[]).some((c) => c.name === "motion"))
     d.exec("ALTER TABLE users ADD COLUMN motion TEXT");
   // "Seiten in voller Breite anzeigen" per person (#257,
-  // modules/documents/page-width-pref.ts): users.full_width_pages, NULL = the default
+  // modules/document-model/page-width-pref.ts): users.full_width_pages, NULL = the default
   // (off), 0 or 1. An older version ignores the column, so the schema number
   // stays.
   if (!(d.prepare("PRAGMA table_info(users)").all() as { name: string }[]).some((c) => c.name === "full_width_pages"))
@@ -1589,7 +1589,7 @@ function migrate(d: DatabaseSync) {
   // number stays.
   d.exec(`CREATE TABLE IF NOT EXISTS invite_links(id TEXT PRIMARY KEY,workspace_id TEXT NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,token_hash TEXT NOT NULL UNIQUE,token_sealed TEXT,role TEXT NOT NULL CHECK(role IN ('editor','viewer')),guest INTEGER NOT NULL DEFAULT 0,max_uses INTEGER,uses INTEGER NOT NULL DEFAULT 0,expires_at INTEGER NOT NULL,created_by TEXT REFERENCES users(id),created_at INTEGER NOT NULL,revoked_at INTEGER);
     CREATE INDEX IF NOT EXISTS invite_links_workspace ON invite_links(workspace_id,expires_at);`);
-  // "Als Bibliothek anzeigen" per space (#329, modules/documents/library.ts): 1 shows the
+  // "Als Bibliothek anzeigen" per space (#329, modules/document-model/library.ts): 1 shows the
   // space as a library of books instead of its whole tree in the sidebar.
   // An older version ignores the column (the space shows as before), so
   // the schema number stays.
@@ -1631,7 +1631,7 @@ function migrate(d: DatabaseSync) {
   // Schema 107 – AI quotas (#382, modules/ai/quota.ts).
   migrateAiQuotas(d);
   // Schema 108 – the links in the text of pages and records (#383,
-  // modules/documents/text-links.ts) for the backlinks, instead of a LIKE over all HTML
+  // modules/document-model/text-links.ts) for the backlinks, instead of a LIKE over all HTML
   // on every page GET. The triggers mark changed sources (also when an
   // older version writes); the data step "text-links-107" marks all once.
   migrateTextLinks(d);
@@ -1735,7 +1735,7 @@ function migrate(d: DatabaseSync) {
   // Schema 147 – a journal as the target of "Aufgabe hinzufügen" in My
   // tasks (#803, modules/tasks/my-task-target.ts).
   migrateMyTaskTargetKind(d);
-  // Schema 148 – archived and verified pages (#806, modules/documents/page-archive.ts,
+  // Schema 148 – archived and verified pages (#806, modules/document-model/page-archive.ts,
   // modules/documents/page-review.ts).
   migratePageArchive(d);
   // Schema 149 – card actions and deck options of flashcards (#811,
@@ -1784,13 +1784,13 @@ function migrate(d: DatabaseSync) {
   // (#868, modules/database-model/option-colors.ts): the options from before get theirs in
   // the data step option-colors-163 (modules/platform/data-steps.ts, on both
   // databases). No table changes; the number marks the stored colours.
-  // Schema 164 – "Seiten öffnen zum" (#938, modules/documents/page-mode.ts):
+  // Schema 164 – "Seiten öffnen zum" (#938, modules/document-model/page-mode.ts):
   // users.page_mode and spaces.page_mode.
   migratePageMode(d);
   // Schema 165 – sorting the capture inbox (#940, modules/capture/inbox-sort.ts): the
   // person's rules and the history of where they moved inbox items.
   migrateInboxSort(d);
-  // Schema 166 – a tag's chosen colour and its icon (#948, modules/documents/tag-look.ts):
+  // Schema 166 – a tag's chosen colour and its icon (#948, modules/document-model/tag-look.ts):
   // page_tags.color_auto and page_tags.icon.
   migrateTagLook(d);
   // Schema 167 – reusing files of the media library and finding duplicates
@@ -1873,7 +1873,7 @@ function migrateErrorDigest(d: DatabaseSync) {
   d.exec(`CREATE TABLE IF NOT EXISTS error_digest_state(signature TEXT PRIMARY KEY,first_seen INTEGER NOT NULL,last_seen INTEGER NOT NULL,last_digest_at INTEGER,reported_at INTEGER,issue_url TEXT,muted_until INTEGER);
     CREATE INDEX IF NOT EXISTS error_digest_state_last ON error_digest_state(last_seen);`);
 }
-// Schema 148 – pages.archived_at/archived_by (#806, modules/documents/page-archive.ts):
+// Schema 148 – pages.archived_at/archived_by (#806, modules/document-model/page-archive.ts):
 // a page taken out of the tree, the default search and the AI context but
 // kept readable and linkable – a page with its sub-pages share one
 // archived_at, so restoring brings them back together (as the trash does
@@ -2011,7 +2011,7 @@ export function migrateInboxSort(d: DatabaseSync) {
     CREATE TABLE IF NOT EXISTS inbox_sort_history(id TEXT PRIMARY KEY,user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,workspace_id TEXT NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,target TEXT NOT NULL,words TEXT NOT NULL,at INTEGER NOT NULL);
     CREATE INDEX IF NOT EXISTS inbox_sort_history_user ON inbox_sort_history(user_id,workspace_id,at);`);
 }
-// Schema 166 (#948, modules/documents/tag-look.ts): page_tags.color_auto – 1 while the
+// Schema 166 (#948, modules/document-model/tag-look.ts): page_tags.color_auto – 1 while the
 // tag has its automatic colour (a colour name's, else the next one in
 // turn), 0 once someone chose one (never replaced then); page_tags.icon –
 // an emoji or "icon:<Name>" of the icon library shown in the tag's chip
@@ -2403,7 +2403,7 @@ function migrateInviteGroups(d: DatabaseSync) {
     if (!(d.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).some((c) => c.name === "group_ids"))
       d.exec(`ALTER TABLE ${table} ADD COLUMN group_ids TEXT`);
 }
-// Schema 164 (#938, modules/documents/page-mode.ts): users.page_mode – whether the
+// Schema 164 (#938, modules/document-model/page-mode.ts): users.page_mode – whether the
 // person opens documents and records for editing (NULL, the default) or
 // 'read'ing; spaces.page_mode – the space's default for everyone (NULL: as
 // in each person's settings, or 'read' / 'edit'), set by who manages the
@@ -2871,7 +2871,7 @@ function migrateWidgetPush(d: DatabaseSync) {
     CREATE TRIGGER IF NOT EXISTS widget_push_review_insert AFTER INSERT ON review_log WHEN ${guard} BEGIN ${person("NEW.user_id")} END;
     CREATE TRIGGER IF NOT EXISTS widget_push_dashboard_update AFTER UPDATE OF tiles ON dashboards WHEN ${guard} BEGIN ${ofPage("NEW.page_id")} END;`);
 }
-// Schema 108 – text links (modules/documents/text-links.ts): text_links per source (a
+// Schema 108 – text links (modules/document-model/text-links.ts): text_links per source (a
 // page's document: page_id, row_id ''; a record's text: page_id '',
 // row_id) and target ('p:<page id>', 'r:<record id>'), text_link_dirty the
 // sources to read again. No foreign keys (page_id or row_id is ''): the
@@ -2940,7 +2940,7 @@ function migrateCacheVersions(d: DatabaseSync) {
       WHEN NEW.name IS NOT OLD.name OR NEW.email IS NOT OLD.email OR NEW.avatar IS NOT OLD.avatar OR NEW.disabled IS NOT OLD.disabled BEGIN ${bump("'people'")} END;
     CREATE TRIGGER IF NOT EXISTS cache_users_delete AFTER DELETE ON users BEGIN ${bump("'people'")} END;`);
 }
-// Schema 110 – row_previews: a record's preview (modules/documents/document-preview.ts)
+// Schema 110 – row_previews: a record's preview (modules/document-model/document-preview.ts)
 // as JSON, with the format it was made in; row_preview_dirty the records
 // whose text changed since (their record document or legacy content) –
 // marked by the triggers, whatever writes them, and made anew when their

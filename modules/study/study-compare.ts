@@ -9,10 +9,10 @@
 // - Otherwise "wrong", suggested Again. The person decides the rating
 //   anyway; the suggestion is only preselected.
 // - Several accepted answers: separated by "|" in the back ("colour | color").
-// The diff is character by character (modules/documents/text-diff.ts over the
+// The diff is character by character (modules/document-model/text-diff.ts over the
 // characters, by grapheme where the platform has Intl.Segmenter), shown as
 // <ins>/<del> elements, which screen readers announce. Pure, client-safe.
-import { diff } from "@/modules/documents/text-diff";
+import { diff } from "@/modules/document-model/text-diff";
 import type { TypedCompare } from "@/modules/shared/study-schema";
 
 export type TypedVerdict = "right" | "almost" | "wrong";

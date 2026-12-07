@@ -6,7 +6,7 @@
 import { coloredChoices } from "./option-chips";
 import { requestLocale, serverT } from "@/modules/i18n/i18n-server";
 import { localeTag } from "@/modules/i18n/i18n";
-import { imageFileId } from "@/modules/documents/page-appearance";
+import { imageFileId } from "@/modules/ui/page-appearance";
 import { isPlainView, splitViewSource } from "@/modules/files/image-view";
 import { CoverView } from "@/modules/documents/ui/cover-frame";
 import { CoverCreditLine } from "@/modules/documents/ui/cover-credit";

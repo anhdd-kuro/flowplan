@@ -16,7 +16,7 @@ const { command, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { publicationSettings, publicationNotice } = await import("../modules/publishing/publication");
 const { publicPageClass } = await import("../modules/publishing/public-page-class");
-const { HIDE_EXTERNAL_LINK_ICON_CLASS } = await import("../modules/documents/external-link-icon-pref");
+const { HIDE_EXTERNAL_LINK_ICON_CLASS } = await import("../modules/document-model/external-link-icon-pref");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();

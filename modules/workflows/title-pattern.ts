@@ -9,7 +9,7 @@
 //   {Property}    the value of a property of the target record, by name;
 //   {{…}}         a workflow placeholder, as everywhere.
 // "[{Kategorie}] …" makes "[Bug] Login fails after the update".
-import { looksLikeFileName } from "@/modules/documents/title-hint";
+import { looksLikeFileName } from "@/modules/document-model/title-hint";
 
 export type PatternPart = { kind: "text"; text: string } | { kind: "slot" } | { kind: "field"; name: string } | { kind: "placeholder"; text: string };
 export type PatternProblem = { code: "title_pattern_slot" | "title_pattern_syntax" | "title_pattern_page" | "title_pattern_field"; params?: Record<string, string> };

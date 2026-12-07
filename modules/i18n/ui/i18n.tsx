@@ -8,7 +8,7 @@ import * as Dropdown from "@radix-ui/react-dropdown-menu";
 import { CaretDown, Check } from "@phosphor-icons/react";
 import { LANGUAGES, LOCALES, LOCALE_COOKIE, isLocale, translate, type Locale } from "@/modules/i18n/i18n";
 import { translateLabel } from "@/modules/i18n/i18n-labels";
-import { saveStatusLabel, saveStatusOf, type SaveStatus } from "@/modules/documents/save-status";
+import { saveStatusLabel, saveStatusOf, type SaveStatus } from "@/modules/document-model/save-status";
 
 const LocaleContext = createContext<Locale>("de");
 
@@ -81,7 +81,7 @@ export function LanguageSwitch({ className }: { className?: string }) {
   );
 }
 
-// Saving states travel through the app as keys (modules/documents/save-status.ts) and are
+// Saving states travel through the app as keys (modules/document-model/save-status.ts) and are
 // put into words only where they are shown. Callers that still report the
 // German words get the same labels; anything else is shown as it is.
 export function useStatusLabel() {

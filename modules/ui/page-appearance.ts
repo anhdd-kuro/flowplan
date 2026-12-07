@@ -42,7 +42,7 @@ export const appearanceSchema = z.object({
   coverPosition: z.number().finite().min(0).max(100),
 });
 export type PageAppearance = z.infer<typeof appearanceSchema>;
-// credit: who made a picture from the image library (#831, modules/documents/cover-credit.ts).
+// credit: who made a picture from the image library (#831, modules/ui/cover-credit.ts).
 export type PageImage = { id: string; url: string; name: string; credit?: CoverCredit };
 export function pageAppearance(page: {
   cover: string;

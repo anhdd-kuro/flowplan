@@ -7,7 +7,7 @@
 //
 // The request thread first does what only it can or what writes, in the
 // order pageContent() and withActivity() have it: who is on the page
-// (modules/documents/page-presence.ts keeps that in its memory), this person's presence,
+// (modules/document-model/page-presence.ts keeps that in its memory), this person's presence,
 // then the visit, the readers and following (modules/documents/page-activity.ts). The
 // worker gets those and puts them where the request thread's own answer
 // has them: the bytes and the ETag are exactly those of
@@ -19,17 +19,17 @@
 // before; no free thread, or work that would write on the way (a record
 // preview made anew): the same function on the request thread. The links
 // table of the backlinks, which typing elsewhere keeps marking, is brought
-// up to date here first (modules/documents/text-links.ts).
+// up to date here first (modules/document-model/text-links.ts).
 import { pageData } from "@/modules/api/api";
 import { requirePage } from "@/modules/workspaces/permissions";
-import { notePresence, pagePresence } from "@/modules/documents/page-presence";
+import { notePresence, pagePresence } from "@/modules/document-model/page-presence";
 import { withActivity } from "@/modules/documents/page-activity";
 import { lockingJournal } from "@/modules/page-locks/page-locks";
 import { underProtection } from "@/modules/page-locks/protected-pages";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import { contentTag } from "@/modules/platform/etag";
 import { offThread } from "@/modules/platform/worker-pool";
-import { drainTextLinks } from "@/modules/documents/text-links";
+import { drainTextLinks } from "@/modules/document-model/text-links";
 import type { Identity } from "@/modules/shared/types";
 
 // `body`: the JSON as UTF-8 – encoded in the worker, and moved to the

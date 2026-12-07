@@ -30,7 +30,7 @@ const processes = await import("../../modules/platform/cluster/processes");
 const { allow, settleLimits } = await import("../../modules/platform/action-limits");
 const { takeAiSlot } = await import("../../modules/ai/concurrency");
 const { instanceId } = await import("../../modules/platform/cluster/config");
-const { notePresence } = await import("../../modules/documents/page-presence");
+const { notePresence } = await import("../../modules/document-model/page-presence");
 
 await startInstance();
 onBus("test", (payload, origin) => say({ event: "got", payload, origin }));

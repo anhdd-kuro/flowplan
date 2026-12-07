@@ -62,9 +62,9 @@ import {
 import type { Identity, Page, Space } from "@/modules/shared/types";
 import { rewriteTagValues, syncTagFieldOptions, syncTagFieldOptionsAsync, taggedRecords } from "@/modules/databases/tag-fields";
 import { filterAsync, forEachAsync, mapAsync } from "@/modules/shared/each-async";
-import { cleanTagIcon, MAX_TAG_ICON, newTagColor, tagColorForName } from "./tag-look";
+import { cleanTagIcon, MAX_TAG_ICON, newTagColor, tagColorForName } from "@/modules/document-model/tag-look";
 
-// color_auto and icon: schema 166 (#948, modules/documents/tag-look.ts).
+// color_auto and icon: schema 166 (#948, modules/document-model/tag-look.ts).
 export type TagRow = { id: string; workspace_id: string; space_id: string | null; name: string; color: string; position: number; color_auto?: number | null; icon?: string | null };
 export type DefRow = { id: string; workspace_id: string; space_id: string | null; name: string; type: string; options: string; position: number };
 
@@ -352,7 +352,7 @@ async function findTag(scope: MetaScope, ref: string): Promise<string | undefine
 // context's space (or the workspace for spaceId null) when the person may.
 // A tag of another space is refused, never silently replaced.
 // `color`: one chosen or brought along by an import, a copy or an archive
-// (modules/documents/tag-look.ts newTagColor); without it a colour name's colour, else
+// (modules/document-model/tag-look.ts newTagColor); without it a colour name's colour, else
 // the next in turn. `look`: the icon, whether a brought colour was
 // automatic (archives) and whether it comes from an import (a grey or
 // unknown colour there gives way to a colour name).

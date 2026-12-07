@@ -1,5 +1,5 @@
 // The person's "Symbol bei externen Links" (#217,
-// modules/documents/external-link-icon-pref.ts), kept in users.external_link_icon (NULL:
+// modules/document-model/external-link-icon-pref.ts), kept in users.external_link_icon (NULL:
 // never chosen, the default – on – applies).
 import { one, run } from "@/modules/platform/db";
 import { externalLinkIconOf, externalLinkIconSchema } from "./external-link-icon-pref";

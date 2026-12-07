@@ -7,9 +7,9 @@ import { jsonTextWithTag, jsonWithTag } from "@/modules/platform/etag";
 import { openDatabase } from "@/modules/databases/page-open";
 import { bootstrapResponse } from "@/modules/workspaces/bootstrap-pages";
 import { keepAnswer, keptNotModified, trackedAnswer } from "@/modules/platform/kept-answers";
-import { linkTargets } from "@/modules/documents/link-targets";
+import { linkTargets } from "@/modules/document-model/link-targets";
 import { contentLocale, withRequestLocale } from "@/modules/platform/content-locale";
-import { notePresence } from "@/modules/documents/page-presence";
+import { notePresence } from "@/modules/document-model/page-presence";
 import { listPlugins, pluginsForPage, publicPlugin, queryPluginDatabase, registerPlugin } from "@/modules/marketplace/plugins";
 import { domainAllowed, domainRobots, domainSettings, domainSitemap, verifyDomain } from "@/modules/publishing/custom-domains";
 import { aiAllowedUsers, instanceAiSettings } from "@/modules/ai/settings";
@@ -37,7 +37,7 @@ import { notificationFeed } from "@/modules/notifications/notification-feed";
 import { INBOX_PAGE, inboxNotifications } from "@/modules/notifications/notification-inbox";
 import { avatarFor, deleteAvatar, uploadAvatar } from "@/modules/auth/avatars";
 import { mediaLibrary } from "@/modules/files/media-library";
-import { resolveEmbed } from "@/modules/documents/oembed";
+import { resolveEmbed } from "@/modules/document-model/oembed";
 import { instanceSettings } from "@/modules/admin/instance-settings";
 import { publicSharingStatus } from "@/modules/publishing/public-sharing";
 import { pendingRestore } from "@/modules/admin/instance-backup";
@@ -116,9 +116,9 @@ import { offThread } from "@/modules/platform/worker-pool";
 import { recordSearchVisit } from "@/modules/search/search-visits";
 import { COLLECTION_RESULTS, COLLECTION_RESULTS_MAX, listCollections, previewQuery, runCollection } from "@/modules/search/collections";
 import { queryBlockOptions, queryBlockParams, runQueryBlock } from "@/modules/documents/query-block-server";
-import { pageList, pageListParams } from "@/modules/documents/page-blocks-server";
+import { pageList, pageListParams } from "@/modules/document-model/page-blocks-server";
 import { spaceCardValues } from "@/modules/workspaces/subspaces";
-import { pageEmbed, pageEmbedParams } from "@/modules/documents/page-embed-server";
+import { pageEmbed, pageEmbedParams } from "@/modules/document-model/page-embed-server";
 import { tagListing } from "@/modules/documents/page-properties-server";
 import { rowSnapshotChanges, snapshotChanges } from "@/modules/documents/version-history";
 import { importZip } from "@/modules/import-export/zip-import";
@@ -512,7 +512,7 @@ async function handleUserGET(req: Request, url: URL, path: string[], user: Ident
         { headers: { "Cache-Control": "no-store" } },
       );
     // The sub-page list and "recently updated" blocks (#807,
-    // modules/documents/page-blocks-server.ts): their pages for the reader of `page`.
+    // modules/document-model/page-blocks-server.ts): their pages for the reader of `page`.
     if (path.length === 1 && path[0] === "page-list")
       return NextResponse.json(
         await pageList(
@@ -567,7 +567,7 @@ async function handleUserGET(req: Request, url: URL, path: string[], user: Ident
       if (path[1] === "options") return NextResponse.json(await queryBlockOptions(user, params.page), { headers });
       return NextResponse.json(await runQueryBlock(user, params.page, params.config, { timeZone: params.tz, today: params.today, limit: params.limit }), { headers });
     }
-    // A live embed (#809, modules/documents/page-embed-server.ts): the page or section
+    // A live embed (#809, modules/document-model/page-embed-server.ts): the page or section
     // `source` for the reader, with their rights.
     if (path[0] === "page-embed" && path.length === 1) {
       const params = pageEmbedParams.parse({

@@ -1,5 +1,5 @@
 // The workspace's library (#329 follow-up): every library space a shelf,
-// the person's own and the shared ones (modules/documents/library.ts libraryShelves),
+// the person's own and the shared ones (modules/document-model/library.ts libraryShelves),
 // "Weiterlesen" (readingNow), the place of a page in its book
 // (libraryIndex), GET /api/library (libraryOverview) and the search over
 // all shelves grouped by level (searchLibrary) – with the permissions of
@@ -21,7 +21,7 @@ const { withReadMemo } = await import("../modules/platform/read-memo");
 const { startRuntimeMetrics } = await import("../modules/platform/runtime-metrics");
 const { libraryOverview, searchLibrary, spaceLibrary, LIBRARY_GROUP_LIMIT } = await import("../modules/documents/library-server");
 const { refreshSearchIndex, drainSearchIndex } = await import("../modules/search/search-index");
-const { libraryIndex, libraryShelves, readingNow, LIBRARY_HOME } = await import("../modules/documents/library");
+const { libraryIndex, libraryShelves, readingNow, LIBRARY_HOME } = await import("../modules/document-model/library");
 const { stepOf } = await import("../modules/app-shell/history-nav");
 startRuntimeMetrics();
 // Statements are counted where runtime metrics run (FLOWPLAN_METRICS_LOOP=1);

@@ -21,7 +21,7 @@ import { SHEET_HANDLE, useSheetDrag } from "./sheet-drag";
 import { useImagePlaceholder } from "@/modules/files/ui/image-placeholder";
 import { showToast } from "./toast";
 import { keepDialogForLayer } from "./layer-host";
-import { noteCreated } from "@/modules/documents/page-mode-client";
+import { noteCreated } from "@/modules/document-model/page-mode-client";
 import { noteLocked } from "@/modules/page-locks/unlock-signal";
 import { usingKeyboard } from "./input-modality";
 import * as Dialog from "@radix-ui/react-dialog";
@@ -694,7 +694,7 @@ export async function api<T = Record<string, unknown>>(
   }
   if (body) noteOwnAction();
   const answer = await readAnswer<T>(r, url, body);
-  // A page or record made here opens for editing (#938, modules/documents/page-mode-client.ts).
+  // A page or record made here opens for editing (#938, modules/document-model/page-mode-client.ts).
   if (body && url === "/api/command") noteCreated(body, answer);
   return answer;
 }

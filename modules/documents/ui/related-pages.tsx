@@ -8,7 +8,7 @@
 // Seiten · 3"): folded unless the person opened it, one choice per database
 // kept in the account (modules/documents/page-view-prefs.ts, command
 // database.collapseRelated).
-import { shownPageIcon } from "@/modules/documents/page-link-icons";
+import { shownPageIcon } from "@/modules/document-model/page-link-icons";
 import { useEffect, useId, useState } from "react";
 import { CaretRight, Sparkle, Warning } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";

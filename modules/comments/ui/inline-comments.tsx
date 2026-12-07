@@ -14,7 +14,7 @@ import { leaveTo } from "@/modules/app-shell/history-nav";
 import { api, Modal } from "@/modules/ui/ui/ui";
 import EmojiPicker from "@/modules/ui/ui/emoji-picker";
 import { readCommentDrafts, saveCommentDrafts } from "@/modules/comments/comment-drafts";
-import { flushOpenDocuments } from "@/modules/documents/document-flush";
+import { flushOpenDocuments } from "@/modules/document-model/document-flush";
 import { CommentQuote } from "./comment-quote";
 import { BLOCK_MOVE_META } from "@/modules/documents/document-blocks";
 import { prefersReducedMotion } from "@/modules/ui/motion";

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { documentPreview } from "../modules/documents/document-preview";
+import { documentPreview } from "../modules/document-model/document-preview";
 import { defaultFeed } from "../modules/database-model/database-feed";
 import { queryRows } from "../modules/database-model/database";
 import { view as viewSchema } from "../modules/databases/database-schema";

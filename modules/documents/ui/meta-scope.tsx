@@ -3,14 +3,14 @@
 // small badge that tells "whole workspace" from "this space", the choice of
 // a scope when something new is created, and the step that resolves what a
 // move or a template from another space brings along (map, copy, remove –
-// modules/documents/meta-scope.ts).
+// modules/document-model/meta-scope.ts).
 import { useState } from "react";
 import { FolderSimple, Globe } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Modal } from "@/modules/ui/ui/ui";
 import { Select } from "@/modules/ui/ui/select";
 import { TagSymbol } from "./tag-symbol";
-import { defaultChoice, planFrom, type ForeignMeta, type MetaChoice, type MetaPlan } from "@/modules/documents/meta-scope";
+import { defaultChoice, planFrom, type ForeignMeta, type MetaChoice, type MetaPlan } from "@/modules/document-model/meta-scope";
 
 type SpaceRef = { id: string; name: string };
 

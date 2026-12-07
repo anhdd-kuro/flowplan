@@ -12,7 +12,7 @@
 //   them (modules/databases/row-trash.ts); moving it to another database takes them along
 //   (modules/databases/row-transfer.ts); turning it into a page makes them that page's
 //   sub-pages (modules/databases/record-to-page.ts),
-// - the sidebar, the breadcrumb (modules/documents/page-path.ts) and the record's
+// - the sidebar, the breadcrumb (modules/document-model/page-path.ts) and the record's
 //   "Unterseiten" list, through `recordParents` in the bootstrap.
 //
 // Duplicating a record copies the record alone (as before): its sub-pages

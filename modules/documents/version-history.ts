@@ -16,7 +16,7 @@ import {
   htmlBlocks,
   type BlockChange,
   type DiffLimit,
-} from "./text-diff";
+} from "@/modules/document-model/text-diff";
 import { cellText } from "@/modules/shared/cell-text";
 import type { Field, Identity } from "@/modules/shared/types";
 import { leaderDuty } from "@/modules/platform/cluster/leader";

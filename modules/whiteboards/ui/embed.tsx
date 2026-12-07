@@ -12,7 +12,7 @@ import type { PageRef } from "./render";
 import { loadView } from "@/modules/ui/ui/view-fallback";
 import type { WhiteboardItem } from "@/modules/whiteboards/whiteboard-model";
 import { PageIcon } from "@/modules/ui/ui/ui";
-import { shownPageIcon } from "@/modules/documents/page-link-icons";
+import { shownPageIcon } from "@/modules/document-model/page-link-icons";
 
 // The board's renderer (shapes, racks, timelines … about 55 KB) loads with
 // the first embedded board, not with every document.

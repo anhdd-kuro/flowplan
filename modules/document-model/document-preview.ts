@@ -1,5 +1,5 @@
 import sanitize from "sanitize-html";
-import { cleanHtml, escaped } from "../document-model/document-server";
+import { cleanHtml, escaped } from "./document-server";
 // Raised whenever buildPreview() makes something else of the same source:
 // previews kept in the database in an older format are made anew
 // (modules/databases/record-previews.ts).

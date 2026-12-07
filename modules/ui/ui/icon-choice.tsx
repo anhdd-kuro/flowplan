@@ -12,7 +12,7 @@ import { useT } from "@/modules/i18n/ui/i18n";
 import { IconImagePicker } from "./icon-image-picker";
 import { IconLibraryPicker } from "./icon-library-picker";
 import { parseLibraryIcon } from "@/modules/ui/icon-library";
-import type { PageImage } from "@/modules/documents/page-appearance";
+import type { PageImage } from "@/modules/ui/page-appearance";
 
 export type IconTab = "emoji" | "library" | "image";
 

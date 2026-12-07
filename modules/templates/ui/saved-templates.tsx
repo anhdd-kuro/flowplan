@@ -6,7 +6,7 @@ import { Select } from "@/modules/ui/ui/select";
 import { useEffect, useState, useCallback } from "react";
 import { api, ApiError, Modal, PageIcon } from "@/modules/ui/ui/ui";
 import { MetaResolveDialog, ScopeBadge } from "@/modules/documents/ui/meta-scope";
-import type { ForeignMeta, MetaPlan } from "@/modules/documents/meta-scope";
+import type { ForeignMeta, MetaPlan } from "@/modules/document-model/meta-scope";
 import { PublishButton, openTemplateFile } from "@/modules/marketplace/ui/marketplace";
 import { PACKAGE_EXTENSION } from "@/modules/marketplace/marketplace-handover";
 import type { MarketplaceClientConfig } from "@/modules/marketplace/marketplace-config";

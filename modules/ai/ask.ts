@@ -44,7 +44,7 @@ import { requireAi } from "./run";
 import { isLocalProvider, resolveAi } from "./resolve";
 import { aiPageParts } from "./content";
 import { semanticCandidates, semanticQueryVector } from "./semantic";
-import { archivedAmong } from "@/modules/documents/page-archive";
+import { archivedAmong } from "@/modules/document-model/page-archive";
 import { nameLookup, pageSubtree, sourceText } from "./sources";
 import { databaseContext, type DatabaseData } from "./database-context";
 import { filterAsync, forEachAsync, mapAsync } from "@/modules/shared/each-async";
@@ -317,7 +317,7 @@ export async function prepareAsk(user: Identity, raw: AskInput, signal?: AbortSi
   }
 
   // What the AI may read – before any text is loaded.
-  // Archived pages (#806, modules/documents/page-archive.ts) are not part of the context:
+  // Archived pages (#806, modules/document-model/page-archive.ts) are not part of the context:
   // the meaning search still knows their vectors, the words search does not.
   const archived = await archivedAmong([...candidates.values()].map((c) => c.pageId));
   const ranked = [...candidates.values()].filter((c) => !archived.has(c.pageId)).sort((a, b) => b.fused - a.fused);

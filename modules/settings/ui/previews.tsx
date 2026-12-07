@@ -16,7 +16,7 @@ import {
   type Icon,
 } from "@phosphor-icons/react";
 import { usePageIconPref } from "@/modules/documents/page-icon-pref-client";
-import { useFullWidthPages } from "@/modules/documents/page-width-pref-client";
+import { useFullWidthPages } from "@/modules/document-model/page-width-pref-client";
 import { useStrikeDoneTasks } from "@/modules/documents/done-strike-pref-client";
 import { personalFontOf } from "@/modules/settings/personal-font";
 import { bundledFont, SYSTEM_FONT } from "@/modules/appearance/theme-fonts";

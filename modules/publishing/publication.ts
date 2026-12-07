@@ -5,7 +5,7 @@ import { embedPageId } from "@/modules/document-model/page-embed";
 import { whiteboardSnapshotItems } from "@/modules/whiteboards/whiteboard";
 import { mapLinkPictures, mapPreviewPictures, previewPictures, type WhiteboardItem } from "@/modules/whiteboards/whiteboard-model";
 import { createHash } from "node:crypto";
-import { imageFileId } from "@/modules/documents/page-appearance";
+import { imageFileId } from "@/modules/ui/page-appearance";
 import { all, one, run, id, nowText } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
 import { requirePage } from "@/modules/workspaces/permissions";
@@ -17,7 +17,7 @@ import { mapAsync } from "@/modules/shared/each-async";
 import { recordFile, recordScope, recordSharePages, recordSubPage } from "./record-share";
 import { privateRecordPageIds, readonlyRecordPageIds } from "@/modules/databases/record-pages";
 import { parsePageLocation } from "@/modules/document-model/page-location";
-import { userExternalLinkIcon } from "@/modules/documents/user-external-link-icon";
+import { userExternalLinkIcon } from "@/modules/document-model/user-external-link-icon";
 import { DEFAULT_PUBLIC_APPEARANCE, publicAppearanceJson, type PublicAppearance, type PublicAppearanceChange } from "./public-appearance";
 import { storedPublicAppearance, userPublicAppearance } from "./user-public-appearance";
 

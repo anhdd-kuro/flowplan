@@ -10,7 +10,7 @@ import * as Dropdown from "@radix-ui/react-dropdown-menu";
 import { Bell, CheckCircle, Eye, X } from "@phosphor-icons/react";
 import { Avatar, Modal } from "@/modules/ui/ui/ui";
 import { TextChanges } from "./version-changes";
-import type { TextChange } from "@/modules/documents/text-diff";
+import type { TextChange } from "@/modules/document-model/text-diff";
 
 export type Reader = {
   id: string;

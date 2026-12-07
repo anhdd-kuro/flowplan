@@ -21,7 +21,7 @@ const { bootstrapResponse } = await import("../modules/workspaces/bootstrap-page
 const { jsonWithTag } = await import("../modules/platform/etag");
 const { withReadMemo, withTrackedReads } = await import("../modules/platform/read-memo");
 const { keepAnswer, keptNotModified, trackedAnswer, keptAnswerStats, forgetKeptAnswers, MAX_AGE } = await import("../modules/platform/kept-answers");
-const { notePresence } = await import("../modules/documents/page-presence");
+const { notePresence } = await import("../modules/document-model/page-presence");
 const { withActivity } = await import("../modules/documents/page-activity");
 
 const sqlite = database().backend === "sqlite";

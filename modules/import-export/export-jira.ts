@@ -11,7 +11,7 @@
 // Text is escaped so that it shows as typed. Links and pictures keep
 // absolute addresses of this instance (Jira cannot reach the files).
 import { statusColor, statusText } from "@/modules/document-model/page-blocks";
-import { STATUS_HEX, blockOnly } from "@/modules/documents/page-blocks-text";
+import { STATUS_HEX, blockOnly } from "@/modules/document-model/page-blocks-text";
 import { tabTitle } from "@/modules/document-model/tabs-commands";
 import type { Node } from "@tiptap/pm/model";
 import { audit } from "@/modules/platform/db";

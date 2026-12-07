@@ -1,13 +1,13 @@
 // Live embeds in exports (#809): Word, PDF, EPUB, Jira and Confluence get
 // the embedded page or section as it is at export time, read for the person
-// exporting (with their rights, modules/documents/page-embed-server.ts): a line naming
+// exporting (with their rights, modules/document-model/page-embed-server.ts): a line naming
 // the source, then its content. An embed inside an embed is expanded too,
 // one level further only its link (EMBED_MAX_DEPTH); a page that embeds
 // itself (directly or through another) gets a note. The Markdown export
 // keeps the embed as Obsidian's ![[Title#Section]] instead (modules/import-export/markdown.ts).
-import { escaped } from "../document-model/document-server";
+import { escaped } from "./document-server";
 import { ct } from "@/modules/platform/content-locale";
-import { EMBED_MAX_DEPTH, embedPageId, readEmbedElement, type PageEmbedResult } from "../document-model/page-embed";
+import { EMBED_MAX_DEPTH, embedPageId, readEmbedElement, type PageEmbedResult } from "./page-embed";
 import { pageEmbed } from "./page-embed-server";
 import type { Identity } from "@/modules/shared/types";
 

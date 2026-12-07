@@ -1,5 +1,5 @@
 // The previews of the records of a database (#383): what the table, the
-// gallery and the feed show of a record's text (modules/documents/document-preview.ts),
+// gallery and the feed show of a record's text (modules/document-model/document-preview.ts),
 // kept in row_previews (schema 110) instead of reading and sanitising every
 // record document on every opening of the database.
 //
@@ -11,7 +11,7 @@
 // first, before the text is read: a change that comes in meanwhile marks
 // the record again, and its preview is made anew next time.
 import { all, run, transaction } from "@/modules/platform/db";
-import { documentPreview, PREVIEW_FORMAT, type DocumentPreview } from "@/modules/documents/document-preview";
+import { documentPreview, PREVIEW_FORMAT, type DocumentPreview } from "@/modules/document-model/document-preview";
 
 const BATCH = 200;
 const EMPTY = "";

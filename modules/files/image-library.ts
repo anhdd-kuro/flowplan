@@ -12,7 +12,7 @@
 //   the page, like an upload (quota, the person's storage, type check by its
 //   bytes, metadata stripped, placeholder), with its attribution
 //   (file_credits: photographer, links to them and to the photo on Pexels –
-//   shown small on the cover, modules/documents/cover-credit.ts).
+//   shown small on the cover, modules/ui/cover-credit.ts).
 //
 // Only two hosts are ever asked, each with fixed URL patterns: api.pexels.com
 // (/v1/search, /v1/curated, /v1/photos/<id>) and images.pexels.com
@@ -24,7 +24,7 @@ import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
 import { allow } from "@/modules/platform/action-limits";
 import { keyHint, openSecret, sealSecret } from "@/modules/platform/secrets";
-import { pexelsLink, type CoverCredit } from "@/modules/documents/cover-credit";
+import { pexelsLink, type CoverCredit } from "@/modules/ui/cover-credit";
 import { audit, id as newId, one, run } from "@/modules/platform/db";
 import { requirePlaintext } from "@/modules/auth/e2ee-server";
 import { placeholderForUpload } from "./image-placeholders";

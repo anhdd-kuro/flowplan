@@ -5936,7 +5936,7 @@ td:hover .link-cell-edit,
   text-decoration: line-through;
   border-radius: 2px;
 }
-/* Blocks keep the structure they came from (modules/documents/text-diff.ts). */
+/* Blocks keep the structure they came from (modules/document-model/text-diff.ts). */
 .version-diff .diff-kind-heading {
   font-weight: 600;
   font-size: 15px;
@@ -16315,7 +16315,7 @@ html[data-view-fade="page"] .split-primary > .main-scroll {
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M5 3h8v8M13 3 3 13' stroke='black' stroke-width='2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
     center / contain no-repeat;
 }
-/* "Symbol bei externen Links" off (#217, modules/documents/external-link-icon-pref.ts):
+/* "Symbol bei externen Links" off (#217, modules/document-model/external-link-icon-pref.ts):
    no arrow; colour and underline stay. On a published page the class sits
    on its root and follows the publication's choice (modules/publishing/publication.ts). Screen only – print replaces the
    arrow with the address anyway (@media print below). */
@@ -16378,7 +16378,7 @@ html[data-view-fade="page"] .split-primary > .main-scroll {
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M9 2.5v11M12 2.5v11M13.5 2.5H7a3 3 0 0 0 0 6h2' stroke='black' stroke-width='1.4' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
     center / contain no-repeat;
 }
-/* The linked page's or record's own icon (#96, modules/documents/ui/page-link-icons.tsx)
+/* The linked page's or record's own icon (#96, modules/editor-kit/ui/page-link-icons.tsx)
    takes the place of the plain link symbol. A real element, not ::before
    content: emoji keep their colour font in Safari too. */
 :is(.document-editor, .shared-rich-editor, .inline-comment-panel)

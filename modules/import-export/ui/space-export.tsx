@@ -5,7 +5,7 @@
 // Settings → Data.
 import { useState } from "react";
 import { serverMessage } from "@/modules/i18n/server-message";
-import { flushOpenDocuments } from "@/modules/documents/document-flush";
+import { flushOpenDocuments } from "@/modules/document-model/document-flush";
 import { exportName } from "@/modules/import-export/export-name";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Select } from "@/modules/ui/ui/select";

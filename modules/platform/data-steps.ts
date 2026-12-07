@@ -17,7 +17,7 @@ import { isFormattedText } from "@/modules/shared/inline-markdown";
 import { isSealed, sealGit, sealWebhookSecret, sealWebhookUrl, SEALED_SECRETS_MIGRATION, type StoredGit } from "./sealed-values";
 import type { Field } from "@/modules/shared/types";
 import { RETENTION_DAYS } from "@/modules/search/search-visits";
-import { drainTextLinks, markAllTextLinks } from "@/modules/documents/text-links";
+import { drainTextLinks, markAllTextLinks } from "@/modules/document-model/text-links";
 
 type Cells = Record<string, unknown>;
 export type DataStep = { name: string; run: () => Promise<void> };
@@ -96,14 +96,14 @@ async function storeOptionColors() {
   }
 }
 
-// Schema 166 (#948, modules/documents/tag-look.ts): every tag from before starts with
+// Schema 166 (#948, modules/document-model/tag-look.ts): every tag from before starts with
 // an automatic colour. Tags someone changed in the tag settings (an audit
 // entry "tag.save": a new colour or name) keep theirs as chosen; the
 // others named like a colour ("Blau", "red", "vert" …) get that colour
 // once. A chosen colour is never replaced.
 async function tagColorsFromNames() {
   if (!(await tableColumns("page_tags")).includes("color_auto")) return;
-  const { tagColorForName } = await import("@/modules/documents/tag-look");
+  const { tagColorForName } = await import("@/modules/document-model/tag-look");
   await run("UPDATE page_tags SET color_auto=0 WHERE color_auto=1 AND id IN (SELECT resource_id FROM audit WHERE action='tag.save' AND resource_id IS NOT NULL)");
   const tags = await all<{ id: string; name: string; color: string }>("SELECT id,name,color FROM page_tags WHERE color_auto=1");
   for (const tag of tags) {
@@ -172,7 +172,7 @@ async function modelChoiceForAllModels() {
 }
 
 // Schema 108 (#383): the links of every page and record read once
-// (modules/documents/text-links.ts); afterwards the triggers mark what changes.
+// (modules/document-model/text-links.ts); afterwards the triggers mark what changes.
 async function textLinksOfAllSources() {
   await markAllTextLinks();
   await drainTextLinks();

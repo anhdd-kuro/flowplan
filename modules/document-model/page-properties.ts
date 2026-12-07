@@ -47,7 +47,7 @@ export const MAX_TAG_NAME = 60,
 // `spaceId` is the scope (#136): null for the whole workspace, else the
 // space ("Bereich") the tag or definition belongs to – only pages of that
 // space use it. Optional for values built in the browser.
-// `icon` (#948, modules/documents/tag-look.ts): an emoji or "icon:<Name>" shown in the
+// `icon` (#948, modules/document-model/tag-look.ts): an emoji or "icon:<Name>" shown in the
 // chip in the tag's colour; missing without one.
 export type PageTag = { id: string; name: string; color: PageTagColor; position: number; spaceId?: string | null; icon?: string };
 export type PagePropertyDef = { id: string; name: string; type: PagePropertyType; options: string[]; position: number; spaceId?: string | null };

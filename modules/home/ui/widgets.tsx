@@ -41,7 +41,7 @@ import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { serverMessage } from "@/modules/i18n/server-message";
 import { notificationLine } from "@/modules/notifications/notification-display";
 import { notificationUrl, parsePageLocation, type PageLocation } from "@/modules/document-model/page-location";
-import { shownPageIcon } from "@/modules/documents/page-link-icons";
+import { shownPageIcon } from "@/modules/document-model/page-link-icons";
 import { dueLabel, dueState } from "@/modules/document-model/task-due";
 import { useCaptureTargets } from "@/modules/capture/ui/capture-target";
 import { Select } from "@/modules/ui/ui/select";

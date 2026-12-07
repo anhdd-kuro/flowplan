@@ -33,7 +33,7 @@ const { writePrompt, summaryPrompt } = await import("../modules/ai/prompts");
 const { aiWriteResponse } = await import("../modules/ai/write");
 const { aiSummaryResponse } = await import("../modules/ai/summarize");
 const { exportMarkdown } = await import("../modules/import-export/markdown-export");
-const { textBacklinks } = await import("../modules/documents/text-backlinks");
+const { textBacklinks } = await import("../modules/document-model/text-backlinks");
 const { startOllamaMock } = await import("./helpers/ai-mock");
 import type { Identity, Page } from "../modules/shared/types";
 

@@ -12,7 +12,7 @@ import { commentMentions, type CommentNode } from "@/modules/comments/comment-co
 import { attachmentNote, mentionReader, trashDroppedAttachments } from "@/modules/comments/comment-extras";
 import { mayHearComment } from "@/modules/comments/comment-recipients";
 import { mentionWebhook } from "@/modules/notifications/webhooks";
-import { parseTargetKey } from "@/modules/documents/link-targets";
+import { parseTargetKey } from "@/modules/document-model/link-targets";
 import { boardMessageContent } from "./whiteboard-comments";
 import type { WhiteboardMessage } from "./whiteboard-model";
 import type { Identity, Page } from "@/modules/shared/types";

@@ -1,4 +1,4 @@
-// "Seiten in voller Breite anzeigen" (#257, modules/documents/page-width-pref.ts,
+// "Seiten in voller Breite anzeigen" (#257, modules/document-model/page-width-pref.ts,
 // modules/documents/user-page-width.ts): every page at full width for one person, saved
 // on the server, validated and delivered with the bootstrap; the pages'
 // own "Volle Breite" stays as stored.
@@ -12,7 +12,7 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-page-width-
 const { run, id, one } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { command, bootstrap } = await import("../modules/api/api");
-const pref = { ...(await import("../modules/documents/page-width-pref")), ...(await import("../modules/documents/page-width-pref-client")) };
+const pref = { ...(await import("../modules/document-model/page-width-pref")), ...(await import("../modules/document-model/page-width-pref-client")) };
 const { commandActions } = await import("../modules/api/openapi");
 
 async function account(name: string) {

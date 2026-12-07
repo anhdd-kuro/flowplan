@@ -1,4 +1,4 @@
-// "Seitensymbol" (#214, modules/documents/page-icon-pref.ts, modules/documents/user-page-icon.ts): the
+// "Seitensymbol" (#214, modules/document-model/page-icon-pref.ts, modules/documents/user-page-icon.ts): the
 // page icon above the title (default) or small next to it. The choice is
 // saved per person on the server, validated, comes with the bootstrap and
 // leaves the pages themselves alone.
@@ -13,7 +13,7 @@ const { run, id, one } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { command, bootstrap } = await import("../modules/api/api");
 const { commandActionNames } = await import("../modules/api/openapi");
-const pref = { ...(await import("../modules/documents/page-icon-pref")), ...(await import("../modules/documents/page-icon-pref-client")) };
+const pref = { ...(await import("../modules/document-model/page-icon-pref")), ...(await import("../modules/documents/page-icon-pref-client")) };
 
 async function account(name: string) {
   const uid = id();

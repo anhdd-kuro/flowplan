@@ -4,7 +4,7 @@
 // workspace's library: every library space a shelf (GET /api/library,
 // MCP get_library without a space) with a search over all shelves, grouped
 // by level (GET /api/library/search, MCP search_library). The browser works
-// the shelves out from the bootstrap's pages (modules/documents/library.ts).
+// the shelves out from the bootstrap's pages (modules/document-model/library.ts).
 //
 // No permission model of its own: shelves are spaces, books are pages. A
 // page is listed when pageRole() lets the person read it – the same check
@@ -15,7 +15,7 @@ import { all, one, sql } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
 import { filterAsync } from "@/modules/shared/each-async";
 import { lockedPageIds } from "@/modules/page-locks/page-locks";
-import { libraryBooks, libraryIndex, libraryShelves, readingNow, type LibraryBook, type LibraryPlace } from "./library";
+import { libraryBooks, libraryIndex, libraryShelves, readingNow, type LibraryBook, type LibraryPlace } from "@/modules/document-model/library";
 import { isGuest, memberRole, pageRole, requireMember, spaceRole, workspaceRoles } from "@/modules/workspaces/permissions";
 import { SPACE_ORDER } from "@/modules/workspaces/space-order";
 import { MARK_START, searchWorkspace, type SearchResult } from "@/modules/search/search-index";

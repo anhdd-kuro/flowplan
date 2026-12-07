@@ -1,5 +1,5 @@
 // Scopes of tags, page property definitions and saved templates (#136),
-// server side (modules/documents/meta-scope.ts has the shared part and the decisions):
+// server side (modules/document-model/meta-scope.ts has the shared part and the decisions):
 //
 // - Changing a scope ("tag.scope", "property.scope"): to the whole
 //   workspace (promotion) or to one space. Only workspace owners. Before, a
@@ -43,7 +43,7 @@ import { cleanName, cleanTagName, MAX_OPTIONS, MAX_PROPERTY_NAME, MAX_TAG_NAME, 
 import { isTagField } from "@/modules/shared/tag-field";
 import { foldName } from "@/modules/shared/fold-name";
 import { rewriteTagValues, syncTagFieldOptions } from "@/modules/databases/tag-fields";
-import { choiceFor, metaKey, type ForeignMeta, type MetaChoice, type MetaKind, type MetaPlan } from "./meta-scope";
+import { choiceFor, metaKey, type ForeignMeta, type MetaChoice, type MetaKind, type MetaPlan } from "@/modules/document-model/meta-scope";
 import type { Field, Identity, Page, Space } from "@/modules/shared/types";
 import { filterAsync, mapAsync } from "@/modules/shared/each-async";
 

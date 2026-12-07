@@ -1,5 +1,5 @@
 import { escapeInline, isFormattedText } from "@/modules/shared/inline-markdown";
-import { spacePageModeOf } from "@/modules/documents/page-mode";
+import { spacePageModeOf } from "@/modules/document-model/page-mode";
 import { OVERVIEWS, SUBSPACE_DEPTH } from "@/modules/workspaces/subspace-tree";
 import { exportNavigation, importNavigation } from "@/modules/workspaces/workspace-navigation-server";
 import { IN_MEMORY_FILE_MB } from "@/modules/files/upload-limit";
@@ -40,8 +40,8 @@ import {
   appearanceSchema,
   coverSchema,
   pageIconSchema,
-} from "@/modules/documents/page-appearance";
-import { validateCover, validateIcon } from "@/modules/documents/page-covers";
+} from "@/modules/ui/page-appearance";
+import { validateCover, validateIcon } from "@/modules/document-model/page-covers";
 import { remapViewReferences } from "@/modules/database-model/view-references";
 import { remapLinkedAttributes } from "@/modules/databases/linked-view-references";
 import {
@@ -328,7 +328,7 @@ export const archiveSchema = z.object({
         parent_id: uid.nullable().optional(),
         description: z.string().max(2000).optional(),
         overview: z.enum(OVERVIEWS).optional(),
-        // How its pages open (#938, modules/documents/page-mode.ts); archives before have none.
+        // How its pages open (#938, modules/document-model/page-mode.ts); archives before have none.
         page_mode: z.enum(["read", "edit"]).optional(),
       }),
     )
@@ -365,7 +365,7 @@ export const archiveSchema = z.object({
           .nullable()
           .optional(),
         review_every_days: z.number().int().min(1).max(3650).nullable().optional(),
-        // Archived (#806, modules/documents/page-archive.ts): when, so a restore keeps the
+        // Archived (#806, modules/document-model/page-archive.ts): when, so a restore keeps the
         // page in the archive (who archived it belongs to the old workspace).
         archived_at: str.nullable().optional(),
         // Other names of the page (modules/documents/aliases.ts).
@@ -1564,7 +1564,7 @@ async function importEntries(
           s.parent_id && archived.has(s.parent_id) && levelOf(s) <= SUBSPACE_DEPTH ? spaceMap.get(s.parent_id)! : null,
           s.description ?? "",
           s.overview ?? "wiki",
-          // How its pages open (#938, modules/documents/page-mode.ts).
+          // How its pages open (#938, modules/document-model/page-mode.ts).
           spacePageModeOf(s.page_mode),
         );
       for (const p of data.pages)

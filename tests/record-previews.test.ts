@@ -13,7 +13,7 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-record-prev
 const { id, run, one, all } = await import("../modules/platform/db");
 const { bootstrap, command, pageData } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { documentPreview } = await import("../modules/documents/document-preview");
+const { documentPreview } = await import("../modules/document-model/document-preview");
 
 const uid = id();
 await run("INSERT INTO users(id,subject,name,email) VALUES(?,?,?,?)", uid, uid, "Owner", "owner@example.com");

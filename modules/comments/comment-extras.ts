@@ -17,7 +17,7 @@
 //   get the current title – or `noAccess` without any title when they may
 //   not read it. Mentioning a page notifies nobody.
 // - Link previews are what GET /api/embed found for a link of the comment
-//   (modules/documents/oembed.ts, SSRF-safe) while it was written; only links the comment
+//   (modules/document-model/oembed.ts, SSRF-safe) while it was written; only links the comment
 //   contains keep theirs.
 import { HttpError } from "@/modules/platform/http-error";
 import { all, audit, nowText, one, run } from "@/modules/platform/db";
@@ -41,7 +41,7 @@ import type { Field, Identity, Page } from "@/modules/shared/types";
 type Target = { title: string } | null;
 
 // Readability and current titles of mentioned pages and records for one
-// person, cached for one request (as modules/documents/link-targets.ts).
+// person, cached for one request (as modules/document-model/link-targets.ts).
 export function mentionReader(user: Identity, workspaceId: string) {
   const pages = new Map<string, Page | null>();
   const resolvers = new Map<string, Awaited<ReturnType<typeof rowRoleResolver>>>();

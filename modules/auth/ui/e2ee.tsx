@@ -11,7 +11,7 @@ import { useT } from "@/modules/i18n/ui/i18n";
 import { SettingGroup, SettingRow } from "@/modules/settings/ui/settings-ui";
 import { CONTROL, StatusBadge } from "@/modules/ui/ui/form-primitives";
 import { Select } from "@/modules/ui/ui/select";
-import type { SaveStatus } from "@/modules/documents/save-status";
+import type { SaveStatus } from "@/modules/document-model/save-status";
 import type { Page, Space } from "@/modules/shared/types";
 import { PageTitleField } from "@/modules/documents/ui/page-title-field";
 import {

@@ -11,7 +11,7 @@
 //   case; two spaces may use the same name, each its own item.
 // - Never merged by name on their own: a move or template proposes the
 //   same-named item as the target of "map", the person confirms.
-import type { PagePropertyType, PageTagColor } from "../document-model/page-properties";
+import type { PagePropertyType, PageTagColor } from "./page-properties";
 
 export type MetaKind = "tag" | "property";
 export type MetaChoice = { action: "map"; to: string } | { action: "copy" } | { action: "remove" };

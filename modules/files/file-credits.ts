@@ -1,6 +1,6 @@
 // The attribution stored with a file from the image library (#831,
 // file_credits, modules/files/image-library.ts): for public pages and exports.
-import { creditOf, type CoverCredit } from "@/modules/documents/cover-credit";
+import { creditOf, type CoverCredit } from "@/modules/ui/cover-credit";
 import { one } from "@/modules/platform/db";
 
 export async function fileCredit(fileId: string | null | undefined): Promise<CoverCredit | null> {

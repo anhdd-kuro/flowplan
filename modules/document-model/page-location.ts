@@ -16,7 +16,7 @@ export type PageLocation = {
   viewId?: string;
   study?: boolean;
   // A book or chapter of a library opened in the editor to change its own
-  // text ("&edit=1"), not as its overview (#329, modules/documents/library.ts). Only alone.
+  // text ("&edit=1"), not as its overview (#329, modules/document-model/library.ts). Only alone.
   edit?: boolean;
   // A database opened with its properties dialog ("&properties=1", #853:
   // from a page's "+ Eigenschaft", where formulas, relations and rollups

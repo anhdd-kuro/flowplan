@@ -1,13 +1,13 @@
 import { all, one, run } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
-import { creditOf } from "./cover-credit";
+import { creditOf } from "@/modules/ui/cover-credit";
 import {
   imageFileId,
   imageMimes,
   appearanceSchema,
   type PageAppearance,
   type PageImage,
-} from "./page-appearance";
+} from "@/modules/ui/page-appearance";
 // The files of other pages used here (#947, modules/files/file-links.ts) whose page
 // lies behind a lock this page does not (a protected page, a PIN journal –
 // linked before it was marked): not listed, their names included (#950).

@@ -43,7 +43,7 @@ type ElementLike = {
 // The chip an <a> element stands for, or null when it stays a link mark:
 // not a page link, no text, or formatting inside the link (bold on part
 // of it …), which a chip cannot hold. Icons drawn into read-only links
-// (.page-link-icon, modules/documents/ui/page-link-icons-store.tsx) are left out.
+// (.page-link-icon, modules/editor-kit/ui/page-link-icons-store.tsx) are left out.
 export function chipFromElement(el: ElementLike): { href: string; title: string } | null {
   const href = el.getAttribute("href");
   if (!isPageChipHref(href)) return null;

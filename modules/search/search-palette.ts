@@ -2,10 +2,10 @@
 // (its path) and the groups of the recently visited list. Pure functions
 // over what the workspace already sent, so they run in the browser.
 //
-// The path comes from modules/documents/page-path.ts (#231), over the pages the person
+// The path comes from modules/document-model/page-path.ts (#231), over the pages the person
 // may read (the bootstrap's list): it stops at the first parent that is
 // not readable, so a hit never shows titles of hidden pages above it.
-import { indexById, structuralPath, type PathPage, type PathRecordParent } from "@/modules/documents/page-path";
+import { indexById, structuralPath, type PathPage, type PathRecordParent } from "@/modules/document-model/page-path";
 
 export type HitPlace = { id: string; rowId?: string; space_id: string };
 
