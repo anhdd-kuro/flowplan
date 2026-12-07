@@ -25,7 +25,7 @@ import { myTasks, taskKey } from "@/modules/tasks/doc-tasks";
 import { rewriteDocument, rewriteSchema } from "@/modules/document-model/document-rewrite";
 import { hiddenFieldsFor, visibleFields } from "@/modules/record-access/field-access";
 import { databaseSettings } from "@/modules/databases/database-settings";
-import { doneRule } from "@/modules/databases/database-settings-schema";
+import { doneRule } from "@/modules/database-model/database-settings-schema";
 import { lockedPageIds, requireUnlocked } from "@/modules/page-locks/page-locks";
 import { recordPageEdit } from "@/modules/documents/page-activity";
 import { myActivity as myActivityData } from "./my-activity";

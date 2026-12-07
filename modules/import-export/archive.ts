@@ -17,16 +17,16 @@ import { emptyInk, hasInk, parseInk, serializeInk } from "@/modules/notebooks/in
 import { aliasList, pageAliases, storedAliases } from "@/modules/documents/aliases";
 import { MAX_TILES, parseTiles } from "@/modules/home/dashboard-schema";
 import { whiteboardData, writeWhiteboard } from "@/modules/whiteboards/whiteboard";
-import { parseRecordLayout, recordLayoutSchema } from "@/modules/databases/record-layout";
+import { parseRecordLayout, recordLayoutSchema } from "@/modules/database-model/record-layout";
 import { hiddenRowIds, visibleRows } from "@/modules/record-access/row-access";
 import { visibleFields } from "@/modules/record-access/field-access";
 import { readableTemplateCells } from "@/modules/record-access/template-cells";
 import { hiddenFileIds } from "@/modules/databases/row-files";
 import { lockedPageIds } from "@/modules/page-locks/page-locks";
-import { parseRecurrence, parseRepeat } from "@/modules/calendar/recurrence";
+import { parseRecurrence, parseRepeat } from "@/modules/shared/recurrence";
 import { quotaCheckpoint } from "@/modules/admin/instance-ops";
 import { instanceSettings } from "@/modules/admin/instance-settings";
-import { mapFileCell } from "@/modules/databases/file-cells";
+import { mapFileCell } from "@/modules/database-model/file-cells";
 import { spaceColorSchema } from "@/modules/workspaces/space-appearance";
 import { MAX_WORKSPACE_IMAGE, workspaceImage } from "@/modules/workspaces/workspace-icon";
 import {
@@ -42,7 +42,7 @@ import {
   pageIconSchema,
 } from "@/modules/documents/page-appearance";
 import { validateCover, validateIcon } from "@/modules/documents/page-covers";
-import { remapViewReferences } from "@/modules/databases/view-references";
+import { remapViewReferences } from "@/modules/database-model/view-references";
 import { remapLinkedAttributes } from "@/modules/databases/linked-view-references";
 import {
   savedRowTemplateSchema,
@@ -53,7 +53,7 @@ import {
   relationPairs,
   insertRelationPair,
   validateRelationGraph,
-} from "@/modules/databases/relation-sync";
+} from "@/modules/database-model/relation-sync";
 import { formConfigSchema } from "@/modules/forms/form-settings";
 import { indexPageTasks } from "@/modules/tasks/doc-tasks";
 import {
@@ -106,7 +106,7 @@ import type { Identity, Page, Field, Space } from "@/modules/shared/types";
 import { MANIFEST_LIMIT, MANIFEST_TOO_LARGE, MAX_ARCHIVE_ROWS } from "./archive-limits";
 import { filterAsync, flatMapAsync, mapAsync } from "@/modules/shared/each-async";
 import { publishUpload, uploadSource } from "@/modules/platform/storage";
-import { withOptionColors } from "@/modules/databases/option-colors";
+import { withOptionColors } from "@/modules/database-model/option-colors";
 
 export const ARCHIVE_LIMIT = 100 * 1024 * 1024;
 // Workspace archives stream files from and to disk, so they may be large.
@@ -170,7 +170,7 @@ const rowSchema = z.object({
     .max(500)
     .default("")
     .refine((v) => !v || !!parseRecurrence(v), "Ungültige Wiederholung."),
-  // Repeating record (modules/databases/repeat-records.ts).
+  // Repeating record (modules/database-model/repeat-records.ts).
   repeat: z
     .string()
     .max(500)
@@ -1625,7 +1625,7 @@ async function importEntries(
           await run(
             "INSERT INTO databases(page_id,fields,views,record_layout) VALUES(?,?,?,?)",
             pid,
-            // Options of archives from before #868 get their colours (modules/databases/option-colors.ts).
+            // Options of archives from before #868 get their colours (modules/database-model/option-colors.ts).
             JSON.stringify(withOptionColors(rewriteFields(d.fields))),
             JSON.stringify(
               remapViewReferences(d.views, d.fields, rowMap, d.rows),

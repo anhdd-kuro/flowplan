@@ -26,7 +26,7 @@ export const recordLayoutSchema = z.object({
   // column order. Missing: the database's order. Properties not listed
   // (added later) follow at the end, unknown ids are ignored.
   order: z.array(z.string().min(1).max(100)).max(500).optional(),
-  // Named sections grouping the properties (#646, modules/databases/record-sections.ts):
+  // Named sections grouping the properties (#646, modules/database-model/record-sections.ts):
   // each with its properties in its order; those in none stay at the top.
   sections: recordSectionsSchema.optional(),
   // A card above the properties: "contact" shows a profile card (photo or

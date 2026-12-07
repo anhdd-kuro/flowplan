@@ -13,14 +13,14 @@ import { setPageModeOverride } from "@/modules/documents/read-mode";
 import { useOpenMode } from "@/modules/documents/page-mode-client";
 import { pinnedColumnLeft, pinnedColumnWidth, SELECTION_COLUMN, tableWidth } from "@/modules/databases/pinned-column";
 import { defaultColumnWidth } from "@/modules/databases/column-widths";
-import { isLinkField, type LinkFieldType } from "@/modules/databases/cell-links";
-import { isEmptyValue } from "@/modules/databases/empty-value";
+import { isLinkField, type LinkFieldType } from "@/modules/database-model/cell-links";
+import { isEmptyValue } from "@/modules/database-model/empty-value";
 import { RecordPropertyValue } from "./record-property-value";
 import { LinkCellDisplay, LinkValue } from "./link-cell";
 import { type CsvContext, csvImporter, databaseCsv, parseCsvFile, viewCsvFields } from "@/modules/databases/database-csv";
 import { recordsClipboard, type ClipboardContext } from "@/modules/databases/database-clipboard";
-import { suggestedPrefix } from "@/modules/databases/ticket-ids";
-import { parentField, treeOrder } from "@/modules/databases/subtasks";
+import { suggestedPrefix } from "@/modules/database-model/ticket-ids";
+import { parentField, treeOrder } from "@/modules/database-model/subtasks";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { confirmDanger } from "@/modules/ui/ui/confirm-dialog";
@@ -43,19 +43,19 @@ import { ApplyTemplateDialog } from "./apply-template";
 import { flushOpenDocuments } from "@/modules/documents/document-flush";
 import { appCache, rowKey } from "@/modules/shared/swr-cache";
 import { ContextMenu } from "@/modules/ui/ui/context-menu";
-import { formatDuration } from "@/modules/timetracking/durations";
+import { formatDuration } from "@/modules/shared/durations";
 import { tagByName, useTagOptions } from "@/modules/documents/ui/tag-options-context";
 import { TagSymbol } from "@/modules/documents/ui/tag-symbol";
 import { isTagField } from "@/modules/shared/tag-field";
 import { cleanOptions, hasOwnSettings, mergesOf, optionRenames, type OptionRename } from "@/modules/databases/option-renames";
-import { OPTION_COLORS, carryColors, choiceChipClass, colorOptions, hasOwnOptions, legacyOptionColor, optionColor, type OptionColor } from "@/modules/databases/option-colors";
-import { foldOption } from "@/modules/databases/option-search";
+import { OPTION_COLORS, carryColors, choiceChipClass, colorOptions, hasOwnOptions, legacyOptionColor, optionColor, type OptionColor } from "@/modules/database-model/option-colors";
+import { foldOption } from "@/modules/database-model/option-search";
 import { SprintContext } from "./sprint-context";
 import { RecordLayoutEditor } from "./record-layout-editor";
 import { RecordPropertyList } from "./record-property-order";
 import { RecordPropertiesFold, useRecordDevice } from "./record-properties-fold";
 import { recordDateExtras, reminderRowLabel, summaryFields, SUMMARY_VALUES, SUMMARY_VALUES_NARROW } from "@/modules/databases/record-properties";
-import { doneRule } from "@/modules/databases/database-settings-schema";
+import { doneRule } from "@/modules/database-model/database-settings-schema";
 import type { RecordPropertiesChoice } from "@/modules/documents/page-view-prefs";
 import {
   defaultRecordLayout,
@@ -64,7 +64,7 @@ import {
   recordOpenLabels,
   recordOpenModes,
   type RecordOpenMode,
-} from "@/modules/databases/record-layout";
+} from "@/modules/database-model/record-layout";
 import { sortByColumn } from "@/modules/databases/column-fit";
 import { canHideField, visibleViewTabs, viewHiddenFields, viewRecordOpenMode } from "@/modules/databases/view-toolbar";
 import { recordOpenFor } from "@/modules/app-shell/page-open-pref";
@@ -76,7 +76,7 @@ import { plainClick, relationClick } from "@/modules/databases/related-record";
 import { RelatedRecord, useRelatedRecord } from "./related-record";
 import { shownPageIcon } from "@/modules/documents/page-link-icons";
 import { leaveTo } from "@/modules/app-shell/history-nav";
-import { NEW_TIMELINE, scheduleFields } from "@/modules/databases/database-timeline";
+import { NEW_TIMELINE, scheduleFields } from "@/modules/database-model/database-timeline";
 import { RECORD_DROP_EVENT, RECORD_OVER_EVENT, usePointerDrag, type DragPoint, type RecordDropDetail } from "@/modules/ui/ui/pointer-drag";
 import { keyboardStep, nearestIndex, placementIn, slotFor, type KeyPosition } from "@/modules/ui/pointer-drag";
 import { startBoardCardDrag, type BoardCardDrag } from "./board-card-drag";
@@ -101,8 +101,8 @@ import {
   isTimed,
   validDateValue,
 } from "@/modules/shared/date-values";
-import { defaultGallery, galleryImage } from "@/modules/databases/database-gallery";
-import { cardFields } from "@/modules/databases/card-fields";
+import { defaultGallery, galleryImage } from "@/modules/database-model/database-gallery";
+import { cardFields } from "@/modules/database-model/card-fields";
 import { GalleryCover } from "./gallery-cover";
 import { fileImageProps } from "./file-image-viewer";
 import { DOCKABLE_VIEWS as dockableViews, neighbourRecord, recordDocks } from "@/modules/app-shell/side-panel";
@@ -149,7 +149,7 @@ import {
   prefersReducedMotion,
   typedRecently,
 } from "@/modules/ui/motion";
-import { defaultFeed } from "@/modules/databases/database-feed";
+import { defaultFeed } from "@/modules/database-model/database-feed";
 import { dropCommitted, dropTicker, keepSame } from "@/modules/ui/drag-feedback";
 import { useFilterClock } from "./use-filter-clock";
 import DatabaseFilterEditor from "./database-filter-editor";
@@ -157,7 +157,7 @@ import {
   effectiveFilterGroup,
   filterCount,
   hasRelativeFilters,
-} from "@/modules/databases/database-filters";
+} from "@/modules/database-model/database-filters";
 import RowDocument from "./row-document";
 import { useAi, useAiAvailability, useAiBlockedHint, useAiRoute } from "@/modules/ai/ui/ai-context";
 import { FIELD_MODULE, moduleShownIn, VIEW_MODULE } from "@/modules/feature-modules/feature-modules";
@@ -176,7 +176,7 @@ import {
   allowedAggregates,
   aggregateNames,
   percentAggregate,
-} from "@/modules/databases/rollups";
+} from "@/modules/database-model/rollups";
 import {
   databaseGroups,
   groupCellValue,
@@ -197,12 +197,12 @@ import { CellInput, FieldLabel } from "./cell-input";
 import { CellPopover } from "./cell-popover";
 import { InlineCellEditor } from "./inline-cell-editor";
 import { useTableScrollWidth } from "./table-scroll-width";
-import { isMultiPerson, personIds, recordsWithSeveralPeople } from "@/modules/databases/person-values";
+import { isMultiPerson, personIds, recordsWithSeveralPeople } from "@/modules/database-model/person-values";
 import { FieldAccessEditor, FieldLock } from "./field-access-editor";
 import { FieldDefaultEditor } from "./field-default-editor";
 import { FieldRequiredEditor, RequiredMark, RequiredMissing } from "./field-required";
-import { isMissing, isRequired } from "@/modules/databases/field-required";
-import { renameDefault } from "@/modules/databases/field-defaults";
+import { isMissing, isRequired } from "@/modules/database-model/field-required";
+import { renameDefault } from "@/modules/database-model/field-defaults";
 import { describeRule } from "@/modules/shared/field-access-rules";
 export { CellInput } from "./cell-input";
 import { AI_OUTPUT_TYPES, AiCellControl, AiFieldEditor, AiFillAll, AiFillDialog, unknownReferences, useAiDatabaseStatus } from "@/modules/ai/ui/ai-database";
@@ -249,14 +249,14 @@ import {
 import { RecordShareDialog } from "@/modules/publishing/ui/record-share-dialog";
 import { RecordSubPages } from "./record-sub-pages";
 import { isFormattedText } from "@/modules/shared/inline-markdown";
-import { studyViewSchema } from "@/modules/study/study-schema";
+import { studyViewSchema } from "@/modules/shared/study-schema";
 import { InlineText } from "./inline-text";
 import { Modal, viewIcons, download, Avatar, api, ApiError, PageIcon, reportError, requireConnection } from "@/modules/ui/ui/ui";
 import { CoverPicker } from "@/modules/documents/ui/cover-picker";
 import { CoverCreditLine } from "@/modules/documents/ui/cover-credit";
 import { coverCredit } from "@/modules/documents/cover-credit";
-import { fileLabel, fileUrls } from "@/modules/databases/file-cells";
-import { cellLabel } from "@/modules/databases/cell-label";
+import { fileLabel, fileUrls } from "@/modules/database-model/file-cells";
+import { cellLabel } from "@/modules/database-model/cell-label";
 import type { Backlink } from "@/modules/databases/relation-backlinks";
 import {
   parseRecurrence,
@@ -264,7 +264,7 @@ import {
   recurrenceLabels,
   recurrenceText,
   type Recurrence,
-} from "@/modules/calendar/recurrence";
+} from "@/modules/shared/recurrence";
 import {
   dateFormats,
   formatFieldDate,
@@ -277,7 +277,7 @@ import {
   timeFormats,
   UNIT_MAX,
   unitFormat,
-} from "@/modules/databases/field-format";
+} from "@/modules/database-model/field-format";
 import { DraftInput } from "./draft-input";
 import dynamic from "next/dynamic";
 import { PageCommentField } from "@/modules/comments/ui/page-comment-field";
@@ -308,8 +308,8 @@ const ItemQrDialog = dynamic(() => loadView(() => import("@/modules/documents/ui
 // "Titel mit KI vorschlagen" for a record (#805), below its title.
 const AiTitleSuggest = dynamic(() => loadView(() => import("@/modules/ai/ui/ai-title-suggest").then((m) => ({ default: m.AiTitleSuggest }))), { ssr: false });
 const QrLabelsDialog = dynamic(() => loadView(() => import("./qr-labels")), { ssr: false });
-import { cellText, computedCells, queryRows } from "@/modules/databases/database";
-import { parseTitleInput, titleDisplayText, titleEditText, titleMode, titlePlaceholder } from "@/modules/databases/title-input";
+import { cellText, computedCells, queryRows } from "@/modules/database-model/database";
+import { parseTitleInput, titleDisplayText, titleEditText, titleMode, titlePlaceholder } from "@/modules/database-model/title-input";
 import type {
   Database,
   Row,
@@ -320,7 +320,7 @@ import type {
   User,
   Comment,
 } from "@/modules/shared/types";
-import type { RelationPair } from "@/modules/databases/relation-sync";
+import type { RelationPair } from "@/modules/database-model/relation-sync";
 import { draftKey, draftSent, idempotencyHeaders, idempotencyKeyOf, keyed } from "@/modules/platform/idempotency-key";
 import {
   ARM_GRACE_MS,
@@ -328,12 +328,12 @@ import {
   reminderOffsets,
   reminderTarget,
   type DateReminder,
-} from "@/modules/databases/date-reminder-options";
+} from "@/modules/database-model/date-reminder-options";
 import { recordPart } from "@/modules/databases/record-context-client";
 import { DatabaseOptions, useDatabaseGroups } from "./database-picker";
 import { ThisRecordContext } from "./this-record-context";
-import { resolveThisRecord, thisRecordCells, type ThisRecord } from "@/modules/databases/this-record";
-import { cellsFromFilters } from "@/modules/databases/filter-cells";
+import { resolveThisRecord, thisRecordCells, type ThisRecord } from "@/modules/database-model/this-record";
+import { cellsFromFilters } from "@/modules/database-model/filter-cells";
 // Loads when the dialog opens (#788): neither the shell nor the database
 // view carries the icon tabs.
 const IconChoice = dynamic(() => loadView(() => import("@/modules/ui/ui/icon-choice").then((m) => ({ default: m.IconChoice }))), { ssr: false });
@@ -368,7 +368,7 @@ export type DatabaseData = {
   // never chosen, folded).
   recordRelatedCollapsed?: boolean | null;
   // A linked view in a record's content (#649): the record it sits in, for
-  // "Relation = this record" (modules/databases/this-record.ts).
+  // "Relation = this record" (modules/database-model/this-record.ts).
   thisRecord?: ThisRecord;
 };
 // i18n-table: 1 – [German, English] pairs
@@ -8108,7 +8108,7 @@ function RowTitle({
 // A title of another type than text (#529) – a date, number, select or
 // person: shown as the table shows it ("23. Nov. 2026", "12,5 kg"), typed
 // as text on focus ("23.11.2026") and read into the stored value
-// (modules/databases/title-input.ts). What cannot be read stays in the field with a hint
+// (modules/database-model/title-input.ts). What cannot be read stays in the field with a hint
 // below it; nothing is saved then.
 function TypedTitle({
   field,

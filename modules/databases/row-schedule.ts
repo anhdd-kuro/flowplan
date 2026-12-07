@@ -10,9 +10,9 @@ import {
   rowRange,
   scheduleFields,
   schedulePatch,
-} from "./database-timeline";
-import { followShifts, linkedDelta, planInputs, planShifts, rangePatch, shiftModeOf } from "./timeline-plan";
-import { calendarChangeSchema, calendarPatch } from "./database-calendar";
+} from "@/modules/database-model/database-timeline";
+import { followShifts, linkedDelta, planInputs, planShifts, rangePatch, shiftModeOf } from "@/modules/database-model/timeline-plan";
+import { calendarChangeSchema, calendarPatch } from "@/modules/database-model/database-calendar";
 import { assertNoNewTimes } from "./database-operations";
 import { assertFieldsWritable } from "@/modules/record-access/field-access";
 import type { Field, Identity, View } from "@/modules/shared/types";
@@ -90,7 +90,7 @@ export async function scheduleRow(
   const nextCells = JSON.stringify({ ...cells, ...patch });
   if (nextCells.length > 200000) throw new HttpError(413, "Datensatz zu groß.");
   // What waits for the record follows it under the view's shift mode
-  // (#395, modules/databases/timeline-plan.ts): only as far as a link needs ("overlap"),
+  // (#395, modules/database-model/timeline-plan.ts): only as far as a link needs ("overlap"),
   // or by as many days as the linked end of the record moved ("keep", the
   // old "Nachfolger mitverschieben") – its start for start-based links
   // (ss, sf), its end for end-based ones (fs, ff) –, optionally off

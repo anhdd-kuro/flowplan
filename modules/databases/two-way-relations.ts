@@ -7,7 +7,7 @@ import {
   insertRelationPair,
   relationFields,
   relationPairs,
-} from "./relation-sync";
+} from "@/modules/database-model/relation-sync";
 import type { Identity } from "@/modules/shared/types";
 export async function configureRelation(
   user: Identity,

@@ -9,7 +9,7 @@ import { CaretDown, Palette } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { colorLabel } from "./color-label";
 import { safeCollisionPadding } from "@/modules/ui/ui/safe-area";
-import { OPTION_COLORS, autoColors, choiceChipClass, type OptionColor } from "@/modules/databases/option-colors";
+import { OPTION_COLORS, autoColors, choiceChipClass, type OptionColor } from "@/modules/database-model/option-colors";
 
 export function OptionColorList({
   options,

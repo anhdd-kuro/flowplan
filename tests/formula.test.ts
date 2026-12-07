@@ -23,7 +23,7 @@ import {
   computedCells,
   computedCellsDetailed,
   queryRows,
-} from "../modules/databases/database";
+} from "../modules/database-model/database";
 import type { Field, Row, Identity, View } from "../modules/shared/types";
 
 const fixed = { now: new Date("2026-09-23T23:30:00Z") };

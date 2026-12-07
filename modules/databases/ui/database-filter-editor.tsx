@@ -1,7 +1,7 @@
 "use client";
 import { useThisRecord } from "./this-record-context";
-import { offersThisRecord, resolveThisRecord, THIS_RECORD, usesToken } from "@/modules/databases/this-record";
-import { choiceChipClass, optionColor } from "@/modules/databases/option-colors";
+import { offersThisRecord, resolveThisRecord, THIS_RECORD, usesToken } from "@/modules/database-model/this-record";
+import { choiceChipClass, optionColor } from "@/modules/database-model/option-colors";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Select } from "@/modules/ui/ui/select";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
@@ -9,7 +9,7 @@ import {
   isRelativeOperator,
   relativeDateNames,
   relativeWindowLabel,
-} from "@/modules/databases/relative-dates";
+} from "@/modules/database-model/relative-dates";
 import { useFilterClock } from "./use-filter-clock";
 import { browserZone } from "@/modules/shared/date-values";
 import { hasClockFormulas } from "@/modules/shared/formula";
@@ -28,8 +28,8 @@ import {
   operatorsFor,
   multiValueOperators,
   valuelessOperators,
-} from "@/modules/databases/database-filters";
-import { cellText, queryRows } from "@/modules/databases/database";
+} from "@/modules/database-model/database-filters";
+import { cellText, queryRows } from "@/modules/database-model/database";
 import type {
   Field,
   Filter,

@@ -1,31 +1,31 @@
 "use client";
-import { choiceChipClass, optionColor } from "@/modules/databases/option-colors";
+import { choiceChipClass, optionColor } from "@/modules/database-model/option-colors";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Select } from "@/modules/ui/ui/select";
 import { useState, useEffect, useRef, type ComponentProps, type KeyboardEvent, type ReactNode } from "react";
-import { isEmptyValue } from "@/modules/databases/empty-value";
-import { isRequired } from "@/modules/databases/field-required";
+import { isEmptyValue } from "@/modules/database-model/empty-value";
+import { isRequired } from "@/modules/database-model/field-required";
 import { InlineText } from "./inline-text";
-import { fieldUnit, ratingMax, stripUnit } from "@/modules/databases/field-format";
-import { parseNumber } from "@/modules/databases/table-database";
+import { fieldUnit, ratingMax, stripUnit } from "@/modules/database-model/field-format";
+import { parseNumber } from "@/modules/database-model/table-database";
 import DateInput from "./date-input";
 import { useInlineCell } from "./inline-cell-editor";
-import { cellText } from "@/modules/databases/database";
+import { cellText } from "@/modules/database-model/database";
 import {
   fileIdOf,
   fileLabel,
   fileRefSchema,
   fileUrls,
   MAX_CELL_FILES,
-} from "@/modules/databases/file-cells";
+} from "@/modules/database-model/file-cells";
 import type { Field, Row, User } from "@/modules/shared/types";
 import { useSprints } from "./sprint-context";
 import { aliasList } from "@/modules/documents/aliases";
-import { isLinkField } from "@/modules/databases/cell-links";
+import { isLinkField } from "@/modules/database-model/cell-links";
 import { LinkInput } from "./link-cell";
 import { TagCellInput } from "./tag-cell-input";
 import { OptionInput, type CreateOption } from "./option-picker";
-import { isMultiPerson, personIds } from "@/modules/databases/person-values";
+import { isMultiPerson, personIds } from "@/modules/database-model/person-values";
 import { PageIcon } from "@/modules/ui/ui/ui";
 import { Cube, Eye } from "@phosphor-icons/react";
 import { isModelName } from "@/modules/files/model-formats";
@@ -73,7 +73,7 @@ export function FieldLabel({ field, children }: { field: Pick<Field, "type" | "t
   return field.type === "date" || (field.type === "multiselect" && field.tagOptions) || isMultiPerson(field) ? <div className="field-group">{children}</div> : <label>{children}</label>;
 }
 // A stored record's value (`keepRequired`): a required property (#443,
-// modules/databases/field-required.ts) that has a value is not offered empty – a select
+// modules/database-model/field-required.ts) that has a value is not offered empty – a select
 // has no empty choice, the picker no ✕ for the last option – and an edit
 // that would clear it anyway (a text deleted) is not saved: the field
 // shows the value again with the server's message. Values already empty

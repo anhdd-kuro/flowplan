@@ -7,8 +7,8 @@ import { Select } from "@/modules/ui/ui/select";
 import { api } from "@/modules/ui/ui/ui";
 import { ChartGraphic } from "@/modules/databases/ui/database-chart";
 import { printPage } from "@/modules/import-export/ui/print-page";
-import { defaultChart, type ChartPoint } from "@/modules/databases/database-chart";
-import { formatDuration, hours } from "@/modules/timetracking/durations";
+import { defaultChart, type ChartPoint } from "@/modules/database-model/database-chart";
+import { formatDuration, hours } from "@/modules/shared/durations";
 import type { BillingState, ReportGroup, TimeReportData } from "@/modules/timetracking/time-reports";
 
 type Filters = {

@@ -1,11 +1,11 @@
-// "Relation = this record" in linked database views (#649, modules/databases/this-record.ts).
+// "Relation = this record" in linked database views (#649, modules/database-model/this-record.ts).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { htmlState, escaped } from "../modules/document-model/document-server";
-import { queryRows } from "../modules/databases/database";
+import { queryRows } from "../modules/database-model/database";
 import {
   THIS_RECORD,
   hasThisRecord,
@@ -14,8 +14,8 @@ import {
   resolveThisRecord,
   thisRecordCells,
   unresolvedThisRecord,
-} from "../modules/databases/this-record";
-import { remapViewReferences } from "../modules/databases/view-references";
+} from "../modules/database-model/this-record";
+import { remapViewReferences } from "../modules/database-model/view-references";
 import type { Field, Identity, View } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-this-record-"));
 const { id, run, one } = await import("../modules/platform/db");

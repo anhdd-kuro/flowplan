@@ -9,8 +9,8 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-subtasks-")
 const { id, run, one } = await import("../modules/platform/db");
 const { command, database, bootstrap, rows } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { computedCells } = await import("../modules/databases/database");
-const { treeOrder } = await import("../modules/databases/subtasks");
+const { computedCells } = await import("../modules/database-model/database");
+const { treeOrder } = await import("../modules/database-model/subtasks");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();

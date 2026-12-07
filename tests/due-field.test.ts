@@ -7,7 +7,7 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Field, Identity } from "../modules/shared/types";
-import { doneRule, dueField, guessDueField, writableDueField, type DatabaseSettings } from "../modules/databases/database-settings-schema";
+import { doneRule, dueField, guessDueField, writableDueField, type DatabaseSettings } from "../modules/database-model/database-settings-schema";
 import { parseCapture, type CaptureProperty } from "../modules/capture/capture-parse";
 
 const date = (id: string, name: string): Field => ({ id, name, type: "date" }) as Field;

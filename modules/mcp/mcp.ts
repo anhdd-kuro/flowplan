@@ -4,7 +4,7 @@
 // record access; writes go through command() like an edit in the browser
 // (versions, notifications, webhooks). Read tokens only get read tools.
 import { workspaceNavigation } from "@/modules/workspaces/workspace-navigation-server";
-import { isMultiPerson } from "@/modules/databases/person-values";
+import { isMultiPerson } from "@/modules/database-model/person-values";
 import { moduleOff, moduleOffError, modulesOff, toolModule } from "@/modules/feature-modules/instance-modules";
 import { workspaceModuleOffError, workspaceModulesOff } from "@/modules/feature-modules/workspace-modules";
 import { randomBytes } from "node:crypto";
@@ -26,8 +26,8 @@ import { pageRole, requireMember, requirePage, spaceRole } from "@/modules/works
 import { studyDecks } from "@/modules/study/study-stats";
 import { studyOptimize } from "@/modules/study/study";
 import { command, database } from "@/modules/api/api";
-import { relatedData } from "@/modules/databases/related-data";
-import { computedCells } from "@/modules/databases/database";
+import { relatedData } from "@/modules/database-model/related-data";
+import { computedCells } from "@/modules/database-model/database";
 import { queryDatabaseRows } from "@/modules/databases/database-query";
 import { cellText } from "@/modules/shared/cell-text";
 import { exportMarkdown } from "@/modules/import-export/markdown-export";

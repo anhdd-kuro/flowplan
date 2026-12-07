@@ -4,8 +4,8 @@ import { HttpError } from "@/modules/platform/http-error";
 import { isGuest, requirePage } from "@/modules/workspaces/permissions";
 import { databaseSettings } from "./database-settings";
 import { assertRowAccess } from "@/modules/record-access/row-access";
-import { relatedData } from "./related-data";
-import { queryRows } from "./database";
+import { relatedData } from "@/modules/database-model/related-data";
+import { queryRows } from "@/modules/database-model/database";
 import {
   databaseGroups,
   groupCellValue,
@@ -19,7 +19,7 @@ import {
   mapGroupRowOrder,
   orderedGroupRows,
   orderedRowIds,
-} from "./row-order";
+} from "@/modules/database-model/row-order";
 import type { Identity, Row, View, Field } from "@/modules/shared/types";
 import { rowChanged } from "@/modules/workflows/automations";
 async function records(pageId: string) {

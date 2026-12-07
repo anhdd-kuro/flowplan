@@ -21,7 +21,7 @@
 // downloaded during the import (their addresses expire after an hour),
 // only from Notion's file hosts and within the person's upload limit;
 // external files stay links.
-import { personCell } from "@/modules/databases/person-values";
+import { personCell } from "@/modules/database-model/person-values";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { resolve } from "node:path";

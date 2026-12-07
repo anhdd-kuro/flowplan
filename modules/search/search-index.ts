@@ -11,7 +11,7 @@ import { cellText } from "@/modules/shared/cell-text";
 import { clozeFilled } from "@/modules/study/study-cloze";
 import { isGuest, pageRole, workspaceRoles } from "@/modules/workspaces/permissions";
 import { hiddenRowIds } from "@/modules/record-access/row-access";
-import { ticketId } from "@/modules/databases/ticket-ids";
+import { ticketId } from "@/modules/database-model/ticket-ids";
 import { isFormattedText, toPlain } from "@/modules/shared/inline-markdown";
 import type { Field, Identity, Page } from "@/modules/shared/types";
 import { footnoteTexts } from "@/modules/document-model/footnotes";

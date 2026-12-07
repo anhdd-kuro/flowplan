@@ -10,7 +10,7 @@ import {
   groupCellValue,
   groupingField,
 } from "../modules/databases/database-groups";
-import { queryRows } from "../modules/databases/database";
+import { queryRows } from "../modules/database-model/database";
 import { view as viewSchema } from "../modules/databases/database-schema";
 import type { Field, View, Row, Identity } from "../modules/shared/types";
 const fields: Field[] = [
@@ -382,7 +382,7 @@ test("collapsed relation groups remap through page copies, templates, JSON/ZIP a
 test("manual group order keeps unlisted groups in their natural slot and survives relation remaps", async () => {
   const { orderedGroups, moveGroupOrder } =
     await import("../modules/databases/database-groups");
-  const { remapViewReferences } = await import("../modules/databases/view-references");
+  const { remapViewReferences } = await import("../modules/database-model/view-references");
   const groups = databaseGroups(
     [sample("a", { status: "Open" }), sample("b", { status: "Done" })],
     fields[1],
@@ -494,7 +494,7 @@ test("subgroups nest a second property, move across both levels atomically and r
     splitNestedKey,
     subgroupCollapseKey,
   } = await import("../modules/databases/database-groups");
-  const { remapViewReferences } = await import("../modules/databases/view-references");
+  const { remapViewReferences } = await import("../modules/database-model/view-references");
   const sub: View = { ...view, subGroupBy: "tags" };
   assert.equal(subgroupingField(fields, sub, fields[1])?.id, "tags");
   // Same field and missing primaries have no second level.

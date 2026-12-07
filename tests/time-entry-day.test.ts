@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { timeEntryDay } from "../modules/timetracking/durations";
+import { timeEntryDay } from "../modules/shared/durations";
 
 // #720: a time entry added by hand is logged on the local day, not the UTC
 // day (toISOString) – late evening west of UTC, early morning east of it.

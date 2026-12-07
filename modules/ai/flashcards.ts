@@ -38,7 +38,7 @@ import { clozeFilled, clozeNumbers } from "@/modules/study/study-cloze";
 import { foldChoice, htmlPlain, splitCardHtml, usesDocument } from "@/modules/study/study-content";
 import { documentHtml } from "@/modules/study/study";
 import { markdownToHtml } from "@/modules/import-export/markdown-import";
-import { typeOfOption, type CardType, type StudySettings } from "@/modules/study/study-schema";
+import { typeOfOption, type CardType, type StudySettings } from "@/modules/shared/study-schema";
 import { estimateTokens } from "@/modules/admin/metrics";
 import type { Field, Identity, Page } from "@/modules/shared/types";
 import { AI_BLOCKED_MESSAGE, aiMayRead, requireAiRead } from "./access";
@@ -369,7 +369,7 @@ export const addCardsInput = z.object({
 });
 
 // The option of the card type property that means `type` (by the deck's
-// map or the option's name, modules/study/study-schema.ts typeOfOption).
+// map or the option's name, modules/shared/study-schema.ts typeOfOption).
 function typeValue(settings: StudySettings, fields: Field[], type: AiCardType): string | undefined {
   if (!("field" in settings.type)) return undefined;
   const field = fields.find((f) => f.id === (settings.type as { field: string }).field);

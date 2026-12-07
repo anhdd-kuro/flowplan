@@ -11,14 +11,14 @@
 // - sheetDatabase: "As database" in the spreadsheet viewer
 //   (modules/import-export/sheet-database.ts) – a new database with the properties typed by
 //   their values, as "Convert to database" makes one from a document's
-//   table (modules/databases/table-database.ts).
+//   table (modules/database-model/table-database.ts).
 //
 // Either way the first row names the columns, rows without any text are
 // left out, and an apostrophe the CSV export put before formula-like text
 // comes off (csvImportText): what was text stays text, nothing is
 // calculated.
 import { csvImportText } from "@/modules/shared/cell-text";
-import { tableToDatabase, type TableCell, type TableDatabase } from "@/modules/databases/table-database";
+import { tableToDatabase, type TableCell, type TableDatabase } from "@/modules/database-model/table-database";
 
 const cellOf = (value: string | undefined) => csvImportText(value ?? "");
 

@@ -1,7 +1,7 @@
 // Records from all databases of a workspace in one list: "everything open
 // that is assigned to me, in every project". Filters can be saved as named
 // views per person (shown in "My tasks").
-import { optionColor, type OptionColor } from "@/modules/databases/option-colors";
+import { optionColor, type OptionColor } from "@/modules/database-model/option-colors";
 import { z } from "zod";
 import { all, id, one, run } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
@@ -11,8 +11,8 @@ import { visibleRows } from "@/modules/record-access/row-access";
 import { hiddenFieldsFor, unwritableFieldIds } from "@/modules/record-access/field-access";
 import { cellText } from "@/modules/shared/cell-text";
 import { databaseSettings } from "@/modules/databases/database-settings";
-import { doneRule, dueField, isDone } from "@/modules/databases/database-settings-schema";
-import { ticketId } from "@/modules/databases/ticket-ids";
+import { doneRule, dueField, isDone } from "@/modules/database-model/database-settings-schema";
+import { ticketId } from "@/modules/database-model/ticket-ids";
 import { priorityField, priorityRank } from "./task-order";
 import { DUE_RANGES, inDueRange, ISO_DAY } from "./due-range";
 import { chosenProperties, rawValues, resolveValues, shownProperties, tagColors, type RawValues, type TaskPropertiesOfDatabase, type TaskPropertyValue } from "./my-task-properties";
@@ -34,7 +34,7 @@ export const crossFilterSchema = z.object({
   databases: z.array(z.uuid()).max(100).default([]),
   query: z.string().trim().max(200).default(""),
   // Only records that can be done – their database has a status or
-  // checkbox the reader sees (modules/databases/database-settings-schema.ts, doneRule).
+  // checkbox the reader sees (modules/database-model/database-settings-schema.ts, doneRule).
   // "Meine Aufgaben" asks for this (#314): a record of a document, contact
   // or reading list database has nothing to tick off and is no task.
   tasks: z.boolean().default(false),
@@ -46,7 +46,7 @@ export type CrossFilter = z.infer<typeof crossFilterSchema>;
 
 const MAX = 500;
 // The date a record is due: the database's setting, else a date property
-// named like one, else the first (modules/databases/database-settings-schema.ts).
+// named like one, else the first (modules/database-model/database-settings-schema.ts).
 export { dueField };
 
 // Whether a person stands in a person property ("Assignee", "Verantwortlich"):

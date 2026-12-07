@@ -1,7 +1,7 @@
 // Values of select and multi-select properties on published and shared
 // pages (#242): as chips once the property has colours of its own; without
 // them as text, as before. No hooks: rendered on the server too.
-import { choiceChipClass, hasOwnOptions } from "@/modules/databases/option-colors";
+import { choiceChipClass, hasOwnOptions } from "@/modules/database-model/option-colors";
 import type { Field } from "@/modules/shared/types";
 
 export function coloredChoices(f: Field, value: unknown) {

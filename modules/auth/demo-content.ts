@@ -11,7 +11,7 @@ import { applyStarterTemplate } from "@/modules/templates/starter-templates";
 import { dayTitle } from "@/modules/journal/journal";
 import { indexPageTasks } from "@/modules/tasks/doc-tasks";
 import { ct } from "@/modules/platform/content-locale";
-import { colorOptions } from "@/modules/databases/option-colors";
+import { colorOptions } from "@/modules/database-model/option-colors";
 import type { Field, View } from "@/modules/shared/types";
 import type { WhiteboardItem } from "@/modules/whiteboards/whiteboard-model";
 import { mapAsync } from "@/modules/shared/each-async";

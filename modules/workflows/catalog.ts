@@ -11,7 +11,7 @@
 // http.request, notify.email and notify.chat. A graph naming a type that
 // is not here is refused by the check.
 import { z } from "zod";
-import { filterOperators } from "@/modules/databases/database-filters";
+import { filterOperators } from "@/modules/database-model/database-filters";
 import { TITLE_LIMITS } from "@/modules/ai/title-shared";
 
 export const NODE_CATEGORIES = ["trigger", "logic", "records", "pages", "notify", "ai", "http"] as const;

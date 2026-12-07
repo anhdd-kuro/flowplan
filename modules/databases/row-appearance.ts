@@ -4,7 +4,7 @@ import { HttpError } from "@/modules/platform/http-error";
 import { coverSchema, pageIconSchema } from "@/modules/documents/page-appearance";
 import { validateCover, validateIcon } from "@/modules/documents/page-covers";
 import { requireRow } from "@/modules/record-access/require-row";
-import { recurrenceSchema } from "@/modules/calendar/recurrence";
+import { recurrenceSchema } from "@/modules/shared/recurrence";
 import type { Identity } from "@/modules/shared/types";
 
 const schema = z.object({

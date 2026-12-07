@@ -3,7 +3,7 @@ import { useState } from "react";
 import { DotsSixVertical, Plus, X } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Select } from "@/modules/ui/ui/select";
-import type { CellLabelContext } from "@/modules/databases/cell-label";
+import type { CellLabelContext } from "@/modules/database-model/cell-label";
 import {
   eventTextChoices,
   eventTitle,

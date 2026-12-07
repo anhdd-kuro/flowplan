@@ -2,8 +2,8 @@
 // Obsidian keeps notes): the title from "title:", the first heading or the
 // file name, properties from the frontmatter by name, the rest as the
 // record document. Missing properties can be created with a guessed type.
-import { isMultiPerson, personCell } from "@/modules/databases/person-values";
-import { colorOptions } from "@/modules/databases/option-colors";
+import { isMultiPerson, personCell } from "@/modules/database-model/person-values";
+import { colorOptions } from "@/modules/database-model/option-colors";
 import { isTagField, syncTagFieldOptions, tagCells } from "@/modules/databases/tag-fields";
 import { assertFieldsWritable } from "@/modules/record-access/field-access";
 import { mkdirSync, unlinkSync, writeFileSync } from "node:fs";
@@ -30,7 +30,7 @@ import { exportTitle, importDate } from "./zip-import";
 import type { Field, Identity, Page } from "@/modules/shared/types";
 import { forEachAsync, mapAsync } from "@/modules/shared/each-async";
 import { publishUpload } from "@/modules/platform/storage";
-import { withDefaults } from "@/modules/databases/field-defaults";
+import { withDefaults } from "@/modules/database-model/field-defaults";
 
 export const MAX_MARKDOWN_RECORDS = 5000;
 const mimeTypes: Record<string, string> = {

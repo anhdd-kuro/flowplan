@@ -28,7 +28,7 @@ import { addDays, daysBetween, studyClock, studyDay } from "./study-day";
 import { MAX_QUERY, matchesCardQuery, parseCardQuery, type SearchableCard } from "./study-search";
 import { hiddenFieldsFor } from "@/modules/record-access/field-access";
 import { sidePlain } from "./study-content";
-import type { DeckOptions } from "./study-schema";
+import type { DeckOptions } from "@/modules/shared/study-schema";
 import type { Identity, Page } from "@/modules/shared/types";
 import { UNDO_WINDOW, cardParams, cardsOfRows, deckOf, effective, foldEvents, memoryOf, requireCard, requireDeck, rowsOf, storeState, studyQueue, studyable, zoneFor, drainStudyCards } from "./study";
 

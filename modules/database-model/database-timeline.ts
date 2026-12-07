@@ -30,7 +30,7 @@ export const timelineSchema = z.object({
   dependencyType: z.enum(["fs", "ss", "ff", "sf"]).optional(),
   // "Nachfolger mitverschieben" before 0.11.0: moving a record moves
   // everything that waits for it by the same number of days. Read as
-  // shiftMode "keep" (true) or "off" (modules/databases/timeline-plan.ts shiftModeOf);
+  // shiftMode "keep" (true) or "off" (modules/database-model/timeline-plan.ts shiftModeOf);
   // saving the settings writes shiftMode instead.
   moveSuccessors: z.boolean().optional(),
   // What a moved record does to the records waiting for it (#395):

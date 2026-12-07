@@ -1,14 +1,14 @@
-import { numberCell } from "./field-format";
+import { numberCell } from "@/modules/database-model/field-format";
 import { ROWS_BULK_MAX } from "@/modules/shared/bulk-limits";
 import {
   fileIdOf,
   fileRefSchema,
   fileUrls,
   MAX_CELL_FILES,
-} from "./file-cells";
+} from "@/modules/database-model/file-cells";
 import { maintainRowOrders } from "./row-order-server";
 import { trashRow } from "./row-trash";
-import { isMultiPerson, MAX_PEOPLE, ONE_PERSON_MESSAGE, personCell, personIds } from "./person-values";
+import { isMultiPerson, MAX_PEOPLE, ONE_PERSON_MESSAGE, personCell, personIds } from "@/modules/database-model/person-values";
 import { dateOnly, isTimed, newTimeRefused, NO_TIME_MESSAGE, validDateValue } from "@/modules/shared/date-values";
 import { z } from "zod";
 import { all, one, run, id, nowText } from "@/modules/platform/db";
@@ -17,10 +17,10 @@ import { rowGrants, rowRoleResolver } from "@/modules/record-access/row-access";
 import { HttpError } from "@/modules/platform/http-error";
 import { assertFieldsWritable } from "@/modules/record-access/field-access";
 import { replaceRowDocument } from "@/modules/document-model/row-document";
-import { relationPairs } from "./relation-sync";
+import { relationPairs } from "@/modules/database-model/relation-sync";
 import { parseAliases } from "@/modules/documents/page-aliases";
-import { colorOptions } from "./option-colors";
-import { clearedRequired, requiredMessage } from "./field-required";
+import { colorOptions } from "@/modules/database-model/option-colors";
+import { clearedRequired, requiredMessage } from "@/modules/database-model/field-required";
 import type { Identity, Field, Page, Row } from "@/modules/shared/types";
 const computed = [
   "formula",
@@ -282,7 +282,7 @@ export async function validateCellPatch(
   if (before) assertRequiredKept(fields, result, before);
   return result;
 }
-// The values a filtered view asks a new record for (#828, modules/databases/filter-cells.ts),
+// The values a filtered view asks a new record for (#828, modules/database-model/filter-cells.ts),
 // each checked like a change by this person (validateCellPatch: write
 // rights, options, members of the workspace, related records they may
 // read); a value that does not pass is left out instead of refusing the
@@ -303,7 +303,7 @@ export async function validFilterCells(
     }
   return out;
 }
-// Clearing a required property (#443, modules/databases/field-required.ts) is refused; a
+// Clearing a required property (#443, modules/database-model/field-required.ts) is refused; a
 // value that was already empty may stay so. `before`: the stored cells.
 export function assertRequiredKept(fields: Field[], patch: Record<string, unknown>, before: Record<string, unknown>) {
   const cleared = clearedRequired(fields, patch, before);

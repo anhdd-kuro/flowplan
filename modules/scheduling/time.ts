@@ -1,11 +1,11 @@
 // Times of scheduled meetings (#953): a meeting starts at a local time in
 // its time zone (start_local "2026-12-10T10:00", time_zone "Europe/Berlin")
-// and lasts duration minutes. A series (modules/calendar/recurrence.ts rule: daily,
+// and lasts duration minutes. A series (modules/shared/recurrence.ts rule: daily,
 // weekly, monthly, yearly with an interval, until or count, skipped days)
 // keeps the local time across clock changes: 10:00 in Berlin stays 10:00
 // in winter and summer. Pure – no database (tests/scheduling-ics.test.ts).
 import { Temporal } from "@js-temporal/polyfill";
-import { occurrenceDates, recurrenceSchema, type Recurrence } from "@/modules/calendar/recurrence";
+import { occurrenceDates, recurrenceSchema, type Recurrence } from "@/modules/shared/recurrence";
 import { validZone } from "@/modules/shared/date-values";
 
 export type MeetingTime = { start_local: string; time_zone: string; duration_min: number; rrule: Recurrence | null };

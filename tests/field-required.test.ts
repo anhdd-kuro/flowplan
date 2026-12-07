@@ -1,4 +1,4 @@
-// Required properties (#443, modules/databases/field-required.ts): new records get the
+// Required properties (#443, modules/database-model/field-required.ts): new records get the
 // default or, for a select, its first option; clearing a value is refused
 // (API, bulk changes, board moves, share links, workflows); forms ask them
 // as required questions; a grouping by one hides the empty group while no
@@ -14,8 +14,8 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-field-requi
 const { run, id } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { command, bootstrap, database, rows } = await import("../modules/api/api");
-const required = await import("../modules/databases/field-required");
-const { withDefaults } = await import("../modules/databases/field-defaults");
+const required = await import("../modules/database-model/field-required");
+const { withDefaults } = await import("../modules/database-model/field-defaults");
 const { applyQueue } = await import("../modules/offline/offline-queue");
 const { databaseGroups, configuredGroups } = await import("../modules/databases/database-groups");
 const { saveFormSubmission } = await import("../modules/forms/forms");

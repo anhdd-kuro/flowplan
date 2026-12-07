@@ -33,9 +33,9 @@ import {
   zoomScroll,
   zoomStep,
   zoomToSlider,
-} from "../modules/databases/timeline-scale";
-import { dateDay, dayKey, timelineSchema } from "../modules/databases/database-timeline";
-import { milestoneBox, milestoneDay, periodBounds, SCALES, SCALE_DAY_WIDTH } from "../modules/databases/timeline-scale";
+} from "../modules/database-model/timeline-scale";
+import { dateDay, dayKey, timelineSchema } from "../modules/database-model/database-timeline";
+import { milestoneBox, milestoneDay, periodBounds, SCALES, SCALE_DAY_WIDTH } from "../modules/database-model/timeline-scale";
 
 const d = (key: string) => keyDay(key)!;
 

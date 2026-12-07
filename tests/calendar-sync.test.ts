@@ -405,7 +405,7 @@ test("an event that comes in takes the view's filter values and stays in the vie
   assert.deepEqual([result.created, result.pushed], [1, 0]);
   const rid = (await one<{ row_id: string }>("SELECT row_id FROM calendar_sync_items WHERE event_id='f1' AND mapping_id=?", mapping))!.row_id;
   assert.deepEqual([(await cells(rid)).title, (await cells(rid)).people], ["Workshop", owner.id]);
-  const { queryRows } = await import("../modules/databases/database");
+  const { queryRows } = await import("../modules/database-model/database");
   const stored = await all<{ id: string; cells: string }>("SELECT * FROM rows WHERE page_id=?", pageId);
   const view = (await database(pageId)).views.find((v) => v.id === "cal")!;
   assert.ok(queryRows(stored.map((r) => ({ ...r, cells: JSON.parse(r.cells) })) as never[], (await database(pageId)).fields, view).some((r) => (r as { id: string }).id === rid));

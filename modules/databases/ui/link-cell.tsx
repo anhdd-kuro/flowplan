@@ -1,11 +1,11 @@
 "use client";
 // Link properties (url, email, phone) as links that open, with a pencil to
 // edit them (issue #67). Only http(s), mailto and tel become links
-// (modules/databases/cell-links.ts); anything else is shown as plain text.
+// (modules/database-model/cell-links.ts); anything else is shown as plain text.
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { PencilSimple } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
-import { cellHref, linkLabel, type LinkFieldType } from "@/modules/databases/cell-links";
+import { cellHref, linkLabel, type LinkFieldType } from "@/modules/database-model/cell-links";
 
 // The value as a link (or plain text), shortened, the full value as title.
 // Clicks on the link open it and go no further (a row or card around it

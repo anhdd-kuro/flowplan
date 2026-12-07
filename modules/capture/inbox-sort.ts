@@ -29,7 +29,7 @@ import { replaceRowDocument } from "@/modules/document-model/row-document";
 import { snapshotRow } from "@/modules/document-model/row-document";
 import { htmlText } from "@/modules/search/search-index";
 import { cellText } from "@/modules/shared/cell-text";
-import { titleMode } from "@/modules/databases/title-input";
+import { titleMode } from "@/modules/database-model/title-input";
 import { markdownToHtml } from "@/modules/import-export/markdown-import";
 import { moveTargets, type MoveTarget } from "@/modules/documents/move-targets";
 import {

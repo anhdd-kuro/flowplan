@@ -1,5 +1,5 @@
 import { escapeInline, isFormattedText } from "@/modules/shared/inline-markdown";
-import { personIds } from "@/modules/databases/person-values";
+import { personIds } from "@/modules/database-model/person-values";
 import { requireModule } from "@/modules/feature-modules/instance-modules";
 import { z } from "zod";
 import { hiddenRowIds, visibleRows } from "@/modules/record-access/row-access";
@@ -25,7 +25,7 @@ import { contentLocale, ct } from "@/modules/platform/content-locale";
 import { translate } from "@/modules/i18n/i18n";
 import { mailConfig, queueFormConfirmationMail } from "@/modules/notifications/mail";
 import { allow, mailAllowed } from "@/modules/platform/action-limits";
-import { withDefaults } from "@/modules/databases/field-defaults";
+import { withDefaults } from "@/modules/database-model/field-defaults";
 export async function formSettings(pageId: string) {
   const raw = await one<{
     token: string;

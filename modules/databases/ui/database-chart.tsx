@@ -26,7 +26,7 @@ import {
   type ChartPoint,
   type ChartSeries,
   type SeriesValue,
-} from "@/modules/databases/database-chart";
+} from "@/modules/database-model/database-chart";
 import { cellText } from "@/modules/shared/cell-text";
 import { flowSvg } from "@/modules/document-model/flow-diagram";
 import type { Field, Row, User, View } from "@/modules/shared/types";

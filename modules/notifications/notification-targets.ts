@@ -6,7 +6,7 @@
 // (modules/notifications/push.ts) only need the database.
 import { z } from "zod";
 import { one, run } from "@/modules/platform/db";
-import { doneRule } from "@/modules/databases/database-settings-schema";
+import { doneRule } from "@/modules/database-model/database-settings-schema";
 import type { Field } from "@/modules/shared/types";
 
 // The categories the app registers with their buttons

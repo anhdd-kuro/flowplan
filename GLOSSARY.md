@@ -34,7 +34,7 @@ A rank of modules; a module may import lower layers and same-layer peers without
 - **ui**: the `ui` module (design-system components)
 - **cross-cutting**: `auth`, `workspaces`, `admin`, `feature-modules`, `appearance`, `notifications`, `files`
 - **page-access**: `page-locks`, `record-access`
-- **document-model**: `document-model` (the editor schema, the Yjs ↔ HTML conversion, a record's stored document with its writes and versions, document size, revision, lineage and authorship, server-side rewrites, the share-link projections and the document's live channel)
+- **document-model**: `document-model` (the editor schema, the Yjs ↔ HTML conversion, a record's stored document with its writes and versions, document size, revision, lineage and authorship, server-side rewrites, the share-link projections and the document's live channel), `database-model` (the pure model of a database: schema and settings types, filters, rollups, field formats, the data of each view)
 - **feature**: every module not listed elsewhere (the default)
 - **settings**: `settings`
 - **shell**: `app-shell`

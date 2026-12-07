@@ -5,7 +5,7 @@
 // speech (modules/mobile/native-app.ts).
 import { parseClozeText } from "./study-cloze";
 import { toPlain } from "@/modules/shared/inline-markdown";
-import type { DeckOptions } from "./study-schema";
+import type { DeckOptions } from "@/modules/shared/study-schema";
 
 export type SpeechSide = { text: string; formatted?: boolean; cloze?: { n: number; reveal: boolean } } | { html: string };
 

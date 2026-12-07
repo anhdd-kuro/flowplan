@@ -7,7 +7,7 @@ import { placeholderKey, usePlaceholder } from "@/modules/files/ui/image-placeho
 import { safeImageSource, type WhiteboardItem } from "@/modules/whiteboards/whiteboard-model";
 import { connectorGeometry, contentBounds, shapePath } from "@/modules/whiteboards/whiteboard-geometry";
 import { gridDotRadius, gridLevels } from "@/modules/whiteboards/whiteboard-grid";
-import { displayText } from "@/modules/databases/field-format";
+import { displayText } from "@/modules/database-model/field-format";
 import type { RowCardData, RowCardProp } from "@/modules/whiteboards/whiteboard-cards";
 import { connectorEnds, markerSvg } from "@/modules/whiteboards/whiteboard-connector-markers";
 import { isLibraryShape } from "@/modules/whiteboards/whiteboard-shapes-library";

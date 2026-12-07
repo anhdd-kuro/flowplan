@@ -38,7 +38,7 @@ import { Select } from "@/modules/ui/ui/select";
 import { safeCollisionPadding } from "@/modules/ui/ui/safe-area";
 import { formatDateValue, sqlTimestampToIso } from "@/modules/shared/date-values";
 import { appCache, pageKey } from "@/modules/shared/swr-cache";
-import { isLinkField } from "@/modules/databases/cell-links";
+import { isLinkField } from "@/modules/database-model/cell-links";
 import { ScopeBadge, ScopeChoice } from "./meta-scope";
 import { TagSymbol } from "./tag-symbol";
 import { colorLabel } from "@/modules/databases/ui/color-label";

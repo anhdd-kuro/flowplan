@@ -3,7 +3,7 @@ import { serverMessage } from "@/modules/i18n/server-message";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Select } from "@/modules/ui/ui/select";
 import { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { computedCellsDetailed, cellText } from "@/modules/databases/database";
+import { computedCellsDetailed, cellText } from "@/modules/database-model/database";
 import { formulaFunctions } from "@/modules/shared/formula-catalog";
 import {
   validateFormula,

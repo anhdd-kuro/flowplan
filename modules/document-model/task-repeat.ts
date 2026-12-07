@@ -6,7 +6,7 @@
 // changeDocTask). The rule moves on to the new task, so unticking and
 // ticking the old one again adds nothing.
 //
-// The rule is the one of repeating records (modules/calendar/recurrence.ts repeatSchema:
+// The rule is the one of repeating records (modules/shared/recurrence.ts repeatSchema:
 // daily, weekly on chosen days, monthly, yearly, every N …) plus `done`:
 // counted from the day it was ticked off ("nach Erledigung") instead of
 // from its due date (fixed schedule). Days are plain calendar days
@@ -87,7 +87,7 @@ function addMonths(day: string, months: number, wanted?: number) {
   return `${String(year).padStart(4, "0")}-${String(month).padStart(2, "0")}-${String(date).padStart(2, "0")}`;
 }
 
-// The occurrence after `date` – the same steps as modules/calendar/recurrence.ts
+// The occurrence after `date` – the same steps as modules/shared/recurrence.ts
 // nextOccurrence for repeating records (tests/task-repeat.test.ts checks
 // they agree).
 export function nextRepeatDay(date: string, rule: TaskRepeat): string {

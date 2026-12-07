@@ -7,7 +7,7 @@
 // with `ai: { prompt, auto?, autoBy? }`. Its values are ordinary cell
 // values (filters, sorting, grouping, exports work as for any property);
 // when and with which model a value was computed is kept in ai_cell_meta.
-import { colorOptions } from "@/modules/databases/option-colors";
+import { colorOptions } from "@/modules/database-model/option-colors";
 import { createHash, randomBytes } from "node:crypto";
 import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";

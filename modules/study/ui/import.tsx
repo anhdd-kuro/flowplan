@@ -26,7 +26,7 @@ import {
   suggestMapping,
   type Delimiters,
 } from "@/modules/study/study-import";
-import type { StudySettings } from "@/modules/study/study-schema";
+import type { StudySettings } from "@/modules/shared/study-schema";
 import type { Database } from "@/modules/shared/types";
 
 const COLUMN = [

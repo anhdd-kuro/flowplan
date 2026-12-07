@@ -1,5 +1,5 @@
 // Repeating records ("wiederkehrende Aufgabe"): a record with a repeat rule
-// (modules/calendar/recurrence.ts) gets a successor once it is done – a copy that is
+// (modules/shared/recurrence.ts) gets a successor once it is done – a copy that is
 // open again, with the rule's date property moved to the next occurrence
 // and the other dates moved by as many days. The rule moves on to the
 // successor, so marking the old record done again creates nothing.
@@ -8,7 +8,7 @@ import { id, one, run, nowText } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
 import { replaceRowDocument } from "@/modules/document-model/row-document";
 import { requireRow } from "@/modules/record-access/require-row";
-import { localDay, nextOccurrence, parseRepeat, repeatSchema, shiftDateValue } from "@/modules/calendar/recurrence";
+import { localDay, nextOccurrence, parseRepeat, repeatSchema, shiftDateValue } from "@/modules/shared/recurrence";
 import { Temporal, validDateValue } from "@/modules/shared/date-values";
 import { doneRule, isDone, type DatabaseSettings } from "./database-settings-schema";
 import type { Field, Identity } from "@/modules/shared/types";

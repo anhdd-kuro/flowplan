@@ -4,7 +4,7 @@
 // the meantime is merged field by field; fields changed on both sides and
 // records deleted elsewhere become conflicts the person resolves.
 import type { Field, Row } from "@/modules/shared/types";
-import { withDefaults } from "@/modules/databases/field-defaults";
+import { withDefaults } from "@/modules/database-model/field-defaults";
 import { browserZone } from "@/modules/shared/date-values";
 
 // `key`: the Idempotency-Key the change is sent with, also on every later
@@ -110,7 +110,7 @@ const same = (a: unknown, b: unknown) =>
 
 // The rows of a database as they look with the waiting changes applied.
 // With the database's properties, a record made offline shows the defaults
-// it gets once sent (#411, modules/databases/field-defaults.ts), as of when it was made.
+// it gets once sent (#411, modules/database-model/field-defaults.ts), as of when it was made.
 export function applyQueue(
   rows: Row[],
   queue: QueuedChange[],

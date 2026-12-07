@@ -11,7 +11,7 @@ import {
 } from "react";
 import { ArrowLineRight, ArrowsInLineVertical, ArrowsOutLineVertical, CalendarBlank, Info, SlidersHorizontal, Warning, X } from "@phosphor-icons/react";
 import { Modal } from "@/modules/ui/ui/ui";
-import { cellText } from "@/modules/databases/database";
+import { cellText } from "@/modules/database-model/database";
 import {
   dateDay,
   dayKey,
@@ -30,7 +30,7 @@ import {
   DAY,
   type ScheduleChange,
   type TimelineConfig,
-} from "@/modules/databases/database-timeline";
+} from "@/modules/database-model/database-timeline";
 import {
   followShifts,
   linkedDelta,
@@ -44,14 +44,14 @@ import {
   type ArrowRouting,
   type ArrowVisibility,
   type ShiftMode,
-} from "@/modules/databases/timeline-plan";
-import { anchoredLinks, descendants, groupRange, summaryRanges, timelineOutline, type OutlineLine } from "@/modules/databases/timeline-tree";
+} from "@/modules/database-model/timeline-plan";
+import { anchoredLinks, descendants, groupRange, summaryRanges, timelineOutline, type OutlineLine } from "@/modules/database-model/timeline-tree";
 import { barColor, timelineColorField, timelineGroupField, timelineGroups } from "@/modules/databases/timeline-groups";
 import type { Field, Row, View } from "@/modules/shared/types";
 import { tagByName, useTagOptions } from "@/modules/documents/ui/tag-options-context";
 import { dragCursor, startPointerDrag } from "@/modules/ui/ui/pointer-drag";
 import { glide, layoutPosition, motionAllowed, prefersReducedMotion, type Point } from "@/modules/ui/motion";
-import { dataRange, dayAt, keyDay, outsideLabel, RESIZE_MIN_WIDTH, SCALE_DAY_WIDTH, scaleOf, scheduleSpan, type SavedRange } from "@/modules/databases/timeline-scale";
+import { dataRange, dayAt, keyDay, outsideLabel, RESIZE_MIN_WIDTH, SCALE_DAY_WIDTH, scaleOf, scheduleSpan, type SavedRange } from "@/modules/database-model/timeline-scale";
 import {
   barPlacement,
   BarText,
@@ -118,7 +118,7 @@ export default function DatabaseTimeline({
   titleText,
   readOnlyFields,
 }: {
-  // A property's value and a record's title as text (modules/databases/cell-label.ts):
+  // A property's value and a record's title as text (modules/database-model/cell-label.ts):
   // people by name, related records by title – the timeline itself has no
   // members or related records.
   valueText?: (row: Row, field: Field) => string;

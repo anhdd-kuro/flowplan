@@ -22,9 +22,9 @@ import { useT } from "@/modules/i18n/ui/i18n";
 import { listPlacement, visibleArea, type ListPlacement } from "@/modules/ui/ui/select";
 import { onKeyboardMove, scrollPane } from "@/modules/app-shell/ui/mobile-tab-bar";
 import { safeInsets } from "@/modules/ui/ui/safe-area";
-import { choiceChipClass } from "@/modules/databases/option-colors";
-import { MAX_OPTION_LENGTH, searchOptions } from "@/modules/databases/option-search";
-import { isMultiPerson } from "@/modules/databases/person-values";
+import { choiceChipClass } from "@/modules/database-model/option-colors";
+import { MAX_OPTION_LENGTH, searchOptions } from "@/modules/database-model/option-search";
+import { isMultiPerson } from "@/modules/database-model/person-values";
 import type { Field } from "@/modules/shared/types";
 import { Avatar } from "@/modules/ui/ui/ui";
 

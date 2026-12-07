@@ -20,7 +20,7 @@ import { safeCollisionPadding } from "@/modules/ui/ui/safe-area";
 import { TaskStatusHint, TaskStatusItems } from "./task-status-menu";
 import { useMoveChoices, type MoveItem } from "./move-to-menu";
 import { touchHold } from "@/modules/ui/ui/pointer-drag";
-import { choiceChipClass } from "@/modules/databases/option-colors";
+import { choiceChipClass } from "@/modules/database-model/option-colors";
 import { isMenuKey, type StatusOption } from "@/modules/tasks/my-task-menu";
 import { nextStatus, type TaskStatus } from "@/modules/document-model/task-status";
 import { eventMatches, isMacPlatform } from "@/modules/ui/keymap";

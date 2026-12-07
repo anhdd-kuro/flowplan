@@ -22,7 +22,7 @@ const { createWorkspace } = await import("../modules/workspaces/seed");
 const { exportArchive, importArchive, readZip, writeZip } =
   await import("../modules/import-export/archive");
 const { relationPairs, validateRelationGraph } =
-  await import("../modules/databases/relation-sync");
+  await import("../modules/database-model/relation-sync");
 async function user(): Promise<Identity> {
   const uid = id();
   await run(

@@ -32,7 +32,7 @@ import { ct } from "@/modules/platform/content-locale";
 import { cleanHtml, escaped, htmlJson } from "@/modules/document-model/document-server";
 import { rewriteDocument, rewriteSchema } from "@/modules/document-model/document-rewrite";
 import { readableDatabase, readOnlyFieldIds, visibleFields } from "@/modules/record-access/field-access";
-import { writableDueField } from "@/modules/databases/database-settings-schema";
+import { writableDueField } from "@/modules/database-model/database-settings-schema";
 import { enforceQuota } from "@/modules/admin/instance-ops";
 import { localToInstant, validZone } from "@/modules/shared/date-values";
 import { markdownToHtml } from "@/modules/import-export/markdown-import";

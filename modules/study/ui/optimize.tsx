@@ -19,7 +19,7 @@ import { Modal, api } from "@/modules/ui/ui/ui";
 import { Select } from "@/modules/ui/ui/select";
 import { ChartTable, LineChart } from "@/modules/ui/ui/charts";
 import { studyZoneNow, type StudyFit, type StudyModel, type StudyOverview } from "./focus";
-import { formatNumber } from "@/modules/databases/field-format";
+import { formatNumber } from "@/modules/database-model/field-format";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import type { ReviewCosts, SimDeck, TrainingCard, WorkloadPoint } from "@/modules/study/fsrs/optimize";
 import type { OptimizeJob, OptimizeMessage } from "./optimize-worker";

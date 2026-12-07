@@ -5,19 +5,19 @@ import { pageRole } from "@/modules/workspaces/permissions";
 import { rowRole } from "@/modules/record-access/row-access";
 import { hiddenFieldsFor } from "@/modules/record-access/field-access";
 import { requireRow } from "@/modules/record-access/require-row";
-import { cellText } from "./database";
+import { cellText } from "@/modules/database-model/database";
 import {
   formatDateValue,
   validDateValue,
   validZone,
 } from "@/modules/shared/date-values";
-import { occurrenceDates, occurrenceValue, parseRecurrence } from "@/modules/calendar/recurrence";
+import { occurrenceDates, occurrenceValue, parseRecurrence } from "@/modules/shared/recurrence";
 import {
   ARM_GRACE_MS,
   reminderOffsets,
   reminderTarget,
   type DateReminder,
-} from "./date-reminder-options";
+} from "@/modules/database-model/date-reminder-options";
 import { rememberTaskTarget } from "@/modules/notifications/notification-targets";
 import type { Field, Identity, Page } from "@/modules/shared/types";
 import { leaderDuty } from "@/modules/platform/cluster/leader";
@@ -30,7 +30,7 @@ export {
   reminderOffsets,
   reminderTarget,
   type DateReminder,
-} from "./date-reminder-options";
+} from "@/modules/database-model/date-reminder-options";
 
 const setSchema = z.object({
   pageId: z.string().uuid(),

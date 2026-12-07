@@ -10,9 +10,9 @@ import {
   filterSchema,
   matches,
   matchesFilterGroup,
-} from "../modules/databases/database-filters";
-import { filterCellDay } from "../modules/databases/relative-dates";
-import { queryRows } from "../modules/databases/database";
+} from "../modules/database-model/database-filters";
+import { filterCellDay } from "../modules/database-model/relative-dates";
+import { queryRows } from "../modules/database-model/database";
 import type { Field, Filter, FilterGroup, Identity, View } from "../modules/shared/types";
 
 const LA = "America/Los_Angeles";

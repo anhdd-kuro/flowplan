@@ -11,7 +11,7 @@ const { one, all, run, id } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { command, bootstrap, database } = await import("../modules/api/api");
 const { processDateReminders, dateReminderRound, listDateReminders } = await import("../modules/databases/date-reminders");
-const { occurrenceDates } = await import("../modules/calendar/recurrence");
+const { occurrenceDates } = await import("../modules/shared/recurrence");
 
 async function account(name: string) {
   const uid = id();

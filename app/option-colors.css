@@ -1,4 +1,4 @@
-/* Options of select and multi-select properties (#242, modules/databases/option-colors.ts):
+/* Options of select and multi-select properties (#242, modules/database-model/option-colors.ts):
    the chip of a value in cells, cards, board columns, groups, filters and
    records (`tag tag-choice`), coloured with `opt-<colour>`, and the colour
    pickers in the property settings and the option's menu.

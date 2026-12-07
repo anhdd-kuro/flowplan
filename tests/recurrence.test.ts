@@ -10,7 +10,7 @@ import {
   recurrenceText,
   shiftDateValue,
   recurrenceSchema,
-} from "../modules/calendar/recurrence";
+} from "../modules/shared/recurrence";
 import { translate } from "../modules/i18n/i18n";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(
   join(tmpdir(), "flowplan-recurrence-"),
@@ -19,7 +19,7 @@ const { one, run, id } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { command, bootstrap, rows, database } = await import("../modules/api/api");
 const { exportArchive, importArchive } = await import("../modules/import-export/archive");
-const recurrenceModule = await import("../modules/calendar/recurrence");
+const recurrenceModule = await import("../modules/shared/recurrence");
 
 test("occurrences follow the rule, skip ahead, clamp month ends and stop at limits", () => {
   const weekly = { freq: "weekly" as const, interval: 2 };

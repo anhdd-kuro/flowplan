@@ -30,7 +30,7 @@ import { NOTIFICATION_FIELDS, NOTIFICATION_FIELD_VALUES, notificationFields } fr
 import { contentLocale } from "@/modules/platform/content-locale";
 import { localeTag, translate, type Locale } from "@/modules/i18n/i18n";
 import { userLocale } from "@/modules/i18n/user-locale";
-import { recurrenceSchema, recurrenceText, type Recurrence } from "@/modules/calendar/recurrence";
+import { recurrenceSchema, recurrenceText, type Recurrence } from "@/modules/shared/recurrence";
 import { treeChanged } from "@/modules/workspaces/workspace-live";
 import type { Identity, Space } from "@/modules/shared/types";
 import { buildIcs, type IcsAttendee } from "./ics";
@@ -497,7 +497,7 @@ export async function createMeeting(user: Identity, input: unknown, now = Date.n
 async function calendarRecord(user: Identity, m: MeetingRow, calendar: { pageId: string; viewId: string }) {
   const db = await one<{ fields: string; views: string }>("SELECT d.fields,d.views FROM databases d JOIN pages p ON p.id=d.page_id WHERE d.page_id=? AND p.workspace_id=?", calendar.pageId, m.workspace_id);
   if (!db) return null;
-  const { scheduleFields } = await import("@/modules/databases/database-timeline");
+  const { scheduleFields } = await import("@/modules/database-model/database-timeline");
   const fieldsList = JSON.parse(db.fields) as import("@/modules/shared/types").Field[];
   const view = (JSON.parse(db.views) as import("@/modules/shared/types").View[]).find((v) => v.id === calendar.viewId);
   if (!view) return null;
@@ -516,7 +516,7 @@ async function moveCalendarRecord(user: Identity, m: MeetingRow) {
   const row = await one<{ version: number; cells: string }>("SELECT version,cells FROM rows WHERE id=? AND page_id=?", m.row_id, m.db_page_id);
   const db = await one<{ fields: string; views: string }>("SELECT fields,views FROM databases WHERE page_id=?", m.db_page_id);
   if (!row || !db) return;
-  const { scheduleFields } = await import("@/modules/databases/database-timeline");
+  const { scheduleFields } = await import("@/modules/database-model/database-timeline");
   const fieldsList = JSON.parse(db.fields) as import("@/modules/shared/types").Field[];
   const view = (JSON.parse(db.views) as import("@/modules/shared/types").View[]).find((v) => v.type === "calendar");
   if (!view) return;

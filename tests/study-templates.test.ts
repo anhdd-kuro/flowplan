@@ -29,7 +29,7 @@ const { shortcutCardsModule, shortcutAreas } = await import("../scripts/shortcut
 const { officialPackages, FLASHCARD_TAG } = await import("../modules/marketplace/marketplace-official");
 const { readZip } = await import("../modules/import-export/archive");
 const { recordType } = await import("../modules/study/study-content");
-const { studySettingsSchema } = await import("../modules/study/study-schema");
+const { studySettingsSchema } = await import("../modules/shared/study-schema");
 
 const zone = "Europe/Berlin";
 const other = await user("deck-owner");

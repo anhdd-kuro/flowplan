@@ -8,8 +8,8 @@ import type { ReactNode } from "react";
 import { CalendarBlank, Check } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Avatar, PageIcon } from "@/modules/ui/ui/ui";
-import { choiceChipClass } from "@/modules/databases/option-colors";
-import { formatFieldDate, formatFieldNumber, formatTimestamp, isTimestampType } from "@/modules/databases/field-format";
+import { choiceChipClass } from "@/modules/database-model/option-colors";
+import { formatFieldDate, formatFieldNumber, formatTimestamp, isTimestampType } from "@/modules/database-model/field-format";
 import { pageLocationHash } from "@/modules/document-model/page-location";
 import type { TaskPropertiesOfDatabase, TaskPropertyField, TaskPropertyValue } from "@/modules/tasks/my-task-properties";
 

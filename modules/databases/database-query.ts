@@ -1,5 +1,5 @@
 // Database queries on the server (#383 #12): MCP query_database, dashboard
-// tiles and metrics. modules/databases/database.ts queryRows() is the definition of what a
+// tiles and metrics. modules/database-model/database.ts queryRows() is the definition of what a
 // view shows; this module gives the same answer without loading, computing
 // and sorting every record in JavaScript:
 //
@@ -25,12 +25,12 @@
 // matrix of filters, sorts and pages on SQLite and PostgreSQL.
 import { all, sql } from "@/modules/platform/db";
 import type { Param } from "@/modules/platform/db-driver/types";
-import { computedCells, needsRelatedRows, queryRows, rowComparator, type QueryLabels } from "./database";
-import { effectiveFilterGroup, filterCount, matchesFilterGroup } from "./database-filters";
-import { calendarDay } from "./relative-dates";
+import { computedCells, needsRelatedRows, queryRows, rowComparator, type QueryLabels } from "@/modules/database-model/database";
+import { effectiveFilterGroup, filterCount, matchesFilterGroup } from "@/modules/database-model/database-filters";
+import { calendarDay } from "@/modules/database-model/relative-dates";
 import { isFormattedText } from "@/modules/shared/inline-markdown";
-import { ticketId } from "./ticket-ids";
-import { relatedData } from "./related-data";
+import { ticketId } from "@/modules/database-model/ticket-ids";
+import { relatedData } from "@/modules/database-model/related-data";
 import { rowRoleResolver } from "@/modules/record-access/row-access";
 import { hiddenFieldsFor, stripCells } from "@/modules/record-access/field-access";
 import { pageRole } from "@/modules/workspaces/permissions";

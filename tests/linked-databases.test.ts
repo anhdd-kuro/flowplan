@@ -8,7 +8,7 @@ import { Fragment, Slice } from "@tiptap/pm/model";
 import { documentSchema } from "../modules/document-model/document-schema";
 import { freshLinkedIds } from "../modules/documents/linked-paste";
 import { htmlState, stateHtml, escaped } from "../modules/document-model/document-server";
-import { queryRows } from "../modules/databases/database";
+import { queryRows } from "../modules/database-model/database";
 import type { Identity, View, Field } from "../modules/shared/types";
 import { mapAsync } from "../modules/shared/each-async";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-linked-"));

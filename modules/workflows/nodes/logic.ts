@@ -1,5 +1,5 @@
 // Logic nodes (docs/specs/workflows.md §6.3): If, Set values, Stop.
-import { matches } from "@/modules/databases/database-filters";
+import { matches } from "@/modules/database-model/database-filters";
 import { isFormattedText } from "@/modules/shared/inline-markdown";
 import type { Field, Filter } from "@/modules/shared/types";
 import type { WorkflowCondition, WorkflowConditionGroup } from "../catalog";
@@ -34,7 +34,7 @@ const cellOf = (value: unknown): unknown => {
 };
 
 // Evaluates a condition group with the operators of the database filters
-// (modules/databases/database-filters.ts): a condition on a property of a record before
+// (modules/database-model/database-filters.ts): a condition on a property of a record before
 // this node compares like a view filter on that property (computed values,
 // formatted text, time zones); any other left side is compared as a value
 // of its own type. And/or as matchesFilterGroup() does it.

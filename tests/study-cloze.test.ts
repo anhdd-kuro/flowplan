@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { clozeFilled, clozeHtml, clozeNumbers, parseClozeText } from "../modules/study/study-cloze";
 import { deriveCards } from "../modules/study/study-content";
-import { studySettingsSchema } from "../modules/study/study-schema";
+import { studySettingsSchema } from "../modules/shared/study-schema";
 import { htmlToMarkdown } from "../modules/import-export/markdown";
 import { markdownToRawHtml } from "../modules/import-export/markdown-html";
 import { cleanHtml } from "../modules/document-model/document-server";

@@ -33,8 +33,8 @@ import {
   occurrenceDates,
   occurrenceValue,
   parseRecurrence,
-} from "@/modules/calendar/recurrence";
-import { cellText } from "@/modules/databases/database";
+} from "@/modules/shared/recurrence";
+import { cellText } from "@/modules/database-model/database";
 import {
   calendarDays,
   calendarRange,
@@ -48,15 +48,15 @@ import {
   type CalendarSegment,
   isWeekend,
   weekdayLabels,
-} from "@/modules/databases/database-calendar";
+} from "@/modules/database-model/database-calendar";
 import {
   Temporal,
   browserZone,
   dateInZone,
   validZone,
 } from "@/modules/shared/date-values";
-import { scheduleFields, dateDay } from "@/modules/databases/database-timeline";
-import { formatFieldDate } from "@/modules/databases/field-format";
+import { scheduleFields, dateDay } from "@/modules/database-model/database-timeline";
+import { formatFieldDate } from "@/modules/database-model/field-format";
 import type { Field, Row, View } from "@/modules/shared/types";
 import { serverMessage } from "@/modules/i18n/server-message";
 

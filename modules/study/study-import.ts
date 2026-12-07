@@ -24,7 +24,7 @@ import { csvImportText } from "@/modules/shared/cell-text";
 import { escapeInline, isFormattedText } from "@/modules/shared/inline-markdown";
 import { foldName } from "@/modules/shared/fold-name";
 import { clozeNumbers } from "./study-cloze";
-import type { StudySettings } from "./study-schema";
+import type { StudySettings } from "@/modules/shared/study-schema";
 import type { Field } from "@/modules/shared/types";
 
 export const MAX_IMPORT_CARDS = 5000;

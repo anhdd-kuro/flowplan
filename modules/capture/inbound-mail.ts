@@ -44,7 +44,7 @@ import { mailVerdict, sendgridVerdict, type MailVerdict } from "./mail-auth";
 import { leaderDuty } from "@/modules/platform/cluster/leader";
 import { workersPaused } from "@/modules/admin/instance-read-only";
 import { publishUpload } from "@/modules/platform/storage";
-import { withDefaults } from "@/modules/databases/field-defaults";
+import { withDefaults } from "@/modules/database-model/field-defaults";
 
 export const INBOUND_MAILS_PER_HOUR = 60;
 export const INBOUND_FILE_BYTES = 10 * 1024 * 1024;

@@ -17,7 +17,7 @@ const { templateCategoryIds } = await import("../modules/platform/template-categ
 const { stateHtml } = await import("../modules/document-model/document-server");
 const { startDemo } = await import("../modules/auth/demo");
 const { saveInstanceSettings } = await import("../modules/admin/instance-settings");
-const { computedCells } = await import("../modules/databases/database");
+const { computedCells } = await import("../modules/database-model/database");
 const { rollJournal } = await import("../modules/journal/journal");
 const { whiteboardItems } = await import("../modules/whiteboards/whiteboard");
 

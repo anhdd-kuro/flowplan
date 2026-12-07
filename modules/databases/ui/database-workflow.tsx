@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Select } from "@/modules/ui/ui/select";
-import { doneRule, dueSetting, guessDueField, type DatabaseSettings } from "@/modules/databases/database-settings-schema";
+import { doneRule, dueSetting, guessDueField, type DatabaseSettings } from "@/modules/database-model/database-settings-schema";
 import type { Field } from "@/modules/shared/types";
 
 type Workflow = NonNullable<DatabaseSettings["workflow"]>;

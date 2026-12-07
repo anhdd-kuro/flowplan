@@ -62,7 +62,7 @@ export async function relatedData(user: Identity, root: Page, options: { rootRow
 // them), their titles and icons (chips, filters, groups, charts: the
 // property "title" and the first one), and the properties its rollups read
 // – followed through formulas and rollups of the related database, as
-// modules/databases/database.ts computedCells() does, into further databases only where a
+// modules/database-model/database.ts computedCells() does, into further databases only where a
 // rollup leads there. The root database's own records come separately
 // (pageContent: `rows`), its entry stays empty as with relatedData(…,
 // { rootRows: false }). Exports, dashboards and MCP keep relatedData().

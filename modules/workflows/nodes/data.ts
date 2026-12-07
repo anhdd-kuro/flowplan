@@ -2,7 +2,7 @@
 // record, page and person, as the person a run runs as may see them –
 // properties with a read rule they may not read are left out.
 import { all, one } from "@/modules/platform/db";
-import { computedCells } from "@/modules/databases/database";
+import { computedCells } from "@/modules/database-model/database";
 import { hiddenFieldsFor } from "@/modules/record-access/field-access";
 import { rowRole } from "@/modules/record-access/row-access";
 import { cellText } from "@/modules/shared/cell-text";

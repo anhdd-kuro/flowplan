@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { clampScheduleDays, NEW_TIMELINE, rowRange, schedulePatch, timelineSchema } from "../modules/databases/database-timeline";
-import { clipRange, milestoneDay, RESIZE_MIN_WIDTH, SCALE_DAY_WIDTH } from "../modules/databases/timeline-scale";
+import { clampScheduleDays, NEW_TIMELINE, rowRange, schedulePatch, timelineSchema } from "../modules/database-model/database-timeline";
+import { clipRange, milestoneDay, RESIZE_MIN_WIDTH, SCALE_DAY_WIDTH } from "../modules/database-model/timeline-scale";
 import type { Field, View } from "../modules/shared/types";
 
 const fields = [

@@ -1,9 +1,9 @@
 import { requestLocale, serverT } from "@/modules/i18n/i18n-server";
 import { localeTag } from "@/modules/i18n/i18n";
 import { Temporal } from "@/modules/shared/date-values";
-import { calendarWeekStart, weekdayLabels } from "@/modules/databases/database-calendar";
+import { calendarWeekStart, weekdayLabels } from "@/modules/database-model/database-calendar";
 import { PublicCalendarGrid } from "./public-calendar-grid";
-import { cellText } from "@/modules/databases/database";
+import { cellText } from "@/modules/database-model/database";
 import {
   chartAggregates,
   chartConfigError,
@@ -13,8 +13,8 @@ import {
   chartPoints,
   chartSeries,
   defaultChart,
-} from "@/modules/databases/database-chart";
-import { dateDay, scheduleFields } from "@/modules/databases/database-timeline";
+} from "@/modules/database-model/database-chart";
+import { dateDay, scheduleFields } from "@/modules/database-model/database-timeline";
 import { flowSvg } from "@/modules/document-model/flow-diagram";
 import { publicTimelineData } from "@/modules/publishing/public-timeline";
 import { PublicTimelineGrid } from "./public-timeline-lazy";
@@ -22,10 +22,10 @@ import {
   occurrenceDates,
   parseRecurrence,
   shiftDateValue,
-} from "@/modules/calendar/recurrence";
+} from "@/modules/shared/recurrence";
 import { publicField, publicFieldIds } from "@/modules/publishing/shared-content";
 import { publicStudyMapping } from "@/modules/study/shared-study";
-import type { StudySettings } from "@/modules/study/study-schema";
+import type { StudySettings } from "@/modules/shared/study-schema";
 import type { Field, Row, View } from "@/modules/shared/types";
 
 // Read-only, server-rendered calendar, timeline and chart views for

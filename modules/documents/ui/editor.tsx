@@ -111,7 +111,7 @@ import { BlockGaps } from "@/modules/documents/block-gaps";
 import { TextTurnShortcut, turnIntoText } from "@/modules/documents/block-turn";
 import { useCanCreatePages } from "@/modules/workspaces/ui/create-rights";
 import { readTable, tableTitle } from "@/modules/documents/table-read";
-import { TABLE_DATABASE_LIMITS } from "@/modules/databases/table-database";
+import { TABLE_DATABASE_LIMITS } from "@/modules/database-model/table-database";
 import { flushOpenDocuments, registerDocumentFlush } from "@/modules/documents/document-flush";
 import { subPageCreator } from "./sub-page-create";
 import { HeadingFolds } from "@/modules/documents/heading-folds-plugin";
@@ -257,7 +257,7 @@ import { calloutDescriptions, calloutLabels } from "@/modules/document-model/cal
 import { pageLocationHash } from "@/modules/document-model/page-location";
 import { withPdfView } from "./pdf-node";
 import type { Page, User } from "@/modules/shared/types";
-import { relatedRecordsView } from "@/modules/databases/this-record";
+import { relatedRecordsView } from "@/modules/database-model/this-record";
 import {
   mathNodeViews,
   MathEditorDialog,

@@ -8,7 +8,7 @@
 // (diagrams, code highlighting, math) at once.
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useT } from "@/modules/i18n/ui/i18n";
-import { contentClipped } from "@/modules/databases/database-feed";
+import { contentClipped } from "@/modules/database-model/database-feed";
 
 // How far ahead of the screen a record's document is drawn.
 const LOAD_MARGIN = "400px 0px";

@@ -3,7 +3,7 @@ import { fillPagePlaceholders } from "@/modules/templates/page-placeholders";
 import { replacedState } from "@/modules/document-model/document-lineage";
 import { rescuePageDocument, rescueRowDocument } from "@/modules/documents/document-rescue";
 import { withReadMemo } from "@/modules/platform/read-memo";
-import { duplicateNewOptions } from "@/modules/databases/option-search";
+import { duplicateNewOptions } from "@/modules/database-model/option-search";
 import { sidebarPages, withKeptParts, workspaceMembers } from "@/modules/workspaces/bootstrap-pages";
 import { noteRequestAction } from "@/modules/platform/request-context";
 import { noteCommand } from "@/modules/admin/metrics";
@@ -73,7 +73,7 @@ import { exportLimitsFile, importLimitsFile } from "@/modules/admin/limits-file"
 import { exportSettingsFile, importSettingsFile } from "@/modules/admin/settings-file";
 import { instanceSettingsChanged } from "@/modules/admin/instance-settings-events";
 import { fixedLanguage, setFixedLanguage } from "@/modules/i18n/user-locale";
-import { validateTicketPrefix } from "@/modules/databases/ticket-refs";
+import { validateTicketPrefix } from "@/modules/database-model/ticket-refs";
 import { prepareSubtaskFields } from "@/modules/databases/subtasks-server";
 import { timeCommand } from "@/modules/timetracking/time-tracking";
 import { sprintCommand } from "@/modules/databases/sprints";
@@ -164,11 +164,11 @@ import { demoAllows } from "@/modules/auth/demo";
 import { adminResetLink, isLocalAccount, setLocalAdmin } from "@/modules/auth/local-auth";
 import { adminCreateAccount, adminResendWelcome } from "@/modules/auth/account-create";
 import { adminChangeEmail } from "@/modules/auth/email-change";
-import { cleanDefaults, creationTime, withDefaults } from "@/modules/databases/field-defaults";
-import { cleanRequired } from "@/modules/databases/field-required";
+import { cleanDefaults, creationTime, withDefaults } from "@/modules/database-model/field-defaults";
+import { cleanRequired } from "@/modules/database-model/field-required";
 import { isLdapAccount } from "@/modules/auth/ldap-auth";
 import { validWorkspaceIcon } from "@/modules/workspaces/workspace-icon";
-import { cleanRecordLayout, parseRecordLayout, recordLayoutSchema } from "@/modules/databases/record-layout";
+import { cleanRecordLayout, parseRecordLayout, recordLayoutSchema } from "@/modules/database-model/record-layout";
 import { afterContactWrite, contactCellsFor, contactsPageData } from "@/modules/contacts/contacts";
 import {
   assertRowAccess,
@@ -235,9 +235,9 @@ import {
   maintainRowOrders,
   validateViewRowOrders,
 } from "@/modules/databases/row-order-server";
-import { remapViewReferences } from "@/modules/databases/view-references";
+import { remapViewReferences } from "@/modules/database-model/view-references";
 import { remapLinkedAttributes } from "@/modules/databases/linked-view-references";
-import { transformFilterGroup } from "@/modules/databases/database-filters";
+import { transformFilterGroup } from "@/modules/database-model/database-filters";
 import type { Filter } from "@/modules/shared/types";
 import { captureTemplateFiles } from "@/modules/templates/template-files";
 import { detachOccurrence } from "@/modules/calendar/recurrence-detach";
@@ -293,7 +293,7 @@ import {
   assertEditableTitle,
 } from "@/modules/databases/database-operations";
 import { cleanNoTime, validZone, withoutNewTimes } from "@/modules/shared/date-values";
-import { cleanMultiPerson, personCell, personIds } from "@/modules/databases/person-values";
+import { cleanMultiPerson, personCell, personIds } from "@/modules/database-model/person-values";
 import { convertPersonValues } from "@/modules/databases/person-values-server";
 import { field, view } from "@/modules/databases/database-schema";
 import { publishPage, publicationSettings, protectPublication } from "@/modules/publishing/publication";
@@ -303,9 +303,9 @@ import { adminResetTwoFactor } from "@/modules/auth/two-factor";
 import { manageShareLink, listShareLinks } from "@/modules/publishing/share-links";
 import { assertMayPublish } from "@/modules/publishing/public-sharing";
 import { recordShareCommand, recordShares } from "@/modules/publishing/record-share";
-import { relatedForView, validateDatabaseRelations } from "@/modules/databases/related-data";
+import { relatedForView, validateDatabaseRelations } from "@/modules/database-model/related-data";
 import { configureRelation } from "@/modules/databases/two-way-relations";
-import { relationPairs, restoreRelationPairs } from "@/modules/databases/relation-sync";
+import { relationPairs, restoreRelationPairs } from "@/modules/database-model/relation-sync";
 import { duplicatePageTree, withDeferredCopyPlacement } from "@/modules/documents/page-tree";
 import { PAGES_BULK_MAX } from "@/modules/shared/bulk-limits";
 import { applyStarterTemplate, starterTemplates } from "@/modules/templates/starter-templates";
@@ -334,7 +334,7 @@ import { all, one, run, id, transaction, transactionKeepingRefusals, audit, db, 
 import { convertFormattedValues } from "@/modules/platform/formatted-text";
 import { applyOptionRenames } from "@/modules/databases/option-renames-server";
 import { optionRenamesSchema } from "@/modules/databases/option-renames";
-import { colorOptions, fillOptionColors, withOptionColors } from "@/modules/databases/option-colors";
+import { colorOptions, fillOptionColors, withOptionColors } from "@/modules/database-model/option-colors";
 import { restoreVersionSettings } from "@/modules/databases/database-version-settings";
 import { securityEvent } from "@/modules/auth/security-events";
 import { noteDangerousHtml } from "@/modules/auth/security-events";
@@ -3485,7 +3485,7 @@ async function runCommand(
         // Properties still without a value get their default (#411); a
         // record made offline counts "Heute"/"Jetzt" from when it was made.
         // "+ Neu" in a filtered view (#828): the values its filters ask for
-        // (modules/databases/filter-cells.ts, worked out by the app), each checked with
+        // (modules/database-model/filter-cells.ts, worked out by the app), each checked with
         // this person's rights; one that does not pass is left out. Over the
         // template's, under the ones given.
         const fromFilters =
@@ -5496,8 +5496,8 @@ import { notificationsChanged, pagesChanged, profileChanged, treeChanged } from 
 import { listDateReminders, setDateReminder } from "@/modules/databases/date-reminders";
 import { deletePageReminder, listPageReminders, setPageReminder } from "@/modules/notifications/page-reminders";
 import { setRowAppearance, setRowRecurrence } from "@/modules/databases/row-appearance";
-import { setRowRepeat } from "@/modules/databases/repeat-records";
-import { parseRepeat } from "@/modules/calendar/recurrence";
+import { setRowRepeat } from "@/modules/database-model/repeat-records";
+import { parseRepeat } from "@/modules/shared/recurrence";
 import { reviewsDue, setPageOwner, setPageReview } from "@/modules/documents/page-review";
 import { parseAliases, setPageAliases } from "@/modules/documents/page-aliases";
 import {
@@ -5537,7 +5537,7 @@ import { assertWorkflowsEnabled, createWorkflowRecord, restoreVersion, workflowS
 import { emptyGraph } from "@/modules/workflows/graph";
 import { applyDatabaseProposal, forgetAiFields, prepareAiFields } from "@/modules/ai/database-fields";
 import { ct, contentLocale } from "@/modules/platform/content-locale";
-import { TABLE_DATABASE_LIMITS, tableToDatabase } from "@/modules/databases/table-database";
+import { TABLE_DATABASE_LIMITS, tableToDatabase } from "@/modules/database-model/table-database";
 import { ensureBlockIds, linkedBlockIds } from "@/modules/documents/block-links";
 import { filterAsync, forEachAsync, mapAsync } from "@/modules/shared/each-async";
 import { trashPageTree } from "@/modules/documents/page-trash";

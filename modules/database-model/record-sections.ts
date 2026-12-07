@@ -2,7 +2,7 @@ import { z } from "zod";
 
 // Sections of a record page's properties (#646): named groups, set per
 // database in its record layout (database.recordLayout → sections, beside
-// `order` and `hidden`, modules/databases/record-layout.ts). Properties in no section stay
+// `order` and `hidden`, modules/database-model/record-layout.ts). Properties in no section stay
 // at the top, unnamed, as before; the sections follow in their order, each
 // with its properties in its own order. Deleting a section puts its
 // properties back at the end of the top group. Forms, views and the rows'

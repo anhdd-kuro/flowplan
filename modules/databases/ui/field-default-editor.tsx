@@ -1,10 +1,10 @@
 "use client";
-// "Standardwert" in a property's settings (#411, modules/databases/field-defaults.ts): a
+// "Standardwert" in a property's settings (#411, modules/database-model/field-defaults.ts): a
 // fixed value for text, number, select, multi-select, checkbox and date
 // properties, "Heute"/"Jetzt" for dates and "Ersteller" for people. New
 // records without a value of their own get it; existing ones stay.
 import { Sparkle } from "@phosphor-icons/react";
-import { cleanDefault, defaultKinds, type FieldDefault } from "@/modules/databases/field-defaults";
+import { cleanDefault, defaultKinds, type FieldDefault } from "@/modules/database-model/field-defaults";
 import type { Field } from "@/modules/shared/types";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Select } from "@/modules/ui/ui/select";

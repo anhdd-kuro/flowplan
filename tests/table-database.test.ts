@@ -16,7 +16,7 @@ import {
   parseNumber,
   tableToDatabase,
   type TableCell,
-} from "../modules/databases/table-database";
+} from "../modules/database-model/table-database";
 import { readTable, tableTitle } from "../modules/documents/table-read";
 import type { Identity } from "../modules/shared/types";
 

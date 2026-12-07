@@ -12,7 +12,7 @@ import { audit, id, one, onTransactionRollback, run, transaction } from "@/modul
 import { HttpError } from "@/modules/platform/http-error";
 import { command } from "@/modules/api/api";
 import { ct } from "@/modules/platform/content-locale";
-import { doneRule, writableDueField } from "@/modules/databases/database-settings-schema";
+import { doneRule, writableDueField } from "@/modules/database-model/database-settings-schema";
 import { databaseSettings } from "@/modules/databases/database-settings";
 import { cleanHtml, escaped, htmlState } from "@/modules/document-model/document-server";
 import { rewriteDocument, rewriteSchema } from "@/modules/document-model/document-rewrite";

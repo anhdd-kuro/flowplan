@@ -4310,7 +4310,7 @@ tr:hover .row-open,
   width: calc(200px + var(--timeline-width));
   --timeline-label: 200px;
   /* A title beside its bar keeps clear of the arrows' 10 px stubs and
-     their corners (modules/databases/timeline-scale.ts ARROW_STUB). */
+     their corners (modules/database-model/timeline-scale.ts ARROW_STUB). */
   --timeline-label-gap: 17px;
 }
 .timeline-dependencies {
@@ -27185,7 +27185,7 @@ h3 .block-reactions {
   cursor: pointer;
 }
 
-/* ---------- Subtasks (modules/databases/subtasks.ts) ---------- */
+/* ---------- Subtasks (modules/database-model/subtasks.ts) ---------- */
 .tree-toggle {
   display: inline-flex;
   align-items: center;

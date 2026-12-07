@@ -9,7 +9,7 @@ import { requirePage } from "@/modules/workspaces/permissions";
 import { hiddenRowIds } from "@/modules/record-access/row-access";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { databaseSettings, storeSettings } from "./database-settings";
-import { doneRule, isDone, type Sprint } from "./database-settings-schema";
+import { doneRule, isDone, type Sprint } from "@/modules/database-model/database-settings-schema";
 import type { Field, Identity, Page, View } from "@/modules/shared/types";
 
 const day = /^\d{4}-\d{2}-\d{2}$/;

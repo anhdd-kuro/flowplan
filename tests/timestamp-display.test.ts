@@ -10,7 +10,7 @@ import { join } from "node:path";
 import type { Field, Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-timestamps-"));
 process.env.APP_URL = "https://flowplan.example.test";
-const { displayText, formatTimestamp, formatFieldDate } = await import("../modules/databases/field-format");
+const { displayText, formatTimestamp, formatFieldDate } = await import("../modules/database-model/field-format");
 const { clipboardCell } = await import("../modules/databases/database-clipboard");
 const { one, run, id } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");

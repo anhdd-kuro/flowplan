@@ -9,7 +9,7 @@ import { parseRecognizedMap } from "@/modules/notebooks/ink/recognized";
 import { all, one } from "@/modules/platform/db";
 import { publicHiddenFieldIds } from "@/modules/record-access/field-access";
 import { ct } from "@/modules/platform/content-locale";
-import { ticketId } from "@/modules/databases/ticket-ids";
+import { ticketId } from "@/modules/database-model/ticket-ids";
 import type { Field, Page } from "@/modules/shared/types";
 import { whiteboardSnapshotItems } from "@/modules/whiteboards/whiteboard";
 import { racksText } from "@/modules/whiteboards/whiteboard-rack";

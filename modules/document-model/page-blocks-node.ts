@@ -23,7 +23,7 @@ export const TocBlock = atomBlock("tocBlock", "data-toc-block", "3");
 export const SubPagesBlock = atomBlock("subPages", "data-sub-pages", '{"depth":1,"sort":"tree"}');
 export const RecentPagesBlock = atomBlock("recentPages", "data-recent-pages", '{"scope":"space","limit":10,"journal":false}');
 
-// A badge's colour (one of the option colours, modules/databases/option-colors.ts) and text.
+// A badge's colour (one of the option colours, modules/database-model/option-colors.ts) and text.
 export const badgeColor = (value: unknown) =>
   /^(gray|blue|green|red|yellow|orange|purple|pink|teal)$/.test(String(value)) ? String(value) : "gray";
 export const badgeText = (value: unknown) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, 60);

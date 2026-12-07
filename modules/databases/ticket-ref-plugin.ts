@@ -7,7 +7,7 @@ import { Extension } from "@tiptap/core";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import type { Node as PMNode } from "@tiptap/pm/model";
-import { TICKET_REF } from "./ticket-ids";
+import { TICKET_REF } from "@/modules/database-model/ticket-ids";
 import { pageLocationHash } from "@/modules/document-model/page-location";
 import { tr } from "@/modules/i18n/locale-tag";
 

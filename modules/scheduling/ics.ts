@@ -9,7 +9,7 @@
 // a meeting in UTC is written in UTC. Pure – no database, no network
 // (tests/scheduling-ics.test.ts).
 import { Temporal } from "@js-temporal/polyfill";
-import type { Recurrence } from "@/modules/calendar/recurrence";
+import type { Recurrence } from "@/modules/shared/recurrence";
 import { localToMs, type MeetingTime } from "./time";
 
 export type IcsPerson = { name: string; email: string };
@@ -116,7 +116,7 @@ export function vtimezone(zone: string, fromMs: number, toMs: number): string[] 
 
 const icsDay = (date: string) => date.replace(/-/g, "");
 // RRULE and EXDATE of a series whose DTSTART is the local start in its zone.
-// Month ends are clamped like modules/calendar/recurrence.ts (31 Jan → 28 Feb → 31 Mar).
+// Month ends are clamped like modules/shared/recurrence.ts (31 Jan → 28 Feb → 31 Mar).
 export function rruleLines(rule: Recurrence, m: MeetingTime): string[] {
   const parts = [`FREQ=${rule.freq.toUpperCase()}`, `INTERVAL=${rule.interval}`];
   const first = Temporal.PlainDate.from(m.start_local.slice(0, 10));

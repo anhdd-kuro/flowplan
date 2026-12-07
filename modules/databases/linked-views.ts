@@ -1,8 +1,8 @@
 import { z } from "zod";
 import { view } from "./database-schema";
-import { transformFilterGroup } from "./database-filters";
+import { transformFilterGroup } from "@/modules/database-model/database-filters";
 import type { Field, View, Filter } from "@/modules/shared/types";
-import { mapGroupRowOrder } from "./row-order";
+import { mapGroupRowOrder } from "@/modules/database-model/row-order";
 import { availableCalculations } from "./database-summary";
 export function availableLinkedViews(
   views: View[],

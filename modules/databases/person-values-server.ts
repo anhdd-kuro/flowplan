@@ -3,7 +3,7 @@
 // shape – a list of ids when it is switched on, the first person when it
 // is switched off (the dialog said how many records lose people).
 import { all, run } from "@/modules/platform/db";
-import { multiPersonSwitchedOff, multiPersonSwitchedOn, personCell, personIds } from "./person-values";
+import { multiPersonSwitchedOff, multiPersonSwitchedOn, personCell, personIds } from "@/modules/database-model/person-values";
 import type { Field } from "@/modules/shared/types";
 
 export async function convertPersonValues(pageId: string, before: Field[], after: Field[]) {

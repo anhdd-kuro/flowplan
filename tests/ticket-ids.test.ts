@@ -9,9 +9,9 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-ids-"));
 const { id, run, one } = await import("../modules/platform/db");
 const { command, database, bootstrap, rows } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { resolveTicket, prefixes, readablePrefixes } = await import("../modules/databases/ticket-refs");
-const { computedCells, queryRows } = await import("../modules/databases/database");
-const { suggestedPrefix } = await import("../modules/databases/ticket-ids");
+const { resolveTicket, prefixes, readablePrefixes } = await import("../modules/database-model/ticket-refs");
+const { computedCells, queryRows } = await import("../modules/database-model/database");
+const { suggestedPrefix } = await import("../modules/database-model/ticket-ids");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();

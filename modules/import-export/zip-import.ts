@@ -31,7 +31,7 @@ import { documentAnchors, findAnchor, pendingAnchor, resolvePendingAnchors } fro
 import { forEachAsync } from "@/modules/shared/each-async";
 import { cleanHtmlAsync } from "@/modules/document-model/document-server";
 import { isNotionHtml, notionHtmlPage, notionOptionColors } from "./importers/notion-html";
-import { colorOptions } from "@/modules/databases/option-colors";
+import { colorOptions } from "@/modules/database-model/option-colors";
 import type { PageTagColor } from "@/modules/document-model/page-properties";
 import { notionCsvColumns, notionPropertyTypes, type NotionType, type RelationItem } from "./importers/notion-props";
 import { importReport } from "./importers/types";

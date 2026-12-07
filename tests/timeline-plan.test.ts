@@ -18,10 +18,10 @@ import {
   timelineSettings,
   weekday,
   workingDays,
-} from "../modules/databases/timeline-plan";
-import { anchoredLinks, descendants, groupRange, readCollapsed, summaryRanges, timelineOutline, writeCollapsed } from "../modules/databases/timeline-tree";
-import { arrowGeometry, milestoneDay, orthogonalPoints, roundedPath } from "../modules/databases/timeline-scale";
-import { dateDay, dayKey, timelineSchema, NEW_TIMELINE } from "../modules/databases/database-timeline";
+} from "../modules/database-model/timeline-plan";
+import { anchoredLinks, descendants, groupRange, readCollapsed, summaryRanges, timelineOutline, writeCollapsed } from "../modules/database-model/timeline-tree";
+import { arrowGeometry, milestoneDay, orthogonalPoints, roundedPath } from "../modules/database-model/timeline-scale";
+import { dateDay, dayKey, timelineSchema, NEW_TIMELINE } from "../modules/database-model/database-timeline";
 import { barColor, timelineGroups } from "../modules/databases/timeline-groups";
 import type { Field, Row, View } from "../modules/shared/types";
 

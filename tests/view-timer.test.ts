@@ -17,7 +17,7 @@ const { createWorkspace } = await import("../modules/workspaces/seed");
 const api = await import("../modules/api/api");
 const { runningTimer } = await import("../modules/timetracking/time-tracking");
 const { viewTimerField, timerButtonShown } = await import("../modules/databases/view-timer");
-const { clockText } = await import("../modules/timetracking/durations");
+const { clockText } = await import("../modules/shared/durations");
 
 async function account(name: string) {
   const uid = id();

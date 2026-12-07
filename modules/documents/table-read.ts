@@ -1,11 +1,11 @@
 // The cells of an editor table as plain text for "In Datenbank umwandeln"
-// (#118, modules/databases/table-database.ts): one row per table row, one cell per grid
+// (#118, modules/database-model/table-database.ts): one row per table row, one cell per grid
 // column (a merged cell counts in its first column, its other columns stay
 // empty); formatting goes, a cell that is entirely one link keeps it.
 import type { Node as PMNode } from "@tiptap/pm/model";
 import { TableMap } from "@tiptap/pm/tables";
 import { captionText } from "../document-model/block-captions";
-import type { TableCell } from "@/modules/databases/table-database";
+import type { TableCell } from "@/modules/database-model/table-database";
 import { escapeInline, safeHref, serializeInline, type InlineRun } from "@/modules/shared/inline-markdown";
 
 function leafText(node: PMNode) {

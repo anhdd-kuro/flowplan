@@ -1,4 +1,4 @@
-import { mapFileCell } from "@/modules/databases/file-cells";
+import { mapFileCell } from "@/modules/database-model/file-cells";
 import { mkdirSync, readFileSync, writeFileSync, unlinkSync } from "node:fs";
 import { resolve } from "node:path";
 import { all, one, run, id, onTransactionRollback } from "@/modules/platform/db";

@@ -63,7 +63,7 @@ import { rewriteDocument, rewriteSchema } from "@/modules/document-model/documen
 import { extractTasks, syncDocTasks } from "@/modules/tasks/doc-tasks";
 import { TASK_TEXT_MAX } from "@/modules/tasks/task-text-max";
 import { mayHear } from "@/modules/comments/comment-recipients";
-import { personCell, personIds } from "@/modules/databases/person-values";
+import { personCell, personIds } from "@/modules/database-model/person-values";
 import { recordPageEdit } from "@/modules/documents/page-activity";
 import { assertMinutesLeft, liveEnabled, transcriptionLimits, transcriptionQuota } from "@/modules/transcription/transcription-quota";
 import { TranscribeError, transcribe, transcribeMaxBytes, transcriptionEnabled, whisperPrompt, type TranscriptSegment } from "@/modules/transcription/transcribe";

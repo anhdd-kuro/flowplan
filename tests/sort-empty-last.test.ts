@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { Field, Row, View } from "../modules/shared/types";
-import { queryRows } from "../modules/databases/database";
+import { queryRows } from "../modules/database-model/database";
 
 const fields: Field[] = [
   { id: "title", name: "Name", type: "text" },

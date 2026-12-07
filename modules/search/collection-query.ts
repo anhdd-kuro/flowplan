@@ -26,7 +26,7 @@
 // and ignore case; a property with the same name as a key is written with
 // its name in quotes ("Type":Book). Everything that is not one of these
 // stays a search word, as before (an unknown #tag or name:value too).
-import { relativeCellDay, relativeDateWindow } from "@/modules/databases/relative-dates";
+import { relativeCellDay, relativeDateWindow } from "@/modules/database-model/relative-dates";
 
 export type CondType = "text" | "title" | "tag" | "prop" | "creator" | "editor" | "created" | "updated" | "type" | "in";
 export type Cond = {

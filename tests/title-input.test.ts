@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseTitleInput, parseTypedDate, titleDisplayText, titleEditText, titleMode, titlePlaceholder } from "../modules/databases/title-input";
+import { parseTitleInput, parseTypedDate, titleDisplayText, titleEditText, titleMode, titlePlaceholder } from "../modules/database-model/title-input";
 import type { Field } from "../modules/shared/types";
 
 type T = (d: string, e: string) => string;

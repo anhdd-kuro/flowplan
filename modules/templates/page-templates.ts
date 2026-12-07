@@ -5,7 +5,7 @@ import { appearanceSchema, pageIconSchema } from "@/modules/documents/page-appea
 import { templateCategoryIds } from "@/modules/platform/template-categories";
 import { quotaCheckpoint } from "@/modules/admin/instance-ops";
 import { applyAppearance } from "@/modules/documents/page-covers";
-import { remapViewReferences } from "@/modules/databases/view-references";
+import { remapViewReferences } from "@/modules/database-model/view-references";
 import { instantiateTemplateFiles } from "./template-files";
 import {
   applyPortableMeta,
@@ -49,17 +49,17 @@ import {
   initializeRelationPair,
   flushRelationChanges,
   validateRelationGraph,
-} from "@/modules/databases/relation-sync";
+} from "@/modules/database-model/relation-sync";
 import { formConfigSchema } from "@/modules/forms/form-settings";
 import { importNotebook, notebookArchiveSchema } from "@/modules/notebooks/notebook";
 import type { Identity, Page, Field, Space } from "@/modules/shared/types";
 import { filterAsync, flatMapAsync, mapAsync } from "@/modules/shared/each-async";
-import { personCell, personIds } from "@/modules/databases/person-values";
-import { claimTicketPrefix } from "@/modules/databases/ticket-refs";
+import { personCell, personIds } from "@/modules/database-model/person-values";
+import { claimTicketPrefix } from "@/modules/database-model/ticket-refs";
 import { databaseSettings, storeSettings } from "@/modules/databases/database-settings";
-import { fittingStudySettings } from "@/modules/study/study-schema";
-import { cleanRecordLayout, parseRecordLayout } from "@/modules/databases/record-layout";
-import { withOptionColors } from "@/modules/databases/option-colors";
+import { fittingStudySettings } from "@/modules/shared/study-schema";
+import { cleanRecordLayout, parseRecordLayout } from "@/modules/database-model/record-layout";
+import { withOptionColors } from "@/modules/database-model/option-colors";
 
 export const savedRowTemplateSchema = z.object({
   name: z.string().min(1).max(500),
@@ -78,7 +78,7 @@ export const savedDatabaseTemplateSchema = z.object({
     // properties when applied; learning states never do.
     settings: z.object({ study: z.unknown().optional() }).optional(),
     // The record layout (how records open, properties, sub-pages #449):
-    // read leniently when applied (modules/databases/record-layout.ts), so an older or
+    // read leniently when applied (modules/database-model/record-layout.ts), so an older or
     // newer template never fails over it.
     recordLayout: z.unknown().optional(),
   }),

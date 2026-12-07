@@ -13,8 +13,8 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-record-sect
 const { id, run, all } = await import("../modules/platform/db");
 const { command, database, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const sections = await import("../modules/databases/record-sections");
-const { cleanRecordLayout, parseRecordLayout, orderRecordFields } = await import("../modules/databases/record-layout");
+const sections = await import("../modules/database-model/record-sections");
+const { cleanRecordLayout, parseRecordLayout, orderRecordFields } = await import("../modules/database-model/record-layout");
 const { commandOverlay } = await import("../modules/app-shell/optimistic-commands");
 
 const {

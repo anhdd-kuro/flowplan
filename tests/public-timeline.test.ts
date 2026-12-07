@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import type { Field, Row, View } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-public-timeline-"));
 const { publicTimelineData } = await import("../modules/publishing/public-timeline");
-const { dateDay } = await import("../modules/databases/database-timeline");
+const { dateDay } = await import("../modules/database-model/database-timeline");
 
 const fields: Field[] = [
   { id: "title", name: "Name", type: "text" },

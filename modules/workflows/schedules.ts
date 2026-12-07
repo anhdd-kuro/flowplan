@@ -10,7 +10,7 @@ import { workersPaused } from "@/modules/admin/instance-read-only";
 import { moduleOff } from "@/modules/feature-modules/instance-modules";
 import { latestSlot } from "./automation-schedule";
 import { databaseSettings } from "@/modules/databases/database-settings";
-import { doneRule, isDone } from "@/modules/databases/database-settings-schema";
+import { doneRule, isDone } from "@/modules/database-model/database-settings-schema";
 import { Temporal } from "@/modules/shared/date-values";
 import { emitWorkflowEvent } from "./events";
 import { graphOf } from "./engine";

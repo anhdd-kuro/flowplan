@@ -12,7 +12,7 @@ import { formSettings } from "./forms";
 import { cleanFormConfigTexts, cleanSurveyTexts } from "./form-text";
 import { isQuestion, questionFields, storageType, surveySchema, type Survey, type SurveyItem } from "./survey";
 import { newQuestion } from "./survey";
-import { colorOptions } from "@/modules/databases/option-colors";
+import { colorOptions } from "@/modules/database-model/option-colors";
 import type { Field, Page } from "@/modules/shared/types";
 
 const inputSchema = z.object({

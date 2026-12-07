@@ -3,7 +3,7 @@
 process.env.TZ = "America/New_York";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { computedCells } from "../modules/databases/database";
+import { computedCells } from "../modules/database-model/database";
 import { sqlTimestampToIso } from "../modules/shared/date-values";
 import type { Field, Row } from "../modules/shared/types";
 

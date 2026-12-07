@@ -1,8 +1,8 @@
 "use client";
 // The order of the properties on a record page (#305) and their sections
 // (#646): one arrangement per database, shared by everyone and independent
-// of the views' columns (database.recordLayout, modules/databases/record-layout.ts and
-// modules/databases/record-sections.ts). Those who may change the database's structure
+// of the views' columns (database.recordLayout, modules/database-model/record-layout.ts and
+// modules/database-model/record-sections.ts). Those who may change the database's structure
 // drag a property by its handle or click the handle for "Nach oben" /
 // "Nach unten" / "In Abschnitt verschieben"; Alt + arrow up/down on the
 // handle moves it right away, across the edge of a section too. With the
@@ -27,7 +27,7 @@ import {
   type RecordArrangement,
   type RecordPropertyTarget,
   type RecordSection,
-} from "@/modules/databases/record-sections";
+} from "@/modules/database-model/record-sections";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Select } from "@/modules/ui/ui/select";
 import { Modal } from "@/modules/ui/ui/ui";

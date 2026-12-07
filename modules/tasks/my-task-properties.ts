@@ -2,7 +2,7 @@
 // task database shows, on its board card and in its list row, the
 // properties its database's board view shows on its cards – the first board
 // view's visible properties in that view's order (modules/databases/ui/database-
-// view.tsx, modules/databases/card-fields.ts). Each person can choose others per database
+// view.tsx, modules/database-model/card-fields.ts). Each person can choose others per database
 // under "Eigenschaften" in My tasks (command `tasks.properties`), stored on
 // the server (my_task_properties: no row – the board's; a row – exactly its
 // list, also an empty one).
@@ -25,13 +25,13 @@ import { journalLocked } from "@/modules/page-locks/page-locks";
 import { visibleRows } from "@/modules/record-access/row-access";
 import { hiddenFieldsFor } from "@/modules/record-access/field-access";
 import { cellText } from "@/modules/shared/cell-text";
-import { isEmptyValue } from "@/modules/databases/empty-value";
-import { optionColor, type OptionColor } from "@/modules/databases/option-colors";
+import { isEmptyValue } from "@/modules/database-model/empty-value";
+import { optionColor, type OptionColor } from "@/modules/database-model/option-colors";
 import { isTagField } from "@/modules/shared/tag-field";
 import { contextTags } from "@/modules/documents/page-properties-server";
 import { viewHiddenFields } from "@/modules/databases/view-toolbar";
 import { databaseSettings } from "@/modules/databases/database-settings";
-import { doneRule, dueField, type DatabaseSettings } from "@/modules/databases/database-settings-schema";
+import { doneRule, dueField, type DatabaseSettings } from "@/modules/database-model/database-settings-schema";
 import type { Field, FieldType, Identity, Page, Row, View } from "@/modules/shared/types";
 
 // The kinds of property My tasks can show.

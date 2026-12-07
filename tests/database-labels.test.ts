@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { databaseLabel, databaseList, groupDatabases } from "../modules/databases/database-labels";
+import { databaseLabel, databaseList, groupDatabases } from "../modules/database-model/database-labels";
 
 const spaces = [
   { id: "s-me", name: "Privat" },

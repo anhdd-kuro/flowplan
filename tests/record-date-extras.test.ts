@@ -7,7 +7,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { recordDateExtras, reminderRowLabel } from "../modules/databases/record-properties";
-import { doneRule } from "../modules/databases/database-settings-schema";
+import { doneRule } from "../modules/database-model/database-settings-schema";
 import type { Field } from "../modules/shared/types";
 
 const none = { hasRecurrence: false, hasRepeat: false };

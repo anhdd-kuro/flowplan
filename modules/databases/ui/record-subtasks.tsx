@@ -4,8 +4,8 @@ import { Plus, TreeStructure } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { cellText } from "@/modules/shared/cell-text";
 import { pageLocationHash } from "@/modules/document-model/page-location";
-import { doneRule, isDone } from "@/modules/databases/database-settings-schema";
-import { parseTitleInput, titleDisplayText } from "@/modules/databases/title-input";
+import { doneRule, isDone } from "@/modules/database-model/database-settings-schema";
+import { parseTitleInput, titleDisplayText } from "@/modules/database-model/title-input";
 import type { Database, Field, Row } from "@/modules/shared/types";
 
 // The subtasks of a record (records whose parent it is), with their state

@@ -13,13 +13,13 @@ import {
 } from "./linked-views";
 import { pageData, database, command } from "@/modules/api/api";
 import { moveRow, validateViewRowOrders } from "./row-order-server";
-import { transformFilterGroup } from "./database-filters";
+import { transformFilterGroup } from "@/modules/database-model/database-filters";
 import { ensureRowDocument } from "@/modules/document-model/row-document";
 import { requireRow } from "@/modules/record-access/require-row";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import type { Identity, Filter, View } from "@/modules/shared/types";
 import { documentChanged } from "@/modules/document-model/document-live";
-import type { ThisRecord } from "./this-record";
+import type { ThisRecord } from "@/modules/database-model/this-record";
 // The host is a page document or, with `rowId`, a record document.
 async function hostDocument(
   user: Identity,
@@ -110,7 +110,7 @@ export async function linkedDatabaseData(
       sourceVersion: source.database.version,
       hostRole: await pageRole(user, context.host),
       hostLocked: !!context.host.locked,
-      // "Relation = this record" (#649, modules/databases/this-record.ts): the record
+      // "Relation = this record" (#649, modules/database-model/this-record.ts): the record
       // whose content holds the view, read above with the reader's rights.
       ...(context.rowId
         ? { thisRecord: { database: context.host.id, row: context.rowId } satisfies ThisRecord }

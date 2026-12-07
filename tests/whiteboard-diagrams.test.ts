@@ -13,7 +13,7 @@ import { followLink, frameContents, hotspots, prototypeFrames, startFrame } from
 import { boundPatch, boundTimeline, changeBar, daysFor, defaultTimeline, isoWeek, laneAt, timelineColumns, timelineLayout, timelineSvg } from "../modules/whiteboards/whiteboard-timeline";
 import { placeDrafts } from "../modules/whiteboards/whiteboard-import";
 import { whiteboardSvg, type WhiteboardSvgContext } from "../modules/whiteboards/whiteboard-svg";
-import { dateDay } from "../modules/databases/database-timeline";
+import { dateDay } from "../modules/database-model/database-timeline";
 import type { Field, Row } from "../modules/shared/types";
 
 const de = (a: string) => a;

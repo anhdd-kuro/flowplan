@@ -18,7 +18,7 @@ const { notebookSheets, notebookArchive, importNotebook } = await import("../mod
 const { cleanTapes, tapeMasks, MAX_TAPES } = await import("../modules/notebooks/notebook-organize-model");
 const { occlusionRecord } = await import("../modules/study/study-tape-cards");
 const { parseOcclusion } = await import("../modules/document-model/study-occlusion");
-const { studySettingsSchema } = await import("../modules/study/study-schema");
+const { studySettingsSchema } = await import("../modules/shared/study-schema");
 
 async function account(name: string) {
   const uid = id();

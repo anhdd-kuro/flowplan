@@ -9,7 +9,7 @@ const { id, run, one } = await import("../modules/platform/db");
 const { command, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { whiteboardRowCards } = await import("../modules/whiteboards/whiteboard-cards");
-const { displayText } = await import("../modules/databases/field-format");
+const { displayText } = await import("../modules/database-model/field-format");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();

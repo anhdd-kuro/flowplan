@@ -8,7 +8,7 @@ import {
   newProjection,
   saveLive,
 } from "@/modules/document-model/shared-live";
-import { numberCell } from "@/modules/databases/field-format";
+import { numberCell } from "@/modules/database-model/field-format";
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import * as Y from "yjs";
@@ -28,14 +28,14 @@ import {
   fileRefSchema,
   fileUrls,
   MAX_CELL_FILES,
-} from "@/modules/databases/file-cells";
+} from "@/modules/database-model/file-cells";
 import { documentChanged } from "@/modules/document-model/document-live";
 import { rowChanged, rowCreated } from "@/modules/workflows/automations";
 import { GUEST_LIVE_MB, takeAnonymousBudget } from "@/modules/platform/anonymous-budget";
 import { flatMapAsync, mapAsync } from "@/modules/shared/each-async";
 import { recordCells, recordFileIds, recordScope, recordSharePages, type RecordScope } from "./record-share";
-import { withDefaults } from "@/modules/databases/field-defaults";
-import { clearedRequired, requiredMessage } from "@/modules/databases/field-required";
+import { withDefaults } from "@/modules/database-model/field-defaults";
+import { clearedRequired, requiredMessage } from "@/modules/database-model/field-required";
 
 // Properties with a read rule are never public (modules/record-access/field-access.ts).
 export const publicField = (f: Field) =>

@@ -11,7 +11,7 @@
 // one of them was studied today (bury), and a batch never holds two cards of
 // one record.
 import type { Memory } from "./fsrs";
-import type { StudyViewConfig } from "./study-schema";
+import type { StudyViewConfig } from "@/modules/shared/study-schema";
 
 export const LEARN_AHEAD_MS = 20 * 60_000;
 export type QueueCard = { rowId: string; sub: string; position: number; memory: Memory | null };

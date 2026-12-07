@@ -1,7 +1,7 @@
 import { PublicOutline } from "@/modules/documents/ui/document-outline";
 import { moduleOff, pageModule } from "@/modules/feature-modules/instance-modules";
 import { coloredChoices } from "./option-chips";
-import { choiceChipClass } from "@/modules/databases/option-colors";
+import { choiceChipClass } from "@/modules/database-model/option-colors";
 import { requestLocale, serverT } from "@/modules/i18n/i18n-server";
 import { localeTag } from "@/modules/i18n/i18n";
 import { imageFileId } from "@/modules/documents/page-appearance";
@@ -17,7 +17,7 @@ import { WhiteboardStatic } from "@/modules/whiteboards/ui/render";
 import { PublicNotebook } from "@/modules/notebooks/ui/public-notebook";
 import { publicNotebookSheets } from "@/modules/notebooks/ink-export";
 import { whiteboardSnapshotItems } from "@/modules/whiteboards/whiteboard";
-import { rowOrderRanks } from "@/modules/databases/row-order";
+import { rowOrderRanks } from "@/modules/database-model/row-order";
 import { PageIcon } from "@/modules/ui/ui/ui";
 import { notFound } from "next/navigation";
 import { cookies } from "next/headers";
@@ -33,14 +33,14 @@ import { WorkspaceThemeStyle } from "@/modules/appearance/ui/workspace-theme-sty
 import { withPublicationAccent } from "@/modules/appearance/workspace-theme";
 import { publicPluginIds } from "@/modules/marketplace/plugins";
 import { publicDocumentHtml } from "@/modules/publishing/public-document";
-import { cellText, computedCells, queryRows } from "@/modules/databases/database";
+import { cellText, computedCells, queryRows } from "@/modules/database-model/database";
 import { documentPreview } from "@/modules/documents/document-preview";
 import {
   configuredGroups,
   databaseGroups,
   groupingField,
 } from "@/modules/databases/database-groups";
-import { displayText } from "@/modules/databases/field-format";
+import { displayText } from "@/modules/database-model/field-format";
 import { isFormattedText } from "@/modules/shared/inline-markdown";
 import { InlineText } from "@/modules/databases/ui/inline-text";
 import { PublicationCopy } from "./publication-copy";
@@ -52,8 +52,8 @@ import {
   publicFieldIds,
   publicFieldsOf,
 } from "@/modules/publishing/shared-content";
-import { fileIdOf, fileUrls } from "@/modules/databases/file-cells";
-import { cardFields } from "@/modules/databases/card-fields";
+import { fileIdOf, fileUrls } from "@/modules/database-model/file-cells";
+import { cardFields } from "@/modules/database-model/card-fields";
 import { SharedInteractions } from "./shared-interactions";
 import { SharedCanvas } from "./shared-canvas";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";

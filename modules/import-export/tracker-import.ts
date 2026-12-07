@@ -3,7 +3,7 @@
 // points, parents as subtasks, descriptions as the record's content,
 // comments as comments and attachments as links (the files themselves stay
 // at Jira or Trello, which need a sign-in to download them).
-import { colorOptions } from "@/modules/databases/option-colors";
+import { colorOptions } from "@/modules/database-model/option-colors";
 import { escapeFormattedCells } from "@/modules/platform/formatted-text";
 import Papa from "papaparse";
 import { all, id, one, run, transaction } from "@/modules/platform/db";

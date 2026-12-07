@@ -12,7 +12,7 @@ import { all, one } from "@/modules/platform/db";
 import { cellText } from "@/modules/shared/cell-text";
 import { ct } from "@/modules/platform/content-locale";
 import { databaseSettings } from "@/modules/databases/database-settings";
-import { doneRule, isDone } from "@/modules/databases/database-settings-schema";
+import { doneRule, isDone } from "@/modules/database-model/database-settings-schema";
 import { unwritableFieldIds, visibleFields } from "@/modules/record-access/field-access";
 import { pageAccess, rank, recentTimers, sourceEvents, url, type WidgetEvent } from "@/modules/mobile/mobile-widgets";
 import { archivedPageIds } from "@/modules/documents/page-archive";

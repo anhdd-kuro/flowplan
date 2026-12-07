@@ -24,7 +24,7 @@
 // - Records made offline (#370) show their defaults on the device at once
 //   (modules/offline/offline-queue.ts applyQueue) and get them from the server when
 //   they are sent, "Heute"/"Jetzt" as of the moment they were made.
-// - Required properties (#443, modules/databases/field-required.ts) go through the same
+// - Required properties (#443, modules/database-model/field-required.ts) go through the same
 //   paths: withDefaults also gives them their value.
 //
 // Client-safe: no database access here.
@@ -132,7 +132,7 @@ export function defaultCell(field: Field & { defaultValue?: unknown }, context: 
 }
 // The cells of a new record with the defaults of the properties it has no
 // value for (see DefaultMode); the given cells are not changed.
-// Required properties (#443, modules/databases/field-required.ts): an empty value counts
+// Required properties (#443, modules/database-model/field-required.ts): an empty value counts
 // as none in every mode, and without a default a select gets its first
 // option; other required properties without a default stay empty.
 export function withDefaults(

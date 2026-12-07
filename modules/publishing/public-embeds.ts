@@ -1,13 +1,13 @@
 import { replaceAsync } from "@/modules/shared/each-async";
 import { inlineToHtml, isFormattedText } from "@/modules/shared/inline-markdown";
 import { cleanHtml, escaped } from "@/modules/document-model/document-server";
-import { cellText, computedCells, queryRows } from "@/modules/databases/database";
+import { cellText, computedCells, queryRows } from "@/modules/database-model/database";
 import { database, publicRows as rows } from "@/modules/api/api";
 import { availableLinkedViews, parseLinkedAttributes } from "@/modules/databases/linked-views";
-import { displayText } from "@/modules/databases/field-format";
+import { displayText } from "@/modules/database-model/field-format";
 import { publicFieldsOf } from "./shared-content";
 import type { Page } from "@/modules/shared/types";
-import { resolveThisRecord, type ThisRecord } from "@/modules/databases/this-record";
+import { resolveThisRecord, type ThisRecord } from "@/modules/database-model/this-record";
 
 export const MAX_EMBED_ROWS = 100;
 const BLOCK =

@@ -6,14 +6,14 @@
 // - A column goes into the property of its name – letter case and spaces
 //   aside (foldName) –, else into a new property of the type its values
 //   have (as "As database" types them: number, date, checkbox, URL, else
-//   text; modules/databases/table-database.ts detectColumnType), else nowhere ("skip").
+//   text; modules/database-model/table-database.ts detectColumnType), else nowhere ("skip").
 //   New properties only for whoever may change the database's properties.
 // - No column named like the title property: the first column without a
 //   property of its name fills the title, so the records are not untitled.
 // - Every column named like a property (a CSV exported from Flowplan): the
 //   step is left out, the import goes ahead as before (mappingNeeded).
 import { foldName } from "@/modules/shared/fold-name";
-import { detectColumnType, headerNames } from "./table-database";
+import { detectColumnType, headerNames } from "@/modules/database-model/table-database";
 import type { Field, FieldType } from "@/modules/shared/types";
 
 // What Flowplan fills in itself: never a column's target.

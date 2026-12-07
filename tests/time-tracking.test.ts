@@ -10,7 +10,7 @@ const { id, run, one } = await import("../modules/platform/db");
 const { command, database, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { timeReport } = await import("../modules/timetracking/time-tracking");
-const { parseMinutes, formatDuration } = await import("../modules/timetracking/durations");
+const { parseMinutes, formatDuration } = await import("../modules/shared/durations");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();

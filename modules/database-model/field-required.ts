@@ -1,5 +1,5 @@
 // "Pflichtfeld" / "Required" per database property (#443): a switch in a
-// property's settings, next to its default value (modules/databases/field-defaults.ts).
+// property's settings, next to its default value (modules/database-model/field-defaults.ts).
 //
 // Which properties can be required: those a person fills in and for which
 // "empty" means something – text, number, date, select (status properties
@@ -11,7 +11,7 @@
 // records have none).
 //
 // The rules, the same on the server and in the browser:
-// - A new record (every path that gives defaults, modules/databases/field-defaults.ts
+// - A new record (every path that gives defaults, modules/database-model/field-defaults.ts
 //   withDefaults: views, API, SDKs, MCP, forms, record templates,
 //   automations and workflows, quick capture, e-mail inboxes, share links,
 //   the database's own imports, the offline queue) gets, for each required

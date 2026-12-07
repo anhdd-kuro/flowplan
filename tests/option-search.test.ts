@@ -6,7 +6,7 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Field, Identity } from "../modules/shared/types";
-import { MAX_FIELD_OPTIONS, duplicateNewOptions, foldOption, searchOptions } from "../modules/databases/option-search";
+import { MAX_FIELD_OPTIONS, duplicateNewOptions, foldOption, searchOptions } from "../modules/database-model/option-search";
 
 const options = ["Offen", "In Arbeit", "Erledigt", "Café", "Arbeitsgruppe"];
 

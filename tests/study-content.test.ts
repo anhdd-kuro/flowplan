@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { deriveCards, htmlHasContent, splitCardHtml } from "../modules/study/study-content";
-import { studySettingsSchema } from "../modules/study/study-schema";
+import { studySettingsSchema } from "../modules/shared/study-schema";
 import type { Field } from "../modules/shared/types";
 
 test("splitCardHtml: above and below the first top-level rule", () => {

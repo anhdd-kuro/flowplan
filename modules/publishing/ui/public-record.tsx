@@ -19,10 +19,10 @@ import { publicAppearanceClasses } from "@/modules/publishing/public-appearance"
 import { PersonalFontStyle } from "@/modules/settings/ui/personal-font-style";
 import { recordHtml, recordReferenceNames, recordSharePages, recordSubPagesPlace, recordTitle, type RecordScope } from "@/modules/publishing/record-share";
 import { publicHiddenFieldIds, stripCells } from "@/modules/record-access/field-access";
-import { computedCells } from "@/modules/databases/database";
-import { displayText } from "@/modules/databases/field-format";
+import { computedCells } from "@/modules/database-model/database";
+import { displayText } from "@/modules/database-model/field-format";
 import { isFormattedText } from "@/modules/shared/inline-markdown";
-import { fileIdOf, fileUrls } from "@/modules/databases/file-cells";
+import { fileIdOf, fileUrls } from "@/modules/database-model/file-cells";
 import { publicPluginIds } from "@/modules/marketplace/plugins";
 import { cleanHtml } from "@/modules/document-model/document-server";
 import { workspaceLook } from "@/modules/appearance/workspace-fonts";

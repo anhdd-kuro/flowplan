@@ -11,7 +11,7 @@ import { api } from "@/modules/ui/ui/ui";
 import { Select } from "@/modules/ui/ui/select";
 import { DatabaseOptions, useDatabaseGroups } from "@/modules/databases/ui/database-picker";
 import { RuleTextInput } from "./rule-text-input";
-import { dueField, type DatabaseSettings, type TaskAction } from "@/modules/databases/database-settings-schema";
+import { dueField, type DatabaseSettings, type TaskAction } from "@/modules/database-model/database-settings-schema";
 import { serverMessage } from "@/modules/i18n/i18n-errors";
 import type { Database, Field, Page, User } from "@/modules/shared/types";
 

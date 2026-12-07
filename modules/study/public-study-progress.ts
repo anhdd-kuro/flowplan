@@ -14,7 +14,7 @@
 import { fsrsCardId, schedule, type FsrsParams, type Memory } from "./fsrs";
 import { localQueue, type OfflineDeck, type PendingReview } from "./study-offline";
 import { DEFAULT_DAY_START, studyClock, studyDay } from "./study-day";
-import type { StudySettings } from "./study-schema";
+import type { StudySettings } from "@/modules/shared/study-schema";
 import { progressKey } from "./public-study-key";
 
 export { hasProgress, progressKey } from "./public-study-key";

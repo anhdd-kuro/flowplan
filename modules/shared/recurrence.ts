@@ -162,7 +162,7 @@ export function occurrenceValue(
 
 // Unlike a repeating entry above, a repeating record is a real record per
 // occurrence: once it is done, the next one is created with its dates moved
-// on (modules/databases/repeat-records.ts). `field` is the date property that is moved;
+// on (modules/database-model/repeat-records.ts). `field` is the date property that is moved;
 // `date` below is a local day (localDay with the rule's `timeZone`);
 // `weekdays` (ISO, 1 = Monday) picks days within a weekly rule; `day` keeps
 // the day of the month for monthly and yearly rules, so 31 Jan → 28 Feb →

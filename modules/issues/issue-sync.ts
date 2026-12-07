@@ -26,7 +26,7 @@
 // (and with ISSUE_SYNC_ALLOW_PRIVATE=true it may have an internal address). All
 // requests go through modules/platform/safe-fetch.ts (resolved and pinned addresses, no
 // redirects with credentials).
-import { personCell, personIds } from "@/modules/databases/person-values";
+import { personCell, personIds } from "@/modules/database-model/person-values";
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { isIP } from "node:net";
 import { z } from "zod";

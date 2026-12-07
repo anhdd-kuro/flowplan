@@ -9,8 +9,8 @@ import {
   chartConfigError,
   defaultChart,
   type ChartConfig,
-} from "../modules/databases/database-chart";
-import { queryRows } from "../modules/databases/database";
+} from "../modules/database-model/database-chart";
+import { queryRows } from "../modules/database-model/database";
 import { view as viewSchema } from "../modules/databases/database-schema";
 import type { Field, Row, View, Identity } from "../modules/shared/types";
 const fields: Field[] = [
@@ -396,7 +396,7 @@ test("chart configuration and results survive duplication, templates, JSON/ZIP a
 
 test("data series split groups, merge long tails, keep multi-values per series and validate configuration", async () => {
   const { chartSeries, canStack, MAX_SERIES, OTHER_SERIES } =
-    await import("../modules/databases/database-chart");
+    await import("../modules/database-model/database-chart");
   const rows = [
     row("a", { status: "Open", tags: ["X", "Y"], amount: 2 }),
     row("b", { status: "Open", tags: ["X"], amount: 3 }),
@@ -489,7 +489,7 @@ test("chart style options validate palettes and grid visibility", () => {
 });
 
 test("fixed value ranges and axis titles validate and clip to the plot", async () => {
-  const { chartDomain, chartSchema } = await import("../modules/databases/database-chart");
+  const { chartDomain, chartSchema } = await import("../modules/database-model/database-chart");
   const base = {
     kind: "bar" as const,
     aggregate: "count" as const,

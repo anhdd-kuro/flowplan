@@ -79,7 +79,7 @@ export type ImportDatabase = {
   // `id`: the record's id chosen by the importer (Anki: to replay the
   // learning state onto it afterwards).
   rows: { cells: Record<string, unknown>; html: string; created?: string; updated?: string; key?: string; icon?: string; id?: string }[];
-  // Stored settings of the database (modules/databases/database-settings-schema.ts), e.g.
+  // Stored settings of the database (modules/database-model/database-settings-schema.ts), e.g.
   // the card mapping `study` of a flashcard deck (Anki).
   settings?: Record<string, unknown>;
 };

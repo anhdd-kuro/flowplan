@@ -36,7 +36,7 @@ import { WidgetSkeleton } from "@/modules/ui/ui/skeleton";
 import { api, PageIcon } from "@/modules/ui/ui/ui";
 import { Sparkline } from "@/modules/ui/ui/sparkline";
 import { BarChart, ChartTable } from "@/modules/ui/ui/charts";
-import { formatNumber } from "@/modules/databases/field-format";
+import { formatNumber } from "@/modules/database-model/field-format";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { serverMessage } from "@/modules/i18n/server-message";
 import { notificationLine } from "@/modules/notifications/notification-display";

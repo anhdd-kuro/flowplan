@@ -27,7 +27,7 @@ import { ContextMenu, type ContextMenuItem } from "@/modules/ui/ui/context-menu"
 import { currentStreak, localDay } from "@/modules/journal/ui/journal-view";
 import { localToday } from "@/modules/document-model/task-due";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
-import { chartGroupField, chartNumberField } from "@/modules/databases/database-chart";
+import { chartGroupField, chartNumberField } from "@/modules/database-model/database-chart";
 import { tileTypes, tileSizes, type Tile, type TileSize, type TileType } from "@/modules/home/dashboard-schema";
 import type { DashboardSources } from "@/modules/home/dashboard";
 import type { DatabaseData } from "@/modules/databases/ui/database-view";

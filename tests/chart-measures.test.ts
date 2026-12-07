@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { chartConfigError, chartPoints, chartSeries, canStack, type ChartConfig } from "../modules/databases/database-chart";
+import { chartConfigError, chartPoints, chartSeries, canStack, type ChartConfig } from "../modules/database-model/database-chart";
 import { publicLayout } from "../modules/publishing/ui/public-views";
 import type { Field, Row, View } from "../modules/shared/types";
 

@@ -1,10 +1,10 @@
 "use client";
-// The record a linked database view sits in (#649, modules/databases/this-record.ts), for
+// The record a linked database view sits in (#649, modules/database-model/this-record.ts), for
 // the filter controls inside its DatabaseView. Every DatabaseView sets it
 // (null outside a record's content), so a view nested in another – a record
 // dialog opened from the linked view – never inherits its host's record.
 import { createContext, useContext } from "react";
-import type { ThisRecord } from "@/modules/databases/this-record";
+import type { ThisRecord } from "@/modules/database-model/this-record";
 
 export const ThisRecordContext = createContext<ThisRecord | null>(null);
 export const useThisRecord = () => useContext(ThisRecordContext);

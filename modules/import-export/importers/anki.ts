@@ -39,7 +39,7 @@ import { toPlain } from "@/modules/shared/inline-markdown";
 import { parseClozeText } from "@/modules/study/study-cloze";
 import { fromAnkiOcclusion, type Occlusion } from "@/modules/document-model/study-occlusion";
 import { imageSize } from "../export-docx";
-import { studySettingsSchema } from "@/modules/study/study-schema";
+import { studySettingsSchema } from "@/modules/shared/study-schema";
 import { importStudyHistory } from "@/modules/study/study";
 import { studyZone } from "@/modules/study/study-day";
 import { ARCHIVE_LIMIT } from "../archive";

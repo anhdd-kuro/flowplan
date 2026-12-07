@@ -5,7 +5,7 @@
 import type { Field } from "@/modules/shared/types";
 import { isEmpty, valueText } from "./placeholders";
 import { dateOnly } from "@/modules/shared/date-values";
-import { personCell } from "@/modules/databases/person-values";
+import { personCell } from "@/modules/database-model/person-values";
 
 export class ValueError extends Error {
   kind = "validation" as const;

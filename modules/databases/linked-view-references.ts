@@ -1,5 +1,5 @@
 import { parseLinkedAttributes } from "./linked-views";
-import { remapViewReferences } from "./view-references";
+import { remapViewReferences } from "@/modules/database-model/view-references";
 import type { Field } from "@/modules/shared/types";
 
 // Remap only actual references, never UUID-looking text in a filter or view name.

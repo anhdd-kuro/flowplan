@@ -25,7 +25,7 @@
 // 30m", "für 2 Std.", "pendant 1h", "(30 min)") is an "end" token. It goes
 // into the end date property that belongs to the start's property (see
 // endProperty()); without one it stays text.
-import { guessDueField } from "@/modules/databases/database-settings-schema";
+import { guessDueField } from "@/modules/database-model/database-settings-schema";
 
 export type CaptureTokenKind = "date" | "end" | "tag" | "person" | "priority" | "relation";
 // A record ">Title" can link: one of a relation property's database.
@@ -529,7 +529,7 @@ export function tokens(raw: string, context: ParseContext): CaptureToken[] {
 
 // ---- Onto the target's properties ----
 
-// `due` marks the database's due date property (modules/databases/database-settings-schema.ts
+// `due` marks the database's due date property (modules/database-model/database-settings-schema.ts
 // dueField()): true on it, false on the other date properties; without it
 // the due date is guessed by name.
 // `noTime`: a date property without time (#327) – a typed time is dropped.

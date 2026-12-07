@@ -4,7 +4,7 @@
 // by title, sprints and files by name, dates and numbers formatted, a
 // checked checkbox as "✓ <property>". Client-safe.
 import { cellText } from "@/modules/shared/cell-text";
-import { formatDuration } from "@/modules/timetracking/durations";
+import { formatDuration } from "@/modules/shared/durations";
 import { isEmptyValue } from "./empty-value";
 import { formatFieldDate, formatFieldNumber, formatTimestamp, isTimestampType, displayText } from "./field-format";
 import { fileLabel, fileUrls } from "./file-cells";

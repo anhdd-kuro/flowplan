@@ -26,7 +26,7 @@ import { hiddenRowIds } from "@/modules/record-access/row-access";
 import { drainStudyCards } from "./study";
 import { studyFieldIds } from "./study-content";
 import { DEFAULT_DAY_START, addDays, studyClock, studyZone } from "./study-day";
-import { STUDY_DEFAULTS, type StudySettings } from "./study-schema";
+import { STUDY_DEFAULTS, type StudySettings } from "@/modules/shared/study-schema";
 import { personalWeights } from "./study-params";
 import type { Field, Identity, Page } from "@/modules/shared/types";
 

@@ -9,7 +9,7 @@
 // properties – decided when the record opens, never while one edits it. A
 // record just created always opens with its properties shown.
 import { COLLAPSE_AFTER } from "@/modules/document-model/page-properties";
-import { isEmptyValue } from "./empty-value";
+import { isEmptyValue } from "@/modules/database-model/empty-value";
 import type { Field } from "@/modules/shared/types";
 
 export type RecordDevice = "phone" | "desktop";

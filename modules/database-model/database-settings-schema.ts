@@ -5,7 +5,7 @@ import { z } from "zod";
 import { filterSchema } from "./database-filters";
 import type { Field } from "@/modules/shared/types";
 import { cleanNotifyMessage } from "@/modules/notifications/notify-text";
-import { studySettingsSchema } from "@/modules/study/study-schema";
+import { studySettingsSchema } from "@/modules/shared/study-schema";
 
 const fid = z.string().min(1).max(500);
 const optionValue = z.string().max(100);

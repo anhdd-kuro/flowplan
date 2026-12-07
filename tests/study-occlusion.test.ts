@@ -24,7 +24,7 @@ import {
   type Occlusion,
 } from "../modules/document-model/study-occlusion";
 import { deriveCards, needsDocument } from "../modules/study/study-content";
-import { studySettingsSchema } from "../modules/study/study-schema";
+import { studySettingsSchema } from "../modules/shared/study-schema";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-study6-"));
 const { id, run, one } = await import("../modules/platform/db");

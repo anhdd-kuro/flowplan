@@ -21,7 +21,7 @@ import { fsrsCardId, schedule, type FsrsParams, type Memory, type StudyRating } 
 import { buildQueue, sessionOrder, type QueueCard } from "./study-queue";
 import { studyClock, studyDay } from "./study-day";
 import { isBuried } from "./study-actions";
-import type { StudyViewConfig } from "./study-schema";
+import type { StudyViewConfig } from "@/modules/shared/study-schema";
 import { STUDY_PENDING, setStudyPendingFlag } from "./study-pending-flag";
 
 export type PendingReview = {

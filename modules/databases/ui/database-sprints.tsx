@@ -1,5 +1,5 @@
 "use client";
-import { personIds } from "@/modules/databases/person-values";
+import { personIds } from "@/modules/database-model/person-values";
 import { useEffect, useState } from "react";
 import { Flag, Play, CheckCircle, PencilSimple, Trash, Plus, ChartLine, DotsSixVertical } from "@phosphor-icons/react";
 import { useT, useLocale } from "@/modules/i18n/ui/i18n";
@@ -7,8 +7,8 @@ import { localeTag } from "@/modules/i18n/i18n";
 import { Select } from "@/modules/ui/ui/select";
 import { Modal, api } from "@/modules/ui/ui/ui";
 import { cellText } from "@/modules/shared/cell-text";
-import { doneRule, isDone, type Sprint } from "@/modules/databases/database-settings-schema";
-import { ticketId } from "@/modules/databases/ticket-ids";
+import { doneRule, isDone, type Sprint } from "@/modules/database-model/database-settings-schema";
+import { ticketId } from "@/modules/database-model/ticket-ids";
 import { usePointerDrag, type DragPoint } from "@/modules/ui/ui/pointer-drag";
 import { keyboardStep } from "@/modules/ui/pointer-drag";
 import type { Database, Row, User } from "@/modules/shared/types";

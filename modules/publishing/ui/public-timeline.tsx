@@ -9,8 +9,8 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { ArrowsInLineVertical, ArrowsOutLineVertical } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
-import { dataRange, outsideLabel, type LinkType, type SavedRange, type Scale } from "@/modules/databases/timeline-scale";
-import { anchoredLinks, descendants, groupRange, summaryRanges, timelineOutline, type OutlineLine } from "@/modules/databases/timeline-tree";
+import { dataRange, outsideLabel, type LinkType, type SavedRange, type Scale } from "@/modules/database-model/timeline-scale";
+import { anchoredLinks, descendants, groupRange, summaryRanges, timelineOutline, type OutlineLine } from "@/modules/database-model/timeline-tree";
 import {
   barPlacement,
   BarText,

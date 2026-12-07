@@ -1,4 +1,4 @@
-// Default values per database property (#411, modules/databases/field-defaults.ts): new
+// Default values per database property (#411, modules/database-model/field-defaults.ts): new
 // records without a value get the property's default – made in a view, by
 // the API, a form (hidden or empty questions too), an automation, an
 // import (only for properties the file does not carry) or offline;
@@ -15,7 +15,7 @@ const { run, id } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { command, bootstrap, database, rows } = await import("../modules/api/api");
 const { field } = await import("../modules/databases/database-schema");
-const defaults = await import("../modules/databases/field-defaults");
+const defaults = await import("../modules/database-model/field-defaults");
 const { applyQueue } = await import("../modules/offline/offline-queue");
 const { saveFormSubmission } = await import("../modules/forms/forms");
 const { openApiDocument } = await import("../modules/api/openapi");

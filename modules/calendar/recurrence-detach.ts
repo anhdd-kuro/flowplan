@@ -11,7 +11,7 @@ import {
   occurrenceValue,
   parseRecurrence,
   type Recurrence,
-} from "./recurrence";
+} from "@/modules/shared/recurrence";
 import type { Field, Identity } from "@/modules/shared/types";
 
 const input = z.object({

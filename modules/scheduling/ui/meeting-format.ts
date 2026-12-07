@@ -1,6 +1,6 @@
 // Small helpers of the meetings' interface (#953): times in a zone, the
 // zones to choose from, the address of a meeting. No server imports.
-import type { Recurrence } from "@/modules/calendar/recurrence";
+import type { Recurrence } from "@/modules/shared/recurrence";
 
 export type MeetingResponse = "needs" | "accepted" | "declined" | "tentative";
 export type MeetingListItem = { id: string; title: string; start: number; end: number; timeZone: string; status: "scheduled" | "poll"; series: boolean; response: MeetingResponse | null; organizer: boolean };

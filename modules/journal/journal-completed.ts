@@ -30,7 +30,7 @@ import { lockedPageIds, requireUnlocked } from "@/modules/page-locks/page-locks"
 import { dayOrDraft } from "./journal-days";
 import { hiddenRowIds, visibleRows } from "@/modules/record-access/row-access";
 import { databaseSettings } from "@/modules/databases/database-settings";
-import { doneRule, isDone } from "@/modules/databases/database-settings-schema";
+import { doneRule, isDone } from "@/modules/database-model/database-settings-schema";
 import { cellText } from "@/modules/shared/cell-text";
 import { Temporal, validZone } from "@/modules/shared/date-values";
 import type { Field, Identity, Page } from "@/modules/shared/types";

@@ -5,16 +5,16 @@
 // related records by title, uploaded files by name, sprints by name. Other
 // values stay as stored (numbers, ISO dates, true/false), so the import gives
 // them back unchanged; it looks the names up again. Client-safe and pure.
-import { personCell } from "./person-values";
+import { personCell } from "@/modules/database-model/person-values";
 import Papa from "papaparse";
 import { CSV_FORMULA, cellText, csvImportText, csvListSplitter } from "@/modules/shared/cell-text";
 import { validDateValue } from "@/modules/shared/date-values";
 import { sqlTimestampToIso } from "@/modules/shared/date-values";
-import { isTimestampType, stripUnit } from "./field-format";
-import { fileIdOf, fileUrls } from "./file-cells";
+import { isTimestampType, stripUnit } from "@/modules/database-model/field-format";
+import { fileIdOf, fileUrls } from "@/modules/database-model/file-cells";
 import { escapeInline, isFormattedText, toPlain } from "@/modules/shared/inline-markdown";
 import { foldName } from "@/modules/shared/fold-name";
-import { parseCheckbox, parseDate, parseNumber } from "./table-database";
+import { parseCheckbox, parseDate, parseNumber } from "@/modules/database-model/table-database";
 import type { Field, Row, View } from "@/modules/shared/types";
 
 export type CsvContext = {

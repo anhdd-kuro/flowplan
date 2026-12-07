@@ -1,5 +1,5 @@
 // Typed answers (docs/specs/flashcards.md §5.3): what was typed against the
-// expected answer, with the deck's tolerance (modules/study/study-schema.ts
+// expected answer, with the deck's tolerance (modules/shared/study-schema.ts
 // typedCompare) – letter case, accents, punctuation; whitespace is always
 // collapsed and everything is compared in Unicode NFC.
 //
@@ -13,7 +13,7 @@
 // characters, by grapheme where the platform has Intl.Segmenter), shown as
 // <ins>/<del> elements, which screen readers announce. Pure, client-safe.
 import { diff } from "@/modules/documents/text-diff";
-import type { TypedCompare } from "./study-schema";
+import type { TypedCompare } from "@/modules/shared/study-schema";
 
 export type TypedVerdict = "right" | "almost" | "wrong";
 export type DiffPart = { type: "same" | "added" | "removed"; text: string };

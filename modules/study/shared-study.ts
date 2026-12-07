@@ -20,12 +20,12 @@ import { HttpError } from "@/modules/platform/http-error";
 import { publicFile, publicPage, publishedHtml } from "@/modules/publishing/publication";
 import { publicFieldIds } from "@/modules/publishing/shared-content";
 import { databaseSettings } from "@/modules/databases/database-settings";
-import { effectiveFilterGroup, filterCount, matchesFilterGroup } from "@/modules/databases/database-filters";
+import { effectiveFilterGroup, filterCount, matchesFilterGroup } from "@/modules/database-model/database-filters";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import { deriveCards, needsDocument, studyFieldIds, type DerivedCard } from "./study-content";
 import { choiceCandidates, documentHtml, poolRows, present, withCardInk, type ShownCard } from "./study";
 import { mapAsync } from "@/modules/shared/each-async";
-import type { StudySettings } from "./study-schema";
+import type { StudySettings } from "@/modules/shared/study-schema";
 import type { Field, Page, View } from "@/modules/shared/types";
 
 export const PUBLIC_STUDY_PAGE = 2000;

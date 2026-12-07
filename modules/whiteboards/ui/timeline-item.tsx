@@ -12,7 +12,7 @@ import { Modal, api } from "@/modules/ui/ui/ui";
 import { Select } from "@/modules/ui/ui/select";
 import { DraftInput } from "./draft-field";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
-import { todayKey } from "@/modules/databases/database-timeline";
+import { todayKey } from "@/modules/database-model/database-timeline";
 import { parseTimeline, timelineScales, type TimelineData, type TimelineBar } from "@/modules/whiteboards/whiteboard-diagram-model";
 import {
   barColors,

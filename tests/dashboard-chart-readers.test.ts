@@ -13,7 +13,7 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-dashboard-c
 const { id, run, one } = await import("../modules/platform/db");
 const { command, database, bootstrap, pageData } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { chartCsvRows, chartPoints, chartSeries } = await import("../modules/databases/database-chart");
+const { chartCsvRows, chartPoints, chartSeries } = await import("../modules/database-model/database-chart");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();

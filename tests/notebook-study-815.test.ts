@@ -10,7 +10,7 @@ import { balanceDays, balanceMemory, balanceWindow, keepLoggedDue, pickDay, seed
 import { defaultParams, fsrsCardId, replay, schedule, type Memory } from "../modules/study/fsrs";
 import { foldCard } from "../modules/study/study-actions";
 import { addDays, daysBetween, studyDay, studyDayStart } from "../modules/study/study-day";
-import { DEFAULT_DECK_OPTIONS, deckOptions, ownOptions, studyPrefsInput, studySettingsSchema } from "../modules/study/study-schema";
+import { DEFAULT_DECK_OPTIONS, deckOptions, ownOptions, studyPrefsInput, studySettingsSchema } from "../modules/shared/study-schema";
 import { pickVoice, speaksAuto, speechLang, speechText } from "../modules/study/study-speech";
 
 // ---- Paper ----

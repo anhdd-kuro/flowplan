@@ -10,7 +10,7 @@ import { expireTrashedFiles, listFileTrash, purgeFiles } from "@/modules/files/f
 import { canManageSpace, purgePages, purgeSpace } from "@/modules/workspaces/workspace-lifecycle";
 import type { Identity, Page, Space } from "@/modules/shared/types";
 import { filterAsync } from "@/modules/shared/each-async";
-import { claimTicketPrefix } from "@/modules/databases/ticket-refs";
+import { claimTicketPrefix } from "@/modules/database-model/ticket-refs";
 import { purgeTemplateDrafts } from "@/modules/templates/template-drafts";
 
 // The trash (#123): pages, spaces, records (modules/databases/row-trash.ts), files

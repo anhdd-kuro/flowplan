@@ -9,7 +9,7 @@ import { requirePage } from "@/modules/workspaces/permissions";
 import { journalLocked, requireUnlocked } from "@/modules/page-locks/page-locks";
 import { visibleFields } from "@/modules/record-access/field-access";
 import { queryDatabaseRows } from "@/modules/databases/database-query";
-import { formatFieldNumber } from "@/modules/databases/field-format";
+import { formatFieldNumber } from "@/modules/database-model/field-format";
 import { contentLocale } from "@/modules/platform/content-locale";
 import { localeTag } from "@/modules/i18n/i18n";
 import type { Field, Identity, View } from "@/modules/shared/types";

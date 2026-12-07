@@ -2,7 +2,7 @@
 // "QR-Etiketten drucken" (#448): a sheet of labels for the selected records
 // of a database, or else the records of the current view (its filters, its
 // order). Each label holds the QR code of the record's address
-// (modules/databases/qr-labels.ts: itemLink) with the title and up to two properties; a
+// (modules/database-model/qr-labels.ts: itemLink) with the title and up to two properties; a
 // preset or a custom label sheet, a start place on a partly used sheet, a
 // live preview of the first sheet, then the browser's print dialog through
 // printPage – sizes in millimetres from a generated style sheet (numbers
@@ -34,7 +34,7 @@ import {
   type LabelLayout,
   type LabelText,
   type Paper,
-} from "@/modules/databases/qr-labels";
+} from "@/modules/database-model/qr-labels";
 import type { Field, Row } from "@/modules/shared/types";
 import "@/modules/databases/ui/qr-labels.css";
 

@@ -2,7 +2,7 @@
 // with a profile page – a contact card above the free text.
 //
 // - A contacts database is a database whose record layout says
-//   card: "contact" (modules/databases/record-layout.ts). New ones come from
+//   card: "contact" (modules/database-model/record-layout.ts). New ones come from
 //   databaseSetup("contacts") (modules/workspaces/seed.ts) with fixed property ids
 //   (CONTACT_FIELDS), so imports, the LDAP sync and CardDAV find their
 //   properties whatever they are called; renamed or deleted properties are
@@ -20,9 +20,9 @@ import { all, one, run } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
 import { ct } from "@/modules/platform/content-locale";
 import { cellText } from "@/modules/shared/cell-text";
-import { parseRecordLayout } from "@/modules/databases/record-layout";
+import { parseRecordLayout } from "@/modules/database-model/record-layout";
 import { emptyContact, type VCardContact } from "./vcard";
-import { colorOptions } from "@/modules/databases/option-colors";
+import { colorOptions } from "@/modules/database-model/option-colors";
 import type { Field } from "@/modules/shared/types";
 import { CONTACT_FIELDS, contactsSetup as setupOfContacts } from "@/modules/databases/database-setup";
 

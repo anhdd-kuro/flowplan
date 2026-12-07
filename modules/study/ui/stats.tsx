@@ -11,7 +11,7 @@ import { Fire } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { api } from "@/modules/ui/ui/ui";
 import { BarChart, ChartTable } from "@/modules/ui/ui/charts";
-import { formatNumber } from "@/modules/databases/field-format";
+import { formatNumber } from "@/modules/database-model/field-format";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { studyZoneNow, type StudyModel } from "./focus";
 

@@ -8,10 +8,10 @@
 // their new version then. A change someone else made to the same values in
 // between makes the server refuse the undo instead of overwriting it.
 import { cellText } from "@/modules/shared/cell-text";
-import { isEmptyValue } from "@/modules/databases/empty-value";
+import { isEmptyValue } from "@/modules/database-model/empty-value";
 import { tr } from "@/modules/i18n/locale-tag";
 import { subtree, type Command, type PageLike } from "./optimistic-commands";
-import { scheduleFields } from "@/modules/databases/database-timeline";
+import { scheduleFields } from "@/modules/database-model/database-timeline";
 import type { Bootstrap, Page } from "@/modules/shared/types";
 
 export type UndoState = { boot: Bootstrap; data: PageLike | null };

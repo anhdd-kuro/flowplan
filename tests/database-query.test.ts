@@ -14,12 +14,12 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-database-qu
 const { id, run, one } = await import("../modules/platform/db");
 const { bootstrap, command, rows } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { relatedData } = await import("../modules/databases/related-data");
-const { queryRows } = await import("../modules/databases/database");
+const { relatedData } = await import("../modules/database-model/related-data");
+const { queryRows } = await import("../modules/database-model/database");
 const { queryDatabaseRows, filterSql } = await import("../modules/databases/database-query");
 const { visibleRows } = await import("../modules/record-access/row-access");
 const { visibleFields } = await import("../modules/record-access/field-access");
-const { operatorsFor } = await import("../modules/databases/database-filters");
+const { operatorsFor } = await import("../modules/database-model/database-filters");
 
 async function person(name: string) {
   const uid = id();

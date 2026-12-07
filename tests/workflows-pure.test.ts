@@ -10,7 +10,7 @@ import { coerceToField, ValueError, toNumber } from "../modules/workflows/values
 import { automationToGraph, graphToAutomation } from "../modules/workflows/legacy";
 import { draftGraph, graphDoc, writeGraph } from "../modules/workflows/draft";
 import { catalogJson, NODE_TYPES } from "../modules/workflows/catalog";
-import { automationSchema } from "../modules/databases/database-settings-schema";
+import { automationSchema } from "../modules/database-model/database-settings-schema";
 import type { Field } from "../modules/shared/types";
 
 const node = (id: string, type: string, config: Record<string, unknown> = {}, label = id) => ({ id, type, typeVersion: 1, label, note: "", position: { x: 0, y: 0 }, disabled: false, config });

@@ -12,7 +12,7 @@ import {
   defaultGallery,
   galleryImage,
   gallerySchema,
-} from "../modules/databases/database-gallery";
+} from "../modules/database-model/database-gallery";
 import type { Identity, Row, Field } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-covers-"));
 const { id, run, one, all } = await import("../modules/platform/db");
@@ -493,7 +493,7 @@ test("page image icons require own raster images and survive copies, publication
   );
 });
 test("record icons and covers are versioned, use database images and survive duplication, copies, snapshots and ZIP", async () => {
-  const { galleryImage } = await import("../modules/databases/database-gallery");
+  const { galleryImage } = await import("../modules/database-model/database-gallery");
   const p = await create("database"),
     other = await create(),
     image = await file(p),
@@ -604,8 +604,8 @@ test("record icons and covers are versioned, use database images and survive dup
   );
 });
 test("files cells hold several own uploads or links and keep them through copies, templates and ZIP", async () => {
-  const { galleryImage } = await import("../modules/databases/database-gallery");
-  const { fileUrls, mapFileCell } = await import("../modules/databases/file-cells");
+  const { galleryImage } = await import("../modules/database-model/database-gallery");
+  const { fileUrls, mapFileCell } = await import("../modules/database-model/file-cells");
   assert.deepEqual(fileUrls("/api/files/x"), ["/api/files/x"]);
   assert.deepEqual(fileUrls(["a", 3, "", "b"]), ["a", "b"]);
   assert.deepEqual(fileUrls(null), []);

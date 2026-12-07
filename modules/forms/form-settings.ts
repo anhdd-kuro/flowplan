@@ -1,10 +1,10 @@
 import { aliasList } from "@/modules/documents/aliases";
-import { isMultiPerson, MAX_PEOPLE, personCell, personIds } from "@/modules/databases/person-values";
-import { numberCell } from "@/modules/databases/field-format";
+import { isMultiPerson, MAX_PEOPLE, personCell, personIds } from "@/modules/database-model/person-values";
+import { numberCell } from "@/modules/database-model/field-format";
 import { z } from "zod";
 import { newTimeRefused, validDateValue } from "@/modules/shared/date-values";
 import type { Field } from "@/modules/shared/types";
-import { isRequired } from "@/modules/databases/field-required";
+import { isRequired } from "@/modules/database-model/field-required";
 import { isQuestion, surveyLogic, surveySchema, validateSurvey } from "./survey";
 import { conditionSchema, evaluateLogic, validRedirect, type Condition, type LogicItem } from "./form-logic";
 import { cleanSuggestionList, SUGGESTION_LIST_ITEM_MAX, SUGGESTION_LIST_MAX } from "./form-suggestion-list";
@@ -158,7 +158,7 @@ export type FormConfig = z.infer<typeof formConfigSchema>;
 export const FORM_FILES_PER_QUESTION = 5;
 export const FORM_FILE_BYTES = 10 * 1024 * 1024;
 export const FORM_TOTAL_BYTES = 25 * 1024 * 1024;
-// Required properties of the database (#443, modules/databases/field-required.ts) are
+// Required properties of the database (#443, modules/database-model/field-required.ts) are
 // required questions in every form and survey that asks them – on top of
 // the form's own "Pflichtfeld" ticks, which stay as they are. Applied where
 // a form is shown and checked, never to the stored settings.

@@ -1,18 +1,18 @@
-import { timelineSchema } from "./database-timeline";
-import { calendarSchema } from "./database-calendar";
+import { timelineSchema } from "@/modules/database-model/database-timeline";
+import { calendarSchema } from "@/modules/database-model/database-calendar";
 import { eventTextSchema } from "@/modules/calendar/calendar-event-text";
-import { gallerySchema } from "./database-gallery";
-import { feedSchema } from "./database-feed";
-import { chartSchema } from "./database-chart";
-import { studyViewSchema } from "@/modules/study/study-schema";
-import { filterSchema, filterGroupSchema } from "./database-filters";
+import { gallerySchema } from "@/modules/database-model/database-gallery";
+import { feedSchema } from "@/modules/database-model/database-feed";
+import { chartSchema } from "@/modules/database-model/database-chart";
+import { studyViewSchema } from "@/modules/shared/study-schema";
+import { filterSchema, filterGroupSchema } from "@/modules/database-model/database-filters";
 import { z } from "zod";
-import { OPTION_COLORS } from "./option-colors";
-import { MAX_ORDERED_ROWS } from "./row-order";
+import { OPTION_COLORS } from "@/modules/database-model/option-colors";
+import { MAX_ORDERED_ROWS } from "@/modules/database-model/row-order";
 import { LIST_TITLE_MAX, LIST_TITLE_MIN } from "./list-title-width";
-import { rollupAggregates } from "./rollups";
+import { rollupAggregates } from "@/modules/database-model/rollups";
 import { calculationsSchema } from "./database-summary";
-import { fieldDefaultSchema } from "./field-defaults";
+import { fieldDefaultSchema } from "@/modules/database-model/field-defaults";
 const str = z.string().min(1).max(500);
 // Field-level permissions (modules/record-access/field-access.ts).
 const accessRule = z.union([
@@ -56,7 +56,7 @@ export const field = z.object({
   // options (`tagOptions`) mirrors all tags (modules/databases/tag-fields.ts).
   options: z.array(z.string().max(100)).max(1000).optional(),
   tagOptions: z.boolean().optional(),
-  // A colour per option (#242, modules/databases/option-colors.ts).
+  // A colour per option (#242, modules/database-model/option-colors.ts).
   optionColors: z
     .record(z.string().max(100), z.enum(OPTION_COLORS))
     .refine((colors) => Object.keys(colors).length <= 1000)
@@ -98,10 +98,10 @@ export const field = z.object({
     })
     .optional(),
   access: fieldAccess.optional(),
-  // "Standardwert" (#411, modules/databases/field-defaults.ts): what a new record gets
+  // "Standardwert" (#411, modules/database-model/field-defaults.ts): what a new record gets
   // when it has no value for the property.
   defaultValue: fieldDefaultSchema.optional(),
-  // "Pflichtfeld" (#443, modules/databases/field-required.ts): new records get a value
+  // "Pflichtfeld" (#443, modules/database-model/field-required.ts): new records get a value
   // where one can be found, and the value cannot be cleared.
   required: z.boolean().optional(),
 });

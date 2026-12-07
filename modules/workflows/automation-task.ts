@@ -1,5 +1,5 @@
 // "Aufgabe erstellen" of the database rules (#380, the action "task" in
-// modules/databases/database-settings-schema.ts): one task per record and rule, either as
+// modules/database-model/database-settings-schema.ts): one task per record and rule, either as
 // a task item in the triggering record's document (with person and due
 // date, as the workflow node "Aufgabe erstellen" writes one, modules/tasks/task-
 // append.ts) or as a new record in a task database (title, person, due
@@ -26,7 +26,7 @@ import { requirePage } from "@/modules/workspaces/permissions";
 import { Temporal } from "@/modules/shared/date-values";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import { databaseSettings } from "@/modules/databases/database-settings";
-import { type Automation, type TaskAction } from "@/modules/databases/database-settings-schema";
+import { type Automation, type TaskAction } from "@/modules/database-model/database-settings-schema";
 import { taskFields } from "@/modules/tasks/task-database-fields";
 import { ensureRowDocument } from "@/modules/document-model/row-document";
 import { requireRow } from "@/modules/record-access/require-row";
@@ -34,7 +34,7 @@ import { withPlaceholders } from "@/modules/templates/record-template-apply";
 import { mapPlaceholders } from "@/modules/templates/record-placeholders";
 import { appendTask, taskItemJson } from "@/modules/tasks/task-append";
 import { rewriteSchema } from "@/modules/document-model/document-rewrite";
-import { flushRelationChanges } from "@/modules/databases/relation-sync";
+import { flushRelationChanges } from "@/modules/database-model/relation-sync";
 import { runnerIdentity } from "./runner";
 import type { Field, Identity, Page, Row } from "@/modules/shared/types";
 

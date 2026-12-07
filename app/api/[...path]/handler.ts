@@ -14,7 +14,7 @@ import { listPlugins, pluginsForPage, publicPlugin, queryPluginDatabase, registe
 import { domainAllowed, domainRobots, domainSettings, domainSitemap, verifyDomain } from "@/modules/publishing/custom-domains";
 import { aiAllowedUsers, instanceAiSettings } from "@/modules/ai/settings";
 import { teamThread } from "@/modules/forms/service-desk";
-import { readablePrefixes, resolveTicket } from "@/modules/databases/ticket-refs";
+import { readablePrefixes, resolveTicket } from "@/modules/database-model/ticket-refs";
 import { recordTime, runningTimer, timeReport } from "@/modules/timetracking/time-tracking";
 import { sprintCharts } from "@/modules/databases/sprints";
 import { gitConfig, gitLinks } from "@/modules/issues/git-integration";

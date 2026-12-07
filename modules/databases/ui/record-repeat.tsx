@@ -1,11 +1,11 @@
 "use client";
 // "Wiederkehrende Aufgabe" in the record view: once the record is done, the
-// next one is created with its date moved on (modules/databases/repeat-records.ts).
+// next one is created with its date moved on (modules/database-model/repeat-records.ts).
 import { Repeat } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { RecordPropertyValue } from "./record-property-value";
 import { Select } from "@/modules/ui/ui/select";
-import { localDay, nextOccurrence, parseRepeat, type RepeatRule } from "@/modules/calendar/recurrence";
+import { localDay, nextOccurrence, parseRepeat, type RepeatRule } from "@/modules/shared/recurrence";
 import { browserZone, formatDateValue, validDateValue } from "@/modules/shared/date-values";
 import type { Field, Row } from "@/modules/shared/types";
 
@@ -45,7 +45,7 @@ export function RecordRepeat({
   const dates = fields.filter((f) => f.type === "date");
   const rule = parseRepeat(row.repeat);
   if (!dates.length) return null;
-  // The rule counts days in this person's zone (modules/databases/repeat-records.ts).
+  // The rule counts days in this person's zone (modules/database-model/repeat-records.ts).
   const zone = browserZone();
   const save = (repeat: RepeatRule | null) =>
     void act({ action: "row.repeat", rowId: row.id, version: row.version, repeat: repeat && { ...repeat, timeZone: zone } });

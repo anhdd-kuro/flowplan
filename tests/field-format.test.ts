@@ -5,7 +5,7 @@ import {
   formatFieldDate,
   displayText,
   numberFormats,
-} from "../modules/databases/field-format";
+} from "../modules/database-model/field-format";
 import { formatDateValue } from "../modules/shared/date-values";
 import { summaryText } from "../modules/databases/database-summary";
 import { field as fieldSchema } from "../modules/databases/database-schema";
@@ -125,7 +125,7 @@ test("fixed decimals apply to plain numbers, currencies and summaries", () => {
 });
 
 test("star ratings store whole values within the configured maximum", async () => {
-  const { numberCell, ratingMax } = await import("../modules/databases/field-format");
+  const { numberCell, ratingMax } = await import("../modules/database-model/field-format");
   const { validateFormValues, formConfigSchema } =
     await import("../modules/forms/form-settings");
   const rating = {

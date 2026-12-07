@@ -192,14 +192,14 @@ export type Field = {
   name: string;
   type: FieldType;
   options?: string[];
-  // Colour per option (#242, modules/databases/option-colors.ts); options without one
+  // Colour per option (#242, modules/database-model/option-colors.ts); options without one
   // keep the look they had before.
-  optionColors?: Record<string, import("@/modules/databases/option-colors").OptionColor>;
+  optionColors?: Record<string, import("@/modules/database-model/option-colors").OptionColor>;
   formula?: string;
   relationPage?: string;
   relationField?: string;
   rollupField?: string;
-  aggregate?: import("@/modules/databases/rollups").RollupAggregate;
+  aggregate?: import("@/modules/database-model/rollups").RollupAggregate;
   rollupDisplay?: "number" | "bar" | "ring" | "rating";
   rollupMax?: number;
   format?: string;
@@ -208,12 +208,12 @@ export type Field = {
   // already have a time keep it; no new time can be added (modules/shared/date-values.ts
   // newTimeRefused). Unset: dates may have a time.
   noTime?: boolean;
-  // "person": "Mehrere Personen" (#535, modules/databases/person-values.ts) – the value
+  // "person": "Mehrere Personen" (#535, modules/database-model/person-values.ts) – the value
   // is a list of member ids. Unset: one person, stored as one id.
   multiPerson?: boolean;
   decimals?: number;
   // "number" (and formulas with a number result): an own unit like "kg"
-  // shown after the value (#522, modules/databases/field-format.ts fieldUnit); ignored for
+  // shown after the value (#522, modules/database-model/field-format.ts fieldUnit); ignored for
   // currencies and percent.
   unit?: string;
   // "id": the ticket prefix, e.g. WEB for WEB-123.
@@ -237,10 +237,10 @@ export type Field = {
   // "multiselect": the workspace's tags are the options (issue #79,
   // modules/databases/tag-fields.ts); cells keep the tag names, `options` mirrors them.
   tagOptions?: boolean;
-  // "Standardwert" (#411, modules/databases/field-defaults.ts): a fixed value, "Heute"/
+  // "Standardwert" (#411, modules/database-model/field-defaults.ts): a fixed value, "Heute"/
   // "Jetzt" (dates) or "Ersteller" (people) for new records without a value.
-  defaultValue?: import("@/modules/databases/field-defaults").FieldDefault;
-  // "Pflichtfeld" (#443, modules/databases/field-required.ts): new records get a value
+  defaultValue?: import("@/modules/database-model/field-defaults").FieldDefault;
+  // "Pflichtfeld" (#443, modules/database-model/field-required.ts): new records get a value
   // where one can be found, and the value cannot be cleared.
   required?: boolean;
 };
@@ -260,7 +260,7 @@ export type Row = {
   icon?: string;
   cover?: string;
   recurrence?: string;
-  // Repeating record: rule for the successor once it is done (JSON, modules/calendar/recurrence.ts).
+  // Repeating record: rule for the successor once it is done (JSON, modules/shared/recurrence.ts).
   repeat?: string;
   access?: import("./row-access-modes").RowAccessMode;
   // The viewer's role on this record (from the record permissions).
@@ -270,7 +270,7 @@ export type Row = {
 };
 export type Filter = {
   field: string;
-  op: (typeof import("@/modules/databases/database-filters").filterOperators)[number];
+  op: (typeof import("@/modules/database-model/database-filters").filterOperators)[number];
   value: string;
   timeZone?: string;
   days?: number;
@@ -300,12 +300,12 @@ export type View = {
     | "feed"
     | "sprint"
     | "study";
-  study?: import("@/modules/study/study-schema").StudyViewConfig;
-  gallery?: import("@/modules/databases/database-gallery").GalleryConfig;
-  feed?: import("@/modules/databases/database-feed").FeedConfig;
-  timeline?: import("@/modules/databases/database-timeline").TimelineConfig;
-  calendar?: import("@/modules/databases/database-calendar").CalendarConfig;
-  chart?: import("@/modules/databases/database-chart").ChartConfig;
+  study?: import("@/modules/shared/study-schema").StudyViewConfig;
+  gallery?: import("@/modules/database-model/database-gallery").GalleryConfig;
+  feed?: import("@/modules/database-model/database-feed").FeedConfig;
+  timeline?: import("@/modules/database-model/database-timeline").TimelineConfig;
+  calendar?: import("@/modules/database-model/database-calendar").CalendarConfig;
+  chart?: import("@/modules/database-model/database-chart").ChartConfig;
   filters: Filter[];
   filterGroup?: FilterGroup;
   sorts: { field: string; direction: "asc" | "desc" }[];
@@ -337,7 +337,7 @@ export type View = {
   calculations?: Record<string, import("@/modules/databases/database-summary").CalculationChoice>;
   // How this view opens its records; unset means the database default
   // (recordLayout.open).
-  recordOpen?: import("@/modules/databases/record-layout").RecordOpenMode;
+  recordOpen?: import("@/modules/database-model/record-layout").RecordOpenMode;
   // Where "Seitenleiste" opens: beside the view (it narrows) or over it (#392).
   sidePanel?: import("@/modules/app-shell/side-panel").SidePanelPlace;
   // Table: cells wrap to show their whole content (#638); unset is one line.
@@ -354,8 +354,8 @@ export type Database = {
   fields: Field[];
   views: View[];
   version: number;
-  recordLayout?: import("@/modules/databases/record-layout").RecordLayout;
-  settings?: import("@/modules/databases/database-settings-schema").DatabaseSettings;
+  recordLayout?: import("@/modules/database-model/record-layout").RecordLayout;
+  settings?: import("@/modules/database-model/database-settings-schema").DatabaseSettings;
 };
 export type Comment = {
   id: string;

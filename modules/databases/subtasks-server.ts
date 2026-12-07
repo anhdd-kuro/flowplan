@@ -1,7 +1,7 @@
 // Checks subtask properties when a database's schema or settings change and
 // keeps progress properties in step with the database's done rule.
 import { HttpError } from "@/modules/platform/http-error";
-import { doneRule, type DatabaseSettings } from "./database-settings-schema";
+import { doneRule, type DatabaseSettings } from "@/modules/database-model/database-settings-schema";
 import type { Field, Page } from "@/modules/shared/types";
 
 export function prepareSubtaskFields(page: Page, fields: Field[], settings: DatabaseSettings) {

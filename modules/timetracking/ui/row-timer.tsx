@@ -16,7 +16,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Play, Stop } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { api } from "@/modules/ui/ui/ui";
-import { clockText } from "@/modules/timetracking/durations";
+import { clockText } from "@/modules/shared/durations";
 
 export type RunningTimer = { pageId: string; rowId: string; fieldId: string; start: number } | null;
 

@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { Trash } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Select } from "@/modules/ui/ui/select";
-import { dueSetting, guessDueField, type AutomationAction, type DatabaseSettings, type ScheduleTrigger } from "@/modules/databases/database-settings-schema";
+import { dueSetting, guessDueField, type AutomationAction, type DatabaseSettings, type ScheduleTrigger } from "@/modules/database-model/database-settings-schema";
 import type { Field } from "@/modules/shared/types";
 
 export type RowTemplateRef = { id: string; name: string; is_default?: number };

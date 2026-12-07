@@ -14,7 +14,7 @@ import { failuresSince } from "@/modules/auth/local-auth";
 import { htmlState, stateHtml } from "@/modules/document-model/document-server";
 import { HttpError } from "@/modules/platform/http-error";
 import { isGuest, memberRole, pageRole } from "@/modules/workspaces/permissions";
-import { calendarRange } from "@/modules/databases/database-calendar";
+import { calendarRange } from "@/modules/database-model/database-calendar";
 import { visibleRows } from "@/modules/record-access/row-access";
 import { cellText } from "@/modules/shared/cell-text";
 import {
@@ -22,7 +22,7 @@ import {
   parseRecurrence,
   recurrenceSchema,
   type Recurrence,
-} from "@/modules/calendar/recurrence";
+} from "@/modules/shared/recurrence";
 import { Temporal, validZone } from "@/modules/shared/date-values";
 import { safeFetch } from "@/modules/platform/safe-fetch";
 import type { Field, Identity, Page, Row, View } from "@/modules/shared/types";

@@ -1,9 +1,9 @@
 "use client";
-// Database choices grouped by space (#520, modules/databases/database-labels.ts). The
+// Database choices grouped by space (#520, modules/database-model/database-labels.ts). The
 // workspace provides its spaces (in the sidebar's order) and the pages the
 // person can see; the pickers only label and order what they list.
 import { createContext, useContext, useMemo } from "react";
-import { databaseList, groupDatabases, type DatabaseEntry, type DatabaseGroup, type DatabaseRef, type PageRef, type SpaceRef } from "@/modules/databases/database-labels";
+import { databaseList, groupDatabases, type DatabaseEntry, type DatabaseGroup, type DatabaseRef, type PageRef, type SpaceRef } from "@/modules/database-model/database-labels";
 import { useT } from "@/modules/i18n/ui/i18n";
 
 export type DatabaseLabelsSource = { spaces: SpaceRef[]; pages: PageRef[] };

@@ -14,7 +14,7 @@ import {
   presetLayout,
   slotPosition,
   type LabelLayout,
-} from "../modules/databases/qr-labels";
+} from "../modules/database-model/qr-labels";
 import { QR_MAX_BYTES, qrBytes, qrFits, qrModules } from "../modules/shared/qr";
 import { parsePageLocation } from "../modules/document-model/page-location";
 

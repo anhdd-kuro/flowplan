@@ -1,7 +1,7 @@
 /* QR labels of a database (modules/databases/ui/qr-labels.tsx, #448): the dialog
    with its settings beside a preview of the first sheet, and the sheets
    themselves. Lengths of the sheets come from a generated style sheet in
-   multiples of --u (modules/databases/qr-labels.ts: labelSheetCss): 1mm in print, a few
+   multiples of --u (modules/database-model/qr-labels.ts: labelSheetCss): 1mm in print, a few
    pixels in the preview. Labels are always black on white. */
 .qr-labels-layout {
   display: grid;

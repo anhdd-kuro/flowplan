@@ -26,7 +26,7 @@
 import { Parser } from "htmlparser2";
 import { clozeHtml, parseClozeText } from "@/modules/study/study-cloze";
 import { deriveCards, sideIsEmpty, sidePlain, type CardSide, type DerivedCard } from "@/modules/study/study-content";
-import { cardTypes, fittingStudySettings, type CardType } from "@/modules/study/study-schema";
+import { cardTypes, fittingStudySettings, type CardType } from "@/modules/shared/study-schema";
 import { toPlain } from "@/modules/shared/inline-markdown";
 import type { Field } from "@/modules/shared/types";
 

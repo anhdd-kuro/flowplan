@@ -1077,7 +1077,7 @@ const exact: Record<string, string> = {
   "Ungültiges Datum.": "Invalid date.",
   // Date properties without time (#327, modules/shared/date-values.ts NO_TIME_MESSAGE).
   "Diese Eigenschaft hat keine Uhrzeit. Bitte nur ein Datum angeben.": "This property has no time. Please enter only a date.",
-  // Person properties with one person (#535, modules/databases/person-values.ts ONE_PERSON_MESSAGE).
+  // Person properties with one person (#535, modules/database-model/person-values.ts ONE_PERSON_MESSAGE).
   "Diese Eigenschaft nimmt nur eine Person. Schalte „Mehrere Personen“ ein, um mehrere einzutragen.": "This property takes only one person. Turn on “Several people” to enter more.",
   "Änderung zu groß.": "Change too large.",
   "Datenbank ist gesperrt.": "Database is locked.",
@@ -2217,7 +2217,7 @@ const patterns: [RegExp, string][] = [
   [/^(.+): Höchstens 2000 Zeichen\.$/, "$1: at most 2000 characters."],
   [/^(.+): Mitglied fehlt\.$/, "$1: member missing."],
   [/^(.+): Unbekannte Auswahl\.$/, "$1: unknown option."],
-  // Required properties (#443, modules/databases/field-required.ts requiredMessage).
+  // Required properties (#443, modules/database-model/field-required.ts requiredMessage).
   [/^„(.+)“ ist ein Pflichtfeld und kann nicht leer sein\.$/, "“$1” is required and cannot be empty."],
   [/^(.+): Ungültiger Wert\.$/, "$1: invalid value."],
   [/^Höchstens (\d+) Banner – lösche zuerst alte\.$/, "At most $1 banners – delete old ones first."],

@@ -1,9 +1,9 @@
 import { useT } from "@/modules/i18n/ui/i18n";
 import { LOCALE_TAG, tr } from "@/modules/i18n/locale-tag";
 import type { Field } from "@/modules/shared/types";
-import { cellText } from "@/modules/databases/database";
-import { percentAggregate } from "@/modules/databases/rollups";
-import { formatFieldNumber, ratingMax } from "@/modules/databases/field-format";
+import { cellText } from "@/modules/database-model/database";
+import { percentAggregate } from "@/modules/database-model/rollups";
+import { formatFieldNumber, ratingMax } from "@/modules/database-model/field-format";
 import { formatDateValue, hasOffset, isTimed, validDateValue } from "@/modules/shared/date-values";
 const errors: Record<string, string> = {
   "#ACCESS": tr("Kein Zugriff auf die verknüpfte Datenbank", "No access to the linked database"),

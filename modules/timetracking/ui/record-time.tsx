@@ -4,7 +4,7 @@ import { Play, Stop, Trash, Timer } from "@phosphor-icons/react";
 import { useT, useLocale } from "@/modules/i18n/ui/i18n";
 import { localeTag } from "@/modules/i18n/i18n";
 import { api } from "@/modules/ui/ui/ui";
-import { formatDuration, parseMinutes, timeEntryDay } from "@/modules/timetracking/durations";
+import { formatDuration, parseMinutes, timeEntryDay } from "@/modules/shared/durations";
 import { TIMER_CHANGED, timerChanged } from "./row-timer";
 import type { Field, Row } from "@/modules/shared/types";
 

@@ -7,7 +7,7 @@
 // only for the visible part, and the remembered scroll position.
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { distance, midpoint, pinchFactor, wheelFactor } from "@/modules/shared/pinch-zoom";
-import { readCollapsed, writeCollapsed } from "@/modules/databases/timeline-tree";
+import { readCollapsed, writeCollapsed } from "@/modules/database-model/timeline-tree";
 import {
   arrowGeometry,
   arrowStep,
@@ -43,7 +43,7 @@ import {
   type LinkType,
   type SavedRange,
   type Scale,
-} from "@/modules/databases/timeline-scale";
+} from "@/modules/database-model/timeline-scale";
 
 type Translate = (de: string, en: string) => string;
 const storage = () => {
@@ -570,7 +570,7 @@ export function timelineKey(event: React.KeyboardEvent, frame: TimelineFrame) {
 
 // ---- dependency arrows (#395) ----
 // Which arrows are drawn, how they cross bars they do not link and their
-// shape (modules/databases/timeline-plan.ts timelineSettings).
+// shape (modules/database-model/timeline-plan.ts timelineSettings).
 export type ArrowSettings = {
   visibility: "all" | "critical" | "selected" | "hidden";
   overlap: "opaque" | "transparent" | "behind";

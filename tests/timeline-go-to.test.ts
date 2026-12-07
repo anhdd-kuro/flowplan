@@ -26,7 +26,7 @@ const React = await import("react");
 const { act } = React;
 const { createRoot } = await import("react-dom/client");
 const { useTimelineFrame, GoToDate } = await import("../modules/databases/ui/timeline-frame");
-const { keyDay } = await import("../modules/databases/timeline-scale");
+const { keyDay } = await import("../modules/database-model/timeline-scale");
 
 const t = (_de: string, en: string) => en;
 const TODAY = keyDay("2026-12-05")!;

@@ -7,8 +7,8 @@ import {
   aggregateRollup,
   allowedAggregates,
   rollupAggregates,
-} from "../modules/databases/rollups";
-import { computedCells, queryRows } from "../modules/databases/database";
+} from "../modules/database-model/rollups";
+import { computedCells, queryRows } from "../modules/database-model/database";
 import { databaseGroups, groupCellValue } from "../modules/databases/database-groups";
 import type { Field, Row, Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(

@@ -4,7 +4,7 @@
 // carry CORS headers for browser-extension origins only, never for web
 // pages, and never allow cookies: the bearer token is the only credential.
 // Clipped HTML comes from the content script and is sanitised here.
-import { colorOptions } from "@/modules/databases/option-colors";
+import { colorOptions } from "@/modules/database-model/option-colors";
 import { z } from "zod";
 import { parseDocument, DomUtils } from "htmlparser2";
 import { Text, isTag, isText, type ChildNode } from "domhandler";

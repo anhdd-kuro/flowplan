@@ -3,7 +3,7 @@
 // for an appointment) reminds the person who linked it when the event
 // starts – a few minutes before a timed event (5, one of the date
 // reminders' offsets), at 09:00 on the day of an all-day one
-// (modules/databases/date-reminder-options.ts reminderTarget). The notification is a
+// (modules/database-model/date-reminder-options.ts reminderTarget). The notification is a
 // "reminder" (inbox, push, e-mail and chat apps as the person set it up for
 // date reminders) and opens the page at the block.
 //
@@ -29,7 +29,7 @@ import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { htmlState } from "@/modules/document-model/document-server";
 import { rewriteSchema } from "@/modules/document-model/document-rewrite";
 import { validBlockId } from "@/modules/document-model/block-ids";
-import { reminderTarget } from "@/modules/databases/date-reminder-options";
+import { reminderTarget } from "@/modules/database-model/date-reminder-options";
 import { validZone } from "@/modules/shared/date-values";
 import { leaderDuty } from "@/modules/platform/cluster/leader";
 import { workersPaused } from "@/modules/admin/instance-read-only";

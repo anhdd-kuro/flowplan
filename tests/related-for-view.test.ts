@@ -1,9 +1,9 @@
 // What opening a database sends of related databases (#383,
-// modules/databases/related-data.ts relatedForView()): every record of a directly related
+// modules/database-model/related-data.ts relatedForView()): every record of a directly related
 // database with its title and icon, the cells its rollups read (through
 // formulas and rollups, also into a further database), nothing of
 // databases no rollup reaches, no legacy text – and every computed value
-// of the view (modules/databases/database.ts computedCells()) is the same as with all
+// of the view (modules/database-model/database.ts computedCells()) is the same as with all
 // related data (relatedData()).
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -15,8 +15,8 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-related-vie
 const { id, run } = await import("../modules/platform/db");
 const { bootstrap, command, pageData, rows } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { relatedData, relatedForView } = await import("../modules/databases/related-data");
-const { computedCells } = await import("../modules/databases/database");
+const { relatedData, relatedForView } = await import("../modules/database-model/related-data");
+const { computedCells } = await import("../modules/database-model/database");
 
 const uid = id();
 await run("INSERT INTO users(id,subject,name,email) VALUES(?,?,?,?)", uid, uid, "Owner", "owner@example.com");

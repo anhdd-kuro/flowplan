@@ -2,7 +2,7 @@
 // options of the templates' databases come with their colours (#868), as
 // options created by hand do.
 import type { Locale } from "@/modules/i18n/i18n";
-import { colorOptions } from "@/modules/databases/option-colors";
+import { colorOptions } from "@/modules/database-model/option-colors";
 import { templateCatalog, type CatalogTemplate } from "./template-catalog";
 import { templateCatalogEn } from "./template-catalog-en";
 

@@ -4,8 +4,8 @@
 // new one (modules/databases/option-renames-server.ts). Client-safe (no server imports).
 import { z } from "zod";
 import { groupKey, pathCollapseKey } from "./database-groups";
-import { MAX_ORDERED_ROWS } from "./row-order";
-import type { DatabaseSettings } from "./database-settings-schema";
+import { MAX_ORDERED_ROWS } from "@/modules/database-model/row-order";
+import type { DatabaseSettings } from "@/modules/database-model/database-settings-schema";
 import type { FilterGroup, FilterNode, View } from "@/modules/shared/types";
 
 export const optionRenamesSchema = z

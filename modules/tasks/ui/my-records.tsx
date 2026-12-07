@@ -6,7 +6,7 @@
 // (modules/tasks/cross-records.ts).
 import { useState, type LiHTMLAttributes, type ReactNode } from "react";
 import { BookmarkSimple, CalendarBlank, Database, MagnifyingGlass, X } from "@phosphor-icons/react";
-import { choiceChipClass, type OptionColor } from "@/modules/databases/option-colors";
+import { choiceChipClass, type OptionColor } from "@/modules/database-model/option-colors";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Select } from "@/modules/ui/ui/select";
 import { Avatar, PageIcon } from "@/modules/ui/ui/ui";

@@ -8,7 +8,7 @@ import {
   recordOpenModes,
   type RecordLayout,
   type RecordOpenMode,
-} from "@/modules/databases/record-layout";
+} from "@/modules/database-model/record-layout";
 import type { Field } from "@/modules/shared/types";
 
 // Layout of all record pages of a database, changed by editors.

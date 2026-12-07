@@ -10,7 +10,7 @@ import { Plus, Trash, Copy, ArrowsClockwise, Warning } from "@phosphor-icons/rea
 import { z } from "zod";
 import { Select } from "@/modules/ui/ui/select";
 import { nodeSpec } from "@/modules/workflows/catalog";
-import { operatorNames, operatorsFor, valuelessOperators } from "@/modules/databases/database-filters";
+import { operatorNames, operatorsFor, valuelessOperators } from "@/modules/database-model/database-filters";
 import type { WorkflowNode } from "@/modules/workflows/graph";
 import type { Field } from "@/modules/shared/types";
 import { NotifyMessageInput } from "./notify-message-input";

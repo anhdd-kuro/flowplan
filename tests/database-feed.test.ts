@@ -4,8 +4,8 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { documentPreview } from "../modules/documents/document-preview";
-import { defaultFeed } from "../modules/databases/database-feed";
-import { queryRows } from "../modules/databases/database";
+import { defaultFeed } from "../modules/database-model/database-feed";
+import { queryRows } from "../modules/database-model/database";
 import { view as viewSchema } from "../modules/databases/database-schema";
 import type { Field, View, Identity, Row } from "../modules/shared/types";
 const fields: Field[] = [

@@ -1,5 +1,5 @@
-import { effectiveFilterGroup, filterCount } from "./database-filters";
-import type { RecordLayout, RecordOpenMode } from "./record-layout";
+import { effectiveFilterGroup, filterCount } from "@/modules/database-model/database-filters";
+import type { RecordLayout, RecordOpenMode } from "@/modules/database-model/record-layout";
 import type { Field, FilterGroup, View } from "@/modules/shared/types";
 
 // The database toolbar: what its chips say, which view tabs are shown and

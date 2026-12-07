@@ -28,7 +28,7 @@
 // then open them as pages of the share – nothing above or beside them.
 import { assertMayPublish } from "./public-sharing";
 import { z } from "zod";
-import { orderRecordFields, parseRecordLayout } from "@/modules/databases/record-layout";
+import { orderRecordFields, parseRecordLayout } from "@/modules/database-model/record-layout";
 import { all, audit, id, lockFor, one, run } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
 import { moduleOff, requireModule } from "@/modules/feature-modules/instance-modules";
@@ -41,7 +41,7 @@ import { publicHiddenFieldIds, readRestricted, stripCells } from "@/modules/reco
 import { publicFieldIds } from "./shared-content";
 import { imageFileId } from "@/modules/documents/page-appearance";
 import { cleanHtml } from "@/modules/document-model/document-server";
-import { fileIdOf, fileUrls } from "@/modules/databases/file-cells";
+import { fileIdOf, fileUrls } from "@/modules/database-model/file-cells";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import { dropLiveProjections } from "@/modules/document-model/shared-live";
 import { securityEvent } from "@/modules/auth/security-events";

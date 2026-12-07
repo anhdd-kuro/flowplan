@@ -25,7 +25,7 @@ export type CatalogTemplate = {
   // shows (modules/drawio/drawio-prefs.ts, queueDrawioOpen).
   openDiagram?: boolean;
   // Database templates: database settings to start with (the card mapping
-  // of a flashcard deck, settings.study – modules/study/study-schema.ts).
+  // of a flashcard deck, settings.study – modules/shared/study-schema.ts).
   settings?: Record<string, unknown>;
 };
 // The card mapping of the flashcard templates: front the title, back and

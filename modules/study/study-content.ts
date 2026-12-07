@@ -9,7 +9,7 @@ import { Parser } from "htmlparser2";
 import { cellText } from "@/modules/shared/cell-text";
 import { isFormattedText, toPlain } from "@/modules/shared/inline-markdown";
 import { clozeFilled, clozeNumbers } from "./study-cloze";
-import { typeOfOption, type CardType, type StudySettings } from "./study-schema";
+import { typeOfOption, type CardType, type StudySettings } from "@/modules/shared/study-schema";
 import { occludedImages, occlusionTargets, withoutOccludedImages, type OcclusionMask, type OcclusionMode, type OcclusionText } from "../document-model/study-occlusion";
 import type { Field } from "@/modules/shared/types";
 import { HANDWRITING_MARK } from "./study-handwriting";
@@ -166,7 +166,7 @@ export const sidePlain = (side: CardSide) => clozeFilled("html" in side ? htmlPl
 // A drawing block is never the expected text.
 export const typedAnswer = (side: CardSide) => ("html" in side ? clozeFilled(htmlPlain(side.html, true, { ink: false })) : sidePlain(side)).replace(/\s+/g, " ").trim();
 
-// The card type of a record (modules/study/study-schema.ts type).
+// The card type of a record (modules/shared/study-schema.ts type).
 export function recordType(settings: StudySettings, cells: Record<string, unknown>): CardType {
   if ("fixed" in settings.type) return settings.type.fixed;
   const value = cellText(cells[settings.type.field]).trim();

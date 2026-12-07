@@ -7,15 +7,15 @@ import {
   relativeDateWindow,
   relativeCellDay,
   validTimeZone,
-} from "../modules/databases/relative-dates";
+} from "../modules/database-model/relative-dates";
 import {
   filterSchema,
   filterGroupSchema,
   matches,
   matchesFilterGroup,
   hasRelativeFilters,
-} from "../modules/databases/database-filters";
-import { queryRows } from "../modules/databases/database";
+} from "../modules/database-model/database-filters";
+import { queryRows } from "../modules/database-model/database";
 import type {
   Field,
   Filter,

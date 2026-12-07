@@ -6,7 +6,7 @@ import {
   calendarWeekStart,
   isWeekend,
   weekdayLabels,
-} from "../modules/databases/database-calendar";
+} from "../modules/database-model/database-calendar";
 
 test("weeks start on Monday or Sunday and weekends can be hidden", () => {
   // 2026-09-25 is a Friday.

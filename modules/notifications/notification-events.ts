@@ -5,7 +5,7 @@
 import { all, one } from "@/modules/platform/db";
 import { cellText } from "@/modules/shared/cell-text";
 import { databaseSettings } from "@/modules/databases/database-settings";
-import { doneRule, dueField, isDone } from "@/modules/databases/database-settings-schema";
+import { doneRule, dueField, isDone } from "@/modules/database-model/database-settings-schema";
 import type { Notice, NoticeEvent, NoticeItem } from "./notification-templates";
 import { pageRole } from "@/modules/workspaces/permissions";
 import { journalLocked } from "@/modules/page-locks/page-locks";

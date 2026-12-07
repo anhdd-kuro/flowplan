@@ -11,7 +11,7 @@ const { command, database, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { processOverdueAutomations, processScheduledAutomations } = await import("../modules/workflows/automations");
 const { latestSlot } = await import("../modules/workflows/automation-schedule");
-const { doneRule } = await import("../modules/databases/database-settings-schema");
+const { doneRule } = await import("../modules/database-model/database-settings-schema");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();

@@ -15,10 +15,10 @@
 //   Flowplan's formula language. Otherwise (and always from the export,
 //   which only has the computed values) the values become text and the
 //   property is listed in the report.
-import { personCell } from "@/modules/databases/person-values";
+import { personCell } from "@/modules/database-model/person-values";
 import { compileFormula } from "@/modules/shared/formula";
 import { importDate, inferField } from "../zip-import-fields";
-import type { RollupAggregate } from "@/modules/databases/rollups";
+import type { RollupAggregate } from "@/modules/database-model/rollups";
 import { attr, byTag, children, find, findOne, hasClass, parseHtml } from "./html";
 import { DomUtils } from "htmlparser2";
 import type { Field } from "@/modules/shared/types";

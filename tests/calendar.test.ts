@@ -17,7 +17,7 @@ import {
   rangeOnDay,
   daySegments,
   calendarClock,
-} from "../modules/databases/database-calendar";
+} from "../modules/database-model/database-calendar";
 import { formConfigSchema, validateFormValues } from "../modules/forms/form-settings";
 import type { Field, View, Row, Identity } from "../modules/shared/types";
 import { htmlState, escaped } from "../modules/document-model/document-server";
@@ -492,7 +492,7 @@ test("calendar preferences and timed values survive copies, templates, snapshots
 });
 
 test("exported repeat rules clamp month ends like the app and skip in the expansion's time", async () => {
-  const { icsRecurrenceLines, occurrenceDates } = await import("../modules/calendar/recurrence");
+  const { icsRecurrenceLines, occurrenceDates } = await import("../modules/shared/recurrence");
   const monthly = { freq: "monthly" as const, interval: 1, count: 4 };
   assert.deepEqual(occurrenceDates("2026-01-31", monthly, "2026-02-01", "2026-12-31"), ["2026-02-28", "2026-03-31", "2026-04-30"]);
   assert.deepEqual(icsRecurrenceLines(monthly, "2026-01-31", false), ["RRULE:FREQ=MONTHLY;INTERVAL=1;BYMONTHDAY=28,29,30,31;BYSETPOS=-1;COUNT=4"]);

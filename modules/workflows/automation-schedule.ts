@@ -3,7 +3,7 @@
 // up. Missed runs (server down) are not made up one by one; the latest one
 // runs once. Client-safe.
 import { Temporal } from "@/modules/shared/date-values";
-import type { ScheduleTrigger } from "@/modules/databases/database-settings-schema";
+import type { ScheduleTrigger } from "@/modules/database-model/database-settings-schema";
 
 export type Slot = { key: string; date: string; at: number };
 

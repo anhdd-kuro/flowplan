@@ -12,13 +12,13 @@ import { HttpError } from "@/modules/platform/http-error";
 import { command, database } from "@/modules/api/api";
 import { databaseSnapshot } from "@/modules/databases/database-operations";
 import { readableDatabase } from "@/modules/record-access/field-access";
-import { dateFormats, numberFormats } from "@/modules/databases/field-format";
+import { dateFormats, numberFormats } from "@/modules/database-model/field-format";
 import { FORMULA_MAX_LENGTH, rewriteFormulaReferences, validateFormula } from "@/modules/shared/formula";
-import { OPTION_COLORS } from "@/modules/databases/option-colors";
+import { OPTION_COLORS } from "@/modules/database-model/option-colors";
 import { cleanOptions, type OptionRename } from "@/modules/databases/option-renames";
 import { requirePage } from "@/modules/workspaces/permissions";
-import { rollupAggregates } from "@/modules/databases/rollups";
-import { suggestedPrefix } from "@/modules/databases/ticket-ids";
+import { rollupAggregates } from "@/modules/database-model/rollups";
+import { suggestedPrefix } from "@/modules/database-model/ticket-ids";
 import type { Field, FieldType, Identity, Page } from "@/modules/shared/types";
 
 // The types a property can get through MCP. Progress, time and sprint

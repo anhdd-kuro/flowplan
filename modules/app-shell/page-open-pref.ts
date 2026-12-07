@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { openModeOf } from "./open-place";
-import type { RecordOpenMode } from "@/modules/databases/record-layout";
+import type { RecordOpenMode } from "@/modules/database-model/record-layout";
 
 // "Seiten öffnen" (#859, Settings → Appearance & language): how a click
 // opens a page or a record in an overview (a sub-space's wiki, cards and

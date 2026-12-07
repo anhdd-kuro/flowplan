@@ -29,12 +29,12 @@ import { StudyFocus, studyZoneNow, type StudyOverview } from "./focus";
 import { NotOffline, studyLoad, useStudyPending } from "./offline";
 import { StudyPendingNote } from "./pending";
 import { LOCALE_TAG, tr } from "@/modules/i18n/locale-tag";
-import { formatNumber } from "@/modules/databases/field-format";
+import { formatNumber } from "@/modules/database-model/field-format";
 import { StudyImport } from "./import";
 import { StudyStatsPanel } from "./stats";
 import { deriveCards, needsDocument } from "@/modules/study/study-content";
-import { filterCount, effectiveFilterGroup } from "@/modules/databases/database-filters";
-import { DECK_OPTION_KEYS, STUDY_FIELD_TYPES, cardTypes, deckOptions, suggestStudySettings, studySettingsSchema, typeOfOption, type CardType, type DeckOptions, type StudySettings } from "@/modules/study/study-schema";
+import { filterCount, effectiveFilterGroup } from "@/modules/database-model/database-filters";
+import { DECK_OPTION_KEYS, STUDY_FIELD_TYPES, cardTypes, deckOptions, suggestStudySettings, studySettingsSchema, typeOfOption, type CardType, type DeckOptions, type StudySettings } from "@/modules/shared/study-schema";
 import type { Database, Page, Row, View } from "@/modules/shared/types";
 
 // "Parameter optimieren" with its Web Worker (modules/study/ui/optimize.tsx):

@@ -2,7 +2,7 @@
 // value; empty ones and the footer date take no slot.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cardFields } from "../modules/databases/card-fields";
+import { cardFields } from "../modules/database-model/card-fields";
 import type { Field } from "../modules/shared/types";
 
 const f = (id: string, type: Field["type"] = "text"): Field => ({ id, name: id, type });

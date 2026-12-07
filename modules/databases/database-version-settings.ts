@@ -7,7 +7,7 @@
 // sync stay as they are.
 import { one, run } from "@/modules/platform/db";
 import { databaseSettings, stampAutomation } from "./database-settings";
-import { settingsSchema, type DatabaseSettings } from "./database-settings-schema";
+import { settingsSchema, type DatabaseSettings } from "@/modules/database-model/database-settings-schema";
 import { issueSyncConfigSchema } from "@/modules/issues/issue-sync";
 import type { Identity } from "@/modules/shared/types";
 

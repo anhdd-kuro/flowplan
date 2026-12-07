@@ -8,7 +8,7 @@ import {
   formatFieldNumber,
   stripUnit,
   UNIT_SPACE,
-} from "../modules/databases/field-format";
+} from "../modules/database-model/field-format";
 import { columnSummary, summaryText } from "../modules/databases/database-summary";
 import { field as fieldSchema } from "../modules/databases/database-schema";
 import { databaseGroups } from "../modules/databases/database-groups";

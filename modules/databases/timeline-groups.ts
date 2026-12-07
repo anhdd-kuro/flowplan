@@ -3,9 +3,9 @@
 // several values (multi-select) in the group of its first one, so it shows
 // once. Groups keep the order tables and boards give them (the options'
 // order, checked after unchecked, "No group" last); empty ones are left
-// out by the outline (modules/databases/timeline-tree.ts).
+// out by the outline (modules/database-model/timeline-tree.ts).
 import { canGroupField, databaseGroups, groupKey } from "./database-groups";
-import { optionColor, withOptionColors, type OptionColor } from "./option-colors";
+import { optionColor, withOptionColors, type OptionColor } from "@/modules/database-model/option-colors";
 import { isTagField } from "@/modules/shared/tag-field";
 import type { Field, Row } from "@/modules/shared/types";
 
@@ -35,7 +35,7 @@ export function barColor(
   if (isTagField(field)) return tagColor?.(value) ?? "gray";
   const own = optionColor(field, value);
   if (own) return own;
-  // Safety net: the colour the option would get (modules/databases/option-colors.ts placeColor).
+  // Safety net: the colour the option would get (modules/database-model/option-colors.ts placeColor).
   return (field.options || []).includes(value) ? (withOptionColors([field])[0].optionColors?.[value] ?? "gray") : "gray";
 }
 

@@ -36,7 +36,7 @@ const { id, run, one, all } = await import("../modules/platform/db");
 const { command, database, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { isLeech, isBuried, foldCard, withDueDay, dueDayOf } = await import("../modules/study/study-actions");
-const { parseSteps, formatSteps, deckOptions, ownOptions } = await import("../modules/study/study-schema");
+const { parseSteps, formatSteps, deckOptions, ownOptions } = await import("../modules/shared/study-schema");
 const { localQueue } = await import("../modules/study/study-offline");
 const { schedule } = await import("../modules/study/fsrs");
 

@@ -16,7 +16,7 @@
 import type { OfflinePageChange, OfflinePageKind, OfflineUploadChange, QueuedChange } from "./offline-queue";
 import type { Field, Page, Row, View } from "@/modules/shared/types";
 import type { CatalogTemplate } from "@/modules/templates/template-catalog";
-import { databaseKinds, type DatabaseKind } from "@/modules/databases/database-kinds";
+import { databaseKinds, type DatabaseKind } from "@/modules/database-model/database-kinds";
 
 // Uploads that wait on the device: up to 25 MB per file and 200 MB in all;
 // bigger files need the connection.

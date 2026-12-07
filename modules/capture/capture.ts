@@ -18,8 +18,8 @@ import { stripCells, unwritableFieldIds } from "@/modules/record-access/field-ac
 import { ct } from "@/modules/platform/content-locale";
 import type { Field, Identity, Page } from "@/modules/shared/types";
 import { filterAsync } from "@/modules/shared/each-async";
-import { withDefaults } from "@/modules/databases/field-defaults";
-import { parseTitleInput, titleMode } from "@/modules/databases/title-input";
+import { withDefaults } from "@/modules/database-model/field-defaults";
+import { parseTitleInput, titleMode } from "@/modules/database-model/title-input";
 
 const rank: Record<string, number> = { viewer: 1, commenter: 1, editor: 2, owner: 3 };
 export const writable = async (user: Identity, page: Page) =>

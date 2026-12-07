@@ -91,11 +91,11 @@ Inhalt
 
 ### Was es heute gibt
 
-- `modules/databases/database-settings-schema.ts`: `automationSchema` – je Datenbank bis zu
+- `modules/database-model/database-settings-schema.ts`: `automationSchema` – je Datenbank bis zu
   50 Regeln in `databases.settings.automations`; Auslöser `created`, `form`,
   `changed` (Feld, optional Zielwert), `overdue` (Datumsfeld), `schedule`
   (täglich/wöchentlich/monatlich mit Zeitzone); Bedingungen als Filter
-  (`filterSchema`, Operatoren aus `modules/databases/database-filters.ts`); Aktionen
+  (`filterSchema`, Operatoren aus `modules/database-model/database-filters.ts`); Aktionen
   `set`, `notify`, `create` (nur Zeitplan), `template`.
 - `modules/workflows/automations.ts`: `rowChanged()`/`rowCreated()` laufen **in der
   Transaktion** des Schreibvorgangs; `checkWorkflow`, `checkParent`,
@@ -602,7 +602,7 @@ Gemeinsame Typen der Ausgaben:
 | `trigger.record.done` | Datenbank | `record`, `actor` | „Erledigt“ laut `doneRule()`; inline-fähig |
 | `trigger.record.date` | Datenbank, Datumsfeld, Versatz in Tagen (−30…+30), Uhrzeit; Modus „Datum erreicht“ oder „überfällig und offen“ | `record`, `date` | Leader-Takt jede Minute (Uhrzeit) bzw. wie heute alle 5 Min.; einmal je Eintrag+Datum+Knoten (`automation_runs`). Deckt „Erinnerung 2 Tage vor Fälligkeit“ ab |
 | `trigger.form.submitted` | Formular (Datenbank) | `record`, `answers` (Feldname → Wert), `respondent` (Person oder `null`) | inline-fähig |
-| `trigger.schedule` | `ScheduleTrigger` aus `modules/databases/database-settings-schema.ts` (täglich/wöchentlich/monatlich, Intervall, Uhrzeit, Zeitzone) | `slot` (Datum, Zeit) | `latestSlot()` unverändert wiederverwendet; ab Aktivierung, verpasste nicht einzeln nachgeholt |
+| `trigger.schedule` | `ScheduleTrigger` aus `modules/database-model/database-settings-schema.ts` (täglich/wöchentlich/monatlich, Intervall, Uhrzeit, Zeitzone) | `slot` (Datum, Zeit) | `latestSlot()` unverändert wiederverwendet; ab Aktivierung, verpasste nicht einzeln nachgeholt |
 | `trigger.page.created` | Bereich: Arbeitsbereich / Bereich / unter Seite X (nur direkte Unterseiten oder alle darunter); Seitentypen | `page`, `actor` | „Unterseite angelegt“ = unter Seite X, direkt |
 | `trigger.page.changed` | Bereich wie oben; „Titel“ und/oder „Inhalt“ | `page`, `actor`, `changes` (`title`/`content`) | entprellt: feuert 2 Min. nach der letzten Änderung (Abschnitt 8.2) |
 | `trigger.page.moved` | Bereich; optional Ziel-Eltern | `page`, `from`, `to`, `actor` | |
@@ -646,7 +646,7 @@ Text eingefügt, nie als HTML (Abschnitt 7.4).
 
 | Typ | Konfiguration | Ausgänge / Ausgabe |
 |---|---|---|
-| `logic.if` | Bedingungsgruppe (und/oder, verschachtelt bis 2): links Platzhalter, Operator aus `filterOperators` (`modules/databases/database-filters.ts`), rechts Wert(e) mit Platzhaltern; Zeitzone der Datumsvergleiche = Workflow-Zeitzone | `true` / `false`; Ausgabe `{ matched }` |
+| `logic.if` | Bedingungsgruppe (und/oder, verschachtelt bis 2): links Platzhalter, Operator aus `filterOperators` (`modules/database-model/database-filters.ts`), rechts Wert(e) mit Platzhaltern; Zeitzone der Datumsvergleiche = Workflow-Zeitzone | `true` / `false`; Ausgabe `{ matched }` |
 | `logic.switch` | Wert (Platzhalter); Fälle (bis 20) mit Operator + Wert; erster Treffer gewinnt | `case:<id>` … / `default` |
 | `logic.foreach` | Liste (Platzhalter auf eine Liste, z. B. `records` von „Finden“); Obergrenze (Standard 100, max. Admin-Wert); nacheinander oder parallel (bis 5) | `item` je Element mit `{{$item}}`, `{{$index}}`; `done` mit `{ count, results[] }` (Ausgaben des letzten Körperknotens je Durchlauf, gekürzt) |
 | `logic.wait` | Dauer (Minuten/Stunden/Tage) **oder** bis Zeitpunkt (Platzhalter auf Datum/Datumzeit + optional Uhrzeit) **oder** bis nächste Uhrzeit (z. B. „nächster Werktag 9:00“); max. 365 Tage | `out`; Ausgabe `{ waitedUntil }`; liegt das Ziel in der Vergangenheit, sofort weiter |
@@ -1121,7 +1121,7 @@ Benachrichtigungen bleiben, die Freigabeansicht sagt „nicht mehr nötig“.
 - Gilt für: Zeitpläne (Standard, je Auslöser überschreibbar wie heute),
   Datums-Auslöser mit Uhrzeit, `$today`/`$now`-Darstellung, Filter `date`,
   Warten bis Uhrzeit, Datumsvergleiche in Bedingungen (wie
-  `conditionTimeZone` in `modules/databases/database-filters.ts`).
+  `conditionTimeZone` in `modules/database-model/database-filters.ts`).
 - Gespeichert wird immer UTC; Datumswerte ohne Zeit bleiben `YYYY-MM-DD`.
 
 ### 8.13 Zeitgesteuerte Auslöser

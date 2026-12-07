@@ -18,7 +18,7 @@ import { command } from "@/modules/api/api";
 import { databaseSettings } from "@/modules/databases/database-settings";
 import { escaped } from "@/modules/document-model/document-server";
 import { OCCLUSION_MODES, MAX_MASKS, occlusionAttribute } from "../document-model/study-occlusion";
-import { typeOfOption, type StudySettings } from "./study-schema";
+import { typeOfOption, type StudySettings } from "@/modules/shared/study-schema";
 import type { Field, Identity, Page } from "@/modules/shared/types";
 
 const input = z.object({

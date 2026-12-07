@@ -10,7 +10,7 @@ const { createWorkspace } = await import("../modules/workspaces/seed");
 const { command, bootstrap, pageData } = await import("../modules/api/api");
 const { requirePage, requireAdmin } = await import("../modules/workspaces/permissions");
 const { extractGroups, identityFromToken, hash } = await import("../modules/auth/auth");
-const { formula, queryRows } = await import("../modules/databases/database");
+const { formula, queryRows } = await import("../modules/database-model/database");
 const { htmlState, stateHtml, cleanHtml } =
   await import("../modules/document-model/document-server");
 import type { Identity, Page, Row, Field, View } from "../modules/shared/types";

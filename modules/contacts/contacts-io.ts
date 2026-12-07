@@ -34,7 +34,7 @@ import { MAX_VCARD_BYTES, parseVCards, serializeVCards, type VCardContact } from
 import type { Field, Identity, Page, Row } from "@/modules/shared/types";
 import { mapAsync } from "@/modules/shared/each-async";
 import { uploadSource } from "@/modules/platform/storage";
-import { withDefaults } from "@/modules/databases/field-defaults";
+import { withDefaults } from "@/modules/database-model/field-defaults";
 
 const MAX_PHOTO = 256 * 1024;
 const fieldsOf = async (pageId: string) => JSON.parse((await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", pageId))!.fields) as Field[];

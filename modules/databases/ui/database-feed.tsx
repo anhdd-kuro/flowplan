@@ -14,7 +14,7 @@ import {
 } from "@phosphor-icons/react";
 import { ReadOnlyDocument } from "@/modules/documents/ui/read-only-document";
 import { FeedCompact } from "./feed-compact";
-import { defaultFeed, feedExcerpt } from "@/modules/databases/database-feed";
+import { defaultFeed, feedExcerpt } from "@/modules/database-model/database-feed";
 import { cellText } from "@/modules/shared/cell-text";
 import type { Comment, Field, Row, User, View } from "@/modules/shared/types";
 import { Avatar } from "@/modules/ui/ui/ui";

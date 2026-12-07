@@ -116,7 +116,7 @@ import { editCaption } from "./block-captions-view";
 import { useBlockHandlesAlways } from "@/modules/documents/block-handle-prefs";
 import { shortcutLetter } from "@/modules/ui/keymap";
 import { serverMessage } from "@/modules/i18n/server-message";
-import { LINKED_SEARCH_EVENT, linkedBlockOptions } from "@/modules/databases/linked-block-options";
+import { LINKED_SEARCH_EVENT, linkedBlockOptions } from "@/modules/database-model/linked-block-options";
 type Positioned = DocumentBlock & {
   left: number;
   top: number;

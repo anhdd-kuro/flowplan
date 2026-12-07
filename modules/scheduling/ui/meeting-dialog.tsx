@@ -11,7 +11,7 @@ import { useT } from "@/modules/i18n/ui/i18n";
 import { Modal, api, reportError } from "@/modules/ui/ui/ui";
 import { showToast } from "@/modules/ui/ui/toast";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
-import type { Recurrence } from "@/modules/calendar/recurrence";
+import type { Recurrence } from "@/modules/shared/recurrence";
 import { browserZone, formatWhen, localOf, timeZones, type MeetingDetail } from "./meeting-format";
 import "@/modules/scheduling/ui/scheduling.css";
 

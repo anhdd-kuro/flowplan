@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cellLabel } from "../modules/databases/cell-label";
-import { formatFieldDate, formatFieldNumber } from "../modules/databases/field-format";
+import { cellLabel } from "../modules/database-model/cell-label";
+import { formatFieldDate, formatFieldNumber } from "../modules/database-model/field-format";
 import type { Field } from "../modules/shared/types";
 
 // The timeline's labels beside a bar (modules/databases/ui/database-timeline.tsx via

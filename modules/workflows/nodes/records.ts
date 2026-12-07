@@ -10,8 +10,8 @@ import { assertRowAccess, visibleRows } from "@/modules/record-access/row-access
 import { assertFieldsWritable, unwritableFieldIds } from "@/modules/record-access/field-access";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import { behindJournalPin } from "../runner";
-import { computedCells } from "@/modules/databases/database";
-import { matches } from "@/modules/databases/database-filters";
+import { computedCells } from "@/modules/database-model/database";
+import { matches } from "@/modules/database-model/database-filters";
 import { isFormattedText } from "@/modules/shared/inline-markdown";
 import { cellText } from "@/modules/shared/cell-text";
 import type { RowTemplate } from "@/modules/databases/row-documents";
@@ -24,11 +24,11 @@ import type { WorkflowCondition, WorkflowConditionGroup } from "../catalog";
 import { hasPlaceholders, isEmpty, renderCompare, renderValue } from "../placeholders";
 import { coerceToField, compareNumberText } from "../values";
 import { dateOnly } from "@/modules/shared/date-values";
-import { personCell, personIds } from "@/modules/databases/person-values";
+import { personCell, personIds } from "@/modules/database-model/person-values";
 import { databaseFields, recordValue, refId } from "./data";
 import { dryRun, SAMPLE_RECORD, SAMPLE_TEXT, StepError, type NodeImpl, type NodeRun } from "./types";
-import { withDefaults } from "@/modules/databases/field-defaults";
-import { clearedRequired, requiredMessage } from "@/modules/databases/field-required";
+import { withDefaults } from "@/modules/database-model/field-defaults";
+import { clearedRequired, requiredMessage } from "@/modules/database-model/field-required";
 
 type Cells = Record<string, unknown>;
 const today = () => new Date().toISOString().slice(0, 10);

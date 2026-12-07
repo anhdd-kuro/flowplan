@@ -16,14 +16,14 @@ import { requirePage, pageRole, spaceRole } from "@/modules/workspaces/permissio
 import { lockedPageIds, requireUnlocked } from "@/modules/page-locks/page-locks";
 import { requirePlaintext, requirePlaintextSpace } from "@/modules/auth/e2ee-server";
 import { database, rows } from "@/modules/api/api";
-import { orderRecordFields } from "@/modules/databases/record-layout";
-import { relatedData } from "@/modules/databases/related-data";
-import { computedCells } from "@/modules/databases/database";
+import { orderRecordFields } from "@/modules/database-model/record-layout";
+import { relatedData } from "@/modules/database-model/related-data";
+import { computedCells } from "@/modules/database-model/database";
 import { cellText } from "@/modules/shared/cell-text";
 import { sqlTimestampToIso } from "@/modules/shared/date-values";
 import { visibleRows } from "@/modules/record-access/row-access";
 import { hiddenFileIds } from "@/modules/databases/row-files";
-import { fileUrls } from "@/modules/databases/file-cells";
+import { fileUrls } from "@/modules/database-model/file-cells";
 import { cleanHtml, escaped, htmlJson } from "@/modules/document-model/document-server";
 import { documentSchema } from "@/modules/document-model/document-schema";
 import { whiteboardSnapshotItems } from "@/modules/whiteboards/whiteboard";

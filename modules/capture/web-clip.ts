@@ -1,7 +1,7 @@
 // Web clipper: the readable text of an article (loaded server-side through
 // the SSRF-safe fetch), a bookmarks database per space, and importing the
 // bookmarks file browsers export (Netscape format).
-import { colorOptions } from "@/modules/databases/option-colors";
+import { colorOptions } from "@/modules/database-model/option-colors";
 import { escapeInline } from "@/modules/shared/inline-markdown";
 import sanitize from "sanitize-html";
 import { z } from "zod";

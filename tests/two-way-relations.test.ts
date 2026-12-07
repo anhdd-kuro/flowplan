@@ -13,7 +13,7 @@ const { command, database, rows, bootstrap, pageData } =
   await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { relationPairs, validateRelationGraph } =
-  await import("../modules/databases/relation-sync");
+  await import("../modules/database-model/relation-sync");
 const { exportArchive, importArchive, readZip, writeZip } =
   await import("../modules/import-export/archive");
 async function user(name: string): Promise<Identity> {

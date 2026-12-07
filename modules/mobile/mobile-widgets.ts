@@ -23,17 +23,17 @@ import { HttpError } from "@/modules/platform/http-error";
 import { allow } from "@/modules/platform/action-limits";
 import { cellText } from "@/modules/shared/cell-text";
 import { contentLocale, ct } from "@/modules/platform/content-locale";
-import { calendarRange } from "@/modules/databases/database-calendar";
-import { queryRows } from "@/modules/databases/database";
-import { doneRule, dueField, isDone, type DatabaseSettings } from "@/modules/databases/database-settings-schema";
-import { scheduleFields } from "@/modules/databases/database-timeline";
+import { calendarRange } from "@/modules/database-model/database-calendar";
+import { queryRows } from "@/modules/database-model/database";
+import { doneRule, dueField, isDone, type DatabaseSettings } from "@/modules/database-model/database-settings-schema";
+import { scheduleFields } from "@/modules/database-model/database-timeline";
 import { validZone } from "@/modules/shared/date-values";
 import { openTasksEverywhere, taskKey } from "@/modules/tasks/doc-tasks";
 import { priorityField, priorityRank, sortTasks, type OrderedTask } from "@/modules/tasks/task-order";
 import { rewriteStoredDocument } from "@/modules/document-model/document-rewrite";
 import { unwritableFieldIds, visibleFields } from "@/modules/record-access/field-access";
 import { assignedTo } from "@/modules/tasks/cross-records";
-import { formatFieldNumber } from "@/modules/databases/field-format";
+import { formatFieldNumber } from "@/modules/database-model/field-format";
 import { localizedMessage } from "@/modules/i18n/i18n-errors";
 import { isLocale, localeTag, pickLocale, type Locale } from "@/modules/i18n/i18n";
 import { hasEntryData, journalSettings, dayEntry } from "@/modules/journal/journal-extras";
@@ -41,8 +41,8 @@ import { journalLocked, lockedPageIds } from "@/modules/page-locks/page-locks";
 import { hasOwnEntry } from "@/modules/journal/journal";
 import { pageLocationHash } from "@/modules/document-model/page-location";
 import { pageRole } from "@/modules/workspaces/permissions";
-import { occurrenceDates, parseRecurrence } from "@/modules/calendar/recurrence";
-import { relatedData } from "@/modules/databases/related-data";
+import { occurrenceDates, parseRecurrence } from "@/modules/shared/recurrence";
+import { relatedData } from "@/modules/database-model/related-data";
 import { hiddenRowIds, visibleRows } from "@/modules/record-access/row-access";
 import { fixedLanguage } from "@/modules/i18n/user-locale";
 import { ensureCatalog } from "@/modules/i18n/i18n-catalogs-server";
@@ -373,7 +373,7 @@ export async function myRecordTasks(user: Identity, keep: (due: string | null) =
       const rule = doneRule(fields, settings);
       const ruleVisible = !!rule && shown.includes(rule.field);
       const ruleWritable = ruleVisible && !(await unwritableFieldIds(user, page, fields)).has(rule.field.id);
-      // The database's due date (modules/databases/database-settings-schema.ts); hidden
+      // The database's due date (modules/database-model/database-settings-schema.ts); hidden
       // from the person or "no due date": the task shows without a date.
       const dueFound = dueField(fields, settings);
       const due = dueFound && shown.some((f) => f.id === dueFound.id) ? dueFound : undefined;

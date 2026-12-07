@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { MAX_IMPORT_CARDS, MAX_IMPORT_VALUE, detectDelimiters, looksLikeHeader, planImport, splitRows, splitTags, suggestMapping } from "../modules/study/study-import";
-import { studySettingsSchema } from "../modules/study/study-schema";
+import { studySettingsSchema } from "../modules/shared/study-schema";
 import type { Field } from "../modules/shared/types";
 
 const fields: Field[] = [

@@ -14,12 +14,12 @@ import { cleanHtml, cleanHtmlAsync, htmlState } from "@/modules/document-model/d
 import { ensureRowDocument } from "@/modules/document-model/row-document";
 import { createPage } from "@/modules/workspaces/seed";
 import { imageFileId } from "@/modules/documents/page-appearance";
-import { fileIdOf } from "@/modules/databases/file-cells";
+import { fileIdOf } from "@/modules/database-model/file-cells";
 import type { Field, Identity, Page, Row, Space, View } from "@/modules/shared/types";
 import { localUpload, publishUpload } from "@/modules/platform/storage";
 import { pageModule, requireModule } from "@/modules/feature-modules/instance-modules";
 import { databaseSettings, storeSettings } from "@/modules/databases/database-settings";
-import { fittingStudySettings } from "@/modules/study/study-schema";
+import { fittingStudySettings } from "@/modules/shared/study-schema";
 import { splitViewSource, viewSource } from "@/modules/files/image-view";
 
 // Visitors may copy a publication into their own workspace. Only what the

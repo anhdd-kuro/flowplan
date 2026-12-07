@@ -17,11 +17,11 @@ import {
   rowRange,
   scheduleFields,
   timelineDependencies,
-} from "@/modules/databases/database-timeline";
+} from "@/modules/database-model/database-timeline";
 import { publicHiddenFieldIds, readRestricted } from "@/modules/record-access/field-access";
 import { publicFieldIds } from "./shared-content";
-import { cellLabel } from "@/modules/databases/cell-label";
-import { timelineSettings } from "@/modules/databases/timeline-plan";
+import { cellLabel } from "@/modules/database-model/cell-label";
+import { timelineSettings } from "@/modules/database-model/timeline-plan";
 import { barColor, timelineColorField, timelineGroupField, timelineGroups } from "@/modules/databases/timeline-groups";
 import type { Field, Row, View } from "@/modules/shared/types";
 

@@ -6,7 +6,7 @@
 // option like "Erledigt", or a checkbox called "Erledigt"/"Done"); "open"
 // is the first option that is not done, as My tasks sets when a record is
 // unticked (modules/mobile/mobile-widget-actions.ts). Client-safe.
-import { doneRule, dueField, type DatabaseSettings } from "@/modules/databases/database-settings-schema";
+import { doneRule, dueField, type DatabaseSettings } from "@/modules/database-model/database-settings-schema";
 import type { Field } from "@/modules/shared/types";
 
 export type TaskFields = {

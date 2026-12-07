@@ -8,7 +8,7 @@
 // archives import as before and older servers skip what they do not know.
 import { z } from "zod";
 import { all, id, one, run } from "@/modules/platform/db";
-import { settingsSchema, type DatabaseSettings } from "@/modules/databases/database-settings-schema";
+import { settingsSchema, type DatabaseSettings } from "@/modules/database-model/database-settings-schema";
 import { studyFieldIds } from "@/modules/study/study-content";
 import { rowAccessModes } from "@/modules/shared/row-access-modes";
 import { journalOptionsSchema, trackerSchema } from "@/modules/journal/journal-extras";

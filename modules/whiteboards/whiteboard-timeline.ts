@@ -1,9 +1,9 @@
 // Timeline (roadmap) elements on whiteboards: a time scale (weeks, months,
 // quarters), lanes and bars. The data lives in the item (`timeline`, see
 // modules/whiteboards/whiteboard-diagram-model.ts); a timeline can instead show the records
-// of a database with date properties (reusing modules/databases/database-timeline.ts).
+// of a database with date properties (reusing modules/database-model/database-timeline.ts).
 // Everything here is pure: layout, dragging, bound records and the SVG.
-import { DAY, dateDay, dayKey, rowRange } from "@/modules/databases/database-timeline";
+import { DAY, dateDay, dayKey, rowRange } from "@/modules/database-model/database-timeline";
 import { cellText } from "@/modules/shared/cell-text";
 import type { Field, Row } from "@/modules/shared/types";
 import type { TimelineBar, TimelineData, TimelineLane, TimelineScale, TimelineSource } from "./whiteboard-diagram-model";

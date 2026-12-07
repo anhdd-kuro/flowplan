@@ -1,9 +1,9 @@
 "use client";
-// "Pflichtfeld" in a property's settings (#443, modules/databases/field-required.ts) and
+// "Pflichtfeld" in a property's settings (#443, modules/database-model/field-required.ts) and
 // the mark of a required property that has no value yet.
 import { Asterisk, WarningCircle } from "@phosphor-icons/react";
-import { canBeRequired, missingCount } from "@/modules/databases/field-required";
-import { cleanDefault } from "@/modules/databases/field-defaults";
+import { canBeRequired, missingCount } from "@/modules/database-model/field-required";
+import { cleanDefault } from "@/modules/database-model/field-defaults";
 import type { Field, Row } from "@/modules/shared/types";
 import { useT } from "@/modules/i18n/ui/i18n";
 

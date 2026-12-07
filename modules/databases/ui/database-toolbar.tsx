@@ -1,6 +1,6 @@
 "use client";
 import { useThisRecord } from "./this-record-context";
-import { resolveThisRecord } from "@/modules/databases/this-record";
+import { resolveThisRecord } from "@/modules/database-model/this-record";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Columns,
@@ -23,14 +23,14 @@ import {
 } from "./database-filter-editor";
 import { useFilterClock } from "./use-filter-clock";
 import { hasClockFormulas } from "@/modules/shared/formula";
-import { queryRows } from "@/modules/databases/database";
+import { queryRows } from "@/modules/database-model/database";
 import {
   effectiveFilterGroup,
   filterCount,
   filterGroupSchema,
   hasRelativeFilters,
   MAX_FILTER_NODES,
-} from "@/modules/databases/database-filters";
+} from "@/modules/database-model/database-filters";
 import { canGroupField } from "@/modules/databases/database-groups";
 import {
   filterChipLabel,

@@ -60,7 +60,7 @@ export const tocLevel = (raw: unknown) => {
   return level >= 1 && level <= 4 ? Math.floor(level) : 3;
 };
 
-// A status badge's colour: one of the option colours (modules/databases/option-colors.ts).
+// A status badge's colour: one of the option colours (modules/database-model/option-colors.ts).
 export const STATUS_COLORS = PAGE_TAG_COLORS;
 export const statusColor = (value: unknown): PageTagColor =>
   (PAGE_TAG_COLORS as readonly string[]).includes(value as string) ? (value as PageTagColor) : "gray";

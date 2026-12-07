@@ -1,11 +1,11 @@
-import { cellText } from "./database";
+import { cellText } from "@/modules/database-model/database";
 import { toPlain } from "@/modules/shared/inline-markdown";
 import { tr } from "@/modules/i18n/locale-tag";
-import { orderedGroupRows } from "./row-order";
+import { orderedGroupRows } from "@/modules/database-model/row-order";
 import type { Field, Row, View, User } from "@/modules/shared/types";
-import { isRequired } from "./field-required";
-import { withUnit } from "./field-format";
-import { isMultiPerson, personIds } from "./person-values";
+import { isRequired } from "@/modules/database-model/field-required";
+import { withUnit } from "@/modules/database-model/field-format";
+import { isMultiPerson, personIds } from "@/modules/database-model/person-values";
 export type DatabaseGroup = {
   key: string;
   label: string;
@@ -25,7 +25,7 @@ export function databaseGroups(
   t: (de: string, en: string) => string = tr,
 ) {
   const groups = new Map<string, DatabaseGroup>();
-  // Grouped by a required property (#443, modules/databases/field-required.ts): the empty
+  // Grouped by a required property (#443, modules/database-model/field-required.ts): the empty
   // group only while records are still empty, named for what they need.
   const required = isRequired(field);
   function add(value: unknown, row?: Row) {

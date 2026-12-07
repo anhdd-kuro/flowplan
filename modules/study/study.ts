@@ -23,7 +23,7 @@ import { hiddenFieldsFor, stripCells } from "@/modules/record-access/field-acces
 import { rowRoleResolver } from "@/modules/record-access/row-access";
 import { hiddenFileIds } from "@/modules/databases/row-files";
 import { cleanHtml, escaped } from "@/modules/document-model/document-server";
-import { effectiveFilterGroup, filterCount, matchesFilterGroup } from "@/modules/databases/database-filters";
+import { effectiveFilterGroup, filterCount, matchesFilterGroup } from "@/modules/database-model/database-filters";
 import { allow } from "@/modules/platform/action-limits";
 import { clipWeights, fsrsCardId, schedule, type FsrsParams, type Memory, type Scheduled, type StudyRating } from "./fsrs";
 import { balanceDays, balanceMemory, balanceWindow } from "./fsrs/balance";
@@ -31,7 +31,7 @@ import { DEFAULT_DAY_START, REMIND_AT, addDays, daysBetween, reminderMoment, stu
 import { buildQueue, seededRank, sessionOrder, type QueueCard } from "./study-queue";
 import { MAX_CHOICES, deriveCards, foldChoice, hasHandwriting, needsDocument, sideIsEmpty, sidePlain, studyFieldIds, typedAnswer, type CardSide, type DerivedCard, type OcclusionCard } from "./study-content";
 import { clozeHtml } from "./study-cloze";
-import { DECK_OPTION_KEYS, STUDY_DEFAULTS, STUDY_FIELD_TYPES, deckOptions, ownOptions, studyPrefsInput, studySettingsSchema, type DeckOptions, type StudySettings } from "./study-schema";
+import { DECK_OPTION_KEYS, STUDY_DEFAULTS, STUDY_FIELD_TYPES, deckOptions, ownOptions, studyPrefsInput, studySettingsSchema, type DeckOptions, type StudySettings } from "@/modules/shared/study-schema";
 import { foldCard, isBuried, type FoldEvent } from "./study-actions";
 import { GROUP_KEY, MAX_GROUPS, decksWithWeights, groupOf, groupParams, parseGroups, personalWeights, storedWeights, subdeckValue, type ParamsScope } from "./study-params";
 import { DEFAULT_WEIGHTS, MIN_REVIEWS, DEFAULT_COSTS, OptimizeTimeout, clampWeights, evaluate, memoryOf as foldMemory, optimizeAsync, pause, workload, type ReviewCosts, type TrainingCard } from "./fsrs/optimize";

@@ -55,7 +55,7 @@ import type { OcclusionCard } from "@/modules/study/study-content";
 import { compareTyped, type TypedResult } from "@/modules/study/study-compare";
 import { fsrsCardId, intervalOf, preview, type FsrsParams, type Memory, type StudyRating } from "@/modules/study/fsrs";
 import { intervalText, minutesText } from "@/modules/study/study-interval";
-import type { DeckOptions, TypedCompare } from "@/modules/study/study-schema";
+import type { DeckOptions, TypedCompare } from "@/modules/shared/study-schema";
 import { FLAG_NAMES, type CardOp } from "@/modules/study/study-actions";
 import { safeCollisionPadding } from "@/modules/ui/ui/safe-area";
 import { CardMenuItems, type CardOpRequest } from "./card-menu";

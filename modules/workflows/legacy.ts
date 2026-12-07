@@ -1,9 +1,9 @@
-// The database rules ("Automationen", modules/databases/database-settings-schema.ts) as
+// The database rules ("Automationen", modules/database-model/database-settings-schema.ts) as
 // workflow graphs (docs/specs/workflows.md §2): automationToGraph() makes a
 // small linear graph of a rule, which the engine runs (modules/workflows/
 // inline.ts, the same behaviour as before); graphToAutomation() goes back
 // while the form can still express the graph (else null). Pure, client-safe.
-import type { Automation, AutomationAction } from "@/modules/databases/database-settings-schema";
+import type { Automation, AutomationAction } from "@/modules/database-model/database-settings-schema";
 import type { Field } from "@/modules/shared/types";
 import { GRAPH_FORMAT, GRAPH_VERSION, type WorkflowEdge, type WorkflowGraph, type WorkflowNode } from "./graph";
 import type { WorkflowCondition } from "./catalog";

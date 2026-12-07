@@ -4,7 +4,7 @@
 // the page limit and the storage quotas before anything is written; files
 // are stored only when a page refers to them.
 import { tagColorFrom } from "@/modules/document-model/page-properties";
-import { colorOptions } from "@/modules/databases/option-colors";
+import { colorOptions } from "@/modules/database-model/option-colors";
 import { mkdirSync, rmSync } from "node:fs";
 import { resolve } from "node:path";
 import { all, id, one, run, nowText } from "@/modules/platform/db";

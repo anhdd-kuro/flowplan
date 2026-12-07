@@ -2,7 +2,7 @@
 // schemes, shortened labels.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cellHref, isLinkField, linkLabel, mailHref, telHref, webHref } from "../modules/databases/cell-links";
+import { cellHref, isLinkField, linkLabel, mailHref, telHref, webHref } from "../modules/database-model/cell-links";
 
 test("url cells link only to http(s) and mailto", () => {
   assert.equal(cellHref("url", "https://example.org/docs"), "https://example.org/docs");

@@ -11,13 +11,13 @@ import type {
   Row,
   View,
 } from "../modules/shared/types";
-import { queryRows } from "../modules/databases/database";
+import { queryRows } from "../modules/database-model/database";
 import {
   effectiveFilterGroup,
   filterGroupSchema,
   matches,
   matchesFilterGroup,
-} from "../modules/databases/database-filters";
+} from "../modules/database-model/database-filters";
 import { mapAsync } from "../modules/shared/each-async";
 const condition = (field: string, op: Filter["op"], value = "") => ({
   kind: "condition" as const,

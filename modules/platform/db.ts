@@ -10,7 +10,7 @@ import { deferRestoreToLeader } from "./cluster/duties";
 import { restoreAtThisStart } from "./cluster/processes";
 import { resolve } from "node:path";
 import { randomUUID } from "node:crypto";
-import { flushRelationChanges } from "@/modules/databases/relation-sync";
+import { flushRelationChanges } from "@/modules/database-model/relation-sync";
 import type { Identity } from "@/modules/shared/types";
 import { notificationDefaults, notificationOn } from "@/modules/platform/notification-kinds";
 import { noteStatement, noteTransaction as noteTransactionMetric, runtimeMetricsOn } from "./runtime-metrics";
@@ -707,7 +707,7 @@ function migrate(d: DatabaseSync) {
     CREATE INDEX IF NOT EXISTS anonymous_uploads_scope ON anonymous_uploads(scope,at);`);
   // Page owners and review dates (modules/documents/page-review.ts): who looks after a
   // page, when it is due for a review, how often, and which due date was
-  // already announced to the owner. Repeating records (modules/databases/repeat-records.ts):
+  // already announced to the owner. Repeating records (modules/database-model/repeat-records.ts):
   // the rule that creates the next record once this one is done.
   {
     const columns = (d.prepare("PRAGMA table_info(pages)").all() as { name: string }[]).map((c) => c.name);
@@ -1781,7 +1781,7 @@ function migrate(d: DatabaseSync) {
   // modules/workspaces/invite-groups.ts): invite_links.group_ids and invites.group_ids.
   migrateInviteGroups(d);
   // Schema 163 – every option of a select or multi-select has its colour
-  // (#868, modules/databases/option-colors.ts): the options from before get theirs in
+  // (#868, modules/database-model/option-colors.ts): the options from before get theirs in
   // the data step option-colors-163 (modules/platform/data-steps.ts, on both
   // databases). No table changes; the number marks the stored colours.
   // Schema 164 – "Seiten öffnen zum" (#938, modules/documents/page-mode.ts):
@@ -2286,7 +2286,7 @@ export function migrateChat(d: DatabaseSync) {
 // sched_meetings – one meeting or series: its workspace and space (where
 //   the minutes pages go), organiser, title, agenda, the first start as a
 //   local time in its time zone (start_local, time_zone), the duration, the
-//   series rule (rrule: modules/calendar/recurrence.ts JSON, NULL: once), starts_at /
+//   series rule (rrule: modules/shared/recurrence.ts JSON, NULL: once), starts_at /
 //   ends_at in UTC ms (ends_at NULL: a series without end), the ICS uid and
 //   sequence, status 'scheduled' or 'poll' (times are being voted on),
 //   the minutes page of a single meeting (page_id), a calendar record it

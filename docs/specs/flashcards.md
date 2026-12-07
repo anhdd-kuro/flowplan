@@ -241,7 +241,7 @@ Schwierigkeit, Zeit je Tag (§11).
 
 **Entscheidung: die Zuordnung gehört zur Datenbank, nicht zur Ansicht.** Sie
 steht in `databases.settings.study` (Schema in
-`modules/databases/database-settings-schema.ts:106`, `settingsSchema`, geschrieben über die
+`modules/database-model/database-settings-schema.ts:106`, `settingsSchema`, geschrieben über die
 vorhandene Aktion `database.settings`). Gründe: Die Kartenschlüssel (§3.2)
 hängen von der Zuordnung ab; hingen sie an der Ansicht, erzeugten zwei
 Lernen-Ansichten aus demselben Eintrag verschiedene Karten mit getrenntem
@@ -250,7 +250,7 @@ Lernstand und doppelter Zählung. Ansichten vom Typ „Lernen“ wählen nur ein
 Reihenfolge – wie Unterstapel.
 
 ```ts
-// modules/study/study-schema.ts (client-sicher, nur zod)
+// modules/shared/study-schema.ts (client-sicher, nur zod)
 export const studySettingsSchema = z.object({
   version: z.literal(1),
   // Kartentyp: fest für alle Einträge oder aus einer Auswahl-Spalte.
@@ -280,7 +280,7 @@ export const cardTypes = ["basic", "cloze", "typed", "choice", "occlusion"] as c
 ```
 
 Die **Lernen-Ansicht** bekommt eine eigene, kleine Konfiguration wie
-`gallery`/`chart` (Muster: `modules/databases/database-gallery.ts`, `gallerySchema`):
+`gallery`/`chart` (Muster: `modules/database-model/database-gallery.ts`, `gallerySchema`):
 
 ```ts
 // lib/database-study.ts
@@ -1393,7 +1393,7 @@ oder über alle; `modules/study/study-stats.ts`, Aktion `study.stats`.
 | Zeit je Tag | Summe `duration_ms` |
 
 Darstellung mit der vorhandenen Diagramm-Infrastruktur der Datenbanken
-(`modules/databases/database-chart.ts` / `modules/databases/ui/database-chart.tsx`) bzw. den
+(`modules/database-model/database-chart.ts` / `modules/databases/ui/database-chart.tsx`) bzw. den
 Heatmap-Bausteinen der Gewohnheiten (`habits`-Widget, zu prüfen), Farben aus
 dem Theme, hell/dunkel.
 
@@ -1515,7 +1515,7 @@ Ziel: Stapel mit 10 000+ Einträgen (≈ 25 000 Karten), Antwort von
   s.user_id=? AND s.row_id=c.row_id AND s.sub=c.sub) ORDER BY c.position
   LIMIT ?` – PK-Lookups; danach in JS Ansichtsfilter, `hiddenRowIds`,
   Feldzugriff. Bei Filtern, die viel aussortieren, seitenweise nachladen.
-- **Ansichtsfilter** laufen in JS über die Zellen (`modules/databases/database-filters.ts`).
+- **Ansichtsfilter** laufen in JS über die Zellen (`modules/database-model/database-filters.ts`).
   Für 10 000 Zeilen nur die IDs der Kandidaten laden, Zellen in Stapeln von
   500.
 - **Zählung „neu“ fürs Widget:** `min(Grenze − heute neu, verfügbar)`; die
@@ -2380,7 +2380,7 @@ Navigationsgruppe „Lernkarten“ (Datenbanken hätte 9 Seiten gehabt).
   das, alle anderen Einstellungen fallen weg); `template.save` schreibt nur
   noch `settings.study` in die Nutzlast (vorher lagen alle Einstellungen
   samt Automationen darin, angewendet wurde nichts davon). Beim Anwenden
-  prüft `fittingStudySettings` (`modules/study/study-schema.ts`) die Zuordnung gegen
+  prüft `fittingStudySettings` (`modules/shared/study-schema.ts`) die Zuordnung gegen
   die Eigenschaften; passt sie nicht, entsteht der Stapel ohne Zuordnung.
   Gilt für Vorlage anwenden, Export/Import (`template-exchange`),
   Marketplace-Pakete und das Arbeitsbereichs-Archiv (`modules/import-export/archive.ts`

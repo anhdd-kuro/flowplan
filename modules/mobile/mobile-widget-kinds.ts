@@ -18,7 +18,7 @@ import { HttpError } from "@/modules/platform/http-error";
 import { ct } from "@/modules/platform/content-locale";
 import { computeMetric } from "@/modules/home/dashboard-metric";
 import { parseTiles } from "@/modules/home/dashboard-schema";
-import { doneRule, dueField, isDone, type DatabaseSettings } from "@/modules/databases/database-settings-schema";
+import { doneRule, dueField, isDone, type DatabaseSettings } from "@/modules/database-model/database-settings-schema";
 import { hasOffset, instantOf, isTimed, validDateValue } from "@/modules/shared/date-values";
 import { openTasksEverywhere, taskKey } from "@/modules/tasks/doc-tasks";
 import { visibleFields } from "@/modules/record-access/field-access";

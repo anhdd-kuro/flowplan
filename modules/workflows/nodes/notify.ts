@@ -17,7 +17,7 @@ import { queueWorkflowMessage } from "@/modules/notifications/webhooks";
 import { recordUrl } from "@/modules/notifications/notification-events";
 import { workflowLimits } from "@/modules/platform/limits";
 import { refId } from "./data";
-import { addedPeople, personIds } from "@/modules/databases/person-values";
+import { addedPeople, personIds } from "@/modules/database-model/person-values";
 import { dryRun, StepError, type NodeImpl, type NodeRun } from "./types";
 
 const MAX_RECIPIENTS = 50;

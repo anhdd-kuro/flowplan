@@ -5,7 +5,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Window } from "happy-dom";
-import { contentClipped, feedExcerpt } from "../modules/databases/database-feed";
+import { contentClipped, feedExcerpt } from "../modules/database-model/database-feed";
 
 const win = new Window({ url: "https://flowplan.test/" });
 Object.assign(globalThis, {

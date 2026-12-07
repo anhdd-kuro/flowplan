@@ -3,7 +3,7 @@ import { spacePageModeOf } from "@/modules/documents/page-mode";
 import { forgetPagePresence } from "@/modules/documents/page-presence";
 import { duplicatePages } from "@/modules/documents/page-tree";
 import { placeAfter } from "./space-order";
-import { claimTicketPrefix } from "@/modules/databases/ticket-refs";
+import { claimTicketPrefix } from "@/modules/database-model/ticket-refs";
 import { z } from "zod";
 import { all, one, run, id, nowText, lockMembership } from "@/modules/platform/db";
 import { removePages } from "@/modules/platform/search-store";

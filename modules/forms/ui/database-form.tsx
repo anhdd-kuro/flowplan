@@ -31,7 +31,7 @@ import {
   type SuggestionScope,
   withRequiredProperties,
 } from "@/modules/forms/form-settings";
-import { isRequired } from "@/modules/databases/field-required";
+import { isRequired } from "@/modules/database-model/field-required";
 import type { Field, Page, Row } from "@/modules/shared/types";
 import { SurveyBuilder } from "./survey-builder";
 import { SurveyRunner } from "./survey-runner";

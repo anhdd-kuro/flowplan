@@ -77,7 +77,7 @@ export const dataSteps = (): DataStep[] => [
 // they are. The version goes up, so devices with an older copy load the
 // properties again before they change them.
 async function storeOptionColors() {
-  const { fillOptionColors } = await import("@/modules/databases/option-colors");
+  const { fillOptionColors } = await import("@/modules/database-model/option-colors");
   let after = "";
   for (;;) {
     const batch = await all<{ page_id: string; fields: string }>("SELECT page_id,fields FROM databases WHERE page_id>? ORDER BY page_id LIMIT 500", after);

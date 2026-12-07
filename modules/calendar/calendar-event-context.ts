@@ -5,12 +5,12 @@
 import { createHash } from "node:crypto";
 import { all } from "@/modules/platform/db";
 import { visibleFields } from "@/modules/record-access/field-access";
-import { relatedData } from "@/modules/databases/related-data";
-import { computedCells } from "@/modules/databases/database";
+import { relatedData } from "@/modules/database-model/related-data";
+import { computedCells } from "@/modules/database-model/database";
 import { databaseSettings } from "@/modules/databases/database-settings";
 import { ct } from "@/modules/platform/content-locale";
 import { cellText } from "@/modules/shared/cell-text";
-import type { CellLabelContext } from "@/modules/databases/cell-label";
+import type { CellLabelContext } from "@/modules/database-model/cell-label";
 import {
   MAX_TEXT,
   cut,

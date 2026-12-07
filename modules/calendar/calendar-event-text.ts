@@ -11,9 +11,9 @@
 // Client-safe (the view settings show a preview); the values a reader may
 // see are gathered on the server (modules/calendar/calendar-event-context.ts).
 import { z } from "zod";
-import { cellLabel, type CellLabelContext } from "@/modules/databases/cell-label";
+import { cellLabel, type CellLabelContext } from "@/modules/database-model/cell-label";
 import { cellText } from "@/modules/shared/cell-text";
-import { isEmptyValue } from "@/modules/databases/empty-value";
+import { isEmptyValue } from "@/modules/database-model/empty-value";
 import type { Field } from "@/modules/shared/types";
 
 export const eventTextStyles = ["brackets", "hash", "suffix"] as const;

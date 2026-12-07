@@ -1,8 +1,8 @@
-// Sorting and searching people, related records and sprints (modules/databases/database.ts
+// Sorting and searching people, related records and sprints (modules/database-model/database.ts
 // queryRows): by the names the table shows, not by the stored ids.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { queryRows } from "../modules/databases/database";
+import { queryRows } from "../modules/database-model/database";
 import type { Field, Row, View } from "../modules/shared/types";
 
 const ANNA = "ffffffff-0000-4000-8000-000000000001",

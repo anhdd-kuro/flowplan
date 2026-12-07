@@ -19,7 +19,7 @@ import { hiddenRowIds, rowRoleResolver } from "@/modules/record-access/row-acces
 import { journalLocked, requireUnlocked } from "@/modules/page-locks/page-locks";
 import { hiddenFieldsFor, readOnlyFieldIds } from "@/modules/record-access/field-access";
 import { cellText, CSV_FORMULA } from "@/modules/shared/cell-text";
-import { hours } from "./durations";
+import { hours } from "@/modules/shared/durations";
 import type { Field, Identity, Page, Role } from "@/modules/shared/types";
 import { mapAsync } from "@/modules/shared/each-async";
 
