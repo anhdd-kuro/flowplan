@@ -9,7 +9,8 @@ import { patchBase } from "@/modules/databases/row-patch";
 import { useKeyboardHints } from "@/modules/ui/keyboard-hints";
 import { safeCollisionPadding } from "@/modules/ui/ui/safe-area";
 import { serverMessage } from "@/modules/i18n/server-message";
-import { readModeIds, toggleReadMode } from "@/modules/documents/read-mode";
+import { setPageModeOverride } from "@/modules/documents/read-mode";
+import { useOpenMode } from "@/modules/documents/page-mode-client";
 import { pinnedColumnLeft, pinnedColumnWidth, SELECTION_COLUMN, tableWidth } from "@/modules/databases/pinned-column";
 import { defaultColumnWidth } from "@/modules/databases/column-widths";
 import { isLinkField, type LinkFieldType } from "@/modules/databases/cell-links";
@@ -42,6 +43,7 @@ import { appCache, rowKey } from "@/modules/shared/swr-cache";
 import { ContextMenu } from "@/modules/ui/ui/context-menu";
 import { formatDuration } from "@/modules/timetracking/durations";
 import { tagByName, useTagOptions } from "@/modules/documents/ui/tag-options-context";
+import { TagSymbol } from "@/modules/documents/ui/tag-symbol";
 import { isTagField } from "@/modules/documents/page-properties";
 import { cleanOptions, hasOwnSettings, mergesOf, optionRenames, type OptionRename } from "@/modules/databases/option-renames";
 import { OPTION_COLORS, carryColors, choiceChipClass, colorOptions, hasOwnOptions, legacyOptionColor, optionColor, type OptionColor } from "@/modules/databases/option-colors";
@@ -240,6 +242,7 @@ import {
   QrCode,
   Bell as BellIcon,
   ArrowsClockwise as RecurrenceIcon,
+  TrayArrowDown,
 } from "@phosphor-icons/react";
 import { RecordShareDialog } from "@/modules/publishing/ui/record-share-dialog";
 import { RecordSubPages } from "./record-sub-pages";
@@ -541,7 +544,11 @@ function DatabaseViewBody({
   onPageDrop,
   onFilesDrop,
   onFilesPick,
+  onSortInbox,
 }: {
+  // The database is the person's capture inbox (#940): "Sortieren" opens
+  // the sort view (modules/capture/ui/inbox-sort.tsx).
+  onSortInbox?: () => void;
   // Dropped on the view's background (#905): a page from the sidebar (the
   // workspace asks before it moves it into the database), or files from the
   // device (each becomes a record). A drop on a record, a cell or a text
@@ -917,20 +924,23 @@ function DatabaseViewBody({
     [accessOpen, setAccessOpen] = useState(false);
   // The record's Share menu (#231): links and publishing of this record only.
   const [shareRecord, setShareRecord] = useState<{ id: string; title: string } | null>(null);
-  // Records opened for reading on this device (same list as pages, by record
-  // id) and records as full pages across the whole width (issue #25).
-  const [readRows, setReadRows] = useState<string[]>([]),
-    [recordWide, setRecordWide] = useState(false),
+  // Records open for reading as the person switched them on this device
+  // (same list as pages, by record id), else as the database's space or the
+  // personal setting says (#938, modules/documents/page-mode.ts); records as full pages
+  // across the whole width (issue #25).
+  const recordModeOf = useOpenMode();
+  const rowReading = (row: { id: string }) => recordModeOf({ id: row.id, spaceId: page.space_id }) === "read";
+  const [recordWide, setRecordWide] = useState(false),
     [markdownFiles, setMarkdownFiles] = useState<File[] | null>(null),
     [sheetFile, setSheetFile] = useState<File | null>(null),
     [importing, setImporting] = useState<{ rows: Record<string, string>[]; columns: string[]; truncated?: boolean } | null>(null);
   useEffect(() => {
-    setReadRows(readModeIds());
     try {
       setRecordWide(localStorage.getItem("flowplan-record-wide") === "1");
     } catch {}
   }, []);
-  const toggleRecordReading = (rowId: string) => setReadRows(toggleReadMode(rowId));
+  const toggleRecordReading = (row: { id: string }) =>
+    setPageModeOverride(row.id, rowReading(row) ? "edit" : "read");
   const toggleRecordWide = () =>
     setRecordWide((wide) => {
       try {
@@ -1214,10 +1224,10 @@ function DatabaseViewBody({
   const relatedRecord = useRelatedRecord();
   const selectedEditable = editable && selected?.role !== "viewer";
   // Open for reading: the text without editing, handles or block menus.
-  const readingRecord = !!selected && selectedEditable && readRows.includes(selected.id);
+  const readingRecord = !!selected && selectedEditable && rowReading(selected);
   const toggleReadingRef = useRef<() => void>(() => {});
   toggleReadingRef.current = () => {
-    if (selected && selectedEditable) toggleRecordReading(selected.id);
+    if (selected && selectedEditable) toggleRecordReading(selected);
   };
   useEffect(() => {
     if (!selected) return;
@@ -1362,13 +1372,13 @@ function DatabaseViewBody({
         {editable && row.role !== "viewer" && (
           <button
             type="button"
-            className={`icon-button read-mode-toggle${readRows.includes(row.id) ? " active" : ""}`}
-            aria-pressed={readRows.includes(row.id)}
-            aria-label={readRows.includes(row.id) ? t("Bearbeiten", "Edit") : t("Lesemodus", "Reading mode")}
-            title={(readRows.includes(row.id) ? t("Bearbeiten", "Edit") : t("Lesemodus", "Reading mode")) + keyHints.suffix("Mod+Alt+E")}
-            onClick={() => toggleRecordReading(row.id)}
+            className={`icon-button read-mode-toggle${rowReading(row) ? " active" : ""}`}
+            aria-pressed={rowReading(row)}
+            aria-label={rowReading(row) ? t("Bearbeiten", "Edit") : t("Lesemodus", "Reading mode")}
+            title={(rowReading(row) ? t("Bearbeiten", "Edit") : t("Lesemodus", "Reading mode")) + keyHints.suffix("Mod+Alt+E")}
+            onClick={() => toggleRecordReading(row)}
           >
-            {readRows.includes(row.id) ? <PencilSimple size={17} /> : <BookOpen size={17} />}
+            {rowReading(row) ? <PencilSimple size={17} /> : <BookOpen size={17} />}
           </button>
         )}
         <button
@@ -2871,6 +2881,7 @@ function DatabaseViewBody({
               className={chipClass(f, String(s))}
               {...optionData(f, String(s))}
             >
+              {isTagField(f) && <TagSymbol icon={tagByName(tagOptions.tags, String(s)).icon} />}
               {String(s)}
             </span>
           ))}
@@ -4293,6 +4304,12 @@ function DatabaseViewBody({
               onError={onError}
             />
           )}
+          {editable && onSortInbox && (
+            <button className="button compact database-sort-inbox" onClick={onSortInbox} aria-label={t("Eingang sortieren", "Sort the inbox")}>
+              <TrayArrowDown size={16} aria-hidden="true" />
+              <span className="database-sort-label">{t("Sortieren", "Sort")}</span>
+            </button>
+          )}
           {editable && (
             <>
               <DatabaseImportMenu onTable={() => importRef.current?.click()} onFiles={onFilesPick} />
@@ -4791,6 +4808,7 @@ function DatabaseViewBody({
                   />
                 </button>
                 <span className={g.missing ? "tag tag-choice group-missing" : g.value === null ? `tag tag-choice tag-${legacyOptionColor(g.label)}` : chipClass(groupField, g.label)} {...(g.value === null ? {} : optionData(groupField, g.label))}>
+                  {g.value !== null && groupField && isTagField(groupField) && <TagSymbol icon={tagByName(tagOptions.tags, g.label).icon} />}
                   {g.label}
                 </span>
                 <WipCount count={g.rows.length} limit={view.wip?.[g.key]} />
@@ -4933,6 +4951,7 @@ function DatabaseViewBody({
                   />
                 </button>
                 <span className={g.missing ? "tag tag-choice group-missing" : g.value === null ? `tag tag-choice tag-${legacyOptionColor(g.label)}` : chipClass(groupField, g.label)} {...(g.value === null ? {} : optionData(groupField, g.label))}>
+                  {g.value !== null && groupField && isTagField(groupField) && <TagSymbol icon={tagByName(tagOptions.tags, g.label).icon} />}
                   {g.label}
                 </span>
                 <WipCount count={g.rows.length} limit={view.wip?.[g.key]} />

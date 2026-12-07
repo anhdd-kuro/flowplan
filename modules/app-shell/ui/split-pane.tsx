@@ -24,12 +24,13 @@ import { useT } from "@/modules/i18n/ui/i18n";
 import { api, ApiError, PageSkeleton, reportError } from "@/modules/ui/ui/ui";
 import type { DatabaseData } from "@/modules/databases/ui/database-view";
 import { ViewSkeleton } from "@/modules/ui/ui/skeleton";
-import { readModeIds } from "@/modules/documents/read-mode";
+import { useOpenMode } from "@/modules/documents/page-mode-client";
 import { featureModules } from "@/modules/feature-modules/feature-modules-client";
 import { PAGE_KIND_MODULE } from "@/modules/feature-modules/feature-modules";
 import { OfflinePending, PageCover, PageDiscovery, PageHeader, PageMetaBar, SubPages, pageContentClass, type Backlink } from "@/modules/documents/ui/page-chrome";
 import { PageIconPicker } from "@/modules/documents/ui/page-icon-picker";
 import { appCache, pageKey, type CachePolicy } from "@/modules/shared/swr-cache";
+import { useUnlockWatch } from "@/modules/documents/ui/use-unlock-watch";
 import { applyQueue, type QueuedChange } from "@/modules/offline/offline-queue";
 import type { PageImage } from "@/modules/documents/page-appearance";
 import { showsFullWidth } from "@/modules/documents/page-width-pref";
@@ -62,6 +63,8 @@ type PaneData = DatabaseData & {
   backlinks?: Backlink[];
   images?: PageImage[];
   encrypted?: unknown;
+  protection?: { spaceId: string; rootId: string; until: number | null };
+  journalUnlock?: { journalId: string; until: number };
 };
 
 // The editor's HTML is not needed here; one function, so the editor does not restart.
@@ -248,6 +251,9 @@ export function SplitPane({
     }, 10000);
     return () => clearInterval(timer);
   }, [data, reload]);
+  // Behind a protection or a journal PIN: closed as soon as the unlock
+  // ends, as in the main frame.
+  useUnlockWatch(data, reload);
   useEffect(() => {
     if (!reloadRef) return;
     reloadRef.current = reload;
@@ -282,8 +288,14 @@ export function SplitPane({
   const page = data?.page || pages.find((p) => p.id === pageId);
   // Read-only while its kind is switched off for the instance (#386).
   const kindOff = !!data && featureModules().off.some((m) => m === (data.page.journal_date ? "journal" : PAGE_KIND_MODULE[data.page.kind]));
+  // Documents open for reading as on the main frame (#938, modules/documents/page-mode.ts).
+  const openMode = useOpenMode();
   const editable =
-    !!data && ["editor", "owner"].includes(data.role) && !data.page.locked && !(data.page.kind === "document" && readModeIds().includes(data.page.id)) && !kindOff;
+    !!data &&
+    ["editor", "owner"].includes(data.role) &&
+    !data.page.locked &&
+    !(data.page.kind === "document" && openMode({ id: data.page.id, spaceId: data.page.space_id, offline: data.page.offline }) === "read") &&
+    !kindOff;
   // A record or a page linking here: a record opens in the main frame (its
   // dialog), a page in this frame.
   const openHere = (id: string, rowId?: string) => {

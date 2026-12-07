@@ -104,7 +104,9 @@ import {
   pageRole,
 } from "@/modules/workspaces/permissions";
 import { one, all, run, id, audit, sql, isUnstorableText } from "@/modules/platform/db";
-import type { Page } from "@/modules/shared/types";
+import type { Identity, Page } from "@/modules/shared/types";
+import { noOfflineCopy, requireOpenProtected, streamProtection } from "@/modules/documents/protected-pages";
+import { guardUnlockedStream } from "@/modules/documents/unlock-streams";
 import { searchWorkspace, recentlyVisited, refreshSearchIndex } from "@/modules/search/search-index";
 import { listContent } from "@/modules/documents/content-manager";
 import { offThread } from "@/modules/platform/worker-pool";
@@ -125,6 +127,7 @@ import { transaction } from "@/modules/platform/db";
 import { BOARD_IMPORT_LIMITS } from "@/modules/whiteboards/whiteboard-import";
 import { importMarkdownRecords, markdownEntries } from "@/modules/import-export/markdown-records";
 import { captureTargets } from "@/modules/capture/capture";
+import { sortQueue } from "@/modules/capture/inbox-sort";
 import { captureFields, captureRecords, captureUndo, capturePreview, desktopCaptureSave, desktopCaptureTargets } from "@/modules/capture/desktop-capture";
 import { MAX_CAPTURE_FILES } from "@/modules/mobile/mobile-capture";
 import { listInboundAddresses } from "@/modules/capture/inbound-mail";
@@ -302,6 +305,31 @@ async function handleGET(
     // page only asks, its button checks in.
     if (path.length === 2 && path[0] === "deadman" && path[1] === "here") return await deadmanHerePage(url.searchParams.get("token") || "");
     const user = await requireUser();
+    // Protected pages (#950): below /api/pages/{id}/… nothing while the
+    // page's space is locked for this session; answers about them never go
+    // into the offline copy (public/sw.js).
+    // API tokens get a clear refusal for the page itself too (no lock screen).
+    if (path[0] === "pages" && (path.length >= 3 || (path.length === 2 && user.apiScope))) await requireOpenProtected(user, path[1]);
+    if (path[0] === "pages" && path.length >= 2 && (await noOfflineCopy(path[1])))
+      return withNoCopy(await handleUserGET(req, url, path, user));
+    return await handleUserGET(req, url, path, user);
+  } catch (e) {
+    return error(e);
+  }
+}
+// An answer the service worker does not keep (and drops a kept copy of).
+function withNoCopy(response: Response) {
+  try {
+    response.headers.set("X-Flowplan-No-Copy", "1");
+    return response;
+  } catch {
+    const headers = new Headers(response.headers);
+    headers.set("X-Flowplan-No-Copy", "1");
+    return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+  }
+}
+async function handleUserGET(req: Request, url: URL, path: string[], user: Identity) {
+  try {
     if (path.length === 1 && path[0] === "tokens")
       return NextResponse.json(await listApiTokens(user));
     // Installation details for bug reports (#630, modules/admin/diagnostics.ts): the
@@ -747,6 +775,10 @@ async function handleGET(
         await captureRecords(user, { target: url.searchParams.get("target") || undefined, field: url.searchParams.get("field"), q: url.searchParams.get("q") || "" }),
         { headers: { "Cache-Control": "no-store" } },
       );
+    // "Eingang sortieren" (#940, modules/capture/inbox-sort.ts): the items of the
+    // person's capture inbox with suggestions, the destinations and rules.
+    if (path.length === 2 && path[0] === "capture" && path[1] === "sort")
+      return NextResponse.json(await sortQueue(user, z.uuid().parse(url.searchParams.get("page"))), { headers: { "Cache-Control": "no-store" } });
     // Databases to capture into, and the person's default.
     if (path.length === 1 && path[0] === "capture") {
       const wid = z.uuid().parse(url.searchParams.get("workspace"));
@@ -1026,7 +1058,7 @@ async function handleGET(
         const opened = await openDatabase(user, path[1], presence);
         if (opened) return jsonTextWithTag(req, opened.body as Uint8Array<ArrayBuffer>, {}, opened.etag);
       }
-      const tracked = await trackedAnswer(async () => await withActivity(user, await pageData(user, path[1], { presence }), visit));
+      const tracked = await trackedAnswer(async () => await withActivity(user, await pageData(user, path[1], { presence, renew: visit && presence }), visit));
       const response = jsonWithTag(req, tracked.value);
       return key ? keepAnswer(key, tracked, response) : response;
     }
@@ -1248,6 +1280,20 @@ async function handleGET(
     // modules/publishing/public-sharing.ts), for the share dialogs.
     if (path.length === 1 && path[0] === "public-sharing")
       return NextResponse.json(await publicSharingStatus(user), { headers: { "Cache-Control": "no-store" } });
+    // Duplicates in the media library (#947, modules/files/file-duplicates.ts).
+    if (path.length === 2 && path[0] === "media" && path[1] === "duplicates") {
+      const { duplicateGroups } = await import("@/modules/files/file-duplicates");
+      return NextResponse.json(
+        await duplicateGroups(user, z.uuid().parse(url.searchParams.get("workspace")), {
+          kind: z
+            .enum(["all", "image", "video", "audio", "pdf", "model", "other"])
+            .catch("all")
+            .parse(url.searchParams.get("kind") || "all"),
+          query: url.searchParams.get("q") || "",
+        }),
+        { headers: { "Cache-Control": "no-store" } },
+      );
+    }
     if (path[0] === "media") {
       const wid = url.searchParams.get("workspace") || "";
       return NextResponse.json(
@@ -1380,6 +1426,8 @@ async function handleGET(
         }
       };
       await check();
+      // Behind a protection: ends with the session's unlock (modules/documents/unlock-streams.ts).
+      const shield = await streamProtection(user, pageId);
       const session = hash((await cookies()).get(cookieName)?.value || "");
       const allowed = streamGuard(session, check);
       const encoder = new TextEncoder();
@@ -1396,7 +1444,20 @@ async function handleGET(
       };
       const stream = new ReadableStream<Uint8Array>({
         start(controller) {
-          const send = (chunk: string) => controller.enqueue(encoder.encode(chunk));
+          const raw = (chunk: string) => controller.enqueue(encoder.encode(chunk));
+          const guard =
+            shield &&
+            guardUnlockedStream({
+              ...shield,
+              send: raw,
+              revoke: () => {
+                try {
+                  raw(`data: ${JSON.stringify({ type: "revoked" })}\n\n`);
+                } catch {}
+                stop();
+              },
+            });
+          const send = guard ? guard.send : raw;
           const unwatch = watchDocument(documentKey(pageId, rowId, generation), clientId, send);
           // The instance stops: the browser reconnects to another one.
           const forget = onShutdown(() => stop());
@@ -1415,6 +1476,7 @@ async function handleGET(
           }, 15_000);
           stop = () => {
             clearInterval(ping);
+            guard?.forget();
             unwatch();
             forget();
             try {
@@ -1452,12 +1514,16 @@ async function handleGET(
         return NextResponse.json(boardCursors(page.id, user.id), {
           headers: { "Cache-Control": "no-store" },
         });
-      // Live stream of the other cursors on this board.
+      // Live stream of the other cursors on this board; behind a protection
+      // it ends with the session's unlock (modules/documents/unlock-streams.ts).
+      const shield = await streamProtection(user, page.id);
       const encoder = new TextEncoder();
       let stop = () => {};
       const stream = new ReadableStream<Uint8Array>({
         start(controller) {
-          const send = (chunk: string) => controller.enqueue(encoder.encode(chunk));
+          const raw = (chunk: string) => controller.enqueue(encoder.encode(chunk));
+          const guard = shield && guardUnlockedStream({ ...shield, send: raw, revoke: () => stop() });
+          const send = guard ? guard.send : raw;
           const unwatch = watchBoard(page.id, user.id, send);
           // The instance stops: the browser reconnects to another one.
           const forget = onShutdown(() => stop());
@@ -1471,6 +1537,7 @@ async function handleGET(
           }, 15_000);
           stop = () => {
             clearInterval(ping);
+            guard?.forget();
             unwatch();
             forget();
             try {
@@ -1668,7 +1735,12 @@ async function handleGET(
         },
       });
     }
-    if (path[0] === "files" && path[1]) return await fileResponse(req, await readableFile(user, path[1]));
+    if (path[0] === "files" && path[1]) {
+      const file = await readableFile(user, path[1]);
+      const response = await fileResponse(req, file);
+      // Files of protected pages (#950) stay out of the offline copy.
+      return file.page_id && (await noOfflineCopy(file.page_id)) ? withNoCopy(response) : response;
+    }
     if (path[0] === "export") {
       const wid = url.searchParams.get("workspace") || "";
       await requireMember(user, wid);
@@ -1761,6 +1833,8 @@ async function handlePOST(
       return await deadmanHere(String(form.get("token") || ""));
     }
     const user = await requireUser();
+    // Protected pages (#950): nothing below /api/pages/{id}/… while locked.
+    if (path[0] === "pages" && path.length >= 3) await requireOpenProtected(user, path[1]);
     // Every POST here changes something; read tokens only read (the
     // Markdown export has a route of its own).
     // One's own profile picture (#559, modules/auth/avatars.ts): the image as the

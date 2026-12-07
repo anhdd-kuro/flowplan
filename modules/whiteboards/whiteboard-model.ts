@@ -43,7 +43,39 @@ export const shapeKinds = [
 export type ShapeKind = (typeof shapeKinds)[number];
 export type Point = { x: number; y: number };
 // port: the end sits on that port of a device (cables, #90).
-export type ConnectorEnd = { id?: string; x: number; y: number; port?: string };
+// anchor: a fixed end (#942) – the point on a side of the target's box, as
+// fractions of its width and height, that the end keeps when the target
+// moves or changes size. Without one the end floats: it takes the point of
+// the outline facing the other end. Older clients ignore it and draw the
+// end floating.
+export type AnchorSide = "top" | "right" | "bottom" | "left";
+export type ConnectorAnchor = { x: number; y: number; side: AnchorSide };
+export type ConnectorEnd = { id?: string; x: number; y: number; port?: string; anchor?: ConnectorAnchor };
+export const anchorSides: readonly AnchorSide[] = ["top", "right", "bottom", "left"];
+// The anchor of an end as stored, checked (any client can write it): null
+// for a floating end or one that cannot be read.
+export function endAnchor(end: ConnectorEnd | undefined): ConnectorAnchor | null {
+  const a = end?.anchor as unknown;
+  if (!a || typeof a !== "object") return null;
+  const { x, y, side } = a as Record<string, unknown>;
+  if (typeof x !== "number" || typeof y !== "number" || !Number.isFinite(x) || !Number.isFinite(y) || !anchorSides.includes(side as AnchorSide)) return null;
+  const s = side as AnchorSide;
+  const clamp = (v: number) => Math.max(0, Math.min(1, v));
+  // The fraction along the side counts; the other one is the side itself.
+  return s === "top" || s === "bottom" ? { x: clamp(x), y: s === "top" ? 0 : 1, side: s } : { x: s === "left" ? 0 : 1, y: clamp(y), side: s };
+}
+// Where a fixed anchor lies on a target: the point of its box side, taken
+// to the outline along the ray from the middle (on a box that is the point
+// itself, on a circle or diamond the curve or edge behind it).
+export function anchorPoint(target: Pick<WhiteboardItem, "x" | "y" | "w" | "h" | "type" | "shape">, anchor: ConnectorAnchor): Point {
+  const cx = target.x + target.w / 2,
+    cy = target.y + target.h / 2;
+  const dx = target.x + anchor.x * target.w - cx,
+    dy = target.y + anchor.y * target.h - cy;
+  if (!dx && !dy) return { x: cx, y: cy };
+  const s = outlineScale(target.type === "shape" ? target.shape || "rectangle" : "rectangle", target.w, target.h, dx, dy);
+  return { x: cx + dx * s, y: cy + dy * s };
+}
 export type WhiteboardItem = {
   id: string;
   type: WhiteboardItemType;
@@ -273,7 +305,11 @@ export const textEditable = <T extends Pick<WhiteboardItem, "type" | "locked" | 
   !!item &&!item.locked && !item.covered && TEXT_EDIT_TYPES.includes(item.type);
 export const emptyTable = (rows = 3, cols = 3) =>
   Array.from({ length: rows }, () => Array.from({ length: cols }, () => ""));
-// Connector ends attached to an item follow its centre, clipped to its edge.
+// Connector ends attached to an item follow its centre, clipped to its
+// outline (#942): circles and ellipses on their curve, diamonds, triangles,
+// hexagons and parallelograms on their sides, rounded rectangles on their
+// rounded corners; everything else on its box. A fixed end (with an
+// anchor) keeps its point wherever the other end is.
 export function connectorPoint(
   end: ConnectorEnd | undefined,
   items?: Map<string, WhiteboardItem>,
@@ -287,17 +323,72 @@ export function connectorPoint(
     const at = portAnchor(target, end.port, items);
     if (at) return at;
   }
+  const anchor = end.port ? null : endAnchor(end);
+  if (anchor) return anchorPoint(target, anchor);
   const cx = target.x + target.w / 2,
     cy = target.y + target.h / 2;
   if (!toward) return { x: cx, y: cy };
   const dx = toward.x - cx,
     dy = toward.y - cy;
   if (!dx && !dy) return { x: cx, y: cy };
-  const scale = Math.min(
-    dx ? target.w / 2 / Math.abs(dx) : Infinity,
-    dy ? target.h / 2 / Math.abs(dy) : Infinity,
-  );
-  return { x: cx + dx * scale, y: cy + dy * scale };
+  const s = outlineScale(target.type === "shape" ? target.shape || "rectangle" : "rectangle", target.w, target.h, dx, dy);
+  return { x: cx + dx * s, y: cy + dy * s };
+}
+// Where a ray from the middle of a w×h shape in direction (dx, dy) leaves
+// its outline: the factor for (dx, dy).
+export function outlineScale(kind: ShapeKind, w: number, h: number, dx: number, dy: number): number {
+  const rx = w / 2,
+    ry = h / 2;
+  const box = Math.min(dx ? rx / Math.abs(dx) : Infinity, dy ? ry / Math.abs(dy) : Infinity);
+  if (!rx || !ry) return box;
+  switch (kind) {
+    case "ellipse":
+      return 1 / Math.hypot(dx / rx, dy / ry);
+    case "diamond":
+      return 1 / (Math.abs(dx) / rx + Math.abs(dy) / ry);
+    case "triangle":
+      return polygonScale([[0, -ry], [rx, ry], [-rx, ry]], dx, dy) ?? box;
+    case "hexagon":
+      return polygonScale([[-rx / 2, -ry], [rx / 2, -ry], [rx, 0], [rx / 2, ry], [-rx / 2, ry], [-rx, 0]], dx, dy) ?? box;
+    case "parallelogram":
+      return polygonScale([[-rx + w * 0.2, -ry], [rx, -ry], [rx - w * 0.2, ry], [-rx, ry]], dx, dy) ?? box;
+    case "rounded": {
+      // The corners of shapePath("rounded"), taken as quarter circles.
+      const r = Math.min(16, w / 4, h / 4);
+      const px = dx * box,
+        py = dy * box;
+      const ox = rx - r,
+        oy = ry - r;
+      if (r <= 0 || Math.abs(px) <= ox || Math.abs(py) <= oy) return box;
+      // The ray against the circle around the corner's centre (the far hit).
+      const ccx = Math.sign(px) * ox,
+        ccy = Math.sign(py) * oy;
+      const a = dx * dx + dy * dy,
+        b = -2 * (dx * ccx + dy * ccy),
+        c = ccx * ccx + ccy * ccy - r * r;
+      const disc = b * b - 4 * a * c;
+      return disc < 0 ? box : (-b + Math.sqrt(disc)) / (2 * a);
+    }
+    default:
+      return box;
+  }
+}
+// The ray (0,0)+t·(dx,dy) against a convex polygon around (0,0): the t
+// where it leaves the polygon; null when it misses (cannot happen inside).
+function polygonScale(points: [number, number][], dx: number, dy: number): number | null {
+  let best: number | null = null;
+  for (let i = 0; i < points.length; i++) {
+    const [x1, y1] = points[i],
+      [x2, y2] = points[(i + 1) % points.length];
+    const ex = x2 - x1,
+      ey = y2 - y1;
+    const denom = dx * ey - dy * ex;
+    if (Math.abs(denom) < 1e-12) continue;
+    const t = (x1 * ey - y1 * ex) / denom,
+      u = (x1 * dy - y1 * dx) / denom;
+    if (t > 0 && u >= -1e-9 && u <= 1 + 1e-9 && (best === null || t < best)) best = t;
+  }
+  return best;
 }
 
 // Comment threads and votes are shared Yjs types, so replies and votes by

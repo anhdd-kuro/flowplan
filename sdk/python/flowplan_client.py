@@ -303,6 +303,7 @@ Space = TypedDict("Space", {
     "overview_page": Optional[str],  # The page shown as overview with `overview: page`
     "pinned": str,  # JSON list of the IDs of the pinned pages of the overview
     "card_fields": Optional[str],  # JSON of what the overview's cards show (`tags`, `date`, `properties`); null: the tags and the date changed
+    "page_mode": Literal["read", "edit", None],  # How documents and records in the space open in the web app for everyone (`pageMode` of `space.update`); null: as in each person's settings
 }, total=False)
 
 LibraryOverview = TypedDict("LibraryOverview", {
@@ -347,6 +348,7 @@ Page = TypedDict("Page", {
     "icon_size": Literal["", "small", "medium", "large"],
     "font": Required[str],
     "journal_date": Optional[str],  # Day pages of a journal: YYYY-MM-DD
+    "protected_at": Optional[str],  # When the page was marked "Protected" (null: not marked). A protected page and everything below it is never delivered to an API token or MCP (423); its title stays visible in the page tree and in search.
 }, total=False)
 
 # A database property (column).
@@ -694,7 +696,7 @@ CommandResult = dict[str, Any]
 
 # Every other action the interface sends. The server validates the fields of each; see modules/platform/api.ts command() in the source.
 CommandOther = TypedDict("CommandOther", {
-    "action": Required[Literal["workspace.delete", "workspace.leave", "workspace.import", "workspace.look", "workspace.font.rename", "workspace.font.delete", "profile.onboarded", "gettingStarted.start", "gettingStarted.mark", "gettingStarted.hide", "sample.create", "sample.remove", "profile.language", "notification.reset", "notification.email", "home.reset", "home.note", "home.config", "home.default", "account.deletePlan", "account.delete", "account.keepLink", "space.delete", "space.restore", "space.purge", "space.duplicate", "space.gitExport", "page.import", "pages.bulk", "page.snapshot", "page.publish", "page.share", "page.shareUpdate", "share.request", "share.request.withdraw", "share.request.decide", "page.fromShare", "record.toPage", "tag.delete", "tag.merge", "tag.reorder", "property.delete", "property.reorder", "favorite.row", "synced.create", "table.toDatabase", "mention.link", "journal.settings", "journal.lock", "journal.unlock", "journal.relock", "journal.entry", "journal.roll", "journal.link", "journal.removeEmpty", "journal.summary", "journal.aiSummary", "linked.command", "document.sync", "document.markdown", "document.markdown.apply", "snapshot.restoreBlock", "snapshot.restore", "database.recordLayout", "row.move", "row.schedule", "row.access", "row.appearance", "row.recurrence", "row.detachOccurrence", "row.document.sync", "row.snapshot", "row.snapshot.restore", "row.template.save", "row.template.default", "row.template.delete", "row.template.apply", "row.trash.restore", "row.trash.purge", "rows.bulk", "rows.transfer", "timeline.cascade", "timeline.link", "timeline.unlink", "timeline.restore", "citation.import", "citation.remove", "whiteboard.sync", "notebook.paper", "notebook.sheet.duplicate", "notebook.sheet.delete", "notebook.sheet.move", "notebook.sheet.paper", "notebook.import", "notebook.attach", "notebook.detach", "notebook.pictures", "notebook.stickers", "notebook.sticker.save", "notebook.sticker.rename", "notebook.sticker.delete", "notebook.sticker.insert", "notebook.templates", "notebook.template.update", "notebook.template.delete", "notebook.sheet.meta", "notebook.sheet.links", "notebook.sheet.tapes", "notebook.outline", "notebook.outline.add", "notebook.sheets.duplicate", "notebook.sheets.delete", "notebook.trash.restore", "notebook.sheets.transfer", "search.save", "search.delete", "collection.delete", "collection.restore", "collection.duplicate", "collection.reorder", "thread.create", "thread.reply", "thread.resolve", "thread.color", "thread.reanchor", "thread.edit", "thread.deleteMessage", "thread.react", "comment.react", "reminder.set", "notification.prefs", "notification.read", "notification.mark", "notification.delete", "notification.bulk", "share.create", "share.revoke", "share.protect", "publication.protect", "publication.copy", "publication.theme", "record.shares", "record.share.create", "record.share.revoke", "record.share.protect", "record.share.fields", "record.publish", "record.publication.protect", "domain.add", "domain.remove", "plugin.update", "plugin.delete", "form.update", "form.submit", "survey.save", "sprint.setup", "sprint.create", "sprint.update", "sprint.start", "sprint.complete", "sprint.delete", "sprint.points", "recordView.save", "recordView.delete", "git.setup", "git.disable", "git.token", "time.start", "time.stop", "time.add", "time.delete", "ticket.reply", "invite.cancel", "invite.resend", "member.role", "member.guest", "sso.mapping.add", "sso.mapping.delete", "grant.set", "group.create", "group.member", "template.save", "template.update", "template.delete", "template.restore", "template.apply", "capture.record", "capture.target", "bookmarks.import", "calendar.caldav", "calendar.caldav.revoke", "e2ee.identity.setup", "e2ee.identity.update", "e2ee.identity.reset", "e2ee.member.add", "e2ee.member.remove", "e2ee.rotate", "e2ee.compact", "e2ee.title", "workflow.sync", "workflow.draft", "workflow.validate", "workflow.activate", "workflow.pause", "workflow.test", "workflow.run", "workflow.run.cancel", "workflow.restore", "workflow.fromRule", "workflow.run.retry", "workflow.approve", "workflow.hook", "workflow.credential.set", "workflow.credential.remove", "workflow.import"]],
+    "action": Required[Literal["workspace.delete", "workspace.leave", "workspace.import", "workspace.look", "workspace.font.rename", "workspace.font.delete", "profile.onboarded", "gettingStarted.start", "gettingStarted.mark", "gettingStarted.hide", "sample.create", "sample.remove", "profile.language", "notification.reset", "notification.email", "home.reset", "home.note", "home.config", "home.default", "account.deletePlan", "account.delete", "account.keepLink", "space.delete", "space.restore", "space.purge", "space.duplicate", "space.gitExport", "page.import", "pages.bulk", "page.snapshot", "page.publish", "page.share", "page.shareUpdate", "share.request", "share.request.withdraw", "share.request.decide", "page.fromShare", "record.toPage", "tag.delete", "tag.merge", "tag.reorder", "property.delete", "property.reorder", "favorite.row", "synced.create", "table.toDatabase", "mention.link", "journal.settings", "journal.lock", "journal.unlock", "journal.relock", "journal.entry", "journal.roll", "journal.link", "journal.removeEmpty", "journal.summary", "journal.aiSummary", "linked.command", "document.sync", "document.rescue", "document.markdown", "document.markdown.apply", "snapshot.restoreBlock", "snapshot.restore", "database.recordLayout", "row.move", "row.schedule", "row.access", "row.appearance", "row.recurrence", "row.detachOccurrence", "row.document.sync", "row.document.rescue", "row.snapshot", "row.snapshot.restore", "row.template.save", "row.template.default", "row.template.delete", "row.template.apply", "row.trash.restore", "row.trash.purge", "rows.bulk", "rows.transfer", "timeline.cascade", "timeline.link", "timeline.unlink", "timeline.restore", "citation.import", "citation.remove", "whiteboard.sync", "notebook.paper", "notebook.sheet.duplicate", "notebook.sheet.delete", "notebook.sheet.move", "notebook.sheet.paper", "notebook.import", "notebook.attach", "notebook.detach", "notebook.pictures", "notebook.stickers", "notebook.sticker.save", "notebook.sticker.rename", "notebook.sticker.delete", "notebook.sticker.insert", "notebook.templates", "notebook.template.update", "notebook.template.delete", "notebook.sheet.meta", "notebook.sheet.links", "notebook.sheet.tapes", "notebook.outline", "notebook.outline.add", "notebook.sheets.duplicate", "notebook.sheets.delete", "notebook.trash.restore", "notebook.sheets.transfer", "search.save", "search.delete", "collection.delete", "collection.restore", "collection.duplicate", "collection.reorder", "thread.create", "thread.reply", "thread.resolve", "thread.color", "thread.reanchor", "thread.edit", "thread.deleteMessage", "thread.react", "comment.react", "reminder.set", "notification.prefs", "notification.read", "notification.mark", "notification.delete", "notification.bulk", "share.create", "share.revoke", "share.protect", "publication.protect", "publication.copy", "publication.theme", "record.shares", "record.share.create", "record.share.revoke", "record.share.protect", "record.share.fields", "record.publish", "record.publication.protect", "domain.add", "domain.remove", "plugin.update", "plugin.delete", "form.update", "form.submit", "survey.save", "sprint.setup", "sprint.create", "sprint.update", "sprint.start", "sprint.complete", "sprint.delete", "sprint.points", "recordView.save", "recordView.delete", "git.setup", "git.disable", "git.token", "time.start", "time.stop", "time.add", "time.delete", "ticket.reply", "invite.cancel", "invite.resend", "member.role", "member.guest", "sso.mapping.add", "sso.mapping.delete", "grant.set", "group.create", "group.member", "template.save", "template.update", "template.delete", "template.restore", "template.apply", "capture.record", "capture.target", "bookmarks.import", "calendar.caldav", "calendar.caldav.revoke", "e2ee.identity.setup", "e2ee.identity.update", "e2ee.identity.reset", "e2ee.member.add", "e2ee.member.remove", "e2ee.rotate", "e2ee.compact", "e2ee.title", "workflow.sync", "workflow.draft", "workflow.validate", "workflow.activate", "workflow.pause", "workflow.test", "workflow.run", "workflow.run.cancel", "workflow.restore", "workflow.fromRule", "workflow.run.retry", "workflow.approve", "workflow.hook", "workflow.credential.set", "workflow.credential.remove", "workflow.import"]],
 }, total=False)
 
 # A node: `type` from the catalogue (GET /api/workflows/catalog), `config` per its schema; ids n_ + 6–12 of [a-z0-9]; labels unique, without . | { } [ ].
@@ -826,6 +828,38 @@ WorkflowExport = TypedDict("WorkflowExport", {
     "title": str,
     "graph": Required["WorkflowGraph"],
     "references": dict[str, dict[str, Any]],
+}, total=False)
+
+# Sort an item of your capture inbox into its destination. "Eingang sortieren" (#940): only for your own capture inbox (the database set with `capture.target`) while you may edit it. `target` is `page:<id>` – another database (the record moves there, keeping its content, comments, files and versions, as `rows.transfer` with `mode: "move"`) or a page (the record becomes a sub-page, as `record.toPage`) – or `space:<id>` (a page at the space's top level). Refused for destinations you may not write to, end-to-end encrypted spaces and locked pages, and with 409 when `version` (the record's version you saw) is older. `title` and `content` (Markdown) apply a new title and text first; the old text is kept as a version of the record and blocks that hold files stay below the new text. The destination and the item's keywords are remembered for later suggestions (at most 500 per person and workspace). The result names what was created for undo: `kind` "database" (`pageId` the database, `rowId`) or "page" (`pageId` the new page). GET /api/capture/sort lists the items with suggestions.
+CommandInboxApply = TypedDict("CommandInboxApply", {
+    "action": Required[Literal["inbox.apply"]],
+    "pageId": Required[str],  # Your capture inbox
+    "rowId": Required[str],
+    "target": Required[str],
+    "version": int,
+    "title": str,
+    "content": str,
+}, total=False)
+
+CommandInboxApplyResult = TypedDict("CommandInboxApplyResult", {
+    "kind": Required[Literal["database", "page"]],
+    "target": Required[str],
+    "pageId": Required[str],
+    "rowId": str,
+    "inboxId": Required[str],
+    "titleChanged": Required[bool],
+    "contentChanged": Required[bool],
+}, total=False)
+
+# Save your rules for sorting the capture inbox. The whole ordered list, per person and workspace (at most 50): "if the title / content / either contains … → destination". `contains` may list alternatives separated by commas; matching ignores case and accents. The first rule that matches and whose destination you may still write to is the suggestion ("Regel"), before what was learned from your earlier moves and the AI.
+CommandInboxRules = TypedDict("CommandInboxRules", {
+    "action": Required[Literal["inbox.rules"]],
+    "workspaceId": Required[str],
+    "rules": Required[list[dict[str, Any]]],
+}, total=False)
+
+CommandInboxRulesResult = TypedDict("CommandInboxRulesResult", {
+    "rules": Required[list[dict[str, Any]]],
 }, total=False)
 
 # Turn a database into a flashcard deck (card mapping and defaults). Needs editor rights. `settings` is stored as the database's `settings.study`: `front` and `back` each a property (`{ field }`, text-like properties) or the record's document (`front: { document: "above" }` – above its first horizontal rule; `back: { document: "all" | "below" }`), optional `hint` and `extra` properties, `reverse` (a second card back → front), and the deck's defaults `newPerDay` (20), `reviewsPerDay` (200), `retention` (0.7–0.99, 0.9), `learningSteps` ([1, 10] minutes), `relearningSteps` ([10]), `maxInterval` (days), `buryNew`/`buryReviews`, `leechThreshold` (lapses that make a card a leech, 8; 0 off) and `leechAction` (`tag`: only marked, or `suspend`: marked and suspended). `type`: `{ fixed: "basic" | "cloze" | "typed" | "choice" | "occlusion" }` for all records, or `{ field, map? }` – a select property whose options name the type (unmapped options by their name: "Lückentext"/"Cloze", "Eintippen"/"Typed", "Multiple Choice", "Bildverdeckung"/"Image occlusion"; else basic). Basic records whose sides hold clozes (`{{c1::answer::hint}}` or the editor's mark) give one cloze card per number (`sub` "c1" …). Image occlusion records give one card per mask or group of the pictures in their document (`<img data-occlusion>`, JSON `{ v: 1, mode: "hide-all" | "hide-one", masks: [{ id, shape: "rect" | "ellipse" | "polygon", x, y, w, h, points?, group?, label? }] }` in proportions 0–1; `sub` "o:<mask id>" or "g:<group id>"). `choices`: a property with the wrong options of multiple choice cards (else they come from the backs of other cards the person may see), `tags`: a tags property (preferred for those). `typedCompare`: `{ ignoreCase, ignoreAccents, ignorePunctuation }` for typed answers. `settings: null` removes the mapping; everyone's learning state rests and returns with it. Views of type `study` learn the cards their filters select.
@@ -1173,10 +1207,11 @@ CommandProfilePlainLookResult = TypedDict("CommandProfilePlainLookResult", {
     "plainLook": Required[bool],
 }, total=False)
 
-# Use your own accent colour and background in every workspace. For the caller, in every workspace and on all devices (#796): `look` is an accent colour (`#rrggbb`) and optionally a background tint (`standard`, `neutral`, `cool`, `sepia`); it replaces the workspace's look (accent, background, typefaces, logo colour) for the caller only and makes the bootstrap's `lookChoice` `own`. The accent is fitted for WCAG AA contrast in light and dark like a workspace's; the personal font (`profile.font`) stays. `profile.plainLook` switches to the workspace's or Flowplan's own look and keeps the colours; null forgets them (and goes back to the workspace's look if they were in use). The bootstrap returns them as `personalLook`.
+# Use your own accent colour and background in every workspace. For the caller, in every workspace and on all devices (#796): `look` is an accent colour (`#rrggbb`) and optionally a background tint (`standard`, `neutral`, `cool`, `sepia`); it replaces the workspace's look (accent, background, typefaces, logo colour) for the caller only and makes the bootstrap's `lookChoice` `own`. The accent is fitted for WCAG AA contrast in light and dark like a workspace's; the personal font (`profile.font`) stays. `profile.plainLook` switches to the workspace's or Flowplan's own look and keeps the colours; null forgets them (and goes back to the workspace's look if they were in use). The bootstrap returns them as `personalLook`. `patch` (instead of or with `look`) changes only the fields it names – `accent` and/or `background` – on the colours as stored now, so a change made meanwhile on another device is kept; while none are stored, `look` is the base (or `patch` must name an accent).
 CommandProfilePersonalLook = TypedDict("CommandProfilePersonalLook", {
     "action": Required[Literal["profile.personalLook"]],
-    "look": Required[Optional[dict[str, Any]]],
+    "look": Optional[dict[str, Any]],
+    "patch": dict[str, Any],
 }, total=False)
 
 CommandProfilePersonalLookResult = TypedDict("CommandProfilePersonalLookResult", {
@@ -1205,10 +1240,12 @@ CommandProfileTextSizeResult = TypedDict("CommandProfileTextSizeResult", {
     "textSize": Required[Literal["small", "normal", "large", "x-large"]],
 }, total=False)
 
-# Choose which symbols the sidebar's bottom row shows. For the caller, in every workspace and on all devices (#589): `hidden` lists the symbols left out of the row at the bottom of the sidebar (`templates`, `media`, `study`, `tags`, `graph`, `trash`, `settings`, `shortcuts`); an empty list shows them all. Hidden places stay reachable through the quick search; on phones the "More" sheet leaves them out too but always keeps `settings`, and on wider windows a hidden `settings` appears in the workspace menu. A workspace that hides Study or Graph for everyone still does. The bootstrap returns it as `hiddenSidebarTools`.
+# Choose which symbols the sidebar's bottom row shows. For the caller, in every workspace and on all devices (#589): `hidden` lists the symbols left out of the row at the bottom of the sidebar (`templates`, `media`, `study`, `tags`, `graph`, `trash`, `settings`, `shortcuts`); an empty list shows them all. Hidden places stay reachable through the quick search; on phones the "More" sheet leaves them out too but always keeps `settings`, and on wider windows a hidden `settings` appears in the workspace menu. A workspace that hides Study or Graph for everyone still does. The bootstrap returns it as `hiddenSidebarTools`. Instead of the whole `hidden` list, `hide` and `show` change only the symbols they name, merged into the list as stored now – a change made meanwhile on another device is kept.
 CommandProfileSidebarTools = TypedDict("CommandProfileSidebarTools", {
     "action": Required[Literal["profile.sidebarTools"]],
-    "hidden": Required[list[Literal["templates", "media", "study", "tags", "graph", "trash", "settings", "shortcuts"]]],
+    "hidden": list[Literal["templates", "media", "study", "tags", "graph", "trash", "settings", "shortcuts"]],
+    "hide": list[Literal["templates", "media", "study", "tags", "graph", "trash", "settings", "shortcuts"]],
+    "show": list[Literal["templates", "media", "study", "tags", "graph", "trash", "settings", "shortcuts"]],
 }, total=False)
 
 CommandProfileSidebarToolsResult = TypedDict("CommandProfileSidebarToolsResult", {
@@ -1265,14 +1302,26 @@ CommandProfileFormattingToolbarResult = TypedDict("CommandProfileFormattingToolb
     "formattingToolbar": Required[Literal["show", "hide"]],
 }, total=False)
 
-# Choose, order and group the buttons of the fixed formatting toolbar. For the caller, on all devices: `order` lists the toolbar's buttons (undo, redo, imageTools, bold, italic, underline, strike, code, highlight, comment, color, mediaWidth, superscript, subscript, spoiler, cloze, suggest, authors, link, heading, list, indent, outdent, bulletList, orderedList, taskList, taskDue, align, blockUp, blockDown, outline, inlineMath, addBlock) each at most once, with "|" for a divider between two groups (at most 140 entries); `hidden` lists the buttons not shown. Buttons left out of `order` (for example ones added in a later version) appear at their default place; the blocks of the "/" menu (block:ai, block:text, block:h1, block:h2, block:h3, block:h4, block:quote, block:divider, block:page-break, block:citation, block:bibliography, block:callout, block:toggle, block:code, block:table, block:columns, block:tabs, block:footnote, block:file, block:embed, block:mermaid, block:drawio, block:draw, block:whiteboard, block:meet, block:voice, block:scan, block:math, block:plot, block:fraction, block:metric, block:dashboard, block:mention, block:linked-database, block:synced, block:synced-insert, block:workflow-button) are only in the toolbar where `order` lists them. null restores the default – the instance's default toolbar if an administrator set one, else the built-in one; a layout equal to that default is stored as none. The result is the layout as it now applies and whether it is the caller's own (`custom`).
+# Choose, order and group the buttons of the fixed formatting toolbar. For the caller, on all devices: `order` lists the toolbar's buttons (undo, redo, imageTools, bold, italic, underline, strike, code, highlight, comment, color, mediaWidth, superscript, subscript, spoiler, cloze, suggest, authors, link, heading, list, indent, outdent, bulletList, orderedList, taskList, taskDue, align, blockUp, blockDown, outline, inlineMath, addBlock) each at most once, with "|" for a divider between two groups (at most 140 entries); `hidden` lists the buttons not shown. Buttons left out of `order` (for example ones added in a later version) appear at their default place; the blocks of the "/" menu (block:ai, block:text, block:h1, block:h2, block:h3, block:h4, block:quote, block:divider, block:page-break, block:citation, block:bibliography, block:callout, block:toggle, block:code, block:table, block:columns, block:tabs, block:footnote, block:file, block:embed, block:mermaid, block:drawio, block:draw, block:whiteboard, block:meet, block:voice, block:scan, block:math, block:plot, block:fraction, block:metric, block:dashboard, block:mention, block:linked-database, block:synced, block:synced-insert, block:workflow-button) are only in the toolbar where `order` lists them. null restores the default – the instance's default toolbar if an administrator set one, else the built-in one; a layout equal to that default is stored as none. The result is the layout as it now applies and whether it is the caller's own (`custom`). `base` (recommended): the layout the change was made on, as last read; when the stored layout differs – changed meanwhile on another device – the write is refused with 409, and the client reads the layout again (`profile.toolbarLayoutState`) and makes its change on that.
 CommandProfileToolbarLayout = TypedDict("CommandProfileToolbarLayout", {
     "action": Required[Literal["profile.toolbarLayout"]],
     "toolbarLayout": Required[Optional[dict[str, Any]]],
+    "base": Optional[dict[str, Any]],
 }, total=False)
 
 CommandProfileToolbarLayoutResult = TypedDict("CommandProfileToolbarLayoutResult", {
     "toolbarLayout": Required[dict[str, Any]],
+    "custom": Required[bool],
+}, total=False)
+
+# Read the fixed formatting toolbar's layout as it applies to you. The caller's layout (`toolbarLayout`), the default it falls back to (`standard`: the instance's default toolbar or the built-in one) and whether the layout is the caller's own (`custom`) – the `base` for the next `profile.toolbarLayout`.
+CommandProfileToolbarLayoutState = TypedDict("CommandProfileToolbarLayoutState", {
+    "action": Required[Literal["profile.toolbarLayoutState"]],
+}, total=False)
+
+CommandProfileToolbarLayoutStateResult = TypedDict("CommandProfileToolbarLayoutStateResult", {
+    "toolbarLayout": Required[dict[str, Any]],
+    "standard": Required[dict[str, Any]],
     "custom": Required[bool],
 }, total=False)
 
@@ -1336,6 +1385,16 @@ CommandProfilePageOpenResult = TypedDict("CommandProfilePageOpenResult", {
     "pageOpen": Required[Literal["full", "center", "side"]],
 }, total=False)
 
+# Choose whether pages open for editing or reading. For the caller, on all devices: whether documents and database records open in the web app for editing ("edit", the default) or in reading mode ("read": the text can only be viewed; the reading mode button or Mod+Alt+E switches to editing). A space's own default (`pageMode` of `space.update`) comes first, a page or record the caller switched on a device beats both, and a page the caller has just created opens for editing. Display only: rights, locked pages and the API are not affected. Delivered with the bootstrap as `pageMode`.
+CommandProfilePageMode = TypedDict("CommandProfilePageMode", {
+    "action": Required[Literal["profile.pageMode"]],
+    "pageMode": Required[Literal["edit", "read"]],
+}, total=False)
+
+CommandProfilePageModeResult = TypedDict("CommandProfilePageModeResult", {
+    "pageMode": Required[Literal["edit", "read"]],
+}, total=False)
+
 # Choose the sound for new notifications in the open app. For the caller, on all devices: the short sound the web app (and the desktop app's window) plays when a new notification reaches the inbox while Flowplan is open – "soft" (the default), "clear", "bell" or "off". Only one open tab plays it, never for the caller's own doing, and only after the page was clicked or typed in once (the browser's autoplay rule). Push on phones and the desktop app's system notifications keep their own sound.
 CommandProfileNotificationSound = TypedDict("CommandProfileNotificationSound", {
     "action": Required[Literal["profile.notificationSound"]],
@@ -1378,10 +1437,12 @@ CommandProfileSettingsLevelResult = TypedDict("CommandProfileSettingsLevelResult
     "settingsLevel": Required[dict[str, Any]],
 }, total=False)
 
-# Features the caller switches off for a calmer interface. For the caller, on all devices: `hidden` lists the features (flashcards, whiteboards, notebooks, journal, dashboards, workflows, drawio, ai, views, forms, meetings, comments, pdf, calendar, timetracking, publishing, marketplace) whose entry points the interface leaves out – the kinds of page in "New page", entries of the "/" menu and the formatting toolbar, quick search commands, sidebar places, home widgets and view types. Only the interface: pages, records and views of a hidden kind stay visible and usable, and nothing about permissions or this API changes – except `comments`, which also takes existing comments out of the interface and stops notifications about comments to the caller. null goes back to the instance's default (what new accounts start with, set by the administration). The bootstrap's `modules` carries the hidden features that apply, whether they are the caller's own choice and the instance's default, and `off` (only when there are any): features the administration switched off for the whole instance – hidden whatever the choice and refused by the server (403) in commands, routes and MCP tools.
+# Features the caller switches off for a calmer interface. For the caller, on all devices: `hidden` lists the features (flashcards, whiteboards, notebooks, journal, dashboards, workflows, drawio, ai, views, forms, meetings, comments, pdf, calendar, timetracking, publishing, marketplace) whose entry points the interface leaves out – the kinds of page in "New page", entries of the "/" menu and the formatting toolbar, quick search commands, sidebar places, home widgets and view types. Only the interface: pages, records and views of a hidden kind stay visible and usable, and nothing about permissions or this API changes – except `comments`, which also takes existing comments out of the interface and stops notifications about comments to the caller. null goes back to the instance's default (what new accounts start with, set by the administration). The bootstrap's `modules` carries the hidden features that apply, whether they are the caller's own choice and the instance's default, and `off` (only when there are any): features the administration switched off for the whole instance – hidden whatever the choice and refused by the server (403) in commands, routes and MCP tools. Instead of the whole `hidden` list, `hide` and `show` change only the features they name, merged into the list as stored now (without an own choice: the instance's default) – a change made meanwhile on another device is kept.
 CommandProfileModules = TypedDict("CommandProfileModules", {
     "action": Required[Literal["profile.modules"]],
-    "hidden": Required[Optional[list[Literal["flashcards", "whiteboards", "notebooks", "journal", "dashboards", "workflows", "drawio", "ai", "views", "forms", "meetings", "comments", "pdf", "calendar", "timetracking", "publishing", "marketplace"]]]],
+    "hidden": Optional[list[Literal["flashcards", "whiteboards", "notebooks", "journal", "dashboards", "workflows", "drawio", "ai", "views", "forms", "meetings", "comments", "pdf", "calendar", "timetracking", "publishing", "marketplace"]]],
+    "hide": list[Literal["flashcards", "whiteboards", "notebooks", "journal", "dashboards", "workflows", "drawio", "ai", "views", "forms", "meetings", "comments", "pdf", "calendar", "timetracking", "publishing", "marketplace"]],
+    "show": list[Literal["flashcards", "whiteboards", "notebooks", "journal", "dashboards", "workflows", "drawio", "ai", "views", "forms", "meetings", "comments", "pdf", "calendar", "timetracking", "publishing", "marketplace"]],
 }, total=False)
 
 CommandProfileModulesResult = TypedDict("CommandProfileModulesResult", {
@@ -1399,11 +1460,13 @@ CommandFeaturesCountsResult = TypedDict("CommandFeaturesCountsResult", {
     "counts": Required[dict[str, int]],
 }, total=False)
 
-# Features switched off for a workspace (owners). The features (flashcards, whiteboards, notebooks, journal, dashboards, workflows, drawio, ai, views, forms, meetings, comments, pdf, calendar, timetracking, publishing, marketplace) nobody can create anything of inside the workspace: hidden for every member and refused by the server (403 “… in diesem Arbeitsbereich ausgeschaltet”) when creating pages, views, properties, comments, calendar links, meeting notes, public links, plugins or using the AI there – also through the API and MCP. What exists stays readable and editable. Features needing a switched-off one go with it (calendar sync needs “views”). Workspace owners only; in the activity log. The bootstrap's `modules.workspaceOff` (only when there are any) carries the list and `workspaceOffBy` who changed it last.
+# Features switched off for a workspace (owners). The features (flashcards, whiteboards, notebooks, journal, dashboards, workflows, drawio, ai, views, forms, meetings, comments, pdf, calendar, timetracking, publishing, marketplace) nobody can create anything of inside the workspace: hidden for every member and refused by the server (403 “… in diesem Arbeitsbereich ausgeschaltet”) when creating pages, views, properties, comments, calendar links, meeting notes, public links, plugins or using the AI there – also through the API and MCP. What exists stays readable and editable. Features needing a switched-off one go with it (calendar sync needs “views”). Workspace owners only; in the activity log. The bootstrap's `modules.workspaceOff` (only when there are any) carries the list and `workspaceOffBy` who changed it last. Instead of the whole `off` list, `turnOff` and `turnOn` change only the features they name, merged into the list as stored now – a change another owner made meanwhile is kept.
 CommandWorkspaceModules = TypedDict("CommandWorkspaceModules", {
     "action": Required[Literal["workspace.modules"]],
     "workspaceId": Required[str],
-    "off": Required[list[Literal["flashcards", "whiteboards", "notebooks", "journal", "dashboards", "workflows", "drawio", "ai", "views", "forms", "meetings", "comments", "pdf", "calendar", "timetracking", "publishing", "marketplace"]]],
+    "off": list[Literal["flashcards", "whiteboards", "notebooks", "journal", "dashboards", "workflows", "drawio", "ai", "views", "forms", "meetings", "comments", "pdf", "calendar", "timetracking", "publishing", "marketplace"]],
+    "turnOff": list[Literal["flashcards", "whiteboards", "notebooks", "journal", "dashboards", "workflows", "drawio", "ai", "views", "forms", "meetings", "comments", "pdf", "calendar", "timetracking", "publishing", "marketplace"]],
+    "turnOn": list[Literal["flashcards", "whiteboards", "notebooks", "journal", "dashboards", "workflows", "drawio", "ai", "views", "forms", "meetings", "comments", "pdf", "calendar", "timetracking", "publishing", "marketplace"]],
 }, total=False)
 
 CommandWorkspaceModulesResult = TypedDict("CommandWorkspaceModulesResult", {
@@ -1490,7 +1553,7 @@ CommandSpaceMoveResult = TypedDict("CommandSpaceMoveResult", {
     "ok": Required[Literal[True]],
 }, total=False)
 
-# Change a space's name, visibility, look or library view. Space owners and workspace owners. Fields left out keep their value, except `name` and `private`, which are always set. `library`: show the space as a library – books (top-level pages), chapters and pages – with a single “Open library” entry in the sidebar instead of the whole page tree.
+# Change a space's name, visibility, look, library view or how its pages open. Space owners and workspace owners. Fields left out keep their value, except `name` and `private`, which are always set. `library`: show the space as a library – books (top-level pages), chapters and pages – with a single “Open library” entry in the sidebar instead of the whole page tree.
 CommandSpaceUpdate = TypedDict("CommandSpaceUpdate", {
     "action": Required[Literal["space.update"]],
     "spaceId": Required[str],
@@ -1499,6 +1562,7 @@ CommandSpaceUpdate = TypedDict("CommandSpaceUpdate", {
     "icon": str,
     "iconColor": str,
     "library": bool,  # Show as library
+    "pageMode": Literal["personal", "read", "edit"],  # How documents and records in the space open in the web app: "personal" (as each person's `profile.pageMode` says), "read" or "edit" for everyone; delivered as the space's `page_mode` (null: personal)
     "version": int,  # The space's version you saw; 409 when it changed meanwhile
 }, total=False)
 
@@ -1554,7 +1618,7 @@ CommandPageCreateResult = TypedDict("CommandPageCreateResult", {
     "id": Required[str],
 }, total=False)
 
-# Give the blocks of a document their ids. For a link to a block (#88) of an older document whose block has no id yet: every linkable block of the page (or with `rowId` the record) gets one; the answer names the id of the `index`-th block (from GET /api/blocks), or of the block with that `text`. Needs read access only and does not count as an edit. Refused for end-to-end encrypted pages.
+# Give the blocks of a document their ids. For a link to a block (#88) of an older document whose block has no id yet: every linkable block of the page (or with `rowId` the record) gets one; the answer names the id of the `index`-th block (from GET /api/blocks), or of the block with that `text`. A block that has an id already: its id, for read access. Naming blocks without one changes the stored document (without counting as an edit), so it needs edit access; readers and guests get 403. Refused for end-to-end encrypted pages.
 CommandBlockIds = TypedDict("CommandBlockIds", {
     "action": Required[Literal["block.ids"]],
     "pageId": Required[str],
@@ -1660,7 +1724,7 @@ CommandPagesTagResult = TypedDict("CommandPagesTagResult", {
     "pages": Required[int],
 }, total=False)
 
-# Create or change a tag. Without `tagId` a new tag: with `spaceId` one of that space (members who may write there), without it (or `spaceId: null`) one of the whole workspace (workspace owners). With `tagId` rename or recolour it (workspace owners; space owners for their space's tags). A space's tags are used only by pages of that space; names are unique within a space together with the workspace's tags, ignoring case (409) – two spaces may each have a tag of the same name. Colours: gray, blue, green, red, yellow, orange, purple, pink, teal. Also tag.delete {workspaceId, tagId}, tag.merge {workspaceId, tagId, into} (into a workspace tag or one of the same space) and tag.reorder {workspaceId, order}. Renaming, merging and deleting also change the values of database properties with the tags as options (`tagOptions`) where the tag is known. Tags in GET /api/tags carry `spaceId` (null: whole workspace).
+# Create or change a tag. Without `tagId` a new tag: with `spaceId` one of that space (members who may write there), without it (or `spaceId: null`) one of the whole workspace (workspace owners). With `tagId` rename or recolour it (workspace owners; space owners for their space's tags). A space's tags are used only by pages of that space; names are unique within a space together with the workspace's tags, ignoring case (409) – two spaces may each have a tag of the same name. Colours: gray, blue, green, red, yellow, orange, purple, pink, teal. A colour given is kept from then on; without one a new tag named like a colour (blue, Blau, rouge …) gets that colour, others the next colour in turn, and renaming a tag whose colour was never chosen to a colour name gives it that colour. `icon`: an emoji or `icon:<Name>` of the icon library (shown in the tag's colour); `""` or null removes it, missing keeps it. Also tag.delete {workspaceId, tagId}, tag.merge {workspaceId, tagId, into} (into a workspace tag or one of the same space) and tag.reorder {workspaceId, order}. Renaming, merging and deleting also change the values of database properties with the tags as options (`tagOptions`) where the tag is known. Tags in GET /api/tags carry `spaceId` (null: whole workspace).
 CommandTagSave = TypedDict("CommandTagSave", {
     "action": Required[Literal["tag.save"]],
     "workspaceId": Required[str],
@@ -1668,6 +1732,7 @@ CommandTagSave = TypedDict("CommandTagSave", {
     "spaceId": Optional[str],  # New tags: the space it belongs to; null or missing: the whole workspace
     "name": Required[str],
     "color": Literal["gray", "blue", "green", "red", "yellow", "orange", "purple", "pink", "teal"],
+    "icon": Optional[str],  # An emoji or icon:<Name> (e.g. icon:Star); empty or null removes it
 }, total=False)
 
 CommandTagSaveResult = TypedDict("CommandTagSaveResult", {
@@ -2011,6 +2076,71 @@ CommandFilePurge = TypedDict("CommandFilePurge", {
 
 CommandFilePurgeResult = TypedDict("CommandFilePurgeResult", {
     "ok": Required[Literal[True]],
+}, total=False)
+
+# Use a file of the media library on another page. For an image or file block, a cover or a mention: the file stays one file (same id, stored once) and is linked to the page. The caller must be able to read the file (`GET /api/files/<id>`) and edit the page (not locked, not end-to-end encrypted, same workspace). Write the returned `url` into the page: whoever may read that page may then read the file while the page shows it – and nobody else.
+CommandMediaUse = TypedDict("CommandMediaUse", {
+    "action": Required[Literal["media.use"]],
+    "fileId": Required[str],
+    "pageId": Required[str],
+}, total=False)
+
+CommandMediaUseResult = TypedDict("CommandMediaUseResult", {
+    "id": Required[str],
+    "url": Required[str],
+    "name": Required[str],
+    "mime": Required[str],
+    "size": Required[int],
+}, total=False)
+
+# Make a record of a database for a file of the media library. As dropping a file onto a database view (`POST /api/upload` with purpose `record`), but with an existing file: a record titled with the file's name, the file in a Files property (`fileField`, the only one the caller may change, or a new one with `createFileField`). Same rights as `media.use` on the database.
+CommandMediaToRecord = TypedDict("CommandMediaToRecord", {
+    "action": Required[Literal["media.toRecord"]],
+    "fileId": Required[str],
+    "pageId": Required[str],  # The database
+    "fileField": Optional[str],
+    "createFileField": bool,
+}, total=False)
+
+CommandMediaToRecordResult = TypedDict("CommandMediaToRecordResult", {
+    "id": Required[str],
+    "url": Required[str],
+    "name": Required[str],
+    "mime": Required[str],
+    "size": Required[int],
+    "record": Required[dict[str, Any]],
+}, total=False)
+
+# Append a file of the media library to a page. Appends the file's block – an image, a PDF, a card for 3D, HTML, spreadsheet and Office files, a player, else a link – at the end of a document page, or of a record's document with `rowId`. Same rights as `media.use`; open editors receive the change.
+CommandMediaToPage = TypedDict("CommandMediaToPage", {
+    "action": Required[Literal["media.toPage"]],
+    "fileId": Required[str],
+    "pageId": Required[str],
+    "rowId": str,
+}, total=False)
+
+CommandMediaToPageResult = TypedDict("CommandMediaToPageResult", {
+    "id": Required[str],
+    "url": Required[str],
+    "name": Required[str],
+    "mime": Required[str],
+    "size": Required[int],
+    "pageId": Required[str],
+    "rowId": str,
+}, total=False)
+
+# Merge duplicate files. Files with the same content (`GET /api/media/duplicates`, exact groups): every reference to the others – documents, record documents, records, comments, whiteboards, notebooks, icons, covers, page properties, database settings, dashboards, the workspace's own settings – is pointed at `keepId`, then the others move to the file trash (restore them with `file.restore`). The caller must be able to read every file and edit every page involved (the files' own pages and the pages using them; the workspace's settings need its owner), otherwise 403 and nothing changes. 409 when the files are not byte for byte the same. Annotations on a PDF belong to the file: with one annotated file, it is the default `keepId` and choosing another gives 409; with two or more annotated files, 409 (the group is `blocked: "annotations"` in `GET /api/media/duplicates`).
+CommandFilesMerge = TypedDict("CommandFilesMerge", {
+    "action": Required[Literal["files.merge"]],
+    "fileIds": Required[list[str]],  # The whole group
+    "keepId": str,  # The file that stays (default: the annotated one, else the first)
+}, total=False)
+
+CommandFilesMergeResult = TypedDict("CommandFilesMergeResult", {
+    "ok": Required[Literal[True]],
+    "kept": Required[str],
+    "merged": Required[int],
+    "pages": Required[int],  # Pages whose references changed
 }, total=False)
 
 # Delete a template from the template trash permanently. The template must be in the template trash (`template.delete`). Its creator or a workspace owner may delete it; templates for all workspaces or the public gallery need an administrator. Its stored files go with it. Pages already created from it are kept.
@@ -2793,10 +2923,11 @@ CommandNotificationWeeklyResult = TypedDict("CommandNotificationWeeklyResult", {
     "timeZone": Required[str],
 }, total=False)
 
-# Save your own keyboard shortcuts. Replaces the whole set. Keys are actions (search, find, newPage, capture, shortcuts, readMode, sidebar, focusMode, comments, ask, theme, splitView, present, journalToday, foldAll, unfoldAll, back, forward, study), values up to 3 combinations such as `Mod+Alt+N` (`Mod` is ⌘ on Apple devices, Ctrl elsewhere); an empty list removes the shortcut, a missing action uses its default. `{}` resets everything.
+# Save your own keyboard shortcuts. Replaces the whole set. Keys are actions (search, find, newPage, capture, shortcuts, readMode, sidebar, focusMode, comments, ask, theme, splitView, present, journalToday, foldAll, unfoldAll, back, forward, study), values up to 3 combinations such as `Mod+Alt+N` (`Mod` is ⌘ on Apple devices, Ctrl elsewhere); an empty list removes the shortcut, a missing action uses its default. `{}` resets everything. Instead of `bindings`, `set` changes only the actions it names (null: back to the default), merged into the set as stored now – a shortcut changed meanwhile on another device is kept.
 CommandShortcutsSave = TypedDict("CommandShortcutsSave", {
     "action": Required[Literal["shortcuts.save"]],
-    "bindings": Required[dict[str, list[str]]],
+    "bindings": dict[str, list[str]],
+    "set": dict[str, Optional[list[str]]],
 }, total=False)
 
 CommandShortcutsSaveResult = TypedDict("CommandShortcutsSaveResult", {
@@ -2821,7 +2952,7 @@ CommandHomeSaveResult = TypedDict("CommandHomeSaveResult", {
 }, total=False)
 
 # One action of the interface, as sent by POST /api/command.
-Command = Union["CommandStudySettings", "CommandStudyQueue", "CommandStudyReview", "CommandStudyReviews", "CommandStudyReminder", "CommandStudyUndo", "CommandStudyPrefs", "CommandStudyCards", "CommandStudyCustom", "CommandStudyOcclusionCreate", "CommandStudyCard", "CommandStudyCardUndo", "CommandStudyInfo", "CommandStudyHistory", "CommandStudyParams", "CommandStudyOptimize", "CommandStudyDue", "CommandStudyStats", "CommandWorkspaceCreate", "CommandWorkspaceUpdate", "CommandWorkspaceTheme", "CommandWorkspaceLinkRules", "CommandWorkspacePrintPresets", "CommandProfilePrint", "CommandProfilePlainLook", "CommandProfilePersonalLook", "CommandProfileFont", "CommandProfileTextSize", "CommandProfileSidebarTools", "CommandProfileTextMenu", "CommandProfilePageIcon", "CommandProfileExternalLinkIcon", "CommandProfileQuoteShortcut", "CommandProfileFormattingToolbar", "CommandProfileToolbarLayout", "CommandProfileMotion", "CommandProfileFullWidthPages", "CommandProfileCommentMargin", "CommandProfileStrikeDoneTasks", "CommandProfileWhiteboardCanvas", "CommandProfilePageOpen", "CommandProfileNotificationSound", "CommandProfileStartScreen", "CommandProfileUpdateNotes", "CommandProfileSettingsLevel", "CommandProfileModules", "CommandFeaturesCounts", "CommandWorkspaceModules", "CommandProfileHtmlScripts", "CommandProfileHtmlScriptsClear", "CommandReleaseNotesList", "CommandSpaceCreate", "CommandSpaceOverview", "CommandSpaceMove", "CommandSpaceUpdate", "CommandSpaceReorder", "CommandSpaceReorderChildren", "CommandPageCreate", "CommandBlockIds", "CommandPageUpdate", "CommandE2eeAppend", "CommandPageOwner", "CommandPageReview", "CommandPageAliases", "CommandPageProperties", "CommandPagesTag", "CommandTagSave", "CommandCollectionCreate", "CommandCollectionUpdate", "CommandPropertySave", "CommandTagScope", "CommandPropertyScope", "CommandGroupRename", "CommandGroupUsage", "CommandGroupDelete", "CommandSpaceAccess", "CommandMetaUsage", "CommandPageMoveCheck", "CommandTemplateCopy", "CommandTemplateDependencies", "CommandTemplateProperties", "CommandRowRepeat", "CommandDatabaseSettings", "CommandPageMove", "CommandPageDelete", "CommandPageArchive", "CommandPageUnarchive", "CommandPageRestore", "CommandPagePurge", "CommandFileDelete", "CommandFilesDeleteUnused", "CommandFileRestore", "CommandFilePurge", "CommandTemplatePurge", "CommandTemplateDraft", "CommandTemplateDraftDiscard", "CommandTemplateContent", "CommandTrashEmpty", "CommandPageDuplicate", "CommandPageFollow", "CommandPageCollapseProperties", "CommandDatabaseCollapseRecordProperties", "CommandDatabaseCollapseRelated", "CommandJournalCompletedMine", "CommandSidebarState", "CommandTaskAdd", "CommandTaskUpdate", "CommandTaskDelete", "CommandTaskRestore", "CommandPageReminderSet", "CommandPageReminderDelete", "CommandPageReminderList", "CommandTaskTarget", "CommandTasksUnassigned", "CommandTasksProperties", "CommandTasksSeen", "CommandFavorite", "CommandFavoriteToday", "CommandDatabaseUpdate", "CommandRowCreate", "CommandRowUpdate", "CommandRowDelete", "CommandWhiteboardToRecords", "CommandPageToRecord", "CommandPagesToRecordsPlan", "CommandPagesToRecords", "CommandPageTasksToDatabase", "CommandPageTasksToDatabaseUndo", "CommandRowsImport", "CommandCommentCreate", "CommandCommentResolve", "CommandCommentEdit", "CommandCommentDelete", "CommandMemberInvite", "CommandInviteLinkCreate", "CommandInviteLinkRevoke", "CommandCalendarFeed", "CommandCalendarFeedRevoke", "CommandDashboardSave", "CommandNotebookSheetAdd", "CommandWebhookDelete", "CommandInboundSave", "CommandInboundRotate", "CommandInboundDelete", "CommandIssueSyncConnect", "CommandIssueSyncDisconnect", "CommandIssueSyncMap", "CommandIssueSyncUnmap", "CommandCalendarSyncMap", "CommandCalendarSyncUnmap", "CommandCalendarSyncDisconnect", "CommandMeetingNote", "CommandNotificationWeekly", "CommandShortcutsSave", "CommandHomeSave", "CommandOther"]
+Command = Union["CommandInboxApply", "CommandInboxRules", "CommandStudySettings", "CommandStudyQueue", "CommandStudyReview", "CommandStudyReviews", "CommandStudyReminder", "CommandStudyUndo", "CommandStudyPrefs", "CommandStudyCards", "CommandStudyCustom", "CommandStudyOcclusionCreate", "CommandStudyCard", "CommandStudyCardUndo", "CommandStudyInfo", "CommandStudyHistory", "CommandStudyParams", "CommandStudyOptimize", "CommandStudyDue", "CommandStudyStats", "CommandWorkspaceCreate", "CommandWorkspaceUpdate", "CommandWorkspaceTheme", "CommandWorkspaceLinkRules", "CommandWorkspacePrintPresets", "CommandProfilePrint", "CommandProfilePlainLook", "CommandProfilePersonalLook", "CommandProfileFont", "CommandProfileTextSize", "CommandProfileSidebarTools", "CommandProfileTextMenu", "CommandProfilePageIcon", "CommandProfileExternalLinkIcon", "CommandProfileQuoteShortcut", "CommandProfileFormattingToolbar", "CommandProfileToolbarLayout", "CommandProfileToolbarLayoutState", "CommandProfileMotion", "CommandProfileFullWidthPages", "CommandProfileCommentMargin", "CommandProfileStrikeDoneTasks", "CommandProfileWhiteboardCanvas", "CommandProfilePageOpen", "CommandProfilePageMode", "CommandProfileNotificationSound", "CommandProfileStartScreen", "CommandProfileUpdateNotes", "CommandProfileSettingsLevel", "CommandProfileModules", "CommandFeaturesCounts", "CommandWorkspaceModules", "CommandProfileHtmlScripts", "CommandProfileHtmlScriptsClear", "CommandReleaseNotesList", "CommandSpaceCreate", "CommandSpaceOverview", "CommandSpaceMove", "CommandSpaceUpdate", "CommandSpaceReorder", "CommandSpaceReorderChildren", "CommandPageCreate", "CommandBlockIds", "CommandPageUpdate", "CommandE2eeAppend", "CommandPageOwner", "CommandPageReview", "CommandPageAliases", "CommandPageProperties", "CommandPagesTag", "CommandTagSave", "CommandCollectionCreate", "CommandCollectionUpdate", "CommandPropertySave", "CommandTagScope", "CommandPropertyScope", "CommandGroupRename", "CommandGroupUsage", "CommandGroupDelete", "CommandSpaceAccess", "CommandMetaUsage", "CommandPageMoveCheck", "CommandTemplateCopy", "CommandTemplateDependencies", "CommandTemplateProperties", "CommandRowRepeat", "CommandDatabaseSettings", "CommandPageMove", "CommandPageDelete", "CommandPageArchive", "CommandPageUnarchive", "CommandPageRestore", "CommandPagePurge", "CommandFileDelete", "CommandFilesDeleteUnused", "CommandFileRestore", "CommandFilePurge", "CommandMediaUse", "CommandMediaToRecord", "CommandMediaToPage", "CommandFilesMerge", "CommandTemplatePurge", "CommandTemplateDraft", "CommandTemplateDraftDiscard", "CommandTemplateContent", "CommandTrashEmpty", "CommandPageDuplicate", "CommandPageFollow", "CommandPageCollapseProperties", "CommandDatabaseCollapseRecordProperties", "CommandDatabaseCollapseRelated", "CommandJournalCompletedMine", "CommandSidebarState", "CommandTaskAdd", "CommandTaskUpdate", "CommandTaskDelete", "CommandTaskRestore", "CommandPageReminderSet", "CommandPageReminderDelete", "CommandPageReminderList", "CommandTaskTarget", "CommandTasksUnassigned", "CommandTasksProperties", "CommandTasksSeen", "CommandFavorite", "CommandFavoriteToday", "CommandDatabaseUpdate", "CommandRowCreate", "CommandRowUpdate", "CommandRowDelete", "CommandWhiteboardToRecords", "CommandPageToRecord", "CommandPagesToRecordsPlan", "CommandPagesToRecords", "CommandPageTasksToDatabase", "CommandPageTasksToDatabaseUndo", "CommandRowsImport", "CommandCommentCreate", "CommandCommentResolve", "CommandCommentEdit", "CommandCommentDelete", "CommandMemberInvite", "CommandInviteLinkCreate", "CommandInviteLinkRevoke", "CommandCalendarFeed", "CommandCalendarFeedRevoke", "CommandDashboardSave", "CommandNotebookSheetAdd", "CommandWebhookDelete", "CommandInboundSave", "CommandInboundRotate", "CommandInboundDelete", "CommandIssueSyncConnect", "CommandIssueSyncDisconnect", "CommandIssueSyncMap", "CommandIssueSyncUnmap", "CommandCalendarSyncMap", "CommandCalendarSyncUnmap", "CommandCalendarSyncDisconnect", "CommandMeetingNote", "CommandNotificationWeekly", "CommandShortcutsSave", "CommandHomeSave", "CommandOther"]
 
 # ---- Parameters of the operations ----
 
@@ -2979,6 +3110,12 @@ TemplatesQuery = TypedDict("TemplatesQuery", {
     "workspace": Required[str],  # Workspace ID
 }, total=False)
 
+MediaDuplicatesQuery = TypedDict("MediaDuplicatesQuery", {
+    "workspace": Required[str],  # Workspace ID
+    "kind": Literal["all", "image", "video", "audio", "pdf", "model", "other"],  # Only this kind
+    "q": str,  # Name contains
+}, total=False)
+
 MediaQuery = TypedDict("MediaQuery", {
     "workspace": Required[str],  # Workspace ID
     "kind": Literal["all", "image", "video", "audio", "pdf", "model", "other"],  # Only this kind
@@ -2994,6 +3131,10 @@ CitationsQuery = TypedDict("CitationsQuery", {
 
 CaptureTargetsQuery = TypedDict("CaptureTargetsQuery", {
     "workspace": Required[str],  # Workspace ID
+}, total=False)
+
+CaptureSortQueueQuery = TypedDict("CaptureSortQueueQuery", {
+    "page": Required[str],  # Your capture inbox (a database ID)
 }, total=False)
 
 CaptureFieldsQuery = TypedDict("CaptureFieldsQuery", {
@@ -3687,7 +3828,7 @@ class FlowplanClient:
         return self._json("GET", "/api/graph", query=dict(query) if query else None, headers=headers)
 
     def tags(self, query: "TagsQuery", headers: Optional[dict[str, str]] = None) -> dict[str, Any]:
-        """Tags and page properties of a workspace — The tags (`id`, `name`, `color`, `position`, `spaceId` – null for the whole workspace, else the space it belongs to –, `pages`: how many readable pages carry it, `records`: how many readable database records carry it in a property with the tags as options) and the property definitions (`id`, `name`, `type`, `options`, `spaceId`). A space's own tags and properties are listed for those who may open that space (or see a page carrying them) and for workspace owners. Guests see only the tags and properties of pages and records shared with them. A page's own tags and values come with GET /api/pages/{id} as `properties` (`tags`: tag IDs, `values`: by property ID, `info`: created and changed at and by). Answered with `Cache-Control: no-store`. (GET /api/tags)"""
+        """Tags and page properties of a workspace — The tags (`id`, `name`, `color`, `icon` – only when it has one –, `position`, `spaceId` – null for the whole workspace, else the space it belongs to –, `pages`: how many readable pages carry it, `records`: how many readable database records carry it in a property with the tags as options) and the property definitions (`id`, `name`, `type`, `options`, `spaceId`). A space's own tags and properties are listed for those who may open that space (or see a page carrying them) and for workspace owners. Guests see only the tags and properties of pages and records shared with them. A page's own tags and values come with GET /api/pages/{id} as `properties` (`tags`: tag IDs, `values`: by property ID, `info`: created and changed at and by). Answered with `Cache-Control: no-store`. (GET /api/tags)"""
         return self._json("GET", "/api/tags", query=dict(query) if query else None, headers=headers)
 
     def page_list(self, query: "PageListQuery", headers: Optional[dict[str, str]] = None) -> dict[str, Any]:
@@ -3738,6 +3879,10 @@ class FlowplanClient:
         """May I share publicly now? — Whether you may create a new publication, public share link or public form right now (#819). `allowed: false` with `reason`: `age` – the account is younger than the instance's minimum age for public sharing (`days`; allowed from `until`, ms), `email` – the e-mail address is not confirmed yet, `daily` – the daily limit of new public links (`daily`) is used up until `until`. Administrators are never limited. Answered with `Cache-Control: no-store`. (GET /api/public-sharing)"""
         return self._json("GET", "/api/public-sharing", headers=headers)
 
+    def media_duplicates(self, query: "MediaDuplicatesQuery", headers: Optional[dict[str, str]] = None) -> dict[str, Any]:
+        """Duplicate files in the media library — Among the files you may read: groups of exact duplicates (same content hash, with whether you may merge them with `files.merge` and which pages block it; `keepId` the file that stays by default, `annotated` the files with annotations; with two or more annotated files `blocked: "annotations"` and the pages showing them in `annotationPages`, those you can't read counted in `annotationPagesHidden`) and groups that may be the same (same name and size, different or not yet known content). Missing content hashes are computed first for a moment; the rest follow in the background. (GET /api/media/duplicates)"""
+        return self._json("GET", "/api/media/duplicates", query=dict(query) if query else None, headers=headers)
+
     def media(self, query: "MediaQuery", headers: Optional[dict[str, str]] = None) -> dict[str, Any]:
         """Media library — Files of the pages you may read, 60 per call. (GET /api/media)"""
         return self._json("GET", "/api/media", query=dict(query) if query else None, headers=headers)
@@ -3749,6 +3894,10 @@ class FlowplanClient:
     def capture_targets(self, query: "CaptureTargetsQuery", headers: Optional[dict[str, str]] = None) -> dict[str, Any]:
         """Databases to capture into, and your default (GET /api/capture)"""
         return self._json("GET", "/api/capture", query=dict(query) if query else None, headers=headers)
+
+    def capture_sort_queue(self, query: "CaptureSortQueueQuery", headers: Optional[dict[str, str]] = None) -> dict[str, Any]:
+        """Your capture inbox to sort, with suggested destinations — "Eingang sortieren" (#940): only for your own capture inbox (`capture.target`) while you may edit it. Up to 100 `items` (oldest first; `total` counts all) with `title`, a text `preview` (a voice note's transcript included), attached `files` (`kind` audio, image or file) and a `suggestion` (`target` and its `tier`: "rule" – your rules –, "learned" – where you moved similar items –, or "recent" – the destination used last; null without one). `destinations`: spaces, sub-spaces, pages and databases with their `path`, `disabled` where you may not write or the page is locked; end-to-end encrypted spaces and the inbox are left out. `rules`: your rules (`inbox.rules`). `ai`: whether POST /api/ai/inbox/suggest can add an AI suggestion (destination, title and cleaned-up text, in the browser only). Apply with the command `inbox.apply`. Answered with `Cache-Control: no-store`. (GET /api/capture/sort)"""
+        return self._json("GET", "/api/capture/sort", query=dict(query) if query else None, headers=headers)
 
     def ai_quota(self, headers: Optional[dict[str, str]] = None) -> dict[str, Any]:
         """What is left of your AI quota — The AI quota the administration set (#382) for AI through the instance's provider: per period (calendar day, week, month, year in the quota's time zone) your personal limit and the instance's ceiling, what is used and left, and when it resets. In tokens (input and output together) or, with `unit: cost`, in the instance's `currency`. `applies: false`: no quota applies to you (none set, or your AI uses your own provider). `low`: some period passed the warning threshold `warnAt` (per cent); `blocked`: one is used up – AI requests through the instance are refused (429) until it resets. `after`: the model your requests go on with once your personal limit is used up (null: they are refused), with the continuation's own limit – `limit`, `used` and `left` of its tightest period (`limit: null`: unlimited, only the instance's ceiling blocks), `periods` all of them; once that is used up too, AI through the instance is off until a period resets. Tokens need the permission “AI and transcription”. Answered with `Cache-Control: no-store`. (GET /api/ai/quota)"""
@@ -3803,7 +3952,7 @@ class FlowplanClient:
         return self._json("GET", "/api/settings", query=dict(query) if query else None, headers=headers)
 
     def command(self, body: "Command", headers: Optional[dict[str, str]] = None, idempotency_key: Optional[str] = None) -> "CommandResult":
-        """Change something — The same actions the interface sends: one JSON object with `action` and its fields. Write tokens only; `admin.*`, `token.*`, `ai.*`, `emergency.*` (emergency access) and `deadman.*` (inactivity message) are refused for every token (session only). Bodies up to 10 MB. Actions that send mail (`member.invite`, `page.share`, `share.request.decide`) and requests for someone (`share.request`, also at most 10 per hour) are limited to 40 per hour per person (429). (POST /api/command)"""
+        """Change something — The same actions the interface sends: one JSON object with `action` and its fields. Write tokens only; `admin.*`, `token.*`, `ai.*`, `emergency.*` (emergency access), `deadman.*` (inactivity message) and `protection.*` (protected pages) are refused for every token (session only). A protected page (marked "Protected" in a space with a protection password) and everything below it is never delivered to a token: reads and writes answer 423 with "This page is protected" – tokens cannot unlock it. Bodies up to 10 MB. Actions that send mail (`member.invite`, `page.share`, `share.request.decide`) and requests for someone (`share.request`, also at most 10 per hour) are limited to 40 per hour per person (429). (POST /api/command)"""
         return self._json("POST", "/api/command", json_body=body, headers=headers, idempotent=True, idempotency_key=idempotency_key)
 
     def get_page(self, page_id: str, headers: Optional[dict[str, str]] = None) -> "PageData":

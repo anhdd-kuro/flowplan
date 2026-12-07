@@ -8,6 +8,7 @@
 import { useRef, useState } from "react";
 import type { FeatureModule } from "@/modules/feature-modules/feature-modules";
 import { resolveLevels } from "@/modules/feature-modules/feature-levels";
+import { listDelta } from "@/modules/shared/list-delta";
 import { setWorkspaceModulesOff, useFeatureModules } from "@/modules/feature-modules/feature-modules-client";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { FeatureCards, useFeatureCounts } from "@/modules/feature-modules/ui/feature-cards";
@@ -27,8 +28,11 @@ export default function WorkspaceFeaturesSection() {
   const change = (next: FeatureModule[]) => {
     const before = off;
     setLocal(next);
+    // Only what changed (#945): merged on the server into the list as it is
+    // stored, so a change another owner or tab made meanwhile stays.
+    const { hide: turnOff, show: turnOn } = listDelta(before, next);
     void run(async () => {
-      const done = queue.current.then(() => mutate({ action: "workspace.modules", workspaceId, off: next }));
+      const done = queue.current.then(() => mutate({ action: "workspace.modules", workspaceId, turnOff, turnOn }));
       queue.current = done.catch(() => undefined);
       try {
         const saved = (await done) as { workspaceOff: FeatureModule[]; workspaceOffBy: string | null };

@@ -21,9 +21,11 @@ import {
   platformCombo,
   resolveKeymap,
   SHORTCUT_ACTIONS,
+  shortcutChange,
   type Conflict,
   type KeymapOverrides,
   type ShortcutAction,
+  type ShortcutChange,
 } from "@/modules/app-shell/keymap";
 import { shortcutMatches } from "@/modules/app-shell/shortcut-search";
 import { desktopApp } from "@/modules/mobile/native-app";
@@ -269,9 +271,10 @@ export function KeyboardShortcuts({
   open: boolean;
   onClose: () => void;
   ai: boolean;
-  // The own shortcuts; without onSave the list is read-only.
+  // The own shortcuts; without onSave the list is read-only. onSave gets
+  // what changed (modules/app-shell/keymap.ts shortcutChange, #945).
   overrides?: KeymapOverrides;
-  onSave?: (overrides: KeymapOverrides) => Promise<void>;
+  onSave?: (change: ShortcutChange) => Promise<void>;
 }) {
   const t = useT();
   const [mac, setMac] = useState(false),
@@ -294,11 +297,12 @@ export function KeyboardShortcuts({
     }
   }, [open]);
   const map = resolveKeymap(overrides);
-  const save = async (next: KeymapOverrides, message: string) => {
+  // `next` null: "Alle zurücksetzen" – the whole set goes back to the defaults.
+  const save = async (next: KeymapOverrides | null, message: string) => {
     if (!onSave) return;
     setSaving(true);
     try {
-      await onSave(cleanOverrides(next));
+      await onSave(next === null ? { bindings: {} } : shortcutChange(overrides, cleanOverrides(next)));
       setAnnounce(message);
     } catch (e) {
       reportError(e);
@@ -538,7 +542,7 @@ export function KeyboardShortcuts({
               type="button"
               className="button compact shortcut-reset-all"
               disabled={saving}
-              onClick={() => void save({}, t("Alle Tastenkürzel zurückgesetzt.", "All keyboard shortcuts reset."))}
+              onClick={() => void save(null, t("Alle Tastenkürzel zurückgesetzt.", "All keyboard shortcuts reset."))}
             >
               <ArrowCounterClockwise size={14} />
               {t("Alle zurücksetzen", "Reset all")}

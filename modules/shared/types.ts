@@ -57,6 +57,11 @@ export type Identity = User & {
   // This request confirmed the account once more (modules/auth/step-up.ts); set
   // only by the server after confirmStep, never from the request body.
   stepUp?: boolean;
+  // Set only for a browser or app session (modules/auth/auth.ts identityFromToken):
+  // a key derived from the session, under which the spaces it unlocked are
+  // kept (protected pages, modules/documents/protected-pages.ts). API tokens, workflows
+  // and background work have none, so protected pages stay closed to them.
+  unlockKey?: string;
 };
 export type Workspace = {
   id: string;
@@ -96,6 +101,9 @@ export type Space = {
   // What the overview's cards show (#858, schema 161): JSON { tags, date,
   // properties } (modules/workspaces/subspace-tree.ts cardFieldsOf); null: the default.
   card_fields?: string | null;
+  // "Seiten in diesem Bereich öffnen zum" (#938, schema 164, modules/documents/page-mode.ts):
+  // 'read' or 'edit' for everyone; null: as in each person's settings.
+  page_mode?: string | null;
 };
 export type Page = {
   id: string;
@@ -143,6 +151,9 @@ export type Page = {
   archived_by?: string | null;
   // Other names of the page as a JSON array (modules/documents/aliases.ts).
   aliases?: string | null;
+  // Marked "Geschützt" (#950, schema 168, modules/documents/protected-pages.ts): when;
+  // NULL when not.
+  protected_at?: string | null;
   // When the page was created (schema 82; null for older pages).
   created_at?: string | null;
   // A draft of the saved page template with this id (#461, schema 130):
@@ -433,6 +444,8 @@ export type Bootstrap = {
   whiteboardCanvas?: import("@/modules/whiteboards/whiteboard-canvas-pref").WhiteboardCanvasPref;
   // "Seiten öffnen" (#859, modules/app-shell/page-open-pref.ts).
   pageOpen?: import("@/modules/app-shell/page-open-pref").PageOpenPref;
+  // "Seiten öffnen zum" (#938, modules/documents/page-mode.ts).
+  pageMode?: import("@/modules/documents/page-mode").PageMode;
   // "Ton bei neuen Benachrichtigungen" (#401, modules/notifications/notification-sound.ts).
   notificationSound?: import("@/modules/notifications/notification-sound").NotificationSound;
   // "Beim Öffnen auf dem Handy" (modules/app-shell/start-screen.ts).
@@ -455,6 +468,9 @@ export type Bootstrap = {
   // Journaltage"), in the workspace and per space; days behind a journal
   // PIN not entered yet are not counted.
   pageCounts?: PageCounts;
+  // The person's capture inbox in this workspace and how many records it
+  // holds still to sort (#940, modules/capture/inbox-sort.ts); null without one.
+  captureInbox?: { pageId: string; unsorted: number } | null;
   // Journals whose days show differently in the page tree (modules/journal/journal-nav.ts).
   journalSidebar?: Record<string, import("@/modules/journal/journal-nav").SidebarMode>;
   // Journals whose new days get another title than the long one, and the

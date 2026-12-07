@@ -1,0 +1,132 @@
+{
+  "features": [
+    {
+      "de": "Aus der Mediathek: Bilder und Dateien, die schon da sind, fügst du mit /mediathek, im Cover-Dialog oder per @ in jede Seite ein, ohne Kopie. In der Mediathek wird eine Datei zum Eintrag einer Datenbank oder kommt ans Ende einer Seite.",
+      "en": "From the media library: insert images and files that are already there with /media, in the cover dialog or by @ into any page, without a copy. In the media library a file becomes a record of a database or goes at the end of a page.",
+      "issues": [
+        947
+      ]
+    },
+    {
+      "de": "Eingang sortieren: In deinem Eingang zum Erfassen zeigt „Sortieren“ einen Eintrag nach dem anderen mit Zielvorschlag – nach deinen Regeln, wie zuletzt oder per KI, die auch Titel und Text aufräumt. Übernehmen, Ziel ändern, überspringen oder löschen, auch per Tastatur.",
+      "en": "Sort the inbox: in your capture inbox, “Sort” shows one item at a time with a suggested destination – from your rules, like last time or by AI, which can also tidy up title and text. Accept, change the destination, skip or delete, also by keyboard.",
+      "issues": [
+        940
+      ]
+    },
+    {
+      "de": "Geschützte Seiten: Mit einem Schutzpasswort pro Bereich öffnen sich als „Geschützt“ markierte Seiten erst nach dem Passwort oder einem Passkey wie Face ID, für 15 Minuten. Ihr Inhalt bleibt aus Suche, Exporten, KI und API. Keine Verschlüsselung. Offene Tabs sperren sich sofort mit.",
+      "en": "Protected pages: with a protection password per space, pages marked “Protected” open only with the password or a passkey such as Face ID, for 15 minutes. Their content stays out of search, exports, AI and the API. Not encryption. Open tabs lock right along with it.",
+      "issues": [
+        950
+      ]
+    }
+  ],
+  "improvements": [
+    {
+      "de": "Duplikate in der Mediathek: Ein Hinweis zeigt doppelte Dateien, getrennt nach gleichem Inhalt und vielleicht gleich. Zusammenführen behält eine Datei, ändert alle Stellen und legt die anderen in den Papierkorb. Gleiche Dateien werden beim Hochladen nicht zweimal gespeichert.",
+      "en": "Duplicates in the media library: a hint shows files that are there twice, split into identical content and maybe the same. Merge keeps one file, updates every place and moves the others to the trash. The same file uploaded again is not stored twice.",
+      "issues": [
+        947
+      ]
+    },
+    {
+      "de": "Duplikate mit Anmerkungen: Hat eine gleiche PDF Anmerkungen, bleibt beim Zusammenführen sie. Haben mehrere welche, lassen sie sich nicht zusammenführen – die Gruppe nennt die Seiten, die sie zeigen.",
+      "en": "Duplicates with annotations: if one of identical PDFs has annotations, merging keeps that one. If several have some, they can't be merged – the group lists the pages that show them.",
+      "issues": [
+        947
+      ]
+    },
+    {
+      "de": "Feed-Ansicht: Kompakt zeigt den Inhalt eines Eintrags formatiert wie Vollständig – Codeblöcke mit Zeilen und Kopieren-Knopf, Tabellen und Listen –, auf eine feste Höhe gekürzt und unten ausgeblendet. „Vollständigen Inhalt anzeigen“ klappt ihn auf.",
+      "en": "Feed view: Compact shows a record's content formatted like Full – code blocks with their lines and copy button, tables and lists – cut to a fixed height with a fade. “Show full content” expands it.",
+      "issues": [
+        939
+      ]
+    },
+    {
+      "de": "Seiten öffnen zum Lesen: Unter Darstellung wählst du, ob Dokumente und Einträge zum Bearbeiten oder im Lesemodus öffnen – auf allen Geräten. Ein Bereich kann es für alle festlegen, etwa ein Wiki. Neue Seiten öffnen zum Bearbeiten.",
+      "en": "Open pages for reading: under Appearance you choose whether documents and records open for editing or in reading mode – on all devices. A space can set it for everyone, such as a wiki. New pages open for editing.",
+      "issues": [
+        938
+      ]
+    },
+    {
+      "de": "Whiteboard: „Einrasten“ im Ansichtsmenü schaltet das Ausrichten an anderen Elementen ein und aus, ⌥ beim Ziehen schaltet es kurz ab. Auch die Größe rastet jetzt ein, Verbinder zeigen beim Ziehen, wo sie andocken, und das Punktraster bleibt beim Herauszoomen sichtbar.",
+      "en": "Whiteboard: “Snapping” in the view menu turns aligning to other elements on and off, ⌥ while dragging turns it off for a moment. Resizing snaps too, connectors show where they will attach while you draw them, and the dot grid stays visible when zoomed out.",
+      "issues": [
+        942
+      ]
+    },
+    {
+      "de": "Whiteboard: Pfeile um eine ausgewählte Form legen mit einem Klick eine verbundene Form daneben an (auch ⌥ + Pfeiltaste). Ziehen verbindet mit einer anderen Form oder bietet auf leerer Fläche passende Formen an.",
+      "en": "Whiteboard: arrows around a selected shape add a connected shape next to it with one click (also ⌥ + arrow key). Dragging connects to another shape or, on empty space, offers suitable shapes.",
+      "issues": [
+        942
+      ]
+    },
+    {
+      "de": "Whiteboard: Verbinder docken an einer Seite fest an und behalten die Stelle, wenn Formen verschoben werden; in der Mitte losgelassen bleiben sie schwebend. „Andocken: Fest / Schwebend“ ist umschaltbar, Fluss- und BPMN-Diagramme docken fest an.",
+      "en": "Whiteboard: connectors attach to a fixed point on a side and keep it when shapes move; let go in the middle they float. “Attach: Fixed / Floating” switches it, and flowchart and BPMN connectors attach fixed.",
+      "issues": [
+        942
+      ]
+    },
+    {
+      "de": "Tags: Wähle die Farbe beim Anlegen und später unter „Farbe und Symbol“, dazu optional ein Emoji oder Symbol im Tag. Tags mit Farbnamen wie „Blau“ oder „red“ bekommen diese Farbe, auch beim Import; gewählte Farben bleiben.",
+      "en": "Tags: choose the colour when creating a tag and later under “Colour and icon”, plus an optional emoji or icon in the tag. Tags named like a colour, such as “blue” or “Rot”, get that colour, also on import; chosen colours stay.",
+      "issues": [
+        948
+      ]
+    },
+    {
+      "de": "Dateien, die du auf eine Datenbank ziehst oder mit Importieren → Dateien (je ein Eintrag) wählst, zeigt der neue Eintrag jetzt auch in seinem Text: Bilder als Bild, PDFs, Videos und Office-Dateien als Karte – dieselbe Datei, keine Kopie.",
+      "en": "Files you drop onto a database or pick with Import → Files (one record each) now also show in the new record's text: pictures as an image, PDFs, videos and Office files as their card – the same file, no copy.",
+      "issues": [
+        949
+      ]
+    }
+  ],
+  "fixes": [
+    {
+      "de": "Whiteboard: BPMN-Lanes rasten an der Innenkante des Pools ein und füllen ihn aus, neue Lanes liegen vor statt hinter dem Pool, und gewinkelte Verbinder beginnen auf dem Rand von Kreisen und treffen Formen rechtwinklig, mit dem Pfeil in die Form.",
+      "en": "Whiteboard: BPMN lanes snap to the pool's inner edge and fill it, new lanes appear in front of the pool instead of behind it, and elbow connectors start on the outline of circles and meet shapes at right angles, the arrow pointing into the shape.",
+      "issues": [
+        942
+      ]
+    },
+    {
+      "de": "Browser-Erweiterung: Seiten mit aufklappbaren Abschnitten (etwa FAQs) werden wieder gespeichert – die Abschnitte kommen als aufklappbare Blöcke mit Titel und Inhalt an, statt dass das Speichern mit einem Serverfehler scheitert.",
+      "en": "Browser extension: pages with expandable sections (such as FAQs) are saved again – the sections arrive as toggles with their title and content instead of the save failing with a server error."
+    },
+    {
+      "de": "Cursor beim gemeinsamen Bearbeiten: Wird ein Eintrag gelöscht oder eine Sitzung beendet, während sein Editor noch offen ist, bekommt der Editor eine klare Antwort statt eines Serverfehlers im Fehlerprotokoll.",
+      "en": "Cursors when editing together: when a record is deleted or a session ends while its editor is still open, the editor gets a clear answer instead of a server error in the error log."
+    },
+    {
+      "de": "Einstellungen in mehreren Tabs: Ein offener Tab setzt Änderungen aus einem anderen Tab oder der App nicht mehr zurück – Farben, Funktionen, Leisten, Tastenkürzel, Benachrichtigungen. Deine anderen Tabs übernehmen sie sofort, und eine eben gewählte Akzentfarbe geht beim Schließen nicht verloren.",
+      "en": "Settings in several tabs: an open tab no longer reverts changes made in another tab or the app – colours, features, bars, shortcuts, notifications. Your other tabs pick them up at once, and an accent colour you just picked is no longer lost when closing.",
+      "issues": [
+        945
+      ]
+    },
+    {
+      "de": "Versionen: Vor dem Wiederherstellen fragt Flowplan nach und sichert den aktuellen Stand als Version. Was ein anderes Gerät noch nicht gesendet hatte, wird übernommen oder als eigene Version „Nicht gesendete Änderungen“ gesichert.",
+      "en": "Versions: Flowplan asks before restoring and keeps the current state as a version first. What another device had not sent yet is merged, or kept as a version of its own, “Unsent changes”.",
+      "issues": [
+        943
+      ]
+    },
+    {
+      "de": "Papierkorb: Wird eine Seite endgültig gelöscht, bleiben ihre Bilder und Dateien erhalten, die andere Seiten, Einträge oder Whiteboards noch zeigen – sie gehören dann zu einer dieser Seiten.",
+      "en": "Trash: when a page is deleted for good, its images and files that other pages, records or whiteboards still show are kept – they then belong to one of those pages.",
+      "issues": [
+        944
+      ]
+    },
+    {
+      "de": "Whiteboard-Moderation: Die Einstellungen von Abstimmung, Timer, privatem Modus und Schätzen passen in ihr Fenster, ohne seitliches Scrollen. Es ist immer nur eins offen, und laufende Werkzeuge stehen oben untereinander statt übereinander.",
+      "en": "Whiteboard facilitation: the settings of vote, timer, private mode and estimate fit their panel without scrolling sideways. Only one is open at a time, and running tools are stacked at the top instead of on top of each other."
+    }
+  ]
+}

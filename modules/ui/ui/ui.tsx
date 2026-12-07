@@ -21,6 +21,8 @@ import { SHEET_HANDLE, useSheetDrag } from "./sheet-drag";
 import { useImagePlaceholder } from "@/modules/files/ui/image-placeholder";
 import { showToast } from "./toast";
 import { keepDialogForLayer } from "./layer-host";
+import { noteCreated } from "@/modules/documents/page-mode-client";
+import { noteLocked } from "@/modules/documents/unlock-signal";
 import { usingKeyboard } from "./input-modality";
 import * as Dialog from "@radix-ui/react-dialog";
 import {
@@ -689,7 +691,10 @@ export async function api<T = Record<string, unknown>>(
     r = await fetch(url, init);
   }
   if (body) noteOwnAction();
-  return await readAnswer<T>(r, url, body);
+  const answer = await readAnswer<T>(r, url, body);
+  // A page or record made here opens for editing (#938, modules/documents/page-mode-client.ts).
+  if (body && url === "/api/command") noteCreated(body, answer);
+  return answer;
 }
 // A 5xx names its request id (X-Request-Id, modules/platform/request-context.ts), so a
 // person can quote it to the administrator ("Fehler-ID: …").
@@ -724,6 +729,9 @@ async function readAnswer<T>(r: Response, url: string, body: unknown): Promise<T
     );
     // onError props receive only the message; its status stays findable.
     rememberError(error.message, error.status, error.transient);
+    // Locked (a protection or a journal PIN, #950): an open page it is
+    // about shows its lock screen (modules/documents/ui/unlock-watch.ts).
+    if (r.status === 423) noteLocked(url, body);
     throw error;
   }
   // The mobile app updates its widgets and badge after a change.

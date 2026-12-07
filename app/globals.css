@@ -11151,6 +11151,28 @@ tr.order-drop-after > td {
   font-size: 13px;
   padding: 4px 0;
 }
+/* Compact content (#939, modules/databases/ui/feed-compact.tsx): the document cut to
+   about twelve lines, faded out at the bottom when it is taller. */
+.feed-compact {
+  --feed-compact-height: 240px;
+  --feed-compact-fade: 56px;
+  min-width: 0;
+}
+.feed-compact:not(.expanded) {
+  max-height: var(--feed-compact-height);
+  overflow: hidden;
+}
+.feed-compact.clipped {
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - var(--feed-compact-fade)), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - var(--feed-compact-fade)), transparent);
+}
+/* Holds its children's margins, so its height is all there is to show. */
+.feed-compact-content {
+  display: flow-root;
+}
+.feed-compact .feed-excerpt {
+  margin: 0;
+}
 .feed-expand {
   font-size: 12px;
   color: var(--blue);
@@ -16544,12 +16566,29 @@ html[data-view-fade="page"] .split-primary > .main-scroll {
   opacity: 1;
   cursor: default;
 }
-.wb-timer {
+/* What runs for everyone – "Folge mir", the timer, the private mode banner
+   and notices (facilitation.tsx) – one below the other, centred at the top,
+   never on top of each other. */
+.wb-running {
   position: absolute;
-  top: 12px;
-  left: 50%;
-  translate: -50% 0;
-  z-index: 4;
+  top: calc(12px + var(--wb-inset-top, 0px));
+  left: calc(64px + var(--wb-inset-left, 0px));
+  right: calc(64px + var(--wb-inset-right, 0px));
+  z-index: 5;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  pointer-events: none;
+}
+.wb-running:empty {
+  display: none;
+}
+.wb-running > * {
+  box-sizing: border-box;
+  max-width: 100%;
+  pointer-events: auto;
+}
+.wb-timer {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -16584,16 +16623,22 @@ html[data-view-fade="page"] .split-primary > .main-scroll {
     scale: 1.05;
   }
 }
+/* A tool's setup panel – one at a time (whiteboard.tsx, toolPanel). Its
+   contents take its width: long labels wrap, fields and buttons shrink with
+   it, nothing scrolls sideways. */
 .wb-panel {
   position: absolute;
   right: calc(12px + var(--wb-inset-right, 0px));
   top: calc(56px + var(--wb-inset-top, 0px));
   z-index: 5;
+  box-sizing: border-box;
   width: 260px;
+  max-width: calc(100% - 24px);
   max-height: calc(100% - 124px);
-  overflow-y: auto;
+  overflow: hidden auto;
   overscroll-behavior: contain;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
   padding: 12px;
   border-radius: 12px;
@@ -16609,10 +16654,30 @@ html[data-view-fade="page"] .split-primary > .main-scroll {
 }
 .wb-panel form {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
+}
+.wb-panel :is(form, label, p) {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .wb-panel label {
   margin: 0;
+}
+.wb-panel :is(input:not([type="checkbox"]), .fp-select, .button) {
+  box-sizing: border-box;
+  max-width: 100%;
+}
+.wb-panel .button {
+  white-space: normal;
+}
+.wb-panel .wb-check {
+  align-items: flex-start;
+  white-space: normal;
+}
+.wb-panel .wb-check input {
+  flex: none;
+  margin-top: 1px;
 }
 .wb-timer-presets {
   display: flex;
@@ -16980,9 +17045,10 @@ html[data-view-fade="page"] .split-primary > .main-scroll {
 .whiteboard.wb-layout-dock .wb-style-scroll .wb-arrange {
   position: static;
 }
-.whiteboard.wb-layout-dock :is(.wb-timer, .wb-presenting) {
+.whiteboard.wb-layout-dock .wb-running {
   top: calc(56px + var(--wb-inset-top));
-  max-width: calc(100% - 16px);
+  left: calc(8px + var(--wb-inset-left));
+  right: calc(8px + var(--wb-inset-right));
 }
 .whiteboard.wb-layout-dock .wb-present-start {
   top: calc(8px + var(--wb-inset-top));
@@ -22856,6 +22922,78 @@ h3 .block-reactions {
   stroke-dasharray: 4 3;
   pointer-events: none;
 }
+/* The element a connector end will attach to, and its anchor (#942). */
+.wb-connect-outline {
+  stroke: var(--blue);
+  stroke-opacity: 0.7;
+}
+.wb-connect-anchor {
+  fill: #fff;
+  stroke: var(--blue);
+}
+/* A fixed anchor (#942): filled; the side midpoints it snaps to are marked. */
+.wb-connect-anchor.fixed {
+  fill: var(--blue);
+}
+.wb-connect-mid {
+  fill: var(--blue);
+  fill-opacity: 0.45;
+}
+/* The arrow handles around a selected shape (#942): a click adds a
+   connected shape, a drag draws a connector. The hit area is 36 px. */
+.wb-connect-handle {
+  cursor: pointer;
+}
+.wb-connect-hit {
+  fill: transparent;
+}
+.wb-connect-arrow {
+  fill: var(--blue);
+  fill-opacity: 0.55;
+  transition: fill-opacity 0.12s;
+}
+.wb-connect-handle:hover .wb-connect-arrow {
+  fill-opacity: 1;
+}
+@media (pointer: coarse) {
+  .wb-connect-arrow {
+    fill-opacity: 0.8;
+  }
+}
+.wb-connect-preview line {
+  stroke: var(--blue);
+  stroke-dasharray: 6 4;
+}
+.wb-connect-preview circle {
+  fill: var(--blue);
+}
+/* The shapes offered where a line from a handle ends on the empty board. */
+.wb-connect-picker {
+  position: absolute;
+  /* Set from script (modules/whiteboards/ui/connect-handles.tsx). */
+  left: var(--wb-connect-left, 8px);
+  top: var(--wb-connect-top, 8px);
+  z-index: 6;
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+}
+.wb-connect-picker button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  color: var(--text);
+}
+.wb-connect-picker button:hover,
+.wb-connect-picker button:focus-visible {
+  background: var(--hover, rgba(0, 0, 0, 0.06));
+}
 .wb-laser line {
   stroke: #ff2d2d;
   stroke-linecap: round;
@@ -22976,11 +23114,6 @@ h3 .block-reactions {
   white-space: nowrap;
 }
 .wb-presenting {
-  position: absolute;
-  top: 12px;
-  left: 50%;
-  translate: -50% 0;
-  z-index: 5;
   display: flex;
   align-items: center;
   gap: 8px;

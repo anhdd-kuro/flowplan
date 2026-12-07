@@ -9,6 +9,7 @@ import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { all, id, one, run, nowText } from "@/modules/platform/db";
 import { HttpError } from "@/modules/auth/auth";
 import { requirePage } from "@/modules/workspaces/permissions";
+import { requireUnlocked } from "@/modules/journal/journal-extras";
 import { requireRow } from "@/modules/databases/row-documents";
 import { databaseSettings, storeSettings } from "@/modules/databases/database-settings";
 import { doneRule, isDone } from "@/modules/databases/database-settings-schema";
@@ -196,8 +197,10 @@ export async function receiveGitWebhook(token: string, headers: Headers, body: s
 
 // Address and secret for setting up the webhook: only for people who may
 // change the database (a reader with the secret could close records).
+// Behind a protection or a journal PIN only while it is unlocked (423
+// otherwise, also for API tokens): the settings name repository and host.
 export async function gitConfig(user: Identity, pageId: string) {
-  await requirePage(user, pageId, true);
+  await requireUnlocked(user, await requirePage(user, pageId, true));
   const settings = await databaseSettings(pageId);
   const git = openGit(pageId, settings.git);
   // The access token itself is never returned: only for which server.

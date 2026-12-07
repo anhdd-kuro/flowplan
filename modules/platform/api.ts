@@ -1,5 +1,7 @@
 import { MAX_PROPERTIES } from "@/modules/documents/page-properties";
 import { fillPagePlaceholders } from "@/modules/templates/page-placeholders";
+import { replacedState } from "@/modules/documents/document-lineage";
+import { rescuePageDocument, rescueRowDocument } from "@/modules/documents/document-rescue";
 import { withReadMemo } from "./read-memo";
 import { duplicateNewOptions } from "@/modules/databases/option-search";
 import { sidebarPages, withKeptParts, workspaceMembers } from "@/modules/workspaces/bootstrap-pages";
@@ -18,6 +20,8 @@ import { setUserCommentMargin, userCommentMargin } from "@/modules/comments/user
 import { setUserStrikeDoneTasks, userStrikeDoneTasks } from "@/modules/documents/user-done-strike";
 import { setUserWhiteboardCanvas, userWhiteboardCanvas } from "@/modules/whiteboards/user-whiteboard-canvas";
 import { setUserPageOpen, userPageOpen } from "@/modules/documents/user-page-open";
+import { setUserPageMode, userPageMode } from "@/modules/documents/user-page-mode";
+import { spacePageModeColumn, spacePageModeOf, spacePageModeSchema } from "@/modules/documents/page-mode";
 import { setUserFont, userFont } from "@/modules/appearance/user-font";
 import { setUserTextSize, userTextSize } from "@/modules/appearance/user-text-size";
 import { setUserHiddenSidebarTools, userHiddenSidebarTools } from "@/modules/app-shell/user-sidebar-tools";
@@ -109,6 +113,7 @@ import { syncedUsage } from "@/modules/documents/synced-blocks";
 import { linkMention } from "@/modules/documents/page-graph";
 import { followRename } from "@/modules/documents/link-titles";
 import { captureRecord, setCaptureTarget } from "@/modules/capture/capture";
+import { applySort, captureInboxBadge, saveSortRules } from "@/modules/capture/inbox-sort";
 import { deleteInboundAddress, rotateInboundToken, saveInboundAddress } from "@/modules/capture/inbound-mail";
 import { pageToRecord, pagesToRecords, pagesToRecordsPlan } from "@/modules/databases/page-to-record";
 import { fileFieldChoiceSchema } from "@/modules/files/file-records";
@@ -125,7 +130,8 @@ import {
   PIN_JOURNAL_NOT_SHARED,
   journalDayDetails,
   journalLocked,
-  lockingJournal,
+  pageLock,
+  journalUnlock,
   mayResetJournalLock,
   journalOf,
   journalSettings,
@@ -145,6 +151,7 @@ import {
   trackerSchema,
   unlockJournal,
 } from "@/modules/journal/journal-extras";
+import { lockSpaceNow, openProtection, PROTECTED_NO_TEMPLATE, protectedLockInfo, renewWhileEditing, protectionAttemptKey, protectionStatus, reindexIfShielded, requireProtectionIn, setPageProtected, setSpaceProtection, underProtection, unlockSpace } from "@/modules/documents/protected-pages";
 import { setCompletedMine } from "@/modules/journal/journal-completed";
 import { templateFromSaved } from "@/modules/journal/journal-saved-template";
 import { transferPages } from "@/modules/documents/page-transfer";
@@ -468,7 +475,8 @@ export async function bootstrap(user: Identity, wid?: string) {
   // The workspace as a library and its hidden places (#564).
   const navigation = await workspaceNavigation(workspace.id);
   return withKeptParts({
-    user,
+    // The session's unlock key stays on the server (#950).
+    user: { ...user, unlockKey: undefined },
     // Signs in with e-mail and password (and passkeys) rather than SSO.
     localAccount: await isLocalAccount(user.id),
     // Sign-in methods (#101): a local account may have removed its
@@ -524,6 +532,8 @@ export async function bootstrap(user: Identity, wid?: string) {
     whiteboardCanvas: await userWhiteboardCanvas(user.id),
     // "Seiten öffnen: ganz / in der Mitte / daneben" (#859, modules/app-shell/page-open-pref.ts).
     pageOpen: await userPageOpen(user.id),
+    // "Seiten öffnen zum: Bearbeiten / Lesen" (#938, modules/documents/page-mode.ts).
+    pageMode: await userPageMode(user.id),
     // "Ton bei neuen Benachrichtigungen" (#401, modules/notifications/notification-sound.ts).
     notificationSound: await userNotificationSound(user.id),
     // "Beim Öffnen auf dem Handy" (modules/app-shell/start-screen.ts).
@@ -540,6 +550,9 @@ export async function bootstrap(user: Identity, wid?: string) {
     // shows them in their database, the breadcrumb and the record its pages.
     recordParents: await recordParents(user, pages),
     pageCounts: await pageCounts(user, workspace.id, pages),
+    // The person's capture inbox with its records still to sort (#940,
+    // modules/capture/inbox-sort.ts): "N ungeordnet" in the sidebar; null without one.
+    captureInbox: await captureInboxBadge(user, workspace.id),
     // "Tage in der Seitenleiste" of journals that differ from the default.
     journalSidebar: await journalSidebarModes(workspace.id),
     // "Titel des Tages" of journals whose new days get another form than
@@ -697,11 +710,19 @@ async function pageTemplatePayload(user: Identity, p: Page): Promise<string> {
         })
   );
 }
-export async function pageData(user: Identity, pid: string, options: { presence?: boolean } = {}) {
+// `renew`: an opening (not a refresh) – it keeps the space of a protected
+// page unlocked for another 15 minutes (#950).
+export async function pageData(user: Identity, pid: string, options: { presence?: boolean; renew?: boolean } = {}) {
   const data = await pageContent(user, pid, options);
   // Tags and property values (#70); none behind a journal PIN or for
   // encrypted pages.
   if ((data as { locked?: unknown }).locked) return data;
+  // Open behind its space's protection (#950): opening it keeps the space
+  // unlocked for another 15 minutes; the page shows "Sperren".
+  const protection = await openProtection(user, data.page, options.renew === true);
+  // Inside a journal with a PIN: until when it stays unlocked.
+  const pin = await journalUnlock(user, data.page);
+  const shielded = { ...(protection ? { protection } : {}), ...(pin ? { journalUnlock: pin } : {}) };
   // Whether this person folds the properties of the records (#186), per
   // kind of device, so a record opens in the right state without a jump.
   // Likewise "Verwandte Seiten" below them (null: never chosen, folded).
@@ -714,20 +735,25 @@ export async function pageData(user: Identity, pid: string, options: { presence?
   const draft = data.page.template_draft ? { templateDraft: await templateDraftInfo(user, data.page) } : {};
   // Whether this person collapsed the bar (#83; null: the default applies),
   // so the bar opens in the right state without a jump.
-  return properties ? { ...data, ...records, ...draft, properties, propertiesCollapsed: await propertiesCollapsed(user, data.page.id) } : { ...data, ...records, ...draft };
+  return properties ? { ...data, ...records, ...draft, ...shielded, properties, propertiesCollapsed: await propertiesCollapsed(user, data.page.id) } : { ...data, ...records, ...draft, ...shielded };
 }
 async function pageContent(user: Identity, pid: string, options: { presence?: boolean } = {}) {
   const p = await requirePage(user, pid);
   const role = await pageRole(user, p);
   // Behind a journal PIN: only what the lock screen needs.
   // Any page below the journal shows the lock screen of that journal.
-  const lockedBy = await lockingJournal(user, p);
-  if (lockedBy)
+  // A protected page (#950) shows the lock screen of its space: the
+  // password, or a passkey of the person.
+  const lock = await pageLock(user, p);
+  const lockedBy = lock?.id;
+  if (lock && lockedBy)
     return {
       page: p,
       role,
       // Owners of the workspace may reset the PIN from the lock screen.
-      locked: { journalId: lockedBy, canReset: await mayResetJournalLock(user, (await one<Page>("SELECT * FROM pages WHERE id=?", lockedBy))!) },
+      locked: lock.protectedSpace
+        ? { journalId: "", protected: await protectedLockInfo(user, lock.protectedSpace) }
+        : { journalId: lockedBy, canReset: await mayResetJournalLock(user, (await one<Page>("SELECT * FROM pages WHERE id=?", lockedBy))!) },
       comments: [],
       snapshots: [],
       present: [],
@@ -1001,6 +1027,13 @@ async function restorableImage(
     return "";
   }
 }
+// The commands that change the caller's own settings (#945): profile.*
+// (but the reads), the notification settings and the own shortcuts. Their
+// other tabs and apps hear of it over the live channel
+// (modules/app-shell/workspace-live.ts profileChanged) and load the bootstrap again.
+const OWN_SETTINGS_READS = new Set(["profile.toolbarLayoutState"]);
+const OWN_SETTINGS = new Set(["shortcuts.save", "notification.prefs", "notification.reset", "notification.email", "notification.weekly"]);
+export const changesOwnSettings = (action: string) => (action.startsWith("profile.") && !OWN_SETTINGS_READS.has(action)) || OWN_SETTINGS.has(action);
 const GIT_EXPORT_ENDS = new Set([
   "space.gitExport",
   "space.delete",
@@ -1083,11 +1116,12 @@ async function runCommand(
   // Read tokens only read; tokens never administer the instance.
   if (user.apiScope === "read")
     throw new HttpError(403, "Dieses API-Token darf nur lesen.");
-  // Emergency access (modules/auth/emergency-access.ts) and the inactivity message
-  // (modules/auth/dead-man-switch.ts) are for the signed-in person only.
+  // Emergency access (modules/auth/emergency-access.ts), the inactivity message
+  // (modules/auth/dead-man-switch.ts) and protected pages (#950) are for the
+  // signed-in person only.
   if (
     user.apiScope &&
-    (action.startsWith("admin.") || action.startsWith("token.") || action.startsWith("ai.") || action.startsWith("emergency.") || action.startsWith("deadman."))
+    (action.startsWith("admin.") || action.startsWith("token.") || action.startsWith("ai.") || action.startsWith("emergency.") || action.startsWith("deadman.") || action.startsWith("protection."))
   )
     throw new HttpError(403, "Mit einem API-Token nicht erlaubt.");
   if (user.demo && !demoAllows(action, b))
@@ -1116,6 +1150,9 @@ async function runCommand(
   const write = async () => {
     const p = await requirePage(user, pid(), true);
     await requireUnlocked(user, p);
+    // Changing a protected page counts as activity: its space stays
+    // unlocked for another 15 minutes (#950).
+    await renewWhileEditing(user, p);
     if (
       p.locked &&
       !["page.update", "page.delete", "page.snapshot"].includes(action)
@@ -1292,7 +1329,7 @@ async function runCommand(
         break;
       // This person's own accent and background in every workspace (#796).
       case "profile.personalLook":
-        result = await setPersonalLook(user, b.look);
+        result = await setPersonalLook(user, b.look, b.patch);
         break;
       // The typeface this person reads Flowplan in (#512, modules/settings/personal-font.ts).
       case "profile.font":
@@ -1304,7 +1341,7 @@ async function runCommand(
         break;
       // The symbols hidden from the sidebar's bottom row (#589, modules/app-shell/sidebar-tools-pref.ts).
       case "profile.sidebarTools":
-        result = await setUserHiddenSidebarTools(user, b.hidden);
+        result = await setUserHiddenSidebarTools(user, b);
         break;
       // The text menu on selecting text (#200, modules/documents/text-menu-pref.ts).
       case "profile.textMenu":
@@ -1330,8 +1367,15 @@ async function runCommand(
       // The toolbar's buttons chosen, ordered and grouped (#292,
       // modules/documents/toolbar-layout.ts); null resets.
       case "profile.toolbarLayout":
-        result = await setUserToolbarLayout(user, b.toolbarLayout);
+        result = await setUserToolbarLayout(user, b.toolbarLayout, b.base);
         break;
+      // The layout as it applies now (#945): a client refused with 409 (its
+      // change made on an older layout) loads it to make the change again.
+      case "profile.toolbarLayoutState": {
+        const state = await userToolbarLayoutState(user.id);
+        result = { toolbarLayout: state.layout, standard: state.standard, custom: state.custom };
+        break;
+      }
       // "Animationen": normal, reduced or off (#260, modules/ui/motion-pref.ts).
       case "profile.motion":
         result = await setUserMotion(user, b.motion);
@@ -1356,6 +1400,10 @@ async function runCommand(
       case "profile.pageOpen":
         result = await setUserPageOpen(user, b.pageOpen);
         break;
+      // Whether documents and records open for editing or reading (#938, modules/documents/page-mode.ts).
+      case "profile.pageMode":
+        result = await setUserPageMode(user, b.pageMode);
+        break;
       // The sound for new notifications in the open app, or none (#401, modules/notifications/notification-sound.ts).
       case "profile.notificationSound":
         result = await setUserNotificationSound(user, b.notificationSound);
@@ -1377,12 +1425,14 @@ async function runCommand(
       // Features switched off for a calmer interface, null for the
       // instance's default (#378, modules/feature-modules/feature-modules.ts).
       case "profile.modules":
-        result = await setUserFeatureModules(user, b.hidden);
+        result = await setUserFeatureModules(user, b);
         break;
       // Building blocks switched off for a workspace by its owners (#836,
       // modules/feature-modules/workspace-modules.ts).
       case "workspace.modules":
         result = await setWorkspaceModules(user, b);
+        // Every member's tabs take the new list with the bootstrap (#945).
+        afterCommit.push(() => treeChanged(wid()));
         break;
       // What exists of each block, for "Du hast 3 Stapel – trotzdem
       // ausblenden?" (#836, modules/feature-modules/feature-content.ts): own, a workspace's
@@ -1869,7 +1919,7 @@ async function runCommand(
         const parent = b.parentId ? await subspaceParent(user, wid(), b.parentId) : null;
         if (parent && b.encrypted) throw new HttpError(409, "Verschlüsselte Bereiche haben keine Unterbereiche.");
         await run(
-          "INSERT INTO spaces(id,workspace_id,name,visibility,owner_id,icon,icon_color,parent_id) VALUES(?,?,?,?,?,?,?,?)",
+          "INSERT INTO spaces(id,workspace_id,name,visibility,owner_id,icon,icon_color,parent_id,page_mode) VALUES(?,?,?,?,?,?,?,?,?)",
           sid,
           wid(),
           str.parse(b.name),
@@ -1878,6 +1928,8 @@ async function runCommand(
           spaceIconSchema.parse(b.icon ?? "folder"),
           spaceColorSchema.parse(b.iconColor ?? "none"),
           parent?.id ?? null,
+          // A sub-space opens its pages as its parent does (#938) until changed.
+          spacePageModeOf(parent?.page_mode),
         );
         // "Verschlüsselter Bereich": the creator's sealed space key comes along.
         if (b.encrypted) await makeSpaceEncrypted(user, sid, b.encrypted);
@@ -1900,13 +1952,16 @@ async function runCommand(
           );
         // "Als Bibliothek anzeigen" (#329): left as it is when not sent.
         const library = b.library === undefined ? (s.library ? 1 : 0) : z.boolean().parse(b.library) ? 1 : 0;
+        // "Seiten in diesem Bereich öffnen zum" (#938, modules/documents/page-mode.ts): left as it is when not sent.
+        const pageMode = b.pageMode === undefined ? spacePageModeOf(s.page_mode) : spacePageModeColumn(spacePageModeSchema.parse(b.pageMode));
         await run(
-          "UPDATE spaces SET name=?,visibility=?,icon=?,icon_color=?,library=?,version=version+1 WHERE id=?",
+          "UPDATE spaces SET name=?,visibility=?,icon=?,icon_color=?,library=?,page_mode=?,version=version+1 WHERE id=?",
           str.parse(b.name),
           b.private ? "private" : "team",
           spaceIconSchema.parse(b.icon ?? s.icon),
           spaceColorSchema.parse(b.iconColor ?? s.icon_color ?? "none"),
           library,
+          pageMode,
           sid,
         );
         break;
@@ -2306,6 +2361,11 @@ async function runCommand(
           await requireMember(user, p.workspace_id, "editor");
           await transferPages(user, subtree, p.workspace_id, destination.workspace_id);
         }
+        // Protected pages (#950) go only where a protection password keeps
+        // them shut; the search index follows the move into or out of one.
+        if (sid !== p.space_id) await requireProtectionIn(subtree, sid);
+        const wasShielded = await underProtection(p.id);
+        afterMove.push(async () => await reindexIfShielded(p.id, wasShielded));
         for (const child of subtree)
           await run("UPDATE pages SET space_id=? WHERE id=?", sid, child);
         await applyMovePlan(user, subtree, foreignMeta, metaPlan, { workspaceId: destination.workspace_id, spaceId: sid });
@@ -2561,6 +2621,32 @@ async function runCommand(
         await lockJournalNow(user, journal);
         break;
       }
+      // Protected pages (#950, modules/documents/protected-pages.ts): the space's
+      // protection password, unlocking and locking the space in this
+      // session, and the "Geschützt" mark of a page. Never with an API token
+      // (refused above with the other "protection." actions).
+      case "protection.status":
+        result = await protectionStatus(user, uuid.parse(b.spaceId));
+        break;
+      case "protection.set":
+        result = await setSpaceProtection(
+          user,
+          uuid.parse(b.spaceId),
+          b.password === null ? null : z.string().max(200).parse(b.password),
+          b.current === undefined ? undefined : z.string().max(200).parse(b.current),
+        );
+        break;
+      case "protection.unlock":
+        result = await unlockSpace(user, uuid.parse(b.spaceId), z.string().max(200).parse(b.password));
+        break;
+      case "protection.lock":
+        await lockSpaceNow(user, b.spaceId === undefined || b.spaceId === null ? null : uuid.parse(b.spaceId));
+        break;
+      case "protection.page": {
+        const page = await requirePage(user, pid(), true);
+        result = await setPageProtected(user, page, z.boolean().parse(b.protected));
+        break;
+      }
       case "journal.entry": {
         const day = await write();
         const journal = await journalOf(day);
@@ -2610,8 +2696,10 @@ async function runCommand(
         break;
       }
       // "@heute", "@gestern", "@2026-10-27": the journal day to link to.
-      // Block links (#88): ids for the blocks of an older document, for
-      // people who only read it (editors give a block its id themselves).
+      // Block links (#88): ids for the blocks of an older document, for an
+      // editor who reads the page or links to it through "@" (an editable
+      // editor gives a block its id itself). Readers and guests get the ids
+      // a block has, never new ones (modules/documents/block-links.ts).
       case "block.ids": {
         const ensured = await ensureBlockIds(
           user,
@@ -2680,6 +2768,20 @@ async function runCommand(
         break;
       case "file.purge":
         result = await purgeTrashedFile(user, b);
+        break;
+      // Files of the media library used elsewhere, duplicates merged (#947,
+      // modules/files/file-links.ts, modules/files/media-reuse.ts, modules/files/file-duplicates.ts).
+      case "media.use":
+        result = await useFile(user, b);
+        break;
+      case "media.toRecord":
+        result = await mediaToRecord(user, b);
+        break;
+      case "media.toPage":
+        result = await mediaToPage(user, b);
+        break;
+      case "files.merge":
+        result = await mergeFiles(user, b);
         break;
       case "page.duplicate": {
         const source = await write();
@@ -2796,6 +2898,17 @@ async function runCommand(
         }
         break;
       }
+      // Changes a device kept under an older generation of the document
+      // (#943, modules/documents/document-rescue.ts): merged, or kept as a version.
+      case "document.rescue": {
+        const { update, ...rescued } = await rescuePageDocument(user, await write(), b);
+        if (update) {
+          const key = documentKey(pid(), null, rescued.generation);
+          afterCommit.push(() => publishDocumentUpdate(key, update));
+        }
+        result = rescued;
+        break;
+      }
       // Source view (modules/documents/ui/markdown-source.tsx): the page as Markdown,
       // with the blocks Markdown cannot hold kept aside. Reading suffices.
       case "document.markdown": {
@@ -2901,10 +3014,33 @@ async function runCommand(
           // Versions of a dashboard or notebook only hold its appearance
           // (restored above); notebook sheets keep their own ink versions.
         } else if (p.kind === "document") {
+          // The current state is kept as a version first (#943), as record
+          // documents do – unless the latest version holds it already.
+          const current = await one<{ state: Uint8Array | null; html: string }>(
+            `SELECT state,html FROM documents WHERE page_id=?${sql.forUpdate()}`,
+            p.id,
+          );
+          const latest = await one<{ html: string }>(
+            "SELECT html FROM snapshots WHERE page_id=? ORDER BY created_at DESC,seq DESC LIMIT 1",
+            p.id,
+          );
+          if (current && (current.state || current.html) && latest?.html !== current.html)
+            await run(
+              "INSERT INTO snapshots(id,page_id,state,html,title,created_by) VALUES(?,?,?,?,?,?)",
+              id(),
+              p.id,
+              current.state || htmlState(current.html),
+              current.html,
+              p.title,
+              user.id,
+            );
+          // A new generation that keeps the document's lineage: what another
+          // device has not sent yet still merges (modules/documents/document-lineage.ts).
+          const restored = replacedState(current?.state, s.html);
           await run(
             "UPDATE documents SET state=?,html=?,generation=? WHERE page_id=?",
-            htmlState(s.html),
-            s.html,
+            restored.state,
+            restored.html,
             id(),
             p.id,
           );
@@ -3423,6 +3559,16 @@ async function runCommand(
         const key = documentKey(pid(), uuid.parse(b.rowId), String(b.generation));
         const update = String(b.update);
         afterCommit.push(() => publishDocumentUpdate(key, update, liveClient(b.client)));
+        break;
+      }
+      case "row.document.rescue": {
+        const rowId = uuid.parse(b.rowId);
+        const { update, ...rescued } = await rescueRowDocument(user, pid(), rowId, b);
+        if (update) {
+          const key = documentKey(pid(), rowId, rescued.generation);
+          afterCommit.push(() => publishDocumentUpdate(key, update));
+        }
+        result = rescued;
         break;
       }
       case "row.snapshot":
@@ -4569,6 +4715,10 @@ async function runCommand(
       }
       case "template.save": {
         const p = await write();
+        // A protected page's copies stay protected (#950): no template of
+        // it, which every member, their tokens – and as an instance or
+        // public template everyone – would read.
+        if (await underProtection(p.id)) throw new HttpError(409, PROTECTED_NO_TEMPLATE);
         const payload = await pageTemplatePayload(user, p);
         const templateId = id();
         if (payload.length > 20_000_000)
@@ -4619,6 +4769,7 @@ async function runCommand(
         const template = await requireEditableTemplate(user, wid(), b.templateId, b.version);
         const p = await write();
         await requirePlaintext(p);
+        if (await underProtection(p.id)) throw new HttpError(409, PROTECTED_NO_TEMPLATE);
         result = await replaceTemplateContent(user, template, p, await pageTemplatePayload(user, p), b);
         break;
       }
@@ -4755,6 +4906,15 @@ async function runCommand(
         break;
       case "capture.target":
         result = await setCaptureTarget(user, wid(), b.pageId ? uuid.parse(b.pageId) : null);
+        break;
+      // "Eingang sortieren" (#940, modules/capture/inbox-sort.ts): an item of the
+      // person's capture inbox moved with rows.transfer / record.toPage
+      // (run through command() here, in this transaction), and the rules.
+      case "inbox.apply":
+        result = await applySort(user, b, (u, input) => command(u, input, true));
+        break;
+      case "inbox.rules":
+        result = await saveSortRules(user, b);
         break;
       case "bookmarks.import": {
         await requireMember(user, wid(), "editor");
@@ -5009,6 +5169,9 @@ async function runCommand(
   // Commands that may end the Git export of a space: its working copy goes
   // once the settings are gone.
   if (GIT_EXPORT_ENDS.has(action)) afterCommit.push(sweepSpaceGitCopies);
+  // The person's own settings changed (#945): their other tabs and apps
+  // load the bootstrap again – only theirs, and the signal names nothing.
+  if (changesOwnSettings(action)) afterCommit.push(() => profileChanged([user.id]));
   const applied = async () => {
     await keyed?.begin(action);
     const value = await checked();
@@ -5084,6 +5247,9 @@ const pinLocks = (user: Identity, b: Record<string, unknown>) => (typeof b.pageI
 const KEEPS_REFUSALS = new Map<string, (user: Identity, b: Record<string, unknown>) => string[]>([
   ["journal.unlock", pinLocks],
   ["journal.lock", pinLocks],
+  // The protection password of a space (#950).
+  ["protection.unlock", (user, b) => (typeof b.spaceId === "string" ? [protectionAttemptKey(user, b.spaceId)] : [])],
+  ["protection.set", (user, b) => (typeof b.spaceId === "string" ? [protectionAttemptKey(user, b.spaceId)] : [])],
 ]);
 // Commands that change one record (`rowId`) under its version.
 const rowVersionActions = new Set([
@@ -5248,7 +5414,7 @@ import { deleteWebhook, emitWebhook, mentionWebhook } from "@/modules/notificati
 import { addSsoMapping, deleteSsoMapping } from "@/modules/auth/sso-mappings";
 import { dispatchMail, mailConfig, queueInviteMail } from "@/modules/notifications/mail";
 import { documentChanged, documentKey, publishDocumentUpdate, threadsChanged } from "@/modules/documents/document-live";
-import { notificationsChanged, pagesChanged } from "@/modules/app-shell/workspace-live";
+import { notificationsChanged, pagesChanged, profileChanged, treeChanged } from "@/modules/app-shell/workspace-live";
 import { listDateReminders, setDateReminder } from "@/modules/databases/date-reminders";
 import { deletePageReminder, listPageReminders, setPageReminder } from "@/modules/notifications/page-reminders";
 import { setRowAppearance, setRowRecurrence } from "@/modules/databases/row-appearance";
@@ -5276,6 +5442,9 @@ import { aliasField, aliasList } from "@/modules/documents/aliases";
 import { copyPublication } from "@/modules/publishing/publication-copy";
 import { purgeTrashedRow, restoreTrashedRow, trashRow } from "@/modules/databases/row-trash";
 import { purgeTrashedFile, restoreFile, trashFiles, trashUnusedFiles } from "@/modules/files/file-trash";
+import { useFile } from "@/modules/files/file-links";
+import { mediaToPage, mediaToRecord } from "@/modules/files/media-reuse";
+import { mergeFiles } from "@/modules/files/file-duplicates";
 import { emptyTrash, purgeTemplate, purgeTrashedPage, restoreTrashedPage, trashDays } from "@/modules/documents/trash";
 import { dashboardData, saveDashboard } from "@/modules/home/dashboard";
 import { notebookArchive, notebookCommand, notebookData } from "@/modules/notebooks/notebook";

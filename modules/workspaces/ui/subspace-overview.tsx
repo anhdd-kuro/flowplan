@@ -17,6 +17,7 @@ import { PageIcon, api } from "@/modules/ui/ui/ui";
 import { relativeTime } from "@/modules/home/ui/format";
 import { CoverFrame } from "@/modules/documents/ui/cover-frame";
 import { SubspaceIcon } from "./space-appearance";
+import { TagSymbol } from "@/modules/documents/ui/tag-symbol";
 import { safeCollisionPadding } from "@/modules/ui/ui/safe-area";
 import { shownPageIcon } from "@/modules/documents/page-link-icons";
 import { imageFileId } from "@/modules/documents/page-appearance";
@@ -444,7 +445,10 @@ function TileTags({ tags }: { tags: PageTag[] }) {
     <span className="subspace-tile-tags">
       {shown.map((tag) => (
         <span key={tag.id} className={`page-tag page-tag-small page-tag-${tag.color}`}>
-          <span className="page-tag-name">{tag.name}</span>
+          <span className="page-tag-name">
+            <TagSymbol icon={tag.icon} size={11} />
+            {tag.name}
+          </span>
         </span>
       ))}
       {more > 0 && (

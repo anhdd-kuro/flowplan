@@ -22,6 +22,8 @@ const ImageAnnotator = dynamic(() => import("./image-annotator").then((m) => m.I
 const OcclusionEditor = dynamic(() => import("@/modules/study/ui/occlusion-editor").then((m) => m.OcclusionEditor), { ssr: false });
 // "In Tabelle umwandeln" of a spreadsheet card (#790): its dialog and the embed.
 const SheetToTable = dynamic(() => import("@/modules/import-export/ui/sheet-to-table"), { ssr: false });
+// "Aus der Mediathek" (#947): loaded when opened.
+const MediaPickerDialog = dynamic(() => import("@/modules/files/ui/media-picker"), { ssr: false });
 import { FunctionPlotView } from "@/modules/math/ui/function-plot-view";
 import { FlowDiagramView, openNextFlowDiagram } from "./flow-diagram-view";
 import { MetricView } from "@/modules/home/ui/metric-view";
@@ -32,6 +34,7 @@ import { TicketRefs } from "@/modules/databases/ticket-ref-plugin";
 import { AutoLinkRules } from "@/modules/documents/auto-link-plugin";
 import { MathDollars, outsideDollarMath } from "@/modules/math/math-input";
 import {
+  changesSuggestions,
   resolveSuggestions,
   suggestionGroups,
   Suggestion,
@@ -71,6 +74,8 @@ import {
 } from "@/modules/documents/block-ids";
 import { BlockIds, HeadingLinks } from "@/modules/documents/block-ids-plugin";
 import { showToast, showUndo } from "@/modules/ui/ui/toast";
+import { documentStoreName, markUnsent, rescueOlderGenerations } from "./unsent-rescue";
+import { noteLocked } from "@/modules/documents/unlock-signal";
 import { copyImage } from "@/modules/documents/copy-image";
 import { whiteboardEmbedNode } from "@/modules/whiteboards/ui/embed";
 import { drawBlockNode } from "@/modules/notebooks/ui/ink/draw-block";
@@ -246,7 +251,7 @@ import { useSoftKeyboard } from "@/modules/app-shell/ui/mobile-tab-bar";
 import { followKeyboard, keepCaretAboveKeyboard } from "./keep-caret";
 import { PluginBlockView, pagePlugins, type PluginInfo } from "@/modules/marketplace/ui/plugin-block";
 import { WorkflowButtonView } from "@/modules/workflows/ui/workflow-button";
-import { api, apiIfChanged, deviceOffline, endedSession, heldBySession, isTransient, Modal, needsConnection, PageIcon, requireConnection, sessionEnded, showNotice } from "@/modules/ui/ui/ui";
+import { api, ApiError, apiIfChanged, deviceOffline, endedSession, heldBySession, isTransient, Modal, needsConnection, PageIcon, requireConnection, sessionEnded, showNotice } from "@/modules/ui/ui/ui";
 import { hasPendingUploads, isPendingPage, offlineUploader, onPendingChange } from "@/modules/offline/offline-pending";
 import { calloutDescriptions, calloutLabels } from "@/modules/documents/callout-types";
 import { pageLocationHash } from "@/modules/documents/page-location";
@@ -281,7 +286,7 @@ import { compressImage } from "@/modules/files/image-compress";
 import { primePlaceholder } from "@/modules/files/ui/image-placeholder";
 import { imagePlaceholderView } from "./image-placeholder-view";
 import { viewedImageNodeView, viewedImageNodeViews } from "./image-view-node";
-import { boardFileName } from "@/modules/whiteboards/whiteboard-import";
+import { boardFileName } from "@/modules/whiteboards/whiteboard-file-name";
 import { Authorship, authorshipKey, type AuthorShares } from "@/modules/documents/authorship-plugin";
 import { authorColor } from "@/modules/documents/authorship";
 import { BibliographyView, CitationView } from "./citation-views";
@@ -457,6 +462,13 @@ export default function DocumentEditor({
     // an error), the push channel and the last full poll.
     pending = useRef<Uint8Array[]>([]),
     sendAll = useRef(true),
+    // This document's store on the device, and whether it is marked as
+    // holding unsent changes (modules/documents/ui/unsent-rescue.ts, #943).
+    stored = useRef<IndexeddbPersistence | null>(null),
+    marked = useRef(false),
+    // The server has a newer generation (409): nothing more is sent from
+    // this editor; it is replaced by one of the new generation.
+    outdated = useRef(false),
     live = useRef(false),
     lastPoll = useRef(0),
     saveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined),
@@ -522,6 +534,8 @@ export default function DocumentEditor({
     // The note being written: an existing one (pos) or a new one at `at`.
     [footnote, setFootnote] = useState<{ pos: number | null; note: string; at: number; original: string } | null>(null);
   const uploadRef = useRef<HTMLInputElement>(null);
+  // "Aus der Mediathek" (#947, modules/files/ui/media-picker.tsx).
+  const [mediaPicker, setMediaPicker] = useState(false);
   // The table of contents: beside the text, or a popover where the text
   // column is too narrow for both (modules/documents/ui/document-outline.tsx).
   // Open text comments in the margin beside the text (#387): the table of
@@ -1365,9 +1379,11 @@ export default function DocumentEditor({
         slashFollow.current(editor);
       },
       // Toggling a format without a selection only changes the marks for the
-      // next character; the toolbar has to show that right away.
-      onTransaction: ({ transaction }) => {
-        if (!transaction.docChanged && !transaction.selectionSet)
+      // next character; the toolbar has to show that right away. The
+      // suggestion bar follows suggestions added, accepted or rejected,
+      // also where the caret stays put (modules/documents/suggestions.ts).
+      onTransaction: ({ transaction, appendedTransactions }) => {
+        if ((!transaction.docChanged && !transaction.selectionSet) || changesSuggestions([transaction, ...appendedTransactions]))
           tickSoon.current();
       },
     },
@@ -1506,7 +1522,7 @@ export default function DocumentEditor({
   );
   const sync = useCallback(async () => {
     // Signed out: the changes wait on this device until the next sign-in.
-    if (!editor || !ready.current || inflight.current || !navigator.onLine || sessionEnded())
+    if (!editor || !ready.current || inflight.current || outdated.current || !navigator.onLine || sessionEnded())
       return;
     // A draft day: nothing to poll; created by the first change the person made.
     if (!created.current && !(dirty.current && editable && changedByUser.current)) return;
@@ -1550,6 +1566,11 @@ export default function DocumentEditor({
           ride = null;
           pending.current.splice(0, sent);
           if (all) sendAll.current = false;
+          // Everything is on the server: the store holds nothing unsent.
+          if (marked.current && !pending.current.length && !dirty.current && stored.current) {
+            marked.current = false;
+            markUnsent(stored.current, false);
+          }
           applyRemote(result.state);
           // Page cards of whiteboards in this window show it anew (#549).
           if (!rowId) announcePageSaved(pageId);
@@ -1590,11 +1611,27 @@ export default function DocumentEditor({
     } catch (e) {
       dirty.current = true;
       sendAll.current = true;
+      // A new generation of the document (a version restored meanwhile,
+      // #943): the changes stay in this device's store (marked unsent) and
+      // go to the server once the editor of the new generation opens
+      // (modules/documents/ui/unsent-rescue.ts). The page is loaded anew.
+      if (e instanceof ApiError && e.status === 409 && created.current) {
+        const now = await apiIfChanged<{ generation?: string }>(rowId ? `/api/pages/${pageId}/rows/${rowId}` : `/api/pages/${pageId}`).catch(() => null);
+        if (now?.generation && now.generation !== generation) {
+          outdated.current = true;
+          onStatus("reloading");
+          window.dispatchEvent(new Event("flowplan:pages-changed"));
+          return;
+        }
+      }
       // Server briefly away (e.g. restarting): the changes stay here and
       // go out with the next try, without an error message.
       const away = !navigator.onLine || isTransient(e);
       // Signed out: the banner says it once; the text stays here (IndexedDB).
-      if (sessionEnded()) onStatus("unsaved");
+      // Locked (a protection or a journal PIN): the lock screen follows
+      // (modules/documents/ui/unlock-watch.ts); the text stays here, marked unsent,
+      // and goes out after the next unlock.
+      if (sessionEnded() || (e instanceof ApiError && e.status === 423)) onStatus("unsaved");
       else {
         onStatus(!navigator.onLine ? (notKept.current ? "not-kept" : "saved-offline") : away ? "retrying" : "failed");
         if (!away) onError((e as Error).message);
@@ -1705,11 +1742,14 @@ export default function DocumentEditor({
         return;
       }
       if (message.type === "revoked") {
-        // Access ended: no reconnect; the next check reports it.
+        // Access ended: no reconnect; the next check reports it. Ended by
+        // the lock of a protected page (modules/documents/unlock-streams.ts): the page
+        // shows its lock screen now (modules/documents/ui/unlock-watch.ts).
         live.current = false;
         setLiveState(key, false);
         source.close();
         lastPoll.current = 0;
+        noteLocked(source.url, { pageId });
       } else if (message.type === "ready") {
         live.current = true;
         setLiveState(key, true);
@@ -1788,9 +1828,11 @@ export default function DocumentEditor({
     if (!editor) return;
     let alive = true;
     const persistence = new IndexeddbPersistence(
-      `flowplan:${userId}:${pageId}:${rowId || "page"}:${generation}`,
+      documentStoreName(userId, pageId, rowId, generation),
       doc,
     );
+    stored.current = persistence;
+    marked.current = false;
     let started = false;
     // `kept`: the device holds the document (IndexedDB). Without room (the
     // device refuses to open the store, #370) the editor works in memory
@@ -1815,9 +1857,15 @@ export default function DocumentEditor({
       // right away (changes kept in IndexedDB, content set from the HTML):
       // opening an unchanged document asks nothing.
       dirty.current = editable && !sameAsServer(doc, initial.current.state);
+      if (dirty.current && kept && !marked.current) {
+        marked.current = true;
+        markUnsent(persistence, true);
+      }
       const status = !kept && editable && (!navigator.onLine || isPendingPage(pageId) || !!draftRef.current) ? "not-kept" : navigator.onLine ? (editable ? "syncing" : "saved") : "saved-offline";
       checkPending.current = status === "syncing";
       onStatus(status);
+      // Changes this device kept under an older generation (#943).
+      if (editable && created.current && !draftRef.current) void rescueOlderGenerations(userId, pageId, rowId, generation);
     };
     void persistence.whenSynced.then(() => start(true));
     (persistence as unknown as { _db: Promise<unknown> })._db.catch(() => start(false));
@@ -1826,6 +1874,10 @@ export default function DocumentEditor({
       if (touched.current) changedByUser.current = true;
       // Kept even before loading finished: the first save sends everything.
       pending.current.push(change);
+      if (!marked.current) {
+        marked.current = true;
+        markUnsent(persistence, true);
+      }
       if (ready.current) {
         dirty.current = true;
         saveSoon.current();
@@ -1837,6 +1889,7 @@ export default function DocumentEditor({
       alive = false;
       ready.current = false;
       doc.off("update", update);
+      if (stored.current === persistence) stored.current = null;
       void persistence.destroy().catch(() => {});
     };
   }, [
@@ -2428,6 +2481,15 @@ export default function DocumentEditor({
       description: t("Datei vom Gerät hochladen", "Upload a file from your device"),
       icon: ImageIcon,
       run: () => uploadRef.current?.click(),
+    },
+    {
+      id: "media-library",
+      group: "media",
+      name: t("Aus der Mediathek", "From the media library"),
+      keywords: ["mediathek", "medien", "media", "library", "bild", "image", "datei", "file", "vorhanden", "existing"],
+      description: t("Ein Bild oder eine Datei, die schon da ist", "An image or file that's already there"),
+      icon: ImageIcon,
+      run: () => setMediaPicker(true),
     },
     {
       id: "mermaid",
@@ -3127,7 +3189,8 @@ export default function DocumentEditor({
   const workspaceId = pages.find((p) => p.id === pageId)?.workspace_id || pages[0]?.workspace_id || "";
   // The id of the block at `pos`: its own, a new one (written into the
   // document, not undone with ⌘Z), or – reading only – one the server
-  // gives the blocks of the stored document.
+  // gives the blocks of the stored document (only to people who may edit
+  // the page; readers get a refusal for a block without id).
   async function blockIdAt(pos: number) {
     if (!editor) return null;
     const doc = editor.state.doc;
@@ -3222,6 +3285,23 @@ export default function DocumentEditor({
   // as a mention.
   const pickReference = (choice: MentionChoice) => {
     if (choice.kind === "day") return void insertDayLink(choice.date);
+    // A file of the media library (#947): linked to this page (media.use),
+    // then its name as a link to the file.
+    if (choice.kind === "file") {
+      const chosen = choice.file;
+      setReferences(false);
+      setReferenceQuery("");
+      void api<{ url: string; name: string }>("/api/command", { action: "media.use", fileId: chosen.id, pageId })
+        .then((file) =>
+          editor
+            ?.chain()
+            .focus()
+            .insertContent([{ type: "text", text: file.name, marks: [{ type: "link", attrs: { href: file.url } }] }, { type: "text", text: " " }])
+            .run(),
+        )
+        .catch((e) => onError(serverMessage((e as Error).message) || t("Die Datei konnte nicht eingefügt werden.", "The file could not be inserted.")));
+      return;
+    }
     const chain = editor?.chain().focus();
     if (choice.kind === "page") chain?.insertContent(pageChipContent(`/#page=${choice.page.id}`, choice.title));
     else if (choice.kind === "record")
@@ -4015,6 +4095,20 @@ export default function DocumentEditor({
         onMargin={setCommentMargin}
       />
       )}
+      {mediaPicker && (
+        <MediaPickerDialog
+          open
+          workspaceId={workspaceId}
+          pageId={pageId}
+          onClose={() => setMediaPicker(false)}
+          onUpload={() => uploadRef.current?.click()}
+          onPick={(file) => {
+            setMediaPicker(false);
+            // The same block as an upload of the file (modules/files/file-blocks.ts).
+            editor?.chain().focus().insertContent(fileBlock({ url: file.url, name: file.name, type: file.mime }) as JSONContent).run();
+          }}
+        />
+      )}
       <input
         ref={uploadRef}
         type="file"
@@ -4445,6 +4539,7 @@ export default function DocumentEditor({
         workspaceId={pages.find((p) => p.id === pageId)?.workspace_id}
         excludePageId={pageId}
         excludeRowId={rowId}
+        files
         extra={{
           items: referenceBlockItems,
           render: (option) => <BlockReferences hits={referenceBlocks} labelId={`${blocksLabelId}-blocks`} option={option} />,

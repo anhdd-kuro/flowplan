@@ -11,7 +11,7 @@ import { randomBytes, createHash } from "node:crypto";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-db-driver-"));
 process.env.APP_URL = "https://flowplan.example.test";
 const legacy = await import("../modules/platform/db");
-const { db, uniqueViolation } = await import("../modules/platform/db-driver");
+const { db, foreignKeyViolation, uniqueViolation } = await import("../modules/platform/db-driver");
 const { afterTransaction } = await import("../modules/platform/db-driver/context");
 const { numberPlaceholders, sqliteOnly } = await import("../modules/platform/db-driver/dialect");
 const auth = await import("../modules/auth/local-auth");
@@ -113,6 +113,19 @@ test("transactions: commit, rollback, savepoints, helpers inside use the same tr
   });
   assert.equal(await exists(c), true);
   assert.equal(db.inTransaction(), false);
+});
+
+test("a write that refers to something gone is told apart from other errors", async () => {
+  // A favourite of a page that does not exist (any more).
+  const error = await db.run("INSERT INTO favorites(user_id,page_id) VALUES(?,?)", legacy.id(), legacy.id()).then(
+    () => null,
+    (e: unknown) => e,
+  );
+  assert.equal(foreignKeyViolation(error), true, String(error));
+  assert.equal(uniqueViolation(error), false);
+  assert.equal(foreignKeyViolation(new Error("UNIQUE constraint failed: favorites.user_id")), false);
+  assert.equal(foreignKeyViolation(Object.assign(new Error("insert or update on table violates foreign key constraint"), { code: "23503" })), true);
+  assert.equal(foreignKeyViolation(null), false);
 });
 
 test("afterTransaction runs once the transaction has ended, outside it", async () => {
@@ -242,7 +255,7 @@ test("a SQLite database at main's schema 93 (files in the trash, no seq) upgrade
   legacy.migrateFile(old);
   const version = (old.prepare("PRAGMA user_version").get() as { user_version: number }).user_version;
   assert.equal(version, legacy.SCHEMA_VERSION);
-  assert.equal(legacy.SCHEMA_VERSION, 163);
+  assert.equal(legacy.SCHEMA_VERSION, 168);
   for (const table of [...legacy.SEQ_TABLES, "pages"])
     assert.ok((old.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).some((c) => c.name === "seq"), table);
   // Existing rows get their order, new ones one from the trigger.

@@ -6,7 +6,7 @@
 // /api/openapi.json, readable at /api/docs; tests/openapi.test.ts keeps the
 // routes, the command actions and the SDKs in step with it.
 import { WORKSPACE_PLACES } from "@/modules/workspaces/workspace-navigation";
-import { LOOK_CHOICES, personalLookSchema, workspaceThemeSchema } from "@/modules/appearance/workspace-theme";
+import { LOOK_CHOICES, personalLookPatchSchema, personalLookSchema, workspaceThemeSchema } from "@/modules/appearance/workspace-theme";
 import { autoLinkRulesSchema } from "@/modules/documents/auto-link";
 import { textMenuPrefSchema } from "@/modules/documents/text-menu-pref";
 import { printOptionsSchema, printPresetSchema, printPresetsSchema } from "@/modules/import-export/print-options";
@@ -23,6 +23,7 @@ import { unassignedTasksSchema } from "@/modules/tasks/unassigned-tasks-pref";
 import { MY_TASK_PROPERTIES_MAX, taskPropertiesSchema } from "@/modules/tasks/my-task-properties";
 import { whiteboardCanvasSchema } from "@/modules/whiteboards/whiteboard-canvas-pref";
 import { pageOpenSchema } from "@/modules/app-shell/page-open-pref";
+import { pageModeSchema, spacePageModeSchema } from "@/modules/documents/page-mode";
 import { PERSONAL_FONTS, personalFontSchema } from "@/modules/settings/personal-font";
 import { textSizeSchema } from "@/modules/appearance/text-size-pref";
 import { SIDEBAR_TOOL_IDS, hiddenSidebarToolsSchema } from "@/modules/app-shell/sidebar-tools-pref";
@@ -104,25 +105,26 @@ const taskTargetSchema = z.discriminatedUnion("kind", [
 // tests/openapi.test.ts fails when the switch there and this list differ.
 // Administration (admin.*), tokens (token.*), AI (ai.*), the emergency
 // access (emergency.*, modules/auth/emergency-access.ts) and the inactivity message
-// (deadman.*, modules/auth/dead-man-switch.ts) are refused for API tokens and
+// (deadman.*, modules/auth/dead-man-switch.ts) and protected pages (protection.*,
+// modules/documents/protected-pages.ts) are refused for API tokens and
 // therefore not listed.
 export const commandActionNames = [
   "workspace.create", "workspace.update", "workspace.delete", "workspace.leave", "workspace.import",
   "workspace.look", "workspace.theme", "workspace.linkRules", "workspace.printPresets", "workspace.font.rename", "workspace.font.delete", "workspace.modules",
-  "profile.onboarded", "gettingStarted.start", "gettingStarted.mark", "gettingStarted.hide", "sample.create", "sample.remove", "profile.language", "profile.plainLook", "profile.personalLook", "profile.font", "profile.textSize", "profile.sidebarTools", "profile.textMenu", "profile.print", "profile.pageIcon", "profile.externalLinkIcon", "profile.quoteShortcut", "profile.formattingToolbar", "profile.toolbarLayout", "profile.motion", "profile.fullWidthPages", "profile.commentMargin", "profile.strikeDoneTasks", "profile.whiteboardCanvas", "profile.pageOpen", "profile.notificationSound", "profile.startScreen", "profile.updateNotes", "profile.settingsLevel", "profile.modules", "features.counts", "profile.htmlScripts", "profile.htmlScriptsClear", "releaseNotes.list", "notification.reset", "notification.email", "notification.weekly", "shortcuts.save",
+  "profile.onboarded", "gettingStarted.start", "gettingStarted.mark", "gettingStarted.hide", "sample.create", "sample.remove", "profile.language", "profile.plainLook", "profile.personalLook", "profile.font", "profile.textSize", "profile.sidebarTools", "profile.textMenu", "profile.print", "profile.pageIcon", "profile.externalLinkIcon", "profile.quoteShortcut", "profile.formattingToolbar", "profile.toolbarLayout", "profile.toolbarLayoutState", "profile.motion", "profile.fullWidthPages", "profile.commentMargin", "profile.strikeDoneTasks", "profile.whiteboardCanvas", "profile.pageOpen", "profile.pageMode", "profile.notificationSound", "profile.startScreen", "profile.updateNotes", "profile.settingsLevel", "profile.modules", "features.counts", "profile.htmlScripts", "profile.htmlScriptsClear", "releaseNotes.list", "notification.reset", "notification.email", "notification.weekly", "shortcuts.save",
   "home.save", "home.reset", "home.note", "home.config", "home.default",
   "account.deletePlan", "account.delete", "account.keepLink",
   "space.create", "space.update", "space.delete", "space.restore", "space.purge", "space.duplicate", "space.gitExport", "space.reorder", "space.reorderChildren", "space.overview", "space.move",
-  "page.create", "page.update", "page.delete", "page.restore", "page.purge", "page.archive", "page.unarchive", "trash.empty", "file.delete", "files.deleteUnused", "file.restore", "file.purge", "page.duplicate", "page.move", "page.moveCheck", "page.import",
+  "page.create", "page.update", "page.delete", "page.restore", "page.purge", "page.archive", "page.unarchive", "trash.empty", "file.delete", "files.deleteUnused", "file.restore", "file.purge", "media.use", "media.toRecord", "media.toPage", "files.merge", "page.duplicate", "page.move", "page.moveCheck", "page.import",
   "pages.bulk", "page.follow", "page.collapseProperties", "database.collapseRecordProperties", "database.collapseRelated", "sidebar.state", "page.snapshot", "page.publish", "page.share", "page.shareUpdate", "share.request", "share.request.withdraw", "share.request.decide", "page.fromShare",
   "page.toRecord", "pages.toRecordsPlan", "pages.toRecords", "record.toPage", "page.owner", "page.review", "page.aliases",
   "page.properties", "pages.tag", "tag.save", "tag.delete", "tag.merge", "tag.reorder", "tag.scope", "property.save", "property.delete", "property.reorder", "property.scope", "meta.usage", "favorite", "favorite.today", "favorite.row", "task.update", "task.delete", "task.restore", "task.add", "task.target", "tasks.unassigned", "tasks.properties", "tasks.seen", "synced.create", "table.toDatabase", "page.tasksToDatabase", "page.tasksToDatabase.undo", "mention.link",
   "journal.settings", "journal.lock", "journal.unlock", "journal.relock", "journal.entry", "journal.roll", "journal.link", "journal.removeEmpty", "journal.summary", "journal.aiSummary", "journal.completedMine", "block.ids",
-  "linked.command", "document.sync", "document.markdown", "document.markdown.apply",
+  "linked.command", "document.sync", "document.rescue", "document.markdown", "document.markdown.apply",
   "snapshot.restoreBlock", "snapshot.restore",
   "database.update", "database.settings", "database.recordLayout",
   "row.create", "row.update", "row.delete", "row.move", "row.schedule", "row.access", "row.appearance",
-  "row.recurrence", "row.repeat", "row.detachOccurrence", "row.document.sync", "row.snapshot", "row.snapshot.restore",
+  "row.recurrence", "row.repeat", "row.detachOccurrence", "row.document.sync", "row.document.rescue", "row.snapshot", "row.snapshot.restore",
   "row.template.save", "row.template.default", "row.template.delete", "row.template.apply", "row.trash.restore", "row.trash.purge",
   "rows.import", "rows.bulk", "rows.transfer", "timeline.cascade", "timeline.link", "timeline.unlink", "timeline.restore",
   "citation.import", "citation.remove", "whiteboard.sync", "whiteboard.toRecords", "dashboard.save",
@@ -146,7 +148,7 @@ export const commandActionNames = [
   "member.invite", "invite.cancel", "invite.resend", "inviteLink.create", "inviteLink.revoke", "member.role", "member.guest",
   "sso.mapping.add", "sso.mapping.delete", "grant.set", "group.create", "group.member", "group.rename", "group.delete", "group.usage", "space.access",
   "template.save", "template.update", "template.delete", "template.restore", "template.purge", "template.apply", "template.copy", "template.dependencies", "template.properties", "template.draft", "template.draft.discard", "template.content",
-  "capture.record", "capture.target", "bookmarks.import",
+  "capture.record", "capture.target", "inbox.apply", "inbox.rules", "bookmarks.import",
   "calendar.feed", "calendar.feed.revoke", "calendar.caldav", "calendar.caldav.revoke",
   "webhook.delete", "inbound.save", "inbound.rotate", "inbound.delete",
   "issueSync.connect", "issueSync.disconnect", "issueSync.map", "issueSync.unmap",
@@ -158,7 +160,7 @@ export const commandActionNames = [
   "workflow.run.retry", "workflow.approve", "workflow.hook", "workflow.credential.set", "workflow.credential.remove", "workflow.import",
 ] as const;
 // Prefixes command() refuses for every API token.
-export const tokenRefusedActionPrefixes = ["admin.", "token.", "ai.", "emergency.", "deadman."] as const;
+export const tokenRefusedActionPrefixes = ["admin.", "token.", "ai.", "emergency.", "deadman.", "protection."] as const;
 
 // A choice per tag or property (by id, or `tag:<name>` for templates), or
 // one word for all: auto (the same-named one there, else a copy), copy, remove.
@@ -186,6 +188,51 @@ const cells = z
 // Actions with their own schema: the ones integrations use. Everything else
 // is accepted as `{ action, ... }` (CommandOther) and checked by the server.
 export const commandActions: ActionDoc[] = [
+  {
+    action: "inbox.apply",
+    summary: "Sort an item of your capture inbox into its destination",
+    description:
+      "\"Eingang sortieren\" (#940): only for your own capture inbox (the database set with `capture.target`) while you may edit it. `target` is `page:<id>` – another database (the record moves there, keeping its content, comments, files and versions, as `rows.transfer` with `mode: \"move\"`) or a page (the record becomes a sub-page, as `record.toPage`) – or `space:<id>` (a page at the space's top level). Refused for destinations you may not write to, end-to-end encrypted spaces and locked pages, and with 409 when `version` (the record's version you saw) is older. `title` and `content` (Markdown) apply a new title and text first; the old text is kept as a version of the record and blocks that hold files stay below the new text. The destination and the item's keywords are remembered for later suggestions (at most 500 per person and workspace). The result names what was created for undo: `kind` \"database\" (`pageId` the database, `rowId`) or \"page\" (`pageId` the new page). GET /api/capture/sort lists the items with suggestions.",
+    input: z.object({
+      action: z.literal("inbox.apply"),
+      pageId: uuid.describe("Your capture inbox"),
+      rowId: uuid,
+      target: z.string().regex(/^(space|page):[0-9a-f-]{36}$/i),
+      version: z.number().int().optional(),
+      title: z.string().max(300).optional(),
+      content: z.string().max(20_000).optional(),
+    }),
+    result: z.object({
+      kind: z.enum(["database", "page"]),
+      target: z.string(),
+      pageId: uuid,
+      rowId: uuid.optional(),
+      inboxId: uuid,
+      titleChanged: z.boolean(),
+      contentChanged: z.boolean(),
+    }),
+  },
+  {
+    action: "inbox.rules",
+    summary: "Save your rules for sorting the capture inbox",
+    description:
+      "The whole ordered list, per person and workspace (at most 50): \"if the title / content / either contains … → destination\". `contains` may list alternatives separated by commas; matching ignores case and accents. The first rule that matches and whose destination you may still write to is the suggestion (\"Regel\"), before what was learned from your earlier moves and the AI.",
+    input: z.object({
+      action: z.literal("inbox.rules"),
+      workspaceId: uuid,
+      rules: z
+        .array(
+          z.object({
+            id: z.string().min(1).max(40),
+            field: z.enum(["title", "content", "any"]),
+            contains: z.string().min(1).max(200),
+            target: z.string().regex(/^(space|page):[0-9a-f-]{36}$/i),
+          }),
+        )
+        .max(50),
+    }),
+    result: z.object({ rules: z.array(z.object({}).passthrough()) }),
+  },
   {
     action: "study.settings",
     summary: "Turn a database into a flashcard deck (card mapping and defaults)",
@@ -512,8 +559,8 @@ export const commandActions: ActionDoc[] = [
     action: "profile.personalLook",
     summary: "Use your own accent colour and background in every workspace",
     description:
-      "For the caller, in every workspace and on all devices (#796): `look` is an accent colour (`#rrggbb`) and optionally a background tint (`standard`, `neutral`, `cool`, `sepia`); it replaces the workspace's look (accent, background, typefaces, logo colour) for the caller only and makes the bootstrap's `lookChoice` `own`. The accent is fitted for WCAG AA contrast in light and dark like a workspace's; the personal font (`profile.font`) stays. `profile.plainLook` switches to the workspace's or Flowplan's own look and keeps the colours; null forgets them (and goes back to the workspace's look if they were in use). The bootstrap returns them as `personalLook`.",
-    input: z.object({ action: z.literal("profile.personalLook"), look: personalLookSchema.nullable() }),
+      "For the caller, in every workspace and on all devices (#796): `look` is an accent colour (`#rrggbb`) and optionally a background tint (`standard`, `neutral`, `cool`, `sepia`); it replaces the workspace's look (accent, background, typefaces, logo colour) for the caller only and makes the bootstrap's `lookChoice` `own`. The accent is fitted for WCAG AA contrast in light and dark like a workspace's; the personal font (`profile.font`) stays. `profile.plainLook` switches to the workspace's or Flowplan's own look and keeps the colours; null forgets them (and goes back to the workspace's look if they were in use). The bootstrap returns them as `personalLook`. `patch` (instead of or with `look`) changes only the fields it names – `accent` and/or `background` – on the colours as stored now, so a change made meanwhile on another device is kept; while none are stored, `look` is the base (or `patch` must name an accent).",
+    input: z.object({ action: z.literal("profile.personalLook"), look: personalLookSchema.nullable().optional(), patch: personalLookPatchSchema.optional() }),
     result: z.object({ lookChoice: z.enum(LOOK_CHOICES), plainLook: z.boolean(), personalLook: personalLookSchema.nullable() }),
   },
   {
@@ -533,8 +580,13 @@ export const commandActions: ActionDoc[] = [
   {
     action: "profile.sidebarTools",
     summary: "Choose which symbols the sidebar's bottom row shows",
-    description: `For the caller, in every workspace and on all devices (#589): \`hidden\` lists the symbols left out of the row at the bottom of the sidebar (${SIDEBAR_TOOL_IDS.map((id) => "`" + id + "`").join(", ")}); an empty list shows them all. Hidden places stay reachable through the quick search; on phones the "More" sheet leaves them out too but always keeps \`settings\`, and on wider windows a hidden \`settings\` appears in the workspace menu. A workspace that hides Study or Graph for everyone still does. The bootstrap returns it as \`hiddenSidebarTools\`.`,
-    input: z.object({ action: z.literal("profile.sidebarTools"), hidden: hiddenSidebarToolsSchema }),
+    description: `For the caller, in every workspace and on all devices (#589): \`hidden\` lists the symbols left out of the row at the bottom of the sidebar (${SIDEBAR_TOOL_IDS.map((id) => "`" + id + "`").join(", ")}); an empty list shows them all. Hidden places stay reachable through the quick search; on phones the "More" sheet leaves them out too but always keeps \`settings\`, and on wider windows a hidden \`settings\` appears in the workspace menu. A workspace that hides Study or Graph for everyone still does. The bootstrap returns it as \`hiddenSidebarTools\`. Instead of the whole \`hidden\` list, \`hide\` and \`show\` change only the symbols they name, merged into the list as stored now – a change made meanwhile on another device is kept.`,
+    input: z.object({
+      action: z.literal("profile.sidebarTools"),
+      hidden: hiddenSidebarToolsSchema.optional(),
+      hide: z.array(z.enum(SIDEBAR_TOOL_IDS)).optional(),
+      show: z.array(z.enum(SIDEBAR_TOOL_IDS)).optional(),
+    }),
     result: z.object({ hidden: z.array(z.enum(SIDEBAR_TOOL_IDS)) }),
   },
   {
@@ -575,9 +627,16 @@ export const commandActions: ActionDoc[] = [
   {
     action: "profile.toolbarLayout",
     summary: "Choose, order and group the buttons of the fixed formatting toolbar",
-    description: `For the caller, on all devices: \`order\` lists the toolbar's buttons (${TOOLBAR_BUTTONS.join(", ")}) each at most once, with "${TOOLBAR_DIVIDER}" for a divider between two groups (at most ${TOOLBAR_ORDER_MAX} entries); \`hidden\` lists the buttons not shown. Buttons left out of \`order\` (for example ones added in a later version) appear at their default place; the blocks of the "/" menu (${TOOLBAR_BLOCKS.join(", ")}) are only in the toolbar where \`order\` lists them. null restores the default – the instance's default toolbar if an administrator set one, else the built-in one; a layout equal to that default is stored as none. The result is the layout as it now applies and whether it is the caller's own (\`custom\`).`,
-    input: z.object({ action: z.literal("profile.toolbarLayout"), toolbarLayout: toolbarLayoutSchema }),
+    description: `For the caller, on all devices: \`order\` lists the toolbar's buttons (${TOOLBAR_BUTTONS.join(", ")}) each at most once, with "${TOOLBAR_DIVIDER}" for a divider between two groups (at most ${TOOLBAR_ORDER_MAX} entries); \`hidden\` lists the buttons not shown. Buttons left out of \`order\` (for example ones added in a later version) appear at their default place; the blocks of the "/" menu (${TOOLBAR_BLOCKS.join(", ")}) are only in the toolbar where \`order\` lists them. null restores the default – the instance's default toolbar if an administrator set one, else the built-in one; a layout equal to that default is stored as none. The result is the layout as it now applies and whether it is the caller's own (\`custom\`). \`base\` (recommended): the layout the change was made on, as last read; when the stored layout differs – changed meanwhile on another device – the write is refused with 409, and the client reads the layout again (\`profile.toolbarLayoutState\`) and makes its change on that.`,
+    input: z.object({ action: z.literal("profile.toolbarLayout"), toolbarLayout: toolbarLayoutSchema, base: toolbarLayoutSchema.optional() }),
     result: z.object({ toolbarLayout: toolbarLayoutSchema.unwrap(), custom: z.boolean() }),
+  },
+  {
+    action: "profile.toolbarLayoutState",
+    summary: "Read the fixed formatting toolbar's layout as it applies to you",
+    description: "The caller's layout (\`toolbarLayout\`), the default it falls back to (\`standard\`: the instance's default toolbar or the built-in one) and whether the layout is the caller's own (\`custom\`) – the \`base\` for the next \`profile.toolbarLayout\`.",
+    input: z.object({ action: z.literal("profile.toolbarLayoutState") }),
+    result: z.object({ toolbarLayout: toolbarLayoutSchema.unwrap(), standard: toolbarLayoutSchema.unwrap(), custom: z.boolean() }),
   },
   {
     action: "profile.motion",
@@ -622,6 +681,13 @@ export const commandActions: ActionDoc[] = [
     result: z.object({ pageOpen: pageOpenSchema }),
   },
   {
+    action: "profile.pageMode",
+    summary: "Choose whether pages open for editing or reading",
+    description: "For the caller, on all devices: whether documents and database records open in the web app for editing (\"edit\", the default) or in reading mode (\"read\": the text can only be viewed; the reading mode button or Mod+Alt+E switches to editing). A space's own default (`pageMode` of `space.update`) comes first, a page or record the caller switched on a device beats both, and a page the caller has just created opens for editing. Display only: rights, locked pages and the API are not affected. Delivered with the bootstrap as `pageMode`.",
+    input: z.object({ action: z.literal("profile.pageMode"), pageMode: pageModeSchema }),
+    result: z.object({ pageMode: pageModeSchema }),
+  },
+  {
     action: "profile.notificationSound",
     summary: "Choose the sound for new notifications in the open app",
     description: "For the caller, on all devices: the short sound the web app (and the desktop app's window) plays when a new notification reaches the inbox while Flowplan is open – \"soft\" (the default), \"clear\", \"bell\" or \"off\". Only one open tab plays it, never for the caller's own doing, and only after the page was clicked or typed in once (the browser's autoplay rule). Push on phones and the desktop app's system notifications keep their own sound.",
@@ -658,8 +724,13 @@ export const commandActions: ActionDoc[] = [
   {
     action: "profile.modules",
     summary: "Features the caller switches off for a calmer interface",
-    description: `For the caller, on all devices: \`hidden\` lists the features (${FEATURE_MODULES.join(", ")}) whose entry points the interface leaves out – the kinds of page in "New page", entries of the "/" menu and the formatting toolbar, quick search commands, sidebar places, home widgets and view types. Only the interface: pages, records and views of a hidden kind stay visible and usable, and nothing about permissions or this API changes – except \`comments\`, which also takes existing comments out of the interface and stops notifications about comments to the caller. null goes back to the instance's default (what new accounts start with, set by the administration). The bootstrap's \`modules\` carries the hidden features that apply, whether they are the caller's own choice and the instance's default, and \`off\` (only when there are any): features the administration switched off for the whole instance – hidden whatever the choice and refused by the server (403) in commands, routes and MCP tools.`,
-    input: z.object({ action: z.literal("profile.modules"), hidden: hiddenModulesSchema.nullable() }),
+    description: `For the caller, on all devices: \`hidden\` lists the features (${FEATURE_MODULES.join(", ")}) whose entry points the interface leaves out – the kinds of page in "New page", entries of the "/" menu and the formatting toolbar, quick search commands, sidebar places, home widgets and view types. Only the interface: pages, records and views of a hidden kind stay visible and usable, and nothing about permissions or this API changes – except \`comments\`, which also takes existing comments out of the interface and stops notifications about comments to the caller. null goes back to the instance's default (what new accounts start with, set by the administration). The bootstrap's \`modules\` carries the hidden features that apply, whether they are the caller's own choice and the instance's default, and \`off\` (only when there are any): features the administration switched off for the whole instance – hidden whatever the choice and refused by the server (403) in commands, routes and MCP tools. Instead of the whole \`hidden\` list, \`hide\` and \`show\` change only the features they name, merged into the list as stored now (without an own choice: the instance's default) – a change made meanwhile on another device is kept.`,
+    input: z.object({
+      action: z.literal("profile.modules"),
+      hidden: hiddenModulesSchema.nullable().optional(),
+      hide: z.array(z.enum(FEATURE_MODULES)).optional(),
+      show: z.array(z.enum(FEATURE_MODULES)).optional(),
+    }),
     result: z.object({ modules: z.object({ hidden: z.array(z.enum(FEATURE_MODULES)), own: z.boolean(), standard: z.array(z.enum(FEATURE_MODULES)), off: z.array(z.enum(FEATURE_MODULES)).optional() }) }),
   },
   {
@@ -673,8 +744,14 @@ export const commandActions: ActionDoc[] = [
   {
     action: "workspace.modules",
     summary: "Features switched off for a workspace (owners)",
-    description: `The features (${FEATURE_MODULES.join(", ")}) nobody can create anything of inside the workspace: hidden for every member and refused by the server (403 “… in diesem Arbeitsbereich ausgeschaltet”) when creating pages, views, properties, comments, calendar links, meeting notes, public links, plugins or using the AI there – also through the API and MCP. What exists stays readable and editable. Features needing a switched-off one go with it (calendar sync needs “views”). Workspace owners only; in the activity log. The bootstrap's \`modules.workspaceOff\` (only when there are any) carries the list and \`workspaceOffBy\` who changed it last.`,
-    input: z.object({ action: z.literal("workspace.modules"), workspaceId: z.uuid(), off: hiddenModulesSchema }),
+    description: `The features (${FEATURE_MODULES.join(", ")}) nobody can create anything of inside the workspace: hidden for every member and refused by the server (403 “… in diesem Arbeitsbereich ausgeschaltet”) when creating pages, views, properties, comments, calendar links, meeting notes, public links, plugins or using the AI there – also through the API and MCP. What exists stays readable and editable. Features needing a switched-off one go with it (calendar sync needs “views”). Workspace owners only; in the activity log. The bootstrap's \`modules.workspaceOff\` (only when there are any) carries the list and \`workspaceOffBy\` who changed it last. Instead of the whole \`off\` list, \`turnOff\` and \`turnOn\` change only the features they name, merged into the list as stored now – a change another owner made meanwhile is kept.`,
+    input: z.object({
+      action: z.literal("workspace.modules"),
+      workspaceId: z.uuid(),
+      off: hiddenModulesSchema.optional(),
+      turnOff: z.array(z.enum(FEATURE_MODULES)).optional(),
+      turnOn: z.array(z.enum(FEATURE_MODULES)).optional(),
+    }),
     result: z.object({ workspaceOff: z.array(z.enum(FEATURE_MODULES)), workspaceOffBy: z.string().nullable() }),
   },
   {
@@ -764,7 +841,7 @@ export const commandActions: ActionDoc[] = [
   },
   {
     action: "space.update",
-    summary: "Change a space's name, visibility, look or library view",
+    summary: "Change a space's name, visibility, look, library view or how its pages open",
     description: "Space owners and workspace owners. Fields left out keep their value, except `name` and `private`, which are always set. `library`: show the space as a library – books (top-level pages), chapters and pages – with a single “Open library” entry in the sidebar instead of the whole page tree.",
     input: z.object({
       action: z.literal("space.update"),
@@ -774,6 +851,7 @@ export const commandActions: ActionDoc[] = [
       icon: z.string().max(150_000).optional(),
       iconColor: z.string().max(40).optional(),
       library: z.boolean().optional().describe("Show as library"),
+      pageMode: spacePageModeSchema.optional().describe("How documents and records in the space open in the web app: \"personal\" (as each person's `profile.pageMode` says), \"read\" or \"edit\" for everyone; delivered as the space's `page_mode` (null: personal)"),
       version: z.number().int().optional().describe("The space's version you saw; 409 when it changed meanwhile"),
     }),
     result: okResult,
@@ -835,7 +913,7 @@ export const commandActions: ActionDoc[] = [
     action: "block.ids",
     summary: "Give the blocks of a document their ids",
     description:
-      "For a link to a block (#88) of an older document whose block has no id yet: every linkable block of the page (or with `rowId` the record) gets one; the answer names the id of the `index`-th block (from GET /api/blocks), or of the block with that `text`. Needs read access only and does not count as an edit. Refused for end-to-end encrypted pages.",
+      "For a link to a block (#88) of an older document whose block has no id yet: every linkable block of the page (or with `rowId` the record) gets one; the answer names the id of the `index`-th block (from GET /api/blocks), or of the block with that `text`. A block that has an id already: its id, for read access. Naming blocks without one changes the stored document (without counting as an edit), so it needs edit access; readers and guests get 403. Refused for end-to-end encrypted pages.",
     input: z.object({
       action: z.literal("block.ids"),
       pageId: uuid,
@@ -944,7 +1022,7 @@ export const commandActions: ActionDoc[] = [
     action: "tag.save",
     summary: "Create or change a tag",
     description:
-      "Without `tagId` a new tag: with `spaceId` one of that space (members who may write there), without it (or `spaceId: null`) one of the whole workspace (workspace owners). With `tagId` rename or recolour it (workspace owners; space owners for their space's tags). A space's tags are used only by pages of that space; names are unique within a space together with the workspace's tags, ignoring case (409) – two spaces may each have a tag of the same name. Colours: gray, blue, green, red, yellow, orange, purple, pink, teal. Also tag.delete {workspaceId, tagId}, tag.merge {workspaceId, tagId, into} (into a workspace tag or one of the same space) and tag.reorder {workspaceId, order}. Renaming, merging and deleting also change the values of database properties with the tags as options (`tagOptions`) where the tag is known. Tags in GET /api/tags carry `spaceId` (null: whole workspace).",
+      "Without `tagId` a new tag: with `spaceId` one of that space (members who may write there), without it (or `spaceId: null`) one of the whole workspace (workspace owners). With `tagId` rename or recolour it (workspace owners; space owners for their space's tags). A space's tags are used only by pages of that space; names are unique within a space together with the workspace's tags, ignoring case (409) – two spaces may each have a tag of the same name. Colours: gray, blue, green, red, yellow, orange, purple, pink, teal. A colour given is kept from then on; without one a new tag named like a colour (blue, Blau, rouge …) gets that colour, others the next colour in turn, and renaming a tag whose colour was never chosen to a colour name gives it that colour. `icon`: an emoji or `icon:<Name>` of the icon library (shown in the tag's colour); `\"\"` or null removes it, missing keeps it. Also tag.delete {workspaceId, tagId}, tag.merge {workspaceId, tagId, into} (into a workspace tag or one of the same space) and tag.reorder {workspaceId, order}. Renaming, merging and deleting also change the values of database properties with the tags as options (`tagOptions`) where the tag is known. Tags in GET /api/tags carry `spaceId` (null: whole workspace).",
     input: z.object({
       action: z.literal("tag.save"),
       workspaceId: uuid,
@@ -952,6 +1030,7 @@ export const commandActions: ActionDoc[] = [
       spaceId: uuid.nullable().optional().describe("New tags: the space it belongs to; null or missing: the whole workspace"),
       name: z.string().max(60),
       color: z.enum(["gray", "blue", "green", "red", "yellow", "orange", "purple", "pink", "teal"]).optional(),
+      icon: z.string().max(64).nullable().optional().describe("An emoji or icon:<Name> (e.g. icon:Star); empty or null removes it"),
     }),
     result: idResult,
   },
@@ -1283,6 +1362,55 @@ export const commandActions: ActionDoc[] = [
       "The file must be in the trash (`file.delete`); the same right as moving it there. Deleted for good: the upload on disk and in object storage, its extracted text, handwriting, placeholder and search entries. Cannot be undone.",
     input: z.object({ action: z.literal("file.purge"), fileId: uuid }),
     result: okResult,
+  },
+  {
+    action: "media.use",
+    summary: "Use a file of the media library on another page",
+    description:
+      "For an image or file block, a cover or a mention: the file stays one file (same id, stored once) and is linked to the page. The caller must be able to read the file (`GET /api/files/<id>`) and edit the page (not locked, not end-to-end encrypted, same workspace). Write the returned `url` into the page: whoever may read that page may then read the file while the page shows it – and nobody else.",
+    input: z.object({ action: z.literal("media.use"), fileId: uuid, pageId: uuid }),
+    result: z.object({ id: uuid, url: z.string(), name: z.string(), mime: z.string(), size: z.number().int() }),
+  },
+  {
+    action: "media.toRecord",
+    summary: "Make a record of a database for a file of the media library",
+    description:
+      "As dropping a file onto a database view (`POST /api/upload` with purpose `record`), but with an existing file: a record titled with the file's name, the file in a Files property (`fileField`, the only one the caller may change, or a new one with `createFileField`). Same rights as `media.use` on the database.",
+    input: z.object({
+      action: z.literal("media.toRecord"),
+      fileId: uuid,
+      pageId: uuid.describe("The database"),
+      fileField: z.string().max(100).nullish(),
+      createFileField: z.boolean().optional(),
+    }),
+    result: z.object({
+      id: uuid,
+      url: z.string(),
+      name: z.string(),
+      mime: z.string(),
+      size: z.number().int(),
+      record: z.object({ pageId: uuid, rowId: uuid, fileField: z.string() }),
+    }),
+  },
+  {
+    action: "media.toPage",
+    summary: "Append a file of the media library to a page",
+    description:
+      "Appends the file's block – an image, a PDF, a card for 3D, HTML, spreadsheet and Office files, a player, else a link – at the end of a document page, or of a record's document with `rowId`. Same rights as `media.use`; open editors receive the change.",
+    input: z.object({ action: z.literal("media.toPage"), fileId: uuid, pageId: uuid, rowId: uuid.optional() }),
+    result: z.object({ id: uuid, url: z.string(), name: z.string(), mime: z.string(), size: z.number().int(), pageId: uuid, rowId: uuid.optional() }),
+  },
+  {
+    action: "files.merge",
+    summary: "Merge duplicate files",
+    description:
+      "Files with the same content (`GET /api/media/duplicates`, exact groups): every reference to the others – documents, record documents, records, comments, whiteboards, notebooks, icons, covers, page properties, database settings, dashboards, the workspace's own settings – is pointed at `keepId`, then the others move to the file trash (restore them with `file.restore`). The caller must be able to read every file and edit every page involved (the files' own pages and the pages using them; the workspace's settings need its owner), otherwise 403 and nothing changes. 409 when the files are not byte for byte the same. Annotations on a PDF belong to the file: with one annotated file, it is the default `keepId` and choosing another gives 409; with two or more annotated files, 409 (the group is `blocked: \"annotations\"` in `GET /api/media/duplicates`).",
+    input: z.object({
+      action: z.literal("files.merge"),
+      fileIds: z.array(uuid).min(2).max(100).describe("The whole group"),
+      keepId: uuid.optional().describe("The file that stays (default: the annotated one, else the first)"),
+    }),
+    result: z.object({ ok: z.literal(true), kept: uuid, merged: z.number().int(), pages: z.number().int().describe("Pages whose references changed") }),
   },
   {
     action: "template.purge",
@@ -2011,10 +2139,11 @@ export const commandActions: ActionDoc[] = [
     action: "shortcuts.save",
     summary: "Save your own keyboard shortcuts",
     description:
-      "Replaces the whole set. Keys are actions (" + SHORTCUT_ACTIONS.join(", ") + "), values up to " + MAX_COMBOS + " combinations such as `Mod+Alt+N` (`Mod` is ⌘ on Apple devices, Ctrl elsewhere); an empty list removes the shortcut, a missing action uses its default. `{}` resets everything.",
+      "Replaces the whole set. Keys are actions (" + SHORTCUT_ACTIONS.join(", ") + "), values up to " + MAX_COMBOS + " combinations such as `Mod+Alt+N` (`Mod` is ⌘ on Apple devices, Ctrl elsewhere); an empty list removes the shortcut, a missing action uses its default. `{}` resets everything. Instead of `bindings`, `set` changes only the actions it names (null: back to the default), merged into the set as stored now – a shortcut changed meanwhile on another device is kept.",
     input: z.object({
       action: z.literal("shortcuts.save"),
-      bindings: z.partialRecord(z.enum(SHORTCUT_ACTIONS), z.array(z.string().max(40)).max(MAX_COMBOS)),
+      bindings: z.partialRecord(z.enum(SHORTCUT_ACTIONS), z.array(z.string().max(40)).max(MAX_COMBOS)).optional(),
+      set: z.partialRecord(z.enum(SHORTCUT_ACTIONS), z.array(z.string().max(40)).max(MAX_COMBOS).nullable()).optional(),
     }),
     result: z.object({ bindings: z.record(z.string(), z.array(z.string())) }),
   },
@@ -2183,6 +2312,7 @@ const schemas: Record<string, Json> = {
       overview_page: { type: ["string", "null"], format: "uuid", description: "The page shown as overview with `overview: page`" },
       pinned: { type: "string", description: "JSON list of the IDs of the pinned pages of the overview" },
       card_fields: { type: ["string", "null"], description: "JSON of what the overview's cards show (`tags`, `date`, `properties`); null: the tags and the date changed" },
+      page_mode: { type: ["string", "null"], enum: ["read", "edit", null], description: "How documents and records in the space open in the web app for everyone (`pageMode` of `space.update`); null: as in each person's settings" },
     },
     required: ["id", "workspace_id", "name", "icon", "visibility", "owner_id"],
   },
@@ -2318,6 +2448,7 @@ const schemas: Record<string, Json> = {
       icon_size: { type: "string", enum: ["", "small", "medium", "large"] },
       font: { type: "string" },
       journal_date: { type: ["string", "null"], description: "Day pages of a journal: YYYY-MM-DD" },
+      protected_at: { type: ["string", "null"], description: "When the page was marked \"Protected\" (null: not marked). A protected page and everything below it is never delivered to an API token or MCP (423); its title stays visible in the page tree and in search." },
     },
     required: ["id", "workspace_id", "space_id", "parent_id", "title", "icon", "cover", "kind", "position", "deleted_at", "created_by", "updated_at", "locked", "public_token", "full_width", "font"],
   },
@@ -2737,7 +2868,7 @@ const errorText: Record<number, string> = {
   411: "The request must state its Content-Length",
   413: "Request too large",
   422: "The Idempotency-Key was already used for a different request",
-  423: "Locked: the instance is read-only for an instance move, or has moved (the message names the new address)",
+  423: "Locked: the instance is read-only for an instance move, or has moved (the message names the new address); or the page lies behind a journal PIN or is protected (\"This page is protected\" – tokens never unlock protected pages)",
   415: "Unsupported file type",
   428: "Consent required: the workspace asks to confirm that everyone recorded agreed (`consent: true`)",
   429: "Too many requests; wait for `Retry-After` seconds (MCP) or try again later",
@@ -2774,7 +2905,7 @@ const operations: { path: string; method: "get" | "post" | "put" | "delete"; op:
   { path: "/api/offline/changes", method: "get", op: { id: "offlineChanges", tag: "Workspace", summary: "What changed for an offline copy", description: "Every page you may read now (outside the trash, no journal behind a PIN) and, since `since`, the pages and visible records whose content changed. Without `since` (or one older than the change log) `full` is true and every page counts as changed. Pass `now` as the next `since`.", params: [workspace, q("since", "Server time of the previous answer (ISO 8601 or milliseconds)")], ok: { schema: { type: "object", properties: { now: { type: "string", format: "date-time" }, full: { type: "boolean" }, pages: { type: "array", items: { type: "string", format: "uuid" } }, changed: { type: "array", items: { type: "string", format: "uuid" } }, rows: { type: "object", additionalProperties: { type: "array", items: { type: "string", format: "uuid" } } } }, required: ["now", "full", "pages", "changed", "rows"] }, description: "Readable and changed pages" }, errors: [400, 401, 403] } },
   { path: "/api/offline/assets", method: "get", op: { id: "offlineAssets", tag: "Workspace", summary: "The app's files for an offline copy", description: "Every file of the running client build under `/_next/static` (scripts, styles, fonts, workers) with its size, followed by the fonts (`/fonts.css`, `/fonts/*.woff2`) and icons the app's page loads from `public`, the build id and the version. A device that keeps an offline copy stores them in a cache named after the build, so parts of the app never opened online load offline as well – also in the iPhone and iPad app, which has no service worker to catch the fonts as they load.", ok: { schema: { type: "object", properties: { build: { type: "string" }, version: { type: "string" }, bytes: { type: "integer" }, files: { type: "array", items: { type: "object", properties: { path: { type: "string" }, size: { type: "integer" } }, required: ["path", "size"] } } }, required: ["build", "version", "bytes", "files"] }, description: "Files of the client build" }, errors: [401] } },
   { path: "/api/graph", method: "get", op: { id: "graph", tag: "Workspace", summary: "Links between pages as a graph", params: [workspace, q("days", "Journal days: left out, one node per journal and month, or each day", { type: "string", enum: ["hide", "month", "show"], default: "hide" })], ok: { schema: { type: "object", additionalProperties: true }, description: "Nodes and edges" }, errors: [400, 401, 403] } },
-  { path: "/api/tags", method: "get", op: { id: "tags", tag: "Workspace", summary: "Tags and page properties of a workspace", description: `The tags (\`id\`, \`name\`, \`color\`, \`position\`, \`spaceId\` – null for the whole workspace, else the space it belongs to –, \`pages\`: how many readable pages carry it, \`records\`: how many readable database records carry it in a property with the tags as options) and the property definitions (\`id\`, \`name\`, \`type\`, \`options\`, \`spaceId\`). A space's own tags and properties are listed for those who may open that space (or see a page carrying them) and for workspace owners. Guests see only the tags and properties of pages and records shared with them. A page's own tags and values come with GET /api/pages/{id} as \`properties\` (\`tags\`: tag IDs, \`values\`: by property ID, \`info\`: created and changed at and by). ${noStore}`, params: [workspace], ok: { schema: { type: "object", additionalProperties: true }, description: "Tags and properties" }, errors: [400, 401, 403] } },
+  { path: "/api/tags", method: "get", op: { id: "tags", tag: "Workspace", summary: "Tags and page properties of a workspace", description: `The tags (\`id\`, \`name\`, \`color\`, \`icon\` – only when it has one –, \`position\`, \`spaceId\` – null for the whole workspace, else the space it belongs to –, \`pages\`: how many readable pages carry it, \`records\`: how many readable database records carry it in a property with the tags as options) and the property definitions (\`id\`, \`name\`, \`type\`, \`options\`, \`spaceId\`). A space's own tags and properties are listed for those who may open that space (or see a page carrying them) and for workspace owners. Guests see only the tags and properties of pages and records shared with them. A page's own tags and values come with GET /api/pages/{id} as \`properties\` (\`tags\`: tag IDs, \`values\`: by property ID, \`info\`: created and changed at and by). ${noStore}`, params: [workspace], ok: { schema: { type: "object", additionalProperties: true }, description: "Tags and properties" }, errors: [400, 401, 403] } },
   { path: "/api/page-list", method: "get", op: { id: "pageList", tag: "Workspace", summary: "Pages of a sub-page list or “recently updated” block", description: `Needs read rights on \`page\`. \`kind=sub-pages\`: the sub-pages of the page (\`config\` JSON: \`depth\` 1–3, \`sort\` tree/title/updated, optional \`tag\` – only pages with that tag, as one flat list); \`kind=recent\`: the pages of its space (\`config.scope\` space or workspace) changed last, \`config.limit\` 5/10/20/50, journal days only with \`config.journal: true\`, each with \`editor\` (who changed it last). Each item has \`id\`, \`title\`, \`icon\`, \`kind\`, \`depth\` and \`updatedAt\`. Only pages the reader may open; no pages in the trash, archived pages, synced blocks' pages, template drafts, journals behind a PIN not entered or end-to-end encrypted pages. ${noStore}`, params: [q("page", "Page ID", { type: "string", format: "uuid" }, true), q("kind", "Which list", { type: "string", enum: ["sub-pages", "recent"] }, true), q("config", "The block's settings as JSON")], ok: { schema: { type: "object", additionalProperties: true }, description: "`items`" }, errors: [400, 401, 403, 404] } },
   { path: "/api/collections", method: "get", op: { id: "collections", tag: "Workspace", summary: "Collections of a workspace", description: `The person's own collections and those shared with the workspace (not for guests), in their order: \`id\`, \`name\`, \`icon\`, \`query\`, \`shared\`, \`mine\`, \`canEdit\`, \`ownerName\`. Change them with the command actions collection.*. ${noStore}`, params: [workspace], ok: { schema: { type: "array", items: { type: "object", additionalProperties: true } }, description: "Collections" }, errors: [400, 401, 403] } },
   { path: "/api/collections/{id}", method: "get", op: { id: "runCollection", tag: "Workspace", summary: "Run a collection", description: `The collection and its current results: \`items\` (pages and database records with \`pageId\`, \`rowId\`, \`type\`, \`title\`, \`icon\`, \`spaceId\`, \`database\`, \`tags\`, \`createdAt\`, \`updatedAt\`, \`createdBy\`, \`creatorName\`; latest change first, ties by ID), \`total\` (all matches the reader may read), \`offset\`, \`truncated\` (more follow), \`nextOffset\` (the \`offset\` of the next page, null on the last) and \`encryptedLeftOut\` (end-to-end encrypted spaces the reader may read are not searched). Paged: \`limit\` results (default 500) from \`offset\` on; the order is stable, so following \`nextOffset\` reaches every match once while nothing changes. Results follow the reader's own permissions, also for collections shared by others; \`total\` and the pages count only those. ${noStore}`, params: [p("id", "Collection ID"), q("tz", "IANA time zone for relative dates (default UTC)"), q("offset", "Skip this many results (default 0)", { type: "integer", minimum: 0, default: 0 }), q("limit", "Results per page (1–5000, default 500)", { type: "integer", minimum: 1, maximum: 5000, default: 500 })], ok: { schema: { type: "object", additionalProperties: true }, description: "The collection with its results" }, errors: [400, 401, 403, 404] } },
@@ -2787,9 +2918,11 @@ const operations: { path: string; method: "get" | "post" | "put" | "delete"; op:
   { path: "/api/related", method: "get", op: { id: "related", tag: "Workspace", summary: "Related pages, or pages with a similar title", description: `With \`page\` (and \`row\`): related pages and records (\`items\` with their \`reasons\`) – by meaning when semantic search is on for you, else by links, backlinks, shared links, tags and title. With \`workspace\` and \`title\`: existing pages, or records of \`database\`, with a similar title (duplicate hint). Only what you may read. ${noStore}`, params: [q("page", "Page or database ID", { type: "string", format: "uuid" }), q("row", "Record ID", { type: "string", format: "uuid" }), q("workspace", "Workspace ID (with title)", { type: "string", format: "uuid" }), q("title", "Title to compare"), q("database", "Only records of this database (with title)", { type: "string", format: "uuid" }), q("exclude", "Page to leave out (with title)", { type: "string", format: "uuid" }), q("excludeRow", "Record to leave out (with title)", { type: "string", format: "uuid" })], ok: { schema: { type: "object", additionalProperties: true }, description: "Items" }, errors: [400, 401, 403, 404] } },
   { path: "/api/templates", method: "get", op: { id: "templates", tag: "Workspace", summary: "Saved page templates of a workspace", params: [workspace], ok: { schema: { type: "array", items: { type: "object", additionalProperties: true } }, description: "Templates" }, errors: [401, 403] } },
   { path: "/api/public-sharing", method: "get", op: { id: "publicSharing", tag: "Pages", summary: "May I share publicly now?", description: "Whether you may create a new publication, public share link or public form right now (#819). `allowed: false` with `reason`: `age` – the account is younger than the instance's minimum age for public sharing (`days`; allowed from `until`, ms), `email` – the e-mail address is not confirmed yet, `daily` – the daily limit of new public links (`daily`) is used up until `until`. Administrators are never limited. " + noStore, ok: { schema: { type: "object", properties: { allowed: { type: "boolean" }, reason: { type: "string", enum: ["age", "email", "daily"] }, until: { type: ["integer", "null"] }, days: { type: "integer" }, daily: { type: "integer" } }, required: ["allowed"] }, description: "Whether public sharing is allowed now" }, errors: [401] } },
-  { path: "/api/media", method: "get", op: { id: "media", tag: "Workspace", summary: "Media library", description: "Files of the pages you may read, 60 per call.", params: [workspace, q("kind", "Only this kind", { type: "string", enum: ["all", "image", "video", "audio", "pdf", "model", "other"], default: "all" }), q("q", "Name contains"), q("page", "Only the files of this page (usage still counts the whole workspace)", { type: "string", format: "uuid" }), q("offset", "Paging offset", { type: "integer", minimum: 0 }), q("usage", "`unused`: only files no current content refers to", { type: "string", enum: ["all", "unused"], default: "all" })], ok: { schema: { type: "object", additionalProperties: true }, description: "Files with their pages, whether each is unused and may be deleted (`file.delete`), and the counts of unused files" }, errors: [401, 403] } },
+  { path: "/api/media/duplicates", method: "get", op: { id: "mediaDuplicates", tag: "Workspace", summary: "Duplicate files in the media library", description: "Among the files you may read: groups of exact duplicates (same content hash, with whether you may merge them with `files.merge` and which pages block it; `keepId` the file that stays by default, `annotated` the files with annotations; with two or more annotated files `blocked: \"annotations\"` and the pages showing them in `annotationPages`, those you can't read counted in `annotationPagesHidden`) and groups that may be the same (same name and size, different or not yet known content). Missing content hashes are computed first for a moment; the rest follow in the background.", params: [workspace, q("kind", "Only this kind", { type: "string", enum: ["all", "image", "video", "audio", "pdf", "model", "other"], default: "all" }), q("q", "Name contains")], ok: { schema: { type: "object", additionalProperties: true }, description: "`exact` and `maybe` groups of files (oldest first), `duplicates` (files beyond the first of each exact group), `bytes` they take, `maybeCount`" }, errors: [401, 403] } },
+  { path: "/api/media", method: "get", op: { id: "media", tag: "Workspace", summary: "Media library", description: "Files of the pages you may read, 60 per call.", params: [workspace, q("kind", "Only this kind", { type: "string", enum: ["all", "image", "video", "audio", "pdf", "model", "other"], default: "all" }), q("q", "Name contains"), q("page", "Only the files of this page (usage still counts the whole workspace)", { type: "string", format: "uuid" }), q("offset", "Paging offset", { type: "integer", minimum: 0 }), q("usage", "`unused`: only files no current content refers to", { type: "string", enum: ["all", "unused"], default: "all" })], ok: { schema: { type: "object", additionalProperties: true }, description: "Files with their pages, whether each is unused and may be deleted (`file.delete`), the counts of unused files and of files that look like duplicates (`duplicates`)" }, errors: [401, 403] } },
   { path: "/api/citations", method: "get", op: { id: "citations", tag: "Workspace", summary: "Bibliography of a workspace", params: [workspace], ok: { schema: { type: "object", properties: { items: { type: "array", items: { type: "object", additionalProperties: true } } }, required: ["items"] }, description: "Items" }, errors: [400, 401, 403] } },
   { path: "/api/capture", method: "get", op: { id: "captureTargets", tag: "Workspace", summary: "Databases to capture into, and your default", params: [workspace], ok: { schema: { type: "object", additionalProperties: true }, description: "Targets" }, errors: [400, 401, 403] } },
+  { path: "/api/capture/sort", method: "get", op: { id: "captureSortQueue", tag: "Workspace", summary: "Your capture inbox to sort, with suggested destinations", description: `"Eingang sortieren" (#940): only for your own capture inbox (\`capture.target\`) while you may edit it. Up to 100 \`items\` (oldest first; \`total\` counts all) with \`title\`, a text \`preview\` (a voice note's transcript included), attached \`files\` (\`kind\` audio, image or file) and a \`suggestion\` (\`target\` and its \`tier\`: "rule" – your rules –, "learned" – where you moved similar items –, or "recent" – the destination used last; null without one). \`destinations\`: spaces, sub-spaces, pages and databases with their \`path\`, \`disabled\` where you may not write or the page is locked; end-to-end encrypted spaces and the inbox are left out. \`rules\`: your rules (\`inbox.rules\`). \`ai\`: whether POST /api/ai/inbox/suggest can add an AI suggestion (destination, title and cleaned-up text, in the browser only). Apply with the command \`inbox.apply\`. ${noStore}`, params: [q("page", "Your capture inbox (a database ID)", { type: "string", format: "uuid" }, true)], ok: { schema: { type: "object", properties: { inbox: { type: "object" }, total: { type: "integer" }, items: { type: "array", items: { type: "object" } }, destinations: { type: "array", items: { type: "object" } }, rules: { type: "array", items: { type: "object" } }, titleText: { type: "boolean" }, ai: { type: "boolean" } }, required: ["inbox", "total", "items", "destinations", "rules", "ai"], additionalProperties: true }, description: "Items, destinations and rules" }, errors: [400, 401, 403, 404] } },
   { path: "/api/ai/quota", method: "get", op: { id: "aiQuota", tag: "Workspace", summary: "What is left of your AI quota", description: `The AI quota the administration set (#382) for AI through the instance's provider: per period (calendar day, week, month, year in the quota's time zone) your personal limit and the instance's ceiling, what is used and left, and when it resets. In tokens (input and output together) or, with \`unit: cost\`, in the instance's \`currency\`. \`applies: false\`: no quota applies to you (none set, or your AI uses your own provider). \`low\`: some period passed the warning threshold \`warnAt\` (per cent); \`blocked\`: one is used up – AI requests through the instance are refused (429) until it resets. \`after\`: the model your requests go on with once your personal limit is used up (null: they are refused), with the continuation's own limit – \`limit\`, \`used\` and \`left\` of its tightest period (\`limit: null\`: unlimited, only the instance's ceiling blocks), \`periods\` all of them; once that is used up too, AI through the instance is off until a period resets. Tokens need the permission “AI and transcription”. ${noStore}`, ok: { schema: { type: "object", properties: { applies: { type: "boolean" }, unit: { type: "string", enum: ["tokens", "cost"] }, currency: { type: "string" }, warnAt: { type: "integer" }, timeZone: { type: "string" }, exempt: { type: "boolean" }, low: { type: "boolean" }, blocked: { type: "boolean" }, after: { type: ["object", "null"], properties: { model: { type: "string" }, limit: { type: ["number", "null"] }, used: { type: "number" }, left: { type: ["number", "null"] }, period: { type: ["string", "null"], enum: ["day", "week", "month", "year", null] }, resetAt: { type: ["integer", "null"] }, periods: { type: "array", items: { type: "object" } } }, required: ["model", "limit", "used", "left", "periods"] }, periods: { type: "array", items: { type: "object", properties: { level: { type: "string", enum: ["person", "instance"] }, period: { type: "string", enum: ["day", "week", "month", "year"] }, limit: { type: "number" }, used: { type: "number" }, left: { type: "number" }, resetAt: { type: "integer", description: "When the period ends (ms)" } }, required: ["level", "period", "limit", "used", "left", "resetAt"] } } }, required: ["applies", "unit", "periods", "low", "blocked"], additionalProperties: true }, description: "Your quota" }, errors: [401, 403] } },
   { path: "/api/transcribe/quota", method: "get", op: { id: "transcriptionQuota", tag: "Workspace", summary: "What is left of your transcription minutes", description: `Your transcription minutes (#817): voice notes, meeting recordings and live transcription count the seconds of audio sent to the transcription service, per calendar month in UTC. \`minutes\` is your limit per month (0: unlimited), \`usedSeconds\` what is used and reserved by running requests, \`leftSeconds\` what is left (null: unlimited), \`recordingMaxSeconds\` the longest single recording, \`live\` whether meetings are transcribed while recording, \`resetAt\` when the month ends (ms). Administrators are not limited. \`enabled: false\`: no transcription service on this instance. Tokens need the permission “AI and transcription”. ${noStore}`, ok: { schema: { type: "object", properties: { enabled: { type: "boolean" }, month: { type: "string", description: "YYYY-MM (UTC)" }, minutes: { type: "integer" }, usedSeconds: { type: "integer" }, leftSeconds: { type: ["integer", "null"] }, recordingMaxSeconds: { type: "integer" }, live: { type: "boolean" }, admin: { type: "boolean" }, resetAt: { type: "integer" } }, required: ["enabled", "month", "minutes", "usedSeconds", "leftSeconds", "recordingMaxSeconds", "live", "admin", "resetAt"] }, description: "Your transcription minutes" }, errors: [401, 403] } },
   { path: "/api/capture/targets", method: "get", op: { id: "desktopCaptureTargets", tag: "Workspace", summary: "Where quick capture can save", description: `For the desktop app's quick capture: the inbox (null when none is set), every database and document you may add to and the journals you may write in (today's entry), with what the shorthand fills in a database and its record templates. Pages of end-to-end encrypted spaces are never targets (\`encryptedExcluded\` counts them). \`voice\`: the instance transcribes voice notes; \`suggest\`: AI suggestions on the server and/or the device. ${noStore}`, ok: { schema: { type: "object", properties: { inbox: { type: ["object", "null"] }, targets: { type: "array", items: { type: "object" } }, encryptedExcluded: { type: "integer" }, voice: { type: "boolean" }, suggest: { type: ["object", "null"] }, maxFiles: { type: "integer" }, maxUploadMb: { type: "number" } }, required: ["inbox", "targets"], additionalProperties: true }, description: "Targets" }, errors: [401, 403] } },
@@ -2803,7 +2936,7 @@ const operations: { path: string; method: "get" | "post" | "put" | "delete"; op:
   { path: "/api/trash/files", method: "get", op: { id: "fileTrash", tag: "Workspace", summary: "Files in the trash", description: "Files the caller may restore (`file.restore`) or delete permanently (`file.purge`).", params: [workspace], ok: { schema: { type: "array", items: { type: "object", additionalProperties: true } }, description: "Trashed files with their pages" }, errors: [400, 401, 403] } },
   { path: "/api/trash/rows", method: "get", op: { id: "rowTrash", tag: "Workspace", summary: "Records in the trash", params: [workspace], ok: { schema: { type: "array", items: { type: "object", additionalProperties: true } }, description: "Trashed records with their databases" }, errors: [400, 401, 403] } },
   { path: "/api/settings", method: "get", op: { id: "workspaceSettings", tag: "Workspace", summary: "Invitations, invite links, groups and grants of a workspace", description: "Owners only. `inviteLinks`: the open invite links (neither revoked nor expired) with uses, limit, expiry, `groups` (the groups whoever joins is added to, `{ id, name }`) and `url` (null when the instance's secrets key changed since); `invites` carry their `groups` the same way.", params: [workspace], ok: { schema: { type: "object", additionalProperties: true }, description: "Settings" }, errors: [401, 403] } },
-  { path: "/api/command", method: "post", op: { id: "command", tag: "Workspace", summary: "Change something", description: "The same actions the interface sends: one JSON object with `action` and its fields. Write tokens only; `admin.*`, `token.*`, `ai.*`, `emergency.*` (emergency access) and `deadman.*` (inactivity message) are refused for every token (session only). Bodies up to 10 MB. Actions that send mail (`member.invite`, `page.share`, `share.request.decide`) and requests for someone (`share.request`, also at most 10 per hour) are limited to 40 per hour per person (429).", write: true, body: { content: "application/json", schema: ref("Command"), required: true }, ok: { schema: ref("CommandResult"), description: "The result of the action" }, errors: [400, 401, 403, 404, 409, 413, 429] } },
+  { path: "/api/command", method: "post", op: { id: "command", tag: "Workspace", summary: "Change something", description: "The same actions the interface sends: one JSON object with `action` and its fields. Write tokens only; `admin.*`, `token.*`, `ai.*`, `emergency.*` (emergency access), `deadman.*` (inactivity message) and `protection.*` (protected pages) are refused for every token (session only). A protected page (marked \"Protected\" in a space with a protection password) and everything below it is never delivered to a token: reads and writes answer 423 with \"This page is protected\" – tokens cannot unlock it. Bodies up to 10 MB. Actions that send mail (`member.invite`, `page.share`, `share.request.decide`) and requests for someone (`share.request`, also at most 10 per hour) are limited to 40 per hour per person (429).", write: true, body: { content: "application/json", schema: ref("Command"), required: true }, ok: { schema: ref("CommandResult"), description: "The result of the action" }, errors: [400, 401, 403, 404, 409, 413, 429] } },
   // Pages
   { path: "/api/pages/{pageId}", method: "get", op: { id: "getPage", tag: "Pages", summary: "A page with its content", description: "Documents with their HTML, databases with properties, views and the records you may see (`rows`, with `preview` instead of the full document), whiteboards with their elements. The header `X-Flowplan-Visit: 1` records a visit (read receipts, and your own quick-search history; not for API tokens).", params: [p("pageId", "Page ID")], ok: { schema: ref("PageData"), description: "The page" }, errors: [401, 403, 404] } },
   { path: "/api/pages/{pageId}/file-fields", method: "get", op: { id: "databaseFileFields", tag: "Records", summary: "Where files dropped on a database go", description: `The database's Files properties you may change (\`fileFields\`: \`id\`, \`name\`) and whether you may add one (\`canAddFileField\`: the right to change its properties, fewer than 80 properties). Used before POST /api/upload with \`purpose=record\` and by \`page.toRecord\` for a file page. ${noStore}`, params: [p("pageId", "Database ID")], ok: { schema: { type: "object", properties: { fileFields: { type: "array", items: { type: "object", properties: { id: { type: "string" }, name: { type: "string" } }, required: ["id", "name"] } }, canAddFileField: { type: "boolean" } }, required: ["fileFields", "canAddFileField"] }, description: "Files properties" }, errors: [400, 401, 403, 404] } },
@@ -2845,7 +2978,7 @@ const operations: { path: string; method: "get" | "post" | "put" | "delete"; op:
   { path: "/api/transfer-targets", method: "get", op: { id: "transferTargets", tag: "Records", summary: "Databases a record can move to", params: [q("page", "Page ID", { type: "string", format: "uuid" }, true)], ok: { schema: { type: "object", additionalProperties: true }, description: "Targets" }, errors: [400, 401, 403, 404] } },
   { path: "/api/dashboard-metric", method: "get", op: { id: "dashboardMetric", tag: "Records", summary: "One number from a database", params: [q("source", "Page ID of the database", { type: "string", format: "uuid" }, true), q("view", "View ID (its filters)"), q("aggregate", "How to combine", { type: "string", enum: ["count", "sum", "average", "min", "max"], default: "count" }), q("field", "Property ID for sum, average, min, max")], ok: { schema: { type: "object", additionalProperties: true }, description: "The value" }, errors: [400, 401, 403, 404] } },
   { path: "/api/dashboard-sources", method: "get", op: { id: "dashboardSources", tag: "Records", summary: "Databases a dashboard may count", params: [q("page", "Page ID of the dashboard", { type: "string", format: "uuid" }, true)], ok: { schema: { type: "object", additionalProperties: true }, description: "Sources" }, errors: [400, 401, 403, 404] } },
-  { path: "/api/git-config", method: "get", op: { id: "gitConfig", tag: "Records", summary: "Git integration of a database", params: [q("page", "Page ID", { type: "string", format: "uuid" }, true)], ok: { schema: { type: "object", additionalProperties: true }, description: "Settings" }, errors: [400, 401, 403, 404] } },
+  { path: "/api/git-config", method: "get", op: { id: "gitConfig", tag: "Records", summary: "Git integration of a database", params: [q("page", "Page ID", { type: "string", format: "uuid" }, true)], ok: { schema: { type: "object", additionalProperties: true }, description: "Settings" }, errors: [400, 401, 403, 404, 423] } },
   { path: "/api/git-links", method: "get", op: { id: "gitLinks", tag: "Records", summary: "Branches and pull requests linked to a record", params: [q("page", "Page ID", { type: "string", format: "uuid" }, true), q("row", "Record ID", { type: "string", format: "uuid" }, true)], ok: { schema: { type: "object", additionalProperties: true }, description: "Links" }, errors: [400, 401, 403, 404] } },
   { path: "/api/whiteboards/{pageId}/cards", method: "get", op: { id: "whiteboardCards", tag: "Pages", summary: "Live data of records shown as cards on a whiteboard", params: [p("pageId", "Page ID of the whiteboard"), q("rows", "Comma-separated `pageId:rowId` pairs, at most 200", { type: "string" }, true)], ok: { schema: { type: "object", additionalProperties: true }, description: "Cards" }, errors: [400, 401, 403, 404] } },
   // Meeting notes (#199): the /meet block, its recording, transcript and summary
@@ -2923,8 +3056,8 @@ const operations: { path: string; method: "get" | "post" | "put" | "delete"; op:
   { path: "/api/inbound-mail", method: "get", op: { id: "listInboundMail", tag: "Tokens and webhooks", summary: "Inbound e-mail addresses of a workspace", description: "Owners only. Each address with its target, allowed senders, webhook URL, e-mail address (IMAP mode, when INBOUND_MAIL_DOMAIN is set) and the last delivery. Created, rotated and removed with `inbound.save`, `inbound.rotate` and `inbound.delete`.", params: [workspace], ok: { schema: { type: "object", additionalProperties: true }, description: "Addresses" }, errors: [400, 401, 403] } },
   { path: "/api/workflow-hooks/{token}", method: "post", op: { id: "receiveWorkflowHook", tag: "Tokens and webhooks", summary: "Start a workflow through its inbound webhook", description: "External: the secret token of the webhook trigger is the address; no bearer token. Signed mode (the default) needs `X-Flowplan-Timestamp: <unix seconds>` (at most 5 minutes off) and `X-Flowplan-Signature: sha256=<hex HMAC-SHA256(secret, timestamp + \".\" + body)>`; each signature counts once (a repeat with the same body answers 200 with the first run, another body 409). Token-only mode (chosen deliberately in the trigger) skips the signature and allows 10 calls a minute. `Idempotency-Key` or `X-Delivery-Id` makes a delivery count once. Body up to 256 KB, JSON, a form or text. Answers 202 with the run's id; 409 while the workflow is paused.", security: "none", params: [p("token", "Token of the webhook trigger", { type: "string" })], body: { content: "application/json", schema: { type: "object", additionalProperties: true }, required: false }, ok: { schema: { type: "object", properties: { runId: { type: "string", nullable: true }, duplicate: { type: "boolean" } } }, description: "The run (202), or the earlier run of a repeated delivery (200)" }, errors: [400, 401, 404, 409, 413, 429] } },
   { path: "/api/inbound-mail/{token}", method: "post", op: { id: "receiveInboundMail", tag: "Tokens and webhooks", summary: "Receive an e-mail (for mail providers)", description: "External: the secret token of the address is the authorization; no bearer token. Accepts the generic JSON format (`from`, `to`, `subject`, `text`, `html`, `messageId`, `date`, `attachments[]` with base64 `content`, or `raw` for a whole message), multipart/form-data with the same fields, Mailgun, Postmark and SendGrid Inbound Parse posts, and raw `message/rfc822`. With a signing key the request needs `X-Flowplan-Signature: sha256=<HMAC of the body>` or Mailgun's signature fields. 60 mails per address and hour (429). Answers 200 for stored, duplicate (same Message-ID) and rejected (sender not allowed) mail.", security: "none", params: [p("token", "Token of the inbound address", { type: "string" })], body: { content: "application/json", schema: { type: "object", additionalProperties: true }, required: true }, ok: { schema: { type: "object", additionalProperties: true }, description: "Result: stored, duplicate or rejected" }, errors: [400, 401, 404, 409, 413, 415, 429] } },
-  { path: "/api/issue-sync", method: "get", op: { id: "issueSync", tag: "Records", summary: "GitHub/GitLab/Forgejo issue sync: connections, a database's mapping or a record's issue", description: "`workspace` lists the connections (owners and administrators); `page` the mapping and status of a database; `page` with `row` the linked issue or null.", params: [q("workspace", "Workspace ID", { type: "string", format: "uuid" }), q("page", "Page ID of the database", { type: "string", format: "uuid" }), q("row", "Record ID", { type: "string", format: "uuid" })], ok: { schema: { type: "object", additionalProperties: true }, description: "Status" }, errors: [400, 401, 403, 404] } },
-  { path: "/api/issue-sync", method: "post", op: { id: "issueSyncAction", tag: "Records", summary: "Test a GitHub/GitLab/Forgejo connection or sync a database now", description: "`{ op: \"test\", workspaceId, provider, baseUrl, repo, token | id }` makes one API call with the token; `{ op: \"run\", pageId }` pulls and pushes now. Rate limits of the provider (403/429) pause the connection until `Retry-After`.", write: true, body: { content: "application/json", schema: { type: "object", properties: { op: { type: "string", enum: ["test", "run"] }, pageId: { type: "string", format: "uuid" }, workspaceId: { type: "string", format: "uuid" } }, required: ["op"], additionalProperties: true }, required: true }, ok: { schema: { type: "object", additionalProperties: true }, description: "The result" }, errors: [400, 401, 403, 404, 429] } },
+  { path: "/api/issue-sync", method: "get", op: { id: "issueSync", tag: "Records", summary: "GitHub/GitLab/Forgejo issue sync: connections, a database's mapping or a record's issue", description: "`workspace` lists the connections (owners and administrators); `page` the mapping and status of a database; `page` with `row` the linked issue or null.", params: [q("workspace", "Workspace ID", { type: "string", format: "uuid" }), q("page", "Page ID of the database", { type: "string", format: "uuid" }), q("row", "Record ID", { type: "string", format: "uuid" })], ok: { schema: { type: "object", additionalProperties: true }, description: "Status" }, errors: [400, 401, 403, 404, 423] } },
+  { path: "/api/issue-sync", method: "post", op: { id: "issueSyncAction", tag: "Records", summary: "Test a GitHub/GitLab/Forgejo connection or sync a database now", description: "`{ op: \"test\", workspaceId, provider, baseUrl, repo, token | id }` makes one API call with the token; `{ op: \"run\", pageId }` pulls and pushes now. Rate limits of the provider (403/429) pause the connection until `Retry-After`.", write: true, body: { content: "application/json", schema: { type: "object", properties: { op: { type: "string", enum: ["test", "run"] }, pageId: { type: "string", format: "uuid" }, workspaceId: { type: "string", format: "uuid" } }, required: ["op"], additionalProperties: true }, required: true }, ok: { schema: { type: "object", additionalProperties: true }, description: "The result" }, errors: [400, 401, 403, 404, 423, 429] } },
   { path: "/api/webhooks/update", method: "post", op: { id: "updateWebhook", tag: "Tokens and webhooks", summary: "Change a webhook", description: "Owners with a write token: events, database, format, templates, settings, credentials and (checked again) the address. The secret stays.", write: true, body: { content: "application/json", schema: ref("WebhookUpdate"), required: true }, ok: { schema: { type: "object", properties: { ok: { type: "boolean" } }, required: ["ok"] }, description: "Changed" }, errors: [400, 401, 403, 404] } },
   { path: "/api/webhooks/test", method: "post", op: { id: "testWebhook", tag: "Tokens and webhooks", summary: "Send a test message", description: "Owners with a write token. Sends a sample message (event `test`) right away, without retries, and answers with the result.", write: true, body: { content: "application/json", schema: { type: "object", properties: { workspaceId: { type: "string", format: "uuid" }, id: { type: "string" } }, required: ["workspaceId", "id"] }, required: true }, ok: { schema: ref("WebhookTestResult"), description: "Result of the delivery" }, errors: [400, 401, 403, 404] } },
   { path: "/api/calendar-feed", method: "get", op: { id: "calendarFeedStatus", tag: "Tokens and webhooks", summary: "Whether a calendar view has an iCalendar link or CalDAV access", params: [q("page", "Page ID of the database", { type: "string", format: "uuid" }, true), q("view", "View ID", { type: "string" }, true)], ok: { schema: { type: "object", properties: { active: { type: "boolean" }, caldav: { type: "boolean" } }, required: ["active", "caldav"] }, description: "Status" }, errors: [400, 401, 403, 404] } },

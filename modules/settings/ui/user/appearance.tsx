@@ -41,6 +41,7 @@ import { quoteShortcut, setQuoteShortcutLocal, useQuoteShortcut } from "@/module
 import type { FormattingToolbarPref } from "@/modules/documents/toolbar-pref";
 import { formattingToolbar, setFormattingToolbarLocal, useFormattingToolbar } from "@/modules/documents/toolbar-pref-client";
 import { ToolbarLayoutEditor } from "./toolbar-layout-editor";
+import type { ToolbarLayoutAnswer } from "@/modules/documents/toolbar-layout-client";
 import { AppearancePreview } from "../previews";
 import { SidebarToolsSettings } from "./sidebar-tools-settings";
 import type { MotionPref } from "@/modules/ui/motion-pref";
@@ -54,6 +55,8 @@ import type { WhiteboardCanvasPref } from "@/modules/whiteboards/whiteboard-canv
 import { setWhiteboardCanvasLocal, useWhiteboardCanvas, whiteboardCanvas } from "@/modules/whiteboards/whiteboard-canvas-pref-client";
 import type { PageOpenPref } from "@/modules/app-shell/page-open-pref";
 import { pageOpen as pageOpenNow, setPageOpenLocal, usePageOpen } from "@/modules/app-shell/page-open-pref-client";
+import type { PageMode } from "@/modules/documents/page-mode";
+import { pageModeDefaults, setPageModeLocal, usePageModeDefaults } from "@/modules/documents/page-mode-client";
 import type { UpdateNotesLevel } from "@/modules/admin/update-notes-pref";
 import type { StartScreen } from "@/modules/app-shell/start-screen";
 import { setStartScreenLocal, startScreen as startScreenNow, useStartScreen } from "@/modules/app-shell/start-screen-client";
@@ -62,6 +65,7 @@ import { PERSONAL_FONTS, personalFontOf } from "@/modules/settings/personal-font
 import { DEFAULT_FONTS, SYSTEM_FONT, bundledFont, bundledFontFaces, customFontId, fontStack } from "@/modules/appearance/theme-fonts";
 import type { Bootstrap } from "@/modules/shared/types";
 import type { LookChoice, PersonalLook } from "@/modules/appearance/workspace-theme";
+import { pendingPatch, type PendingPatch } from "@/modules/shared/pending-patch";
 import { AccentPicker, BackgroundPicker, SWATCHES } from "./look-pickers";
 
 export default function AppearanceSection() {
@@ -250,6 +254,21 @@ export default function AppearanceSection() {
       }
     });
   };
+  // "Seiten öffnen zum" (#938, modules/documents/page-mode.ts).
+  const mode = usePageModeDefaults().personal;
+  const [modeStatus, runMode] = useSaveState();
+  const chooseMode = (value: PageMode) => {
+    const before = pageModeDefaults().personal;
+    setPageModeLocal(value);
+    void runMode(async () => {
+      try {
+        await mutate({ action: "profile.pageMode", pageMode: value });
+      } catch (e) {
+        setPageModeLocal(before);
+        throw e;
+      }
+    });
+  };
   const start = useStartScreen(boot.startScreen);
   const [startStatus, runStart] = useSaveState();
   const chooseStart = (value: StartScreen) => {
@@ -369,7 +388,7 @@ export default function AppearanceSection() {
             ))}
           </div>
         </SettingRow>
-        <LookChoiceRows boot={boot} status={lookStatus} save={(b) => void runLook(async () => await mutate(b))} />
+        <LookChoiceRows boot={boot} status={lookStatus} save={(b) => runLook(async () => await mutate(b))} />
         <SettingRow
           anchor="font"
           label={t("Schriftart", "Font")}
@@ -531,6 +550,28 @@ export default function AppearanceSection() {
             ))}
           </div>
         </SettingRow>
+        <SettingRow
+          anchor="page-mode"
+          label={t("Seiten öffnen zum", "Open pages for")}
+          description={t(
+            "Ob Dokumente und Einträge zum Bearbeiten oder im Lesemodus öffnen – dann setzt ein Klick in den Text keinen Cursor. Der Lesemodus-Knopf oben an der Seite schaltet sie um; diese Wahl merkt sich das Gerät für die Seite. Was ein Bereich festlegt, gilt dort vor deiner Wahl. Seiten, die du gerade angelegt hast, öffnen immer zum Bearbeiten. Gilt auf allen Geräten.",
+            "Whether documents and records open for editing or in reading mode – then a click into the text places no cursor. The reading mode button at the top of the page switches it; the device remembers that choice for the page. What a space sets applies there before your choice. Pages you have just created always open for editing. Applies on all devices.",
+          )}
+        >
+          <SaveState status={modeStatus} />
+          <div className="segmented" role="radiogroup" aria-label={t("Seiten öffnen zum", "Open pages for")}>
+            {(
+              [
+                ["edit", t("Bearbeiten", "Editing")],
+                ["read", t("Lesen", "Reading")],
+              ] as const
+            ).map(([value, label]) => (
+              <label key={value} data-active={mode === value}>
+                <input type="radio" name="page-mode" checked={mode === value} onChange={() => chooseMode(value)} /> {label}
+              </label>
+            ))}
+          </div>
+        </SettingRow>
       </SettingGroup>
       <SettingGroup id="editor" title={t("Editor", "Editor")}>
         <SettingRow
@@ -578,7 +619,10 @@ export default function AppearanceSection() {
             ))}
           </div>
         </SettingRow>
-        <ToolbarLayoutEditor save={(toolbarLayout) => mutate({ action: "profile.toolbarLayout", toolbarLayout })} />
+        <ToolbarLayoutEditor
+          save={(toolbarLayout, base) => mutate({ action: "profile.toolbarLayout", toolbarLayout, base })}
+          reload={async () => (await mutate({ action: "profile.toolbarLayoutState" })) as ToolbarLayoutAnswer}
+        />
         <SettingRow
           anchor="full-width-pages"
           label={t("Seiten in voller Breite anzeigen", "Show pages at full width")}
@@ -819,19 +863,51 @@ function PersonalFontSelect({ boot, onChange }: { boot: Bootstrap; onChange: (fo
 // "Darstellung in Arbeitsbereichen" (#796, modules/appearance/workspace-theme.ts shownLook):
 // the workspace's look, Flowplan's own, or this person's own accent and
 // background – the same pickers as the workspace's look. Each choice is
-// saved at once; the colour picker's drag is saved when it rests.
-function LookChoiceRows({ boot, status, save }: { boot: Bootstrap; status: ReturnType<typeof useSaveState>[0]; save: (b: Record<string, unknown>) => void }) {
+// saved at once; the colour picker's drag is saved when it rests. Only the
+// colour that changed is sent (`patch`, #945): the server merges it into
+// the colours as stored, so an accent changed meanwhile in another tab or
+// app is not put back by changing the background here. What waits is sent
+// when the dialog closes or the page is left, not dropped.
+function LookChoiceRows({ boot, status, save }: { boot: Bootstrap; status: ReturnType<typeof useSaveState>[0]; save: (b: Record<string, unknown>) => Promise<unknown> }) {
   const t = useT();
   const choice: LookChoice = boot.lookChoice ?? (boot.plainLook ? "flowplan" : "workspace");
   const [own, setOwn] = useState<PersonalLook>(boot.personalLook ?? { accent: SWATCHES[0] });
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  useEffect(() => () => clearTimeout(timer.current), []);
-  const saveOwn = (next: PersonalLook, wait = 0) => {
-    setOwn(next);
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => save({ action: "profile.personalLook", look: next }), wait);
+  const ownRef = useRef(own);
+  ownRef.current = own;
+  const saveRef = useRef(save);
+  saveRef.current = save;
+  // Saves on their way: a bootstrap loaded meanwhile may be older.
+  const sending = useRef(0);
+  const [patcher] = useState(() => {
+    const p: PendingPatch<Partial<PersonalLook>> = pendingPatch((patch) => {
+      sending.current++;
+      // `look`: the base only while no colours are stored yet.
+      void saveRef.current({ action: "profile.personalLook", patch, look: ownRef.current }).then((result) => {
+        sending.current--;
+        // The colours as merged by the server, unless more changes wait.
+        const saved = (result as { personalLook?: PersonalLook | null } | undefined)?.personalLook;
+        if (saved && !sending.current && !p.waiting()) setOwn(saved);
+      });
+    });
+    return p;
+  });
+  // Colours changed in another tab or app arrive with the bootstrap.
+  useEffect(() => {
+    if (boot.personalLook && !patcher.waiting() && !sending.current) setOwn(boot.personalLook);
+  }, [boot.personalLook, patcher]);
+  useEffect(() => {
+    const leave = () => patcher.flush();
+    window.addEventListener("pagehide", leave);
+    return () => {
+      window.removeEventListener("pagehide", leave);
+      patcher.flush();
+    };
+  }, [patcher]);
+  const saveOwn = (change: Partial<PersonalLook>, wait = 0) => {
+    setOwn((now) => ({ ...now, ...change }));
+    patcher.change(change, wait);
   };
-  const choose = (next: LookChoice) => (next === "own" ? saveOwn(own) : save({ action: "profile.plainLook", plain: next === "flowplan" }));
+  const choose = (next: LookChoice) => (next === "own" ? saveOwn({}) : void save({ action: "profile.plainLook", plain: next === "flowplan" }));
   const label = t("Darstellung in Arbeitsbereichen", "Look in workspaces");
   return (
     <>
@@ -868,8 +944,8 @@ function LookChoiceRows({ boot, status, save }: { boot: Bootstrap; status: Retur
           wide
         >
           <div className="personal-look">
-            <AccentPicker value={own.accent} background={own.background} onChange={(accent) => accent && saveOwn({ ...own, accent }, 400)} />
-            <BackgroundPicker value={own.background} onChange={(background) => saveOwn({ ...own, background })} />
+            <AccentPicker value={own.accent} background={own.background} onChange={(accent) => accent && saveOwn({ accent }, 400)} />
+            <BackgroundPicker value={own.background} onChange={(background) => saveOwn({ background })} />
           </div>
         </SettingRow>
       )}

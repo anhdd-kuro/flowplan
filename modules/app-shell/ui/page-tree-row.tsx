@@ -8,7 +8,7 @@
 // new target re-renders the row it leaves and the row it enters, nothing
 // else. The sub-pages below the row stay with the caller.
 import { memo, useRef, useState, useSyncExternalStore, type DragEvent, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
-import { CaretRight, DotsSixVertical, Lock, Plus } from "@phosphor-icons/react";
+import { CaretRight, DotsSixVertical, Lock, LockKey, Plus } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { OfflineMark } from "@/modules/offline/ui/offline-mark";
 import { PageIcon, SIDEBAR_EMOJI } from "@/modules/ui/ui/ui";
@@ -126,6 +126,7 @@ export const PageTreeRow = memo(function PageTreeRow({
   closed,
   root,
   today,
+  unsorted,
   parentTree,
   canCreate,
   draggable,
@@ -149,6 +150,8 @@ export const PageTreeRow = memo(function PageTreeRow({
   // The page of a focused branch (#318), always unfolded.
   root: boolean;
   today: boolean;
+  // Records still to sort in the person's capture inbox (#940): "N ungeordnet".
+  unsorted?: number;
   parentTree?: string;
   canCreate: boolean;
   draggable: boolean;
@@ -220,7 +223,20 @@ export const PageTreeRow = memo(function PageTreeRow({
         <PageIcon name={shownPageIcon(p.icon, p.kind)} size={17} emojiSize={SIDEBAR_EMOJI} />
         <span className="page-nav-label">{p.title}</span>
         {today && <span className="nav-badge">{t("Heute", "Today")}</span>}
+        {!!unsorted && (
+          <span className="nav-count nav-unsorted" title={t(`${unsorted} ungeordnet`, `${unsorted} unsorted`)}>
+            <span aria-hidden="true">{unsorted > 999 ? "999+" : unsorted}</span>
+            <span className="sr-only">{t(`${unsorted} ungeordnet`, `${unsorted} unsorted`)}</span>
+          </span>
+        )}
         {p.locked === 1 && <Lock size={12} />}
+        {/* Protected (#950): a closed lock with its name for screen readers. */}
+        {!!p.protected_at && (
+          <span className="tree-protected" title={t("Geschützt", "Protected")}>
+            <LockKey size={12} weight="fill" aria-hidden />
+            <span className="sr-only">{t("Geschützt", "Protected")}</span>
+          </span>
+        )}
         {p.offline && <OfflineMark state={p.offline} />}
       </button>
       {canCreate && (

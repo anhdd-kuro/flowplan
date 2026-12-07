@@ -2,7 +2,8 @@
 import { setCanCreatePages } from "@/modules/workspaces/ui/create-rights";
 import { safeCollisionPadding } from "@/modules/ui/ui/safe-area";
 import { applyTheme, setThemeChoice, syncThemeColor, themeChoice, watchTheme, type ThemeChoice } from "@/modules/appearance/theme";
-import { readModeIds, toggleReadMode } from "@/modules/documents/read-mode";
+import { setPageModeOverride } from "@/modules/documents/read-mode";
+import { setPageModeLocal, setSpacePageModes, useOpenMode } from "@/modules/documents/page-mode-client";
 import { foldAllSections } from "@/modules/documents/heading-folds";
 import { PAGES_BULK_MAX } from "@/modules/shared/bulk-limits";
 import { findSection, parseSettingsHash, redirectedSettingsHash, settingsHash } from "@/modules/settings/settings-sections";
@@ -15,6 +16,7 @@ import { desktopApp, desktopPageLink, inDesktopApp, nativeApp, offerDesktopApp, 
 import { currentOS } from "@/modules/shared/device-os";
 import { LOCALE_TAG, tr } from "@/modules/i18n/locale-tag";
 import { useLocale, useT, writeLocaleCookie } from "@/modules/i18n/ui/i18n";
+import { confirmDanger } from "@/modules/ui/ui/confirm-dialog";
 import { OfflineStatus } from "@/modules/offline/ui/offline-status";
 import { SaveStatusBadge, useSaveStatusStore } from "@/modules/documents/ui/save-status-badge";
 import { BrandMark } from "@/modules/ui/ui/brand-mark";
@@ -143,6 +145,8 @@ import { ancestorIds, journalFoldKey, journalFolds, spaceFoldChanges } from "@/m
 import { branchPath, branchUp, leavesBranch, readBranch, writeBranch } from "@/modules/app-shell/sidebar-branch";
 import type { UndoPlan } from "@/modules/app-shell/undo";
 import { appCache, bootKey, clearAppCache, pageCachePolicy, pageKey } from "@/modules/shared/swr-cache";
+import { announceLock } from "@/modules/documents/unlock-signal";
+import { useUnlockWatch } from "@/modules/documents/ui/use-unlock-watch";
 import { clearAccountData } from "@/modules/auth/ui/sign-out";
 import { workspaceCookie } from "@/modules/workspaces/last-workspace";
 import { deviceLayout, layoutCookie, layoutUpdate, writeSidebarCollapsed, writeStoredLayout, type StoredLayout } from "@/modules/app-shell/layout-cookie";
@@ -346,6 +350,7 @@ import { E2eeSetupDialog, E2eeUnlockDialog, EncryptedPage, EncryptedSpaceMembers
 import { createEncryptedSpace, encryptTitle, loadIdentity, openSpace, useE2ee } from "@/modules/auth/ui/e2ee-store";
 import { ENCRYPTED_TITLE } from "@/modules/auth/e2ee";
 import { Archive, BellRinging, Books, Broom, CloudCheck, Compass, ListChecks, LockKey, Storefront } from "@phosphor-icons/react";
+import { PROTECTABLE_KINDS } from "@/modules/documents/protected-kinds";
 import { PAGE_REMINDER_EVENT, openPageReminder, type PageReminderTarget } from "@/modules/notifications/ui/page-reminder-open";
 import { queueDrawioOpen, setDrawioEditor } from "@/modules/drawio/drawio-prefs";
 import { PersonalFontStyle } from "@/modules/settings/ui/personal-font-style";
@@ -417,6 +422,8 @@ const DatabaseView = dynamic(() => loadView(loadDatabaseView), { ssr: false, loa
 const CollectionEditor = dynamic(() => loadView(() => import("@/modules/search/ui/collection-editor")), { ssr: false });
 // The page's QR code (#448): loaded when opened.
 const ItemQrDialog = dynamic(() => loadView(() => import("@/modules/documents/ui/item-qr")), { ssr: false });
+// "Eingang sortieren" (#940): loaded when opened.
+const InboxSort = dynamic(() => loadView(() => import("@/modules/capture/ui/inbox-sort")), { ssr: false });
 // "Erinnern …" of a page or record (#810), loaded when opened.
 const PageReminderDialog = dynamic(() => loadView(() => import("@/modules/notifications/ui/page-reminder")), { ssr: false });
 const DashboardView = dynamic(() => loadView(() => import("@/modules/home/ui/dashboard-view")), { ssr: false });
@@ -499,6 +506,8 @@ const SpaceManager = dynamic(() => loadView(() => import("@/modules/workspaces/u
 // Mounted with its first opening and kept (closing animation).
 const ShareDialog = dynamic(() => loadView(() => import("@/modules/publishing/ui/share-dialog").then((m) => ({ default: m.ShareDialog }))), { ssr: false });
 // "Meine Aufgaben" brings the task status commands (Yjs): loaded when opened.
+// The lock screen of a protected page (#950): loaded when one is opened locked.
+const ProtectedLockScreen = dynamic(() => import("@/modules/documents/ui/protected-lock"), { ssr: false });
 const MyTasks = dynamic(() => loadView(() => import("@/modules/tasks/ui/my-tasks").then((m) => ({ default: m.MyTasks }))), { ssr: false, loading: () => <ListSkeleton rows={6} /> });
 type PageData = DatabaseData & {
   whiteboard?: { state: string; generation: string };
@@ -513,8 +522,14 @@ type PageData = DatabaseData & {
     options?: { place: boolean; events: boolean; completed?: boolean };
     entry: DayEntry;
   };
-  // Behind a journal PIN that was not entered yet.
-  locked?: { journalId: string; canReset?: boolean };
+  // Behind a journal PIN that was not entered yet – or a protected page
+  // whose space this session has not unlocked (#950).
+  locked?: { journalId: string; canReset?: boolean; protected?: import("@/modules/documents/ui/protected-lock").ProtectedLockInfo };
+  // An unlocked protected page (#950): its space, the protected page above
+  // (or itself) and until when the space stays open.
+  protection?: { spaceId: string; rootId: string; until: number | null };
+  // Inside a journal with a PIN: until when it stays unlocked.
+  journalUnlock?: { journalId: string; until: number };
   // Today's journal day before it exists (modules/journal/journal-days.ts): created by
   // the first change, until then nothing is stored.
   // `local`: written offline, kept on this device until the day exists
@@ -556,7 +571,7 @@ type PageData = DatabaseData & {
     id: string;
     title: string;
     created_at: string;
-    kind?: "auto" | "manual";
+    kind?: "auto" | "manual" | "unsent";
   }[];
   present: { id: string; name: string }[];
 };
@@ -715,6 +730,8 @@ export default function WorkspaceApp({
     [shareMounted, setShareMounted] = useState(false),
     [pageExport, setPageExport] = useState(false),
     [pageQr, setPageQr] = useState(false),
+    // "Eingang sortieren" (#940): the capture inbox whose sort view is open.
+    [inboxSort, setInboxSort] = useState<string | null>(null),
     // The page shown as Markdown ("Als Markdown bearbeiten").
     [sourcePage, setSourcePage] = useState<string | null>(null),
     [spaceExport, setSpaceExport] = useState<string | null>(null),
@@ -740,8 +757,6 @@ export default function WorkspaceApp({
     // "Mit KI zusammenfassen" of the open page (side panel).
     [aiSummary, setAiSummary] = useState<AiSummaryTarget | null>(null),
     [focusMode, setFocusMode] = useState(false),
-    // Documents opened for reading on this device (no editing, no handles).
-    [readPages, setReadPages] = useState<string[]>([]),
     // The session ended while the app was open: a banner until the reader signs in again.
     [signedOut, setSignedOut] = useState(false),
     [busy, setBusy] = useState(false),
@@ -873,6 +888,9 @@ export default function WorkspaceApp({
   // "Whiteboard-Fläche: folgt dem Farbschema / immer hell" (#399, modules/whiteboards/whiteboard-canvas-pref.ts).
   useEffect(() => setWhiteboardCanvasLocal(boot.whiteboardCanvas), [boot.whiteboardCanvas]);
   useEffect(() => setPageOpenLocal(boot.pageOpen), [boot.pageOpen]);
+  // "Seiten öffnen zum" (#938, modules/documents/page-mode.ts): the person's choice and the spaces' defaults.
+  useEffect(() => setPageModeLocal(boot.pageMode), [boot.pageMode]);
+  useEffect(() => setSpacePageModes(boot.spaces), [boot.spaces]);
   // "Ton bei neuen Benachrichtigungen" (#401, modules/notifications/notification-sound.ts).
   useEffect(() => setNotificationSoundLocal(boot.notificationSound), [boot.notificationSound]);
   // Inside the iPhone, iPad and Android app: the app's profiles from the
@@ -1935,6 +1953,20 @@ export default function WorkspaceApp({
     },
     [mutate, notifyError],
   );
+  // "Jetzt sperren" on an unlocked protected page (#950): the space closes
+  // for this session.
+  const lockProtectedNow = async () => {
+    const spaceId = dataRef.current?.protection?.spaceId;
+    if (!spaceId) return;
+    if (await act({ action: "protection.lock", spaceId })) {
+      // The other tabs of this browser show the lock screen too.
+      announceLock(`protected:${spaceId}`);
+      await refresh({ page: true });
+    }
+  };
+  // The open page behind a protection or a journal PIN shows its lock
+  // screen once the unlock ends, without a reload (modules/documents/ui/unlock-watch.ts).
+  useUnlockWatch(data, () => refresh({ boot: false }));
   // Collections (#86): open, create, duplicate, delete (with undo), order.
   const openCollection = (id: string) => {
     location.hash = `collection/${id}`;
@@ -2599,6 +2631,8 @@ export default function WorkspaceApp({
         });
     }, PRESENCE_REFRESH_MS);
   }, [refresh, live]);
+  // Editing or reading by default (#938, modules/documents/page-mode-client.ts).
+  const openMode = useOpenMode();
   // A page whose kind is switched off for the instance (#386,
   // modules/feature-modules/instance-modules.ts) opens read-only with a notice.
   const offModule = data ? (data.page.journal_date ? "journal" : PAGE_KIND_MODULE[data.page.kind]) : undefined,
@@ -2606,11 +2640,12 @@ export default function WorkspaceApp({
   // May edit the open page – and does, unless it is open for reading.
   const mayEdit = !!data && ["editor", "owner"].includes(data.role) && !data.page.locked && !kindOff,
     canRead = mayEdit && data?.page.kind === "document",
-    reading = canRead && readPages.includes(data!.page.id);
-  useEffect(() => setReadPages(readModeIds()), []);
+    // Documents open for reading as the person switched them on this device,
+    // else as the space or the personal setting says (#938, modules/documents/page-mode.ts).
+    reading = canRead && openMode({ id: data!.page.id, spaceId: data!.page.space_id, offline: data!.page.offline }) === "read";
   const toggleReading = () => {
     if (!data || !canRead) return;
-    setReadPages(toggleReadMode(data.page.id));
+    setPageModeOverride(data.page.id, reading ? "edit" : "read");
   };
   toggleReadingRef.current = toggleReading;
   // Open page comments (not those of database rows), counted on the comments
@@ -4655,6 +4690,7 @@ export default function WorkspaceApp({
               closed={closed}
               root={!!place.root}
               today={!!place.today}
+              unsorted={boot.captureInbox?.pageId === p.id ? boot.captureInbox.unsorted : undefined}
               parentTree={place.parentTree}
               canCreate={canCreate}
               draggable={canCreate && !coarsePointer}
@@ -5089,7 +5125,7 @@ export default function WorkspaceApp({
   // row leaves the hidden ones out; the phone's "Mehr" sheet too, but keeps
   // Settings; the quick search still has them all.
   const saveSidebarTools = (next: ReturnType<typeof hiddenSidebarTools>) =>
-    saveHiddenSidebarTools(next, (hidden) => mutate({ action: "profile.sidebarTools", hidden }));
+    saveHiddenSidebarTools(next, (delta) => mutate({ action: "profile.sidebarTools", ...delta }));
   const hideSidebarTool = (id: string) => {
     if (!isSidebarToolId(id)) return;
     const label = sidebarTools.find((tool) => tool.id === id)?.label ?? id;
@@ -6435,6 +6471,23 @@ export default function WorkspaceApp({
                         <Lock />
                         {data.page.locked ? t("Seite entsperren", "Unlock page") : t("Seite sperren", "Lock page")}
                       </PageMenu.Item>
+                      {/* Protected pages (#950): marked by who may edit;
+                          unmarking needs the space unlocked. */}
+                      {editable && !data.locked && !data.encrypted && PROTECTABLE_KINDS.includes(data.page.kind) && (!data.protection || data.protection.rootId === data.page.id) && (
+                        <PageMenu.Item
+                          className="dropdown-item"
+                          onSelect={() => void act({ action: "protection.page", pageId: data.page.id, protected: !data.page.protected_at })}
+                        >
+                          <LockKey />
+                          {data.page.protected_at ? t("Schutz aufheben", "Remove protection") : t("Seite schützen", "Protect page")}
+                        </PageMenu.Item>
+                      )}
+                      {data.protection && (
+                        <PageMenu.Item className="dropdown-item" onSelect={() => void lockProtectedNow()}>
+                          <LockKey />
+                          {t("Jetzt sperren", "Lock now")}
+                        </PageMenu.Item>
+                      )}
                     </PageMenu.Section>
                     <PageMenu.Section label={t("Teilen & Export", "Share & export")}>
                       {!data.encrypted && (
@@ -6858,8 +6911,11 @@ export default function WorkspaceApp({
                         onPageDrop={phone ? undefined : (source) => dropOnDatabase(source, data.page.id)}
                         onFilesDrop={phone ? undefined : (dropped) => dropFilesOnDatabase(dropped, data.page)}
                         onFilesPick={(files) => dropFilesOnDatabase(files.map((file) => ({ file })), data.page)}
+                        onSortInbox={boot.captureInbox?.pageId === data.page.id ? () => setInboxSort(data.page.id) : undefined}
                       />
                     </>
+                  ) : data.locked?.protected ? (
+                    <ProtectedLockScreen info={data.locked.protected} onUnlocked={refresh} />
                   ) : data.locked ? (
                     <JournalLockScreen
                       journalId={data.locked.journalId}
@@ -7119,6 +7175,8 @@ export default function WorkspaceApp({
               onOpen={(id) => void openPage(id)}
               onOpenTrash={() => go("trash")}
               onUpload={canCreate ? () => setFileUploadDialog(true) : undefined}
+              spaces={boot.spaces}
+              pages={activePages}
             />
           )}
           {screen === "subspace" &&
@@ -7200,6 +7258,7 @@ export default function WorkspaceApp({
               pages={activePages}
               onOpen={(id) => void openPage(id)}
               onError={notifyError}
+              act={act}
             />
           )}
           {screen === "graph" && (
@@ -7395,8 +7454,8 @@ export default function WorkspaceApp({
         onClose={() => setShortcuts(false)}
         ai={!!uiAi?.features.write.ok}
         overrides={boot.shortcuts || {}}
-        onSave={async (bindings: KeymapOverrides) => {
-          const result = await api<{ bindings: KeymapOverrides }>("/api/command", { action: "shortcuts.save", bindings });
+        onSave={async (change) => {
+          const result = await api<{ bindings: KeymapOverrides }>("/api/command", { action: "shortcuts.save", ...change });
           setBoot((b) => ({ ...b, shortcuts: result.bindings }));
           setKeymapOverrides(result.bindings);
         }}
@@ -7906,7 +7965,9 @@ export default function WorkspaceApp({
                       {" · "}
                       {s.kind === "manual"
                         ? t("Manuell gesichert", "Saved manually")
-                        : t("Automatisch", "Automatic")}
+                        : s.kind === "unsent"
+                          ? t("Konfliktkopie", "Conflict copy")
+                          : t("Automatisch", "Automatic")}
                     </small>
                   </span>
                   <span className="version-actions">
@@ -7929,6 +7990,9 @@ export default function WorkspaceApp({
                     className="button compact"
                     disabled={!editable}
                     onClick={async () => {
+                      // Asked first (#943); the current state is kept as a
+                      // version by the server before it is replaced.
+                      if (!(await confirmDanger(t("Diese Version wiederherstellen? Der aktuelle Stand wird vorher als Version gesichert.", "Restore this version? The current state is saved as a version first."), t("Wiederherstellen", "Restore")))) return;
                       const r = await act({
                         action: "snapshot.restore",
                         pageId,
@@ -8565,6 +8629,16 @@ export default function WorkspaceApp({
                           <Lock />
                           {target.locked ? t("Seite entsperren", "Unlock page") : t("Seite sperren", "Lock page")}
                         </Dropdown.Item>
+                        {/* Protected pages (#950); unmarking needs the space unlocked. */}
+                        {PROTECTABLE_KINDS.includes(target.kind) && (
+                          <Dropdown.Item
+                            className="dropdown-item"
+                            onSelect={() => void act({ action: "protection.page", pageId: target.id, protected: !target.protected_at })}
+                          >
+                            <LockKey />
+                            {target.protected_at ? t("Schutz aufheben", "Remove protection") : t("Seite schützen", "Protect page")}
+                          </Dropdown.Item>
+                        )}
                         <Dropdown.Separator className="dropdown-separator" />
                         <Dropdown.Item className="dropdown-item" onSelect={() => void act({ action: "page.archive", pageId: target.id })}>
                           <Archive />
@@ -8636,6 +8710,16 @@ export default function WorkspaceApp({
         }}
       />
       {reminderFor && <PageReminderDialog target={reminderFor} onClose={() => setReminderFor(null)} />}
+      {inboxSort && (
+        <InboxSort
+          pageId={inboxSort}
+          onChanged={refresh}
+          onClose={() => {
+            setInboxSort(null);
+            void refresh();
+          }}
+        />
+      )}
       {pageQr && data && (
         <ItemQrDialog pageId={data.page.id} title={data.page.title || t("Ohne Titel", "Untitled")} onClose={() => setPageQr(false)} />
       )}

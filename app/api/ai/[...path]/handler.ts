@@ -41,6 +41,7 @@ import { runPlan, undoPlan } from "@/modules/ai/plan";
 import { planResponse } from "@/modules/ai/plan-read";
 import { FLASHCARD_LIMITS, addFlashcards, proposeFlashcards, type ProposeCardsInput } from "@/modules/ai/flashcards";
 import { checkDeviceSuggestion, suggestCapture, SUGGEST_LIMITS } from "@/modules/ai/capture-suggest";
+import { suggestInboxSort } from "@/modules/ai/inbox-sort";
 import { improveCapture, IMPROVE_LIMITS } from "@/modules/ai/capture-improve";
 import { suggestTitles } from "@/modules/ai/titles";
 import { suggestFeatures } from "@/modules/ai/feature-suggest";
@@ -277,6 +278,10 @@ async function handlePOST(req: Request, { params }: { params: Promise<{ path: st
       // "Text verbessern" with the shorthand kept (modules/ai/capture-improve.ts, #172).
       if (path[1] === "improve") return NextResponse.json(await improveCapture(user, await body(req, IMPROVE_LIMITS.text * 3 * 4 + 10_000), req.signal), noStore);
     }
+    // "Eingang sortieren" (#940, modules/ai/inbox-sort.ts): destination, title
+    // and cleaned-up text for one item of the capture inbox, as a proposal.
+    if (path.length === 2 && path[0] === "inbox" && path[1] === "suggest")
+      return NextResponse.json(await suggestInboxSort(user, await body(req, 10_000), req.signal), noStore);
     // AI on whiteboards (modules/ai/whiteboard.ts): themes for notes, a summary
     // page, a mind map or flowchart from a description, notes → properties.
     if (path.length === 2 && path[0] === "whiteboard") {

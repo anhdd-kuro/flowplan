@@ -8,10 +8,13 @@ import { useState } from "react";
 import dynamic from "next/dynamic";
 import { flushOpenDocuments } from "@/modules/documents/document-flush";
 import type { Space } from "@/modules/shared/types";
+import { spacePageModeOf, type SpacePageMode } from "@/modules/documents/page-mode";
 import { ownLibrary } from "@/modules/workspaces/workspace-navigation";
 import { api, Modal } from "@/modules/ui/ui/ui";
 // "Wer hat Zugriff" (#816), for workspace owners: loaded with the dialog.
 const SpaceAccess = dynamic(() => import("./space-access"), { ssr: false });
+// The protection password of protected pages (#950): loaded with the dialog.
+const SpaceProtection = dynamic(() => import("@/modules/documents/ui/space-protection"), { ssr: false });
 export function SpaceManager({
   space,
   purge = false,
@@ -49,6 +52,8 @@ export function SpaceManager({
     // The space's own choice, also while the workspace shows every space
     // as a library (#564: then `own_library`).
     [library, setLibrary] = useState(ownLibrary(space)),
+    // "Seiten in diesem Bereich öffnen zum" (#938, modules/documents/page-mode.ts).
+    [pageMode, setPageMode] = useState<SpacePageMode>(spacePageModeOf(space.page_mode) ?? "personal"),
     [confirmation, setConfirmation] = useState(""),
     // A sub-space's overview page and where its pages go when it is deleted.
     [description, setDescription] = useState(space.description ?? ""),
@@ -90,6 +95,7 @@ export function SpaceManager({
         icon,
         iconColor: color,
         library,
+        ...(!removing && !duplicating ? { pageMode } : {}),
         confirmName: confirmation,
         ...(sub && removing && !purge ? { pagesTo } : {}),
       });
@@ -294,8 +300,25 @@ export function SpaceManager({
                 </span>
               </label>
             )}
+            {!duplicating && (
+              <label>
+                {t("Seiten in diesem Bereich öffnen zum", "Open pages in this space for")}
+                <Select value={pageMode} disabled={busy} onChange={(event) => setPageMode(event.target.value as SpacePageMode)}>
+                  <option value="personal">{t("Wie in den persönlichen Einstellungen", "As in the personal settings")}</option>
+                  <option value="read">{t("Lesen", "Reading")}</option>
+                  <option value="edit">{t("Bearbeiten", "Editing")}</option>
+                </Select>
+                <small className="muted">
+                  {t(
+                    "Für alle, die hier bearbeiten dürfen. „Lesen“ passt zu einem Wiki: Dokumente und Einträge öffnen im Lesemodus, der Lesemodus-Knopf schaltet zum Bearbeiten. Neu angelegte Seiten öffnen zum Bearbeiten.",
+                    "For everyone who may edit here. “Reading” suits a wiki: documents and records open in reading mode, the reading mode button switches to editing. Newly created pages open for editing.",
+                  )}
+                </small>
+              </label>
+            )}
             {!duplicating && <AiBlockToggle targetId={space.id} kind="space" onError={setError} />}
             {!duplicating && <SpaceGitExport spaceId={space.id} onError={setError} />}
+            {!duplicating && <SpaceProtection spaceId={space.id} onError={setError} />}
             {!duplicating && (
               <div className="lifecycle-buttons ws-modal-more" role="group" aria-label={t("Weitere Aktionen", "More actions")}>
                 {/* The space's content upkeep (#806, modules/documents/ui/content-manager.tsx). */}

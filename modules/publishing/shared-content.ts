@@ -388,7 +388,12 @@ async function validatedCells(
         ).exec(url);
         if (shared) {
           const file = await publicFile(share.token, shared[1]);
-          if (file.page_id !== share.pageId)
+          // The database's own files and those linked to it (#947,
+          // modules/files/file-links.ts), e.g. a reused upload.
+          if (
+            file.page_id !== share.pageId &&
+            !(await one("SELECT 1 FROM file_links WHERE file_id=? AND page_id=?", file.id, share.pageId))
+          )
             throw new HttpError(400, "Datei gehört nicht zu dieser Datenbank.");
           list.push(`/api/files/${shared[1]}`);
         } else if (
@@ -782,14 +787,17 @@ async function liveSync(
   let doc: Y.Doc, pgen: string;
   // A projection that has grown fat with the history of guest edits (Yjs
   // keeps what was deleted) starts afresh; guests simply resynchronise.
-  if (!stored || stored.generation !== member.generation || stored.state.byteLength > MAX_LIVE_STATE) {
+  // A new generation of the members' document (a version restored) keeps
+  // it: the projection only ever takes over their HTML, so a guest's
+  // change made before still merges instead of being dropped (#943).
+  if (!stored || stored.state.byteLength > MAX_LIVE_STATE) {
     ({ doc, pgen } = newProjection(await projected()));
   } else {
     doc = new Y.Doc();
     Y.applyUpdate(doc, stored.state);
     pgen = stored.pgen;
     // Member changes since the last exchange flow into the projection.
-    if (stored.source_html !== member.html) applyHtml(doc, await projected());
+    if (stored.source_html !== member.html || stored.generation !== member.generation) applyHtml(doc, await projected());
   }
   let sourceHtml = member.html;
   try {

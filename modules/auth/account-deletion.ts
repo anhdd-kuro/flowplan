@@ -59,6 +59,8 @@ const PERSONAL = [
   "row_favorites",
   "today_favorites",
   "journal_unlocks",
+  // Unlocked spaces of protected pages (#950).
+  "space_unlocks",
   "passkeys",
   // Two-factor: the sealed app secret and the recovery codes.
   "user_totp",
@@ -141,6 +143,8 @@ const PERSONAL = [
   "sidebar_state",
   "form_drafts",
   "capture_targets",
+  "inbox_sort_rules",
+  "inbox_sort_history",
   "instance_banner_seen",
   "notebook_stickers",
   "inline_reactions",

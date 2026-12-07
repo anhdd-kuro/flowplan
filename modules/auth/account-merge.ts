@@ -177,6 +177,10 @@ export const USER_REFERENCES: Record<string, MergeStrategy> = {
   "sample_spaces.user_id": "move",
   "home_defaults.updated_by": "move",
   "journal_unlocks.user_id": "move",
+  // Protected pages (#950): an unlock belongs to a session (dropped with
+  // the sessions); who set a space's protection password moves.
+  "space_unlocks.user_id": "drop",
+  "space_protection.set_by": "move",
   "notifications.user_id": "move",
   // Who caused a notification: the merged account from now on.
   "notifications.actor_id": "move",
@@ -209,6 +213,7 @@ export const USER_REFERENCES: Record<string, MergeStrategy> = {
   "snapshots.created_by": "move",
   "files.created_by": "move",
   "files.deleted_by": "move",
+  "file_links.created_by": "move",
   "file_ink.updated_by": "move",
   "file_ink_versions.created_by": "move",
   "templates.created_by": "move",
@@ -230,6 +235,9 @@ export const USER_REFERENCES: Record<string, MergeStrategy> = {
   "user_avatars.user_id": "move",
   "user_shortcuts.user_id": "move",
   "capture_targets.user_id": "move",
+  // "Eingang sortieren" (#940, modules/capture/inbox-sort.ts): rules and history.
+  "inbox_sort_rules.user_id": "move",
+  "inbox_sort_history.user_id": "move",
   "instance_banner_seen.user_id": "move",
   "instance_banners.created_by": "move",
   "invites.created_by": "move",

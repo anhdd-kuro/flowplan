@@ -1,4 +1,5 @@
 import { escapeInline, isFormattedText } from "@/modules/databases/inline-markdown";
+import { spacePageModeOf } from "@/modules/documents/page-mode";
 import { OVERVIEWS, SUBSPACE_DEPTH } from "@/modules/workspaces/subspace-tree";
 import { exportNavigation, importNavigation } from "@/modules/workspaces/workspace-navigation-server";
 import { IN_MEMORY_FILE_MB } from "@/modules/files/upload-limit";
@@ -240,7 +241,12 @@ export const archiveSchema = z.object({
     .object({
       // `spaceId`: the exported space a space's own tag or definition
       // belongs to (#136); without it the whole workspace's.
-      tags: z.array(z.object({ name: z.string().max(1000), color: z.string().max(100).optional(), spaceId: uid.optional() })).max(2000).default([]),
+      // `icon` and `autoColor` (#948): the tag's icon and whether its colour
+      // was automatic; archives from before have neither.
+      tags: z
+        .array(z.object({ name: z.string().max(1000), color: z.string().max(100).optional(), icon: z.string().max(100).optional(), autoColor: z.boolean().optional(), spaceId: uid.optional() }))
+        .max(2000)
+        .default([]),
       properties: z
         .array(z.object({ name: z.string().max(1000), type: z.enum(PAGE_PROPERTY_TYPES), options: z.array(z.string().max(1000)).max(500).optional(), spaceId: uid.optional() }))
         .max(500)
@@ -319,6 +325,8 @@ export const archiveSchema = z.object({
         parent_id: uid.nullable().optional(),
         description: z.string().max(2000).optional(),
         overview: z.enum(OVERVIEWS).optional(),
+        // How its pages open (#938, modules/documents/page-mode.ts); archives before have none.
+        page_mode: z.enum(["read", "edit"]).optional(),
       }),
     )
     .max(500),
@@ -513,7 +521,17 @@ async function snapshotFor(user: Identity, wid: string) {
       ? {}
       : {
           pageTaxonomy: {
-            tags: (await filterAsync(await workspaceTags(wid), async (t) => await canOpenSpace(t.spaceId))).map((t) => ({ name: t.name, color: t.color, ...(t.spaceId ? { spaceId: t.spaceId } : {}) })),
+            // With the icon and whether the colour is automatic (#948).
+            tags: await (async () => {
+              const auto = new Set((await all<{ id: string }>("SELECT id FROM page_tags WHERE workspace_id=? AND color_auto=1", wid)).map((r) => r.id));
+              return (await filterAsync(await workspaceTags(wid), async (t) => await canOpenSpace(t.spaceId))).map((t) => ({
+                name: t.name,
+                color: t.color,
+                autoColor: auto.has(t.id),
+                ...(t.icon ? { icon: t.icon } : {}),
+                ...(t.spaceId ? { spaceId: t.spaceId } : {}),
+              }));
+            })(),
             properties: (await filterAsync(await workspaceProperties(wid), async (d) => await canOpenSpace(d.spaceId))).map((d) => ({ name: d.name, type: d.type, ...(d.options.length ? { options: d.options } : {}), ...(d.spaceId ? { spaceId: d.spaceId } : {}) })),
           },
         }),
@@ -620,6 +638,7 @@ async function snapshotFor(user: Identity, wid: string) {
         ...(s.parent_id && kept.has(s.parent_id) ? { parent_id: s.parent_id } : {}),
         ...(s.description ? { description: s.description } : {}),
         ...(s.overview && s.overview !== "wiki" && s.overview !== "page" ? { overview: s.overview as "cards" | "list" } : {}),
+        ...(spacePageModeOf(s.page_mode) ? { page_mode: spacePageModeOf(s.page_mode)! } : {}),
       }));
     })(),
     pages: await mapAsync(pages, async (p) => {
@@ -1499,7 +1518,7 @@ async function importEntries(
       };
       for (const s of [...spacesInOrder].sort((a, b) => levelOf(a) - levelOf(b)))
         await run(
-          "INSERT INTO spaces(id,workspace_id,name,icon,visibility,owner_id,icon_color,library,parent_id,description,overview) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+          "INSERT INTO spaces(id,workspace_id,name,icon,visibility,owner_id,icon_color,library,parent_id,description,overview,page_mode) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
           spaceMap.get(s.id)!,
           wid,
           `${s.name} (Import)`,
@@ -1511,6 +1530,8 @@ async function importEntries(
           s.parent_id && archived.has(s.parent_id) && levelOf(s) <= SUBSPACE_DEPTH ? spaceMap.get(s.parent_id)! : null,
           s.description ?? "",
           s.overview ?? "wiki",
+          // How its pages open (#938, modules/documents/page-mode.ts).
+          spacePageModeOf(s.page_mode),
         );
       for (const p of data.pages)
         await run(

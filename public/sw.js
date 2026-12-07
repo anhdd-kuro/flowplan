@@ -156,6 +156,14 @@ async function networkFirst(request, cacheName, key, anyCache = false) {
       const cached = await (await caches.open(cacheName)).match(key);
       if (cached && (await pageComplete(cached))) return cached;
     }
+    // Protected pages (#950): never in the offline copy, not even while
+    // unlocked – a copy kept earlier goes.
+    if (response.headers.get("X-Flowplan-No-Copy") === "1") {
+      try {
+        await (await caches.open(cacheName)).delete(key);
+      } catch {}
+      return response;
+    }
     if (response.ok && response.type === "basic" && !(await signedOut(request, response))) await store(cacheName, key, response);
     return response;
   } catch (error) {
@@ -407,7 +415,9 @@ async function backgroundRefresh() {
   const fetchInto = async (url) => {
     try {
       const result = await offlineJson(url);
-      if (result.text !== null) {
+      // Protected pages (#950): never in the offline copy.
+      if (result.text !== null && result.response.headers.get("X-Flowplan-No-Copy") === "1") await data.delete(url);
+      else if (result.text !== null) {
         if (await owner()) await data.put(url, new Response(result.text, { headers: result.response.headers }));
       } else if ([403, 404, 410, 423].includes(result.response.status)) await data.delete(url);
       else incomplete = true;

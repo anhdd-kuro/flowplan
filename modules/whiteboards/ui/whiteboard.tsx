@@ -67,6 +67,7 @@ import {
   CursorClick,
   UsersThree,
   GridFour,
+  Magnet,
   Rows,
   AlignLeft,
   AlignRight,
@@ -102,6 +103,7 @@ import {
 } from "@/modules/whiteboards/whiteboard-import";
 import { Select } from "@/modules/ui/ui/select";
 import {
+  BoardGrid,
   WhiteboardDefs,
   WhiteboardShape,
   connectorGeometry,
@@ -126,7 +128,33 @@ import {
   sharedArray,
   sharedMap,
   textEditable,
+  anchorPoint,
+  endAnchor,
+  type AnchorSide,
+  type ConnectorAnchor,
 } from "@/modules/whiteboards/whiteboard-model";
+import {
+  arrowSide,
+  attachMode,
+  attachPatch,
+  choiceOf,
+  connectObstacles,
+  connectedDraft,
+  connectingLine,
+  connectsFrom,
+  defaultAnchors,
+  dropAnchor,
+  facingSide,
+  oppositeSide,
+  pickerChoices,
+  placeAtDrop,
+  placeConnected,
+  sideMidpoint,
+  validChoice,
+  type ConnectChoice,
+} from "@/modules/whiteboards/whiteboard-connect";
+import { isContainerShape, libraryShapes } from "@/modules/whiteboards/whiteboard-shapes-library";
+import { ConnectHandles, ConnectPicker, ConnectPreview } from "./connect-handles";
 import { compressImage } from "@/modules/files/image-compress";
 import { DURATION, interpolateCamera, tween } from "@/modules/ui/motion";
 import { MediaSearch } from "./media-search";
@@ -144,6 +172,10 @@ import {
   pastesBoardItems,
   recognizeStroke,
   snapBox,
+  snapLaneIntoPool,
+  snapMode,
+  snapResize,
+  snapTargets,
   stackItems,
   strokeHit,
   type AlignMode,
@@ -183,7 +215,7 @@ import type { CommentNode } from "@/modules/comments/comment-content";
 import { editedBoardMessage, mayChangeBoardMessage, withoutBoardMessage } from "@/modules/whiteboards/whiteboard-comments";
 import { presentationSlides } from "@/modules/whiteboards/whiteboard-frames";
 // Workshop facilitation: private mode, planning poker, timer music, gathering.
-import { boardSignal, useFacilitation } from "./facilitation";
+import { boardSignal, useFacilitation, type ToolPanel } from "./facilitation";
 import { sharedUpdate } from "@/modules/whiteboards/whiteboard-private-mode";
 // Rack planning: racks, devices, ports and cables (#90).
 import { applyRackLayout, cableTypeFor, deviceOf, isCable, portAt, rackOf, remapRack, snapDevice, RACK_HEADER, RACK_U, RACK_FOOTER, RACK_MAX_U } from "@/modules/whiteboards/whiteboard-rack";
@@ -275,7 +307,8 @@ type Gesture =
   | {
       kind: "move";
       start: Point;
-      origins: Map<string, { x: number; y: number; from?: Point; to?: Point }>;
+      // w: the width a BPMN lane had, given back when it leaves a pool (#942).
+      origins: Map<string, { x: number; y: number; w?: number; from?: Point; to?: Point }>;
       moved: boolean;
       clicked?: string;
     }
@@ -288,7 +321,10 @@ type Gesture =
     }
   | { kind: "rotate"; id: string; center: Point }
   | { kind: "create"; id: string; start: Point }
-  | { kind: "connector"; id: string }
+  | { kind: "connector"; id: string; created?: boolean }
+  // A line drawn from an arrow handle of a selected shape (#942): a click
+  // adds a connected shape on that side, a drag connects or picks one.
+  | { kind: "link"; source: string; side: AnchorSide; client: Point; moved: boolean }
   | { kind: "pen"; id: string; points: Point[]; pressures: number[] | null; measured?: boolean }
   | { kind: "erase" };
 // i18n-table: 1 – [German, English] pairs
@@ -425,6 +461,8 @@ export default function Whiteboard({
       }),
     [itemsMap],
   );
+  // The shapes last created from an arrow handle, offered first (#942).
+  const recentChoices = useRef<ConnectChoice[]>([]);
   const [fullscreen, setFullscreen] = useState(false);
   // Comments hidden (#794): no pins, no comment tool and no "show comments".
   const commentsShown = !useHiddenModules().includes("comments");
@@ -435,8 +473,8 @@ export default function Whiteboard({
     } | null>(null),
     [commentOpen, setCommentOpen] = useState<string | null>(null),
     [showComments, setShowComments] = useState(true),
-    [votingOpen, setVotingOpen] = useState(false),
-    [timerOpen, setTimerOpen] = useState(false),
+    // The setup panel of a moderation tool: one at a time (facilitation.tsx).
+    [toolPanel, setToolPanel] = useState<ToolPanel | null>(null),
     [meta, setMeta] = useState<WhiteboardMeta>({}),
     [now, setNow] = useState(() => Date.now());
   // Full screen covers the page (dialogs stay visible) and, where the
@@ -505,6 +543,14 @@ export default function Whiteboard({
     [trails, setTrails] = useState<Map<string, Trail>>(new Map()),
     [guides, setGuides] = useState<Guide[]>([]),
     [snapGrid, setSnapGrid] = useState(() => stored("flowplan-board-snap", false)),
+    // Snapping to other elements (#942), per person; Alt turns it off for a gesture.
+    [snapping, setSnapping] = useState(() => stored("flowplan-board-snapping", true)),
+    // The element a connector end being drawn will attach to (#942).
+    [connectTarget, setConnectTarget] = useState<{ connector: string; end: "from" | "to"; target: string } | null>(null),
+    // The line drawn from an arrow handle, and the shapes offered where it
+    // was let go on the empty board (`at` on the board) (#942).
+    [linkDraft, setLinkDraft] = useState<{ source: string; side: AnchorSide; to: Point; target?: string; anchor?: ConnectorAnchor } | null>(null),
+    [connectPicker, setConnectPicker] = useState<{ source: string; side: AnchorSide; at: Point } | null>(null),
     // Cables between ports shown on the board (#90), per person.
     [showCables, setShowCables] = useState(() => stored("flowplan-board-cables", true)),
     [recognize, setRecognize] = useState(() => stored("flowplan-board-recognize", false)),
@@ -1236,6 +1282,20 @@ export default function Whiteboard({
       document.removeEventListener("keydown", key, true);
     };
   }, [moreOpen, actionsOpen, plusOpen, moderationOpen]);
+  // A tool's setup panel stays open while people work on the board (votes
+  // are cast with it open); Escape in it closes it, back to "Moderation".
+  useEffect(() => {
+    if (!toolPanel) return;
+    // Bubbling, so an open choice list (modules/ui/ui/select.tsx) closes first.
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented || !(e.target as Element | null)?.closest?.(".wb-panel")) return;
+      e.preventDefault();
+      setToolPanel(null);
+      (moderationButton.current || container.current)?.focus({ preventScroll: true });
+    };
+    document.addEventListener("keydown", key);
+    return () => document.removeEventListener("keydown", key);
+  }, [toolPanel]);
   // The rail's draw button remembers the draw tool used last (P, X, K).
   useEffect(() => {
     if (tool === "pen" || tool === "eraser" || tool === "laser") setLastDraw(tool);
@@ -1396,7 +1456,11 @@ export default function Whiteboard({
       return { width: rect?.width || 800, height: rect?.height || 600 };
     },
     timerRunning: !!meta.timer?.endsAt && meta.timer.endsAt > now,
-    pokerHidden,
+    // Planning poker also steps aside while a setup panel is open: both sit
+    // at the right edge (one popover at a time); it comes back afterwards.
+    pokerHidden: pokerHidden || toolPanel !== null,
+    panel: toolPanel,
+    setPanel: setToolPanel,
   });
   // A message on a comment pin; formatted ones carry their content (#455,
   // modules/whiteboards/ui/board-comment.tsx). Returns its id.
@@ -1762,6 +1826,65 @@ export default function Whiteboard({
     editRef.current = child;
     setEditing(child);
   }
+  // A new shape connected to `sourceId` on `side` (#942): of the same kind
+  // and size (or the one chosen), next to it past what lies there – or
+  // with its facing side on `drop` – connected side to side with fixed
+  // ends, selected and open for typing. One step to undo.
+  function createConnected(sourceId: string, side: AnchorSide, choice?: ConnectChoice, drop?: Point) {
+    const source = byId.get(sourceId);
+    if (!editable || !connectsFrom(source)) return;
+    const draft = connectedDraft(source!, choice ?? choiceOf(source!), t);
+    if (!draft) return;
+    const grid = snapGrid ? 24 : 0;
+    const from = anchorPoint(source!, sideMidpoint(side));
+    const box = drop ? placeAtDrop(drop, from, draft, grid) : placeConnected(source!, side, draft, connectObstacles(items, source!), grid);
+    let id = "";
+    undo.stopCapturing();
+    change(() => {
+      id = addItem({ ...draft, ...box });
+      const target = { ...draft, ...box, id, z: 0 } as WhiteboardItem;
+      addItem(connectingLine(source!, side, target, sideMidpoint(drop ? facingSide(target, from) : oppositeSide(side))));
+    });
+    undo.stopCapturing();
+    const made = choiceOf(draft);
+    recentChoices.current = [made, ...recentChoices.current.filter((c) => c !== made)].slice(0, 6);
+    setSelection(new Set([id]));
+    editRef.current = id;
+    setEditing(id);
+  }
+  // A connector from a handle of `sourceId` to an element already on the
+  // board, both ends fixed (#942).
+  function connectExisting(sourceId: string, side: AnchorSide, targetId: string, anchor?: ConnectorAnchor) {
+    const source = byId.get(sourceId),
+      target = byId.get(targetId);
+    if (!editable || !source || !target || source.id === target.id) return;
+    const from = anchorPoint(source, sideMidpoint(side));
+    let id = "";
+    undo.stopCapturing();
+    change(() => {
+      id = addItem(connectingLine(source, side, target, anchor ?? sideMidpoint(facingSide(target, from))));
+    });
+    undo.stopCapturing();
+    setSelection(new Set([id]));
+  }
+  // What a line from an arrow handle connects to at `p`: not frames, pools,
+  // lanes or groups – let go on their free space it offers shapes there.
+  function linkTarget(p: Point, source: string) {
+    for (let i = items.length - 1; i >= 0; i--) {
+      const it = items[i];
+      if (it.id === source || ["connector", "pen", "comment", "frame"].includes(it.type) || isContainerShape(it.lib)) continue;
+      if (p.x >= it.x && p.x <= it.x + it.w && p.y >= it.y && p.y <= it.y + it.h) return it;
+    }
+    return undefined;
+  }
+  function onLinkDown(e: ReactPointerEvent, item: WhiteboardItem, side: AnchorSide) {
+    if (e.button !== 0) return;
+    e.stopPropagation();
+    svg.current?.setPointerCapture(e.pointerId);
+    container.current?.focus({ preventScroll: true });
+    setConnectPicker(null);
+    gesture.current = { kind: "link", source: item.id, side, client: { x: e.clientX, y: e.clientY }, moved: false };
+  }
   function hitItem(p: Point, exclude?: string) {
     for (let i = items.length - 1; i >= 0; i--) {
       const it = items[i];
@@ -1837,6 +1960,8 @@ export default function Whiteboard({
       if (pointers.current.size === 2) {
         const [a, b] = [...pointers.current.values()];
         gesture.current = null;
+        setConnectTarget(null);
+        setLinkDraft(null);
         pinch.current = {
           distance: Math.hypot(a.x - b.x, a.y - b.y),
           center: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 },
@@ -1951,8 +2076,10 @@ export default function Whiteboard({
         const hit = hitItem(p);
         // On a device the end sits on the port under the pointer (#90).
         const port = hit?.type === "device" ? portAt(hit, p, byId, 4 / view.zoom) : null;
+        // Started near a side: fixed there (#942).
+        const anchor = hit && !port ? dropAnchor(hit, p, 8 / view.zoom) : null;
         const end: ConnectorEnd = hit
-          ? { id: hit.id, x: p.x, y: p.y, ...(port ? { port } : {}) }
+          ? { id: hit.id, x: p.x, y: p.y, ...(port ? { port } : {}), ...(anchor ? { anchor } : {}) }
           : { x: p.x, y: p.y };
         id = addItem({
           type: "connector",
@@ -2036,7 +2163,7 @@ export default function Whiteboard({
       gesture.current = null;
       return;
     }
-    if (kind === "connector") gesture.current = { kind: "connector", id };
+    if (kind === "connector") gesture.current = { kind: "connector", id, created: true };
     else if (kind === "pen") {
       // A stylus stroke keeps its pressures (modules/notebooks/stylus.ts pushPressure).
       const track = { pressures: [] as number[], measured: false };
@@ -2103,6 +2230,7 @@ export default function Whiteboard({
       origins.set(i.id, {
         x: i.x,
         y: i.y,
+        ...(i.lib === "bpmn:lane" ? { w: i.w } : {}),
         ...(i.type === "connector"
           ? {
               from:
@@ -2217,14 +2345,18 @@ export default function Whiteboard({
       if (!g.moved && Math.hypot(dx, dy) * view.zoom < 3) return;
       g.moved = true;
       if (e.shiftKey) Math.abs(dx) > Math.abs(dy) ? (dy = 0) : (dx = 0);
-      // Edges and centres snap to other elements (Alt turns it off), else
-      // to the grid when that is switched on.
-      const boxes = [...g.origins]
+      // Edges and centres snap to other elements while snapping is on, else
+      // to the grid when that is switched on; Alt turns both off (#942).
+      const mode = snapMode(snapping, snapGrid, e.altKey);
+      const moved = [...g.origins]
         .map(([id, o]) => ({ item: byId.get(id), o }))
-        .filter(({ item }) => item && item.type !== "connector" && item.type !== "pen")
-        .map(({ item, o }) => ({ x: o.x + dx, y: o.y + dy, w: item!.w, h: item!.h }));
-      if (boxes.length && !e.altKey) {
-        const box = boundsOf(boxes);
+        .filter(({ item }) => item && item.type !== "connector" && item.type !== "pen");
+      const boxes = moved.map(({ item, o }) => ({ x: o.x + dx, y: o.y + dy, w: o.w ?? item!.w, h: item!.h }));
+      // A single BPMN lane near a pool's inner left border snaps to it and
+      // takes the pool's inner width (#942); off the pool it gets its own back.
+      let laneWidth: number | undefined;
+      if (boxes.length && (mode.elements || mode.grid)) {
+        let box = boundsOf(boxes);
         const view0 = visibleRect();
         const others = items.filter(
           (i) =>
@@ -2235,13 +2367,23 @@ export default function Whiteboard({
             i.y < view0.y + view0.h &&
             i.y + i.h > view0.y,
         );
-        const snapped = snapBox(box, others, 6 / view.zoom, snapGrid ? 24 : 0);
-        dx += snapped.dx;
+        const lane =
+          mode.elements && moved.length === 1 && moved[0].item!.lib === "bpmn:lane"
+            ? snapLaneIntoPool(box, items.filter((i) => i.lib === "bpmn:pool" && !g.origins.has(i.id)), 12 / view.zoom)
+            : null;
+        if (lane) {
+          dx += lane.x - box.x;
+          laneWidth = lane.w;
+          box = { ...box, x: lane.x, w: lane.w };
+        }
+        const snapped = snapBox(box, mode.elements ? snapTargets(others) : [], 6 / view.zoom, mode.grid);
+        if (!lane) dx += snapped.dx;
         dy += snapped.dy;
-        setGuides(snapped.guides);
+        setGuides(lane ? [lane.guide, ...snapped.guides.filter((guide) => guide.axis === "y")] : snapped.guides);
       } else setGuides([]);
       change(() => {
         for (const [id, o] of g.origins) {
+          if (o.w !== undefined && byId.get(id)?.w !== (laneWidth ?? o.w)) setProps(id, { w: laneWidth ?? o.w });
           const item = byId.get(id) || folding.stored(id);
           if (item?.type === "connector") {
             if (o.from)
@@ -2297,13 +2439,37 @@ export default function Whiteboard({
         }
         return;
       }
-      if (
+      const keepRatio =
         (e.shiftKey ||
           item?.type === "sticky" ||
           item?.type === "image" ||
           item?.type === "emoji") &&
-        handle.length === 2
-      ) {
+        handle.length === 2;
+      // The edges being dragged snap like moving does (#942): to other
+      // elements' edges and centres while snapping is on, else to the grid;
+      // Alt turns it off. Not for rotated elements, and not at corners that
+      // keep the proportions (that would bend them).
+      const mode = snapMode(snapping, snapGrid, e.altKey);
+      if (!keepRatio && !item?.rotation && (mode.elements || mode.grid)) {
+        const view0 = visibleRect();
+        const others = mode.elements
+          ? snapTargets(
+              items.filter(
+                (i) =>
+                  i.id !== g.id &&
+                  !["connector", "pen", "comment"].includes(i.type) &&
+                  i.x < view0.x + view0.w &&
+                  i.x + i.w > view0.x &&
+                  i.y < view0.y + view0.h &&
+                  i.y + i.h > view0.y,
+              ),
+            )
+          : [];
+        const snapped = snapResize({ x, y, w, h }, handle, others, 6 / view.zoom, mode.grid);
+        ({ x, y, w, h } = snapped.box);
+        setGuides(snapped.guides);
+      } else setGuides([]);
+      if (keepRatio) {
         const ratio = origin.w / origin.h || 1;
         if (w / h > ratio) w = h * ratio;
         else h = w / ratio;
@@ -2329,14 +2495,31 @@ export default function Whiteboard({
           h: Math.round(Math.abs(p.y - g.start.y)),
         }),
       );
+    } else if (g.kind === "link") {
+      if (!g.moved && Math.hypot(e.clientX - g.client.x, e.clientY - g.client.y) < 4) return;
+      g.moved = true;
+      // Over another element: it is outlined and the point it would take shown.
+      const target = linkTarget(p, g.source);
+      setLinkDraft({
+        source: g.source,
+        side: g.side,
+        to: p,
+        ...(target ? { target: target.id, anchor: dropAnchor(target, p, 8 / view.zoom) ?? undefined } : {}),
+      });
     } else if (g.kind === "connector") {
       const hit = hitItem(p, g.id);
       const end = (g as { end?: string }).end === "from" ? "from" : "to";
       const port = hit?.type === "device" ? portAt(hit, p, byId, 4 / view.zoom) : null;
+      // The element the end will attach to and where (#942).
+      setConnectTarget((current) =>
+        !hit ? null : current?.connector === g.id && current.end === end && current.target === hit.id ? current : { connector: g.id, end, target: hit.id },
+      );
+      // Near a side the end is fixed there, in the middle it floats (#942).
+      const anchor = hit && !port ? dropAnchor(hit, p, 8 / view.zoom) : null;
       change(() =>
         setProps(g.id, {
           [end]: hit
-            ? { id: hit.id, x: p.x, y: p.y, ...(port ? { port } : {}) }
+            ? { id: hit.id, x: p.x, y: p.y, ...(port ? { port } : {}), ...(anchor ? { anchor } : {}) }
             : { x: Math.round(p.x), y: Math.round(p.y) },
         }),
       );
@@ -2378,7 +2561,21 @@ export default function Whiteboard({
     gesture.current = null;
     setPanning(false);
     setGuides([]);
+    setConnectTarget(null);
+    setLinkDraft(null);
     if (!g) return;
+    // From an arrow handle (#942): a click adds a connected shape on that
+    // side; let go on an element connects to it; on the empty board the
+    // shapes to add there are offered.
+    if (g.kind === "link") {
+      if (e.type !== "pointerup") return;
+      if (!g.moved) return createConnected(g.source, g.side);
+      const p = toWorld(e.clientX, e.clientY);
+      const hit = linkTarget(p, g.source);
+      if (hit) return connectExisting(g.source, g.side, hit.id, dropAnchor(hit, p, 8 / view.zoom) ?? undefined);
+      setConnectPicker({ source: g.source, side: g.side, at: p });
+      return;
+    }
     // A tap on the empty board (a second finger ends the gesture as a pinch
     // before, onBackgroundDown) lets go of the selection.
     if (g.kind === "pan" && g.tap !== undefined && e.type === "pointerup" && e.timeStamp - g.tap < TAP_MS && Math.hypot(e.clientX - g.client.x, e.clientY - g.client.y) <= TAP_PX) {
@@ -2501,6 +2698,9 @@ export default function Whiteboard({
         };
         change(() => setProps(g.id, { cable: { type: cableTypeFor(portType(drawn.from), portType(drawn.to)) }, endArrow: false, route: undefined, stroke: undefined }));
       }
+      // A new connector between flowchart or BPMN shapes is fixed (#942).
+      const fixed = g.created && drawn && !drawn.cable ? defaultAnchors(drawn, byId) : null;
+      if (fixed) change(() => setProps(g.id, fixed));
       setTool("select");
       setSelection(new Set([g.id]));
     }
@@ -2705,6 +2905,14 @@ export default function Whiteboard({
     }
     // Devices in racks move by whole units (#90).
     if (editable && rackKey(boardApi, e, selected)) return;
+    // ⌥ + arrow key on a selected shape or note: a connected one on that
+    // side, as a click on its arrow handle (#942).
+    const linkSide = e.altKey && !mod && !e.shiftKey ? arrowSide(e.key) : null;
+    if (linkSide && editable && only && connectsFrom(only) && byId.has(only.id)) {
+      e.preventDefault();
+      createConnected(only.id, linkSide);
+      return;
+    }
     if (e.key.startsWith("Arrow") && selection.size && editable) {
       e.preventDefault();
       const step = e.shiftKey ? 10 : 1;
@@ -3037,6 +3245,8 @@ export default function Whiteboard({
     others = items.filter((i) => i.type !== "frame");
   const single = selected.length === 1 ? selected[0] : null;
   const selectionBox = selected.length ? contentBounds(selected, byId) : null;
+  // The arrow handles around a single selected shape or note (#942).
+  const connectHandles = editable && !!single && !editing && presenting === null && connectsFrom(single);
   const editingItem = editing ? byId.get(editing) : undefined;
   const cursorStyle = panning
     ? "grabbing"
@@ -3145,7 +3355,9 @@ export default function Whiteboard({
       const avoid = screenRect(selectionBox, 6);
       const rotateHandle =
         single && !single.locked && !editing && !["connector", "pen", "comment", "frame", "rack", "device"].includes(single.type);
-      avoid.top -= Math.max(rotateHandle ? 30 : 0, selected.some((i) => i.type === "frame") ? 28 * view.zoom : 0);
+      // The arrow handles around a shape stay free too (#942).
+      avoid.top -= Math.max(connectHandles ? 44 : rotateHandle ? 30 : 0, selected.some((i) => i.type === "frame") ? 28 * view.zoom : 0);
+      if (connectHandles) Object.assign(avoid, { left: avoid.left - 44, right: avoid.right + 44, bottom: avoid.bottom + 44 });
       if (field)
         Object.assign(avoid, {
           left: Math.min(avoid.left, field.left),
@@ -3316,6 +3528,35 @@ export default function Whiteboard({
                 <option value="elbow">{t("Gewinkelt", "Elbow")}</option>
                 <option value="curved">{t("Geschwungen", "Curved")}</option>
               </Select>
+              {(() => {
+                // Fixed ends keep their point on the side, floating ones
+                // take the point facing the other end (#942).
+                const modes = selected.map((i) => attachMode(i, byId)).filter((m) => m !== null);
+                if (!modes.length) return null;
+                const mode = modes.every((m) => m === "fixed") ? "fixed" : modes.every((m) => m === "floating") ? "floating" : "mixed";
+                return (
+                  <Select
+                    aria-label={t("Andocken", "Attach")}
+                    title={t(
+                      "Andocken: Fest – die Enden bleiben an ihrer Stelle der Seite; Schwebend – sie wandern zur Seite, die zum anderen Ende zeigt",
+                      "Attach: Fixed – the ends keep their place on the side; Floating – they move to the side facing the other end",
+                    )}
+                    value={mode}
+                    onChange={(e) => {
+                      const next = e.target.value === "fixed" ? "fixed" : "floating";
+                      change(() => selected.forEach((i) => !i.locked && i.type === "connector" && setProps(i.id, attachPatch(i, byId, next))));
+                    }}
+                  >
+                    <option value="fixed">{t("Andocken: Fest", "Attach: Fixed")}</option>
+                    <option value="floating">{t("Andocken: Schwebend", "Attach: Floating")}</option>
+                    {mode === "mixed" && (
+                      <option value="mixed" disabled>
+                        {t("Andocken: Gemischt", "Attach: Mixed")}
+                      </option>
+                    )}
+                  </Select>
+                );
+              })()}
               <button
                 className={first.startArrow ? "active" : ""}
                 aria-pressed={!!first.startArrow}
@@ -3779,10 +4020,7 @@ export default function Whiteboard({
           title: t("Abstimmung", "Vote"),
           icon: <ThumbsUp size={18} />,
           active: !!meta.voting?.active,
-          run: () => {
-            setVotingOpen((v) => !v);
-            setTimerOpen(false);
-          },
+          run: () => setToolPanel("vote"),
         },
         {
           key: "timer",
@@ -3790,10 +4028,7 @@ export default function Whiteboard({
           title: t("Timer", "Timer"),
           icon: <Timer size={18} />,
           active: !!timer,
-          run: () => {
-            setTimerOpen((v) => !v);
-            setVotingOpen(false);
-          },
+          run: () => setToolPanel("timer"),
         },
         ...facilitation.actions,
         ...(!presenter
@@ -3812,9 +4047,25 @@ export default function Whiteboard({
   const moderationActive = meetingActions.some((a) => a.active);
   const viewActions: BoardAction[] = [
     {
+      key: "snapping",
+      label: t("Einrasten", "Snapping"),
+      title: t(
+        "Einrasten: Kanten und Mitten rasten beim Verschieben und beim Ändern der Größe an anderen Elementen ein (⌥ gedrückt halten schaltet es kurz ab)",
+        "Snapping: edges and centres snap to other elements while moving and resizing (hold ⌥ to turn it off for a moment)",
+      ),
+      icon: <Magnet size={16} />,
+      active: snapping,
+      pressed: snapping,
+      keepOpen: true,
+      run: () => {
+        setSnapping(!snapping);
+        store("flowplan-board-snapping", !snapping);
+      },
+    },
+    {
       key: "snap",
       label: t("Am Raster ausrichten", "Snap to grid"),
-      title: t("Am Raster ausrichten (Hilfslinien gibt es immer; ⌥ beim Ziehen schaltet beides ab)", "Snap to grid (guides are always on; ⌥ while dragging turns both off)"),
+      title: t("Am Raster ausrichten (⌥ beim Ziehen schaltet es kurz ab)", "Snap to grid (⌥ while dragging turns it off for a moment)"),
       icon: <GridFour size={16} />,
       active: snapGrid,
       pressed: snapGrid,
@@ -4005,6 +4256,9 @@ export default function Whiteboard({
     setActionsOpen(false);
     setPlusOpen(false);
     setModerationOpen(false);
+    // One popover at a time: a menu opening closes a tool's setup panel
+    // (the tool itself keeps running).
+    setToolPanel(null);
   };
   // The "+" panel and the phone sheet: a search field, then the sections.
   // Enter takes the first match. A pick closes the panel and gives the
@@ -4207,19 +4461,7 @@ export default function Whiteboard({
         onDoubleClick={onDoubleClick}
       >
         <WhiteboardDefs />
-        <rect
-          data-ui
-          x={0}
-          y={0}
-          width="100%"
-          height="100%"
-          fill="url(#wb-grid)"
-          style={{
-            transform: `translate(${(-view.x * view.zoom) % (24 * view.zoom)}px, ${(-view.y * view.zoom) % (24 * view.zoom)}px) scale(${view.zoom})`,
-            transformOrigin: "0 0",
-          }}
-          className="wb-grid"
-        />
+        <BoardGrid view={view} />
         <g
           data-world
           transform={`scale(${view.zoom}) translate(${-view.x} ${-view.y})`}
@@ -4307,10 +4549,12 @@ export default function Whiteboard({
                 </>
                 )}
                 {single.type !== "frame" && single.type !== "rack" && single.type !== "device" && (
+                  // Beside the top right corner where the arrow handles
+                  // take the middle above (#942).
                   <circle
                     className="wb-handle wb-rotate"
-                    cx={single.x + single.w / 2}
-                    cy={single.y - 28 / view.zoom}
+                    cx={connectHandles ? single.x + single.w + 20 / view.zoom : single.x + single.w / 2}
+                    cy={single.y - (connectHandles ? 20 : 28) / view.zoom}
                     r={6 / view.zoom}
                     onPointerDown={(e) => onHandleDown(e, single, "rotate")}
                   >
@@ -4319,6 +4563,37 @@ export default function Whiteboard({
                 )}
               </g>
             )}
+          {connectHandles && single && !linkDraft && !connectPicker && (
+            <ConnectHandles item={single} zoom={view.zoom} onDown={(e, side) => onLinkDown(e, single, side)} />
+          )}
+          {/* The line from an arrow handle (#942): to the pointer, or to the
+              point it will take on the element under it. */}
+          {(linkDraft || connectPicker) &&
+            (() => {
+              const draft = linkDraft || { ...connectPicker!, to: connectPicker!.at, target: undefined, anchor: undefined };
+              const source = byId.get(draft.source);
+              if (!source) return null;
+              const from = anchorPoint(source, sideMidpoint(draft.side));
+              const target = draft.target ? byId.get(draft.target) : undefined;
+              const at = target ? anchorPoint(target, draft.anchor ?? sideMidpoint(facingSide(target, from))) : draft.to;
+              return (
+                <>
+                  <ConnectPreview from={from} to={at} zoom={view.zoom} />
+                  {target && (
+                    <g data-ui className="wb-connect-target" data-connect-target={target.id} data-connect-fixed="" pointerEvents="none">
+                      <path
+                        className="wb-connect-outline"
+                        d={shapePath(target.type === "shape" ? target.shape : "rectangle", target.w, target.h)}
+                        transform={`translate(${target.x} ${target.y})${target.rotation ? ` rotate(${target.rotation} ${target.w / 2} ${target.h / 2})` : ""}`}
+                        fill="none"
+                        strokeWidth={2 / view.zoom}
+                      />
+                      <circle className="wb-connect-anchor fixed" cx={at.x} cy={at.y} r={5 / view.zoom} strokeWidth={2 / view.zoom} />
+                    </g>
+                  )}
+                </>
+              );
+            })()}
           {editable &&
             single?.type === "connector" &&
             !single.locked &&
@@ -4365,6 +4640,37 @@ export default function Whiteboard({
               strokeWidth={1 / view.zoom}
             />
           ))}
+          {/* While a connector end is drawn (#942): the element it will
+              attach to, and the point on its outline (or port) it will take. */}
+          {connectTarget &&
+            (() => {
+              const target = byId.get(connectTarget.target),
+                line = byId.get(connectTarget.connector);
+              if (!target || line?.type !== "connector") return null;
+              const { a, b } = connectorGeometry(line, byId);
+              const at = connectTarget.end === "from" ? a : b;
+              const end = line[connectTarget.end];
+              // Fixed near a side (a filled dot; the side midpoints it snaps
+              // to are marked), floating in the middle (#942).
+              const fixed = !end?.port && !!endAnchor(end);
+              return (
+                <g data-ui className="wb-connect-target" data-connect-target={target.id} {...(fixed ? { "data-connect-fixed": "" } : {})} pointerEvents="none">
+                  <path
+                    className="wb-connect-outline"
+                    d={shapePath(target.type === "shape" ? target.shape : "rectangle", target.w, target.h)}
+                    transform={`translate(${target.x} ${target.y})${target.rotation ? ` rotate(${target.rotation} ${target.w / 2} ${target.h / 2})` : ""}`}
+                    fill="none"
+                    strokeWidth={2 / view.zoom}
+                  />
+                  {!end?.port &&
+                    (["top", "right", "bottom", "left"] as const).map((side) => {
+                      const m = anchorPoint(target, sideMidpoint(side));
+                      return <circle key={side} className="wb-connect-mid" cx={m.x} cy={m.y} r={3 / view.zoom} />;
+                    })}
+                  <circle className={`wb-connect-anchor${fixed ? " fixed" : ""}`} cx={at.x} cy={at.y} r={5 / view.zoom} strokeWidth={2 / view.zoom} />
+                </g>
+              );
+            })()}
           {[...trails].map(([key, points]) => {
             if (!points.length) return null;
             const now = Date.now();
@@ -4519,6 +4825,31 @@ export default function Whiteboard({
             />
           );
         })()}
+      {connectPicker &&
+        (() => {
+          const source = byId.get(connectPicker.source);
+          if (!source) return null;
+          const rect = container.current?.getBoundingClientRect();
+          const label = (choice: ConnectChoice) => {
+            if (choice === "sticky") return t("Notizzettel", "Sticky note");
+            const shape = choice.startsWith("lib:") ? libraryShapes.find((s) => s.id === choice.slice(4))?.name : shapeNames[choice.slice(6) as ShapeKind];
+            return shape ? t(...shape) : choice;
+          };
+          return (
+            <ConnectPicker
+              choices={pickerChoices(source, recentChoices.current.filter(validChoice))}
+              at={toScreen(connectPicker.at)}
+              bounds={{ width: rect?.width || 400, height: rect?.height || 400 }}
+              label={label}
+              trigger={container}
+              onClose={() => setConnectPicker(null)}
+              onPick={(choice) => {
+                setConnectPicker(null);
+                createConnected(connectPicker.source, connectPicker.side, choice, connectPicker.at);
+              }}
+            />
+          );
+        })()}
       {commentOpen &&
         commentsShown &&
         (() => {
@@ -4613,99 +4944,104 @@ export default function Whiteboard({
             </div>
           );
         })}
-      {presenter && (
-        <div className="wb-presenting" role="status" onPointerDown={(e) => e.stopPropagation()}>
-          <UsersThree size={16} />
-          {amPresenter ? (
-            <>
-              <span>{t("Alle folgen dir", "Everyone follows you")}</span>
-              <button type="button" onClick={() => setMetaValue("presenter", undefined)}>
-                {t("Beenden", "Stop")}
-              </button>
-            </>
-          ) : following ? (
-            <>
-              <span>{t("Du folgst", "You follow")}{" "}{presenter.name}</span>
-              <button type="button" onClick={() => setFollowing(false)}>
-                {t("Nicht mehr folgen", "Unfollow")}
-              </button>
-            </>
-          ) : (
-            <>
-              <span>{presenter.name} {t("präsentiert", "is presenting")}</span>
-              <button type="button" onClick={() => setFollowing(true)}>
-                {t("Folgen", "Follow")}
-              </button>
-              {editable && !presenterCursor && (
+      {/* What runs for everyone – "Folge mir", the timer, private mode and
+          notices – in one column at the top, one below the other. */}
+      <div className="wb-running" onPointerDown={(e) => e.stopPropagation()}>
+        {presenter && (
+          <div className="wb-presenting" role="status" onPointerDown={(e) => e.stopPropagation()}>
+            <UsersThree size={16} />
+            {amPresenter ? (
+              <>
+                <span>{t("Alle folgen dir", "Everyone follows you")}</span>
                 <button type="button" onClick={() => setMetaValue("presenter", undefined)}>
                   {t("Beenden", "Stop")}
                 </button>
-              )}
-            </>
-          )}
-        </div>
-      )}
+              </>
+            ) : following ? (
+              <>
+                <span>{t("Du folgst", "You follow")}{" "}{presenter.name}</span>
+                <button type="button" onClick={() => setFollowing(false)}>
+                  {t("Nicht mehr folgen", "Unfollow")}
+                </button>
+              </>
+            ) : (
+              <>
+                <span>{presenter.name} {t("präsentiert", "is presenting")}</span>
+                <button type="button" onClick={() => setFollowing(true)}>
+                  {t("Folgen", "Follow")}
+                </button>
+                {editable && !presenterCursor && (
+                  <button type="button" onClick={() => setMetaValue("presenter", undefined)}>
+                    {t("Beenden", "Stop")}
+                  </button>
+                )}
+              </>
+            )}
+          </div>
+        )}
+        {timer && (
+          <div
+            className={`wb-timer${remaining === 0 ? " done" : ""}`}
+            role="timer"
+            aria-label={t("Timer", "Timer")}
+            onPointerDown={(e) => e.stopPropagation()}
+          >
+            <Timer size={16} />
+            <strong>
+              {remaining === 0 ? t("Zeit abgelaufen", "Time is up") : clock(remaining)}
+            </strong>
+            {facilitation.timerControls}
+            {editable && (
+              <>
+                {timer.endsAt && remaining > 0 ? (
+                  <button
+                    onClick={() =>
+                      setMetaValue("timer", { ...timer, endsAt: null, remaining })
+                    }
+                  >
+                    {t("Pause", "Pause")}
+                  </button>
+                ) : remaining > 0 ? (
+                  <button
+                    onClick={() =>
+                      setMetaValue("timer", {
+                        ...timer,
+                        endsAt: Date.now() + remaining,
+                      })
+                    }
+                  >
+                    {t("Weiter", "Resume")}
+                  </button>
+                ) : null}
+                <button
+                  onClick={() =>
+                    setMetaValue(
+                      "timer",
+                      timer.endsAt
+                        ? {
+                            ...timer,
+                            endsAt: Math.max(Date.now(), timer.endsAt) + 60000,
+                          }
+                        : { ...timer, remaining: remaining + 60000 },
+                    )
+                  }
+                >
+                  +1 Min
+                </button>
+                <button
+                  aria-label={t("Timer beenden", "Stop timer")}
+                  onClick={() => setMetaValue("timer", undefined)}
+                >
+                  <X size={14} />
+                </button>
+              </>
+            )}
+          </div>
+        )}
+        {facilitation.banners}
+      </div>
       {facilitation.overlay}
-      {timer && (
-        <div
-          className={`wb-timer${remaining === 0 ? " done" : ""}`}
-          role="timer"
-          aria-label={t("Timer", "Timer")}
-          onPointerDown={(e) => e.stopPropagation()}
-        >
-          <Timer size={16} />
-          <strong>
-            {remaining === 0 ? t("Zeit abgelaufen", "Time is up") : clock(remaining)}
-          </strong>
-          {facilitation.timerControls}
-          {editable && (
-            <>
-              {timer.endsAt && remaining > 0 ? (
-                <button
-                  onClick={() =>
-                    setMetaValue("timer", { ...timer, endsAt: null, remaining })
-                  }
-                >
-                  {t("Pause", "Pause")}
-                </button>
-              ) : remaining > 0 ? (
-                <button
-                  onClick={() =>
-                    setMetaValue("timer", {
-                      ...timer,
-                      endsAt: Date.now() + remaining,
-                    })
-                  }
-                >
-                  {t("Weiter", "Resume")}
-                </button>
-              ) : null}
-              <button
-                onClick={() =>
-                  setMetaValue(
-                    "timer",
-                    timer.endsAt
-                      ? {
-                          ...timer,
-                          endsAt: Math.max(Date.now(), timer.endsAt) + 60000,
-                        }
-                      : { ...timer, remaining: remaining + 60000 },
-                  )
-                }
-              >
-                +1 Min
-              </button>
-              <button
-                aria-label={t("Timer beenden", "Stop timer")}
-                onClick={() => setMetaValue("timer", undefined)}
-              >
-                <X size={14} />
-              </button>
-            </>
-          )}
-        </div>
-      )}
-      {votingOpen && editable && (
+      {toolPanel === "vote" && editable && (
         <div
           className="wb-panel"
           role="dialog"
@@ -4799,7 +5135,7 @@ export default function Whiteboard({
           )}
         </div>
       )}
-      {timerOpen && editable && (
+      {toolPanel === "timer" && editable && (
         <div
           className="wb-panel"
           role="dialog"
@@ -4814,7 +5150,7 @@ export default function Whiteboard({
                 className="button"
                 onClick={() => {
                   startTimer(m * 60000);
-                  setTimerOpen(false);
+                  setToolPanel(null);
                 }}
               >
                 {m} {t("Min", "min")}
@@ -4833,7 +5169,7 @@ export default function Whiteboard({
               );
               if (minutes > 0 && minutes <= 180) {
                 startTimer(Math.round(minutes * 60000));
-                setTimerOpen(false);
+                setToolPanel(null);
               }
             }}
           >

@@ -187,6 +187,12 @@ export const SETTINGS_SECTIONS: SectionMeta[] = [
         anchor: "page-open",
         level: "normal",
       },
+      {
+        title: { de: "Seiten öffnen zum", en: "Open pages for" },
+        keywords: { de: "lesemodus lesen bearbeiten standard wiki öffnen versehentlich ändern nur lesen schreibgeschützt", en: "reading mode read edit editing default wiki open accidental change read only" },
+        anchor: "page-mode",
+        level: "normal",
+      },
       { title: { de: "Darstellung in Arbeitsbereichen", en: "Look in workspaces" }, keywords: { de: "akzentfarbe eigene farbe hintergrund schrift standard flowplan", en: "accent colour own color background font default flowplan" }, anchor: "workspace-look", level: "normal" },
       { title: { de: "Schriftart", en: "Font" }, keywords: { de: "schrift schriftart typografie lesbarkeit systemschrift serifen", en: "font typeface typography readability system font serif" }, anchor: "font", level: "normal" },
       {
@@ -387,7 +393,7 @@ export const SETTINGS_SECTIONS: SectionMeta[] = [
     icon: "BookmarkSimple",
     title: { de: "Web-Clipper", en: "Web clipper" },
     description: { de: "Webseiten speichern, Lesezeichen importieren, Schnell erfassen.", en: "Save web pages, import bookmarks, quick capture." },
-    keywords: { de: "clipper lesezeichen bookmarklet browser erweiterung erfassen", en: "clipper bookmarks bookmarklet browser extension capture" },
+    keywords: { de: "clipper lesezeichen bookmarklet browser erweiterung erfassen chrome web store", en: "clipper bookmarks bookmarklet browser extension capture chrome web store" },
     entries: [
       { title: { de: "Erfassen", en: "Capture" }, keywords: { de: "schnell erfassen datenbank eingang", en: "quick capture database inbox" }, anchor: "capture" },
       { title: { de: "Browser-Lesezeichen importieren", en: "Import browser bookmarks" }, anchor: "bookmarks", level: "normal" },
