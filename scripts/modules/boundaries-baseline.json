@@ -770,7 +770,6 @@
     "modules/templates/template-exchange.ts -> modules/import-export/archive.ts",
     "modules/templates/template-files.ts -> modules/databases/row-files.ts",
     "modules/templates/ui/saved-templates.tsx -> modules/documents/ui/meta-scope.tsx",
-    "modules/ui/motion.ts -> modules/notifications/task-done-sound.ts",
     "modules/ui/ui/emoji-suggest-menu.tsx -> modules/editor-kit/ui/slash-menu.tsx",
     "modules/ui/ui/icon-image-picker.tsx -> modules/files/image-compress.ts",
     "modules/ui/ui/icon-image-picker.tsx -> modules/files/upload-progress.ts",

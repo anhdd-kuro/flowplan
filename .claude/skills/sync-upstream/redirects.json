@@ -372,6 +372,14 @@
       "names": [
         "LanguageSwitch"
       ]
+    },
+    {
+      "from": "modules/notifications/task-done-sound.ts",
+      "to": "modules/ui/task-tick.ts",
+      "names": [
+        "TASK_TICK_SURFACES",
+        "TASK_TICKED_ATTR"
+      ]
     }
   ],
   "packages": [

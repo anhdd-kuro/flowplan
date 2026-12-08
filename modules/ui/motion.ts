@@ -8,7 +8,7 @@
 import { unfoldElement } from "@/modules/ui/heading-folds";
 import { effectiveMotion, motionPrefOf, type MotionPref } from "./motion-pref";
 import { DONE_TASKS_PLAIN_CLASS } from "@/modules/ui/done-strike-pref";
-import { TASK_TICK_SURFACES, TASK_TICKED_ATTR } from "@/modules/notifications/task-done-sound";
+import { TASK_TICK_SURFACES, TASK_TICKED_ATTR } from "@/modules/ui/task-tick";
 
 export const EASE_OUT = "cubic-bezier(0.2, 0.8, 0.2, 1)";
 /** Durations in ms: UI changes stay short, camera moves may take longer. */

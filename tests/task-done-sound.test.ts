@@ -16,6 +16,7 @@ const { createWorkspace } = await import("../modules/workspaces/seed");
 const { command, bootstrap } = await import("../modules/api/api");
 const { commandActionNames } = await import("../modules/api/openapi");
 const sound = await import("../modules/notifications/task-done-sound");
+const tick = await import("../modules/ui/task-tick");
 const client = await import("../modules/notifications/task-done-sound-client");
 
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
@@ -88,8 +89,8 @@ test("the stylesheet pops the ticked box only with full motion", () => {
   assert.ok(at > 0, "the animation is guarded by reduced motion and the motion setting");
   assert.match(css.slice(at, at + 400), /animation: task-tick \d+ms/);
   assert.match(css, /@keyframes task-tick \{/);
-  assert.equal(sound.TASK_TICKED_ATTR, "data-ticked");
-  for (const place of [".my-tasks-group li", ".my-task-card", ".home-tasks li"]) assert.ok(sound.TASK_TICK_SURFACES.includes(place), place);
+  assert.equal(tick.TASK_TICKED_ATTR, "data-ticked");
+  for (const place of [".my-tasks-group li", ".my-task-card", ".home-tasks li"]) assert.ok(tick.TASK_TICK_SURFACES.includes(place), place);
   assert.match(read("modules/ui/motion.ts"), /box\.closest\(TASK_TICK_SURFACES\)/);
 });
 
