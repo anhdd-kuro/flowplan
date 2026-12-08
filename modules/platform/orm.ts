@@ -90,7 +90,8 @@ const withoutLocks = (sql: string) => sql.replace(LOCK, "");
 // Drizzle lists every column of the table in an INSERT and writes `default`
 // for the ones without a value; SQLite has no DEFAULT in VALUES. In a
 // single-row insert those columns are left out, so SQLite applies its own
-// defaults; with several rows they must have the same columns left out.
+// defaults; with several rows they must have the same columns left out,
+// and at least one column must have a value.
 const INSERT = /^insert into ("(?:[^"]|"")+") \(/i;
 function withoutDefaults(sql: string): string {
   const head = INSERT.exec(sql);
@@ -116,7 +117,11 @@ function withoutDefaults(sql: string): string {
     throw new Error(`A multi-row insert leaves out different columns per row; SQLite cannot take it: ${sql.slice(0, 200)}`);
   const keep = <T>(items: T[]) => items.filter((_, i) => !drop[i]);
   const tail = sql.slice(at);
-  if (drop.every(Boolean)) return `insert into ${head[1]} default values${tail}`;
+  if (drop.every(Boolean)) {
+    // DEFAULT VALUES inserts one row; PostgreSQL inserts one per tuple.
+    if (rows.length > 1) throw new Error(`A multi-row insert of only defaults; SQLite cannot take it: ${sql.slice(0, 200)}`);
+    return `insert into ${head[1]} default values${tail}`;
+  }
   return `insert into ${head[1]} (${keep(columns.items).join(", ")}) values ${rows.map((row) => `(${keep(row).join(", ")})`).join(", ")}${tail}`;
 }
 

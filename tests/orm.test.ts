@@ -122,6 +122,8 @@ test("SQLite text: DEFAULT in VALUES leaves the column out", () => {
   assert.equal(sqliteText(`insert into "t" ("a", "b") values ($1, default), ($2, default)`), `insert into "t" ("a") values (?1), (?2)`);
   assert.equal(sqliteText(`insert into "t" ("a", "b") values (default, default)`), `insert into "t" default values`);
   assert.throws(() => sqliteText(`insert into "t" ("a", "b") values ($1, default), (default, $2)`), /different columns per row/);
+  // Several rows of nothing but defaults: SQLite's DEFAULT VALUES inserts one row.
+  assert.throws(() => sqliteText(`insert into "t" ("a", "b") values (default, default), (default, default)`), /only defaults/);
   // Not an insert, or no default: unchanged.
   assert.equal(sqliteText(`update "t" set "default" = $1`), `update "t" set "default" = ?1`);
 });
