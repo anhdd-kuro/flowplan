@@ -14,7 +14,7 @@
 //   go:collections      … and the collections folded, #616)
 //   go:chat             … and the chat section)
 //   jo:<journal>:<y|m>  a year or month folder of a journal opened by hand
-//   jc:<journal>:<y|m>  … closed by hand (modules/journal/journal-nav.ts)
+//   jc:<journal>:<y|m>  … closed by hand (modules/shared/journal-nav.ts)
 export const SIDEBAR_STATE_LIMIT = 3000;
 export const SIDEBAR_CHANGES_LIMIT = 2000;
 const uuid = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
@@ -114,7 +114,7 @@ export function subspaceFoldChanges(
   return changes;
 }
 
-// Journal folder keys of modules/journal/journal-nav.ts ("journal:<id>:<y|m>") and back.
+// Journal folder keys of modules/shared/journal-nav.ts ("journal:<id>:<y|m>") and back.
 export const journalFoldKey = (folder: string, open: boolean) => `${open ? "jo" : "jc"}:${folder.slice("journal:".length)}`;
 export function journalFolds(keys: Iterable<string>) {
   const open = new Set<string>(),

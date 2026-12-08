@@ -32,7 +32,7 @@ import { api, Modal, showNotice } from "@/modules/ui/ui/ui";
 import { ChoiceCards, SettingsBlock, SettingsDialog, SettingsFooter, SettingsGroup, SettingsRow, SettingsSection, SettingsToggle, type SettingsSectionItem } from "@/modules/settings-kit/ui/settings-dialog";
 import { post, StepUpDialog, type Pending } from "@/modules/auth/ui/sign-in-methods";
 import type { StepUpMethods } from "@/modules/auth/step-up";
-import { DEFAULT_SIDEBAR_MODE, SIDEBAR_MODES, type SidebarMode } from "@/modules/journal/journal-nav";
+import { DEFAULT_SIDEBAR_MODE, SIDEBAR_MODES, type SidebarMode } from "@/modules/shared/journal-nav";
 import { DAY_TITLE_FORMATS, MAX_DAY_TITLE_PATTERN, dayTitle, validDayTitlePattern, type DayTitleFormat } from "@/modules/journal/journal-title";
 import dynamic from "next/dynamic";
 

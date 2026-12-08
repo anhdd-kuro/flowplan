@@ -2,7 +2,7 @@
 import { useT } from "@/modules/i18n/ui/i18n";
 import { isAutoDayTitle } from "@/modules/journal/journal-title";
 import { todayRollFailure } from "@/modules/journal/journal-offline";
-import { monthGrid, weekdayOrder } from "@/modules/journal/journal-nav";
+import { monthGrid, weekdayOrder } from "@/modules/shared/journal-nav";
 import { LOCALE_TAG, WEEK_START, tr } from "@/modules/i18n/locale-tag";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -648,7 +648,7 @@ function TrackerTrends({
 }
 
 // A month as a calendar with the first photo of each day.
-// The grid is modules/journal/journal-nav.ts monthGrid(), as in the day page's month
+// The grid is modules/shared/journal-nav.ts monthGrid(), as in the day page's month
 // picker (#743): there as here a past day without an entry can be created.
 function JournalCalendar({
   days,

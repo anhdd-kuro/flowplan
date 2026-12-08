@@ -21,7 +21,7 @@ import { openTasks } from "./journal";
 import { contentLocale, ct } from "@/modules/platform/content-locale";
 import { localeTag } from "@/modules/i18n/i18n";
 import { journalReview, plainText } from "./journal-extras";
-import { aiSummaryKey, monthPattern, monthRange, reviewPeriod, summaryKey } from "./journal-nav";
+import { aiSummaryKey, monthPattern, monthRange, reviewPeriod, summaryKey } from "@/modules/shared/journal-nav";
 import { aiMarkdownToHtml } from "@/modules/ai/insert";
 import type { Identity, Page } from "@/modules/shared/types";
 

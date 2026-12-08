@@ -483,8 +483,8 @@ export type Bootstrap = {
   // The person's capture inbox in this workspace and how many records it
   // holds still to sort (#940, modules/capture/inbox-sort.ts); null without one.
   captureInbox?: { pageId: string; unsorted: number } | null;
-  // Journals whose days show differently in the page tree (modules/journal/journal-nav.ts).
-  journalSidebar?: Record<string, import("@/modules/journal/journal-nav").SidebarMode>;
+  // Journals whose days show differently in the page tree (modules/shared/journal-nav.ts).
+  journalSidebar?: Record<string, import("./journal-nav").SidebarMode>;
   // Journals whose new days get another title than the long one, and the
   // custom patterns of journals (#560, #571, modules/journal/journal-title.ts).
   journalDayTitle?: Record<string, import("@/modules/journal/journal-title").DayTitleFormat>;

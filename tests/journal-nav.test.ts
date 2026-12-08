@@ -16,7 +16,7 @@ import {
   wholeMonth,
   yearKey,
   type SidebarEntry,
-} from "../modules/journal/journal-nav";
+} from "../modules/shared/journal-nav";
 
 const J = "j1";
 const today = "2026-10-27";

@@ -184,7 +184,7 @@ import {
 } from "@/modules/page-locks/page-locks";
 import { journalDayCompleted } from "@/modules/journal/journal-completed";
 import { existingAiSummary, existingSummary } from "@/modules/journal/journal-summary";
-import { wholeMonth } from "@/modules/journal/journal-nav";
+import { wholeMonth } from "@/modules/shared/journal-nav";
 import { visibleRows } from "@/modules/record-access/row-access";
 import { readableDatabase } from "@/modules/record-access/field-access";
 import { listRowTrash } from "@/modules/databases/row-trash";

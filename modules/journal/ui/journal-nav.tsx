@@ -3,13 +3,13 @@
 // the virtual items below a journal in the tree ("Heute", folders per year
 // and month, "Alle Tage …") and, on a day page, the way to the previous and
 // next entry, to today and to any day of a month. The logic lives in
-// modules/journal/journal-nav.ts.
+// modules/shared/journal-nav.ts.
 import { useEffect, useMemo, useRef, useState, type HTMLAttributes, type KeyboardEvent, type ReactNode } from "react";
 import { CalendarBlank, CaretDown, CaretLeft, CaretRight, CalendarCheck } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Collapse } from "@/modules/ui/ui/motion";
 import { LOCALE_TAG, WEEK_START } from "@/modules/i18n/locale-tag";
-import { monthGrid, neighbourDays, shiftDate, shiftMonth, weekdayOrder, type DayLike } from "@/modules/journal/journal-nav";
+import { monthGrid, neighbourDays, shiftDate, shiftMonth, weekdayOrder, type DayLike } from "@/modules/shared/journal-nav";
 
 export const monthLabel = new Intl.DateTimeFormat(LOCALE_TAG, { month: "long", year: "numeric", timeZone: "UTC" });
 const longDate = new Intl.DateTimeFormat(LOCALE_TAG, { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });

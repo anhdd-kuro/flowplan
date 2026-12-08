@@ -15,7 +15,7 @@ import { serverMessage } from "@/modules/i18n/server-message";
 import { LOCALE_TAG, WEEK_START } from "@/modules/i18n/locale-tag";
 import { currentClockHours } from "@/modules/ui/clock";
 import { useClockVersion } from "@/modules/ui/use-clock";
-import { monthGrid, shiftMonth, weekdayOrder } from "@/modules/journal/journal-nav";
+import { monthGrid, shiftMonth, weekdayOrder } from "@/modules/shared/journal-nav";
 import { browserZone, dateInZone, dateToSave, draftDateValue, fieldValue, isTimed, repeatedLocalTime, InvalidDateDraft, type TimeChoice } from "@/modules/shared/date-values";
 import { draftTime, minuteChoices, quickDates, twelveHours, withDay, withTime, type QuickDate } from "@/modules/database-model/database-phone";
 

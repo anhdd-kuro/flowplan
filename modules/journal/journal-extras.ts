@@ -26,7 +26,7 @@ import {
 import { Temporal, validZone } from "@/modules/shared/date-values";
 import { safeFetch } from "@/modules/platform/safe-fetch";
 import type { Field, Identity, Page, Row, View } from "@/modules/shared/types";
-import { DEFAULT_SIDEBAR_MODE, SIDEBAR_MODES, sidebarMode, type SidebarMode } from "./journal-nav";
+import { DEFAULT_SIDEBAR_MODE, SIDEBAR_MODES, sidebarMode, type SidebarMode } from "@/modules/shared/journal-nav";
 import { DAY_TITLE_FORMATS, MAX_DAY_TITLE_PATTERN, type DayTitleFormat } from "./journal-title";
 import { dropLiveProjections } from "@/modules/document-model/shared-live";
 import { JOURNAL_TREE, journalLocked, settingsRow } from "@/modules/page-locks/page-locks";
@@ -64,7 +64,7 @@ export const journalOptionsSchema = z.object({
   // "Seite des Tages anlegen": when the day starts (auto) or with the first
   // keystroke, ticked task, tracker value or file (write; modules/journal/journal-days.ts).
   create: z.enum(["auto", "write"]).default("auto"),
-  // How the days appear in the page tree (modules/journal/journal-nav.ts).
+  // How the days appear in the page tree (modules/shared/journal-nav.ts).
   sidebar: z.enum(SIDEBAR_MODES).default(DEFAULT_SIDEBAR_MODE),
   // "Übernommene Aufgaben" (#247): where the open tasks of the day before go
   // in a new day – at the top, after the template, or directly below the

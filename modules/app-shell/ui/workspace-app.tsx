@@ -312,7 +312,7 @@ import {
   shownTreeIds,
   todayKey,
   type SidebarEntry,
-} from "@/modules/journal/journal-nav";
+} from "@/modules/shared/journal-nav";
 import HomeScreen from "@/modules/home/ui/home";
 import { relativeTime } from "@/modules/ui/ui/format";
 import TrashView from "@/modules/documents/ui/trash-view";
@@ -3193,7 +3193,7 @@ export default function WorkspaceApp({
   // What is folded in the sidebar, stored in the account and the same on
   // every device (#97, modules/app-shell/ui/sidebar-folds-state.ts): pages start
   // folded (p:<id> unfolds one), spaces and groups open (s:<id>, g:<name>
-  // fold them), journal folders follow modules/journal/journal-nav.ts (jo:/jc:).
+  // fold them), journal folders follow modules/shared/journal-nav.ts (jo:/jc:).
   const folds = useSidebarFolds(boot.workspace.id, boot.sidebar);
   const navCompact = folds.has("g:nav");
   // Favoriten and Sammlungen: open on wider screens until folded (g:), on
@@ -4388,7 +4388,7 @@ export default function WorkspaceApp({
     );
   // Below a journal the days do not all show (#49): today, the last days and
   // folders per year and month, as the journal's setting says
-  // (modules/journal/journal-nav.ts). Computed once per journal and render; hidden days
+  // (modules/shared/journal-nav.ts). Computed once per journal and render; hidden days
   // are never rendered. While filtering, matching days show as they are.
   const journalTrees = new Map<string, { entries: SidebarEntry<Page>[]; others: Page[]; shown: Set<string> }>();
   const journalTree = (journal: Page) => {

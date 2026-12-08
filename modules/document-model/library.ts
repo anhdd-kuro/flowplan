@@ -42,7 +42,7 @@ const MAX_DEPTH = 64;
 // by position, pages with the same position in the order given (the
 // bootstrap's). A page whose parent is not visible sits at the top, as in
 // the sidebar. Journal days (journal_date) are a journal's own way of
-// reading (modules/journal/journal-nav.ts) and stay out.
+// reading (modules/shared/journal-nav.ts) and stay out.
 function childrenOf<P extends LibraryPage>(pages: readonly P[], spaceId: string) {
   const live = pages.filter((p) => p.space_id === spaceId && !p.deleted_at && !p.journal_date);
   const ids = new Set(live.map((p) => p.id));

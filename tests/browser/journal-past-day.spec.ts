@@ -94,7 +94,7 @@ test("a past day without an entry is created from the day picker, a future one i
 });
 
 // The journal's calendar view (#743): the same month grid as the picker
-// (modules/journal/journal-nav.ts monthGrid) – a past day without an entry creates it.
+// (modules/shared/journal-nav.ts monthGrid) – a past day without an entry creates it.
 test("a past day without an entry is created from the journal's calendar view", async ({ page }) => {
   test.skip(!process.env.FLOWPLAN_DATA_DIR, "Needs the test server data directory.");
   const errors: string[] = [];

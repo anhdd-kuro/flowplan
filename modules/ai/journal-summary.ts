@@ -17,7 +17,7 @@ import { requirePage } from "@/modules/workspaces/permissions";
 import { dayEntry, journalReview } from "@/modules/journal/journal-extras";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { stillOpenTasks } from "@/modules/journal/journal-summary";
-import { reviewPeriod } from "@/modules/journal/journal-nav";
+import { reviewPeriod } from "@/modules/shared/journal-nav";
 import type { Identity, Page } from "@/modules/shared/types";
 import { aiReadablePages } from "./access";
 import { aiPageParts } from "./content";
