@@ -21,7 +21,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "re
 import type { Editor } from "@tiptap/core";
 import { X } from "@phosphor-icons/react";
 import { COMMENT_SHEET_MAX_WIDTH, placeCommentPopover, placeFixed, unionBox, visibleViewport } from "@/modules/document-model/comment-popover-layout";
-import { addBackCloser } from "@/modules/mobile/app-back";
+import { addBackCloser } from "@/modules/settings-kit/app-back";
 import { prefersReducedMotion } from "@/modules/ui/motion";
 import { SHEET_HANDLE, useSheetDrag } from "@/modules/ui/ui/sheet-drag";
 import { useT } from "@/modules/i18n/ui/i18n";

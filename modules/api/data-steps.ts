@@ -16,7 +16,7 @@ import { escapeFormattedCells, FORMATTED_TEXT_MIGRATION } from "@/modules/platfo
 import { isFormattedText } from "@/modules/shared/inline-markdown";
 import { isSealed, sealGit, sealWebhookSecret, sealWebhookUrl, SEALED_SECRETS_MIGRATION, type StoredGit } from "@/modules/platform/sealed-values";
 import type { Field } from "@/modules/shared/types";
-import { RETENTION_DAYS } from "@/modules/search/search-visits";
+import { RETENTION_DAYS } from "@/modules/document-model/search-visits";
 import { drainTextLinks, markAllTextLinks } from "@/modules/document-model/text-links";
 import { registerDataSteps } from "@/modules/platform/data-steps-registry";
 

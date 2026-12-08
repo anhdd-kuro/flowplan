@@ -25,7 +25,7 @@ type FlowplanApp = {
   // a long press on the own account row. Takes nothing and answers nothing –
   // the page never learns the person's other instances.
   openProfileSwitcher?: () => void;
-  // Whether "back" (window.FlowplanNavigation, modules/mobile/app-back.ts) would do
+  // Whether "back" (window.FlowplanNavigation, modules/settings-kit/app-back.ts) would do
   // something: the app offers its back gesture only then.
   backState?: (canGoBack: boolean) => void;
   // iPhone and iPad (apps newer than 1.0.12, #285): what the swipe from the

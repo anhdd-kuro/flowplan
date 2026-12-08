@@ -36,7 +36,7 @@ import { SidebarResize } from "@/modules/app-shell/ui/sidebar-resize";
 import { SHEET_HANDLE, useSheetDrag } from "@/modules/ui/ui/sheet-drag";
 import { useMedia } from "@/modules/ui/ui/use-media";
 import { PHONE_MEDIA } from "@/modules/ui/phone-media";
-import { addBackCloser } from "@/modules/mobile/app-back";
+import { addBackCloser } from "@/modules/settings-kit/app-back";
 import { ASK_DEFAULT, ASK_MIN, ASK_OVERLAY_MEDIA, ASK_SHEET_BELOW, askMax, clampAsk } from "@/modules/ai/ask-panel";
 import { askAi, aiPageReadable, aiUsable, citationParts, helpSourceUrl, planAi, splitSources, suggestPageChanges, type AskScope, type AskSource } from "@/modules/ai/client";
 import { plainQuestion, readItemText, type PlanReadItem } from "@/modules/ai/plan-shared";

@@ -144,7 +144,7 @@ const config: NextConfig = {
   outputFileTracingIncludes: {
     "/*": [
       "./node_modules/pdfjs-dist/legacy/build/{pdf,pdf.worker}.mjs",
-      // Its worker thread (modules/pdf/pdf-text.ts), plain JavaScript run as it is.
+      // Its worker thread (modules/files/pdf-text.ts), plain JavaScript run as it is.
       "./modules/platform/workers/*.mjs",
       // OCR: worker script, WebAssembly core and bundled language data.
       "./node_modules/tesseract.js/src/**/*",

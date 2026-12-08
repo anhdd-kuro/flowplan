@@ -4,7 +4,7 @@ import { HttpError } from "@/modules/platform/http-error";
 import { withDevice } from "@/modules/mobile/mobile-device-route";
 import { limitWidgets } from "@/modules/mobile/mobile-widgets";
 import { intentPages, intentSearch, intentWorkspaces } from "@/modules/mobile/mobile-intents";
-import { setDeviceFocus } from "@/modules/mobile/mobile-focus";
+import { setDeviceFocus } from "@/modules/notifications/mobile-focus";
 import { withIdempotency } from "@/modules/platform/idempotency";
 
 export const runtime = "nodejs";

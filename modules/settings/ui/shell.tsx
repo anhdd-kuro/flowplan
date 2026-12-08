@@ -240,7 +240,7 @@ export function SettingsDetail({ title, groupName, detailActions, section, ancho
   }, [section.id, anchor, viewLevel]);
   // The step before, when it is no place of the settings (#775): the place
   // this section was opened from – the browser's back and the app's swipe
-  // (modules/mobile/app-back.ts) go there too.
+  // (modules/settings-kit/app-back.ts) go there too.
   const before = useHistorySteps().back[0];
   const from = describePlace && before && !parseSettingsHash(before.hash) ? before : null;
   const backTitle = from ? describePlace!(from.hash).title : title;

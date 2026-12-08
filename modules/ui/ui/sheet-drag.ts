@@ -7,7 +7,7 @@
 // finger moves down; otherwise the content scrolls as before. The sheet
 // springs back when let go early, can be caught again while it moves, and
 // closes through the same path as Escape and the app's back
-// (modules/mobile/app-back.ts): `onDismiss` is the dialog's own close.
+// (modules/settings-kit/app-back.ts): `onDismiss` is the dialog's own close.
 // The gesture itself (modules/ui/ui/sheet-gesture.ts) loads when a sheet first
 // opens, not with every page that has dialogs.
 import { useEffect, useRef } from "react";

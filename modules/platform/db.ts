@@ -1500,7 +1500,7 @@ function migrate(d: DatabaseSync) {
     CREATE TABLE IF NOT EXISTS record_share_fields(row_id TEXT PRIMARY KEY REFERENCES rows(id) ON DELETE CASCADE,fields TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS record_share_requests(token TEXT NOT NULL REFERENCES record_shares(token) ON DELETE CASCADE,created_at INTEGER NOT NULL);
     CREATE INDEX IF NOT EXISTS record_share_requests_token ON record_share_requests(token,created_at);`);
-  // The quick search's personal visit history (#243, modules/search/search-visits.ts):
+  // The quick search's personal visit history (#243, modules/document-model/search-visits.ts):
   // per person and page (row_id '') or record the last visit minutes,
   // newest first, comma-separated. Private to the person; bounded in
   // number and age. A new table only – the schema number stays.

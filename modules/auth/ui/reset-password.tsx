@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import { SpinnerGap } from "@phosphor-icons/react";
 import { AuthScreen, authRequest, type AuthFrame } from "./auth-screen";
 import { useT } from "@/modules/i18n/ui/i18n";
-import { AppProfilesLink } from "@/modules/mobile/ui/app-profiles-link";
+import { AppProfilesLink } from "./app-profiles-link";
 import { PasswordInput } from "@/modules/ui/ui/password-input";
 
 // `confirmed`: the confirmation link of a new account, opened in another

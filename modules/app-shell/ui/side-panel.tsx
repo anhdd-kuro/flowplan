@@ -14,7 +14,7 @@ import { useT } from "@/modules/i18n/ui/i18n";
 import { SidebarResize } from "./sidebar-resize";
 import { SHEET_HANDLE, useSheetDrag } from "@/modules/ui/ui/sheet-drag";
 import { useMedia } from "@/modules/ui/ui/use-media";
-import { addBackCloser } from "@/modules/mobile/app-back";
+import { addBackCloser } from "@/modules/settings-kit/app-back";
 import { claimDock, releaseDock, updateDock } from "@/modules/app-shell/side-dock";
 import {
   clampSidePanel,

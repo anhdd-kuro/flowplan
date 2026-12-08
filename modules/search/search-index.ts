@@ -6,7 +6,7 @@ import { publicHiddenFieldIds } from "@/modules/record-access/field-access";
 import { hiddenFileIds } from "@/modules/databases/row-files";
 import { all, one, run, sql, transaction } from "@/modules/platform/db";
 import { addEntry, clearIndex, entryId, entryIdIn, entryOrder, foldText, refreshSearchStats, removeEntry, snippet, textMatch } from "@/modules/platform/search-store";
-import { personalBoost, personalSignals, titleScore } from "./search-visits";
+import { personalBoost, personalSignals, titleScore } from "@/modules/document-model/search-visits";
 import { cellText } from "@/modules/shared/cell-text";
 import { clozeFilled } from "@/modules/study/study-cloze";
 import { isGuest, pageRole, workspaceRoles } from "@/modules/workspaces/permissions";
@@ -689,7 +689,7 @@ type Candidate = { id: string; row_id: string; hit_title: string; hit_rank: numb
 // Pages loaded at once as the loop reaches the candidates.
 const PAGE_BATCH = 100;
 // The best match first (#243): where the query stands in the title (exact,
-// start of the title or a word, inside it – modules/search/search-visits.ts
+// start of the title or a word, inside it – modules/document-model/search-visits.ts
 // titleScore), the text relevance relative to the best hit (BM25 of
 // modules/platform/search-store.ts, 0 … 1) and the person's own use of the page or
 // record (frecency of their visits, own recent edits, favourites; at most
@@ -723,7 +723,7 @@ async function rankHits(user: Identity, hits: Candidate[], query: string) {
 export type RecentVisit = SearchResult & { visitedAt: number };
 // The pages and records the person opened last, newest first (#243): the
 // quick search with nothing typed. Only their own visits
-// (modules/search/search-visits.ts), only what they may still read.
+// (modules/document-model/search-visits.ts), only what they may still read.
 export async function recentlyVisited(
   user: Identity,
   workspaceId: string,

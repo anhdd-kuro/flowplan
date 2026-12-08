@@ -9,7 +9,7 @@
 //                                              person's workspaces
 //   GET  /api/mobile/intents/workspaces        for the Focus filter
 //   POST /api/mobile/intents/focus             the Focus filter's push rule
-//                                              (modules/mobile/mobile-focus.ts)
+//                                              (modules/notifications/mobile-focus.ts)
 //
 // Only what the person may see in the web app: the same page and record
 // permissions, nothing of end-to-end encrypted spaces (titles included),

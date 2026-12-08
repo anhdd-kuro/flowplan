@@ -3,7 +3,7 @@ import { isPagesName } from "@/modules/files/office-files";
 import { readFileSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 import { all, run } from "@/modules/platform/db";
-import { MAX_PDF_TEXT, pdfScanImages, pdfText } from "@/modules/pdf/pdf-text";
+import { MAX_PDF_TEXT, pdfScanImages, pdfText } from "./pdf-text";
 import { OFFICE_TYPES, officeKind, officeText } from "./office-text";
 import { ocrImage } from "./ocr";
 import { leaderDuty } from "@/modules/platform/cluster/leader";

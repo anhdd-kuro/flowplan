@@ -42,7 +42,7 @@ export function useDrawerSwipe(
     const inApp = "FlowplanApp" in window;
     const standalone = window.matchMedia("(display-mode: standalone)").matches;
     // From where a swipe to the right opens (modules/app-shell/edge-swipe.ts; the app's
-    // back swipe is on only while there is a step back, modules/mobile/app-back.ts).
+    // back swipe is on only while there is a step back, modules/settings-kit/app-back.ts).
     const from = () => {
       const nav = (
         window as { FlowplanNavigation?: { canGoBack?: () => boolean } }

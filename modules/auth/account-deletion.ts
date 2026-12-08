@@ -92,7 +92,7 @@ const PERSONAL = [
   "sample_spaces",
   "page_follows",
   "page_visits",
-  // The quick search's own visit history (#243, modules/search/search-visits.ts).
+  // The quick search's own visit history (#243, modules/document-model/search-visits.ts).
   "search_visits",
   "page_view_prefs",
   // The own task page per workspace (#208); the page itself stays a page.

@@ -15,7 +15,7 @@ const { registerMobileDevice } = await import("../modules/mobile/mobile-devices"
 const { withContentLocale } = await import("../modules/platform/content-locale");
 const { widgetUser } = await import("../modules/mobile/mobile-widgets");
 const { intentPages, intentSearch, intentWorkspaces } = await import("../modules/mobile/mobile-intents");
-const { focusSilences, setDeviceFocus } = await import("../modules/mobile/mobile-focus");
+const { focusSilences, setDeviceFocus } = await import("../modules/notifications/mobile-focus");
 const { flushPushQueue } = await import("../modules/notifications/push");
 const route = await import("../app/api/mobile/intents/[action]/handler");
 

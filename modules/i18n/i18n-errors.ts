@@ -403,7 +403,7 @@ const exact: Record<string, string> = {
   "Wähle einen Stapel.": "Choose a deck.",
   "Dieser Stapel liest eine Kartenseite aus dem Dokument der Einträge; KI-Karten brauchen Eigenschaften für Vorder- und Rückseite.":
     "This deck reads a side of its cards from the records' document; AI cards need properties for front and back.",
-  // The PDF worker thread (modules/pdf/pdf-text.ts).
+  // The PDF worker thread (modules/files/pdf-text.ts).
   "Der PDF-Worker wurde beendet.": "The PDF worker was stopped.",
   "Zeitüberschreitung beim Lesen der PDF-Datei.": "Reading the PDF file timed out.",
   // Telling the people the AI meeting summary gave a task to (modules/meetings/meetings.ts).

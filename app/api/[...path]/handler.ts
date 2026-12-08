@@ -113,7 +113,7 @@ import { guardUnlockedStream } from "@/modules/page-locks/unlock-streams";
 import { searchWorkspace, recentlyVisited, refreshSearchIndex } from "@/modules/search/search-index";
 import { listContent } from "@/modules/documents/content-manager";
 import { offThread } from "@/modules/platform/worker-pool";
-import { recordSearchVisit } from "@/modules/search/search-visits";
+import { recordSearchVisit } from "@/modules/document-model/search-visits";
 import { COLLECTION_RESULTS, COLLECTION_RESULTS_MAX, listCollections, previewQuery, runCollection } from "@/modules/search/collections";
 import { queryBlockOptions, queryBlockParams, runQueryBlock } from "@/modules/documents/query-block-server";
 import { pageList, pageListParams } from "@/modules/document-model/page-blocks-server";

@@ -21,7 +21,7 @@ import { HttpError } from "@/modules/platform/http-error";
 import { allow } from "@/modules/platform/action-limits";
 import { ct } from "@/modules/platform/content-locale";
 import { deviceName } from "@/modules/auth/my-sessions";
-import { focusActive } from "@/modules/mobile/mobile-focus";
+import { focusActive } from "./mobile-focus";
 import { mobilePushEnabled } from "@/modules/mobile/mobile-devices";
 import { relayConfig } from "./push-relay";
 import { relaySetup } from "./push-status";

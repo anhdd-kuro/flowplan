@@ -19,7 +19,7 @@
 //   the rating.
 // - The answer time is measured while the tab is visible, capped at 60 s.
 // - A dialog (aria-modal): the app's back gesture ends the session
-//   (modules/mobile/app-back.ts); motion follows the person's setting.
+//   (modules/settings-kit/app-back.ts); motion follows the person's setting.
 // - Card types (§5): a cloze card hides its gaps and shows them filled
 //   when revealed; a typed card asks for the answer in a field (Enter
 //   checks, the comparison suggests a rating), a multiple choice card

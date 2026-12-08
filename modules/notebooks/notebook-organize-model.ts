@@ -194,7 +194,7 @@ function outlinePosition(outline: OutlineEntry[], entry: OutlineEntry, order: st
   });
   return position;
 }
-// The outline of an imported PDF (modules/pdf/pdf-links.ts pdfOutline, #813) into
+// The outline of an imported PDF (modules/shared/pdf-links.ts pdfOutline, #813) into
 // the contents: each item on the sheet made from its page (`sheets[page -
 // 1]`, the sheets the import created), placed among the entries there
 // already in sheet order (outlineInsert) – among themselves they keep the

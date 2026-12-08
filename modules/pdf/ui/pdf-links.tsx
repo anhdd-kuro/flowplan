@@ -1,5 +1,5 @@
 "use client";
-// Clickable links and the outline of a PDF (#813, modules/pdf/pdf-links.ts): the
+// Clickable links and the outline of a PDF (#813, modules/shared/pdf-links.ts): the
 // link areas over a page – transparent, placed from the annotations'
 // rectangles through custom properties – and the contents list. Used by
 // the PDF viewer and side panel (pdf-viewer-dialog.tsx, pdf-panel.tsx) and
@@ -12,7 +12,7 @@ import "@/modules/pdf/ui/pdf-links.css";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { loadPdf, type PdfDocument } from "@/modules/ui/ui/pdf-loader";
 import { LinkQuestion } from "@/modules/publishing/ui/link-question";
-import { isPlace, linkLabel, pageLinks, pdfOutline, type PdfDocLike, type PdfLink, type PdfOutlineItem, type PdfPlace } from "@/modules/pdf/pdf-links";
+import { isPlace, linkLabel, pageLinks, pdfOutline, type PdfDocLike, type PdfLink, type PdfOutlineItem, type PdfPlace } from "@/modules/shared/pdf-links";
 
 const asDoc = (doc: PdfDocument) => doc as unknown as PdfDocLike;
 

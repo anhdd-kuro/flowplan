@@ -10,7 +10,7 @@ import { findSection, parseSettingsHash, redirectedSettingsHash, settingsHash } 
 import { connectDesktop, goBack, goForward, installHistory, installMouseButtons, rememberedTitle } from "@/modules/settings-kit/history-nav";
 import { usePaneScroll } from "@/modules/app-shell/pane-scroll";
 import { HistoryButtons, type StepLook } from "./history-buttons";
-import { addBackCloser, installAppBack, locationKey } from "@/modules/mobile/app-back";
+import { addBackCloser, installAppBack, locationKey } from "@/modules/settings-kit/app-back";
 import { firstRun, installAppShortcuts } from "@/modules/mobile/app-shortcuts";
 import { desktopApp, desktopPageLink, inDesktopApp, nativeApp, offerDesktopApp, openInWindow, openProfileSwitcher, useProfileSwitcherWay } from "@/modules/ui/native-app";
 import { currentOS } from "@/modules/shared/device-os";
@@ -1581,7 +1581,7 @@ export default function WorkspaceApp({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   // "Back" in the apps (swipe from the edge, Android's back): closes what is
-  // open, then goes up and to the place before (modules/mobile/app-back.ts).
+  // open, then goes up and to the place before (modules/settings-kit/app-back.ts).
   useEffect(() => (nativeApp() ? installAppBack() : undefined), []);
   // Back and forward (#125, modules/settings-kit/history-nav.ts): the arrows in the top bar
   // follow the tab's history; the desktop app's menu, swipe and mouse

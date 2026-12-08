@@ -1,4 +1,4 @@
-// A worker thread for pdf.js (started by modules/pdf/pdf-text.ts): one job at a
+// A worker thread for pdf.js (started by modules/files/pdf-text.ts): one job at a
 // time, { id, kind: "text" | "scan", data } in, { id, value } or
 // { id, error } out.
 import { parentPort } from "node:worker_threads";

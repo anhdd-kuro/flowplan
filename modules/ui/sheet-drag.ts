@@ -90,7 +90,7 @@ export function backdropOpacity(offset: number, height: number): number {
   return Math.max(0, 1 - offset / height);
 }
 
-// The back gesture's preview (Android's predictive back, modules/mobile/back-preview.ts):
+// The back gesture's preview (Android's predictive back, modules/settings-kit/back-preview.ts):
 // progress 0–1 of the swipe becomes a small move and shrink of what back
 // closes, as Material's predictive back animations do.
 export function backPreview(progress: number, kind: "sheet" | "dialog" | "page", edge: "left" | "right" = "left") {

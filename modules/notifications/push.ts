@@ -14,7 +14,7 @@ import type { Identity, Page } from "@/modules/shared/types";
 import { userLocale } from "@/modules/i18n/user-locale";
 import { localizedMessage } from "@/modules/i18n/i18n-errors";
 import { translate } from "@/modules/i18n/i18n";
-import { focusSilences } from "@/modules/mobile/mobile-focus";
+import { focusSilences } from "./mobile-focus";
 import { lockedNotification } from "@/modules/page-locks/page-locks";
 import { openSecret } from "@/modules/platform/secret-box";
 import { notePushResult, type PushResult } from "@/modules/admin/metrics";
@@ -397,7 +397,7 @@ export async function flushPushQueue(
         await run("DELETE FROM push_deliveries WHERE id=?", job.id);
         return;
       }
-      // A Focus filter of the app holds other workspaces back (modules/mobile/mobile-focus.ts).
+      // A Focus filter of the app holds other workspaces back (modules/notifications/mobile-focus.ts).
       if (isMobile(job.endpoint) && await focusSilences(job.subscription_id, page?.workspace_id, now)) {
         await run("DELETE FROM push_deliveries WHERE id=?", job.id);
         return;

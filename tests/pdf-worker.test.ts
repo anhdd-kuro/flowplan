@@ -1,9 +1,9 @@
-// pdf.js runs in a worker thread (modules/pdf/pdf-text.ts, modules/platform/workers): the text
+// pdf.js runs in a worker thread (modules/files/pdf-text.ts, modules/platform/workers): the text
 // of a long PDF comes out as before while the event loop stays free.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { samplePdf } from "./helpers/pdf";
-import { pdfPoolState, pdfScanImages, pdfText } from "../modules/pdf/pdf-text";
+import { pdfPoolState, pdfScanImages, pdfText } from "../modules/files/pdf-text";
 
 test("a long PDF's text comes from the worker, the event loop keeps turning", async () => {
   const pages = Array.from({ length: 150 }, (_, i) => `Seite ${i + 1} ${"Lorem ipsum dolor sit amet ".repeat(40)}`);

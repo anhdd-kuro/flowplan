@@ -16,7 +16,7 @@ import {
   forwardTravel,
 } from "../modules/app-shell/forward-swipe";
 import { canScrollForward } from "../modules/app-shell/sideways-scroll";
-import { backThroughHistory, parentLocation } from "../modules/mobile/app-back";
+import { backThroughHistory, parentLocation } from "../modules/settings-kit/app-back";
 import { noteVisit, RECENT_SIZE, recentList, stepOf, type Steps } from "../modules/settings-kit/history-nav";
 import { isAccountTabKey, RECENT_PLACES_KEY } from "../modules/shared/tab-storage";
 

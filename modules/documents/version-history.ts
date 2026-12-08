@@ -10,7 +10,7 @@ import { requireRow } from "@/modules/record-access/require-row";
 import { expireTrash } from "./trash";
 import { expireTemplateDrafts } from "@/modules/templates/template-drafts";
 import { pruneNotifications } from "@/modules/notifications/notification-retention";
-import { pruneSearchVisits } from "@/modules/search/search-visits";
+import { pruneSearchVisits } from "@/modules/document-model/search-visits";
 import {
   compareDocuments,
   htmlBlocks,

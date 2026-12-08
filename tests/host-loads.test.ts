@@ -25,7 +25,7 @@ const REGISTRATION = "modules/app-shell/ui/host-registration.ts";
 const CODE = /\.(ts|tsx|mts|cts|js|jsx|mjs|cjs)$/;
 // import() with a computed argument in the feature layer or below: file → why it may.
 const COMPUTED_IMPORTS: Record<string, string> = {
-  "modules/pdf/pdf-text.ts": "the PDF worker core, plain JavaScript next to the sources that next.config.ts copies into the standalone build (turbopackIgnore); not a module of the app",
+  "modules/files/pdf-text.ts": "the PDF worker core, plain JavaScript next to the sources that next.config.ts copies into the standalone build (turbopackIgnore); not a module of the app",
   "modules/viewers/ui/viewer2d/parse-worker.ts": "the LibreDWG reader from a URL inside the parse worker (webpackIgnore, turbopackIgnore); not a module of the app",
 };
 

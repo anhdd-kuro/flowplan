@@ -22,7 +22,7 @@ import { loadPdf, type PdfDocument } from "@/modules/ui/ui/pdf-loader";
 import { AnnotateBar, currentPageOf, PdfNotice, scrollToPage, useFirstPageSize, usePdfAnnotations, ViewerPage } from "./pdf-annotations";
 import { useViewerDialog } from "@/modules/viewers/ui/use-viewer-dialog";
 import { PdfOutlineList, PdfPageLinks, scrollToPlace, usePdfOutline } from "./pdf-links";
-import type { PdfPlace } from "@/modules/pdf/pdf-links";
+import type { PdfPlace } from "@/modules/shared/pdf-links";
 import { stepZoom } from "@/modules/shared/pinch-zoom";
 import { usePinchZoom } from "@/modules/notebooks/ui/use-pinch-zoom";
 import { shortcutLetter } from "@/modules/ui/keymap";

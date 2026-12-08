@@ -36,7 +36,7 @@ import { captureTarget, subPage, type UploadFile } from "./mobile-widget-actions
 import { captureTargetList, myRecordTasks, pageAccess, writerOf } from "./mobile-widgets";
 import { recordPageEdit } from "@/modules/documents/page-activity";
 import { pageLocationHash } from "@/modules/ui/page-location";
-import { MAX_PDF_TEXT } from "@/modules/pdf/pdf-text";
+import { MAX_PDF_TEXT } from "@/modules/files/pdf-text";
 import { pageRole } from "@/modules/workspaces/permissions";
 import { ensureRowDocument } from "@/modules/document-model/row-document";
 import { requireRow } from "@/modules/record-access/require-row";

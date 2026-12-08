@@ -17,7 +17,7 @@ import {
   startRegistration,
 } from "@simplewebauthn/browser";
 import { AuthScreen, type AuthFrame } from "./auth-screen";
-import { AppProfilesLink } from "@/modules/mobile/ui/app-profiles-link";
+import { AppProfilesLink } from "./app-profiles-link";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { SettingRow } from "@/modules/settings-kit/ui/settings-ui";
 import { StatusBadge } from "@/modules/ui/ui/form-primitives";

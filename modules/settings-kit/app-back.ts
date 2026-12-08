@@ -20,13 +20,13 @@
 // something – and, with the person's "Wischen vom linken Rand" on "Seitenleiste
 // öffnen" (the default, #285), not at all: the edge opens the sidebar then
 // (`FlowplanApp.edgeSwipe`, modules/app-shell/edge-swipe.ts). backProgress() previews the step while Android's predictive
-// back gesture is under way (modules/mobile/back-preview.ts). Sheets dragged down to
+// back gesture is under way (modules/settings-kit/back-preview.ts). Sheets dragged down to
 // close (modules/ui/ui/sheet-drag.ts) close through the dialog's own close, as
 // Escape does, so what back reports follows them.
 import { parsePageLocation, pageLocationHash } from "@/modules/ui/page-location";
-import { parseSettingsHash, settingsHash } from "@/modules/settings-kit/settings-sections";
+import { parseSettingsHash, settingsHash } from "./settings-sections";
 import { createBackPreview, type BackEdge, type BackPhase, type BackTarget } from "./back-preview";
-import { browserGo, browserPlaceAt, goForward, historySteps, tabSteps } from "@/modules/settings-kit/history-nav";
+import { browserGo, browserPlaceAt, goForward, historySteps, tabSteps } from "./history-nav";
 
 const TOP_SCREENS = ["home", "inbox", "tasks", "graph", "trash", "media", "settings", "study"];
 const MAX_STACK = 50;
@@ -125,7 +125,7 @@ export function addBackCloser(close: () => void) {
 }
 
 // What back would close, for the preview of Android's predictive back
-// (modules/mobile/back-preview.ts): the drawer, the top sheet or dialog, else the page.
+// (modules/settings-kit/back-preview.ts): the drawer, the top sheet or dialog, else the page.
 function backTarget(stack: readonly string[]): BackTarget {
   if (closers.length) {
     const drawer = document.querySelector<HTMLElement>(".nav-open .sidebar");

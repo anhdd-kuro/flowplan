@@ -58,7 +58,7 @@ import { PaperDialog, type PaperScope } from "./paper-dialog";
 import { takeNotebookImport } from "./pending-import";
 import { loadPdf } from "@/modules/ui/ui/pdf-loader";
 import { SheetPdfLinks } from "@/modules/pdf/ui/pdf-links";
-import { pdfOutline, pdfPageSheet, type PdfDocLike, type PdfPlace } from "@/modules/pdf/pdf-links";
+import { pdfOutline, pdfPageSheet, type PdfDocLike, type PdfPlace } from "@/modules/shared/pdf-links";
 import { useKeyboardHints } from "@/modules/ui/keyboard-hints";
 import { emptyInk, parseInk, type InkDoc } from "@/modules/shared/ink/model";
 import { recognitionAvailable } from "@/modules/notebooks/ink/recognition";
@@ -515,7 +515,7 @@ export default function NotebookView({
     else window.location.hash = `page=${target.page}`;
   };
   // A link on a PDF page (#813): to the sheet made from the page it names
-  // (modules/pdf/pdf-links.ts pdfPageSheet), at the height it names.
+  // (modules/shared/pdf-links.ts pdfPageSheet), at the height it names.
   const followPdf = (file: string, place: PdfPlace) => {
     const target = pdfPageSheet(sheetsRef.current, file, place.page);
     if (target) show(target, true, place.y || 0);

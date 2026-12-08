@@ -10,7 +10,7 @@ import { createPortal } from "react-dom";
 import { ArrowSquareOut } from "@phosphor-icons/react";
 import "@/modules/publishing/ui/link-question.css";
 import { useT } from "@/modules/i18n/ui/i18n";
-import { linkLabel } from "@/modules/pdf/pdf-links";
+import { linkLabel } from "@/modules/shared/pdf-links";
 
 export function LinkQuestion({ url, onClose }: { url: string; onClose: () => void }) {
   const t = useT();

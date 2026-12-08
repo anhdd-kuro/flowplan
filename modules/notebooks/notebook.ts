@@ -317,7 +317,7 @@ export async function notebookCommand(user: Identity, page: Page, action: string
         ids = ids.filter((x) => x !== sheets[0].id);
       }
       await writeOrder(page.id, ids);
-      // The PDF's outline (#813, read in the browser: modules/pdf/pdf-links.ts
+      // The PDF's outline (#813, read in the browser: modules/shared/pdf-links.ts
       // pdfOutline – [{title, level, page, y?}]) joins the contents, each
       // item on the sheet made from its page; a broken list is left out.
       if (Array.isArray(b.outline) && b.outline.length) {

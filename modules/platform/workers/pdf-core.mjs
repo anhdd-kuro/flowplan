@@ -1,7 +1,7 @@
 // pdf.js work for the file texts (modules/files/file-text.ts): the text layer of a
 // PDF and, for scans, the page images as PNG for the OCR. Plain JavaScript
 // that Node.js runs as it is, in a worker thread (pdf-worker.mjs, started
-// by modules/pdf/pdf-text.ts) – parsing a long PDF, decoding its images and
+// by modules/files/pdf-text.ts) – parsing a long PDF, decoding its images and
 // compressing PNGs held the server's event loop for seconds – or, should
 // no worker start, in the server itself.
 import { deflateSync } from "node:zlib";

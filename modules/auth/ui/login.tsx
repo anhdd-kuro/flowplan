@@ -17,7 +17,7 @@ import type { LoginOptions } from "@/modules/auth/local-auth";
 import { joinRefusalText } from "@/modules/workspaces/ui/join-refusal";
 import type { LegalLinks } from "@/modules/platform/legal-links";
 import { GITHUB_URL } from "@/modules/instance/about";
-import { AppProfilesLink } from "@/modules/mobile/ui/app-profiles-link";
+import { AppProfilesLink } from "./app-profiles-link";
 import { startAppSignIn } from "@/modules/auth/app-sign-in";
 import { appDeviceKey, desktopOnMac, desktopPasskeySignIn } from "@/modules/ui/native-app";
 import { AuthLayout } from "./auth-layout";
