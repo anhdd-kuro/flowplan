@@ -186,4 +186,3 @@ export async function dashboardData(user: Identity, page: Page, role: Role | nul
     ...(role && role !== "viewer" ? { sources: await dashboardSources(user, page) } : {}),
   };
 }
-

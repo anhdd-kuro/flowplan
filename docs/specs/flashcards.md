@@ -1259,7 +1259,7 @@ geglaubt) → als die Person über `command()` schreiben (Versionen, Audit
 ### 10.1 Startseiten-Widget „Fällige Karten“
 
 - Neue Art `"study"` **ans Ende** von `homeWidgetKinds`
-  (`modules/shared/home-layout-schema.ts:22`, „new kinds go at the end“) und in
+  (`modules/shared/home-widget-kinds.ts:4`, „new kinds go at the end“) und in
   `serverWidgetKinds`; Daten in `modules/home/home-widgets.ts` (Bytegrenze
   `HOME_WIDGET_BYTES`). Konfiguration: alle Stapel oder ausgewählte, Größe.
 - Inhalt: „**47 Karten fällig**“ + je Stapel Zeile „Spanisch A1 · 12 neu ·
