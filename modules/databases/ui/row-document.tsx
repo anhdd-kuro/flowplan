@@ -5,6 +5,7 @@ import { confirmDanger } from "@/modules/ui/ui/confirm-dialog";
 import { useState, useCallback, useEffect, useMemo, useRef } from "react";
 import dynamic from "next/dynamic";
 import { ViewBoundary, loadView } from "@/modules/ui/ui/view-fallback";
+import { loadHost } from "@/modules/ui/host-slots";
 import { Clock, CloudSlash, Plus, SquaresFour, Trash } from "@phosphor-icons/react";
 import { api, ApiError, Modal } from "@/modules/ui/ui/ui";
 import { VersionChanges } from "@/modules/documents/ui/version-changes";
@@ -16,7 +17,7 @@ import { PlaceholderMenu, editorIn } from "@/modules/templates/ui/placeholder-me
 import type { SaveStatus } from "@/modules/document-model/save-status";
 import { isPendingRow, onPendingChange, sendPendingNow } from "@/modules/ui/offline-pending";
 import { offlineRowGeneration } from "@/modules/offline/ui/offline-uploads";
-const DocumentEditor = dynamic(() => loadView(() => import("@/modules/documents/ui/editor")), { ssr: false });
+const DocumentEditor = dynamic(() => loadView(() => loadHost("editor")), { ssr: false });
 type RowDocumentData = {
   html: string;
   state: string;

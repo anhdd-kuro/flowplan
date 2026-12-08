@@ -15,7 +15,7 @@ export type PaperTemplate = (typeof PAPER_TEMPLATES)[number];
 export type PaperSize = (typeof PAPER_SIZES)[number];
 export type PaperOrientation = (typeof PAPER_ORIENTATIONS)[number];
 export type PaperColor = (typeof PAPER_COLORS)[number];
-// An own paper template (lib/notebook-templates.ts) on the paper: a picture
+// An own paper template (modules/notebooks/notebook-library.ts) on the paper: a picture
 // or a PDF page under the ink instead of the template's lines, stretched to
 // the sheet or tiled at its own size. `file` is the copy attached to the
 // notebook page (so the paper stays when the template is deleted);

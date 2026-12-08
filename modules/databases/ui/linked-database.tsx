@@ -8,6 +8,7 @@ import {
 } from "@tiptap/react";
 import dynamic from "next/dynamic";
 import { loadView } from "@/modules/ui/ui/view-fallback";
+import { loadHost } from "@/modules/ui/host-slots";
 import { LinkedDatabase } from "@/modules/document-model/document-schema";
 import type { Page, User, Role } from "@/modules/shared/types";
 import type { DatabaseData } from "./database-view";
@@ -22,7 +23,7 @@ import * as Dropdown from "@radix-ui/react-dropdown-menu";
 import { ArrowSquareOut, Check, DotsThree, MagnifyingGlass, Trash } from "@phosphor-icons/react";
 import { safeCollisionPadding } from "@/modules/ui/ui/safe-area";
 import { registerLinkedDatabase } from "./linked-database-registry";
-const DatabaseView = dynamic(() => loadView(() => import("./database-view")), {
+const DatabaseView = dynamic(() => loadView(() => loadHost("databaseView")), {
   ssr: false,
   loading: () => <ViewSkeleton />,
 });

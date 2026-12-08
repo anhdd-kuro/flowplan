@@ -97,6 +97,10 @@ The three kinds seen so far (`bb114088`):
 
 Any other conflict: take upstream's change and keep the fork's change. If both cannot hold at once, stop and ask the owner with both sides quoted. `rewritten` declarations always keep the fork's code; the upstream change is ported into it.
 
+## Hosts and slots
+
+The fork loads the two host screens (`modules/documents/ui/editor.tsx`, `modules/databases/ui/database-view.tsx`) from feature files through `loadHost()` of `modules/ui/host-slots.ts`, and the hosts take shell code through `slot()` ([docs/architecture/modules.md](../../../docs/architecture/modules.md), "Hosts and slots"; the five loaders and `SidePanel` are in [rewrites.json](rewrites.json)). When upstream adds a new lazy load of a host in a feature file (`dynamic(() => loadView(() => import("…/editor")))`, `lazy(() => import("./database-view"))`), `tests/host-loads.test.ts` fails and names the file: replace only the `import(…)` with `loadHost("editor")` or `loadHost("databaseView")` (import it from `@/modules/ui/host-slots`), keep `dynamic()`, `lazy()`, `loadView()`, `ssr`, `loading` and a `.then((m) => m.X)` as upstream wrote them, and add the declaration to `rewrites.json` like the five there. When upstream adds an import of `settings`, `app-shell` or `api` to a host (the boundary check reports it as upward), move the value into `modules/app-shell/ui/host-registration.ts` verbatim (a component as its `lazy()`), add its key to the `Slots` interface and to the `registerSlots({ … })` object there, read it in the host once at module level (`const X = slot("X")`, not in a render), and record the host's declaration in `rewrites.json`. Until U19 (the hosts in a layer `screens`) a feature import in a host is a peer-cycle edge as before; it needs no slot.
+
 ## Known limits of move.mjs
 
 Found in review, not on upstream today, left as they are. If a sync shows one, fix the fork's line by hand and say so in the report.

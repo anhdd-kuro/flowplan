@@ -6,6 +6,7 @@
 import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { ViewBoundary, loadView } from "@/modules/ui/ui/view-fallback";
+import { loadHost } from "@/modules/ui/host-slots";
 import {
   ArrowDown,
   ArrowUp,
@@ -33,7 +34,7 @@ import type { DashboardSources } from "@/modules/home/dashboard";
 import type { DatabaseData } from "@/modules/databases/ui/database-view";
 import type { Field, Page, Role, Row, User, View } from "@/modules/shared/types";
 
-const DatabaseView = dynamic(() => loadView(() => import("@/modules/databases/ui/database-view")), { ssr: false });
+const DatabaseView = dynamic(() => loadView(() => loadHost("databaseView")), { ssr: false });
 const DatabaseChart = dynamic(() => loadView(() => import("@/modules/databases/ui/database-chart")), { ssr: false });
 
 export type DashboardPayload = {

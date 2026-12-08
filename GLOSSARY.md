@@ -35,7 +35,7 @@ A rank of modules; a module may import lower layers and same-layer peers without
 - **instance**: `instance` (the instance's own configuration that auth, workspaces and every feature read, knowing none of them: the instance settings, the list of features that can be switched off, the read-only state of a moving instance, version and licence, upload size limits, the group keys of limits, the update-notes level)
 - **cross-cutting**: `auth`, `workspaces`, `admin`, `feature-modules`, `appearance`, `notifications`, `files`
 - **page-access**: `page-locks`, `record-access`
-- **document-model**: `document-model` (the editor schema, the Yjs ↔ HTML conversion, a record's stored document with its writes and versions, document size, revision, lineage and authorship, server-side rewrites, the share-link projections, the document's live channel and the page helpers features share: page path, mode and width, covers, archive, presence, text links, embeds, library, and a comment's stored content with what reads it on the server and the attachment cleanup of comments), `database-model` (the model of a database, pure except four files that read the database – related-data, relation-sync, repeat-records, ticket-refs: schema and settings types, filters, rollups, field formats, the data of each view)
+- **document-model**: `document-model` (the editor schema, the Yjs ↔ HTML conversion, a record's stored document with its writes and versions, document size, revision, lineage and authorship, server-side rewrites, the share-link projections, the document's live channel and the page helpers features share: page path, mode and width, covers, archive, presence, text links, embeds, library, and a comment's stored content with what reads it on the server and the attachment cleanup of comments), `database-model` (the model of a database, pure except four files that read the database – related-data, relation-sync, repeat-records, ticket-refs – and page-open-pref-client, a browser store with state of its own: schema and settings types, filters, rollups, field formats, the data of each view)
 - **editor-kit**: `editor-kit` (the editor's plugins and helpers that features build on and that know no feature, the link icons among them)
 - **feature**: every module not listed elsewhere (the default)
 - **settings**: `settings`
@@ -91,6 +91,14 @@ What `modules/api/data-steps.ts` registers with `platform` when it loads (`regis
 **Job worker start**:
 How a worker thread of `modules/platform/worker-pool.ts` starts, which `modules/api/job-worker-start.ts` registers with `platform` when it loads (`registerJobWorker` in `modules/platform/job-worker-registry.ts`): it holds the `new Worker(new URL("./workers/job-worker.ts", import.meta.url))` the bundler needs, so `platform` names neither the worker entry nor the job list (`modules/api/worker-jobs.ts`) with its features. A process that sends a job without loading that file gets "The job worker is not registered"; the entry points: `docs/architecture/modules.md` "Worker jobs".
 
+**Host** (host screen):
+One of the two screens that show the UI of most features: the editor (`modules/documents/ui/editor.tsx`) and the database view (`modules/databases/ui/database-view.tsx`). A feature file that shows one inside itself calls `loadHost("editor" | "databaseView")` (`modules/ui/host-slots.ts`) instead of importing it; `modules/app-shell/ui/host-registration.ts` registers the loaders. No file of the feature layer or below loads a host (`tests/host-loads.test.ts`); after U19 the hosts sit in a layer of their own, `screens`, between `feature` and `settings`. Rules and entry points: `docs/architecture/modules.md` "Hosts and slots".
+_Avoid_: "host" for the page that holds a synced block or a linked database (the app's own sense, `syncedUsage.hosts`)
+
+**Slot**:
+A value a host takes from a layer above its own with `slot(name)` (`modules/ui/host-slots.ts`), registered as one object by `modules/app-shell/ui/host-registration.ts` (today `SidePanel`, the shell's docked side panel). A missing host or slot registration throws at once, naming the registration file.
+_Avoid_: the concurrency slots of `modules/platform/concurrency.ts`, which are an app term
+
 **Provenance** (bản đồ nguồn gốc):
 Where each piece of upstream code lives in the fork, at three levels: file → module (`modules.json`), exported name → file (`redirects.json`), re-implemented declaration → fork files (`rewrites.json`).
 
@@ -130,4 +138,6 @@ The checks run after a sync or a knot cut: typecheck, tests, i18n with `locales/
 - **"nút"** in the plan is both the knot (a file) and its cut (a commit: "6 nút cắt được", "mỗi nút một commit").
 - **"cycle"**: a peer-cycle is between modules of one layer; the plan's "vòng import mức file lớn nhất" (largest file-level cycle, 435 files) is between files across all modules.
 - **Provenance level three**: the plan describes one new map holding both `moved` and `rewritten` statuses; the tools put moved names in `redirects.json` and only re-implementations in `rewrites.json`.
+- **"host"** names the host screens (this glossary) and, in the app's code, the page that holds a synced block or a linked database. Say "host screen" where it is unclear.
+- **"slot"** names a host's slot (this glossary) and the concurrency slots of `modules/platform/concurrency.ts`.
 - **"khoanh vùng"** (the sync strategy, 2026-12-07) means locating each upstream change in the fork, not avoiding conflicts; there is no English term for it yet besides "every upstream change points at its fork location".

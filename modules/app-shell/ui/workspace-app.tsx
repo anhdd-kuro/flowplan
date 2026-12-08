@@ -163,6 +163,8 @@ import { Collapse, useLeaving } from "@/modules/ui/ui/motion";
 import dynamic from "next/dynamic";
 import { PageCommentField } from "@/modules/comments/ui/page-comment-field";
 import { ViewBoundary, loadView } from "@/modules/ui/ui/view-fallback";
+// The hosts and their slots, for the feature files that show a host (loadHost).
+import "@/modules/app-shell/ui/host-registration";
 import * as Dropdown from "@radix-ui/react-dropdown-menu";
 import * as PageMenu from "@/modules/documents/ui/page-menu";
 import {

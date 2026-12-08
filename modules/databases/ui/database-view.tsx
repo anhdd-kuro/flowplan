@@ -107,8 +107,10 @@ import { GalleryCover } from "./gallery-cover";
 import { fileImageProps } from "./file-image-viewer";
 import { DOCKABLE_VIEWS as dockableViews, neighbourRecord, recordDocks } from "@/modules/ui/side-panel";
 import { useRecordDock } from "./record-dock";
-// The docked side panel (#392) loads with its first record.
-const SidePanel = lazy(() => import("@/modules/app-shell/ui/side-panel"));
+import { slot } from "@/modules/ui/host-slots";
+// The docked side panel (#392) loads with its first record: a slot, filled
+// by modules/app-shell/ui/host-registration.ts (lazy there).
+const SidePanel = slot("SidePanel");
 // A column header's menu (#796) loads when first opened.
 const ColumnHeaderMenu = lazy(() => import("./column-header-menu"));
 // The Excel import (#779) loads with the first workbook chosen.

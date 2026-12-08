@@ -13,6 +13,7 @@ import { useT } from "@/modules/i18n/ui/i18n";
 import { api, Modal, reportError } from "@/modules/ui/ui/ui";
 import { ViewSkeleton } from "@/modules/ui/ui/skeleton";
 import { loadView } from "@/modules/ui/ui/view-fallback";
+import { loadHost } from "@/modules/ui/host-slots";
 import type { DatabaseData } from "./database-view";
 import { leaveTo } from "@/modules/settings-kit/history-nav";
 import { pageLocationHash } from "@/modules/ui/page-location";
@@ -20,7 +21,7 @@ import { onRelatedEntry, plainClick, pushRelatedEntry } from "@/modules/database
 import type { AiStatus } from "@/modules/shared/features";
 import type { Page, Role, User } from "@/modules/shared/types";
 
-const DatabaseView = dynamic(() => loadView(() => import("./database-view")), { ssr: false });
+const DatabaseView = dynamic(() => loadView(() => loadHost("databaseView")), { ssr: false });
 const JournalLockScreen = dynamic(() => import("@/modules/journal/ui/journal-parts").then((m) => m.JournalLockScreen), { ssr: false });
 const ProtectedLockScreen = dynamic(() => import("@/modules/documents/ui/protected-lock"), { ssr: false });
 

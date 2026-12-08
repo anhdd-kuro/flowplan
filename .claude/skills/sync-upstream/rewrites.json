@@ -58,6 +58,72 @@
         "modules/api/job-worker-start.ts"
       ],
       "note": "spawn's literal new Worker(new URL(\"./workers/job-worker.ts\", import.meta.url), options) moved to modules/api/job-worker-start.ts, which registers it with modules/platform/job-worker-registry.ts (registerJobWorker); spawn takes it with registeredJobWorker(), and offThread rejects with that error when nothing is registered. The options stay in spawn, typed JobWorkerOptions; job-worker-start.ts passes them on key by key (Turbopack bundles the worker chunk only from a readable options object), so an upstream option added in spawn needs its key in JobWorkerOptions and in that call, and an edit of the entry path or of the Worker call belongs in modules/api/job-worker-start.ts. The type import of WorkerJobName from ./worker-jobs (a statement, not a declaration) now comes from ./job-worker-registry, whose WorkerJobs interface modules/api/worker-jobs.ts fills by declaration merging."
+    },
+    {
+      "from": "modules/home/ui/dashboard-view.tsx",
+      "names": [
+        "DatabaseView"
+      ],
+      "to": [
+        "modules/home/ui/dashboard-view.tsx",
+        "modules/app-shell/ui/host-registration.ts"
+      ],
+      "note": "The lazy import(\"@/modules/databases/ui/database-view\") inside loadView() became loadHost(\"databaseView\") of modules/ui/host-slots.ts, whose loader modules/app-shell/ui/host-registration.ts registers (the same import() there), so this feature file does not load the host screen; dynamic(), loadView(), ssr: false and the loading fallback stay as upstream has them. An upstream change of the import() target or of the selected export belongs in modules/app-shell/ui/host-registration.ts; a new lazy load of a host in a feature file gets loadHost() the same way (tests/host-loads.test.ts fails until it does)."
+    },
+    {
+      "from": "modules/databases/ui/row-document.tsx",
+      "names": [
+        "DocumentEditor"
+      ],
+      "to": [
+        "modules/databases/ui/row-document.tsx",
+        "modules/app-shell/ui/host-registration.ts"
+      ],
+      "note": "The lazy import(\"@/modules/documents/ui/editor\") inside loadView() became loadHost(\"editor\") of modules/ui/host-slots.ts, whose loader modules/app-shell/ui/host-registration.ts registers (the same import() there), so this feature file does not load the host screen; dynamic(), loadView(), ssr: false and the loading fallback stay as upstream has them. An upstream change of the import() target or of the selected export belongs in modules/app-shell/ui/host-registration.ts; a new lazy load of a host in a feature file gets loadHost() the same way (tests/host-loads.test.ts fails until it does)."
+    },
+    {
+      "from": "modules/databases/ui/related-record.tsx",
+      "names": [
+        "DatabaseView"
+      ],
+      "to": [
+        "modules/databases/ui/related-record.tsx",
+        "modules/app-shell/ui/host-registration.ts"
+      ],
+      "note": "The lazy import(\"./database-view\") inside loadView() became loadHost(\"databaseView\") of modules/ui/host-slots.ts, whose loader modules/app-shell/ui/host-registration.ts registers (the same import() there), so this feature file does not load the host screen; dynamic(), loadView(), ssr: false and the loading fallback stay as upstream has them. An upstream change of the import() target or of the selected export belongs in modules/app-shell/ui/host-registration.ts; a new lazy load of a host in a feature file gets loadHost() the same way (tests/host-loads.test.ts fails until it does)."
+    },
+    {
+      "from": "modules/databases/ui/linked-database.tsx",
+      "names": [
+        "DatabaseView"
+      ],
+      "to": [
+        "modules/databases/ui/linked-database.tsx",
+        "modules/app-shell/ui/host-registration.ts"
+      ],
+      "note": "The lazy import(\"./database-view\") inside loadView() became loadHost(\"databaseView\") of modules/ui/host-slots.ts, whose loader modules/app-shell/ui/host-registration.ts registers (the same import() there), so this feature file does not load the host screen; dynamic(), loadView(), ssr: false and the loading fallback stay as upstream has them. An upstream change of the import() target or of the selected export belongs in modules/app-shell/ui/host-registration.ts; a new lazy load of a host in a feature file gets loadHost() the same way (tests/host-loads.test.ts fails until it does)."
+    },
+    {
+      "from": "modules/documents/ui/synced-block.tsx",
+      "names": [
+        "DocumentEditor"
+      ],
+      "to": [
+        "modules/documents/ui/synced-block.tsx",
+        "modules/app-shell/ui/host-registration.ts"
+      ],
+      "note": "The lazy import(\"./editor\") inside loadView() became loadHost(\"editor\") of modules/ui/host-slots.ts, whose loader modules/app-shell/ui/host-registration.ts registers (the same import() there), so this feature file does not load the host screen; dynamic(), loadView(), ssr: false and the loading fallback stay as upstream has them. An upstream change of the import() target or of the selected export belongs in modules/app-shell/ui/host-registration.ts; a new lazy load of a host in a feature file gets loadHost() the same way (tests/host-loads.test.ts fails until it does)."
+    },
+    {
+      "from": "modules/databases/ui/database-view.tsx",
+      "names": [
+        "SidePanel"
+      ],
+      "to": [
+        "modules/databases/ui/database-view.tsx",
+        "modules/app-shell/ui/host-registration.ts"
+      ],
+      "note": "The lazy(() => import(\"@/modules/app-shell/ui/side-panel\")) moved verbatim to modules/app-shell/ui/host-registration.ts and is registered there as the slot SidePanel (registerSlots); the host reads it once at module level with slot(\"SidePanel\"), so it does not import the shell. An upstream edit of that lazy line belongs in modules/app-shell/ui/host-registration.ts."
     }
   ]
 }

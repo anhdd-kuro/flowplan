@@ -7,13 +7,14 @@ import { useT } from "@/modules/i18n/ui/i18n";
 import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import { loadView } from "@/modules/ui/ui/view-fallback";
+import { loadHost } from "@/modules/ui/host-slots";
 import { NodeViewWrapper, ReactNodeViewRenderer, type NodeViewProps } from "@tiptap/react";
 import { useEditorEditable } from "@/modules/editor-kit/ui/editor-editable";
 import { ArrowsClockwise, ArrowSquareOut, Trash } from "@phosphor-icons/react";
 import { SyncedBlock } from "@/modules/document-model/document-schema";
 import type { Page, User } from "@/modules/shared/types";
 
-const DocumentEditor = dynamic(() => loadView(() => import("./editor")), { ssr: false });
+const DocumentEditor = dynamic(() => loadView(() => loadHost("editor")), { ssr: false });
 
 export type SyncedContext = {
   userId: string;
