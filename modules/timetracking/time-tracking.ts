@@ -3,7 +3,14 @@
 // stops the first) or add time by hand; the property holds the total in
 // seconds, the entries keep who worked when (weekly report).
 import { z } from "zod";
-import { all, id, one, run, nowText } from "@/modules/platform/db";
+import { and, desc, eq, getTableColumns, gte, isNotNull, sql } from "drizzle-orm";
+import { id, one, nowText } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { usersTable } from "@/modules/platform/db-schema/users";
+import { timeEntriesTable } from "./db-schema/time-entries";
+import { runningEntries } from "./timetracking-indexes";
 import { HttpError } from "@/modules/platform/http-error";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
 import { hiddenRowIds } from "@/modules/record-access/row-access";
@@ -16,8 +23,10 @@ import { markLiveActivity } from "@/modules/notifications/live-activity-queue";
 
 type Entry = { id: string; page_id: string; row_id: string; field_id: string; user_id: string; start: number; end: number | null; note: string };
 
-const fieldsOf = async (pageId: string) =>
-  JSON.parse((await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", pageId))?.fields || "[]") as Field[];
+const fieldsOf = async (pageId: string) => {
+  const [db] = await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, pageId)).limit(1);
+  return JSON.parse(db?.fields || "[]") as Field[];
+};
 async function timeField(pageId: string, fieldId: string) {
   const field = (await fieldsOf(pageId)).find((f) => f.id === fieldId && f.type === "time");
   if (!field) throw new HttpError(400, "Keine Eigenschaft für Zeiterfassung.");
@@ -29,23 +38,27 @@ const seconds = (e: Pick<Entry, "start" | "end">, now = Date.now()) => Math.max(
 
 // The property's value: all finished entries of the record.
 async function refreshTotal(pageId: string, rowId: string, fieldId: string) {
-  const total = (await all<Entry>(`SELECT * FROM time_entries WHERE row_id=? AND field_id=? AND "end" IS NOT NULL`, rowId, fieldId)).reduce(
-    (sum, e) => sum + seconds(e),
-    0,
-  );
-  const row = await one<{ cells: string }>("SELECT cells FROM rows WHERE id=? AND page_id=?", rowId, pageId);
+  const finished = await orm
+    .select({ start: timeEntriesTable.start, end: timeEntriesTable.end })
+    .from(timeEntriesTable)
+    .where(and(eq(timeEntriesTable.row_id, rowId), eq(timeEntriesTable.field_id, fieldId), isNotNull(timeEntriesTable.end)));
+  const total = finished.reduce((sum, e) => sum + seconds(e), 0);
+  const [row] = await orm.select({ cells: rowsTable.cells }).from(rowsTable).where(and(eq(rowsTable.id, rowId), eq(rowsTable.page_id, pageId))).limit(1);
   if (!row) return;
   const cells = JSON.parse(row.cells);
   cells[fieldId] = total;
-  await run("UPDATE rows SET cells=?,version=version+1,updated_at=? WHERE id=?", JSON.stringify(cells), nowText(), rowId);
+  await orm
+    .update(rowsTable)
+    .set({ cells: JSON.stringify(cells), version: sql`${rowsTable.version} + 1`, updated_at: nowText() })
+    .where(eq(rowsTable.id, rowId));
 }
 
 // Also for focus sessions of the mobile app, which end at a set time
 // (modules/mobile/mobile-widgets.ts).
 export async function stopRunning(userId: string, now = Date.now()) {
-  const running = await all<Entry>(`SELECT * FROM time_entries WHERE user_id=? AND "end" IS NULL`, userId);
+  const running = await orm.select().from(timeEntriesTable).where(and(eq(timeEntriesTable.user_id, userId), runningEntries()));
   for (const e of running) {
-    await run(`UPDATE time_entries SET "end"=? WHERE id=?`, Math.max(now, e.start), e.id);
+    await orm.update(timeEntriesTable).set({ end: Math.max(now, e.start) }).where(eq(timeEntriesTable.id, e.id));
     await refreshTotal(e.page_id, e.row_id, e.field_id);
   }
   // The timer's Live Activity on the person's phones (modules/mobile/live-activity-push.ts).
@@ -67,7 +80,7 @@ export async function timeCommand(user: Identity, page: Page, action: string, in
     await timeField(page.id, fieldId);
     await assertTimeWritable(user, page, fieldId);
     await stopRunning(user.id);
-    await run("INSERT INTO time_entries(id,page_id,row_id,field_id,user_id,start) VALUES(?,?,?,?,?,?)", id(), page.id, rowId, fieldId, user.id, Date.now());
+    await orm.insert(timeEntriesTable).values({ id: id(), page_id: page.id, row_id: rowId, field_id: fieldId, user_id: user.id, start: Date.now() });
     await markLiveActivity(user.id, "timer");
     return await recordTime(user, page, rowId, fieldId);
   }
@@ -90,30 +103,26 @@ export async function timeCommand(user: Identity, page: Page, action: string, in
     await assertTimeWritable(user, page, b.fieldId);
     const start = new Date(`${b.date}T09:00:00`).getTime();
     if (!Number.isFinite(start)) throw new HttpError(400, "Ungültiges Datum.");
-    await run(
-      `INSERT INTO time_entries(id,page_id,row_id,field_id,user_id,start,"end",note) VALUES(?,?,?,?,?,?,?,?)`,
-      id(),
-      page.id,
-      b.rowId,
-      b.fieldId,
-      user.id,
-      start,
-      start + b.minutes * 60_000,
-      b.note,
-    );
+    await orm
+      .insert(timeEntriesTable)
+      .values({ id: id(), page_id: page.id, row_id: b.rowId, field_id: b.fieldId, user_id: user.id, start, end: start + b.minutes * 60_000, note: b.note });
     await refreshTotal(page.id, b.rowId, b.fieldId);
     return await recordTime(user, page, b.rowId, b.fieldId);
   }
   if (action === "time.delete") {
     const entryId = z.uuid().parse(input.entryId);
-    const entry = await one<Entry>("SELECT * FROM time_entries WHERE id=? AND page_id=?", entryId, page.id);
+    const [entry] = await orm
+      .select()
+      .from(timeEntriesTable)
+      .where(and(eq(timeEntriesTable.id, entryId), eq(timeEntriesTable.page_id, page.id)))
+      .limit(1);
     if (!entry) throw new HttpError(404, "Zeiteintrag nicht gefunden.");
     await requireRow(user, page.id, entry.row_id, true);
     await assertTimeWritable(user, page, entry.field_id);
     // Own entries; owners of the database may correct everyone's.
     if (entry.user_id !== user.id && (await pageRole(user, page)) !== "owner")
       throw new HttpError(403, "Nur eigene Zeiteinträge löschen.");
-    await run("DELETE FROM time_entries WHERE id=?", entryId);
+    await orm.delete(timeEntriesTable).where(eq(timeEntriesTable.id, entryId));
     await refreshTotal(page.id, entry.row_id, entry.field_id);
     return await recordTime(user, page, entry.row_id, entry.field_id);
   }
@@ -123,8 +132,14 @@ export async function timeCommand(user: Identity, page: Page, action: string, in
 // My running timer, for the time tracking button of database views (#963):
 // which record and property it runs on, while I may still read them.
 export async function runningTimer(user: Identity) {
-  const entry = await one<Entry>(`SELECT * FROM time_entries WHERE user_id=? AND "end" IS NULL ORDER BY start DESC LIMIT 1`, user.id);
+  const [entry] = await orm
+    .select()
+    .from(timeEntriesTable)
+    .where(and(eq(timeEntriesTable.user_id, user.id), runningEntries()))
+    .orderBy(desc(timeEntriesTable.start))
+    .limit(1);
   if (!entry) return null;
+  // Raw: read as a Page for pageRole().
   const page = await one<Page>("SELECT * FROM pages WHERE id=? AND deleted_at IS NULL", entry.page_id);
   if (!page || !(await pageRole(user, page))) return null;
   if ((await hiddenRowIds(user, page)).has(entry.row_id) || (await hiddenFieldsFor(user, page)).has(entry.field_id)) return null;
@@ -135,11 +150,13 @@ export async function runningTimer(user: Identity) {
 export async function recordTime(user: Identity, page: Page, rowId: string, fieldId: string) {
   await requireRow(user, page.id, rowId);
   if ((await hiddenFieldsFor(user, page)).has(fieldId)) throw new HttpError(404, "Eigenschaft fehlt.");
-  const entries = await all<Entry & { name: string }>(
-    "SELECT e.*,u.name FROM time_entries e LEFT JOIN users u ON u.id=e.user_id WHERE e.row_id=? AND e.field_id=? ORDER BY e.start DESC LIMIT 200",
-    rowId,
-    fieldId,
-  );
+  const entries = await orm
+    .select({ ...getTableColumns(timeEntriesTable), name: usersTable.name })
+    .from(timeEntriesTable)
+    .leftJoin(usersTable, eq(usersTable.id, timeEntriesTable.user_id))
+    .where(and(eq(timeEntriesTable.row_id, rowId), eq(timeEntriesTable.field_id, fieldId)))
+    .orderBy(desc(timeEntriesTable.start))
+    .limit(200);
   const now = Date.now();
   return {
     total: entries.reduce((sum, e) => sum + seconds(e, now), 0),
@@ -172,11 +189,12 @@ export async function timeReport(user: Identity, pageId: string, weeks = 8) {
   };
   const first = monday(Date.now());
   first.setDate(first.getDate() - 7 * (weeks - 1));
-  const entries = (await all<Entry & { name: string; cells: string }>(
-    "SELECT e.*,u.name,r.cells FROM time_entries e JOIN rows r ON r.id=e.row_id LEFT JOIN users u ON u.id=e.user_id WHERE e.page_id=? AND e.start>=?",
-    pageId,
-    first.getTime(),
-  )).filter((e) => !hidden.has(e.row_id) && !hiddenFields.has(e.field_id));
+  const entries = (await orm
+    .select({ ...getTableColumns(timeEntriesTable), name: usersTable.name, cells: rowsTable.cells })
+    .from(timeEntriesTable)
+    .innerJoin(rowsTable, eq(rowsTable.id, timeEntriesTable.row_id))
+    .leftJoin(usersTable, eq(usersTable.id, timeEntriesTable.user_id))
+    .where(and(eq(timeEntriesTable.page_id, pageId), gte(timeEntriesTable.start, first.getTime())))).filter((e) => !hidden.has(e.row_id) && !hiddenFields.has(e.field_id));
   const fields = await fieldsOf(pageId);
   const title = fields[0];
   const weekKeys = Array.from({ length: weeks }, (_, i) => {

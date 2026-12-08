@@ -6,7 +6,10 @@
     "review_log": "study",
     "study_cards": "study",
     "study_dirty": "study",
-    "study_prefs": "study"
+    "study_prefs": "study",
+    "time_billing": "timetracking",
+    "time_entries": "timetracking",
+    "time_rates": "timetracking"
   },
   "skip": {
     "search_index": "The search store's own table: FTS5 on SQLite, a table with extra columns (doc_length) on PostgreSQL that modules/platform/search-store.ts adds; its SQL stays raw."

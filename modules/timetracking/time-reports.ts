@@ -11,7 +11,17 @@
 // property. Hourly rates per person or per project belong to the workspace:
 // its owners set them, members with edit rights see the amounts.
 import { z } from "zod";
-import { all, audit, one, run, transaction } from "@/modules/platform/db";
+import { and, asc, desc, eq, gte, inArray, isNull, lt, ne, sql, type SQL } from "drizzle-orm";
+import { audit, one, transaction } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { membersTable } from "@/modules/platform/db-schema/members";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { usersTable } from "@/modules/platform/db-schema/users";
+import { timeBillingTable } from "./db-schema/time-billing";
+import { timeEntriesTable } from "./db-schema/time-entries";
+import { timeRatesTable } from "./db-schema/time-rates";
 import { HttpError } from "@/modules/platform/http-error";
 import { ct } from "@/modules/platform/content-locale";
 import { memberRole, isGuest, pageRole, requireMember, requirePage } from "@/modules/workspaces/permissions";
@@ -99,11 +109,36 @@ type RawEntry = {
   billed_at: number | null;
   name: string | null;
   page_title: string;
-  workspace_id: string;
+  workspace_id: string | null;
   cells: string | null;
   access: string | null;
   created_by: string | null;
 };
+// An entry with its record, person and database (rawEntries().where(…)).
+const rawEntries = () =>
+  orm
+    .select({
+      id: timeEntriesTable.id,
+      page_id: timeEntriesTable.page_id,
+      row_id: timeEntriesTable.row_id,
+      field_id: timeEntriesTable.field_id,
+      user_id: timeEntriesTable.user_id,
+      start: timeEntriesTable.start,
+      end: timeEntriesTable.end,
+      note: timeEntriesTable.note,
+      billing: sql<BillingState>`${timeEntriesTable.billing}`,
+      billed_at: timeEntriesTable.billed_at,
+      name: usersTable.name,
+      page_title: pagesTable.title,
+      workspace_id: pagesTable.workspace_id,
+      cells: rowsTable.cells,
+      access: rowsTable.access,
+      created_by: rowsTable.created_by,
+    })
+    .from(timeEntriesTable)
+    .innerJoin(pagesTable, eq(pagesTable.id, timeEntriesTable.page_id))
+    .leftJoin(rowsTable, eq(rowsTable.id, timeEntriesTable.row_id))
+    .leftJoin(usersTable, eq(usersTable.id, timeEntriesTable.user_id));
 export type ReportEntry = {
   id: string;
   pageId: string;
@@ -144,10 +179,12 @@ function contexts(user: Identity) {
   const cache = new Map<string, PageContext | null>();
   return async (pageId: string): Promise<PageContext | null> => {
     if (cache.has(pageId)) return cache.get(pageId)!;
+    // Raw: read as a Page for pageRole().
     const page = await one<Page>("SELECT * FROM pages WHERE id=? AND deleted_at IS NULL", pageId);
     let context: PageContext | null = null;
     if (page) {
-      const fields = JSON.parse((await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", pageId))?.fields || "[]") as Field[];
+      const [db] = await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, pageId)).limit(1);
+      const fields = JSON.parse(db?.fields || "[]") as Field[];
       // Below a journal behind a PIN not entered: like a page without access
       // (one's own entries stay, without the record).
       const role = (await journalLocked(user, page)) ? null : (await pageRole(user, page));
@@ -173,8 +210,9 @@ function projectTitles(user: Identity) {
   const cache = new Map<string, { id: string; title: string } | null>();
   return async (rowId: string) => {
     if (cache.has(rowId)) return cache.get(rowId)!;
-    const row = await one<{ id: string; page_id: string; cells: string }>("SELECT id,page_id,cells FROM rows WHERE id=?", rowId);
-    const context = row ? (await pages(row.page_id)) : null;
+    const [row] = await orm.select({ id: rowsTable.id, page_id: rowsTable.page_id, cells: rowsTable.cells }).from(rowsTable).where(eq(rowsTable.id, rowId)).limit(1);
+    // A record without a database has no context (no page has the id NULL).
+    const context = row?.page_id ? (await pages(row.page_id)) : null;
     const result =
       row && context?.role && !context.hiddenRows.has(row.id)
         ? { id: row.id, title: cellText(JSON.parse(row.cells)[context.fields[0]?.id || "title"]) || ct("Ohne Titel", "Untitled") }
@@ -185,17 +223,17 @@ function projectTitles(user: Identity) {
 }
 
 async function rates(workspaceId: string) {
-  const rows = await all<{ kind: "person" | "project"; target_id: string; rate: number }>(
-    "SELECT kind,target_id,rate FROM time_rates WHERE workspace_id=?",
-    workspaceId,
-  );
+  const rows = await orm
+    .select({ kind: timeRatesTable.kind, target_id: timeRatesTable.target_id, rate: timeRatesTable.rate })
+    .from(timeRatesTable)
+    .where(eq(timeRatesTable.workspace_id, workspaceId));
   return {
     person: new Map(rows.filter((r) => r.kind === "person").map((r) => [r.target_id, r.rate])),
     project: new Map(rows.filter((r) => r.kind === "project").map((r) => [r.target_id, r.rate])),
   };
 }
 export const currencyOf = async (workspaceId: string) =>
-  (await one<{ currency: string }>("SELECT currency FROM time_billing WHERE workspace_id=?", workspaceId))?.currency || "EUR";
+  (await orm.select({ currency: timeBillingTable.currency }).from(timeBillingTable).where(eq(timeBillingTable.workspace_id, workspaceId)).limit(1))[0]?.currency || "EUR";
 const seeAmounts = async (user: Identity, workspaceId: string) => {
   const role = await memberRole(user, workspaceId);
   return !!role && rank[role] >= rank.editor && !(await isGuest(user, workspaceId));
@@ -218,29 +256,21 @@ async function scopeOf(user: Identity, filter: z.infer<typeof reportFilterSchema
 async function reportEntries(user: Identity, filter: z.infer<typeof reportFilterSchema>, now = Date.now()) {
   const scope = await scopeOf(user, filter);
   const range = periodRange(filter.period, filter.from, filter.to, now);
-  const where = ["p.workspace_id=?", "p.deleted_at IS NULL", "e.start>=?", "e.start<?"];
-  const args: (string | number)[] = [scope.workspaceId, range.start, range.end];
+  const where: SQL[] = [
+    eq(pagesTable.workspace_id, scope.workspaceId),
+    isNull(pagesTable.deleted_at),
+    gte(timeEntriesTable.start, range.start),
+    lt(timeEntriesTable.start, range.end),
+  ];
   const pageFilter = scope.pageId || filter.database;
   if (scope.pageId && filter.database && filter.database !== scope.pageId) return { scope, range, entries: [] as ReportEntry[] };
-  if (pageFilter) {
-    where.push("e.page_id=?");
-    args.push(pageFilter);
-  }
-  if (filter.person) {
-    where.push("e.user_id=?");
-    args.push(filter.person);
-  }
-  if (filter.status) {
-    where.push("e.billing=?");
-    args.push(filter.status);
-  }
-  if (filter.billable) where.push(filter.billable === "yes" ? "e.billing!='unbillable'" : "e.billing='unbillable'");
-  const raw = await all<RawEntry>(
-    `SELECT e.id,e.page_id,e.row_id,e.field_id,e.user_id,e.start,e.end,e.note,e.billing,e.billed_at,u.name,p.title page_title,p.workspace_id,r.cells,r.access,r.created_by
-     FROM time_entries e JOIN pages p ON p.id=e.page_id LEFT JOIN rows r ON r.id=e.row_id LEFT JOIN users u ON u.id=e.user_id
-     WHERE ${where.join(" AND ")} ORDER BY e.start DESC`,
-    ...args,
-  );
+  if (pageFilter) where.push(eq(timeEntriesTable.page_id, pageFilter));
+  if (filter.person) where.push(eq(timeEntriesTable.user_id, filter.person));
+  if (filter.status) where.push(eq(timeEntriesTable.billing, filter.status));
+  if (filter.billable) where.push(filter.billable === "yes" ? ne(timeEntriesTable.billing, "unbillable") : eq(timeEntriesTable.billing, "unbillable"));
+  const raw = await rawEntries()
+    .where(and(...where))
+    .orderBy(desc(timeEntriesTable.start));
   return { scope, range, entries: await evaluate(user, scope.workspaceId, raw, now, filter.project) };
 }
 
@@ -433,12 +463,8 @@ export async function setBilling(user: Identity, input: unknown, now = Date.now(
     workspaceId = body.workspace;
     await requireMember(user, workspaceId);
     if (!body.ids.length) return { changed: 0, skipped: 0 };
-    const raw = await all<RawEntry>(
-      `SELECT e.id,e.page_id,e.row_id,e.field_id,e.user_id,e.start,e.end,e.note,e.billing,e.billed_at,u.name,p.title page_title,p.workspace_id,r.cells,r.access,r.created_by
-       FROM time_entries e JOIN pages p ON p.id=e.page_id LEFT JOIN rows r ON r.id=e.row_id LEFT JOIN users u ON u.id=e.user_id
-       WHERE p.workspace_id=? AND p.deleted_at IS NULL AND e.id IN (${body.ids.map(() => "?").join(",")})`,
-      workspaceId,
-      ...body.ids,
+    const raw = await rawEntries().where(
+      and(eq(pagesTable.workspace_id, workspaceId), isNull(pagesTable.deleted_at), inArray(timeEntriesTable.id, body.ids)),
     );
     entries = await evaluate(user, workspaceId, raw, now);
   } else {
@@ -455,13 +481,10 @@ export async function setBilling(user: Identity, input: unknown, now = Date.now(
   await transaction(async () => {
     const byPage = new Map<string, number>();
     for (const e of allowed) {
-      await run(
-        "UPDATE time_entries SET billing=?,billed_at=?,billed_by=? WHERE id=?",
-        body.status,
-        body.status === "billed" ? now : null,
-        body.status === "billed" ? user.id : null,
-        e.id,
-      );
+      await orm
+        .update(timeEntriesTable)
+        .set({ billing: body.status, billed_at: body.status === "billed" ? now : null, billed_by: body.status === "billed" ? user.id : null })
+        .where(eq(timeEntriesTable.id, e.id));
       byPage.set(e.pageId, (byPage.get(e.pageId) || 0) + 1);
     }
     for (const [pageId, count] of byPage) await audit(user.id, "time.billing", pageId, JSON.stringify({ status: body.status, entries: count }));
@@ -469,11 +492,15 @@ export async function setBilling(user: Identity, input: unknown, now = Date.now(
   return { changed: allowed.length, skipped: target.length - allowed.length };
 }
 
+type RateKind = "person" | "project";
 export async function listRates(workspaceId: string) {
-  return (await all<{ kind: "person" | "project"; target_id: string; rate: number }>(
-    "SELECT kind,target_id,rate FROM time_rates WHERE workspace_id=? ORDER BY kind,target_id",
-    workspaceId,
-  )).map((r) => ({ kind: r.kind, targetId: r.target_id, rate: r.rate }));
+  return (
+    await orm
+      .select({ kind: timeRatesTable.kind, target_id: timeRatesTable.target_id, rate: timeRatesTable.rate })
+      .from(timeRatesTable)
+      .where(eq(timeRatesTable.workspace_id, workspaceId))
+      .orderBy(asc(timeRatesTable.kind), asc(timeRatesTable.target_id))
+  ).map((r) => ({ kind: r.kind as RateKind, targetId: r.target_id, rate: r.rate }));
 }
 const rateSchema = z.object({
   workspace: z.uuid(),
@@ -486,21 +513,33 @@ export async function setRate(user: Identity, input: unknown) {
   const body = rateSchema.parse(input);
   if ((await requireMember(user, body.workspace, "editor")) !== "owner")
     throw new HttpError(403, "Nur Eigentümer des Arbeitsbereichs legen Stundensätze fest.");
-  if (body.kind === "person" && !(await one("SELECT 1 FROM members WHERE workspace_id=? AND user_id=?", body.workspace, body.targetId)))
-    throw new HttpError(404, "Person nicht gefunden.");
-  if (body.kind === "project" && !(await one("SELECT 1 FROM rows r JOIN pages p ON p.id=r.page_id WHERE r.id=? AND p.workspace_id=?", body.targetId, body.workspace)))
-    throw new HttpError(404, "Eintrag nicht gefunden.");
-  if (body.rate === null)
-    await run("DELETE FROM time_rates WHERE workspace_id=? AND kind=? AND target_id=?", body.workspace, body.kind, body.targetId);
+  if (body.kind === "person") {
+    const [member] = await orm
+      .select({ one: sql`1` })
+      .from(membersTable)
+      .where(and(eq(membersTable.workspace_id, body.workspace), eq(membersTable.user_id, body.targetId)))
+      .limit(1);
+    if (!member) throw new HttpError(404, "Person nicht gefunden.");
+  }
+  if (body.kind === "project") {
+    const [record] = await orm
+      .select({ one: sql`1` })
+      .from(rowsTable)
+      .innerJoin(pagesTable, eq(pagesTable.id, rowsTable.page_id))
+      .where(and(eq(rowsTable.id, body.targetId), eq(pagesTable.workspace_id, body.workspace)))
+      .limit(1);
+    if (!record) throw new HttpError(404, "Eintrag nicht gefunden.");
+  }
+  const rate = and(eq(timeRatesTable.workspace_id, body.workspace), eq(timeRatesTable.kind, body.kind), eq(timeRatesTable.target_id, body.targetId));
+  if (body.rate === null) await orm.delete(timeRatesTable).where(rate);
   else
-    await run(
-      "INSERT INTO time_rates(workspace_id,kind,target_id,rate,updated_at) VALUES(?,?,?,?,?) ON CONFLICT(workspace_id,kind,target_id) DO UPDATE SET rate=excluded.rate,updated_at=excluded.updated_at",
-      body.workspace,
-      body.kind,
-      body.targetId,
-      body.rate,
-      Date.now(),
-    );
+    await orm
+      .insert(timeRatesTable)
+      .values({ workspace_id: body.workspace, kind: body.kind, target_id: body.targetId, rate: body.rate, updated_at: Date.now() })
+      .onConflictDoUpdate({
+        target: [timeRatesTable.workspace_id, timeRatesTable.kind, timeRatesTable.target_id],
+        set: { rate: sql`excluded.rate`, updated_at: sql`excluded.updated_at` },
+      });
   await audit(user.id, "time.rate", body.targetId, JSON.stringify({ kind: body.kind, rate: body.rate }));
   return await listRates(body.workspace);
 }
@@ -508,11 +547,10 @@ export async function setCurrency(user: Identity, input: unknown) {
   const body = z.object({ workspace: z.uuid(), currency: z.string().trim().regex(/^[A-Z]{3}$/) }).parse(input);
   if ((await requireMember(user, body.workspace, "editor")) !== "owner")
     throw new HttpError(403, "Nur Eigentümer des Arbeitsbereichs legen Stundensätze fest.");
-  await run(
-    "INSERT INTO time_billing(workspace_id,currency) VALUES(?,?) ON CONFLICT(workspace_id) DO UPDATE SET currency=excluded.currency",
-    body.workspace,
-    body.currency,
-  );
+  await orm
+    .insert(timeBillingTable)
+    .values({ workspace_id: body.workspace, currency: body.currency })
+    .onConflictDoUpdate({ target: timeBillingTable.workspace_id, set: { currency: sql`excluded.currency` } });
   await audit(user.id, "time.currency", body.workspace, body.currency);
   return { currency: body.currency };
 }
