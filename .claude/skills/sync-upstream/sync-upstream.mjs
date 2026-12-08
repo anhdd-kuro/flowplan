@@ -78,6 +78,8 @@ const redirects = path.join(scratch, "redirects.json");
 copyFileSync(path.join(HERE, "redirect-imports.mjs"), redirectTool);
 copyFileSync(path.join(HERE, "redirects.json"), redirects);
 const worktrees = [];
+// The fork itself: its typescript for the parser, its files the redirects point at.
+const fork = path.resolve(HERE, "../../..");
 const moverOut = {}; // name → stdout of move.mjs (its warnings)
 // The move of one revision, as a commit in a scratch worktree.
 const moved = (rev, name) => {
@@ -90,13 +92,13 @@ const moved = (rev, name) => {
   writeFileSync(map, JSON.stringify(Object.fromEntries(Object.entries(assigned).filter(([f]) => tracked.has(f)))));
   try {
     // The copied tool loads typescript (its comment parser) from the fork.
-    moverOut[name] = execFileSync("node", [tool, "--repo", dir, "--map", map, "--all", "--ts-from", path.resolve(HERE, "../../..")], { cwd: dir, encoding: "utf8", maxBuffer: 1 << 28, stdio: ["ignore", "pipe", "pipe"] });
+    moverOut[name] = execFileSync("node", [tool, "--repo", dir, "--map", map, "--all", "--ts-from", fork], { cwd: dir, encoding: "utf8", maxBuffer: 1 << 28, stdio: ["ignore", "pipe", "pipe"] });
   } catch (e) {
     die(`move.mjs failed on ${rev}:\n${e.stdout ?? ""}${e.stderr ?? ""}`);
   }
-  const redirected = execFileSync("node", [redirectTool, "--repo", dir, "--map", redirects, "--ts-from", path.resolve(HERE, "../../..")], { cwd: dir, encoding: "utf8", maxBuffer: 1 << 28 });
+  const redirected = execFileSync("node", [redirectTool, "--repo", dir, "--map", redirects, "--ts-from", fork, "--fork", fork], { cwd: dir, encoding: "utf8", maxBuffer: 1 << 28 });
   console.log(`sync-upstream: ${name}: ${redirected.trim().split("\n").pop()}`);
-  for (const line of redirected.split("\n")) if (line.includes("CHECK BY HAND")) console.log(`sync-upstream: ${name}:${line}`);
+  for (const line of redirected.split("\n")) if (/(CHECK|PORT) BY HAND/.test(line)) console.log(`sync-upstream: ${name}:${line}`);
   git(["add", "-A"], { cwd: dir });
   git(["-c", "user.name=sync", "-c", "user.email=sync@invalid", "commit", "--no-verify", "-q", "-m", `moved ${rev}`], { cwd: dir });
   return git(["rev-parse", "HEAD"], { cwd: dir });

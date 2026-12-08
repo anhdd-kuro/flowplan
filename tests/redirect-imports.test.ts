@@ -5,7 +5,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { redirect, redirectPackages } from "../.claude/skills/sync-upstream/redirect-imports.mjs";
+import { exportsOf, redirect, redirectPackages } from "../.claude/skills/sync-upstream/redirect-imports.mjs";
 
 const PACKAGES = [{ from: "@radix-ui/react-dropdown-menu", to: "modules/ui/ui/dropdown-menu.tsx" }];
 
@@ -103,6 +103,34 @@ test("redirect() applies packages and the name redirects in one pass", () => {
   assert.equal(notes.length, 2);
   // Without packages (older callers): unchanged behaviour.
   assert.match(redirect("modules/chat/ui/chat.tsx", source, redirects).text, /@radix-ui\/react-dropdown-menu/);
+});
+
+test("names the facade does not export are reported to port by hand: named imports, type imports, namespace members, re-exports, import types", () => {
+  const source = [
+    'import { DropdownMenuItem, Root, type DropdownMenuSeparatorProps } from "@radix-ui/react-dropdown-menu";',
+    'import * as Dropdown from "@radix-ui/react-dropdown-menu";',
+    'export { Arrow as MenuArrow, Item } from "@radix-ui/react-dropdown-menu";',
+    'type Scope = import("@radix-ui/react-dropdown-menu").DropdownMenuLabelProps;',
+    "const el = <Dropdown.Root><Dropdown.Arrow /><Dropdown.Content /></Dropdown.Root>;",
+    "let p: Dropdown.DropdownMenuProps | Dropdown.DropdownMenuGroupProps;",
+    "Dropdown.createDropdownMenuScope();",
+    "",
+  ].join("\n");
+  const { notes } = redirectPackages("modules/x/ui/menu.tsx", source, PACKAGES);
+  assert.deepEqual(notes, [
+    "modules/x/ui/menu.tsx: @radix-ui/react-dropdown-menu → modules/ui/ui/dropdown-menu.tsx",
+    "modules/x/ui/menu.tsx: PORT BY HAND – Arrow, DropdownMenuGroupProps, DropdownMenuItem, DropdownMenuLabelProps, DropdownMenuSeparatorProps, createDropdownMenuScope from @radix-ui/react-dropdown-menu: modules/ui/ui/dropdown-menu.tsx does not export them",
+  ]);
+  // What the fork's files use today is all there: no note but the redirect.
+  const today = 'import * as Dropdown from "@radix-ui/react-dropdown-menu";\nconst m = <Dropdown.Root><Dropdown.Trigger /><Dropdown.Portal><Dropdown.Content><Dropdown.Item /></Dropdown.Content></Dropdown.Portal></Dropdown.Root>;\n';
+  assert.equal(redirectPackages("modules/x/ui/b.tsx", today, PACKAGES).notes.length, 1);
+});
+
+test("exportsOf reads a fork file's exports; unknown for a missing file", () => {
+  const names = exportsOf("modules/ui/ui/dropdown-menu.tsx");
+  for (const n of ["Root", "Trigger", "Content", "Item", "SubContent", "DropdownMenuProps", "PointerDownOutsideEvent"]) assert.ok(names?.has(n), n);
+  assert.equal(names?.has("useFinalFocus"), false, "not exported");
+  assert.equal(exportsOf("modules/ui/ui/no-such-file.tsx"), null);
 });
 
 test("redirects.json lists the dropdown menu package and its fork file exists", () => {

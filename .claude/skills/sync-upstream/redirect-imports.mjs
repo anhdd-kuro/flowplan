@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Points imports of names that moved to another file at their new home.
 //
-//   node .claude/skills/sync-upstream/redirect-imports.mjs [--repo DIR] [--map FILE] [--ts-from DIR] [--dry-run]
+//   node .claude/skills/sync-upstream/redirect-imports.mjs [--repo DIR] [--map FILE] [--ts-from DIR] [--fork DIR] [--dry-run]
 //
 // modules.json moves whole files: lib/x.ts → modules/<module>/x.ts. When a
 // fork commit later moves some exports of a file into another file (a knot
@@ -26,7 +26,11 @@
 // re-export, import(), import("…") types; found by the TypeScript parser,
 // so strings and comments stay – is pointed at the fork file, so upstream's namespace import
 // of @radix-ui/react-dropdown-menu reads like HEAD's import of
-// modules/ui/ui/dropdown-menu.tsx.
+// modules/ui/ui/dropdown-menu.tsx. The fork file has only the part of the
+// package's API the fork uses: a name the file takes from the package
+// (named import, re-export, namespace member, import("…").X) that the fork
+// file does not export is reported as PORT BY HAND – after the merge it
+// would fail the typecheck with no hint where it came from.
 // Not rewritten: the declarations themselves. An upstream edit inside a
 // moved declaration conflicts in <from> (HEAD deleted it there) and is
 // ported to <to> by hand.
@@ -42,6 +46,7 @@ const HERE = path.dirname(new URL(import.meta.url).pathname);
 const REPO = path.resolve(opt("--repo", process.cwd()));
 const MAP = path.resolve(opt("--map", path.join(HERE, "redirects.json")));
 const DRY = argv.includes("--dry-run");
+const FORK = path.resolve(opt("--fork", REPO));
 // The TypeScript parser (ts-parse.mjs): sync-upstream.mjs runs this copied
 // into a scratch folder on trees without node_modules and names the fork.
 const TS_DIRS = [HERE, process.cwd(), opt("--ts-from", null) && path.resolve(opt("--ts-from"))];
@@ -65,37 +70,101 @@ function specFor(file, to) {
 // Module specifiers (the string literal, quotes included, as [start, end)
 // and its value) of import and export declarations, import() calls and
 // import("…") types – from the TypeScript parser, so a string or a comment
-// that only looks like an import stays as it is.
+// that only looks like an import stays as it is – with the names each one
+// takes: named imports and re-exports ("default" for a default import), the
+// members a namespace import is used with (D.X in code, types and JSX) and
+// import("…").X.
 function moduleSpecifiers(file, text) {
   return withSourceFile(TS_DIRS, file, text, (source, { K }) => {
     const out = [];
-    const add = (lit) => lit?.kind === K.StringLiteral && out.push({ start: lit.getStart(), end: lit.end, value: lit.text });
+    const namespaces = new Map(); // local name → its specifier's names
+    const add = (lit, names = []) => lit?.kind === K.StringLiteral && out.push({ start: lit.getStart(), end: lit.end, value: lit.text, names });
+    const elementNames = (list) => [...(list?.elements ?? [])].map((e) => (e.propertyName ?? e.name).text);
     walk(source, (n) => {
-      if (n.kind === K.ImportDeclaration || n.kind === K.ExportDeclaration) add(n.moduleSpecifier);
-      else if (n.kind === K.CallExpression && n.expression.kind === K.ImportKeyword) add(n.arguments[0]);
-      else if (n.kind === K.ImportType) add(n.argument?.literal);
+      if (n.kind === K.ImportDeclaration) {
+        const clause = n.importClause;
+        const bindings = clause?.namedBindings;
+        const names = clause?.name ? ["default"] : [];
+        if (bindings?.kind === K.NamedImports) names.push(...elementNames(bindings));
+        add(n.moduleSpecifier, names);
+        if (bindings?.kind === K.NamespaceImport) namespaces.set(bindings.name.text, names);
+      } else if (n.kind === K.ExportDeclaration) {
+        add(n.moduleSpecifier, n.exportClause?.kind === K.NamedExports ? elementNames(n.exportClause) : []);
+      } else if (n.kind === K.CallExpression && n.expression.kind === K.ImportKeyword) add(n.arguments[0]);
+      else if (n.kind === K.ImportType) {
+        let q = n.qualifier;
+        while (q?.kind === K.QualifiedName) q = q.left;
+        add(n.argument?.literal, q ? [q.text] : []);
+      }
     });
+    if (namespaces.size)
+      walk(source, (n) => {
+        const [ns, member] =
+          n.kind === K.PropertyAccessExpression ? [n.expression, n.name] : n.kind === K.QualifiedName ? [n.left, n.right] : [];
+        if (ns?.kind === K.Identifier && namespaces.has(ns.text)) namespaces.get(ns.text).push(member.text);
+      });
     return out;
   });
 }
 
+// The names a fork file exports, from the parser; null when it cannot say
+// (no such file, `export *`). Read from the fork (--fork, by default the
+// repository): sync-upstream.mjs runs this on upstream trees without it.
+const exportCache = new Map();
+export function exportsOf(to, root = FORK) {
+  const file = path.resolve(root, to);
+  if (exportCache.has(file)) return exportCache.get(file);
+  let text;
+  try {
+    text = readFileSync(file, "utf8");
+  } catch {
+    exportCache.set(file, null);
+    return null;
+  }
+  const names = withSourceFile(TS_DIRS, file, text, (source, { K }) => {
+    const out = new Set();
+    for (const st of source.statements) {
+      if (st.kind === K.ExportDeclaration) {
+        if (st.moduleSpecifier && !st.exportClause) return null;
+        for (const e of st.exportClause?.elements ?? []) out.add(e.name.text);
+      } else if (st.kind === K.ExportAssignment) out.add("default");
+      else if ([...(st.modifiers ?? [])].some((m) => m.kind === K.ExportKeyword)) {
+        if ([...st.modifiers].some((m) => m.kind === K.DefaultKeyword)) out.add("default");
+        else if (st.declarationList) for (const d of st.declarationList.declarations) d.name.kind === K.Identifier && out.add(d.name.text);
+        else if (st.name) out.add(st.name.text);
+      }
+    }
+    return out;
+  });
+  exportCache.set(file, names);
+  return names;
+}
+
 // Imports of a replaced package, pointed at the fork file that replaces it.
-export function redirectPackages(file, text, packages = []) {
+// The fork file has only the part of the package's API the fork uses: names
+// it does not export are reported as PORT BY HAND (the merge would type-check
+// red otherwise).
+export function redirectPackages(file, text, packages = [], exported = exportsOf) {
   const wanted = packages.filter(({ from, to }) => strip(file) !== strip(to) && text.includes(from));
   if (!wanted.length) return { text, notes: [] };
   const notes = [];
   let out = "";
   let last = 0;
-  const counts = new Map();
-  for (const { start, end, value } of moduleSpecifiers(file, text)) {
+  const used = new Map(); // package → Set of names taken from it
+  for (const { start, end, value, names } of moduleSpecifiers(file, text)) {
     const pkg = wanted.find((p) => p.from === value);
     if (!pkg) continue;
     const q = text[start];
     out += text.slice(last, start) + q + specFor(file, strip(pkg.to)) + q;
     last = end;
-    counts.set(pkg, (counts.get(pkg) ?? 0) + 1);
+    used.set(pkg, new Set([...(used.get(pkg) ?? []), ...names]));
   }
-  for (const { from, to } of counts.keys()) notes.push(`${file}: ${from} → ${to}`);
+  for (const [{ from, to }, names] of used) {
+    notes.push(`${file}: ${from} → ${to}`);
+    const has = exported(to);
+    const missing = has ? [...names].filter((n) => !has.has(n)).sort() : [];
+    if (missing.length) notes.push(`${file}: PORT BY HAND – ${missing.join(", ")} from ${from}: ${to} does not export ${missing.length > 1 ? "them" : "it"}`);
+  }
   return { text: last ? out + text.slice(last) : text, notes };
 }
 

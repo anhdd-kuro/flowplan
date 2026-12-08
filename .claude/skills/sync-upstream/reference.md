@@ -94,9 +94,21 @@ The three kinds seen so far (`bb114088`):
 | Content conflict in a file the fork split (`journal/journal-extras.ts`) | Upstream edited or added code inside the region HEAD moved out. | Keep HEAD's side in that file. Port the upstream lines verbatim into the redirect's `to` file; update `redirects.json` and the new callers' imports (worked example above). |
 | Content conflict next to a fork-only edit (`feature-modules/feature-media.ts`, `scripts/feature-media/check.ts`) | Upstream changed lines next to ones the fork changed (npm → pnpm wording). | Keep both: upstream's change with the fork's wording. |
 | `CONFLICT (modify/delete): package-lock.json deleted in HEAD` | The fork uses `pnpm-lock.yaml`. | `git rm package-lock.json`; new dependencies come in with the lockfile step. |
-| `package.json` conflicts on a `@radix-ui/*` line | Upstream bumped or added a Radix package; the fork dropped Radix for Base UI (`tests/no-radix.test.ts`). | Keep the fork's side (no Radix). A new Radix package upstream uses: map it like the dropdown menu (`packages` in `redirects.json`) or ask the owner. |
+| `package.json` conflicts on a `@radix-ui/*` line | Upstream bumped or added a Radix package; the fork dropped Radix for Base UI (`tests/no-radix.test.ts`). | Keep the fork's side (no Radix). A new Radix package upstream uses: map it like the dropdown menu (`packages` in `redirects.json`) or ask the owner. What the dropdown menu facade leaves out: [below](#radix-dropdown-menu-what-the-facade-leaves-out). |
 
 Any other conflict: take upstream's change and keep the fork's change. If both cannot hold at once, stop and ask the owner with both sides quoted. `rewritten` declarations always keep the fork's code; the upstream change is ported into it.
+
+### Radix dropdown menu: what the facade leaves out
+
+`redirect-imports.mjs` points upstream's `@radix-ui/react-dropdown-menu` imports at the Base UI facade `modules/ui/ui/dropdown-menu.tsx`, which has only the part of Radix's API the app uses.
+
+- **Names it does not export** fail the typecheck after the merge. The sync prints each as `PORT BY HAND – <names> from @radix-ui/react-dropdown-menu`. Today these are: `Arrow`, `createDropdownMenuScope`, the `DropdownMenu*` component aliases (`DropdownMenuItem` …) and the props types of `Label`, `Group`, `Separator` and `Arrow`. Port by hand: use the short name (`Dropdown.Item`), or add the export to the facade if it maps 1:1 onto Base UI.
+- **Props it accepts but ignores** merge and type-check silently. When upstream starts relying on one, implement it in the facade or ask the owner:
+  - `Root`: `dir`.
+  - `Content`: `hideWhenDetached`, `forceMount` (use `forceMount` on `Portal`).
+  - `SubContent`: `hideWhenDetached`, `forceMount`, `loop`, `onPointerDownOutside`, `onFocusOutside`, `onInteractOutside`.
+  - `asChild` on `CheckboxItem`, `RadioItem`, `Label`, `Separator` and `Group`.
+- **Props it does not have** (`Content`: `arrowPadding`, `collisionBoundary`, `updatePositionStrategy`, `asChild`) fail the typecheck on the call site.
 
 ## Declarations the fork keeps twice
 
