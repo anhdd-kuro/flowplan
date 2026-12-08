@@ -17,6 +17,7 @@ import { noteStatement, noteTransaction as noteTransactionMetric, runtimeMetrics
 import { currentTx, dbContext, postgresUrl, readerThread } from "./db-driver/context";
 import { closeDatabase, database } from "./db-driver";
 import { registeredDataSteps } from "./data-steps-registry";
+import { code, tuple } from "./sql-scan";
 // SQL that differs between SQLite and PostgreSQL (modules/platform/db-driver/dialect.ts):
 // `sql` is the dialect of this process, `nowText()` the CURRENT_TIMESTAMP text.
 export { sql, nowText, daysAgoText } from "./db-driver/dialect";
@@ -3934,38 +3935,69 @@ export function noteCommitted() {
   noteWrite();
 }
 // A new notification, whoever inserts it (some thirty places): the
-// recipient's open tabs are told to fetch their notifications
+// recipients' open tabs are told to fetch their notifications
 // (modules/workspaces/workspace-live.ts registers the hook). Found from the statement –
-// `INSERT INTO notifications(…,user_id,…) VALUES(…)` with the recipient as
-// a parameter – `?`, or numbered as the query builder writes it (`insert
-// into "notifications" ("id", "user_id", …) values ($1, $2, …)`, `?2` on
-// SQLite, modules/platform/orm.ts); anything else (a SELECT as the source)
-// is not followed and left to the timed refresh.
-const NOTIFICATION_INSERT = /^\s*INSERT\s+INTO\s+"?notifications"?\s*\(([^)]*)\)\s*VALUES\s*\(([^)]*)\)/i;
+// `INSERT INTO notifications(…,user_id,…) VALUES(…), (…)` with each row's
+// recipient as a parameter – `?`, or numbered as the query builder writes
+// it (`insert into "notifications" ("id", "user_id", …) values ($1, $2, …)`,
+// `?2` on SQLite, modules/platform/orm.ts); a recipient that is an
+// expression, and anything else (a SELECT as the source), is not followed
+// and left to the timed refresh.
+const NOTIFICATION_INSERT = /^\s*INSERT\s+INTO\s+"?notifications"?\s*(?=\()/i;
 const NUMBERED_PARAM = /^[?$](\d+)$/;
-const notificationParams = new Map<string, number>();
-export function notificationParamIndex(sqlText: string): number {
-  let index = notificationParams.get(sqlText);
-  if (index !== undefined) return index;
-  index = -1;
-  const m = NOTIFICATION_INSERT.exec(sqlText);
-  if (m) {
-    const column = m[1].split(",").map((c) => c.trim().replace(/^"(.*)"$/, "$1").toLowerCase()).indexOf("user_id");
-    const values = m[2].split(",").map((v) => v.trim());
-    const numbered = column >= 0 ? NUMBERED_PARAM.exec(values[column] ?? "") : null;
-    if (numbered) index = Number(numbered[1]) - 1;
-    else if (column >= 0 && values[column] === "?") index = values.slice(0, column).filter((v) => v === "?").length;
-  }
+const notificationParams = new Map<string, number[]>();
+// The parameter index of each row's recipient.
+export function notificationParamIndexes(sqlText: string): number[] {
+  let indexes = notificationParams.get(sqlText);
+  if (indexes !== undefined) return indexes;
+  indexes = notificationRecipients(sqlText);
   if (notificationParams.size > 500) notificationParams.clear();
-  notificationParams.set(sqlText, index);
-  return index;
+  notificationParams.set(sqlText, indexes);
+  return indexes;
+}
+// The first row's.
+export function notificationParamIndex(sqlText: string): number {
+  return notificationParamIndexes(sqlText)[0] ?? -1;
+}
+function notificationRecipients(sqlText: string): number[] {
+  const head = NOTIFICATION_INSERT.exec(sqlText);
+  if (!head) return [];
+  try {
+    const columns = tuple(sqlText, head[0].length);
+    const column = columns.items.map((c) => c.replace(/^"(.*)"$/, "$1").toLowerCase()).indexOf("user_id");
+    const values = /^\s*VALUES\s*/i.exec(sqlText.slice(columns.end + 1));
+    if (column < 0 || !values) return [];
+    const out: number[] = [];
+    // Plain `?`s before the recipient, in this row and the rows before.
+    let positional = 0;
+    const plain = (item: string) => code(item).match(/\?(?!\d)/g)?.length ?? 0;
+    for (let at = columns.end + 1 + values[0].length; ; ) {
+      const row = tuple(sqlText, at);
+      const value = row.items[column] ?? "";
+      const numbered = NUMBERED_PARAM.exec(value);
+      if (numbered) out.push(Number(numbered[1]) - 1);
+      else if (value === "?") out.push(positional + row.items.slice(0, column).reduce((n, item) => n + plain(item), 0));
+      positional += row.items.reduce((n, item) => n + plain(item), 0);
+      const next = /^\s*,\s*/.exec(sqlText.slice(row.end + 1));
+      if (!next || sqlText[row.end + 1 + next[0].length] !== "(") return out;
+      at = row.end + 1 + next[0].length;
+    }
+  } catch {
+    return [];
+  }
 }
 function noteNotificationInsert(sqlText: string, params: readonly Param[]) {
   if (!/^\s*INSERT\s+INTO\s+"?notifications\b/i.test(sqlText)) return;
   const hook = (globalThis as { flowplanNotificationHook?: (userId: string) => void }).flowplanNotificationHook;
-  const index = hook ? notificationParamIndex(sqlText) : -1;
-  const userId = index >= 0 ? params[index] : null;
-  if (hook && typeof userId === "string") hook(userId);
+  if (!hook) return;
+  const told = new Set<string>();
+  for (const index of notificationParamIndexes(sqlText)) {
+    const userId = params[index];
+    if (typeof userId === "string" && !told.has(userId)) {
+      told.add(userId);
+      hook(userId);
+    }
+  }
 }
 function noteWrite(tables?: readonly string[] | null) {
   globalDb.flowplanWrites = (globalDb.flowplanWrites ?? 0) + 1;

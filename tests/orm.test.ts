@@ -12,7 +12,8 @@ import { and, eq, sql } from "drizzle-orm";
 import { alias, bigint, pgTable, text } from "drizzle-orm/pg-core";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-orm-"));
 const { database } = await import("../modules/platform/db-driver");
-const { notificationParamIndex } = await import("../modules/platform/db");
+const { notificationParamIndex, notificationParamIndexes } = await import("../modules/platform/db");
+const { notificationsTable } = await import("../modules/platform/db-schema/notifications");
 const { orm, changes, param, sqliteText } = await import("../modules/platform/orm");
 
 const probe = pgTable("orm_probe", {
@@ -146,4 +147,30 @@ test("the recipient of a notification inserted through the query builder is foun
   assert.equal(notificationParamIndex(`insert into "notifications" ("id", "user_id", "body", "seq") values ($1, $2, $3, default)`), 1);
   assert.equal(notificationParamIndex(`insert into "notifications" ("id", "body", "user_id") values (?1, ?2, ?3)`), 2);
   assert.equal(notificationParamIndex(`insert into "notifications" ("id", "user_id") values ($1, default)`), -1);
+});
+
+test("every row's recipient of a notification insert, read by the depth of the parentheses", () => {
+  assert.deepEqual(notificationParamIndexes(`insert into "notifications" ("id", "body", "user_id") values ($1, coalesce($2, $3), $4)`), [3]);
+  assert.equal(notificationParamIndex(`insert into "notifications" ("id", "body", "user_id") values ($1, coalesce($2, $3), $4)`), 3);
+  assert.deepEqual(notificationParamIndexes(`insert into "notifications" ("id", "user_id", "body") values ($1, $2, $3), ($4, $5, $6)`), [1, 4]);
+  assert.deepEqual(notificationParamIndexes("INSERT INTO notifications(id,body,user_id) VALUES(?,coalesce(?,?),?),(?,'a,b',?)"), [3, 5]);
+  // A recipient that is not a plain parameter is not followed, the other rows' are.
+  assert.deepEqual(notificationParamIndexes("INSERT INTO notifications(id,user_id) VALUES(?,'fixed'),(?,?)"), [2]);
+});
+
+test("a notification insert of several rows tells every recipient", async () => {
+  const told: string[] = [];
+  const hooks = globalThis as { flowplanNotificationHook?: (userId: string) => void };
+  const before = hooks.flowplanNotificationHook;
+  for (const uid of ["u1", "u2"]) await db.run("INSERT INTO users(id,subject,name,email) VALUES(?,?,?,?) ON CONFLICT DO NOTHING", uid, uid, uid, `${uid}@example.test`);
+  hooks.flowplanNotificationHook = (userId) => told.push(userId);
+  try {
+    await orm.insert(notificationsTable).values([
+      { id: "n1", user_id: "u1", body: "a" },
+      { id: "n2", user_id: "u2", body: "b" },
+    ]);
+  } finally {
+    hooks.flowplanNotificationHook = before;
+  }
+  assert.deepEqual(told.sort(), ["u1", "u2"]);
 });
