@@ -66,26 +66,45 @@ export function sqliteText(sql: string): string {
   return out;
 }
 
-// `$1` → `?1` (SQLite binds `$1` by name, not by position), outside
-// strings and quoted names.
-function numbered(sql: string): string {
+// The SQL with what is not SQL blanked out, at the same offsets: the
+// content of strings and quoted names becomes "_" (the quotes stay), a
+// `--` or `/* */` comment becomes spaces. Scanners read this, cut the
+// original.
+function code(sql: string): string {
   let out = "";
   for (let i = 0; i < sql.length; i++) {
     const c = sql[i];
     if (c === "'" || c === '"') {
       const end = closing(sql, i, c);
-      out += sql.slice(i, end + 1);
+      out += c + "_".repeat(Math.max(0, end - i - 1)) + (end < sql.length ? c : "");
       i = end;
-    } else if (c === "$" && /\d/.test(sql[i + 1] ?? "")) out += "?";
-    else out += c;
+    } else if ((c === "-" && sql[i + 1] === "-") || (c === "/" && sql[i + 1] === "*")) {
+      const close = c === "-" ? sql.indexOf("\n", i) : sql.indexOf("*/", i + 2);
+      const end = close < 0 ? sql.length : c === "-" ? close : close + 2;
+      out += " ".repeat(end - i);
+      i = end - 1;
+    } else out += c;
   }
   return out;
 }
 
-// A trailing row lock (`for update`, `for share … skip locked`): SQLite has
-// one writer at a time, like the dialect's forUpdate() (dialect.ts).
+// `$1` → `?1` (SQLite binds `$1` by name, not by position), outside
+// strings, quoted names and comments.
+function numbered(sql: string): string {
+  const scanned = code(sql);
+  let out = "";
+  for (let i = 0; i < sql.length; i++) out += scanned[i] === "$" && /\d/.test(scanned[i + 1] ?? "") ? "?" : sql[i];
+  return out;
+}
+
+// A trailing row lock (`for update`, `for share … skip locked`), outside
+// strings, quoted names and comments: SQLite has one writer at a time,
+// like the dialect's forUpdate() (dialect.ts).
 const LOCK = /\s+for\s+(update|no\s+key\s+update|share|key\s+share)(\s+of\s+[\w", ]+)?(\s+(nowait|skip\s+locked))?\s*$/i;
-const withoutLocks = (sql: string) => sql.replace(LOCK, "");
+function withoutLocks(sql: string): string {
+  const lock = LOCK.exec(code(sql));
+  return lock ? sql.slice(0, lock.index) : sql;
+}
 
 // Drizzle lists every column of the table in an INSERT and writes `default`
 // for the ones without a value; SQLite has no DEFAULT in VALUES. In a
@@ -156,5 +175,5 @@ function closing(sql: string, start: number, quote: string) {
     }
     return i;
   }
-  return sql.length - 1;
+  return sql.length;
 }

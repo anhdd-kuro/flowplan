@@ -114,6 +114,18 @@ test("SQLite text: no row locks", () => {
   assert.equal(sqliteText(`select "id" from "t" for share of "t" nowait`), `select "id" from "t"`);
 });
 
+test("SQLite text: strings, quoted names and comments are not SQL", () => {
+  // A quoted name that reads like a row lock stays.
+  assert.equal(sqliteText(`select 1 as "wait for update of item"`), `select 1 as "wait for update of item"`);
+  assert.equal(sqliteText(`select 'x for update'`), `select 'x for update'`);
+  // An apostrophe in a comment does not open a string.
+  assert.equal(sqliteText(`select $1 -- it's the id\nfrom "t" where "x" = $2`), `select ?1 -- it's the id\nfrom "t" where "x" = ?2`);
+  assert.equal(sqliteText(`select /* don't $9 */ $1`), `select /* don't $9 */ ?1`);
+  // A lock followed by a comment is still a trailing lock.
+  assert.equal(sqliteText(`select "id" from "t" for update -- lock it`), `select "id" from "t"`);
+  assert.equal(sqliteText(`select "id" from "t" for update /* lock */`), `select "id" from "t"`);
+});
+
 test("SQLite text: DEFAULT in VALUES leaves the column out", () => {
   assert.equal(
     sqliteText(`insert into "t" ("a", "b", "c") values ($1, default, coalesce($2, 'x,y')) on conflict ("a") do update set "b" = excluded."b" returning "a"`),
