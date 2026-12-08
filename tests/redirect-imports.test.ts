@@ -1,0 +1,78 @@
+// redirect-imports.mjs (.claude/skills/sync-upstream): import lines of the moved
+// upstream trees pointed where HEAD imports from – names cut into another
+// file (redirects) and packages the fork replaced by a file of its own
+// (packages: upstream's Radix dropdown menu → the Base UI facade).
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { redirect, redirectPackages } from "../.claude/skills/sync-upstream/redirect-imports.mjs";
+
+const PACKAGES = [{ from: "@radix-ui/react-dropdown-menu", to: "modules/ui/ui/dropdown-menu.tsx" }];
+
+test("a namespace import of the package points at the fork file, with @/ under modules/ and app/", () => {
+  const { text, notes } = redirectPackages("modules/tasks/ui/task-bell.tsx", 'import * as Dropdown from "@radix-ui/react-dropdown-menu";\n', PACKAGES);
+  assert.equal(text, 'import * as Dropdown from "@/modules/ui/ui/dropdown-menu";\n');
+  assert.deepEqual(notes, ["modules/tasks/ui/task-bell.tsx: @radix-ui/react-dropdown-menu → modules/ui/ui/dropdown-menu.tsx"]);
+  assert.equal(redirectPackages("app/page.tsx", "import * as D from '@radix-ui/react-dropdown-menu';", PACKAGES).text, "import * as D from '@/modules/ui/ui/dropdown-menu';");
+});
+
+test("every import form of exactly that package is rewritten; a file elsewhere gets a relative specifier", () => {
+  const source = [
+    'import { Root, type DropdownMenuProps } from "@radix-ui/react-dropdown-menu";',
+    'import type * as T from "@radix-ui/react-dropdown-menu";',
+    'export { Item } from "@radix-ui/react-dropdown-menu";',
+    'import "@radix-ui/react-dropdown-menu";',
+    'const lazy = () => import("@radix-ui/react-dropdown-menu");',
+    'import * as Dialog from "@radix-ui/react-dialog";',
+    'import * as Other from "@radix-ui/react-dropdown-menu-extra";',
+    'const text = "@radix-ui/react-dropdown-menu";',
+    "",
+  ].join("\n");
+  const { text } = redirectPackages("scripts/demo/menu.tsx", source, PACKAGES);
+  assert.equal(
+    text,
+    [
+      'import { Root, type DropdownMenuProps } from "../../modules/ui/ui/dropdown-menu";',
+      'import type * as T from "../../modules/ui/ui/dropdown-menu";',
+      'export { Item } from "../../modules/ui/ui/dropdown-menu";',
+      'import "../../modules/ui/ui/dropdown-menu";',
+      'const lazy = () => import("../../modules/ui/ui/dropdown-menu");',
+      'import * as Dialog from "@radix-ui/react-dialog";',
+      'import * as Other from "@radix-ui/react-dropdown-menu-extra";',
+      'const text = "@radix-ui/react-dropdown-menu";',
+      "",
+    ].join("\n"),
+  );
+});
+
+test("the fork file itself and files without the package stay as they are", () => {
+  const facade = 'import { Menu } from "@base-ui/react/menu";\n// replaces "@radix-ui/react-dropdown-menu"\n';
+  assert.equal(redirectPackages("modules/ui/ui/dropdown-menu.tsx", facade, PACKAGES).text, facade);
+  const plain = 'import { useState } from "react";\n';
+  assert.deepEqual(redirectPackages("modules/x/ui/a.tsx", plain, PACKAGES), { text: plain, notes: [] });
+});
+
+test("redirect() applies packages and the name redirects in one pass", () => {
+  const redirects = [{ from: "modules/journal/journal-extras.ts", to: "modules/page-locks/page-locks.ts", names: ["pageShielded"] }];
+  const source = ['import * as Dropdown from "@radix-ui/react-dropdown-menu";', 'import { pageShielded, journalTitle } from "@/modules/journal/journal-extras";', ""].join("\n");
+  const { text, notes } = redirect("modules/chat/ui/chat.tsx", source, redirects, PACKAGES);
+  assert.equal(
+    text,
+    [
+      'import * as Dropdown from "@/modules/ui/ui/dropdown-menu";',
+      'import { journalTitle } from "@/modules/journal/journal-extras";',
+      'import { pageShielded } from "@/modules/page-locks/page-locks";',
+      "",
+    ].join("\n"),
+  );
+  assert.equal(notes.length, 2);
+  // Without packages (older callers): unchanged behaviour.
+  assert.match(redirect("modules/chat/ui/chat.tsx", source, redirects).text, /@radix-ui\/react-dropdown-menu/);
+});
+
+test("redirects.json lists the dropdown menu package and its fork file exists", () => {
+  const map = JSON.parse(readFileSync(".claude/skills/sync-upstream/redirects.json", "utf8")) as { packages: { from: string; to: string }[] };
+  const entry = map.packages.find((p) => p.from === "@radix-ui/react-dropdown-menu");
+  assert.equal(entry?.to, "modules/ui/ui/dropdown-menu.tsx");
+  assert.ok(readFileSync(entry!.to, "utf8").includes("@base-ui/react/menu"));
+});

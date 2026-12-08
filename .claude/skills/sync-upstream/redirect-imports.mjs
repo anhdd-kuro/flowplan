@@ -20,6 +20,12 @@
 // Not rewritten, but reported as CHECK BY HAND when the file mentions a
 // moved name: namespace imports, re-exports, require(), import("…").Type,
 // a destructuring with a rest element.
+// Packages the fork replaced by a module of its own (redirects.json,
+// "packages": `from` a package name, `to` the fork file): every import of
+// exactly that specifier – named, namespace, side effect, re-export,
+// import() – is pointed at the fork file, so upstream's namespace import
+// of @radix-ui/react-dropdown-menu reads like HEAD's import of
+// modules/ui/ui/dropdown-menu.tsx.
 // Not rewritten: the declarations themselves. An upstream edit inside a
 // moved declaration conflicts in <from> (HEAD deleted it there) and is
 // ported to <to> by hand.
@@ -51,9 +57,27 @@ function specFor(file, to) {
   return r.startsWith(".") ? r : `./${r}`;
 }
 
-export function redirect(file, text, redirects) {
+// Imports of a replaced package, pointed at the fork file that replaces it.
+export function redirectPackages(file, text, packages = []) {
   let out = text;
   const notes = [];
+  for (const { from, to } of packages) {
+    if (strip(file) === strip(to) || !out.includes(from)) continue;
+    const re = new RegExp(`(\\bfrom\\s*|\\bimport\\s*\\(\\s*|^[ \\t]*import\\s*)(["'])${esc(from)}\\2`, "gm");
+    let count = 0;
+    out = out.replace(re, (_, lead, q) => {
+      count++;
+      return `${lead}${q}${specFor(file, strip(to))}${q}`;
+    });
+    if (count) notes.push(`${file}: ${from} → ${to}`);
+  }
+  return { text: out, notes };
+}
+
+export function redirect(file, text, redirects, packages = []) {
+  const swapped = redirectPackages(file, text, packages);
+  let out = swapped.text;
+  const notes = [...swapped.notes];
   for (const { from, to, names } of redirects) {
     const moved = new Set(names);
     const fromStem = strip(from), toStem = strip(to);
@@ -101,11 +125,12 @@ export function redirect(file, text, redirects) {
 
 if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
   process.chdir(REPO);
-  const { redirects } = JSON.parse(readFileSync(MAP, "utf8"));
+  const { redirects, packages = [] } = JSON.parse(readFileSync(MAP, "utf8"));
   const files = execFileSync("git", ["ls-files", "-z", "--", "*.ts", "*.tsx", "*.mjs", "*.js"], { encoding: "utf8", maxBuffer: 1 << 28 })
     .split("\0")
     .filter(Boolean)
-    .filter((f) => !/(^|\/)node_modules\/|^tests\/fixtures\//.test(f));
+    // tests/redirect-imports.test.ts: its fixtures are import lines to rewrite.
+    .filter((f) => !/(^|\/)node_modules\/|^tests\/fixtures\/|^tests\/redirect-imports\.test\.ts$/.test(f));
   let changed = 0;
   for (const f of files) {
     let text;
@@ -114,7 +139,7 @@ if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToP
     } catch {
       continue;
     }
-    const r = redirect(f, text, redirects);
+    const r = redirect(f, text, redirects, packages);
     for (const n of r.notes) console.log(`  ${n}`);
     if (r.text === text) continue;
     changed++;
