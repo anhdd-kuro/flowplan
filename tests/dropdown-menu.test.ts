@@ -1,7 +1,7 @@
 // The dropdown menu facade (modules/ui/ui/dropdown-menu.tsx): Base UI underneath,
 // Radix's API and DOM on top, so the app's CSS, scripts and specs keep
 // working. Each test checks one piece of the Radix contract in a small DOM.
-import { test } from "node:test";
+import { afterEach, test } from "node:test";
 import assert from "node:assert/strict";
 import { Window } from "happy-dom";
 
@@ -44,10 +44,22 @@ type Node = import("react").ReactNode;
 // Lets Base UI's microtasks, frames and timers run.
 const settle = () => act(async () => void (await new Promise((r) => setTimeout(r, 20))));
 
+// A failed assertion leaves its menu open, which keeps the run waiting:
+// whatever a test mounted goes away after it.
+const mounted: (() => Promise<void>)[] = [];
+afterEach(async () => {
+  for (const off of mounted.splice(0)) await off();
+});
+
 async function mount(node: Node) {
   const host = document.createElement("div");
   document.body.append(host);
   const root = createRoot(host);
+  mounted.push(async () => {
+    await act(async () => root.unmount());
+    host.remove();
+    document.body.replaceChildren();
+  });
   await act(async () => root.render(node));
   await settle();
   return {
@@ -400,7 +412,23 @@ test("a submenu: data-state on its trigger, opens to the right with the arrow ke
   await unmount();
 });
 
+const anchored = () =>
+  h(
+    Dropdown.Root,
+    { open: true, modal: false, onOpenChange: () => {} },
+    h(Dropdown.Trigger, { asChild: true }, h("span", { "aria-hidden": true, className: "context-anchor" })),
+    h(Dropdown.Portal, null, h(Dropdown.Content, null, h(Dropdown.Item, null, "Kopieren"))),
+  );
+
+test("with the keyboard in use a menu opened by a state change focuses its first item (Radix)", async () => {
+  await act(async () => void document.dispatchEvent(new KeyboardEvent("keydown", { key: "F10", bubbles: true })));
+  const { unmount } = await mount(anchored());
+  assert.equal(document.activeElement, item("Kopieren"));
+  await unmount();
+});
+
 test("a trigger on a span keeps its own role and tab stop; a controlled menu opens at it", async () => {
+  await act(async () => void document.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true })));
   const { unmount } = await mount(
     h(
       Dropdown.Root,

@@ -1,7 +1,7 @@
 // Modal (modules/ui/ui/ui.tsx) on Base UI's Dialog with Radix's behaviour:
 // its DOM, the focus when it opens and closes, Escape through the layers
 // (modules/ui/ui/escape-layers.ts) and keys reaching the document.
-import { test } from "node:test";
+import { afterEach, test } from "node:test";
 import assert from "node:assert/strict";
 import { Window } from "happy-dom";
 
@@ -45,10 +45,22 @@ type Node = import("react").ReactNode;
 type ModalProps = Parameters<typeof Modal>[0];
 const modal = (props: Omit<ModalProps, "children">, ...children: Node[]) => h(Modal, { ...props, children });
 const settle = () => act(async () => void (await new Promise((r) => setTimeout(r, 30))));
+// A failed assertion leaves its menu open, which keeps the run waiting:
+// whatever a test mounted goes away after it.
+const mounted: (() => Promise<void>)[] = [];
+afterEach(async () => {
+  for (const off of mounted.splice(0)) await off();
+});
+
 async function mount(node: Node) {
   const host = document.createElement("div");
   document.body.append(host);
   const root = createRoot(host);
+  mounted.push(async () => {
+    await act(async () => root.unmount());
+    host.remove();
+    document.body.replaceChildren();
+  });
   await act(async () => root.render(node));
   await settle();
   return {
@@ -153,4 +165,32 @@ test("arrow keys in a dialog reach the document (Base UI would stop them)", asyn
   document.removeEventListener("keydown", listener);
   assert.deepEqual(seen, ["ArrowRight"]);
   await unmount();
+});
+
+test("a dialog opened from a menu item keeps the focus; the menu does not take it back to its trigger", async () => {
+  function Host() {
+    const [open, setOpen] = React.useState(false);
+    return h(
+      React.Fragment,
+      null,
+      h(
+        Dropdown.Root,
+        null,
+        h(Dropdown.Trigger, null, "Seitenaktionen"),
+        h(Dropdown.Portal, null, h(Dropdown.Content, null, h(Dropdown.Item, { onSelect: () => setOpen(true) }, "Verschieben"))),
+      ),
+      modal(
+        { open, onClose: () => setOpen(false), title: "Seite verschieben", onOpenAutoFocus: (e: Event) => (e.preventDefault(), document.getElementById("ziel")?.focus()) },
+        h("input", { id: "ziel", "aria-label": "Ziel suchen" }),
+      ),
+    );
+  }
+  await mount(h(Host));
+  const trigger = document.querySelector<HTMLElement>("button[aria-haspopup]")!;
+  trigger.focus();
+  await key(trigger, "Enter");
+  await key(document.activeElement!, "Enter");
+  await settle();
+  assert.ok(dialog());
+  assert.equal(document.activeElement?.id, "ziel");
 });

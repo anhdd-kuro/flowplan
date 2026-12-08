@@ -125,6 +125,14 @@ const CONTENT_VARS = {
   "--radix-dropdown-menu-trigger-height": "var(--anchor-height)",
 } as CSSProperties;
 
+// Radix's "using the keyboard": a key pressed last, not a pointer.
+let usingKeyboard = false;
+if (typeof document !== "undefined") {
+  document.addEventListener("keydown", () => void (usingKeyboard = true), true);
+  document.addEventListener("pointerdown", () => void (usingKeyboard = false), true);
+  document.addEventListener("pointermove", () => void (usingKeyboard = false), true);
+}
+
 // Radix: Tab inside a menu does nothing (focus does not leave it).
 function keepTab(event: React.KeyboardEvent<HTMLDivElement>) {
   if (event.key !== "Tab") return;
@@ -149,6 +157,7 @@ interface RootContextValue {
   content: MutableRefObject<ContentHandlers>;
   // A press outside a menu with modal={false} closed it: no focus back on the trigger.
   outside: MutableRefObject<boolean>;
+  trigger: MutableRefObject<HTMLElement | null>;
   setLoop: (loop: boolean) => void;
 }
 
@@ -178,6 +187,7 @@ export function Root({ children, open: openProp, defaultOpen = false, onOpenChan
   const actions = useRef<Menu.Root.Actions | null>(null);
   const content = useRef<ContentHandlers>({});
   const outside = useRef(false);
+  const trigger = useRef<HTMLElement | null>(null);
   const latest = useRef({ openProp, onOpenChange, modal });
   latest.current = { openProp, onOpenChange, modal };
 
@@ -209,7 +219,7 @@ export function Root({ children, open: openProp, defaultOpen = false, onOpenChan
     latest.current.onOpenChange?.(next);
   }, []);
   const close = useCallback(() => actions.current?.close(), []);
-  const ctx = useMemo<RootContextValue>(() => ({ open, modal, close, content, outside, setLoop }), [open, modal, close]);
+  const ctx = useMemo<RootContextValue>(() => ({ open, modal, close, content, outside, trigger, setLoop }), [open, modal, close]);
   return (
     <RootContext.Provider value={ctx}>
       <Menu.Root open={open} onOpenChange={change} modal={modal} loopFocus={loop} actionsRef={actions}>
@@ -237,7 +247,7 @@ export const Trigger = forwardRef<HTMLButtonElement, DropdownMenuTriggerProps>(f
     const isButton = element.current?.tagName === "BUTTON";
     if (element.current && isButton !== native) setNative(isButton);
   }, [native]);
-  const merged = useMergedRef<HTMLElement>(ref as Ref<HTMLElement>, element);
+  const merged = useMergedRef<HTMLElement>(ref as Ref<HTMLElement>, element, root.trigger);
   // A span or div keeps its own role and tab stop (Radix adds none).
   const plain = child && !native ? { role: (child.props as { role?: string }).role, tabIndex: (child.props as { tabIndex?: number }).tabIndex } : {};
   return (
@@ -323,8 +333,18 @@ function useFinalFocus(root: RootContextValue, onCloseAutoFocus: ((event: Event)
     latest.current.onCloseAutoFocus?.(event);
     const outside = root.outside.current;
     root.outside.current = false;
-    return !event.defaultPrevented && !outside;
-  }, [root.outside]);
+    if (event.defaultPrevented || outside) return false;
+    // Radix focuses the trigger as the menu goes. Here it waits for the
+    // focus effects of this commit: a dialog that an item opened has taken
+    // the focus by then (Radix's dialog pulled it back from the trigger with
+    // its focus trap; Base UI's does not), and keeps it.
+    const trigger = root.trigger.current;
+    queueMicrotask(() => {
+      const active = document.activeElement;
+      if (!active || active === document.body || !active.isConnected) trigger?.focus();
+    });
+    return false;
+  }, [root.outside, root.trigger]);
 }
 
 export const Content = forwardRef<HTMLDivElement, DropdownMenuContentProps>(function Content(
@@ -371,7 +391,15 @@ export const Content = forwardRef<HTMLDivElement, DropdownMenuContentProps>(func
   // first item when the keys opened it. Base UI highlights that item on a
   // key opening (Enter, Space, the arrows) but knows the way it opened only
   // for clicks, so the highlight decides.
-  const initialFocus = useCallback(() => popup.current?.querySelector<HTMLElement>(":scope [data-highlighted]") ?? popup.current, []);
+  const initialFocus = useCallback(() => {
+    const el = popup.current;
+    const highlighted = el?.querySelector<HTMLElement>(":scope [data-highlighted]");
+    if (highlighted || !el) return highlighted ?? null;
+    // Radix: with the keyboard in use the first item takes the focus however
+    // the menu opened (a shortcut, the context menu key, a state change).
+    if (usingKeyboard) return el.querySelector<HTMLElement>(':scope [role^="menuitem"]:not([data-disabled])') ?? el;
+    return el;
+  }, []);
   const popupProps = { initialFocus } as object;
   return (
     <Menu.Positioner

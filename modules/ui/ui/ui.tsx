@@ -201,7 +201,7 @@ export function Modal({
   const contentRef = useCallback((node: HTMLDivElement | null) => {
     content.current = node;
     setElement(node);
-    if (node) preventScrollOnFocus(node);
+    if (node) restoreFocusLikeRadix(node);
   }, []);
   useSheetDrag(element, sheet && open, { onDismiss: onClose, media: SHEET_MEDIA, backdrop: () => overlay.current });
   useEffect(() => {
@@ -361,13 +361,23 @@ export function Modal({
   );
 }
 
-// When the element with the focus disappears (a popover in the dialog
-// closes), Base UI gives the focus back to the dialog with a plain focus(),
-// which scrolls and stops a smooth scroll under way (the outline's jump to a
-// heading, record-floating-menus.spec.ts). Radix focused the dialog with
-// preventScroll; this keeps that for every focus() call on it without options.
-function preventScrollOnFocus(node: HTMLElement) {
-  node.focus = (options?: FocusOptions) => HTMLElement.prototype.focus.call(node, { preventScroll: true, ...options });
+// When the element with the focus disappears (a popover or picker in the
+// dialog closes), Base UI gives the focus back to the dialog with a plain
+// focus(), once at once and once more a frame later. Radix focused the
+// dialog once, with preventScroll. The plain focus() scrolled (it stopped
+// the outline's smooth jump to a heading, record-floating-menus.spec.ts),
+// and the second one took the focus from the field the closing picker had
+// just focused (automations-placeholders, option-picker, record-sections
+// specs). Here a focus() without options on the dialog keeps preventScroll
+// and does nothing while another element has the focus.
+function restoreFocusLikeRadix(node: HTMLElement) {
+  node.focus = (options?: FocusOptions) => {
+    if (options === undefined) {
+      const active = document.activeElement;
+      if (active && active !== document.body && active !== node && active.isConnected) return;
+    }
+    HTMLElement.prototype.focus.call(node, { preventScroll: true, ...options });
+  };
 }
 
 // Radix's first focus in a dialog: the first element Tab reaches that is
