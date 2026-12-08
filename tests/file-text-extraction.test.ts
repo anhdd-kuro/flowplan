@@ -6,7 +6,7 @@ import { join } from "node:path";
 import type { Identity } from "../modules/shared/types";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-ocr-"));
 const { writeZip } = await import("../modules/import-export/archive");
-const { officeText, officeKind } = await import("../modules/viewers/office-text");
+const { officeText, officeKind } = await import("../modules/files/office-text");
 const { ocrImage, stopOcr } = await import("../modules/files/ocr");
 const { pdfScanImages, pdfText } = await import("../modules/pdf/pdf-text");
 const { run, id } = await import("../modules/platform/db");

@@ -16,7 +16,7 @@ import {
   viewSize,
   viewToPdfMatrix,
 } from "../modules/shared/ink/coords";
-import { INK_FORMAT, INK_LIMITS, emptyInk, hasInk, inkText, parseInk, serializeInk, withPage, type InkStroke, type InkText } from "../modules/notebooks/ink/model";
+import { INK_FORMAT, INK_LIMITS, emptyInk, hasInk, inkText, parseInk, serializeInk, withPage, type InkStroke, type InkText } from "../modules/shared/ink/model";
 import {
   copyItems,
   eraseItems,
@@ -34,7 +34,7 @@ import {
 } from "../modules/notebooks/ink/geometry";
 import { emptyHistory, record, redo, undo } from "../modules/notebooks/ink/history";
 import { WIDTH_RANGES, clampWidth, pencilResult, rememberColor } from "../modules/notebooks/ink/presets";
-import { inkFontFamily, inkPdfFont } from "../modules/notebooks/ink/fonts";
+import { inkFontFamily, inkPdfFont } from "../modules/shared/ink/fonts";
 import { inkSvg } from "../modules/notebooks/ink/svg";
 import { hexToHsv, hsvToHex, normalizeHex } from "../modules/notebooks/ink/color";
 import { flattenInk } from "../modules/notebooks/ink/pdf-export";

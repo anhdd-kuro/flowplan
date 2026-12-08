@@ -3,7 +3,7 @@
 // (modules/notebooks/notebook-paper-thumb.ts).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import type { InkItem, InkStroke, InkText } from "../modules/notebooks/ink/model";
+import type { InkItem, InkStroke, InkText } from "../modules/shared/ink/model";
 import { ERASER_SIZE, clampEraserSize, cleanEraserSetting, eraseHighlighter, eraseWith } from "../modules/notebooks/ink/eraser";
 import {
   DEFAULT_FAVORITES,

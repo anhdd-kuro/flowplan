@@ -22,7 +22,7 @@ import {
 import { localDatabase } from "../modules/offline/offline-local-database";
 import { applyQueue, type OfflinePageChange, type QueuedChange } from "../modules/offline/offline-queue";
 import { templateCatalog } from "../modules/templates/template-catalog";
-import { databaseSetup } from "../modules/databases/database-setup";
+import { databaseSetup } from "../modules/database-model/database-setup";
 import type { Page } from "../modules/shared/types";
 
 // Issue #370: pages, databases, whiteboards, notebooks, pages from a

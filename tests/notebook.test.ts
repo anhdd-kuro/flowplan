@@ -19,7 +19,7 @@ const { notebookData, notebookSheets, pdfImportSheets, placeSheets, sheetPlace, 
 const store = await import("../modules/notebooks/page-ink-store");
 const { saveFileInk, saveFileRecognized, readFileInk } = await import("../modules/pdf/ink-store");
 const { processSearchIndex, searchWorkspace } = await import("../modules/search/search-index");
-const { emptyInk, withPage } = await import("../modules/notebooks/ink/model");
+const { emptyInk, withPage } = await import("../modules/shared/ink/model");
 const { mergeInk, mergePage } = await import("../modules/notebooks/ink/merge");
 const { cleanRecognizedText, cleanRecognizedMap } = await import("../modules/notebooks/ink/recognized");
 const { recognitionRequest, parseRecognition, convertedTextPlacement } = await import("../modules/notebooks/ink/recognition");

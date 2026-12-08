@@ -27,7 +27,8 @@
 // catalog so the app does not ship them.
 import { createHash } from "node:crypto";
 import { ZipFile } from "yazl";
-import { templateCatalog, resolveCatalogDates, type CatalogTemplate } from "@/modules/templates/template-catalog";
+import { templateCatalog, type CatalogTemplate } from "@/modules/templates/template-catalog";
+import { resolveCatalogDates } from "@/modules/shared/catalog-dates";
 import { catalogRows } from "@/modules/templates/template-rows";
 import { templateCatalogEn } from "@/modules/templates/template-catalog-en";
 import { galleryTemplates, galleryCategories, type GalleryCategory } from "@/modules/whiteboards/whiteboard-template-gallery";

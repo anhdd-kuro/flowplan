@@ -3,11 +3,11 @@
 import type { OfflinePageChange } from "./offline-queue";
 import type { Field, Row, View } from "@/modules/shared/types";
 import type { CatalogTemplate } from "@/modules/templates/template-catalog";
-import { resolveCatalogDates } from "@/modules/templates/template-catalog";
-import { databaseKinds, databaseSetup, type DatabaseKind, type Translate } from "@/modules/databases/database-setup";
+import { resolveCatalogDates } from "@/modules/shared/catalog-dates";
+import { databaseKinds, databaseSetup, type DatabaseKind, type Translate } from "@/modules/database-model/database-setup";
 
 // What a database made offline shows: the fields and views the server
-// will create (modules/databases/database-setup.ts, or the template's) and the
+// will create (modules/database-model/database-setup.ts, or the template's) and the
 // template's example records under the ids sent along.
 export function localDatabase(
   change: OfflinePageChange,

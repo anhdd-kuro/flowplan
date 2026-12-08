@@ -1,5 +1,5 @@
 "use client";
-// Editing one selected shape (modules/notebooks/ink/shapes.ts) on its page: handles for
+// Editing one selected shape (modules/shared/ink/shapes.ts) on its page: handles for
 // corners and ends, rotating (snaps to 15°) and resizing (squares and
 // circles within 8 %), moving by its body, ends and corners pulled onto
 // other shapes' corners. A bar below it changes colour, fill, dashes and
@@ -12,7 +12,7 @@ import { ArrowRight, ArrowsLeftRight, CopySimple, LineSegment, PaintBucket, Scri
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";
 import { clientToPage, type PageSize } from "@/modules/shared/ink/coords";
 import { pageAnchors, toFreehand, withShape } from "@/modules/notebooks/ink/geometry";
-import type { InkItem, InkStroke } from "@/modules/notebooks/ink/model";
+import type { InkItem, InkStroke } from "@/modules/shared/ink/model";
 import { PEN_COLORS } from "@/modules/notebooks/ink/presets";
 import { measure, type RulerUnit } from "@/modules/notebooks/ink/ruler";
 import {
@@ -25,7 +25,7 @@ import {
   type InkShape,
   type InkShapeDash,
   type XY,
-} from "@/modules/notebooks/ink/shapes";
+} from "@/modules/shared/ink/shapes";
 import type { InkEditor } from "./use-ink-editor";
 
 type Drag = { id: string; pointer: number; from: XY; base: InkShape; shape: InkShape };

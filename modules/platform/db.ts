@@ -1328,7 +1328,7 @@ function migrate(d: DatabaseSync) {
   // Schema 101 – audio recordings of notebooks (modules/notebooks/notebook-audio.ts): per
   // notebook its recordings, each an uploaded file of the page (counted in
   // the storage, in the trash with it) with its length; the id is the one
-  // the ink written meanwhile refers to (`rec` of an item, modules/notebooks/ink/model.ts),
+  // the ink written meanwhile refers to (`rec` of an item, modules/shared/ink/model.ts),
   // kept in copies. `transcript` is left for a transcription (not filled yet).
   // An older version would keep the files as plain attachments.
   d.exec(`CREATE TABLE IF NOT EXISTS notebook_recordings(page_id TEXT NOT NULL REFERENCES pages(id) ON DELETE CASCADE,id TEXT NOT NULL,file_id TEXT NOT NULL REFERENCES files(id) ON DELETE CASCADE,name TEXT NOT NULL,duration_ms INTEGER NOT NULL,created_by TEXT,created_at INTEGER NOT NULL,transcript TEXT,PRIMARY KEY(page_id,id));

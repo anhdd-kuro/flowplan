@@ -26,7 +26,7 @@ import { loadPdf, renderPage, type PdfDocument } from "@/modules/ui/ui/pdf-loade
 import { useBoard } from "./board-context";
 import { currentPage, pdfRenderWidth, shownPages } from "@/modules/whiteboards/whiteboard-pdf-pages";
 import type { WhiteboardItem } from "@/modules/whiteboards/whiteboard-model";
-import type { InkDoc, InkItem } from "@/modules/notebooks/ink/model";
+import type { InkDoc, InkItem } from "@/modules/shared/ink/model";
 
 const BAR = 28;
 // Pages of the PDFs shown on the board (for the page buttons).
@@ -53,7 +53,7 @@ function loadInk(src: string): Promise<Ink | null> {
         const response = await fetch(`${src}/ink`, { credentials: "same-origin", cache: "no-store" });
         if (!response.ok) return null;
         const data = (await response.json()) as { doc?: unknown; version?: number };
-        const { parseInk } = await import("@/modules/notebooks/ink/model");
+        const { parseInk } = await import("@/modules/shared/ink/model");
         return { doc: parseInk(data.doc), version: Number(data.version) || 0 };
       } catch {
         // Without ink (no access, an older server) the page still shows.

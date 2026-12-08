@@ -13,7 +13,7 @@ import { Select } from "@/modules/ui/ui/select";
 import { studyZoneNow } from "@/modules/study/ui/focus-core";
 import { loadPdf, renderPage } from "@/modules/ui/ui/pdf-loader";
 import { uploadToPage } from "./notebook-media";
-import { inkFiles, type InkItem } from "@/modules/notebooks/ink/model";
+import { inkFiles, type InkItem } from "@/modules/shared/ink/model";
 import { inkSvg } from "@/modules/notebooks/ink/svg";
 import { paperSvg, type PaperLayout } from "@/modules/shared/notebook-paper";
 import { tapeMasks, type NotebookTape } from "@/modules/notebooks/notebook-organize-model";

@@ -6,11 +6,11 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { PDFDocument, PDFName } from "pdf-lib";
 import { samplePdf } from "./helpers/pdf";
-import { cleanItem, emptyInk, parseInk, serializeInk, withPage, type InkItem, type InkStroke, type InkText } from "../modules/notebooks/ink/model";
+import { cleanItem, emptyInk, parseInk, serializeInk, withPage, type InkItem, type InkStroke, type InkText } from "../modules/shared/ink/model";
 import { applyTextLook, baselineY, clampTextSize, movedTextBox, placedText, resizedTextSize, sharedTextLook, textAnchorX, textLook, textWidth, withTextLook } from "../modules/notebooks/ink/text-style";
 import { textBox } from "../modules/notebooks/ink/geometry";
 import { inkSvgElements } from "../modules/notebooks/ink/svg";
-import { inkPdfFont } from "../modules/notebooks/ink/fonts";
+import { inkPdfFont } from "../modules/shared/ink/fonts";
 import { flattenInk } from "../modules/notebooks/ink/pdf-export";
 import { transformItem, translation, setItemsWidth } from "../modules/notebooks/ink/selection";
 

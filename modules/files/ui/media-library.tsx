@@ -11,7 +11,7 @@ import { isPreviewableSheet, isSheetName, sheetKindOf } from "@/modules/files/sh
 import { isOfficeName, isPresentationKind, isPreviewableOffice, officeKindOf } from "@/modules/files/office-files";
 import { Modal } from "@/modules/ui/ui/ui";
 import { ContextMenu, type ContextMenuItem } from "@/modules/ui/ui/context-menu";
-import { sheetAsDatabase } from "@/modules/import-export/ui/sheet-as-database";
+import { sheetAsDatabase } from "./sheet-as-database";
 import { MediaDuplicates } from "./media-duplicates";
 import { MediaTargetDialog, type MediaTargetMode } from "./media-target-dialog";
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent, type TouchEvent } from "react";

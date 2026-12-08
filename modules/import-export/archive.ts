@@ -13,7 +13,7 @@ import { copyDashboard, dashboardTiles } from "@/modules/home/dashboard";
 import { importNotebook, notebookArchive, notebookArchiveSchema } from "@/modules/notebooks/notebook";
 import { restoreRecordings } from "@/modules/notebooks/notebook-audio";
 import { pageInkDocs, writeSurface, inkBlockIds } from "@/modules/notebooks/page-ink-store";
-import { emptyInk, hasInk, parseInk, serializeInk } from "@/modules/notebooks/ink/model";
+import { emptyInk, hasInk, parseInk, serializeInk } from "@/modules/shared/ink/model";
 import { aliasList, pageAliases, storedAliases } from "@/modules/shared/aliases";
 import { MAX_TILES, parseTiles } from "@/modules/home/dashboard-schema";
 import { whiteboardData, writeWhiteboard } from "@/modules/whiteboards/whiteboard";

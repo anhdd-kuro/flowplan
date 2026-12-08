@@ -12,7 +12,7 @@ import { Suspense, lazy, useEffect, useState } from "react";
 import { loadView } from "@/modules/ui/ui/view-fallback";
 import { ViewerLoading } from "@/modules/viewers/ui/viewer-state";
 import { isDrawingFormat, modelFormatOf, type ModelFormat } from "@/modules/files/model-formats";
-import { fileLink } from "@/modules/pdf/ui/pdf-viewer";
+import { fileLink } from "@/modules/shared/file-url";
 
 const ModelViewerDialog = lazy(() => loadView(() => import("./viewer3d/dialog"), { viewer: true }));
 const DrawingViewerDialog = lazy(() => loadView(() => import("./viewer2d/dialog"), { viewer: true }));

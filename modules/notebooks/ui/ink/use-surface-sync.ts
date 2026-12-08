@@ -9,7 +9,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "@/modules/ui/ui/ui";
 import type { PageSize } from "@/modules/shared/ink/coords";
 import { mergePage } from "@/modules/notebooks/ink/merge";
-import { emptyInk, parseInk, type InkDoc, type InkItem } from "@/modules/notebooks/ink/model";
+import { emptyInk, parseInk, type InkDoc, type InkItem } from "@/modules/shared/ink/model";
 import { recognitionAvailable, recognitionId, recognitionRequest, recognizeInk } from "@/modules/notebooks/ink/recognition";
 import type { InkEditor } from "./use-ink-editor";
 import { isPendingPage } from "@/modules/ui/offline-pending";

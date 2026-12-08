@@ -4,9 +4,9 @@
 // PDF export draws them as vectors (pdf-lib), and public/stickers/<id>.svg
 // (the pictures of the sticker panel) are written from here
 // (tests/ink-stickers.test.ts checks they match). A sticker on a sheet is
-// an image item with `sticker: <id>` (modules/notebooks/ink/model.ts); "tint" paths take
+// an image item with `sticker: <id>` (modules/shared/ink/model.ts); "tint" paths take
 // the item's colour (one-colour stickers follow the colour of a selection).
-import { inkId, type InkItem } from "./model";
+import { inkId, type InkItem } from "@/modules/shared/ink/model";
 
 export type StickerShape = {
   d: string;

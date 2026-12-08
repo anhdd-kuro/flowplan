@@ -25,8 +25,8 @@ const { usedFileIds } = await import("../modules/files/file-usage");
 const { workspaceBytes } = await import("../modules/admin/instance-ops");
 const { duplicatePageTree } = await import("../modules/documents/page-tree");
 const { inkPicture } = await import("../modules/notebooks/ink-export");
-const { emptyInk, withPage } = await import("../modules/notebooks/ink/model");
-type InkImage = import("../modules/notebooks/ink/model").InkImage;
+const { emptyInk, withPage } = await import("../modules/shared/ink/model");
+type InkImage = import("../modules/shared/ink/model").InkImage;
 
 async function account(name: string) {
   const uid = id();

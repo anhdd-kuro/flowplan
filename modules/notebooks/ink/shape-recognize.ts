@@ -14,7 +14,7 @@
 //   4. Tidy: circles and squares when the sides are within 8 %, axes and
 //      edges straightened when they are within a few degrees, regular
 //      polygons and stars, lines at 0/15/30/45/90°.
-import { normDeg, snapAngle, snapLineEnd, type InkShape, type XY } from "./shapes";
+import { normDeg, snapAngle, snapLineEnd, type InkShape, type XY } from "@/modules/shared/ink/shapes";
 
 export type ShapeName = "line" | "arrow" | "rectangle" | "square" | "rounded" | "ellipse" | "circle" | "triangle" | "diamond" | "polygon" | "star";
 export type RecognizedShape = { shape: InkShape; name: ShapeName; error: number };

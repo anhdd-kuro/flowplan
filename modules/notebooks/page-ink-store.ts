@@ -27,7 +27,7 @@ import { requirePage } from "@/modules/workspaces/permissions";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { requireRow } from "@/modules/record-access/require-row";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
-import { emptyInk, INK_LIMITS, inkItemCount, inkText, mapInkFiles, parseInk, serializeInk, type InkDoc, type InkItem } from "./ink/model";
+import { emptyInk, INK_LIMITS, inkItemCount, inkText, mapInkFiles, parseInk, serializeInk, type InkDoc, type InkItem } from "@/modules/shared/ink/model";
 import { keepShapes, mergeInk } from "./ink/merge";
 import { withoutRec } from "./ink/audio-sync";
 import { cleanRecognizedText } from "./ink/recognized";

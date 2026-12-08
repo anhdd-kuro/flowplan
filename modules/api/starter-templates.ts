@@ -3,7 +3,8 @@
 // views and example entries.
 import { id, run } from "@/modules/platform/db";
 import { htmlState } from "@/modules/document-model/document-server";
-import { resolveCatalogDates, templateCatalog, type TemplateKey } from "@/modules/templates/template-catalog";
+import { templateCatalog, type TemplateKey } from "@/modules/templates/template-catalog";
+import { resolveCatalogDates } from "@/modules/shared/catalog-dates";
 import { catalogFor } from "@/modules/templates/template-catalogs";
 import { contentLocale } from "@/modules/platform/content-locale";
 import { starterSurvey } from "@/modules/forms/survey-server";

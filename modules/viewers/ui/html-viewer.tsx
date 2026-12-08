@@ -12,7 +12,7 @@ import { Suspense, lazy, useEffect, useState } from "react";
 import { loadView } from "@/modules/ui/ui/view-fallback";
 import { ViewerLoading } from "@/modules/viewers/ui/viewer-state";
 import { isHtmlName } from "@/modules/files/html-files";
-import { fileLink } from "@/modules/pdf/ui/pdf-viewer";
+import { fileLink } from "@/modules/shared/file-url";
 
 const HtmlViewerDialog = lazy(() => loadView(() => import("./html-viewer-dialog"), { viewer: true }));
 const EVENT = "flowplan:html";

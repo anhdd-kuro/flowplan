@@ -1,9 +1,9 @@
-// Pictures and stickers among the ink (modules/notebooks/ink/model.ts InkImage): where
+// Pictures and stickers among the ink (modules/shared/ink/model.ts InkImage): where
 // they are, hit tests, moving the handles of the frame (resize, rotate,
 // crop), the order front to back and where a new one goes. Page units like
 // all ink; free of React and the DOM.
 import type { Box } from "./geometry";
-import type { InkImage, InkItem } from "./model";
+import type { InkImage, InkItem } from "@/modules/shared/ink/model";
 
 type XY = { x: number; y: number };
 const round2 = (n: number) => Math.round(n * 100) / 100;

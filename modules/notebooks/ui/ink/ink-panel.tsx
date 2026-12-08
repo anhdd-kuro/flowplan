@@ -15,7 +15,7 @@ import { ArrowDown, ArrowUp, CaretRight, Check, PencilSimpleLine, Plus, Trash, X
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";
 import { Select } from "@/modules/ui/ui/select";
 import { HIGHLIGHTER_OPACITY, clampWidth, type InkTool, type PencilSetting, type PenStyle } from "@/modules/notebooks/ink/presets";
-import { INK_FONTS, INK_FONT_NAMES, inkFontFamily, type InkFont } from "@/modules/notebooks/ink/fonts";
+import { INK_FONTS, INK_FONT_NAMES, inkFontFamily, type InkFont } from "@/modules/shared/ink/fonts";
 import { ERASER_SIZE, type EraserMode } from "@/modules/notebooks/ink/eraser";
 import { MAX_FAVORITES, favoriteMark, type InkFavorite } from "@/modules/notebooks/ink/favorites";
 import type { InkEditor } from "./use-ink-editor";
@@ -24,7 +24,7 @@ import { ColorPicker } from "./color-picker";
 import { InkSlider, SectionHead, Segmented, SettingSwitch } from "./panel-parts";
 import { RulerSection, ShapeFillSection, ShapeKindSection, ShapeLineSection, ShapePreview } from "./shape-panel";
 import { AlignControls, LookToggles } from "./text-style-bar";
-import { LINE_HEIGHT } from "@/modules/notebooks/ink/model";
+import { LINE_HEIGHT } from "@/modules/shared/ink/model";
 
 type T = ReturnType<typeof useT>;
 const STYLED: InkTool[] = ["pen", "highlighter", "text"];

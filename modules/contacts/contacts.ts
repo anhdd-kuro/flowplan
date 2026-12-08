@@ -24,7 +24,7 @@ import { parseRecordLayout } from "@/modules/database-model/record-layout";
 import { emptyContact, type VCardContact } from "./vcard";
 import { colorOptions } from "@/modules/database-model/option-colors";
 import type { Field } from "@/modules/shared/types";
-import { CONTACT_FIELDS, contactsSetup as setupOfContacts } from "@/modules/databases/database-setup";
+import { CONTACT_FIELDS, contactsSetup as setupOfContacts } from "@/modules/database-model/database-setup";
 
 export { CONTACT_FIELDS };
 export type ContactKey = keyof typeof CONTACT_FIELDS;

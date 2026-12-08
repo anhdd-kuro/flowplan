@@ -3,7 +3,7 @@
 // Safari), keeps the pieces in IndexedDB until the server has them and
 // uploads them in chunks while recording and at the end
 // (modules/notebooks/ui/notebook-audio.tsx). Ink written meanwhile carries
-// the recording's id and the moment (`rec`, modules/notebooks/ink/model.ts), so playback
+// the recording's id and the moment (`rec`, modules/shared/ink/model.ts), so playback
 // shows it as it was written.
 //
 //   notebook_recordings(page_id, id, file_id, name, duration_ms, created_by, created_at, transcript)

@@ -12,7 +12,7 @@
 import { useCallback, useId, useLayoutEffect, useRef, useState } from "react";
 import { Check, Minus, Plus, TextAlignCenter, TextAlignLeft, TextAlignRight, TextB, TextItalic, TextUnderline } from "@phosphor-icons/react";
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";
-import { INK_FONTS, INK_FONT_NAMES, inkFontFamily, type InkFont } from "@/modules/notebooks/ink/fonts";
+import { INK_FONTS, INK_FONT_NAMES, inkFontFamily, type InkFont } from "@/modules/shared/ink/fonts";
 import { PEN_COLORS, TEXT_SIZES, WIDTH_RANGES, clampWidth } from "@/modules/notebooks/ink/presets";
 import { LINE_HEIGHTS, TEXT_ALIGNS, type SharedTextLook, type TextAlign, type TextLookPatch } from "@/modules/notebooks/ink/text-style";
 import { InkPopover } from "./ink-style-picker";

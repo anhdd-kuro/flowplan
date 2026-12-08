@@ -5,7 +5,7 @@
 // from its own clipboard (modules/notebooks/ink/clipboard.ts), which keeps the strokes.
 // The write has to start inside the click or key press (Safari): the
 // picture is handed over as a promise.
-import type { InkItem } from "@/modules/notebooks/ink/model";
+import type { InkItem } from "@/modules/shared/ink/model";
 import { inkAreaPng, inkAreaSvg } from "./ink-image";
 
 type ClipboardItemCtor = typeof ClipboardItem & { supports?: (type: string) => boolean };

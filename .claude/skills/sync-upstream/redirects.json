@@ -342,6 +342,20 @@
       "names": [
         "usePhone"
       ]
+    },
+    {
+      "from": "modules/templates/template-catalog.ts",
+      "to": "modules/shared/catalog-dates.ts",
+      "names": [
+        "resolveCatalogDates"
+      ]
+    },
+    {
+      "from": "modules/pdf/ui/pdf-viewer.tsx",
+      "to": "modules/shared/file-url.ts",
+      "names": [
+        "fileLink"
+      ]
     }
   ]
 }

@@ -32,7 +32,7 @@ import {
 import { useT } from "@/modules/i18n/ui/i18n";
 import { useKeyboardHints } from "@/modules/ui/keyboard-hints";
 import { gridColumns, gridWindow, moveMany, rangeSelect, searchSheets, type OutlineEntry } from "@/modules/notebooks/notebook-organize-model";
-import type { InkDoc } from "@/modules/notebooks/ink/model";
+import type { InkDoc } from "@/modules/shared/ink/model";
 import type { PageSize } from "@/modules/shared/ink/coords";
 import type { Paper, PaperLayout } from "@/modules/shared/notebook-paper";
 import type { NotebookSheet } from "@/modules/notebooks/notebook";

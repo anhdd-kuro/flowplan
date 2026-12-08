@@ -15,7 +15,7 @@ import { Eraser, PencilSimple, Trash, X } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { InkLayer } from "@/modules/notebooks/ui/ink/ink-layer";
 import { useInkEditor } from "@/modules/notebooks/ui/ink/use-ink-editor";
-import { emptyInk } from "@/modules/notebooks/ink/model";
+import { emptyInk } from "@/modules/shared/ink/model";
 import type { PageSize } from "@/modules/shared/ink/coords";
 
 const SHEET = "scratch";

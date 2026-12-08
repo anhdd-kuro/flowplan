@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Field, Identity } from "../modules/shared/types";
 import { AUTO_COLORS, autoColors, carryColors, choiceChipClass, colorOptions, fillOptionColors, newOptionColor, nextColor, placeColor, withOptionColors } from "../modules/database-model/option-colors";
-import { databaseSetup } from "../modules/databases/database-setup";
+import { databaseSetup } from "../modules/database-model/database-setup";
 import { catalogFor } from "../modules/templates/template-catalogs";
 import { notionOptionColors } from "../modules/import-export/importers/notion-html";
 import { addImportedOptions } from "../modules/databases/database-operations";

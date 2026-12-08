@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { copyItems, itemBounds, recolorItems, unionBox } from "@/modules/notebooks/ink/geometry";
 import { emptyHistory, record, redo as redoStep, undo as undoStep, type History } from "@/modules/notebooks/ink/history";
-import { cleanTextLook, withPage, type InkDoc, type InkItem, type InkRec } from "@/modules/notebooks/ink/model";
+import { cleanTextLook, withPage, type InkDoc, type InkItem, type InkRec } from "@/modules/shared/ink/model";
 import { stampNewItems } from "@/modules/notebooks/ink/audio-sync";
 import { inkClipboard, setInkClipboard, subscribeInkClipboard } from "@/modules/notebooks/ink/clipboard";
 import { fitOnPage, reorderItems, setItemsWidth, transformSelected, translation, type Affine } from "@/modules/notebooks/ink/selection";

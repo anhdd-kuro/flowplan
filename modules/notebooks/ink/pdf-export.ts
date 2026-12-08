@@ -3,7 +3,7 @@
 // result is a new PDF with the same pages. Pen strokes with pressure become
 // filled outlines, other strokes lines with round ends, the highlighter a
 // translucent multiply layer under the ink, text in the nearest standard
-// PDF font of its face (modules/notebooks/ink/fonts.ts: Helvetica, Times, Courier – also
+// PDF font of its face (modules/shared/ink/fonts.ts: Helvetica, Times, Courier – also
 // bold, italic), aligned, underlined and spaced as on the page.
 import {
   LineCapStyle,
@@ -46,14 +46,14 @@ import {
 import { viewToPdfMatrix, type Matrix } from "@/modules/shared/ink/coords";
 import { penPolygons } from "../pen-outline";
 import { lineWidth, strokeOutline, strokePoints, variesInWidth } from "./geometry";
-import type { InkDoc, InkImage, InkItem, InkStroke, InkText } from "./model";
+import type { InkDoc, InkImage, InkItem, InkStroke, InkText } from "@/modules/shared/ink/model";
 import { fullBox, imageCentre } from "./image";
 import { builtinSticker, shapePaint } from "./stickers";
 import { splitHighlights } from "./svg";
 import { HIGHLIGHTER_OPACITY } from "./presets";
-import { inkPdfFont, type InkPdfFont } from "./fonts";
+import { inkPdfFont, type InkPdfFont } from "@/modules/shared/ink/fonts";
 import { baselineY, textAnchorX } from "./text-style";
-import { dashArray, shapeParts, SHAPE_FILL_OPACITY, type XY } from "./shapes";
+import { dashArray, shapeParts, SHAPE_FILL_OPACITY, type XY } from "@/modules/shared/ink/shapes";
 
 const color = (hex: string) => rgb(parseInt(hex.slice(1, 3), 16) / 255, parseInt(hex.slice(3, 5), 16) / 255, parseInt(hex.slice(5, 7), 16) / 255);
 const n = (v: number) => Math.round(v * 100) / 100;

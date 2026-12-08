@@ -10,7 +10,7 @@ import { postUpload } from "@/modules/files/upload-progress";
 import { api, requireConnection } from "@/modules/ui/ui/ui";
 import { idempotencyHeaders } from "@/modules/platform/idempotency-key";
 import type { InkImageBytes } from "@/modules/notebooks/ink/pdf-export";
-import type { InkItem } from "@/modules/notebooks/ink/model";
+import type { InkItem } from "@/modules/shared/ink/model";
 import type { StickerEntry, TemplateEntry, NotebookPicture } from "@/modules/notebooks/notebook-library";
 
 export type { StickerEntry, TemplateEntry, NotebookPicture };

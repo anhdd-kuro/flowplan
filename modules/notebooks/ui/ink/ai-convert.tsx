@@ -16,7 +16,7 @@ import { AiProviderFooter } from "@/modules/ai/ui/ai-context";
 import { recognizeHandwritingAi } from "@/modules/ai/client";
 import type { PageSize } from "@/modules/shared/ink/coords";
 import { itemBounds, textBox, unionBox } from "@/modules/notebooks/ink/geometry";
-import { inkId, INK_LIMITS, type InkItem, type InkText } from "@/modules/notebooks/ink/model";
+import { inkId, INK_LIMITS, type InkItem, type InkText } from "@/modules/shared/ink/model";
 import { besideBox } from "@/modules/notebooks/ink/selection";
 import { firstRec } from "@/modules/notebooks/ink/audio-sync";
 import { blobBase64, inkAreaPng } from "./ink-image";

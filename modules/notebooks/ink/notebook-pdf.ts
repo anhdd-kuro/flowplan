@@ -22,7 +22,7 @@ import {
   type PDFOperator,
 } from "pdf-lib";
 import type { Matrix, PageSize } from "@/modules/shared/ink/coords";
-import type { InkDoc, InkItem } from "./model";
+import type { InkDoc, InkItem } from "@/modules/shared/ink/model";
 import { effectivePaper, paperImageTiles, paperLayout, paperSize, type Paper, type PaperLayout, type PaperOverride } from "@/modules/shared/notebook-paper";
 import { drawInk, inkPdfContext, shownPageMatrix, type InkImageLoader } from "./pdf-export";
 import { DARK_INK } from "./svg";

@@ -12,7 +12,7 @@
 // drawing (fingers scroll and zoom the page), the eraser end of a pen,
 // Scribble into the text field, no text selection, callout or page scroll
 // while the pen draws. Holding the pen still at the end of a stroke snaps it
-// to an editable shape (modules/notebooks/ink/shapes.ts); the shape tool draws them; the
+// to an editable shape (modules/shared/ink/shapes.ts); the shape tool draws them; the
 // ruler, set square and compass (ink-ruler.tsx) guide strokes along them.
 import { memo, useEffect, useId, useMemo, useRef, useState } from "react";
 import { ArrowsOutCardinal, ArrowsOutSimple } from "@phosphor-icons/react";
@@ -34,7 +34,7 @@ import {
   type Box,
   type Pt,
 } from "@/modules/notebooks/ink/geometry";
-import { inkFontFamily } from "@/modules/notebooks/ink/fonts";
+import { inkFontFamily } from "@/modules/shared/ink/fonts";
 import {
   clampTextSize,
   lineHeightOf,
@@ -49,7 +49,7 @@ import {
   type TextLookPatch,
 } from "@/modules/notebooks/ink/text-style";
 import { FloatingTextBar, TextStyleBar } from "./text-style-bar";
-import { inkId, type InkDoc, type InkImage, type InkItem, type InkStroke, type InkText } from "@/modules/notebooks/ink/model";
+import { inkId, type InkDoc, type InkImage, type InkItem, type InkStroke, type InkText } from "@/modules/shared/ink/model";
 import { HIGHLIGHTER_OPACITY, type PenStyle } from "@/modules/notebooks/ink/presets";
 import { STROKE_ERASER_RADIUS, eraseWith as erase, type EraserMode } from "@/modules/notebooks/ink/eraser";
 import {
@@ -91,7 +91,7 @@ import { useLocale } from "@/modules/i18n/ui/i18n";
 import { isUnspoken, type Playback } from "@/modules/notebooks/ink/audio-sync";
 import { dragShape, followPen, type ShapeName } from "@/modules/notebooks/ink/shape-recognize";
 import { defaultUnit } from "@/modules/notebooks/ink/ruler";
-import type { InkShape } from "@/modules/notebooks/ink/shapes";
+import type { InkShape } from "@/modules/shared/ink/shapes";
 import { InkShapeItem, paintDraft } from "./ink-shape";
 import { ShapeEditor, formatAngle, formatLength } from "./shape-editor";
 import { InkRuler, rulerGuide, type InkGuide } from "./ink-ruler";

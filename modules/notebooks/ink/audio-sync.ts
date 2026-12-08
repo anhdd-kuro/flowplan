@@ -1,9 +1,9 @@
 // Audio recordings of a notebook and the ink written while they ran
 // (modules/notebooks/notebook-audio.ts on the server, modules/notebooks/ui/notebook-audio.tsx
 // in the browser). Free of React and the DOM: limits, the recording format a
-// browser can write, the time marks on new items (`rec`, modules/notebooks/ink/model.ts)
+// browser can write, the time marks on new items (`rec`, modules/shared/ink/model.ts)
 // and which items playback has not reached yet.
-import type { InkDoc, InkItem, InkRec } from "./model";
+import type { InkDoc, InkItem, InkRec } from "@/modules/shared/ink/model";
 
 // Maintainer's limit: three hours per recording.
 export const RECORDING_MAX_MS = 3 * 60 * 60 * 1000;

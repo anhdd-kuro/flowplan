@@ -25,7 +25,7 @@ import { useT } from "@/modules/i18n/ui/i18n";
 import { PEN_COLORS } from "@/modules/notebooks/ink/presets";
 import type { RulerMode } from "@/modules/notebooks/ink/ruler";
 import { SHAPE_TOOL_KINDS, dragShape, type ShapeToolKind } from "@/modules/notebooks/ink/shape-recognize";
-import { SHAPE_FILL_OPACITY, dashArray, shapePaths } from "@/modules/notebooks/ink/shapes";
+import { SHAPE_FILL_OPACITY, dashArray, shapePaths } from "@/modules/shared/ink/shapes";
 import { setShapeSettings, showRuler, useRuler, useShapeSettings, type ShapeToolSettings } from "./ink-stores";
 import { SectionHead, Segmented, SettingSwitch } from "./panel-parts";
 import type { InkEditor } from "./use-ink-editor";

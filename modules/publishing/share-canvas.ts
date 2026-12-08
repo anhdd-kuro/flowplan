@@ -41,7 +41,7 @@ import { parseTimeline } from "@/modules/whiteboards/whiteboard-diagram-model";
 import { moveCursor, watchBoard } from "@/modules/whiteboards/whiteboard-presence";
 import { securityEvent } from "@/modules/auth/security-events";
 import { pageInkDocs, pageInkState, writePageInk } from "@/modules/notebooks/page-ink-store";
-import { emptyInk, inkFiles } from "@/modules/notebooks/ink/model";
+import { emptyInk, inkFiles } from "@/modules/shared/ink/model";
 import { createNotebook, notebookCommand, notebookOutline, notebookPaper, notebookSheets, type NotebookSheet } from "@/modules/notebooks/notebook";
 import type { Identity, Page } from "@/modules/shared/types";
 

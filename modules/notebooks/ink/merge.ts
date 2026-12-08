@@ -11,7 +11,7 @@
 // The order of items (back to front) follows theirs, our additions on top –
 // unless only we changed the order (bring to front/back): then ours, with
 // their additions on top.
-import { emptyInk, INK_LIMITS, type InkDoc, type InkItem } from "./model";
+import { emptyInk, INK_LIMITS, type InkDoc, type InkItem } from "@/modules/shared/ink/model";
 
 const same = (a: InkItem | undefined, b: InkItem | undefined) => !!a && !!b && JSON.stringify(a) === JSON.stringify(b);
 
@@ -58,7 +58,7 @@ export function mergeInk(base: InkDoc, ours: InkDoc, theirs: InkDoc): InkDoc {
 }
 
 // Shapes kept for saves from versions without shapes: those drop a stroke's
-// `shape` field when they read it (modules/notebooks/ink/model.ts cleanItem), so a stroke
+// `shape` field when they read it (modules/shared/ink/model.ts cleanItem), so a stroke
 // that comes back unchanged – same id, colour, width, points – gets its
 // shape back from what is stored. A stroke they moved or erased stays a
 // plain stroke (its new outline is what they meant).

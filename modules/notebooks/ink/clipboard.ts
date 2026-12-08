@@ -1,7 +1,7 @@
 // The ink clipboard of this tab, shared by every ink editor on it: copy or
 // cut on one notebook sheet or drawing block, paste on another. Items keep
 // their page coordinates (and ids – a paste gives them new ones).
-import type { InkItem } from "./model";
+import type { InkItem } from "@/modules/shared/ink/model";
 
 let items: InkItem[] | null = null;
 const listeners = new Set<() => void>();

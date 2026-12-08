@@ -9,7 +9,7 @@ import { api, Modal } from "@/modules/ui/ui/ui";
 import { Select } from "@/modules/ui/ui/select";
 import { cleanTitle, type NotebookLink, type NotebookLinkTarget } from "@/modules/notebooks/notebook-organize-model";
 import type { NotebookSheet } from "@/modules/notebooks/notebook";
-import type { InkDoc } from "@/modules/notebooks/ink/model";
+import type { InkDoc } from "@/modules/shared/ink/model";
 import { peerPath, usePeers, type NotebookPeer } from "./notebook-peers";
 
 export function TitleDialog({

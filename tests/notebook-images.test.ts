@@ -1,4 +1,4 @@
-// Pictures and stickers on notebook sheets (modules/notebooks/ink/model.ts InkImage,
+// Pictures and stickers on notebook sheets (modules/shared/ink/model.ts InkImage,
 // modules/notebooks/ink/image.ts, modules/notebooks/ink/stickers.ts) and own paper templates
 // (modules/shared/notebook-paper.ts PaperImage): the stored form, the frame's
 // geometry (resize, rotate, crop, order), how erasers, lasso and merges
@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { deflateSync } from "node:zlib";
 import { PDFDocument } from "pdf-lib";
-import { cleanItem, emptyInk, inkFiles, INK_LIMITS, mapInkFiles, parseInk, serializeInk, withPage, type InkImage, type InkItem } from "../modules/notebooks/ink/model";
+import { cleanItem, emptyInk, inkFiles, INK_LIMITS, mapInkFiles, parseInk, serializeInk, withPage, type InkImage, type InkItem } from "../modules/shared/ink/model";
 import {
   cropImage,
   fullBox,

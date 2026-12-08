@@ -4,8 +4,8 @@
 // travels inside the PNG as an iTXt chunk (keyword "flowplan-ink"), so the
 // drawing can be opened and changed again later; the upload keeps such
 // chunks (modules/files/upload-safety.ts drops only eXIf). Pure functions: no DOM.
-import type { InkDoc, InkItem } from "@/modules/notebooks/ink/model";
-import { parseInk } from "@/modules/notebooks/ink/model";
+import type { InkDoc, InkItem } from "@/modules/shared/ink/model";
+import { parseInk } from "@/modules/shared/ink/model";
 import { inkSvgElements } from "@/modules/notebooks/ink/svg";
 
 // Page units of the canvas, drawn at twice the size into the PNG. 3 : 1

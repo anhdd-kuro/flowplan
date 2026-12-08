@@ -1,11 +1,11 @@
 "use client";
-// Drawing a shape item (modules/notebooks/ink/shapes.ts) in the ink layer: the outline
+// Drawing a shape item (modules/shared/ink/shapes.ts) in the ink layer: the outline
 // with its dashes and translucent fill, arrow heads solid. The same as the
 // SVG export (modules/notebooks/ink/svg.ts).
 import { memo } from "react";
 import { lineWidth } from "@/modules/notebooks/ink/geometry";
-import type { InkStroke } from "@/modules/notebooks/ink/model";
-import { dashArray, shapePaths, SHAPE_FILL_OPACITY } from "@/modules/notebooks/ink/shapes";
+import type { InkStroke } from "@/modules/shared/ink/model";
+import { dashArray, shapePaths, SHAPE_FILL_OPACITY } from "@/modules/shared/ink/shapes";
 
 export const InkShapeItem = memo(function InkShapeItem({ item, className }: { item: InkStroke; className?: string }) {
   const shape = item.shape!;

@@ -11,6 +11,7 @@ import { ArrowsOut, SidebarSimple } from "@phosphor-icons/react";
 import { ContextMenu } from "@/modules/ui/ui/context-menu";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { EVENT, loadPdf, openPdf, renderPage } from "@/modules/ui/ui/pdf-loader";
+import { fileLink } from "@/modules/shared/file-url";
 
 // The viewer itself (pages, zoom, annotating) loads on first use, as does
 // the side panel (pdf-panel.tsx, #392).
@@ -30,8 +31,6 @@ export function openPdfPanel(src: string, title: string, page?: number) {
 export const pdfPanelAvailable = () => typeof document !== "undefined" && !!document.getElementById("side-dock-root");
 // A link or file name that points at a PDF in Flowplan.
 export const isPdfName = (name: string) => /\.pdf$/i.test(name.trim());
-
-export const fileLink = /^\/api\/(files\/[\w-]+|share\/[\w-]+\/files\/[\w-]+)$/;
 // Static PDF blocks (read-only pages, published pages) get their preview.
 function decorate(root: ParentNode) {
   for (const block of root.querySelectorAll<HTMLElement>(".pdf-block[data-pdf]:not([data-ready])")) {

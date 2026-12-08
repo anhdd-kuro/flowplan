@@ -26,7 +26,7 @@ import {
   type ImageHandle,
 } from "@/modules/notebooks/ink/image";
 import { copyItems } from "@/modules/notebooks/ink/geometry";
-import type { InkImage, InkItem } from "@/modules/notebooks/ink/model";
+import type { InkImage, InkItem } from "@/modules/shared/ink/model";
 import { builtinSticker, stickerSvgElements } from "@/modules/notebooks/ink/stickers";
 import { palmLikely } from "@/modules/notebooks/stylus";
 

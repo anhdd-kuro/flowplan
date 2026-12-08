@@ -3,7 +3,7 @@
 // there, so pages that only show ink do not carry it. Free of React and
 // the DOM.
 //
-// Pen styles change only the pressures a stroke is stored with (modules/notebooks/ink/
+// Pen styles change only the pressures a stroke is stored with (modules/shared/ink/
 // model.ts: x, y, pressure triples), so every version and every renderer
 // (SVG, PDF, the server) draws them without knowing the style:
 // - "fountain": the pen as before – the width follows the pen's pressure;
@@ -15,7 +15,7 @@
 // covers (and itself) – conservative: enough quick turns back and forth
 // along one axis, and only strokes lying for the most part inside the
 // zigzag's band. A zigzag over nothing stays as ink.
-import type { InkItem, InkStroke } from "./model";
+import type { InkItem, InkStroke } from "@/modules/shared/ink/model";
 import type { PenStyle } from "./presets";
 
 type P = { x: number; y: number; p: number };

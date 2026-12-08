@@ -11,7 +11,7 @@ import {
   APP_STORE_URL,
   phoneSystem,
   type PhoneSystem,
-} from "@/modules/mobile/app-links";
+} from "@/modules/shared/app-links";
 import { inDesktopApp, nativeApp } from "@/modules/ui/native-app";
 import { settingsHash } from "@/modules/settings-kit/settings-sections";
 import { useT } from "@/modules/i18n/ui/i18n";

@@ -3,8 +3,8 @@
 // snapping (hold the pen at the end of a stroke). All in page units.
 import { lineHeightOf, textWidth } from "./text-style";
 import { recognizeShape, type ShapeName } from "./shape-recognize";
-import { magnetShape, scaleShape, shapeAnchors, shapeBounds, shapeDistance, shapePoints, type InkShape } from "./shapes";
-import { inkId, type InkItem, type InkStroke, type InkText } from "./model";
+import { magnetShape, scaleShape, shapeAnchors, shapeBounds, shapeDistance, shapePoints, type InkShape } from "@/modules/shared/ink/shapes";
+import { inkId, type InkItem, type InkStroke, type InkText } from "@/modules/shared/ink/model";
 import { hitImage, imageBounds, imageCentre } from "./image";
 import { stickerTintable } from "./stickers";
 import { penPath, penPieces, type PenPiece } from "../pen-outline";

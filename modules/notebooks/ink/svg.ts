@@ -2,17 +2,17 @@
 // pages, exports (PDF print view, EPUB, Markdown). Drawn like the ink
 // layer (modules/notebooks/ui/ink/ink-layer.tsx): highlighter under the ink at 40 %,
 // multiplied; pen strokes with pressure as filled outlines. Text names its
-// face (modules/notebooks/ink/fonts.ts) with fallbacks: inside Flowplan's pages the face
+// face (modules/shared/ink/fonts.ts) with fallbacks: inside Flowplan's pages the face
 // itself shows, an SVG opened elsewhere uses the fallback; bold, italic,
 // underline, alignment and line height of the box (modules/notebooks/ink/text-style.ts).
 import { lineWidth, strokePath } from "./geometry";
-import type { InkImage, InkItem } from "./model";
+import type { InkImage, InkItem } from "@/modules/shared/ink/model";
 import { fullBox, imageCentre } from "./image";
 import { builtinSticker, stickerSvgElements } from "./stickers";
-import { inkFontFamily } from "./fonts";
+import { inkFontFamily } from "@/modules/shared/ink/fonts";
 import { lineHeightOf, svgAnchor, textAnchorX } from "./text-style";
 import { HIGHLIGHTER_OPACITY } from "./presets";
-import { dashArray, shapePaths, SHAPE_FILL_OPACITY } from "./shapes";
+import { dashArray, shapePaths, SHAPE_FILL_OPACITY } from "@/modules/shared/ink/shapes";
 import type { PageSize } from "@/modules/shared/ink/coords";
 
 const xml = (text: string) =>

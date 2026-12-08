@@ -6,7 +6,7 @@
 // undo step of the ink.
 import type { PageSize } from "@/modules/shared/ink/coords";
 import { itemBounds, unionBox } from "@/modules/notebooks/ink/geometry";
-import { inkId, type InkText } from "@/modules/notebooks/ink/model";
+import { inkId, type InkText } from "@/modules/shared/ink/model";
 import { firstRec } from "@/modules/notebooks/ink/audio-sync";
 import { convertedTextPlacement, recognitionId, recognitionRequest, recognizeInk } from "@/modules/notebooks/ink/recognition";
 import type { InkEditor } from "./use-ink-editor";

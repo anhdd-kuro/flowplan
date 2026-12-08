@@ -10,7 +10,7 @@ import { Modal } from "@/modules/ui/ui/ui";
 import { InkLayer } from "@/modules/notebooks/ui/ink/ink-layer";
 import { InkToolbar } from "@/modules/notebooks/ui/ink/ink-toolbar";
 import { useInkEditor, useInkShortcuts } from "@/modules/notebooks/ui/ink/use-ink-editor";
-import { emptyInk, type InkDoc } from "@/modules/notebooks/ink/model";
+import { emptyInk, type InkDoc } from "@/modules/shared/ink/model";
 import { COVER_DRAWING, COVER_DRAWING_PAGE, coverSvg, pngWithInk } from "@/modules/documents/cover-drawing";
 
 const SIZE = { width: COVER_DRAWING.width, height: COVER_DRAWING.height };

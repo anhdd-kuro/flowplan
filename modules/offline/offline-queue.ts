@@ -69,7 +69,7 @@ export type OfflinePageChange = {
   title: string;
   icon: string;
   fullWidth?: boolean;
-  // Databases: what they start as (modules/databases/database-setup.ts) or a built-in
+  // Databases: what they start as (modules/database-model/database-setup.ts) or a built-in
   // template with the ids of its example records.
   databaseKind?: string;
   starterTemplate?: string;

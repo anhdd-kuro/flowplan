@@ -30,7 +30,7 @@ import { primePlaceholder } from "@/modules/files/ui/image-placeholder";
 import { COVER_DRAWING_NAME, inkFromPng, isCoverDrawing } from "@/modules/documents/cover-drawing";
 import { coverCredit } from "@/modules/ui/cover-credit";
 import { CoverCreditLine } from "@/modules/document-model/ui/cover-credit";
-import type { InkDoc } from "@/modules/notebooks/ink/model";
+import type { InkDoc } from "@/modules/shared/ink/model";
 
 // The drawing canvas, loaded only when "Zeichnen" is chosen.
 const CoverDraw = dynamic(() => import("./cover-draw"), { ssr: false });

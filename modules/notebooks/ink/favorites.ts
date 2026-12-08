@@ -8,7 +8,7 @@
 // always exactly three pen/highlighter entries that followed colour and
 // width changes) become the first favourites once; that key is left as it
 // was, so an older version of the app still finds its three pens.
-import { isInkFont, type InkFont } from "./fonts";
+import { isInkFont, type InkFont } from "@/modules/shared/ink/fonts";
 import { DEFAULT_PRESETS, clampWidth, isPenStyle, loadPresets } from "./presets";
 
 export type InkFavoriteType = "pen" | "highlighter" | "text";

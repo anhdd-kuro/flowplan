@@ -38,7 +38,7 @@ export type InkStroke = {
   width: number;
   // x, y, pressure (0–1), x, y, pressure, …
   points: number[];
-  // Pen only: an editable shape (modules/notebooks/ink/shapes.ts); `points` is then its
+  // Pen only: an editable shape (modules/shared/ink/shapes.ts); `points` is then its
   // outline, which is what versions without shapes draw (and keep).
   shape?: InkShape;
   rec?: InkRec;
@@ -52,7 +52,7 @@ export type InkText = {
   x: number;
   y: number;
   text: string;
-  // Typeface (modules/notebooks/ink/fonts.ts); none: Helvetica as before. Optional, so
+  // Typeface (modules/shared/ink/fonts.ts); none: Helvetica as before. Optional, so
   // older versions read such text (and drop the face when they save).
   font?: InkFont;
   // The look of the whole box (modules/notebooks/ink/text-style.ts): bold, italic,

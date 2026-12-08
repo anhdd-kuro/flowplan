@@ -13,7 +13,7 @@ import { useMenuPlacement } from "./ink/menu-placement";
 import type { InkEditor } from "./ink/use-ink-editor";
 import { clientToPage, type PageSize } from "@/modules/shared/ink/coords";
 import { placeImage } from "@/modules/notebooks/ink/image";
-import { inkId, type InkImage } from "@/modules/notebooks/ink/model";
+import { inkId, type InkImage } from "@/modules/shared/ink/model";
 import { isPicture, notebookPictures, PICTURE_TYPES, preparePicture, uploadToPage, type NotebookPicture } from "./notebook-media";
 import { StickerPanel } from "./sticker-panel";
 import { CLIP_TYPE, getClip, type PdfClip } from "@/modules/ui/pdf-clip";

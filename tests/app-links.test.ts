@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { phoneSystem } from "../modules/mobile/app-links";
+import { phoneSystem } from "../modules/shared/app-links";
 
 test("the app hint knows the phone a browser runs on", () => {
   assert.equal(phoneSystem("Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/130 Mobile Safari/537.36"), "android");

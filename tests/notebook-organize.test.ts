@@ -16,7 +16,7 @@ const { notebookSheets, notebookOutline, notebookArchive, importNotebook } = awa
 const { notebookPeers, sheetTrash, purgeSheetTrash } = await import("../modules/notebooks/notebook-organize");
 const model = await import("../modules/notebooks/notebook-organize-model");
 const store = await import("../modules/notebooks/page-ink-store");
-const { emptyInk, withPage } = await import("../modules/notebooks/ink/model");
+const { emptyInk, withPage } = await import("../modules/shared/ink/model");
 
 async function account(name: string) {
   const uid = id();

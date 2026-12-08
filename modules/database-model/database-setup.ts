@@ -4,7 +4,7 @@
 // same ids, so records made offline fit the database the server creates.
 // Client-safe: plain data only; `tr` is ct() on the server, the reader's
 // language in the browser.
-import { colorOptions } from "@/modules/database-model/option-colors";
+import { colorOptions } from "./option-colors";
 import type { Field, View } from "@/modules/shared/types";
 import { studySettingsSchema } from "@/modules/shared/study-schema";
 
@@ -88,8 +88,8 @@ export const defaultViews = (tr: Translate): View[] => [
 // (records open as a full page), contacts with a profile card
 // (modules/contacts/contacts.ts), flashcards (a deck with the view "Lernen",
 // docs/specs/flashcards.md) or only a title.
-export { databaseKinds, type DatabaseKind } from "@/modules/database-model/database-kinds";
-import type { DatabaseKind } from "@/modules/database-model/database-kinds";
+export { databaseKinds, type DatabaseKind } from "./database-kinds";
+import type { DatabaseKind } from "./database-kinds";
 // Front (the title), back, tags and the card type (its options read by
 // name, modules/shared/study-schema.ts typeOfOption); the card mapping in settings.study.
 export function flashcardsSetup(tr: Translate) {

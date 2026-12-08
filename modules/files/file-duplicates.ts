@@ -35,7 +35,7 @@ import { moveFileToTrash } from "./file-trash";
 import { rewriteDocument, rewriteReferences } from "@/modules/document-model/document-rewrite";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import { inPinJournal, journalLocked, SHIELDED_FILE, shieldsCover } from "@/modules/page-locks/page-locks";
-import { inkItemCount, parseInk } from "@/modules/notebooks/ink/model";
+import { inkItemCount, parseInk } from "@/modules/shared/ink/model";
 import type { Identity, Page } from "@/modules/shared/types";
 
 const uuid = z.string().uuid();

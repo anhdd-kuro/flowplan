@@ -5,8 +5,8 @@
 // `itemBounds` and one affine transform per item kind, so new kinds
 // (shapes, images) only add their case to `transformItem`.
 import { hitItem, itemBounds, unionBox, withShape, type Box } from "./geometry";
-import { affineShape } from "./shapes";
-import { normalRotation, type InkImage, type InkItem } from "./model";
+import { affineShape } from "@/modules/shared/ink/shapes";
+import { normalRotation, type InkImage, type InkItem } from "@/modules/shared/ink/model";
 import { HIGHLIGHTER_WIDTHS, PEN_WIDTHS, TEXT_SIZES } from "./presets";
 
 type XY = { x: number; y: number };

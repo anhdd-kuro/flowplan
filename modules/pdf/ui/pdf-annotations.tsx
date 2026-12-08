@@ -19,7 +19,7 @@ import { PDF_INK_EVENT } from "./pdf-viewer";
 import { renderPage, type PdfDocument } from "@/modules/ui/ui/pdf-loader";
 import { useKeyboardHints } from "@/modules/ui/keyboard-hints";
 import type { PageSize } from "@/modules/shared/ink/coords";
-import { emptyInk, hasInk, parseInk, type InkDoc } from "@/modules/notebooks/ink/model";
+import { emptyInk, hasInk, parseInk, type InkDoc } from "@/modules/shared/ink/model";
 import { moduleShown } from "@/modules/feature-modules/feature-modules-client";
 import { recognitionAvailable, recognitionId, recognitionRequest, recognizeInk } from "@/modules/notebooks/ink/recognition";
 

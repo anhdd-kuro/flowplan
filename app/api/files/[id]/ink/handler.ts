@@ -13,7 +13,7 @@ import { checkOrigin, requireUser } from "@/modules/auth/auth";
 import { HttpError } from "@/modules/platform/http-error";
 import { withRequestLocale } from "@/modules/platform/content-locale";
 import { fileInkVersion, fileInkVersions, readFileInk, saveFileInk, saveFileRecognized } from "@/modules/pdf/ink-store";
-import { INK_LIMITS } from "@/modules/notebooks/ink/model";
+import { INK_LIMITS } from "@/modules/shared/ink/model";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

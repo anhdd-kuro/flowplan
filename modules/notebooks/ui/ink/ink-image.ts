@@ -3,7 +3,7 @@
 // and a PNG drawn from it in a canvas. For the system clipboard and for
 // handwriting recognition by the instance's AI (modules/notebooks/ui/ink/ai-convert.tsx).
 import { itemBounds, unionBox, type Box } from "@/modules/notebooks/ink/geometry";
-import type { InkItem } from "@/modules/notebooks/ink/model";
+import type { InkItem } from "@/modules/shared/ink/model";
 import { inkSvgElements } from "@/modules/notebooks/ink/svg";
 
 const r2 = (n: number) => Math.round(n * 100) / 100;

@@ -35,7 +35,7 @@ import type { InkEditor } from "./ink/use-ink-editor";
 import { addChunk, durable, pendingSessions, removeSession, saveSession, sessionBlob, type StoredSession } from "./audio-store";
 import { clientToPage } from "@/modules/shared/ink/coords";
 import { hitItem } from "@/modules/notebooks/ink/geometry";
-import type { InkItem } from "@/modules/notebooks/ink/model";
+import type { InkItem } from "@/modules/shared/ink/model";
 import {
   formatClock,
   nextUploadRange,

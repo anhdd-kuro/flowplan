@@ -1,6 +1,6 @@
 // Shapes and the ruler of the ink engine: recognising hand-drawn shapes
 // (modules/notebooks/ink/shape-recognize.ts), shape geometry, editing and snapping
-// (modules/notebooks/ink/shapes.ts), the stored form with its fallback for versions
+// (modules/shared/ink/shapes.ts), the stored form with its fallback for versions
 // without shapes, exports, and the ruler, protractor and compass (modules/notebooks/ink/ruler.ts).
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -21,9 +21,9 @@ import {
   affineShape,
   type InkShape,
   type XY,
-} from "../modules/notebooks/ink/shapes";
+} from "../modules/shared/ink/shapes";
 import { erasePartial, hitItem, itemBounds, snapShape, snapStroke, toFreehand, transformItems, withShape } from "../modules/notebooks/ink/geometry";
-import { parseInk, serializeInk, type InkDoc, type InkStroke } from "../modules/notebooks/ink/model";
+import { parseInk, serializeInk, type InkDoc, type InkStroke } from "../modules/shared/ink/model";
 import { keepShapes, mergeInk } from "../modules/notebooks/ink/merge";
 import { inkSvg } from "../modules/notebooks/ink/svg";
 import { drawInk, inkPdfContext } from "../modules/notebooks/ink/pdf-export";

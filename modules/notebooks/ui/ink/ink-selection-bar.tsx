@@ -24,7 +24,7 @@ import { useT } from "@/modules/i18n/ui/i18n";
 import { useKeyboardHints } from "@/modules/ui/keyboard-hints";
 import type { PageSize } from "@/modules/shared/ink/coords";
 import type { Box } from "@/modules/notebooks/ink/geometry";
-import type { InkItem } from "@/modules/notebooks/ink/model";
+import type { InkItem } from "@/modules/shared/ink/model";
 import { PEN_COLORS } from "@/modules/notebooks/ink/presets";
 import { sharedWidthStep, WIDTH_STEPS } from "@/modules/notebooks/ink/selection";
 import { sharedTextLook } from "@/modules/notebooks/ink/text-style";

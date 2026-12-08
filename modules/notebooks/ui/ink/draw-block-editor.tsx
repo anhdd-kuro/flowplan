@@ -36,7 +36,7 @@ import { convertSelection } from "./convert";
 import { InkTouchShield } from "./touch-shield";
 import { PaperSvg } from "../paper";
 import { STROKE_ERASER_RADIUS } from "@/modules/notebooks/ink/eraser";
-import { emptyInk, parseInk, type InkDoc } from "@/modules/notebooks/ink/model";
+import { emptyInk, parseInk, type InkDoc } from "@/modules/shared/ink/model";
 import { recognitionAvailable } from "@/modules/notebooks/ink/recognition";
 import { isHovering, stylusTouch } from "@/modules/notebooks/stylus";
 import { penTapsWithoutScribble, trackPenHover } from "./pen-hover";

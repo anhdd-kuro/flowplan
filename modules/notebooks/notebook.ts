@@ -18,7 +18,7 @@ import { all, id, one, run } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
 import { cleanPaper, DEFAULT_PAPER, fullPaper, insertAfter, MAX_IMPORT_PAGES, MAX_SHEETS, sameSheets, type Paper, type PaperOverride } from "@/modules/shared/notebook-paper";
 import { copyPageInk, deleteSurface, mayEditInk, pageInkDocs, writeSurface } from "./page-ink-store";
-import { emptyInk, hasInk, inkText, mapInkFiles, parseInk, serializeInk, type InkDoc } from "./ink/model";
+import { emptyInk, hasInk, inkText, mapInkFiles, parseInk, serializeInk, type InkDoc } from "@/modules/shared/ink/model";
 import { resolvePaperImage } from "./notebook-library";
 import { cleanRecognizedText } from "./ink/recognized";
 import { isPdfFile } from "@/modules/pdf/ink-store";

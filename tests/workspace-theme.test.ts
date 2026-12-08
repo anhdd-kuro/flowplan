@@ -260,7 +260,7 @@ test("every bundled face has its files and licence; nothing else lies in public/
   assert.equal(licences.length, catalogue.BUNDLED_FONTS.filter((f) => !f.builtin).length);
   for (const name of licences) assert.match(readFileSync(join(FONT_DIR, name), "utf8"), /SIL Open Font License, Version 1\.1/);
   assert.ok(catalogue.BUNDLED_FONTS.length >= 18);
-  // The handwriting and ink faces are not part of it (modules/notebooks/ink/fonts.ts).
+  // The handwriting and ink faces are not part of it (modules/shared/ink/fonts.ts).
   assert.ok(!catalogue.BUNDLED_FONT_IDS.some((f) => /caveat|patrick/.test(f)));
   assert.ok(existsSync("public/fonts.css") && !readFileSync("public/fonts.css", "utf8").includes("/fonts/theme/"), "fonts.css loads no theme face");
 });

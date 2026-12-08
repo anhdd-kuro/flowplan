@@ -21,7 +21,7 @@ const { command } = await import("../modules/api/api");
 const { prepareAsk } = await import("../modules/ai/ask");
 const { sourceText } = await import("../modules/ai/sources");
 const { writeSurface } = await import("../modules/notebooks/page-ink-store");
-const { emptyInk, withPage } = await import("../modules/notebooks/ink/model");
+const { emptyInk, withPage } = await import("../modules/shared/ink/model");
 const { createNotebook, notebookSheets } = await import("../modules/notebooks/notebook");
 const { startOllamaMock } = await import("./helpers/ai-mock");
 import type { Identity } from "../modules/shared/types";

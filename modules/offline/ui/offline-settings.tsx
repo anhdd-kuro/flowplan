@@ -1,6 +1,6 @@
 "use client";
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";
-import { ANDROID_APK_URL, APP_STORE_URL, DOWNLOAD_URL } from "@/modules/mobile/app-links";
+import { ANDROID_APK_URL, APP_STORE_URL, DOWNLOAD_URL } from "@/modules/shared/app-links";
 import { friendlyError } from "@/modules/ui/ui/ui";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { CircleNotch } from "@phosphor-icons/react";

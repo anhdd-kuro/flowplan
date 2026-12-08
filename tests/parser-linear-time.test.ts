@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-linear-"));
 const { writeZip } = await import("../modules/import-export/archive");
-const { officeText } = await import("../modules/viewers/office-text");
+const { officeText } = await import("../modules/files/office-text");
 const { sharedStrings, sheetRows, dateStyles, isDateFormat } = await import("../modules/viewers/sheet-xlsx");
 const { protoFields, MAX_PROTO_VALUES } = await import("../modules/import-export/importers/anki-read");
 

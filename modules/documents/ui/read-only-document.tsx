@@ -237,7 +237,7 @@ export function ReadOnlyDocument({
             const state = (await r.json()) as { doc: unknown };
             const [{ inkSvg }, { parseInk }, paper, { drawBlockPaper }] = await Promise.all([
               import("@/modules/notebooks/ink/svg"),
-              import("@/modules/notebooks/ink/model"),
+              import("@/modules/shared/ink/model"),
               import("@/modules/shared/notebook-paper"),
               import("@/modules/document-model/draw-block-node"),
             ]);

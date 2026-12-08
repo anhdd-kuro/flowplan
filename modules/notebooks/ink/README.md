@@ -10,10 +10,10 @@ block of documents (`modules/notebooks/ui/ink/draw-block*.tsx`,
 
 | File | What |
 | --- | --- |
-| `modules/notebooks/ink/model.ts` | Types, limits, `parseInk` (strict, drops junk), `serializeInk`, `inkText` (search), `withPage` |
+| `modules/shared/ink/model.ts` | Types, limits, `parseInk` (strict, drops junk), `serializeInk`, `inkText` (search), `withPage` |
 | `modules/shared/ink/coords.ts` | Page units ↔ screen, ↔ device pixels (zoom, DPR), page as shown → PDF user space (rotation, crop box) |
 | `modules/notebooks/ink/geometry.ts` | Pressure outline, bounds, hit tests, stroke and partial eraser (a shape cut by it becomes freehand), lasso, move/resize/recolour/copy, shape snapping (`snapShape`, `withShape`, `toFreehand`, `pageAnchors`), `heldStill` |
-| `modules/notebooks/ink/shapes.ts` | Shapes (`InkShape`): checking (`cleanShape`), outline and parts (fill, dashes, arrow heads), moving/scaling/rotating (`affineShape` for the lasso's transform), handles and dragging them, snapping (15° angles, squares/circles within 8 %, magnet to other shapes' corners) |
+| `modules/shared/ink/shapes.ts` | Shapes (`InkShape`): checking (`cleanShape`), outline and parts (fill, dashes, arrow heads), moving/scaling/rotating (`affineShape` for the lasso's transform), handles and dragging them, snapping (15° angles, squares/circles within 8 %, magnet to other shapes' corners) |
 | `modules/notebooks/ink/shape-recognize.ts` | Recognising a hand-drawn stroke (`recognizeShape`), the shape tool's drag (`dragShape`), resizing while the pen rests (`followPen`) |
 | `modules/notebooks/ink/ruler.ts` | Ruler, set square (protractor) and compass: edges, straightening along them, scale ticks in cm/in, angle snapping, angles between lines, arcs |
 | `modules/notebooks/ink/selection.ts` | The lasso's selection over every item type: tap to pick (`itemAt`, also the shape tool's pick with `isShape`), affine move/scale/turn (corners, 15° snap, pinch; shapes through `affineShape`, turning into their box's rotation), front/back, width steps, text next to it, pastes kept on the page |
@@ -22,7 +22,7 @@ block of documents (`modules/notebooks/ui/ink/draw-block*.tsx`,
 | `modules/notebooks/ink/presets.ts` | Tools, colours, widths and the free width ranges, the 3 favourite pens of earlier versions, text style, recent own colours, Pencil double-tap setting, snap setting (per device, `localStorage`) |
 | `modules/notebooks/ink/favorites.ts` | Favourite pens: up to 8 of tool (pen, highlighter, text) + colour + width (+ face), add/move/remove, the one in hand; per device (`flowplan-ink-favorites`; taken over once from `flowplan-ink-presets`, which stays for older versions) |
 | `modules/notebooks/ink/eraser.ts` | Eraser kinds – whole strokes, parts (`erasePartial` splits strokes), highlighter only – and the partial eraser's size (screen px); per device |
-| `modules/notebooks/ink/fonts.ts` | Typefaces of text: CSS families with fallbacks, rough advance per face, nearest standard PDF font (also bold/italic cuts) |
+| `modules/shared/ink/fonts.ts` | Typefaces of text: CSS families with fallbacks, rough advance per face, nearest standard PDF font (also bold/italic cuts) |
 | `modules/notebooks/ink/text-style.ts` | The look of whole text boxes (face, size, colour, bold, italic, underline, alignment, line height): `withTextLook`/`applyTextLook` (canonical stored form, same list when nothing changes), `sharedTextLook` (null where a selection differs), the anchor and baselines SVG and PDF share |
 | `modules/notebooks/ink/color.ts` | Hex ↔ hue/saturation/value for the colour picker |
 | `modules/notebooks/ink/pdf-export.ts` | `flattenInk(pdfBytes, doc)` → new PDF with the ink as vectors (pdf-lib); `drawInk` for any page |
@@ -133,7 +133,7 @@ block of documents (`modules/notebooks/ui/ink/draw-block*.tsx`,
   (`<InkLayer playback>`). Versions before `rec` read such ink and drop the
   field when they save that surface: those items then simply show during
   playback.
-- Shapes: a `pen` stroke may carry `shape` (`modules/notebooks/ink/shapes.ts`), e.g.
+- Shapes: a `pen` stroke may carry `shape` (`modules/shared/ink/shapes.ts`), e.g.
   `"shape": { "kind": "rect", "box": [cx, cy, w, h, rotation°], "radius": 6, "fill": "#1c5fd6", "dash": "dash" }`.
   Kinds: `line` (`pts` x1, y1, x2, y2; `arrow` `"end"`/`"both"`),
   `polygon` (`pts`, 3–8 corners: triangles, diamonds, …), `rect`

@@ -12,7 +12,7 @@ const { createWorkspace } = await import("../modules/workspaces/seed");
 const { command, bootstrap } = await import("../modules/api/api");
 const { readFileInk, saveFileInk, fileInkVersions, fileInkVersion, INK_VERSIONS_KEPT } = await import("../modules/pdf/ink-store");
 const { processSearchIndex, searchWorkspace } = await import("../modules/search/search-index");
-const { emptyInk, withPage } = await import("../modules/notebooks/ink/model");
+const { emptyInk, withPage } = await import("../modules/shared/ink/model");
 
 async function account(name: string) {
   const uid = id();

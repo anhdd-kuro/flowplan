@@ -15,7 +15,7 @@ import { posix } from "node:path";
 import { fromBuffer, type Entry } from "yauzl";
 import { HttpError } from "@/modules/platform/http-error";
 import { ct } from "@/modules/platform/content-locale";
-import { decode } from "./office-text";
+import { decode } from "@/modules/files/office-text";
 import { SHEET_MAX_COLUMNS, SHEET_MAX_ROWS, columnIndex } from "@/modules/files/sheet-files";
 
 export type XlsxLimits = {

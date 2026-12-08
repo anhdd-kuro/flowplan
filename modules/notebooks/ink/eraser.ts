@@ -4,7 +4,7 @@
 // ink under them stays. The size is the partial eraser's radius in screen
 // pixels (the same on the screen at every zoom). Remembered on this device.
 import { eraseItems, erasePartial, hitItem } from "./geometry";
-import type { InkItem } from "./model";
+import type { InkItem } from "@/modules/shared/ink/model";
 
 export type EraserMode = "stroke" | "partial" | "highlighter";
 export const ERASER_MODES: EraserMode[] = ["stroke", "partial", "highlighter"];

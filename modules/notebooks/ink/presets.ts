@@ -2,8 +2,8 @@
 // pens of earlier versions (now favorites.ts), the text style, own colours used lately and what the Apple
 // Pencil's double-tap or squeeze does.
 import type { PencilAction } from "../stylus";
-import { isInkFont, type InkFont } from "./fonts";
-import { cleanTextLook, type InkText } from "./model";
+import { isInkFont, type InkFont } from "@/modules/shared/ink/fonts";
+import { cleanTextLook, type InkText } from "@/modules/shared/ink/model";
 
 // "shape": draws shapes (or recognises a stroke at once), with the pen's colour and width.
 export type InkTool = "pen" | "highlighter" | "eraser" | "lasso" | "text" | "laser" | "shape";
@@ -96,7 +96,7 @@ export function rememberColor(color: string, list = loadRecentColors()): string[
 }
 
 // The text tool's colour, size, face and look of new text (bold, italic,
-// underline, alignment, line height: as in modules/notebooks/ink/model.ts), on this device.
+// underline, alignment, line height: as in modules/shared/ink/model.ts), on this device.
 export type TextStyle = { color: string; width: number; font?: InkFont } & Pick<InkText, "bold" | "italic" | "underline" | "align" | "lineHeight">;
 export function loadTextStyle(): TextStyle | null {
   try {

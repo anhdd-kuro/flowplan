@@ -20,7 +20,7 @@ import { useFileSrc } from "./ink/ink-picture";
 import { SheetLinks } from "./sheet-links";
 import { usePresenting, type LivePoint, type Presenter } from "./use-notebook-live";
 import { clientToPage, type PageSize } from "@/modules/shared/ink/coords";
-import type { InkDoc } from "@/modules/notebooks/ink/model";
+import type { InkDoc } from "@/modules/shared/ink/model";
 import type { Paper, PaperLayout } from "@/modules/shared/notebook-paper";
 import type { NotebookSheet } from "@/modules/notebooks/notebook";
 import type { NotebookLinkTarget } from "@/modules/notebooks/notebook-organize-model";

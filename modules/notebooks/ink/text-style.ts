@@ -6,8 +6,8 @@
 // textBox: the rough width of its longest line): (x, y) stays its top
 // left, the lines are centred on its middle or end at its right edge.
 // Changing the alignment or the size so never moves the box.
-import { isInkFont, inkFontAdvance, type InkFont } from "./fonts";
-import { LINE_HEIGHT, cleanTextLook, type InkItem, type InkText, type InkTextAlign } from "./model";
+import { isInkFont, inkFontAdvance, type InkFont } from "@/modules/shared/ink/fonts";
+import { LINE_HEIGHT, cleanTextLook, type InkItem, type InkText, type InkTextAlign } from "@/modules/shared/ink/model";
 
 export type TextAlign = "left" | InkTextAlign;
 export const TEXT_ALIGNS: TextAlign[] = ["left", "center", "right"];
@@ -75,7 +75,7 @@ export function sharedTextLook(items: InkItem[]): SharedTextLook | null {
   return out;
 }
 
-// The text box with a new look: the stored field order of modules/notebooks/ink/model.ts
+// The text box with a new look: the stored field order of modules/shared/ink/model.ts
 // (so a merge compares like with like); defaults are left out.
 export function withTextLook(item: InkText, patch: TextLookPatch): InkText {
   const now = textLook(item);

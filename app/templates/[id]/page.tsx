@@ -6,7 +6,7 @@ import { publicField } from "@/modules/publishing/shared-content";
 import { displayText } from "@/modules/database-model/field-format";
 import { cellText } from "@/modules/shared/cell-text";
 import { HttpError } from "@/modules/platform/http-error";
-import { resolveCatalogDates } from "@/modules/templates/template-catalog";
+import { resolveCatalogDates } from "@/modules/shared/catalog-dates";
 import { catalogFor } from "@/modules/templates/template-catalogs";
 import { catalogRows } from "@/modules/templates/template-rows";
 import { requestLocale } from "@/modules/i18n/i18n-server";

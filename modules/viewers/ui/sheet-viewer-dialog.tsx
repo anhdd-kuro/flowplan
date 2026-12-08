@@ -19,7 +19,7 @@ import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState
 import { ArrowDown, ArrowUp, Database, DownloadSimple, FileCsv, FileXls, Info, MagnifyingGlass, X } from "@phosphor-icons/react";
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";
 import { useViewerDialog } from "./use-viewer-dialog";
-import { sheetAsDatabase } from "@/modules/import-export/ui/sheet-as-database";
+import { sheetAsDatabase } from "@/modules/files/ui/sheet-as-database";
 import { localeTag } from "@/modules/i18n/i18n";
 import { columnName, filterRows, sheetKindOf, sheetPreviewUrl, sortRows, type SheetPreview } from "@/modules/files/sheet-files";
 import "@/modules/viewers/ui/viewer3d.css";

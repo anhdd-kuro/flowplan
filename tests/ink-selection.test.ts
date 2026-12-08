@@ -25,7 +25,7 @@ import {
   applyPoint,
 } from "../modules/notebooks/ink/selection";
 import { itemBounds, textBox } from "../modules/notebooks/ink/geometry";
-import { normalRotation, parseInk, serializeInk, type InkItem, type InkStroke, type InkText } from "../modules/notebooks/ink/model";
+import { normalRotation, parseInk, serializeInk, type InkItem, type InkStroke, type InkText } from "../modules/shared/ink/model";
 import { mergePage } from "../modules/notebooks/ink/merge";
 import { inkSvg } from "../modules/notebooks/ink/svg";
 import { HIGHLIGHTER_WIDTHS, PEN_WIDTHS, TEXT_SIZES } from "../modules/notebooks/ink/presets";

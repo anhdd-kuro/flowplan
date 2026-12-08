@@ -9,7 +9,7 @@ import { notebookPaper, notebookSheets } from "./notebook";
 import { pageInkDocs } from "./page-ink-store";
 import { one } from "@/modules/platform/db";
 import { inkSvg } from "./ink/svg";
-import { inkFiles, inkText, type InkItem } from "./ink/model";
+import { inkFiles, inkText, type InkItem } from "@/modules/shared/ink/model";
 import { ct } from "@/modules/platform/content-locale";
 import { escaped } from "@/modules/document-model/document-server";
 import { publicFile } from "@/modules/publishing/publication";

@@ -4,7 +4,7 @@
 // (IndexedDB, also in the iPhone/iPad and Android app's web view), the
 // handwriting of a notebook made offline (localStorage) and the names of
 // the IndexedDB stores the editor and the whiteboard keep their content in.
-import type { InkItem } from "@/modules/notebooks/ink/model";
+import type { InkItem } from "@/modules/shared/ink/model";
 
 const DB = "flowplan-offline-uploads";
 const STORE = "files";

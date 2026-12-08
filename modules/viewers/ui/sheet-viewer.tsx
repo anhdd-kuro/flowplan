@@ -10,7 +10,7 @@ import { Suspense, lazy, useEffect, useState } from "react";
 import { loadView } from "@/modules/ui/ui/view-fallback";
 import { ViewerLoading } from "@/modules/viewers/ui/viewer-state";
 import { isPreviewableSheet } from "@/modules/files/sheet-files";
-import { fileLink } from "@/modules/pdf/ui/pdf-viewer";
+import { fileLink } from "@/modules/shared/file-url";
 
 const SheetViewerDialog = lazy(() => loadView(() => import("./sheet-viewer-dialog"), { viewer: true }));
 const EVENT = "flowplan:sheet";

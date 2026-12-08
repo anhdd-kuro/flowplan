@@ -60,7 +60,7 @@ import { loadPdf } from "@/modules/ui/ui/pdf-loader";
 import { SheetPdfLinks } from "@/modules/pdf/ui/pdf-links";
 import { pdfOutline, pdfPageSheet, type PdfDocLike, type PdfPlace } from "@/modules/pdf/pdf-links";
 import { useKeyboardHints } from "@/modules/ui/keyboard-hints";
-import { emptyInk, parseInk, type InkDoc } from "@/modules/notebooks/ink/model";
+import { emptyInk, parseInk, type InkDoc } from "@/modules/shared/ink/model";
 import { recognitionAvailable } from "@/modules/notebooks/ink/recognition";
 import type { PageSize } from "@/modules/shared/ink/coords";
 import {

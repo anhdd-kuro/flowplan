@@ -11,7 +11,7 @@ import { z } from "zod";
 import { checkOrigin } from "@/modules/auth/auth";
 import { HttpError } from "@/modules/platform/http-error";
 import { withShareRequest } from "@/modules/publishing/share-access";
-import { INK_LIMITS } from "@/modules/notebooks/ink/model";
+import { INK_LIMITS } from "@/modules/shared/ink/model";
 import { saveSharedInk, sharedInk, sharedInkVersions, sharedNotebook, sharedNotebookCommand } from "@/modules/publishing/share-canvas";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

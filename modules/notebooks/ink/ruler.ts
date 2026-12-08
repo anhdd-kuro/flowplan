@@ -3,8 +3,8 @@
 // points, so its scale is the paper's real one (A4, Letter, an imported
 // PDF page) at any zoom. Angles in degrees clockwise (y down).
 import type { PageSize } from "@/modules/shared/ink/coords";
-import type { InkItem } from "./model";
-import { normDeg, type XY } from "./shapes";
+import type { InkItem } from "@/modules/shared/ink/model";
+import { normDeg, type XY } from "@/modules/shared/ink/shapes";
 
 export type RulerMode = "ruler" | "protractor" | "compass";
 export type RulerUnit = "cm" | "in";
