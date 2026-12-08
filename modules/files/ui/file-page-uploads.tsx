@@ -12,7 +12,7 @@ import { endedSession, Modal } from "@/modules/ui/ui/ui";
 import { Select } from "@/modules/ui/ui/select";
 import { compressImage } from "@/modules/files/image-compress";
 import { idempotencyHeaders } from "@/modules/platform/idempotency-key";
-import { sizeText } from "@/modules/files/size-text";
+import { sizeText } from "@/modules/shared/size-text";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import type { Page, Space } from "@/modules/shared/types";
 import {

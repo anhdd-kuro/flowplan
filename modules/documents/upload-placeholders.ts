@@ -11,7 +11,7 @@ import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
 import { absolutePositionToRelativePosition, relativePositionToAbsolutePosition, ySyncPluginKey } from "@tiptap/y-tiptap";
 import type * as Y from "yjs";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
-import { sizeText } from "@/modules/files/size-text";
+import { sizeText } from "@/modules/shared/size-text";
 
 type Entry = { pos: number; anchor: Y.RelativePosition | null; element: HTMLElement };
 type Meta = { add: { id: string; pos: number; anchor: Y.RelativePosition | null; element: HTMLElement } } | { remove: string };

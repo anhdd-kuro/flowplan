@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { ArrowsOut, CaretLeft, CaretRight, FilePdf } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
-import { sizeText } from "@/modules/files/size-text";
+import { sizeText } from "@/modules/shared/size-text";
 import { canvasSize } from "@/modules/shared/ink/coords";
 
 export type PdfDocument = import("pdfjs-dist").PDFDocumentProxy;
