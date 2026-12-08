@@ -515,3 +515,97 @@ test("a menu rendered only while shown calls onCloseAutoFocus when it goes away 
   assert.equal(calls[0].type, "focusScope.autoFocusOnUnmount");
   await unmount();
 });
+
+// Radix's modal menu (modal={true}, the default): hideOthers(content) from
+// the aria-hidden package – everything outside the content leaves the
+// accessibility tree, the trigger too, a live region and later layers (an
+// open submenu) not – and a focus trap (FocusScope trapped): focus moved
+// outside comes back into the menu, which stays open. Elements are compared
+// with === (a failing assert.equal on happy-dom nodes never finishes printing).
+function withSub(root: Record<string, unknown> = {}) {
+  return h(
+    Dropdown.Root,
+    root,
+    h(Dropdown.Trigger, null, "…"),
+    h(
+      Dropdown.Portal,
+      null,
+      h(
+        Dropdown.Content,
+        { "aria-label": "Haupt" },
+        h(Dropdown.Item, null, "Erstes"),
+        h(
+          Dropdown.Sub,
+          null,
+          h(Dropdown.SubTrigger, null, "Verschieben nach …"),
+          h(Dropdown.Portal, null, h(Dropdown.SubContent, { "aria-label": "Ziele" }, h(Dropdown.Item, null, "Archiv"))),
+        ),
+      ),
+    ),
+  );
+}
+function page() {
+  const main = document.createElement("main");
+  main.innerHTML = '<input id="outside"><div id="live" aria-live="polite"></div><div id="kept" aria-hidden="true"></div>';
+  document.body.append(main);
+  return main;
+}
+const outsideInput = () => document.querySelector<HTMLInputElement>("#outside")!;
+
+test("a modal menu hides everything else from assistive tech, the trigger too, and shows it again on close (Radix)", async () => {
+  page();
+  const { host } = await mount(withSub());
+  const button = trigger(host);
+  button.focus();
+  await open(host);
+  const content = menu()!;
+  assert.equal(outsideInput().getAttribute("aria-hidden"), "true", "the page behind the menu");
+  assert.equal(host.getAttribute("aria-hidden"), "true", "the trigger's tree, as hideOthers(content) did");
+  assert.equal(document.querySelector("#live")?.closest("[aria-hidden]"), null, "a live region stays, its ancestors with it");
+  assert.equal(content.closest("[aria-hidden]"), null, "the content itself");
+  await key(item("Erstes"), "ArrowDown");
+  await key(item("Verschieben nach"), "ArrowRight");
+  const subMenu = document.querySelector<HTMLElement>('[role="menu"][aria-label="Ziele"]')!;
+  assert.ok(subMenu);
+  assert.equal(subMenu.closest("[aria-hidden]"), null, "an open submenu stays visible");
+  await key(document.activeElement!, "Escape");
+  assert.equal(menu(), null);
+  assert.equal(outsideInput().getAttribute("aria-hidden"), null);
+  assert.equal(host.getAttribute("aria-hidden"), null);
+  assert.equal(document.querySelector("#kept")?.getAttribute("aria-hidden"), "true", "an attribute the page set itself stays");
+});
+
+test("a modal menu takes focus moved outside back and stays open; focus into its submenu stays there (Radix)", async () => {
+  page();
+  const { host } = await mount(withSub());
+  trigger(host).focus();
+  await open(host);
+  const first = item("Erstes");
+  assert.ok(document.activeElement === first);
+  await act(async () => outsideInput().focus());
+  await settle();
+  assert.ok(menu(), "still open");
+  assert.ok(document.activeElement === first, "back on the element that had the focus");
+  await key(first, "ArrowDown");
+  await key(item("Verschieben nach"), "ArrowRight");
+  const archive = item("Archiv");
+  await act(async () => archive.focus());
+  await settle();
+  assert.ok(document.activeElement === archive, "the submenu is part of the menu");
+  await key(archive, "Escape");
+  assert.equal(menu(), null);
+  await act(async () => outsideInput().focus());
+  assert.ok(document.activeElement === outsideInput(), "no trap once closed");
+});
+
+test("a menu with modal={false} hides nothing and lets the focus go", async () => {
+  page();
+  const { host } = await mount(withSub({ modal: false }));
+  trigger(host).focus();
+  await open(host);
+  assert.equal(outsideInput().getAttribute("aria-hidden"), null);
+  assert.equal(host.getAttribute("aria-hidden"), null);
+  await act(async () => outsideInput().focus());
+  await settle();
+  assert.ok(document.activeElement === outsideInput(), "the focus left the menu");
+});

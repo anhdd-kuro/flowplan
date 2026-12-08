@@ -20,7 +20,8 @@
 //   keeps the focus where it is, focus back on the trigger otherwise (not
 //   after a click outside a menu with modal={false}), Tab does nothing,
 //   Escape in a submenu closes the whole menu, a pointer opening focuses the
-//   menu itself (not its first field);
+//   menu itself (not its first field), a modal menu hides the rest of the
+//   page from assistive tech and keeps the focus (modules/ui/ui/modal-menu.ts);
 // - Escape the Radix way: on the document before anything else, for the
 //   layer opened last only (modules/ui/ui/escape-layers.ts).
 // data-highlighted, data-disabled, data-side, data-align, roles and aria-*
@@ -48,6 +49,7 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 import { radixUsingKeyboard, useEscapeLayer, useOutsidePressArmed, useUnmountOnClose } from "@/modules/ui/ui/escape-layers";
+import { useModalMenu } from "@/modules/ui/ui/modal-menu";
 
 type DivProps = Omit<ComponentPropsWithoutRef<"div">, "onSelect" | "dir">;
 type Side = "top" | "right" | "bottom" | "left";
@@ -396,6 +398,7 @@ export const Content = forwardRef<HTMLDivElement, DropdownMenuContentProps>(func
   const popup = useRef<HTMLDivElement | null>(null);
   const merged = useMergedRef<HTMLDivElement>(ref, popup);
   const zIndex = usePositionerZIndex(popup);
+  useModalMenu(root.open && root.modal, popup);
   const finalFocus = useFinalFocus(root, onCloseAutoFocus);
   // Radix focuses the menu itself on a pointer or programmatic opening, the
   // first item when the keys opened it. Base UI highlights that item on a

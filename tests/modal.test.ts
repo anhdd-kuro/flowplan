@@ -194,3 +194,57 @@ test("a dialog opened from a menu item keeps the focus; the menu does not take i
   assert.ok(dialog());
   assert.equal(document.activeElement?.id, "ziel");
 });
+
+test("a modal menu inside a Modal hides the dialog while open; the dialog's own hiding of the page stays after the menu closes", async () => {
+  const outside = document.createElement("main");
+  outside.innerHTML = "<p>Seite</p>";
+  document.body.append(outside);
+  await mount(
+    modal(
+      { open: true, onClose: () => {}, title: "Eintrag" },
+      h("input", { id: "feld", "aria-label": "Titel" }),
+      h(Dropdown.Root, null, h(Dropdown.Trigger, null, "Status"), h(Dropdown.Portal, null, h(Dropdown.Content, null, h(Dropdown.Item, null, "Offen")))),
+    ),
+  );
+  const pageHidden = () => outside.getAttribute("aria-hidden");
+  assert.equal(pageHidden(), "true", "the dialog hides the page");
+  const trigger = dialog()!.querySelector("button[aria-haspopup]") as HTMLElement;
+  await key(trigger, "Enter");
+  const menu = document.querySelector<HTMLElement>('[role="menu"]')!;
+  assert.ok(menu);
+  assert.equal(dialog()!.closest("[aria-hidden]")?.getAttribute("aria-hidden"), "true", "the menu hides the dialog");
+  assert.equal(menu.closest("[aria-hidden]"), null);
+  await act(async () => document.getElementById("feld")!.focus());
+  await settle();
+  assert.ok(menu.contains(document.activeElement), "focus moved into the dialog comes back to the menu");
+  await key(document.activeElement!, "Escape");
+  assert.equal(document.querySelector('[role="menu"]'), null);
+  assert.ok(dialog(), "the dialog stays");
+  assert.equal(dialog()!.closest("[aria-hidden]"), null, "the dialog is shown again");
+  assert.equal(pageHidden(), "true", "the page stays hidden behind the dialog");
+});
+
+test("a dialog opened from an item of a menu that stays open keeps the focus (a later layer, as Radix's FocusScope stack)", async () => {
+  function Host() {
+    const [open, setOpen] = React.useState(false);
+    return h(
+      React.Fragment,
+      null,
+      h(
+        Dropdown.Root,
+        null,
+        h(Dropdown.Trigger, null, "Aktionen"),
+        h(Dropdown.Portal, null, h(Dropdown.Content, null, h(Dropdown.Item, { onSelect: (e: Event) => (e.preventDefault(), setOpen(true)) }, "Notiz"))),
+      ),
+      modal({ open, onClose: () => setOpen(false), title: "Notiz" }, h("input", { id: "notiz", "aria-label": "Notiz", autoFocus: true })),
+    );
+  }
+  await mount(h(Host));
+  const trigger = document.querySelector<HTMLElement>("button[aria-haspopup]")!;
+  trigger.focus();
+  await key(trigger, "Enter");
+  await key(document.activeElement!, "Enter");
+  await settle();
+  assert.ok(dialog());
+  assert.equal(document.activeElement?.id, "notiz");
+});
