@@ -177,3 +177,37 @@ test("fork paths follow modules.json and move.mjs's folder rules", () => {
   assert.deepEqual(forkPathOf("lib/brand-new/x.ts", assigned), { unmapped: "no folder rule for lib/brand-new in move.mjs" });
   assert.match(forkPathOf("app/video.css", assigned, new Set(["app/video.css"])).unmapped ?? "", /style sheet/);
 });
+
+// The fork's own records: an upstream edit to one of these declarations
+// must come back as rewritten, not merged as auto (or gone, for a removed one).
+test("the declarations the Drizzle pilot re-implemented are recorded as rewritten", async () => {
+  const { readFileSync } = await import("node:fs");
+  const rewrites = JSON.parse(readFileSync(".claude/skills/sync-upstream/rewrites.json", "utf8")).rewrites;
+  const recorded: Record<string, string[]> = {
+    "modules/platform/db.ts": ["statement", "sqliteAll", "NOTIFICATION_INSERT", "notificationParams", "notificationParamIndex", "noteNotificationInsert"],
+    "modules/study/study-stats.ts": ["placeholders"],
+  };
+  for (const [forkFile, names] of Object.entries(recorded)) {
+    const decl = (name: string, n: number) => `export function ${name}() {\n  return ${n};\n}`;
+    const base = lines(...names.map((name) => decl(name, 1)));
+    const tip = lines(...names.map((name) => decl(name, 2)));
+    const diff = lines(
+      "diff --git a/lib/x.ts b/lib/x.ts",
+      "--- a/lib/x.ts",
+      "+++ b/lib/x.ts",
+      ...names.flatMap((name, i) => [`@@ -${i * 3 + 2} +${i * 3 + 2} @@ export function ${name}() {`, "-  return 1;", "+  return 2;"]),
+    );
+    const files = parseFiles([
+      { id: "base", file: "lib/x.ts", text: base },
+      { id: "tip", file: "lib/x.ts", text: tip },
+    ]);
+    // The fork no longer has these names in the file (study-stats' placeholders is gone).
+    const fork = { names: () => new Set<string>() };
+    const items = analyzeFile({ file: "lib/x.ts", status: "M", forkFile, baseDecls: files.get("base"), tipDecls: files.get("tip"), hunks: parseHunks(diff).get("lib/x.ts"), fork, rewrites }) as Item[];
+    assert.deepEqual(
+      items.map((i) => [i.declaration, i.category]),
+      names.map((name) => [name, "rewritten"]),
+      forkFile,
+    );
+  }
+});

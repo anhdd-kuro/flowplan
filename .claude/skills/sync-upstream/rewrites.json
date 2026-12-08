@@ -246,12 +246,13 @@
         "streakOf",
         "studyStats",
         "targetRetention",
-        "studiedOn"
+        "studiedOn",
+        "placeholders"
       ],
       "to": [
         "modules/study/study-stats.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Raw: studiedOn's SELECT * FROM pages (read as a Page for pageRole()). Port an upstream SQL change into the query."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Raw: studiedOn's SELECT * FROM pages (read as a Page for pageRole()). placeholders is gone (inArray() builds the lists). Port an upstream SQL change into the query."
     },
     {
       "from": "modules/study/study-params.ts",
@@ -298,6 +299,31 @@
         "modules/study/study-custom-session.ts"
       ],
       "note": "Drizzle: the SQL of this declaration is the query builder (modules/platform/orm.ts). Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/platform/db.ts",
+      "names": [
+        "statement",
+        "sqliteAll"
+      ],
+      "to": [
+        "modules/platform/db.ts"
+      ],
+      "note": "For the query builder's values() (modules/platform/orm.ts): statement() takes a values flag (its own cache key, rows as arrays even with a __proto__ column) and sqliteAll() is sqliteRows() with rowObject, shared with sqliteValues(); port an upstream change into sqliteRows() or statement()."
+    },
+    {
+      "from": "modules/platform/db.ts",
+      "names": [
+        "NOTIFICATION_INSERT",
+        "notificationParams",
+        "notificationParamIndex",
+        "noteNotificationInsert"
+      ],
+      "to": [
+        "modules/platform/db.ts",
+        "modules/platform/sql-scan.ts"
+      ],
+      "note": "The notification hook reads every row of the insert, quoted table and numbered parameters ($n, ?n) included, with the SQL scanner of modules/platform/sql-scan.ts: notificationRecipients() finds the recipients, notificationParamIndexes() caches them, notificationParamIndex() is the first row's, noteNotificationInsert() tells each recipient once; port an upstream change into those."
     }
   ]
 }
