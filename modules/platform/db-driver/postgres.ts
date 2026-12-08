@@ -139,7 +139,7 @@ const SET_STATEMENT_TIMEOUT = /^\s*SET\s+LOCAL\s+statement_timeout\s*(?:=|TO)\s*
 type Prepared = { text: string; name?: string };
 const MAX_PREPARED = 2000;
 const SCHEMA_CHANGE = /^\s*(ALTER|DROP|CREATE)\s/i;
-type QueryConfig = { name?: string; text: string; values?: unknown[]; query_timeout?: number };
+type QueryConfig = { name?: string; text: string; values?: unknown[]; query_timeout?: number; rowMode?: "array" };
 // A transaction's scope as this driver uses it.
 // wrote: a statement of the transaction wrote (noteCommitted() after COMMIT).
 type PgScope = TxScope & { queryTimeout?: number; broken?: boolean; wrote?: boolean };
@@ -279,7 +279,8 @@ export function createPostgresDb(url: string, options: PostgresOptions = {}): Db
     const scope = scopeNow();
     return scope ? await onTx(scope, config, sql) : await onPool(config, sql);
   }
-  async function query(sql: string, params: Param[]) {
+  // rowMode "array": every row as an array of its values (values()).
+  async function query(sql: string, params: Param[], rowMode?: "array") {
     const s = statement(sql);
     if (noteWriteOf(sql, params)) {
       const scope = scopeNow();
@@ -289,14 +290,14 @@ export function createPostgresDb(url: string, options: PostgresOptions = {}): Db
     // (`SELECT *` keeps its columns): later statements are prepared anew.
     if (SCHEMA_CHANGE.test(sql)) prepared.clear();
     try {
-      return await send({ name: s.name, text: s.text, values: params.map(value) }, sql);
+      return await send({ name: s.name, text: s.text, values: params.map(value), ...(rowMode ? { rowMode } : {}) }, sql);
     } catch (error) {
       // Prepared on this connection before a schema change made elsewhere
       // (another connection, another instance): once more, unnamed – outside
       // a transaction (inside one the failure has spoilt it).
       if (s.name && (error as { code?: string }).code === "0A000" && /cached plan/.test(String((error as Error).message))) {
         prepared.delete(sql);
-        if (!currentTx()) return await send({ text: s.text, values: params.map(value) }, sql);
+        if (!currentTx()) return await send({ text: s.text, values: params.map(value), ...(rowMode ? { rowMode } : {}) }, sql);
       }
       throw error;
     }
@@ -311,6 +312,9 @@ export function createPostgresDb(url: string, options: PostgresOptions = {}): Db
     },
     async all<T>(sql: string, ...params: Param[]) {
       return (await query(sql, params)).rows as T[];
+    },
+    async values(sql: string, ...params: Param[]) {
+      return (await query(sql, params, "array")).rows as unknown[][];
     },
     async run(sql: string, ...params: Param[]) {
       return { changes: (await query(sql, params)).rowCount ?? 0 };

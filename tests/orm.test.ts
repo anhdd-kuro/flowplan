@@ -1,0 +1,133 @@
+// The query builder over the platform's database layer (modules/platform/orm.ts):
+// Drizzle's PostgreSQL SQL runs through db.values/all/run, so joins read
+// by position, writes count their rows, transactions are db.tx()'s, and on
+// SQLite the statement is translated (numbered parameters, no row locks,
+// no DEFAULT in VALUES).
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { and, eq, sql } from "drizzle-orm";
+import { alias, bigint, pgTable, text } from "drizzle-orm/pg-core";
+process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-orm-"));
+const { database } = await import("../modules/platform/db-driver");
+const { notificationParamIndex } = await import("../modules/platform/db");
+const { orm, changes, param, sqliteText } = await import("../modules/platform/orm");
+
+const probe = pgTable("orm_probe", {
+  id: text("id").primaryKey(),
+  parent: text("parent"),
+  n: bigint("n", { mode: "number" }).notNull().default(sql`5`),
+  note: text("note").default(sql`'none'`),
+});
+const db = database();
+await db.exec("CREATE TABLE IF NOT EXISTS orm_probe (id text PRIMARY KEY, parent text, n bigint NOT NULL DEFAULT 5, note text DEFAULT 'none')");
+
+test("values() gives rows as arrays, a column name that comes twice keeps both", async () => {
+  await db.run("DELETE FROM orm_probe");
+  await db.run("INSERT INTO orm_probe(id,parent,n) VALUES(?,?,?),(?,?,?)", "a", null, 1, "b", "a", 2);
+  const rows = await db.values("SELECT c.id, p.id, c.n FROM orm_probe c JOIN orm_probe p ON p.id=c.parent");
+  assert.deepEqual(rows, [["b", "a", 2]]);
+  assert.deepEqual(await db.values("SELECT id FROM orm_probe WHERE id=?", "none"), []);
+});
+
+test("select, join with the same column names, count", async () => {
+  await db.run("DELETE FROM orm_probe");
+  await orm.insert(probe).values([
+    { id: "a", parent: null, n: 1 },
+    { id: "b", parent: "a", n: 2 },
+  ]);
+  const parent = alias(probe, "parent_probe");
+  const joined = await orm.select({ child: probe.id, parent: parent.id, n: probe.n }).from(probe).innerJoin(parent, eq(parent.id, probe.parent));
+  assert.deepEqual(joined, [{ child: "b", parent: "a", n: 2 }]);
+  const full = await orm.select().from(probe).where(eq(probe.id, "a"));
+  assert.deepEqual(full, [{ id: "a", parent: null, n: 1, note: "none" }]);
+  const [{ count }] = await orm.select({ count: sql<number>`count(*)`.mapWith(Number) }).from(probe);
+  assert.equal(count, 2);
+});
+
+test("an insert without a value takes the column's default", async () => {
+  await db.run("DELETE FROM orm_probe");
+  await orm.insert(probe).values({ id: "d" });
+  assert.deepEqual(await orm.select().from(probe), [{ id: "d", parent: null, n: 5, note: "none" }]);
+});
+
+test("upsert with excluded, returning, a counter and changes()", async () => {
+  await db.run("DELETE FROM orm_probe");
+  const upsert = (n: number) =>
+    orm
+      .insert(probe)
+      .values({ id: "u", n })
+      .onConflictDoUpdate({ target: probe.id, set: { n: sql`excluded.n` } })
+      .returning({ id: probe.id, n: probe.n });
+  assert.deepEqual(await upsert(1), [{ id: "u", n: 1 }]);
+  assert.deepEqual(await upsert(7), [{ id: "u", n: 7 }]);
+  assert.equal(await changes(orm.update(probe).set({ n: sql`${probe.n} + 1` }).where(eq(probe.id, "u"))), 1);
+  assert.equal(await changes(orm.update(probe).set({ n: 0 }).where(eq(probe.id, "missing"))), 0);
+  assert.deepEqual(await orm.select({ n: probe.n }).from(probe), [{ n: 8 }]);
+  assert.equal(await changes(orm.delete(probe).where(and(eq(probe.id, "u"), eq(probe.n, 8)))), 1);
+});
+
+test("for update inside db.tx(): the platform's transaction, rolled back on a throw", async () => {
+  await db.run("DELETE FROM orm_probe");
+  await orm.insert(probe).values({ id: "t", n: 1 });
+  await assert.rejects(
+    db.tx(async () => {
+      const [row] = await orm.select().from(probe).where(eq(probe.id, "t")).for("update");
+      await orm.update(probe).set({ n: row.n + 1 }).where(eq(probe.id, "t"));
+      throw new Error("undo");
+    }),
+    /undo/,
+  );
+  assert.deepEqual(await orm.select({ n: probe.n }).from(probe), [{ n: 1 }]);
+  await db.tx(async () => {
+    const [row] = await orm.select().from(probe).where(eq(probe.id, "t")).for("update");
+    await orm.update(probe).set({ n: row.n + 1 }).where(eq(probe.id, "t"));
+  });
+  assert.deepEqual(await orm.select({ n: probe.n }).from(probe), [{ n: 2 }]);
+});
+
+test("Drizzle's own transaction is refused: db.tx() is the one to use", async () => {
+  await assert.rejects(
+    orm.transaction(async () => {}),
+    /not supported/,
+  );
+});
+
+test("parameters: booleans as 0/1, undefined as null, other types refused", () => {
+  assert.equal(param(true), 1);
+  assert.equal(param(false), 0);
+  assert.equal(param(undefined), null);
+  assert.ok(param(new Uint8Array([1])) instanceof Uint8Array);
+  assert.throws(() => param({}), /Unsupported query parameter/);
+  assert.throws(() => param(1n), /Unsupported query parameter/);
+});
+
+test("SQLite text: numbered parameters, outside strings and names", () => {
+  assert.equal(sqliteText(`select "a$1" from "t" where "x" = $1 and "y" = '$2' and "z" in ($2, $10)`), `select "a$1" from "t" where "x" = ?1 and "y" = '$2' and "z" in (?2, ?10)`);
+});
+
+test("SQLite text: no row locks", () => {
+  assert.equal(sqliteText(`select "id" from "t" where "id" = $1 for update`), `select "id" from "t" where "id" = ?1`);
+  assert.equal(sqliteText(`select "id" from "t" for update skip locked`), `select "id" from "t"`);
+  assert.equal(sqliteText(`select "id" from "t" for share of "t" nowait`), `select "id" from "t"`);
+});
+
+test("SQLite text: DEFAULT in VALUES leaves the column out", () => {
+  assert.equal(
+    sqliteText(`insert into "t" ("a", "b", "c") values ($1, default, coalesce($2, 'x,y')) on conflict ("a") do update set "b" = excluded."b" returning "a"`),
+    `insert into "t" ("a", "c") values (?1, coalesce(?2, 'x,y')) on conflict ("a") do update set "b" = excluded."b" returning "a"`,
+  );
+  assert.equal(sqliteText(`insert into "t" ("a", "b") values ($1, default), ($2, default)`), `insert into "t" ("a") values (?1), (?2)`);
+  assert.equal(sqliteText(`insert into "t" ("a", "b") values (default, default)`), `insert into "t" default values`);
+  assert.throws(() => sqliteText(`insert into "t" ("a", "b") values ($1, default), (default, $2)`), /different columns per row/);
+  // Not an insert, or no default: unchanged.
+  assert.equal(sqliteText(`update "t" set "default" = $1`), `update "t" set "default" = ?1`);
+});
+
+test("the recipient of a notification inserted through the query builder is found", () => {
+  assert.equal(notificationParamIndex(`insert into "notifications" ("id", "user_id", "body", "seq") values ($1, $2, $3, default)`), 1);
+  assert.equal(notificationParamIndex(`insert into "notifications" ("id", "body", "user_id") values (?1, ?2, ?3)`), 2);
+  assert.equal(notificationParamIndex(`insert into "notifications" ("id", "user_id") values ($1, default)`), -1);
+});

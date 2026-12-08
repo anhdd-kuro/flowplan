@@ -9,7 +9,7 @@
 // the transaction wait for it to end. Calls from inside – found through
 // AsyncLocalStorage, so helpers need no handle passed around – run in it;
 // tx() inside tx() is a savepoint.
-import { db as connection, noteRollback, noteTransaction, noteUnknownWrite, sqliteAll, sqliteOne, sqliteRun } from "../db";
+import { db as connection, noteRollback, noteTransaction, noteUnknownWrite, sqliteAll, sqliteOne, sqliteRun, sqliteValues } from "../db";
 import { currentTx, dbContext, endScope, readerThread, type TxScope } from "./context";
 import { sqliteDialect } from "./dialect";
 import type { Db, Param, TxOptions } from "./types";
@@ -36,6 +36,13 @@ export function createSqliteDb(): Db {
       return (async () => {
         while (held()) await dbContext.sqliteDone;
         return sqliteAll<T>(sql, ...params);
+      })();
+    },
+    values(sql: string, ...params: Param[]) {
+      if (!held()) return settled(() => sqliteValues(sql, ...params));
+      return (async () => {
+        while (held()) await dbContext.sqliteDone;
+        return sqliteValues(sql, ...params);
       })();
     },
     run(sql: string, ...params: Param[]) {

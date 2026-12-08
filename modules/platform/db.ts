@@ -3933,9 +3933,12 @@ export function noteCommitted() {
 // recipient's open tabs are told to fetch their notifications
 // (modules/workspaces/workspace-live.ts registers the hook). Found from the statement –
 // `INSERT INTO notifications(…,user_id,…) VALUES(…)` with the recipient as
-// a parameter; anything else (a SELECT as the source) is not followed and
-// left to the timed refresh.
-const NOTIFICATION_INSERT = /^\s*INSERT\s+INTO\s+notifications\s*\(([^)]*)\)\s*VALUES\s*\(([^)]*)\)/i;
+// a parameter – `?`, or numbered as the query builder writes it (`insert
+// into "notifications" ("id", "user_id", …) values ($1, $2, …)`, `?2` on
+// SQLite, modules/platform/orm.ts); anything else (a SELECT as the source)
+// is not followed and left to the timed refresh.
+const NOTIFICATION_INSERT = /^\s*INSERT\s+INTO\s+"?notifications"?\s*\(([^)]*)\)\s*VALUES\s*\(([^)]*)\)/i;
+const NUMBERED_PARAM = /^[?$](\d+)$/;
 const notificationParams = new Map<string, number>();
 export function notificationParamIndex(sqlText: string): number {
   let index = notificationParams.get(sqlText);
@@ -3943,16 +3946,18 @@ export function notificationParamIndex(sqlText: string): number {
   index = -1;
   const m = NOTIFICATION_INSERT.exec(sqlText);
   if (m) {
-    const column = m[1].split(",").map((c) => c.trim().toLowerCase()).indexOf("user_id");
+    const column = m[1].split(",").map((c) => c.trim().replace(/^"(.*)"$/, "$1").toLowerCase()).indexOf("user_id");
     const values = m[2].split(",").map((v) => v.trim());
-    if (column >= 0 && values[column] === "?") index = values.slice(0, column).filter((v) => v === "?").length;
+    const numbered = column >= 0 ? NUMBERED_PARAM.exec(values[column] ?? "") : null;
+    if (numbered) index = Number(numbered[1]) - 1;
+    else if (column >= 0 && values[column] === "?") index = values.slice(0, column).filter((v) => v === "?").length;
   }
   if (notificationParams.size > 500) notificationParams.clear();
   notificationParams.set(sqlText, index);
   return index;
 }
 function noteNotificationInsert(sqlText: string, params: readonly Param[]) {
-  if (!/^\s*INSERT\s+INTO\s+notifications\b/i.test(sqlText)) return;
+  if (!/^\s*INSERT\s+INTO\s+"?notifications\b/i.test(sqlText)) return;
   const hook = (globalThis as { flowplanNotificationHook?: (userId: string) => void }).flowplanNotificationHook;
   const index = hook ? notificationParamIndex(sqlText) : -1;
   const userId = index >= 0 ? params[index] : null;
@@ -4015,18 +4020,28 @@ export function sqliteOne<T = Record<string, unknown>>(sql: string, ...params: P
   return row ? (rowObject(cached, row) as T) : undefined;
 }
 export function sqliteAll<T = Record<string, unknown>>(sql: string, ...params: Param[]): T[] {
+  return sqliteRows(sql, params, rowObject) as T[];
+}
+// The rows as arrays of their values in the order of the columns (a column
+// name that comes twice keeps both values): for the query builder
+// (modules/platform/orm.ts), which reads joins by position.
+export function sqliteValues(sql: string, ...params: Param[]): unknown[][] {
+  return sqliteRows(sql, params, rowValues) as unknown[][];
+}
+const rowValues = (cached: Cached, row: unknown): unknown[] => (cached.names ? (row as unknown[]) : Object.values(row as object));
+function sqliteRows(sql: string, params: Param[], shape: (cached: Cached, row: unknown) => unknown): unknown[] {
   const start = runtimeMetricsOn ? performance.now() : 0;
   const cached = statement(sql);
   if (dbContext.sqliteActive) outsideAsyncTransaction(!cached.reads);
   const rows = cached.statement.all(...params) as unknown[];
-  for (let i = 0; i < rows.length; i++) rows[i] = rowObject(cached, rows[i]);
+  for (let i = 0; i < rows.length; i++) rows[i] = shape(cached, rows[i]);
   noteStatementRead(cached, sql);
   if (!cached.reads) {
     noteWrite(statementWrites(cached, sql));
     noteNotificationInsert(sql, params);
   }
   if (runtimeMetricsOn) noteStatement(start);
-  return rows as T[];
+  return rows;
 }
 export function sqliteRun(sql: string, ...params: Param[]) {
   const start = runtimeMetricsOn ? performance.now() : 0;

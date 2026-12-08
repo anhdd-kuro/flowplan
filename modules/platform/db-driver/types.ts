@@ -27,6 +27,10 @@ export interface Db {
   // The first row, or undefined.
   one<T = Row>(sql: string, ...params: Param[]): Promise<T | undefined>;
   all<T = Row>(sql: string, ...params: Param[]): Promise<T[]>;
+  // Every row as an array of its values, in the order of the columns (a
+  // column name that comes twice keeps both): for the query builder
+  // (modules/platform/orm.ts), which reads joins by position.
+  values(sql: string, ...params: Param[]): Promise<unknown[][]>;
   // A write; `changes` is the number of rows it touched.
   run(sql: string, ...params: Param[]): Promise<RunResult>;
   // Several statements without parameters (schema, maintenance).

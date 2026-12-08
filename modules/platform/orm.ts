@@ -1,0 +1,155 @@
+// The query builder (Drizzle, PostgreSQL dialect) over the platform's own
+// database layer (docs/research/drizzle-feasibility.md):
+//
+//   import { orm, changes } from "@/modules/platform/orm";
+//   import { cardStates } from "@/modules/study/db-schema/card-states";
+//   const rows = await orm.select().from(cardStates).where(eq(cardStates.user_id, id));
+//   const n = await changes(orm.delete(cardStates).where(…));
+//
+// Drizzle only builds SQL. Every statement runs through `database()`
+// (modules/platform/db-driver): the transaction of the caller (db.tx(),
+// found through AsyncLocalStorage), the statement caches, the retry of
+// read-only statements after a lost connection, the write tracking of the
+// memoized reads and the notification hook all stay as they are. Never use
+// Drizzle's own `transaction()` (the proxy refuses it): use `db.tx()`.
+//
+// The SQL is PostgreSQL's (the fork runs on PostgreSQL only). On SQLite –
+// the default test suite and the browser build – it goes through
+// `sqliteText()`: numbered parameters, no row locks, no DEFAULT in VALUES.
+// That is a bridge for the tests, not a second dialect: a construct it does
+// not translate fails on SQLite with SQLite's syntax error.
+import { drizzle } from "drizzle-orm/pg-proxy";
+import { database, type Param } from "./db-driver";
+
+type Built = { toSQL(): { sql: string; params: unknown[] } };
+
+// A Drizzle parameter as the platform takes it.
+export function param(value: unknown): Param {
+  if (value === null || typeof value === "string" || typeof value === "number" || value instanceof Uint8Array) return value;
+  if (value === undefined) return null;
+  if (typeof value === "boolean") return value ? 1 : 0;
+  throw new Error(`Unsupported query parameter (${typeof value}): use text, a number, null or bytes`);
+}
+
+// The statement for the database in use.
+function statement(sql: string, params: unknown[]): [string, Param[]] {
+  const db = database();
+  return [db.backend === "sqlite" ? sqliteText(sql) : sql, params.map(param)];
+}
+
+export const orm = drizzle(async (sql, params, method) => {
+  const [text, values] = statement(sql, params);
+  // "all": a query with fields (select, returning), read by position;
+  // "execute": a write without RETURNING or raw orm.execute(sql`…`).
+  if (method === "all") return { rows: await database().values(text, ...values) };
+  return { rows: await database().all(text, ...values) };
+});
+
+// Runs a write and returns the number of rows it touched (Drizzle's proxy
+// gives no row count).
+export async function changes(query: Built): Promise<number> {
+  const { sql, params } = query.toSQL();
+  const [text, values] = statement(sql, params);
+  return (await database().run(text, ...values)).changes;
+}
+
+// ---- PostgreSQL SQL from Drizzle on SQLite (tests and the browser build) ----
+
+const translated = new Map<string, string>();
+const TRANSLATED_MAX = 1000;
+export function sqliteText(sql: string): string {
+  let out = translated.get(sql);
+  if (out !== undefined) return out;
+  out = withoutDefaults(withoutLocks(numbered(sql)));
+  if (translated.size >= TRANSLATED_MAX) translated.clear();
+  translated.set(sql, out);
+  return out;
+}
+
+// `$1` → `?1` (SQLite binds `$1` by name, not by position), outside
+// strings and quoted names.
+function numbered(sql: string): string {
+  let out = "";
+  for (let i = 0; i < sql.length; i++) {
+    const c = sql[i];
+    if (c === "'" || c === '"') {
+      const end = closing(sql, i, c);
+      out += sql.slice(i, end + 1);
+      i = end;
+    } else if (c === "$" && /\d/.test(sql[i + 1] ?? "")) out += "?";
+    else out += c;
+  }
+  return out;
+}
+
+// A trailing row lock (`for update`, `for share … skip locked`): SQLite has
+// one writer at a time, like the dialect's forUpdate() (dialect.ts).
+const LOCK = /\s+for\s+(update|no\s+key\s+update|share|key\s+share)(\s+of\s+[\w", ]+)?(\s+(nowait|skip\s+locked))?\s*$/i;
+const withoutLocks = (sql: string) => sql.replace(LOCK, "");
+
+// Drizzle lists every column of the table in an INSERT and writes `default`
+// for the ones without a value; SQLite has no DEFAULT in VALUES. In a
+// single-row insert those columns are left out, so SQLite applies its own
+// defaults; with several rows they must have the same columns left out.
+const INSERT = /^insert into ("(?:[^"]|"")+") \(/i;
+function withoutDefaults(sql: string): string {
+  const head = INSERT.exec(sql);
+  if (!head || !/\bdefault\b/i.test(sql)) return sql;
+  const columnsAt = head[0].length - 1;
+  const columns = tuple(sql, columnsAt);
+  const rest = sql.slice(columns.end + 1);
+  const valuesHead = /^ values /i.exec(rest);
+  if (!valuesHead) return sql;
+  const rows: string[][] = [];
+  let at = columns.end + 1 + valuesHead[0].length;
+  for (;;) {
+    const row = tuple(sql, at);
+    rows.push(row.items);
+    at = row.end + 1;
+    if (!sql.startsWith(", (", at)) break;
+    at += 2;
+  }
+  const isDefault = (v: string) => /^default$/i.test(v);
+  const drop = columns.items.map((_, i) => isDefault(rows[0][i]));
+  if (!drop.some(Boolean)) return sql;
+  if (rows.some((row) => row.some((v, i) => isDefault(v) !== drop[i])))
+    throw new Error(`A multi-row insert leaves out different columns per row; SQLite cannot take it: ${sql.slice(0, 200)}`);
+  const keep = <T>(items: T[]) => items.filter((_, i) => !drop[i]);
+  const tail = sql.slice(at);
+  if (drop.every(Boolean)) return `insert into ${head[1]} default values${tail}`;
+  return `insert into ${head[1]} (${keep(columns.items).join(", ")}) values ${rows.map((row) => `(${keep(row).join(", ")})`).join(", ")}${tail}`;
+}
+
+// The comma-separated items of the parenthesised list at `start`, and
+// where it ends (the index of its closing parenthesis).
+function tuple(sql: string, start: number): { items: string[]; end: number } {
+  if (sql[start] !== "(") throw new Error(`Expected "(" at ${start}: ${sql.slice(0, 200)}`);
+  const items: string[] = [];
+  let depth = 0;
+  let from = start + 1;
+  for (let i = start; i < sql.length; i++) {
+    const c = sql[i];
+    if (c === "'" || c === '"') i = closing(sql, i, c);
+    else if (c === "(") depth++;
+    else if (c === ")" && --depth === 0) {
+      items.push(sql.slice(from, i).trim());
+      return { items, end: i };
+    } else if (c === "," && depth === 1) {
+      items.push(sql.slice(from, i).trim());
+      from = i + 1;
+    }
+  }
+  throw new Error(`Unbalanced parentheses: ${sql.slice(0, 200)}`);
+}
+
+function closing(sql: string, start: number, quote: string) {
+  for (let i = start + 1; i < sql.length; i++) {
+    if (sql[i] !== quote) continue;
+    if (sql[i + 1] === quote) {
+      i++;
+      continue;
+    }
+    return i;
+  }
+  return sql.length - 1;
+}
