@@ -11,7 +11,7 @@ import { loadView } from "@/modules/ui/ui/view-fallback";
 import { loadHost } from "@/modules/ui/host-slots";
 import { LinkedDatabase } from "@/modules/document-model/document-schema";
 import type { Page, User, Role } from "@/modules/shared/types";
-import type { DatabaseData } from "./database-view";
+import type { DatabaseData } from "@/modules/database-model/database-data";
 import { api, PageIcon } from "@/modules/ui/ui/ui";
 import { shownPageIcon } from "@/modules/document-model/page-link-icons";
 import { ViewSkeleton } from "@/modules/ui/ui/skeleton";

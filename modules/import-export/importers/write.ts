@@ -937,7 +937,7 @@ async function writeTemplates(
 }
 
 // An attachment of an import as the editor inserts an upload
-// (modules/documents/ui/editor.tsx upload): a PDF with its preview, audio and video
+// (modules/screens/ui/editor.tsx upload): a PDF with its preview, audio and video
 // with a player, anything else as a link. The title arrives escaped.
 // The types attachmentHtml shows as a block of their own (a PDF preview,
 // an audio or video player) rather than a link.

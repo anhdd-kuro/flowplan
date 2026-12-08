@@ -1,5 +1,5 @@
 // Which documents have their live channel open in this tab
-// (modules/documents/ui/editor.tsx reports it): parts of the page that would
+// (modules/screens/ui/editor.tsx reports it): parts of the page that would
 // otherwise poll – the cursors (modules/editor-kit/collaboration-cursors.ts), the comment
 // threads (modules/comments/ui/inline-comments.tsx) – rely on its signals then and
 // only ask now and then.

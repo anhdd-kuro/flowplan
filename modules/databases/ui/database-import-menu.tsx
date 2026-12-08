@@ -1,6 +1,6 @@
 "use client";
 // The database's Import button (#931): a menu with the table import (CSV,
-// Excel, Numbers or Markdown – modules/databases/ui/database-view.tsx reads those)
+// Excel, Numbers or Markdown – modules/screens/ui/database-view.tsx reads those)
 // and "Dateien (je ein Eintrag)": the system's file picker, several files,
 // handed to the same flow as files dropped onto the view (#905: the Files
 // property, the progress panel, undo, the record template, rights,

@@ -15,8 +15,8 @@ import { pinnedColumnLeft, pinnedColumnWidth, SELECTION_COLUMN, tableWidth } fro
 import { defaultColumnWidth } from "@/modules/databases/column-widths";
 import { isLinkField, type LinkFieldType } from "@/modules/database-model/cell-links";
 import { isEmptyValue } from "@/modules/database-model/empty-value";
-import { RecordPropertyValue } from "./record-property-value";
-import { LinkCellDisplay, LinkValue } from "./link-cell";
+import { RecordPropertyValue } from "@/modules/databases/ui/record-property-value";
+import { LinkCellDisplay, LinkValue } from "@/modules/databases/ui/link-cell";
 import { type CsvContext, csvImporter, databaseCsv, parseCsvFile, viewCsvFields } from "@/modules/databases/database-csv";
 import { recordsClipboard, type ClipboardContext } from "@/modules/databases/database-clipboard";
 import { suggestedPrefix } from "@/modules/database-model/ticket-ids";
@@ -25,21 +25,21 @@ import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { confirmDanger } from "@/modules/ui/ui/confirm-dialog";
 import { Select } from "@/modules/ui/ui/select";
-import { RowAccess, rowAccessSummary } from "./row-access";
+import { RowAccess, rowAccessSummary } from "@/modules/databases/ui/row-access";
 import TicketThread from "@/modules/issues/ui/ticket-thread";
-import { RecordRepeat } from "./record-repeat";
+import { RecordRepeat } from "@/modules/databases/ui/record-repeat";
 import { CalendarEventSettings } from "@/modules/calendar/ui/calendar-event-settings";
-import { DatabaseTools } from "./database-tools";
-import { RecordSubtasks } from "./record-subtasks";
-import { BoardWipSettings, WipCount } from "./board-wip";
+import { DatabaseTools } from "@/modules/databases/ui/database-tools";
+import { RecordSubtasks } from "@/modules/databases/ui/record-subtasks";
+import { BoardWipSettings, WipCount } from "@/modules/databases/ui/board-wip";
 import { RecordTime } from "@/modules/timetracking/ui/record-time";
 import { RowTimerButton, useRunningTimer } from "@/modules/ui/ui/row-timer";
 import { TIMER_VIEWS, timerButtonShown, viewTimerField } from "@/modules/databases/view-timer";
-import { RecordGit } from "./record-git";
+import { RecordGit } from "@/modules/databases/ui/record-git";
 import { IssueSyncChip } from "@/modules/issues/ui/issue-sync-database";
-import { RecordMenu, TransferDialog } from "./record-transfer";
+import { RecordMenu, TransferDialog } from "@/modules/databases/ui/record-transfer";
 import { openPageReminder } from "@/modules/notifications/ui/page-reminder-open";
-import { ApplyTemplateDialog } from "./apply-template";
+import { ApplyTemplateDialog } from "@/modules/databases/ui/apply-template";
 import { flushOpenDocuments } from "@/modules/document-model/document-flush";
 import { appCache, rowKey } from "@/modules/shared/swr-cache";
 import { ContextMenu } from "@/modules/ui/ui/context-menu";
@@ -50,10 +50,10 @@ import { isTagField } from "@/modules/shared/tag-field";
 import { cleanOptions, hasOwnSettings, mergesOf, optionRenames, type OptionRename } from "@/modules/databases/option-renames";
 import { OPTION_COLORS, carryColors, choiceChipClass, colorOptions, hasOwnOptions, legacyOptionColor, optionColor, type OptionColor } from "@/modules/database-model/option-colors";
 import { foldOption } from "@/modules/database-model/option-search";
-import { SprintContext } from "./sprint-context";
-import { RecordLayoutEditor } from "./record-layout-editor";
-import { RecordPropertyList } from "./record-property-order";
-import { RecordPropertiesFold, useRecordDevice } from "./record-properties-fold";
+import { SprintContext } from "@/modules/databases/ui/sprint-context";
+import { RecordLayoutEditor } from "@/modules/databases/ui/record-layout-editor";
+import { RecordPropertyList } from "@/modules/databases/ui/record-property-order";
+import { RecordPropertiesFold, useRecordDevice } from "@/modules/databases/ui/record-properties-fold";
 import { recordDateExtras, reminderRowLabel, summaryFields, SUMMARY_VALUES, SUMMARY_VALUES_NARROW } from "@/modules/databases/record-properties";
 import { doneRule } from "@/modules/database-model/database-settings-schema";
 import type { RecordPropertiesChoice } from "@/modules/document-model/page-view-prefs";
@@ -69,20 +69,20 @@ import { sortByColumn } from "@/modules/databases/column-fit";
 import { canHideField, visibleViewTabs, viewHiddenFields, viewRecordOpenMode } from "@/modules/databases/view-toolbar";
 import { recordOpenFor } from "@/modules/database-model/page-open-pref";
 import { usePageOpen } from "@/modules/database-model/page-open-pref-client";
-import { DatabaseToolbarChips, SearchChip } from "./database-toolbar";
+import { DatabaseToolbarChips, SearchChip } from "@/modules/databases/ui/database-toolbar";
 import * as Dropdown from "@radix-ui/react-dropdown-menu";
 import { parsePageLocation, pageLocationHash } from "@/modules/ui/page-location";
 import { plainClick, relationClick } from "@/modules/databases/related-record";
-import { RelatedRecord, useRelatedRecord } from "./related-record";
+import { RelatedRecord, useRelatedRecord } from "@/modules/databases/ui/related-record";
 import { shownPageIcon } from "@/modules/document-model/page-link-icons";
 import { leaveTo } from "@/modules/settings-kit/history-nav";
 import { NEW_TIMELINE, scheduleFields } from "@/modules/database-model/database-timeline";
 import { RECORD_DROP_EVENT, RECORD_OVER_EVENT, usePointerDrag, type DragPoint, type RecordDropDetail } from "@/modules/ui/ui/pointer-drag";
 import { keyboardStep, nearestIndex, placementIn, slotFor, type KeyPosition } from "@/modules/ui/pointer-drag";
-import { startBoardCardDrag, type BoardCardDrag } from "./board-card-drag";
-import { ListTitleResizer, useListTitleLayout } from "./list-title-width";
+import { startBoardCardDrag, type BoardCardDrag } from "@/modules/databases/ui/board-card-drag";
+import { ListTitleResizer, useListTitleLayout } from "@/modules/databases/ui/list-title-width";
 import { addGroupSource } from "@/modules/databases/board-group-source";
-import FormulaEditor from "./formula-editor";
+import FormulaEditor from "@/modules/databases/ui/formula-editor";
 import {
   validateFormula,
   rewriteFormulaReferences,
@@ -95,7 +95,7 @@ import {
   summaryText,
   type CalculationChoice,
 } from "@/modules/databases/database-summary";
-import CalculationEditor from "./calculation-editor";
+import CalculationEditor from "@/modules/databases/ui/calculation-editor";
 import {
   browserZone,
   isTimed,
@@ -103,28 +103,28 @@ import {
 } from "@/modules/shared/date-values";
 import { defaultGallery, galleryImage } from "@/modules/database-model/database-gallery";
 import { cardFields } from "@/modules/database-model/card-fields";
-import { GalleryCover } from "./gallery-cover";
-import { fileImageProps } from "./file-image-viewer";
+import { GalleryCover } from "@/modules/databases/ui/gallery-cover";
+import { fileImageProps } from "@/modules/databases/ui/file-image-viewer";
 import { DOCKABLE_VIEWS as dockableViews, neighbourRecord, recordDocks } from "@/modules/ui/side-panel";
-import { useRecordDock } from "./record-dock";
+import { useRecordDock } from "@/modules/databases/ui/record-dock";
 import { slot } from "@/modules/ui/host-slots";
 // The docked side panel (#392) loads with its first record: a slot, filled
 // by modules/app-shell/ui/host-registration.ts (lazy there).
 const SidePanel = slot("SidePanel");
 // A column header's menu (#796) loads when first opened.
-const ColumnHeaderMenu = lazy(() => import("./column-header-menu"));
+const ColumnHeaderMenu = lazy(() => import("@/modules/databases/ui/column-header-menu"));
 // The Excel import (#779) loads with the first workbook chosen.
 const SheetRecordsImport = lazy(() => import("@/modules/import-export/ui/sheet-records-import"));
 // Which column goes where (#779): loads with the first CSV or sheet.
-const ImportMapping = lazy(() => import("./import-mapping"));
+const ImportMapping = lazy(() => import("@/modules/databases/ui/import-mapping"));
 // "Datei hochladen …" in "Neue Seite" with the kind "Datenbank" (#779):
 // the workspace loads it through this chunk (modules/app-shell/ui/workspace-app.tsx),
 // from the Excel import's.
 export const loadSheetDatabaseUpload = () => import("@/modules/import-export/ui/sheet-records-import").then((m) => ({ default: m.SheetDatabaseUpload }));
 import { CoverFrame } from "@/modules/document-model/ui/cover-frame";
 import { primePlaceholder } from "@/modules/files/ui/image-placeholder";
-import { ScrollFade } from "./scroll-fade";
-import { useStickyTableHead } from "./sticky-table-head";
+import { ScrollFade } from "@/modules/databases/ui/scroll-fade";
+import { useStickyTableHead } from "@/modules/databases/ui/sticky-table-head";
 import type { PageImage } from "@/modules/ui/page-appearance";
 import {
   Fragment,
@@ -153,14 +153,14 @@ import {
 } from "@/modules/ui/motion";
 import { defaultFeed } from "@/modules/database-model/database-feed";
 import { dropCommitted, dropTicker, keepSame } from "@/modules/ui/drag-feedback";
-import { useFilterClock } from "./use-filter-clock";
-import DatabaseFilterEditor from "./database-filter-editor";
+import { useFilterClock } from "@/modules/databases/ui/use-filter-clock";
+import DatabaseFilterEditor from "@/modules/databases/ui/database-filter-editor";
 import {
   effectiveFilterGroup,
   filterCount,
   hasRelativeFilters,
 } from "@/modules/database-model/database-filters";
-import RowDocument from "./row-document";
+import RowDocument from "@/modules/databases/ui/row-document";
 import { useAi, useAiAvailability, useAiBlockedHint, useAiRoute } from "@/modules/ai/ui/ai-context";
 import { FIELD_MODULE, moduleShownIn, VIEW_MODULE } from "@/modules/instance/feature-modules";
 import { moduleOffHere, useHiddenModules } from "@/modules/feature-modules/feature-modules-client";
@@ -170,10 +170,11 @@ import { DuplicateHint, RelatedPages } from "@/modules/documents/ui/related-page
 import { useDiscoveryPanelsShown } from "@/modules/document-model/discovery-panels-prefs";
 import { MarkdownRecordsImport } from "@/modules/import-export/ui/markdown-records-import";
 import { DatabaseExportMenu, RecordExportMenu } from "@/modules/import-export/ui/record-export";
-import { DatabaseImportMenu } from "./database-import-menu";
-import { ContactCard, ContactsMenu, LdapMarker, contactLocked, type ContactsData } from "@/modules/contacts/ui/contacts";
-import { RecordToPage } from "./record-to-page";
-import { RollupValue } from "./rollup-value";
+import { DatabaseImportMenu } from "@/modules/databases/ui/database-import-menu";
+import { ContactCard, ContactsMenu, LdapMarker, contactLocked } from "@/modules/contacts/ui/contacts";
+import type { ContactsData } from "@/modules/database-model/database-data";
+import { RecordToPage } from "@/modules/databases/ui/record-to-page";
+import { RollupValue } from "@/modules/databases/ui/rollup-value";
 import {
   allowedAggregates,
   aggregateNames,
@@ -195,18 +196,18 @@ import {
   deeperGroupingFields,
   type DatabaseGroup,
 } from "@/modules/databases/database-groups";
-import { CellInput, FieldLabel } from "./cell-input";
-import { CellPopover } from "./cell-popover";
-import { InlineCellEditor } from "./inline-cell-editor";
-import { useTableScrollWidth } from "./table-scroll-width";
+import { CellInput, FieldLabel } from "@/modules/databases/ui/cell-input";
+import { CellPopover } from "@/modules/databases/ui/cell-popover";
+import { InlineCellEditor } from "@/modules/databases/ui/inline-cell-editor";
+import { useTableScrollWidth } from "@/modules/databases/ui/table-scroll-width";
 import { isMultiPerson, personIds, recordsWithSeveralPeople } from "@/modules/database-model/person-values";
-import { FieldAccessEditor, FieldLock } from "./field-access-editor";
-import { FieldDefaultEditor } from "./field-default-editor";
-import { FieldRequiredEditor, RequiredMark, RequiredMissing } from "./field-required";
+import { FieldAccessEditor, FieldLock } from "@/modules/databases/ui/field-access-editor";
+import { FieldDefaultEditor } from "@/modules/databases/ui/field-default-editor";
+import { FieldRequiredEditor, RequiredMark, RequiredMissing } from "@/modules/databases/ui/field-required";
 import { isMissing, isRequired } from "@/modules/database-model/field-required";
 import { renameDefault } from "@/modules/database-model/field-defaults";
 import { describeRule } from "@/modules/shared/field-access-rules";
-export { CellInput } from "./cell-input";
+export { CellInput } from "@/modules/databases/ui/cell-input";
 import { AI_OUTPUT_TYPES, AiCellControl, AiFieldEditor, AiFillAll, AiFillDialog, unknownReferences, useAiDatabaseStatus } from "@/modules/ai/ui/ai-database";
 import { aiPageReadable, aiUsable, type AiStatus } from "@/modules/ai/client";
 import type { FormConfig } from "@/modules/forms/form-settings";
@@ -251,10 +252,10 @@ import {
   Columns,
 } from "@phosphor-icons/react";
 import { RecordShareDialog } from "@/modules/publishing/ui/record-share-dialog";
-import { RecordSubPages } from "./record-sub-pages";
+import { RecordSubPages } from "@/modules/databases/ui/record-sub-pages";
 import { isFormattedText } from "@/modules/shared/inline-markdown";
 import { studyViewSchema } from "@/modules/shared/study-schema";
-import { InlineText } from "./inline-text";
+import { InlineText } from "@/modules/databases/ui/inline-text";
 import { SettingsBlock, SettingsDialog, SettingsGroup, SettingsNote, SettingsRow, SettingsSection, SettingsToggle, type SettingsSectionItem } from "@/modules/settings-kit/ui/settings-dialog";
 import { Modal, viewIcons, download, Avatar, api, ApiError, PageIcon, reportError, requireConnection } from "@/modules/ui/ui/ui";
 import { CoverPicker } from "@/modules/documents/ui/cover-picker";
@@ -283,27 +284,27 @@ import {
   UNIT_MAX,
   unitFormat,
 } from "@/modules/database-model/field-format";
-import { DraftInput } from "./draft-input";
+import { DraftInput } from "@/modules/databases/ui/draft-input";
 import dynamic from "next/dynamic";
 import { PageCommentField } from "@/modules/comments/ui/page-comment-field";
 import { PageComment } from "@/modules/comments/ui/page-comment";
 import { loadView } from "@/modules/ui/ui/view-fallback";
 import { RecordSkeleton, rememberViewShape, ViewSkeleton } from "@/modules/ui/ui/skeleton";
 import { showToast, showUndo, toastSerial, undoShownSince } from "@/modules/ui/ui/toast";
-import { colorLabel } from "./color-label";
-import { OptionColorList } from "./option-color-list";
-import { FieldTypeIcon } from "./field-type-icon";
+import { colorLabel } from "@/modules/databases/ui/color-label";
+import { OptionColorList } from "@/modules/databases/ui/option-color-list";
+import { FieldTypeIcon } from "@/modules/databases/ui/field-type-icon";
 // The views besides table, board, gallery and list load when a database
 // shows one; their placeholder has the view's shape.
-const DatabaseSprints = dynamic(() => loadView(() => import("./database-sprints").then((m) => ({ default: m.DatabaseSprints }))), {
+const DatabaseSprints = dynamic(() => loadView(() => import("@/modules/databases/ui/database-sprints").then((m) => ({ default: m.DatabaseSprints }))), {
   ssr: false,
   loading: () => <ViewSkeleton type="sprint" />,
 });
 const DatabaseStudy = dynamic(() => loadView(() => import("@/modules/study/ui/database-study")), { ssr: false, loading: () => <ViewSkeleton type="study" /> });
-const DatabaseFeed = dynamic(() => loadView(() => import("./database-feed")), { ssr: false, loading: () => <ViewSkeleton type="feed" /> });
-const DatabaseCalendar = dynamic(() => loadView(() => import("./database-calendar")), { ssr: false, loading: () => <ViewSkeleton type="calendar" /> });
-const DatabaseTimeline = dynamic(() => loadView(() => import("./database-timeline")), { ssr: false, loading: () => <ViewSkeleton type="timeline" /> });
-const DatabaseChart = dynamic(() => loadView(() => import("./database-chart")), { ssr: false, loading: () => <ViewSkeleton type="chart" /> });
+const DatabaseFeed = dynamic(() => loadView(() => import("@/modules/databases/ui/database-feed")), { ssr: false, loading: () => <ViewSkeleton type="feed" /> });
+const DatabaseCalendar = dynamic(() => loadView(() => import("@/modules/databases/ui/database-calendar")), { ssr: false, loading: () => <ViewSkeleton type="calendar" /> });
+const DatabaseTimeline = dynamic(() => loadView(() => import("@/modules/databases/ui/database-timeline")), { ssr: false, loading: () => <ViewSkeleton type="timeline" /> });
+const DatabaseChart = dynamic(() => loadView(() => import("@/modules/databases/ui/database-chart")), { ssr: false, loading: () => <ViewSkeleton type="chart" /> });
 // The AI summary dialog (Markdown and code highlighting): loaded with its
 // first opening and kept mounted from then on.
 const AiSummaryDialog = dynamic(() => loadView(() => import("@/modules/ai/ui/ai-summary").then((m) => ({ default: m.AiSummaryDialog }))), { ssr: false });
@@ -312,7 +313,7 @@ const DatabaseForm = dynamic(() => loadView(() => import("@/modules/forms/ui/dat
 const ItemQrDialog = dynamic(() => loadView(() => import("@/modules/documents/ui/item-qr")), { ssr: false });
 // "Titel mit KI vorschlagen" for a record (#805), below its title.
 const AiTitleSuggest = dynamic(() => loadView(() => import("@/modules/ai/ui/ai-title-suggest").then((m) => ({ default: m.AiTitleSuggest }))), { ssr: false });
-const QrLabelsDialog = dynamic(() => loadView(() => import("./qr-labels")), { ssr: false });
+const QrLabelsDialog = dynamic(() => loadView(() => import("@/modules/databases/ui/qr-labels")), { ssr: false });
 import { cellText, computedCells, queryRows } from "@/modules/database-model/database";
 import { parseTitleInput, titleDisplayText, titleEditText, titleMode, titlePlaceholder } from "@/modules/database-model/title-input";
 import type {
@@ -335,47 +336,14 @@ import {
   type DateReminder,
 } from "@/modules/database-model/date-reminder-options";
 import { recordPart } from "@/modules/databases/record-context-client";
-import { DatabaseOptions, useDatabaseGroups } from "./database-picker";
-import { ThisRecordContext } from "./this-record-context";
+import { DatabaseOptions, useDatabaseGroups } from "@/modules/databases/ui/database-picker";
+import { ThisRecordContext } from "@/modules/databases/ui/this-record-context";
 import { resolveThisRecord, thisRecordCells, type ThisRecord } from "@/modules/database-model/this-record";
+import type { DatabaseData } from "@/modules/database-model/database-data";
 import { cellsFromFilters } from "@/modules/database-model/filter-cells";
 // Loads when the dialog opens (#788): neither the shell nor the database
 // view carries the icon tabs.
 const IconChoice = dynamic(() => loadView(() => import("@/modules/ui/ui/icon-choice").then((m) => ({ default: m.IconChoice }))), { ssr: false });
-export type DatabaseData = {
-  images?: PageImage[];
-  relationPairs?: RelationPair[];
-  database: Database;
-  rows: Row[];
-  rowTemplates: { id: string; name: string; is_default: number }[];
-  reminders?: DateReminder[];
-  files?: { url: string; name: string; mime: string }[];
-  related: Record<string, Row[]>;
-  relatedSchemas?: Record<string, Field[]>;
-  form: {
-    token: string;
-    enabled: number;
-    internal: number;
-    anonymous: number;
-    config: FormConfig;
-  } | null;
-  comments: Comment[];
-  role?: string;
-  groups?: { id: string; name: string }[];
-  // Visible properties this person may not change (modules/record-access/field-access.ts).
-  readOnlyFields?: string[];
-  // Contacts databases: records the LDAP directory keeps (modules/contacts/contacts.ts).
-  contacts?: ContactsData;
-  // Whether this person folds the records' properties, on phones and on
-  // larger screens (#186; null: the default applies).
-  recordPropertiesCollapsed?: RecordPropertiesChoice;
-  // Whether this person folds "Verwandte Seiten" below the records (null:
-  // never chosen, folded).
-  recordRelatedCollapsed?: boolean | null;
-  // A linked view in a record's content (#649): the record it sits in, for
-  // "Relation = this record" (modules/database-model/this-record.ts).
-  thisRecord?: ThisRecord;
-};
 // i18n-table: 1 – [German, English] pairs
 const fieldNames: Record<FieldType, [string, string]> = {
   text: ["Text", "Text"],
@@ -1096,7 +1064,7 @@ function DatabaseViewBody({
   // "Fit width to content" (#796): measured in the rows on screen, saved
   // like a drag.
   async function fitColumns(ids: string[]) {
-    const { measureColumn } = await import("./column-header-menu");
+    const { measureColumn } = await import("@/modules/databases/ui/column-header-menu");
     const root = boardRef.current;
     if (!root) return;
     const widths = { ...view.columnWidths };

@@ -1,0 +1,48 @@
+// The data a database page loads (GET /api/pages/:id of a database) and
+// the view shows (modules/screens/ui/database-view.tsx), with the contacts
+// part of it (modules/contacts/ui/contacts.tsx): types only, so the feature
+// files that load a database view (a related record, a linked database, a
+// dashboard tile) need not import the host screen for them.
+import type { PageImage } from "@/modules/ui/page-appearance";
+import type { RelationPair } from "./relation-sync";
+import type { Database, Row, Field, Comment } from "@/modules/shared/types";
+import type { DateReminder } from "./date-reminder-options";
+import type { FormConfig } from "@/modules/forms/form-settings";
+import type { RecordPropertiesChoice } from "@/modules/document-model/page-view-prefs";
+import type { ThisRecord } from "./this-record";
+
+export type ContactsData = { ldapFields: string[]; synced: Record<string, { missing: boolean }>; lastSync: number | null };
+export type DatabaseData = {
+  images?: PageImage[];
+  relationPairs?: RelationPair[];
+  database: Database;
+  rows: Row[];
+  rowTemplates: { id: string; name: string; is_default: number }[];
+  reminders?: DateReminder[];
+  files?: { url: string; name: string; mime: string }[];
+  related: Record<string, Row[]>;
+  relatedSchemas?: Record<string, Field[]>;
+  form: {
+    token: string;
+    enabled: number;
+    internal: number;
+    anonymous: number;
+    config: FormConfig;
+  } | null;
+  comments: Comment[];
+  role?: string;
+  groups?: { id: string; name: string }[];
+  // Visible properties this person may not change (modules/record-access/field-access.ts).
+  readOnlyFields?: string[];
+  // Contacts databases: records the LDAP directory keeps (modules/contacts/contacts.ts).
+  contacts?: ContactsData;
+  // Whether this person folds the records' properties, on phones and on
+  // larger screens (#186; null: the default applies).
+  recordPropertiesCollapsed?: RecordPropertiesChoice;
+  // Whether this person folds "Verwandte Seiten" below the records (null:
+  // never chosen, folded).
+  recordRelatedCollapsed?: boolean | null;
+  // A linked view in a record's content (#649): the record it sits in, for
+  // "Relation = this record" (modules/database-model/this-record.ts).
+  thisRecord?: ThisRecord;
+};

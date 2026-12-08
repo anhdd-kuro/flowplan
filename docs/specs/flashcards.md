@@ -126,7 +126,7 @@ Drei Wege:
    zwei Ansichten: „Lernen“ (Standard) und „Alle Karten“ (Tabelle).
 2. **Vorlage** „Lernkarten-Datenbank“, „Vokabeln“, „Flowplan-Tastenkürzel“ (§8.6).
 3. **Bestehende Datenbank → Ansicht hinzufügen → „Lernen“** (Dialog in
-   `modules/databases/ui/database-view.tsx:5825`). Ist noch keine Kartenzuordnung da,
+   `modules/screens/ui/database-view.tsx:5825`). Ist noch keine Kartenzuordnung da,
    öffnet sich direkt der Einrichtungsdialog mit Vorschlag (Titel → Vorderseite,
    erstes langes Textfeld oder das Dokument → Rückseite).
 
@@ -300,7 +300,7 @@ export const studyViewSchema = z.object({
 - `modules/ui/ui/ui.tsx:124` `viewIcons` (Phosphor `Cards`), `viewTypeNames` /
   `viewTypeHints`: `t("Lernen", "Study")`,
   `t("Karten mit Wiederholung in Abständen lernen", "Learn cards with spaced repetition")`.
-- `modules/databases/ui/database-view.tsx` (bei `view.type === "chart"`, Zeile ~4217):
+- `modules/screens/ui/database-view.tsx` (bei `view.type === "chart"`, Zeile ~4217):
   `{view.type === "study" && <DatabaseStudy … />}` – neue Datei
   `modules/study/ui/database-study.tsx` (Übersicht) und `modules/study/ui/` (Fokusmodus).
 - `modules/publishing/ui/public-page.tsx:394` / `modules/publishing/ui/public-views.tsx`: öffentliche
@@ -2215,7 +2215,7 @@ Navigationsgruppe „Lernkarten“ (Datenbanken hätte 9 Seiten gehabt).
 - Eigene Komponente statt eines Modus von `image-annotator.tsx`: der
   Annotator rechnet in Bildpixeln und schreibt ein neues Bild; Masken sind
   Anteile und lassen das Bild in Ruhe. Geladen per `next/dynamic` aus
-  `modules/documents/ui/editor.tsx` (nichts Neues in der App-Hülle).
+  `modules/screens/ui/editor.tsx` (nichts Neues in der App-Hülle).
 - Angeboten unter „…“ der Bildwerkzeuge als „Bildverdeckung bearbeiten
   (Lernkarten)“ in Eintragsdokumenten und an jedem Bild, das schon Masken
   hat – nicht in normalen Seiten.

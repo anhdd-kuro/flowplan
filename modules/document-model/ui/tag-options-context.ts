@@ -1,7 +1,7 @@
 "use client";
 // The workspace's tags for multi-select properties whose options they are
 // (issue #79): their colours, order and whether the person may create new
-// ones (modules/databases/ui/cell-input.tsx, modules/databases/ui/database-view.tsx).
+// ones (modules/databases/ui/cell-input.tsx, modules/screens/ui/database-view.tsx).
 import { createContext, useContext } from "react";
 import type { PageTag, PageTagColor } from "@/modules/document-model/page-properties";
 import { foldName } from "@/modules/shared/fold-name";

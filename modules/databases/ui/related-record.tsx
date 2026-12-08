@@ -14,7 +14,7 @@ import { api, Modal, reportError } from "@/modules/ui/ui/ui";
 import { ViewSkeleton } from "@/modules/ui/ui/skeleton";
 import { loadView } from "@/modules/ui/ui/view-fallback";
 import { loadHost } from "@/modules/ui/host-slots";
-import type { DatabaseData } from "./database-view";
+import type { DatabaseData } from "@/modules/database-model/database-data";
 import { leaveTo } from "@/modules/settings-kit/history-nav";
 import { pageLocationHash } from "@/modules/ui/page-location";
 import { onRelatedEntry, plainClick, pushRelatedEntry } from "@/modules/databases/related-record";

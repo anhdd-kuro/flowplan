@@ -1,5 +1,5 @@
 // The CSV of a database view ("Export → CSV (current view)") and the CSV
-// import of a database (modules/databases/ui/database-view.tsx). The export writes
+// import of a database (modules/screens/ui/database-view.tsx). The export writes
 // what the view shows: its visible properties in view order, and where a
 // cell holds ids, the names people read in the table – people by name,
 // related records by title, uploaded files by name, sprints by name. Other

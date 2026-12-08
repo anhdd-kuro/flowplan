@@ -6,7 +6,7 @@
 //   think time in between (bootstrap, opening pages and the database,
 //   filtered database queries, search, record edits, new pages, comments);
 // - "editors" keep a document open like the web editor does
-//   (modules/documents/ui/editor.tsx): the live channel (server-sent events,
+//   (modules/screens/ui/editor.tsx): the live channel (server-sent events,
 //   /api/documents/live), keystrokes at a human rate as Yjs updates sent
 //   with document.sync 80 ms after typing (one request in flight, the rest
 //   batched), and cursor updates (/api/presence; --presence poll and push

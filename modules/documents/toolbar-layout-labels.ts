@@ -46,7 +46,7 @@ export function toolbarItemLabels(t: T): Record<ToolbarItem, string> {
 }
 
 // The blocks of the "/" menu by the names they have there
-// (modules/documents/ui/editor.tsx, `commands`).
+// (modules/screens/ui/editor.tsx, `commands`).
 export function toolbarBlockLabels(t: T): Record<ToolbarBlock, string> {
   return {
     "block:ai": t("KI-Assistent", "AI assistant"),

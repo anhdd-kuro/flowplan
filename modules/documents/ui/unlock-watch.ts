@@ -8,7 +8,7 @@
 // - the unlock's `until` (from the page data) passing; a few seconds
 //   before, what was typed goes out (`flush`) – a save on a protected page
 //   keeps its space open, and anything not sent stays on this device and
-//   goes out after the next unlock (modules/documents/ui/editor.tsx, IndexedDB);
+//   goes out after the next unlock (modules/screens/ui/editor.tsx, IndexedDB);
 // - a request of this tab about the page answered 423, or its live
 //   channel closed by the server's lock (modules/page-locks/unlock-streams.ts);
 // - "Sperren" in another tab of this browser (modules/page-locks/unlock-signal.ts);

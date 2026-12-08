@@ -1,4 +1,4 @@
-// A file's chip in a table cell (app/globals.css, modules/databases/ui/database-view.tsx,
+// A file's chip in a table cell (app/globals.css, modules/screens/ui/database-view.tsx,
 // #927): it stays inside the cell's content box and its name carries the
 // ellipsis. Up to 160 px wide, the chip stuck out of the default 180 px
 // column (156 px of content between 12 px of padding): the column clipped it
@@ -42,7 +42,7 @@ test("the name carries the ellipsis, not the chip (#927)", () => {
   assert.equal(name.overflow, "hidden");
   assert.equal(name["min-width"], "0");
   assert.equal(rule(".file-chip img").flex, "none");
-  const view = readFileSync("modules/databases/ui/database-view.tsx", "utf8");
+  const view = readFileSync("modules/screens/ui/database-view.tsx", "utf8");
   // Both chips (table cell and record) wrap the name.
   assert.equal(view.match(/<span className="file-chip-name">\{fileLabel\(url, names\)\}<\/span>/g)?.length, 2);
 });

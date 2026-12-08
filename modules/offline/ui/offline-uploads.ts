@@ -61,7 +61,7 @@ export async function keptUploads(userId: string): Promise<Stored[]> {
   return all.filter((s) => s.userId === userId);
 }
 
-// The editor's IndexedDB store of a document (modules/documents/ui/editor.tsx; a new
+// The editor's IndexedDB store of a document (modules/screens/ui/editor.tsx; a new
 // document's generation is "1", modules/platform/db.ts) and the whiteboard's of a board
 // made offline.
 export const documentStore = (userId: string, pageId: string) => `flowplan:${userId}:${pageId}:page:1`;

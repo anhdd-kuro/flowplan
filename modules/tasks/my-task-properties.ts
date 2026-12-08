@@ -1,7 +1,7 @@
 // The properties of a task record shown in My tasks (#820): a record of a
 // task database shows, on its board card and in its list row, the
 // properties its database's board view shows on its cards – the first board
-// view's visible properties in that view's order (modules/databases/ui/database-
+// view's visible properties in that view's order (modules/screens/ui/database-
 // view.tsx, modules/database-model/card-fields.ts). Each person can choose others per database
 // under "Eigenschaften" in My tasks (command `tasks.properties`), stored on
 // the server (my_task_properties: no row – the board's; a row – exactly its

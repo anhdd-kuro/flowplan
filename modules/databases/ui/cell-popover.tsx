@@ -111,7 +111,7 @@ export function CellPopover({
   }, [placed]);
   useEffect(() => () => clearTimeout(blurTimer.current), []);
   const row = () => anchor.current?.closest<HTMLElement>("tr") ?? null;
-  // Back to the row (it takes ↑/↓ and Enter, modules/databases/ui/database-view.tsx).
+  // Back to the row (it takes ↑/↓ and Enter, modules/screens/ui/database-view.tsx).
   const toRow = () => {
     const r = row();
     if (r) requestAnimationFrame(() => r.isConnected && r.focus({ preventScroll: true }));

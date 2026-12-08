@@ -3,22 +3,22 @@ import { announcePageSaved } from "@/modules/document-model/page-saved";
 import { useKeyboardHints } from "@/modules/ui/keyboard-hints";
 import { safeCollisionPadding } from "@/modules/ui/ui/safe-area";
 import { TaskStatusMenu, type TaskStatusTarget } from "@/modules/editor-kit/ui/task-status-menu";
-import { DocumentOutline, OutlineToggle, useOutline } from "./document-outline";
+import { DocumentOutline, OutlineToggle, useOutline } from "@/modules/documents/ui/document-outline";
 import { chatTextToHtml, looksLikeChatText, mathFromPastedHtml, plainLines } from "@/modules/documents/chat-paste";
 import { serverMessage } from "@/modules/i18n/server-message";
 import { reveal } from "@/modules/ui/motion";
 import { nativeScan, nativeScanAvailable } from "@/modules/ui/native-app";
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";
-import { MentionPicker, linkJournalDay, type MentionChoice, type ReferenceOptionProps } from "./mention-picker";
+import { MentionPicker, linkJournalDay, type MentionChoice, type ReferenceOptionProps } from "@/modules/documents/ui/mention-picker";
 import { localDate as todayLocal } from "@/modules/shared/journal-links";
 import { TaskDue, pickTaskDue } from "@/modules/editor-kit/task-due-plugin";
 import { CalcHint, calcHintShown } from "@/modules/math/calc-hint-plugin";
 import { atOpensMention, typedMenu } from "@/modules/editor-kit/mention-trigger";
-import type { AnnotationResult } from "./image-annotator";
+import type { AnnotationResult } from "@/modules/documents/ui/image-annotator";
 import dynamic from "next/dynamic";
 // The mask editor of flashcards (image occlusion) loads when it opens.
 // Only after "Annotate image": its own chunk, out of the document page's first load.
-const ImageAnnotator = dynamic(() => import("./image-annotator").then((m) => m.ImageAnnotator), { ssr: false });
+const ImageAnnotator = dynamic(() => import("@/modules/documents/ui/image-annotator").then((m) => m.ImageAnnotator), { ssr: false });
 const OcclusionEditor = dynamic(() => import("@/modules/study/ui/occlusion-editor").then((m) => m.OcclusionEditor), { ssr: false });
 // "In Tabelle umwandeln" of a spreadsheet card (#790): its dialog and the embed.
 const SheetToTable = dynamic(() => import("@/modules/import-export/ui/sheet-to-table"), { ssr: false });
@@ -27,9 +27,9 @@ const MediaPickerDialog = dynamic(() => import("@/modules/files/ui/media-picker"
 import { FunctionPlotView } from "@/modules/math/ui/function-plot-view";
 import { FlowDiagramView, openNextFlowDiagram } from "@/modules/editor-kit/ui/flow-diagram-view";
 import { MetricView } from "@/modules/editor-kit/ui/metric-view";
-import { QueryBlockNodeView, openNextQueryBlock } from "./query-block-node";
-import { insertPageBlock, pageBlockNodes } from "./page-blocks-node";
-import { PageEmbedNodeView, openNextPageEmbed } from "./page-embed-node";
+import { QueryBlockNodeView, openNextQueryBlock } from "@/modules/documents/ui/query-block-node";
+import { insertPageBlock, pageBlockNodes } from "@/modules/documents/ui/page-blocks-node";
+import { PageEmbedNodeView, openNextPageEmbed } from "@/modules/documents/ui/page-embed-node";
 import { TicketRefs } from "@/modules/editor-kit/ticket-ref-plugin";
 import { AutoLinkRules } from "@/modules/editor-kit/auto-link-plugin";
 import { MathDollars, outsideDollarMath } from "@/modules/math/math-input";
@@ -40,13 +40,13 @@ import {
   Suggestion,
   SuggestChanges,
 } from "@/modules/document-model/suggestions";
-import { syncedBlockNode, type SyncedContext } from "./synced-block";
+import { syncedBlockNode, type SyncedContext } from "@/modules/documents/ui/synced-block";
 import { meetingNode, MeetingCiteView, MeetingTranscriptView, type MeetingContext } from "@/modules/meetings/ui/meeting-block";
 import { MeetingAgenda, MeetingSegmentNode, MeetingSummary } from "@/modules/document-model/meeting-schema";
 import { VoiceRecorder } from "@/modules/transcription/ui/voice-recorder";
-import { TextMenu } from "./text-menu";
-import { TableControls } from "./table-controls";
-import { ImageTools } from "./image-tools";
+import { TextMenu } from "@/modules/documents/ui/text-menu";
+import { TableControls } from "@/modules/documents/ui/table-controls";
+import { ImageTools } from "@/modules/documents/ui/image-tools";
 import { TableShortcuts } from "@/modules/documents/table-commands";
 import { AiWriter, blocksFromHtml, type AiWriterRequest } from "@/modules/ai/ui/ai-writer";
 import { useAi, useAiAvailability, useAiBlockedHint } from "@/modules/ai/ui/ai-context";
@@ -74,7 +74,7 @@ import {
 } from "@/modules/document-model/block-ids";
 import { BlockIds, HeadingLinks } from "@/modules/document-model/block-ids-plugin";
 import { showToast, showUndo } from "@/modules/ui/ui/toast";
-import { documentStoreName, markUnsent, rescueOlderGenerations } from "./unsent-rescue";
+import { documentStoreName, markUnsent, rescueOlderGenerations } from "@/modules/documents/ui/unsent-rescue";
 import { noteLocked } from "@/modules/page-locks/unlock-signal";
 import { copyImage } from "@/modules/documents/copy-image";
 import { whiteboardEmbedNode } from "@/modules/whiteboards/ui/embed";
@@ -100,7 +100,7 @@ import {
 import { DEFAULT_DIAGRAM } from "@/modules/document-model/mermaid-source";
 import { drawioNodeView, DrawioEditorDialog, type DrawioTarget } from "@/modules/drawio/ui/drawio-editor";
 import { drawioEditor, drawioOpenQueued, takeDrawioOpen } from "@/modules/drawio/drawio-prefs";
-import { DocumentBlockControls } from "./document-block-controls";
+import { DocumentBlockControls } from "@/modules/documents/ui/document-block-controls";
 import {
   BlockShortcuts,
   PlainNewLine,
@@ -113,7 +113,7 @@ import { useCanCreatePages } from "@/modules/workspaces/ui/create-rights";
 import { readTable, tableTitle } from "@/modules/documents/table-read";
 import { TABLE_DATABASE_LIMITS } from "@/modules/database-model/table-database";
 import { flushOpenDocuments, registerDocumentFlush } from "@/modules/document-model/document-flush";
-import { subPageCreator } from "./sub-page-create";
+import { subPageCreator } from "@/modules/documents/ui/sub-page-create";
 import { HeadingFolds } from "@/modules/editor-kit/heading-folds-plugin";
 import { togglesAround, withTitleFocus } from "@/modules/document-model/toggle-view";
 import { toggleDocumentKey } from "@/modules/document-model/toggle-memory";
@@ -141,7 +141,7 @@ import {
   setCommentHighlights,
 } from "@/modules/comments/inline-comment-plugin";
 import { InlineComments } from "@/modules/comments/ui/inline-comments";
-import { EditableCodeBlock } from "./code-block";
+import { EditableCodeBlock } from "@/modules/documents/ui/code-block";
 import {
   linkedDatabaseNode,
   type LinkedEditorContext,
@@ -165,9 +165,9 @@ import Typography from "@tiptap/extension-typography";
 import Collaboration from "@tiptap/extension-collaboration";
 import { Extension } from "@tiptap/core";
 import type { Editor as TiptapEditor, JSONContent } from "@tiptap/core";
-import { SlashMenu, type SlashItem } from "./slash-menu";
+import { SlashMenu, type SlashItem } from "@/modules/documents/ui/slash-menu";
 import { EmojiSuggest, useEmojiSuggest } from "@/modules/ui/ui/emoji-suggest";
-import { AlignMenu, HeadingMenu, ListMenu, ToolbarDropdown, ToolbarGroupMenu, type ToolbarGroupEntry } from "./format-menus";
+import { AlignMenu, HeadingMenu, ListMenu, ToolbarDropdown, ToolbarGroupMenu, type ToolbarGroupEntry } from "@/modules/documents/ui/format-menus";
 import { readSlashRecents, rememberSlashCommand, slashSections, SUB_PAGE_KEYWORDS, type SlashSection } from "@/modules/editor-kit/slash-commands";
 import type { SaveStatus } from "@/modules/document-model/save-status";
 import { Fragment, type ReactNode, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -247,15 +247,19 @@ import {
 } from "@phosphor-icons/react";
 import { Cloze } from "@/modules/document-model/cloze-mark";
 import { canShiftText, pressTab } from "@/modules/documents/block-indent";
-import { useSoftKeyboard } from "@/modules/app-shell/ui/mobile-tab-bar";
-import { followKeyboard, keepCaretAboveKeyboard } from "./keep-caret";
+import { slot } from "@/modules/ui/host-slots";
+// Whether the on-screen keyboard is open: the shell's hook, a slot filled by
+// modules/app-shell/ui/host-registration.ts (the hook function itself, read
+// once here, so every render calls the same hook).
+const useSoftKeyboard = slot("useSoftKeyboard");
+import { followKeyboard, keepCaretAboveKeyboard } from "@/modules/documents/ui/keep-caret";
 import { PluginBlockView, pagePlugins, type PluginInfo } from "@/modules/editor-kit/ui/plugin-block";
 import { WorkflowButtonView } from "@/modules/editor-kit/ui/workflow-button";
 import { api, ApiError, apiIfChanged, deviceOffline, endedSession, heldBySession, isTransient, Modal, needsConnection, PageIcon, requireConnection, sessionEnded, showNotice } from "@/modules/ui/ui/ui";
 import { hasPendingUploads, isPendingPage, offlineUploader, onPendingChange } from "@/modules/ui/offline-pending";
 import { calloutDescriptions, calloutLabels } from "@/modules/document-model/callout-types";
 import { pageLocationHash } from "@/modules/ui/page-location";
-import { withPdfView } from "./pdf-node";
+import { withPdfView } from "@/modules/documents/ui/pdf-node";
 import type { Page, User } from "@/modules/shared/types";
 import { relatedRecordsView } from "@/modules/database-model/this-record";
 import {
@@ -284,13 +288,13 @@ import { BlockCaptions, refreshCaptions } from "@/modules/editor-kit/ui/block-ca
 import { PageBreak } from "@/modules/document-model/page-break-node";
 import { compressImage } from "@/modules/files/image-compress";
 import { primePlaceholder } from "@/modules/files/ui/image-placeholder";
-import { imagePlaceholderView } from "./image-placeholder-view";
-import { viewedImageNodeView, viewedImageNodeViews } from "./image-view-node";
+import { imagePlaceholderView } from "@/modules/documents/ui/image-placeholder-view";
+import { viewedImageNodeView, viewedImageNodeViews } from "@/modules/documents/ui/image-view-node";
 import { boardFileName } from "@/modules/shared/whiteboard-file-name";
 import { Authorship, authorshipKey, type AuthorShares } from "@/modules/documents/authorship-plugin";
 import { authorColor } from "@/modules/document-model/authorship";
-import { BibliographyView, CitationView } from "./citation-views";
-import { CitationDialog } from "./citation-dialog";
+import { BibliographyView, CitationView } from "@/modules/documents/ui/citation-views";
+import { CitationDialog } from "@/modules/documents/ui/citation-dialog";
 import { Footnote, footnoteText, MAX_FOOTNOTE, type FootnoteEdit } from "@/modules/document-model/footnotes";
 import { beginUndoStep } from "@/modules/editor-kit/node-target";
 import { applyLinkEdit, linkTarget, removeLink, targetFits, type LinkTarget } from "@/modules/documents/link-edit";
@@ -299,7 +303,7 @@ import { BlockColorAttribute } from "@/modules/document-model/block-colors";
 import { blockForInsert, blockRange, emptyBlockNear } from "@/modules/documents/document-blocks";
 import type { Node as PMNode } from "@tiptap/pm/model";
 import { ListTidy, TabStaysInText } from "@/modules/document-model/list-tidy";
-import { MarkdownSourceView } from "./markdown-source";
+import { MarkdownSourceView } from "@/modules/documents/ui/markdown-source";
 import { PageLinkIcons } from "@/modules/editor-kit/ui/page-link-icons";
 import { ImeGuards } from "@/modules/editor-kit/ime-guard";
 import { MarkShortcuts } from "@/modules/document-model/mark-shortcuts";

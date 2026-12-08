@@ -1,4 +1,4 @@
-// When "@" in a document opens the mention dialog (modules/documents/ui/editor.tsx):
+// When "@" in a document opens the mention dialog (modules/screens/ui/editor.tsx):
 // at the start of a line (also after a line break or another inline node),
 // after a space or after an opening bracket or quote. Anywhere else – after
 // a letter or digit, as in an e-mail address – it is typed as it is.

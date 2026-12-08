@@ -871,7 +871,7 @@ const editorScenes: Scene[] = [
     id: "mention-picker",
     group: "Documents & editor",
     title: "Mention picker (@)",
-    covers: ["modules/documents/ui/editor.tsx", "modules/documents/ui/mention-picker.tsx"],
+    covers: ["modules/screens/ui/editor.tsx", "modules/documents/ui/mention-picker.tsx"],
     steps: async (page, ctx) => {
       await editorWith(page, ctx, RICH_HTML);
       await caretAfter(page, "Bravo");
@@ -1313,7 +1313,7 @@ const databaseScenes: Scene[] = [
     id: "database-view-settings",
     group: "Databases",
     title: "View settings",
-    covers: ["modules/databases/ui/database-view.tsx"],
+    covers: ["modules/screens/ui/database-view.tsx"],
     path: dbPath,
     steps: async (page) => {
       await page.getByTitle("View and properties", { exact: true }).click();

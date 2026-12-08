@@ -82,7 +82,7 @@ test("accepting and rejecting", () => {
 // tests/browser/suggestions.spec.ts: the suggestion bar is worked out while
 // the editor renders, and the editor renders on a moved selection. Accepting
 // the deletion right before the caret leaves the caret where it was, so the
-// bar has to follow the transaction itself (modules/documents/ui/editor.tsx).
+// bar has to follow the transaction itself (modules/screens/ui/editor.tsx).
 test("accepting a deletion before the caret keeps the caret, and counts as a change of suggestions", () => {
   let s = start("Das Treffen ist am Montag.");
   // End, ArrowLeft: before the full stop; six times Backspace, then type.

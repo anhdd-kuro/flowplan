@@ -31,7 +31,7 @@ import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { chartGroupField, chartNumberField } from "@/modules/database-model/database-chart";
 import { tileTypes, tileSizes, type Tile, type TileSize, type TileType } from "@/modules/home/dashboard-schema";
 import type { DashboardSources } from "@/modules/home/dashboard";
-import type { DatabaseData } from "@/modules/databases/ui/database-view";
+import type { DatabaseData } from "@/modules/database-model/database-data";
 import type { Field, Page, Role, Row, User, View } from "@/modules/shared/types";
 
 const DatabaseView = dynamic(() => loadView(() => loadHost("databaseView")), { ssr: false });

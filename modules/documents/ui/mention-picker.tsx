@@ -1,5 +1,5 @@
 "use client";
-// The mention dialog of "@" (documents, modules/documents/ui/editor.tsx, and
+// The mention dialog of "@" (documents, modules/screens/ui/editor.tsx, and
 // whiteboard texts, modules/whiteboards/ui/board-mention.tsx, #567): the
 // day of the journal ("@heute", "@2026-10-27"), pages (by title or alias),
 // records (the workspace search, only what the person may read) and

@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 
-// Switching database views cross-fades (#338, modules/databases/ui/database-view.tsx,
+// Switching database views cross-fades (#338, modules/screens/ui/database-view.tsx,
 // app/globals.css). While a view transition runs the browser hit-tests
 // past every element taking part in it: when the new view took part, a
 // click or tap in the first 100–200 ms after the switch went to the

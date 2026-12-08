@@ -65,6 +65,12 @@
       "modules": {}
     },
     {
+      "name": "screens",
+      "modules": {
+        "screens": "the two host screens, the editor (ui/editor.tsx) and the database view (ui/database-view.tsx), which show the UI of most features: above every feature, so the features they import are downward edges; below settings and the shell, from which they take what they need through slots (modules/ui/host-slots.ts: slot(\"SidePanel\"), slot(\"useSoftKeyboard\"), registered by app-shell/ui/host-registration.ts). Feature files that show a host load it with loadHost(); a type a feature file needs from a host lives in a lower module"
+      }
+    },
+    {
       "name": "settings",
       "modules": {
         "settings": "the settings screen composes every feature's panel (settings → ai, documents, …), so it sits above the features; the form primitives features use are in ui (ui/form-primitives.tsx), the level-aware cards and rows, the settings level and the section list in settings-kit"

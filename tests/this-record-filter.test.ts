@@ -209,7 +209,7 @@ test("+ New in the linked view relates the new record; saving the view keeps the
       mutation,
     });
   const data = await linkedDatabaseData(owner, projects, blockId, alpha);
-  // What the view sends for "+ Neu" (modules/databases/ui/database-view.tsx createRow).
+  // What the view sends for "+ Neu" (modules/screens/ui/database-view.tsx createRow).
   const cells = { title: "Alpha 2", ...thisRecordCells(data.database.views[0], data.database.fields, data.thisRecord) };
   await linked({ action: "row.create", cells });
   assert.deepEqual(await shown(alpha), ["Alpha 1", "Alpha 2", "Alpha secret"]);

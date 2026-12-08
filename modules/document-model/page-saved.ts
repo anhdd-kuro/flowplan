@@ -1,4 +1,4 @@
-// A document was saved from this window (modules/documents/ui/editor.tsx): views of
+// A document was saved from this window (modules/screens/ui/editor.tsx): views of
 // its content elsewhere in the window – page cards on whiteboards (#549,
 // modules/whiteboards/ui/card-preview.tsx) – fetch it anew. The detail is
 // the page's id.

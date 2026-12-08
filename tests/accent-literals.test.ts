@@ -78,7 +78,7 @@ const CODE_ALLOWED: Record<string, string> = {
   "modules/settings/ui/user/look-pickers.tsx": "Flowplan's own accent as a choice (workspace and personal look)",
   "modules/publishing/ui/publication-domain.tsx": "a custom domain's own accent setting",
   "modules/documents/ui/text-menu.tsx": "default colours of new function plots (content)",
-  "modules/documents/ui/editor.tsx": "default colour of a new function plot (content)",
+  "modules/screens/ui/editor.tsx": "default colour of a new function plot (content)",
   "modules/math/function-plot.ts": "plot palette (content)",
   "modules/auth/demo-content.ts": "demo text colour (content)",
   "modules/notifications/mail.ts": "e-mails: no workspace look",

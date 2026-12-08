@@ -4,7 +4,7 @@
 // only when first opened (or a resize handle is double-clicked), so the
 // database page stays as small as it was. Which entries it has decides
 // modules/databases/column-fit.ts headerMenuOptions; the actions are the view's own
-// (modules/databases/ui/database-view.tsx).
+// (modules/screens/ui/database-view.tsx).
 import { useEffect } from "react";
 import { ArrowsOutLineHorizontal, EyeSlash, PencilSimple, SortAscending, SortDescending, Table } from "@phosphor-icons/react";
 import { ContextMenu, type ContextMenuItem } from "@/modules/ui/ui/context-menu";

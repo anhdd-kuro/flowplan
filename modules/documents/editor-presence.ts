@@ -17,7 +17,7 @@ import { foreignKeyViolation } from "@/modules/platform/db-driver";
 // Tombstones outlive a lease so a delayed request cannot resurrect a departed tab.
 const RETENTION_MS = 300_000;
 
-// The editor's live channel closed (the tab went, modules/documents/ui/editor.tsx:
+// The editor's live channel closed (the tab went, modules/screens/ui/editor.tsx:
 // its client id is the cursors' one): its cursor goes too. The departure
 // the tab sends itself on pagehide (a keepalive request) does not always
 // arrive – Chromium loses it now and then while a service worker controls

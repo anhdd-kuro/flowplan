@@ -105,7 +105,7 @@ async function compare(label: string) {
   const full = await relatedData(owner, root);
   const slim = await relatedForView(owner, root);
   const own = await rows(A);
-  // The view adds the root's own records (modules/databases/ui/database-view.tsx).
+  // The view adds the root's own records (modules/screens/ui/database-view.tsx).
   const view = (r: { related: Record<string, Row[]>; relatedSchemas: Record<string, Field[]> }) => ({ ...r.related, [A]: own });
   for (const row of own)
     assert.deepEqual(

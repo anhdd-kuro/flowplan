@@ -5,7 +5,7 @@ violations are listed in a baseline, new ones fail `pnpm test`.
 
 ## 1. Layout
 
-All sources live in `modules/<module>/`, one folder per module (56 today):
+All sources live in `modules/<module>/`, one folder per module (57 today):
 
 ```
 modules/<module>/          what was lib/  (server and shared code)
@@ -38,9 +38,10 @@ layer. `app/` (with `proxy.ts` and `instrumentation.ts`) sits on top.
 | instance | `instance` | the instance's own configuration that `auth`, `workspaces` and every feature read, knowing none of them: the instance settings administrators change (`instance-settings.ts`), the list of features that can be switched off with their entry points (`feature-modules.ts`, with its schema), the read-only state of a moving instance, version, licence and source address (`about.ts`), the upload size limits, the group keys that limits are set for, the update-notes level with the release-note types and its browser state; imports `platform`, `settings-kit` and `shared` |
 | cross-cutting | `auth`, `workspaces`, `admin`, `feature-modules`, `appearance`, `notifications`, `files` | services every feature uses; they must not know the features. `workspaces` holds the live signal (`pagesChanged`, `chatsChanged`, …); following it (`watchWorkspace`) stays in `app-shell` |
 | page-access | `page-locks`, `record-access` | whether a page is behind a journal PIN or a protection password the person has not opened; who sees and changes which records and properties of a database (with `requireRow`). Both need `auth` or `workspaces`, so they sit above them |
-| document-model | `document-model`, `database-model` | the editor's document schema, with the blocks other features contribute (tasks, draw.io, meetings, study, …), the Yjs ↔ HTML conversion, a record's stored document and its writes (`ensureRowDocument`, `replaceRowDocument`, `syncRowDocument`, `restoreRow`), what every stored document shares (size cap, revision, lineage, authorship, server-side rewrites, share-link projections), the document's live channel (`documentChanged`) and the page helpers features share (page path, mode and width, covers, archive, presence, text links and backlinks, link targets, embeds, oEmbed, library, save status, the property bar folded or open per person: `page-view-prefs.ts`), the React pieces of covers and tags that pages, databases, sub-spaces and published pages share (`ui/cover-frame.tsx`, `ui/cover-credit.tsx`, `ui/tag-symbol.tsx`, `ui/tag-options-context.ts`) and a comment's stored content with what reads it on the server and the attachment cleanup of comments (`comment-content`, `comment-extras`, `comment-recipients`); features that read or write document content import it instead of `documents`. `database-model` is the model of a database (schema and settings types, filters, rollups, field formats, the data of calendar, timeline, gallery, chart and feed views) with the person's choice how a click opens pages and records (`page-open-pref.ts`, it needs the record open mode; its browser store `page-open-pref-client.ts` is the one file with React), pure except four files that read and write the database (`related-data`, `relation-sync`, `repeat-records`, `ticket-refs`) and the browser store `page-open-pref-client.ts`, which keeps the choice in module state (`setPageOpenLocal`); the database screens in `databases` import it |
+| document-model | `document-model`, `database-model` | the editor's document schema, with the blocks other features contribute (tasks, draw.io, meetings, study, …), the Yjs ↔ HTML conversion, a record's stored document and its writes (`ensureRowDocument`, `replaceRowDocument`, `syncRowDocument`, `restoreRow`), what every stored document shares (size cap, revision, lineage, authorship, server-side rewrites, share-link projections), the document's live channel (`documentChanged`) and the page helpers features share (page path, mode and width, covers, archive, presence, text links and backlinks, link targets, embeds, oEmbed, library, save status, the property bar folded or open per person: `page-view-prefs.ts`), the React pieces of covers and tags that pages, databases, sub-spaces and published pages share (`ui/cover-frame.tsx`, `ui/cover-credit.tsx`, `ui/tag-symbol.tsx`, `ui/tag-options-context.ts`) and a comment's stored content with what reads it on the server and the attachment cleanup of comments (`comment-content`, `comment-extras`, `comment-recipients`); features that read or write document content import it instead of `documents`. `database-model` is the model of a database (schema and settings types, filters, rollups, field formats, the data of calendar, timeline, gallery, chart and feed views, and the data a database page loads: `database-data.ts`, `DatabaseData` with `ContactsData`, which the database view and the feature files that show one share) with the person's choice how a click opens pages and records (`page-open-pref.ts`, it needs the record open mode; its browser store `page-open-pref-client.ts` is the one file with React), pure except four files that read and write the database (`related-data`, `relation-sync`, `repeat-records`, `ticket-refs`) and the browser store `page-open-pref-client.ts`, which keeps the choice in module state (`setPageOpenLocal`); the database screens in `databases` import it |
 | editor-kit | `editor-kit` | the editor's plugins and helpers that features build on and that know no feature: auto-links, heading folds, IME guard, block gaps, slash-command matching, collaborators' cursors and selections, node views for captions, flow diagrams and Mermaid, the link icons in front of links, ticket numbers in text (`ticket-ref-plugin.ts`), a task's due date with its picker (`task-due-plugin.ts`, `task-due-picker.ts`) and its status menu (`ui/task-status-menu.tsx`), the text the writing assistant works on and how it reads and inserts in the editor (`target.ts`, `editor-bridge.ts`), the node views of database metrics, block extensions and workflow buttons (`ui/metric-view.ts`, `ui/plugin-block.ts`, `ui/workflow-button.ts`) |
 | feature | every other module | documents, databases, whiteboards, journal, chat, calls, scheduling, …; appending HTML to a stored document (`documents/append-html.ts`) is in `documents` and changing a stored whiteboard (`whiteboards/whiteboard-change.ts`) in `whiteboards`, so their callers need not import `mcp`; the editor plugins and node views of `tasks`, `databases`, `ai`, `home`, `marketplace` and `workflows` are in `editor-kit`, so the editor need not import those features for them; small pieces the editor, database views and other features take from `offline`, `pdf`, `notebooks`, `timetracking`, `journal`, `whiteboards`, `documents` and `app-shell` are in `shared`, `ui`, `settings-kit`, `document-model` and `database-model` (above) |
+| screens | `screens` | the two host screens, the editor (`ui/editor.tsx`) and the database view (`ui/database-view.tsx`), which show the UI of most features: above every feature, so what they take from the features is a downward edge; below `settings` and the shell, from which they take what they need through slots (see "Hosts and slots") |
 | settings | `settings` | the settings screen composes every feature's settings panel |
 | shell | `app-shell` | the client frame (sidebar, routing, dialogs) may import anything; it registers the host screens and their slots (`ui/host-registration.ts`, imported by `ui/workspace-app.tsx`, see "Hosts and slots") |
 | api | `api` | the command API (`api.ts`) and its OpenAPI document (`openapi.ts`) compose every feature and read `app-shell` preferences; the data steps of the migrations (`data-steps.ts`) read features and register themselves with `platform` when the file loads; the worker jobs (`worker-jobs.ts`) and the worker thread's entry (`workers/job-worker.ts`) import features, and `job-worker-start.ts` registers with `platform` how a thread starts; moving a task of My tasks and changing several at once (`my-task-move.ts`, `my-tasks-batch.ts`) only the command API calls, and they call it back; lower files that call `command()` back are upward edges |
@@ -136,34 +137,46 @@ adds `await import("@/modules/api/job-worker-start")` with them.
 
 ### Hosts and slots
 
-The editor (`modules/documents/ui/editor.tsx`) and the database view
-(`modules/databases/ui/database-view.tsx`) are the two **host screens**:
-they show the UI of most features. Feature files that show one inside
-themselves – a record's document (`databases/ui/row-document.tsx`), a
+The editor (`modules/screens/ui/editor.tsx`) and the database view
+(`modules/screens/ui/database-view.tsx`) are the two **host screens**:
+they show the UI of most features, and they sit in a layer of their own,
+`screens`, above the features and below `settings` and the shell. What a
+host takes from a feature is a downward edge. Feature files that show one
+inside themselves – a record's document (`databases/ui/row-document.tsx`), a
 related record (`databases/ui/related-record.tsx`), a linked database
 (`databases/ui/linked-database.tsx`), a synced block
 (`documents/ui/synced-block.tsx`), a dashboard (`home/ui/dashboard-view.tsx`)
-– do not load them with `import()`: they call
+– would import upward, so they do not load them with `import()`: they call
 `loadHost("editor" | "databaseView")` of `modules/ui/host-slots.ts` inside
-the same `dynamic()`, `loadView()` and options as before. And a host takes
-what it needs from a layer above its own with `slot(name)`: today the
-shell's docked side panel (`slot("SidePanel")`, read once when
-`database-view.tsx` loads). Both are registered when
-`modules/app-shell/ui/host-registration.ts` loads (`registerHosts`,
-`registerSlots`); it holds only `() => import(…)` loaders of the hosts, so
-each host keeps its own async chunk, and the `lazy()` of each slot. The
-types reach `loadHost()` and `slot()` by declaration merging: the
-registration file extends the registry's `Hosts` and `Slots` interfaces, so
-`ui` imports no type from above, and a missing host or slot fails `tsc`
-there.
+the same `dynamic()`, `loadView()` and options as before. The type they
+need of the database view, `DatabaseData` (with `ContactsData`), is in
+`modules/database-model/database-data.ts`; it names `FormConfig` of
+`forms/form-settings.ts`, the one type-only upward edge left of it. And a
+host takes what it needs from a layer above its own with `slot(name)`:
+today the shell's docked side panel (`slot("SidePanel")`, read once when
+`database-view.tsx` loads) and the shell's on-screen keyboard hook
+(`slot("useSoftKeyboard")`, the hook function itself, read once when
+`editor.tsx` loads, so every render calls the same hook). Both are
+registered when `modules/app-shell/ui/host-registration.ts` loads
+(`registerHosts`, `registerSlots`); it holds only `() => import(…)` loaders
+of the hosts, so each host keeps its own async chunk, and the value of each
+slot (a component as its `lazy()`). The types reach `loadHost()` and
+`slot()` by declaration merging: the registration file extends the
+registry's `Hosts` and `Slots` interfaces, so `ui` imports no type from
+above, and a missing host or slot fails `tsc` there.
 
-Rule: no file of the feature layer or below loads a host at run time
-(`import()`, `dynamic()`, `lazy()`, static import); only the registration
-file and the shell's frame (`workspace-app.tsx`, `split-pane.tsx`) do.
-`tests/host-loads.test.ts` checks it and says what to write instead. Type
-imports (`DatabaseData`) are not loads; the boundary check counts them.
-Next (U19, `docs/refactor-plan.md`): the two hosts move unchanged into a
-layer `screens` between `feature` and `settings`.
+Rule: no file of the feature layer or below loads a file of the `screens`
+layer at run time (`import()`, `dynamic()`, `lazy()`, static import); only
+the registration file and the shell's frame (`workspace-app.tsx`,
+`split-pane.tsx`) load the hosts, and a host loads the other only through
+`loadHost()`. A host imports nothing from `settings`, `app-shell` or `api`:
+it reads a slot. `tests/host-loads.test.ts` checks this by layer
+(`layers.json`) over every file under `modules/`, the hosts included, and
+says what to write instead; it also fails on an `import()` with a computed
+argument in the feature layer or below (no check can see what it loads),
+except the two it lists with their reason (`pdf/pdf-text.ts`,
+`viewers/ui/viewer2d/parse-worker.ts`: scripts the bundler must not
+follow). Type imports are not loads; the boundary check counts them.
 
 Without a registration `loadHost()` and `slot()` throw at once: `The host
 "editor" is not registered: import "@/modules/app-shell/ui/host-registration"
@@ -184,12 +197,15 @@ reads a slot when its chunk loads never fails inside that chunk (which
 would be a rejected import again). Registering twice: in production the
 first registration stays (a bundle may hold the file twice; the slot's
 component keeps its identity), in development a later one replaces it (hot
-reload).
+reload). A host keeps the slot values it read when its module ran: after a
+hot reload of the registration file alone, `database-view.tsx` keeps its
+`SidePanel` and `editor.tsx` its `useSoftKeyboard` until the host's own
+module runs again or the page reloads (development only).
 
 Every entry point that can show a host or one of the five feature files
-goes through `workspace-app.tsx` (runtime import graph of `boundaries.mjs`,
-static imports and `import()`, from each file under `app/` plus `proxy.ts`
-and `instrumentation.ts`; then the same with `workspace-app.tsx` cut out):
+goes through `workspace-app.tsx` (runtime import graph, static imports and
+`import()`, from each code file under `app/` plus `proxy.ts` and
+`instrumentation.ts`; then the same with `workspace-app.tsx` cut out):
 
 | Entry point | Reaches a host | Without `workspace-app.tsx` |
 |---|---|---|
@@ -197,11 +213,17 @@ and `instrumentation.ts`; then the same with `workspace-app.tsx` cut out):
 | `app/share/[token]/page.tsx`, `app/share/[token]/[pageId]/page.tsx` (published and shared pages, `read-only-document.tsx`, `public-record-peek.tsx`) | no | – |
 | `app/templates/page.tsx`, `app/templates/[id]/page.tsx` (template gallery and preview) | no | – |
 | `app/forms/[token]`, `app/ticket/[token]`, `app/meet/…`, `app/presenter`, `app/share-target`, sign-in and account pages (`login`, `register`, `reset`, `reactivate`, `email-change`, `link-account`, `passkey-add`, `welcome`, `demo`, `report`), `app/api/docs` | no | – |
-| `app/layout.tsx`, `error.tsx`, `global-error.tsx`, `not-found.tsx`, metadata routes, every `app/**/route.ts` and `handler.ts`, `proxy.ts`, `instrumentation.ts` | no | – |
+| `app/layout.tsx`, `error.tsx`, `global-error.tsx`, `not-found.tsx`, metadata routes, every `app/**/route.ts` and `handler.ts` (the three under `app/.well-known/` included), `proxy.ts`, `instrumentation.ts` | no | – |
 
-There is no print or embed route of its own: the scan covers every file
-under `app/` (135), and only `app/page.tsx` reaches a host. A new entry point that shows a host
-without `workspace-app.tsx` imports the registration file itself.
+There is no print or embed route of its own. The walk covers 138 entry
+points: the 136 code files under `app/` and the two root files. The
+boundary check's own scan skips folders whose name starts with a dot, so it
+sees 133 of the `app/` files, not the three handlers under
+`app/.well-known/` (`apple-app-site-association`, `assetlinks.json`,
+`flowplan-push`); the walk for this table reads them as well (they import
+`mobile/app-site-links.ts` and `notifications/push-*`, nothing that reaches
+a host). Only `app/page.tsx` reaches a host. A new entry point that shows a
+host without `workspace-app.tsx` imports the registration file itself.
 
 ## 3. Rules
 

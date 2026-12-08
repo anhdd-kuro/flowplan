@@ -2,7 +2,7 @@ import type { CursorPeer } from "@/modules/document-model/cursor-protocol";
 
 // #418: typing with others sent two requests per keystroke – the cursor
 // (/api/presence, modules/editor-kit/collaboration-cursors.ts; guests modules/publishing/guest-cursors.ts)
-// and the save (document.sync, modules/documents/ui/editor.tsx; guests "live",
+// and the save (document.sync, modules/screens/ui/editor.tsx; guests "live",
 // modules/publishing/ui/shared-live.ts). A cursor about to go out while a save is due
 // rides along with the save instead: the save is never held back for it,
 // the cursor waits at most for that save (or RIDE_FALLBACK_MS, then it goes

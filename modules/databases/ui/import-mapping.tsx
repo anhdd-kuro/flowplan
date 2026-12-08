@@ -1,7 +1,7 @@
 "use client";
 // The mapping step of a database's CSV and Excel import (#779,
 // modules/databases/import-mapping.ts), loaded with the first import
-// (modules/databases/ui/database-view.tsx). Each column of the file with where it
+// (modules/screens/ui/database-view.tsx). Each column of the file with where it
 // goes: the property of its name, a new property of the type its values
 // have, or nowhere – the person can point it at any property instead. New
 // properties only for whoever may change the properties (the server checks

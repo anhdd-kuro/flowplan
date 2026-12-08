@@ -109,7 +109,7 @@ function BadgeView(props: NodeViewProps) {
   );
 }
 
-// A block or badge from the "/" menu (modules/documents/ui/editor.tsx), its settings open.
+// A block or badge from the "/" menu (modules/screens/ui/editor.tsx), its settings open.
 export const insertPageBlock = (editor: Editor | null | undefined, content: Record<string, unknown>) => {
   if (!editor) return;
   openNextPageBlock();

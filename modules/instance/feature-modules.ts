@@ -106,7 +106,7 @@ export const PAGE_KIND_MODULE: Partial<Record<PageKind, FeatureModule>> = {
   dashboard: "dashboards",
   workflow: "workflows",
 };
-// Entries of the "/" menu (modules/documents/ui/editor.tsx, by id) – and with them
+// Entries of the "/" menu (modules/screens/ui/editor.tsx, by id) – and with them
 // their buttons in the formatting toolbar ("block:" + id).
 export const SLASH_MODULE: Record<string, FeatureModule> = {
   ai: "ai",

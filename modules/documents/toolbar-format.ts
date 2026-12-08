@@ -4,7 +4,7 @@
 // (modules/documents/ui/format-menus.tsx) and the tests read the same answer.
 import type { EditorState } from "@tiptap/pm/state";
 
-// What TextAlign is configured with (modules/documents/ui/editor.tsx, modules/document-model/document-schema.ts):
+// What TextAlign is configured with (modules/screens/ui/editor.tsx, modules/document-model/document-schema.ts):
 // its default alignments on paragraphs and headings.
 export const ALIGNMENTS = ["left", "center", "right", "justify"] as const;
 export type Alignment = (typeof ALIGNMENTS)[number];

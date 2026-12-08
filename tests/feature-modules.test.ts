@@ -52,7 +52,7 @@ test("every entry point names a known feature; table, list, documents and databa
   // Chat (#951): its sidebar section comes with its interface.
   for (const module of FEATURE_MODULES) if (module !== "comments" && module !== "chat") assert.ok(used.has(module), module);
   // The "/" menu ids exist in the editor.
-  const editor = readFileSync("modules/documents/ui/editor.tsx", "utf8");
+  const editor = readFileSync("modules/screens/ui/editor.tsx", "utf8");
   for (const id of Object.keys(SLASH_MODULE)) assert.ok(editor.includes(`id: "${id}"`), `slash entry ${id}`);
   assert.ok(moduleShownIn(["flashcards"], undefined));
   assert.ok(!moduleShownIn(["flashcards"], "flashcards"));

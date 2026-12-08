@@ -38,7 +38,7 @@ import {
 } from "@/modules/ui/pointer-drag";
 
 // A record dragged from a database onto a database in the sidebar moves
-// there (with Alt held, a copy): modules/databases/ui/database-view.tsx sends these,
+// there (with Alt held, a copy): modules/screens/ui/database-view.tsx sends these,
 // modules/app-shell/ui/workspace-app.tsx highlights the page and moves the record.
 export const RECORD_OVER_EVENT = "flowplan:record-over";
 export const RECORD_DROP_EVENT = "flowplan:record-drop";

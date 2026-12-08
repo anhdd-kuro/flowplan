@@ -34,7 +34,7 @@ own dependencies. Nothing to install.
     record cell (`row.update`) 15, `row.create` 4, `page.create` 4,
     `comment.create` 12. Change the weights with `--mix`.
   - **editors** (`--editor-share`, default every 7th VU) do what the web
-    editor does (`modules/documents/ui/editor.tsx`): open a document, keep the live
+    editor does (`modules/screens/ui/editor.tsx`): open a document, keep the live
     channel open (server-sent events, `/api/documents/live`), type in bursts
     at ~5 keystrokes per second, save as Yjs updates with `document.sync`
     80 ms after typing (one request in flight, the rest batched) and send

@@ -5,7 +5,7 @@
 // shapes the two ways in take. Client-safe and pure.
 //
 // - sheetRecords: the database import ("Import CSV, Excel, Numbers or
-//   Markdown", modules/databases/ui/database-view.tsx) – rows by column name,
+//   Markdown", modules/screens/ui/database-view.tsx) – rows by column name,
 //   exactly what parseCsvFile (modules/databases/database-csv.ts) gives, for the same
 //   csvImporter and rows.import that a CSV goes through.
 // - sheetDatabase: "As database" in the spreadsheet viewer

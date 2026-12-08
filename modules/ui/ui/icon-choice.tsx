@@ -2,7 +2,7 @@
 // One way to choose an icon (#788): the tabs Emoji · Symbole · Bild, in this
 // order and with these labels, in the page icon dialog
 // (modules/documents/ui/page-icon-picker.tsx) and the record icon dialog
-// (modules/databases/ui/database-view.tsx). Spaces and the workspace upload their own
+// (modules/screens/ui/database-view.tsx). Spaces and the workspace upload their own
 // images and show only Emoji · Symbole. Every dialog loads this file when
 // it opens (next/dynamic), so neither the shell nor the database view
 // carries the pickers.

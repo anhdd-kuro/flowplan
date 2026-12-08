@@ -1,4 +1,4 @@
-// The pinned first column of a database table (modules/databases/ui/database-view.tsx).
+// The pinned first column of a database table (modules/screens/ui/database-view.tsx).
 // On phones it takes at most --pinned-column-max (about 40 % of the table's
 // width, app/globals.css) and the title is cut short with an ellipsis: wider, it
 // covered the whole table, and a swipe sideways scrolled the other columns

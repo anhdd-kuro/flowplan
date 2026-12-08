@@ -214,7 +214,7 @@ test("wired up: requests, the live channel, Sperren, the open page", () => {
   // Every 423 of an API request (modules/ui/ui/ui.tsx readAnswer).
   assert.match(source("modules/ui/ui/ui.tsx"), /if \(r\.status === 423\) noteLocked\(url, body\)/);
   // The document's live channel closed by the lock (modules/page-locks/unlock-streams.ts).
-  assert.match(source("modules/documents/ui/editor.tsx"), /message\.type === "revoked"[\s\S]{0,600}noteLocked\(source\.url, \{ pageId \}\)/);
+  assert.match(source("modules/screens/ui/editor.tsx"), /message\.type === "revoked"[\s\S]{0,600}noteLocked\(source\.url, \{ pageId \}\)/);
   // "Sperren" tells the other tabs.
   assert.match(source("modules/app-shell/ui/workspace-app.tsx"), /announceLock\(`protected:\$\{spaceId\}`\)/);
   assert.match(source("modules/journal/ui/journal-view.tsx"), /announceLock\(`journal:\$\{pageId\}`\)/);

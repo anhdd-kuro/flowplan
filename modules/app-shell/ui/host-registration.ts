@@ -9,23 +9,26 @@
 // a host, so each keeps its own async chunk.
 import { lazy } from "react";
 import { registerHosts, registerSlots } from "@/modules/ui/host-slots";
+import { useSoftKeyboard } from "@/modules/app-shell/ui/mobile-tab-bar";
 
 // The docked side panel (#392) loads with its first record.
 const SidePanel = lazy(() => import("@/modules/app-shell/ui/side-panel"));
 
 declare module "@/modules/ui/host-slots" {
   interface Hosts {
-    editor: typeof import("@/modules/documents/ui/editor");
-    databaseView: typeof import("@/modules/databases/ui/database-view");
+    editor: typeof import("@/modules/screens/ui/editor");
+    databaseView: typeof import("@/modules/screens/ui/database-view");
   }
   interface Slots {
     SidePanel: typeof SidePanel;
+    // The editor's: whether the on-screen keyboard is open (the hook itself).
+    useSoftKeyboard: typeof useSoftKeyboard;
   }
 }
 
 registerHosts({
-  editor: () => import("@/modules/documents/ui/editor"),
-  databaseView: () => import("@/modules/databases/ui/database-view"),
+  editor: () => import("@/modules/screens/ui/editor"),
+  databaseView: () => import("@/modules/screens/ui/database-view"),
 });
 
-registerSlots({ SidePanel });
+registerSlots({ SidePanel, useSoftKeyboard });

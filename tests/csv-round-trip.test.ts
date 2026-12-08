@@ -1,4 +1,4 @@
-// The CSV export and import of a database view (modules/databases/ui/database-view.tsx):
+// The CSV export and import of a database view (modules/screens/ui/database-view.tsx):
 // the apostrophe that keeps formula-like text from running in a spreadsheet
 // comes off again, and multi-select values with a comma stay one value.
 import { test } from "node:test";

@@ -1,6 +1,6 @@
 "use client";
 // An Excel workbook (.xlsx) or Numbers file as records of this database
-// (#779), loaded with the first one chosen (modules/databases/ui/database-view.tsx).
+// (#779), loaded with the first one chosen (modules/screens/ui/database-view.tsx).
 // The server reads the workbook (POST /api/pages/<id>/import-sheet,
 // modules/import-export/sheet-database.ts) – it keeps nothing; a workbook with several sheets asks which one (the first
 // by default). The rows then go the CSV's way: the first row names the
@@ -11,7 +11,7 @@
 // Also here, in the same chunk (a lazy chunk of its own regrouped the
 // shell's chunks: +2 KB on every page): "Datei hochladen …" in "Neue Seite"
 // with the kind "Datenbank" (SheetDatabaseUpload, loaded through
-// modules/databases/ui/database-view.tsx by modules/app-shell/ui/workspace-app.tsx). Each chosen
+// modules/screens/ui/database-view.tsx by modules/app-shell/ui/workspace-app.tsx). Each chosen
 // .csv, .xlsx or .numbers becomes a new database where the dialog would have made the
 // page (POST /api/import/sheet-database, modules/import-export/sheet-database.ts – the server
 // reads the file and keeps nothing), one after the other; a workbook with

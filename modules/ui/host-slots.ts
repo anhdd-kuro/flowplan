@@ -1,11 +1,12 @@
 // Hosts and slots (docs/architecture/modules.md, "Hosts and slots"). The two
-// host screens – the editor (modules/documents/ui/editor.tsx) and the database
-// view (modules/databases/ui/database-view.tsx) – show the UI of most
-// features, so a feature file that shows one inside itself (a record's
-// document, a linked database, a synced block, a dashboard) must not import
-// it: it asks loadHost() here instead. And a host takes what it needs from a
-// layer above its own (the shell's side panel, …) with slot(). Both are
-// registered by modules/app-shell/ui/host-registration.ts, which
+// host screens – the editor (modules/screens/ui/editor.tsx) and the database
+// view (modules/screens/ui/database-view.tsx) – show the UI of most
+// features and sit in the screens layer above them, so a feature file that
+// shows one inside itself (a record's document, a linked database, a synced
+// block, a dashboard) must not import it: it asks loadHost() here instead.
+// And a host takes what it needs from a layer above its own (the shell's
+// side panel, its keyboard hook, …) with slot(). Both are registered by
+// modules/app-shell/ui/host-registration.ts, which
 // modules/app-shell/ui/workspace-app.tsx imports, so this file names neither
 // a host nor what fills a slot. Every entry point that can show a host goes
 // through workspace-app.tsx (the table in the doc).
@@ -20,7 +21,10 @@
 // Registering twice: in production the first registration stays (a bundle
 // may hold the registration file more than once, and a slot's component
 // must keep its identity); in development a later one replaces it (hot
-// reload of the registration file).
+// reload of the registration file). A host keeps the slot values it read
+// when its module ran: after a hot reload of the registration file alone it
+// keeps the old SidePanel or useSoftKeyboard until its own module runs again
+// or the page reloads (development only).
 // On globalThis because bundles may hold this module more than once.
 
 // The hosts by name, each the module namespace its import() gives: filled in

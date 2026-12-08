@@ -105,7 +105,7 @@ export type MeetingContext = {
   members: User[];
   editable: boolean;
   onError: (message: string) => void;
-  // "Link zur Besprechung kopieren": the block's link (modules/documents/ui/editor.tsx).
+  // "Link zur Besprechung kopieren": the block's link (modules/screens/ui/editor.tsx).
   copyLink?: (pos: number) => void;
 };
 type Status = {

@@ -289,7 +289,7 @@ import {
   showNotice,
   OfflineNotice,
 } from "@/modules/ui/ui/ui";
-import type { DatabaseData } from "@/modules/databases/ui/database-view";
+import type { DatabaseData } from "@/modules/database-model/database-data";
 import { MovePageDialog } from "@/modules/documents/ui/move-page-dialog";
 import { MoveTargetPicker, searchHoldsEscape, touchInput } from "@/modules/documents/ui/move-target-picker";
 import { moveTargets, rememberMoveTarget, withDescendants } from "@/modules/documents/move-targets";
@@ -420,8 +420,8 @@ function Loading({ what }: { what: "document" | "whiteboard" }) {
 // each: next/dynamic gives an import() written inside its call a loader of
 // its own (with a wrapper chunk), so the code loaded ahead below
 // (preloadOfflineViews) would not be the code the view then asks for.
-const loadEditor = () => import("@/modules/documents/ui/editor");
-const loadDatabaseView = () => import("@/modules/databases/ui/database-view");
+const loadEditor = () => import("@/modules/screens/ui/editor");
+const loadDatabaseView = () => import("@/modules/screens/ui/database-view");
 const loadWhiteboard = () => import("@/modules/whiteboards/ui/whiteboard");
 const loadNotebookView = () => import("@/modules/notebooks/ui/notebook-view");
 const DocumentEditor = dynamic(() => loadView(loadEditor), {
@@ -3016,7 +3016,7 @@ export default function WorkspaceApp({
   usePaneScroll(mainScroll, shownPlace, tabs.on ? tabs.entryKey : undefined);
   // Encrypted titles are decrypted here, in the browser, once unlocked.
   const titledPages = useDecryptedTitles(boot.pages, boot.spaces);
-  // The record open in the database page (modules/databases/ui/database-view.tsx,
+  // The record open in the database page (modules/screens/ui/database-view.tsx,
   // #231): the breadcrumb's last segment; "full": shown as a page of its
   // own, in place of the database's title and actions.
   const [recordView, setRecordView] = useState<{ rowId: string; title: string; icon: string; full: boolean } | null>(null);
@@ -4079,7 +4079,7 @@ export default function WorkspaceApp({
     };
     treeHandleEnd.current = stop ? quit : null;
   }
-  // A record dragged out of a database (modules/databases/ui/database-view.tsx, with
+  // A record dragged out of a database (modules/screens/ui/database-view.tsx, with
   // pointer events since #100) onto another database in the sidebar moves
   // there; with Alt (⌥) held it is copied.
   const recordDropRef = useRef((_detail: RecordDropDetail) => {});

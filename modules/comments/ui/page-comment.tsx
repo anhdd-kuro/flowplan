@@ -1,7 +1,7 @@
 "use client";
 // One page or record comment (#450) – in the comment panel
 // (modules/comments/ui/comment-hub.tsx) and among a record's comments
-// (modules/databases/ui/database-view.tsx): its text, reactions and, for its author,
+// (modules/screens/ui/database-view.tsx): its text, reactions and, for its author,
 // editing in place and deleting, as text comments do
 // (modules/comments/ui/inline-comment-thread.tsx): pencil and bin beside the
 // reactions, "· bearbeitet" after an edit, a confirmation before deleting.

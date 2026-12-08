@@ -20,7 +20,7 @@
 // - Texts on the picture (Anki's text shapes, imported, #343) are kept,
 //   drawn over the masks and listed: their wording can be changed or they
 //   can be removed; they are never asked.
-// Loaded on demand (modules/documents/ui/editor.tsx, next/dynamic).
+// Loaded on demand (modules/screens/ui/editor.tsx, next/dynamic).
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowArcLeft, ArrowArcRight, Circle, Cursor, ExcludeSquare, Eye, Info, Plus, Polygon, Square, Trash, UniteSquare } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";

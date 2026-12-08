@@ -1,6 +1,6 @@
 // Whether a Yjs document holds exactly what the server sent (its state as
 // base64): the same state vector and the same deletions. An editor that
-// opens with nothing of its own beyond it (modules/documents/ui/editor.tsx) needs no
+// opens with nothing of its own beyond it (modules/screens/ui/editor.tsx) needs no
 // save right away.
 import * as Y from "yjs";
 

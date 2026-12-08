@@ -2,7 +2,7 @@
 // Changes this device wrote in an older generation of a document and could
 // not send (#943). Replacing a document (a version restored, a Git import, a
 // record template) gives it a new generation; the editor keeps its text on
-// the device per generation (IndexedDB, modules/documents/ui/editor.tsx), so what was
+// the device per generation (IndexedDB, modules/screens/ui/editor.tsx), so what was
 // typed offline in the old one waits in that store. The editor marks a
 // store "unsent" while it holds changes the server has not confirmed, and
 // clears the mark after a save. When it opens a document, stores of other

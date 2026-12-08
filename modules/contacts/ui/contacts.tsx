@@ -33,8 +33,8 @@ import { api, downloadBlob, Modal } from "@/modules/ui/ui/ui";
 import { safeCollisionPadding } from "@/modules/ui/ui/safe-area";
 import { showToast } from "@/modules/ui/ui/toast";
 import { canInstallProfile } from "@/modules/calendar/ui/caldav-profile";
+import type { ContactsData } from "@/modules/database-model/database-data";
 
-export type ContactsData = { ldapFields: string[]; synced: Record<string, { missing: boolean }>; lastSync: number | null };
 type Status = {
   available: boolean;
   // Whether this person may use the directory here (modules/contacts/contacts-ldap.ts directoryAccess).

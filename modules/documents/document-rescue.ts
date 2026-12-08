@@ -2,7 +2,7 @@
 // (#943: a version restored, a Git import, a record template meanwhile).
 // The editor keeps them on the device under the old generation (IndexedDB)
 // and sends its whole document of that generation here once it is back
-// (modules/documents/ui/editor.tsx). They merge into the current document when they
+// (modules/screens/ui/editor.tsx). They merge into the current document when they
 // fit onto it (modules/document-model/document-lineage.ts); otherwise the device's document is
 // kept as a version of its own, "Nicht gesendete Änderungen von …", and the
 // person is told. Nothing of it is lost silently, nothing is overwritten.

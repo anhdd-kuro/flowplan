@@ -2,7 +2,7 @@
 // The icons of the formatting toolbar's buttons (#292, modules/shared/toolbar-layout.ts)
 // for the preview in the settings (modules/settings/ui/user/
 // toolbar-layout-editor.tsx): the same icons the toolbar in
-// modules/documents/ui/editor.tsx shows, and for the blocks those of their "/" menu
+// modules/screens/ui/editor.tsx shows, and for the blocks those of their "/" menu
 // entries there (`commands`) – keep them in step.
 import type { ComponentType, ReactNode } from "react";
 import {

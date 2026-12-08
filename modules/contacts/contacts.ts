@@ -31,7 +31,7 @@ export type ContactKey = keyof typeof CONTACT_FIELDS;
 const F = CONTACT_FIELDS;
 // Tags the LDAP sync sets on records whose entry left the directory.
 export const MISSING_TAGS = ["Nicht mehr im Verzeichnis", "No longer in directory"];
-// What a new contact is called before it has a name (modules/databases/ui/database-view.tsx).
+// What a new contact is called before it has a name (modules/screens/ui/database-view.tsx).
 export const NEW_CONTACT_TITLES = ["Neuer Kontakt", "New contact"];
 
 export const contactsSetup = () => setupOfContacts(ct);

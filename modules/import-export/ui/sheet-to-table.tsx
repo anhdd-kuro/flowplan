@@ -13,7 +13,7 @@
 // Removing the card deletes nothing: the file stays the page's, listed in
 // the media library (as unused once nothing refers to it).
 //
-// Loaded only when chosen (modules/documents/ui/editor.tsx), out of the document
+// Loaded only when chosen (modules/screens/ui/editor.tsx), out of the document
 // page's first load.
 import { useEffect, useState } from "react";
 import type { Editor } from "@tiptap/react";

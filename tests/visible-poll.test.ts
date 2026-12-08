@@ -66,7 +66,7 @@ test("the workspace refresh and the editor's check skip hidden tabs", () => {
   const app = readFileSync(new URL("../modules/app-shell/ui/workspace-app.tsx", import.meta.url), "utf8");
   // Every 10 s without the live signal, every 60 s with it (#383, modules/ui/ui/use-workspace-signals.ts).
   assert.match(app, /return visiblePoll\(\(\) => \{[\s\S]*?refresh\(\)[\s\S]*?\}, live \? LIVE_REFRESH_MS : POLL_REFRESH_MS\);/);
-  const editor = readFileSync(new URL("../modules/documents/ui/editor.tsx", import.meta.url), "utf8");
+  const editor = readFileSync(new URL("../modules/screens/ui/editor.tsx", import.meta.url), "utf8");
   // Only the check: saves of a hidden tab still go out.
   const check = editor.slice(editor.indexOf("// A hidden tab does not check (#383)"));
   assert.ok(check.indexOf('if (document.visibilityState === "hidden") return;') < check.indexOf("apiIfChanged"));

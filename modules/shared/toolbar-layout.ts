@@ -2,7 +2,7 @@ import { z } from "zod";
 
 // "Formatierungsleiste anpassen" (#292, Settings → Appearance & language →
 // Editor): which buttons the fixed formatting toolbar of pages and records
-// (modules/documents/ui/editor.tsx) shows, in which order, which share one button
+// (modules/screens/ui/editor.tsx) shows, in which order, which share one button
 // with a small menu (a group), and where dividers separate them. Stored per
 // person on the server (users.toolbar_layout, JSON; NULL = the default), so
 // it follows the person to every device.
@@ -59,7 +59,7 @@ export const TOOLBAR_BUTTONS = [
   "addBlock",
 ] as const;
 export type ToolbarButton = (typeof TOOLBAR_BUTTONS)[number];
-// The blocks of the "/" menu (modules/documents/ui/editor.tsx, `commands`) as buttons
+// The blocks of the "/" menu (modules/screens/ui/editor.tsx, `commands`) as buttons
 // of their own: "block:" and the slash entry's id. A click inserts the
 // block as choosing it in the menu does (the callout opens its kinds).
 // They are not in the toolbar until someone adds one: a stored layout

@@ -14296,7 +14296,7 @@ img.inline-comment-mark {
   min-width: 0;
 }
 /* A narrow record (up to 640 px) shows the properties above the text.
-   Measured in modules/databases/ui/database-view.tsx (data-narrow), not with a
+   Measured in modules/screens/ui/database-view.tsx (data-narrow), not with a
    container query: a size container is the containing block of its fixed
    children, the "/" menu, text menu and outline of the record's text
    (#75). The printed copy has no such children and keeps the query. */
@@ -19120,7 +19120,7 @@ pre,
   --drop-tint: color-mix(in srgb, var(--blue) 11%, transparent);
 }
 /* "Ohne Gruppe" without cards: shown only while a card is dragged or lifted
-   with the keyboard, as a place to drop it (modules/databases/ui/database-view.tsx). */
+   with the keyboard, as a place to drop it (modules/screens/ui/database-view.tsx). */
 .board > .board-column.ungrouped-empty {
   display: none;
 }
@@ -31250,7 +31250,7 @@ html:not(.keyboard-docked) body:has(.app-shell.focus-mode) .toast {
   margin: 3px 0;
   border-radius: 4px;
 }
-/* The footnote dialog's hints (modules/documents/ui/editor.tsx). */
+/* The footnote dialog's hints (modules/screens/ui/editor.tsx). */
 .footnote-format-hint {
   margin: 6px 0 0;
   font-size: 12.5px;
@@ -35951,7 +35951,7 @@ tr:hover .row-open-mark,
      property, a comment – the record's toolbar steps aside: the floating
      "Hide keyboard" takes over (modules/app-shell/ui/hide-keyboard-button.tsx) and
      the toolbar covers nothing above the keyboard. .focus-inside also holds
-     while one of the toolbar's own menus has the focus (modules/documents/ui/
+     while one of the toolbar's own menus has the focus (modules/screens/ui/
      editor.tsx). */
   html.keyboard-docked :is(.record-dialog, .record-page) .editor-wrapper:not(.focus-inside) .editor-toolbar.record-toolbar {
     display: none;

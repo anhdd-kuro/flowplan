@@ -48,7 +48,7 @@ export function ViewUnavailable({ onRetry, busy = false }: { onRetry: () => void
 }
 
 // Retry wrapper for dynamic imports:
-//   dynamic(() => loadView(() => import("@/modules/documents/ui/editor")), { ssr: false })
+//   dynamic(() => loadView(() => import("@/modules/screens/ui/editor")), { ssr: false })
 // A failed import is tried once more (a short hiccup); if it still fails,
 // the part resolves to a stand-in that shows ViewUnavailable and loads the
 // real component on "Try again" or when the connection is back. The loader

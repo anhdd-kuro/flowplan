@@ -4,7 +4,7 @@
 // "Aa" for text or "H1" …, #293), the menu the choices with their shortcuts. Radix menus
 // as the toolbar's colour menu: arrow keys, Enter, Escape, screen readers
 // hear "menu" and the checked entry. Used by the app's toolbar
-// (modules/documents/ui/editor.tsx) and the one of shared pages
+// (modules/screens/ui/editor.tsx) and the one of shared pages
 // (modules/publishing/ui/shared-editor.tsx).
 import { useRef, useState, type PointerEvent as ReactPointerEvent, type MouseEvent as ReactMouseEvent, type ReactElement, type ReactNode } from "react";
 import { turnIntoText } from "@/modules/documents/block-turn";

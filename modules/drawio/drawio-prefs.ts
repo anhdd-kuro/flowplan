@@ -75,7 +75,7 @@ export function setDrawioMaximized(value: boolean) {
 
 // A page just created from a template that opens its diagram right away
 // (modules/templates/template-catalog.ts, openDiagram): the editor opens draw.io for the
-// page's empty diagram once the page shows (modules/documents/ui/editor.tsx).
+// page's empty diagram once the page shows (modules/screens/ui/editor.tsx).
 const openOnCreate = new Set<string>();
 export const queueDrawioOpen = (pageId: string) => void openOnCreate.add(pageId);
 export const drawioOpenQueued = (pageId: string) => openOnCreate.has(pageId);

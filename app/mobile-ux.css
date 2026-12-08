@@ -272,7 +272,7 @@ label.hit-check {
     position: relative;
   }
   /* "+" after the last column of a table: the whole header cell (44 px,
-     its <col> in modules/databases/ui/database-view.tsx). */
+     its <col> in modules/screens/ui/database-view.tsx). */
   .data-table .add-property {
     padding: 0;
   }

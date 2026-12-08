@@ -217,6 +217,20 @@
         "changeBoard",
         "setItem"
       ]
+    },
+    {
+      "from": "modules/screens/ui/database-view.tsx",
+      "to": "modules/database-model/database-data.ts",
+      "names": [
+        "DatabaseData"
+      ]
+    },
+    {
+      "from": "modules/contacts/ui/contacts.tsx",
+      "to": "modules/database-model/database-data.ts",
+      "names": [
+        "ContactsData"
+      ]
     }
   ]
 }
