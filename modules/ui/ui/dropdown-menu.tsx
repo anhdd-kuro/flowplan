@@ -47,7 +47,7 @@ import {
   type RefCallback,
 } from "react";
 import { flushSync } from "react-dom";
-import { useEscapeLayer } from "@/modules/ui/ui/escape-layers";
+import { useEscapeLayer, useUnmountOnClose } from "@/modules/ui/ui/escape-layers";
 
 type DivProps = Omit<ComponentPropsWithoutRef<"div">, "onSelect" | "dir">;
 type Side = "top" | "right" | "bottom" | "left";
@@ -184,7 +184,6 @@ export function Root({ children, open: openProp, defaultOpen = false, onOpenChan
   const [own, setOwn] = useState(defaultOpen);
   const open = openProp ?? own;
   const [loop, setLoop] = useState(false);
-  const actions = useRef<Menu.Root.Actions | null>(null);
   const content = useRef<ContentHandlers>({});
   const outside = useRef(false);
   const trigger = useRef<HTMLElement | null>(null);
@@ -218,11 +217,18 @@ export function Root({ children, open: openProp, defaultOpen = false, onOpenChan
     if (latest.current.openProp === undefined) setOwn(next);
     latest.current.onOpenChange?.(next);
   }, []);
-  const close = useCallback(() => actions.current?.close(), []);
+  // Radix closes by asking for it (onOpenChange(false)); Base UI's own
+  // imperative close did not close every controlled menu (the space menu,
+  // offline-keep.spec.ts), and a controlled menu is the caller's to close.
+  const unmount = useUnmountOnClose(open);
+  const close = useCallback(() => {
+    if (latest.current.openProp === undefined) setOwn(false);
+    latest.current.onOpenChange?.(false);
+  }, []);
   const ctx = useMemo<RootContextValue>(() => ({ open, modal, close, content, outside, trigger, setLoop }), [open, modal, close]);
   return (
     <RootContext.Provider value={ctx}>
-      <Menu.Root open={open} onOpenChange={change} modal={modal} loopFocus={loop} actionsRef={actions}>
+      <Menu.Root open={open} onOpenChange={change} modal={modal} loopFocus={loop} actionsRef={unmount as Menu.Root.Props["actionsRef"]}>
         {children}
       </Menu.Root>
     </RootContext.Provider>
@@ -629,10 +635,11 @@ export function Sub({ children, open: openProp, defaultOpen = false, onOpenChang
     if (latest.current.openProp === undefined) setOwn(next);
     latest.current.onOpenChange?.(next);
   }, []);
+  const unmount = useUnmountOnClose(open);
   const ctx = useMemo(() => ({ open }), [open]);
   return (
     <SubContext.Provider value={ctx}>
-      <Menu.SubmenuRoot open={open} onOpenChange={change} loopFocus={false}>
+      <Menu.SubmenuRoot open={open} onOpenChange={change} loopFocus={false} actionsRef={unmount as Menu.SubmenuRoot.Props["actionsRef"]}>
         {children}
       </Menu.SubmenuRoot>
     </SubContext.Provider>

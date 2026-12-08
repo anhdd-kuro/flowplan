@@ -8,7 +8,7 @@
 // a menu inside a dialog would close the dialog too – so those parts cancel
 // it and register here instead.
 
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, type RefObject } from "react";
 
 export type EscapeLayer = (event: KeyboardEvent) => void;
 
@@ -48,6 +48,18 @@ export function useEscapeLayer(open: boolean, handler: EscapeLayer): void {
 // as the inbox sorting listen for them (inbox-sort.tsx: → skips).
 export function keepKeysGoing(event: { preventBaseUIHandler?: () => void }) {
   event.preventBaseUIHandler?.();
+}
+
+// Base UI keeps a closed popup in the document until its exit animations
+// end (a frame at least); Radix removed it at once when there were none, and
+// the app has none. Ends the closing at once: a menu opened right after
+// another one never finds the old one still there (offline-keep.spec.ts).
+export function useUnmountOnClose(open: boolean): RefObject<{ unmount: () => void } | null> {
+  const actions = useRef<{ unmount: () => void } | null>(null);
+  useLayoutEffect(() => {
+    if (!open) actions.current?.unmount();
+  }, [open]);
+  return actions;
 }
 
 // For tests: how many layers are open.

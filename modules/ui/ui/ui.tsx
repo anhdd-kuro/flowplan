@@ -25,7 +25,7 @@ import { noteCreated } from "@/modules/document-model/page-mode-client";
 import { noteLocked } from "@/modules/page-locks/unlock-signal";
 import { usingKeyboard } from "./input-modality";
 import { Dialog } from "@base-ui/react/dialog";
-import { keepKeysGoing, useEscapeLayer } from "./escape-layers";
+import { keepKeysGoing, useEscapeLayer, useUnmountOnClose } from "./escape-layers";
 import {
   X,
   Cards,
@@ -273,6 +273,7 @@ export function Modal({
     event.preventDefault();
     latest.current.onClose();
   });
+  const unmount = useUnmountOnClose(open);
   const initialFocus = useCallback(() => {
     // An autoFocus field took it already: Radix then neither asks nor moves.
     if (content.current?.contains(document.activeElement)) return false;
@@ -311,6 +312,7 @@ export function Modal({
     <DialogErrorContext.Provider value={showAlert}>
     <Dialog.Root
       open={open}
+      actionsRef={unmount as Dialog.Root.Props["actionsRef"]}
       onOpenChange={(v, details) => {
         if (v) return;
         // Escape is the layer's (above); focus leaving a modal dialog closes nothing.
