@@ -59,6 +59,7 @@ import {
   createContext,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type ReactNode,
@@ -258,8 +259,9 @@ export function Modal({
   // - Escape the Radix way (modules/ui/ui/escape-layers.ts): onEscapeKeyDown
   //   first, a menu or popover inside closes first (#232), preventDefault()
   //   keeps the dialog open;
-  // - opening: onOpenAutoFocus, else the first focusable element that is no
-  //   link, else the dialog;
+  // - opening: nothing when the focus is inside already (autoFocus), else
+  //   onOpenAutoFocus, else the first focusable element that is no link,
+  //   else the dialog;
   // - closing: onCloseAutoFocus, and no focus return of its own (Radix
   //   returns it only to a Dialog.Trigger, which a Modal has none of).
   const latest = useRef({ open, onClose, onOpenAutoFocus, onCloseAutoFocus, onEscapeKeyDown });
@@ -272,6 +274,8 @@ export function Modal({
     latest.current.onClose();
   });
   const initialFocus = useCallback(() => {
+    // An autoFocus field took it already: Radix then neither asks nor moves.
+    if (content.current?.contains(document.activeElement)) return false;
     const event = new CustomEvent("focusScope.autoFocusOnMount", { cancelable: true });
     latest.current.onOpenAutoFocus?.(event);
     if (event.defaultPrevented) return false;
@@ -288,8 +292,18 @@ export function Modal({
     if (first instanceof HTMLInputElement) first.select();
     return false;
   }, []);
+  // Set while the Modal itself goes away: a dialog rendered only while shown
+  // unmounts with open still true, and Radix called onCloseAutoFocus then too.
+  const unmounting = useRef(false);
+  useLayoutEffect(
+    () => () => {
+      unmounting.current = true;
+    },
+    [],
+  );
   const finalFocus = useCallback(() => {
-    if (latest.current.open) return false;
+    // Base UI may ask while the dialog stays open (a re-run of its focus effect).
+    if (latest.current.open && !unmounting.current) return false;
     latest.current.onCloseAutoFocus?.(new CustomEvent("focusScope.autoFocusOnUnmount", { cancelable: true }));
     return false;
   }, []);

@@ -307,9 +307,18 @@ export interface DropdownMenuContentProps extends DivProps, PositionProps, Conte
 function useFinalFocus(root: RootContextValue, onCloseAutoFocus: ((event: Event) => void) | undefined) {
   const latest = useRef({ open: root.open, onCloseAutoFocus });
   latest.current = { open: root.open, onCloseAutoFocus };
+  // Set while the content goes away with the menu still open (a Root
+  // rendered only while shown); Radix called onCloseAutoFocus then too.
+  const unmounting = useRef(false);
+  useLayoutEffect(
+    () => () => {
+      unmounting.current = true;
+    },
+    [],
+  );
   return useCallback(() => {
-    // Base UI may ask while the menu is still open (a re-run of its focus effect).
-    if (latest.current.open) return false;
+    // Base UI may ask while the menu stays open (a re-run of its focus effect).
+    if (latest.current.open && !unmounting.current) return false;
     const event = new CustomEvent("focusScope.autoFocusOnUnmount", { bubbles: false, cancelable: true });
     latest.current.onCloseAutoFocus?.(event);
     const outside = root.outside.current;

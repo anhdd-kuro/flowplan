@@ -417,3 +417,25 @@ test("a trigger on a span keeps its own role and tab stop; a controlled menu ope
   assert.equal(document.activeElement, menu(), "a programmatic opening focuses the menu itself");
   await unmount();
 });
+
+test("a menu rendered only while shown calls onCloseAutoFocus when it goes away with open still true", async () => {
+  const calls: Event[] = [];
+  function Host({ shown }: { shown: boolean }) {
+    return shown
+      ? h(
+          Dropdown.Root,
+          { open: true, onOpenChange: () => {} },
+          h(Dropdown.Trigger, null, "…"),
+          h(Dropdown.Portal, null, h(Dropdown.Content, { onCloseAutoFocus: (e: Event) => calls.push(e) }, h(Dropdown.Item, null, "Eins"))),
+        )
+      : null;
+  }
+  const { rerender, unmount } = await mount(h(Host, { shown: true }));
+  assert.ok(menu());
+  await rerender(h(Host, { shown: false }));
+  await settle();
+  assert.equal(menu(), null);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].type, "focusScope.autoFocusOnUnmount");
+  await unmount();
+});
