@@ -1079,7 +1079,7 @@ export const Mention = Node.create({
       tag: "span[data-mention]",
       getAttrs: (el) => ({
         userId: (el as HTMLElement).getAttribute("data-mention"),
-        // Without the guards of the editor on Android (#916, modules/editor-kit/ime-guard.ts).
+        // Without the guards of the editor on Android (#916, modules/document-model/ime-guard.ts).
         label: (el as HTMLElement).textContent?.replace(/\u200b/g, "").replace(/^@/, ""),
       }),
     },
@@ -1225,7 +1225,7 @@ export const Media = Node.create({
   },
   parseHTML: () => [
     // A video clip (modules/calls/clips.ts): a video marked as one; the editor shows
-    // it with speeds and its transcript (modules/calls/ui/clip-player.tsx).
+    // it with speeds and its transcript (modules/files/ui/clip-player.tsx).
     {
       tag: "video[data-clip]",
       priority: 60,

@@ -220,7 +220,7 @@ function sameOffset(value: DateChipValue, at: number, zone: string) {
   }
 }
 
-// The value the date field of the chip's dialog (modules/databases/ui/date-input.tsx)
+// The value the date field of the chip's dialog (modules/ui/ui/date-input.tsx)
 // starts from, and the chip value its answer stands for: a day, or a
 // moment ("…Z") read in `zone`.
 export function chipFieldValue(value: DateChipValue) {

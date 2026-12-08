@@ -13,6 +13,7 @@ Mục tiêu: tự quản lý codebase này về lâu dài — modular monolith, 
 | Bước 4a: 6 nút cắt được bằng di chuyển nguyên văn (2.935 → 2.655 import runtime vi phạm) | `3706b8dd` … `8e56738b` |
 | Merge 50 commit upstream tiếp theo (đến `5967a7e5`; chat, calls, scheduling), 4 conflict | `bb114088` |
 | Sync 2026-12-08: 63 commit upstream (`f306709a..8bd47cba`; my tasks, cài đặt kênh chat, đổi tên thành viên, guest link cho cuộc gọi), 1 conflict | `6cf028cb` |
+| Sync 2026-12-08 lần 2: 76 commit upstream (`8bd47cba..f20f2e4d`; clip video, đồng hồ, date chip, tag mention, thứ tự workspace), 7 conflict | `14bf4d3f` |
 
 Layout hiện tại: `modules/<m>/` chứa logic, `modules/<m>/ui/` chứa React component. Commit `7329dd34` chỉ di chuyển file và sửa path; phụ thuộc giữa các module chưa đổi.
 
@@ -46,7 +47,7 @@ Quy trình mỗi lần sync:
 3. Thêm các file đó vào `modules.json`, commit.
 4. `node .claude/skills/sync-upstream/sync-upstream.mjs`, rồi `pnpm install` và chạy bộ verify.
 
-Upstream SHA đã merge: `8bd47cba` (ghi trong trailer `Upstream-Reviewed` của merge commit).
+Upstream SHA đã merge: `f20f2e4d` (ghi trong trailer `Upstream-Reviewed` của merge commit).
 
 Lần sync thứ hai (50 commit, 214 file, +27.840 dòng, sau 6 nút của 4a): 4 conflict.
 
@@ -59,6 +60,8 @@ Lần sync thứ hai (50 commit, 214 file, +27.840 dòng, sau 6 nút của 4a): 
 Sau merge: 3 module mới (`chat`, `calls`, `scheduling`, tổng 49); import runtime vi phạm 2.655 → 2.744 (+64 từ module mới, +2 từ file `mcp` mới, +23 từ thay đổi của upstream trong file cũ).
 
 Sync 2026-12-08 (`f306709a..8bd47cba`, 63 commit, merge `6cf028cb`): port list `rewritten 0 · moved 0 · new-in-split-file 0 · unmapped 21 · gone 0 · other 25 · auto 359`. 21 file mới map theo file cùng tên (`4968622b`), không module mới: `tasks` 11, `chat` 5 (kể cả 2 CSS), `auth` (`member-name`), `settings` (`ui/member-rename`), `settings-kit` (`ui/settings-dialog`: chỉ import `ui`, `settings-ui`, `i18n`; 7 màn hình feature dùng), `shared` (`tab-store` cạnh `tab-storage`; `my-tasks-folded`, schema zod thuần mà `shared/types.ts` dùng type). 1 conflict: `.claude/skills/issue/SKILL.md` (upstream sửa cạnh chữ Yannic → anhdd-kuro của fork; giữ cả hai). package.json không đổi, không cần lockfile. Bước data mới `call-guest-links-184` vào `api/data-steps.ts` tự động; test `data-steps-registry` của fork đếm cứng 21 bước, sửa ở `de8ebb91`. Runtime vi phạm 1.263 → 1.313 (+35 cạnh cũ `mcp` → feature thành peer-cycle vì `mcp` vào lại vòng feature, +13 từ file mới, +2 từ thay đổi upstream trong file cũ), type-only 107 → 110 (3 từ file mới). Vòng feature 30 → 31: `calls/breakout-board.ts` (mới) `import()` `board`, `changeBoard`, `setItem` từ `mcp/mcp-whiteboard.ts`, làm mất kết quả U12 cho `mcp`; không phải re-point nguyên văn (fork chưa cắt các hàm này). U12b cắt 3 hàm đó sang `whiteboards/whiteboard-change.ts`: `mcp` rời vòng feature lần nữa (31 → 30), runtime vi phạm 1.313 → 1.278; U12c chuyển `my-task-move.ts`, `my-tasks-batch.ts` sang `api`: 1.278 → 1.274. Vòng file lớn nhất 293 → 301 (8 file vào vòng giữa `api.ts` và feature: 7 file mới của upstream `member-name`, `breakout-board`, `chat-settings`, `call-guest-link`, `my-task-move`, `my-tasks-batch`, `task-badges`, và `mcp-whiteboard`, file cũ, vào qua `import()` mới của `breakout-board`); không cạnh nào của U13/U14 bị tạo lại.
+
+Sync 2026-12-08 lần 2 (`8bd47cba..f20f2e4d`, 76 commit, merge `14bf4d3f`): 36 file mới map trước merge (`a4cd70e9`), không module mới; clip video (upstream gọi là "calls package") → `calls` cùng `app/clips.css`, vì module riêng sẽ import `calls` và bị `chat`, `documents` import, kéo nó vào vòng feature (U25 chuyển phần trình duyệt sang `files`). 7 conflict: `.claude/skills/issue/SKILL.md`, `release/SKILL.md` (nhãn mới cạnh chữ anhdd-kuro của fork; giữ cả hai), `screens/ui/database-view.tsx` (`feedFolds` thêm vào `DatabaseData`, fork đã cắt sang `database-model/database-data.ts`; port sang đó), `settings/ui/user/about.tsx` (khối import fork đã sửa khi bỏ link sponsor; thêm import `formatDateTime` mới), `tasks/doc-tasks.ts`, `personal-tasks.ts` (tên import mới trên dòng fork viết specifier tương đối; lấy tên của upstream, giữ specifier của fork), `package-lock.json` (giữ xoá). Lockfile thêm `@mediapipe/tasks-vision`, `@sapphi-red/web-noise-suppressor` (`232ec394`). Runtime vi phạm 948 → 962 (`64dc2e22`: 4 từ file mới, 5 từ sửa của upstream import file mới (clip), 5 giữa file cũ), type-only 83 giữ nguyên; vòng feature giữ 19; vòng file lớn nhất 301 → 302.
 
 ## Bước 3 — Khoá ranh giới module
 
@@ -193,6 +196,11 @@ Xong khi: `shared`, `i18n`, `platform`, `ui` không còn import ngược tầng 
     - `capture` 14/32, `journal` 18/14, `study` 18/20, `workflows` 19/39, `import-export` 19/76, `tasks` 32/19, `whiteboards` 39/16, `notebooks` 62/17, `ai` 53/36, `documents` 69/65, `databases` 91/27: cần thiết kế lại (mỗi phía ≥ 14 cạnh từ nhiều module; lõi `documents`↔`databases`).
   - Phương pháp (chuyển cả file / cắt nguyên văn) đến đây gần hết: không module nào còn lại có phía nhỏ hơn mà mọi file đều chuyển xuống được; ứng viên cần đo là `pdf`, `publishing`, `templates`, và `home`/`mobile` nếu chấp nhận để lại một file chặn. Sau đó: registry nạp lười (`calls`/`chat`, `search`) hoặc thiết kế lại lõi.
   - Từ review của `fe38327b`: `reference.md` "A folder whose files went to several modules" nói chỉ `api`, `app/` và tầng cao hơn import file còn lại của `scheduling`; thật ra `screens`, `settings`, `app-shell` cũng import, và `notifications/page-reminders.ts:215` nạp `scheduling/reminders.ts` bằng `import()` (`schedulingDueRound`, cạnh ngược tầng có trong baseline): sửa.
+- [x] U25 (theo sau sync `14bf4d3f`): 7 cạnh mà merge thêm hoặc làm thành vi phạm, gỡ bằng chuyển cả file (không cắt). Mọi file chuyển và file import đổi đích đúng như `move.mjs` đặt trên upstream/main (move thật trên worktree tạm với bản ghi của HEAD và bản ghi mới, áp diff giữa hai cây vào fork bằng `git apply --3way`; một conflict ở dòng import của `tag-suggest.ts`, fork viết `../document-model/page-properties`, move viết `./page-properties`: lấy của move).
+  - `editor-kit/ime-guard.ts` (chỉ Tiptap/ProseMirror) → `document-model`: `date-chip-node.ts` → `ime-guard.ts` hết ngược tầng. `documents/tag-suggest.ts` (chỉ import `document-model/page-properties`) → `document-model`: `tag-mention.ts` → `tag-suggest.ts` hết ngược tầng. `databases/ui/date-input.tsx` (chỉ `DateInput`; import `i18n`, `ui`, `shared`) → `ui/ui/` cả file: `documents/ui/date-chip-dialog.tsx` → nó hết peer-cycle.
+  - Clip phía trình duyệt → `files`: `ui/clip-recorder.tsx`, `ui/clip-player.tsx`, `ui/clip-client.ts`, `clip-media.ts`, `clips-shared.ts` và `ui/clips.css`; `calls/clips.ts` (lưu, chép lời trên server; `chat/chat.ts` gọi `clipIds`) ở lại `calls` và import `clips-shared.ts` xuống `files`. Hết 4 cạnh peer-cycle `chat` (`chat-composer`, `chat-message`), `documents` (`pdf-node`) → clip. Đo: không chuyển `clips.css` thì runtime 957 (2 cạnh ngược tầng mới `files/ui/clip-*.tsx` → `calls/ui/clips.css`), nên chuyển cùng.
+  - Để lại `app/database-phone.css`: `move.mjs` chuyển được (map `app/database-phone.css` → `databases` đổi dòng của `app/layout.tsx` thành `import "@/modules/databases/ui/database-phone.css"`, cùng vị trí, không đổi vi phạm), nhưng mọi `app/*.css` trong `modules.json` là sheet một component import; sheet do `app/layout.tsx` import là sheet toàn cục và ở lại `app/` như ~60 sheet khác (`contacts.css`, `timeline.css`, …).
+  - Tổng: runtime 962 → 955 (upward 287 → 285, peer-cycle 675 → 670), type-only 83; vòng feature 19; vòng file lớn nhất 302. Baseline bớt 7 dòng, không thêm. Bản ghi: `modules.json` 9 mục (`lib/ime-guard.ts`, `lib/tag-suggest.ts`, `components/date-input.tsx`, `components/clip-client.ts`, `clip-player.tsx`, `clip-recorder.tsx`, `lib/clip-media.ts`, `lib/clips-shared.ts`, `app/clips.css`), `redirects.json` không đổi. Dry run `move.mjs --all` trên upstream/main: exit 0, 0 ERROR.
 
 Đích thực tế:
 
@@ -218,6 +226,8 @@ Xong khi: `shared`, `i18n`, `platform`, `ui` không còn import ngược tầng 
 | Sau U22 (`issues`; `scheduling` để lại) | (đo: 1.079) | 301 | 24 |
 | Sau U23 (`scheduling`, `marketplace`, `meetings`) | (đo: 990) | 301 | 21 |
 | Sau U24 (`offline`, `viewers`) | 948 (đo: 948) | 301 | 19 |
+| Sync 2026-12-08 lần 2 | (đo: 962) | 302 | 19 |
+| Sau U25 (sau sync) | (đo: 955) | 302 | 19 |
 
 Quyết định:
 

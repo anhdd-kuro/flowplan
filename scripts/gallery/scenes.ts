@@ -876,7 +876,7 @@ const editorScenes: Scene[] = [
       ["footnote", "footnote", "Footnote", "Insert footnote", ""],
       ["synced-block", "insert synced", "Synced block", "Insert synced block", ""],
       ["voice-note", "voice note", "Voice note", "Voice note", "modules/transcription/ui/voice-recorder.tsx"],
-      ["clip", "clip", "Clip", "Record a clip", "modules/calls/ui/clip-recorder.tsx"],
+      ["clip", "clip", "Clip", "Record a clip", "modules/files/ui/clip-recorder.tsx"],
       ["embed", "embed", "Embed", "Embed content", ""],
       ["drawio", "draw.io", "draw.io diagram", "draw.io diagram", "modules/drawio/ui/drawio-editor.tsx"],
       ["mermaid", "mermaid", "Mermaid diagram", "", "modules/editor-kit/ui/mermaid-editor.tsx"],

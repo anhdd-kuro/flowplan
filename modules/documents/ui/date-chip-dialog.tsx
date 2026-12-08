@@ -1,14 +1,14 @@
 "use client";
 // The dialog of a date chip in a document (#983, modules/document-model/date-chip-node.ts):
 // opened by a click on the chip (or Enter on the selected chip). The date
-// field is the one of date properties (modules/databases/ui/date-input.tsx): the
+// field is the one of date properties (modules/ui/ui/date-input.tsx): the
 // day, "+ Uhrzeit", "Jetzt", "Datum entfernen" (which removes the chip).
 // Every change goes into the text at once (and to everyone editing with
 // you); "Journal-Tag öffnen" opens that day of the journal.
 import { CalendarBlank } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Modal } from "@/modules/ui/ui/ui";
-import DateInput from "@/modules/databases/ui/date-input";
+import DateInput from "@/modules/ui/ui/date-input";
 import { chipFieldValue, chipFromField, validChipZone, type DateChipValue } from "@/modules/document-model/date-chip";
 import { readerZone, shownDateChip } from "@/modules/document-model/date-chip-show";
 

@@ -10,7 +10,7 @@ import type { Node as PMNode } from "@tiptap/pm/model";
 import { tr } from "@/modules/i18n/locale-tag";
 import { chipFromElement, chipIso, cleanDateChip, type DateChipValue } from "./date-chip";
 import { shownDateChip } from "./date-chip-show";
-import { addImeGuards, androidKeyboard } from "@/modules/editor-kit/ime-guard";
+import { addImeGuards, androidKeyboard } from "./ime-guard";
 
 export const DATE_CHIP = "dateChip";
 
@@ -77,7 +77,7 @@ export const DateChip = Node.create<DateChipOptions>({
         dom.textContent = shown.label;
         const open = !!this.options.onOpen && editor.isEditable;
         // Android keyboards would take the chip's text for the word being
-        // typed (#916, modules/editor-kit/ime-guard.ts).
+        // typed (#916, modules/document-model/ime-guard.ts).
         if (androidKeyboard()) addImeGuards(dom);
         dom.title = open ? tr(`${shown.title} – klicken zum Ändern`, `${shown.title} – click to change`) : shown.title;
       };

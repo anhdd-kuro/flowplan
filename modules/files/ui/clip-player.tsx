@@ -3,11 +3,11 @@
 // 1×–2× speed and, when the instance has a local Whisper, its transcript
 // below – asked for again while it is being made (GET /api/clips/<id>).
 // Searchable through the page's or the chat's search.
-import "@/modules/calls/ui/clips.css";
+import "@/modules/files/ui/clips.css";
 import { useEffect, useRef, useState } from "react";
-import { CLIP_SPEEDS } from "@/modules/calls/clip-media";
+import { CLIP_SPEEDS } from "@/modules/files/clip-media";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
-import type { ClipView } from "@/modules/calls/clips-shared";
+import type { ClipView } from "@/modules/files/clips-shared";
 import { useT } from "@/modules/i18n/ui/i18n";
 
 const POLL_MS = 15_000;

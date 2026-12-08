@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { draftDateValue, nowInZone, Temporal } from "../modules/shared/date-values";
 
-// "Jetzt" in a date field with a time (#904, modules/databases/ui/date-input.tsx).
+// "Jetzt" in a date field with a time (#904, modules/ui/ui/date-input.tsx).
 const at = (iso: string) => Temporal.Instant.from(iso);
 
 test("now is today and the current minute in the viewer's zone", () => {

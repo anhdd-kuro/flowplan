@@ -249,7 +249,7 @@ export function FormFlow({
         e.preventDefault();
         setError("");
         // A field whose draft cannot be read – a time the clock change skips
-        // (modules/databases/ui/date-input.tsx) – marks itself with a custom validity
+        // (modules/ui/ui/date-input.tsx) – marks itself with a custom validity
         // and shows its own message, while `values` still holds its last
         // valid answer. That stale answer must not go out: with noValidate
         // the browser no longer stops the submit, so this does.

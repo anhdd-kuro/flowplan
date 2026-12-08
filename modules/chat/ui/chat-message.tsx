@@ -12,7 +12,7 @@ import { useLocale, useT } from "@/modules/i18n/ui/i18n";
 import { Avatar } from "@/modules/ui/ui/ui";
 import { Reactions, quickReactions } from "@/modules/ui/ui/reactions";
 import { fileSizeText, attachmentKind } from "@/modules/editor-kit/ui/comment-body";
-import { ClipPlayer } from "@/modules/calls/ui/clip-player";
+import { ClipPlayer } from "@/modules/files/ui/clip-player";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { pageLocationHash } from "@/modules/ui/page-location";
 import { ChatText, type ChatRefs } from "./chat-text";

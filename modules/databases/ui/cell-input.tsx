@@ -8,7 +8,7 @@ import { isRequired } from "@/modules/database-model/field-required";
 import { InlineText } from "./inline-text";
 import { fieldUnit, ratingMax, stripUnit } from "@/modules/database-model/field-format";
 import { parseNumber } from "@/modules/database-model/table-database";
-import DateInput from "./date-input";
+import DateInput from "@/modules/ui/ui/date-input";
 import { useInlineCell } from "./inline-cell-editor";
 import { cellText } from "@/modules/database-model/database";
 import {

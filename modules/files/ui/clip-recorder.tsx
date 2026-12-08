@@ -4,12 +4,12 @@
 // one video on a canvas. Up to five minutes, with the microphone; then a
 // preview, "Neu aufnehmen" and "Verwenden" (the chat's composer attaches
 // it, a page inserts it as a clip block). WebM or MP4, whatever the
-// browser's MediaRecorder makes (modules/calls/clip-media.ts).
-import "@/modules/calls/ui/clips.css";
+// browser's MediaRecorder makes (modules/files/clip-media.ts).
+import "@/modules/files/ui/clips.css";
 import { useEffect, useRef, useState } from "react";
 import { ArrowCounterClockwise, Monitor, Record, Stop, VideoCamera } from "@phosphor-icons/react";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
-import { CLIP_AUDIO_BITS, CLIP_MAX_SECONDS, CLIP_VIDEO_BITS, clipBaseType, clipFileName, clipTime, compositeSize, pickClipType, pipRect, type ClipSource } from "@/modules/calls/clip-media";
+import { CLIP_AUDIO_BITS, CLIP_MAX_SECONDS, CLIP_VIDEO_BITS, clipBaseType, clipFileName, clipTime, compositeSize, pickClipType, pipRect, type ClipSource } from "@/modules/files/clip-media";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Modal } from "@/modules/ui/ui/ui";
 

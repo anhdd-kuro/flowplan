@@ -1,5 +1,5 @@
 // Tags in the text (#984): typing "#" in a document suggests the
-// workspace's tags (modules/documents/tag-suggest.ts, as in the search, #328); the chosen
+// workspace's tags (modules/document-model/tag-suggest.ts, as in the search, #328); the chosen
 // one goes into the text as a chip in the tag's colour that opens the
 // tag's pages (modules/documents/ui/tag-mention-view.tsx). A name no tag has yet
 // creates the tag first, with the rights of creating one elsewhere
@@ -18,7 +18,7 @@
 import { Node } from "@tiptap/core";
 import type { EditorState } from "@tiptap/pm/state";
 import type { Node as PMNode, ResolvedPos } from "@tiptap/pm/model";
-import { rankTags, tagFragmentAt } from "@/modules/documents/tag-suggest";
+import { rankTags, tagFragmentAt } from "./tag-suggest";
 import { cleanTagName, contextOf, MAX_TAG_NAME, tagToken, type PageTag } from "./page-properties";
 import { foldName } from "@/modules/shared/fold-name";
 
@@ -32,7 +32,7 @@ export const isTagId = (value: unknown): value is string => typeof value === "st
 export const tagMentionText = (name: string) => tagToken(cleanTagName(name) || name);
 
 // A chip's name read from its element: without the "#" and without the
-// guards of the editor on Android (#916, modules/editor-kit/ime-guard.ts).
+// guards of the editor on Android (#916, modules/document-model/ime-guard.ts).
 export const tagNameFromText = (text: string | null | undefined) => cleanTagName((text || "").replace(/​/g, "").replace(/^#"?|"$/g, ""));
 
 export const TagMention = Node.create({
@@ -88,7 +88,7 @@ export function tagQuery(before: string): { at: number; query: string } | null {
   const hash = before.lastIndexOf("#");
   if (hash < 0) return null;
   if (hash > 0 && !BEFORE.test(before.slice(0, hash))) return null;
-  // The search's rules for the fragment (modules/documents/tag-suggest.ts), on the text
+  // The search's rules for the fragment (modules/document-model/tag-suggest.ts), on the text
   // from the "#" on (brackets and quotes before it are allowed here).
   // The editor's typography turns '"' into a typographic quote ("#“Kunde").
   const typed = before.slice(hash).replace(SMART_OPEN, '#"');

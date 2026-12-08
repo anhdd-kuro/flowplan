@@ -1,5 +1,5 @@
-/* Video clips (modules/calls/clips.ts): the recorder (modules/calls/ui/clip-recorder.tsx)
-   and the player in the chat and on pages (modules/calls/ui/clip-player.tsx).
+/* Video clips (modules/calls/clips.ts): the recorder (modules/files/ui/clip-recorder.tsx)
+   and the player in the chat and on pages (modules/files/ui/clip-player.tsx).
    Loaded with them. Light and dark through the app's tokens. */
 
 /* ---- Recorder ---- */

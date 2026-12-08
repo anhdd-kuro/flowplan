@@ -1,8 +1,8 @@
 // Recording a video clip in the browser (modules/calls/clips.ts): which format the
 // MediaRecorder makes, the file's name, where the camera sits over the
 // screen ("both") and the player's speeds. Pure (tests/clips.test.ts) – the
-// recorder (modules/calls/ui/clip-recorder.tsx) and the player
-// (modules/calls/ui/clip-player.tsx) use it.
+// recorder (modules/files/ui/clip-recorder.tsx) and the player
+// (modules/files/ui/clip-player.tsx) use it.
 import { CLIP_MAX_SECONDS, type ClipSource } from "./clips-shared";
 
 export { CLIP_MAX_SECONDS };

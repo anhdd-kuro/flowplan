@@ -27,14 +27,14 @@
 //              a page's clip findable in the search (modules/search/search-index.ts)
 //              and a chat clip in the chat's search (modules/chat/chat.ts
 //              searchChat). The player shows it below the video
-//              (modules/calls/ui/clip-player.tsx, GET /api/clips/<file id>).
+//              (modules/files/ui/clip-player.tsx, GET /api/clips/<file id>).
 import { readFileSync } from "node:fs";
 import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
 import { all, one, run } from "@/modules/platform/db";
 import type { Identity } from "@/modules/shared/types";
 
-import { CLIP_MAX_SECONDS, CLIP_SOURCES, type ClipSource, type ClipTranscriptState, type ClipView } from "./clips-shared";
+import { CLIP_MAX_SECONDS, CLIP_SOURCES, type ClipSource, type ClipTranscriptState, type ClipView } from "@/modules/files/clips-shared";
 
 export { CLIP_MAX_SECONDS, CLIP_SOURCES };
 export type { ClipSource, ClipTranscriptState, ClipView };

@@ -15,7 +15,7 @@ import { SheetCard } from "@/modules/viewers/ui/sheet-card";
 import { OfficeCard } from "@/modules/viewers/ui/office-card";
 import { MODEL_FORMAT_LABELS, isDrawingFormat, modelFormatOf } from "@/modules/files/model-formats";
 import { useT } from "@/modules/i18n/ui/i18n";
-import { ClipPlayer } from "@/modules/calls/ui/clip-player";
+import { ClipPlayer } from "@/modules/files/ui/clip-player";
 
 function PdfCard({ node, selected }: NodeViewProps) {
   const t = useT();

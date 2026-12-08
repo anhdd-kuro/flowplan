@@ -1,4 +1,4 @@
-// What the server (modules/calls/clips.ts) and the browser (modules/calls/clip-media.ts) share
+// What the server (modules/calls/clips.ts) and the browser (modules/files/clip-media.ts) share
 // about video clips.
 export const CLIP_MAX_SECONDS = 5 * 60;
 export const CLIP_SOURCES = ["camera", "screen", "both"] as const;

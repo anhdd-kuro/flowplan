@@ -4,7 +4,7 @@
 // a clip is an uploaded video with the rights and the quota of its page or
 // conversation, registered by who uploaded it, transcribed only by a local
 // Whisper and never in an encrypted space (modules/calls/clips.ts); the recorder's
-// format, file name and picture-in-picture (modules/calls/clip-media.ts).
+// format, file name and picture-in-picture (modules/files/clip-media.ts).
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, writeFileSync } from "node:fs";
@@ -21,7 +21,7 @@ const { createWorkspace } = await import("../modules/workspaces/seed");
 const api = await import("../modules/api/api");
 const chat = await import("../modules/chat/chat");
 const clips = await import("../modules/calls/clips");
-const media = await import("../modules/calls/clip-media");
+const media = await import("../modules/files/clip-media");
 const rules = await import("../modules/chat/chat-rules");
 const { acceptUpload } = await import("../modules/files/upload-request");
 const { workspaceBytes } = await import("../modules/admin/instance-ops");

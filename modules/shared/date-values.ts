@@ -102,7 +102,7 @@ export function localValue(value: unknown, zone: string) {
     .toPlainDateTime()
     .toString({ smallestUnit: "millisecond" });
 }
-// The value of a date field (modules/databases/ui/date-input.tsx): whole minutes
+// The value of a date field (modules/ui/ui/date-input.tsx): whole minutes
 // without seconds, so the field shows "08:30", not "08:30:00.000".
 export function fieldValue(value: unknown, zone: string) {
   const local = localValue(value, zone);
@@ -171,7 +171,7 @@ export function nowInZone(
 }
 export { Temporal };
 
-// ---- The value handling of a date field (modules/databases/ui/date-input.tsx) ----
+// ---- The value handling of a date field (modules/ui/ui/date-input.tsx) ----
 
 // An all-day draft that is not a date ("2026-02-30").
 export class InvalidDateDraft extends Error {}

@@ -6,13 +6,13 @@ import { useT } from "@/modules/i18n/ui/i18n";
 import { layerHost } from "@/modules/ui/ui/layer-host";
 import { TagSymbol } from "@/modules/document-model/ui/tag-symbol";
 import { safeInsets } from "@/modules/ui/ui/safe-area";
-import { insertTagToken, rankTags, tagFragmentAt } from "@/modules/documents/tag-suggest";
+import { insertTagToken, rankTags, tagFragmentAt } from "@/modules/document-model/tag-suggest";
 import type { PageTag } from "@/modules/document-model/page-properties";
 
 // Finding tags by typing (#328): the tag filter of the quick search
 // (SearchTagFilter) and the suggestions after `#` in its input
 // (TagSuggestList, driven by workspace-app). Both show the tags that match
-// what was typed, the best first (modules/documents/tag-suggest.ts), in the look of the
+// what was typed, the best first (modules/document-model/tag-suggest.ts), in the look of the
 // styled select lists (.fp-select-list).
 
 type Place = { host: HTMLElement; top: number; left: number; width: number; up: boolean };

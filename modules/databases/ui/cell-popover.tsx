@@ -5,7 +5,7 @@
 // listPlacement): in the window or the dialog, below the cell or above it
 // near the bottom, kept inside the window's width, following the cell when
 // the page or the table scrolls. Used for dates: day, "+ Uhrzeit", the
-// time, "Datum entfernen" and the time zone (modules/databases/ui/date-input.tsx),
+// time, "Datum entfernen" and the time zone (modules/ui/ui/date-input.tsx),
 // which clipped in a narrow column and spilled out of the row.
 //
 // Keys as in the other cell editors: Enter in a field saves and closes,

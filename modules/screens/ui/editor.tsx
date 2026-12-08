@@ -48,7 +48,7 @@ import { meetingNode, MeetingCiteView, MeetingTranscriptView, type MeetingContex
 import { MeetingAgenda, MeetingSegmentNode, MeetingSummary } from "@/modules/document-model/meeting-schema";
 import { VoiceRecorder } from "@/modules/transcription/ui/voice-recorder";
 // A video clip (modules/calls/clips.ts): the recorder loads when "/Clip" opens it.
-const ClipRecorder = dynamic(() => import("@/modules/calls/ui/clip-recorder").then((m) => ({ default: m.ClipRecorder })), { ssr: false });
+const ClipRecorder = dynamic(() => import("@/modules/files/ui/clip-recorder").then((m) => ({ default: m.ClipRecorder })), { ssr: false });
 import { TextMenu } from "@/modules/documents/ui/text-menu";
 import { TableControls } from "@/modules/documents/ui/table-controls";
 import { ImageTools } from "@/modules/documents/ui/image-tools";
@@ -315,7 +315,7 @@ import type { Node as PMNode } from "@tiptap/pm/model";
 import { ListTidy, TabStaysInText } from "@/modules/document-model/list-tidy";
 import { MarkdownSourceView } from "@/modules/documents/ui/markdown-source";
 import { PageLinkIcons } from "@/modules/editor-kit/ui/page-link-icons";
-import { ImeGuards } from "@/modules/editor-kit/ime-guard";
+import { ImeGuards } from "@/modules/document-model/ime-guard";
 import { MarkShortcuts } from "@/modules/document-model/mark-shortcuts";
 import { IssueLinkStates, issueStateLabel } from "@/modules/issues/ui/issue-links";
 import { chipTitle, pageChipContent } from "@/modules/document-model/page-chip";
@@ -4346,7 +4346,7 @@ export default function DocumentEditor({
             setClipping(false);
             const url = await upload(clip.file, undefined, "clip");
             const fileId = url && /^\/api\/files\/([0-9a-f-]{36})$/.exec(url)?.[1];
-            if (fileId) void import("@/modules/calls/ui/clip-client").then(({ registerClip }) => registerClip(fileId, clip.seconds, clip.source));
+            if (fileId) void import("@/modules/files/ui/clip-client").then(({ registerClip }) => registerClip(fileId, clip.seconds, clip.source));
           }}
         />
       )}

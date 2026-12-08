@@ -7916,7 +7916,7 @@ input:is([type="date"], [type="datetime-local"], [type="time"])::-webkit-date-an
   min-height: 1.5em;
 }
 /* An empty date field on touch screens: iOS shows a blank box, so a hint
-   ("Pick a date") sits in it like a placeholder (modules/databases/ui/date-input.tsx
+   ("Pick a date") sits in it like a placeholder (modules/ui/ui/date-input.tsx
    sets data-placeholder while the field is empty). Laid over the field in
    the same grid cell; taps go through to the field. */
 @media (pointer: coarse) {

@@ -1,7 +1,7 @@
 "use client";
 // Tag suggestions after "#" in the document editor (#984): "#pro" lists the
 // matching tags of the page's workspace and space at the caret (ranked like
-// the search's, modules/documents/tag-suggest.ts) and, for a name no tag has, "Tag
+// the search's, modules/document-model/tag-suggest.ts) and, for a name no tag has, "Tag
 // anlegen" where the person may create tags. ↑/↓ move, Enter or Tab take
 // the highlighted entry, a click or tap does too, Escape leaves the text as
 // it is. The chosen tag replaces "#pro" with a tag chip (modules/document-model/tag-mention.ts).

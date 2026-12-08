@@ -1,6 +1,6 @@
 "use client";
 import { useT } from "@/modules/i18n/ui/i18n";
-import { Select } from "@/modules/ui/ui/select";
+import { Select } from "./select";
 import { useEffect, useRef, useState } from "react";
 import { Plus } from "@phosphor-icons/react";
 import { serverMessage } from "@/modules/i18n/server-message";

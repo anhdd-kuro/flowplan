@@ -106,7 +106,7 @@ test("the value: ISO text with the offset of its zone, and back", () => {
   assert.deepEqual(cleanDateChip({ date: "2026-12-08", time: "14:00", zone: "Mars/Olympus" }), day("2026-12-08"));
   assert.equal(chipInstant(at("2026-12-08", "14:00")), Date.parse("2026-12-08T13:00:00Z"));
   assert.equal(chipInstant(at("2026-12-08", "09:00", "-05:00")), Date.parse("2026-12-08T14:00:00Z"));
-  // The date field's answers (modules/databases/ui/date-input.tsx).
+  // The date field's answers (modules/ui/ui/date-input.tsx).
   assert.deepEqual(chipFromField("2026-12-09", "Europe/Berlin"), day("2026-12-09"));
   assert.deepEqual(chipFromField("2026-12-09T08:30:00Z", "Europe/Berlin"), at("2026-12-09", "09:30"));
   assert.equal(chipFromField("", "Europe/Berlin"), null);

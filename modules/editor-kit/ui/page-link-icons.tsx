@@ -8,7 +8,7 @@ import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import type { Node as PMNode } from "@tiptap/pm/model";
 import type { NodeView } from "@tiptap/pm/view";
 import { PAGE_CHIP } from "@/modules/document-model/page-chip";
-import { addImeGuards, androidKeyboard } from "@/modules/editor-kit/ime-guard";
+import { addImeGuards, androidKeyboard } from "@/modules/document-model/ime-guard";
 import { destroyLinkIcon, linkIconElement, linkIconFor, subscribeLinkTargets } from "./page-link-icons-store";
 
 export * from "./page-link-icons-store";
@@ -41,7 +41,7 @@ export function pageChipView(initial: PMNode): NodeView {
   };
   draw();
   // Android's keyboards do not take the chip's title for the word being
-  // typed next to it (#916, modules/editor-kit/ime-guard.ts).
+  // typed next to it (#916, modules/document-model/ime-guard.ts).
   if (androidKeyboard()) addImeGuards(dom);
   const unsubscribe = subscribeLinkTargets(draw);
   return {

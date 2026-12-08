@@ -7,7 +7,7 @@ import { cleanDefault, defaultKinds, type FieldDefault } from "@/modules/databas
 import type { Field } from "@/modules/shared/types";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Select } from "@/modules/ui/ui/select";
-import DateInput from "./date-input";
+import DateInput from "@/modules/ui/ui/date-input";
 import type { ReactNode } from "react";
 import { SettingsGroup, SettingsRow, SettingsToggle } from "@/modules/settings-kit/ui/settings-dialog";
 

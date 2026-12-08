@@ -5,7 +5,7 @@
 // (modules/chat/chat-client.ts toTokens) –, bold, italic and code around the
 // selection, files of the media library (and, where the conversation takes
 // them, from the device), and video clips recorded right here (modules/calls/clips.ts,
-// modules/calls/ui/clip-recorder.tsx). Used for new messages, replies and edits.
+// modules/files/ui/clip-recorder.tsx). Used for new messages, replies and edits.
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { At, Clock, Code, FilmStrip, Hash, Paperclip, PaperPlaneRight, TextB, TextItalic, VideoCamera, X } from "@phosphor-icons/react";
@@ -17,7 +17,7 @@ import type { PersonPresence } from "@/modules/chat/chat-presence";
 import { PresenceDot } from "./presence";
 
 const MediaPickerDialog = dynamic(() => import("@/modules/files/ui/media-picker"), { ssr: false });
-const ClipRecorder = dynamic(() => import("@/modules/calls/ui/clip-recorder").then((m) => ({ default: m.ClipRecorder })), { ssr: false });
+const ClipRecorder = dynamic(() => import("@/modules/files/ui/clip-recorder").then((m) => ({ default: m.ClipRecorder })), { ssr: false });
 
 export type ComposerPage = { id: string; title: string; icon: string; kind: string };
 type Option = { key: string; label: string; token: string; icon: React.ReactNode; hint?: string };
@@ -386,7 +386,7 @@ export function ChatComposer({
           onUse={async (clip) => {
             try {
               const picked = await upload(clip.file);
-              const { registerClip } = await import("@/modules/calls/ui/clip-client");
+              const { registerClip } = await import("@/modules/files/ui/clip-client");
               if (await registerClip(picked.id, clip.seconds, clip.source)) setClipIds((ids) => new Set([...ids, picked.id]));
               setFiles((f) => [...f, picked].slice(0, 10));
               setRecording(false);

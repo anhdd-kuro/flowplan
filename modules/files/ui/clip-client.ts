@@ -3,7 +3,7 @@
 // clip (POST /api/clips/register, modules/calls/clips.ts) – its transcript follows in
 // the background when the instance has a local Whisper. A refusal leaves
 // the video an ordinary file (no transcript, no speed buttons in the chat).
-import type { ClipSource } from "@/modules/calls/clips-shared";
+import type { ClipSource } from "@/modules/files/clips-shared";
 
 export async function registerClip(fileId: string, seconds: number, source: ClipSource) {
   try {
