@@ -47,6 +47,7 @@
     "node": ">=24"
   },
   "dependencies": {
+    "@base-ui/react": "1.9.0",
     "@js-temporal/polyfill": "^0.5.1",
     "@mediapipe/tasks-vision": "1.2.3",
     "@mlightcad/libredwg-web": "0.8.4",
