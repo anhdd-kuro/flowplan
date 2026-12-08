@@ -412,6 +412,54 @@ test("a submenu: data-state on its trigger, opens to the right with the arrow ke
   await unmount();
 });
 
+test("a submenu's onEscapeKeyDown with preventDefault() keeps the menu open (Radix)", async () => {
+  const { host } = await mount(
+    h(
+      Dropdown.Root,
+      null,
+      h(Dropdown.Trigger, null, "…"),
+      h(
+        Dropdown.Portal,
+        null,
+        h(
+          Dropdown.Content,
+          { "aria-label": "Haupt" },
+          h(
+            Dropdown.Sub,
+            null,
+            h(Dropdown.SubTrigger, null, "Verschieben nach …"),
+            h(
+              Dropdown.Portal,
+              null,
+              h(Dropdown.SubContent, { "aria-label": "Ziele", onEscapeKeyDown: (e: KeyboardEvent) => e.preventDefault() }, h(Dropdown.Item, null, "Archiv")),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  trigger(host).focus();
+  await open(host);
+  const sub = item("Verschieben nach");
+  await key(sub, "ArrowRight");
+  assert.ok(document.querySelector('[role="menu"][aria-label="Ziele"]'), "the submenu is open");
+  await key(document.activeElement!, "Escape");
+  assert.ok(menu(), "the menu stays open");
+  assert.ok(document.querySelector('[role="menu"][aria-label="Ziele"]'), "the submenu stays open");
+});
+
+test("Ctrl + main button on the trigger (macOS context-menu gesture) does not open the menu; a plain press does", async () => {
+  const { host } = await mount(basic());
+  const press = async (ctrlKey: boolean) => {
+    await act(async () => void trigger(host).dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true, button: 0, ctrlKey })));
+    await settle();
+  };
+  await press(true);
+  assert.equal(menu(), null, "Ctrl-press leaves it closed");
+  await press(false);
+  assert.ok(menu(), "a plain press opens it");
+});
+
 const anchored = () =>
   h(
     Dropdown.Root,

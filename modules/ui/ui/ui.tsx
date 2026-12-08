@@ -297,12 +297,13 @@ export function Modal({
   // Set while the Modal itself goes away: a dialog rendered only while shown
   // unmounts with open still true, and Radix called onCloseAutoFocus then too.
   const unmounting = useRef(false);
-  useLayoutEffect(
-    () => () => {
+  useLayoutEffect(() => {
+    // Strict Mode runs this effect twice; the first cleanup is no unmount.
+    unmounting.current = false;
+    return () => {
       unmounting.current = true;
-    },
-    [],
-  );
+    };
+  }, []);
   const finalFocus = useCallback(() => {
     // Base UI may ask while the dialog stays open (a re-run of its focus effect).
     if (latest.current.open && !unmounting.current) return false;

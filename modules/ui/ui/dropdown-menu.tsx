@@ -239,7 +239,7 @@ export interface DropdownMenuTriggerProps extends Omit<ComponentPropsWithoutRef<
   asChild?: boolean;
 }
 
-export const Trigger = forwardRef<HTMLButtonElement, DropdownMenuTriggerProps>(function Trigger({ asChild, children, onKeyDown, ...props }, ref) {
+export const Trigger = forwardRef<HTMLButtonElement, DropdownMenuTriggerProps>(function Trigger({ asChild, children, onKeyDown, onMouseDown, ...props }, ref) {
   const root = useRoot("Trigger");
   const child = slotChild(asChild, children);
   // Base UI wants to know whether the element is a <button>; a component
@@ -262,6 +262,12 @@ export const Trigger = forwardRef<HTMLButtonElement, DropdownMenuTriggerProps>(f
       aria-expanded={root.open}
       {...plain}
       {...(props as ComponentPropsWithoutRef<typeof Menu.Trigger>)}
+      onMouseDown={(event: React.MouseEvent<HTMLButtonElement> & { preventBaseUIHandler?: () => void }) => {
+        onMouseDown?.(event);
+        // Radix: Ctrl + main button is the macOS context-menu gesture and
+        // does not toggle the menu; Base UI's mousedown would.
+        if (event.button === 0 && event.ctrlKey) event.preventBaseUIHandler?.();
+      }}
       onKeyDown={(event: React.KeyboardEvent<HTMLButtonElement>) => {
         onKeyDown?.(event);
         // Radix: Enter and Space toggle on keydown (a <button> would wait
@@ -323,12 +329,13 @@ function useFinalFocus(root: RootContextValue, onCloseAutoFocus: ((event: Event)
   // Set while the content goes away with the menu still open (a Root
   // rendered only while shown); Radix called onCloseAutoFocus then too.
   const unmounting = useRef(false);
-  useLayoutEffect(
-    () => () => {
+  useLayoutEffect(() => {
+    // Strict Mode runs this effect twice; the first cleanup is no unmount.
+    unmounting.current = false;
+    return () => {
       unmounting.current = true;
-    },
-    [],
-  );
+    };
+  }, []);
   return useCallback(() => {
     // Base UI may ask while the menu stays open (a re-run of its focus effect).
     if (latest.current.open && !unmounting.current) return false;
@@ -693,8 +700,9 @@ export const SubContent = forwardRef<HTMLDivElement, DropdownMenuSubContentProps
   const { close } = root;
   useEscapeLayer(open, (event) => {
     onEscapeKeyDown?.(event);
-    close();
+    if (event.defaultPrevented) return;
     event.preventDefault();
+    close();
   });
   const popup = useRef<HTMLDivElement | null>(null);
   const merged = useMergedRef<HTMLDivElement>(ref, popup);
