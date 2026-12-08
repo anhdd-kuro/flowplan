@@ -12,6 +12,7 @@
 //
 // Guests of edit links (no account) write plain text, as before; they
 // share one identity per link, so they edit and delete nothing.
+import { clockOptions } from "@/modules/ui/clock";
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { Check, PencilSimple, Trash, X } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
@@ -296,7 +297,7 @@ export function BoardCommentPopover({
               <span>
                 <strong>{m.name}</strong>
                 <small>
-                  {new Date(m.at).toLocaleString(LOCALE_TAG, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
+                  {new Date(m.at).toLocaleString(LOCALE_TAG, clockOptions({ day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }))}
                   {m.edited && !m.deleted ? t(" · bearbeitet", " · edited") : ""}
                 </small>
                 {mine && editing?.id !== m.id && (
@@ -364,7 +365,7 @@ export function BoardCommentPopover({
           {error}
         </p>
       )}
-      <Modal open={!!deleting} onClose={() => setDeleting(null)} title={t("Kommentar löschen", "Delete comment")}>
+      <Modal sheet open={!!deleting} onClose={() => setDeleting(null)} title={t("Kommentar löschen", "Delete comment")}>
         <p>
           {t(
             "Der Kommentar wird entfernt. Angehängte Dateien, die sonst nirgends verwendet werden, kommen in den Papierkorb.",

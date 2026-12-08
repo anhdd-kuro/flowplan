@@ -15,6 +15,7 @@
 // - Playback: play/pause, scrub, 1×/1.5×/2×; ink of this recording not
 //   reached yet is dimmed. "Play from here" (or a long press with a finger)
 //   on a stroke jumps to when it was written.
+import { clockOptions } from "@/modules/ui/clock";
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import {
   DownloadSimple,
@@ -311,7 +312,7 @@ export function useNotebookAudio({
       return onError(t("Dieser Browser kann nicht aufnehmen.", "This browser cannot record."));
     }
     const startedAt = Date.now();
-    const stamp = new Date(startedAt).toLocaleString(LOCALE_TAG, { dateStyle: "short", timeStyle: "short" });
+    const stamp = new Date(startedAt).toLocaleString(LOCALE_TAG, clockOptions({ dateStyle: "short", timeStyle: "short" }));
     const session: StoredSession = {
       id: crypto.randomUUID(),
       userId,
@@ -647,7 +648,7 @@ export function useNotebookAudio({
   const recordings = info?.recordings || [];
   const mayRecord = canEdit && !!info?.canEdit;
   const show = mayRecord || recordings.length > 0;
-  const date = (at: number) => new Date(at).toLocaleString(LOCALE_TAG, { dateStyle: "medium", timeStyle: "short" });
+  const date = (at: number) => new Date(at).toLocaleString(LOCALE_TAG, clockOptions({ dateStyle: "medium", timeStyle: "short" }));
 
   const button = show ? (
     <div className="notebook-menu-anchor notebook-audio-anchor">
@@ -864,7 +865,7 @@ export function useNotebookAudio({
           </button>
         </p>
       )}
-      <Modal open={!!renaming} onClose={() => setRenaming(null)} title={t("Aufnahme umbenennen", "Rename recording")}>
+      <Modal sheet open={!!renaming} onClose={() => setRenaming(null)} title={t("Aufnahme umbenennen", "Rename recording")}>
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -882,7 +883,7 @@ export function useNotebookAudio({
           </div>
         </form>
       </Modal>
-      <Modal open={!!deleting} onClose={() => setDeleting(null)} title={t("Aufnahme löschen?", "Delete recording?")}>
+      <Modal sheet open={!!deleting} onClose={() => setDeleting(null)} title={t("Aufnahme löschen?", "Delete recording?")}>
         <p>
           {t(
             "Die Aufnahme kommt in den Papierkorb (Medien). Das Geschriebene bleibt; es erscheint beim Abspielen nur nicht mehr im Takt.",

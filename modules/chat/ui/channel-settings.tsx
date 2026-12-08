@@ -10,6 +10,7 @@
 // is shown, not offered (the server decides the same, modules/chat/chat-rules.ts).
 // Single choices save at once with a "Gespeichert" next to the section's
 // heading; the name, topic and description save together.
+import { clockOptions } from "@/modules/ui/clock";
 import { useCallback, useEffect, useId, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { Archive, Bell, ClockCounterClockwise, FileText, GearSix, Hash, LinkSimple, Lock, ShieldCheck, SignOut, Trash, UsersThree, X } from "@phosphor-icons/react";
@@ -704,6 +705,13 @@ function RightsSection({ channel, status, update }: { channel: ChannelSummary; s
             ]}
           />
         </Row>
+        {/* A voice room (schema 187, modules/chat/chat-rules.ts). */}
+        <Row inline
+          label={t("Sprachraum", "Voice room")}
+          hint={t("Der Anruf des Kanals ist immer offen: Ein Klick, und du bist drin – ohne Klingeln und ohne Ankündigung. Wer drin ist, steht in der Seitenleiste unter dem Kanal. Der Chat bleibt.", "The channel's call is always open: one click and you're in – no ringing, no announcement. Who is in it shows under the channel in the sidebar. The chat stays.")}
+        >
+          <Switch checked={r.voice} disabled={locked} label={t("Sprachraum", "Voice room")} onChange={(on) => void update({ voice: on })} />
+        </Row>
       </SettingsGroup>
     </Section>
   );
@@ -716,7 +724,7 @@ function NotifySection({ ctx, channel, status, save, showTyping }: { ctx: ChatCo
   const id = useId();
   const notify = (fields: Record<string, unknown>) => save({ action: "chat.notify", channelId: channel.id, ...fields });
   const until = channel.mutedUntil ? new Date(channel.mutedUntil) : null;
-  const untilText = until ? until.toLocaleString(LOCALE_TAG, { weekday: "short", hour: "2-digit", minute: "2-digit" }) : "";
+  const untilText = until ? until.toLocaleString(LOCALE_TAG, clockOptions({ weekday: "short", hour: "2-digit", minute: "2-digit" })) : "";
   return (
     <Section title={t("Benachrichtigungen", "Notifications")} hint={t("Nur für dich – die anderen merken davon nichts.", "Just for you – nobody else notices.")} status={status}>
       <SettingsGroup title={t("Benachrichtige mich bei", "Notify me about")}>

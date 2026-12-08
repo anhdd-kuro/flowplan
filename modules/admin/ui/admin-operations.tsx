@@ -1,15 +1,17 @@
 "use client";
 // Health alerts to a webhook of the operator (modules/admin/admin-ops.ts), a card of
 // Administration → Überwachung.
+import { clockOptions } from "@/modules/ui/clock";
 import { useId, useState } from "react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { SettingGroup, SettingRow } from "@/modules/settings-kit/ui/settings-ui";
 import { CONTROL, StatusBadge } from "@/modules/ui/ui/form-primitives";
 import type { AlertEvent, OpsOverview } from "@/modules/admin/admin-ops";
+import { confirmAsk } from "@/modules/ui/ui/confirm-dialog";
 
 const when = (ms: number | null) =>
-  ms ? new Date(ms).toLocaleString(LOCALE_TAG, { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "–";
+  ms ? new Date(ms).toLocaleString(LOCALE_TAG, clockOptions({ day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })) : "–";
 
 export function AlertsForm({
   alerts,
@@ -93,8 +95,8 @@ export function AlertsForm({
                 type="button"
                 className="button"
                 disabled={busy}
-                onClick={() => {
-                  if (confirm(t("Neuen Signaturschlüssel erzeugen? Der Empfänger braucht ihn dann ebenfalls.", "Create a new signing secret? The receiver then needs it as well.")))
+                onClick={async () => {
+                  if (await confirmAsk(t("Neuen Signaturschlüssel erzeugen? Der Empfänger braucht ihn dann ebenfalls.", "Create a new signing secret? The receiver then needs it as well."), t("Neu erzeugen", "Create")))
                     void send({ action: "alerts.save", url, events, newSecret: true });
                 }}
               >

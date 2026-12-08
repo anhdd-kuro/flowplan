@@ -5,6 +5,7 @@
 // quick actions per row, and one account's details and every action in a
 // side panel (a bottom sheet on phones). Registration is set under
 // Anmeldung & SSO.
+import { formatDateTime } from "@/modules/ui/clock";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import * as Dropdown from "@radix-ui/react-dropdown-menu";
 import {
@@ -44,6 +45,7 @@ import { useT } from "@/modules/i18n/ui/i18n";
 import { confirmDanger } from "@/modules/ui/ui/confirm-dialog";
 import { Avatar, Modal, showNotice } from "@/modules/ui/ui/ui";
 import { Select } from "@/modules/ui/ui/select";
+import { SettingsGroup, SettingsRow, SettingsToggle } from "@/modules/settings-kit/ui/settings-dialog";
 import { EmptyState, NumberField, SaveState, StatusBadge, useSaveState, type Tone } from "@/modules/ui/ui/form-primitives";
 import { AiUserSwitch } from "@/modules/ai/ui/ai-settings";
 import { AiRulePanel } from "./ai-rule";
@@ -611,19 +613,20 @@ function CreateAccountDialog({ mail, onClose }: { mail: boolean; onClose: () => 
             </Select>
             <small>{t("Admins verwalten die ganze Instanz.", "Admins manage the whole instance.")}</small>
           </div>
-          <label className="ws-check">
-            <input type="checkbox" checked={withWorkspace} onChange={(e) => setWithWorkspace(e.target.checked)} disabled={busy} />
-            <span>
-              {t("Auch einen Arbeitsbereich für die Person anlegen", "Also create a workspace for this person")}
-              <small>{t("Mit den Startinhalten neuer Konten. Ohne ihn bekommt die Person bei der ersten Anmeldung einen eigenen, wenn sie in keinem Mitglied ist.", "With the starter content of new accounts. Without it, the person gets one of their own at the first sign-in unless they are a member of one.")}</small>
-            </span>
-          </label>
-          {withWorkspace && (
-            <div className="ws-field">
-              <label htmlFor="create-account-workspace">{t("Name des Arbeitsbereichs", "Workspace name")}</label>
-              <input id="create-account-workspace" required maxLength={100} autoComplete="off" value={workspaceName} onChange={(e) => setWorkspace(e.target.value)} disabled={busy} />
-            </div>
-          )}
+          <SettingsGroup className="ws-create-workspace">
+            <SettingsToggle
+              label={t("Auch einen Arbeitsbereich für die Person anlegen", "Also create a workspace for this person")}
+              hint={t("Mit den Startinhalten neuer Konten. Ohne ihn bekommt die Person bei der ersten Anmeldung einen eigenen, wenn sie in keinem Mitglied ist.", "With the starter content of new accounts. Without it, the person gets one of their own at the first sign-in unless they are a member of one.")}
+              checked={withWorkspace}
+              disabled={busy}
+              onChange={setWithWorkspace}
+            />
+            {withWorkspace && (
+              <SettingsRow label={t("Name des Arbeitsbereichs", "Workspace name")} htmlFor="create-account-workspace" wide>
+                <input id="create-account-workspace" required maxLength={100} autoComplete="off" value={workspaceName} onChange={(e) => setWorkspace(e.target.value)} disabled={busy} />
+              </SettingsRow>
+            )}
+          </SettingsGroup>
           <p className="ws-note">
             {mail
               ? t(
@@ -797,7 +800,7 @@ function MarkDialog({ users, onClose, onDone }: { users: User[]; onClose: () => 
   const date = plan ? new Date(plan.due).toLocaleDateString(LOCALE_TAG, { day: "numeric", month: "long", year: "numeric" }) : "";
   const title = users.length === 1 ? t(`${users[0].name} zur Löschung vormerken`, `Mark ${users[0].name} for deletion`) : t(`${users.length} Konten zur Löschung vormerken`, `Mark ${users.length} accounts for deletion`);
   return (
-    <Modal open onClose={() => !busy && onClose()} title={title}>
+    <Modal sheet open onClose={() => !busy && onClose()} title={title}>
       <div className="delete-account">
         {error && (
           <p role="alert" className="error">
@@ -1051,7 +1054,7 @@ function SsoGroups({ report: r, now }: { report?: SsoGroupReport; now: number })
     <section className="ux-block ux-sso-groups" aria-label={t("Gruppen vom Anbieter (letzte Anmeldung)", "Groups from the provider (last sign-in)")}>
       <div className="ux-usage">
         <span>{t("Gruppen vom Anbieter (letzte Anmeldung)", "Groups from the provider (last sign-in)")}</span>
-        {r && <strong title={new Date(r.at).toLocaleString(LOCALE_TAG)}>{ago(r.at, t, now)}</strong>}
+        {r && <strong title={formatDateTime(new Date(r.at), LOCALE_TAG)}>{ago(r.at, t, now)}</strong>}
       </div>
       {!r ? (
         <p className="ux-more-note muted">{t("Noch keine SSO-Anmeldung aufgezeichnet. Sie erscheint nach der nächsten Anmeldung.", "No SSO sign-in recorded yet. It appears after the next sign-in.")}</p>
@@ -1834,7 +1837,7 @@ function UserDrawer({
         </PanelRow>
       </section>
       {merging && <MergeDialog user={u} users={data.users} onClose={() => setMerging(false)} onMerged={onClose} />}
-      <Modal open={!!plan} onClose={() => !deleting && setPlan(null)} title={t(`${u.name} löschen?`, `Delete ${u.name}?`)}>
+      <Modal sheet open={!!plan} onClose={() => !deleting && setPlan(null)} title={t(`${u.name} löschen?`, `Delete ${u.name}?`)}>
         {plan && (
           <div className="delete-account">
             <p>{t("Das lässt sich nicht rückgängig machen.", "This cannot be undone.")}</p>
@@ -1958,7 +1961,7 @@ function MergeDialog({ user: u, users, onClose, onMerged }: { user: User; users:
       ].filter(Boolean)
     : [];
   return (
-    <Modal open onClose={() => !busy && onClose()} title={t(`${u.name} zusammenführen`, `Merge ${u.name}`)} className="merge-dialog" wide>
+    <Modal sheet open onClose={() => !busy && onClose()} title={t(`${u.name} zusammenführen`, `Merge ${u.name}`)} className="merge-dialog" wide>
       <div className="merge-accounts">
         {!other ? (
           <>

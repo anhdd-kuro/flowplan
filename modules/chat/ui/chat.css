@@ -55,6 +55,20 @@
   font-size: var(--text-sm);
   color: var(--muted);
 }
+/* "Jemandem direkt schreiben": a row like the conversations (icon, text,
+   the same hover surface), muted until hovered. */
+.chat-nav-row.chat-nav-add {
+  width: 100%;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  color: var(--muted);
+}
+.chat-nav-row.chat-nav-add:hover,
+.chat-nav-row.chat-nav-add:focus-visible {
+  color: var(--text);
+}
 .chat-nav-overview.selected {
   color: var(--blue);
 }
@@ -423,7 +437,11 @@
   box-shadow: var(--shadow);
 }
 .chat-message:hover .chat-message-tools,
-.chat-message:focus-within .chat-message-tools {
+.chat-message:focus-within .chat-message-tools,
+/* While the "More actions" menu is open (its content sits in a portal, so
+   neither hover nor focus is left on the message): a hidden trigger has no
+   position, and the menu opened in the top left corner. */
+.chat-message-tools:has([data-state="open"]) {
   display: flex;
 }
 .chat-react {
@@ -500,15 +518,36 @@
 .chat-composer-files .chip {
   gap: 4px;
 }
+/* "Auch in den Kanal senden" (threads): its own line below the tools and
+   the send button, checkbox and text side by side – in a narrow thread it
+   wrapped between them, the checkbox above its text. */
+.chat-composer-bar > .chat-also {
+  order: 2;
+  flex: 1 0 100%;
+  padding: 0 6px;
+  white-space: nowrap;
+}
+.chat-composer-bar > .chat-composer-send {
+  order: 1;
+}
+.chat-also input {
+  flex: none;
+  width: 16px;
+  margin: 0;
+}
+/* Side by side: the global label style (app/globals.css) stacks a label's
+   text above its control and stretches the control to the full width. */
 .chat-also,
 .chat-later {
   display: flex;
+  flex-direction: row;
   align-items: center;
   gap: 6px;
   font-size: var(--text-sm);
   color: var(--secondary);
 }
 .chat-later input {
+  width: auto;
   font: inherit;
   color: var(--text);
   background: var(--bg);
@@ -594,6 +633,7 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
+  margin: 0;
 }
 .chat-check {
   flex-direction: row !important;
@@ -894,7 +934,7 @@
   }
 }
 @media (hover: none) {
-  .chat-message:not(:focus-within) .chat-message-tools {
+  .chat-message:not(:focus-within) .chat-message-tools:not(:has([data-state="open"])) {
     display: none;
   }
 }
@@ -1108,4 +1148,65 @@
 }
 .cs-buttons a.button {
   color: var(--text);
+}
+.chat-direct-empty {
+  margin-bottom: 16px;
+}
+.chat-direct-empty > p.muted {
+  color: var(--secondary);
+  font-size: var(--text-sm);
+}
+
+/* ---- Voice rooms (schema 187, modules/chat/ui/chat-nav.tsx) ----
+   The row with "Beitreten" beside it, and who is in the room below it. */
+.chat-voice-row {
+  display: flex;
+  align-items: center;
+}
+.chat-voice-row > .chat-nav-row {
+  flex: 1;
+  min-width: 0;
+}
+.chat-voice-join {
+  flex: none;
+  margin-right: 8px;
+  color: var(--muted);
+  opacity: 0;
+}
+.chat-voice-row:hover .chat-voice-join,
+.chat-voice-row:focus-within .chat-voice-join,
+.chat-voice-room.busy .chat-voice-join,
+.chat-voice-room.mine .chat-voice-join {
+  opacity: 1;
+}
+.chat-voice-room.mine .chat-voice-join,
+.chat-voice-room.busy .chat-nav-icon {
+  color: var(--chip-green-fg);
+}
+@media (hover: none) {
+  .chat-voice-join {
+    opacity: 1;
+  }
+}
+.chat-voice-people {
+  list-style: none;
+  margin: 0 12px 4px 0;
+  padding: 0 0 0 40px;
+}
+.chat-voice-people li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 0;
+  font-size: var(--text-sm);
+  color: var(--secondary);
+}
+.chat-voice-people li > span {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.chat-voice-bar {
+  background: var(--hover);
 }

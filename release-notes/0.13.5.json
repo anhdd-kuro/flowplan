@@ -1,4 +1,10 @@
 {
+  "features": [
+    {
+      "de": "Anrufe: Hintergrund weichzeichnen oder durch ein Bild ersetzen – mit echter Personenerkennung, auch auf iPhone und iPad –, verstärkte Rauschunterdrückung, den Bildschirm mit Ton teilen und bis zu drei geteilte Bildschirme gleichzeitig.",
+      "en": "Calls: blur the background or replace it with a picture – with real person detection, on iPhone and iPad too –, enhanced noise suppression, sharing a screen with its sound and up to three shared screens at once."
+    }
+  ],
   "fixes": [
     {
       "de": "Geschützte Seiten: Eine geschützte Datenbank zeigt gesperrt wieder das Passwortfeld statt „Etwas ist schiefgelaufen.“ und öffnet sich direkt von dort – auch in der geteilten Ansicht und bei Einträgen aus einer Verknüpfung.",
@@ -43,14 +49,60 @@
       ]
     },
     {
+      "de": "CalDAV-Sync: Entfernst du bei einem Eintrag die Daten, verschwindet sein Termin jetzt auch dann aus dem Kalender, wenn der Server Termine auf seine eigene Art speichert oder der Termin vorher im Kalender geändert wurde. Bisher blieb er manchmal stehen, z. B. als ganztägiger Termin.",
+      "en": "CalDAV sync: when you remove a record's dates, its event now also leaves the calendar when the server stores events its own way or the event was changed in the calendar before. It sometimes stayed, e.g. as an all-day event.",
+      "issues": [
+        977
+      ]
+    },
+    {
       "de": "Meine Aufgaben: Die Zahl in der Seitenleiste zählt jetzt dasselbe wie Meine Aufgaben mit „Fällig: Heute“ – heute fällige und überfällige offene Aufgaben aus Dokumenten und auch Einträge aus Datenbanken, in denen du als Person eingetragen bist. Bisher fehlten die Einträge.",
       "en": "My tasks: the number in the sidebar now counts the same as My tasks with “Due: Today” – open tasks due today or overdue from documents, and records from databases you are assigned to as well. The records used to be missing.",
       "issues": [
         976
       ]
+    },
+    {
+      "de": "Kalender-Sync: Eine im Kalender geänderte Beschreibung (CalDAV, Google, Outlook) überschreibt nicht mehr das Dokument des Eintrags samt Formatierung und Aufgaben – der Inhalt geht nur noch von Flowplan in den Kalender. Titel und Datum gleichen weiter in beide Richtungen ab.",
+      "en": "Calendar sync: a description changed in the calendar (CalDAV, Google, Outlook) no longer overwrites the record's document with its formatting and tasks – the content now only goes from Flowplan to the calendar. Title and dates still sync both ways.",
+      "issues": [
+        979
+      ]
+    },
+    {
+      "de": "Geteilte Ansicht: Ziehst du in einer Seite ein Auswahlrechteck auf oder etwas über ein Whiteboard, werden im Dokument daneben keine Blöcke mehr mit ausgewählt, und seine Blockgriffe folgen nicht mehr der Maus.",
+      "en": "Split view: dragging a selection rectangle in one page, or something across a whiteboard, no longer selects blocks in the document beside it too, and its block handles no longer follow the pointer.",
+      "issues": [
+        988
+      ]
+    },
+    {
+      "de": "Browser-Erweiterung 0.5.2: „Ganze Seite“ speichert den Artikel samt nachgeladener Bilder – auch auf Wikipedia statt nur der Quellen. Tags werden Tags der Seite, Markierungen landen auf der schon gespeicherten Seite der Webseite, und „Wird gespeichert …“ erscheint sofort.",
+      "en": "Browser extension 0.5.2: “Whole page” saves the article with its lazy-loaded pictures – on Wikipedia too, not only the references. Tags become the page’s tags, highlights go into the page already saved for that web page, and “Saving …” shows at once.",
+      "issues": [
+        990
+      ]
+    },
+    {
+      "de": "Anrufe mit coturn aus dem Compose-Profil „calls“: Nennt die .env die öffentlichen IPv4- und IPv6-Adressen des Servers, leitet coturn nur noch über diese weiter statt auch über Docker-Bridges wie 172.17.0.1, an denen Anrufe scheiterten. Fehlen sie, weist das Log beim Start darauf hin.",
+      "en": "Calls with coturn from the Compose profile “calls”: when .env names the server's public IPv4 and IPv6 addresses, coturn relays only on those instead of also on Docker bridges such as 172.17.0.1, where calls failed. Without them, the log says so at startup."
+    },
+    {
+      "de": "Uhrzeiten in 24 oder 12 Stunden: Unter Einstellungen → Darstellung & Sprache wählst du bei „Uhrzeit“ Automatisch, 24 Stunden oder 12 Stunden. Automatisch folgt in der App für iPhone, iPad und Android der Einstellung des Telefons – „An diesem Tag erledigt“ im Journal zeigt dort kein AM/PM mehr.",
+      "en": "Times in 24 or 12 hours: under Settings → Appearance & language, “Time format” offers Automatic, 24 hours or 12 hours. Automatic follows your phone's setting in the iPhone, iPad and Android app – “Completed this day” in the journal no longer shows AM/PM there.",
+      "issues": [
+        986
+      ]
     }
   ],
   "improvements": [
+    {
+      "de": "Datenbanken auf dem Handy: Tabellen zeigen Karten mit bis zu vier Eigenschaften. Einträge öffnen bildschirmfüllend und lassen sich zum nächsten wischen; Wischen auf Karten erledigt oder zeigt mehr, + legt schnell an, langes Drücken wählt mehrere aus, Gruppen klappen ein.",
+      "en": "Databases on phones: tables show cards with up to four properties. Records open full screen and swipe to the next; swiping a card completes it or shows more, + adds quickly, a long press selects several, groups fold.",
+      "issues": [
+        992
+      ]
+    },
     {
       "de": "Formenbibliothek bleibt offen: Wechselst du zu einer anderen Seite und zurück zum Whiteboard, ist die Bibliothek wieder da – mit der gewählten Kategorie und an derselben Stelle. Auf dem Handy bleibt sie zu.",
       "en": "The shape library stays open: switch to another page and back to the whiteboard and the library is there again – with the chosen category and at the same spot. On phones it stays closed.",
@@ -143,11 +195,87 @@
       ]
     },
     {
+      "de": "Wiederkehrende Aufgaben in Meine Aufgaben: „Wiederholen …“ im Menü einer Aufgabe setzt, ändert oder entfernt die Regel – täglich, werktags, an gewählten Tagen, monatlich, jährlich …; Einträge wiederholen sich auf ihrer Fälligkeit. Beim Hinzufügen zeigt ein 🔁-Chip „jeden Montag“ schon beim Tippen.",
+      "en": "Recurring tasks in My tasks: “Repeat …” in a task's menu sets, changes or removes its rule – daily, every weekday, on chosen days, monthly, yearly, every N …; records repeat on their due date. When adding a task, a 🔁 chip shows “every Monday” while you type.",
+      "issues": [
+        978
+      ]
+    },
+    {
       "de": "Namen anderer ändern: Admins ändern den Anzeigenamen eines Kontos unter Instanz → Benutzer, Eigentümer unter Mitglieder – nur für Personen ohne fremde Arbeitsbereiche. Die Person wird benachrichtigt und kann ihn jederzeit zurückändern. Namen aus SSO, LDAP oder SCIM bleiben gesperrt.",
       "en": "Change other people's names: admins change an account's display name in Instance → Users, owners under Members – only for people in no one else's workspace. The person is notified and can change it back at any time. Names from SSO, LDAP or SCIM stay locked.",
       "issues": [
         975
       ]
+    },
+    {
+      "de": "Mehrere Elemente auf einmal skalieren: Jede Auswahl aus zwei oder mehr Elementen auf dem Whiteboard hat jetzt Griffe an den Ecken – ziehen macht alles zusammen größer oder kleiner, die Anordnung bleibt. Neu ist auch „Alle Gruppen auflösen“, das auch verschachtelte Gruppen auf einmal auflöst.",
+      "en": "Scale several elements at once: any selection of two or more elements on the whiteboard now has handles at its corners – drag to make everything bigger or smaller together, keeping the layout. New too: “Ungroup all” dissolves nested groups in one go.",
+      "issues": [
+        985
+      ]
+    },
+    {
+      "de": "Feed-Ansicht: Jeder Eintrag lässt sich mit dem Pfeil oben rechts einklappen – dann zeigt er nur Titel und Eigenschaften. „Alle einklappen“ und „Alle ausklappen“ über dem Feed gelten auch für neue Einträge. Flowplan merkt sich das pro Person und Ansicht, auf allen Geräten.",
+      "en": "Feed view: collapse any record with the arrow at its top right – it then shows only its title and properties. “Collapse all” and “Expand all” above the feed apply to new records too. Flowplan remembers this per person and view, on all devices.",
+      "issues": [
+        981
+      ]
+    },
+    {
+      "de": "Galerie: Die neue Bildquelle „Cover, sonst erstes Bild“ zeigt das Cover eines Eintrags und, wenn er keins hat, das erste Bild in seinem Inhalt. Neue Galerie-Ansichten starten damit; bestehende behalten ihre Einstellung.",
+      "en": "Gallery: the new image source “Cover, else first image” shows a record's cover and, when it has none, the first image in its content. New gallery views start with it; existing ones keep their setting.",
+      "issues": [
+        982
+      ]
+    },
+    {
+      "de": "Tags im Text: Tippst du # in einer Seite, schlägt Flowplan passende Tags vor; der gewählte steht als Chip in seiner Farbe im Text und öffnet per Klick alle Seiten mit dem Tag. Ein neuer Name legt den Tag an. Der Chip setzt den Tag nicht als Eigenschaft der Seite.",
+      "en": "Tags in the text: type # in a page and Flowplan suggests matching tags; the chosen one sits in the text as a chip in its colour and opens all pages with that tag when clicked. A new name creates the tag. The chip doesn't add the tag to the page's properties.",
+      "issues": [
+        984
+      ]
+    },
+    {
+      "de": "Datum im Text: Tippe @morgen, @nächsten Freitag 14 Uhr oder @next friday 2pm und wähle „Datum einfügen“ – das Datum wird ein Chip, den jeder in seinem Format und seiner Zeitzone sieht. Ein Klick darauf ändert es oder öffnet den Journal-Tag.",
+      "en": "Dates in the text: type @tomorrow, @next friday 2pm or @nächsten Freitag 14 Uhr and pick “Insert date” – the date becomes a chip everyone sees in their own format and time zone. Click it to change it or open the journal day.",
+      "issues": [
+        983
+      ]
+    },
+    {
+      "de": "Arbeitsbereiche in deiner Reihenfolge: Im Arbeitsbereich-Menü ziehst du sie an ihren Platz (Alt/⌥ + ↑/↓, auf dem Handy „Anordnen“) – auf all deinen Geräten. Strg/⌘ + Umschalt + 1 … 9 öffnet den 1. … 9.; hältst du die Tasten, siehst du die Nummern, in der Desktop-App mit ⌘/Strg auch an den Tabs.",
+      "en": "Workspaces in your order: drag them into place in the workspace menu (Alt/⌥ + ↑/↓, “Arrange” on phones) – on all your devices. Ctrl/⌘ + Shift + 1 … 9 open the 1st … 9th; hold the keys to see the numbers, and in the desktop app hold ⌘/Ctrl to see them on the tabs.",
+      "issues": [
+        991
+      ]
+    },
+    {
+      "de": "Anrufe und Meetings: Vor dem Beitreten prüfst du Kamera, Mikrofon und Lautsprecher und wählst, ob du mit Mikrofon oder Kamera beitrittst. Wartende Gäste zeigt ein farbiges Banner mit „Hereinlassen“, dazu ein leiser Hinweiston. Die Meeting-Ansicht und die Gastseite sind neu und aufgeräumt.",
+      "en": "Calls and meetings: before joining you check camera, microphone and speaker and choose whether to join with microphone or camera. Waiting guests show in a coloured banner with “Admit”, with a soft notice sound. The meeting view and the guest page are new and tidier.",
+      "issues": [
+        952,
+        953
+      ]
+    },
+    {
+      "de": "Sprachräume: Ein Kanal kann ein Sprachraum sein – sein Anruf ist immer offen, ein Klick in der Seitenleiste und du bist drin, ohne Klingeln und ohne Ankündigung. Wer drin ist, steht unter dem Kanal; der Chat des Kanals bleibt.",
+      "en": "Voice rooms: a channel can be a voice room – its call is always open, one click in the sidebar and you are in, without ringing or an announcement. Who is in it shows under the channel; the channel keeps its chat."
+    },
+    {
+      "de": "Video-Clips: Nimm im Chat oder mit „/Clip“ auf einer Seite Kamera, Bildschirm oder beides auf (bis 5 Minuten), mit Vorschau. Abspielen mit 1×–2×; mit lokalem Whisper bekommt der Clip ein durchsuchbares Transkript.",
+      "en": "Video clips: record your camera, screen or both (up to 5 minutes) in the chat or with “/Clip” on a page, with a preview. Play at 1×–2×; with a local Whisper the clip gets a searchable transcript."
+    },
+    {
+      "de": "Geteilte Ansicht: Bis zu vier Ansichten – zieh einen Tab an den Rand einer Ansicht, um genau diese links, rechts, oben oder unten zu teilen, etwa die rechte Ansicht oben und unten. Die Trenner verschiebst du mit Maus oder Pfeiltasten, ein Doppelklick macht alle gleich groß.",
+      "en": "Split view: up to four views – drag a tab to an edge of a view to split just that view left, right, top or bottom, for example the right view top and bottom. Move the dividers with the mouse or the arrow keys; a double-click makes them the same size.",
+      "issues": [
+        993
+      ]
+    },
+    {
+      "de": "Neue Sammlung: Name und Emoji in einer Zeile, darunter „Was soll drin sein?“ mit Schnellfiltern für Tag, Bereich, Typ, Zuletzt geändert und Erstellt von als Chips. Der volle Filter (UND/ODER, NICHT, Gruppen) und die Abfrage als Text stehen unter „Erweitert“; die Fußzeile zählt die Treffer.",
+      "en": "New collection: name and emoji in one row, then “What should it contain?” with quick filters for tag, space, type, last changed and created by as chips. The full filter (AND/OR, NOT, groups) and the query as text sit under “Advanced”; the footer counts the matches."
     }
   ]
 }

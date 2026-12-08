@@ -3265,6 +3265,10 @@ export default function Whiteboard({
     view,
     setView,
     moveCamera,
+    holdUndo: (on) => {
+      undo.stopCapturing();
+      undo.captureTimeout = on ? Infinity : 400;
+    },
     fitToContent,
     toScreen,
     toWorld,
@@ -5662,7 +5666,7 @@ export default function Whiteboard({
         </div>
       )}
       {mention.picker}
-      <Modal
+      <Modal sheet
         open={emojiOpen}
         onClose={() => setEmojiOpen(false)}
         title={t("Emoji einfügen", "Insert emoji")}
@@ -5724,7 +5728,7 @@ export default function Whiteboard({
           }}
         />
       )}
-      <Modal
+      <Modal sheet
         open={cardOpen}
         onClose={() => {
           setCardOpen(false);

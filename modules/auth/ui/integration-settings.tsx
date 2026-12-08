@@ -2,6 +2,7 @@
 // Settings → API & KI-Assistenten: personal API tokens (modules/auth/api-tokens.ts)
 // and how AI assistants connect over MCP (modules/mcp/mcp.ts). The workspace's
 // webhooks have their own section (modules/notifications/ui/webhook-settings.tsx).
+import { clockOptions } from "@/modules/ui/clock";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { LOCALE_TAG, tr } from "@/modules/i18n/locale-tag";
 import { useCallback, useEffect, useState } from "react";
@@ -129,7 +130,7 @@ function McpSettings({ origin, token }: { origin: string; token: string }) {
   );
 }
 const when = (ms: number | null) =>
-  ms ? new Date(ms).toLocaleString(LOCALE_TAG, { dateStyle: "short", timeStyle: "short" }) : tr("nie", "never");
+  ms ? new Date(ms).toLocaleString(LOCALE_TAG, clockOptions({ dateStyle: "short", timeStyle: "short" })) : tr("nie", "never");
 
 // The secret shown once after creating a token (or a webhook).
 export function FreshSecret({ label, value }: { label: string; value: string }) {

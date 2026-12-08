@@ -3,10 +3,14 @@
 // task or page of a message where one click is not enough, "Später
 // erinnern" and one's own status. A conversation's settings:
 // modules/chat/ui/channel-settings.tsx.
+import { clockOptions } from "@/modules/ui/clock";
 import { useEffect, useMemo, useState } from "react";
+import { UsersThree } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Modal, api, reportError } from "@/modules/ui/ui/ui";
 import { PeoplePicker } from "./people-picker";
+import { Select } from "@/modules/ui/ui/select";
+import { SettingsGroup, SettingsToggle } from "@/modules/settings-kit/ui/settings-dialog";
 import { showToast } from "@/modules/ui/ui/toast";
 import { loadChatList, useChatList } from "./chat-store";
 import { NAME_PART } from "./chat-names";
@@ -31,6 +35,8 @@ export function NewChannelDialog({ ctx, onClose }: { ctx: ChatContext; onClose: 
   const [name, setName] = useState("");
   const [topic, setTopic] = useState("");
   const [priv, setPriv] = useState(false);
+  // A voice room (schema 187): its call always open.
+  const [voice, setVoice] = useState(false);
   const [members, setMembers] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const create = async () => {
@@ -45,6 +51,7 @@ export function NewChannelDialog({ ctx, onClose }: { ctx: ChatContext; onClose: 
         spaceId,
         ...(encrypted ? { nameCipher: await encryptChat(spaceId, channelId, NAME_PART, name.trim()) } : { name: name.trim(), topic: topic.trim() || undefined }),
         private: priv,
+        ...(voice ? { voice: true } : {}),
         ...(priv ? { members } : {}),
       });
       await loadChatList(ctx.workspaceId);
@@ -67,13 +74,13 @@ export function NewChannelDialog({ ctx, onClose }: { ctx: ChatContext; onClose: 
       >
         <label>
           <span>{t("Bereich", "Space")}</span>
-          <select className="input" value={spaceId} onChange={(e) => setSpaceId(e.target.value)}>
+          <Select value={spaceId} onChange={(e) => setSpaceId(e.target.value)}>
             {spaces.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.name}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <label>
           <span>{t("Name", "Name")}</span>
@@ -83,13 +90,15 @@ export function NewChannelDialog({ ctx, onClose }: { ctx: ChatContext; onClose: 
           <span>{t("Thema (optional)", "Topic (optional)")}</span>
           <input className="input" value={topic} maxLength={250} onChange={(e) => setTopic(e.target.value)} />
         </label>
-        <label className="chat-check">
-          <input type="checkbox" checked={priv} onChange={(e) => setPriv(e.target.checked)} />
-          <span>
-            {t("Privat", "Private")}
-            <small className="muted">{t("Nur eingeladene Mitglieder sehen den Kanal.", "Only invited members see the channel.")}</small>
-          </span>
-        </label>
+        <SettingsGroup>
+          <SettingsToggle label={t("Privat", "Private")} hint={t("Nur eingeladene Mitglieder sehen den Kanal.", "Only invited members see the channel.")} checked={priv} onChange={setPriv} />
+          <SettingsToggle
+            label={t("Sprachraum", "Voice room")}
+            hint={t("Der Anruf ist immer offen: Ein Klick, und du bist drin – ohne Klingeln. Der Chat bleibt.", "The call is always open: one click and you're in – no ringing. The chat stays.")}
+            checked={voice}
+            onChange={setVoice}
+          />
+        </SettingsGroup>
         {priv && (
           <PeoplePicker
             people={fullMembers(ctx)}
@@ -145,6 +154,17 @@ export function NewDirectDialog({ ctx, onClose }: { ctx: ChatContext; onClose: (
   };
   return (
     <Modal open onClose={onClose} title={t("Neue Direktnachricht", "New direct message")} sheet className="chat-dialog">
+      {fullMembers(ctx).length === 0 ? (
+        // Nobody else in the workspace yet: an explanation instead of an
+        // empty search.
+        <div className="sd-empty chat-direct-empty">
+          <UsersThree size={28} aria-hidden="true" />
+          <p>
+            <strong>{t("Noch niemand zum Schreiben da", "Nobody to write to yet")}</strong>
+          </p>
+          <p className="muted">{t("Sobald weitere Mitglieder im Arbeitsbereich sind, schreibst du ihnen hier – einer Person oder einer Gruppe.", "Once other members are in the workspace, you write to them here – one person or a group.")}</p>
+        </div>
+      ) : (
       <PeoplePicker
         people={fullMembers(ctx)}
         chosen={people}
@@ -156,6 +176,7 @@ export function NewDirectDialog({ ctx, onClose }: { ctx: ChatContext; onClose: (
         workspaceId={ctx.workspaceId}
         autoFocus
       />
+      )}
       <div className="modal-actions">
         <button type="button" className="button" onClick={onClose}>
           {t("Abbrechen", "Cancel")}
@@ -199,13 +220,13 @@ export function MessageToDialog({ ctx, message, kind, spaceId, onClose }: { ctx:
     <Modal open onClose={onClose} title={kind === "task" ? t("Als Aufgabe anlegen", "Create as a task") : t("Als Seite anlegen", "Create as a page")} sheet className="chat-dialog">
       <label className="chat-form">
         <span>{kind === "task" ? t("Datenbank", "Database") : t("Bereich", "Space")}</span>
-        <select className="input" value={target} onChange={(e) => setTarget(e.target.value)}>
+        <Select value={target} onChange={(e) => setTarget(e.target.value)}>
           {options.map((o) => (
             <option key={o.id} value={o.id}>
               {o.name}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
       {!options.length && <p className="muted">{kind === "task" ? t("Du kannst in keiner Datenbank Einträge anlegen.", "You can't add records to any database.") : t("Du kannst in keinem Bereich Seiten anlegen.", "You can't create pages in any space.")}</p>}
       <div className="modal-actions">
@@ -246,7 +267,7 @@ export function RemindDialog({ message, onClose }: { message: ChatMessage; onClo
     try {
       await api("/api/command", { action: "chat.remind", messageId: message.id, at });
       onClose();
-      showToast({ text: t(`Erinnerung am ${new Date(at).toLocaleString(LOCALE_TAG, { dateStyle: "medium", timeStyle: "short" })}.`, `Reminder on ${new Date(at).toLocaleString(LOCALE_TAG, { dateStyle: "medium", timeStyle: "short" })}.`) });
+      showToast({ text: t(`Erinnerung am ${new Date(at).toLocaleString(LOCALE_TAG, clockOptions({ dateStyle: "medium", timeStyle: "short" }))}.`, `Reminder on ${new Date(at).toLocaleString(LOCALE_TAG, clockOptions({ dateStyle: "medium", timeStyle: "short" }))}.`) });
     } catch (e) {
       reportError(e);
     } finally {
@@ -377,7 +398,7 @@ export function StatusDialog({ workspaceId, onClose }: { workspaceId: string; on
     { value: "4h", label: t("4 Stunden", "4 hours") },
     { value: "tomorrow", label: t("Bis morgen 8 Uhr", "Until 8:00 tomorrow") },
   ];
-  const when = (ms: number) => new Date(ms).toLocaleString(LOCALE_TAG, { dateStyle: "medium", timeStyle: "short" });
+  const when = (ms: number) => new Date(ms).toLocaleString(LOCALE_TAG, clockOptions({ dateStyle: "medium", timeStyle: "short" }));
   return (
     <Modal open onClose={onClose} title={t("Status", "Status")} sheet className="chat-dialog chat-status-dialog">
       <div className="chat-status-form">
@@ -403,14 +424,14 @@ export function StatusDialog({ workspaceId, onClose }: { workspaceId: string; on
         </div>
         <label className="chat-status-field">
           <span>{t("Löschen", "Clear after")}</span>
-          <select className="input" value={ends} onChange={(e) => setEnds(e.target.value)}>
+          <Select value={ends} onChange={(e) => setEnds(e.target.value)}>
             {own?.expiresAt && <option value="keep">{t(`Am ${when(own.expiresAt)}`, `On ${when(own.expiresAt)}`)}</option>}
             {endChoices.map((c) => (
               <option key={c.value} value={c.value}>
                 {c.label}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <fieldset className="chat-status-dnd">
           <legend>{t("Bitte nicht stören", "Do not disturb")}</legend>
@@ -422,14 +443,14 @@ export function StatusDialog({ workspaceId, onClose }: { workspaceId: string; on
           </p>
           <label className="chat-status-field">
             <span>{t("Pausieren", "Pause")}</span>
-            <select className="input" value={dnd} onChange={(e) => setDnd(e.target.value)}>
+            <Select value={dnd} onChange={(e) => setDnd(e.target.value)}>
               {own?.dndUntil && <option value="keep">{t(`Bis ${when(own.dndUntil)}`, `Until ${when(own.dndUntil)}`)}</option>}
               {dndChoices.map((c) => (
                 <option key={c.value} value={c.value}>
                   {c.label}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <label className="chat-status-check">
             <input type="checkbox" checked={quietOn} onChange={(e) => setQuietOn(e.target.checked)} />

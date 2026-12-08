@@ -6,6 +6,8 @@
 //   GET /api/scheduling/meetings?workspace=&from=&to=   the occurrences in
 //                                    [from, to) (ms) and running polls
 //   GET /api/scheduling/meeting?id=                      one meeting
+//   GET /api/scheduling/waiting?id=                      its waiting room
+//                                    (moderators)
 //   GET /api/scheduling/freebusy?workspace=&users=a,b&from=&to=[&duration=&zone=&except=]
 //                                    busy blocks per person (never titles)
 //                                    and free times for everyone
@@ -23,6 +25,7 @@ import { withReadMemo } from "@/modules/platform/read-memo";
 import { one } from "@/modules/platform/db";
 import { fullMember, listMeetings, meetingStatusFor, meetingView, requireMeeting } from "@/modules/calls/meetings";
 import { freeBusy } from "@/modules/scheduling/freebusy";
+import { waitingGuests } from "@/modules/calls/guests";
 import "@/modules/calls/call-context";
 
 export const runtime = "nodejs";
@@ -46,6 +49,11 @@ export const GET = withRequestLocale(async (req: Request, { params }: Context) =
         case "meeting": {
           const { m } = await requireMeeting(user, q("id"));
           return await meetingView(user, m);
+        }
+        // The waiting room for moderators (the call screen's banner).
+        case "waiting": {
+          const { m } = await requireMeeting(user, q("id"), true);
+          return { guests: await waitingGuests(m.id) };
         }
         case "freebusy":
           return await freeBusy(user, {

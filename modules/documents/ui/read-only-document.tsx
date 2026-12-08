@@ -16,6 +16,7 @@ import { mountPluginBlock } from "@/modules/editor-kit/ui/plugin-block";
 import { mountWorkflowButton } from "@/modules/editor-kit/ui/workflow-button";
 import { decorateLinkIcons, setLinkTargetPages } from "@/modules/editor-kit/ui/page-link-icons-store";
 import { decorateIssueStates, issueStateLabel } from "@/modules/editor-kit/ui/issue-links-store";
+import { formatDateChips } from "@/modules/document-model/date-chip-show";
 // Callers provide server-sanitized HTML. Generated math is never stored as document content.
 export function ReadOnlyDocument({
   html,
@@ -67,6 +68,8 @@ export function ReadOnlyDocument({
     // draw.io diagrams: their stored picture (draw.io is not loaded).
     for (const element of root.querySelectorAll<HTMLElement>("[data-drawio]"))
       mountDrawioPreview(element, element.dataset.drawioSvg || "", !!element.dataset.drawio);
+    // Date chips (#983): in the reader's own format.
+    formatDateChips(root);
     for (const element of root.querySelectorAll<HTMLElement>("[data-math]")) {
       renderMathInto(element, element.dataset.math || "", element.tagName === "SPAN");
     }

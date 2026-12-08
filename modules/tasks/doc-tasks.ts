@@ -28,7 +28,7 @@ import { validBlockId } from "@/modules/document-model/block-ids";
 import { userUnassignedTasks } from "./unassigned-tasks-pref";
 import { TASK_STATUSES, isClosedStatus, isContinuedTask, isStoredStatus, taskStatusAttrs, taskStatusOf, type TaskStatus } from "../document-model/task-status";
 import { NOTIFICATION_FIELDS, NOTIFICATION_FIELD_VALUES, notificationFields } from "@/modules/notifications/notification-fields";
-import { taskRepeatValue } from "../document-model/task-repeat";
+import { firstTaskDue, parseTaskRepeat, taskRepeatValue } from "../document-model/task-repeat";
 import { nextRepeatTask } from "../document-model/task-repeat-node";
 import { removeTaskAt, restoreTask, type RemovedTask } from "./doc-task-remove";
 import { cleanTaskText, editTaskLine } from "./task-line-edit";
@@ -522,6 +522,9 @@ export async function changeDocTask(user: Identity, input: unknown) {
             ...(change.due !== undefined ? { due: change.due } : {}),
             ...(repeat !== undefined ? { repeat } : {}),
           };
+          // A rule set on a task without a date (#978, from My tasks): its
+          // first due date, as the editor's picker gives it.
+          if (repeat && !attrs.due) attrs = { ...attrs, due: firstTaskDue(parseTaskRepeat(repeat)!, today) };
           if (status !== undefined && isClosedStatus(status)) tick = status === "cancelled" ? "cancelled" : true;
         }
       }

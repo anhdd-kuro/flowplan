@@ -3,6 +3,7 @@
 // contact's page, the "Kontakte" menu of the database toolbar (LDAP import
 // and sync, vCard import and export, CardDAV address book) and the import
 // dialog with the directory's organizational units.
+import { formatDateTime } from "@/modules/ui/clock";
 import * as Dropdown from "@radix-ui/react-dropdown-menu";
 import {
   AddressBook,
@@ -183,10 +184,10 @@ export function LdapMarker() {
 const syncSummary = (r: SyncResult, t: Awaited<ReturnType<typeof useT>>) =>
   r.ok
     ? t(
-        `${new Date(r.at).toLocaleString(LOCALE_TAG)} · ${r.created} neu, ${r.updated} geändert, ${r.missing} nicht mehr im Verzeichnis`,
-        `${new Date(r.at).toLocaleString(LOCALE_TAG)} · ${r.created} new, ${r.updated} changed, ${r.missing} no longer in directory`,
+        `${formatDateTime(new Date(r.at), LOCALE_TAG)} · ${r.created} neu, ${r.updated} geändert, ${r.missing} nicht mehr im Verzeichnis`,
+        `${formatDateTime(new Date(r.at), LOCALE_TAG)} · ${r.created} new, ${r.updated} changed, ${r.missing} no longer in directory`,
       )
-    : t(`${new Date(r.at).toLocaleString(LOCALE_TAG)} · Fehler: ${r.error || ""}`, `${new Date(r.at).toLocaleString(LOCALE_TAG)} · Error: ${r.error || ""}`);
+    : t(`${formatDateTime(new Date(r.at), LOCALE_TAG)} · Fehler: ${r.error || ""}`, `${formatDateTime(new Date(r.at), LOCALE_TAG)} · Error: ${r.error || ""}`);
 
 // The "Kontakte" menu of the database toolbar.
 export function ContactsMenu({
@@ -513,7 +514,7 @@ function LdapImportDialog({
     }
   };
   return (
-    <Modal open wide className="ldap-import" title={t("Kontakte aus LDAP importieren", "Import contacts from LDAP")} onClose={onClose}>
+    <Modal sheet open wide className="ldap-import" title={t("Kontakte aus LDAP importieren", "Import contacts from LDAP")} onClose={onClose}>
       <p className="muted small">
         {t(
           "Wähle eine Organisationseinheit (OU) und die Personen, die übernommen werden. Name, Firma, Adresse und Telefon bleiben mit dem Verzeichnis abgeglichen und sind hier schreibgeschützt; Notizen und eigene Eigenschaften bleiben frei.",
@@ -698,7 +699,7 @@ function CardDavDialog({ pageId, active, onClose, onChange }: { pageId: string; 
     </label>
   );
   return (
-    <Modal open title={t("Als Adressbuch abonnieren", "Subscribe as address book")} onClose={onClose}>
+    <Modal sheet open title={t("Als Adressbuch abonnieren", "Subscribe as address book")} onClose={onClose}>
       <section className="caldav-sync">
         <p className="muted small">
           {t(

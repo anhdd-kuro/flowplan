@@ -10,6 +10,7 @@ import { ArrowClockwise, ArrowsClockwise, PaperPlaneTilt } from "@phosphor-icons
 import type { PushStatus } from "@/modules/notifications/push-status";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { api, Modal } from "@/modules/ui/ui/ui";
+import { ChoiceCards } from "@/modules/settings-kit/ui/settings-dialog";
 import { SettingGroup, SettingRow } from "@/modules/settings-kit/ui/settings-ui";
 import { ResponsiveTable, StatusBadge, type Tone } from "@/modules/ui/ui/form-primitives";
 import { Sparkline } from "@/modules/ui/ui/sparkline";
@@ -346,23 +347,33 @@ export default function PushSection() {
         </SettingRow>
       </SettingGroup>
 
-      <Modal open={!!rotating} onClose={() => rotating !== "busy" && setRotating(null)} title={t("Signaturschlüssel wechseln?", "Rotate the signing key?")}>
+      <Modal open={!!rotating} sheet onClose={() => rotating !== "busy" && setRotating(null)} title={t("Signaturschlüssel wechseln?", "Rotate the signing key?")}>
         <div className="push-rotate">
-          <p>
-            {t(
-              "Der neue Schlüssel wird sofort unter /.well-known/flowplan-push veröffentlicht und signiert nach gut einer Stunde – so kennt ihn das Relay rechtzeitig. Der bisherige bleibt 7 Tage gelistet.",
-              "The new key is published at /.well-known/flowplan-push at once and signs after a little more than an hour – so the relay knows it in time. The current one stays listed for 7 days.",
-            )}
-          </p>
-          <label className="push-rotate-option">
-            <input type="checkbox" checked={immediate} onChange={(e) => setImmediate(e.target.checked)} />
-            <span>
-              {t(
-                "Sofort wechseln (bei einem womöglich bekannt gewordenen Schlüssel): der neue signiert sofort, alle alten verschwinden. Bis das Relay das Dokument neu lädt, können Zustellungen kurz fehlschlagen.",
-                "Rotate immediately (for a key that may have leaked): the new one signs at once, all old ones go. Until the relay reloads the document, deliveries may fail briefly.",
-              )}
-            </span>
-          </label>
+          <ChoiceCards
+            name="push-rotate"
+            label={t("Wie wechseln?", "How to rotate?")}
+            value={immediate ? "now" : "soon"}
+            disabled={rotating === "busy"}
+            onPick={(v) => setImmediate(v === "now")}
+            options={[
+              {
+                value: "soon",
+                title: t("Mit Übergang (empfohlen)", "With a transition (recommended)"),
+                hint: t(
+                  "Der neue Schlüssel wird sofort unter /.well-known/flowplan-push veröffentlicht und signiert nach gut einer Stunde – so kennt ihn das Relay rechtzeitig. Der bisherige bleibt 7 Tage gelistet.",
+                  "The new key is published at /.well-known/flowplan-push at once and signs after a little more than an hour – so the relay knows it in time. The current one stays listed for 7 days.",
+                ),
+              },
+              {
+                value: "now",
+                title: t("Sofort wechseln", "Rotate now"),
+                hint: t(
+                  "Bei einem womöglich bekannt gewordenen Schlüssel: der neue signiert sofort, alle alten verschwinden. Bis das Relay das Dokument neu lädt, können Zustellungen kurz fehlschlagen.",
+                  "For a key that may have leaked: the new one signs at once, all old ones go. Until the relay reloads the document, deliveries may fail briefly.",
+                ),
+              },
+            ]}
+          />
           <div className="modal-actions">
             <button type="button" className="button" disabled={rotating === "busy"} onClick={() => setRotating(null)}>
               {t("Abbrechen", "Cancel")}

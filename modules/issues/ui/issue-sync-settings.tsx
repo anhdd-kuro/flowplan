@@ -1,4 +1,5 @@
 "use client";
+import { formatDateTime } from "@/modules/ui/clock";
 import { useEffect, useState } from "react";
 import { Copy, GithubLogo, Plus, Trash } from "@phosphor-icons/react";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
@@ -42,7 +43,7 @@ const parsePeople = (text: string) =>
     .map((line) => line.split(/[=,;\s]+/).filter(Boolean))
     .filter((parts) => parts.length >= 2)
     .map(([login, email]) => ({ login, email }));
-const when = (at?: number | null) => (at ? new Date(at).toLocaleString(LOCALE_TAG) : "");
+const when = (at?: number | null) => (at ? formatDateTime(new Date(at), LOCALE_TAG) : "");
 
 // Settings → Kalender & Issues: GitHub, GitLab and Forgejo/Gitea
 // connections for the issue sync (modules/issues/issue-sync.ts). Owners and

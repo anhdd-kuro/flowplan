@@ -21,15 +21,18 @@ import { commentMarginSchema } from "@/modules/comments/comment-margin-pref";
 import { strikeDoneTasksSchema } from "@/modules/ui/done-strike-pref";
 import { unassignedTasksSchema } from "@/modules/tasks/unassigned-tasks-pref";
 import { foldedGroupsSchema } from "@/modules/shared/my-tasks-folded";
+import { feedViewFoldsSchema } from "@/modules/database-model/feed-folds";
 import { MY_TASK_PROPERTIES_MAX, taskPropertiesSchema } from "@/modules/tasks/my-task-properties";
 import { whiteboardCanvasSchema } from "@/modules/whiteboards/whiteboard-canvas-pref";
 import { pageOpenSchema } from "@/modules/database-model/page-open-pref";
+import { workspaceOrderInput } from "@/modules/workspaces/workspace-order";
 import { pageModeSchema, spacePageModeSchema } from "@/modules/document-model/page-mode";
 import { PERSONAL_FONTS, personalFontSchema } from "@/modules/settings/personal-font";
 import { textSizeSchema } from "@/modules/appearance/text-size-pref";
 import { SIDEBAR_TOOL_IDS, hiddenSidebarToolsSchema } from "@/modules/ui/sidebar-tools-pref";
 import { notificationSoundSchema } from "@/modules/notifications/notification-sound";
 import { taskDoneSoundSchema } from "@/modules/notifications/task-done-sound";
+import { clockPrefSchema } from "@/modules/shared/clock-pref";
 import { startScreenSchema } from "@/modules/ui/start-screen";
 import { updateNotesLevelSchema } from "@/modules/instance/update-notes-pref";
 import { settingsLevelSchema } from "@/modules/settings-kit/settings-level";
@@ -113,12 +116,12 @@ const taskTargetSchema = z.discriminatedUnion("kind", [
 export const commandActionNames = [
   "workspace.create", "workspace.update", "workspace.delete", "workspace.leave", "workspace.import",
   "workspace.look", "workspace.theme", "workspace.linkRules", "workspace.printPresets", "workspace.font.rename", "workspace.font.delete", "workspace.modules",
-  "profile.onboarded", "gettingStarted.start", "gettingStarted.mark", "gettingStarted.hide", "sample.create", "sample.remove", "profile.language", "profile.plainLook", "profile.personalLook", "profile.font", "profile.textSize", "profile.sidebarTools", "profile.textMenu", "profile.print", "profile.pageIcon", "profile.externalLinkIcon", "profile.quoteShortcut", "profile.formattingToolbar", "profile.toolbarLayout", "profile.toolbarLayoutState", "profile.motion", "profile.fullWidthPages", "profile.commentMargin", "profile.strikeDoneTasks", "profile.whiteboardCanvas", "profile.pageOpen", "profile.pageMode", "profile.notificationSound", "profile.taskDoneSound", "profile.startScreen", "profile.updateNotes", "profile.settingsLevel", "profile.modules", "features.counts", "profile.htmlScripts", "profile.htmlScriptsClear", "releaseNotes.list", "notification.reset", "notification.email", "notification.weekly", "shortcuts.save",
+  "profile.onboarded", "gettingStarted.start", "gettingStarted.mark", "gettingStarted.hide", "sample.create", "sample.remove", "profile.language", "profile.plainLook", "profile.personalLook", "profile.font", "profile.textSize", "profile.sidebarTools", "profile.textMenu", "profile.print", "profile.pageIcon", "profile.externalLinkIcon", "profile.quoteShortcut", "profile.formattingToolbar", "profile.toolbarLayout", "profile.toolbarLayoutState", "profile.motion", "profile.fullWidthPages", "profile.commentMargin", "profile.strikeDoneTasks", "profile.whiteboardCanvas", "profile.pageOpen", "profile.workspaceOrder", "profile.pageMode", "profile.notificationSound", "profile.taskDoneSound", "profile.startScreen", "profile.updateNotes", "profile.settingsLevel", "profile.modules", "features.counts", "profile.htmlScripts", "profile.htmlScriptsClear", "releaseNotes.list", "notification.reset", "notification.email", "notification.weekly", "shortcuts.save", "profile.clock",
   "home.save", "home.reset", "home.note", "home.config", "home.default",
   "account.deletePlan", "account.delete", "account.keepLink",
   "space.create", "space.update", "space.delete", "space.restore", "space.purge", "space.duplicate", "space.gitExport", "space.reorder", "space.reorderChildren", "space.overview", "space.move",
   "page.create", "page.update", "page.delete", "page.restore", "page.purge", "page.archive", "page.unarchive", "trash.empty", "file.delete", "files.deleteUnused", "file.restore", "file.purge", "media.use", "media.toRecord", "media.toPage", "files.merge", "page.duplicate", "page.move", "page.moveCheck", "page.import",
-  "pages.bulk", "page.follow", "page.collapseProperties", "database.collapseRecordProperties", "database.collapseRelated", "sidebar.state", "page.snapshot", "page.publish", "page.share", "page.shareUpdate", "share.request", "share.request.withdraw", "share.request.decide", "page.fromShare",
+  "pages.bulk", "page.follow", "page.collapseProperties", "database.collapseRecordProperties", "database.collapseRelated", "database.feedFolds", "sidebar.state", "page.snapshot", "page.publish", "page.share", "page.shareUpdate", "share.request", "share.request.withdraw", "share.request.decide", "page.fromShare",
   "page.toRecord", "pages.toRecordsPlan", "pages.toRecords", "record.toPage", "page.owner", "page.review", "page.aliases",
   "page.properties", "pages.tag", "tag.save", "tag.delete", "tag.merge", "tag.reorder", "tag.scope", "property.save", "property.delete", "property.reorder", "property.scope", "meta.usage", "favorite", "favorite.today", "favorite.row", "task.update", "task.delete", "task.restore", "task.move", "task.move.undo", "task.moveTargets", "tasks.batch", "tasks.batch.undo", "task.add", "task.target", "tasks.unassigned", "tasks.folded", "tasks.properties", "tasks.seen", "synced.create", "table.toDatabase", "page.tasksToDatabase", "page.tasksToDatabase.undo", "mention.link",
   "journal.settings", "journal.lock", "journal.unlock", "journal.relock", "journal.entry", "journal.roll", "journal.link", "journal.removeEmpty", "journal.summary", "journal.aiSummary", "journal.completedMine", "block.ids",
@@ -694,6 +697,13 @@ export const commandActions: ActionDoc[] = [
     result: z.object({ pageOpen: pageOpenSchema }),
   },
   {
+    action: "profile.workspaceOrder",
+    summary: "Arrange the caller's own workspaces",
+    description: "For the caller, on all devices: the order of their workspaces in the workspace menu, its shortcuts (Ctrl/⌘ + Shift + 1 … 9 open the 1st … 9th) and the bootstrap's `workspaces`. `workspaceIds` come first in the given order (ids of workspaces the caller does not belong to are ignored); the caller's other workspaces keep their places after them, and workspaces joined or created later go to the end. Returns the whole order now in effect. Only the caller's view: nobody else's order changes.",
+    input: z.object({ action: z.literal("profile.workspaceOrder"), ...workspaceOrderInput.shape }),
+    result: z.object({ workspaceIds: z.array(z.string()) }),
+  },
+  {
     action: "profile.pageMode",
     summary: "Choose whether pages open for editing or reading",
     description: "For the caller, on all devices: whether documents and database records open in the web app for editing (\"edit\", the default) or in reading mode (\"read\": the text can only be viewed; the reading mode button or Mod+Alt+E switches to editing). A space's own default (`pageMode` of `space.update`) comes first, a page or record the caller switched on a device beats both, and a page the caller has just created opens for editing. Display only: rights, locked pages and the API are not affected. Delivered with the bootstrap as `pageMode`.",
@@ -713,6 +723,13 @@ export const commandActions: ActionDoc[] = [
     description: "For the caller, on all devices: whether the web app plays a short, quiet chime when the caller ticks a task off in My tasks (list and board) or in the start page's task widget – true (the default) or false. Never when unticking, in documents or in databases, or while the tab is hidden. The short animation of the checkbox stays either way (it follows the motion setting). Delivered with the bootstrap as `taskDoneSound`.",
     input: z.object({ action: z.literal("profile.taskDoneSound"), taskDoneSound: taskDoneSoundSchema }),
     result: z.object({ taskDoneSound: taskDoneSoundSchema }),
+  },
+  {
+    action: "profile.clock",
+    summary: "Show times of day in 24 or 12 hours",
+    description: "For the caller, on all devices: how the web app shows times of day – \"auto\" (the default: the device's 24-hour setting where the iPhone, iPad or Android app reports it, otherwise what the interface language uses), \"24\" or \"12\" in every language. Database date properties keep their own time format. Delivered with the bootstrap as `clock`.",
+    input: z.object({ action: z.literal("profile.clock"), clock: clockPrefSchema }),
+    result: z.object({ clock: clockPrefSchema }),
   },
   {
     action: "profile.startScreen",
@@ -1531,6 +1548,13 @@ export const commandActions: ActionDoc[] = [
     result: z.object({ collapsed: z.boolean().nullable() }),
   },
   {
+    action: "database.feedFolds",
+    summary: "Fold or open records in a database's feed view, for yourself on all devices – a folded record shows its title and properties, not its content",
+    description: "`pageId` is the database, `viewId` the feed view. `folds.all`: every record folded (true; also records added later) or open (false); `folds.rows`: the records that differ from it (at most 500). The view's whole state is replaced; `{ all: false, rows: [] }` opens every record. The page data of the database (GET /api/pages/{id}) carries the states as `feedFolds` ({ viewId: { all, rows } }).",
+    input: z.object({ action: z.literal("database.feedFolds"), pageId: uuid, viewId: z.string().min(1).max(100), folds: feedViewFoldsSchema }),
+    result: z.object({ viewId: z.string(), folds: feedViewFoldsSchema.nullable() }),
+  },
+  {
     action: "journal.completedMine",
     summary: "Choose \"Only mine\" or \"All\" for the records completed below the days of a journal, for yourself on all devices",
     description: "`pageId` is the journal. GET /api/journals/{dayId}/completed without `mine` then answers with this choice (\"Only mine\" until one is made).",
@@ -2262,15 +2286,15 @@ export const commandActions: ActionDoc[] = [
     action: "chat.channel.create",
     summary: "Create a chat channel in a space",
     description:
-      "Who may edit the space creates channels (every space also has its channel “General”, made when chat is listed). `private`: only its members see it (`members`: people who may read the space; the creator is one). Names are unique per space (409). In an end-to-end encrypted space send `nameCipher` (encrypted with the space key, bound to `id`, a client-chosen id) instead of `name`, and no topic.",
-    input: z.object({ action: z.literal("chat.channel.create"), id: uuid.optional(), spaceId: uuid, name: z.string().min(1).max(80).optional(), nameCipher: z.string().max(64000).optional(), topic: z.string().max(250).optional(), private: z.boolean().optional(), members: z.array(uuid).max(200).optional() }),
+      "Who may edit the space creates channels (every space also has its channel “General”, made when chat is listed). `private`: only its members see it (`members`: people who may read the space; the creator is one). Names are unique per space (409). In an end-to-end encrypted space send `nameCipher` (encrypted with the space key, bound to `id`, a client-chosen id) instead of `name`, and no topic. `voice`: a voice room – its call is always open, joined with one click, never announced or rung (see `chat.channel.update`).",
+    input: z.object({ action: z.literal("chat.channel.create"), id: uuid.optional(), spaceId: uuid, name: z.string().min(1).max(80).optional(), nameCipher: z.string().max(64000).optional(), topic: z.string().max(250).optional(), private: z.boolean().optional(), members: z.array(uuid).max(200).optional(), voice: z.boolean().optional() }),
     result: idResult,
   },
   {
     action: "chat.channel.update",
     summary: "Change a chat channel's settings",
     description:
-      "Who may edit the space or is a channel admin changes `name` (not of “General”; `nameCipher` in end-to-end encrypted spaces), `topic`, `description` (up to 1000 characters), `icon` (one emoji; null removes it), `linkedPageId` (a page or database of the workspace you may read, shown in the channel's header only to people who may read it; null removes it) and `archived` (not “General”). Channel admins – who manages the space, who created the channel and people promoted with `chat.channel.admins` – also change `private` (public → private: who has opened the channel and not left it becomes a member; “General” stays public), the rules `postRule` (`all`, `editors`: editors of the space and channel admins, `admins`: an announcement channel), `mentionRule` (`all`, `admins`: who may use `<!channel>`), `callRule` (`all`, `editors`, `none`: who starts calls – joining a running one stays open), `threadsOnly` (replies only in threads, never also to the channel; then everyone who may write there replies, while `postRule` limits new messages), `slowMode` (5 to 21600 seconds between two messages of one person, channel admins exempt; null: off) and `retentionDays` (shorter than or as long as the workspace's retention; null: as the workspace). Topic, description and icon are not possible in end-to-end encrypted spaces.",
+      "Who may edit the space or is a channel admin changes `name` (not of “General”; `nameCipher` in end-to-end encrypted spaces), `topic`, `description` (up to 1000 characters), `icon` (one emoji; null removes it), `linkedPageId` (a page or database of the workspace you may read, shown in the channel's header only to people who may read it; null removes it) and `archived` (not “General”). Channel admins – who manages the space, who created the channel and people promoted with `chat.channel.admins` – also change `private` (public → private: who has opened the channel and not left it becomes a member; “General” stays public), the rules `postRule` (`all`, `editors`: editors of the space and channel admins, `admins`: an announcement channel), `mentionRule` (`all`, `admins`: who may use `<!channel>`), `callRule` (`all`, `editors`, `none`: who starts calls – joining a running one stays open), `threadsOnly` (replies only in threads, never also to the channel; then everyone who may write there replies, while `postRule` limits new messages), `slowMode` (5 to 21600 seconds between two messages of one person, channel admins exempt; null: off) `retentionDays` (shorter than or as long as the workspace's retention; null: as the workspace) and `voice` (a voice room: the channel's call is always open – no announcement message, `chat.send` with `call` answers 409 – and the channel's `voicePeople` lists who is in it). Topic, description and icon are not possible in end-to-end encrypted spaces.",
     input: z.object({
       action: z.literal("chat.channel.update"),
       channelId: uuid,
@@ -2288,6 +2312,7 @@ export const commandActions: ActionDoc[] = [
       threadsOnly: z.boolean().optional(),
       slowMode: z.number().int().min(5).max(21600).nullable().optional(),
       retentionDays: z.number().int().min(1).max(36500).nullable().optional(),
+      voice: z.boolean().optional(),
     }),
     result: okResult,
   },
@@ -3295,7 +3320,7 @@ const operations: { path: string; method: "get" | "post" | "put" | "delete"; op:
   { path: "/api/openapi.json", method: "get", op: { id: "openapi", tag: "Instance", summary: "This document", description: "Signed-in people and API tokens; public (`info.version` with the major version only for visitors) when the instance sets `FLOWPLAN_PUBLIC_API_DOCS=true`.", ok: { schema: { type: "object", additionalProperties: true }, description: "The OpenAPI document" }, errors: [401] } },
   { path: "/api/metrics", method: "get", op: { id: "metrics", tag: "Instance", summary: "Prometheus metrics", description: "Only with `FLOWPLAN_METRICS_TOKEN` set, sent as bearer token. 404 when metrics are off.", security: "metrics", ok: { content: "text/plain", description: "Prometheus text format" }, errors: [401, 404] } },
   // Workspace
-  { path: "/api/bootstrap", method: "get", op: { id: "bootstrap", tag: "Workspace", summary: "Workspaces, spaces, pages and members", description: "Without `workspace` the first workspace. Start here to find IDs.", params: [q("workspace", "Workspace ID (default: the first)", { type: "string", format: "uuid" })], ok: { schema: ref("Bootstrap"), description: "The workspace" }, errors: [401, 404] } },
+  { path: "/api/bootstrap", method: "get", op: { id: "bootstrap", tag: "Workspace", summary: "Workspaces, spaces, pages and members", description: "`workspaces` in the caller's own order (`profile.workspaceOrder`); without `workspace` the first of them. Start here to find IDs.", params: [q("workspace", "Workspace ID (default: the first)", { type: "string", format: "uuid" })], ok: { schema: ref("Bootstrap"), description: "The workspace" }, errors: [401, 404] } },
   // Chat (#951, modules/chat/chat.ts): reading; writing is chat.* through /api/command.
   { path: "/api/chat/channels", method: "get", op: { id: "chatChannels", tag: "Workspace", summary: "Chat conversations of a workspace", description: `The channels of the spaces you may read (each space's “General”, private channels only as a member) and your direct conversations, with \`unread\` and \`mentions\` counts, your notification level and what you may do. \`enabled\`: whether chat is switched on for the workspace (off until its owners switch it on). Full members only (403 for guests). ${noStore}`, params: [workspace], ok: { schema: { type: "object", additionalProperties: true }, description: "Conversations" }, errors: [400, 401, 403] } },
   { path: "/api/chat/channel", method: "get", op: { id: "chatChannel", tag: "Workspace", summary: "One chat conversation", description: `Its name, members (private channels and direct conversations), unread counts and rights. ${noStore}`, params: [q("id", "Conversation ID", { type: "string", format: "uuid" }, true)], ok: { schema: { type: "object", additionalProperties: true }, description: "The conversation" }, errors: [400, 401, 404] } },
@@ -3308,6 +3333,7 @@ const operations: { path: string; method: "get" | "post" | "put" | "delete"; op:
   // Scheduled meetings (#953, app/api/scheduling/[...path]/handler.ts).
   { path: "/api/scheduling/meetings", method: "get", op: { id: "schedulingMeetings", tag: "Workspace", summary: "Scheduled meetings of a workspace", description: `The meetings you organise, are invited to or moderate, one item per occurrence in [\`from\`, \`to\`) (epoch ms, at most 400 days), and polls still running. Full members only. ${noStore}`, params: [workspace, q("from", "Start of the span (epoch ms)", { type: "integer" }, true), q("to", "End of the span (epoch ms)", { type: "integer" }, true)], ok: { schema: { type: "object", additionalProperties: true }, description: "Meetings" }, errors: [400, 401, 403] } },
   { path: "/api/scheduling/meeting", method: "get", op: { id: "schedulingMeeting", tag: "Workspace", summary: "One scheduled meeting", description: `Time, zone, series rule, agenda, who is invited with their answers (addresses only for moderators), your answer and rights, the minutes page, the next occurrence and whether it runs; for moderators the guest link and the waiting room. 404 when you may not see it. ${noStore}`, params: [q("id", "Meeting ID", { type: "string", format: "uuid" }, true)], ok: { schema: { type: "object", additionalProperties: true }, description: "The meeting" }, errors: [400, 401, 404] } },
+  { path: "/api/scheduling/waiting", method: "get", op: { id: "schedulingWaiting", tag: "Workspace", summary: "A meeting's waiting room", description: `For moderators: the guests who came through the guest link and wait, were let in or are in the call (\`id\`, \`name\`, \`since\`, \`state\` waiting/admitted/incall). Let them in or refuse them with \`scheduling.guest\`. 403 for others. ${noStore}`, params: [q("id", "Meeting ID", { type: "string", format: "uuid" }, true)], ok: { schema: { type: "object", additionalProperties: true }, description: "The waiting room" }, errors: [400, 401, 403, 404] } },
   { path: "/api/scheduling/freebusy", method: "get", op: { id: "schedulingFreeBusy", tag: "Workspace", summary: "When members are busy", description: `Busy blocks (start and end, epoch ms) of up to 30 members over at most 62 days – from their meetings, their connected calendars and calendar records that name them – never titles or sources. Someone who switched it off shows \`shared: false\` without blocks. With \`duration\` (minutes) and \`zone\`: free \`slots\` for everyone on weekdays, 8–18 h. Full members only. ${noStore}`, params: [workspace, q("users", "Member ids, comma-separated", { type: "string" }, true), q("from", "Start (epoch ms)", { type: "integer" }, true), q("to", "End (epoch ms)", { type: "integer" }, true), q("duration", "Length of a free slot in minutes", { type: "integer" }), q("zone", "IANA time zone of the working hours", { type: "string" }), q("except", "A meeting whose own times are not busy", { type: "string", format: "uuid" })], ok: { schema: { type: "object", additionalProperties: true }, description: "Busy blocks and free slots" }, errors: [400, 401, 403] } },
   { path: "/api/scheduling/status", method: "get", op: { id: "schedulingStatus", tag: "Workspace", summary: "Whether someone is in a meeting", description: `\`status: "meeting"\` while a meeting runs that the member organises or accepted, with \`until\` – never which meeting. Only about people you share a workspace with as a full member. ${noStore}`, params: [q("user", "User ID", { type: "string", format: "uuid" }, true)], ok: { schema: { type: "object", additionalProperties: true }, description: "Status" }, errors: [400, 401, 404] } },
   { path: "/api/chat/search", method: "get", op: { id: "chatSearch", tag: "Workspace", summary: "Search chat messages", description: `Messages containing all words of \`q\`, newest first, in the conversations you may read – never of end-to-end encrypted spaces. ${noStore}`, params: [workspace, q("q", "Search words", { type: "string" }, true)], ok: { schema: { type: "object", additionalProperties: true }, description: "Matches" }, errors: [400, 401, 403] } },
@@ -3556,6 +3582,7 @@ export const routesOutsideSpec: Record<string, string> = {
   "app/api/admin/push/handler.ts": "Administration only; tokens never administer",
   "app/api/admin/messengers/handler.ts": "Administration only; tokens never administer",
   "app/api/admin/reports/handler.ts": "Administration only; tokens never administer",
+  "app/api/clips/[...path]/handler.ts": "Video clips of the browser app (registering a recorded upload, its transcript for the player); signed-in browser sessions only, never API tokens",
   "app/api/report/handler.ts": "\"Report content\" form of public pages, for visitors without an account; internal to the report page",
   "app/api/messengers/handler.ts": "Chat-app connections with their credentials: the browser's settings only, never API tokens",
   "app/api/scim/v2/[...path]/handler.ts": "SCIM 2.0 (RFC 7643/7644) is its own standard with its own bearer tokens; discovery at /api/scim/v2/ServiceProviderConfig",

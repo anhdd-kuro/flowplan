@@ -6,10 +6,11 @@
 // message's link (#chat/<conversation>/<message>) scrolls to it, or opens
 // its thread when it is a reply. In end-to-end encrypted spaces the
 // messages are encrypted and decrypted here with the space key.
+import { clockOptions } from "@/modules/ui/clock";
 import { Fragment, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as Dropdown from "@radix-ui/react-dropdown-menu";
 import dynamic from "next/dynamic";
-import { ArrowLeft, Bell, BellSlash, BellSimpleRinging, Check, GearSix, Hash, Lock, PushPin, UsersThree, X } from "@phosphor-icons/react";
+import { ArrowLeft, Bell, BellSlash, BellSimpleRinging, GearSix, Hash, Lock, PushPin, UsersThree, X } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { PageIcon, api, reportError, showNotice } from "@/modules/ui/ui/ui";
 import { showToast } from "@/modules/ui/ui/toast";
@@ -27,7 +28,7 @@ import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import type { NotifyLevel } from "@/modules/chat/chat";
 import type { PersonPresence } from "@/modules/chat/chat-presence";
 import type { MediaPick } from "@/modules/files/ui/media-picker";
-import { CallAnnounce, CallBanner, CallStartButton, startConversationCall, useConversationCall } from "./chat-call";
+import { CallAnnounce, CallBanner, CallStartButton, startConversationCall, useConversationCall, VoiceRoomBar } from "./chat-call";
 import { PresenceDot, usePresence, usePresenceWords } from "./presence";
 import { uploadToChat } from "./chat-upload";
 
@@ -212,7 +213,7 @@ export function ChatConversation({ ctx, channelId, messageId, pane, onBack }: { 
       try {
         await api("/api/command", { action: "chat.schedule", channelId, ...(await contentOf(id, text)), ...(threadId ? { threadId, alsoChannel } : {}), attachments: files.map((f) => f.id), sendAt });
         loadScheduled();
-        showToast({ text: t(`Wird am ${new Date(sendAt).toLocaleString(LOCALE_TAG, { dateStyle: "medium", timeStyle: "short" })} gesendet.`, `Will be sent on ${new Date(sendAt).toLocaleString(LOCALE_TAG, { dateStyle: "medium", timeStyle: "short" })}.`) });
+        showToast({ text: t(`Wird am ${new Date(sendAt).toLocaleString(LOCALE_TAG, clockOptions({ dateStyle: "medium", timeStyle: "short" }))} gesendet.`, `Will be sent on ${new Date(sendAt).toLocaleString(LOCALE_TAG, clockOptions({ dateStyle: "medium", timeStyle: "short" }))}.`) });
         return true;
       } catch (e) {
         reportError(e);
@@ -466,7 +467,7 @@ export function ChatConversation({ ctx, channelId, messageId, pane, onBack }: { 
               <span>{conv.pinned.length}</span>
             </button>
           )}
-          {channel && !channel.archived && (channel.mayCall || call.mine) && (
+          {channel && !channel.archived && !channel.rules.voice && (channel.mayCall || call.mine) && (
             <CallStartButton
               call={call}
               open={channel.kind === "channel" ? announce : undefined}
@@ -481,13 +482,10 @@ export function ChatConversation({ ctx, channelId, messageId, pane, onBack }: { 
               </Dropdown.Trigger>
               <Dropdown.Portal>
                 <Dropdown.Content className="dropdown" align="end">
-                  <Dropdown.Label className="dropdown-label">{t("Benachrichtigen bei", "Notify me about")}</Dropdown.Label>
+                  <Dropdown.Label className="menu-label">{t("Benachrichtigen bei", "Notify me about")}</Dropdown.Label>
                   <Dropdown.RadioGroup value={channel.notify} onValueChange={(v) => setLevel(v as NotifyLevel)}>
                     {(["all", "mentions", "muted"] as const).map((level) => (
                       <Dropdown.RadioItem key={level} value={level} className="dropdown-item">
-                        <Dropdown.ItemIndicator>
-                          <Check />
-                        </Dropdown.ItemIndicator>
                         {levelLabel[level]}
                       </Dropdown.RadioItem>
                     ))}
@@ -508,7 +506,9 @@ export function ChatConversation({ ctx, channelId, messageId, pane, onBack }: { 
           )}
           {announce && channel?.kind === "channel" && <CallAnnounce ctx={ctx} id={announceId} channelId={channelId} people={mentionable} onClose={closeAnnounce} />}
         </header>
-        {channel && <CallBanner ctx={ctx} kind={channel.kind} channelId={channelId} call={call} />}
+        {channel && !channel.rules.voice && <CallBanner ctx={ctx} kind={channel.kind} channelId={channelId} call={call} />}
+        {/* A voice room (schema 187): its call always open, one click in. */}
+        {channel && channel.rules.voice && !channel.archived && <VoiceRoomBar ctx={ctx} channelId={channelId} mayStart={channel.mayCall} call={call} />}
         {showPins && pinnedMessages.length > 0 && (
           <div className="chat-pins" aria-label={t("Angeheftete Nachrichten", "Pinned messages")}>
             {pinnedMessages.map((m) => (
@@ -562,7 +562,7 @@ export function ChatConversation({ ctx, channelId, messageId, pane, onBack }: { 
             <ul>
               {scheduled.map((s) => (
                 <li key={s.id}>
-                  <time>{new Date(s.sendAt).toLocaleString(LOCALE_TAG, { dateStyle: "medium", timeStyle: "short" })}</time>
+                  <time>{new Date(s.sendAt).toLocaleString(LOCALE_TAG, clockOptions({ dateStyle: "medium", timeStyle: "short" }))}</time>
                   <span>{s.text ?? t("Verschlüsselte Nachricht", "Encrypted message")}</span>
                   <button
                     type="button"
@@ -610,6 +610,7 @@ export function ChatConversation({ ctx, channelId, messageId, pane, onBack }: { 
             workspaceId={ctx.workspaceId}
             attach={!encrypted}
             upload={!encrypted ? (file) => (ctx.upload ? ctx.upload(channelId, file) : uploadToChat(channelId, file, t("Die Datei konnte nicht hochgeladen werden.", "The file could not be uploaded."))) : undefined}
+            clips={!encrypted}
             presence={presence}
             disabled={!channel || (encrypted && !keyOpen)}
             onSend={(text, files) => send(text, files)}

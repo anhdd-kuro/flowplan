@@ -342,6 +342,9 @@ export type View = {
   sidePanel?: import("@/modules/ui/side-panel").SidePanelPlace;
   // Table: cells wrap to show their whole content (#638); unset is one line.
   wrapCells?: boolean;
+  // Table on phones (#992, modules/database-model/database-phone.ts): the properties its cards
+  // show ("Auf dem Handy zeigen", at most four); unset: chosen automatically.
+  phoneFields?: string[];
   // Table, list, board, gallery: the time property started and stopped
   // with ▶️/⏹️ on each record (#963); unset: no button.
   timerField?: string;
@@ -453,6 +456,8 @@ export type Bootstrap = {
   notificationSound?: import("@/modules/notifications/notification-sound").NotificationSound;
   // "Ton beim Abhaken von Aufgaben" (#960, modules/notifications/task-done-sound.ts).
   taskDoneSound?: boolean;
+  // "Uhrzeit" (#986, modules/shared/clock-pref.ts).
+  clock?: import("./clock-pref").ClockPref;
   // The due groups folded in My tasks (#961, modules/shared/my-tasks-folded.ts).
   myTasksFolded?: import("./my-tasks-folded").FoldableGroup[];
   // "Beim Öffnen auf dem Handy" (modules/ui/start-screen.ts).

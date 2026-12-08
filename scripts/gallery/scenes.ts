@@ -494,7 +494,49 @@ const pages: Scene[] = [
       await seedMeetings(ctx);
       await openMeetings(page, ctx);
       await page.locator(".meetings-screen").getByText("Design review").first().click();
-      await page.locator(".meeting-head h1").first().waitFor();
+      await page.locator(".mv-top h1").first().waitFor();
+    },
+  },
+  // The meeting for a moderator with a guest link and two guests waiting:
+  // the coloured banner at the top, the guest link in one line (the
+  // answer of the server with the waiting room filled in).
+  {
+    id: "meetings-detail-waiting",
+    group: "Pages",
+    title: "Meetings – guests in the waiting room",
+    realTime: true,
+    steps: async (page, ctx) => {
+      const [id] = await seedMeetings(ctx);
+      await ctx.command({ action: "workspace.modules", workspaceId: ctx.ids.workspaceId, turnOn: ["scheduling", "calls", "guestlinks"] });
+      await ctx.command({ action: "scheduling.guestLink", meetingId: id, mode: "on" }).catch(() => {});
+      await page.route("**/api/scheduling/meeting?*", async (route) => {
+        const answer = await route.fetch();
+        const m = await answer.json();
+        const now = Date.now();
+        m.waiting = [
+          { id: "00000000-0000-4000-8000-000000000001", name: "Gina Gast", since: now - 60_000, state: "waiting" },
+          { id: "00000000-0000-4000-8000-000000000002", name: "Theo Tester", since: now - 20_000, state: "waiting" },
+        ];
+        await route.fulfill({ response: answer, json: m });
+      });
+      await openMeetings(page, ctx);
+      await page.locator(".meetings-screen").getByText("Design review").first().click();
+      await page.locator(".mv .waiting-banner").waitFor();
+    },
+  },
+  // Before joining a call: the device check in the call's column (no
+  // camera in the gallery's browser: the calm placeholder).
+  {
+    id: "call-pre-join",
+    group: "Pages",
+    title: "Call – device check before joining",
+    realTime: true,
+    steps: async (page, ctx) => {
+      await seedMeetings(ctx);
+      await openMeetings(page, ctx);
+      await page.locator(".meetings-screen").getByText("Design review").first().click();
+      await page.locator(".mv-top").getByRole("button", { name: /^(Join|Beitreten)$/ }).click();
+      await page.locator(".pre-join").waitFor();
     },
   },
   {
@@ -603,6 +645,25 @@ const pages: Scene[] = [
       await page.getByRole("group", { name: "Filters set" }).waitFor();
     },
   },
+  // "Repeat …" in a task's menu (#978): the rule of a recurring task – a
+  // bottom sheet on phones. Opened with Shift+F10 on the row (a right click
+  // on desktops, a long press on phones).
+  {
+    id: "tasks-repeat",
+    group: "Pages",
+    title: "My tasks – repeat a task",
+    covers: ["modules/tasks/ui/my-task-repeat-dialog.tsx"],
+    path: "#tasks",
+    steps: async (page) => {
+      await page.getByRole("checkbox", { name: /^Book a room for the workshop/ }).focus();
+      await page.keyboard.press("Shift+F10");
+      await page.getByRole("menuitem", { name: "Repeat …" }).click();
+      const dialog = page.getByRole("dialog", { name: /^Repeat/ });
+      await dialog.waitFor();
+      await dialog.getByRole("combobox", { name: "Repeat" }).selectOption("weekly");
+      await dialog.getByRole("button", { name: "Th", exact: true }).click();
+    },
+  },
   // Where "Add a task" writes (#457): the own page or a task database.
   {
     id: "tasks-target",
@@ -660,6 +721,29 @@ const pages: Scene[] = [
       await ctx.open("#settings/instance/limits");
       await button(page, `Members of Directory · ${name}`).click();
       await waitDialog(page, `Members of “${name}”`);
+    },
+  },
+  // Push: rotating the relay's signing key, with or without a transition.
+  {
+    id: "admin-push-rotate",
+    group: "Admin",
+    title: "Rotate the push signing key",
+    covers: ["modules/settings/ui/admin/push.tsx"],
+    steps: async (page, ctx) => {
+      await ctx.open("#settings/instance/push");
+      await button(page, "Rotate key …").click();
+      await waitDialog(page, "Rotate the signing key?");
+    },
+  },
+  {
+    id: "admin-create-account",
+    group: "Admin",
+    title: "Create an account",
+    covers: ["modules/settings/ui/admin/users.tsx"],
+    steps: async (page, ctx) => {
+      await ctx.open("#settings/instance/users");
+      await button(page, "Create account").first().click();
+      await waitDialog(page, "Create account");
     },
   },
   // Errors in detail: "Open GitHub issue" shows exactly what goes to
@@ -748,6 +832,21 @@ const pages: Scene[] = [
 
 const editorScenes: Scene[] = [
   {
+    id: "embed-page",
+    group: "Documents & editor",
+    title: "Embed a page: choose the page",
+    covers: ["modules/documents/ui/page-embed-view.tsx"],
+    steps: async (page, ctx) => {
+      await editorWith(page, ctx, RICH_HTML);
+      await caretAfter(page, "Bravo");
+      await page.keyboard.press("Enter");
+      await page.keyboard.type("/embed page");
+      await page.locator(".slash-menu").waitFor();
+      await page.keyboard.press("Enter");
+      await page.locator(".page-embed-picker").waitFor();
+    },
+  },
+  {
     id: "slash-menu",
     group: "Documents & editor",
     title: "Slash menu",
@@ -777,6 +876,7 @@ const editorScenes: Scene[] = [
       ["footnote", "footnote", "Footnote", "Insert footnote", ""],
       ["synced-block", "insert synced", "Synced block", "Insert synced block", ""],
       ["voice-note", "voice note", "Voice note", "Voice note", "modules/transcription/ui/voice-recorder.tsx"],
+      ["clip", "clip", "Clip", "Record a clip", "modules/calls/ui/clip-recorder.tsx"],
       ["embed", "embed", "Embed", "Embed content", ""],
       ["drawio", "draw.io", "draw.io diagram", "draw.io diagram", "modules/drawio/ui/drawio-editor.tsx"],
       ["mermaid", "mermaid", "Mermaid diagram", "", "modules/editor-kit/ui/mermaid-editor.tsx"],
@@ -880,6 +980,18 @@ const editorScenes: Scene[] = [
     },
   },
   {
+    // #983: a date chip's dialog (change the date, open the journal day).
+    id: "date-chip-dialog",
+    group: "Documents & editor",
+    title: "Date chip: change the date",
+    covers: ["modules/documents/ui/date-chip-dialog.tsx"],
+    steps: async (page, ctx) => {
+      await editorWith(page, ctx, '<p>Review on <time data-date-chip datetime="2026-12-08T14:00+01:00" data-zone="Europe/Berlin">2026-12-08T14:00+01:00</time> with the team.</p>');
+      await editor(page).locator("time.date-chip").click();
+      await waitDialog(page, "Change date");
+    },
+  },
+  {
     id: "link-insert",
     group: "Documents & editor",
     title: "Insert a link",
@@ -912,6 +1024,23 @@ const editorScenes: Scene[] = [
       await editorWith(page, ctx, RICH_HTML);
       await pageAction(page, "Change icon");
       await waitDialog(page, "Page icon");
+    },
+  },
+  {
+    // #984: "#" in the text suggests tags; one already there as a chip.
+    id: "tag-mention-suggest",
+    group: "Documents & editor",
+    title: "Tag suggestions after #",
+    covers: ["modules/documents/ui/tag-mention-suggest.tsx"],
+    steps: async (page, ctx) => {
+      await ctx.command({ action: "tag.save", workspaceId: ctx.ids.workspaceId, name: "Launch", color: "teal", icon: "icon:Rocket" }).catch(() => undefined);
+      await ctx.command({ action: "tag.save", workspaceId: ctx.ids.workspaceId, name: "Landing page", color: "purple" }).catch(() => undefined);
+      const listing = (await (await ctx.api.get(`/api/tags?workspace=${ctx.ids.workspaceId}`)).json()) as { tags: { id: string; name: string }[] };
+      const launch = listing.tags.find((x) => x.name === "Launch")!;
+      await editorWith(page, ctx, `<p>Plan for the <span data-tag="${launch.id}" class="tag-mention">#Launch</span> week.</p><p>Bravo</p>`);
+      await caretAfter(page, "Bravo");
+      await page.keyboard.type(" #La");
+      await page.locator(".tag-mention-suggest").getByRole("option").first().waitFor();
     },
   },
   {
@@ -1271,6 +1400,19 @@ const databaseScenes: Scene[] = [
       await waitDialog(page, "Print QR labels");
     },
   },
+  // The chart view's settings in two groups, Data and Appearance.
+  {
+    id: "database-chart-settings",
+    group: "Databases",
+    title: "Configure chart",
+    covers: ["modules/databases/ui/database-chart.tsx"],
+    path: dbPath,
+    steps: async (page) => {
+      await openView(page, "Chart");
+      await button(page, "Configure chart").first().click();
+      await waitDialog(page, "Configure chart");
+    },
+  },
   // An .xlsx with several sheets into a database (#779): which sheet? Only
   // the picker – nothing is imported.
   {
@@ -1363,7 +1505,9 @@ const databaseScenes: Scene[] = [
     group: "Databases",
     title: "Visible properties menu",
     path: dbPath,
-    steps: async (page) => {
+    steps: async (page, ctx) => {
+      // Phones show the table's records as cards (#992); the chip is the table's.
+      if (ctx.phone) await button(page, "Show as a table").click();
       await page.getByRole("button", { name: /^Properties/ }).first().click();
     },
   },
@@ -1408,6 +1552,21 @@ const databaseScenes: Scene[] = [
       await button(page, "More tools").first().click();
       await menu(page).getByRole("menuitem", { name: "Automations", exact: true }).click();
       await waitDialog(page, /^Automations ·/);
+    },
+  },
+  {
+    id: "database-automation-rule",
+    group: "Databases",
+    title: "Edit an automation rule",
+    path: dbPath,
+    steps: async (page) => {
+      await button(page, "More tools").first().click();
+      await menu(page).getByRole("menuitem", { name: "Automations", exact: true }).click();
+      await waitDialog(page, /^Automations ·/);
+      const rules = dialog(page, /^Automations ·/).first();
+      await button(rules, "Custom rule").click();
+      await rules.getByLabel("Action", { exact: true }).selectOption("task");
+      await rules.getByLabel("Task: text", { exact: true }).waitFor();
     },
   },
   {
@@ -1884,6 +2043,19 @@ const whiteboardScenes: Scene[] = [
     steps: async (page) => {
       await button(page, "View and actions").click();
       await waitDialog(page, "View and actions");
+    },
+  },
+  {
+    id: "whiteboard-export",
+    group: "Whiteboard",
+    title: "Export the board",
+    path: (c) => `#page=${c.ids.whiteboardId}`,
+    covers: ["modules/whiteboards/ui/export-dialog.tsx"],
+    steps: async (page) => {
+      await button(page, "View and actions").click();
+      await waitDialog(page, "View and actions");
+      await page.getByText("Export … (PNG, SVG, PDF)", { exact: true }).first().click();
+      await waitDialog(page, "Export");
     },
   },
   {
@@ -2431,10 +2603,19 @@ const dialogScenes: Scene[] = [
     title: "New collection",
     path: "#home",
     covers: ["modules/search/ui/collection-editor.tsx"],
+    // The quick conditions: a name, a "Type is Document" chip, the picker
+    // of "Last changed" open below the chips; "Advanced" folded.
     steps: async (page, ctx) => {
       if (ctx.phone) await openDrawer(page);
       await button(page, "New collection").click();
-      await page.getByRole("dialog").last().waitFor();
+      const editor = page.getByRole("dialog").last();
+      await editor.waitFor();
+      await editor.getByLabel("Name", { exact: true }).fill("Projects");
+      const quick = editor.getByRole("group", { name: "Add a condition" });
+      await quick.getByRole("button", { name: "Type", exact: true }).click();
+      await editor.getByRole("group", { name: "Type", exact: true }).getByRole("button", { name: "Document", exact: true }).click();
+      await quick.getByRole("button", { name: "Last changed", exact: true }).click();
+      await editor.getByRole("group", { name: "Last changed", exact: true }).waitFor();
     },
   },
   {
@@ -2766,7 +2947,40 @@ const authScenes: Scene[] = [
   { id: "keep-account", group: "Auth", title: "Keep the account before its deletion", path: "/reactivate?token=gallery-example&keep=1", signedOut: true },
 ];
 
+// The guest page of a meeting's link (/meet/<token>): the start with the
+// name and the device check, and the waiting room (its answers made up).
+async function openGuestPage(page: Page, ctx: SceneContext) {
+  const [id] = await seedMeetings(ctx);
+  await ctx.command({ action: "workspace.modules", workspaceId: ctx.ids.workspaceId, turnOn: ["scheduling", "calls", "guestlinks"] });
+  const link = (await ctx.command({ action: "scheduling.guestLink", meetingId: id, mode: "on" })) as { url: string };
+  await ctx.open(new URL(link.url).pathname);
+  await page.locator(".meet-join").waitFor();
+}
 const publicScenes: Scene[] = [
+  {
+    id: "meet-guest-start",
+    group: "Public",
+    title: "Meeting guest link: start page",
+    signedOut: true,
+    realTime: true,
+    steps: openGuestPage,
+  },
+  {
+    id: "meet-guest-waiting",
+    group: "Public",
+    title: "Meeting guest link: waiting room",
+    signedOut: true,
+    realTime: true,
+    steps: async (page, ctx) => {
+      await page.route("**/api/meet/guest/knock", (route) => route.fulfill({ json: { guest: "00000000-0000-4000-8000-000000000001", key: "gallery", name: "Gina Gast" } }));
+      await page.route("**/api/meet/guest/wait?*", (route) => route.fulfill({ json: { state: "waiting", call: false, position: 2 } }));
+      await page.route("**/api/meet/guest/leave", (route) => route.fulfill({ json: { ok: true } }));
+      await openGuestPage(page, ctx);
+      await page.locator(".meet-name input").fill("Gina Gast");
+      await page.locator(".meet-join button[type=submit]").click();
+      await page.locator(".meet-pulse").waitFor();
+    },
+  },
   { id: "public-document", group: "Public", title: "Published document", path: (c) => `/share/${c.ids.publicDocToken}`, signedOut: true },
   { id: "public-database", group: "Public", title: "Published database", path: (c) => `/share/${c.ids.publicDbToken}`, signedOut: true },
   { id: "share-link", group: "Public", title: "Share link (editor)", path: (c) => `/share/${c.ids.shareLinkToken}`, signedOut: true },
@@ -2897,7 +3111,153 @@ const mobileScenes: Scene[] = [
       await waitDialog(page, "Record");
     },
   },
+  // Databases on phones (#992): a table view as cards and what goes with it.
+  {
+    id: "phone-database-cards",
+    group: "Mobile-only",
+    title: "Database as cards",
+    devices: ["phone"],
+    covers: ["modules/databases/ui/database-phone.tsx"],
+    steps: async (page, ctx) => {
+      await phoneDatabase(page, ctx);
+    },
+  },
+  {
+    id: "phone-database-cards-grouped",
+    group: "Mobile-only",
+    title: "Database as cards, grouped",
+    devices: ["phone"],
+    steps: async (page, ctx) => {
+      await phoneDatabase(page, ctx, { groupBy: "status" });
+      await page.locator(".phone-group-head button").filter({ hasText: "Done" }).click();
+    },
+  },
+  {
+    id: "phone-database-record-full",
+    group: "Mobile-only",
+    title: "Record from the cards (full screen)",
+    devices: ["phone"],
+    steps: async (page, ctx) => {
+      await phoneDatabase(page, ctx);
+      await page.locator(".phone-card-main").nth(1).click();
+      await waitDialog(page, "Record");
+      await page.locator(".phone-record-position").waitFor();
+    },
+  },
+  {
+    id: "phone-database-property-sheet",
+    group: "Mobile-only",
+    title: "Property editor sheet",
+    devices: ["phone"],
+    steps: async (page, ctx) => {
+      await phoneDatabase(page, ctx);
+      await page.locator(".phone-card-main").first().click();
+      await waitDialog(page, "Record");
+      await button(page, /^Due: .*, change$/).click();
+      await waitDialog(page, /Due/);
+    },
+  },
+  {
+    id: "phone-database-swipe",
+    group: "Mobile-only",
+    title: "Card swiped open (More)",
+    devices: ["phone"],
+    steps: async (page, ctx) => {
+      await phoneDatabase(page, ctx);
+      const box = (await page.locator(".phone-card").nth(1).boundingBox())!;
+      await touchSwipe(page, { x: box.x + box.width - 30, y: box.y + box.height / 2 }, { x: box.x + 40, y: box.y + box.height / 2 + 3 });
+      await page.locator(".phone-card-wrap.revealed").waitFor();
+    },
+  },
+  {
+    id: "phone-database-quick-add",
+    group: "Mobile-only",
+    title: "Quick add sheet",
+    devices: ["phone"],
+    steps: async (page, ctx) => {
+      await phoneDatabase(page, ctx);
+      await button(page, "Quick add").click();
+      await waitDialog(page, "New record");
+      await dialog(page, "New record").getByLabel("Name", { exact: true }).fill("Book the venue");
+    },
+  },
+  {
+    id: "phone-database-select",
+    group: "Mobile-only",
+    title: "Multi-select bar",
+    devices: ["phone"],
+    steps: async (page, ctx) => {
+      await phoneDatabase(page, ctx);
+      const box = (await page.locator(".phone-card").first().boundingBox())!;
+      await touchHold(page, { x: box.x + box.width / 2, y: box.y + box.height / 2 });
+      await page.locator(".phone-card-main").nth(2).click();
+      await page.getByRole("toolbar", { name: "Selected records" }).waitFor();
+    },
+  },
+  {
+    id: "phone-database-filter-sheet",
+    group: "Mobile-only",
+    title: "Filter sheet",
+    devices: ["phone"],
+    steps: async (page, ctx) => {
+      await phoneDatabase(page, ctx, { filters: [{ field: "status", op: "neq", value: "Done" }] });
+      await page.getByRole("toolbar", { name: "View tools" }).getByRole("button", { name: "Filter" }).click();
+      await waitDialog(page, "Filters");
+    },
+  },
 ];
+
+// A task database of its own for the phone scenes (#992), opened as cards.
+async function phoneDatabase(page: Page, ctx: SceneContext, view: Record<string, unknown> = {}) {
+  const db = await ctx.fixture({ kind: "database", title: "Launch plan" });
+  const { database } = await (await ctx.api.get(`/api/pages/${db}`)).json();
+  await ctx.command({
+    action: "database.update",
+    pageId: db,
+    version: database.version,
+    fields: [
+      { id: "title", name: "Name", type: "text" },
+      { id: "status", name: "Status", type: "select", options: ["To do", "In progress", "Done"], optionColors: { "To do": "gray", "In progress": "blue", Done: "green" } },
+      { id: "due", name: "Due", type: "date" },
+      { id: "tags", name: "Tags", type: "multiselect", options: ["Design", "Web", "Press"] },
+      { id: "notes", name: "Notes", type: "text" },
+    ],
+    views: [
+      { id: "table", name: "All tasks", type: "table", filters: [], sorts: [], default: true, ...view },
+      { id: "board", name: "Board", type: "board", filters: [], sorts: [], groupBy: "status" },
+      { id: "calendar", name: "Calendar", type: "calendar", filters: [], sorts: [], dateField: "due" },
+    ],
+  });
+  for (const [title, status, due, tags] of [
+    ["Write the press release", "In progress", "2026-12-09", ["Press"]],
+    ["Final check of the landing page", "To do", "2026-12-11", ["Web", "Design"]],
+    ["Send invitations", "To do", "2026-12-14", []],
+    ["Order the banners", "Done", "2026-12-02", ["Design"]],
+    ["Book the photographer", "To do", "", []],
+    ["Update the FAQ", "In progress", "2026-12-12", ["Web"]],
+  ] as const)
+    await ctx.command({ action: "row.create", pageId: db, cells: { title, status, ...(due ? { due } : {}), tags, notes: "" } });
+  await ctx.open(`#page=${db}`);
+  await page.locator(".phone-card").first().waitFor();
+}
+// A one-finger swipe and a long press, as the touch screen sends them.
+async function touchSwipe(page: Page, from: { x: number; y: number }, to: { x: number; y: number }) {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [from] });
+  for (let i = 1; i <= 12; i++) {
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: from.x + ((to.x - from.x) * i) / 12, y: from.y + ((to.y - from.y) * i) / 12 }] });
+    await page.waitForTimeout(16);
+  }
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await page.waitForTimeout(350);
+}
+async function touchHold(page: Page, at: { x: number; y: number }) {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [at] });
+  await page.waitForTimeout(800);
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  await page.waitForTimeout(200);
+}
 
 export const SCENES: Scene[] = [
   ...pages,

@@ -5,6 +5,7 @@
 // coupling to emergency access (#281) – with its state ("nächste Erinnerung
 // am …", "wird verschickt am …"), "Ich bin da" and a preview of the e-mail
 // that renders it without sending.
+import { clockOptions } from "@/modules/ui/clock";
 import { useCallback, useEffect, useState } from "react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { api, Modal } from "@/modules/ui/ui/ui";
@@ -23,7 +24,7 @@ import {
   type DeadmanWorkspace,
 } from "@/modules/auth/dead-man-kinds";
 
-const when = (ms: number | null) => (ms ? new Date(ms).toLocaleString(LOCALE_TAG, { dateStyle: "medium", timeStyle: "short" }) : "");
+const when = (ms: number | null) => (ms ? new Date(ms).toLocaleString(LOCALE_TAG, clockOptions({ dateStyle: "medium", timeStyle: "short" })) : "");
 type Draft = { enabled: boolean; periodDays: number; note: string; recipients: string; source: DeadmanSource; grantEmergency: boolean };
 const addresses = (text: string) =>
   text
@@ -294,7 +295,7 @@ export function DeadManSwitchSettings({ onError }: { onError: (message: string) 
           })}
         </ul>
       </SettingRow>
-      <Modal
+      <Modal sheet
         open={!!preview}
         onClose={() => setPreview(null)}
         title={t("Vorschau der E-Mail", "Preview of the e-mail")}

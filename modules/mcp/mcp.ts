@@ -5,6 +5,7 @@
 // (versions, notifications, webhooks). Read tokens only get read tools.
 import { workspaceNavigation } from "@/modules/workspaces/workspace-navigation-server";
 import { isMultiPerson } from "@/modules/database-model/person-values";
+import { inWorkspaceOrder } from "@/modules/workspaces/user-workspace-order";
 import { moduleOff, moduleOffError, modulesOff, toolModule } from "@/modules/feature-modules/instance-modules";
 import { workspaceModuleOffError, workspaceModulesOff } from "@/modules/feature-modules/workspace-modules";
 import { randomBytes } from "node:crypto";
@@ -133,11 +134,12 @@ const json = (value: unknown) => clip(JSON.stringify(value, null, 2));
 // ---- Reading ----
 
 async function workspaces(user: Identity) {
-  return await mapAsync(await all<{ id: string; name: string; role: string; guest: number }>(
+  // In the person's own order (#991).
+  return await mapAsync(await inWorkspaceOrder(user.id, await all<{ id: string; name: string; role: string; guest: number }>(
     `SELECT w.id,w.name,m.role,EXISTS(SELECT 1 FROM workspace_guests g WHERE g.workspace_id=w.id AND g.user_id=m.user_id) guest
      FROM workspaces w JOIN members m ON m.workspace_id=w.id WHERE m.user_id=? ORDER BY w.created_at`,
     user.id,
-  ), async (w) => {
+  )), async (w) => {
     const visible = new Set((await readablePages(user, w.id)).map((p) => p.space_id));
     const nav = await workspaceNavigation(w.id);
     return {
@@ -206,7 +208,7 @@ async function readable(user: Identity, pageId: string) {
 // Code blocks highlight every language Shiki bundles (modules/document-model/code-languages.ts).
 // Flowplan's own blocks (#920, modules/import-export/markdown-directives.ts).
 const BLOCK_DIRECTIVES =
-  "Flowplan blocks as directives (read_page writes them the same way; keep them unchanged to keep the blocks): :mention[Name]{user=<person id>}, :mention[Title]{page=<page id>}, :mention[2026-12-05]{date=2026-12-05} (journal day), :badge[Done]{color=green}, :spoiler[text]; on a line of their own ::linkcard[Title]{url=\"https://…\"}, ::embed[Page]{page=<id> heading=\"Section\"} or ![[Page#Section]], ::toc{depth=3}, ::subpages{depth=1 sort=tree}, ::recent{limit=10}; columns as ::::columns, then 2–3 blocks :::column{width=40} … ::: and a closing ::::. ::synced, ::query and ::database are placeholders that keep their block. Raw HTML stays text.";
+  "Flowplan blocks as directives (read_page writes them the same way; keep them unchanged to keep the blocks): :mention[Name]{user=<person id>}, :mention[Title]{page=<page id>}, :mention[2026-12-05]{date=2026-12-05} (journal day), :date[2026-12-05] or :date[2026-12-05T14:00+01:00]{zone=Europe/Berlin} (a date), :badge[Done]{color=green}, :spoiler[text]; on a line of their own ::linkcard[Title]{url=\"https://…\"}, ::embed[Page]{page=<id> heading=\"Section\"} or ![[Page#Section]], ::toc{depth=3}, ::subpages{depth=1 sort=tree}, ::recent{limit=10}; columns as ::::columns, then 2–3 blocks :::column{width=40} … ::: and a closing ::::. ::synced, ::query and ::database are placeholders that keep their block. Raw HTML stays text.";
 const CODE_FENCES =
   "Code blocks: fenced with a language id as in VS Code/Shiki (```python, ```typescript, ```terraform, ```svelte …; aliases such as js, ts, py, sh, yml are understood). After the language: {3-5} highlights lines, showLineNumbers and startLine=10 number them, view=preview|split shows the rendering of html, svg, markdown, mermaid, latex and typst blocks (```mermaid shows its diagram by default), collapsed folds a long block.";
 
@@ -1030,7 +1032,7 @@ const tools: Tool[] = [
     name: "list_workspaces",
     title: "List workspaces and spaces",
     description:
-      "Lists the Flowplan workspaces you are a member of, with your role and the spaces you can see. Start here to find workspace and space IDs.",
+      "Lists the Flowplan workspaces you are a member of, in your own order (as in the workspace menu), with your role and the spaces you can see. Start here to find workspace and space IDs.",
     input: z.object({}),
     write: false,
     run: async (user) => ({ workspaces: await workspaces(user) }),

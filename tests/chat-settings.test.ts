@@ -64,7 +64,7 @@ const notified = async (user: Identity, channelId: string) => (await all<{ link:
 const generalOf = async () => (await chat.listChannels(olga, wid)).channels.find((c) => c.general && c.spaceId === team)!;
 
 test("schema 185: a channel's settings, channel admins, snooze and leaving", async () => {
-  assert.equal(SCHEMA_VERSION, 185);
+  assert.ok(SCHEMA_VERSION >= 185);
   const channels = await tableColumns("chat_channels");
   for (const column of ["icon", "description", "linked_page_id", "post_rule", "mention_rule", "call_rule", "threads_only", "slow_mode", "retention_days"]) assert.ok(channels.includes(column), column);
   const reads = await tableColumns("chat_reads");
@@ -76,7 +76,7 @@ test("schema 185: a channel's settings, channel admins, snooze and leaving", asy
 
 test("the rules, pure: posting, replies, @channel, calls, slow mode, retention, snooze", () => {
   const open = rules.channelRules({});
-  assert.deepEqual(open, { post: "all", mention: "all", call: "all", threadsOnly: false, slowMode: null, retentionDays: null });
+  assert.deepEqual(open, { post: "all", mention: "all", call: "all", threadsOnly: false, slowMode: null, retentionDays: null, voice: false });
   const viewer = { base: true, editor: false, admin: false },
     editor = { base: true, editor: true, admin: false },
     admin = { base: true, editor: false, admin: true },

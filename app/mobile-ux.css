@@ -38,6 +38,12 @@
   html.hide-keyboard-fab-shown .modal.modal-sheet {
     padding-bottom: calc(76px + var(--safe-bottom));
   }
+  /* Across the screen whatever width the dialog has on wide screens
+     (.modal-wide, a dialog's own width). */
+  html .modal.modal-sheet {
+    width: 100%;
+    max-width: none;
+  }
   .modal.modal-sheet > .sheet-handle {
     display: block;
     position: sticky;
@@ -228,6 +234,7 @@ label.hit-check {
       .hit-check,
       .home-customize,
       .inline-comment-tools > .button,
+      .phone-layout-switch > button,
       .row-document-heading > :is(.icon-button, .button),
       .document-editor ul[data-type="taskList"] > li > label
     )::after {
@@ -239,6 +246,7 @@ label.hit-check {
       .hit-check,
       .home-customize,
       .inline-comment-tools > .button,
+      .phone-layout-switch > button,
       .row-document-heading > :is(.icon-button, .button),
       .document-editor ul[data-type="taskList"] > li > label
     ) {

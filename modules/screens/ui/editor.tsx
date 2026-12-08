@@ -10,6 +10,9 @@ import { reveal } from "@/modules/ui/motion";
 import { nativeScan, nativeScanAvailable } from "@/modules/ui/native-app";
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";
 import { MentionPicker, linkJournalDay, type MentionChoice, type ReferenceOptionProps } from "@/modules/documents/ui/mention-picker";
+import { DateChipDialog } from "@/modules/documents/ui/date-chip-dialog";
+import { DATE_CHIP, DateChip, chipValue } from "@/modules/document-model/date-chip-node";
+import type { DateChipValue } from "@/modules/document-model/date-chip";
 import { localDate as todayLocal } from "@/modules/shared/journal-links";
 import { TaskDue, pickTaskDue } from "@/modules/editor-kit/task-due-plugin";
 import { CalcHint, calcHintShown } from "@/modules/math/calc-hint-plugin";
@@ -44,6 +47,8 @@ import { syncedBlockNode, type SyncedContext } from "@/modules/documents/ui/sync
 import { meetingNode, MeetingCiteView, MeetingTranscriptView, type MeetingContext } from "@/modules/meetings/ui/meeting-block";
 import { MeetingAgenda, MeetingSegmentNode, MeetingSummary } from "@/modules/document-model/meeting-schema";
 import { VoiceRecorder } from "@/modules/transcription/ui/voice-recorder";
+// A video clip (modules/calls/clips.ts): the recorder loads when "/Clip" opens it.
+const ClipRecorder = dynamic(() => import("@/modules/calls/ui/clip-recorder").then((m) => ({ default: m.ClipRecorder })), { ssr: false });
 import { TextMenu } from "@/modules/documents/ui/text-menu";
 import { TableControls } from "@/modules/documents/ui/table-controls";
 import { ImageTools } from "@/modules/documents/ui/image-tools";
@@ -167,6 +172,10 @@ import { Extension } from "@tiptap/core";
 import type { Editor as TiptapEditor, JSONContent } from "@tiptap/core";
 import { SlashMenu, type SlashItem } from "@/modules/documents/ui/slash-menu";
 import { EmojiSuggest, useEmojiSuggest } from "@/modules/ui/ui/emoji-suggest";
+import { TagSuggest, useTagSuggest } from "@/modules/documents/ui/tag-mention-suggest";
+import { TagMentionView, useMentionTags } from "@/modules/documents/ui/tag-mention-view";
+import { tagsForPage } from "@/modules/document-model/tag-mention";
+import { useTagOptions } from "@/modules/document-model/ui/tag-options-context";
 import { AlignMenu, HeadingMenu, ListMenu, ToolbarDropdown, ToolbarGroupMenu, type ToolbarGroupEntry } from "@/modules/documents/ui/format-menus";
 import { readSlashRecents, rememberSlashCommand, slashSections, SUB_PAGE_KEYWORDS, type SlashSection } from "@/modules/editor-kit/slash-commands";
 import type { SaveStatus } from "@/modules/document-model/save-status";
@@ -244,6 +253,7 @@ import {
   TextOutdent,
   Columns as ColumnsIcon,
   Kanban,
+  VideoCamera,
 } from "@phosphor-icons/react";
 import { Cloze } from "@/modules/document-model/cloze-mark";
 import { canShiftText, pressTab } from "@/modules/documents/block-indent";
@@ -580,6 +590,7 @@ export default function DocumentEditor({
   const [boardPicker, setBoardPicker] = useState(false),
     [boardSearch, setBoardSearch] = useState("");
   const [voice, setVoice] = useState(false);
+  const [clipping, setClipping] = useState(false);
   const [citeOpen, setCiteOpen] = useState(false);
   // "Autoren anzeigen": who wrote what, as colours (modules/document-model/authorship.ts).
   const [authorsOn, setAuthorsOn] = useState(false),
@@ -887,10 +898,38 @@ export default function DocumentEditor({
     setSyncedPicker(null);
   }
   const openFootnote = useRef((_target: FootnoteEdit) => {});
+  // The dialog of a date chip (#983): where the chip is (mapped through
+  // every change, also others' while the dialog is open) and its value.
+  const [dateChip, setDateChip] = useState<{ pos: number; value: DateChipValue } | null>(null);
+  const dateChipPos = useRef(-1);
+  const openDateChip = useRef((_pos: number) => {});
   // The menu of a task's states (#201): right click or long press on its box.
   const [statusMenu, setStatusMenu] = useState<TaskStatusTarget | null>(null);
   // Emoji suggestions after ":" (#388).
   const emojiSuggest = useEmojiSuggest();
+  // Tag suggestions after "#" (#984): the tags the open page may use.
+  const tagSuggest = useTagSuggest();
+  // Those of this editor's own page's space (the split view may show a
+  // page of another space than the main view's); creating one may be
+  // allowed at all (createTags), the server checks the space.
+  const createTags = useTagOptions().createTags;
+  const allMentionTags = useMentionTags();
+  const mentionSpace = pages.find((p) => p.id === pageId)?.space_id;
+  const mentionTagChoices = useMemo(() => tagsForPage(allMentionTags, mentionSpace), [allMentionTags, mentionSpace]);
+  const createMentionTag = async (name: string) => {
+    const host = pages.find((p) => p.id === pageId);
+    if (!host) return null;
+    try {
+      // A new tag of the page's space, as one added in its properties bar;
+      // the server checks the rights (tag.save).
+      const made = await api<{ id: string }>("/api/command", { action: "tag.save", workspaceId: host.workspace_id, name, spaceId: host.space_id ?? null });
+      window.dispatchEvent(new Event("flowplan:pages-changed"));
+      return { id: made.id, name };
+    } catch (error) {
+      onError((error as Error).message);
+      return null;
+    }
+  };
   const slashState = useRef(slash);
   slashState.current = slash;
   const slashActiveRef = useRef(slashActive);
@@ -988,6 +1027,7 @@ export default function DocumentEditor({
         // Enter in an empty line opens the formula dialog (#446).
         MathDollars.configure({ openBlock: () => setMath({ type: "mathBlock", expression: "" }) }),
         emojiSuggest.extension,
+        tagSuggest.extension,
         Suggestion,
         SuggestChanges.configure({
           enabled: () => suggestingRef.current,
@@ -1082,6 +1122,10 @@ export default function DocumentEditor({
         Mention,
         // Page links as chips (#466): one piece of the text.
         PageLink,
+        // Tags in the text (#984): chips in the tag's look that open its pages.
+        TagMentionView,
+        // Dates (#983): a click opens the chip's dialog.
+        DateChip.configure({ onOpen: (pos) => openDateChip.current(pos) }),
         // The linked page's or record's own icon in front of the link (#96).
         PageLinkIcons,
         // Android keyboards next to mentions and badges (#916).
@@ -1266,6 +1310,11 @@ export default function DocumentEditor({
           lastKey.current = event.key;
           // The emoji row after ":" (#388) takes its keys first.
           if (emojiSuggest.controller.keyDown(_view, event)) {
+            event.preventDefault();
+            return true;
+          }
+          // So does the tag list after "#" (#984).
+          if (tagSuggest.controller.keyDown(_view, event)) {
             event.preventDefault();
             return true;
           }
@@ -1967,7 +2016,7 @@ export default function DocumentEditor({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editor, !!draft]);
-  uploadFile.current = (file: File, caption?: { text: string; href: string }) => upload(file, caption);
+  uploadFile.current = (file: File, caption?: { text: string; href: string }) => upload(file, caption).then(() => {});
   uploadDropped.current = (dropped: Dropped) =>
     void resolveDropped(dropped).then(({ files, errors }) => {
       for (const error of errors) onError(error.message);
@@ -2046,7 +2095,9 @@ export default function DocumentEditor({
       untrack();
     };
   }, [editor, editable, pageId, rowId]);
-  async function upload(original: File, caption?: { text: string; href: string }) {
+  // `as`: "clip" – a recorded video clip becomes a clip block (modules/calls/clips.ts).
+  // Answers the stored file's address (undefined: not uploaded).
+  async function upload(original: File, caption?: { text: string; href: string }, as?: "clip"): Promise<string | undefined> {
     // A file that cannot be read (#799): its own message, not "No connection".
     try {
       await ensureReadable(original);
@@ -2059,8 +2110,10 @@ export default function DocumentEditor({
       boardFileName(original.name) ||
       (/\.(xml|svg)$/i.test(original.name) &&
         /mxfile|mxGraphModel/.test(await original.slice(0, 1_000_000).text()))
-    )
-      return importDrawing(original);
+    ) {
+      await importDrawing(original);
+      return;
+    }
     // Offline (or in a page made offline that is not on the server yet,
     // #370): the file waits on this device – up to 25 MB, 200 MB in all –
     // and is uploaded once the connection is back; the document refers to
@@ -2146,6 +2199,7 @@ export default function DocumentEditor({
           : { type: "image", attrs: { src: data.url, alt: original.name } };
       // Any other file: the block for its kind (modules/files/file-blocks.ts, shared
       // with pages made from a file, #569).
+      else if (as === "clip") content = { type: "media", attrs: { src: data.url, kind: "clip", title: file.name } };
       else content = fileBlock({ url: data.url, name: file.name, type: file.type }) as JSONContent;
       if (!editor || editor.isDestroyed) return;
       const at = slot ? placeholderPosition(editor.state, slot.id) : null;
@@ -2155,6 +2209,7 @@ export default function DocumentEditor({
       if (at === null || editor.state.selection.from === at) editor.chain().focus().insertContent(content).command(({ tr }) => drop(tr)).run();
       else editor.chain().insertContentAt(at, content, { updateSelection: false }).command(({ tr }) => drop(tr)).run();
       if (slot) announce(t(`„${original.name}“ hochgeladen`, `“${original.name}” uploaded`));
+      return data.url;
     } catch (e) {
       if (isCancelled(e)) return;
       onError((e as Error).message);
@@ -2729,6 +2784,16 @@ export default function DocumentEditor({
           })
           .run(),
     },
+    // A video clip (modules/calls/clips.ts): camera, screen or both, up to five minutes.
+    {
+      id: "clip",
+      group: "media",
+      name: t("Clip", "Clip"),
+      keywords: ["clip", "video", "aufnahme", "kamera", "bildschirm", "screen", "camera", "loom", "record"],
+      description: t("Kamera oder Bildschirm aufnehmen, bis fünf Minuten", "Record camera or screen, up to five minutes"),
+      icon: VideoCamera,
+      run: () => setClipping(true),
+    },
     {
       id: "voice",
       group: "media",
@@ -3289,6 +3354,17 @@ export default function DocumentEditor({
   // as a mention.
   const pickReference = (choice: MentionChoice) => {
     if (choice.kind === "day") return void insertDayLink(choice.date);
+    // A date (#983): the chip and a space after it.
+    if (choice.kind === "date") {
+      editor
+        ?.chain()
+        .focus()
+        .insertContent([{ type: DATE_CHIP, attrs: choice.value }, { type: "text", text: " " }])
+        .run();
+      setReferences(false);
+      setReferenceQuery("");
+      return;
+    }
     // A file of the media library (#947): linked to this page (media.use),
     // then its name as a link to the file.
     if (choice.kind === "file") {
@@ -3319,6 +3395,56 @@ export default function DocumentEditor({
   const blocksLabelId = useId();
   // Opened by "@" and left without a hit: the "@" and what was searched
   // are typed into the text, as without the dialog.
+  // A date chip's dialog (#983): opened on the chip at `pos`, it follows
+  // the chip while the text changes; when the chip is gone, it closes.
+  openDateChip.current = (pos: number) => {
+    const node = editor?.state.doc.nodeAt(pos);
+    const value = node?.type.name === DATE_CHIP ? chipValue(node) : null;
+    if (!value) return;
+    dateChipPos.current = pos;
+    setDateChip({ pos, value });
+  };
+  const dateChipOpen = !!dateChip;
+  useEffect(() => {
+    if (!editor || !dateChipOpen) return;
+    // Mapped from its left side: changing the chip (setNodeMarkup) replaces
+    // the node, which counts as deleted from the right side and would close
+    // the dialog after every change. A chip that is really gone leaves
+    // something else at the position, so the node's type decides.
+    const follow = ({ transaction }: { transaction: { mapping: { mapResult: (pos: number, assoc?: number) => { pos: number; deleted: boolean } } } }) => {
+      const mapped = transaction.mapping.mapResult(dateChipPos.current, -1);
+      const node = editor.state.doc.nodeAt(mapped.pos);
+      const value = node?.type.name === DATE_CHIP ? chipValue(node) : null;
+      dateChipPos.current = value ? mapped.pos : -1;
+      setDateChip(value ? { pos: mapped.pos, value } : null);
+    };
+    editor.on("transaction", follow);
+    return () => {
+      editor.off("transaction", follow);
+    };
+  }, [editor, dateChipOpen]);
+  const changeDateChip = (value: DateChipValue) => {
+    const pos = dateChipPos.current;
+    const node = pos >= 0 ? editor?.state.doc.nodeAt(pos) : null;
+    if (!editor || node?.type.name !== DATE_CHIP) return;
+    editor.view.dispatch(editor.state.tr.setNodeMarkup(pos, undefined, { ...node.attrs, ...value }));
+  };
+  const removeDateChip = () => {
+    const pos = dateChipPos.current;
+    const node = pos >= 0 ? editor?.state.doc.nodeAt(pos) : null;
+    setDateChip(null);
+    if (!editor || node?.type.name !== DATE_CHIP) return;
+    editor.view.dispatch(editor.state.tr.delete(pos, pos + node.nodeSize));
+  };
+  // "Journal-Tag öffnen": the day's entry (today's is created when missing).
+  const openDateChipDay = (date: string) => {
+    setDateChip(null);
+    void linkJournalDay(workspaceId, pageId, date)
+      .then((link) => {
+        window.location.hash = `page=${link.dayId}`;
+      })
+      .catch((e) => onError(serverMessage((e as Error).message) || t("Der Journal-Tag konnte nicht geöffnet werden.", "The journal day could not be opened.")));
+  };
   const typeReferenceAt = () => {
     referenceByAt.current = false;
     editor?.chain().focus().insertContent({ type: "text", text: `@${referenceQuery}` }).run();
@@ -4175,6 +4301,7 @@ export default function DocumentEditor({
         />
       )}
       <EmojiSuggest suggest={emojiSuggest} />
+      {editable && <TagSuggest suggest={tagSuggest} tags={mentionTagChoices} createTags={createTags} create={createMentionTag} />}
       {!embedded && (
         <TextMenu
           editor={editor}
@@ -4210,6 +4337,19 @@ export default function DocumentEditor({
           onClose={() => setAiRequest(null)}
         />
       )}
+      {clipping && (
+        <ClipRecorder
+          open
+          useLabel={t("Einfügen", "Insert")}
+          onClose={() => setClipping(false)}
+          onUse={async (clip) => {
+            setClipping(false);
+            const url = await upload(clip.file, undefined, "clip");
+            const fileId = url && /^\/api\/files\/([0-9a-f-]{36})$/.exec(url)?.[1];
+            if (fileId) void import("@/modules/calls/ui/clip-client").then(({ registerClip }) => registerClip(fileId, clip.seconds, clip.source));
+          }}
+        />
+      )}
       <VoiceRecorder
         open={voice}
         transcription={transcription}
@@ -4223,7 +4363,7 @@ export default function DocumentEditor({
         }}
       />
       {aiWorkspace && <AiActionsPanel workspaceId={aiWorkspace} request={transcriptActions} onClose={() => setTranscriptActions(null)} />}
-      <Modal
+      <Modal sheet
         open={!!syncedPicker}
         title={t("Synchronisierten Block einfügen", "Insert synced block")}
         onClose={() => setSyncedPicker(null)}
@@ -4269,7 +4409,7 @@ export default function DocumentEditor({
           }
         />
       )}
-      <Modal
+      <Modal sheet
         open={boardPicker}
         title={t("Whiteboard einbetten", "Embed whiteboard")}
         onClose={() => setBoardPicker(false)}
@@ -4326,7 +4466,7 @@ export default function DocumentEditor({
             ))}
         </div>
       </Modal>
-      <Modal
+      <Modal sheet
         open={linkedPicker}
         title={t("Datenbank verknüpfen", "Link database")}
         onClose={() => {
@@ -4432,7 +4572,7 @@ export default function DocumentEditor({
           {!linkedShown.length && <p className="muted">{t("Keine passende Datenbank.", "No matching database.")}</p>}
         </div>
       </Modal>
-      <Modal open={link} onClose={() => setLink(false)} title={linkEdit?.href ? t("Link bearbeiten", "Edit link") : t("Link einfügen", "Insert link")}>
+      <Modal sheet open={link} onClose={() => setLink(false)} title={linkEdit?.href ? t("Link bearbeiten", "Edit link") : t("Link einfügen", "Insert link")}>
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -4544,12 +4684,31 @@ export default function DocumentEditor({
         excludePageId={pageId}
         excludeRowId={rowId}
         files
+        dates
         extra={{
           items: referenceBlockItems,
           render: (option) => <BlockReferences hits={referenceBlocks} labelId={`${blocksLabelId}-blocks`} option={option} />,
         }}
       />
-      <Modal
+      <DateChipDialog
+        value={dateChip?.value ?? null}
+        onChange={changeDateChip}
+        onRemove={removeDateChip}
+        onClose={() => setDateChip(null)}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          editor?.commands.focus(undefined, { scrollIntoView: false });
+        }}
+        journal={
+          dateChip && !embedded
+            ? {
+                available: dateChip.value.date === todayLocal() || pages.some((p) => p.journal_date === dateChip.value.date),
+                open: () => openDateChipDay(dateChip.value.date),
+              }
+            : null
+        }
+      />
+      <Modal sheet
         onCloseAutoFocus={(event) => {
           event.preventDefault();
           editor?.commands.focus();
@@ -4631,7 +4790,7 @@ export default function DocumentEditor({
           <button className="button primary">{t("Einbetten", "Embed")}</button>
         </form>
       </Modal>
-      <Modal
+      <Modal sheet
         onCloseAutoFocus={(event) => {
           event.preventDefault();
           editor?.commands.focus();

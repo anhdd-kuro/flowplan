@@ -4,6 +4,7 @@
 // Discord, with message templates, a live preview, a daily digest of due
 // records and a test message. The section lists the webhooks; each one has
 // its own page (#settings/webhooks/<id>, a new one #settings/webhooks/new).
+import { clockOptions } from "@/modules/ui/clock";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Copy, PaperPlaneTilt, PencilSimple, Plus, WebhooksLogo } from "@phosphor-icons/react";
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";
@@ -50,7 +51,7 @@ type Hook = {
 };
 type Page = { id: string; title: string; kind: string };
 const when = (ms: number | null) =>
-  ms ? new Date(ms).toLocaleString(LOCALE_TAG, { dateStyle: "short", timeStyle: "short" }) : tr("nie", "never");
+  ms ? new Date(ms).toLocaleString(LOCALE_TAG, clockOptions({ dateStyle: "short", timeStyle: "short" })) : tr("nie", "never");
 const localZone = () => {
   try {
     return Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Berlin";
@@ -323,7 +324,7 @@ function WebhookEditor({
       html: toMatrixHtml(markdown),
       changes: structured ? notice.changes : [],
       header: eventLabel(templateEvent, draft.language),
-      context: `${notice.actor} · ${new Date(notice.at).toLocaleString(LOCALE_TAG, { dateStyle: "short", timeStyle: "short" })}`,
+      context: `${notice.actor} · ${new Date(notice.at).toLocaleString(LOCALE_TAG, clockOptions({ dateStyle: "short", timeStyle: "short" }))}`,
       raw: renderPayload(draft.format, notice, options),
     };
   }, [draft.format, draft.language, draft.templates, draft.timeZone, templateEvent, origin, workspaceId]);

@@ -200,6 +200,8 @@ export function cleanHtml(html: string, transform?: sanitize.Transformer) {
         "data-linked-compact",
         "data-linked-width",
         "data-mention",
+        // A tag in the text (#984, modules/document-model/tag-mention.ts).
+        "data-tag",
         "data-columns",
         "data-column",
         // The tabs block (#272, modules/document-model/tabs-block.ts).
@@ -276,6 +278,8 @@ export function cleanHtml(html: string, transform?: sanitize.Transformer) {
       // The meeting block's language (on its <div data-meeting>), a
       // column's width.
       div: [meetingLanguageAttr, columnWidthAttr],
+      // A date chip (#983, modules/document-model/date-chip-node.ts): its ISO value and zone.
+      time: ["datetime", { name: "data-date-chip", multiple: false, values: [""] }, "data-zone"],
       video: ["src", "controls", "preload"],
       audio: ["src", "controls", "preload"],
       iframe: ["src", "title", "allowfullscreen", "sandbox", "loading"],

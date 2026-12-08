@@ -3,6 +3,7 @@
 // mail into pages or records (modules/capture/inbound-mail.ts). Owners create them with
 // a target, allowed senders and an optional signing key, copy the webhook
 // URL (or the IMAP address), rotate the token and remove them.
+import { clockOptions } from "@/modules/ui/clock";
 import { useCallback, useEffect, useState } from "react";
 import { ArrowsClockwise, Copy, EnvelopeSimple, Plus, Trash } from "@phosphor-icons/react";
 import { LOCALE_TAG, tr } from "@/modules/i18n/locale-tag";
@@ -31,7 +32,7 @@ type Address = {
 type Listing = { imap: boolean; domain: string; addresses: Address[] };
 
 const when = (ms: number | null) =>
-  ms ? new Date(ms).toLocaleString(LOCALE_TAG, { dateStyle: "short", timeStyle: "short" }) : tr("noch nie", "never yet");
+  ms ? new Date(ms).toLocaleString(LOCALE_TAG, clockOptions({ dateStyle: "short", timeStyle: "short" })) : tr("noch nie", "never yet");
 const copy = (text: string) => void navigator.clipboard.writeText(text).catch(() => {});
 
 export function InboundMailSettings({ workspaceId, pages, onError }: { workspaceId: string; pages: Page[]; onError: (message: string) => void }) {

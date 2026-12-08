@@ -7,6 +7,7 @@ import { cellText } from "@/modules/shared/cell-text";
 import { withDefaults } from "@/modules/database-model/field-defaults";
 import { databaseGroups, groupCellValue, groupingField, subgroupingField } from "@/modules/databases/database-groups";
 import { orderedGroupRows, orderedRowIds } from "@/modules/database-model/row-order";
+import { orderWorkspaces } from "@/modules/workspaces/workspace-order";
 import type { Bootstrap, Comment, Database, Page, Reaction, Row, View } from "@/modules/shared/types";
 
 export type Command = Record<string, unknown>;
@@ -233,6 +234,12 @@ export function commandOverlay<D extends PageLike>(b: Command, ctx: CommandConte
         boot: (boot) => ({ ...boot, pages: boot.pages.map((p) => (p.id === pageId ? { ...p, ...patch } : p)) }),
         page: onPage((data) => ({ ...data, page: { ...data.page, ...patch } })),
       };
+    }
+    // The own order of the workspaces (#991, modules/workspaces/workspace-order.ts).
+    case "profile.workspaceOrder": {
+      const order = Array.isArray(b.workspaceIds) ? b.workspaceIds.filter((x): x is string => typeof x === "string") : [];
+      if (!order.length) return null;
+      return { boot: (boot) => ({ ...boot, workspaces: orderWorkspaces(boot.workspaces, order) }) };
     }
     case "space.reorder":
     // The sub-spaces of one space (#909): the same list, only they move.

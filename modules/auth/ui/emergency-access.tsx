@@ -6,6 +6,7 @@
 // role) and – once access is granted – a read-only view of the holder's
 // private spaces with the Markdown/ZIP export. Encrypted pages are
 // decrypted in this tab with the keys the holder's browser sealed for us.
+import { clockOptions } from "@/modules/ui/clock";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import * as Y from "yjs";
 import { yDocToProsemirrorJSON } from "y-prosemirror";
@@ -31,7 +32,7 @@ import {
 } from "@/modules/auth/emergency-kinds";
 import { exportName } from "@/modules/import-export/export-name";
 
-const when = (ms: number | null) => (ms ? new Date(ms).toLocaleString(LOCALE_TAG, { dateStyle: "medium", timeStyle: "short" }) : "");
+const when = (ms: number | null) => (ms ? new Date(ms).toLocaleString(LOCALE_TAG, clockOptions({ dateStyle: "medium", timeStyle: "short" })) : "");
 
 export function EmergencyAccessSettings({ userId, onError }: { userId: string; onError: (message: string) => void }) {
   const t = useT();
@@ -238,7 +239,7 @@ export function EmergencyAccessSettings({ userId, onError }: { userId: string; o
           </ul>
         </SettingRow>
       )}
-      <Modal
+      <Modal sheet
         open={!!confirm}
         onClose={() => setConfirm(null)}
         title={t("Notfallzugriff anfragen?", "Request emergency access?")}
@@ -367,7 +368,7 @@ function EmergencyViewer({ link, onClose, onError }: { link: EmergencyHolderView
     return n;
   };
   return (
-    <Modal open onClose={onClose} wide title={t(`Notfallzugriff: Inhalte von ${link.holder.name}`, `Emergency access: content of ${link.holder.name}`)}>
+    <Modal sheet open onClose={onClose} wide title={t(`Notfallzugriff: Inhalte von ${link.holder.name}`, `Emergency access: content of ${link.holder.name}`)}>
       <p className="emergency-note">
         {t(
           "Nur lesen und exportieren. Alles, was du hier öffnest oder exportierst, wird protokolliert und der Kontoinhaberin bzw. dem Kontoinhaber angezeigt.",

@@ -10,6 +10,7 @@ import type { DateReminder } from "./date-reminder-options";
 import type { FormConfig } from "./form-settings";
 import type { RecordPropertiesChoice } from "@/modules/document-model/page-view-prefs";
 import type { ThisRecord } from "./this-record";
+import type { FeedFolds } from "./feed-folds";
 
 export type ContactsData = { ldapFields: string[]; synced: Record<string, { missing: boolean }>; lastSync: number | null };
 export type DatabaseData = {
@@ -42,6 +43,8 @@ export type DatabaseData = {
   // Whether this person folds "Verwandte Seiten" below the records (null:
   // never chosen, folded).
   recordRelatedCollapsed?: boolean | null;
+  // The records this person folded in the feed views (#981, per view).
+  feedFolds?: FeedFolds;
   // A linked view in a record's content (#649): the record it sits in, for
   // "Relation = this record" (modules/database-model/this-record.ts).
   thisRecord?: ThisRecord;

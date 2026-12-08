@@ -14,6 +14,7 @@
 // modules/ui/ui/meeting-popover.tsx) – nothing pushes the block down. One
 // prominent action per state: before = start, during = stop, after = none
 // (a failure: process again); "continue recording" lives in the menu.
+import { clockOptions } from "@/modules/ui/clock";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, Fragment, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { NodeViewContent, NodeViewWrapper, ReactNodeViewRenderer, type NodeViewProps } from "@tiptap/react";
@@ -52,7 +53,7 @@ import {
   BellRinging,
 } from "@phosphor-icons/react";
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";
-import { confirmDanger } from "@/modules/ui/ui/confirm-dialog";
+import { confirmAsk, confirmDanger } from "@/modules/ui/ui/confirm-dialog";
 import { serverMessage } from "@/modules/i18n/server-message";
 import { useEditorEditable } from "@/modules/editor-kit/ui/editor-editable";
 import { Meeting, MeetingCite, MeetingTranscript } from "@/modules/document-model/meeting-schema";
@@ -556,7 +557,7 @@ function MeetingView({ node, updateAttributes, editor, extension, getPos }: Node
       } catch (error) {
         return handle(error);
       }
-      if (!window.confirm(t("Erneut transkribieren? Transkript und Zusammenfassung werden neu erstellt.", "Transcribe again? The transcript and the summary are created anew."))) return;
+      if (!(await confirmAsk(t("Erneut transkribieren? Transkript und Zusammenfassung werden neu erstellt.", "Transcribe again? The transcript and the summary are created anew."), t("Erneut transkribieren", "Transcribe again")))) return;
     }
     setCorrected(0);
     try {
@@ -1189,7 +1190,7 @@ function MeetingView({ node, updateAttributes, editor, extension, getPos }: Node
           <EventPicker events={events} dateLabel={dateLabel} onPick={chooseEvent} />
         </AnchoredPopover>
       )}
-      <Modal
+      <Modal sheet
         open={corrected > 0}
         onClose={() => setCorrected(0)}
         title={t("Erneut transkribieren", "Transcribe again")}
@@ -1217,7 +1218,7 @@ function MeetingView({ node, updateAttributes, editor, extension, getPos }: Node
               )}
         </p>
       </Modal>
-      <Modal
+      <Modal sheet
         open={consentOpen}
         onClose={() => setConsentOpen(false)}
         title={t("Einwilligung", "Consent")}
@@ -1374,7 +1375,7 @@ function EventPicker({ events, dateLabel, onPick }: { events: DayEvent[] | null;
   }, [events]);
   if (!events) return <p className="muted meeting-picker-empty">{t("Wird geladen …", "Loading …")}</p>;
   const { calendars, others: rest } = groupEvents(events);
-  const time = (e: DayEvent) => (e.timed ? new Date(e.start).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" }) : t("Ganztägig", "All day"));
+  const time = (e: DayEvent) => (e.timed ? new Date(e.start).toLocaleTimeString(locale, clockOptions({ hour: "2-digit", minute: "2-digit" })) : t("Ganztägig", "All day"));
   const row = (e: DayEvent, i: number) => (
     <button key={`${e.start}-${e.title}-${i}`} type="button" role="option" aria-selected={false} className="meeting-option meeting-event-option" onClick={() => onPick(e)}>
       <span className="meeting-event-time">{time(e)}</span>

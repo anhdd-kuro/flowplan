@@ -22,7 +22,9 @@ import { toggleHeading } from "@/modules/document-model/document-schema";
 import { badgeText } from "@/modules/document-model/page-blocks-node";
 import { embedSyntax } from "@/modules/document-model/page-embed";
 import { KEPT_DIRECTIVE, columnsDepth, formatAttributes, keepKey } from "./markdown-directives";
+import { TAG_MENTION, isTagId, tagMentionText } from "@/modules/document-model/tag-mention";
 import { recentConfig, subPagesConfig, tocLevel } from "@/modules/document-model/page-blocks";
+import { chipIso, cleanDateChip, type DateChipValue } from "@/modules/document-model/date-chip";
 // Captions (modules/document-model/block-captions.ts) in Markdown: an image's as its title,
 // ![Alt](<file.png> "Caption"); a table's as Pandoc writes it, a line
 // "Table: Caption" right below; a code block's likewise "Listing: Caption".
@@ -401,6 +403,27 @@ export function htmlToMarkdown(
       return `:mention${label(String(node.attrs.label || ""))}${formatAttributes({ user: String(node.attrs.userId || "") })}`;
     if (node.type.name === "mention")
       return markdownText("@" + String(node.attrs.label || ""));
+    // A tag in the text (#984): as HTML in the source view, as a directive
+    // with its id in Flowplan's own Markdown, else "#Name" ('#"Two words"').
+    if (node.type.name === TAG_MENTION) {
+      const name = String(node.attrs.name || "");
+      const spec = source && node.type.spec.toDOM?.(node);
+      const html = spec && specHtml(spec);
+      if (html) return html;
+      if (directives && isTagId(node.attrs.id)) return `:mention${label(name)}${formatAttributes({ tag: String(node.attrs.id) })}`;
+      return markdownText(tagMentionText(name));
+    }
+    // A date chip (#983): as HTML in the source view (applying keeps it),
+    // a directive for MCP clients, else its ISO text.
+    if (node.type.name === "dateChip") {
+      const value = cleanDateChip(node.attrs as DateChipValue);
+      if (!value) return "";
+      const spec = source && node.type.spec.toDOM?.(node);
+      const html = spec && specHtml(spec);
+      if (html) return html;
+      if (directives) return `:date${label(chipIso(value))}${formatAttributes({ zone: value.time ? value.zone : "" })}`;
+      return markdownText(chipIso(value));
+    }
     // A status badge (#807): as HTML in the source view (applying keeps it),
     // else its text in bold brackets.
     if (node.type.name === "statusBadge" && directives)

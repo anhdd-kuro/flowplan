@@ -3,6 +3,7 @@
 // the source of what runs here, links to website, docs, community and bug
 // reports. The source shown is decided on the server (modules/instance/about.ts):
 // FLOWPLAN_SOURCE_URL.
+import { formatDateTime } from "@/modules/ui/clock";
 import type { ReactNode } from "react";
 import { ArrowCircleUp, ArrowSquareOut, Gift } from "@phosphor-icons/react";
 import { openWhatsNew } from "@/modules/instance/update-notes-client";
@@ -41,7 +42,7 @@ export default function AboutSection() {
       <SettingGroup id="version" title={t("Version", "Version")}>
         <SettingRow
           label={t("Laufende Version", "Running version")}
-          description={about?.builtAt ? t(`Gebaut am ${new Date(about.builtAt).toLocaleString(LOCALE_TAG)}`, `Built on ${new Date(about.builtAt).toLocaleString(LOCALE_TAG)}`) : undefined}
+          description={about?.builtAt ? t(`Gebaut am ${formatDateTime(new Date(about.builtAt), LOCALE_TAG)}`, `Built on ${formatDateTime(new Date(about.builtAt), LOCALE_TAG)}`) : undefined}
         >
           <span className="about-version">
             <strong>{about?.version ? `Flowplan ${about.version}` : t("Version unbekannt", "Version unknown")}</strong>

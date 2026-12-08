@@ -8,6 +8,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Cards, CheckCircle, CheckSquare } from "@phosphor-icons/react";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
+import { formatTimeOfDay } from "@/modules/ui/clock";
+import { useClockVersion } from "@/modules/ui/use-clock";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { api } from "@/modules/ui/ui/ui";
 
@@ -15,10 +17,11 @@ import { api } from "@/modules/ui/ui/ui";
 // "study": the cards studied in a deck that day (`count`; the reader's own).
 type Completed = { kind?: "record" | "task" | "study"; pageId: string; rowId: string; title: string; database: string; icon: string; at: number; count?: number };
 type List = { items: Completed[]; more: number; mine: boolean; all: number };
-const time = new Intl.DateTimeFormat(LOCALE_TAG, { hour: "2-digit", minute: "2-digit" });
 
 export function JournalCompleted({ pageId, journalId }: { pageId: string; journalId: string }) {
   const t = useT();
+  // Times in the person's clock (#986, modules/ui/clock.ts).
+  useClockVersion();
   const [list, setList] = useState<List | null>(null);
   // The filter shown; null until the server answered with the reader's choice.
   const mine = useRef<boolean | null>(null);
@@ -83,7 +86,7 @@ export function JournalCompleted({ pageId, journalId }: { pageId: string; journa
         <ul>
           {list.items.map((item) => (
             <li key={`${item.kind || "record"}-${item.pageId}-${item.rowId}-${item.kind === "task" ? item.title : ""}`} data-kind={item.kind || "record"}>
-              <time dateTime={new Date(item.at).toISOString()}>{time.format(new Date(item.at))}</time>
+              <time dateTime={new Date(item.at).toISOString()}>{formatTimeOfDay(item.at, LOCALE_TAG)}</time>
               {item.kind === "study" ? (
                 <a href={`/#page=${item.pageId}`}>
                   <Cards size={13} aria-label={t("Lernkarten", "Flashcards")} className="journal-completed-task" />

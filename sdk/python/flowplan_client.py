@@ -417,6 +417,7 @@ View = TypedDict("View", {
     "recordOpen": Literal["center", "side", "full"],
     "sidePanel": Literal["beside", "over"],
     "wrapCells": bool,
+    "phoneFields": list[str],
     "timerField": str,
     "eventText": dict[str, Any],
 }, total=False)
@@ -1386,6 +1387,16 @@ CommandProfilePageOpenResult = TypedDict("CommandProfilePageOpenResult", {
     "pageOpen": Required[Literal["full", "center", "side"]],
 }, total=False)
 
+# Arrange the caller's own workspaces. For the caller, on all devices: the order of their workspaces in the workspace menu, its shortcuts (Ctrl/⌘ + Shift + 1 … 9 open the 1st … 9th) and the bootstrap's `workspaces`. `workspaceIds` come first in the given order (ids of workspaces the caller does not belong to are ignored); the caller's other workspaces keep their places after them, and workspaces joined or created later go to the end. Returns the whole order now in effect. Only the caller's view: nobody else's order changes.
+CommandProfileWorkspaceOrder = TypedDict("CommandProfileWorkspaceOrder", {
+    "action": Required[Literal["profile.workspaceOrder"]],
+    "workspaceIds": Required[list[str]],
+}, total=False)
+
+CommandProfileWorkspaceOrderResult = TypedDict("CommandProfileWorkspaceOrderResult", {
+    "workspaceIds": Required[list[str]],
+}, total=False)
+
 # Choose whether pages open for editing or reading. For the caller, on all devices: whether documents and database records open in the web app for editing ("edit", the default) or in reading mode ("read": the text can only be viewed; the reading mode button or Mod+Alt+E switches to editing). A space's own default (`pageMode` of `space.update`) comes first, a page or record the caller switched on a device beats both, and a page the caller has just created opens for editing. Display only: rights, locked pages and the API are not affected. Delivered with the bootstrap as `pageMode`.
 CommandProfilePageMode = TypedDict("CommandProfilePageMode", {
     "action": Required[Literal["profile.pageMode"]],
@@ -1414,6 +1425,16 @@ CommandProfileTaskDoneSound = TypedDict("CommandProfileTaskDoneSound", {
 
 CommandProfileTaskDoneSoundResult = TypedDict("CommandProfileTaskDoneSoundResult", {
     "taskDoneSound": Required[bool],
+}, total=False)
+
+# Show times of day in 24 or 12 hours. For the caller, on all devices: how the web app shows times of day – "auto" (the default: the device's 24-hour setting where the iPhone, iPad or Android app reports it, otherwise what the interface language uses), "24" or "12" in every language. Database date properties keep their own time format. Delivered with the bootstrap as `clock`.
+CommandProfileClock = TypedDict("CommandProfileClock", {
+    "action": Required[Literal["profile.clock"]],
+    "clock": Required[Literal["12", "24", "auto"]],
+}, total=False)
+
+CommandProfileClockResult = TypedDict("CommandProfileClockResult", {
+    "clock": Required[Literal["12", "24", "auto"]],
 }, total=False)
 
 # What a phone shows when Flowplan is opened fresh. For the caller, on all devices: "capture" opens the quick capture first when Flowplan is opened on a phone at its bare address (not for deep links, tablets or computers), "home" opens the app as always. The default is "home".
@@ -2273,6 +2294,19 @@ CommandDatabaseCollapseRelatedResult = TypedDict("CommandDatabaseCollapseRelated
     "collapsed": Required[Optional[bool]],
 }, total=False)
 
+# Fold or open records in a database's feed view, for yourself on all devices – a folded record shows its title and properties, not its content. `pageId` is the database, `viewId` the feed view. `folds.all`: every record folded (true; also records added later) or open (false); `folds.rows`: the records that differ from it (at most 500). The view's whole state is replaced; `{ all: false, rows: [] }` opens every record. The page data of the database (GET /api/pages/{id}) carries the states as `feedFolds` ({ viewId: { all, rows } }).
+CommandDatabaseFeedFolds = TypedDict("CommandDatabaseFeedFolds", {
+    "action": Required[Literal["database.feedFolds"]],
+    "pageId": Required[str],
+    "viewId": Required[str],
+    "folds": Required[dict[str, Any]],
+}, total=False)
+
+CommandDatabaseFeedFoldsResult = TypedDict("CommandDatabaseFeedFoldsResult", {
+    "viewId": Required[str],
+    "folds": Required[Optional[dict[str, Any]]],
+}, total=False)
+
 # Choose "Only mine" or "All" for the records completed below the days of a journal, for yourself on all devices. `pageId` is the journal. GET /api/journals/{dayId}/completed without `mine` then answers with this choice ("Only mine" until one is made).
 CommandJournalCompletedMine = TypedDict("CommandJournalCompletedMine", {
     "action": Required[Literal["journal.completedMine"]],
@@ -3031,7 +3065,7 @@ CommandHomeSaveResult = TypedDict("CommandHomeSaveResult", {
     "updatedAt": Required[Optional[float]],
 }, total=False)
 
-# Create a chat channel in a space. Who may edit the space creates channels (every space also has its channel “General”, made when chat is listed). `private`: only its members see it (`members`: people who may read the space; the creator is one). Names are unique per space (409). In an end-to-end encrypted space send `nameCipher` (encrypted with the space key, bound to `id`, a client-chosen id) instead of `name`, and no topic.
+# Create a chat channel in a space. Who may edit the space creates channels (every space also has its channel “General”, made when chat is listed). `private`: only its members see it (`members`: people who may read the space; the creator is one). Names are unique per space (409). In an end-to-end encrypted space send `nameCipher` (encrypted with the space key, bound to `id`, a client-chosen id) instead of `name`, and no topic. `voice`: a voice room – its call is always open, joined with one click, never announced or rung (see `chat.channel.update`).
 CommandChatChannelCreate = TypedDict("CommandChatChannelCreate", {
     "action": Required[Literal["chat.channel.create"]],
     "id": str,
@@ -3041,13 +3075,14 @@ CommandChatChannelCreate = TypedDict("CommandChatChannelCreate", {
     "topic": str,
     "private": bool,
     "members": list[str],
+    "voice": bool,
 }, total=False)
 
 CommandChatChannelCreateResult = TypedDict("CommandChatChannelCreateResult", {
     "id": Required[str],
 }, total=False)
 
-# Change a chat channel's settings. Who may edit the space or is a channel admin changes `name` (not of “General”; `nameCipher` in end-to-end encrypted spaces), `topic`, `description` (up to 1000 characters), `icon` (one emoji; null removes it), `linkedPageId` (a page or database of the workspace you may read, shown in the channel's header only to people who may read it; null removes it) and `archived` (not “General”). Channel admins – who manages the space, who created the channel and people promoted with `chat.channel.admins` – also change `private` (public → private: who has opened the channel and not left it becomes a member; “General” stays public), the rules `postRule` (`all`, `editors`: editors of the space and channel admins, `admins`: an announcement channel), `mentionRule` (`all`, `admins`: who may use `<!channel>`), `callRule` (`all`, `editors`, `none`: who starts calls – joining a running one stays open), `threadsOnly` (replies only in threads, never also to the channel; then everyone who may write there replies, while `postRule` limits new messages), `slowMode` (5 to 21600 seconds between two messages of one person, channel admins exempt; null: off) and `retentionDays` (shorter than or as long as the workspace's retention; null: as the workspace). Topic, description and icon are not possible in end-to-end encrypted spaces.
+# Change a chat channel's settings. Who may edit the space or is a channel admin changes `name` (not of “General”; `nameCipher` in end-to-end encrypted spaces), `topic`, `description` (up to 1000 characters), `icon` (one emoji; null removes it), `linkedPageId` (a page or database of the workspace you may read, shown in the channel's header only to people who may read it; null removes it) and `archived` (not “General”). Channel admins – who manages the space, who created the channel and people promoted with `chat.channel.admins` – also change `private` (public → private: who has opened the channel and not left it becomes a member; “General” stays public), the rules `postRule` (`all`, `editors`: editors of the space and channel admins, `admins`: an announcement channel), `mentionRule` (`all`, `admins`: who may use `<!channel>`), `callRule` (`all`, `editors`, `none`: who starts calls – joining a running one stays open), `threadsOnly` (replies only in threads, never also to the channel; then everyone who may write there replies, while `postRule` limits new messages), `slowMode` (5 to 21600 seconds between two messages of one person, channel admins exempt; null: off) `retentionDays` (shorter than or as long as the workspace's retention; null: as the workspace) and `voice` (a voice room: the channel's call is always open – no announcement message, `chat.send` with `call` answers 409 – and the channel's `voicePeople` lists who is in it). Topic, description and icon are not possible in end-to-end encrypted spaces.
 CommandChatChannelUpdate = TypedDict("CommandChatChannelUpdate", {
     "action": Required[Literal["chat.channel.update"]],
     "channelId": Required[str],
@@ -3065,6 +3100,7 @@ CommandChatChannelUpdate = TypedDict("CommandChatChannelUpdate", {
     "threadsOnly": bool,
     "slowMode": Optional[int],
     "retentionDays": Optional[int],
+    "voice": bool,
 }, total=False)
 
 CommandChatChannelUpdateResult = TypedDict("CommandChatChannelUpdateResult", {
@@ -3486,7 +3522,7 @@ CommandChatShowTypingResult = TypedDict("CommandChatShowTypingResult", {
 }, total=False)
 
 # One action of the interface, as sent by POST /api/command.
-Command = Union["CommandInboxApply", "CommandInboxRules", "CommandStudySettings", "CommandStudyQueue", "CommandStudyReview", "CommandStudyReviews", "CommandStudyReminder", "CommandStudyUndo", "CommandStudyPrefs", "CommandStudyCards", "CommandStudyCustom", "CommandStudyOcclusionCreate", "CommandStudyCard", "CommandStudyCardUndo", "CommandStudyInfo", "CommandStudyHistory", "CommandStudyParams", "CommandStudyOptimize", "CommandStudyDue", "CommandStudyStats", "CommandWorkspaceCreate", "CommandWorkspaceUpdate", "CommandWorkspaceTheme", "CommandWorkspaceLinkRules", "CommandWorkspacePrintPresets", "CommandProfilePrint", "CommandProfilePlainLook", "CommandProfilePersonalLook", "CommandProfileFont", "CommandProfileTextSize", "CommandProfileSidebarTools", "CommandProfileTextMenu", "CommandProfilePageIcon", "CommandProfileExternalLinkIcon", "CommandProfileQuoteShortcut", "CommandProfileFormattingToolbar", "CommandProfileToolbarLayout", "CommandProfileToolbarLayoutState", "CommandProfileMotion", "CommandProfileFullWidthPages", "CommandProfileCommentMargin", "CommandProfileStrikeDoneTasks", "CommandProfileWhiteboardCanvas", "CommandProfilePageOpen", "CommandProfilePageMode", "CommandProfileNotificationSound", "CommandProfileTaskDoneSound", "CommandProfileStartScreen", "CommandProfileUpdateNotes", "CommandProfileSettingsLevel", "CommandProfileModules", "CommandFeaturesCounts", "CommandWorkspaceModules", "CommandProfileHtmlScripts", "CommandProfileHtmlScriptsClear", "CommandReleaseNotesList", "CommandSpaceCreate", "CommandSpaceOverview", "CommandSpaceMove", "CommandSpaceUpdate", "CommandSpaceReorder", "CommandSpaceReorderChildren", "CommandPageCreate", "CommandBlockIds", "CommandPageUpdate", "CommandE2eeAppend", "CommandPageOwner", "CommandPageReview", "CommandPageAliases", "CommandPageProperties", "CommandPagesTag", "CommandTagSave", "CommandCollectionCreate", "CommandCollectionUpdate", "CommandPropertySave", "CommandTagScope", "CommandPropertyScope", "CommandGroupRename", "CommandGroupUsage", "CommandGroupDelete", "CommandSpaceAccess", "CommandMetaUsage", "CommandPageMoveCheck", "CommandTemplateCopy", "CommandTemplateDependencies", "CommandTemplateProperties", "CommandRowRepeat", "CommandDatabaseSettings", "CommandPageMove", "CommandPageDelete", "CommandPageArchive", "CommandPageUnarchive", "CommandPageRestore", "CommandPagePurge", "CommandFileDelete", "CommandFilesDeleteUnused", "CommandFileRestore", "CommandFilePurge", "CommandMediaUse", "CommandMediaToRecord", "CommandMediaToPage", "CommandFilesMerge", "CommandTemplatePurge", "CommandTemplateDraft", "CommandTemplateDraftDiscard", "CommandTemplateContent", "CommandTrashEmpty", "CommandPageDuplicate", "CommandPageFollow", "CommandPageCollapseProperties", "CommandDatabaseCollapseRecordProperties", "CommandDatabaseCollapseRelated", "CommandJournalCompletedMine", "CommandSidebarState", "CommandTaskAdd", "CommandTaskUpdate", "CommandTaskDelete", "CommandTaskRestore", "CommandTaskMove", "CommandTaskMoveUndo", "CommandTasksBatch", "CommandTasksBatchUndo", "CommandTaskMoveTargets", "CommandPageReminderSet", "CommandPageReminderDelete", "CommandPageReminderList", "CommandTaskTarget", "CommandTasksUnassigned", "CommandTasksFolded", "CommandTasksProperties", "CommandTasksSeen", "CommandFavorite", "CommandFavoriteToday", "CommandDatabaseUpdate", "CommandRowCreate", "CommandRowUpdate", "CommandRowDelete", "CommandWhiteboardToRecords", "CommandPageToRecord", "CommandPagesToRecordsPlan", "CommandPagesToRecords", "CommandPageTasksToDatabase", "CommandPageTasksToDatabaseUndo", "CommandRowsImport", "CommandCommentCreate", "CommandCommentResolve", "CommandCommentEdit", "CommandCommentDelete", "CommandMemberInvite", "CommandInviteLinkCreate", "CommandInviteLinkRevoke", "CommandCalendarFeed", "CommandCalendarFeedRevoke", "CommandDashboardSave", "CommandNotebookSheetAdd", "CommandWebhookDelete", "CommandInboundSave", "CommandInboundRotate", "CommandInboundDelete", "CommandIssueSyncConnect", "CommandIssueSyncDisconnect", "CommandIssueSyncMap", "CommandIssueSyncUnmap", "CommandCalendarSyncMap", "CommandCalendarSyncUnmap", "CommandCalendarSyncDisconnect", "CommandMeetingNote", "CommandNotificationWeekly", "CommandShortcutsSave", "CommandHomeSave", "CommandChatChannelCreate", "CommandChatChannelUpdate", "CommandChatChannelJoin", "CommandChatChannelAdmins", "CommandChatDmOpen", "CommandChatSend", "CommandChatEdit", "CommandChatDelete", "CommandChatReact", "CommandChatRead", "CommandChatNotify", "CommandChatToTask", "CommandChatRetention", "CommandChatPin", "CommandChatSchedule", "CommandChatScheduleCancel", "CommandChatRemind", "CommandChatReceipts", "CommandSchedulingCreate", "CommandSchedulingUpdate", "CommandSchedulingCancel", "CommandSchedulingRespond", "CommandSchedulingVote", "CommandSchedulingDecide", "CommandSchedulingMinutes", "CommandSchedulingActions", "CommandSchedulingGuestLink", "CommandSchedulingGuest", "CommandSchedulingFreebusy", "CommandChatStatus", "CommandChatDnd", "CommandChatQuiet", "CommandChatTyping", "CommandChatShowTyping", "CommandOther"]
+Command = Union["CommandInboxApply", "CommandInboxRules", "CommandStudySettings", "CommandStudyQueue", "CommandStudyReview", "CommandStudyReviews", "CommandStudyReminder", "CommandStudyUndo", "CommandStudyPrefs", "CommandStudyCards", "CommandStudyCustom", "CommandStudyOcclusionCreate", "CommandStudyCard", "CommandStudyCardUndo", "CommandStudyInfo", "CommandStudyHistory", "CommandStudyParams", "CommandStudyOptimize", "CommandStudyDue", "CommandStudyStats", "CommandWorkspaceCreate", "CommandWorkspaceUpdate", "CommandWorkspaceTheme", "CommandWorkspaceLinkRules", "CommandWorkspacePrintPresets", "CommandProfilePrint", "CommandProfilePlainLook", "CommandProfilePersonalLook", "CommandProfileFont", "CommandProfileTextSize", "CommandProfileSidebarTools", "CommandProfileTextMenu", "CommandProfilePageIcon", "CommandProfileExternalLinkIcon", "CommandProfileQuoteShortcut", "CommandProfileFormattingToolbar", "CommandProfileToolbarLayout", "CommandProfileToolbarLayoutState", "CommandProfileMotion", "CommandProfileFullWidthPages", "CommandProfileCommentMargin", "CommandProfileStrikeDoneTasks", "CommandProfileWhiteboardCanvas", "CommandProfilePageOpen", "CommandProfileWorkspaceOrder", "CommandProfilePageMode", "CommandProfileNotificationSound", "CommandProfileTaskDoneSound", "CommandProfileClock", "CommandProfileStartScreen", "CommandProfileUpdateNotes", "CommandProfileSettingsLevel", "CommandProfileModules", "CommandFeaturesCounts", "CommandWorkspaceModules", "CommandProfileHtmlScripts", "CommandProfileHtmlScriptsClear", "CommandReleaseNotesList", "CommandSpaceCreate", "CommandSpaceOverview", "CommandSpaceMove", "CommandSpaceUpdate", "CommandSpaceReorder", "CommandSpaceReorderChildren", "CommandPageCreate", "CommandBlockIds", "CommandPageUpdate", "CommandE2eeAppend", "CommandPageOwner", "CommandPageReview", "CommandPageAliases", "CommandPageProperties", "CommandPagesTag", "CommandTagSave", "CommandCollectionCreate", "CommandCollectionUpdate", "CommandPropertySave", "CommandTagScope", "CommandPropertyScope", "CommandGroupRename", "CommandGroupUsage", "CommandGroupDelete", "CommandSpaceAccess", "CommandMetaUsage", "CommandPageMoveCheck", "CommandTemplateCopy", "CommandTemplateDependencies", "CommandTemplateProperties", "CommandRowRepeat", "CommandDatabaseSettings", "CommandPageMove", "CommandPageDelete", "CommandPageArchive", "CommandPageUnarchive", "CommandPageRestore", "CommandPagePurge", "CommandFileDelete", "CommandFilesDeleteUnused", "CommandFileRestore", "CommandFilePurge", "CommandMediaUse", "CommandMediaToRecord", "CommandMediaToPage", "CommandFilesMerge", "CommandTemplatePurge", "CommandTemplateDraft", "CommandTemplateDraftDiscard", "CommandTemplateContent", "CommandTrashEmpty", "CommandPageDuplicate", "CommandPageFollow", "CommandPageCollapseProperties", "CommandDatabaseCollapseRecordProperties", "CommandDatabaseCollapseRelated", "CommandDatabaseFeedFolds", "CommandJournalCompletedMine", "CommandSidebarState", "CommandTaskAdd", "CommandTaskUpdate", "CommandTaskDelete", "CommandTaskRestore", "CommandTaskMove", "CommandTaskMoveUndo", "CommandTasksBatch", "CommandTasksBatchUndo", "CommandTaskMoveTargets", "CommandPageReminderSet", "CommandPageReminderDelete", "CommandPageReminderList", "CommandTaskTarget", "CommandTasksUnassigned", "CommandTasksFolded", "CommandTasksProperties", "CommandTasksSeen", "CommandFavorite", "CommandFavoriteToday", "CommandDatabaseUpdate", "CommandRowCreate", "CommandRowUpdate", "CommandRowDelete", "CommandWhiteboardToRecords", "CommandPageToRecord", "CommandPagesToRecordsPlan", "CommandPagesToRecords", "CommandPageTasksToDatabase", "CommandPageTasksToDatabaseUndo", "CommandRowsImport", "CommandCommentCreate", "CommandCommentResolve", "CommandCommentEdit", "CommandCommentDelete", "CommandMemberInvite", "CommandInviteLinkCreate", "CommandInviteLinkRevoke", "CommandCalendarFeed", "CommandCalendarFeedRevoke", "CommandDashboardSave", "CommandNotebookSheetAdd", "CommandWebhookDelete", "CommandInboundSave", "CommandInboundRotate", "CommandInboundDelete", "CommandIssueSyncConnect", "CommandIssueSyncDisconnect", "CommandIssueSyncMap", "CommandIssueSyncUnmap", "CommandCalendarSyncMap", "CommandCalendarSyncUnmap", "CommandCalendarSyncDisconnect", "CommandMeetingNote", "CommandNotificationWeekly", "CommandShortcutsSave", "CommandHomeSave", "CommandChatChannelCreate", "CommandChatChannelUpdate", "CommandChatChannelJoin", "CommandChatChannelAdmins", "CommandChatDmOpen", "CommandChatSend", "CommandChatEdit", "CommandChatDelete", "CommandChatReact", "CommandChatRead", "CommandChatNotify", "CommandChatToTask", "CommandChatRetention", "CommandChatPin", "CommandChatSchedule", "CommandChatScheduleCancel", "CommandChatRemind", "CommandChatReceipts", "CommandSchedulingCreate", "CommandSchedulingUpdate", "CommandSchedulingCancel", "CommandSchedulingRespond", "CommandSchedulingVote", "CommandSchedulingDecide", "CommandSchedulingMinutes", "CommandSchedulingActions", "CommandSchedulingGuestLink", "CommandSchedulingGuest", "CommandSchedulingFreebusy", "CommandChatStatus", "CommandChatDnd", "CommandChatQuiet", "CommandChatTyping", "CommandChatShowTyping", "CommandOther"]
 
 # ---- Parameters of the operations ----
 
@@ -3537,6 +3573,10 @@ SchedulingMeetingsQuery = TypedDict("SchedulingMeetingsQuery", {
 }, total=False)
 
 SchedulingMeetingQuery = TypedDict("SchedulingMeetingQuery", {
+    "id": Required[str],  # Meeting ID
+}, total=False)
+
+SchedulingWaitingQuery = TypedDict("SchedulingWaitingQuery", {
     "id": Required[str],  # Meeting ID
 }, total=False)
 
@@ -4359,7 +4399,7 @@ class FlowplanClient:
         return self._bytes("GET", "/api/metrics", headers=headers)
 
     def bootstrap(self, query: Optional["BootstrapQuery"] = None, headers: Optional[dict[str, str]] = None) -> "Bootstrap":
-        """Workspaces, spaces, pages and members — Without `workspace` the first workspace. Start here to find IDs. (GET /api/bootstrap)"""
+        """Workspaces, spaces, pages and members — `workspaces` in the caller's own order (`profile.workspaceOrder`); without `workspace` the first of them. Start here to find IDs. (GET /api/bootstrap)"""
         return self._json("GET", "/api/bootstrap", query=dict(query) if query else None, headers=headers)
 
     def chat_channels(self, query: "ChatChannelsQuery", headers: Optional[dict[str, str]] = None) -> dict[str, Any]:
@@ -4401,6 +4441,10 @@ class FlowplanClient:
     def scheduling_meeting(self, query: "SchedulingMeetingQuery", headers: Optional[dict[str, str]] = None) -> dict[str, Any]:
         """One scheduled meeting — Time, zone, series rule, agenda, who is invited with their answers (addresses only for moderators), your answer and rights, the minutes page, the next occurrence and whether it runs; for moderators the guest link and the waiting room. 404 when you may not see it. Answered with `Cache-Control: no-store`. (GET /api/scheduling/meeting)"""
         return self._json("GET", "/api/scheduling/meeting", query=dict(query) if query else None, headers=headers)
+
+    def scheduling_waiting(self, query: "SchedulingWaitingQuery", headers: Optional[dict[str, str]] = None) -> dict[str, Any]:
+        """A meeting's waiting room — For moderators: the guests who came through the guest link and wait, were let in or are in the call (`id`, `name`, `since`, `state` waiting/admitted/incall). Let them in or refuse them with `scheduling.guest`. 403 for others. Answered with `Cache-Control: no-store`. (GET /api/scheduling/waiting)"""
+        return self._json("GET", "/api/scheduling/waiting", query=dict(query) if query else None, headers=headers)
 
     def scheduling_free_busy(self, query: "SchedulingFreeBusyQuery", headers: Optional[dict[str, str]] = None) -> dict[str, Any]:
         """When members are busy — Busy blocks (start and end, epoch ms) of up to 30 members over at most 62 days – from their meetings, their connected calendars and calendar records that name them – never titles or sources. Someone who switched it off shows `shared: false` without blocks. With `duration` (minutes) and `zone`: free `slots` for everyone on weekdays, 8–18 h. Full members only. Answered with `Cache-Control: no-store`. (GET /api/scheduling/freebusy)"""

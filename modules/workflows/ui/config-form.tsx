@@ -5,6 +5,7 @@
 // yes/no, a choice, a list, a group – and the properties that name
 // something in the workspace get the matching picker (database, property,
 // page, space, person, record template), conditions their own editor.
+import { formatDateTime } from "@/modules/ui/clock";
 import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import { Plus, Trash, Copy, ArrowsClockwise, Warning } from "@phosphor-icons/react";
 import { z } from "zod";
@@ -1173,7 +1174,7 @@ function CredentialDialog({ pageId, credential, host: suggested, onClose, onSave
     }
   };
   return (
-    <Modal open onClose={onClose} title={credential ? t("Zugangsdaten ändern", "Change the credential") : t("Neue Zugangsdaten", "New credential")}>
+    <Modal sheet open onClose={onClose} title={credential ? t("Zugangsdaten ändern", "Change the credential") : t("Neue Zugangsdaten", "New credential")}>
       <div className="wf-dialog">
         <p className="muted small">{t("Wird versiegelt gespeichert und nur an diesen Host gesendet; niemand sieht das Geheimnis wieder. Ein neuer Host braucht das Geheimnis neu.", "Stored sealed and sent to this host only; nobody sees the secret again. A new host needs the secret again.")}</p>
         <div className="wf-field">
@@ -1286,7 +1287,7 @@ function HookBox({ ctx, t, mode }: { ctx: FormContext; t: T; mode: "signed" | "t
             </div>
           )}
           <p className="muted small">
-            {hook.lastUsedAt ? t(`Zuletzt aufgerufen: ${new Date(hook.lastUsedAt).toLocaleString()}`, `Last called: ${new Date(hook.lastUsedAt).toLocaleString()}`) : t("Noch nicht aufgerufen.", "Not called yet.")}
+            {hook.lastUsedAt ? t(`Zuletzt aufgerufen: ${formatDateTime(new Date(hook.lastUsedAt), undefined)}`, `Last called: ${formatDateTime(new Date(hook.lastUsedAt), undefined)}`) : t("Noch nicht aufgerufen.", "Not called yet.")}
             {hook.lastError ? ` · ${hook.lastError}` : ""}
           </p>
           <button type="button" className="button compact" disabled={busy} onClick={() => void call(true)}>

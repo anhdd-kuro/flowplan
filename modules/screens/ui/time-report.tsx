@@ -10,6 +10,7 @@ import { printPage } from "@/modules/ui/ui/print-page";
 import { defaultChart, type ChartPoint } from "@/modules/database-model/database-chart";
 import { formatDuration, hours } from "@/modules/shared/durations";
 import type { BillingState, ReportGroup, TimeReportData } from "@/modules/timetracking/time-reports";
+import { confirmAsk } from "@/modules/ui/ui/confirm-dialog";
 
 type Filters = {
   period: "this-week" | "this-month" | "last-month" | "custom";
@@ -296,8 +297,8 @@ export function TimeReport({ pageId, workspaceId, title }: { pageId?: string; wo
                 type="button"
                 className="button compact primary"
                 disabled={busy}
-                onClick={() => {
-                  if (confirm(t("Alle offenen Einträge dieser Auswahl als abgerechnet markieren?", "Mark all open entries of this selection as billed?")))
+                onClick={async () => {
+                  if (await confirmAsk(t("Alle offenen Einträge dieser Auswahl als abgerechnet markieren?", "Mark all open entries of this selection as billed?"), t("Als abgerechnet markieren", "Mark as billed")))
                     void billing("billed");
                 }}
               >

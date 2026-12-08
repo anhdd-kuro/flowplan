@@ -7,6 +7,9 @@
 //   inline       :mention[Ana]{user=<id>}          a person (its label as stored)
 //                :mention[Roadmap]{page=<id>}       a page (a chip, like [Title](…/#page=…))
 //                :mention[2026-12-05]{date=2026-12-05}  a day of the journal (a chip)
+//                :mention[Urgent]{tag=<id>}         a tag (a chip, #984)
+//                :date[2026-12-05]                  a date (#983, a date chip), also
+//                :date[2026-12-05T14:00+01:00]{zone=Europe/Berlin}  with a time
 //                :badge[Done]{color=green}          a status badge
 //                :spoiler[hidden *text*]            spoiler text
 //   leaf block   ::linkcard[Title]{url="https://…" provider="…" description="…" image="https://…"}
@@ -39,8 +42,9 @@ import type { Node } from "@tiptap/pm/model";
 import type { Token, TokenizerAndRendererExtension } from "marked";
 import { MAX_COLUMN_WIDTH, MIN_COLUMN_WIDTH } from "@/modules/document-model/columns-block";
 import { inlineStart } from "./marked-start";
+import { chipFromIso, chipIso } from "@/modules/document-model/date-chip";
 
-export const INLINE_DIRECTIVES = ["mention", "badge", "spoiler"] as const;
+export const INLINE_DIRECTIVES = ["mention", "badge", "spoiler", "date"] as const;
 export const LEAF_DIRECTIVES = ["linkcard", "embed", "toc", "subpages", "recent", "synced", "query", "database"] as const;
 export const CONTAINER_DIRECTIVES = ["columns", "column"] as const;
 // Placeholders: the node type a kept block has, by directive name.
@@ -205,6 +209,30 @@ export function columnsDepth(node: Node): number {
 
 // ---- Reading Markdown (the import's extensions) ----
 
+// A date chip (#983): the ISO text of the label, the writer's zone. Not a
+// date: an error, like the other directives.
+function dateChipHtml(label: string, attrs: Record<string, string>, escaped: Escape) {
+  const value = chipFromIso(label, attrs.zone, "UTC");
+  if (!value) throw new DirectiveError(`Ungültiges Datum in :date: ${label.slice(0, 40)}`);
+  const iso = chipIso(value);
+  return `<time data-date-chip="" datetime="${escaped(iso)}"${value.time ? ` data-zone="${escaped(value.zone)}"` : ""}>${escaped(iso)}</time>`;
+}
+// ":date[…]" in Markdown without the other directives (every import, #983):
+// it needs no lookup. A label that is no date stays text.
+export function dateDirectiveExtension(escaped: Escape): TokenizerAndRendererExtension {
+  return {
+    name: "flowDate",
+    level: "inline",
+    start: (src: string) => inlineStart(src, ":date[", 6),
+    tokenizer(src: string) {
+      const found = scanDirective(src, 1, ["date"]);
+      if (!found || found.label === null || !chipFromIso(found.label.trim(), found.attrs.zone, "UTC")) return undefined;
+      return { type: "flowDate", raw: src.slice(0, found.end), label: found.label.trim(), attrs: found.attrs };
+    },
+    renderer: (token) => dateChipHtml(String(token.label), token.attrs as Record<string, string>, escaped),
+  };
+}
+
 // What the import asks the database (modules/mcp/mcp-blocks.ts answers; a refusal
 // is thrown there, so a null here only means "not answered yet"):
 //   ("user", id, label)     → { label }      a person this writer may mention
@@ -245,7 +273,7 @@ export function directiveExtensions(lookup: DirectiveLookup, escaped: Escape, se
   const inline: Extension = {
     name: "flowDirective",
     level: "inline",
-    start: (src: string) => inlineStart(src, /:(?:mention|badge|spoiler)\[/, 9),
+    start: (src: string) => inlineStart(src, /:(?:mention|badge|spoiler|date)\[/, 9),
     tokenizer(src: string) {
       const found = scanDirective(src, 1, INLINE_DIRECTIVES);
       if (!found || found.label === null) return undefined;
@@ -255,6 +283,7 @@ export function directiveExtensions(lookup: DirectiveLookup, escaped: Escape, se
       const attrs = token.attrs as Record<string, string>;
       const text = () => label(this.parser, token.tokens);
       if (token.name === "spoiler") return `<span data-spoiler="">${this.parser.parseInline(token.tokens || [])}</span>`;
+      if (token.name === "date") return dateChipHtml(text(), attrs, escaped);
       if (token.name === "badge") {
         const color = BADGE_COLORS.includes(attrs.color) ? attrs.color : "gray";
         return `<span data-status-badge="${color}">${escaped(text().slice(0, 60))}</span>`;
@@ -268,6 +297,14 @@ export function directiveExtensions(lookup: DirectiveLookup, escaped: Escape, se
         if (!isId(attrs.page)) throw new DirectiveError(`Unbekannte Seite in einer Erwähnung: ${attrs.page.slice(0, 60)}`);
         const page = lookup("page", attrs.page.toLowerCase());
         return page ? `<a href="/#page=${attrs.page.toLowerCase()}">${escaped(text() || page.title || "?")}</a>` : "";
+      }
+      // A tag in the text (#984, modules/document-model/tag-mention.ts): one of the page's
+      // workspace and space; an unknown one stays its "#Name" as text.
+      if (attrs.tag !== undefined) {
+        if (!isId(attrs.tag)) throw new DirectiveError(`Unbekannter Tag in einer Erwähnung: ${attrs.tag.slice(0, 60)}`);
+        const tag = lookup("tag", attrs.tag.toLowerCase());
+        const name = tag?.name || text().replace(/^#/, "");
+        return tag ? `<span data-tag="${attrs.tag.toLowerCase()}" class="tag-mention">#${escaped(name)}</span>` : escaped(name ? `#${name}` : "");
       }
       if (attrs.date !== undefined) {
         if (!isDay(attrs.date)) throw new DirectiveError(`Ungültiges Datum in einer Erwähnung: ${attrs.date.slice(0, 20)}`);

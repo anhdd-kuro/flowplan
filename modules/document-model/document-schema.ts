@@ -8,6 +8,7 @@ import { yUndoPluginKey } from "@tiptap/y-tiptap";
 import { Extension, Mark, Node, mergeAttributes, getSchema, getMarkRange, getAttributesFromExtensions, getRenderedAttributes } from "@tiptap/core";
 import { NodeSelection, Plugin, PluginKey, TextSelection } from "@tiptap/pm/state";
 import { PAGE_CHIP, chipFromElement, chipTitle, isPageChipHref } from "./page-chip";
+import { TagMention } from "./tag-mention";
 import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
 import { AddMarkStep } from "@tiptap/pm/transform";
 import type { DOMOutputSpec } from "@tiptap/pm/model";
@@ -69,6 +70,7 @@ import { calloutColor, calloutIcon } from "./callout-types";
 import { blockFigcaption, captionAttribute, captionText } from "./block-captions";
 import { Tab, Tabs } from "./tabs-block";
 import { Column, Columns } from "./columns-block";
+import { DateChip } from "./date-chip-node";
 import { PLAIN_VIEW, cropAttribute, parseCrop, parseFlip, parseRotation, viewAttrs } from "@/modules/files/image-view";
 export const IMAGE_ALIGNS = ["center", "right"] as const;
 export const imageAlign = (value: unknown): (typeof IMAGE_ALIGNS)[number] | null =>
@@ -1222,6 +1224,17 @@ export const Media = Node.create({
     };
   },
   parseHTML: () => [
+    // A video clip (modules/calls/clips.ts): a video marked as one; the editor shows
+    // it with speeds and its transcript (modules/calls/ui/clip-player.tsx).
+    {
+      tag: "video[data-clip]",
+      priority: 60,
+      getAttrs: (el) => ({
+        src: (el as HTMLElement).getAttribute("src"),
+        kind: "clip",
+        title: (el as HTMLElement).getAttribute("data-title") || "",
+      }),
+    },
     {
       tag: "video",
       getAttrs: (el) => ({
@@ -1331,6 +1344,19 @@ export const Media = Node.create({
           controls: "true",
           preload: "metadata",
           class: "media-block",
+          ...widthStyle(node.attrs.width),
+        },
+      ];
+    if (kind === "clip" && /^\/api\/files\/[a-f0-9-]+$/.test(src))
+      return [
+        "video",
+        {
+          src,
+          controls: "true",
+          preload: "metadata",
+          class: "media-block clip-block",
+          "data-clip": "true",
+          "data-title": title || "",
           ...widthStyle(node.attrs.width),
         },
       ];
@@ -1450,4 +1476,7 @@ export const LinkCard = Node.create({
     ];
   },
 });
-documentExtensions.push(Mention, PageLink, Columns, Column, Tabs, Tab, Media, LinkCard, Citation, Bibliography, ...meetingExtensions);
+// Tags in the text (#984, modules/document-model/tag-mention.ts).
+documentExtensions.push(Mention, PageLink, TagMention, Columns, Column, Tabs, Tab, Media, LinkCard, Citation, Bibliography, ...meetingExtensions);
+// A date in the text (#983, modules/document-model/date-chip-node.ts).
+documentExtensions.push(DateChip);

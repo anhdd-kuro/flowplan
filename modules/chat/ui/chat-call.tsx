@@ -7,7 +7,7 @@
 // while the feature "calls" is on; the live signal's "calls" part says
 // when to ask again (modules/ui/ui/use-workspace-signals.ts).
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
-import { PhoneCall, X } from "@phosphor-icons/react";
+import { PhoneCall, SpeakerHigh, X } from "@phosphor-icons/react";
 import { moduleShownIn } from "@/modules/instance/feature-modules";
 import { useHiddenModules } from "@/modules/feature-modules/feature-modules-client";
 import type { CallState } from "@/modules/calls/store";
@@ -15,6 +15,7 @@ import { useT } from "@/modules/i18n/ui/i18n";
 import { api, reportError } from "@/modules/ui/ui/ui";
 import { activeCall, callKey, joinCall, serverActiveCall, showCall, subscribeActiveCall } from "@/modules/calls/ui/call-store";
 import { ChatComposer } from "./chat-composer";
+import { enterVoiceRoom } from "./voice-room";
 import type { ChatContext } from "./chat-view";
 
 const REFRESH_MS = 60_000;
@@ -53,9 +54,16 @@ export function useConversationCall(kind: Kind | null, channelId: string) {
 
 // Waits until this tab's call of `key` is joined (true) or failed (false).
 async function joined(key: string) {
-  for (let i = 0; i < 100; i++) {
+  // The device check before joining does not count (up to ten minutes).
+  for (let i = 0, checking = 0; i < 100 && checking < 4000; ) {
     const a = activeCall();
     if (!a || a.key !== key) return false;
+    if (a.prepare) {
+      checking++;
+      await new Promise((done) => setTimeout(done, 150));
+      continue;
+    }
+    i++;
     const status = a.session?.snapshot().status;
     if (status === "joined") return true;
     if (status && status !== "joining") return false;
@@ -68,7 +76,7 @@ async function joined(key: string) {
 // conversation with `text` (a direct conversation rings everyone in it).
 export async function startConversationCall(ctx: ChatContext, kind: Kind, channelId: string, announce: string | false) {
   const key = callKey({ kind, id: channelId });
-  await joinCall({ kind, id: channelId }, ctx.me);
+  await joinCall({ kind, id: channelId }, ctx.me, undefined, undefined, { check: true });
   if (announce === false || !(await joined(key))) return;
   try {
     await api("/api/command", { action: "chat.send", channelId, text: announce, call: true });
@@ -221,5 +229,38 @@ export function CallAnnounce({
         }}
       />
     </section>
+  );
+}
+
+// A voice room's bar above the messages: who is in it and "Beitreten" –
+// also while nobody is (the room stays joinable), as long as the person
+// may start its call (the call rule) or it runs.
+export function VoiceRoomBar({ ctx, channelId, mayStart, call }: { ctx: ChatContext; channelId: string; mayStart: boolean; call: ReturnType<typeof useConversationCall> }) {
+  const t = useT();
+  if (!call.shown || !call.state) return null;
+  const people = call.state.call?.people ?? [];
+  const names = people.map((p) => p.name).join(", ");
+  const may = call.mine || !!call.state.call || mayStart;
+  return (
+    <div className="chat-call-banner chat-voice-bar" role="status" data-voice-room="">
+      <SpeakerHigh size={16} aria-hidden="true" />
+      <span className="chat-call-banner-text" title={names}>
+        {people.length
+          ? t(`Sprachraum · ${people.length} drin`, `Voice room · ${people.length} in it`)
+          : t("Sprachraum · gerade niemand drin", "Voice room · nobody in it right now")}
+        {names && <span className="muted"> – {names}</span>}
+      </span>
+      {call.mine ? (
+        <button type="button" className="button compact" onClick={() => showCall(true)}>
+          {t("Zum Sprachraum", "Go to the voice room")}
+        </button>
+      ) : (
+        may && (
+          <button type="button" className="button compact primary" onClick={() => void enterVoiceRoom(channelId, ctx.me)}>
+            {t("Beitreten", "Join")}
+          </button>
+        )
+      )}
+    </div>
   );
 }

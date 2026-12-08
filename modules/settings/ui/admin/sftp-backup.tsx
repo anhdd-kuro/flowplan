@@ -5,6 +5,7 @@
 // host key is confirmed on "Test connection" (trust on first use) and a
 // changed key needs a confirmation again. Secrets are sent once and never
 // shown again.
+import { formatDateTime } from "@/modules/ui/clock";
 import { useCallback, useEffect, useState } from "react";
 import { CloudArrowUp, PlugsConnected, ShieldCheck, Warning } from "@phosphor-icons/react";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
@@ -161,8 +162,8 @@ export function SftpBackup({ onError }: { onError: (message: string) => void }) 
           description={
             last
               ? last.error
-                ? `${new Date(last.at).toLocaleString(LOCALE_TAG)}: ${last.error}`
-                : `${new Date(last.at).toLocaleString(LOCALE_TAG)} (${ago(last.at, t)}) · ${last.name} (${bytes(last.bytes)})${state.settings.uploads ? ` · ${t(`${last.files} Dateien neu, ${last.removed} nach .deleted/ verschoben`, `${last.files} files new, ${last.removed} moved to .deleted/`)}` : ""}`
+                ? `${formatDateTime(new Date(last.at), LOCALE_TAG)}: ${last.error}`
+                : `${formatDateTime(new Date(last.at), LOCALE_TAG)} (${ago(last.at, t)}) · ${last.name} (${bytes(last.bytes)})${state.settings.uploads ? ` · ${t(`${last.files} Dateien neu, ${last.removed} nach .deleted/ verschoben`, `${last.files} files new, ${last.removed} moved to .deleted/`)}` : ""}`
               : t("Noch keine.", "None yet.")
           }
         >

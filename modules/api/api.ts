@@ -20,6 +20,7 @@ import { setUserCommentMargin, userCommentMargin } from "@/modules/comments/user
 import { setUserStrikeDoneTasks, userStrikeDoneTasks } from "@/modules/documents/user-done-strike";
 import { setUserWhiteboardCanvas, userWhiteboardCanvas } from "@/modules/whiteboards/user-whiteboard-canvas";
 import { setUserPageOpen, userPageOpen } from "@/modules/documents/user-page-open";
+import { inWorkspaceOrder, setWorkspaceOrder } from "@/modules/workspaces/user-workspace-order";
 import { setUserPageMode, userPageMode } from "@/modules/documents/user-page-mode";
 import { spacePageModeColumn, spacePageModeOf, spacePageModeSchema } from "@/modules/document-model/page-mode";
 import { setUserFont, userFont } from "@/modules/appearance/user-font";
@@ -27,7 +28,9 @@ import { setUserTextSize, userTextSize } from "@/modules/appearance/user-text-si
 import { setUserHiddenSidebarTools, userHiddenSidebarTools } from "@/modules/app-shell/user-sidebar-tools";
 import { setUserNotificationSound, userNotificationSound } from "@/modules/notifications/user-notification-sound";
 import { setUserTaskDoneSound, userTaskDoneSound } from "@/modules/notifications/user-task-done-sound";
+import { setUserClock, userClock } from "@/modules/appearance/user-clock";
 import { setUserFoldedGroups, userFoldedGroups } from "@/modules/tasks/user-my-tasks-folded";
+import { feedFolds, setFeedFolds } from "@/modules/databases/user-feed-folds";
 import { setUserStartScreen, userStartScreen } from "@/modules/mobile/user-start-screen";
 import { adminSetUpdateNotes, recentReleaseNotes, setUserUpdateNotes, userUpdateNotes } from "@/modules/admin/user-update-notes";
 import { adminSetSettingsLevel, setUserSettingsLevel, userSettingsLevel } from "@/modules/settings/user-settings-level";
@@ -457,7 +460,9 @@ async function bytesPerWorkspace(userId: string, memberOf: { id: string; name: s
 }
 export async function bootstrap(user: Identity, wid?: string) {
   if (!user.demo && !user.apiScope) await acceptPendingInvites(user.id);
-  const workspaces = (await all<{
+  // In the person's own order (#991, modules/workspaces/user-workspace-order.ts): the
+  // workspace menu, its shortcuts and the apps list them so.
+  const workspaces = await inWorkspaceOrder(user.id, (await all<{
     id: string;
     name: string;
     icon: string;
@@ -472,7 +477,7 @@ export async function bootstrap(user: Identity, wid?: string) {
     user.id,
     // The look and the link rules come once, parsed, for the open
     // workspace (`look` and `linkRules` below).
-  )).map(({ theme: _theme, link_rules: _rules, print_presets: _print, navigation: _navigation, ...w }) => w);
+  )).map(({ theme: _theme, link_rules: _rules, print_presets: _print, navigation: _navigation, ...w }) => w));
   const workspace = workspaces.find((w) => w.id === wid) || workspaces[0];
   if (!workspace) throw new HttpError(404, "Kein Arbeitsbereich.");
   // Workflow pages are not for guests (#168).
@@ -551,6 +556,8 @@ export async function bootstrap(user: Identity, wid?: string) {
     notificationSound: await userNotificationSound(user.id),
     // "Ton beim Abhaken von Aufgaben" (#960, modules/notifications/task-done-sound.ts).
     taskDoneSound: await userTaskDoneSound(user.id),
+    // "Uhrzeit": automatic, 24 or 12 hours (#986, modules/shared/clock-pref.ts).
+    clock: await userClock(user.id),
     // The due groups folded in My tasks (#961, modules/shared/my-tasks-folded.ts).
     myTasksFolded: await userFoldedGroups(user.id),
     // "Beim Öffnen auf dem Handy" (modules/ui/start-screen.ts).
@@ -745,7 +752,12 @@ export async function pageData(user: Identity, pid: string, options: { presence?
   // Likewise "Verwandte Seiten" below them (null: never chosen, folded).
   const records =
     "database" in data && data.database
-      ? { recordPropertiesCollapsed: await recordPropertiesCollapsed(user, data.page.id), recordRelatedCollapsed: await recordRelatedCollapsed(user, data.page.id) }
+      ? {
+          recordPropertiesCollapsed: await recordPropertiesCollapsed(user, data.page.id),
+          recordRelatedCollapsed: await recordRelatedCollapsed(user, data.page.id),
+          // The records this person folded in the feed views (#981).
+          feedFolds: await feedFolds(user, data.page.id),
+        }
       : {};
   const properties = await pageMetaFor(data.page);
   // A draft of a saved page template (#461): which one, for its bar.
@@ -1417,6 +1429,10 @@ async function runCommand(
       case "profile.pageOpen":
         result = await setUserPageOpen(user, b.pageOpen);
         break;
+      // The own order of the workspaces (#991, modules/workspaces/user-workspace-order.ts).
+      case "profile.workspaceOrder":
+        result = await setWorkspaceOrder(user, b);
+        break;
       // Whether documents and records open for editing or reading (#938, modules/document-model/page-mode.ts).
       case "profile.pageMode":
         result = await setUserPageMode(user, b.pageMode);
@@ -1426,6 +1442,10 @@ async function runCommand(
         result = await setUserNotificationSound(user, b.notificationSound);
         break;
       // A chime when ticking a task off in My tasks and the task widget, or none (#960, modules/notifications/task-done-sound.ts).
+      // "Uhrzeit": automatic, 24 or 12 hours (#986, modules/shared/clock-pref.ts).
+      case "profile.clock":
+        result = await setUserClock(user, b.clock);
+        break;
       case "profile.taskDoneSound":
         result = await setUserTaskDoneSound(user, b.taskDoneSound);
         break;
@@ -2619,6 +2639,10 @@ async function runCommand(
       // "Verwandte Seiten" below a database's records, folded or open.
       case "database.collapseRelated":
         result = await setRecordRelatedCollapsed(user, b);
+        break;
+      // Records of a feed view folded or open (#981).
+      case "database.feedFolds":
+        result = await setFeedFolds(user, b);
         break;
       // "Alle / Nur meine" below a journal day (#169), the reader's choice.
       case "journal.completedMine":

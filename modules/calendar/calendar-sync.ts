@@ -8,8 +8,10 @@
 // ctag/etag comparison; CalDAV series expanded into occurrences by
 // modules/calendar/ical-recurrence.ts) and pushes what changed in
 // the database: title ↔ title, date range ↔ start/end (all-day or timed,
-// with time zones), record document (plain text) ↔ description with a link
-// back to the record. When both sides changed, the later change wins and an
+// with time zones), record document (plain text) → description with a link
+// back to the record (one way: a description changed in the calendar never
+// reaches the document; only a new event brings its description, #979).
+// When both sides changed, the later change wins and an
 // audit line records it. Only records the connecting person may read and
 // edit leave Flowplan or are changed by the calendar.
 //
@@ -439,10 +441,12 @@ type Adapter = {
   calendars(conn: ConnectionRow): Promise<CalendarInfo[]>;
   changes(conn: ConnectionRow, calendarId: string, token: string | null, known: Map<string, string | null>, zone: string): Promise<{ events: RemoteEvent[]; token: string }>;
   create(conn: ConnectionRow, calendarId: string, event: EventContent, zone: string, rowId: string, link: string): Promise<RemoteEvent>;
-  // `synced`: the content hash of the event as last synced (CalDAV: an event
-  // whose etag differs but whose content does not was not changed there).
-  update(conn: ConnectionRow, calendarId: string, eventId: string, event: EventContent, zone: string, rowId: string, link: string, etag: string | null, synced?: string): Promise<RemoteEvent | null>;
-  remove(conn: ConnectionRow, calendarId: string, eventId: string, etag: string | null, zone: string, synced?: string): Promise<void>;
+  // `synced`: content hashes of versions of the event nobody changed in the
+  // calendar since – as last synced, and as this run's pull read it when the
+  // conflict rule kept the record's side (CalDAV: an event whose etag differs
+  // but whose content is one of these was not changed there).
+  update(conn: ConnectionRow, calendarId: string, eventId: string, event: EventContent, zone: string, rowId: string, link: string, etag: string | null, synced?: string[]): Promise<RemoteEvent | null>;
+  remove(conn: ConnectionRow, calendarId: string, eventId: string, etag: string | null, zone: string, synced?: string[]): Promise<void>;
 };
 // The event changed in the calendar while it was being written (CalDAV 412):
 // left as it is; the next run reads the change and applies the conflict rule.
@@ -835,6 +839,31 @@ function sameVersion(url: string, stored: string, current: string) {
   }
   return false;
 }
+// Whether a resource the server refused a conditional write for (or
+// answered with another etag) is still the version last synced – so the
+// refusal is the server's own If-Match trouble (#968), not a change made in
+// the calendar. Either its WebDAV properties (or the GET) name the etag
+// stored, or the event shows a content of `synced`. Content alone is not
+// enough: servers that rewrite what they store (an all-day event as
+// midnight to midnight, a description of their own) show other content than
+// was written although nobody changed it (#977).
+async function unchangedSince(
+  client: CalDavClient,
+  calendar: string,
+  url: string,
+  eventId: string,
+  etag: string | null,
+  current: { ics: string; etag: string },
+  synced: string[] | undefined,
+  zone: string,
+) {
+  if (etag && current.etag && sameVersion(url, etag, current.etag)) return true;
+  const seen = davEvents(url, current.ics, current.etag, zone)?.find((e) => e.id === eventId);
+  if (seen && !seen.deleted && synced?.includes(contentHash(seen))) return true;
+  if (!etag) return false;
+  const listed = (await client.multiget(calendar, [url], false)).get(url)?.etag;
+  return !!listed && sameVersion(url, etag, listed);
+}
 const davWindow = (now: number) => ({ from: Temporal.Instant.fromEpochMilliseconds(now - WINDOW_PAST_DAYS * DAY_MS), to: Temporal.Instant.fromEpochMilliseconds(now + WINDOW_FUTURE_DAYS * DAY_MS) });
 // The events of one resource: a single event, or the occurrences of a series
 // in the window. Null: a series this engine does not expand (left alone).
@@ -968,19 +997,18 @@ const caldav: Adapter = {
   // itself is not changed from Flowplan, as with Google and Microsoft).
   async update(conn, calendarId, eventId, event, zone, _rowId, link, etag, synced) {
     return withDav(conn, async (client, secret) => {
-      const url = canonicalUrl(resourceOf(eventId), davCalendar(secret, calendarId));
+      const calendar = davCalendar(secret, calendarId);
+      const url = canonicalUrl(resourceOf(eventId), calendar);
       if (!url) return null;
       const rid = ridIn(eventId);
       const current = await client.get(url);
       if (!current) return null;
       // Changed there since it was last read: the next run applies the
-      // conflict rule. Only when its content changed too – some servers
+      // conflict rule. Only when it is really another version – some servers
       // answer a GET with another etag than their WebDAV properties name, or
-      // a new one on every read (#881); what the event shows decides then.
-      if (etag && current.etag && !sameVersion(url, etag, current.etag)) {
-        const seen = davEvents(url, current.ics, current.etag, zone)?.find((e) => e.id === eventId);
-        if (!synced || !seen || seen.deleted || contentHash(seen) !== synced) throw new DavChanged();
-      }
+      // a new one on every read (#881).
+      if (etag && current.etag && !sameVersion(url, etag, current.etag) && !(await unchangedSince(client, calendar, url, eventId, etag, current, synced, zone)))
+        throw new DavChanged();
       if (rid) {
         // The occurrence must still be part of the series.
         const parsed = icsOccurrences(current.ics, zone, davWindow(Date.now()), MAX_OCCURRENCES);
@@ -1020,7 +1048,7 @@ const caldav: Adapter = {
         const seen = davEvents(url, again.ics, again.etag, zone)?.find((e) => e.id === eventId);
         if (!seen || seen.deleted) throw error;
         if (contentHash(seen) === contentHash(event)) return { ...event, id: eventId, deleted: false, updated: new Date().toISOString(), attendees: [], etag: again.etag };
-        if (!synced || contentHash(seen) !== synced) throw error;
+        if (!(await unchangedSince(client, calendar, url, eventId, etag, again, synced, zone))) throw error;
         try {
           saved = await client.put(url, patchIcsEvent(again.ics, { ...event, description: describe(event.description, link) }, rid, zone), {});
         } catch (retry) {
@@ -1038,7 +1066,8 @@ const caldav: Adapter = {
   // A single event is deleted; an occurrence of a series gets an EXDATE.
   async remove(conn, calendarId, eventId, etag, zone, synced) {
     await withDav(conn, async (client, secret) => {
-      const url = canonicalUrl(resourceOf(eventId), davCalendar(secret, calendarId));
+      const calendar = davCalendar(secret, calendarId);
+      const url = canonicalUrl(resourceOf(eventId), calendar);
       if (!url) return;
       const rid = ridIn(eventId);
       if (!rid) {
@@ -1051,17 +1080,32 @@ const caldav: Adapter = {
           }
         if (!versions.length) return void (await client.remove(url));
         // Refused for every version (#968): unchanged since the last sync, it
-        // goes without If-Match; changed there, it stays (the next run reads it).
+        // goes without If-Match; changed there, it stays (the next run reads
+        // it and applies the conflict rule). An event the server rewrote on
+        // our last write (#977: an all-day event stored its own way) is
+        // still unchanged – it stayed in the calendar for good otherwise.
         const current = await client.get(url);
         if (!current) return;
-        const seen = davEvents(url, current.ics, current.etag, zone)?.find((e) => e.id === eventId);
-        if (!synced || !seen || seen.deleted || contentHash(seen) !== synced) throw new DavChanged();
+        if (!(await unchangedSince(client, calendar, url, eventId, etag, current, synced, zone))) throw new DavChanged();
         return void (await client.remove(url));
       }
       const current = await client.get(url);
       if (!current) return;
-      if (etag && current.etag && !sameVersion(url, etag, current.etag)) throw new DavChanged();
-      const saved = await client.put(url, excludeIcsOccurrence(current.ics, rid, zone), { etag: opaque(current.etag || etag || "") || undefined });
+      if (etag && current.etag && !sameVersion(url, etag, current.etag) && !(await unchangedSince(client, calendar, url, eventId, etag, current, synced, zone)))
+        throw new DavChanged();
+      let saved: Awaited<ReturnType<CalDavClient["put"]>> = null;
+      try {
+        saved = await client.put(url, excludeIcsOccurrence(current.ics, rid, zone), { etag: opaque(current.etag || etag || "") || undefined });
+      } catch (error) {
+        // Refused although unchanged (#968): once more without If-Match.
+        if (!(error instanceof DavChanged)) throw error;
+        const again = await client.get(url);
+        if (!again) return;
+        if (!(await unchangedSince(client, calendar, url, eventId, etag, again, synced, zone))) throw error;
+        saved = await client.put(url, excludeIcsOccurrence(again.ics, rid, zone), {});
+        if (saved) wrote(url, again.etag, saved.etag);
+        return;
+      }
       if (saved) wrote(url, current.etag, saved.etag);
     });
   },
@@ -1311,7 +1355,10 @@ type MappingRow = {
   sync_token: string | null;
   failures: number;
 };
-type Item = { row_id: string; event_id: string; hash: string; etag: string | null };
+// `seen` (this run only): the content hash of the event as the pull read
+// it, when the conflict rule kept the record's side – a later write or
+// removal of the event is not refused for that version (#977).
+type Item = { row_id: string; event_id: string; hash: string; etag: string | null; seen?: string };
 type Context = {
   mapping: MappingRow;
   conn: ConnectionRow;
@@ -1441,8 +1488,6 @@ const contentOf = (ctx: Context, row: Row) => localContent(row, ctx.fields, ctx.
 // The record's title from an event's: without the prefix or suffix the view
 // adds (a title changed in the calendar is taken as it is).
 const titleOf = (ctx: Context, event: EventContent, row?: Row) => (row && ctx.decor ? ctx.decor.stripTitle(row, event.title) : event.title);
-// The record's text from an event's description: never the property lines.
-const textOf = (ctx: Context, event: EventContent, row?: Row) => (row && ctx.decor ? ctx.decor.stripDescription(row, event.description) : event.description);
 function patchOf(ctx: Context, event: EventContent, row?: Row) {
   const { start, end } = scheduleFields(ctx.fields, ctx.view);
   const patch: Record<string, unknown> = { [ctx.fields[0].id]: titleOf(ctx, event, row) || ct("Termin", "Event") };
@@ -1568,6 +1613,20 @@ async function applyRemote(ctx: Context, event: RemoteEvent, items: Map<string, 
     item.hash = remoteHash;
     return;
   }
+  // The page content goes only from Flowplan to the calendar (#979): a
+  // description changed there never reaches the record's document. Changed
+  // there apart from it (title, dates)? If not, there is nothing to take
+  // over and no conflict either. The item keeps the event's version as last
+  // seen (the hash CalDAV's update checks), so the push sends the record's
+  // text again – Flowplan's text wins – and its echo matches the record: no
+  // further push, no conflict. Keeping the record's hash instead would leave
+  // the calendar's text standing and flag the next push of the record as a
+  // change made there.
+  if (local && contentHash({ ...event, description: local.description }) === localHash) {
+    await saveItem(ctx, row.id, event.id, remoteHash, event.attendees, event.etag || item.etag || undefined);
+    item.hash = remoteHash;
+    return;
+  }
   if (localHash !== item.hash) {
     // Changed on both sides since the last sync: the later change wins.
     const localAt = stamp(row.updated_at),
@@ -1575,7 +1634,11 @@ async function applyRemote(ctx: Context, event: RemoteEvent, items: Map<string, 
     const winner = localAt > remoteAt ? "local" : "remote";
     await conflict(ctx, row.id, { event: event.id, winner, local: new Date(localAt).toISOString(), remote: new Date(remoteAt).toISOString() });
     result.conflicts++;
-    if (winner === "local") return; // the push sends the record
+    if (winner === "local") {
+      // The push sends the record (or removes the event).
+      item.seen = remoteHash;
+      return;
+    }
   }
   if (!editable(ctx, row)) {
     result.skipped++;
@@ -1589,16 +1652,17 @@ async function applyRemote(ctx: Context, event: RemoteEvent, items: Map<string, 
       after = { ...before, ...patch };
     await run("UPDATE rows SET cells=?,version=version+1,updated_at=?,updated_by=? WHERE id=?", JSON.stringify(after), nowText(), ctx.user.id, row.id);
     await rowChanged(ctx.user, ctx.page, row.id, before, after, ctx.fields);
-    if (normalizeText(event.description) !== (local ? normalizeText(local.description) : "")) {
-      const text = textOf(ctx, event, row);
-      // Only the property lines changed: the document stays as it is.
-      if (normalizeText(text) !== documentText(row.content)) await replaceRowDocument(row.id, textToHtml(text), ctx.user.id);
-    }
+    // Title and dates only; the document stays as it is (#979). A description
+    // that differs leaves the item unlike the record, so the push sends it.
     await saveItem(ctx, row.id, event.id, remoteHash, event.attendees, event.etag || item.etag || undefined);
   }, ctx.user);
   item.hash = remoteHash;
   result.updated++;
 }
+
+// The versions of an event nobody changed in the calendar since the last
+// sync (Adapter `synced`).
+const unchangedVersions = (item: Item) => (item.seen && item.seen !== item.hash ? [item.hash, item.seen] : [item.hash]);
 
 // Database changes sent to the calendar.
 // `refused`: the records whose write the calendar refused as changed there.
@@ -1626,7 +1690,7 @@ async function pushLocal(ctx: Context, items: Map<string, Item>, result: SyncRes
       // The date was removed: the event goes.
       if (item) {
         budget--;
-        if (!(await meanwhile(result, () => ctx.adapter.remove(ctx.conn, ctx.mapping.calendar_id, item.event_id, item.etag, ctx.zone, item.hash)))) {
+        if (!(await meanwhile(result, () => ctx.adapter.remove(ctx.conn, ctx.mapping.calendar_id, item.event_id, item.etag, ctx.zone, unchangedVersions(item))))) {
           refused.add(row.id);
           continue;
         }
@@ -1647,7 +1711,7 @@ async function pushLocal(ctx: Context, items: Map<string, Item>, result: SyncRes
     let saved: RemoteEvent | null = null;
     if (item)
       try {
-        saved = await ctx.adapter.update(ctx.conn, ctx.mapping.calendar_id, item.event_id, local, ctx.zone, row.id, link, item.etag, item.hash);
+        saved = await ctx.adapter.update(ctx.conn, ctx.mapping.calendar_id, item.event_id, local, ctx.zone, row.id, link, item.etag, unchangedVersions(item));
       } catch (error) {
         if (!(error instanceof ChangedMeanwhile)) throw error;
         result.conflicts++;
@@ -1667,7 +1731,7 @@ async function pushLocal(ctx: Context, items: Map<string, Item>, result: SyncRes
       continue;
     }
     budget--;
-    if (!(await meanwhile(result, () => ctx.adapter.remove(ctx.conn, ctx.mapping.calendar_id, item.event_id, item.etag, ctx.zone, item.hash)))) {
+    if (!(await meanwhile(result, () => ctx.adapter.remove(ctx.conn, ctx.mapping.calendar_id, item.event_id, item.etag, ctx.zone, unchangedVersions(item))))) {
       refused.add(item.row_id);
       continue;
     }

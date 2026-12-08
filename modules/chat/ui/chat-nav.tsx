@@ -6,11 +6,15 @@
 // or the middle button in the split view or a new tab. Folding is kept in
 // the account (modules/ui/sidebar-folds.ts, g:chat). Only shown while chat is on
 // for the workspace and the person is a full member; loaded with it.
+// A voice room (schema 187, modules/chat/chat-rules.ts) has a "Beitreten" button
+// beside its row – one click joins its call – and the people in it listed
+// below (live: the list is fetched again when its call changes,
+// modules/chat/ui/chat-store.ts).
 import "@/modules/chat/ui/chat.css";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import dynamic from "next/dynamic";
 import * as Dropdown from "@radix-ui/react-dropdown-menu";
-import { At, CaretRight, ChatsCircle, Hash, Lock, Plus, Smiley, UsersThree } from "@phosphor-icons/react";
+import { At, CaretRight, ChatsCircle, Hash, Lock, PhoneCall, Plus, Smiley, SpeakerHigh, UsersThree } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Collapse } from "@/modules/ui/ui/motion";
 import { Avatar } from "@/modules/ui/ui/ui";
@@ -19,6 +23,10 @@ import { useChatWords } from "./chat-names";
 import { badgeOf, chatBadgeTotal, chatHash, conversationTitle } from "@/modules/chat/chat-client";
 import type { ChannelSummary } from "@/modules/chat/chat";
 import { PresenceDot, usePresence } from "./presence";
+import { moduleShownIn } from "@/modules/instance/feature-modules";
+import { useHiddenModules } from "@/modules/feature-modules/feature-modules-client";
+import { activeCall, callKey, serverActiveCall, subscribeActiveCall } from "@/modules/calls/ui/call-store";
+import { enterVoiceRoom } from "./voice-room";
 
 const StatusDialog = dynamic(() => import("./chat-dialogs").then((m) => ({ default: m.StatusDialog })), { ssr: false });
 
@@ -28,6 +36,7 @@ const DIRECT_SHOWN = 8;
 export default function ChatNav({
   workspaceId,
   userId,
+  userName = "",
   spaces,
   current,
   folded,
@@ -38,6 +47,8 @@ export default function ChatNav({
 }: {
   workspaceId: string;
   userId: string;
+  // The name the call shows (a voice room joined from here).
+  userName?: string;
   spaces: readonly { id: string; name: string; deleted_at?: string | null }[];
   // The open conversation ("" for the overview, null: no chat open).
   current: string | null;
@@ -53,6 +64,9 @@ export default function ChatNav({
   // Who of the direct conversations is online (#951, modules/chat/ui/presence.tsx).
   const presence = usePresence(workspaceId);
   const [status, setStatus] = useState(false);
+  // Voice rooms: only while calls are on; this tab's call marks its room.
+  const callsShown = moduleShownIn(useHiddenModules(), "calls");
+  const active = useSyncExternalStore(subscribeActiveCall, activeCall, serverActiveCall);
   // Public channels one left (schema 185) stay out unless open; the
   // overview (#chat) lists them to join again.
   const channels = (list?.channels ?? []).filter((c) => !c.archived && (c.joined !== false || c.id === current));
@@ -111,6 +125,8 @@ export default function ChatNav({
             ) : (
               <UsersThree size={16} />
             )
+          ) : c.rules?.voice ? (
+            <SpeakerHigh size={15} />
           ) : c.icon ? (
             <span className="chat-nav-emoji">{c.icon}</span>
           ) : c.private ? (
@@ -133,6 +149,42 @@ export default function ChatNav({
           <span className="chat-nav-dot" aria-hidden="true" />
         ) : null}
       </a>
+    );
+  };
+  // A voice room: the row, "Beitreten" beside it and who is in it below.
+  const channelRow = (c: ChannelSummary) => {
+    if (!c.rules?.voice || !callsShown) return row(c);
+    const people = c.voicePeople ?? [];
+    const mine = active?.key === callKey({ kind: "channel", id: c.id });
+    const title = conversationTitle(c, userId, words);
+    const may = mine || people.length > 0 || c.mayCall;
+    return (
+      <div key={c.id} className={`chat-voice-room${people.length ? " busy" : ""}${mine ? " mine" : ""}`} data-voice-room={c.id}>
+        <div className="chat-voice-row">
+          {row(c)}
+          {may && (
+            <button
+              type="button"
+              className="icon-button chat-voice-join"
+              aria-label={mine ? t(`Zum Sprachraum ${title}`, `Go to the voice room ${title}`) : t(`Sprachraum ${title} beitreten`, `Join the voice room ${title}`)}
+              title={mine ? t("Zum Sprachraum", "Go to the voice room") : t("Beitreten", "Join")}
+              onClick={() => void enterVoiceRoom(c.id, { id: userId, name: userName })}
+            >
+              <PhoneCall size={14} weight={mine ? "fill" : "regular"} />
+            </button>
+          )}
+        </div>
+        {people.length > 0 && (
+          <ul className="chat-voice-people" aria-label={t(`Im Sprachraum ${title}`, `In the voice room ${title}`)}>
+            {people.map((p) => (
+              <li key={p.id}>
+                <Avatar name={p.name} userId={p.id} small />
+                <span>{p.name}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
     );
   };
   return (
@@ -190,7 +242,7 @@ export default function ChatNav({
             {groups.map(([spaceId, items]) => (
               <div key={spaceId} className="chat-nav-group" role="group" aria-label={groups.length > 1 ? spaceName(spaceId) : t("Kanäle", "Channels")}>
                 {groups.length > 1 && <div className="collection-nav-heading chat-nav-heading">{spaceName(spaceId)}</div>}
-                {items.map(row)}
+                {items.map(channelRow)}
               </div>
             ))}
             {list && (
@@ -198,8 +250,9 @@ export default function ChatNav({
                 <div className="collection-nav-heading chat-nav-heading">{t("Direktnachrichten", "Direct messages")}</div>
                 {shownDirect.map(row)}
                 {!direct.length && (
-                  <button type="button" className="sidebar-empty chat-nav-empty" onClick={onNewDirect}>
-                    {t("Jemandem direkt schreiben", "Write to someone directly")}
+                  <button type="button" className="favorite-nav chat-nav-row chat-nav-add" onClick={onNewDirect}>
+                    <Plus size={16} aria-hidden="true" />
+                    <span>{t("Jemandem direkt schreiben", "Write to someone directly")}</span>
                   </button>
                 )}
                 {direct.length > shownDirect.length && (

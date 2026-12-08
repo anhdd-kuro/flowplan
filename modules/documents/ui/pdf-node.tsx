@@ -15,6 +15,7 @@ import { SheetCard } from "@/modules/viewers/ui/sheet-card";
 import { OfficeCard } from "@/modules/viewers/ui/office-card";
 import { MODEL_FORMAT_LABELS, isDrawingFormat, modelFormatOf } from "@/modules/files/model-formats";
 import { useT } from "@/modules/i18n/ui/i18n";
+import { ClipPlayer } from "@/modules/calls/ui/clip-player";
 
 function PdfCard({ node, selected }: NodeViewProps) {
   const t = useT();
@@ -96,6 +97,16 @@ function HtmlCard({ node, selected }: NodeViewProps) {
   );
 }
 
+// A video clip (modules/calls/clips.ts): the player with speeds and its transcript.
+function ClipBlock({ node, selected }: NodeViewProps) {
+  const { src, title } = node.attrs as { src: string; title: string };
+  return (
+    <NodeViewWrapper className={`clip-block${selected ? " is-selected" : ""}`} data-clip="true" contentEditable={false}>
+      <ClipPlayer src={src} name={title} />
+    </NodeViewWrapper>
+  );
+}
+
 export function withPdfView<T extends TiptapNode>(media: T): T {
   return media.extend({
     addNodeView() {
@@ -104,12 +115,14 @@ export function withPdfView<T extends TiptapNode>(media: T): T {
       const html = ReactNodeViewRenderer(HtmlCard);
       const sheet = ReactNodeViewRenderer(SheetCard);
       const office = ReactNodeViewRenderer(OfficeCard);
+      const clip = ReactNodeViewRenderer(ClipBlock);
       return (props) => {
         if (props.node.attrs.kind === "pdf") return pdf(props);
         if (props.node.attrs.kind === "model") return model(props);
         if (props.node.attrs.kind === "html") return html(props);
         if (props.node.attrs.kind === "sheet") return sheet(props);
         if (props.node.attrs.kind === "office") return office(props);
+        if (props.node.attrs.kind === "clip" && /^\/api\/files\/[a-f0-9-]+$/.test(String(props.node.attrs.src))) return clip(props);
         // Everything else exactly as the schema renders it.
         const spec = props.node.type.spec.toDOM!(props.node);
         const { dom } = DOMSerializer.renderSpec(document, spec);

@@ -1,6 +1,7 @@
 "use client";
 // Records a voice note in the browser (MediaRecorder); the recording is
 // uploaded as audio and, if the server has Whisper, turned into text.
+import { clockOptions } from "@/modules/ui/clock";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { formatTimestamp } from "@/modules/shared/format-timestamp";
 import { useT } from "@/modules/i18n/ui/i18n";
@@ -117,7 +118,7 @@ export function VoiceRecorder({
       stopAll();
       const base = type.split(";")[0];
       const ext = base.includes("mp4") ? "m4a" : base.includes("ogg") ? "ogg" : "webm";
-      const stamp = new Date().toLocaleString(LOCALE_TAG, { dateStyle: "short", timeStyle: "short" }).replace(/[/:, ]+/g, "-");
+      const stamp = new Date().toLocaleString(LOCALE_TAG, clockOptions({ dateStyle: "short", timeStyle: "short" })).replace(/[/:, ]+/g, "-");
       setFile(new File(chunks, t(`Sprachnotiz-${stamp}.${ext}`, `Voice-note-${stamp}.${ext}`), { type: base }));
       setState("done");
     };
@@ -133,7 +134,7 @@ export function VoiceRecorder({
     }, 1000);
   };
   return (
-    <Modal open={open} onClose={onClose} title={t("Sprachnotiz", "Voice note")}>
+    <Modal sheet open={open} onClose={onClose} title={t("Sprachnotiz", "Voice note")}>
       <div className="voice-recorder">
         {state === "recording" ? (
           <>

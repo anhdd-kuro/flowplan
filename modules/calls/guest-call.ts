@@ -16,7 +16,7 @@ import { HttpError } from "@/modules/platform/http-error";
 import { one, run } from "@/modules/platform/db";
 import { deliver } from "./hub";
 import { registerCallExtras } from "./extras";
-import { callHasRoom, callMode, videoAllowed } from "./limits";
+import { callHasRoom, callMode, SCREENS_FULL, screensFull, videoAllowed } from "./limits";
 import { delivered, isDirect, overBudget, signalSchema } from "./signal";
 import { iceConfig } from "./turn";
 import { announceCall, callOf, peerTarget, callViewOf, mediaSchema, RECORDING_CONSENT, STALE_MS, SEEN_EVERY_MS } from "./store";
@@ -159,7 +159,8 @@ export async function guestMedia(auth: Auth, callId: string, clientId: string, b
   if ((media.cam || media.screen) && !videoAllowed(callMode(call.members + guests.length))) fail(409, "Ab 7 Personen ist der Anruf nur Audio.");
   if (media.screen) {
     const sharing = await all<{ media: string | null }>("SELECT media FROM call_members WHERE call_id=? UNION ALL SELECT media FROM call_devices WHERE call_id=?", callId, callId);
-    if (sharing.some((s) => call.mediaOf(s.media).screen) || guests.some((g) => g.id !== guest.id && g.media.screen)) fail(409, "Es teilt gerade schon jemand den Bildschirm.");
+    // A few shared screens at a time (modules/calls/limits.ts CALL_MAX_SCREENS).
+    if (screensFull(sharing.filter((s) => call.mediaOf(s.media).screen).length + guests.filter((g) => g.id !== guest.id && g.media.screen).length)) fail(409, SCREENS_FULL);
   }
   await run("UPDATE sched_guests SET media=? WHERE id=?", JSON.stringify(media), guest.id);
   await announceCall(callId);

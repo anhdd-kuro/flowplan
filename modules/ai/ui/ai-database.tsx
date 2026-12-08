@@ -3,6 +3,7 @@
 // alle ausfüllen", "Neu berechnen" in a record, "Mit KI ausfüllen" for
 // selected records, the queue status with a short highlight of freshly
 // filled cells, and "Mit KI erstellen" when a database is created.
+import { clockOptions } from "@/modules/ui/clock";
 import { useEffect, useRef, useState } from "react";
 import { ArrowClockwise, Sparkle, Trash } from "@phosphor-icons/react";
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";
@@ -247,7 +248,7 @@ export function AiCellControl({
   const t = useT();
   const locale = useLocale();
   const [busy, setBusy] = useState(false);
-  const when = meta?.at ? new Date(meta.at).toLocaleString(localeTag(locale), { dateStyle: "short", timeStyle: "short" }) : "";
+  const when = meta?.at ? new Date(meta.at).toLocaleString(localeTag(locale), clockOptions({ dateStyle: "short", timeStyle: "short" })) : "";
   return (
     <div className="ai-cell-control">
       <Sparkle size={13} aria-hidden />
@@ -312,7 +313,7 @@ export function AiFillDialog({
   const [busy, setBusy] = useState(false);
   const chosen = candidates.find((f) => f.id === fieldId) || candidates[0];
   return (
-    <Modal open={open} onClose={onClose} title={t("Mit KI ausfüllen", "Fill in with AI")}>
+    <Modal sheet open={open} onClose={onClose} title={t("Mit KI ausfüllen", "Fill in with AI")}>
       {candidates.length ? (
         <form
           onSubmit={async (e) => {

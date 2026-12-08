@@ -3,7 +3,8 @@
 // (GET /api/chat/channels), shared by the sidebar section and the open
 // conversations, fetched again when the live signal names a conversation
 // (modules/ui/ui/use-workspace-signals.ts, CHAT_CHANGED_EVENT) and when the
-// tab is shown again. Loaded with the chat only (modules/chat/ui/).
+// tab is shown again – and when a voice room's call changes ("calls"
+// part). Loaded with the chat only (modules/chat/ui/).
 import { useSyncExternalStore } from "react";
 import type { ChannelSummary } from "@/modules/chat/chat";
 import { CHAT_CHANGED_EVENT } from "@/modules/ui/ui/use-workspace-signals";
@@ -95,11 +96,20 @@ function refetchSoon() {
     for (const workspaceId of entries.keys()) void loadChatList(workspaceId);
   }, 300);
 }
+// A call started, ended or changed who is in it (the live signal's "calls"
+// part): the list again when it is a voice room's (schema 187) – the
+// sidebar lists who is in it. null: every call may have changed.
+function callsChanged(e: Event) {
+  const keys = (e as CustomEvent<string[] | null>).detail;
+  const voice = [...entries.values()].some((entry) => entry.list?.channels.some((c) => c.rules?.voice && (!keys || keys.includes(`channel:${c.id}`))));
+  if (voice) refetchSoon();
+}
 let watching = false;
 function watch() {
   if (watching || typeof window === "undefined") return;
   watching = true;
   window.addEventListener(CHAT_CHANGED_EVENT, refetchSoon);
+  window.addEventListener("flowplan:calls-changed", callsChanged);
   document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && refetchSoon());
 }
 
