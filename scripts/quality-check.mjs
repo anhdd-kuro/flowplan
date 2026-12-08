@@ -138,6 +138,10 @@ import { hasBuild, seedAccount, startProductionServer } from "./production-serve
 // the database view) and the calls package's shell parts: database 1090.7 KB
 // (from 1061.5); the other pages grew about 14 KB and stay within budget.
 // The phone parts are a candidate for loading only on phones.
+// 2026-12-09: both of the above together (upstream c3d05772 merged into the
+// fork): database 1108.8 KB; the other pages stay within budget (document
+// 1446.8, workflow 1176.8, home 918.3, settings 952.4, settings section
+// 1042.4, monitoring 987.0, push status 961.5, login 284.1).
 // 2026-12-05: the budgets became measured value + 2 % (JS_HEADROOM, see the
 // header) instead of a hand-set value 0-1 KB above the measurement, which
 // turned CI red with every feature: measured login/register 255.1, document
@@ -185,7 +189,7 @@ const PAGES = [
   // list, the group chip with one-tap choices, the kind of a new database
   // as a select) and the limits notice in the shell. Measured: database
   // 920.3, settings section 884.3 KB; both budgets are about 3 % above.
-  { path: (ids) => `/#page=${ids.databaseId}`, name: "database", signedIn: true, measuredKb: 1100.8 },
+  { path: (ids) => `/#page=${ids.databaseId}`, name: "database", signedIn: true, measuredKb: 1108.8 },
   // A workflow page with its canvas (@xyflow/react, modules/workflows/ui):
   // at most a database page + 120 KB (docs/specs/workflows.md §10.1);
   // 1830 since 0.9.6: measured 1818.7 KB with tabs and frames (#279) and
