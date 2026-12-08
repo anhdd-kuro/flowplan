@@ -174,3 +174,30 @@ test("a notification insert of several rows tells every recipient", async () => 
   }
   assert.deepEqual(told.sort(), ["u1", "u2"]);
 });
+
+test("a notification insert's rows are found past comments, dollar-quoted and E-strings", () => {
+  // A ")" in the first row's comment does not end the row; a comment between rows does not end the list.
+  assert.deepEqual(notificationParamIndexes("INSERT INTO notifications(id,user_id,body) VALUES(?,?,? /* ) */), -- next\n(?,?,?)"), [1, 4]);
+  assert.deepEqual(notificationParamIndexes("INSERT INTO notifications(id,user_id,body) VALUES(? /* ?, ) */,?,?) /* , */ ,(?,?,?)"), [1, 4]);
+  assert.deepEqual(notificationParamIndexes(`insert into "notifications" ("id", "user_id", "body") values ($1, $2, $$a ) b$$), ($3, $4, $5)`), [1, 3]);
+  assert.deepEqual(notificationParamIndexes(`insert into "notifications" ("id", "user_id", "body") values ($1, $2, $t$ '), ( $t$), ($3, $4, $5)`), [1, 3]);
+  assert.deepEqual(notificationParamIndexes(`insert into "notifications" ("id", "user_id", "body") values ($1, $2, E'it\\'s )'), ($3, $4, $5)`), [1, 3]);
+  // A recipient with a comment around it is still the parameter.
+  assert.deepEqual(notificationParamIndexes("INSERT INTO notifications(id,user_id,body) VALUES(?, /* who */ ? -- them\n, ?)"), [1]);
+});
+
+test("a two-row notification insert with a comment, run as SQL, tells both recipients", async () => {
+  const told: string[] = [];
+  const hooks = globalThis as { flowplanNotificationHook?: (userId: string) => void };
+  const before = hooks.flowplanNotificationHook;
+  for (const uid of ["u3", "u4"]) await db.run("INSERT INTO users(id,subject,name,email) VALUES(?,?,?,?) ON CONFLICT DO NOTHING", uid, uid, uid, `${uid}@example.test`);
+  hooks.flowplanNotificationHook = (userId) => told.push(userId);
+  try {
+    await db.run("INSERT INTO notifications(id,user_id,body) VALUES(?,?,? /* ) */), -- next\n(?,?,?)", "n3", "u3", "a", "n4", "u4", "b");
+    // PostgreSQL: a dollar-quoted body with a ")" in it.
+    if (db.backend === "postgres") await db.run("INSERT INTO notifications(id,user_id,body) VALUES(?,?,$$ ) $$), (?,?,'b')", "n5", "u4", "n6", "u3");
+  } finally {
+    hooks.flowplanNotificationHook = before;
+  }
+  assert.deepEqual(told, db.backend === "postgres" ? ["u3", "u4", "u4", "u3"] : ["u3", "u4"]);
+});

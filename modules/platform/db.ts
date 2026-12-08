@@ -17,7 +17,7 @@ import { noteStatement, noteTransaction as noteTransactionMetric, runtimeMetrics
 import { currentTx, dbContext, postgresUrl, readerThread } from "./db-driver/context";
 import { closeDatabase, database } from "./db-driver";
 import { registeredDataSteps } from "./data-steps-registry";
-import { code, tuple } from "./sql-scan";
+import { code, next, tuple } from "./sql-scan";
 // SQL that differs between SQLite and PostgreSQL (modules/platform/db-driver/dialect.ts):
 // `sql` is the dialect of this process, `nowText()` the CURRENT_TIMESTAMP text.
 export { sql, nowText, daysAgoText } from "./db-driver/dialect";
@@ -3965,22 +3965,23 @@ function notificationRecipients(sqlText: string): number[] {
   try {
     const columns = tuple(sqlText, head[0].length);
     const column = columns.items.map((c) => c.replace(/^"(.*)"$/, "$1").toLowerCase()).indexOf("user_id");
-    const values = /^\s*VALUES\s*/i.exec(sqlText.slice(columns.end + 1));
-    if (column < 0 || !values) return [];
+    const valuesAt = next(sqlText, columns.end + 1);
+    if (column < 0 || !/^values\b/i.test(sqlText.slice(valuesAt, valuesAt + 7))) return [];
     const out: number[] = [];
     // Plain `?`s before the recipient, in this row and the rows before.
     let positional = 0;
     const plain = (item: string) => code(item).match(/\?(?!\d)/g)?.length ?? 0;
-    for (let at = columns.end + 1 + values[0].length; ; ) {
+    for (let at = next(sqlText, valuesAt + 6); ; ) {
       const row = tuple(sqlText, at);
       const value = row.items[column] ?? "";
       const numbered = NUMBERED_PARAM.exec(value);
       if (numbered) out.push(Number(numbered[1]) - 1);
       else if (value === "?") out.push(positional + row.items.slice(0, column).reduce((n, item) => n + plain(item), 0));
       positional += row.items.reduce((n, item) => n + plain(item), 0);
-      const next = /^\s*,\s*/.exec(sqlText.slice(row.end + 1));
-      if (!next || sqlText[row.end + 1 + next[0].length] !== "(") return out;
-      at = row.end + 1 + next[0].length;
+      const comma = next(sqlText, row.end + 1);
+      if (sqlText[comma] !== ",") return out;
+      at = next(sqlText, comma + 1);
+      if (sqlText[at] !== "(") return out;
     }
   } catch {
     return [];
