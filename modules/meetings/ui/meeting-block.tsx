@@ -11,7 +11,7 @@
 //
 // #229: settings, attendees and the calendar event open anchored menus
 // that float above the content (modules/documents/ui/block-menu.tsx,
-// modules/meetings/ui/meeting-popover.tsx) – nothing pushes the block down. One
+// modules/ui/ui/meeting-popover.tsx) – nothing pushes the block down. One
 // prominent action per state: before = start, during = stop, after = none
 // (a failure: process again); "continue recording" lives in the menu.
 import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, Fragment, type ReactNode } from "react";
@@ -56,9 +56,9 @@ import { confirmDanger } from "@/modules/ui/ui/confirm-dialog";
 import { serverMessage } from "@/modules/i18n/server-message";
 import { useEditorEditable } from "@/modules/editor-kit/ui/editor-editable";
 import { Meeting, MeetingCite, MeetingTranscript } from "@/modules/document-model/meeting-schema";
-import { BROWSER_CAPTURE_HINT, MEETING_LANGUAGE_NAMES, MEETING_PRESETS, MEETING_PRESET_LABELS, citeAria, meetingSegmentIndex, type CitedSegment, type MeetingLanguage, type MeetingPreset, type MeetingTrack } from "@/modules/meetings/meeting-core";
+import { BROWSER_CAPTURE_HINT, MEETING_LANGUAGE_NAMES, MEETING_PRESETS, MEETING_PRESET_LABELS, type MeetingLanguage, type MeetingPreset, type MeetingTrack } from "@/modules/meetings/meeting-core";
+import { citeAria, citeLabel, meetingSegmentIndex, type CitedSegment } from "@/modules/shared/meeting-cites";
 import { MEETING_LANGUAGES } from "@/modules/shared/meeting-languages";
-import { citeLabel } from "@/modules/shared/meeting-cites";
 import { MeetingRecorder, activeRecorder, getJson, postJson, systemAudioSupport, uploadMeetingFiles, type RecorderState } from "@/modules/meetings/meeting-recorder";
 import {
   calmState,
@@ -91,7 +91,7 @@ import { localeTag, textLocale } from "@/modules/i18n/i18n";
 import type { Node as PMNode } from "@tiptap/pm/model";
 import { streamAiFrom } from "@/modules/ai/client";
 import { BlockMenu, type BlockMenuClose, type BlockMenuItem, type BlockMenuView } from "@/modules/documents/ui/block-menu";
-import { AnchoredPopover } from "./meeting-popover";
+import { AnchoredPopover } from "@/modules/ui/ui/meeting-popover";
 import { layerHost } from "@/modules/ui/ui/layer-host";
 import { Avatar, Modal } from "@/modules/ui/ui/ui";
 import { AiMarkdown } from "@/modules/ai/ui/ai-markdown";

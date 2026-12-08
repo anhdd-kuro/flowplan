@@ -168,7 +168,7 @@ export const OTHER_ENTRY_POINTS: Partial<Record<FeatureModule, string[]>> = {
   // "Veröffentlichen" and the public links of the share dialog.
   publishing: ["modules/publishing/ui/share-links.tsx", "modules/publishing/ui/share-dialog.tsx"],
   // Templates from the marketplace and the block extensions.
-  marketplace: ["modules/marketplace/ui/marketplace.tsx", "modules/settings/ui/user/extensions.tsx"],
+  marketplace: ["modules/editor-kit/ui/marketplace.tsx", "modules/settings/ui/user/extensions.tsx"],
   // "Anruf starten" and "Anruf läuft – beitreten" on a page (#952).
   calls: ["modules/calls/ui/call-button.tsx"],
   // "Meeting planen" in calendar views and the meetings screen (#953).

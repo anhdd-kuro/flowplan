@@ -1,10 +1,10 @@
 // The call of a scheduled meeting (#953): the call context "meeting"
 // (modules/calls/rights.ts). Its organiser, the members invited (who did not
 // decline) and its moderators speak; nobody else of the workspace hears of
-// it. Guests come through the guest link (modules/scheduling/guest-call.ts).
+// it. Guests come through the guest link (modules/calls/guest-call.ts).
 // The feature switches "scheduling" and "calls" both have to be on.
 import { HttpError } from "@/modules/platform/http-error";
-import { registerCallContext } from "@/modules/calls/rights";
+import { registerCallContext } from "./rights";
 import { registerCallReaders } from "@/modules/workspaces/workspace-live";
 import { requireModuleIn } from "@/modules/feature-modules/workspace-modules";
 import type { Identity } from "@/modules/shared/types";

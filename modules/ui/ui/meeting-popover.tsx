@@ -9,10 +9,10 @@
 // #519).
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { Modal } from "@/modules/ui/ui/ui";
-import { usePhone } from "@/modules/documents/ui/block-menu";
-import { safeInsets } from "@/modules/ui/ui/safe-area";
-import { escapeForLayer, layerHost } from "@/modules/ui/ui/layer-host";
+import { Modal } from "./ui";
+import { usePhone } from "@/modules/ui/ui/use-phone";
+import { safeInsets } from "./safe-area";
+import { escapeForLayer, layerHost } from "./layer-host";
 
 export function AnchoredPopover({
   anchor,

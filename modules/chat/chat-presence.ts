@@ -192,7 +192,7 @@ export async function workspacePresence(user: Identity, workspaceId: unknown, op
   );
   const meeting = new Set<string>();
   // Scheduled meetings (#953) register their source on first use.
-  await (schedulingSource ??= import("@/modules/scheduling/presence").catch(() => null));
+  await (schedulingSource ??= import("./presence").catch(() => null));
   for (const source of sources)
     try {
       for (const id of await source(wid, people, now)) meeting.add(id);

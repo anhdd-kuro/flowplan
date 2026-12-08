@@ -23,7 +23,7 @@ import { computedCells } from "@/modules/database-model/database";
 import { displayText } from "@/modules/database-model/field-format";
 import { isFormattedText } from "@/modules/shared/inline-markdown";
 import { fileIdOf, fileUrls } from "@/modules/database-model/file-cells";
-import { publicPluginIds } from "@/modules/marketplace/plugins";
+import { publicPluginIds } from "@/modules/document-model/public-plugins";
 import { cleanHtml } from "@/modules/document-model/document-server";
 import { workspaceLook } from "@/modules/appearance/workspace-fonts";
 import { one } from "@/modules/platform/db";

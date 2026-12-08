@@ -26,7 +26,7 @@ import { exportName } from "./export-name";
 import { CAPTION_KINDS, captionCounter, captionText, type CaptionKind } from "@/modules/document-model/block-captions";
 import { collectExportContent, withExportLookups, documentNode, imageExtension, type ExportFile } from "./export-content";
 import type { Identity } from "@/modules/shared/types";
-import { citeScope } from "@/modules/meetings/meeting-core";
+import { citeScope } from "@/modules/shared/meeting-cites";
 import { formatTimestamp } from "@/modules/shared/format-timestamp";
 import { exportImageSource } from "@/modules/files/image-view";
 

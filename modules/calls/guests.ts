@@ -11,7 +11,7 @@
 // link (shown through that link with its own rules: password, end, role).
 // Nothing else of the workspace: the guest is no account, no session, no
 // cookie; every request carries the signed link and the guest's own key
-// (modules/scheduling/tokens.ts). Requests are limited per address (hashed,
+// (modules/calls/tokens.ts). Requests are limited per address (hashed,
 // kept in memory only – ipKey) and per meeting; stored per guest are only
 // the name they typed, the waiting room's state and when they were last
 // seen – gone with the meeting, and an hour after they were last seen.
@@ -135,7 +135,7 @@ export async function hostOfGuestLink(token: unknown): Promise<GuestHost> {
 // The call a host's guests join: the meeting's call once it runs, or the
 // link's call while it runs (null: none).
 export async function hostCall(host: GuestHost) {
-  const { runningCall } = await import("@/modules/calls/store");
+  const { runningCall } = await import("./store");
   if (host.kind === "meeting") return await runningCall({ kind: "meeting", id: host.id });
   const callId = host.link?.call_id;
   const call = callId ? await one<{ context_kind: "page"; context_id: string }>("SELECT context_kind,context_id FROM calls WHERE id=?", callId) : undefined;
@@ -170,8 +170,8 @@ export async function guestLanding(token: unknown, now = Date.now()) {
     };
   }
   const m = host.meeting!;
-  const { runningCall } = await import("@/modules/calls/store");
-  const { nextOccurrence, runningAt } = await import("./time");
+  const { runningCall } = await import("./store");
+  const { nextOccurrence, runningAt } = await import("@/modules/shared/time");
   const { timeOf } = await import("./meetings");
   const next = m.status === "scheduled" ? nextOccurrence(timeOf(m), now) : null;
   return {
@@ -247,7 +247,7 @@ export async function guestLeaves(token: unknown, guestId: unknown, key: unknown
   const { host, guest } = await requireGuest(token, guestId, key);
   await run("DELETE FROM sched_guests WHERE id=?", guest.id);
   if (guest.call_id) {
-    const { announceCall } = await import("@/modules/calls/store");
+    const { announceCall } = await import("./store");
     await announceCall(guest.call_id);
   }
   await hostChanged(host);
@@ -287,8 +287,8 @@ export async function decideGuest(host: GuestHost, guestId: string, allowed: boo
   } else {
     await run("UPDATE sched_guests SET state='refused',call_id=NULL,media=NULL WHERE id=?", guest!.id);
     if (guest!.call_id) {
-      const { deliver } = await import("@/modules/calls/hub");
-      const { announceCall } = await import("@/modules/calls/store");
+      const { deliver } = await import("./hub");
+      const { announceCall } = await import("./store");
       deliver({ callId: guest!.call_id, to: guest!.id, payload: { type: "revoked" } });
       await announceCall(guest!.call_id);
     }
@@ -307,8 +307,8 @@ export async function dropHostGuests(host: GuestHost) {
   const inCall = await all<GuestRow>(`SELECT * FROM sched_guests WHERE ${column}=? AND call_id IS NOT NULL`, host.id);
   await run(`DELETE FROM sched_guests WHERE ${column}=?`, host.id);
   if (!inCall.length) return;
-  const { deliver } = await import("@/modules/calls/hub");
-  const { announceCall } = await import("@/modules/calls/store");
+  const { deliver } = await import("./hub");
+  const { announceCall } = await import("./store");
   for (const g of inCall) {
     deliver({ callId: g.call_id!, to: g.id, payload: { type: "revoked" } });
     await announceCall(g.call_id!);

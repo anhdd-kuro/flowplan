@@ -18,9 +18,10 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { CaretLeft, CaretRight, Check, MagnifyingGlass } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
-import { Modal, SHEET_MEDIA } from "@/modules/ui/ui/ui";
+import { Modal } from "@/modules/ui/ui/ui";
 import { safeInsets } from "@/modules/ui/ui/safe-area";
 import { useKeyboardHints } from "@/modules/ui/keyboard-hints";
+import { usePhone } from "@/modules/ui/ui/use-phone";
 
 export type BlockMenuItem =
   | {
@@ -55,18 +56,6 @@ export type BlockMenuView = { title: string; items: BlockMenuItem[]; note?: stri
 export type BlockMenuClose = "escape" | "select" | "away";
 type Entry = Exclude<BlockMenuItem, "separator" | { heading: string }>;
 const isEntry = (item: BlockMenuItem): item is Entry => item !== "separator" && !("heading" in item);
-
-export function usePhone() {
-  const [phone, setPhone] = useState(false);
-  useEffect(() => {
-    const media = window.matchMedia(SHEET_MEDIA);
-    const sync = () => setPhone(media.matches);
-    sync();
-    media.addEventListener("change", sync);
-    return () => media.removeEventListener("change", sync);
-  }, []);
-  return phone;
-}
 
 // Search: case and accents do not matter.
 const fold = (text: string) =>

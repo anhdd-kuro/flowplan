@@ -29,7 +29,6 @@
 import { z } from "zod";
 import { formatTimestamp } from "@/modules/shared/format-timestamp";
 import { MEETING_LANGUAGES } from "@/modules/shared/meeting-languages";
-import { citeLabel } from "@/modules/shared/meeting-cites";
 import type { AiRunInput } from "@/modules/ai/run";
 import { fence } from "@/modules/ai/prompts";
 
@@ -368,63 +367,6 @@ export function pickMeetingLanguage(text: string, options: { fallback: MeetingLa
 }
 
 // ---- Citation chips ----
-
-// "Quelle 08:17: Das Budget ist …" – the chip's name for screen readers.
-export function citeAria(label: string, text: string | null | undefined, source: string) {
-  const passage = (text || "").replace(/\s+/g, " ").trim();
-  const start = passage.length > 80 ? `${passage.slice(0, 80).trimEnd()}…` : passage;
-  return start ? `${source} ${label}: ${start}` : `${source} ${label}`;
-}
-// The segments of a meeting block by id (a ProseMirror node or anything
-// with `descendants`): what its chips point at.
-export type CitedSegment = { start: number; text: string };
-type Walkable = { descendants: (f: (node: { type: { name: string }; attrs: Record<string, unknown>; textContent: string }) => boolean | void) => void };
-export function meetingSegmentIndex(meeting: Walkable) {
-  const index = new Map<string, CitedSegment>();
-  meeting.descendants((node) => {
-    if (node.type.name === "meetingSummary" || node.type.name === "meetingAgenda") return false;
-    if (node.type.name !== "meetingSegment") return;
-    const sid = String(node.attrs.sid || "");
-    if (sid && !index.has(sid)) index.set(sid, { start: Number(node.attrs.start) || 0, text: node.textContent });
-    return false;
-  });
-  return index;
-}
-// For exporters that walk the document: `within` the meeting block being
-// written, `label` gives a chip the time of its segment.
-export function citeScope() {
-  let index: Map<string, CitedSegment> | null = null;
-  return {
-    within<T>(meeting: Walkable, write: () => T): T {
-      const outer = index;
-      index = meetingSegmentIndex(meeting);
-      try {
-        return write();
-      } finally {
-        index = outer;
-      }
-    },
-    label: (attrs: { sid?: unknown; n?: unknown; start?: unknown }) => citeLabel(attrs, index?.get(String(attrs.sid || ""))),
-  };
-}
-// Draws the chips of exported or read-only HTML: within each meeting block,
-// every chip shows its segment's time and is named for screen readers
-// (older chips with a number included). Again on the same DOM changes
-// nothing.
-export function labelMeetingCites(root: ParentNode, source: string) {
-  for (const chip of root.querySelectorAll<HTMLElement>("sup[data-meeting-cite]")) {
-    const sid = chip.getAttribute("data-meeting-cite") || "";
-    const block = chip.closest("[data-meeting]");
-    const segment = sid && block ? [...block.querySelectorAll<HTMLElement>('[data-meeting-part="transcript"] [data-segment]')].find((el) => el.getAttribute("data-segment") === sid) : undefined;
-    const label = citeLabel(
-      { n: chip.getAttribute("data-n"), start: chip.getAttribute("data-cite-start") },
-      segment ? { start: Number(segment.getAttribute("data-start")) || 0 } : null,
-    );
-    if (!label) continue;
-    if (chip.textContent !== label) chip.textContent = label;
-    chip.setAttribute("aria-label", citeAria(label, segment?.textContent, source));
-  }
-}
 
 // Numbers for the cited segments of a summary: in the order of the items
 // (`lists`: per item the segment ids it cites, in its own order), the

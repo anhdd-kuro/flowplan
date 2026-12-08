@@ -25,8 +25,8 @@ import { HttpError } from "@/modules/platform/http-error";
 import { audit, id as newId, one, run } from "@/modules/platform/db";
 import { moduleOffIn } from "@/modules/feature-modules/workspace-modules";
 import type { Identity } from "@/modules/shared/types";
-import { callRow, contextOf } from "@/modules/calls/store";
-import { contextAccess } from "@/modules/calls/rights";
+import { callRow, contextOf } from "./store";
+import { contextAccess } from "./rights";
 import { signToken } from "./tokens";
 import { GUEST_TEXTS, decideGuest, dropHostGuests, hostGuests, type CallGuestLinkRow, type GuestHost } from "./guests";
 

@@ -14,13 +14,13 @@
 import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
 import { one, run } from "@/modules/platform/db";
-import { deliver } from "@/modules/calls/hub";
-import { registerCallExtras } from "@/modules/calls/extras";
-import { callHasRoom, callMode, videoAllowed } from "@/modules/calls/limits";
-import { delivered, isDirect, overBudget, signalSchema } from "@/modules/calls/signal";
-import { iceConfig } from "@/modules/calls/turn";
-import { announceCall, callOf, peerTarget, callViewOf, mediaSchema, RECORDING_CONSENT, STALE_MS, SEEN_EVERY_MS } from "@/modules/calls/store";
-import { joinNeedsConsent, type RecordingStatus } from "@/modules/calls/media-rules";
+import { deliver } from "./hub";
+import { registerCallExtras } from "./extras";
+import { callHasRoom, callMode, videoAllowed } from "./limits";
+import { delivered, isDirect, overBudget, signalSchema } from "./signal";
+import { iceConfig } from "./turn";
+import { announceCall, callOf, peerTarget, callViewOf, mediaSchema, RECORDING_CONSENT, STALE_MS, SEEN_EVERY_MS } from "./store";
+import { joinNeedsConsent, type RecordingStatus } from "./media-rules";
 import { all } from "@/modules/platform/db";
 import { hostCall, requireGuest, type GuestRow } from "./guests";
 
@@ -64,9 +64,9 @@ export async function guestJoin(auth: Auth, clientId: string, now = Date.now(), 
   const running = await hostCall(host);
   if (!running) fail(409, GUEST_CALL_TEXTS.notStarted);
   const call = (await callOf(running!.id))!;
-  const { extraParticipants } = await import("@/modules/calls/extras");
+  const { extraParticipants } = await import("./extras");
   const guests = (await extraParticipants(call.id)).filter((g) => g.id !== guest.id);
-  if (!callHasRoom(call.members + call.added + guests.length, (await import("@/modules/calls/media-config")).callMaxPeople())) fail(409, "Der Anruf ist voll.");
+  if (!callHasRoom(call.members + call.added + guests.length, (await import("./media-config")).callMaxPeople())) fail(409, "Der Anruf ist voll.");
   // A recording asked for or running (#954): only a guest who agrees joins.
   const recording = await one<{ id: string; status: RecordingStatus }>(
     "SELECT id,status FROM call_recordings WHERE call_id=? AND status IN ('consent','recording') ORDER BY requested_at DESC LIMIT 1",
@@ -88,7 +88,7 @@ export async function guestJoin(auth: Auth, clientId: string, now = Date.now(), 
   if (replaced) deliver({ callId: call.id, to: guest.id, client: replaced, payload: { type: "replaced" } });
   await announceCall(call.id);
   // With the media server (#954): a LiveKit token for the main room.
-  const { guestMediaAccess } = await import("@/modules/calls/store");
+  const { guestMediaAccess } = await import("./store");
   return { right: "speak" as const, call: (await callViewOf(call.id))!, me: { speaker: true }, ice: iceConfig(), media: await guestMediaAccess(call.id, guest.id, guest.name) };
 }
 
@@ -110,7 +110,7 @@ export async function guestLeaveCall(auth: Auth, callId: string, clientId: strin
   await run("UPDATE sched_guests SET state='admitted',call_id=NULL,client_id=NULL,media=NULL WHERE id=?", guest.id);
   await announceCall(callId);
   // A recording request everyone left agreed to starts now.
-  const { settleCallConsent } = await import("@/modules/calls/recording");
+  const { settleCallConsent } = await import("./recording");
   await settleCallConsent(callId);
   return { ok: true };
 }
@@ -119,13 +119,13 @@ export async function guestLeaveCall(auth: Auth, callId: string, clientId: strin
 // anonymous, as for members.
 export async function guestConsent(auth: Auth, callId: string, clientId: string, recordingId: unknown, agree: boolean) {
   const { guest } = await inCall(auth, callId, clientId);
-  const { answerGuestConsent } = await import("@/modules/calls/recording");
+  const { answerGuestConsent } = await import("./recording");
   return await answerGuestConsent(guest.id, callId, recordingId, agree);
 }
 // Anyone in the call stops a running recording – a guest too.
 export async function guestStopRecording(auth: Auth, callId: string, clientId: string) {
   await inCall(auth, callId, clientId);
-  const recording = await import("@/modules/calls/recording");
+  const recording = await import("./recording");
   return await recording.guestStopRecording(callId);
 }
 
@@ -154,7 +154,7 @@ export async function guestSignal(auth: Auth, callId: string, clientId: string, 
 export async function guestMedia(auth: Auth, callId: string, clientId: string, body: unknown) {
   const media = mediaSchema.parse(body);
   const { guest, call } = await inCall(auth, callId, clientId);
-  const { extraParticipants } = await import("@/modules/calls/extras");
+  const { extraParticipants } = await import("./extras");
   const guests = await extraParticipants(callId);
   if ((media.cam || media.screen) && !videoAllowed(callMode(call.members + guests.length))) fail(409, "Ab 7 Personen ist der Anruf nur Audio.");
   if (media.screen) {

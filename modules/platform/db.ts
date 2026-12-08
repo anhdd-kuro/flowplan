@@ -1853,7 +1853,7 @@ function migrate(d: DatabaseSync) {
   // parallel branches.)
   migrateChatImport(d);
   // Schema 184 – a guest link for a running call (#974,
-  // modules/scheduling/call-guest-link.ts): call_guest_links, and
+  // modules/calls/call-guest-link.ts): call_guest_links, and
   // sched_guests.link_id with meeting_id no longer required.
   migrateCallGuestLinks(d);
   // Schema 185 – a channel's settings (#951, modules/chat/chat-settings.ts): its
@@ -2198,7 +2198,7 @@ export function migrateChatSettings(d: DatabaseSync) {
     CREATE INDEX IF NOT EXISTS chat_admins_user ON chat_admins(user_id);
     CREATE INDEX IF NOT EXISTS chat_channels_linked_page ON chat_channels(linked_page_id) WHERE linked_page_id IS NOT NULL;`);
 }
-// Schema 184 (#974, modules/scheduling/call-guest-link.ts): a guest link for a
+// Schema 184 (#974, modules/calls/call-guest-link.ts): a guest link for a
 // running call on a page, a whiteboard or in the chat.
 // call_guest_links – at most one per call (call_id): its nonce (a new link
 //   makes every earlier one worthless), the title guests see (the page's or
@@ -2317,7 +2317,7 @@ export function migrateAppCalls(d: DatabaseSync) {
     d.exec("CREATE UNIQUE INDEX IF NOT EXISTS mobile_devices_share_token ON mobile_devices(share_token_hash) WHERE share_token_hash IS NOT NULL");
   }
 }
-// Schema 175 (#954, #953, modules/calls/recording.ts, modules/scheduling/guest-call.ts):
+// Schema 175 (#954, #953, modules/calls/recording.ts, modules/calls/guest-call.ts):
 // call_guest_consents – a meeting guest's answer to a recording request
 //   (guests have no account, so not in call_consents); gone with the
 //   request or the guest.

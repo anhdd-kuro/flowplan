@@ -5,7 +5,7 @@
 // oneself (modules/whiteboards/whiteboard-user-templates.ts).
 import { useEffect, useMemo, useState } from "react";
 import { MagnifyingGlass, Storefront, Trash } from "@phosphor-icons/react";
-import { PublishDialog, useMarketplace } from "@/modules/marketplace/ui/marketplace";
+import { PublishDialog, useMarketplace } from "@/modules/editor-kit/ui/marketplace";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Modal, api } from "@/modules/ui/ui/ui";
 import { WhiteboardStatic } from "./render";

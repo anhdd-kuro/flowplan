@@ -12,6 +12,7 @@ const { createWorkspace } = await import("../modules/workspaces/seed");
 const { command, database } = await import("../modules/api/api");
 const { saveInstanceSettings } = await import("../modules/instance/instance-settings");
 const plugins = await import("../modules/marketplace/plugins");
+const { publicPluginIds } = await import("../modules/document-model/public-plugins");
 const protocol = await import("../modules/document-model/plugin-protocol");
 const { envPluginOrigins, pluginFrameOrigins } = await import("../modules/marketplace/plugin-origins");
 const { cleanHtml } = await import("../modules/document-model/document-server");
@@ -291,5 +292,5 @@ test("published pages show a plugin only when its owner allowed it", async () =>
   const shown = await plugins.publicPlugin(token, pluginId);
   assert.equal(shown.id, pluginId);
   assert.ok(!shown.permissions.some((p) => p.startsWith("read:database")));
-  assert.ok((await plugins.publicPluginIds(wid)).has(pluginId));
+  assert.ok((await publicPluginIds(wid)).has(pluginId));
 });

@@ -1,6 +1,6 @@
 "use client";
 // The Flowplan Marketplace in the app (docs: Marketplace,
-// modules/marketplace/marketplace-handover.ts, modules/marketplace/marketplace-package.ts):
+// modules/shared/marketplace-handover.ts, modules/marketplace/marketplace-package.ts):
 //
 //   PublishButton / PublishDialog  "Im Marketplace veröffentlichen …": the
 //     details and pictures, then the package (built on this server) goes to
@@ -14,7 +14,7 @@
 //
 // The instance never contacts the marketplace: everything goes through
 // this browser.
-import "@/modules/marketplace/ui/marketplace.css";
+import "@/modules/editor-kit/ui/marketplace.css";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { DownloadSimple, Storefront, X } from "@phosphor-icons/react";
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";
@@ -41,9 +41,9 @@ import {
   trustedSource,
   uploadAddress,
   READY_MS,
-} from "@/modules/marketplace/marketplace-handover";
+} from "@/modules/shared/marketplace-handover";
 import { armDesktopMarketplace, marketplacePublishWay, nativeSaveFile } from "@/modules/ui/native-app";
-import type { MarketplaceClientConfig } from "@/modules/marketplace/marketplace-config";
+import type { MarketplaceClientConfig } from "@/modules/shared/marketplace-client-config";
 import { moduleShownIn } from "@/modules/instance/feature-modules";
 import { useHiddenModules } from "@/modules/feature-modules/feature-modules-client";
 import type { Bootstrap } from "@/modules/shared/types";

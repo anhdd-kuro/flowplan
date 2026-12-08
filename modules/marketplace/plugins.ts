@@ -283,12 +283,6 @@ export async function publicPlugin(token: string, pluginId: string) {
   // Published frames never query databases.
   return { ...view, permissions: view.permissions.filter((p) => !p.startsWith("read:database")) };
 }
-// Whether published pages may show a plugin's blocks (modules/publishing/publication.ts).
-export async function publicPluginIds(workspaceId: string) {
-  return new Set(
-    (await all<{ id: string }>("SELECT id FROM plugins WHERE workspace_id=? AND enabled=1 AND public=1", workspaceId)).map((r) => r.id),
-  );
-}
 
 // The "query" request of a frame: records of a granted database, with the
 // reader's own rights – hidden records and properties stay hidden.

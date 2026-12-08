@@ -31,7 +31,7 @@ import { renderedTheme } from "@/modules/publishing/custom-domains";
 import { workspaceLook } from "@/modules/appearance/workspace-fonts";
 import { WorkspaceThemeStyle } from "@/modules/appearance/ui/workspace-theme-style";
 import { withPublicationAccent } from "@/modules/appearance/workspace-theme";
-import { publicPluginIds } from "@/modules/marketplace/plugins";
+import { publicPluginIds } from "@/modules/document-model/public-plugins";
 import { publicDocumentHtml } from "@/modules/publishing/public-document";
 import { cellText, computedCells, queryRows } from "@/modules/database-model/database";
 import { documentPreview } from "@/modules/document-model/document-preview";

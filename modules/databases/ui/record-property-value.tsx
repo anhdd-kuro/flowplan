@@ -3,14 +3,14 @@
 // chips – muted „Leer“ when there is none – on a button named „Stage:
 // InProgress, ändern“. A click, Enter or Space opens the editor that used
 // to stand open in the record: a panel below the value (a bottom sheet on
-// phones, modules/meetings/ui/meeting-popover.tsx). Escape closes it and returns the
+// phones, modules/ui/ui/meeting-popover.tsx). Escape closes it and returns the
 // focus to the value; a click elsewhere or Tab past its last control
 // closes it as well (in the panel's own dialog: the sheet, its ✕). Plain fields save as they did, on leaving them.
 // Links (a web address, a file) stay links beside the button.
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { PencilSimple } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
-import { AnchoredPopover } from "@/modules/meetings/ui/meeting-popover";
+import { AnchoredPopover } from "@/modules/ui/ui/meeting-popover";
 
 // The field to type in comes first; else any control.
 const FIELD = 'input:not([disabled]):not([type="hidden"]):not([type="checkbox"]):not([type="file"]), textarea:not([disabled]), [contenteditable="true"]';

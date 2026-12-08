@@ -20,7 +20,7 @@ import { noteHtml } from "@/modules/document-model/footnote-format";
 import { documentNode } from "./export-content";
 import { captionCounter, captionText } from "@/modules/document-model/block-captions";
 import { sanitizeDrawioSvg } from "@/modules/document-model/drawio-svg";
-import { citeScope } from "@/modules/meetings/meeting-core";
+import { citeScope } from "@/modules/shared/meeting-cites";
 import { formatTimestamp } from "@/modules/shared/format-timestamp";
 import { exportImageSource } from "@/modules/files/image-view";
 

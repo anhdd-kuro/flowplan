@@ -23,7 +23,7 @@ import { ct } from "@/modules/platform/content-locale";
 import { footnoteText } from "@/modules/document-model/footnotes";
 import { noteSpans } from "@/modules/document-model/footnote-format";
 import { captionCounter, captionText } from "@/modules/document-model/block-captions";
-import { citeScope } from "@/modules/meetings/meeting-core";
+import { citeScope } from "@/modules/shared/meeting-cites";
 import { formatTimestamp } from "@/modules/shared/format-timestamp";
 import { exportName } from "./export-name";
 import { collectExportContent, documentNode, withExportLookups, type ExportContent, type ExportPage } from "./export-content";

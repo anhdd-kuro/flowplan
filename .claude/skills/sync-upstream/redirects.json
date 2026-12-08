@@ -103,7 +103,12 @@
       "names": [
         "circled",
         "citeTime",
-        "citeLabel"
+        "citeLabel",
+        "citeAria",
+        "CitedSegment",
+        "meetingSegmentIndex",
+        "citeScope",
+        "labelMeetingCites"
       ]
     },
     {
@@ -315,6 +320,27 @@
       "to": "modules/ui/ui/format.ts",
       "names": [
         "ago"
+      ]
+    },
+    {
+      "from": "modules/marketplace/plugins.ts",
+      "to": "modules/document-model/public-plugins.ts",
+      "names": [
+        "publicPluginIds"
+      ]
+    },
+    {
+      "from": "modules/marketplace/marketplace-config.ts",
+      "to": "modules/shared/marketplace-client-config.ts",
+      "names": [
+        "MarketplaceClientConfig"
+      ]
+    },
+    {
+      "from": "modules/documents/ui/block-menu.tsx",
+      "to": "modules/ui/ui/use-phone.ts",
+      "names": [
+        "usePhone"
       ]
     }
   ]

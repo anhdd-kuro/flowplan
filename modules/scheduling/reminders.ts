@@ -10,9 +10,9 @@ import { all, id as newId, one, run, transaction } from "@/modules/platform/db";
 import { NOTIFICATION_FIELDS, NOTIFICATION_FIELD_VALUES, notificationFields } from "@/modules/notifications/notification-fields";
 import { contentLocale } from "@/modules/platform/content-locale";
 import { userLocale } from "@/modules/i18n/user-locale";
-import { ensureOccurrencePage, meetingHash, purgeEnded, ruleOf, timeOf, whenText, type MeetingRow } from "./meetings";
-import { dropStale } from "./guests";
-import { occurrenceStarts } from "./time";
+import { ensureOccurrencePage, meetingHash, purgeEnded, ruleOf, timeOf, whenText, type MeetingRow } from "@/modules/calls/meetings";
+import { dropStale } from "@/modules/calls/guests";
+import { occurrenceStarts } from "@/modules/shared/time";
 
 const MINUTE = 60_000;
 // A reminder that is this late (the server was down) is not sent any more.

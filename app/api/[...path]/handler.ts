@@ -1785,7 +1785,7 @@ async function handleUserGET(req: Request, url: URL, path: string[], user: Ident
           workspace: await jsonExportWorkspace(wid),
           // Scheduled meetings this person organises, is invited to or
           // moderates (#953), as the meeting screen shows them.
-          meetings: await (await import("@/modules/scheduling/meetings")).exportMeetings(user, wid),
+          meetings: await (await import("@/modules/calls/meetings")).exportMeetings(user, wid),
           pages: await mapAsync(pages, async (p) => ({
             ...p,
             data:

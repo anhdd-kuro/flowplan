@@ -1012,7 +1012,7 @@ p.wb-frame-notes {
   right: 6px;
   background: var(--bg) !important;
 }
-/* Beside the delete button (modules/marketplace/ui/marketplace.tsx). */
+/* Beside the delete button (modules/editor-kit/ui/marketplace.tsx). */
 .wb-template-publish {
   position: absolute;
   top: 6px;

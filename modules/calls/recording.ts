@@ -11,7 +11,7 @@
 //              "no", or no answer from everyone within two minutes, ends
 //              the request; nobody learns who said no. Whoever joins while
 //              it is asked for or running agrees first (modules/calls/store.ts
-//              joinCall, modules/scheduling/guest-call.ts guestJoin). Everyone
+//              joinCall, modules/calls/guest-call.ts guestJoin). Everyone
 //              sees the notice while it runs, and anyone in the call can
 //              stop it.
 //   Recording  LiveKit Egress records the main room as a composite (grid)
@@ -250,8 +250,8 @@ registerRecordingTarget("direct", chatTarget);
 // A scheduled meeting's call (#953): its minutes page – for a series, the
 // page of the occurrence that was running (made when missing).
 async function minutesPage(contextId: string, at: number, user: Identity) {
-  const { meetingRow, ruleOf, timeOf, ensureOccurrencePage } = await import("@/modules/scheduling/meetings");
-  const { nextOccurrence } = await import("@/modules/scheduling/time");
+  const { meetingRow, ruleOf, timeOf, ensureOccurrencePage } = await import("./meetings");
+  const { nextOccurrence } = await import("@/modules/shared/time");
   const m = await meetingRow(contextId);
   if (!m) throw new HttpError(404, RECORDING_TEXTS.notHere);
   let pageId = m.page_id;
@@ -344,7 +344,7 @@ export async function answerConsent(user: Identity, callId: string, clientId: st
 
 // A meeting's guest (#953) answers a request from the guest page; the guest
 // link and that they are in this call are checked by
-// modules/scheduling/guest-call.ts.
+// modules/calls/guest-call.ts.
 export async function answerGuestConsent(guestId: string, callId: string, recordingId: unknown, agree: boolean, now = Date.now()) {
   const rid = z.uuid().parse(recordingId);
   const r = await recording(rid);

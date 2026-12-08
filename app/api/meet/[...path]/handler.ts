@@ -1,5 +1,5 @@
 // Scheduled meetings for people without an account (#953) – no session, no
-// cookie: every request carries a signed link (modules/scheduling/tokens.ts).
+// cookie: every request carries a signed link (modules/calls/tokens.ts).
 //
 // Invited addresses (the link of their invitation, /meet/r/<token>):
 //   GET  /api/meet/invite?t=                    the meeting as they see it
@@ -29,10 +29,10 @@ import { allow } from "@/modules/platform/action-limits";
 import { SDP_MAX } from "@/modules/calls/signal";
 import { watchCall } from "@/modules/calls/hub";
 import { KEEPALIVE_MS } from "@/modules/calls/store";
-import { ipKey } from "@/modules/scheduling/tokens";
+import { ipKey } from "@/modules/calls/tokens";
 import { publicInvitation, publicRespond, publicVote } from "@/modules/scheduling/public";
-import { guestLanding, guestLeaves, guestState, knock, requireGuest } from "@/modules/scheduling/guests";
-import { guestConsent, guestJoin, guestKeepalive, guestLeaveCall, guestMedia, guestSignal, guestStopRecording } from "@/modules/scheduling/guest-call";
+import { guestLanding, guestLeaves, guestState, knock, requireGuest } from "@/modules/calls/guests";
+import { guestConsent, guestJoin, guestKeepalive, guestLeaveCall, guestMedia, guestSignal, guestStopRecording } from "@/modules/calls/guest-call";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

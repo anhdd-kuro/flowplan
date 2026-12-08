@@ -5,8 +5,8 @@
 // keeps the local time across clock changes: 10:00 in Berlin stays 10:00
 // in winter and summer. Pure – no database (tests/scheduling-ics.test.ts).
 import { Temporal } from "@js-temporal/polyfill";
-import { occurrenceDates, recurrenceSchema, type Recurrence } from "@/modules/shared/recurrence";
-import { validZone } from "@/modules/shared/date-values";
+import { occurrenceDates, recurrenceSchema, type Recurrence } from "./recurrence";
+import { validZone } from "./date-values";
 
 export type MeetingTime = { start_local: string; time_zone: string; duration_min: number; rrule: Recurrence | null };
 

@@ -5,9 +5,9 @@
 // "guestlinks" as well.
 import { HttpError } from "@/modules/platform/http-error";
 import type { Identity } from "@/modules/shared/types";
-import "./call-context";
-import { admitGuest, setGuestLink } from "./guests";
-import { cancelMeeting, createMeeting, openMinutes, respondMeeting, setFreeBusyOff, takeActionItems, updateMeeting } from "./meetings";
+import "@/modules/calls/call-context";
+import { admitGuest, setGuestLink } from "@/modules/calls/guests";
+import { cancelMeeting, createMeeting, openMinutes, respondMeeting, setFreeBusyOff, takeActionItems, updateMeeting } from "@/modules/calls/meetings";
 import { decideMeeting, voteMeeting } from "./poll";
 
 const COMMANDS = {

@@ -45,7 +45,7 @@ import { importLinkRules, workspaceLinkRules } from "@/modules/editor-kit/auto-l
 import { AUTO_LINK_LIMITS, autoLinkRuleSchema, ruleProblems } from "@/modules/editor-kit/auto-link";
 import { packageMinVersion } from "./marketplace-config";
 import { referenceGaps, workflowMeta, workflowMetaBytes, WORKFLOW_META_PATH } from "./marketplace-workflow-meta";
-import { MAX_PACKAGE_BYTES, packageFileName, packageTitle } from "./marketplace-handover";
+import { MAX_PACKAGE_BYTES, packageFileName, packageTitle } from "@/modules/shared/marketplace-handover";
 import { STUDY_META_PATH, studyMetaBytes, templateStudyMeta } from "./marketplace-study-meta";
 import { peopleCleaner, publicTemplateContent, type People } from "./marketplace-public-template";
 import type { Identity } from "@/modules/shared/types";

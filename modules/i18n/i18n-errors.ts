@@ -113,7 +113,7 @@ const exact: Record<string, string> = {
   "Das Meeting hat noch nicht begonnen. Bitte warte, bis jemand den Anruf startet.": "The meeting has not started yet. Please wait until someone starts the call.",
   "Du wartest noch darauf, hereingelassen zu werden.": "You are still waiting to be let in.",
   "Gäste können im Anruf sprechen, die Kamera und den Bildschirm teilen.": "Guests can speak, share their camera and their screen in the call.",
-  // A guest link for a running call (#974, modules/scheduling/call-guest-link.ts).
+  // A guest link for a running call (#974, modules/calls/call-guest-link.ts).
   "Einen Gastlink für diesen Anruf erstellt, wer ihn moderiert.": "Only the call's moderators can create a guest link for it.",
   "Dieser Anruf gehört zu einem Meeting – nimm dessen Gastlink.": "This call belongs to a meeting – use the meeting's guest link.",
   // Chat × calls, files, presence and status (#951, modules/chat/chat-files.ts,

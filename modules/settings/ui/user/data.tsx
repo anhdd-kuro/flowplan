@@ -20,7 +20,7 @@ import { useImportState } from "@/modules/import-export/ui/import-state";
 import { SettingGroup, SettingRow } from "@/modules/settings-kit/ui/settings-ui";
 import { CONTROL } from "@/modules/ui/ui/form-primitives";
 import { useUserSettings } from "../user-context";
-import { MarketplaceLink, TemplateFileButton } from "@/modules/marketplace/ui/marketplace";
+import { MarketplaceLink, TemplateFileButton } from "@/modules/editor-kit/ui/marketplace";
 import { SlackImportRow } from "./slack-import";
 
 // `link`: a page to open next to the text (the import report).

@@ -1,5 +1,5 @@
 // The Flowplan Marketplace on the server (modules/marketplace/marketplace-package.ts,
-// modules/marketplace/marketplace-config.ts, modules/marketplace/marketplace-handover.ts): packages of every
+// modules/marketplace/marketplace-config.ts, modules/shared/marketplace-handover.ts): packages of every
 // kind are built permission-checked and read back, imports go through each
 // kind's own import, malicious packages are refused, the hand-over messages
 // are checked, and switching it off switches everything off.
@@ -20,7 +20,7 @@ const { bootstrap } = await import("../modules/api/api");
 const { readZip, writeZip } = await import("../modules/import-export/archive");
 const pkgs = await import("../modules/marketplace/marketplace-package");
 const cfg = await import("../modules/marketplace/marketplace-config");
-const hand = await import("../modules/marketplace/marketplace-handover");
+const hand = await import("../modules/shared/marketplace-handover");
 const fonts = await import("../modules/appearance/workspace-fonts");
 const { saveInstanceSettings } = await import("../modules/instance/instance-settings");
 const { saveWorkspaceLinkRules, workspaceLinkRules } = await import("../modules/editor-kit/auto-link-rules");

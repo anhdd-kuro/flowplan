@@ -12,7 +12,7 @@ import { ct as tr } from "@/modules/platform/content-locale";
 import { captionText } from "@/modules/document-model/block-captions";
 import { fenceMeta, type CodeBlockOptions } from "@/modules/document-model/code-block-options";
 import { fenceLanguage } from "@/modules/document-model/code-languages";
-import { citeScope } from "@/modules/meetings/meeting-core";
+import { citeScope } from "@/modules/shared/meeting-cites";
 import { formatTimestamp } from "@/modules/shared/format-timestamp";
 import { markdownSymbol } from "@/modules/document-model/task-status";
 import { parseTaskRepeat } from "@/modules/document-model/task-repeat";

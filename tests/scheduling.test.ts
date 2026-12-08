@@ -18,13 +18,13 @@ const { id, run, one, all } = await import("../modules/platform/db");
 const { command, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { setMailSender, flushMailQueue } = await import("../modules/notifications/mail");
-const meetings = await import("../modules/scheduling/meetings");
+const meetings = await import("../modules/calls/meetings");
 const { publicInvitation, publicRespond, publicVote } = await import("../modules/scheduling/public");
-const guests = await import("../modules/scheduling/guests");
-const guestCall = await import("../modules/scheduling/guest-call");
+const guests = await import("../modules/calls/guests");
+const guestCall = await import("../modules/calls/guest-call");
 const { freeBusy } = await import("../modules/scheduling/freebusy");
 const { schedulingDueRound } = await import("../modules/scheduling/reminders");
-const { signToken, readToken } = await import("../modules/scheduling/tokens");
+const { signToken, readToken } = await import("../modules/calls/tokens");
 const callStore = await import("../modules/calls/store");
 const { watchCall } = await import("../modules/calls/hub");
 
@@ -222,7 +222,7 @@ test("a series: each occurrence gets its own minutes page; one occurrence cancel
   assert.equal((await meetings.meetingStatusFor(ben.id, first + 60_000))?.until, first + 15 * 60_000);
   assert.equal(await meetings.meetingStatusFor(ben.id, first + 20 * 60_000), null);
   // The chat's presence reads the same through its status source.
-  const { inMeetingNow } = await import("../modules/scheduling/presence");
+  const { inMeetingNow } = await import("../modules/chat/presence");
   assert.deepEqual([...(await inMeetingNow(wid, [anna.id, ben.id, cleo.id], first + 60_000))].sort(), [anna.id, ben.id].sort());
   assert.equal((await inMeetingNow(otherWid, [anna.id], first + 60_000)).size, 0, "only meetings of that workspace");
   await act(anna, { action: "scheduling.cancel", meetingId: s.id });

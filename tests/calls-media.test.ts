@@ -420,9 +420,9 @@ test("only moderators ask for a recording; speaking is not enough", async () => 
 
 test("meeting guests answer recording requests on the guest page; nothing starts without them", async () => {
   mediaServerOn();
-  const meetings = await import("../modules/scheduling/meetings");
-  const guests = await import("../modules/scheduling/guests");
-  const guestCall = await import("../modules/scheduling/guest-call");
+  const meetings = await import("../modules/calls/meetings");
+  const guests = await import("../modules/calls/guests");
+  const guestCall = await import("../modules/calls/guest-call");
   await setWorkspaceModules(mara, { workspaceId: wid, turnOn: ["scheduling", "guestlinks"] });
   const start = new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 16);
   const m = (await command(mara, { action: "scheduling.create", workspaceId: wid, spaceId: boot.spaces[0].id, title: "With guests", start, timeZone: "Europe/Berlin", duration: 60, members: [ida.id] })) as { id: string };

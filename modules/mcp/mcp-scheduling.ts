@@ -7,7 +7,7 @@
 // toolModule: names with "scheduled_meeting").
 import { z } from "zod";
 import { command } from "@/modules/api/api";
-import { listMeetings } from "@/modules/scheduling/meetings";
+import { listMeetings } from "@/modules/calls/meetings";
 import type { Identity } from "@/modules/shared/types";
 
 export type SchedulingTool = {

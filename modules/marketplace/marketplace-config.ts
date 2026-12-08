@@ -10,6 +10,7 @@
 import { HttpError } from "@/modules/platform/http-error";
 import { buildInfo } from "@/modules/platform/build-info";
 import { instanceSettings } from "@/modules/instance/instance-settings";
+import type { MarketplaceClientConfig } from "@/modules/shared/marketplace-client-config";
 
 export const DEFAULT_MARKETPLACE_URL = "https://marketplace.flowplan.org";
 // The first version that imports marketplace packages.
@@ -29,8 +30,6 @@ export function marketplaceOrigin(raw: string | undefined = process.env.FLOWPLAN
   } catch {}
   return null;
 }
-
-export type MarketplaceClientConfig = { origin: string; version: string };
 
 // What the browser needs: the marketplace's origin and this instance's
 // version (sent in the ready message); null when the feature is off.

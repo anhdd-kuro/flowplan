@@ -105,6 +105,10 @@ A cut sometimes copies a small private declaration instead of moving it, because
 |---|---|---|
 | `type Cells` | `modules/contacts/contacts.ts` | `modules/record-access/contact-writable.ts` (cut of `assertContactWritable`, U20) |
 
+## A folder whose files went to several modules
+
+`lib/scheduling/` keeps its folder rule (`FOLDERS` in [move.mjs](move.mjs): module `scheduling`, folder name dropped), but since U23 ten of its files have entries of their own in [modules.json](modules.json): `call-context`, `call-guest-link`, `guest-call`, `guests`, `ics`, `live`, `meetings`, `tokens` → `calls`, `presence` → `chat`, `time` → `shared`. A new upstream file `lib/scheduling/<new>.ts` follows the folder rule to `modules/scheduling/<new>.ts`, and its imports of those ten are re-pointed (`./meetings` → `@/modules/calls/meetings`). That is right for a file like the five that stayed (commands, free/busy, polls, public answer links, reminders): it imports `calls`, and only `api`, `app/` and higher layers import it. It is wrong when `calls` or `chat` will load it: an `import()` or import from `lib/calls/*`, from one of the eight files now in `calls`, or from `lib/chat-presence.ts`. The boundary check then reports `calls → scheduling` (or `chat → scheduling`) as peer-cycle edges, and `scheduling` is back in the feature cycle. Map such a file like the files that load it (`"lib/scheduling/<new>.ts": "calls"`, `chat`, or `shared` for a pure helper) before the merge, and say so in the report.
+
 ## Hosts and slots
 
 The two host screens sit in their own layer, `screens` (`modules/screens/ui/editor.tsx`, `modules/screens/ui/database-view.tsx`; upstream `components/editor.tsx`, `components/database-view.tsx`, whole-file moves in `modules.json`), above the features. Feature files load them through `loadHost()` of `modules/ui/host-slots.ts`, and the hosts take shell code through `slot()` ([docs/architecture/modules.md](../../../docs/architecture/modules.md), "Hosts and slots"; the five loaders, `SidePanel` and `useSoftKeyboard` are in [rewrites.json](rewrites.json)).

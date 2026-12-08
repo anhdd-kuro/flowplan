@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { GuestMeeting } from "@/modules/scheduling/ui/guest-meeting";
 
-// A meeting's guest link (#953, modules/scheduling/guests.ts): no account, no
+// A meeting's guest link (#953, modules/calls/guests.ts): no account, no
 // cookie; the token is checked by /api/meet/guest/*.
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Meeting", robots: { index: false, follow: false }, referrer: "no-referrer" };

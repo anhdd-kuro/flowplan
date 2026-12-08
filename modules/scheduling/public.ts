@@ -4,7 +4,7 @@
 // their own votes – and takes their answer or votes. Nothing about the
 // other attendees, no workspace, no page. The link is signed, ends a week
 // after the meeting and stops working once the person is removed or the
-// meeting is deleted (modules/scheduling/tokens.ts). Answers are taken only by
+// meeting is deleted (modules/calls/tokens.ts). Answers are taken only by
 // POST (a mail scanner that opens the link changes nothing); requests are
 // limited per address (ipKey, memory only).
 import { z } from "zod";
@@ -12,8 +12,8 @@ import { HttpError } from "@/modules/platform/http-error";
 import { allow } from "@/modules/platform/action-limits";
 import { one } from "@/modules/platform/db";
 import { moduleOffIn } from "@/modules/feature-modules/workspace-modules";
-import { readToken } from "./tokens";
-import { meetingRow, respondByToken, ruleOf, type AttendeeRow, type MeetingRow } from "./meetings";
+import { readToken } from "@/modules/calls/tokens";
+import { meetingRow, respondByToken, ruleOf, type AttendeeRow, type MeetingRow } from "@/modules/calls/meetings";
 import { pollFor, storeVotes } from "./poll";
 
 export const PUBLIC_TEXTS = {
@@ -36,7 +36,7 @@ export async function invitationOf(token: unknown, address = "", now = Date.now(
 export async function publicInvitation(token: unknown, address = "") {
   const { m, a } = await invitationOf(token, address);
   const organizer = m.organizer_id ? ((await one<{ name: string }>("SELECT name FROM users WHERE id=?", m.organizer_id))?.name ?? "") : "";
-  const { guestUrl } = await import("./guests");
+  const { guestUrl } = await import("@/modules/calls/guests");
   return {
     title: m.title,
     agenda: m.agenda,

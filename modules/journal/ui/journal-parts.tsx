@@ -2,7 +2,7 @@
 // Journal building blocks: settings (template, trackers, calendar, PIN),
 // the review of a week or month, the bar above a day page (trackers, place,
 // appointments) and the lock screen.
-import { MeetingNoteButton } from "@/modules/meetings/ui/meeting-note-button";
+import { MeetingNoteButton } from "./meeting-note-button";
 import { JournalDaysPanel } from "./journal-days-settings";
 import { useAiAvailability, useAiBlockedHint } from "@/modules/ai/ui/ai-context";
 import { useT } from "@/modules/i18n/ui/i18n";

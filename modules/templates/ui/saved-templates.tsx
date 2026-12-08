@@ -7,9 +7,9 @@ import { useEffect, useState, useCallback } from "react";
 import { api, ApiError, Modal, PageIcon } from "@/modules/ui/ui/ui";
 import { MetaResolveDialog, ScopeBadge } from "@/modules/documents/ui/meta-scope";
 import type { ForeignMeta, MetaPlan } from "@/modules/document-model/meta-scope";
-import { PublishButton, openTemplateFile } from "@/modules/marketplace/ui/marketplace";
-import { PACKAGE_EXTENSION } from "@/modules/marketplace/marketplace-handover";
-import type { MarketplaceClientConfig } from "@/modules/marketplace/marketplace-config";
+import { PublishButton, openTemplateFile } from "@/modules/editor-kit/ui/marketplace";
+import { PACKAGE_EXTENSION } from "@/modules/shared/marketplace-handover";
+import type { MarketplaceClientConfig } from "@/modules/shared/marketplace-client-config";
 import {
   templateCategories,
   type TemplateCategory,
@@ -68,7 +68,7 @@ export default function SavedTemplates({
   spaceId?: string;
   spaces?: { id: string; name: string }[];
   manageWorkspace?: boolean;
-  // The Flowplan Marketplace (modules/marketplace/ui/marketplace.tsx); null: off.
+  // The Flowplan Marketplace (modules/editor-kit/ui/marketplace.tsx); null: off.
   marketplace?: MarketplaceClientConfig | null;
   // "Inhalt bearbeiten" (#461): open the template's draft page.
   onOpenDraft?: (pageId: string) => void;

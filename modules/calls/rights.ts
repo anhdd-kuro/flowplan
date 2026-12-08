@@ -18,7 +18,7 @@ import { moduleOffIn, requireModuleIn } from "@/modules/feature-modules/workspac
 import type { Identity, Role } from "@/modules/shared/types";
 
 export type CallRight = "speak" | "listen";
-// "meeting": a scheduled meeting's call (#953, modules/scheduling/call-context.ts).
+// "meeting": a scheduled meeting's call (#953, modules/calls/call-context.ts).
 export type CallContextKind = "page" | "channel" | "direct" | "meeting";
 export const CALL_CONTEXT_KINDS: readonly CallContextKind[] = ["page", "channel", "direct", "meeting"];
 export type CallContext = { kind: CallContextKind; id: string };
@@ -67,7 +67,7 @@ resolvers.set("page", pageAccess);
 // The person's access to a context, with the feature switched on there.
 // Kinds whose feature registers its resolver when first needed.
 const lazy: Partial<Record<CallContextKind, () => Promise<unknown>>> = {
-  meeting: () => import("@/modules/scheduling/call-context"),
+  meeting: () => import("./call-context"),
 };
 export async function contextAccess(user: Identity, context: CallContext): Promise<ContextAccess> {
   if (!resolvers.has(context.kind)) await lazy[context.kind]?.();

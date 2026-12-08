@@ -131,7 +131,7 @@ import {
 import { dayTitle as journalDayTitle } from "@/modules/journal/journal-title";
 import SavedTemplates from "@/modules/templates/ui/saved-templates";
 import { TemplateDraftBar, type TemplateDraftInfo } from "@/modules/templates/ui/template-draft-bar";
-import { MarketplaceLink, MarketplaceReceiver } from "@/modules/marketplace/ui/marketplace";
+import { MarketplaceLink, MarketplaceReceiver } from "@/modules/editor-kit/ui/marketplace";
 import { useState, useEffect, useCallback, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { Toaster, currentToast, dismissToast, showToast, showUndo, toastSerial, undoShownSince } from "@/modules/ui/ui/toast";
 import { commandOverlay } from "@/modules/app-shell/optimistic-commands";
@@ -7620,7 +7620,7 @@ export default function WorkspaceApp({
       {!onboarding && boot.gettingStarted && (
         <OfflineOfferPrompt userId={boot.user.id} workspaceId={boot.workspace.id} guest={!!boot.workspace.guest} demo={!!boot.user.demo} />
       )}
-      {/* #marketplace-import and "Vorlage aus Datei importieren" (modules/marketplace/ui/marketplace.tsx). */}
+      {/* #marketplace-import and "Vorlage aus Datei importieren" (modules/editor-kit/ui/marketplace.tsx). */}
       <MarketplaceReceiver
         config={boot.instance?.marketplace}
         boot={boot}
@@ -8511,7 +8511,7 @@ export default function WorkspaceApp({
               ))}
           </div>
         )}
-        {/* The Flowplan Marketplace for more (modules/marketplace/ui/marketplace.tsx); nothing when it is off. */}
+        {/* The Flowplan Marketplace for more (modules/editor-kit/ui/marketplace.tsx); nothing when it is off. */}
         <MarketplaceLink config={boot.workspace.guest ? null : boot.instance?.marketplace} className="template-more">
           <Storefront aria-hidden /> {t("Mehr Vorlagen im Marketplace", "More templates in the marketplace")}
           <ArrowSquareOut aria-hidden />

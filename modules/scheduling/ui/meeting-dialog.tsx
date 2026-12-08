@@ -29,7 +29,7 @@ export type MeetingDialogContext = {
 };
 type FreeBusy = { people: { id: string; name: string; shared: boolean; busy: [number, number][] }[]; slots: number[] };
 
-// The server's limits (modules/scheduling/meetings.ts LIMITS).
+// The server's limits (modules/calls/meetings.ts LIMITS).
 const MAX_MEMBERS = 100;
 const MAX_EMAILS = 50;
 const DAY_MIN = 24 * 60;

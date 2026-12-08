@@ -129,7 +129,7 @@ export async function listBoardTemplates(user: Identity, pageId: unknown) {
       }
     })(),
     canDelete: row.created_by === user.id || role === "owner",
-    // For publishing it (modules/marketplace/ui/marketplace.tsx); guests never do.
+    // For publishing it (modules/editor-kit/ui/marketplace.tsx); guests never do.
     workspaceId: page.workspace_id,
     canPublish: !guest && role !== "viewer" && (row.created_by === user.id || role === "owner"),
   }));

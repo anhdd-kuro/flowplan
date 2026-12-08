@@ -18,8 +18,8 @@ import { all, one } from "@/modules/platform/db";
 import { calendarRange } from "@/modules/database-model/database-calendar";
 import { personIds } from "@/modules/database-model/person-values";
 import type { Field, Identity, View } from "@/modules/shared/types";
-import { fullMember, timeOf, type MeetingRow } from "./meetings";
-import { occurrenceStarts } from "./time";
+import { fullMember, timeOf, type MeetingRow } from "@/modules/calls/meetings";
+import { occurrenceStarts } from "@/modules/shared/time";
 
 export type Block = [number, number];
 const DAY = 86_400_000;
@@ -161,7 +161,7 @@ export async function freeBusy(user: Identity, input: unknown) {
     }
     people.push({ id: person.id, name: person.name, shared: true, busy: await busyBlocks(person.id, q.workspaceId, q.from, q.to, q.except) });
   }
-  const zone = q.timeZone && (await import("./time")).validZone(q.timeZone) ? q.timeZone : "UTC";
+  const zone = q.timeZone && (await import("@/modules/shared/time")).validZone(q.timeZone) ? q.timeZone : "UTC";
   const slots = q.duration ? freeSlots(people.filter((p) => p.shared).map((p) => p.busy), Math.max(q.from, Date.now()), q.to, q.duration, zone) : [];
   return { people, slots };
 }

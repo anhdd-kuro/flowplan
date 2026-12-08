@@ -9,9 +9,9 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-ics-"));
-const { buildIcs, foldLine, icsText, vtimezone } = await import("../modules/scheduling/ics");
-const { localToMs, msToLocal, nextOccurrence, occurrenceStarts, seriesEndMs, isOccurrence, validLocal } = await import("../modules/scheduling/time");
-const { readToken, signToken, guestKey, validGuestKey } = await import("../modules/scheduling/tokens");
+const { buildIcs, foldLine, icsText, vtimezone } = await import("../modules/calls/ics");
+const { localToMs, msToLocal, nextOccurrence, occurrenceStarts, seriesEndMs, isOccurrence, validLocal } = await import("../modules/shared/time");
+const { readToken, signToken, guestKey, validGuestKey } = await import("../modules/calls/tokens");
 const { freeSlots, mergeBlocks } = await import("../modules/scheduling/freebusy");
 
 const H = 3_600_000;

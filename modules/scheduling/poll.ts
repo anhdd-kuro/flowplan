@@ -7,8 +7,8 @@ import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
 import { all, audit, one, run } from "@/modules/platform/db";
 import type { Identity } from "@/modules/shared/types";
-import { announceMeeting, meetingRow, meetingView, requireMeeting, TEXTS, type AttendeeRow, type MeetingRow } from "./meetings";
-import { localToMs, seriesEndMs } from "./time";
+import { announceMeeting, meetingRow, meetingView, requireMeeting, TEXTS, type AttendeeRow, type MeetingRow } from "@/modules/calls/meetings";
+import { localToMs, seriesEndMs } from "@/modules/shared/time";
 
 export const VOTES = ["yes", "maybe", "no"] as const;
 export type Vote = (typeof VOTES)[number];

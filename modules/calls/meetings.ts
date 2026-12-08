@@ -1,8 +1,8 @@
 // Scheduled meetings (#953, epic #956): an appointment in the calendar with
-// a join link (the call context "meeting", modules/scheduling/call-context.ts),
+// a join link (the call context "meeting", modules/calls/call-context.ts),
 // invitations by e-mail with an iCalendar file, answers, a reminder, an
 // agenda and minutes page from a template, series, a time poll and guest
-// links (modules/scheduling/guests.ts). The feature switch "scheduling" is off
+// links (modules/calls/guests.ts). The feature switch "scheduling" is off
 // until a workspace's owners switch it on (OPT_IN_MODULES); guest links
 // have their own, "guestlinks".
 //
@@ -12,9 +12,9 @@
 // Moderators change and cancel it, admit guests and create guest links.
 // Invited addresses (people without an account) are kept only while the
 // meeting exists and at most 30 days after its last occurrence ended
-// (purgeEnded); they answer through signed links (modules/scheduling/tokens.ts).
+// (purgeEnded); they answer through signed links (modules/calls/tokens.ts).
 //
-// Times: modules/scheduling/time.ts; iCalendar: modules/scheduling/ics.ts. The
+// Times: modules/shared/time.ts; iCalendar: modules/calls/ics.ts. The
 // organiser in the calendar file is the instance's sender address with the
 // organiser's name – people's own addresses never go to someone else.
 import { randomBytes } from "node:crypto";
@@ -34,7 +34,7 @@ import { recurrenceSchema, recurrenceText, type Recurrence } from "@/modules/sha
 import { treeChanged } from "@/modules/workspaces/workspace-live";
 import type { Identity, Space } from "@/modules/shared/types";
 import { buildIcs, type IcsAttendee } from "./ics";
-import { MAX_DURATION_MIN, isOccurrence, localToMs, msToLocal, nextOccurrence, occurrenceStarts, parseRule, runningAt, seriesEndMs, validLocal, validZone, type MeetingTime } from "./time";
+import { MAX_DURATION_MIN, isOccurrence, localToMs, msToLocal, nextOccurrence, occurrenceStarts, parseRule, runningAt, seriesEndMs, validLocal, validZone, type MeetingTime } from "@/modules/shared/time";
 import { signToken } from "./tokens";
 
 export type Response = "needs" | "accepted" | "declined" | "tentative";
@@ -796,7 +796,7 @@ export async function listMeetings(user: Identity, input: unknown) {
     b.from,
   );
   const items: MeetingListItem[] = [];
-  const { runningCall } = await import("@/modules/calls/store");
+  const { runningCall } = await import("./store");
   const calls = !(await moduleOffIn("calls", b.workspaceId));
   for (const m of rows) {
     const access = await meetingAccess(user, m);

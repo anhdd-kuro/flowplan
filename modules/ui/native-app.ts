@@ -149,7 +149,7 @@ type FlowplanDesktop = {
   // "Im Marketplace veröffentlichen …" (desktop newer than 1.3.7): the page
   // arms its next window.open to the marketplace (the configured origin),
   // which then opens in a window of the app with window.opener for the
-  // hand-over (modules/marketplace/marketplace-handover.ts) – older apps send every other
+  // hand-over (modules/shared/marketplace-handover.ts) – older apps send every other
   // site to the system browser, without an opener.
   marketplaceWindow?: boolean;
   armMarketplaceWindow?: (origin: string) => boolean;

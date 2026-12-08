@@ -4,7 +4,7 @@
 // JavaScript budget (scripts/quality-check.mjs) and almost every visit there
 // has nothing to do with the marketplace.
 import { useEffect, useState, type ComponentType } from "react";
-import type { MarketplaceClientConfig } from "@/modules/marketplace/marketplace-config";
+import type { MarketplaceClientConfig } from "@/modules/shared/marketplace-client-config";
 
 type Receiver = ComponentType<{ config: MarketplaceClientConfig | null }>;
 
@@ -13,7 +13,7 @@ export function MarketplaceSignInReceiver({ config }: { config: MarketplaceClien
   useEffect(() => {
     if (!config || !location.hash.startsWith("#marketplace-import")) return;
     let live = true;
-    void import("./marketplace").then((m) => {
+    void import("@/modules/editor-kit/ui/marketplace").then((m) => {
       if (live) setReceiver(() => m.MarketplaceReceiver as Receiver);
     });
     return () => {

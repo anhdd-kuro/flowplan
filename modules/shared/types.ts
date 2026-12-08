@@ -563,7 +563,7 @@ export type Bootstrap = {
     // Legal notice and privacy policy of the operator (IMPRINT_URL, PRIVACY_URL).
     legal?: { imprint?: string; privacy?: string };
     // The Flowplan Marketplace (modules/marketplace/marketplace-config.ts); null: switched off.
-    marketplace?: import("@/modules/marketplace/marketplace-config").MarketplaceClientConfig | null;
+    marketplace?: import("@/modules/shared/marketplace-client-config").MarketplaceClientConfig | null;
     // Settings → Über Flowplan (modules/instance/about.ts); `update` only for administrators.
     about?: import("@/modules/instance/about").AboutInfo & { diagnostics?: import("@/modules/admin/diagnostics-text").BackendDiagnostics; update?: import("@/modules/admin/update-check").UpdateStatus | null };
     // Where the Feedback entries lead (#846, modules/admin/feedback-target.ts).

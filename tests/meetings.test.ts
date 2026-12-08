@@ -193,9 +193,9 @@ test("citation chips show the time of their segment (#199)", () => {
   assert.equal(cites.citeLabel({ n: 5, start: null }), "⑤");
   assert.equal(cites.citeLabel({ n: "51" }), "(51)");
   assert.equal(cites.citeLabel({ n: 5, start: 0 }), "00:00");
-  assert.equal(core.citeAria("08:17", "  Ich schicke   das Angebot.", "Quelle"), "Quelle 08:17: Ich schicke das Angebot.");
-  assert.equal(core.citeAria("08:17", "x".repeat(100), "Source"), `Source 08:17: ${"x".repeat(80)}…`);
-  assert.equal(core.citeAria("⑤", "", "Quelle"), "Quelle ⑤");
+  assert.equal(cites.citeAria("08:17", "  Ich schicke   das Angebot.", "Quelle"), "Quelle 08:17: Ich schicke das Angebot.");
+  assert.equal(cites.citeAria("08:17", "x".repeat(100), "Source"), `Source 08:17: ${"x".repeat(80)}…`);
+  assert.equal(cites.citeAria("⑤", "", "Quelle"), "Quelle ⑤");
 });
 
 test("chips of stored summaries – new and the older numbered ones – are drawn from their segment (#199)", async () => {
@@ -232,7 +232,7 @@ test("chips of stored summaries – new and the older numbered ones – are draw
   assert.match(stored, /<sup data-meeting-cite="1m0" data-n="37" class="meeting-cite">㊲<\/sup>/);
   assert.match(stored, /data-cite-start="3725"/);
   // Read-only pages and the HTML export draw the times from the segments.
-  const { labelMeetingCites } = core;
+  const { labelMeetingCites } = await import("../modules/shared/meeting-cites");
   const window = new Window();
   const root = window.document.createElement("div");
   root.innerHTML = stored;

@@ -178,7 +178,7 @@ test("publishing to the marketplace: the hand-over only where the window can hav
 });
 
 test("the publish dialog arms the desktop window right before window.open and falls back to the file", () => {
-  const source = readFileSync("modules/marketplace/ui/marketplace.tsx", "utf8");
+  const source = readFileSync("modules/editor-kit/ui/marketplace.tsx", "utf8");
   const open = source.slice(source.indexOf("function openMarketplace()"), source.indexOf("const busy ="));
   assert.ok(open.indexOf("armDesktopMarketplace(config.origin);") < open.indexOf("window.open(submitAddress("), "armed first");
   assert.match(open, /if \(way !== "handover"\) \{/, "older desktop apps and the mobile apps: the file");

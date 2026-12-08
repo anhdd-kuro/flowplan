@@ -29,7 +29,7 @@ import {
   Warning,
 } from "@phosphor-icons/react";
 import { useLocale } from "@/modules/i18n/ui/i18n";
-import { PublishDialog, useMarketplace } from "@/modules/marketplace/ui/marketplace";
+import { PublishDialog, useMarketplace } from "@/modules/editor-kit/ui/marketplace";
 import { api } from "@/modules/ui/ui/ui";
 import { StatusBadge } from "@/modules/ui/ui/form-primitives";
 import { isTrigger, nodeSpec } from "@/modules/workflows/catalog";
@@ -681,7 +681,7 @@ function statusWord(s: string, t: (de: string, en: string) => string) {
   return t("läuft …", "running …");
 }
 
-// "Im Marketplace veröffentlichen …" (modules/marketplace/ui/marketplace.tsx): only for
+// "Im Marketplace veröffentlichen …" (modules/editor-kit/ui/marketplace.tsx): only for
 // those who manage the workflow, when the marketplace is on.
 function WorkflowPublish({ pageId, workspaceId }: { pageId: string; workspaceId: string }) {
   const t = useStableT();

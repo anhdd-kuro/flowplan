@@ -3,7 +3,7 @@ import { renderFootnotes } from "../document-model/footnotes";
 import { applyTextDirections } from "../document-model/text-direction";
 import { captionLabel, type CaptionKind } from "../document-model/block-captions";
 import { tr } from "@/modules/i18n/locale-tag";
-import { labelMeetingCites } from "@/modules/meetings/meeting-core";
+import { labelMeetingCites } from "@/modules/shared/meeting-cites";
 import { showImageViews } from "@/modules/files/image-view-dom";
 
 type FinishOptions = { links?: boolean; captionNumbers?: boolean };

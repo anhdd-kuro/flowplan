@@ -31,7 +31,7 @@ import {
 } from "@/modules/appearance/workspace-theme";
 import { BUNDLED_FONTS, CUSTOM_PREFIX, DEFAULT_FONTS, FONT_SLOTS, SYSTEM_FONT, bundledFont, bundledFontFaces, fontStack, type FontCategory, type FontSlot } from "@/modules/appearance/theme-fonts";
 import { useUserSettings } from "../user-context";
-import { PublishButton } from "@/modules/marketplace/ui/marketplace";
+import { PublishButton } from "@/modules/editor-kit/ui/marketplace";
 import { BrandMark } from "@/modules/ui/ui/brand-mark";
 import { AccentPicker, BackgroundPicker, SWATCHES } from "./look-pickers";
 

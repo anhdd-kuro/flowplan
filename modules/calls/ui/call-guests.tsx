@@ -1,5 +1,5 @@
 "use client";
-// "Gastlink für diesen Anruf" (#974, modules/scheduling/call-guest-link.ts): a
+// "Gastlink für diesen Anruf" (#974, modules/calls/call-guest-link.ts): a
 // moderator of a running call on a page, a whiteboard or in the chat makes
 // a guest link, copies or shares it, picks a page shared through a share
 // link for the guests, revokes it – and lets in (or refuses) who waits.
@@ -8,7 +8,7 @@
 // for every few seconds while a link exists (nothing is pushed for it).
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { Copy, ShareNetwork, UserCirclePlus } from "@phosphor-icons/react";
-import type { CallGuestLinkView } from "@/modules/scheduling/call-guest-link";
+import type { CallGuestLinkView } from "@/modules/calls/call-guest-link";
 import { moduleShownIn } from "@/modules/instance/feature-modules";
 import { useHiddenModules } from "@/modules/feature-modules/feature-modules-client";
 import { useT } from "@/modules/i18n/ui/i18n";

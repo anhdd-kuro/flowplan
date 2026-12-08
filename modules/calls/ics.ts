@@ -10,7 +10,7 @@
 // (tests/scheduling-ics.test.ts).
 import { Temporal } from "@js-temporal/polyfill";
 import type { Recurrence } from "@/modules/shared/recurrence";
-import { localToMs, type MeetingTime } from "./time";
+import { localToMs, type MeetingTime } from "@/modules/shared/time";
 
 export type IcsPerson = { name: string; email: string };
 export type IcsAttendee = IcsPerson & { partstat?: "NEEDS-ACTION" | "ACCEPTED" | "DECLINED" | "TENTATIVE" };

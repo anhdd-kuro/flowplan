@@ -1,4 +1,4 @@
-// A guest link for a running call (#974, modules/scheduling/call-guest-link.ts):
+// A guest link for a running call (#974, modules/calls/call-guest-link.ts):
 // only the call's moderators make one, only with guest links switched on,
 // the same waiting room and rules as a meeting's guests, recording consent
 // as for them, it ends with the call or when revoked, and it reaches
@@ -17,10 +17,10 @@ const { createWorkspace } = await import("../modules/workspaces/seed");
 const { setWorkspaceModules } = await import("../modules/feature-modules/workspace-modules");
 const store = await import("../modules/calls/store");
 const { watchCall } = await import("../modules/calls/hub");
-const links = await import("../modules/scheduling/call-guest-link");
-const guests = await import("../modules/scheduling/guests");
-const guestCall = await import("../modules/scheduling/guest-call");
-const { readToken, signToken } = await import("../modules/scheduling/tokens");
+const links = await import("../modules/calls/call-guest-link");
+const guests = await import("../modules/calls/guests");
+const guestCall = await import("../modules/calls/guest-call");
+const { readToken, signToken } = await import("../modules/calls/tokens");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();
@@ -194,7 +194,7 @@ test("a meeting's call keeps the meeting's own guest link", async () => {
   const { call } = await store.joinCall(mara, { kind: "meeting", id: m.id }, mc);
   await fails(() => links.setCallGuestLink(mara, call.id, { mode: "on" }), 409);
   // The meetings page's list: who takes part, and that its call runs.
-  const { listMeetings } = await import("../modules/scheduling/meetings");
+  const { listMeetings } = await import("../modules/calls/meetings");
   const range = { workspaceId: wid, from: Date.now() - 86_400_000, to: Date.now() + 28 * 86_400_000 };
   const listed = (await listMeetings(mara, range)).meetings.find((i) => i.id === m.id)!;
   assert.deepEqual([listed.people, listed.call], [1, true]);

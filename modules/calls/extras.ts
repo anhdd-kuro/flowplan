@@ -1,5 +1,5 @@
 // Participants of a call who are not accounts (#953): guests who came in
-// through a meeting's guest link (modules/scheduling/guests.ts). They are kept
+// through a meeting's guest link (modules/calls/guests.ts). They are kept
 // by the feature that let them in, not in call_members (which belongs to
 // accounts); the call store asks the registered sources when it shows who
 // is in a call, counts its size and relays a signal to someone. A guest's
@@ -23,7 +23,7 @@ let loaded: Promise<unknown> | null = null;
 export async function extraParticipants(callId: string): Promise<ExtraParticipant[]> {
   // The meetings' guests register on first use (any instance may serve a
   // member's request while the guest is connected to another).
-  await (loaded ??= import("@/modules/scheduling/guest-call").catch(() => null));
+  await (loaded ??= import("./guest-call").catch(() => null));
   const out: ExtraParticipant[] = [];
   for (const source of sources) out.push(...(await source.list(callId)));
   return out;

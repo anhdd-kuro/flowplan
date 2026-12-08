@@ -65,7 +65,7 @@ export function tlsCaOf(value: string | undefined) {
   return ca.startsWith("-----BEGIN") ? ca.replace(/\\n/g, "\n") : readFileSync(ca, "utf8");
 }
 
-// ics: an iCalendar invitation (#953, modules/scheduling/ics.ts) sent as the
+// ics: an iCalendar invitation (#953, modules/calls/ics.ts) sent as the
 // message's text/calendar part with its METHOD (REQUEST, CANCEL).
 type Message = { to: string; subject: string; text: string; html: string; from?: string | { name: string; address: string }; icalEvent?: { method: string; content: string } };
 type Sender = (message: Message) => Promise<unknown>;
