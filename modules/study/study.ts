@@ -17,6 +17,7 @@ import { z } from "zod";
 import { and, asc, eq, gt, gte, inArray, isNotNull, isNull, lt, ne, not, or, sql } from "drizzle-orm";
 import { one, transaction } from "@/modules/platform/db";
 import { changes, orm } from "@/modules/platform/orm";
+import { activeCardStates } from "./study-indexes";
 import { databasesTable } from "@/modules/platform/db-schema/databases";
 import { filesTable } from "@/modules/platform/db-schema/files";
 import { membersTable } from "@/modules/platform/db-schema/members";
@@ -777,8 +778,7 @@ async function balanced(userId: string, scheduled: Scheduled, options: DeckOptio
         and(
           eq(cardStatesTable.user_id, userId),
           eq(cardStatesTable.state, 2),
-          eq(cardStatesTable.suspended, 0),
-          isNull(cardStatesTable.orphaned_at),
+          activeCardStates(),
           gte(cardStatesTable.due, studyDayStart(days[0], clock.zone, clock.dayStart)),
           lt(cardStatesTable.due, studyDayStart(addDays(days[days.length - 1], 1), clock.zone, clock.dayStart)),
         ),
@@ -1417,7 +1417,7 @@ async function simulationDeck(user: Identity, deck: Deck, mine: Mine, clock: { z
       .from(cardStatesTable)
       .innerJoin(studyCardsTable, and(eq(studyCardsTable.page_id, cardStatesTable.page_id), eq(studyCardsTable.row_id, cardStatesTable.row_id), eq(studyCardsTable.sub, cardStatesTable.sub)))
       .where(
-        and(eq(cardStatesTable.user_id, user.id), eq(cardStatesTable.page_id, deck.page.id), eq(cardStatesTable.suspended, 0), isNull(cardStatesTable.orphaned_at), gt(cardStatesTable.state, 0)),
+        and(eq(cardStatesTable.user_id, user.id), eq(cardStatesTable.page_id, deck.page.id), activeCardStates(), gt(cardStatesTable.state, 0)),
       )
   ).filter((s) => !invisible.has(s.row_id));
   const visibleCount = (rows: { row_id: string; n: number }[]) => rows.reduce((sum, r) => sum + (invisible.has(r.row_id) ? 0 : Number(r.n)), 0);

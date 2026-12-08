@@ -19,6 +19,7 @@ import { z } from "zod";
 import { and, asc, count, countDistinct, eq, gt, gte, inArray, isNull, like, lt, lte, max, ne, notExists, or, sql } from "drizzle-orm";
 import { one } from "@/modules/platform/db";
 import { orm } from "@/modules/platform/orm";
+import { activeCardStates } from "./study-indexes";
 import { databasesTable } from "@/modules/platform/db-schema/databases";
 import { membersTable } from "@/modules/platform/db-schema/members";
 import { pagesTable } from "@/modules/platform/db-schema/pages";
@@ -165,8 +166,7 @@ export async function studyDue(user: Identity, raw: unknown) {
         and(
           eq(cardStatesTable.user_id, user.id),
           inArray(cardStatesTable.page_id, part),
-          eq(cardStatesTable.suspended, 0),
-          isNull(cardStatesTable.orphaned_at),
+          activeCardStates(),
           gt(cardStatesTable.state, 0),
           or(isNull(cardStatesTable.buried_day), lt(cardStatesTable.buried_day, today.day)),
           lt(cardStatesTable.due, today.end),
@@ -430,8 +430,7 @@ export async function studyStats(user: Identity, raw: unknown) {
         and(
           eq(cardStatesTable.user_id, user.id),
           inArray(cardStatesTable.page_id, part),
-          eq(cardStatesTable.suspended, 0),
-          isNull(cardStatesTable.orphaned_at),
+          activeCardStates(),
           gt(cardStatesTable.state, 0),
           or(ne(cardStatesTable.state, 2), lte(cardStatesTable.due_day, last)),
         ),

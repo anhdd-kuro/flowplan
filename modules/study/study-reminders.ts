@@ -17,9 +17,10 @@
 // #study. With the inbox off it is a push-only row (notifications.push_only,
 // modules/platform/db.ts migrateStudyReminders), which the inbox never lists.
 // A leader duty every 5 minutes, like the date reminders.
-import { and, eq, isNotNull, isNull, max, sql } from "drizzle-orm";
+import { and, eq, isNull, max, sql } from "drizzle-orm";
 import { id, one, transaction } from "@/modules/platform/db";
 import { changes, orm } from "@/modules/platform/orm";
+import { reminderPrefs } from "./study-indexes";
 import { groupMembersTable } from "@/modules/platform/db-schema/group-members";
 import { notificationsTable } from "@/modules/platform/db-schema/notifications";
 import { usersTable } from "@/modules/platform/db-schema/users";
@@ -139,7 +140,7 @@ export async function processStudyReminders(now = Date.now()) {
     })
     .from(studyPrefsTable)
     .innerJoin(usersTable, eq(usersTable.id, studyPrefsTable.user_id))
-    .where(and(eq(studyPrefsTable.page_id, ""), isNotNull(studyPrefsTable.remind_at), eq(usersTable.disabled, 0), isNull(usersTable.demo_until)));
+    .where(and(reminderPrefs(), eq(usersTable.disabled, 0), isNull(usersTable.demo_until)));
   let sent = 0;
   for (const p of people) {
     const zone = studyZone(p.time_zone);
