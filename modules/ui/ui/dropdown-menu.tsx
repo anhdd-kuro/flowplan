@@ -457,6 +457,7 @@ export interface DropdownMenuItemProps extends DivProps {
 }
 
 export const Item = forwardRef<HTMLDivElement, DropdownMenuItemProps>(function Item({ asChild, children, disabled, textValue, onSelect, onClick, ...props }, ref) {
+  const root = useRoot("Item");
   const child = slotChild(asChild, children);
   return (
     <Menu.Item
@@ -468,7 +469,16 @@ export const Item = forwardRef<HTMLDivElement, DropdownMenuItemProps>(function I
       onClick={(event: BaseClick) => {
         onClick?.(event);
         // Radix: a click whose default was prevented selects nothing.
-        if (event.defaultPrevented || !dispatchSelect(event.currentTarget, onSelect)) event.preventBaseUIHandler();
+        if (event.defaultPrevented) return event.preventBaseUIHandler();
+        const before = event.currentTarget.ownerDocument.activeElement;
+        if (!dispatchSelect(event.currentTarget, onSelect)) return event.preventBaseUIHandler();
+        // Base UI focuses the clicked item after onSelect; Radix does not.
+        // Focus that onSelect moved (a rename field, frame-tabs.tsx) stays
+        // where it went, and the menu closes from here.
+        if (event.currentTarget.ownerDocument.activeElement !== before) {
+          event.preventBaseUIHandler();
+          root.close();
+        }
       }}
     >
       {child ? undefined : children}

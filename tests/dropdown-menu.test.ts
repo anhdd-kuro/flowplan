@@ -609,3 +609,23 @@ test("a menu with modal={false} hides nothing and lets the focus go", async () =
   await settle();
   assert.ok(document.activeElement === outsideInput(), "the focus left the menu");
 });
+
+test("a field that an item's onSelect focuses keeps the focus as the menu closes (Radix does not focus a clicked item)", async () => {
+  const field = document.createElement("input");
+  field.setAttribute("aria-label", "Name der Gruppe");
+  document.body.append(field);
+  let blurred = 0;
+  field.addEventListener("blur", () => blurred++);
+  const { host } = await mount(
+    basic({
+      root: { modal: false },
+      onSelect: () => field.focus(),
+      content: { onCloseAutoFocus: (e: Event) => e.preventDefault() },
+    }),
+  );
+  await open(host);
+  await click(item("Umbenennen"));
+  assert.equal(menu(), null, "closed");
+  assert.ok(document.activeElement === field, "the field keeps the focus");
+  assert.equal(blurred, 0, "the field never lost it");
+});
