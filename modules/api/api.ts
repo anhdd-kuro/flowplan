@@ -5535,7 +5535,7 @@ import { sampleSpaceCommand, sampleSpaceOf } from "@/modules/workspaces/sample-s
 import {
   archivedThreadsSchema,
   importInlineComments,
-} from "@/modules/comments/inline-comment-archive";
+} from "@/modules/document-model/inline-comment-archive";
 import { ensureRowDocument } from "@/modules/document-model/row-document";
 import { createCalendarFeed, revokeCalendarFeed } from "@/modules/calendar/calendar-feed";
 import { createApiToken, revokeApiToken } from "@/modules/auth/api-tokens";

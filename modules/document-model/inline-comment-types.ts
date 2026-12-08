@@ -1,7 +1,7 @@
-import type { CommentNode } from "@/modules/document-model/comment-content";
-import type { CommentColor } from "@/modules/document-model/comment-colors";
+import type { CommentNode } from "./comment-content";
+import type { CommentColor } from "./comment-colors";
 import { z } from "zod";
-import { cursorSchema } from "@/modules/document-model/cursor-protocol";
+import { cursorSchema } from "./cursor-protocol";
 export const commentAnchorSchema = z
   .object({
     generation: z.string().min(1).max(128),

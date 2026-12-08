@@ -5,6 +5,7 @@
 import { one } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
 
+// Also declared in modules/contacts/contacts.ts: change both.
 type Cells = Record<string, unknown>;
 
 // Refuses changes to properties the directory keeps (records linked to an

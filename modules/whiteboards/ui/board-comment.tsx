@@ -2,7 +2,7 @@
 // Comment pins on the whiteboard (#455, modules/whiteboards/whiteboard-comments.ts): the
 // thread of a pin with the comment content of page comments (formatting,
 // "@" for people and pages, links with previews, attachments – the
-// composer of modules/comments/ui/comment-composer.tsx, loaded when a pin opens),
+// composer of modules/editor-kit/ui/comment-composer.tsx, loaded when a pin opens),
 // the pin's colour, the hover preview of a pin's badge, and the clean-up of
 // attachments whose comments are gone.
 //
@@ -16,7 +16,7 @@ import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, 
 import { Check, PencilSimple, Trash, X } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Avatar, Modal } from "@/modules/ui/ui/ui";
-import { CommentBody } from "@/modules/comments/ui/comment-body";
+import { CommentBody } from "@/modules/editor-kit/ui/comment-body";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { COMMENT_COLORS, type CommentColor } from "@/modules/document-model/comment-colors";
 import { commentMentions, commentReady, plainCommentContent, type CommentNode } from "@/modules/document-model/comment-content";
@@ -34,7 +34,7 @@ import {
 } from "@/modules/whiteboards/whiteboard-comments";
 import type { WhiteboardItem, WhiteboardMessage } from "@/modules/whiteboards/whiteboard-model";
 
-const CommentComposer = lazy(() => import("@/modules/comments/ui/comment-composer").then((m) => ({ default: m.CommentComposer })));
+const CommentComposer = lazy(() => import("@/modules/editor-kit/ui/comment-composer").then((m) => ({ default: m.CommentComposer })));
 
 // ---- titles of mentioned pages, for this reader ----
 

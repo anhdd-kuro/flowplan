@@ -24,7 +24,7 @@ import {
   selectedCommentAnchor,
   setCommentHighlights,
 } from "@/modules/comments/inline-comment-plugin";
-import { commentRange } from "@/modules/comments/comment-positions";
+import { commentRange } from "@/modules/document-model/comment-positions";
 import { liveOpenFor, THREADS_EVENT, threadsKey } from "@/modules/editor-kit/live-state";
 import { useCommentMargin } from "@/modules/comments/comment-margin-pref-client";
 import { COMMENT_MARGIN_MIN_ROOM } from "@/modules/comments/comment-margin-pref";
@@ -36,7 +36,7 @@ import type {
   InlineThread,
   CommentAnchor,
   InlineMessage,
-} from "@/modules/comments/inline-comment-types";
+} from "@/modules/document-model/inline-comment-types";
 
 // A thread, the new comment's form and the margin load with the first one
 // shown, not with the document (#387).

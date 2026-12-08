@@ -14,8 +14,8 @@ const { createWorkspace } = await import("../modules/workspaces/seed");
 const { command, pageData } = await import("../modules/api/api");
 const { commentTextMentions } = await import("../modules/document-model/comment-recipients");
 const { htmlState } = await import("../modules/document-model/document-server");
-const { commentAnchor } = await import("../modules/comments/comment-positions");
-const { withCommentDocument } = await import("../modules/comments/inline-comments");
+const { commentAnchor } = await import("../modules/document-model/comment-positions");
+const { withCommentDocument } = await import("../modules/document-model/comment-document");
 const { LOCKED_NOTICE, lockedNotification } = await import("../modules/page-locks/page-locks");
 
 async function user(name: string, email = `${name.toLowerCase().replace(/\s+/g, ".")}@example.test`): Promise<Identity> {

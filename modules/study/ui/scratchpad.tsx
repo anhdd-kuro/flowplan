@@ -16,7 +16,7 @@ import { useT } from "@/modules/i18n/ui/i18n";
 import { InkLayer } from "@/modules/notebooks/ui/ink/ink-layer";
 import { useInkEditor } from "@/modules/notebooks/ui/ink/use-ink-editor";
 import { emptyInk } from "@/modules/notebooks/ink/model";
-import type { PageSize } from "@/modules/notebooks/ink/coords";
+import type { PageSize } from "@/modules/shared/ink/coords";
 
 const SHEET = "scratch";
 // The pen in the card's text colour (legible on light and dark cards).

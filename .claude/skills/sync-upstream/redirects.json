@@ -262,6 +262,28 @@
       "names": [
         "recordContext"
       ]
+    },
+    {
+      "from": "modules/pdf/ui/pdf-viewer.tsx",
+      "to": "modules/ui/ui/pdf-loader.tsx",
+      "names": [
+        "PdfDocument",
+        "openPdf",
+        "loadPdf",
+        "pdfPagesText",
+        "pdfPageCount",
+        "loadPdfFile",
+        "primePdf",
+        "renderPage",
+        "PdfThumbnail"
+      ]
+    },
+    {
+      "from": "modules/comments/inline-comments.ts",
+      "to": "modules/document-model/comment-document.ts",
+      "names": [
+        "withCommentDocument"
+      ]
     }
   ]
 }

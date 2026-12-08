@@ -1,5 +1,5 @@
 /* Attachments, page mentions and link previews of comments (#450,
-   modules/comments/ui/comment-body.tsx, modules/comments/ui/comment-composer.tsx). */
+   modules/editor-kit/ui/comment-body.tsx, modules/editor-kit/ui/comment-composer.tsx). */
 .comment-page-mention {
   display: inline;
   padding: 0 4px;

@@ -6,7 +6,7 @@
 // with the page – it brings the editor. A refusal (the comment changed
 // meanwhile, a mention without access) keeps the draft open.
 import { useState } from "react";
-import { CommentComposer } from "./comment-composer";
+import { CommentComposer } from "@/modules/editor-kit/ui/comment-composer";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { commentReady, plainCommentContent, type CommentNode } from "@/modules/document-model/comment-content";
 import type { Comment } from "@/modules/shared/types";

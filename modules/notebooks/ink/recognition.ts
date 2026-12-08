@@ -21,7 +21,7 @@
 // with the ink, modules/notebooks/ink/recognized.ts) and for "Convert to text" on a lasso
 // selection. Safe for the server: no DOM access at import time.
 import { nativeApp } from "@/modules/ui/native-app";
-import type { PageSize } from "./coords";
+import type { PageSize } from "@/modules/shared/ink/coords";
 import type { InkItem } from "./model";
 import { cleanRecognizedText, RECOGNIZED_LIMITS } from "./recognized";
 import type { InkRecognitionRequest } from "@/modules/shared/native-app-types";

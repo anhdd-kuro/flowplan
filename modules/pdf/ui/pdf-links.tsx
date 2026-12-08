@@ -10,7 +10,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import "@/modules/pdf/ui/pdf-links.css";
 import { useT } from "@/modules/i18n/ui/i18n";
-import { loadPdf, type PdfDocument } from "./pdf-viewer";
+import { loadPdf, type PdfDocument } from "@/modules/ui/ui/pdf-loader";
 import { LinkQuestion } from "@/modules/publishing/ui/link-question";
 import { isPlace, linkLabel, pageLinks, pdfOutline, type PdfDocLike, type PdfLink, type PdfOutlineItem, type PdfPlace } from "@/modules/pdf/pdf-links";
 

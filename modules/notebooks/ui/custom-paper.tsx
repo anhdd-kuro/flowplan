@@ -11,7 +11,7 @@ import { confirmDanger } from "@/modules/ui/ui/confirm-dialog";
 import { api, Modal } from "@/modules/ui/ui/ui";
 import { PdfBackground } from "./paper";
 import { useFileSrc } from "./ink/ink-picture";
-import { loadPdf } from "@/modules/pdf/ui/pdf-viewer";
+import { loadPdf } from "@/modules/ui/ui/pdf-loader";
 import type { Paper, PaperFit, PaperImage } from "@/modules/shared/notebook-paper";
 import { createTemplate, listTemplates, preparePicture, type TemplateEntry } from "./notebook-media";
 

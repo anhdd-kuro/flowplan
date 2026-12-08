@@ -492,7 +492,7 @@ export async function bulkRows(
     ...(operation === "duplicate" ? { ids: [...mapping.values()] } : {}),
   };
 }
-import { exportInlineComments } from "@/modules/comments/inline-comment-archive";
+import { exportInlineComments } from "@/modules/document-model/inline-comment-archive";
 import { rowChanged } from "@/modules/workflows/automations";
 import { databaseSettings } from "./database-settings";
 import { versionSettings } from "./database-version-settings";

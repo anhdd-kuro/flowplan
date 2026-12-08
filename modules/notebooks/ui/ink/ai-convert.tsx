@@ -14,7 +14,7 @@ import { useT } from "@/modules/i18n/ui/i18n";
 import { Modal } from "@/modules/ui/ui/ui";
 import { AiProviderFooter } from "@/modules/ai/ui/ai-context";
 import { recognizeHandwritingAi } from "@/modules/ai/client";
-import type { PageSize } from "@/modules/notebooks/ink/coords";
+import type { PageSize } from "@/modules/shared/ink/coords";
 import { itemBounds, textBox, unionBox } from "@/modules/notebooks/ink/geometry";
 import { inkId, INK_LIMITS, type InkItem, type InkText } from "@/modules/notebooks/ink/model";
 import { besideBox } from "@/modules/notebooks/ink/selection";

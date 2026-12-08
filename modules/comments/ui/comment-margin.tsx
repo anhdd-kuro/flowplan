@@ -19,7 +19,7 @@
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import type { Editor } from "@tiptap/core";
 import { CaretUp } from "@phosphor-icons/react";
-import type { InlineThread } from "@/modules/comments/inline-comment-types";
+import type { InlineThread } from "@/modules/document-model/inline-comment-types";
 import { layoutMarginCards, marginExtent, type MarginItem } from "@/modules/comments/comment-margin-layout";
 import { prefersReducedMotion } from "@/modules/ui/motion";
 import { commentColorOf } from "@/modules/document-model/comment-colors";

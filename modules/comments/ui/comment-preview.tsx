@@ -9,7 +9,7 @@
 // --popover-top). Loaded with the first preview.
 import { useLayoutEffect, useRef } from "react";
 import { Check } from "@phosphor-icons/react";
-import type { InlineThread } from "@/modules/comments/inline-comment-types";
+import type { InlineThread } from "@/modules/document-model/inline-comment-types";
 import { commentColorOf } from "@/modules/document-model/comment-colors";
 import { placeCommentPopover, placeFixed, shortComment, type Box } from "@/modules/document-model/comment-popover-layout";
 import { useT } from "@/modules/i18n/ui/i18n";

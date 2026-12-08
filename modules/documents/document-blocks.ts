@@ -8,7 +8,7 @@ import {
 } from "@tiptap/pm/state";
 import { freshLinkedIds } from "./linked-paste";
 import { withoutBlockIds } from "../document-model/block-ids";
-import type { BlockMove } from "@/modules/comments/comment-positions";
+import type { BlockMove } from "@/modules/document-model/comment-positions";
 import { NESTED_COLUMNS, hasNestedColumns, setColumnWidths } from "../document-model/columns-block";
 export type DocumentBlock = {
   pos: number;
@@ -152,7 +152,7 @@ export function hasLinkedBlocks(node: Node) {
 }
 export const BLOCK_SELECTION_META = "flowplanBlockSelection";
 // Where moved blocks came from, for the slide animation, and where they
-// went, so comment anchors can follow them (modules/comments/comment-positions.ts).
+// went, so comment anchors can follow them (modules/document-model/comment-positions.ts).
 export const BLOCK_MOVE_META = "flowplanBlockMove";
 function finish(tr: Transaction, start: number, content?: Fragment, lead?: { pos: number; content: Fragment }) {
   tr.doc.check();

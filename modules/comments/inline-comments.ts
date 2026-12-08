@@ -18,25 +18,22 @@ import {
   trashDroppedAttachments,
 } from "@/modules/document-model/comment-extras";
 import { z } from "zod";
-import * as Y from "yjs";
-import { initProseMirrorDoc } from "@tiptap/y-tiptap";
 import { all, one, run, id, nowText } from "@/modules/platform/db";
 import { isGuest, requirePage, pageRole } from "@/modules/workspaces/permissions";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { HttpError } from "@/modules/platform/http-error";
 import { requireRow } from "@/modules/record-access/require-row";
 import { ensureRowDocument } from "@/modules/document-model/row-document";
-import { documentSchema } from "@/modules/document-model/document-schema";
 import {
   commentAnchorSchema,
   type InlineThread,
   type InlineMessage,
-} from "./inline-comment-types";
+} from "@/modules/document-model/inline-comment-types";
 import {
   commentRange,
   sameCommentQuote,
-  type CommentBinding,
-} from "./comment-positions";
+} from "@/modules/document-model/comment-positions";
+import { withCommentDocument } from "@/modules/document-model/comment-document";
 import english from "emojibase-data/en/data.json";
 import { emojiPresentation } from "@/modules/document-model/emoji-presentation";
 import type { Identity, Page } from "@/modules/shared/types";
@@ -67,32 +64,6 @@ async function scope(user: Identity, pageId: string, rowId?: string) {
   else if (page.kind !== "document")
     throw new HttpError(400, "Bitte einen Datensatz auswählen.");
   return page;
-}
-export async function withCommentDocument<T>(
-  pageId: string,
-  rowId: string | null,
-  fn: (binding: CommentBinding, generation: string) => T,
-): Promise<T> {
-  const stored = await one<{ state: Uint8Array; generation: string }>(
-    rowId
-      ? "SELECT state,generation FROM row_documents WHERE row_id=?"
-      : "SELECT state,generation FROM documents WHERE page_id=?",
-    rowId || pageId,
-  );
-  if (!stored?.state)
-    throw new HttpError(409, "Das Dokument ist noch nicht gespeichert.");
-  const doc = new Y.Doc();
-  try {
-    Y.applyUpdate(doc, stored.state);
-    const type = doc.getXmlFragment("default"),
-      result = initProseMirrorDoc(type, documentSchema());
-    return fn(
-      { doc, type, mapping: result.mapping, content: result.doc },
-      stored.generation,
-    );
-  } finally {
-    doc.destroy();
-  }
 }
 export async function inlineThreads(
   user: Identity,

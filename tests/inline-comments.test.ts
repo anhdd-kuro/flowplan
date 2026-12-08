@@ -10,7 +10,7 @@ import {
   commentAnchor,
   commentRange,
   commentQuote,
-} from "../modules/comments/comment-positions";
+} from "../modules/document-model/comment-positions";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(
   join(tmpdir(), "flowplan-inline-comments-"),
 );
@@ -19,8 +19,10 @@ const { runDataSteps, REACTION_EMOJI_STEP } = await import("../modules/api/data-
 const { command } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { htmlState } = await import("../modules/document-model/document-server");
-const { inlineThreads, withCommentDocument } =
+const { inlineThreads } =
   await import("../modules/comments/inline-comments");
+const { withCommentDocument } =
+  await import("../modules/document-model/comment-document");
 const { exportArchive, importArchive, readZip, writeZip } =
   await import("../modules/import-export/archive");
 const { rowDocumentData } = await import("../modules/document-model/row-document");

@@ -1,14 +1,14 @@
 "use client";
 // Replying to a text comment in the comments panel on the right (#450,
 // modules/comments/ui/comment-hub.tsx): the replies so far on request and the reply
-// field of the threads (modules/comments/ui/comment-composer.tsx, as in
+// field of the threads (modules/editor-kit/ui/comment-composer.tsx, as in
 // modules/comments/ui/inline-comment-thread.tsx), so the conversation goes on
 // without scrolling to the passage. Loaded with the first text comment the
 // panel shows, not with the page.
 import { useState } from "react";
 import { commentReady, type CommentNode } from "@/modules/document-model/comment-content";
-import type { InlineMessage, InlineThread } from "@/modules/comments/inline-comment-types";
-import { CommentBody, CommentComposer } from "./comment-composer";
+import type { InlineMessage, InlineThread } from "@/modules/document-model/inline-comment-types";
+import { CommentBody, CommentComposer } from "@/modules/editor-kit/ui/comment-composer";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { api } from "@/modules/ui/ui/ui";
 

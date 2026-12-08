@@ -19,7 +19,7 @@ import {
 } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { showToast } from "@/modules/ui/ui/toast";
-import { openPdf, primePdf } from "@/modules/pdf/ui/pdf-viewer";
+import { openPdf, primePdf } from "@/modules/ui/ui/pdf-loader";
 import { PdfPagesDialog, type PdfPagesChoice } from "./pdf-pages-dialog";
 import { currentPage, steppedPage, storedPages } from "@/modules/whiteboards/whiteboard-pdf-pages";
 import { Minimap } from "./minimap";

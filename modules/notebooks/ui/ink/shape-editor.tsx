@@ -10,7 +10,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, ArrowsLeftRight, CopySimple, LineSegment, PaintBucket, Scribble, Trash } from "@phosphor-icons/react";
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";
-import { clientToPage, type PageSize } from "@/modules/notebooks/ink/coords";
+import { clientToPage, type PageSize } from "@/modules/shared/ink/coords";
 import { pageAnchors, toFreehand, withShape } from "@/modules/notebooks/ink/geometry";
 import type { InkItem, InkStroke } from "@/modules/notebooks/ink/model";
 import { PEN_COLORS } from "@/modules/notebooks/ink/presets";

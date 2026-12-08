@@ -11,13 +11,13 @@ import { useT } from "@/modules/i18n/ui/i18n";
 import { Modal, api } from "@/modules/ui/ui/ui";
 import { Select } from "@/modules/ui/ui/select";
 import { studyZoneNow } from "@/modules/study/ui/focus-core";
-import { loadPdf, renderPage } from "@/modules/pdf/ui/pdf-viewer";
+import { loadPdf, renderPage } from "@/modules/ui/ui/pdf-loader";
 import { uploadToPage } from "./notebook-media";
 import { inkFiles, type InkItem } from "@/modules/notebooks/ink/model";
 import { inkSvg } from "@/modules/notebooks/ink/svg";
 import { paperSvg, type PaperLayout } from "@/modules/shared/notebook-paper";
 import { tapeMasks, type NotebookTape } from "@/modules/notebooks/notebook-organize-model";
-import type { PageSize } from "@/modules/notebooks/ink/coords";
+import type { PageSize } from "@/modules/shared/ink/coords";
 import type { NotebookBackground } from "@/modules/notebooks/notebook";
 
 // The longest side of the picture in pixels.

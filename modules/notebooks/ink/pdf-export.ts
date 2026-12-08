@@ -43,7 +43,7 @@ import {
   type PDFPage,
   type PDFRef,
 } from "pdf-lib";
-import { viewToPdfMatrix, type Matrix } from "./coords";
+import { viewToPdfMatrix, type Matrix } from "@/modules/shared/ink/coords";
 import { penPolygons } from "../pen-outline";
 import { lineWidth, strokeOutline, strokePoints, variesInWidth } from "./geometry";
 import type { InkDoc, InkImage, InkItem, InkStroke, InkText } from "./model";

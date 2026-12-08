@@ -17,7 +17,7 @@
 import { memo, useEffect, useId, useMemo, useRef, useState } from "react";
 import { ArrowsOutCardinal, ArrowsOutSimple } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
-import { clientToPage, type PageSize } from "@/modules/notebooks/ink/coords";
+import { clientToPage, type PageSize } from "@/modules/shared/ink/coords";
 import {
   flatPoints,
   hitItem,

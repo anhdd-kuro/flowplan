@@ -11,7 +11,7 @@ block of documents (`modules/notebooks/ui/ink/draw-block*.tsx`,
 | File | What |
 | --- | --- |
 | `modules/notebooks/ink/model.ts` | Types, limits, `parseInk` (strict, drops junk), `serializeInk`, `inkText` (search), `withPage` |
-| `modules/notebooks/ink/coords.ts` | Page units ↔ screen, ↔ device pixels (zoom, DPR), page as shown → PDF user space (rotation, crop box) |
+| `modules/shared/ink/coords.ts` | Page units ↔ screen, ↔ device pixels (zoom, DPR), page as shown → PDF user space (rotation, crop box) |
 | `modules/notebooks/ink/geometry.ts` | Pressure outline, bounds, hit tests, stroke and partial eraser (a shape cut by it becomes freehand), lasso, move/resize/recolour/copy, shape snapping (`snapShape`, `withShape`, `toFreehand`, `pageAnchors`), `heldStill` |
 | `modules/notebooks/ink/shapes.ts` | Shapes (`InkShape`): checking (`cleanShape`), outline and parts (fill, dashes, arrow heads), moving/scaling/rotating (`affineShape` for the lasso's transform), handles and dragging them, snapping (15° angles, squares/circles within 8 %, magnet to other shapes' corners) |
 | `modules/notebooks/ink/shape-recognize.ts` | Recognising a hand-drawn stroke (`recognizeShape`), the shape tool's drag (`dragShape`), resizing while the pen rests (`followPen`) |

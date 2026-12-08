@@ -17,12 +17,13 @@ const { storeUpload } = await import("../modules/files/page-upload");
 const { readableFile } = await import("../modules/files/file-access");
 const { usedFileIds } = await import("../modules/files/file-usage");
 const { htmlState } = await import("../modules/document-model/document-server");
-const { commentAnchor } = await import("../modules/comments/comment-positions");
-const { withCommentDocument, inlineThreads } = await import("../modules/comments/inline-comments");
+const { commentAnchor } = await import("../modules/document-model/comment-positions");
+const { inlineThreads } = await import("../modules/comments/inline-comments");
+const { withCommentDocument } = await import("../modules/document-model/comment-document");
 const { normalizeCommentContent, commentText } = await import("../modules/document-model/comment-content");
 const { importedContent } = await import("../modules/document-model/comment-extras");
 const { englishMessage } = await import("../modules/i18n/i18n-errors");
-const { exportInlineComments } = await import("../modules/comments/inline-comment-archive");
+const { exportInlineComments } = await import("../modules/document-model/inline-comment-archive");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();

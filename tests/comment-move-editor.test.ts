@@ -13,7 +13,7 @@ import { join } from "node:path";
 import { Window } from "happy-dom";
 import * as Y from "yjs";
 import type { Node as PMNode } from "@tiptap/pm/model";
-import type { InlineThread, CommentAnchor } from "../modules/comments/inline-comment-types";
+import type { InlineThread, CommentAnchor } from "../modules/document-model/inline-comment-types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-comment-move-"));
 process.env.APP_URL = "https://flowplan.example.test";
@@ -32,7 +32,7 @@ const { documentExtensions } = await import("../modules/document-model/document-
 const { BlockIds } = await import("../modules/document-model/block-ids-plugin");
 const { htmlState } = await import("../modules/document-model/document-server");
 const { moveSelectedBlock } = await import("../modules/documents/block-shortcuts");
-const { commentAnchor, commentRange, commentQuote } = await import("../modules/comments/comment-positions");
+const { commentAnchor, commentRange, commentQuote } = await import("../modules/document-model/comment-positions");
 const { inlineCommentExtension, editorCommentBinding, relocatedCommentAnchors, setCommentHighlights } =
   await import("../modules/comments/inline-comment-plugin");
 const G = "generation-1";

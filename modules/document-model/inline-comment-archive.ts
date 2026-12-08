@@ -1,16 +1,16 @@
 import {
   richCommentSchema,
   commentText,
-} from "@/modules/document-model/comment-content";
+} from "./comment-content";
 import { z } from "zod";
 import { all, run, id } from "@/modules/platform/db";
-import { emojiPresentation } from "@/modules/document-model/emoji-presentation";
-import { withCommentDocument } from "./inline-comments";
+import { emojiPresentation } from "./emoji-presentation";
+import { withCommentDocument } from "@/modules/document-model/comment-document";
 import { commentAnchor, commentQuote, commentRange } from "./comment-positions";
 import type { CommentAnchor } from "./inline-comment-types";
 import { mapAsync } from "@/modules/shared/each-async";
-import { COMMENT_COLORS, storedCommentColor } from "@/modules/document-model/comment-colors";
-import { importedContent } from "@/modules/document-model/comment-extras";
+import { COMMENT_COLORS, storedCommentColor } from "./comment-colors";
+import { importedContent } from "./comment-extras";
 export const archivedThreadsSchema = z
   .array(
     z.object({

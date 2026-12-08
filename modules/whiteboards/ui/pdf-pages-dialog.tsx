@@ -8,7 +8,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Modal } from "@/modules/ui/ui/ui";
-import { loadPdfFile, renderPage, type PdfDocument } from "@/modules/pdf/ui/pdf-viewer";
+import { loadPdfFile, renderPage, type PdfDocument } from "@/modules/ui/ui/pdf-loader";
 import { formatPageRanges, parsePageRanges } from "@/modules/whiteboards/whiteboard-pdf-pages";
 
 // One element per page: at most this many at once.

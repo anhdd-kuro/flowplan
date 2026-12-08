@@ -9,7 +9,7 @@
 import { createContext, memo, useContext, useEffect, useRef, useState } from "react";
 import { ArrowsClockwise, Check, CopySimple, Crop, DropHalf, SelectionBackground, SelectionForeground, Sticker, Trash } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
-import { clientToPage, type PageSize } from "@/modules/notebooks/ink/coords";
+import { clientToPage, type PageSize } from "@/modules/shared/ink/coords";
 import {
   cropImage,
   fullFrame,

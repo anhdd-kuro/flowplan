@@ -30,13 +30,27 @@ const COMPUTED_IMPORTS: Record<string, string> = {
 };
 
 // The arguments of every import(…) in `src` that are not one plain specifier.
-// The whole argument, up to the matching ")", is judged on the masked source
-// (string contents and comments blanked, quotes kept): accepted is exactly one
-// string literal, or a template literal without ${…}, with whitespace and
-// comments around it and optionally import attributes after a comma.
-// Anything else – a concatenation, a template with a substitution, a
-// variable, a call – is computed: no check can see what it loads.
-const PLAIN_ARGUMENT = /^\s*(["'`])[^"'`$]*\1\s*(?:,\s*(?:\{[\s\S]*\}\s*,?\s*)?)?$/;
+// The argument list, up to the matching ")", is read on the masked source
+// (string contents and comments blanked, quotes kept). Only the first
+// argument, up to a comma outside brackets, says what loads: accepted is
+// exactly one string literal, or a template literal without ${…}, with
+// whitespace and comments around it; the options after it (import
+// attributes, a variable) are not judged. Anything else as the first
+// argument – a concatenation, a template with a substitution, a variable, a
+// call – is computed: no check can see what it loads.
+const PLAIN_ARGUMENT = /^\s*(["'`])[^"'`$]*\1\s*$/;
+// The first argument of an argument list (masked source): up to the first
+// comma outside (), [] and {}.
+function firstArgument(args: string): string {
+  let depth = 0;
+  for (let i = 0; i < args.length; i++) {
+    const c = args[i];
+    if (c === "(" || c === "[" || c === "{") depth++;
+    else if (c === ")" || c === "]" || c === "}") depth--;
+    else if (c === "," && depth === 0) return args.slice(0, i);
+  }
+  return args;
+}
 function computedImports(src: string): string[] {
   const masked = mask(src) as string;
   const found: string[] = [];
@@ -50,7 +64,7 @@ function computedImports(src: string): string[] {
       end++;
     }
     const close = depth === 0 ? end - 1 : masked.length;
-    if (!PLAIN_ARGUMENT.test(masked.slice(start, close))) found.push(src.slice(start, close).trim());
+    if (!PLAIN_ARGUMENT.test(firstArgument(masked.slice(start, close)))) found.push(src.slice(start, close).trim());
   }
   return found;
 }
@@ -142,13 +156,15 @@ test("hosts: modules/app-shell/ui/workspace-app.tsx imports the registration sta
   );
 });
 
-test("hosts: computedImports judges the whole argument of import()", () => {
+test("hosts: computedImports judges the first argument of import()", () => {
   const cases: [string, string[]][] = [
     ['import("./table-read")', []],
     ['import( "./table-read")', []],
     ['import(\n  /* the reader */ "./table-read"\n)', []],
     ["import(`./table-read`)", []],
     ['import("./data.json", { with: { type: "json" } })', []],
+    ['import("./data.json", opts)', []],
+    ['import("./a" + x, opts)', ['"./a" + x, opts']],
     ['typeof import("@/modules/shared/types")', []],
     ['import("@/modules/screens/ui/" + "editor")', ['"@/modules/screens/ui/" + "editor"']],
     ["import(`./views/${name}`)", ["`./views/${name}`"]],

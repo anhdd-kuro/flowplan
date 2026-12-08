@@ -21,7 +21,8 @@
 import { useEffect, useRef, useState } from "react";
 import { CaretLeft, CaretRight, FilePdf, Highlighter } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
-import { loadPdf, PDF_INK_EVENT, renderPage, type PdfDocument } from "@/modules/pdf/ui/pdf-viewer";
+import { PDF_INK_EVENT } from "@/modules/pdf/ui/pdf-viewer";
+import { loadPdf, renderPage, type PdfDocument } from "@/modules/ui/ui/pdf-loader";
 import { useBoard } from "./board-context";
 import { currentPage, pdfRenderWidth, shownPages } from "@/modules/whiteboards/whiteboard-pdf-pages";
 import type { WhiteboardItem } from "@/modules/whiteboards/whiteboard-model";

@@ -9,7 +9,7 @@
 import { useRef, useState } from "react";
 import { ArrowSquareOut, LinkSimple, PencilSimpleLine } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
-import type { PageSize } from "@/modules/notebooks/ink/coords";
+import type { PageSize } from "@/modules/shared/ink/coords";
 import type { NotebookLink, NotebookLinkTarget } from "@/modules/notebooks/notebook-organize-model";
 
 type Moving = { id: string; pointer: number; x: number; y: number; resize: boolean; base: NotebookLink; moved: boolean };

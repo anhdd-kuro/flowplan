@@ -197,8 +197,8 @@ test("push opens exact row threads and drops deleted or mismatched destinations"
   await command(recipient.user, { action: "page.follow", pageId: page.id, follow: true });
   const { rowDocumentData } = await import("../modules/document-model/row-document");
   const { htmlState } = await import("../modules/document-model/document-server");
-  const { withCommentDocument } = await import("../modules/comments/inline-comments");
-  const { commentAnchor } = await import("../modules/comments/comment-positions");
+  const { withCommentDocument } = await import("../modules/document-model/comment-document");
+  const { commentAnchor } = await import("../modules/document-model/comment-positions");
   await rowDocumentData(owner.user, page.id, row.id);
   const html = "<p>Review words</p>";
   await run(

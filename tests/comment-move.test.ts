@@ -19,8 +19,8 @@ import {
   sameCommentQuote,
   type BlockMove,
   type CommentBinding,
-} from "../modules/comments/comment-positions";
-import type { CommentAnchor } from "../modules/comments/inline-comment-types";
+} from "../modules/document-model/comment-positions";
+import type { CommentAnchor } from "../modules/document-model/inline-comment-types";
 
 const schema = documentSchema();
 const p = (text: string) => schema.nodes.paragraph.create(null, schema.text(text));

@@ -47,6 +47,7 @@ export async function requireContactsDatabase(pageId: string) {
   if (!(await isContactsDatabase(pageId))) throw new HttpError(400, "Das ist keine Kontakte-Datenbank.");
 }
 
+// Also declared in modules/record-access/contact-writable.ts: change both.
 type Cells = Record<string, unknown>;
 // Names, company and the like are formatted text (#126): read as plain
 // text; the title is plain already.

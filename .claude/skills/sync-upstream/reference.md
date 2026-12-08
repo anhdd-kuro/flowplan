@@ -97,6 +97,14 @@ The three kinds seen so far (`bb114088`):
 
 Any other conflict: take upstream's change and keep the fork's change. If both cannot hold at once, stop and ask the owner with both sides quoted. `rewritten` declarations always keep the fork's code; the upstream change is ported into it.
 
+## Declarations the fork keeps twice
+
+A cut sometimes copies a small private declaration instead of moving it, because the file it left still uses it. An upstream edit of it arrives only in the upstream file (`auto`); port it to the copy too.
+
+| Declaration | Upstream file (fork path) | Copy |
+|---|---|---|
+| `type Cells` | `modules/contacts/contacts.ts` | `modules/record-access/contact-writable.ts` (cut of `assertContactWritable`, U20) |
+
 ## Hosts and slots
 
 The two host screens sit in their own layer, `screens` (`modules/screens/ui/editor.tsx`, `modules/screens/ui/database-view.tsx`; upstream `components/editor.tsx`, `components/database-view.tsx`, whole-file moves in `modules.json`), above the features. Feature files load them through `loadHost()` of `modules/ui/host-slots.ts`, and the hosts take shell code through `slot()` ([docs/architecture/modules.md](../../../docs/architecture/modules.md), "Hosts and slots"; the five loaders, `SidePanel` and `useSoftKeyboard` are in [rewrites.json](rewrites.json)).
@@ -122,3 +130,9 @@ Found in review of `1b8a213a`. Read the diff of each item, not only its category
 
 - An upstream rename of a cut declaration shows as two items: `moved` (removed, old name) for the cut file, and `auto` or `new-in-split-file` (added, new name) for the file it was cut from. The new name belongs in the cut file (`to` of the `moved` item) and in that split's `names` in `redirects.json`; left where the merge puts it, the lower file imports upward or names a missing export.
 - A leading comment is counted to the declaration that follows it in the upstream file. Where the fork cut that declaration and kept the comment with the code after it (the desktop connection comment above `DesktopHistory`, `modules/settings-kit/history-nav.ts`), an upstream edit of the comment shows as `moved` to the cut file; apply it where the fork keeps the comment.
+
+## Known limits of boundaries.mjs
+
+Found in review of `3cbb81d7`, left as they are (no file has either form today). If a sync adds one, count the edge by hand.
+
+- `import("./x")` is read as a type edge when `typeof` stands before it, also at run time (`typeof import("./x") === …` in an expression), and as a runtime edge in a type position without `typeof` or `.Name` after it (`type M = import("./x")`). The kind comes from the 12 characters around the call (`scanImports`, `DYNAMIC`), not from whether it sits in a type.

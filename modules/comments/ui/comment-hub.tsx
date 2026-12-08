@@ -8,7 +8,7 @@ import { PageComment } from "./page-comment";
 import { CommentQuote } from "./comment-quote";
 import { pageLocationHash } from "@/modules/ui/page-location";
 import type { Comment } from "@/modules/shared/types";
-import type { InlineThread } from "@/modules/comments/inline-comment-types";
+import type { InlineThread } from "@/modules/document-model/inline-comment-types";
 import { liveOpenFor, THREADS_EVENT, threadsKey } from "@/modules/editor-kit/live-state";
 import { commentColorOf } from "@/modules/document-model/comment-colors";
 import dynamic from "next/dynamic";

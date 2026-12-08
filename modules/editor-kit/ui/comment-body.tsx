@@ -13,9 +13,9 @@
 // - Links in plain comments (older ones, the API) become links as well.
 import { createElement, useState, type ReactNode } from "react";
 import { DownloadSimple, File as FileIcon, FilePdf, Lock, Paperclip } from "@phosphor-icons/react";
-import { LinkTargetIcon } from "@/modules/editor-kit/ui/page-link-icons-store";
+import { LinkTargetIcon } from "./page-link-icons-store";
 import { ImageViewer } from "@/modules/ui/ui/image-viewer";
-import { openPdf, PdfThumbnail } from "@/modules/pdf/ui/pdf-viewer";
+import { openPdf, PdfThumbnail } from "@/modules/ui/ui/pdf-loader";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { pageLocationHash } from "@/modules/ui/page-location";

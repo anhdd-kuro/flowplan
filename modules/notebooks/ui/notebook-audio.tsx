@@ -33,7 +33,7 @@ import { api, downloadBlob, Modal } from "@/modules/ui/ui/ui";
 import { useMenuPlacement } from "./ink/menu-placement";
 import type { InkEditor } from "./ink/use-ink-editor";
 import { addChunk, durable, pendingSessions, removeSession, saveSession, sessionBlob, type StoredSession } from "./audio-store";
-import { clientToPage } from "@/modules/notebooks/ink/coords";
+import { clientToPage } from "@/modules/shared/ink/coords";
 import { hitItem } from "@/modules/notebooks/ink/geometry";
 import type { InkItem } from "@/modules/notebooks/ink/model";
 import {

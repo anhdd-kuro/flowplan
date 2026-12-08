@@ -9,7 +9,7 @@ import { FilePdf, SidebarSimple, X } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { openPdfPanel } from "@/modules/pdf/ui/pdf-viewer";
 import { clipHref } from "@/modules/ui/pdf-clip";
-import type { PageSize } from "@/modules/notebooks/ink/coords";
+import type { PageSize } from "@/modules/shared/ink/coords";
 import type { InkItem } from "@/modules/notebooks/ink/model";
 import type { NotebookAttachment } from "@/modules/notebooks/notebook";
 

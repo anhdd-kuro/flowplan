@@ -22,7 +22,7 @@ import {
 } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { useKeyboardHints } from "@/modules/ui/keyboard-hints";
-import type { PageSize } from "@/modules/notebooks/ink/coords";
+import type { PageSize } from "@/modules/shared/ink/coords";
 import type { Box } from "@/modules/notebooks/ink/geometry";
 import type { InkItem } from "@/modules/notebooks/ink/model";
 import { PEN_COLORS } from "@/modules/notebooks/ink/presets";

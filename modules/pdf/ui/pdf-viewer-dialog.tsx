@@ -18,7 +18,7 @@ import {
 } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { useInkShortcuts } from "@/modules/notebooks/ui/ink/use-ink-editor";
-import { loadPdf, type PdfDocument } from "./pdf-viewer";
+import { loadPdf, type PdfDocument } from "@/modules/ui/ui/pdf-loader";
 import { AnnotateBar, currentPageOf, PdfNotice, scrollToPage, useFirstPageSize, usePdfAnnotations, ViewerPage } from "./pdf-annotations";
 import { useViewerDialog } from "@/modules/viewers/ui/use-viewer-dialog";
 import { PdfOutlineList, PdfPageLinks, scrollToPlace, usePdfOutline } from "./pdf-links";

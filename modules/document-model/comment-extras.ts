@@ -238,7 +238,7 @@ export async function trashDroppedAttachments(
   return unused;
 }
 
-// Content brought in from an archive (modules/import-export/archive.ts, modules/comments/inline-comment-
+// Content brought in from an archive (modules/import-export/archive.ts, modules/document-model/inline-comment-
 // archive.ts): mentioned people become historic mentions, pages and
 // records plain text (or `mapPage`'s new ids), attachments the imported
 // files (`mapSrc`; files that did not come along are left out).

@@ -5,7 +5,7 @@
 import { memo, useEffect, useRef, useState } from "react";
 import { paperSvg, type PaperLayout } from "@/modules/shared/notebook-paper";
 import { thumbLayout, type PaperThumb } from "@/modules/notebooks/notebook-paper-thumb";
-import { loadPdf, renderPage } from "@/modules/pdf/ui/pdf-viewer";
+import { loadPdf, renderPage } from "@/modules/ui/ui/pdf-loader";
 
 // `thumb`: drawn small (modules/notebooks/notebook-paper-thumb.ts) – lines keep a minimum
 // width on the screen, optionally only the top left part is shown.

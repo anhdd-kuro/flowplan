@@ -13,7 +13,7 @@ import { inkFontFamily } from "./fonts";
 import { lineHeightOf, svgAnchor, textAnchorX } from "./text-style";
 import { HIGHLIGHTER_OPACITY } from "./presets";
 import { dashArray, shapePaths, SHAPE_FILL_OPACITY } from "./shapes";
-import type { PageSize } from "./coords";
+import type { PageSize } from "@/modules/shared/ink/coords";
 
 const xml = (text: string) =>
   text

@@ -4,7 +4,7 @@
 // the text – as a text annotation in their place (notebooks, PDFs) or
 // handed to `onText` (a drawing block puts a paragraph below itself). One
 // undo step of the ink.
-import type { PageSize } from "@/modules/notebooks/ink/coords";
+import type { PageSize } from "@/modules/shared/ink/coords";
 import { itemBounds, unionBox } from "@/modules/notebooks/ink/geometry";
 import { inkId, type InkText } from "@/modules/notebooks/ink/model";
 import { firstRec } from "@/modules/notebooks/ink/audio-sync";

@@ -8,7 +8,7 @@
 // The comment shows at once and the field empties; a refusal brings the
 // draft back. A double submit of the same draft posts it once.
 import { useState } from "react";
-import { CommentComposer } from "./comment-composer";
+import { CommentComposer } from "@/modules/editor-kit/ui/comment-composer";
 import { useT } from "@/modules/i18n/ui/i18n";
 import type { Dropped } from "@/modules/files/dropped-files";
 import { commentReady, plainCommentContent, type CommentNode } from "@/modules/document-model/comment-content";

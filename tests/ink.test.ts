@@ -15,7 +15,7 @@ import {
   pageToDevice,
   viewSize,
   viewToPdfMatrix,
-} from "../modules/notebooks/ink/coords";
+} from "../modules/shared/ink/coords";
 import { INK_FORMAT, INK_LIMITS, emptyInk, hasInk, inkText, parseInk, serializeInk, withPage, type InkStroke, type InkText } from "../modules/notebooks/ink/model";
 import {
   copyItems,

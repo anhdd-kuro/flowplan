@@ -20,7 +20,7 @@ import * as Y from "yjs";
 import { NodeSelection } from "@tiptap/pm/state";
 import type { Node as PMNode } from "@tiptap/pm/model";
 import type { Editor as TiptapEditor } from "@tiptap/core";
-import type { InlineThread, CommentAnchor } from "../modules/comments/inline-comment-types";
+import type { InlineThread, CommentAnchor } from "../modules/document-model/inline-comment-types";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-image-comment-"));
 process.env.APP_URL = "https://flowplan.example.test";
@@ -39,7 +39,7 @@ const { documentExtensions } = await import("../modules/document-model/document-
 const { BlockIds } = await import("../modules/document-model/block-ids-plugin");
 const { htmlState } = await import("../modules/document-model/document-server");
 const { paragraphAtGap, paragraphOnEnter } = await import("../modules/editor-kit/block-gaps");
-const { commentAnchor, commentRange, commentQuote, QUOTE_OBJECT } = await import("../modules/comments/comment-positions");
+const { commentAnchor, commentRange, commentQuote, QUOTE_OBJECT } = await import("../modules/document-model/comment-positions");
 const { absolutePositionToRelativePosition } = await import("@tiptap/y-tiptap");
 const { inlineCommentExtension, editorCommentBinding, setCommentHighlights, relocatedCommentAnchors } = await import("../modules/comments/inline-comment-plugin");
 const { changeBlocks } = await import("../modules/documents/document-blocks");

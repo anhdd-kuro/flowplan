@@ -2,7 +2,7 @@
 import { Fragment } from "react";
 import { useT } from "@/modules/i18n/ui/i18n";
 
-// The quoted passage of a text comment (modules/comments/comment-positions.ts
+// The quoted passage of a text comment (modules/document-model/comment-positions.ts
 // commentQuote): line breaks stay line breaks (white-space in the CSS),
 // embedded media, formulas, mentions … (U+FFFC) show as a placeholder.
 // Quotes stored before hard breaks became line breaks show one there too.

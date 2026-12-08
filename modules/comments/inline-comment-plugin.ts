@@ -4,7 +4,7 @@ import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { commentColorOf } from "@/modules/document-model/comment-colors";
 import { ySyncPluginKey, isStructuralTransaction } from "@tiptap/y-tiptap";
-import type { InlineThread } from "./inline-comment-types";
+import type { InlineThread } from "@/modules/document-model/inline-comment-types";
 import {
   commentRange,
   commentAnchor,
@@ -12,7 +12,7 @@ import {
   movedCommentRange,
   type BlockMove,
   type CommentBinding,
-} from "./comment-positions";
+} from "@/modules/document-model/comment-positions";
 import { BLOCK_MOVE_META } from "@/modules/documents/document-blocks";
 // Passages of threads that moved with blocks (see movedCommentRange), in
 // the document after `source` and the transactions appended to it.

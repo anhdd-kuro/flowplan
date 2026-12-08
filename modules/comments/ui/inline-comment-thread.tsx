@@ -12,8 +12,8 @@ import { COMMENT_COLORS, commentColorOf, DEFAULT_COMMENT_COLOR, type CommentColo
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { pageLocationHash } from "@/modules/ui/page-location";
 import { commentReady, type CommentNode } from "@/modules/document-model/comment-content";
-import type { InlineMessage, InlineThread } from "@/modules/comments/inline-comment-types";
-import { CommentComposer, CommentBody } from "./comment-composer";
+import type { InlineMessage, InlineThread } from "@/modules/document-model/inline-comment-types";
+import { CommentComposer, CommentBody } from "@/modules/editor-kit/ui/comment-composer";
 import { CommentQuote } from "./comment-quote";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Avatar } from "@/modules/ui/ui/ui";

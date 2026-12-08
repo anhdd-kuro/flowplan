@@ -2,7 +2,7 @@
 // protractor (Geodreieck) and a compass. Pure geometry in page units – PDF
 // points, so its scale is the paper's real one (A4, Letter, an imported
 // PDF page) at any zoom. Angles in degrees clockwise (y down).
-import type { PageSize } from "./coords";
+import type { PageSize } from "@/modules/shared/ink/coords";
 import type { InkItem } from "./model";
 import { normDeg, type XY } from "./shapes";
 

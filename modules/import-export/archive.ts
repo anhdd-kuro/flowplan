@@ -33,7 +33,7 @@ import {
   archivedThreadsSchema,
   exportInlineComments,
   importInlineComments,
-} from "@/modules/comments/inline-comment-archive";
+} from "@/modules/document-model/inline-comment-archive";
 import { richCommentSchema } from "@/modules/document-model/comment-content";
 import { importedContent } from "@/modules/document-model/comment-extras";
 import {

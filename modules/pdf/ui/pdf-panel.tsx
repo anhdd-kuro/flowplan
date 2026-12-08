@@ -26,12 +26,12 @@ import {
 import { useT } from "@/modules/i18n/ui/i18n";
 import { SidePanel } from "@/modules/app-shell/ui/side-panel";
 import { useInkShortcuts, setPanelInkFocus } from "@/modules/notebooks/ui/ink/use-ink-editor";
-import { loadPdf, openPdf, type PdfDocument } from "./pdf-viewer";
+import { loadPdf, openPdf, type PdfDocument } from "@/modules/ui/ui/pdf-loader";
 import { AnnotateBar, currentPageOf, PdfNotice, scrollToPage, useFirstPageSize, usePdfAnnotations, ViewerPage } from "./pdf-annotations";
 import { usePinchZoom } from "@/modules/notebooks/ui/use-pinch-zoom";
 import { PdfOutlineList, PdfPageLinks, scrollToPlace, usePdfOutline } from "./pdf-links";
 import type { PdfPlace } from "@/modules/pdf/pdf-links";
-import { clientToPage, type PageSize } from "@/modules/notebooks/ink/coords";
+import { clientToPage, type PageSize } from "@/modules/shared/ink/coords";
 import { stepZoom } from "@/modules/shared/pinch-zoom";
 import { CLIP_TYPE, clipScale, clipTarget, lassoRegion, onClipTargets, putClip, type LassoPoint, type PdfClip } from "@/modules/ui/pdf-clip";
 

@@ -10,7 +10,7 @@
 // ink-stores.ts) changes once at the end.
 import { forwardRef, useEffect, useMemo, useRef } from "react";
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";
-import { clientToPage, type PageSize } from "@/modules/notebooks/ink/coords";
+import { clientToPage, type PageSize } from "@/modules/shared/ink/coords";
 import { withShape } from "@/modules/notebooks/ink/geometry";
 import type { InkItem, InkStroke } from "@/modules/notebooks/ink/model";
 import {

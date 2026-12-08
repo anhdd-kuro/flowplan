@@ -9,7 +9,7 @@ import { cleanTextLook, withPage, type InkDoc, type InkItem, type InkRec } from 
 import { stampNewItems } from "@/modules/notebooks/ink/audio-sync";
 import { inkClipboard, setInkClipboard, subscribeInkClipboard } from "@/modules/notebooks/ink/clipboard";
 import { fitOnPage, reorderItems, setItemsWidth, transformSelected, translation, type Affine } from "@/modules/notebooks/ink/selection";
-import type { PageSize } from "@/modules/notebooks/ink/coords";
+import type { PageSize } from "@/modules/shared/ink/coords";
 import { writeSystemClipboard } from "./system-clipboard";
 import {
   DEFAULT_PRESETS,

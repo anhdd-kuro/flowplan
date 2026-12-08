@@ -12,7 +12,7 @@
 import { useRef, useState } from "react";
 import { X } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
-import type { PageSize } from "@/modules/notebooks/ink/coords";
+import type { PageSize } from "@/modules/shared/ink/coords";
 import { MIN_TAPE, tapeId, type NotebookTape, type TapeColor } from "@/modules/notebooks/notebook-organize-model";
 
 type Box = { x: number; y: number; w: number; h: number };
