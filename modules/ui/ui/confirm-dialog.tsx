@@ -17,7 +17,7 @@
 import { Dialog } from "@base-ui/react/dialog";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useT } from "@/modules/i18n/ui/i18n";
-import { keepKeysGoing, useUnmountOnClose } from "@/modules/ui/ui/escape-layers";
+import { keepKeysGoing, useOutsidePressArmed, useUnmountOnClose } from "@/modules/ui/ui/escape-layers";
 
 // "danger": the confirming button red; "ask": the primary one; "prompt": a
 // text field above the buttons, its value the answer (null: cancelled).
@@ -127,6 +127,7 @@ export function ConfirmHost() {
   }, []);
   const prompt = question?.kind === "prompt";
   const unmount = useUnmountOnClose(!!question);
+  const outsidePressCounts = useOutsidePressArmed(!!question);
   // Base UI's initialFocus / finalFocus, doing what Radix's
   // onOpenAutoFocus / onCloseAutoFocus did here.
   const initialFocus = useCallback(() => {
@@ -150,7 +151,7 @@ export function ConfirmHost() {
     // same event as its own.
     <Dialog.Root open={!!question} actionsRef={unmount as Dialog.Root.Props["actionsRef"]} onOpenChange={(open, details) => {
         if (open) return;
-        if (details.reason === "escape-key" || details.reason === "focus-out") {
+        if (details.reason === "escape-key" || details.reason === "focus-out" || (details.reason === "outside-press" && !outsidePressCounts())) {
           details.cancel();
           details.allowPropagation();
           return;

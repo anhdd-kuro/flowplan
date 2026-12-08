@@ -7,8 +7,12 @@
 // document in the bubble phase, and per popup without knowing the others –
 // a menu inside a dialog would close the dialog too – so those parts cancel
 // it and register here instead.
+//
+// Below, more of Radix's layer behaviour these parts share: keys reaching the
+// document, closing at once, which presses outside count, and Radix's notion
+// of "using the keyboard".
 
-import { useEffect, useLayoutEffect, useRef, type RefObject } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, type RefObject } from "react";
 
 export type EscapeLayer = (event: KeyboardEvent) => void;
 
@@ -60,6 +64,45 @@ export function useUnmountOnClose(open: boolean): RefObject<{ unmount: () => voi
     if (!open) actions.current?.unmount();
   }, [open]);
   return actions;
+}
+
+// Radix's "using the keyboard": a key pressed last, not a pointer
+// (pointerdown, pointermove). And when the last press began: Radix closes a
+// layer only for a press that begins while it is open; Base UI also for the
+// end of one that began before (the finger lifted after the long press that
+// opened a menu).
+let usingKeyboard = false;
+let pressAt = 0;
+if (typeof window !== "undefined") {
+  document.addEventListener("keydown", () => void (usingKeyboard = true), true);
+  // On the window: before Base UI's outside-press listeners on the document.
+  window.addEventListener(
+    "pointerdown",
+    () => {
+      usingKeyboard = false;
+      pressAt = performance.now();
+    },
+    true,
+  );
+  document.addEventListener("pointermove", () => void (usingKeyboard = false), true);
+}
+export function radixUsingKeyboard(): boolean {
+  return usingKeyboard;
+}
+// Whether a press outside counts for a layer, as in Radix: not the end of a
+// press that began before it opened (the last pointerdown), and nothing in the task it
+// opened in – Radix listened for presses outside from a setTimeout(0) after
+// mounting, so the second click of a double click that opened a dialog on a
+// phone did not close it (document-blocks.spec.ts).
+export function useOutsidePressArmed(open: boolean): () => boolean {
+  const opened = useRef({ at: 0, armed: false });
+  useLayoutEffect(() => {
+    if (!open) return;
+    opened.current = { at: performance.now(), armed: false };
+    const timer = setTimeout(() => (opened.current.armed = true));
+    return () => clearTimeout(timer);
+  }, [open]);
+  return useCallback(() => opened.current.armed && pressAt >= opened.current.at, []);
 }
 
 // For tests: how many layers are open.

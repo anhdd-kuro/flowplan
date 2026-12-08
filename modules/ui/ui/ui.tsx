@@ -25,7 +25,7 @@ import { noteCreated } from "@/modules/document-model/page-mode-client";
 import { noteLocked } from "@/modules/page-locks/unlock-signal";
 import { usingKeyboard } from "./input-modality";
 import { Dialog } from "@base-ui/react/dialog";
-import { keepKeysGoing, useEscapeLayer, useUnmountOnClose } from "./escape-layers";
+import { keepKeysGoing, useEscapeLayer, useOutsidePressArmed, useUnmountOnClose } from "./escape-layers";
 import {
   X,
   Cards,
@@ -274,6 +274,7 @@ export function Modal({
     latest.current.onClose();
   });
   const unmount = useUnmountOnClose(open);
+  const outsidePressCounts = useOutsidePressArmed(open);
   const initialFocus = useCallback(() => {
     // An autoFocus field took it already: Radix then neither asks nor moves.
     if (content.current?.contains(document.activeElement)) return false;
@@ -315,8 +316,9 @@ export function Modal({
       actionsRef={unmount as Dialog.Root.Props["actionsRef"]}
       onOpenChange={(v, details) => {
         if (v) return;
-        // Escape is the layer's (above); focus leaving a modal dialog closes nothing.
-        if (details.reason === "escape-key" || details.reason === "focus-out") {
+        // Escape is the layer's (above); focus leaving a modal dialog closes
+        // nothing; nor does the end of a press that began before it opened.
+        if (details.reason === "escape-key" || details.reason === "focus-out" || (details.reason === "outside-press" && !outsidePressCounts())) {
           details.cancel();
           details.allowPropagation();
           return;

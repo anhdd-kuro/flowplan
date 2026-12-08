@@ -47,7 +47,7 @@ import {
   type RefCallback,
 } from "react";
 import { flushSync } from "react-dom";
-import { useEscapeLayer, useUnmountOnClose } from "@/modules/ui/ui/escape-layers";
+import { radixUsingKeyboard, useEscapeLayer, useOutsidePressArmed, useUnmountOnClose } from "@/modules/ui/ui/escape-layers";
 
 type DivProps = Omit<ComponentPropsWithoutRef<"div">, "onSelect" | "dir">;
 type Side = "top" | "right" | "bottom" | "left";
@@ -125,14 +125,6 @@ const CONTENT_VARS = {
   "--radix-dropdown-menu-trigger-height": "var(--anchor-height)",
 } as CSSProperties;
 
-// Radix's "using the keyboard": a key pressed last, not a pointer.
-let usingKeyboard = false;
-if (typeof document !== "undefined") {
-  document.addEventListener("keydown", () => void (usingKeyboard = true), true);
-  document.addEventListener("pointerdown", () => void (usingKeyboard = false), true);
-  document.addEventListener("pointermove", () => void (usingKeyboard = false), true);
-}
-
 // Radix: Tab inside a menu does nothing (focus does not leave it).
 function keepTab(event: React.KeyboardEvent<HTMLDivElement>) {
   if (event.key !== "Tab") return;
@@ -187,6 +179,7 @@ export function Root({ children, open: openProp, defaultOpen = false, onOpenChan
   const content = useRef<ContentHandlers>({});
   const outside = useRef(false);
   const trigger = useRef<HTMLElement | null>(null);
+  const outsidePressCounts = useOutsidePressArmed(open);
   const latest = useRef({ openProp, onOpenChange, modal });
   latest.current = { openProp, onOpenChange, modal };
 
@@ -198,6 +191,10 @@ export function Root({ children, open: openProp, defaultOpen = false, onOpenChan
         details.allowPropagation();
         return;
       }
+      // The end of a press that began before the menu opened (the finger
+      // lifted after a long press opened it): no press outside for Radix;
+      // Base UI closes on its touchend (useOutsidePressArmed).
+      if (details.reason === "outside-press" && !outsidePressCounts()) return details.cancel();
       if (details.reason === "outside-press" || details.reason === "focus-out") {
         const handlers = content.current;
         if (details.reason === "outside-press") {
@@ -403,7 +400,7 @@ export const Content = forwardRef<HTMLDivElement, DropdownMenuContentProps>(func
     if (highlighted || !el) return highlighted ?? null;
     // Radix: with the keyboard in use the first item takes the focus however
     // the menu opened (a shortcut, the context menu key, a state change).
-    if (usingKeyboard) return el.querySelector<HTMLElement>(':scope [role^="menuitem"]:not([data-disabled])') ?? el;
+    if (radixUsingKeyboard()) return el.querySelector<HTMLElement>(':scope [role^="menuitem"]:not([data-disabled])') ?? el;
     return el;
   }, []);
   const popupProps = { initialFocus } as object;
