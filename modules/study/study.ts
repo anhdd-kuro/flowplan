@@ -17,18 +17,18 @@ import { z } from "zod";
 import { and, asc, eq, gt, gte, inArray, isNotNull, isNull, lt, ne, not, or, sql } from "drizzle-orm";
 import { one, transaction } from "@/modules/platform/db";
 import { changes, orm } from "@/modules/platform/orm";
-import { databases } from "@/modules/platform/db-schema/databases";
-import { files as storedFiles } from "@/modules/platform/db-schema/files";
-import { members } from "@/modules/platform/db-schema/members";
-import { pages } from "@/modules/platform/db-schema/pages";
-import { rowDocuments } from "@/modules/platform/db-schema/row-documents";
-import { rows as recordRows } from "@/modules/platform/db-schema/rows";
-import { cardEvents } from "./db-schema/card-events";
-import { cardStates } from "./db-schema/card-states";
-import { reviewLog } from "./db-schema/review-log";
-import { studyCards } from "./db-schema/study-cards";
-import { studyDirty } from "./db-schema/study-dirty";
-import { studyPrefs as prefsTable } from "./db-schema/study-prefs";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { filesTable } from "@/modules/platform/db-schema/files";
+import { membersTable } from "@/modules/platform/db-schema/members";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { rowDocumentsTable } from "@/modules/platform/db-schema/row-documents";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { cardEventsTable } from "./db-schema/card-events";
+import { cardStatesTable } from "./db-schema/card-states";
+import { reviewLogTable } from "./db-schema/review-log";
+import { studyCardsTable } from "./db-schema/study-cards";
+import { studyDirtyTable } from "./db-schema/study-dirty";
+import { studyPrefsTable } from "./db-schema/study-prefs";
 import { HttpError } from "@/modules/platform/http-error";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
@@ -70,7 +70,7 @@ export async function deckOf(user: Identity, pageId: string): Promise<Deck> {
   const page = await requirePage(user, pageId);
   if (page.kind !== "database") throw new HttpError(400, "Keine Datenbank.");
   await requireUnlocked(user, page);
-  const [raw] = await orm.select({ fields: databases.fields, views: databases.views }).from(databases).where(eq(databases.page_id, pageId)).limit(1);
+  const [raw] = await orm.select({ fields: databasesTable.fields, views: databasesTable.views }).from(databasesTable).where(eq(databasesTable.page_id, pageId)).limit(1);
   if (!raw) throw new HttpError(404, "Datenbank nicht gefunden.");
   return { page, fields: JSON.parse(raw.fields), views: JSON.parse(raw.views), settings: (await databaseSettings(pageId)).study };
 }
@@ -81,7 +81,7 @@ export const requireDeck = (deck: Deck) => {
 
 // ---- The card index ----
 
-const STORED_ROW = { id: recordRows.id, page_id: recordRows.page_id, cells: recordRows.cells, content: recordRows.content, position: recordRows.position };
+const STORED_ROW = { id: rowsTable.id, page_id: rowsTable.page_id, cells: rowsTable.cells, content: rowsTable.content, position: rowsTable.position };
 type StoredRow = { id: string; page_id: string | null; cells: string; content: string | null; position: number | null };
 const hashOf = (card: DerivedCard) =>
   createHash("sha256")
@@ -108,17 +108,17 @@ async function documentsOf(rows: Pick<StoredRow, "id">[]) {
   for (let i = 0; i < rows.length; i += 500) {
     const ids = rows.slice(i, i + 500).map((r) => r.id);
     if (!ids.length) continue;
-    for (const d of await orm.select({ row_id: rowDocuments.row_id, html: rowDocuments.html }).from(rowDocuments).where(inArray(rowDocuments.row_id, ids)))
+    for (const d of await orm.select({ row_id: rowDocumentsTable.row_id, html: rowDocumentsTable.html }).from(rowDocumentsTable).where(inArray(rowDocumentsTable.row_id, ids)))
       out.set(d.row_id, d.html);
   }
   return out;
 }
 export async function rowsOf(pageId: string, ids?: string[]): Promise<StoredRow[]> {
-  if (!ids) return await orm.select(STORED_ROW).from(recordRows).where(eq(recordRows.page_id, pageId));
+  if (!ids) return await orm.select(STORED_ROW).from(rowsTable).where(eq(rowsTable.page_id, pageId));
   const out: StoredRow[] = [];
   for (let i = 0; i < ids.length; i += 500) {
     const part = ids.slice(i, i + 500);
-    out.push(...(await orm.select(STORED_ROW).from(recordRows).where(and(eq(recordRows.page_id, pageId), inArray(recordRows.id, part)))));
+    out.push(...(await orm.select(STORED_ROW).from(rowsTable).where(and(eq(rowsTable.page_id, pageId), inArray(rowsTable.id, part)))));
   }
   return out;
 }
@@ -133,34 +133,34 @@ export async function cardsOfRows(settings: StudySettings, fields: Field[], rows
 // Brings the card index of a deck up to date with the records changed since
 // (or all of them after a change of the mapping).
 export async function drainStudyCards(pageId: string) {
-  const claimed = await orm.delete(studyDirty).where(eq(studyDirty.page_id, pageId)).returning({ row_id: studyDirty.row_id });
+  const claimed = await orm.delete(studyDirtyTable).where(eq(studyDirtyTable.page_id, pageId)).returning({ row_id: studyDirtyTable.row_id });
   if (!claimed.length) return 0;
   const now = Date.now();
-  const [page] = await orm.select({ workspace_id: pages.workspace_id }).from(pages).where(eq(pages.id, pageId)).limit(1);
+  const [page] = await orm.select({ workspace_id: pagesTable.workspace_id }).from(pagesTable).where(eq(pagesTable.id, pageId)).limit(1);
   const settings = page ? (await databaseSettings(pageId)).study : undefined;
-  const [raw] = await orm.select({ fields: databases.fields }).from(databases).where(eq(databases.page_id, pageId)).limit(1);
+  const [raw] = await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, pageId)).limit(1);
   if (!page || !settings || !raw) {
-    await orm.delete(studyCards).where(eq(studyCards.page_id, pageId));
+    await orm.delete(studyCardsTable).where(eq(studyCardsTable.page_id, pageId));
     await orm
-      .update(cardStates)
+      .update(cardStatesTable)
       .set({ orphaned_at: now })
-      .where(and(eq(cardStates.page_id, pageId), isNull(cardStates.orphaned_at)));
+      .where(and(eq(cardStatesTable.page_id, pageId), isNull(cardStatesTable.orphaned_at)));
     return claimed.length;
   }
   const whole = claimed.some((c) => c.row_id === "");
   const ids = whole ? undefined : [...new Set(claimed.map((c) => c.row_id))];
   const rows = await rowsOf(pageId, ids);
   const derived = await cardsOfRows(settings, JSON.parse(raw.fields), rows);
-  const indexed = { row_id: studyCards.row_id, sub: studyCards.sub, content_hash: studyCards.content_hash };
+  const indexed = { row_id: studyCardsTable.row_id, sub: studyCardsTable.sub, content_hash: studyCardsTable.content_hash };
   const existing = whole
-    ? await orm.select(indexed).from(studyCards).where(eq(studyCards.page_id, pageId))
+    ? await orm.select(indexed).from(studyCardsTable).where(eq(studyCardsTable.page_id, pageId))
     : (
         await Promise.all(
           chunks(ids!, 500).map((part) =>
             orm
               .select(indexed)
-              .from(studyCards)
-              .where(and(eq(studyCards.page_id, pageId), inArray(studyCards.row_id, part))),
+              .from(studyCardsTable)
+              .where(and(eq(studyCardsTable.page_id, pageId), inArray(studyCardsTable.row_id, part))),
           ),
         )
       ).flat();
@@ -175,41 +175,41 @@ export async function drainStudyCards(pageId: string) {
       const at = position.get(rowId) ?? 0;
       if (before.get(key) !== hash || !before.has(key))
         await orm
-          .insert(studyCards)
+          .insert(studyCardsTable)
           .values({ page_id: pageId, row_id: rowId, sub: card.sub, kind: card.kind, position: at, content_hash: hash, created_at: now })
           .onConflictDoUpdate({
-            target: [studyCards.page_id, studyCards.row_id, studyCards.sub],
+            target: [studyCardsTable.page_id, studyCardsTable.row_id, studyCardsTable.sub],
             set: { kind: sql`excluded.kind`, position: sql`excluded.position`, content_hash: sql`excluded.content_hash` },
           });
       else
         await orm
-          .update(studyCards)
+          .update(studyCardsTable)
           .set({ position: at })
-          .where(and(eq(studyCards.page_id, pageId), eq(studyCards.row_id, rowId), eq(studyCards.sub, card.sub), ne(studyCards.position, at)));
+          .where(and(eq(studyCardsTable.page_id, pageId), eq(studyCardsTable.row_id, rowId), eq(studyCardsTable.sub, card.sub), ne(studyCardsTable.position, at)));
       // A card that is back (restored from the trash, moved here, its
       // sides filled again) finds its learning state again.
       await orm
-        .update(cardStates)
+        .update(cardStatesTable)
         .set({ orphaned_at: null, page_id: pageId })
         .where(
           and(
-            eq(cardStates.row_id, rowId),
-            eq(cardStates.sub, card.sub),
+            eq(cardStatesTable.row_id, rowId),
+            eq(cardStatesTable.sub, card.sub),
             // (A page without a workspace matches no state, as NULL did.)
-            eq(cardStates.workspace_id, page.workspace_id ?? ""),
-            or(isNotNull(cardStates.orphaned_at), ne(cardStates.page_id, pageId)),
+            eq(cardStatesTable.workspace_id, page.workspace_id ?? ""),
+            or(isNotNull(cardStatesTable.orphaned_at), ne(cardStatesTable.page_id, pageId)),
           ),
         );
     }
   for (const e of existing) {
     const key = `${e.row_id}\u0000${e.sub}`;
     if (kept.has(key)) continue;
-    await orm.delete(studyCards).where(and(eq(studyCards.page_id, pageId), eq(studyCards.row_id, e.row_id), eq(studyCards.sub, e.sub)));
+    await orm.delete(studyCardsTable).where(and(eq(studyCardsTable.page_id, pageId), eq(studyCardsTable.row_id, e.row_id), eq(studyCardsTable.sub, e.sub)));
     // The state rests (§3.4): back within the deck, it lives on.
     await orm
-      .update(cardStates)
+      .update(cardStatesTable)
       .set({ orphaned_at: now })
-      .where(and(eq(cardStates.page_id, pageId), eq(cardStates.row_id, e.row_id), eq(cardStates.sub, e.sub), isNull(cardStates.orphaned_at)));
+      .where(and(eq(cardStatesTable.page_id, pageId), eq(cardStatesTable.row_id, e.row_id), eq(cardStatesTable.sub, e.sub), isNull(cardStatesTable.orphaned_at)));
   }
   return claimed.length;
 }
@@ -220,16 +220,16 @@ const chunks = <T>(list: T[], size: number) => Array.from({ length: Math.ceil(li
 async function prefsOf(userId: string, pageId: string) {
   const [row] = await orm
     .select({
-      new_per_day: prefsTable.new_per_day,
-      reviews_per_day: prefsTable.reviews_per_day,
-      retention: prefsTable.retention,
-      extra: prefsTable.extra,
-      time_zone: prefsTable.time_zone,
-      day_start: prefsTable.day_start,
-      options: prefsTable.options,
+      new_per_day: studyPrefsTable.new_per_day,
+      reviews_per_day: studyPrefsTable.reviews_per_day,
+      retention: studyPrefsTable.retention,
+      extra: studyPrefsTable.extra,
+      time_zone: studyPrefsTable.time_zone,
+      day_start: studyPrefsTable.day_start,
+      options: studyPrefsTable.options,
     })
-    .from(prefsTable)
-    .where(and(eq(prefsTable.user_id, userId), eq(prefsTable.page_id, pageId)))
+    .from(studyPrefsTable)
+    .where(and(eq(studyPrefsTable.user_id, userId), eq(studyPrefsTable.page_id, pageId)))
     .limit(1);
   return row;
 }
@@ -240,9 +240,9 @@ export async function zoneFor(user: Identity, zone: unknown) {
   const chosen = studyZone(zone, global?.time_zone);
   if (chosen !== global?.time_zone && typeof zone === "string" && chosen === zone)
     await orm
-      .insert(prefsTable)
+      .insert(studyPrefsTable)
       .values({ user_id: user.id, page_id: "", time_zone: chosen, updated_at: Date.now() })
-      .onConflictDoUpdate({ target: [prefsTable.user_id, prefsTable.page_id], set: { time_zone: sql`excluded.time_zone`, updated_at: sql`excluded.updated_at` } });
+      .onConflictDoUpdate({ target: [studyPrefsTable.user_id, studyPrefsTable.page_id], set: { time_zone: sql`excluded.time_zone`, updated_at: sql`excluded.updated_at` } });
   return { zone: chosen, dayStart: global?.day_start ?? DEFAULT_DAY_START };
 }
 type Extra = Record<string, { new?: number; review?: number }>;
@@ -308,14 +308,14 @@ async function cardGroups(pageId: string, settings: StudySettings, groups: { rea
     const cells = new Map<string, Record<string, unknown>>();
     if (settings.subdeck)
       for (const r of await orm
-        .select({ id: recordRows.id, cells: recordRows.cells })
-        .from(recordRows)
-        .where(and(eq(recordRows.page_id, pageId), inArray(recordRows.id, part))))
+        .select({ id: rowsTable.id, cells: rowsTable.cells })
+        .from(rowsTable)
+        .where(and(eq(rowsTable.page_id, pageId), inArray(rowsTable.id, part))))
         cells.set(r.id, JSON.parse(r.cells || "{}"));
     for (const c of await orm
-      .select({ row_id: studyCards.row_id, sub: studyCards.sub, kind: studyCards.kind })
-      .from(studyCards)
-      .where(and(eq(studyCards.page_id, pageId), inArray(studyCards.row_id, part))))
+      .select({ row_id: studyCardsTable.row_id, sub: studyCardsTable.sub, kind: studyCardsTable.kind })
+      .from(studyCardsTable)
+      .where(and(eq(studyCardsTable.page_id, pageId), inArray(studyCardsTable.row_id, part))))
       out.set(`${c.row_id}\u0000${c.sub}`, groupOf(groups, { kind: c.kind, subdeck: subdeckValue(cells.get(c.row_id), settings.subdeck?.field) }));
   }
   return out;
@@ -347,15 +347,15 @@ type StateRow = {
 };
 // The columns of card_states that memoryOf() reads.
 const MEMORY = {
-  state: cardStates.state,
-  step: cardStates.step,
-  due: cardStates.due,
-  due_day: cardStates.due_day,
-  stability: cardStates.stability,
-  difficulty: cardStates.difficulty,
-  reps: cardStates.reps,
-  lapses: cardStates.lapses,
-  last_review: cardStates.last_review,
+  state: cardStatesTable.state,
+  step: cardStatesTable.step,
+  due: cardStatesTable.due,
+  due_day: cardStatesTable.due_day,
+  stability: cardStatesTable.stability,
+  difficulty: cardStatesTable.difficulty,
+  reps: cardStatesTable.reps,
+  lapses: cardStatesTable.lapses,
+  last_review: cardStatesTable.last_review,
 };
 export const memoryOf = (s: Omit<StateRow, "row_id" | "sub" | "position">): Memory | null =>
   s.state
@@ -375,9 +375,9 @@ export const memoryOf = (s: Omit<StateRow, "row_id" | "sub" | "position">): Memo
 export async function invisibleRows(user: Identity, deck: Deck) {
   const resolve = await rowRoleResolver(user, deck.page);
   const restricted = await orm
-    .select({ id: recordRows.id, access: recordRows.access, created_by: recordRows.created_by })
-    .from(recordRows)
-    .where(and(eq(recordRows.page_id, deck.page.id), eq(recordRows.access, "private")));
+    .select({ id: rowsTable.id, access: rowsTable.access, created_by: rowsTable.created_by })
+    .from(rowsTable)
+    .where(and(eq(rowsTable.page_id, deck.page.id), eq(rowsTable.access, "private")));
   return new Set(restricted.filter((r) => !resolve(r)).map((r) => r.id));
 }
 // Cards the person may study in this deck (and view): readable records,
@@ -397,14 +397,14 @@ export async function studyable(user: Identity, deck: Deck, settings: StudySetti
     const now = new Date();
     // Properties the person may not read count as empty, as in the
     // database's own query (filterSql/queryDatabaseRows).
-    for (const r of await orm.select({ id: recordRows.id, cells: recordRows.cells }).from(recordRows).where(eq(recordRows.page_id, deck.page.id)))
+    for (const r of await orm.select({ id: rowsTable.id, cells: rowsTable.cells }).from(rowsTable).where(eq(rowsTable.page_id, deck.page.id)))
       if (matchesFilterGroup(stripCells(JSON.parse(r.cells || "{}") as Record<string, unknown>, hidden), group, deck.fields, now)) matching.add(r.id);
   }
   const rows: StateRow[] = await orm
-    .select({ row_id: studyCards.row_id, sub: studyCards.sub, position: studyCards.position, ...MEMORY, suspended: cardStates.suspended, buried_day: cardStates.buried_day, flag: cardStates.flag, leech: cardStates.leech })
-    .from(studyCards)
-    .leftJoin(cardStates, and(eq(cardStates.user_id, user.id), eq(cardStates.row_id, studyCards.row_id), eq(cardStates.sub, studyCards.sub)))
-    .where(eq(studyCards.page_id, deck.page.id));
+    .select({ row_id: studyCardsTable.row_id, sub: studyCardsTable.sub, position: studyCardsTable.position, ...MEMORY, suspended: cardStatesTable.suspended, buried_day: cardStatesTable.buried_day, flag: cardStatesTable.flag, leech: cardStatesTable.leech })
+    .from(studyCardsTable)
+    .leftJoin(cardStatesTable, and(eq(cardStatesTable.user_id, user.id), eq(cardStatesTable.row_id, studyCardsTable.row_id), eq(cardStatesTable.sub, studyCardsTable.sub)))
+    .where(eq(studyCardsTable.page_id, deck.page.id));
   const cards = rows
     .filter((r) => !invisible.has(r.row_id) && (!matching || matching.has(r.row_id)) && (withSuspended || !Number(r.suspended)))
     .map(
@@ -423,9 +423,9 @@ export async function studyable(user: Identity, deck: Deck, settings: StudySetti
 }
 export async function todayOf(userId: string, pageId: string, day: string) {
   const logs = await orm
-    .select({ row_id: reviewLog.row_id, state_before: reviewLog.state_before })
-    .from(reviewLog)
-    .where(and(eq(reviewLog.user_id, userId), eq(reviewLog.page_id, pageId), eq(reviewLog.day, day), isNull(reviewLog.undone_at)));
+    .select({ row_id: reviewLogTable.row_id, state_before: reviewLogTable.state_before })
+    .from(reviewLogTable)
+    .where(and(eq(reviewLogTable.user_id, userId), eq(reviewLogTable.page_id, pageId), eq(reviewLogTable.day, day), isNull(reviewLogTable.undone_at)));
   return {
     done: { new: logs.filter((l) => Number(l.state_before) === 0).length, review: logs.filter((l) => Number(l.state_before) === 2).length, all: logs.length },
     studiedRows: new Set(logs.map((l) => l.row_id)),
@@ -744,17 +744,17 @@ const reviewInput = z.object({
 // A card's ratings that count (not undone), for the fold.
 async function ratingsOf(userId: string, rowId: string, sub: string) {
   const rows = await orm
-    .select({ id: reviewLog.id, rating: reviewLog.rating, reviewed_at: reviewLog.reviewed_at, zone: reviewLog.zone, due: reviewLog.due })
-    .from(reviewLog)
-    .where(and(eq(reviewLog.user_id, userId), eq(reviewLog.row_id, rowId), eq(reviewLog.sub, sub), isNull(reviewLog.undone_at)));
+    .select({ id: reviewLogTable.id, rating: reviewLogTable.rating, reviewed_at: reviewLogTable.reviewed_at, zone: reviewLogTable.zone, due: reviewLogTable.due })
+    .from(reviewLogTable)
+    .where(and(eq(reviewLogTable.user_id, userId), eq(reviewLogTable.row_id, rowId), eq(reviewLogTable.sub, sub), isNull(reviewLogTable.undone_at)));
   return rows.map((l) => ({ id: l.id, rating: Number(l.rating) as StudyRating, reviewedAt: Number(l.reviewed_at), zone: l.zone, due: l.due == null ? null : Number(l.due) }));
 }
 // Whether the person is a member of the workspace.
 async function isMember(workspaceId: string, userId: string) {
   const [member] = await orm
-    .select({ user_id: members.user_id })
-    .from(members)
-    .where(and(eq(members.workspace_id, workspaceId), eq(members.user_id, userId)))
+    .select({ user_id: membersTable.user_id })
+    .from(membersTable)
+    .where(and(eq(membersTable.workspace_id, workspaceId), eq(membersTable.user_id, userId)))
     .limit(1);
   return !!member;
 }
@@ -771,19 +771,19 @@ async function balanced(userId: string, scheduled: Scheduled, options: DeckOptio
   const load = new Map<string, number>();
   if (options.loadBalance) {
     const rows = await orm
-      .select({ due_day: cardStates.due_day, n: sql<number>`count(*)` })
-      .from(cardStates)
+      .select({ due_day: cardStatesTable.due_day, n: sql<number>`count(*)` })
+      .from(cardStatesTable)
       .where(
         and(
-          eq(cardStates.user_id, userId),
-          eq(cardStates.state, 2),
-          eq(cardStates.suspended, 0),
-          isNull(cardStates.orphaned_at),
-          gte(cardStates.due, studyDayStart(days[0], clock.zone, clock.dayStart)),
-          lt(cardStates.due, studyDayStart(addDays(days[days.length - 1], 1), clock.zone, clock.dayStart)),
+          eq(cardStatesTable.user_id, userId),
+          eq(cardStatesTable.state, 2),
+          eq(cardStatesTable.suspended, 0),
+          isNull(cardStatesTable.orphaned_at),
+          gte(cardStatesTable.due, studyDayStart(days[0], clock.zone, clock.dayStart)),
+          lt(cardStatesTable.due, studyDayStart(addDays(days[days.length - 1], 1), clock.zone, clock.dayStart)),
         ),
       )
-      .groupBy(cardStates.due_day);
+      .groupBy(cardStatesTable.due_day);
     for (const r of rows) if (r.due_day) load.set(r.due_day, Number(r.n) || 0);
   }
   const memory = balanceMemory(m, today, (d) => load.get(d) ?? 0, options, { cardId, zone: clock.zone, dayStart: clock.dayStart, maxInterval: options.maxInterval });
@@ -792,13 +792,13 @@ async function balanced(userId: string, scheduled: Scheduled, options: DeckOptio
 // No memory: the card is new again – one with a mark (suspended, buried, a
 // flag, a leech; schema 105, 148) stays as a new card with that mark
 // (state 0), any other loses its row.
-const MARKED = or(eq(cardStates.suspended, 1), ne(cardStates.flag, 0), ne(cardStates.leech, 0), isNotNull(cardStates.buried_day))!;
+const MARKED = or(eq(cardStatesTable.suspended, 1), ne(cardStatesTable.flag, 0), ne(cardStatesTable.leech, 0), isNotNull(cardStatesTable.buried_day))!;
 // One card of one person.
-const theCard = (userId: string, rowId: string, sub: string) => and(eq(cardStates.user_id, userId), eq(cardStates.row_id, rowId), eq(cardStates.sub, sub));
+const theCard = (userId: string, rowId: string, sub: string) => and(eq(cardStatesTable.user_id, userId), eq(cardStatesTable.row_id, rowId), eq(cardStatesTable.sub, sub));
 export async function storeState(user: Identity, page: Page, rowId: string, sub: string, memory: Memory | null) {
   if (!memory) {
     await orm
-      .update(cardStates)
+      .update(cardStatesTable)
       .set({
         state: 0,
         step: 0,
@@ -810,15 +810,15 @@ export async function storeState(user: Identity, page: Page, rowId: string, sub:
         lapses: 0,
         last_review: 0,
         orphaned_at: null,
-        version: sql`${cardStates.version} + 1`,
+        version: sql`${cardStatesTable.version} + 1`,
         updated_at: Date.now(),
       })
       .where(and(theCard(user.id, rowId, sub), MARKED));
-    await orm.delete(cardStates).where(and(theCard(user.id, rowId, sub), not(MARKED)));
+    await orm.delete(cardStatesTable).where(and(theCard(user.id, rowId, sub), not(MARKED)));
     return;
   }
   await orm
-    .insert(cardStates)
+    .insert(cardStatesTable)
     .values({
       user_id: user.id,
       workspace_id: page.workspace_id,
@@ -838,7 +838,7 @@ export async function storeState(user: Identity, page: Page, rowId: string, sub:
       updated_at: Date.now(),
     })
     .onConflictDoUpdate({
-      target: [cardStates.user_id, cardStates.row_id, cardStates.sub],
+      target: [cardStatesTable.user_id, cardStatesTable.row_id, cardStatesTable.sub],
       set: {
         workspace_id: sql`excluded.workspace_id`,
         page_id: sql`excluded.page_id`,
@@ -852,7 +852,7 @@ export async function storeState(user: Identity, page: Page, rowId: string, sub:
         lapses: sql`excluded.lapses`,
         last_review: sql`excluded.last_review`,
         orphaned_at: null,
-        version: sql`${cardStates.version} + 1`,
+        version: sql`${cardStatesTable.version} + 1`,
         updated_at: sql`excluded.updated_at`,
       },
     });
@@ -877,7 +877,7 @@ export async function importStudyHistory(user: Identity, pageId: string, cards: 
   if (!settings) return 0;
   await drainStudyCards(pageId);
   const existing = new Set(
-    (await orm.select({ row_id: studyCards.row_id, sub: studyCards.sub }).from(studyCards).where(eq(studyCards.page_id, pageId))).map((c) => `${c.row_id}\u0000${c.sub}`),
+    (await orm.select({ row_id: studyCardsTable.row_id, sub: studyCardsTable.sub }).from(studyCardsTable).where(eq(studyCardsTable.page_id, pageId))).map((c) => `${c.row_id}\u0000${c.sub}`),
   );
   const clock = await zoneFor(user, zoneName);
   const mine = await effective(user, pageId, settings, studyDay(Date.now(), clock.zone, clock.dayStart));
@@ -893,7 +893,7 @@ export async function importStudyHistory(user: Identity, pageId: string, cards: 
       const reviewId = randomUUID();
       const reviewedAt = Math.max(review.at, memory?.lastReview ?? 0);
       const next = schedule(memory, review.rating, reviewedAt, params, clock, fsrsCardId(card.rowId, card.sub));
-      await orm.insert(reviewLog).values({
+      await orm.insert(reviewLogTable).values({
         id: reviewId,
         user_id: user.id,
         workspace_id: page.workspace_id,
@@ -923,7 +923,7 @@ export async function importStudyHistory(user: Identity, pageId: string, cards: 
     }
     if (card.memory && memory.state === 2) memory = { ...memory, stability: card.memory.stability, difficulty: card.memory.difficulty };
     await storeState(user, page, card.rowId, card.sub, memory);
-    if (card.suspended) await orm.update(cardStates).set({ suspended: 1 }).where(theCard(user.id, card.rowId, card.sub));
+    if (card.suspended) await orm.update(cardStatesTable).set({ suspended: 1 }).where(theCard(user.id, card.rowId, card.sub));
   }
   return logged;
 }
@@ -932,7 +932,7 @@ export async function importStudyHistory(user: Identity, pageId: string, cards: 
 // suspension has a place (a person's own state of the card is kept).
 export async function suspendNew(user: Identity, page: Page, rowId: string, sub: string) {
   await orm
-    .insert(cardStates)
+    .insert(cardStatesTable)
     .values({
       user_id: user.id,
       workspace_id: page.workspace_id,
@@ -951,14 +951,14 @@ export async function suspendNew(user: Identity, page: Page, rowId: string, sub:
       suspended: 1,
       updated_at: Date.now(),
     })
-    .onConflictDoNothing({ target: [cardStates.user_id, cardStates.row_id, cardStates.sub] });
+    .onConflictDoNothing({ target: [cardStatesTable.user_id, cardStatesTable.row_id, cardStatesTable.sub] });
 }
 // Whether the deck's card index holds the card.
 async function isCard(pageId: string, rowId: string, sub: string) {
   const [card] = await orm
-    .select({ sub: studyCards.sub })
-    .from(studyCards)
-    .where(and(eq(studyCards.page_id, pageId), eq(studyCards.row_id, rowId), eq(studyCards.sub, sub)))
+    .select({ sub: studyCardsTable.sub })
+    .from(studyCardsTable)
+    .where(and(eq(studyCardsTable.page_id, pageId), eq(studyCardsTable.row_id, rowId), eq(studyCardsTable.sub, sub)))
     .limit(1);
   return !!card;
 }
@@ -969,9 +969,9 @@ export async function requireCard(user: Identity, deck: Deck, settings: StudySet
   const hidden = await hiddenFieldsFor(user, deck.page, deck.fields);
   if (studyFieldIds(settings).some((id) => hidden.has(id))) throw new HttpError(404, "Karte nicht gefunden.");
   const [row] = await orm
-    .select({ id: recordRows.id, access: recordRows.access, created_by: recordRows.created_by })
-    .from(recordRows)
-    .where(and(eq(recordRows.id, rowId), eq(recordRows.page_id, deck.page.id)))
+    .select({ id: rowsTable.id, access: rowsTable.access, created_by: rowsTable.created_by })
+    .from(rowsTable)
+    .where(and(eq(rowsTable.id, rowId), eq(rowsTable.page_id, deck.page.id)))
     .limit(1);
   if (!row || !(await rowRoleResolver(user, deck.page))(row)) throw new HttpError(404, "Karte nicht gefunden.");
 }
@@ -980,7 +980,7 @@ export async function studyReview(user: Identity, raw: unknown) {
   if (!allow(`study-review:${user.id}`, 600, 60_000)) throw new HttpError(429, "Zu viele Wertungen in kurzer Zeit. Bitte später erneut versuchen.");
   const deck = await deckOf(user, input.pageId);
   const settings = requireDeck(deck);
-  const [known] = await orm.select().from(reviewLog).where(eq(reviewLog.id, input.id)).limit(1);
+  const [known] = await orm.select().from(reviewLogTable).where(eq(reviewLogTable.id, input.id)).limit(1);
   // The same rating sent twice (a retry): answered, not counted again.
   if (known) {
     if (known.user_id !== user.id) throw new HttpError(409, "Diese Wertung gibt es schon.");
@@ -988,7 +988,7 @@ export async function studyReview(user: Identity, raw: unknown) {
   }
   await requireCard(user, deck, settings, input.rowId, input.sub);
   const clock = await zoneFor(user, input.zone);
-  const [state] = await orm.select().from(cardStates).where(theCard(user.id, input.rowId, input.sub)).for("update");
+  const [state] = await orm.select().from(cardStatesTable).where(theCard(user.id, input.rowId, input.sub)).for("update");
   const before = state ? memoryOf(state) : null;
   const now = Date.now();
   // The device's time, but never before the card's last rating nor in the
@@ -1004,7 +1004,7 @@ export async function studyReview(user: Identity, raw: unknown) {
     day,
     fsrsCardId(input.rowId, input.sub),
   );
-  await orm.insert(reviewLog).values({
+  await orm.insert(reviewLogTable).values({
     id: input.id,
     user_id: user.id,
     workspace_id: deck.page.workspace_id,
@@ -1041,10 +1041,10 @@ async function leechAfter(user: Identity, page: Page, rowId: string, sub: string
 // resets and due dates (not undone).
 export async function foldEvents(userId: string, rowId: string, sub: string): Promise<FoldEvent[]> {
   const rows = await orm
-    .select({ id: cardEvents.id, kind: cardEvents.kind, at: cardEvents.at, value: cardEvents.value })
-    .from(cardEvents)
+    .select({ id: cardEventsTable.id, kind: cardEventsTable.kind, at: cardEventsTable.at, value: cardEventsTable.value })
+    .from(cardEventsTable)
     .where(
-      and(eq(cardEvents.user_id, userId), eq(cardEvents.row_id, rowId), eq(cardEvents.sub, sub), inArray(cardEvents.kind, ["reset", "due"]), isNull(cardEvents.undone_at)),
+      and(eq(cardEventsTable.user_id, userId), eq(cardEventsTable.row_id, rowId), eq(cardEventsTable.sub, sub), inArray(cardEventsTable.kind, ["reset", "due"]), isNull(cardEventsTable.undone_at)),
     );
   return rows.map((r) => {
       let value: { day?: string; zone?: string } = {};
@@ -1119,7 +1119,7 @@ export async function studyReviews(user: Identity, raw: unknown) {
   const results: OfflineReviewResult[] = [];
   const touched = new Set<string>();
   for (const r of sorted) {
-    const [known] = await orm.select({ user_id: reviewLog.user_id }).from(reviewLog).where(eq(reviewLog.id, r.id)).limit(1);
+    const [known] = await orm.select({ user_id: reviewLogTable.user_id }).from(reviewLogTable).where(eq(reviewLogTable.id, r.id)).limit(1);
     if (known) {
       results.push({ id: r.id, status: known.user_id === user.id ? "duplicate" : "conflict" });
       continue;
@@ -1146,7 +1146,7 @@ export async function studyReviews(user: Identity, raw: unknown) {
         if (!(error instanceof HttpError)) throw error;
         usable = false;
       });
-    const [state] = await orm.select().from(cardStates).where(theCard(user.id, r.rowId, r.sub)).for("update");
+    const [state] = await orm.select().from(cardStatesTable).where(theCard(user.id, r.rowId, r.sub)).for("update");
     const history = await ratingsOf(user.id, r.rowId, r.sub);
     const later = (h: { id: string; reviewedAt: number }) => h.reviewedAt > reviewedAt || (h.reviewedAt === reviewedAt && h.id > r.id);
     const replayed = usable && history.some(later);
@@ -1160,7 +1160,7 @@ export async function studyReviews(user: Identity, raw: unknown) {
         : null;
     const scheduledNow = schedule(before, r.rating as StudyRating, reviewedAt, params, clock, fsrsCardId(r.rowId, r.sub));
     const next = usable && mineHere ? await balanced(user.id, scheduledNow, mineHere.options, clock, day, fsrsCardId(r.rowId, r.sub)) : scheduledNow;
-    await orm.insert(reviewLog).values({
+    await orm.insert(reviewLogTable).values({
       id: r.id,
       user_id: user.id,
       workspace_id: page.workspace_id,
@@ -1203,19 +1203,19 @@ export async function studyUndo(user: Identity, raw: unknown) {
   const input = undoInput.parse(raw);
   const [log] = await orm
     .select()
-    .from(reviewLog)
-    .where(and(eq(reviewLog.id, input.reviewId), eq(reviewLog.user_id, user.id)))
+    .from(reviewLogTable)
+    .where(and(eq(reviewLogTable.id, input.reviewId), eq(reviewLogTable.user_id, user.id)))
     .limit(1);
   if (!log || log.page_id !== input.pageId) throw new HttpError(404, "Wertung nicht gefunden.");
   if (log.undone_at) throw new HttpError(409, "Diese Wertung ist schon rückgängig gemacht.");
   if (Number(log.received_at) < Date.now() - UNDO_WINDOW) throw new HttpError(409, "Nur Wertungen der letzten 24 Stunden lassen sich rückgängig machen.");
   const deck = await deckOf(user, input.pageId);
   const settings = requireDeck(deck);
-  await orm.select({ sub: cardStates.sub }).from(cardStates).where(theCard(user.id, log.row_id, log.sub)).for("update");
+  await orm.select({ sub: cardStatesTable.sub }).from(cardStatesTable).where(theCard(user.id, log.row_id, log.sub)).for("update");
   const history = await ratingsOf(user.id, log.row_id, log.sub);
   const last = [...history].sort((a, b) => b.reviewedAt - a.reviewedAt || (a.id < b.id ? 1 : a.id > b.id ? -1 : 0))[0];
   if (last?.id !== log.id) throw new HttpError(409, "Nur die letzte Wertung einer Karte lässt sich rückgängig machen.");
-  await orm.update(reviewLog).set({ undone_at: Date.now() }).where(eq(reviewLog.id, log.id));
+  await orm.update(reviewLogTable).set({ undone_at: Date.now() }).where(eq(reviewLogTable.id, log.id));
   const clock = await zoneFor(user, input.zone);
   const mine = await effective(user, deck.page.id, settings, studyDay(Date.now(), clock.zone, clock.dayStart));
   const memory = foldCard(
@@ -1229,7 +1229,7 @@ export async function studyUndo(user: Identity, raw: unknown) {
   // A leech the rating made goes with it (#811).
   await (await import("./study-cards")).undoLeech(user, log.id);
   const overview = await studyQueue(user, { pageId: input.pageId, viewId: input.viewId, zone: input.zone, limit: 0 });
-  const [marks] = await orm.select({ flag: cardStates.flag, leech: cardStates.leech }).from(cardStates).where(theCard(user.id, log.row_id, log.sub)).limit(1);
+  const [marks] = await orm.select({ flag: cardStatesTable.flag, leech: cardStatesTable.leech }).from(cardStatesTable).where(theCard(user.id, log.row_id, log.sub)).limit(1);
   const [card] = (await isCard(deck.page.id, log.row_id, log.sub))
     ? await contentOf(
         deck,
@@ -1259,12 +1259,12 @@ const REOPTIMIZE_REVIEWS = 1000,
   REOPTIMIZE_SOME = 200;
 type HistoryRow = { row_id: string; sub: string; rating: number; state_before: number; day: string; duration_ms: number | null };
 // The ratings of a scope that count: a deck's, or all decks' (no condition).
-const scopeFilter = (scope: ParamsScope, pageId: string) => (scope === "deck" ? eq(reviewLog.page_id, pageId) : undefined);
+const scopeFilter = (scope: ParamsScope, pageId: string) => (scope === "deck" ? eq(reviewLogTable.page_id, pageId) : undefined);
 async function reviewCount(userId: string, scope: ParamsScope, pageId: string, after?: number) {
   const [r] = await orm
     .select({ n: sql<number>`count(*)` })
-    .from(reviewLog)
-    .where(and(eq(reviewLog.user_id, userId), isNull(reviewLog.undone_at), scopeFilter(scope, pageId), after === undefined ? undefined : gt(reviewLog.reviewed_at, after)));
+    .from(reviewLogTable)
+    .where(and(eq(reviewLogTable.user_id, userId), isNull(reviewLogTable.undone_at), scopeFilter(scope, pageId), after === undefined ? undefined : gt(reviewLogTable.reviewed_at, after)));
   return Number(r?.n || 0);
 }
 type Model = Awaited<ReturnType<typeof effective>>["model"];
@@ -1345,21 +1345,21 @@ export function reviewCosts(rows: Pick<HistoryRow, "rating" | "state_before" | "
   };
 }
 // The columns of review_log a HistoryRow has.
-const HISTORY = { row_id: reviewLog.row_id, sub: reviewLog.sub, rating: reviewLog.rating, state_before: reviewLog.state_before, day: reviewLog.day, duration_ms: reviewLog.duration_ms };
+const HISTORY = { row_id: reviewLogTable.row_id, sub: reviewLogTable.sub, rating: reviewLogTable.rating, state_before: reviewLogTable.state_before, day: reviewLogTable.day, duration_ms: reviewLogTable.duration_ms };
 async function historyRows(userId: string, scope: ParamsScope, pageId: string): Promise<HistoryRow[]> {
   return await orm
     .select(HISTORY)
-    .from(reviewLog)
-    .where(and(eq(reviewLog.user_id, userId), isNull(reviewLog.undone_at), scopeFilter(scope, pageId)))
-    .orderBy(asc(reviewLog.row_id), asc(reviewLog.sub), asc(reviewLog.reviewed_at), asc(reviewLog.id));
+    .from(reviewLogTable)
+    .where(and(eq(reviewLogTable.user_id, userId), isNull(reviewLogTable.undone_at), scopeFilter(scope, pageId)))
+    .orderBy(asc(reviewLogTable.row_id), asc(reviewLogTable.sub), asc(reviewLogTable.reviewed_at), asc(reviewLogTable.id));
 }
 // Cards per record of the deck's index.
 const cardsPerRow = (pageId: string) =>
   orm
-    .select({ row_id: studyCards.row_id, n: sql<number>`count(*)` })
-    .from(studyCards)
-    .where(eq(studyCards.page_id, pageId))
-    .groupBy(studyCards.row_id);
+    .select({ row_id: studyCardsTable.row_id, n: sql<number>`count(*)` })
+    .from(studyCardsTable)
+    .where(eq(studyCardsTable.page_id, pageId))
+    .groupBy(studyCardsTable.row_id);
 // The parts of a deck that may get weights of their own (#344): its
 // sub-decks (the values of the select the mapping names as `subdeck`, if
 // the person may read it) and, with more than one, its card types.
@@ -1387,10 +1387,10 @@ async function deckGroups(user: Identity, deck: Deck, settings: StudySettings): 
   }
   const perKind = new Map<string, number>();
   for (const k of await orm
-    .select({ row_id: studyCards.row_id, kind: studyCards.kind, n: sql<number>`count(*)` })
-    .from(studyCards)
-    .where(eq(studyCards.page_id, deck.page.id))
-    .groupBy(studyCards.row_id, studyCards.kind))
+    .select({ row_id: studyCardsTable.row_id, kind: studyCardsTable.kind, n: sql<number>`count(*)` })
+    .from(studyCardsTable)
+    .where(eq(studyCardsTable.page_id, deck.page.id))
+    .groupBy(studyCardsTable.row_id, studyCardsTable.kind))
     if (!invisible.has(k.row_id)) perKind.set(k.kind, (perKind.get(k.kind) || 0) + Number(k.n));
   const kinds = [...perKind].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
   if (kinds.length > 1) for (const [kind, n] of kinds) out.push({ key: `type:${kind}`, kind: "type", value: kind, cards: n });
@@ -1407,27 +1407,27 @@ async function simulationDeck(user: Identity, deck: Deck, mine: Mine, clock: { z
   const states = (
     await orm
       .select({
-        row_id: cardStates.row_id,
-        state: cardStates.state,
-        stability: cardStates.stability,
-        difficulty: cardStates.difficulty,
-        last_review: cardStates.last_review,
-        due_day: cardStates.due_day,
+        row_id: cardStatesTable.row_id,
+        state: cardStatesTable.state,
+        stability: cardStatesTable.stability,
+        difficulty: cardStatesTable.difficulty,
+        last_review: cardStatesTable.last_review,
+        due_day: cardStatesTable.due_day,
       })
-      .from(cardStates)
-      .innerJoin(studyCards, and(eq(studyCards.page_id, cardStates.page_id), eq(studyCards.row_id, cardStates.row_id), eq(studyCards.sub, cardStates.sub)))
+      .from(cardStatesTable)
+      .innerJoin(studyCardsTable, and(eq(studyCardsTable.page_id, cardStatesTable.page_id), eq(studyCardsTable.row_id, cardStatesTable.row_id), eq(studyCardsTable.sub, cardStatesTable.sub)))
       .where(
-        and(eq(cardStates.user_id, user.id), eq(cardStates.page_id, deck.page.id), eq(cardStates.suspended, 0), isNull(cardStates.orphaned_at), gt(cardStates.state, 0)),
+        and(eq(cardStatesTable.user_id, user.id), eq(cardStatesTable.page_id, deck.page.id), eq(cardStatesTable.suspended, 0), isNull(cardStatesTable.orphaned_at), gt(cardStatesTable.state, 0)),
       )
   ).filter((s) => !invisible.has(s.row_id));
   const visibleCount = (rows: { row_id: string; n: number }[]) => rows.reduce((sum, r) => sum + (invisible.has(r.row_id) ? 0 : Number(r.n)), 0);
   const total = visibleCount(await cardsPerRow(deck.page.id));
   const suspended = visibleCount(
     await orm
-      .select({ row_id: cardStates.row_id, n: sql<number>`count(*)` })
-      .from(cardStates)
-      .where(and(eq(cardStates.user_id, user.id), eq(cardStates.page_id, deck.page.id), or(eq(cardStates.suspended, 1), isNotNull(cardStates.orphaned_at))))
-      .groupBy(cardStates.row_id),
+      .select({ row_id: cardStatesTable.row_id, n: sql<number>`count(*)` })
+      .from(cardStatesTable)
+      .where(and(eq(cardStatesTable.user_id, user.id), eq(cardStatesTable.page_id, deck.page.id), or(eq(cardStatesTable.suspended, 1), isNotNull(cardStatesTable.orphaned_at))))
+      .groupBy(cardStatesTable.row_id),
   );
   const round = (x: number) => Math.round(x * 100) / 100;
   return {
@@ -1542,16 +1542,16 @@ async function storeParams(user: Identity, pageId: string, scope: ParamsScope, g
     else groups.delete(group);
     const json = groups.size ? JSON.stringify(Object.fromEntries(groups)) : null;
     await orm
-      .insert(prefsTable)
+      .insert(studyPrefsTable)
       .values({ user_id: user.id, page_id: target, group_params: json, updated_at: now })
-      .onConflictDoUpdate({ target: [prefsTable.user_id, prefsTable.page_id], set: { group_params: sql`excluded.group_params`, updated_at: sql`excluded.updated_at` } });
+      .onConflictDoUpdate({ target: [studyPrefsTable.user_id, studyPrefsTable.page_id], set: { group_params: sql`excluded.group_params`, updated_at: sql`excluded.updated_at` } });
   } else {
     const json = weights ? JSON.stringify(value(reviews ?? (await reviewCount(user.id, scope, pageId)))) : null;
     await orm
-      .insert(prefsTable)
+      .insert(studyPrefsTable)
       .values({ user_id: user.id, page_id: target, params: json, params_at: json ? now : null, updated_at: now })
       .onConflictDoUpdate({
-        target: [prefsTable.user_id, prefsTable.page_id],
+        target: [studyPrefsTable.user_id, studyPrefsTable.page_id],
         set: { params: sql`excluded.params`, params_at: sql`excluded.params_at`, updated_at: sql`excluded.updated_at` },
       });
   }
@@ -1620,19 +1620,19 @@ export async function studyOptimize(user: Identity, raw: unknown) {
 async function recomputeMemory(user: Identity, scope: ParamsScope, pageId: string) {
   const own = scope === "all" ? await decksWithWeights(user.id) : new Set<string>();
   const states = await orm
-    .select({ row_id: cardStates.row_id, sub: cardStates.sub, page_id: cardStates.page_id, stability: cardStates.stability, difficulty: cardStates.difficulty })
-    .from(cardStates)
-    .where(and(eq(cardStates.user_id, user.id), gt(cardStates.state, 0), scope === "deck" ? eq(cardStates.page_id, pageId) : undefined));
+    .select({ row_id: cardStatesTable.row_id, sub: cardStatesTable.sub, page_id: cardStatesTable.page_id, stability: cardStatesTable.stability, difficulty: cardStatesTable.difficulty })
+    .from(cardStatesTable)
+    .where(and(eq(cardStatesTable.user_id, user.id), gt(cardStatesTable.state, 0), scope === "deck" ? eq(cardStatesTable.page_id, pageId) : undefined));
   const affected = states.filter((s) => scope === "deck" || !own.has(s.page_id));
   if (!affected.length) return 0;
   const byCard = new Map(affected.map((s) => [`${s.row_id}\u0000${s.sub}`, s]));
   const rows = (
     await orm
       .select(HISTORY)
-      .from(reviewLog)
-      .innerJoin(cardStates, and(eq(cardStates.user_id, reviewLog.user_id), eq(cardStates.row_id, reviewLog.row_id), eq(cardStates.sub, reviewLog.sub)))
-      .where(and(eq(reviewLog.user_id, user.id), isNull(reviewLog.undone_at), scope === "deck" ? eq(cardStates.page_id, pageId) : undefined))
-      .orderBy(asc(reviewLog.row_id), asc(reviewLog.sub), asc(reviewLog.reviewed_at), asc(reviewLog.id))
+      .from(reviewLogTable)
+      .innerJoin(cardStatesTable, and(eq(cardStatesTable.user_id, reviewLogTable.user_id), eq(cardStatesTable.row_id, reviewLogTable.row_id), eq(cardStatesTable.sub, reviewLogTable.sub)))
+      .where(and(eq(reviewLogTable.user_id, user.id), isNull(reviewLogTable.undone_at), scope === "deck" ? eq(cardStatesTable.page_id, pageId) : undefined))
+      .orderBy(asc(reviewLogTable.row_id), asc(reviewLogTable.sub), asc(reviewLogTable.reviewed_at), asc(reviewLogTable.id))
   ).filter((r) => byCard.has(`${r.row_id}\u0000${r.sub}`));
   // Weights per deck and part, clipped like the scheduler clips them
   // (modules/study/fsrs clipWeights, by the deck's relearning steps).
@@ -1671,7 +1671,7 @@ async function recomputeMemory(user: Identity, scope: ParamsScope, pageId: strin
     const stability = Math.round(memory.stability * 1e8) / 1e8,
       difficulty = Math.round(memory.difficulty * 1e8) / 1e8;
     if (Math.abs(stability - Number(state.stability)) < 1e-6 && Math.abs(difficulty - Number(state.difficulty)) < 1e-6) continue;
-    await orm.update(cardStates).set({ stability, difficulty, updated_at: Date.now() }).where(theCard(user.id, state.row_id, state.sub));
+    await orm.update(cardStatesTable).set({ stability, difficulty, updated_at: Date.now() }).where(theCard(user.id, state.row_id, state.sub));
     changed++;
   }
   return changed;
@@ -1691,10 +1691,10 @@ export async function studyReminder(user: Identity, raw: unknown) {
   const day = studyDay(now, clock.zone, clock.dayStart);
   const passed = !!input.remindAt && now >= reminderMoment(day, input.remindAt, clock.zone, clock.dayStart);
   await orm
-    .insert(prefsTable)
+    .insert(studyPrefsTable)
     .values({ user_id: user.id, page_id: "", time_zone: clock.zone, remind_at: input.remindAt, reminded_day: passed ? day : null, reminder_paused_at: null, updated_at: now })
     .onConflictDoUpdate({
-      target: [prefsTable.user_id, prefsTable.page_id],
+      target: [studyPrefsTable.user_id, studyPrefsTable.page_id],
       set: {
         time_zone: sql`excluded.time_zone`,
         remind_at: sql`excluded.remind_at`,
@@ -1733,7 +1733,7 @@ export async function studyPrefs(user: Identity, raw: unknown) {
     else if (v !== undefined) options[key] = v;
   }
   await orm
-    .insert(prefsTable)
+    .insert(studyPrefsTable)
     .values({
       user_id: user.id,
       page_id: input.pageId,
@@ -1746,7 +1746,7 @@ export async function studyPrefs(user: Identity, raw: unknown) {
       updated_at: Date.now(),
     })
     .onConflictDoUpdate({
-      target: [prefsTable.user_id, prefsTable.page_id],
+      target: [studyPrefsTable.user_id, studyPrefsTable.page_id],
       set: {
         new_per_day: sql`excluded.new_per_day`,
         reviews_per_day: sql`excluded.reviews_per_day`,
@@ -1769,7 +1769,7 @@ export async function saveStudySettings(page: Page, raw: unknown) {
     return { settings: null };
   }
   const next = studySettingsSchema.parse(input.settings);
-  const [db] = await orm.select({ fields: databases.fields }).from(databases).where(eq(databases.page_id, page.id)).limit(1);
+  const [db] = await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, page.id)).limit(1);
   const fields: Field[] = JSON.parse(db?.fields || "[]");
   for (const id of studyFieldIds(next)) {
     const field = fields.find((f) => f.id === id);
@@ -1814,9 +1814,9 @@ export async function studyExport(user: Identity, raw: unknown) {
   const suspended = new Set(
     (
       await orm
-        .select({ row_id: cardStates.row_id, sub: cardStates.sub })
-        .from(cardStates)
-        .where(and(eq(cardStates.user_id, user.id), eq(cardStates.page_id, deck.page.id), eq(cardStates.suspended, 1)))
+        .select({ row_id: cardStatesTable.row_id, sub: cardStatesTable.sub })
+        .from(cardStatesTable)
+        .where(and(eq(cardStatesTable.user_id, user.id), eq(cardStatesTable.page_id, deck.page.id), eq(cardStatesTable.suspended, 1)))
     ).map((r) => `${r.row_id}\u0000${r.sub}`),
   );
   const text = (side: CardSide | undefined) =>
@@ -1959,9 +1959,9 @@ export async function studyAnkiExport(user: Identity, raw: unknown) {
   for (let i = 0; i < ids.length; i += 500) {
     const part = ids.slice(i, i + 500);
     for (const f of await orm
-      .select({ id: storedFiles.id, name: storedFiles.name, size: storedFiles.size })
-      .from(storedFiles)
-      .where(and(eq(storedFiles.page_id, deck.page.id), isNull(storedFiles.deleted_at), inArray(storedFiles.id, part)))) {
+      .select({ id: filesTable.id, name: filesTable.name, size: filesTable.size })
+      .from(filesTable)
+      .where(and(eq(filesTable.page_id, deck.page.id), isNull(filesTable.deleted_at), inArray(filesTable.id, part)))) {
       if (bytes + Number(f.size) > ANKI_EXPORT_MEDIA_BYTES) {
         skipped++;
         continue;

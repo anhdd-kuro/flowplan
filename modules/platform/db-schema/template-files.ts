@@ -2,7 +2,7 @@
 import { pgTable, text } from "drizzle-orm/pg-core";
 import { bytea } from "@/modules/platform/orm-types";
 
-export const templateFiles = pgTable("template_files", {
+export const templateFilesTable = pgTable("template_files", {
   id: text().primaryKey(),
   template_id: text().notNull(),
   original_id: text().notNull(),

@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { bigint, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
 
-export const homeLayouts = pgTable("home_layouts", {
+export const homeLayoutsTable = pgTable("home_layouts", {
   user_id: text().notNull(),
   workspace_id: text().notNull().default(sql`''`),
   layout: text().notNull(),

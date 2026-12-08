@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { bigint, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
 
-export const stagedUploads = pgTable("staged_uploads", {
+export const stagedUploadsTable = pgTable("staged_uploads", {
   kind: text().notNull(),
   upload_id: text().notNull(),
   part: text().notNull(),

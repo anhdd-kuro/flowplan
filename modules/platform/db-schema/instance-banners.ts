@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { bigint, pgTable, text } from "drizzle-orm/pg-core";
 
-export const instanceBanners = pgTable("instance_banners", {
+export const instanceBannersTable = pgTable("instance_banners", {
   id: text().primaryKey(),
   title: text().notNull().default(sql`''`),
   message: text().notNull(),

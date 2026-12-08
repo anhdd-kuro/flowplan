@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { bigint, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
 
-export const todayFavorites = pgTable("today_favorites", {
+export const todayFavoritesTable = pgTable("today_favorites", {
   user_id: text().notNull(),
   page_id: text().notNull(),
   created_at: bigint({ mode: "number" }).notNull().default(sql`0`),

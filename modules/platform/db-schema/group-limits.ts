@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { bigint, pgTable, text } from "drizzle-orm/pg-core";
 
-export const groupLimits = pgTable("group_limits", {
+export const groupLimitsTable = pgTable("group_limits", {
   target: text().primaryKey(),
   limits: text().notNull().default(sql`'{}'`),
   updated_at: bigint({ mode: "number" }).notNull(),

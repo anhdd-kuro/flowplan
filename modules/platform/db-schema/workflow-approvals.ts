@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { bigint, pgTable, text } from "drizzle-orm/pg-core";
 
-export const workflowApprovals = pgTable("workflow_approvals", {
+export const workflowApprovalsTable = pgTable("workflow_approvals", {
   id: text().primaryKey(),
   step_id: text().notNull(),
   run_id: text().notNull(),

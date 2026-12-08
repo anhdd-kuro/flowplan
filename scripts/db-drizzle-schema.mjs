@@ -68,7 +68,7 @@ export function tableSource(table) {
     `import { ${core.join(", ")} } from "drizzle-orm/pg-core";`,
     ...(used.has("bytea") ? ['import { bytea } from "@/modules/platform/orm-types";'] : []),
   ];
-  return `${HEADER}\n${imports.join("\n")}\n\nexport const ${camel(table.name)} = pgTable("${table.name}", {\n${columns.join("\n")}\n}${extra});\n`;
+  return `${HEADER}\n${imports.join("\n")}\n\nexport const ${camel(table.name)}Table = pgTable("${table.name}", {\n${columns.join("\n")}\n}${extra});\n`;
 }
 
 export function generate() {

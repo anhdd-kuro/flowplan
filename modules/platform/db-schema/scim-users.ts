@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { bigint, pgTable, text } from "drizzle-orm/pg-core";
 
-export const scimUsers = pgTable("scim_users", {
+export const scimUsersTable = pgTable("scim_users", {
   id: text().primaryKey(),
   user_id: text().notNull(),
   user_name: text().notNull(),

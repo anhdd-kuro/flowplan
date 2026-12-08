@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { bigint, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
 
-export const aiCellMeta = pgTable("ai_cell_meta", {
+export const aiCellMetaTable = pgTable("ai_cell_meta", {
   row_id: text().notNull(),
   field_id: text().notNull(),
   page_id: text().notNull(),

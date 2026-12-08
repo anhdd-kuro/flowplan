@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { bigint, pgTable, text } from "drizzle-orm/pg-core";
 
-export const whiteboardPrivate = pgTable("whiteboard_private", {
+export const whiteboardPrivateTable = pgTable("whiteboard_private", {
   id: text().primaryKey(),
   page_id: text().notNull(),
   frame_id: text(),

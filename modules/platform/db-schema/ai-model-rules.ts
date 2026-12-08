@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { bigint, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
 
-export const aiModelRules = pgTable("ai_model_rules", {
+export const aiModelRulesTable = pgTable("ai_model_rules", {
   scope: text().notNull(),
   target: text().notNull(),
   model: text().notNull().default(sql`''`),

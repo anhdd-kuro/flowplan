@@ -12,7 +12,7 @@
 import { z } from "zod";
 import { and, eq, gte, isNull } from "drizzle-orm";
 import { orm } from "@/modules/platform/orm";
-import { reviewLog } from "./db-schema/review-log";
+import { reviewLogTable } from "./db-schema/review-log";
 import { HttpError } from "@/modules/platform/http-error";
 import { allow } from "@/modules/platform/action-limits";
 import { studyClock } from "./study-day";
@@ -52,15 +52,15 @@ export async function studyCustom(user: Identity, raw: unknown) {
       ? new Set(
           (
             await orm
-              .selectDistinct({ row_id: reviewLog.row_id, sub: reviewLog.sub })
-              .from(reviewLog)
+              .selectDistinct({ row_id: reviewLogTable.row_id, sub: reviewLogTable.sub })
+              .from(reviewLogTable)
               .where(
                 and(
-                  eq(reviewLog.user_id, user.id),
-                  eq(reviewLog.page_id, deck.page.id),
-                  eq(reviewLog.rating, 1),
-                  isNull(reviewLog.undone_at),
-                  gte(reviewLog.reviewed_at, now - days * DAY),
+                  eq(reviewLogTable.user_id, user.id),
+                  eq(reviewLogTable.page_id, deck.page.id),
+                  eq(reviewLogTable.rating, 1),
+                  isNull(reviewLogTable.undone_at),
+                  gte(reviewLogTable.reviewed_at, now - days * DAY),
                 ),
               )
           ).map((r) => cardKey({ rowId: r.row_id, sub: r.sub })),

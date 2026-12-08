@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { bigint, pgTable, text } from "drizzle-orm/pg-core";
 
-export const aiUserSettings = pgTable("ai_user_settings", {
+export const aiUserSettingsTable = pgTable("ai_user_settings", {
   user_id: text().primaryKey(),
   config: text().notNull().default(sql`'{}'`),
   key_cipher: text(),

@@ -3,7 +3,7 @@ import { sql } from "drizzle-orm";
 import { bigint, pgTable, text } from "drizzle-orm/pg-core";
 import { bytea } from "@/modules/platform/orm-types";
 
-export const passkeys = pgTable("passkeys", {
+export const passkeysTable = pgTable("passkeys", {
   id: text().primaryKey(),
   user_id: text().notNull(),
   public_key: bytea().notNull(),

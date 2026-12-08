@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { bigint, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
 
-export const transcriptionUsage = pgTable("transcription_usage", {
+export const transcriptionUsageTable = pgTable("transcription_usage", {
   user_id: text().notNull(),
   month: text().notNull(),
   seconds: bigint({ mode: "number" }).notNull().default(sql`0`),

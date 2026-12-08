@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { bigint, pgTable, text } from "drizzle-orm/pg-core";
 
-export const userShortcuts = pgTable("user_shortcuts", {
+export const userShortcutsTable = pgTable("user_shortcuts", {
   user_id: text().primaryKey(),
   bindings: text().notNull().default(sql`'{}'`),
   updated_at: bigint({ mode: "number" }).notNull(),

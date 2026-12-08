@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { pgTable, text } from "drizzle-orm/pg-core";
 
-export const rowTrash = pgTable("row_trash", {
+export const rowTrashTable = pgTable("row_trash", {
   id: text().primaryKey(),
   page_id: text().notNull(),
   workspace_id: text().notNull(),

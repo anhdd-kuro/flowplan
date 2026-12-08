@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { bigint, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
 
-export const myTaskTargets = pgTable("my_task_targets", {
+export const myTaskTargetsTable = pgTable("my_task_targets", {
   user_id: text().notNull(),
   workspace_id: text().notNull(),
   database_id: text().notNull(),

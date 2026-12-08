@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { bigint, pgTable, text } from "drizzle-orm/pg-core";
 
-export const journalDayMeta = pgTable("journal_day_meta", {
+export const journalDayMetaTable = pgTable("journal_day_meta", {
   page_id: text().primaryKey(),
   journal_id: text().notNull(),
   template_hash: text().notNull().default(sql`''`),

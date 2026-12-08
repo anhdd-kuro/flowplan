@@ -2,7 +2,7 @@
 import { bigint, pgTable, text } from "drizzle-orm/pg-core";
 import { bytea } from "@/modules/platform/orm-types";
 
-export const e2eeUpdates = pgTable("e2ee_updates", {
+export const e2eeUpdatesTable = pgTable("e2ee_updates", {
   seq: bigint({ mode: "number" }).primaryKey().generatedByDefaultAsIdentity(),
   page_id: text().notNull(),
   key_version: bigint({ mode: "number" }).notNull(),

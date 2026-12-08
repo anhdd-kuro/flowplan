@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { bigint, pgTable, text } from "drizzle-orm/pg-core";
 
-export const apiTokens = pgTable("api_tokens", {
+export const apiTokensTable = pgTable("api_tokens", {
   id: text().primaryKey(),
   user_id: text().notNull(),
   name: text().notNull(),

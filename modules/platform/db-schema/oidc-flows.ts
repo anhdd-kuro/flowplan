@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { bigint, pgTable, text } from "drizzle-orm/pg-core";
 
-export const oidcFlows = pgTable("oidc_flows", {
+export const oidcFlowsTable = pgTable("oidc_flows", {
   id: text().primaryKey(),
   state: text(),
   verifier: text(),

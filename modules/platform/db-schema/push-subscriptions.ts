@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { pgTable, text } from "drizzle-orm/pg-core";
 
-export const pushSubscriptions = pgTable("push_subscriptions", {
+export const pushSubscriptionsTable = pgTable("push_subscriptions", {
   id: text().primaryKey(),
   user_id: text().notNull(),
   session_token: text().notNull(),

@@ -2,7 +2,7 @@
 import { bigint, pgTable, text } from "drizzle-orm/pg-core";
 import { bytea } from "@/modules/platform/orm-types";
 
-export const e2eeSnapshots = pgTable("e2ee_snapshots", {
+export const e2eeSnapshotsTable = pgTable("e2ee_snapshots", {
   page_id: text().primaryKey(),
   upto: bigint({ mode: "number" }).notNull(),
   key_version: bigint({ mode: "number" }).notNull(),

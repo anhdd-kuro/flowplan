@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { bigint, pgTable, text } from "drizzle-orm/pg-core";
 
-export const whiteboardTemplates = pgTable("whiteboard_templates", {
+export const whiteboardTemplatesTable = pgTable("whiteboard_templates", {
   id: text().primaryKey(),
   workspace_id: text().notNull(),
   name: text().notNull(),

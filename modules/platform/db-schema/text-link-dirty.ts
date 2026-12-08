@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { pgTable, primaryKey, text } from "drizzle-orm/pg-core";
 
-export const textLinkDirty = pgTable("text_link_dirty", {
+export const textLinkDirtyTable = pgTable("text_link_dirty", {
   page_id: text().notNull().default(sql`''`),
   row_id: text().notNull().default(sql`''`),
 }, (t) => [primaryKey({ columns: [t.page_id, t.row_id] })]);

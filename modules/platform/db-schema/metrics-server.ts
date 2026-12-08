@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { bigint, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
 
-export const metricsServer = pgTable("metrics_server", {
+export const metricsServerTable = pgTable("metrics_server", {
   at: bigint({ mode: "number" }).notNull(),
   instance: text().notNull().default(sql`''`),
   wall_ms: bigint({ mode: "number" }).notNull(),

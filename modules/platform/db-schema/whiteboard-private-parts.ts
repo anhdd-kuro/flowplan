@@ -3,7 +3,7 @@ import { sql } from "drizzle-orm";
 import { bigint, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
 import { bytea } from "@/modules/platform/orm-types";
 
-export const whiteboardPrivateParts = pgTable("whiteboard_private_parts", {
+export const whiteboardPrivatePartsTable = pgTable("whiteboard_private_parts", {
   session_id: text().notNull(),
   user_id: text().notNull(),
   state: bytea(),

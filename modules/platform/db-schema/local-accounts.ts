@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { bigint, pgTable, text } from "drizzle-orm/pg-core";
 
-export const localAccounts = pgTable("local_accounts", {
+export const localAccountsTable = pgTable("local_accounts", {
   user_id: text().primaryKey(),
   email: text().notNull(),
   password_hash: text().notNull(),

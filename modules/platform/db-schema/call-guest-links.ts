@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { bigint, pgTable, text } from "drizzle-orm/pg-core";
 
-export const callGuestLinks = pgTable("call_guest_links", {
+export const callGuestLinksTable = pgTable("call_guest_links", {
   id: text().primaryKey(),
   call_id: text().notNull(),
   workspace_id: text().notNull(),

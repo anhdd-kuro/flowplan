@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { bigint, pgTable, text } from "drizzle-orm/pg-core";
 
-export const notificationDefaults = pgTable("notification_defaults", {
+export const notificationDefaultsTable = pgTable("notification_defaults", {
   kind: text().primaryKey(),
   inbox: bigint({ mode: "number" }).notNull(),
   push: bigint({ mode: "number" }).notNull(),

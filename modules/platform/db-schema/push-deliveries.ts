@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { bigint, pgTable, text } from "drizzle-orm/pg-core";
 
-export const pushDeliveries = pgTable("push_deliveries", {
+export const pushDeliveriesTable = pgTable("push_deliveries", {
   id: bigint({ mode: "number" }).primaryKey().generatedByDefaultAsIdentity(),
   notification_id: text().notNull(),
   subscription_id: text().notNull(),

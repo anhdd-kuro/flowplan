@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { bigint, pgTable, text } from "drizzle-orm/pg-core";
 
-export const sessions = pgTable("sessions", {
+export const sessionsTable = pgTable("sessions", {
   token: text().primaryKey(),
   user_id: text(),
   groups_json: text().notNull(),

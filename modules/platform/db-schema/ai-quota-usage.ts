@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { bigint, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
 
-export const aiQuotaUsage = pgTable("ai_quota_usage", {
+export const aiQuotaUsageTable = pgTable("ai_quota_usage", {
   day: text().notNull(),
   user_id: text().notNull().default(sql`''`),
   model: text().notNull().default(sql`''`),

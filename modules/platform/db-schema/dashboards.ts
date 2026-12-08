@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { pgTable, text } from "drizzle-orm/pg-core";
 
-export const dashboards = pgTable("dashboards", {
+export const dashboardsTable = pgTable("dashboards", {
   page_id: text().primaryKey(),
   tiles: text().notNull().default(sql`'[]'`),
   updated_at: text().default(sql`to_char(statement_timestamp() AT TIME ZONE 'UTC','YYYY-MM-DD HH24:MI:SS')`),

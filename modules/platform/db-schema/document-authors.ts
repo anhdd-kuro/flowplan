@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { bigint, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
 
-export const documentAuthors = pgTable("document_authors", {
+export const documentAuthorsTable = pgTable("document_authors", {
   page_id: text().notNull(),
   row_id: text().notNull().default(sql`''`),
   generation: text().notNull(),

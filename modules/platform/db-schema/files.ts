@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { bigint, pgTable, text } from "drizzle-orm/pg-core";
 
-export const files = pgTable("files", {
+export const filesTable = pgTable("files", {
   id: text().primaryKey(),
   page_id: text(),
   name: text(),

@@ -14,8 +14,8 @@
 import { z } from "zod";
 import { and, eq, isNull } from "drizzle-orm";
 import { orm } from "@/modules/platform/orm";
-import { databases } from "@/modules/platform/db-schema/databases";
-import { files } from "@/modules/platform/db-schema/files";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { filesTable } from "@/modules/platform/db-schema/files";
 import { HttpError } from "@/modules/platform/http-error";
 import { command } from "@/modules/api/api";
 import { databaseSettings } from "@/modules/databases/database-settings";
@@ -63,14 +63,14 @@ export async function createTapeCards(user: Identity, deck: Page, raw: unknown) 
   if (!settings) throw new HttpError(409, "Für diese Datenbank sind noch keine Lernkarten eingerichtet.");
   // The picture: a file of the deck's page (uploaded there just before).
   const [picture] = await orm
-    .select({ id: files.id })
-    .from(files)
-    .where(and(eq(files.id, data.fileId), eq(files.page_id, deck.id), isNull(files.deleted_at)))
+    .select({ id: filesTable.id })
+    .from(filesTable)
+    .where(and(eq(filesTable.id, data.fileId), eq(filesTable.page_id, deck.id), isNull(filesTable.deleted_at)))
     .limit(1);
   if (!picture) throw new HttpError(404, "Bild nicht gefunden.");
   const occlusion = occlusionAttribute({ v: 1, mode: data.mode, masks: data.masks });
   if (!occlusion) throw new HttpError(400, "Kein Klebeband auf dem Blatt.");
-  const [database] = await orm.select({ fields: databases.fields }).from(databases).where(eq(databases.page_id, deck.id)).limit(1);
+  const [database] = await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, deck.id)).limit(1);
   const fields = JSON.parse(database?.fields || "[]") as Field[];
   const record = occlusionRecord(settings, fields, { src: `/api/files/${data.fileId}`, alt: data.alt, title: data.title, occlusion });
   if (!record) throw new HttpError(409, "Dieser Stapel nimmt keine Bildverdeckungskarten auf – wähle einen mit dem Kartentyp „Bildverdeckung“.");

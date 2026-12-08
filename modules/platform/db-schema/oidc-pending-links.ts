@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { bigint, pgTable, text } from "drizzle-orm/pg-core";
 
-export const oidcPendingLinks = pgTable("oidc_pending_links", {
+export const oidcPendingLinksTable = pgTable("oidc_pending_links", {
   id: text().primaryKey(),
   user_id: text().notNull(),
   issuer: text().notNull(),

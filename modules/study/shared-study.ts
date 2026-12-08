@@ -17,10 +17,10 @@
 import { moduleOff } from "@/modules/feature-modules/instance-modules";
 import { and, asc, eq, inArray, isNull, like, ne } from "drizzle-orm";
 import { orm } from "@/modules/platform/orm";
-import { databases } from "@/modules/platform/db-schema/databases";
-import { files } from "@/modules/platform/db-schema/files";
-import { rowDocuments } from "@/modules/platform/db-schema/row-documents";
-import { rows } from "@/modules/platform/db-schema/rows";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { filesTable } from "@/modules/platform/db-schema/files";
+import { rowDocumentsTable } from "@/modules/platform/db-schema/row-documents";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
 import { HttpError } from "@/modules/platform/http-error";
 import { publicFile, publicPage, publishedHtml } from "@/modules/publishing/publication";
 import { publicFieldIds } from "@/modules/publishing/shared-content";
@@ -50,7 +50,7 @@ export async function publicStudyDeck(token: string, pageId?: string): Promise<D
   const { page, pages } = await publicPage(token, pageId);
   // Flashcards switched off for the instance (#386): no public studying.
   if (page.kind !== "database" || (await moduleOff("flashcards")) || (await isEncryptedPage(page))) return null;
-  const [raw] = await orm.select({ fields: databases.fields, views: databases.views }).from(databases).where(eq(databases.page_id, page.id)).limit(1);
+  const [raw] = await orm.select({ fields: databasesTable.fields, views: databasesTable.views }).from(databasesTable).where(eq(databasesTable.page_id, page.id)).limit(1);
   if (!raw) return null;
   const fields: Field[] = JSON.parse(raw.fields);
   const settings = (await databaseSettings(page.id)).study;
@@ -68,10 +68,10 @@ async function publicRecords(deck: Deck, view: View | undefined): Promise<Public
   const now = new Date();
   const out: PublicRow[] = [];
   for (const r of await orm
-    .select({ id: rows.id, cells: rows.cells, content: rows.content })
-    .from(rows)
-    .where(and(eq(rows.page_id, deck.page.id), ne(rows.access, "private")))
-    .orderBy(asc(rows.position), asc(rows.id))) {
+    .select({ id: rowsTable.id, cells: rowsTable.cells, content: rowsTable.content })
+    .from(rowsTable)
+    .where(and(eq(rowsTable.page_id, deck.page.id), ne(rowsTable.access, "private")))
+    .orderBy(asc(rowsTable.position), asc(rowsTable.id))) {
     const stored = JSON.parse(r.cells || "{}") as Record<string, unknown>;
     const cells = Object.fromEntries(Object.entries(stored).filter(([key]) => shown.has(key)));
     if (filtered && !matchesFilterGroup(cells, group!, deck.fields, now)) continue;
@@ -84,7 +84,7 @@ async function documentsOf(ids: string[]) {
   const out = new Map<string, string>();
   for (let i = 0; i < ids.length; i += 500) {
     const part = ids.slice(i, i + 500);
-    for (const d of await orm.select({ row_id: rowDocuments.row_id, html: rowDocuments.html }).from(rowDocuments).where(inArray(rowDocuments.row_id, part)))
+    for (const d of await orm.select({ row_id: rowDocumentsTable.row_id, html: rowDocumentsTable.html }).from(rowDocumentsTable).where(inArray(rowDocumentsTable.row_id, part)))
       out.set(d.row_id, d.html);
   }
   return out;
@@ -116,18 +116,18 @@ function fileCheck(token: string, deck: Deck) {
         fileId,
         (async () => {
           own ??= orm
-            .select({ id: files.id })
-            .from(files)
-            .where(and(eq(files.page_id, deck.page.id), isNull(files.deleted_at)))
+            .select({ id: filesTable.id })
+            .from(filesTable)
+            .where(and(eq(filesTable.page_id, deck.page.id), isNull(filesTable.deleted_at)))
             .then((list) => new Set(list.map((f) => f.id)));
           if ((await own).has(fileId)) {
             // Files of the database are served when a public record uses
             // them (modules/publishing/publication.ts publicFile) – these documents are.
             const [used] = await orm
-              .select({ row_id: rowDocuments.row_id })
-              .from(rowDocuments)
-              .innerJoin(rows, eq(rows.id, rowDocuments.row_id))
-              .where(and(eq(rows.page_id, deck.page.id), ne(rows.access, "private"), like(rowDocuments.html, `%/api/files/${fileId}%`)))
+              .select({ row_id: rowDocumentsTable.row_id })
+              .from(rowDocumentsTable)
+              .innerJoin(rowsTable, eq(rowsTable.id, rowDocumentsTable.row_id))
+              .where(and(eq(rowsTable.page_id, deck.page.id), ne(rowsTable.access, "private"), like(rowDocumentsTable.html, `%/api/files/${fileId}%`)))
               .limit(1);
             if (used) return true;
           }

@@ -2,7 +2,7 @@
 import { bigint, doublePrecision, pgTable, text } from "drizzle-orm/pg-core";
 import { bytea } from "@/modules/platform/orm-types";
 
-export const notebookStickers = pgTable("notebook_stickers", {
+export const notebookStickersTable = pgTable("notebook_stickers", {
   id: text().primaryKey(),
   workspace_id: text().notNull(),
   user_id: text().notNull(),

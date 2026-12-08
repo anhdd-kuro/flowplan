@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { bigint, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
 
-export const workflowMailUsage = pgTable("workflow_mail_usage", {
+export const workflowMailUsageTable = pgTable("workflow_mail_usage", {
   page_id: text().notNull(),
   day: text().notNull(),
   mails: bigint({ mode: "number" }).notNull().default(sql`0`),

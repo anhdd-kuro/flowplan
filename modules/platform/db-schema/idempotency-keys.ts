@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { bigint, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
 
-export const idempotencyKeys = pgTable("idempotency_keys", {
+export const idempotencyKeysTable = pgTable("idempotency_keys", {
   scope: text().notNull(),
   key: text().notNull(),
   user_id: text(),

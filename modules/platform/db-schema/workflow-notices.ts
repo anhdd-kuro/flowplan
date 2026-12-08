@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { bigint, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
 
-export const workflowNotices = pgTable("workflow_notices", {
+export const workflowNoticesTable = pgTable("workflow_notices", {
   page_id: text().notNull(),
   kind: text().notNull(),
   sent_at: bigint({ mode: "number" }).notNull().default(sql`0`),

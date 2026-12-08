@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { bigint, doublePrecision, pgTable, text } from "drizzle-orm/pg-core";
 
-export const rows = pgTable("rows", {
+export const rowsTable = pgTable("rows", {
   id: text().primaryKey(),
   page_id: text(),
   cells: text().notNull(),

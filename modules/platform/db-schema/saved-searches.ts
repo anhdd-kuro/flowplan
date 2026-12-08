@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { pgTable, text } from "drizzle-orm/pg-core";
 
-export const savedSearches = pgTable("saved_searches", {
+export const savedSearchesTable = pgTable("saved_searches", {
   id: text().primaryKey(),
   user_id: text().notNull(),
   workspace_id: text().notNull(),

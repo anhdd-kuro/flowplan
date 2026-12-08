@@ -20,17 +20,17 @@
 import { and, eq, isNotNull, isNull, max, sql } from "drizzle-orm";
 import { id, one, transaction } from "@/modules/platform/db";
 import { changes, orm } from "@/modules/platform/orm";
-import { groupMembers } from "@/modules/platform/db-schema/group-members";
-import { notifications } from "@/modules/platform/db-schema/notifications";
-import { users } from "@/modules/platform/db-schema/users";
+import { groupMembersTable } from "@/modules/platform/db-schema/group-members";
+import { notificationsTable } from "@/modules/platform/db-schema/notifications";
+import { usersTable } from "@/modules/platform/db-schema/users";
 import { notificationOn } from "@/modules/platform/notification-kinds";
 import { leaderDuty } from "@/modules/platform/cluster/leader";
 import { workersPaused } from "@/modules/instance/instance-read-only";
 import { moduleOff } from "@/modules/feature-modules/instance-modules";
 import { DEFAULT_DAY_START, REMIND_AT, reminderMoment, studyDay, studyZone } from "./study-day";
 import type { Identity, User } from "@/modules/shared/types";
-import { reviewLog } from "./db-schema/review-log";
-import { studyPrefs } from "./db-schema/study-prefs";
+import { reviewLogTable } from "./db-schema/review-log";
+import { studyPrefsTable } from "./db-schema/study-prefs";
 
 export const REMINDER_PAUSE_DAYS = 30;
 const PAUSE_MS = REMINDER_PAUSE_DAYS * 86_400_000;
@@ -72,12 +72,12 @@ export const PAUSED_TEXT = "Lernerinnerungen pausiert: Du hast seit 30 Tagen nic
 const asIdentity = async (userId: string): Promise<Identity | null> => {
   const [person] = await orm
     .select()
-    .from(users)
-    .where(and(eq(users.id, userId), eq(users.disabled, 0), isNull(users.demo_until)))
+    .from(usersTable)
+    .where(and(eq(usersTable.id, userId), eq(usersTable.disabled, 0), isNull(usersTable.demo_until)))
     .limit(1);
   if (!person) return null;
   // The key columns of group_members are never null.
-  const groups = (await orm.select({ group_id: groupMembers.group_id }).from(groupMembers).where(eq(groupMembers.user_id, userId))).map((g) => g.group_id as string);
+  const groups = (await orm.select({ group_id: groupMembersTable.group_id }).from(groupMembersTable).where(eq(groupMembersTable.user_id, userId))).map((g) => g.group_id as string);
   // The whole row, as SELECT * gave it (User types a few nullable columns as set).
   return { ...(person as User), groups, isAdmin: false };
 };
@@ -101,12 +101,12 @@ async function send(userId: string, day: string, body: string, pause: boolean) {
   return await transaction(async () => {
     const claimed = await changes(
       orm
-        .update(studyPrefs)
+        .update(studyPrefsTable)
         .set({ reminded_day: day, ...(pause ? { reminder_paused_at: Date.now() } : {}) })
-        .where(and(eq(studyPrefs.user_id, userId), eq(studyPrefs.page_id, ""), sql`${studyPrefs.reminded_day} IS DISTINCT FROM ${day}`)),
+        .where(and(eq(studyPrefsTable.user_id, userId), eq(studyPrefsTable.page_id, ""), sql`${studyPrefsTable.reminded_day} IS DISTINCT FROM ${day}`)),
     );
     if (!claimed || (!reach.inbox && !reach.other)) return false;
-    await orm.insert(notifications).values({
+    await orm.insert(notificationsTable).values({
       id: id(),
       user_id: userId,
       body,
@@ -120,26 +120,26 @@ async function send(userId: string, day: string, body: string, pause: boolean) {
 }
 const markDay = async (userId: string, day: string) =>
   await orm
-    .update(studyPrefs)
+    .update(studyPrefsTable)
     .set({ reminded_day: day })
-    .where(and(eq(studyPrefs.user_id, userId), eq(studyPrefs.page_id, "")));
+    .where(and(eq(studyPrefsTable.user_id, userId), eq(studyPrefsTable.page_id, "")));
 
 // Everyone whose reminder is due now. Returns how many were sent.
 export async function processStudyReminders(now = Date.now()) {
   const people = await orm
     .select({
-      user_id: studyPrefs.user_id,
+      user_id: studyPrefsTable.user_id,
       // Never null here (the WHERE).
-      remind_at: sql<string>`${studyPrefs.remind_at}`,
-      time_zone: studyPrefs.time_zone,
-      day_start: studyPrefs.day_start,
-      reminded_day: studyPrefs.reminded_day,
-      reminder_paused_at: studyPrefs.reminder_paused_at,
-      updated_at: studyPrefs.updated_at,
+      remind_at: sql<string>`${studyPrefsTable.remind_at}`,
+      time_zone: studyPrefsTable.time_zone,
+      day_start: studyPrefsTable.day_start,
+      reminded_day: studyPrefsTable.reminded_day,
+      reminder_paused_at: studyPrefsTable.reminder_paused_at,
+      updated_at: studyPrefsTable.updated_at,
     })
-    .from(studyPrefs)
-    .innerJoin(users, eq(users.id, studyPrefs.user_id))
-    .where(and(eq(studyPrefs.page_id, ""), isNotNull(studyPrefs.remind_at), eq(users.disabled, 0), isNull(users.demo_until)));
+    .from(studyPrefsTable)
+    .innerJoin(usersTable, eq(usersTable.id, studyPrefsTable.user_id))
+    .where(and(eq(studyPrefsTable.page_id, ""), isNotNull(studyPrefsTable.remind_at), eq(usersTable.disabled, 0), isNull(usersTable.demo_until)));
   let sent = 0;
   for (const p of people) {
     const zone = studyZone(p.time_zone);
@@ -147,9 +147,9 @@ export async function processStudyReminders(now = Date.now()) {
     // Cheap first: the time of day, then the log.
     if (reminderStep({ now, zone, dayStart, remindAt: p.remind_at, remindedDay: p.reminded_day, pausedAt: null, lastReview: null, updatedAt: now }).step === "wait") continue;
     const [last] = await orm
-      .select({ at: max(reviewLog.reviewed_at) })
-      .from(reviewLog)
-      .where(and(eq(reviewLog.user_id, p.user_id), isNull(reviewLog.undone_at)));
+      .select({ at: max(reviewLogTable.reviewed_at) })
+      .from(reviewLogTable)
+      .where(and(eq(reviewLogTable.user_id, p.user_id), isNull(reviewLogTable.undone_at)));
     const state = reminderStep({
       now,
       zone,
@@ -171,8 +171,8 @@ export async function processStudyReminders(now = Date.now()) {
     if (state.step !== "check") continue;
     const studied = await orm
       .select({ one: sql`1` })
-      .from(reviewLog)
-      .where(and(eq(reviewLog.user_id, p.user_id), eq(reviewLog.day, state.day), isNull(reviewLog.undone_at)))
+      .from(reviewLogTable)
+      .where(and(eq(reviewLogTable.user_id, p.user_id), eq(reviewLogTable.day, state.day), isNull(reviewLogTable.undone_at)))
       .limit(1);
     if (studied.length) {
       await markDay(p.user_id, state.day);

@@ -2,9 +2,9 @@
 // database layer (docs/research/drizzle-feasibility.md):
 //
 //   import { orm, changes } from "@/modules/platform/orm";
-//   import { cardStates } from "@/modules/study/db-schema/card-states";
-//   const rows = await orm.select().from(cardStates).where(eq(cardStates.user_id, id));
-//   const n = await changes(orm.delete(cardStates).where(…));
+//   import { cardStatesTable } from "@/modules/study/db-schema/card-states";
+//   const rows = await orm.select().from(cardStatesTable).where(eq(cardStatesTable.user_id, id));
+//   const n = await changes(orm.delete(cardStatesTable).where(…));
 //
 // Drizzle only builds SQL. Every statement runs through `database()`
 // (modules/platform/db-driver): the transaction of the caller (db.tx(),

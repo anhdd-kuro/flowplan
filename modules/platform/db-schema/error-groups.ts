@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { bigint, pgTable, text } from "drizzle-orm/pg-core";
 
-export const errorGroups = pgTable("error_groups", {
+export const errorGroupsTable = pgTable("error_groups", {
   fingerprint: text().primaryKey(),
   kind: text().notNull().default(sql`'request'`),
   route: text().notNull(),

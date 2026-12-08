@@ -52,3 +52,15 @@ test("every primary-key column is NOT NULL", async () => {
   assert.ok(keyColumns.length === 2);
   for (const column of keyColumns) assert.equal(column.notNull, true, column.name);
 });
+
+// A table is exported as `<camelName>Table`, so it never shares a name with
+// a function of the module that queries it (studyPrefs, studyCards).
+test("every table is exported as <camelName>Table", async () => {
+  assert.match(tableSource({ name: "study_prefs", primaryKey: [], columns: [{ name: "a", type: "text", notNull: true, default: null }] }), /export const studyPrefsTable = pgTable\("study_prefs"/);
+  for (const file of generate().keys()) {
+    const module = (await import(`../${file}`)) as Record<string, PgTable>;
+    const [name] = Object.keys(module);
+    const camel = getTableName(module[name]).replace(/_([a-z0-9])/g, (_, c: string) => c.toUpperCase());
+    assert.equal(name, `${camel}Table`, file);
+  }
+});

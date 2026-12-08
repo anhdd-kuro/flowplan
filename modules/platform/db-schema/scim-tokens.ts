@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { bigint, pgTable, text } from "drizzle-orm/pg-core";
 
-export const scimTokens = pgTable("scim_tokens", {
+export const scimTokensTable = pgTable("scim_tokens", {
   id: text().primaryKey(),
   name: text().notNull(),
   scope: text().notNull().default(sql`'scim'`),

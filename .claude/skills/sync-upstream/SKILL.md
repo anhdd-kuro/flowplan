@@ -126,7 +126,7 @@ node scripts/db-drizzle-schema.mjs                   # right after db-pg-schema.
 git status --short modules/*/db-schema scripts/modules/table-owners.json
 ```
 
-Commit the generated files on their own (`chore: Drizzle schema takes the tables of the upstream merge`). A new table lands in `modules/platform/db-schema/`; `scripts/modules/table-owners.json` names the tables a module owns, and the generator fails if it names a table upstream dropped (remove the entry). A renamed or dropped column used by converted code fails `pnpm run typecheck` (step 6): port the change by hand like a `rewritten` item.
+Commit the generated files on their own (`chore: Drizzle schema takes the tables of the upstream merge`). A new table lands in `modules/platform/db-schema/` and is exported as `<camelName>Table` (`card_states` → `cardStatesTable`); `scripts/modules/table-owners.json` names the tables a module owns, and the generator fails if it names a table upstream dropped (remove the entry). A renamed or dropped column used by converted code fails `pnpm run typecheck` (step 6): port the change by hand like a `rewritten` item.
 
 ## 6. Verify suite
 

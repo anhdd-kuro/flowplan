@@ -3,7 +3,7 @@ import { sql } from "drizzle-orm";
 import { bigint, doublePrecision, pgTable, text } from "drizzle-orm/pg-core";
 import { bytea } from "@/modules/platform/orm-types";
 
-export const notebookTemplates = pgTable("notebook_templates", {
+export const notebookTemplatesTable = pgTable("notebook_templates", {
   id: text().primaryKey(),
   workspace_id: text().notNull(),
   name: text().notNull(),

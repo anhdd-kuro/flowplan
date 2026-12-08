@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { bigint, pgTable, text } from "drizzle-orm/pg-core";
 
-export const workflowHooks = pgTable("workflow_hooks", {
+export const workflowHooksTable = pgTable("workflow_hooks", {
   id: text().primaryKey(),
   page_id: text().notNull(),
   node_id: text().notNull(),

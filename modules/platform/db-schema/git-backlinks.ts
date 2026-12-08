@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { bigint, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
 
-export const gitBacklinks = pgTable("git_backlinks", {
+export const gitBacklinksTable = pgTable("git_backlinks", {
   page_id: text().notNull(),
   url: text().notNull(),
   comment_id: text(),

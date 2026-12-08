@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { bigint, pgTable, text } from "drizzle-orm/pg-core";
 
-export const taskDoneLog = pgTable("task_done_log", {
+export const taskDoneLogTable = pgTable("task_done_log", {
   id: text().primaryKey(),
   page_id: text().notNull(),
   row_id: text().notNull().default(sql`''`),

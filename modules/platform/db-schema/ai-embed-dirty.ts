@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { pgTable, primaryKey, text } from "drizzle-orm/pg-core";
 
-export const aiEmbedDirty = pgTable("ai_embed_dirty", {
+export const aiEmbedDirtyTable = pgTable("ai_embed_dirty", {
   page_id: text().notNull(),
   row_id: text().notNull().default(sql`''`),
 }, (t) => [primaryKey({ columns: [t.page_id, t.row_id] })]);

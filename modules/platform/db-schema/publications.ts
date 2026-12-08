@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { bigint, pgTable, text } from "drizzle-orm/pg-core";
 
-export const publications = pgTable("publications", {
+export const publicationsTable = pgTable("publications", {
   page_id: text().primaryKey(),
   include_children: bigint({ mode: "number" }).default(sql`0`),
   published_at: text(),

@@ -3,7 +3,7 @@ import { sql } from "drizzle-orm";
 import { bigint, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
 import { bytea } from "@/modules/platform/orm-types";
 
-export const aiEmbeddings = pgTable("ai_embeddings", {
+export const aiEmbeddingsTable = pgTable("ai_embeddings", {
   page_id: text().notNull(),
   row_id: text().notNull().default(sql`''`),
   chunk: bigint({ mode: "number" }).notNull(),

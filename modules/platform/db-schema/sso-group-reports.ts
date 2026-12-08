@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { bigint, pgTable, text } from "drizzle-orm/pg-core";
 
-export const ssoGroupReports = pgTable("sso_group_reports", {
+export const ssoGroupReportsTable = pgTable("sso_group_reports", {
   user_id: text().primaryKey(),
   at: bigint({ mode: "number" }).notNull(),
   claim: text().notNull(),

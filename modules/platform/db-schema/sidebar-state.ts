@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { bigint, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
 
-export const sidebarState = pgTable("sidebar_state", {
+export const sidebarStateTable = pgTable("sidebar_state", {
   user_id: text().notNull(),
   workspace_id: text().notNull(),
   keys: text().notNull().default(sql`'[]'`),

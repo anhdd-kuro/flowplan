@@ -2,7 +2,7 @@
 import { bigint, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
 import { bytea } from "@/modules/platform/orm-types";
 
-export const appDevices = pgTable("app_devices", {
+export const appDevicesTable = pgTable("app_devices", {
   user_id: text().notNull(),
   device_id: text().notNull(),
   secret_hash: bytea().notNull(),

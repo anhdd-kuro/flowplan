@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { bigint, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
 
-export const aiQuotaRules = pgTable("ai_quota_rules", {
+export const aiQuotaRulesTable = pgTable("ai_quota_rules", {
   scope: text().notNull(),
   target: text().notNull().default(sql`''`),
   exempt: bigint({ mode: "number" }).notNull().default(sql`0`),

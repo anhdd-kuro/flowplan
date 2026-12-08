@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { pgTable, primaryKey, text } from "drizzle-orm/pg-core";
 
-export const rowGrants = pgTable("row_grants", {
+export const rowGrantsTable = pgTable("row_grants", {
   row_id: text().notNull(),
   user_id: text().notNull().default(sql`''`),
   group_id: text().notNull().default(sql`''`),

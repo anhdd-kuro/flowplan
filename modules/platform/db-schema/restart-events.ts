@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { bigint, pgTable, text } from "drizzle-orm/pg-core";
 
-export const restartEvents = pgTable("restart_events", {
+export const restartEventsTable = pgTable("restart_events", {
   id: text().primaryKey(),
   at: bigint({ mode: "number" }).notNull(),
   ended_at: bigint({ mode: "number" }).notNull(),

@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { bigint, pgTable, text } from "drizzle-orm/pg-core";
 
-export const inlineThreads = pgTable("inline_threads", {
+export const inlineThreadsTable = pgTable("inline_threads", {
   id: text().primaryKey(),
   page_id: text().notNull(),
   row_id: text(),

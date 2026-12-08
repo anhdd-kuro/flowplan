@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { bigint, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
 
-export const searchVisits = pgTable("search_visits", {
+export const searchVisitsTable = pgTable("search_visits", {
   user_id: text().notNull(),
   page_id: text().notNull(),
   row_id: text().notNull().default(sql`''`),

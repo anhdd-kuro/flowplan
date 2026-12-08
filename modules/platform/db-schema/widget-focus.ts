@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { bigint, pgTable, text } from "drizzle-orm/pg-core";
 
-export const widgetFocus = pgTable("widget_focus", {
+export const widgetFocusTable = pgTable("widget_focus", {
   user_id: text().primaryKey(),
   started_at: bigint({ mode: "number" }).notNull(),
   focus_ms: bigint({ mode: "number" }).notNull(),

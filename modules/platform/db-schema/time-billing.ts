@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { pgTable, text } from "drizzle-orm/pg-core";
 
-export const timeBilling = pgTable("time_billing", {
+export const timeBillingTable = pgTable("time_billing", {
   workspace_id: text().primaryKey(),
   currency: text().notNull().default(sql`'EUR'`),
 });

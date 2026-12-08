@@ -9,7 +9,7 @@
 // `params`, so a deck's own weights read as before.
 import { and, eq, inArray, isNotNull, ne } from "drizzle-orm";
 import { orm } from "@/modules/platform/orm";
-import { studyPrefs } from "./db-schema/study-prefs";
+import { studyPrefsTable } from "./db-schema/study-prefs";
 import { clampWeights, validWeights, type Fit } from "./fsrs/optimize";
 
 export type ParamsScope = "deck" | "all";
@@ -38,9 +38,9 @@ export function parseGroups(raw: string | null | undefined): Map<string, StoredG
 // The weights of the parts of a deck for the person.
 export async function groupParams(userId: string, pageId: string) {
   const [row] = await orm
-    .select({ group_params: studyPrefs.group_params })
-    .from(studyPrefs)
-    .where(and(eq(studyPrefs.user_id, userId), eq(studyPrefs.page_id, pageId)))
+    .select({ group_params: studyPrefsTable.group_params })
+    .from(studyPrefsTable)
+    .where(and(eq(studyPrefsTable.user_id, userId), eq(studyPrefsTable.page_id, pageId)))
     .limit(1);
   return parseGroups(row?.group_params);
 }
@@ -68,7 +68,7 @@ export function parseParams(raw: string | null | undefined): StoredParams | null
     return null;
   }
 }
-const ROW = { page_id: studyPrefs.page_id, params: studyPrefs.params, params_at: studyPrefs.params_at };
+const ROW = { page_id: studyPrefsTable.page_id, params: studyPrefsTable.params, params_at: studyPrefsTable.params_at };
 type Row = { page_id: string; params: string | null; params_at: number | null };
 const info = (row: Row | undefined, scope: ParamsScope): (ModelInfo & { weights: number[] }) | null => {
   const stored = parseParams(row?.params);
@@ -80,8 +80,8 @@ const DEFAULT_INFO: ModelInfo & { weights: null } = { source: "default", at: nul
 export async function personalWeights(userId: string, pageId: string) {
   const rows = await orm
     .select(ROW)
-    .from(studyPrefs)
-    .where(and(eq(studyPrefs.user_id, userId), inArray(studyPrefs.page_id, [pageId, ""]), isNotNull(studyPrefs.params)));
+    .from(studyPrefsTable)
+    .where(and(eq(studyPrefsTable.user_id, userId), inArray(studyPrefsTable.page_id, [pageId, ""]), isNotNull(studyPrefsTable.params)));
   return (
     info(
       rows.find((r) => r.page_id === pageId && pageId !== ""),
@@ -98,16 +98,16 @@ export async function personalWeights(userId: string, pageId: string) {
 export async function storedWeights(userId: string, pageId: string, scope: ParamsScope) {
   const [row] = await orm
     .select(ROW)
-    .from(studyPrefs)
-    .where(and(eq(studyPrefs.user_id, userId), eq(studyPrefs.page_id, scope === "all" ? "" : pageId)))
+    .from(studyPrefsTable)
+    .where(and(eq(studyPrefsTable.user_id, userId), eq(studyPrefsTable.page_id, scope === "all" ? "" : pageId)))
     .limit(1);
   return info(row, scope);
 }
 // Every deck of the person with weights of its own.
 export async function decksWithWeights(userId: string) {
   const rows = await orm
-    .select({ page_id: studyPrefs.page_id })
-    .from(studyPrefs)
-    .where(and(eq(studyPrefs.user_id, userId), ne(studyPrefs.page_id, ""), isNotNull(studyPrefs.params)));
+    .select({ page_id: studyPrefsTable.page_id })
+    .from(studyPrefsTable)
+    .where(and(eq(studyPrefsTable.user_id, userId), ne(studyPrefsTable.page_id, ""), isNotNull(studyPrefsTable.params)));
   return new Set(rows.map((r) => r.page_id));
 }

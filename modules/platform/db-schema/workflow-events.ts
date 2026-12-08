@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { bigint, pgTable, text } from "drizzle-orm/pg-core";
 
-export const workflowEvents = pgTable("workflow_events", {
+export const workflowEventsTable = pgTable("workflow_events", {
   id: text().primaryKey(),
   workspace_id: text().notNull(),
   kind: text().notNull(),

@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { pgTable, text } from "drizzle-orm/pg-core";
 
-export const journalSettings = pgTable("journal_settings", {
+export const journalSettingsTable = pgTable("journal_settings", {
   page_id: text().primaryKey(),
   template: text().notNull().default(sql`''`),
   trackers: text().notNull().default(sql`'[]'`),

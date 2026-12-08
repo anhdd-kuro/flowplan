@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { bigint, doublePrecision, pgTable, text } from "drizzle-orm/pg-core";
 
-export const backgroundJobs = pgTable("background_jobs", {
+export const backgroundJobsTable = pgTable("background_jobs", {
   id: text().primaryKey(),
   user_id: text().notNull(),
   kind: text().notNull(),

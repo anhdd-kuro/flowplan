@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { bigint, pgTable, text } from "drizzle-orm/pg-core";
 
-export const weeklyDigests = pgTable("weekly_digests", {
+export const weeklyDigestsTable = pgTable("weekly_digests", {
   user_id: text().primaryKey(),
   enabled: bigint({ mode: "number" }).notNull().default(sql`0`),
   ai_summary: bigint({ mode: "number" }).notNull().default(sql`0`),

@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { bigint, pgTable, text } from "drizzle-orm/pg-core";
 
-export const messengerTargets = pgTable("messenger_targets", {
+export const messengerTargetsTable = pgTable("messenger_targets", {
   id: text().primaryKey(),
   user_id: text().notNull(),
   service: text().notNull(),

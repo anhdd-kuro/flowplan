@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { bigint, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
 
-export const formBlocked = pgTable("form_blocked", {
+export const formBlockedTable = pgTable("form_blocked", {
   form_token: text().notNull(),
   day: text().notNull(),
   reason: text().notNull(),

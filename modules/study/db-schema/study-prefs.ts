@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { bigint, doublePrecision, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
 
-export const studyPrefs = pgTable("study_prefs", {
+export const studyPrefsTable = pgTable("study_prefs", {
   user_id: text().notNull(),
   page_id: text().notNull(),
   new_per_day: bigint({ mode: "number" }),

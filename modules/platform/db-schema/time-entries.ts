@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { bigint, pgTable, text } from "drizzle-orm/pg-core";
 
-export const timeEntries = pgTable("time_entries", {
+export const timeEntriesTable = pgTable("time_entries", {
   id: text().primaryKey(),
   page_id: text().notNull(),
   row_id: text().notNull(),

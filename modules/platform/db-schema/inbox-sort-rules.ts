@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { pgTable, primaryKey, text } from "drizzle-orm/pg-core";
 
-export const inboxSortRules = pgTable("inbox_sort_rules", {
+export const inboxSortRulesTable = pgTable("inbox_sort_rules", {
   user_id: text().notNull(),
   workspace_id: text().notNull(),
   rules: text().notNull().default(sql`'[]'`),

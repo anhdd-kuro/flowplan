@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { bigint, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
 
-export const schedOccurrences = pgTable("sched_occurrences", {
+export const schedOccurrencesTable = pgTable("sched_occurrences", {
   meeting_id: text().notNull(),
   start_ms: bigint({ mode: "number" }).notNull(),
   page_id: text(),

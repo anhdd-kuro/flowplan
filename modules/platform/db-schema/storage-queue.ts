@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { bigint, pgTable, text } from "drizzle-orm/pg-core";
 
-export const storageQueue = pgTable("storage_queue", {
+export const storageQueueTable = pgTable("storage_queue", {
   key: text().primaryKey(),
   op: text().notNull(),
   attempts: bigint({ mode: "number" }).notNull().default(sql`0`),

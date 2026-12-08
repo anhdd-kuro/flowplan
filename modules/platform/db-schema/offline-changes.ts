@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { bigint, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
 
-export const offlineChanges = pgTable("offline_changes", {
+export const offlineChangesTable = pgTable("offline_changes", {
   page_id: text().notNull(),
   row_id: text().notNull().default(sql`''`),
   at: bigint({ mode: "number" }).notNull(),

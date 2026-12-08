@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { bigint, pgTable, text } from "drizzle-orm/pg-core";
 
-export const webhookDeliveries = pgTable("webhook_deliveries", {
+export const webhookDeliveriesTable = pgTable("webhook_deliveries", {
   id: text().primaryKey(),
   webhook_id: text().notNull(),
   body: text().notNull(),

@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { bigint, pgTable } from "drizzle-orm/pg-core";
 
-export const relationSyncControl = pgTable("relation_sync_control", {
+export const relationSyncControlTable = pgTable("relation_sync_control", {
   id: bigint({ mode: "number" }).primaryKey(),
   syncing: bigint({ mode: "number" }).notNull().default(sql`0`),
 });

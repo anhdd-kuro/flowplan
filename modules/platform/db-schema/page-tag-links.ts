@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { bigint, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
 
-export const pageTagLinks = pgTable("page_tag_links", {
+export const pageTagLinksTable = pgTable("page_tag_links", {
   page_id: text().notNull(),
   tag_id: text().notNull(),
   position: bigint({ mode: "number" }).notNull().default(sql`0`),

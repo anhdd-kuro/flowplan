@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { bigint, pgTable, text } from "drizzle-orm/pg-core";
 
-export const cacheVersions = pgTable("cache_versions", {
+export const cacheVersionsTable = pgTable("cache_versions", {
   name: text().primaryKey(),
   version: bigint({ mode: "number" }).notNull().default(sql`0`),
 });

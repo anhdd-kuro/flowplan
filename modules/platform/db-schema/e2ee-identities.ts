@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { bigint, pgTable, text } from "drizzle-orm/pg-core";
 
-export const e2eeIdentities = pgTable("e2ee_identities", {
+export const e2eeIdentitiesTable = pgTable("e2ee_identities", {
   user_id: text().primaryKey(),
   public_key: text().notNull(),
   wrapped_private: text().notNull(),

@@ -3,7 +3,7 @@ import { sql } from "drizzle-orm";
 import { pgTable, text } from "drizzle-orm/pg-core";
 import { bytea } from "@/modules/platform/orm-types";
 
-export const whiteboards = pgTable("whiteboards", {
+export const whiteboardsTable = pgTable("whiteboards", {
   page_id: text().primaryKey(),
   state: bytea().notNull(),
   generation: text().notNull(),

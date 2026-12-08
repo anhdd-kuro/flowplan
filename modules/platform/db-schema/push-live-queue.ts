@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { bigint, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
 
-export const pushLiveQueue = pgTable("push_live_queue", {
+export const pushLiveQueueTable = pgTable("push_live_queue", {
   device_id: text().notNull(),
   kind: text().notNull(),
   available_at: bigint({ mode: "number" }).notNull(),

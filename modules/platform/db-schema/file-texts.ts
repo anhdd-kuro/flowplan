@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { pgTable, text } from "drizzle-orm/pg-core";
 
-export const fileTexts = pgTable("file_texts", {
+export const fileTextsTable = pgTable("file_texts", {
   file_id: text().primaryKey(),
   text: text().notNull(),
   status: text().notNull(),

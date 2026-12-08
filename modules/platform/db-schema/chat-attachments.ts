@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { bigint, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
 
-export const chatAttachments = pgTable("chat_attachments", {
+export const chatAttachmentsTable = pgTable("chat_attachments", {
   message_id: text().notNull(),
   file_id: text().notNull(),
   position: bigint({ mode: "number" }).notNull().default(sql`0`),

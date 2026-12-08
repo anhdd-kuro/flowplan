@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { bigint, pgTable, text } from "drizzle-orm/pg-core";
 
-export const issueSyncMaps = pgTable("issue_sync_maps", {
+export const issueSyncMapsTable = pgTable("issue_sync_maps", {
   page_id: text().primaryKey(),
   connection_id: text().notNull(),
   repo: text().notNull(),

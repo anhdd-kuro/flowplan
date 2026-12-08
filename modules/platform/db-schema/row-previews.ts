@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { bigint, pgTable, text } from "drizzle-orm/pg-core";
 
-export const rowPreviews = pgTable("row_previews", {
+export const rowPreviewsTable = pgTable("row_previews", {
   row_id: text().primaryKey(),
   preview: text().notNull(),
   format: bigint({ mode: "number" }).notNull().default(sql`0`),

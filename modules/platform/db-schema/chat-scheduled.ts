@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { bigint, pgTable, text } from "drizzle-orm/pg-core";
 
-export const chatScheduled = pgTable("chat_scheduled", {
+export const chatScheduledTable = pgTable("chat_scheduled", {
   id: text().primaryKey(),
   channel_id: text().notNull(),
   user_id: text().notNull(),

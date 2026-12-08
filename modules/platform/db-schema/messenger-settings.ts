@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { bigint, pgTable, text } from "drizzle-orm/pg-core";
 
-export const messengerSettings = pgTable("messenger_settings", {
+export const messengerSettingsTable = pgTable("messenger_settings", {
   user_id: text().primaryKey(),
   preview: bigint({ mode: "number" }).notNull().default(sql`1`),
   ops: bigint({ mode: "number" }).notNull().default(sql`1`),

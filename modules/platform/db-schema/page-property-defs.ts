@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { bigint, doublePrecision, pgTable, text } from "drizzle-orm/pg-core";
 
-export const pagePropertyDefs = pgTable("page_property_defs", {
+export const pagePropertyDefsTable = pgTable("page_property_defs", {
   id: text().primaryKey(),
   workspace_id: text().notNull(),
   name: text().notNull(),

@@ -2,7 +2,7 @@
 import { sql } from "drizzle-orm";
 import { bigint, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
 
-export const metricsRoutes = pgTable("metrics_routes", {
+export const metricsRoutesTable = pgTable("metrics_routes", {
   at: bigint({ mode: "number" }).notNull(),
   route: text().notNull(),
   requests: bigint({ mode: "number" }).notNull().default(sql`0`),

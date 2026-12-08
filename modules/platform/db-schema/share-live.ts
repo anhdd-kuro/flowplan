@@ -2,7 +2,7 @@
 import { bigint, pgTable, text } from "drizzle-orm/pg-core";
 import { bytea } from "@/modules/platform/orm-types";
 
-export const shareLive = pgTable("share_live", {
+export const shareLiveTable = pgTable("share_live", {
   key: text().primaryKey(),
   state: bytea().notNull(),
   source_html: text().notNull(),

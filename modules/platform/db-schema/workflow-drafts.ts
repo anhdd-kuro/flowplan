@@ -2,7 +2,7 @@
 import { bigint, pgTable, text } from "drizzle-orm/pg-core";
 import { bytea } from "@/modules/platform/orm-types";
 
-export const workflowDrafts = pgTable("workflow_drafts", {
+export const workflowDraftsTable = pgTable("workflow_drafts", {
   page_id: text().primaryKey(),
   state: bytea().notNull(),
   generation: text().notNull(),
