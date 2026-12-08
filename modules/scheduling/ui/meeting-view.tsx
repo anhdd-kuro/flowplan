@@ -25,6 +25,8 @@ import type { MeetingDialogContext } from "./meeting-dialog";
 import "@/modules/scheduling/ui/scheduling.css";
 
 const MeetingDialog = dynamic(() => import("./meeting-dialog").then((m) => ({ default: m.MeetingDialog })), { ssr: false });
+// Who was in the meeting's calls, for its moderators (modules/calls/history.ts).
+const MeetingAttendance = dynamic(() => import("@/modules/calls/ui/call-history-views").then((m) => ({ default: m.MeetingAttendance })), { ssr: false });
 
 export type MeetingScreenProps = {
   ctx: MeetingDialogContext;
@@ -232,7 +234,6 @@ function MeetingDetailView({
   openPage: (pageId: string) => void;
 }) {
   const t = useT();
-  const hidden = useHiddenModules();
   const [m, setM] = useState<MeetingDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
@@ -280,8 +281,11 @@ function MeetingDetailView({
   if (error) return <p className="loading-content">{error}</p>;
   if (!m) return <p className="muted">{t("Lädt …", "Loading …")}</p>;
   const when = m.next ?? m.startsAt;
-  const callsShown = m.calls && moduleShownIn(hidden, "calls");
-  const guestsShown = m.guestLinks && moduleShownIn(hidden, "guestlinks");
+  // The server checks the switches of the meeting's own workspace (and the
+  // instance): the open workspace's switches don't apply to a meeting of
+  // another workspace, e.g. one opened from an invitation.
+  const callsShown = m.calls;
+  const guestsShown = m.guestLinks;
   const series = !!m.rule;
   const guest = (guestId: string, allow: boolean) => command({ action: "scheduling.guest", meetingId: m.id, guestId, allow });
   const admitAll = async () => {
@@ -540,6 +544,7 @@ function MeetingDetailView({
           </SettingsRow>
         </SettingsGroup>
       )}
+      {m.me.moderator && callsShown && <MeetingAttendance meetingId={m.id} />}
       {m.me.moderator && (
         <footer className="mv-footer">
           <button type="button" className="button" onClick={() => setEditing(true)}>

@@ -329,6 +329,7 @@ import {
   type DatabaseChoice,
 } from "@/modules/databases/ui/database-kind-picker";
 import { OfflinePending, PageCover, PageDiscovery, PageHeader, PageMetaBar, SubPages, pageContentClass } from "@/modules/documents/ui/page-chrome";
+import { WhiteboardTitleCard } from "@/modules/whiteboards/ui/title-card";
 import { htmlHasContent } from "@/modules/document-model/title-hint";
 import { NewPageDialog } from "@/modules/documents/ui/new-page-dialog";
 import { FilePageUploadDialog, useFilePageUploads } from "@/modules/files/ui/file-page-uploads";
@@ -394,6 +395,7 @@ import { setCommentMarginLocal } from "@/modules/comments/comment-margin-pref-cl
 import { setStrikeDoneTasksLocal, useStrikeDoneTasks } from "@/modules/documents/done-strike-pref-client";
 import { DONE_TASKS_PLAIN_CLASS } from "@/modules/ui/done-strike-pref";
 import { setWhiteboardCanvasLocal } from "@/modules/whiteboards/whiteboard-canvas-pref-client";
+import { boardFillsPage } from "@/modules/whiteboards/whiteboard-title-card";
 import { pageOpen as pageOpenPref, setPageOpenLocal } from "@/modules/database-model/page-open-pref-client";
 import { centerPageOf, pageClickOpen, withCenterPage, type PageOpenPref } from "@/modules/database-model/page-open-pref";
 import { OpenAsMenu, openAsLabel } from "./open-as-menu";
@@ -3065,6 +3067,8 @@ export default function WorkspaceApp({
   // writableSpaceIds); without the list (older servers) the workspace role.
   const writableSpaces = useMemo(() => (boot.writableSpaces ? new Set(boot.writableSpaces) : null), [boot.writableSpaces]);
   const pageLibrary = screen === "page" && data && !data.journalDay ? boot.spaces.find((sp) => sp.id === data.page.space_id && sp.library) : undefined;
+  // A whiteboard fills the page, its head in a card over the board (#994).
+  const boardFull = screen === "page" && !!data && boardFillsPage(data.page, data);
   // Drafts of saved templates (#461) are opened from the templates only:
   // not in the tree, the pickers or the lists.
   const activePages = useMemo(() => titledPages.filter((p) => !p.deleted_at && !p.template_draft), [titledPages]),
@@ -5422,6 +5426,50 @@ export default function WorkspaceApp({
   const sidebarMore = (
     <SidebarMore tools={moreSheetOf(sidebarTools, hiddenTools).filter((tool) => tool.id !== "shortcuts")} after={(close) => <FeedbackSheetPart entries={feedback()} onChosen={close} />} />
   );
+  // The panels below the page ("Verwandte Seiten", mentions, "Verlinkt
+  // von") and its sub-pages: below the page, on a whiteboard in its title
+  // card (#994).
+  const pageFoot =
+    screen === "page" && data ? (
+      <>
+        {/* While a record of this database is open its own panels show; the page's wait until it closes (no requests for what the dialog covers). */}
+        {!recordView && !data.offlineNew && !(data.page.kind === "database" && typeof location !== "undefined" && parsePageLocation(location.hash)?.rowId) && (
+          <PageDiscovery
+            page={data.page}
+            closed={!!data.locked || !!data.encrypted}
+            editable={editable}
+            backlinks={data.backlinks}
+            onOpenMention={(id, rowId) => {
+              // Where the title is mentioned flashes on arrival.
+              jumpTo({ pageId: id, rowId }, byText(data.page.title));
+              if (rowId) location.hash = pageLocationHash({ pageId: id, rowId });
+              else void openPage(id);
+            }}
+            onOpenBacklink={(p) => {
+              // The block linking here flashes on arrival.
+              jumpTo(
+                { pageId: p.id, rowId: p.rowId },
+                anyOf(
+                  bySelector(`a[href*="page=${CSS.escape(data.page.id)}"]`),
+                  bySelector(`[data-link-card*="page=${CSS.escape(data.page.id)}"]`),
+                ),
+              );
+              if (p.rowId) location.hash = pageLocationHash({ pageId: p.id, rowId: p.rowId });
+              else void openPage(p.id);
+            }}
+            onLinked={() => void refresh()}
+            onError={notifyError}
+          />
+        )}
+        <SubPages
+          page={data.page}
+          pages={activePages}
+          recordParents={boot.recordParents}
+          onOpen={(id) => void openPage(id)}
+          onAdd={editable ? () => addPage("document", data.page.id, data.page.space_id) : undefined}
+        />
+      </>
+    ) : null;
   return (
     <AiProvider status={uiAi || null} workspaceId={boot.workspace.id}>
     <TagOptionsContext.Provider value={tagOptions}>
@@ -5780,6 +5828,14 @@ export default function WorkspaceApp({
                 >
                   <PageIcon name={shownPageIcon(p.icon, p.kind)} emojiSize={SIDEBAR_EMOJI} />
                   <span>{p.title}</span>
+                  {/* Locked and protected as in the page tree (#1007). */}
+                  {p.locked === 1 && <Lock className="favorite-mark" size={12} role="img" aria-label={t("Gesperrt", "Locked")} />}
+                  {!!p.protected_at && (
+                    <span className="favorite-mark tree-protected" title={t("Geschützt", "Protected")}>
+                      <LockKey size={12} weight="fill" aria-hidden />
+                      <span className="sr-only">{t("Geschützt", "Protected")}</span>
+                    </span>
+                  )}
                 </button>
               ))}
               {/* Favourite records open as pages of their own (#231), by
@@ -6976,10 +7032,10 @@ export default function WorkspaceApp({
           ) : (
             screen === "page" &&
             data && (
-              <div className={`page-layout ${comments && commentsShown && !recordFull ? "with-comments" : ""}`}>
+              <div className={`page-layout ${comments && commentsShown && !recordFull ? "with-comments" : ""}${boardFull ? " board-full" : ""}`}>
                 <article
                   data-revalidating={revalidating ? "true" : undefined}
-                  className={pageContentClass(data.page, { fullWidth: showsFullWidth(data.page.full_width, allPagesWide), blockRoom, extra: `${recordFull ? "record-full-page" : ""} ${data.journalDay ? "journal-day-page" : ""}`.trim() })}
+                  className={pageContentClass(data.page, { fullWidth: showsFullWidth(data.page.full_width, allPagesWide), blockRoom, extra: `${recordFull ? "record-full-page" : ""} ${data.journalDay ? "journal-day-page" : ""} ${boardFull ? "board-full" : ""}`.trim() })}
                 >
                   {/* A record as a page of its own (#231): only the record. */}
                   {!recordFull && (<>
@@ -7007,7 +7063,7 @@ export default function WorkspaceApp({
                       }}
                     />
                   )}
-                  <PageCover page={data.page} images={data.images} onChange={editable ? () => setCoverPicker(true) : undefined} />
+                  {!boardFull && <PageCover page={data.page} images={data.images} onChange={editable ? () => setCoverPicker(true) : undefined} />}
                   {/* A page of a library (#329): its book and the next page to read. */}
                   {pageLibrary && <BookNav space={pageLibrary} pages={activePages} pageId={data.page.id} />}
                   {data.journalDay && !data.locked && (
@@ -7022,7 +7078,9 @@ export default function WorkspaceApp({
                     />
                   )}
                   {/* "Seitensymbol" (#214, app/page-icon-inline.css): the large
-                      icon above the title, or small on the title's first line. */}
+                      icon above the title, or small on the title's first line.
+                      A whiteboard has them in its title card (#994). */}
+                  {!boardFull && (<>
                   <PageHeader
                     page={data.page}
                     readOnly={!editable || !!data.draft}
@@ -7082,6 +7140,7 @@ export default function WorkspaceApp({
                       <PageMetaBar page={data.page} taxonomy={boot.taxonomy} meta={data.properties} collapsedChoice={data.propertiesCollapsed} members={boot.members} editable={editable} act={act} spaces={boot.spaces} userId={boot.user.id} />
                     </>
                   )}
+                  </>)}
                   {since?.pageId === data.page.id && since.value && (
                     <SinceVisitBanner
                       since={since.value}
@@ -7305,45 +7364,24 @@ export default function WorkspaceApp({
                     </>
                   )}
                   </ViewBoundary>
-                  {pageLibrary && !data.draft && !recordFull && <BookNext space={pageLibrary} pages={activePages} pageId={data.page.id} />}
-                  {!data.draft && !recordFull && (<>
-                  {/* While a record of this database is open its own panels show; the page's wait until it closes (no requests for what the dialog covers). */}
-                  {!recordView && !data.offlineNew && !(data.page.kind === "database" && typeof location !== "undefined" && parsePageLocation(location.hash)?.rowId) && (
-                    <PageDiscovery
-                      page={data.page}
-                      closed={!!data.locked || !!data.encrypted}
-                      editable={editable}
-                      backlinks={data.backlinks}
-                      onOpenMention={(id, rowId) => {
-                        // Where the title is mentioned flashes on arrival.
-                        jumpTo({ pageId: id, rowId }, byText(data.page.title));
-                        if (rowId) location.hash = pageLocationHash({ pageId: id, rowId });
-                        else void openPage(id);
-                      }}
-                      onOpenBacklink={(p) => {
-                        // The block linking here flashes on arrival.
-                        jumpTo(
-                          { pageId: p.id, rowId: p.rowId },
-                          anyOf(
-                            bySelector(`a[href*="page=${CSS.escape(data.page.id)}"]`),
-                            bySelector(`[data-link-card*="page=${CSS.escape(data.page.id)}"]`),
-                          ),
-                        );
-                        if (p.rowId) location.hash = pageLocationHash({ pageId: p.id, rowId: p.rowId });
-                        else void openPage(p.id);
-                      }}
-                      onLinked={() => void refresh()}
-                      onError={notifyError}
+                  {/* A whiteboard's head floats over the board (#994). */}
+                  {boardFull && (
+                    <WhiteboardTitleCard
+                      head={
+                        <PageHeader
+                          page={data.page}
+                          readOnly={!editable}
+                          kindOff={kindOff}
+                          onIcon={editable ? () => setIconPicker(true) : undefined}
+                          onTitle={(title) => void act({ action: "page.update", pageId, patch: { title } })}
+                        />
+                      }
+                      more={<PageMetaBar page={data.page} taxonomy={boot.taxonomy} meta={data.properties} collapsedChoice={data.propertiesCollapsed} members={boot.members} editable={editable} act={act} spaces={boot.spaces} userId={boot.user.id} />}
+                      links={pageFoot}
                     />
                   )}
-                  <SubPages
-                    page={data.page}
-                    pages={activePages}
-                    recordParents={boot.recordParents}
-                    onOpen={(id) => void openPage(id)}
-                    onAdd={editable ? () => addPage("document", data.page.id, data.page.space_id) : undefined}
-                  />
-                  </>)}
+                  {pageLibrary && !data.draft && !recordFull && <BookNext space={pageLibrary} pages={activePages} pageId={data.page.id} />}
+                  {!data.draft && !recordFull && !boardFull && pageFoot}
                 </article>
                 {aiSummary?.pageId === data.page.id && !comments && (
                   <AiSummaryPanel target={aiSummary} onClose={() => setAiSummary(null)} />

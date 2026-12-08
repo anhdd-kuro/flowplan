@@ -127,6 +127,8 @@ export function cleanHtml(html: string, transform?: sanitize.Transformer) {
         "data-due",
         // A recurring task's rule (#810, modules/document-model/task-repeat.ts).
         "data-repeat",
+        // The people a task is given to (#998, modules/document-model/task-assignee.ts).
+        "data-assignees",
         "data-reactions",
         "data-block-id",
         "data-synced-block",
@@ -254,7 +256,8 @@ export function cleanHtml(html: string, transform?: sanitize.Transformer) {
       // A callout's own symbol and colour name (checked in transformTags).
       aside: [dir, "data-callout-icon", "data-callout-color"],
       // data-page-link: a page link as a chip (#466, modules/document-model/page-chip.ts).
-      a: ["href", "name", "target", "rel", { name: "data-page-link", multiple: false, values: [""] }],
+      // data-display: shown as a card (#1000).
+      a: ["href", "name", "target", "rel", { name: "data-page-link", multiple: false, values: [""] }, { name: "data-display", multiple: false, values: ["card"] }],
       // A picture's crop, turn and mirroring (#804): checked in transformTags.
       img: [
         "src",
@@ -276,8 +279,8 @@ export function cleanHtml(html: string, transform?: sanitize.Transformer) {
       th: ["colspan", "rowspan", "colwidth", dir, blockColorAttr],
       details: ["open", dir, blockColorAttr, toggleHeadingAttr],
       // The meeting block's language (on its <div data-meeting>), a
-      // column's width.
-      div: [meetingLanguageAttr, columnWidthAttr],
+      // column's width, a file card at full width (#1000).
+      div: [meetingLanguageAttr, columnWidthAttr, { name: "data-display", multiple: false, values: ["full"] }],
       // A date chip (#983, modules/document-model/date-chip-node.ts): its ISO value and zone.
       time: ["datetime", { name: "data-date-chip", multiple: false, values: [""] }, "data-zone"],
       video: ["src", "controls", "preload"],

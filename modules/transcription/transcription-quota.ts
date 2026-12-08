@@ -165,6 +165,8 @@ export async function settleTranscription(reservation: TranscriptionReservation,
       real,
     );
   });
+  // The instance's statistics (modules/admin/comms-stats.ts): seconds per day only.
+  await (await import("@/modules/admin/comms-stats")).noteTranscriptionSeconds(real).catch(() => {});
 }
 
 // The request failed: nothing counts.

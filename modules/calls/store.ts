@@ -53,7 +53,8 @@ import { withReadMemo } from "@/modules/platform/read-memo";
 import { callsChanged, ringPeople, ringStopped, type CallRing } from "@/modules/workspaces/workspace-live";
 import type { Identity } from "@/modules/shared/types";
 import { CALL_MAX_DEVICES, callHasRoom, callLoad, callMode, deviceSends, SCREENS_FULL, screensFull, videoAllowed, type CallMode } from "./limits";
-import { callFeatures, callMaxPeople, mediaServerConfig, type CallFeatures } from "./media-config";
+import { mediaServerConfig, mediaServerConfigured, type CallFeatures } from "./media-config";
+import { callFeaturesOf, mayUseMediaServer, routeFeatures, routeMaxPeople, routeOfRow, startRoute, usesMediaServer } from "./route";
 import { bestEffort, deviceIdentity, identityMetadata, livekitToken, roomName } from "./livekit";
 import { ADMITTED, LISTENS, isModerator, joinNeedsConsent, orderQuestions, speakerLevel, type RecordingStatus } from "./media-rules";
 import { contextAccess, contextRight, CALL_CONTEXT_KINDS, type CallContext, type CallRight } from "./rights";
@@ -65,13 +66,16 @@ import { extraParticipants } from "./extras";
 import { silencedPeople } from "@/modules/chat/chat-presence";
 import { endRings, noteRings, ringsOpen } from "./ring-end";
 import { revokeCallTokens } from "./app-tokens";
+import type { CallExtrasView } from "./call-features";
 
 export const KEEPALIVE_MS = 15_000;
 export const SEEN_EVERY_MS = 30_000;
 export const STALE_MS = 70_000;
 
 // `screenAudio`: the shared screen sends its sound too.
-export type CallMedia = { mic: boolean; cam: boolean; screen: boolean; screenAudio?: boolean; blur?: boolean; camStream?: string; screenStream?: string };
+// `pointers`: the sharer lets the others point and draw on the shared
+// screen ("Andere dürfen zeigen", off unless switched on).
+export type CallMedia = { mic: boolean; cam: boolean; screen: boolean; screenAudio?: boolean; blur?: boolean; pointers?: boolean; camStream?: string; screenStream?: string };
 // A device a person added beside their main one: `peer` is the id the
 // others' browsers address it by (signalling, LiveKit "<account>:<peer>").
 export type DeviceView = { peer: string; media: CallMedia; hand: number | null; joinedAt: number };
@@ -116,7 +120,10 @@ export type CallView = {
   recording: RecordingView | null;
   // A webinar's Q&A list (empty otherwise).
   questions: QuestionView[];
-};
+  // A tile a moderator put large for everyone (modules/calls/spotlight.ts):
+  // a person's id or "screen:<peer>"; null: none.
+  spotlight?: string | null;
+} & CallExtrasView;
 export type CallState = { right: CallRight; call: CallView | null };
 
 const NO_MEDIA: CallMedia = { mic: false, cam: false, screen: false };
@@ -127,6 +134,7 @@ export const mediaSchema = z.object({
   screen: z.boolean(),
   screenAudio: z.boolean().optional(),
   blur: z.boolean().optional(),
+  pointers: z.boolean().optional(),
   camStream: streamId.optional(),
   screenStream: streamId.optional(),
 });
@@ -144,6 +152,15 @@ export type CallRow = {
   webinar: number;
   breakout: string | null;
   removed: string | null;
+  // What a moderator spotlit for everyone (modules/calls/spotlight.ts; absent
+  // on an older database until its migration ran).
+  spotlight?: string | null;
+  // Schema 190 (modules/calls/roles.ts, modules/calls/captions.ts).
+  co_moderators?: string | null;
+  captions?: string | null;
+  // Schema 191 (modules/calls/route.ts): "livekit", "mesh" or "plan", decided
+  // when the call starts (NULL: started before – the instance's setup).
+  media_route?: string | null;
 };
 type MemberRow = { user_id: string; client_id: string; joined_at: number; seen_at: number; speaker: number; hand_at: number | null; media: string | null; name: string; room: number; moderator: number };
 // speaker: 0 listens, 1 speaks by right, 2 let speak in this call
@@ -163,6 +180,15 @@ export function breakoutOf(row: Pick<CallRow, "breakout">): Breakout | null {
 export function removedFrom(row: Pick<CallRow, "removed">): string[] {
   try {
     const list = JSON.parse(row.removed || "[]") as unknown;
+    return Array.isArray(list) ? list.filter((v): v is string => typeof v === "string") : [];
+  } catch {
+    return [];
+  }
+}
+// Who a moderator made co-moderators of this call (modules/calls/roles.ts).
+export function coModeratorsOf(row: Pick<CallRow, "co_moderators">): string[] {
+  try {
+    const list = JSON.parse(row.co_moderators || "[]") as unknown;
     return Array.isArray(list) ? list.filter((v): v is string => typeof v === "string") : [];
   } catch {
     return [];
@@ -262,7 +288,7 @@ export async function view(row: CallRow): Promise<CallView> {
   for (const g of await extraParticipants(row.id))
     people.push({ id: g.id, name: g.name.slice(0, 200), speaker: true, admitted: false, hand: null, media: g.media, joinedAt: g.joinedAt, room: 0, moderator: false, guest: true });
   const starter = row.started_by ? await one<{ name: string }>("SELECT name FROM users WHERE id=?", row.started_by) : undefined;
-  const features = callFeatures();
+  const features = await callFeaturesOf(row);
   return {
     id: row.id,
     context: contextKey(contextOf(row)),
@@ -277,6 +303,9 @@ export async function view(row: CallRow): Promise<CallView> {
     breakout: breakoutOf(row),
     recording: await recordingView(row.id),
     questions: row.webinar ? await questionsView(row.id) : [],
+    spotlight: row.spotlight ?? null,
+    // Co-moderators, captions, polls, a shared page (modules/calls/call-features.ts).
+    ...(await (await import("./call-features")).callExtrasView(row)),
   };
 }
 
@@ -365,6 +394,9 @@ async function sweep(row: CallRow, now = Date.now()) {
 
 // Tells everyone in the call (and the readers of its context) what changed.
 export async function announce(row: CallRow, ended = false) {
+  // Attendance and the call log, the polls' results, a shared page's end
+  // (modules/calls/call-features.ts) – never failing the change itself.
+  await (await import("./call-features")).afterCallChange(row, ended).catch((error) => console.error("Call features", error));
   if (ended) {
     // Phones still ringing for it stop (#955); the apps' call tokens end.
     await endRings({ id: row.id, context: contextKey(contextOf(row)) }, {}, "ended");
@@ -458,7 +490,6 @@ export class CallJoinChoice extends HttpError {
 export async function joinCall(user: Identity, context: CallContext, clientId: string, now = Date.now(), options: JoinOptions = {}): Promise<Joined> {
   if (user.apiScope) throw new HttpError(403, "Nur im Browser verfügbar.");
   const access = await contextAccess(user, context);
-  const features = callFeatures();
   // Promotions of the sweep below: announced once the join went through.
   let promoted: Promotion[] = [];
   const result = await transaction(async () => {
@@ -472,15 +503,19 @@ export async function joinCall(user: Identity, context: CallContext, clientId: s
     if (!row) {
       if (access.right !== "speak") throw new HttpError(403, "Einen Anruf starten kann, wer hier kommentieren darf.");
       if (access.start === false) throw new HttpError(403, "In dieser Unterhaltung darfst du keinen Anruf starten.");
+      // Over the media server only when who starts the call may use it
+      // (modules/calls/route.ts) – for everyone in it, as long as it runs.
+      const route = startRoute(mediaServerConfigured(), await mayUseMediaServer(user));
       await run(
-        "INSERT INTO calls(id,workspace_id,context_kind,context_id,started_by,started_at,webinar) VALUES(?,?,?,?,?,?,?) ON CONFLICT(context_kind,context_id) DO NOTHING",
+        "INSERT INTO calls(id,workspace_id,context_kind,context_id,started_by,started_at,webinar,media_route) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(context_kind,context_id) DO NOTHING",
         newId(),
         access.workspaceId,
         context.kind,
         context.id,
         user.id,
         now,
-        options.webinar && features.webinar ? 1 : 0,
+        options.webinar && routeFeatures(route).webinar ? 1 : 0,
+        route,
       );
       row = (await one<CallRow>("SELECT * FROM calls WHERE context_kind=? AND context_id=?", context.kind, context.id))!;
     }
@@ -507,7 +542,7 @@ export async function joinCall(user: Identity, context: CallContext, clientId: s
         how = choice;
       }
     }
-    if ((!existing || how === "add") && !callHasRoom(await deviceCount(row.id), callMaxPeople())) throw new HttpError(409, "Der Anruf ist voll.");
+    if ((!existing || how === "add") && !callHasRoom(await deviceCount(row.id), routeMaxPeople(row))) throw new HttpError(409, "Der Anruf ist voll.");
     // A recording asked for or running: only who agrees joins (#954).
     const recording = await one<{ id: string; status: RecordingStatus }>(
       "SELECT id,status FROM call_recordings WHERE call_id=? AND status IN ('consent','recording') ORDER BY requested_at DESC LIMIT 1",
@@ -526,7 +561,7 @@ export async function joinCall(user: Identity, context: CallContext, clientId: s
     }
     const starter = row.started_by === user.id;
     const speaker = speakerLevel({ webinar: !!row.webinar, right: access.right, starter, admitted: existing?.speaker === ADMITTED });
-    const moderator = isModerator({ starter, moderate: !!access.moderate, right: access.right }) ? 1 : 0;
+    const moderator = isModerator({ starter, moderate: !!access.moderate || coModeratorsOf(row).includes(user.id), right: access.right }) ? 1 : 0;
     if (existing && (how === "add" || how === "added")) {
       // Beside the main device: muted, camera off (media NULL) – the person's
       // row (speaking, room, moderating) stays as it is.
@@ -580,17 +615,18 @@ export async function joinCall(user: Identity, context: CallContext, clientId: s
     call: await view(result.row),
     me: { speaker: result.speaker, moderator: result.moderator, id: user.id, name: user.name, device: result.device ?? user.id, added: !!result.device },
     ice: iceConfig(),
-    media: await mediaAccess(user, result.row.id, result.room, result.speaker, result.device),
+    media: await mediaAccess(user, result.row, result.room, result.speaker, result.device),
   };
 }
 
 // A token for the person's room (LiveKit), or the mesh. `device`: an added
 // device's peer id (null: the main one) – the identity is per device, the
-// grants are the person's.
-async function mediaAccess(user: Identity, callId: string, room: number, speaker: boolean, device: string | null = null): Promise<MediaAccess> {
+// grants are the person's. Peer to peer when the call runs so (modules/calls/
+// route.ts).
+async function mediaAccess(user: Identity, row: CallRow, room: number, speaker: boolean, device: string | null = null): Promise<MediaAccess> {
   const config = mediaServerConfig();
-  if (!config) return { kind: "mesh" };
-  const name = roomName(callId, room);
+  if (!config || !usesMediaServer(routeOfRow(row))) return { kind: "mesh" };
+  const name = roomName(row.id, room);
   return {
     kind: "livekit",
     url: config.url,
@@ -601,7 +637,8 @@ async function mediaAccess(user: Identity, callId: string, room: number, speaker
 // A guest of a meeting's guest link (#953): speaks in the main room.
 export async function guestMediaAccess(callId: string, guestId: string, name: string): Promise<MediaAccess> {
   const config = mediaServerConfig();
-  if (!config) return { kind: "mesh" };
+  const row = await callRow(callId);
+  if (!config || !row || !usesMediaServer(routeOfRow(row))) return { kind: "mesh" };
   const room = roomName(callId);
   return { kind: "livekit", url: config.url, room, token: await livekitToken({ room, speaker: true, identity: guestId, name }, config) };
 }
@@ -609,8 +646,8 @@ export async function guestMediaAccess(callId: string, guestId: string, name: st
 // closed, or when the connection to LiveKit has to be made again. The
 // rights are checked as on every request.
 export async function mediaToken(user: Identity, callId: string, clientId: string): Promise<MediaAccess> {
-  const { member, device } = await participant(user, callId, clientId);
-  return await mediaAccess(user, callId, Number(member.room) || 0, member.speaker > 0, device?.peer_id ?? null);
+  const { row, member, device } = await participant(user, callId, clientId);
+  return await mediaAccess(user, row, Number(member.room) || 0, member.speaker > 0, device?.peer_id ?? null);
 }
 
 // The participant `clientId` of `callId` – their main device or one they
@@ -717,7 +754,7 @@ export async function keepalive(user: Identity, callId: string, clientId: string
     // A right gained or lost since: speaking follows it (being let speak stays).
     const starter = row.started_by === user.id;
     const speaker = speakerLevel({ webinar: !!row.webinar, right, starter, admitted: member.speaker === ADMITTED });
-    const moderator = isModerator({ starter, moderate: !!access.moderate, right }) ? 1 : 0;
+    const moderator = isModerator({ starter, moderate: !!access.moderate || coModeratorsOf(row).includes(user.id), right }) ? 1 : 0;
     const changed = speaker !== member.speaker || moderator !== Number(member.moderator);
     // The person's row is renewed by the main device's keepalive only: when
     // that device vanished, an added one takes over (sweep, "Promotion").
@@ -743,6 +780,7 @@ export async function keepalive(user: Identity, callId: string, clientId: string
   });
 }
 
+export const POINTERS_OFF = "Auf diesen Bildschirm darf gerade niemand zeigen.";
 // Signalling and the call's extras, passed on as modules/calls/signal.ts allows.
 const budgets = new Map<string, number[]>();
 export async function relaySignal(user: Identity, callId: string, clientId: string, body: unknown, now = Date.now()) {
@@ -754,6 +792,8 @@ export async function relaySignal(user: Identity, callId: string, clientId: stri
     // Only on a screen that is shared right now (by a main or an added device).
     const sharer = await peerTarget(callId, signal.screen);
     if (!sharer || !sharer.media.screen) throw new HttpError(409, "Dieser Bildschirm wird nicht mehr geteilt.");
+    // The others only once the sharer lets them ("Andere dürfen zeigen").
+    if (signal.screen !== peer && !sharer.media.pointers) throw new HttpError(403, POINTERS_OFF);
   }
   const key = `${callId}:${user.id}`;
   const times = budgets.get(key) ?? [];
@@ -789,7 +829,7 @@ export async function setMedia(user: Identity, callId: string, clientId: string,
   // Added devices weigh only while they send (modules/calls/limits.ts callLoad) – this one as it will.
   const others = (await devicesOf(callId)).filter((d) => d.client_id !== clientId);
   const load = Number(count?.n) + guests.length + others.filter((d) => deviceSends(mediaOf(d.media))).length + (device && deviceSends(media) ? 1 : 0);
-  if ((media.cam || media.screen) && !videoAllowed(callMode(load, callFeatures().mediaServer))) throw new HttpError(409, "Ab 7 Personen ist der Anruf nur Audio.");
+  if ((media.cam || media.screen) && !videoAllowed(callMode(load, usesMediaServer(routeOfRow(row))))) throw new HttpError(409, "Ab 7 Personen ist der Anruf nur Audio.");
   if (media.screen) {
     // A few shared screens at a time (per room, CALL_MAX_SCREENS) – whichever
     // devices share them; this device's own share is not counted.
@@ -921,6 +961,8 @@ export async function declineRing(user: Identity, callId: string, exceptDevice: 
   if (!row) return { ok: true, declined: false };
   const ended = await endRings({ id: row.id, context: contextKey(contextOf(row)) }, { users: [user.id], exceptDevice }, "declined", now);
   if (!ended) return { ok: true, declined: false };
+  // No missed call in the call log (modules/calls/history.ts).
+  await (await import("./history")).noteDeclined(row.id, user.id);
   deliver({ callId: row.id, payload: { type: "declined", user: user.id, name: user.name.slice(0, 200), everyone: !(await ringsOpen(callId)) } });
   return { ok: true, declined: true };
 }

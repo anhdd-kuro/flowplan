@@ -24,6 +24,7 @@ import { citeScope } from "@/modules/shared/meeting-cites";
 import { formatTimestamp } from "@/modules/shared/format-timestamp";
 import { exportImageSource } from "@/modules/files/image-view";
 import { TAG_MENTION, tagMentionText } from "@/modules/document-model/tag-mention";
+import { taskAssigneesText } from "@/modules/document-model/task-assignee";
 
 export type XhtmlContext = {
   // The address a link may keep (absolute, or relative within the export),
@@ -291,7 +292,10 @@ export function documentXhtml(html: string, context: XhtmlContext): string {
         const status = shownStatusOf(node.attrs),
           done = status === "done" || status === "cancelled",
           box = STATUS_BOX[status] + (taskSymbolOf(node.attrs) ? ` [${xml(taskSymbolOf(node.attrs)!)}]` : "");
+        // The people it is given to (#998), then its due date.
+        const people = taskAssigneesText(node.attrs.assignees);
         const due =
+          (people ? ` <span class="assignee">${xml(people)}</span>` : "") +
           (/^\d{4}-\d{2}-\d{2}$/.test(String(node.attrs.due || "")) ? ` <span class="due">📅 ${node.attrs.due}</span>` : "") +
           (continuedSuffix(node.attrs) ? ` <span class="continued">${continuedSuffix(node.attrs).trim()}</span>` : "");
         // The box goes in front of the first paragraph's text.

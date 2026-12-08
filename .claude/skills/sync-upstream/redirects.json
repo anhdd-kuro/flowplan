@@ -280,7 +280,8 @@
         "loadPdfFile",
         "primePdf",
         "renderPage",
-        "PdfThumbnail"
+        "PdfThumbnail",
+        "PdfInline"
       ]
     },
     {

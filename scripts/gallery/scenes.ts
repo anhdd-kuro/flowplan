@@ -460,6 +460,21 @@ const pages: Scene[] = [
       await page.getByRole("dialog", { name: /Anruf im Kanal starten|Start a call in the channel/ }).waitFor();
     },
   },
+  // The call log of conversations (modules/calls/history.ts): the dialog from
+  // the chat's tools in the sidebar (empty on the gallery's server).
+  {
+    id: "chat-call-log",
+    group: "Dialogs",
+    title: "Chat – call log",
+    devices: ["desktop"],
+    covers: ["modules/calls/ui/call-history-views.tsx"],
+    steps: async (page, ctx) => {
+      await ctx.command({ action: "workspace.modules", workspaceId: ctx.ids.workspaceId, turnOn: ["chat", "calls"] });
+      await ctx.open("#chat");
+      await page.locator(".call-log-button").first().click();
+      await page.getByRole("dialog", { name: /Anrufliste|Call log/ }).waitFor();
+    },
+  },
   // Scheduled meetings (#953): the meetings page without any meeting (the
   // list answered empty, whatever other scenes planned), with a few in the
   // next days, one opened, and the dialog to plan one.
@@ -761,6 +776,20 @@ const pages: Scene[] = [
       await group.locator("summary").click();
       await button(group, "Open GitHub issue").click();
       await waitDialog(page, "GitHub issue: preview");
+    },
+  },
+  // Überwachung → Chat & Anrufe (monitoring-comms.tsx, modules/admin/comms-stats.ts):
+  // the health of media server, TURN and Whisper, the live numbers and a
+  // year of example days (comms-seed.ts; real time, the server keeps 365).
+  {
+    id: "admin-monitoring-chat-calls",
+    group: "Admin",
+    title: "Monitoring: chat & calls",
+    realTime: true,
+    steps: async (page, ctx) => {
+      await ctx.open("#settings/instance/monitoring/chat-calls");
+      await page.locator("#chat-calls .mon-comms-charts").waitFor();
+      await page.locator("#chat-calls").scrollIntoViewIfNeeded();
     },
   },
   // Administration → Meldungen: one report on its own page with the
@@ -2045,6 +2074,21 @@ const whiteboardScenes: Scene[] = [
       await waitDialog(page, "View and actions");
     },
   },
+  // The page's title card over the board (#994): the scene "whiteboard"
+  // shows it open on a computer and collapsed on a phone; this one the
+  // other way round.
+  {
+    id: "whiteboard-title-card",
+    group: "Whiteboard",
+    title: "Title card (toggled)",
+    path: (c) => `#page=${c.ids.whiteboardId}`,
+    covers: ["modules/whiteboards/ui/title-card.tsx"],
+    steps: async (page) => {
+      await page.locator(".wb-canvas").first().waitFor({ timeout: 20_000 });
+      await page.locator(".wb-title-card-toggle").click();
+      await loaded(page);
+    },
+  },
   {
     id: "whiteboard-export",
     group: "Whiteboard",
@@ -3147,7 +3191,7 @@ const mobileScenes: Scene[] = [
   {
     id: "phone-database-property-sheet",
     group: "Mobile-only",
-    title: "Property editor sheet",
+    title: "Date sheet (quick choices, month, time, reminder)",
     devices: ["phone"],
     steps: async (page, ctx) => {
       await phoneDatabase(page, ctx);
@@ -3155,6 +3199,20 @@ const mobileScenes: Scene[] = [
       await waitDialog(page, "Record");
       await button(page, /^Due: .*, change$/).click();
       await waitDialog(page, /Due/);
+      await page.locator(".phone-date-day[aria-pressed=true]").waitFor();
+    },
+  },
+  {
+    id: "phone-database-record-menu",
+    group: "Mobile-only",
+    title: "Record ⋯ sheet (full screen)",
+    devices: ["phone"],
+    steps: async (page, ctx) => {
+      await phoneDatabase(page, ctx);
+      await page.locator(".phone-card-main").nth(1).click();
+      await waitDialog(page, "Record");
+      await button(page, "More actions").click();
+      await waitDialog(page, "Final check of the landing page");
     },
   },
   {
@@ -3182,6 +3240,20 @@ const mobileScenes: Scene[] = [
     },
   },
   {
+    id: "phone-database-quick-add-date",
+    group: "Mobile-only",
+    title: "Quick add: a property's own sheet (date)",
+    devices: ["phone"],
+    steps: async (page, ctx) => {
+      await phoneDatabase(page, ctx);
+      await button(page, "Quick add").click();
+      await waitDialog(page, "New record");
+      await dialog(page, "New record").getByLabel("Name", { exact: true }).fill("Book the venue");
+      await dialog(page, "New record").getByRole("button", { name: /^Due/ }).click();
+      await page.locator(".phone-date").waitFor();
+    },
+  },
+  {
     id: "phone-database-select",
     group: "Mobile-only",
     title: "Multi-select bar",
@@ -3203,6 +3275,17 @@ const mobileScenes: Scene[] = [
       await phoneDatabase(page, ctx, { filters: [{ field: "status", op: "neq", value: "Done" }] });
       await page.getByRole("toolbar", { name: "View tools" }).getByRole("button", { name: "Filter" }).click();
       await waitDialog(page, "Filters");
+    },
+  },
+  {
+    id: "phone-database-group-sheet",
+    group: "Mobile-only",
+    title: "Group sheet",
+    devices: ["phone"],
+    steps: async (page, ctx) => {
+      await phoneDatabase(page, ctx, { groupBy: "status" });
+      await page.getByRole("toolbar", { name: "View tools" }).getByRole("button", { name: "Group" }).click();
+      await waitDialog(page, "Grouping");
     },
   },
 ];

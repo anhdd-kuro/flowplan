@@ -9,7 +9,7 @@ import { upgradeInsecureRequests } from "./modules/platform/instance-https";
 import { BUILD_HEADER } from "./modules/platform/stale-copy";
 import { drawioServerConfig } from "./modules/drawio/drawio-bundle";
 import { mediaServerOrigins } from "./modules/calls/media-config";
-import { appHostRedirect, appOrigin, onPublicHost, PUBLIC_HOST_HEADER, publicHostCookies, publicHostRoute, publicPagesHost } from "./modules/publishing/public-pages";
+import { appHostRedirect, appOrigin, framedByApp, onPublicHost, PUBLIC_HOST_HEADER, publicHostCookies, publicHostRoute, publicPagesHost } from "./modules/publishing/public-pages";
 
 // Content Security Policy for every page. Scripts run only with the nonce
 // of this request (Next.js adds it to its own scripts), so an injected
@@ -160,8 +160,9 @@ export async function proxy(request: NextRequest) {
   // The address for public pages (PUBLIC_PAGES_URL, #819, modules/publishing/public-pages.ts):
   // only the public pages, without the app's session.
   if (onPublicHost(host)) return publicHostResponse(request, path);
-  // On the app's address, public pages move there.
-  const moved = appHostRedirect(path, request.nextUrl.search, request.method);
+  // On the app's address, public pages move there – except into a frame of
+  // the app itself (framedByApp).
+  const moved = framedByApp(request.headers) ? null : appHostRedirect(path, request.nextUrl.search, request.method);
   if (moved) return NextResponse.redirect(moved, 308);
   // The custom domain and public host markers are set here only; nobody
   // brings their own.

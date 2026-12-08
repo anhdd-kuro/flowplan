@@ -1058,6 +1058,12 @@ kbd,
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* Locked and protected marks (#1007): the title gives way, not the lock. */
+.favorite-nav > .favorite-mark {
+  flex: none;
+  overflow: visible;
+  color: var(--muted);
+}
 /* A journal's "Heute" link (#537): the calendar in the icon's place. */
 .favorite-nav.today-favorite > svg {
   flex: none;
@@ -1902,7 +1908,8 @@ kbd,
 .document-editor img {
   max-width: 100%;
   height: auto;
-  border-radius: 7px;
+  /* As file blocks (#1000). */
+  border-radius: 12px;
 }
 .document-editor .is-editor-empty:first-child:before {
   content: attr(data-placeholder);
@@ -4397,7 +4404,8 @@ tr:hover .row-open,
 .timeline-heading > strong {
   position: sticky;
   left: 0;
-  z-index: 3;
+  /* Above everything in the lanes (#995): see .timeline-entry-label. */
+  z-index: 4;
   background: var(--surface);
   padding: 10px;
 }
@@ -4445,7 +4453,10 @@ tr:hover .row-open,
 .timeline-entry-label {
   position: sticky;
   left: 0;
-  z-index: 2;
+  /* Bars scrolled under the title column go below it with everything on
+     them: the resize grips (3), the dependency handle (2) and the ×
+     removing a link (3) painted over the titles before (#995). */
+  z-index: 4;
   display: flex;
   align-items: center;
   gap: 3px;
@@ -15522,7 +15533,7 @@ textarea {
   height: auto !important;
   aspect-ratio: var(--fp-view-aspect, auto);
   line-height: 0;
-  border-radius: 7px;
+  border-radius: 12px;
 }
 .fp-view[data-align="center"] {
   margin-inline: auto;
@@ -15897,8 +15908,10 @@ html[data-view-fade="page"] .split-primary > .main-scroll {
 .wb-handle-to {
   cursor: crosshair;
 }
+/* A curved double arrow (#999): the handle turns the shape; a grab hand
+   read as "move it". Falls back to the grab hand. */
 .wb-rotate {
-  cursor: grab;
+  cursor: url("/cursors/rotate.svg") 12 12, grab;
 }
 .wb-toolbar {
   position: absolute;
@@ -20531,15 +20544,77 @@ label.task-due {
 .document-editor ul[data-type="taskList"] > li > div {
   position: relative;
 }
-.document-editor li > div > .task-due {
+/* The people it is given to (#998) and the date, in one box (modules/editor-kit/task-due-plugin.ts). */
+.document-editor li > div > .task-meta {
   position: absolute;
   top: 2px;
   right: 0;
-  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   text-decoration: none;
 }
-.document-editor li:has(> div > .task-due) > div > :first-child {
+.document-editor li > div > .task-meta > .task-due {
+  margin: 0;
+  vertical-align: 0;
+}
+.document-editor li:has(> div > .task-meta) > div > :first-child {
   padding-right: 96px;
+}
+.document-editor li:has(> div > .task-meta > .task-people) > div > :first-child {
+  padding-right: 122px;
+}
+.document-editor li:has(> div > .task-meta > .task-people:not([data-count="1"])) > div > :first-child {
+  padding-right: 150px;
+}
+.document-editor li:has(> div > .task-meta > .task-people):not(:has(> div > .task-meta > .task-due)) > div > :first-child {
+  padding-right: 64px;
+}
+/* Avatars of the people a task is given to (#998): like a database's
+   people chips, overlapping a little when there are several. */
+.task-people {
+  display: inline-flex;
+  align-items: center;
+}
+.task-assignee {
+  display: inline-flex;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  line-height: 0;
+}
+.task-assignee + .task-assignee,
+.task-assignee + .task-people-more {
+  margin-left: -6px;
+}
+button.task-assignee {
+  cursor: pointer;
+}
+.task-assignee .avatar.small {
+  width: 20px;
+  height: 20px;
+  font-size: 8px;
+  box-shadow: 0 0 0 1.5px var(--bg);
+}
+.task-people-more {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--secondary);
+  font-size: 10px;
+  font-weight: 600;
+}
+.task-assignee-name {
+  font-size: 13px;
+  font-weight: 550;
+  padding: 0 4px;
 }
 .task-due-today {
   color: #b45309;
@@ -21772,6 +21847,53 @@ label.task-due {
   }
 }
 
+/* A date at the end of a task's line, offered as its due date
+   (modules/tasks/ui/task-date-suggest.tsx, #996): one chip below the words. */
+.task-date-suggest {
+  position: fixed;
+  z-index: 400;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: min(360px, calc(100vw - 16px));
+  padding: 4px 6px 4px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--text);
+  box-shadow:
+    0 0 0 1px var(--border),
+    0 12px 28px -12px #1d1a1440;
+  font-size: 13px;
+  font-weight: 550;
+  white-space: nowrap;
+  cursor: pointer;
+  transform-origin: top left;
+  animation: menu-in var(--motion-fast) var(--ease-standard) both;
+}
+.task-date-suggest:hover {
+  background: var(--hover);
+}
+.task-date-suggest .task-date-suggest-repeat,
+.task-date-suggest small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--secondary);
+  font-weight: 450;
+}
+.task-date-suggest kbd {
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--border);
+  color: var(--muted);
+  font-size: 11px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .task-date-suggest {
+    animation: none;
+  }
+}
 /* Emoji suggestions after ":" (modules/ui/ui/emoji-suggest-menu.tsx, #388):
    one row of emojis next to the caret, the chosen one's name below; on
    phones the row scrolls sideways. */

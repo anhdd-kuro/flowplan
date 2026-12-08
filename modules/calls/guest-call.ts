@@ -19,7 +19,7 @@ import { registerCallExtras } from "./extras";
 import { callHasRoom, callMode, SCREENS_FULL, screensFull, videoAllowed } from "./limits";
 import { delivered, isDirect, overBudget, signalSchema } from "./signal";
 import { iceConfig } from "./turn";
-import { announceCall, callOf, peerTarget, callViewOf, mediaSchema, RECORDING_CONSENT, STALE_MS, SEEN_EVERY_MS } from "./store";
+import { announceCall, callOf, callRow, peerTarget, callViewOf, mediaSchema, RECORDING_CONSENT, STALE_MS, SEEN_EVERY_MS } from "./store";
 import { joinNeedsConsent, type RecordingStatus } from "./media-rules";
 import { all } from "@/modules/platform/db";
 import { hostCall, requireGuest, type GuestRow } from "./guests";
@@ -66,7 +66,7 @@ export async function guestJoin(auth: Auth, clientId: string, now = Date.now(), 
   const call = (await callOf(running!.id))!;
   const { extraParticipants } = await import("./extras");
   const guests = (await extraParticipants(call.id)).filter((g) => g.id !== guest.id);
-  if (!callHasRoom(call.members + call.added + guests.length, (await import("./media-config")).callMaxPeople())) fail(409, "Der Anruf ist voll.");
+  if (!callHasRoom(call.members + call.added + guests.length, (await import("./route")).routeMaxPeople((await callRow(call.id)) ?? {}))) fail(409, "Der Anruf ist voll.");
   // A recording asked for or running (#954): only a guest who agrees joins.
   const recording = await one<{ id: string; status: RecordingStatus }>(
     "SELECT id,status FROM call_recordings WHERE call_id=? AND status IN ('consent','recording') ORDER BY requested_at DESC LIMIT 1",
@@ -156,7 +156,10 @@ export async function guestMedia(auth: Auth, callId: string, clientId: string, b
   const { guest, call } = await inCall(auth, callId, clientId);
   const { extraParticipants } = await import("./extras");
   const guests = await extraParticipants(callId);
-  if ((media.cam || media.screen) && !videoAllowed(callMode(call.members + guests.length))) fail(409, "Ab 7 Personen ist der Anruf nur Audio.");
+  // Over the media server the call stays "full" at any size (modules/calls/route.ts).
+  const { routeOfRow, usesMediaServer } = await import("./route");
+  const overServer = usesMediaServer(routeOfRow((await callRow(callId)) ?? {}));
+  if ((media.cam || media.screen) && !videoAllowed(callMode(call.members + guests.length, overServer))) fail(409, "Ab 7 Personen ist der Anruf nur Audio.");
   if (media.screen) {
     const sharing = await all<{ media: string | null }>("SELECT media FROM call_members WHERE call_id=? UNION ALL SELECT media FROM call_devices WHERE call_id=?", callId, callId);
     // A few shared screens at a time (modules/calls/limits.ts CALL_MAX_SCREENS).
@@ -168,3 +171,32 @@ export async function guestMedia(auth: Auth, callId: string, clientId: string, b
 }
 
 export const guestCallBody = z.object({ call: z.uuid(), client: z.uuid() });
+
+// ---- In-call features (calls package, modules/calls/call-features.ts) ----
+
+// A guest votes in a poll like everyone in the call (anonymous polls keep
+// no name, modules/calls/polls.ts).
+export async function guestVote(auth: Auth, callId: string, clientId: string, pollId: unknown, choices: unknown) {
+  const { guest } = await inCall(auth, callId, clientId);
+  const { castVote } = await import("./polls");
+  return await castVote((await callRow(callId))!, { id: guest.id, name: guest.name }, pollId, choices);
+}
+// Live captions on or off (anyone in the call), and a chunk of the guest's
+// microphone (modules/calls/captions.ts).
+export async function guestCaptions(auth: Auth, callId: string, clientId: string, on: boolean) {
+  const { guest } = await inCall(auth, callId, clientId);
+  const { switchCaptions } = await import("./captions");
+  return await switchCaptions((await callRow(callId))!, { id: null, name: guest.name }, on);
+}
+export async function guestCaptionChunk(auth: Auth, callId: string, clientId: string, body: unknown) {
+  const { guest } = await inCall(auth, callId, clientId);
+  const { guestCaption } = await import("./captions");
+  return await guestCaption((await callRow(callId))!, { id: guest.id, name: guest.name }, body);
+}
+// The page shared in the call (modules/calls/page-share.ts): the unlock of its
+// call-scoped link, as Set-Cookie headers – only while the guest is in it.
+export async function guestShareOpen(auth: Auth, callId: string, clientId: string) {
+  await inCall(auth, callId, clientId);
+  const { guestShareUnlock } = await import("./page-share");
+  return await guestShareUnlock(callId);
+}

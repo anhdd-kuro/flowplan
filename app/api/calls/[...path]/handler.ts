@@ -25,6 +25,11 @@
 //   POST /api/calls/failed  { call, client, peer }    a connection did not come
 //                                            about (counted per day for the
 //                                            administrators' TURN hint)
+//   POST /api/calls/ice     { call, client, relay, transport }   once per call:
+//                                            whether the selected ICE pair runs
+//                                            over a TURN relay (a boolean, no
+//                                            address) and mesh|livekit – for the
+//                                            monitoring's statistics (modules/admin/comms-stats.ts)
 //
 // With the media server (#954, modules/calls/media.ts, modules/calls/recording.ts):
 //   POST /api/calls/join    … consent?, webinar?  agree to a running
@@ -47,6 +52,26 @@
 //   POST /api/calls/question { call, client, text }   a webinar's Q&A
 //   POST /api/calls/question-vote | question-answer { call, client, question, on }
 //   POST /api/calls/question-remove { call, client, question }
+//   POST /api/calls/spotlight { call, client, tile }  moderators: one tile
+//                                            large for everyone (a person's id,
+//                                            "screen:<peer>"; null ends it,
+//                                            modules/calls/spotlight.ts)
+//
+// In-call features with server state (calls package, modules/calls/call-features.ts):
+//   POST /api/calls/captions { call, client, on }   live captions on or off (anyone)
+//   POST /api/calls/caption  { call, client, audio, mime }   a chunk of the
+//                                            own microphone (base64) → its text
+//                                            to everyone (local Whisper only)
+//   POST /api/calls/poll     { call, client, question, options, multiple, anonymous }
+//   POST /api/calls/poll-vote { call, client, poll, choices }
+//   POST /api/calls/poll-close { call, client, poll }
+//   POST /api/calls/co-moderator { call, client, user, on }   moderators
+//   POST /api/calls/ask      { call, client, user, what: mic|cam }   moderators
+//   POST /api/calls/page-share { call, client, page, role }   share a page
+//   POST /api/calls/page-share-stop { call, client }
+//   POST /api/calls/share-pages { call, client, q, current }   pages to share
+//   GET  /api/calls/call-log?workspace=&channel=   past calls of conversations
+//   GET  /api/calls/attendance?meeting=      a meeting's attendance (its moderators)
 //
 // A guest link for this call (#974, modules/calls/call-guest-link.ts),
 // for its moderators – browser sessions only:
@@ -117,6 +142,7 @@ import {
 import * as media from "@/modules/calls/media";
 import * as recording from "@/modules/calls/recording";
 import { noteMediaServerVersion } from "@/modules/calls/media-status";
+import { noteIceReport } from "@/modules/admin/comms-stats";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -183,6 +209,12 @@ export const GET = withRequestLocale(async (req: Request, { params }: Context) =
       const context = parseContext({ kind: url.searchParams.get("kind"), id: url.searchParams.get("id") });
       if (app) checkCallTokenScope(app.token, "state", { context });
       return NextResponse.json(await callState(user, context), noStore);
+    }
+    if (path.length === 1 && (path[0] === "call-log" || path[0] === "attendance")) {
+      if (app) throw new HttpError(403, "Nur im Browser verfügbar.");
+      const history = await import("@/modules/calls/history");
+      if (path[0] === "attendance") return NextResponse.json({ calls: await history.meetingAttendance(user, url.searchParams.get("meeting")) }, noStore);
+      return NextResponse.json(await history.callLog(user, { workspaceId: url.searchParams.get("workspace"), ...(url.searchParams.get("channel") ? { channelId: url.searchParams.get("channel") } : {}) }), noStore);
     }
     if (path.length === 1 && path[0] === "guest-link") {
       if (app) throw new HttpError(403, "Nur im Browser verfügbar.");
@@ -326,6 +358,11 @@ export const POST = withRequestLocale(async (req: Request, { params }: Context) 
         const b = callBody.extend({ users: z.array(z.string()).max(20) }).parse(body);
         return NextResponse.json(await ringCall(user, b.call, b.client, b.users), noStore);
       }
+      case "ice": {
+        const b = callBody.extend({ relay: z.boolean(), transport: z.enum(["mesh", "livekit"]) }).parse(body);
+        await participant(user, b.call, b.client);
+        return NextResponse.json({ noted: await noteIceReport(b.call, { relay: b.relay, transport: b.transport }) }, noStore);
+      }
       case "server-info": {
         // The media server's version as the browser learned it (monitoring).
         const b = callBody.extend({ version: z.string().max(40) }).parse(body);
@@ -403,6 +440,63 @@ export const POST = withRequestLocale(async (req: Request, { params }: Context) 
         const b = z.object({ call: uuid, guest: uuid, allow: z.boolean() }).parse(body);
         const { admitCallGuest } = await import("@/modules/calls/call-guest-link");
         return NextResponse.json(await admitCallGuest(user, b.call, b.guest, b.allow), noStore);
+      }
+      case "spotlight": {
+        const b = callBody.extend({ tile: z.string().max(80).nullable() }).parse(body);
+        const { setSpotlight } = await import("@/modules/calls/spotlight");
+        return NextResponse.json(await setSpotlight(user, b.call, b.client, b.tile), noStore);
+      }
+      case "captions": {
+        const b = callBody.extend({ on: z.boolean() }).parse(body);
+        const { setCaptions } = await import("@/modules/calls/captions");
+        return NextResponse.json(await setCaptions(user, b.call, b.client, b.on), noStore);
+      }
+      case "caption": {
+        const { call, client, ...rest } = callBody.passthrough().parse(body);
+        const { memberCaption } = await import("@/modules/calls/captions");
+        return NextResponse.json(await memberCaption(user, call, client, rest), noStore);
+      }
+      case "poll": {
+        const { call, client, ...rest } = callBody.passthrough().parse(body);
+        const { startPoll } = await import("@/modules/calls/polls");
+        return NextResponse.json(await startPoll(user, call, client, rest), noStore);
+      }
+      case "poll-vote": {
+        const b = callBody.extend({ poll: z.string(), choices: z.unknown() }).parse(body);
+        const { votePoll } = await import("@/modules/calls/polls");
+        return NextResponse.json(await votePoll(user, b.call, b.client, b.poll, b.choices), noStore);
+      }
+      case "poll-close": {
+        const b = callBody.extend({ poll: z.string() }).parse(body);
+        const { closePoll } = await import("@/modules/calls/polls");
+        return NextResponse.json(await closePoll(user, b.call, b.client, b.poll), noStore);
+      }
+      case "co-moderator": {
+        const b = callBody.extend({ user: z.string(), on: z.boolean() }).parse(body);
+        const { setCoModerator } = await import("@/modules/calls/roles");
+        return NextResponse.json(await setCoModerator(user, b.call, b.client, b.user, b.on), noStore);
+      }
+      case "ask": {
+        const b = callBody.extend({ user: z.string(), what: z.string() }).parse(body);
+        const { askToSwitchOn } = await import("@/modules/calls/roles");
+        return NextResponse.json(await askToSwitchOn(user, b.call, b.client, b.user, b.what), noStore);
+      }
+      case "page-share": {
+        if (app) throw new HttpError(403, "Nur im Browser verfügbar.");
+        const { call, client, ...rest } = callBody.passthrough().parse(body);
+        const { startPageShare } = await import("@/modules/calls/page-share");
+        return NextResponse.json(await startPageShare(user, call, client, rest), noStore);
+      }
+      case "share-pages": {
+        if (app) throw new HttpError(403, "Nur im Browser verfügbar.");
+        const b = callBody.extend({ q: z.string().max(100).optional(), current: z.string().max(40).optional() }).parse(body);
+        const { shareCandidates } = await import("@/modules/calls/page-share");
+        return NextResponse.json({ pages: await shareCandidates(user, b.call, b.client, b.q, b.current) }, noStore);
+      }
+      case "page-share-stop": {
+        const b = callBody.parse(body);
+        const { stopPageShare } = await import("@/modules/calls/page-share");
+        return NextResponse.json(await stopPageShare(user, b.call, b.client), noStore);
       }
       case "question-remove": {
         const b = callBody.extend({ question: z.string() }).parse(body);

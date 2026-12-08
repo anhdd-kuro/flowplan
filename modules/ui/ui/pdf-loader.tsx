@@ -1,10 +1,12 @@
 "use client";
 // The pdf.js loader of the PDF viewer (modules/pdf/ui/pdf-viewer.tsx), which
 // previews and the viewer share: loading a document, drawing a page, the
-// first page as a thumbnail, and openPdf(), which asks the viewer host to
-// open a PDF.
-import { useEffect, useRef, useState } from "react";
-import { FilePdf } from "@phosphor-icons/react";
+// first page as a thumbnail, a PDF block at full width (PdfInline), and
+// openPdf(), which asks the viewer host to open a PDF.
+import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { ArrowsOut, CaretLeft, CaretRight, FilePdf } from "@phosphor-icons/react";
+import { useT } from "@/modules/i18n/ui/i18n";
+import { sizeText } from "@/modules/files/size-text";
 import { canvasSize } from "@/modules/shared/ink/coords";
 
 export type PdfDocument = import("pdfjs-dist").PDFDocumentProxy;
@@ -132,4 +134,130 @@ export function PdfThumbnail({ src, width = 220 }: { src: string; width?: number
     };
   }, [src, width]);
   return failed ? <FilePdf size={40} className="pdf-thumb-fallback" /> : <canvas ref={canvas} className="pdf-thumb" />;
+}
+
+// A PDF block at full width (#1000): its name and size, the current page
+// over the whole width (a click opens the viewer) and paging below it –
+// "3 von 12" with buttons, ← and → on them. The file is only fetched once
+// the block comes near the screen, and only the page shown is drawn, at
+// the block's width (again when that changes).
+export function PdfInline({ src, title }: { src: string; title: string }) {
+  const t = useT();
+  const name = title || "PDF";
+  const box = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const [near, setNear] = useState(false);
+  const [doc, setDoc] = useState<PdfDocument | null>(null);
+  const [bytes, setBytes] = useState<number | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [drawn, setDrawn] = useState(false);
+  const [page, setPage] = useState(1);
+  const [width, setWidth] = useState(0);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    if (typeof IntersectionObserver === "undefined") return setNear(true);
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        setNear(true);
+        observer.disconnect();
+      },
+      { rootMargin: "600px 0px" },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  // The width in steps of 50 px: resizing does not redraw on every pixel.
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const measure = () => el.clientWidth && setWidth(Math.max(100, Math.ceil(el.clientWidth / 50) * 50));
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  useEffect(() => {
+    if (!near) return;
+    let alive = true;
+    loadPdf(src)
+      .then((loaded) => {
+        if (!alive) return;
+        setDoc(loaded);
+        // The size of the data pdf.js was given: known without a request.
+        loaded.getDownloadInfo().then(
+          (info) => alive && setBytes(info.length),
+          () => {},
+        );
+      })
+      .catch(() => alive && setFailed(true));
+    return () => {
+      alive = false;
+    };
+  }, [near, src]);
+  const total = doc?.numPages ?? 0;
+  const current = total ? Math.min(Math.max(1, page), total) : 1;
+  useEffect(() => {
+    if (!doc || !width || !canvas.current) return;
+    let alive = true;
+    renderPage(doc, current, canvas.current, width)
+      .then(() => alive && setDrawn(true))
+      .catch(() => alive && setFailed(true));
+    return () => {
+      alive = false;
+    };
+  }, [doc, current, width]);
+  const go = (to: number) => {
+    if (total) setPage(Math.min(Math.max(1, to), total));
+  };
+  const keys = (event: ReactKeyboardEvent) => {
+    if ((event.key !== "ArrowLeft" && event.key !== "ArrowRight") || !(event.target instanceof HTMLButtonElement)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    go(current + (event.key === "ArrowLeft" ? -1 : 1));
+  };
+  const open = () => openPdf(src, name, current);
+  return (
+    <div className="pdf-inline" ref={box} onKeyDown={keys} data-state={failed ? "failed" : drawn ? "ready" : "loading"}>
+      <div className="pdf-inline-head">
+        <FilePdf size={18} weight="duotone" className="pdf-inline-icon" aria-hidden />
+        <span className="pdf-inline-name">{name}</span>
+        {bytes !== null && <small className="pdf-inline-size">{sizeText(bytes)}</small>}
+        <button type="button" className="pdf-inline-open" onClick={open} aria-label={t("Im PDF-Viewer öffnen", "Open in the PDF viewer")} title={t("Im PDF-Viewer öffnen", "Open in the PDF viewer")}>
+          <ArrowsOut size={16} />
+        </button>
+      </div>
+      {failed ? (
+        <p className="pdf-inline-failed">
+          {t("Das PDF ließ sich nicht anzeigen. Du kannst es herunterladen.", "The PDF could not be shown. You can download it.")}{" "}
+          <a href={src} download={name}>
+            {name}
+          </a>
+        </p>
+      ) : (
+        <>
+          <button type="button" className="pdf-inline-page" onClick={open} aria-label={t(`PDF „${name}“ öffnen`, `Open PDF “${name}”`)}>
+            <canvas ref={canvas} className="pdf-inline-canvas" />
+          </button>
+          <div className="pdf-inline-nav">
+            {total > 1 && (
+              <button type="button" onClick={() => go(current - 1)} disabled={current <= 1} aria-label={t("Vorherige Seite", "Previous page")} title={t("Vorherige Seite", "Previous page")}>
+                <CaretLeft size={16} />
+              </button>
+            )}
+            <span className="pdf-inline-count" aria-live="polite">
+              {total ? t(`${current} von ${total}`, `${current} of ${total}`) : " "}
+            </span>
+            {total > 1 && (
+              <button type="button" onClick={() => go(current + 1)} disabled={current >= total} aria-label={t("Nächste Seite", "Next page")} title={t("Nächste Seite", "Next page")}>
+                <CaretRight size={16} />
+              </button>
+            )}
+          </div>
+        </>
+      )}
+    </div>
+  );
 }

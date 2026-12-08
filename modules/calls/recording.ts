@@ -47,12 +47,14 @@ import type { Identity, Page } from "@/modules/shared/types";
 import { deliver } from "./hub";
 import { identityOwner, mediaServerApi, parseRoomName, roomName, type MediaEvent } from "./livekit";
 import { mediaServerConfig } from "./media-config";
+import { routeOfRow, usesMediaServer } from "./route";
 import { consentOutcome, recordingDeleteAt, type RecordingStatus } from "./media-rules";
 import { announce, callRow, contextOf, participant, registerCallTick, type CallRow } from "./store";
 import { callTranscriber } from "./transcription";
 
 export const RECORDING_TEXTS = {
   noEgress: "Aufzeichnungen brauchen einen Medienserver mit LiveKit Egress.",
+  needsPlan: "Aufzeichnungen gibt es im Abo mit Medienserver – für Anrufe, die jemand damit startet.",
   running: "In diesem Anruf läuft schon eine Aufzeichnung.",
   notHere: "Hier lässt sich nicht aufzeichnen.",
   gone: "Diese Aufzeichnung ist beendet.",
@@ -109,7 +111,7 @@ function targetFor(kind: string): RecordingTarget {
   return target;
 }
 
-const dataDir = () => resolve(process.env.FLOWPLAN_DATA_DIR || "./data");
+const dataDir = () => resolve(/* turbopackIgnore: true */ process.env.FLOWPLAN_DATA_DIR || "./data");
 // A copy of the egress's file next to the uploads (the same file system:
 // storing it links instead of copying again).
 async function localCopy(file: RecordingFile): Promise<RecordingFile> {
@@ -249,7 +251,7 @@ registerRecordingTarget("direct", chatTarget);
 
 // A scheduled meeting's call (#953): its minutes page – for a series, the
 // page of the occurrence that was running (made when missing).
-async function minutesPage(contextId: string, at: number, user: Identity) {
+export async function minutesPage(contextId: string, at: number, user: Identity) {
   const { meetingRow, ruleOf, timeOf, ensureOccurrencePage } = await import("./meetings");
   const { nextOccurrence } = await import("@/modules/shared/time");
   const m = await meetingRow(contextId);
@@ -299,6 +301,8 @@ export async function requestRecording(user: Identity, callId: string, clientId:
   // rights on every keepalive, modules/calls/store.ts).
   if (!member.moderator || right !== "speak") throw new HttpError(403, RECORDING_TEXTS.moderators);
   if (!mediaServerConfig()?.egress || !mediaServerApi()) throw new HttpError(409, RECORDING_TEXTS.noEgress);
+  // A call peer to peer (who started it has no plan with the media server, modules/calls/route.ts).
+  if (!usesMediaServer(routeOfRow(row))) throw new HttpError(409, RECORDING_TEXTS.needsPlan);
   if (await activeRecording(callId)) throw new HttpError(409, RECORDING_TEXTS.running);
   await targetFor(row.context_kind).check(user, row.context_id);
   const { contextAccess } = await import("./rights");

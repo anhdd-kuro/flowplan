@@ -48,6 +48,7 @@ import { captureTargets } from "@/modules/capture/capture";
 import { newBlockId, validBlockId } from "@/modules/document-model/block-ids";
 import { taskStatusOf, isClosedStatus } from "../document-model/task-status";
 import { ct } from "@/modules/platform/content-locale";
+import { parseTaskAssignees } from "@/modules/document-model/task-assignee";
 import type { Field, Identity } from "@/modules/shared/types";
 import {
   TASKS_TO_DATABASE_MAX,
@@ -70,7 +71,7 @@ export type MovedTask = {
   // Position in document order (the index of its record).
   index: number;
   title: string;
-  // The people @mentioned in its line (user ids, in order).
+  // The people it is given to (#998) and those @mentioned in its line (user ids, in order).
   assignees: string[];
   due: string | null;
   closed: boolean;
@@ -116,7 +117,11 @@ export function collectTasks(doc: JsonNode, person = true): MovedTask[] {
   const item = (node: JsonNode, parent: number | null) => {
     const content = node.content || [];
     const first = content[0]?.type === "paragraph" ? content[0] : undefined;
-    const assignees = mentionsOf(first);
+    // The people of its attribute (#998) come first: a mention in the
+    // line is then not the person and stays in the title.
+    const given = parseTaskAssignees(node.attrs?.assignees).map((p) => p.id);
+    const mentioned = mentionsOf(first);
+    const assignees = [...new Set([...given, ...mentioned])];
     const status = taskStatusOf(node.attrs);
     const task: MovedTask = {
       index: tasks.length,

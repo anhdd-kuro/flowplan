@@ -35,6 +35,7 @@ import { findEmbedPage } from "@/modules/document-model/page-embed";
 import { isGuest, pageRole, requirePage } from "@/modules/workspaces/permissions";
 import { withLookups } from "@/modules/shared/resolve-ahead";
 import type { Identity, Page } from "@/modules/shared/types";
+import { parseTaskAssignees } from "@/modules/document-model/task-assignee";
 
 // What the stored text holds that a write may keep: blocks behind
 // placeholders, mention labels, link card pictures.
@@ -47,6 +48,8 @@ function existingBlocks(html: string | null | undefined): Existing {
     if (Object.values(KEPT_BLOCKS).includes(node.type.name))
       existing.kept.set(`${node.type.name}\u0000${keepKey(node)}`, jsonHtml({ type: "doc", content: [node.toJSON()] }));
     if (node.type.name === "mention") existing.labels.add(`${node.attrs.userId}\u0000${node.attrs.label}`);
+    // The people a task is given to (#998), written as mentions after "👤".
+    if (node.type.name === "taskItem") for (const p of parseTaskAssignees(node.attrs.assignees)) existing.labels.add(`${p.id}\u0000${p.name}`);
     if (node.type.name === "linkCard" && node.attrs.image) existing.pictures.add(`${node.attrs.url}\u0000${node.attrs.image}`);
     return true;
   });

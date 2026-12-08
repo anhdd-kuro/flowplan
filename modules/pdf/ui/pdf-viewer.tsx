@@ -3,14 +3,17 @@
 // fetched like a download and drawn onto canvases – the browser's own PDF
 // plug-in never runs). openPdf() opens the viewer from anywhere; the host is
 // mounted once in the root layout and loads the viewer (pdf-viewer-dialog.tsx)
-// when a PDF is opened. PdfThumbnail draws the first page.
-import { Suspense, lazy, useEffect, useState } from "react";
+// when a PDF is opened. PdfThumbnail draws the first page; PdfInline is a
+// PDF block at full width (#1000): one page at a time with paging.
+import { Suspense, lazy, useEffect, useRef, useState } from "react";
+import { createRoot, type Root } from "react-dom/client";
 import { loadView } from "@/modules/ui/ui/view-fallback";
 import { ViewerLoading } from "@/modules/viewers/ui/viewer-state";
 import { ArrowsOut, SidebarSimple } from "@phosphor-icons/react";
 import { ContextMenu } from "@/modules/ui/ui/context-menu";
-import { useT } from "@/modules/i18n/ui/i18n";
-import { EVENT, loadPdf, openPdf, renderPage } from "@/modules/ui/ui/pdf-loader";
+import { LocaleProvider, useLocale, useT } from "@/modules/i18n/ui/i18n";
+import type { Locale } from "@/modules/i18n/i18n";
+import { EVENT, PdfInline, loadPdf, openPdf, renderPage } from "@/modules/ui/ui/pdf-loader";
 import { fileLink } from "@/modules/shared/file-url";
 
 // The viewer itself (pages, zoom, annotating) loads on first use, as does
@@ -31,13 +34,35 @@ export function openPdfPanel(src: string, title: string, page?: number) {
 export const pdfPanelAvailable = () => typeof document !== "undefined" && !!document.getElementById("side-dock-root");
 // A link or file name that points at a PDF in Flowplan.
 export const isPdfName = (name: string) => /\.pdf$/i.test(name.trim());
-// Static PDF blocks (read-only pages, published pages) get their preview.
-function decorate(root: ParentNode) {
+// The inline viewers of static PDF blocks at full width, by their element;
+// unmounted once the element has left the page.
+const inlineRoots = new Map<HTMLElement, Root>();
+// Static PDF blocks (read-only pages, published pages) get their preview:
+// the first page, or at full width (#1000) the inline viewer.
+function decorate(root: ParentNode, locale: Locale) {
+  for (const [host, inline] of inlineRoots)
+    if (!host.isConnected) {
+      inlineRoots.delete(host);
+      inline.unmount();
+    }
   for (const block of root.querySelectorAll<HTMLElement>(".pdf-block[data-pdf]:not([data-ready])")) {
     if (block.closest(".ProseMirror")) continue;
     block.dataset.ready = "true";
     const src = block.dataset.pdf || "";
     if (!fileLink.test(src)) continue;
+    if (block.dataset.display === "full") {
+      const host = document.createElement("div");
+      host.className = "pdf-inline-host";
+      block.prepend(host);
+      const inline = createRoot(host);
+      inline.render(
+        <LocaleProvider locale={locale}>
+          <PdfInline src={src} title={block.dataset.title || "PDF"} />
+        </LocaleProvider>,
+      );
+      inlineRoots.set(host, inline);
+      continue;
+    }
     const canvas = document.createElement("canvas");
     canvas.className = "pdf-thumb";
     block.prepend(canvas);
@@ -63,6 +88,11 @@ function pdfAt(target: EventTarget | null): { src: string; title: string; elemen
 
 export function PdfViewerHost() {
   const t = useT();
+  const locale = useLocale();
+  const localeRef = useRef(locale);
+  useEffect(() => {
+    localeRef.current = locale;
+  }, [locale]);
   // "Im Seitenfenster öffnen" (#392): right-click, the context menu key or
   // a long press on a PDF – where the side panel can open (the app).
   const [menu, setMenu] = useState<{ x: number; y: number; src: string; title: string } | null>(null);
@@ -153,13 +183,13 @@ export function PdfViewerHost() {
       openPdf(href, title);
     };
     document.addEventListener("click", click, true);
-    decorate(document);
+    decorate(document, localeRef.current);
     // Only added content that brings a PDF block along (not every edit).
     const observer = new MutationObserver((records) => {
       for (const record of records)
         for (const node of record.addedNodes)
           if (node instanceof HTMLElement && (node.matches(".pdf-block") || node.querySelector(".pdf-block"))) {
-            decorate(document);
+            decorate(document, localeRef.current);
             return;
           }
     });

@@ -43,7 +43,7 @@ function outsideAsyncTransaction(write: boolean) {
 // PRAGMA user_version: a restore refuses a backup from a newer version
 // (modules/admin/setup-restore.ts); older ones are brought up to date by migrate().
 // Raise it together with the "Schema NN" step at the end of migrate().
-export const SCHEMA_VERSION = 189;
+export const SCHEMA_VERSION = 192;
 // Tables with an explicit insertion order (schema 94): `ORDER BY …,seq`
 // (pages have one as well, filled by the trigger pages_created_at).
 // Schema 97 (workflows): tables created with their seq column (and its
@@ -1873,6 +1873,10 @@ function migrate(d: DatabaseSync) {
   migrateVoiceRoomsAndClips(d);
   // Schema 189 – "Uhrzeit" per person (#986, modules/shared/clock-pref.ts): users.clock.
   migrateClockPref(d);
+  // Schema 190 – in-call features with server state (calls package,
+  // modules/calls/polls.ts, modules/calls/roles.ts, modules/calls/captions.ts,
+  // modules/calls/history.ts, modules/calls/page-share.ts).
+  migrateCallFeatures(d);
   // "Verwandte Seiten" of records folded or open (modules/document-model/page-view-prefs.ts):
   // a new nullable column an older version leaves alone, so the schema
   // number stays.
@@ -1881,6 +1885,17 @@ function migrate(d: DatabaseSync) {
   // nullable column an older version leaves alone, so the schema number
   // stays.
   migratePageOpenPref(d);
+  // A spotlight for everyone in a call (calls package, modules/calls/
+  // spotlight.ts): a new nullable column an older version leaves alone, so
+  // the schema number stays.
+  migrateCallSpotlight(d);
+  // Schema 191 – the media server per call (modules/calls/route.ts):
+  // calls.media_route.
+  migrateCallMediaRoute(d);
+  // Schema 192 – statistics of chat and calls for the monitoring
+  // (modules/admin/comms-stats.ts): metrics_comms_day, metrics_calls_open and an
+  // index of chat messages by time.
+  migrateCommsStats(d);
   // A database from a newer version keeps its number.
   if (Number((d.prepare("PRAGMA user_version").get() as { user_version: number }).user_version) < SCHEMA_VERSION)
     d.exec(`PRAGMA user_version=${SCHEMA_VERSION}`);
@@ -3461,6 +3476,89 @@ export function migrateVoiceRoomsAndClips(d: DatabaseSync) {
     d.exec("ALTER TABLE chat_channels ADD COLUMN voice INTEGER NOT NULL DEFAULT 0");
   d.exec(`CREATE TABLE IF NOT EXISTS video_clips(file_id TEXT PRIMARY KEY REFERENCES files(id) ON DELETE CASCADE,seconds INTEGER NOT NULL,source TEXT NOT NULL,transcript TEXT NOT NULL,created_by TEXT REFERENCES users(id) ON DELETE SET NULL,created_at INTEGER NOT NULL,tried_at INTEGER);
     CREATE INDEX IF NOT EXISTS video_clips_pending ON video_clips(transcript) WHERE transcript='pending';`);
+}
+// Schema 192 – statistics of chat and calls (Administration → Überwachung →
+// Chat & Anrufe, modules/admin/comms-stats.ts). Counts only – no person, call,
+// conversation, workspace or content:
+// metrics_comms_day – one row per local day, kept COMMS_KEEP_DAYS (365):
+//   calls that ended, their seconds, the sum of each call's largest size
+//   (people and guests), calls through the media server, with captions,
+//   with an ICE report and over a TURN relay, the most calls and people at
+//   once (sampled), recordings and their bytes, transcription seconds,
+//   chat messages and conversations with a message that day, and the last
+//   time a browser reported a relayed connection.
+// metrics_calls_open – per running call what its statistics need until it
+//   ends (its largest size, media server, captions, relay); removed when
+//   the call is counted.
+// chat_messages_created – the messages of the last hour, counted live.
+export function migrateCommsStats(d: DatabaseSync) {
+  d.exec(`CREATE TABLE IF NOT EXISTS metrics_comms_day(day TEXT PRIMARY KEY,calls INTEGER NOT NULL DEFAULT 0,call_seconds INTEGER NOT NULL DEFAULT 0,call_people INTEGER NOT NULL DEFAULT 0,call_guests INTEGER NOT NULL DEFAULT 0,calls_media_server INTEGER NOT NULL DEFAULT 0,calls_captions INTEGER NOT NULL DEFAULT 0,calls_ice INTEGER NOT NULL DEFAULT 0,calls_relay INTEGER NOT NULL DEFAULT 0,peak_calls INTEGER NOT NULL DEFAULT 0,peak_people INTEGER NOT NULL DEFAULT 0,recordings INTEGER NOT NULL DEFAULT 0,recording_bytes INTEGER NOT NULL DEFAULT 0,transcribed_seconds INTEGER NOT NULL DEFAULT 0,chat_messages INTEGER NOT NULL DEFAULT 0,active_channels INTEGER NOT NULL DEFAULT 0,last_relay_at INTEGER);
+    CREATE TABLE IF NOT EXISTS metrics_calls_open(call_id TEXT PRIMARY KEY,started_at INTEGER NOT NULL,seen_at INTEGER NOT NULL,peak_people INTEGER NOT NULL DEFAULT 0,peak_guests INTEGER NOT NULL DEFAULT 0,media_server INTEGER,captions INTEGER NOT NULL DEFAULT 0,ice INTEGER NOT NULL DEFAULT 0,relay INTEGER NOT NULL DEFAULT 0);
+    CREATE INDEX IF NOT EXISTS chat_messages_created ON chat_messages(created_at);`);
+}
+// calls.spotlight: the tile a moderator put large for everyone – a
+// person's id or "screen:<peer>" (NULL: none).
+export function migrateCallSpotlight(d: DatabaseSync) {
+  if (!(d.prepare("PRAGMA table_info(calls)").all() as { name: string }[]).some((c) => c.name === "spotlight"))
+    d.exec("ALTER TABLE calls ADD COLUMN spotlight TEXT");
+}
+// Schema 191 – calls.media_route: how a call's media travels, decided when
+// it starts by the starter's limit `mediaServer` (modules/calls/route.ts):
+// "livekit", "mesh" or "plan" (peer to peer although the instance has a
+// media server). NULL: a call started before – it follows the instance's
+// setup. An older version would start every call over the media server
+// again, hence the number.
+export function migrateCallMediaRoute(d: DatabaseSync) {
+  if (!(d.prepare("PRAGMA table_info(calls)").all() as { name: string }[]).some((c) => c.name === "media_route"))
+    d.exec("ALTER TABLE calls ADD COLUMN media_route TEXT");
+}
+// Schema 190 – in-call features with server state (calls package):
+// calls.co_moderators – the people a moderator made co-moderators of this
+//   call (a JSON array of account ids); gone with the call.
+// calls.captions – live captions switched on ({ by, byId, at } as JSON;
+//   NULL: off). The captions themselves are never stored.
+// call_polls / call_poll_votes – a call's polls (modules/calls/polls.ts):
+//   question, options, single or multiple choice, anonymous or not; a vote
+//   per voter (an account's or a guest's id – for an anonymous poll only a
+//   hash of it, and no name). Removed when the call ends, after the
+//   results went into the minutes or the conversation.
+// call_page_shares – the page shared in a running call (modules/calls/
+//   page-share.ts) with the right everyone in the call gets on it; removed
+//   when the call ends (no foreign key: the end is audited from the row) –
+//   the right counts only for who is in the call's call_members anyway. share_links.call_id – the call-scoped share link that
+//   gives the call's guests the same right (never listed in the share
+//   dialog; deleted with the share). `guests`: the guests in the call at
+//   the last change – one leaving renews the link's secret (`rev`), so
+//   their unlock ends with them.
+// call_history / call_attendance / call_history_rings – who was in a
+//   call and when (attendance of meetings, the call log of conversations,
+//   modules/calls/history.ts): the call's context and times, each stay of a
+//   person (a guest by the name they entered), who was rung and whether
+//   they declined. Kept CALL_HISTORY_DAYS.
+// An older version would not know the tables, hence the number.
+export function migrateCallFeatures(d: DatabaseSync) {
+  const callColumns = (d.prepare("PRAGMA table_info(calls)").all() as { name: string }[]).map((c) => c.name);
+  if (!callColumns.includes("co_moderators")) d.exec("ALTER TABLE calls ADD COLUMN co_moderators TEXT");
+  if (!callColumns.includes("captions")) d.exec("ALTER TABLE calls ADD COLUMN captions TEXT");
+  if (!(d.prepare("PRAGMA table_info(share_links)").all() as { name: string }[]).some((c) => c.name === "call_id")) d.exec("ALTER TABLE share_links ADD COLUMN call_id TEXT");
+  d.exec(`CREATE INDEX IF NOT EXISTS share_links_call ON share_links(call_id) WHERE call_id IS NOT NULL;
+    CREATE TABLE IF NOT EXISTS call_polls(id TEXT PRIMARY KEY,call_id TEXT NOT NULL,question TEXT NOT NULL,options TEXT NOT NULL,multiple INTEGER NOT NULL DEFAULT 0,anonymous INTEGER NOT NULL DEFAULT 0,closed INTEGER NOT NULL DEFAULT 0,created_by TEXT REFERENCES users(id) ON DELETE SET NULL,created_at INTEGER NOT NULL,closed_at INTEGER);
+    CREATE INDEX IF NOT EXISTS call_polls_call ON call_polls(call_id);
+    CREATE INDEX IF NOT EXISTS call_polls_user ON call_polls(created_by);
+    CREATE TABLE IF NOT EXISTS call_poll_votes(poll_id TEXT NOT NULL REFERENCES call_polls(id) ON DELETE CASCADE,voter TEXT NOT NULL,name TEXT,choices TEXT NOT NULL,at INTEGER NOT NULL,PRIMARY KEY(poll_id,voter));
+    CREATE TABLE IF NOT EXISTS call_page_shares(call_id TEXT PRIMARY KEY,page_id TEXT NOT NULL REFERENCES pages(id) ON DELETE CASCADE,role TEXT NOT NULL,by_id TEXT REFERENCES users(id) ON DELETE SET NULL,started_at INTEGER NOT NULL,token TEXT,rev INTEGER NOT NULL DEFAULT 0,guests TEXT);
+    CREATE INDEX IF NOT EXISTS call_page_shares_page ON call_page_shares(page_id);
+    CREATE INDEX IF NOT EXISTS call_page_shares_user ON call_page_shares(by_id);
+    CREATE TABLE IF NOT EXISTS call_history(call_id TEXT PRIMARY KEY,workspace_id TEXT NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,context_kind TEXT NOT NULL,context_id TEXT NOT NULL,started_by TEXT REFERENCES users(id) ON DELETE SET NULL,started_at INTEGER NOT NULL,ended_at INTEGER);
+    CREATE INDEX IF NOT EXISTS call_history_context ON call_history(context_kind,context_id,started_at);
+    CREATE INDEX IF NOT EXISTS call_history_started ON call_history(started_at);
+    CREATE INDEX IF NOT EXISTS call_history_user ON call_history(started_by);
+    CREATE INDEX IF NOT EXISTS call_history_workspace ON call_history(workspace_id);
+    CREATE TABLE IF NOT EXISTS call_attendance(id TEXT PRIMARY KEY,call_id TEXT NOT NULL REFERENCES call_history(call_id) ON DELETE CASCADE,person_id TEXT NOT NULL,guest INTEGER NOT NULL DEFAULT 0,name TEXT NOT NULL,joined_at INTEGER NOT NULL,left_at INTEGER);
+    CREATE INDEX IF NOT EXISTS call_attendance_call ON call_attendance(call_id,left_at);
+    CREATE INDEX IF NOT EXISTS call_attendance_person ON call_attendance(person_id);
+    CREATE TABLE IF NOT EXISTS call_history_rings(call_id TEXT NOT NULL REFERENCES call_history(call_id) ON DELETE CASCADE,user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,by_id TEXT,at INTEGER NOT NULL,declined INTEGER NOT NULL DEFAULT 0,notified INTEGER NOT NULL DEFAULT 0,PRIMARY KEY(call_id,user_id));
+    CREATE INDEX IF NOT EXISTS call_history_rings_user ON call_history_rings(user_id);`);
 }
 export function migrateRelatedPref(d: DatabaseSync) {
   if (!(d.prepare("PRAGMA table_info(page_view_prefs)").all() as { name: string }[]).some((c) => c.name === "related_collapsed"))

@@ -71,6 +71,7 @@ import { confirmAddress } from "@/modules/auth/local-auth";
 import { cancelUnconfirmed, markUnconfirmed, pendingDeletionOf, resendKeepLink, unconfirmedPlan } from "@/modules/auth/unconfirmed-deletion";
 import { addToDirectoryGroup, directoryGroupMembers, directoryGroupNames, personDirectoryGroups, removeFromDirectoryGroup } from "@/modules/auth/directory-groups";
 import { transcriptionQuota } from "@/modules/transcription/transcription-quota";
+import { mediaServerConfigured } from "@/modules/calls/media-config";
 import { importEnvMb, importLimitMb } from "@/modules/import-export/importers/upload";
 import { assertMayCreateWorkspace, MAX_RECORDING_MINUTES, limitGroupNames, ownedWorkspaces, setGroupLimits, setUserLimits, userBytes, userLimitDetails, userStorageCheckpoint } from "@/modules/admin/user-limits";
 import { exportLimitsFile, importLimitsFile } from "@/modules/admin/limits-file";
@@ -373,6 +374,7 @@ import {
   workspaceRoles,
   canJoinGroup,
   writableSpaceIds,
+  callShareOnly,
 } from "@/modules/workspaces/permissions";
 import {
   createPage,
@@ -436,12 +438,14 @@ async function myLimits(user: Identity, memberOf: { id: string; name: string }[]
     byWorkspace: await bytesPerWorkspace(user.id, memberOf),
     // Transcription minutes this month (#817); null without a service.
     transcription: transcriptionEnabled() ? await transcriptionQuota(user) : null,
+    // The media server for calls (modules/calls/route.ts): only shown where the instance has one.
+    mediaServerConfigured: mediaServerConfigured(),
   };
   // The largest import (modules/import-export/importers/upload.ts, #855): the import page
   // refuses a larger file before uploading it.
   const imports = (uploadMb: number) => ({ importMb: importLimitMb(uploadMb), importMbFixed: importEnvMb() !== null });
   if (user.isAdmin)
-    return { storageMb: 0, workspaces: 0, uploadMb: settings.maxUploadMb, transcriptionMinutes: 0, recordingMaxMinutes: MAX_RECORDING_MINUTES, liveTranscription: true, publicMinAgeDays: 0, publicDaily: 0, admin: true, groupNames: {}, ...imports(settings.maxUploadMb), ...usage };
+    return { storageMb: 0, workspaces: 0, uploadMb: settings.maxUploadMb, transcriptionMinutes: 0, recordingMaxMinutes: MAX_RECORDING_MINUTES, liveTranscription: true, mediaServer: true, publicMinAgeDays: 0, publicDaily: 0, admin: true, groupNames: {}, ...imports(settings.maxUploadMb), ...usage };
   const { values, sources } = await userLimitDetails(user.id);
   const groups = Object.values(sources).flatMap((s) => [...(s.group ? [s.group] : []), ...(s.addons || []).map((a) => a.group)]);
   return { ...values, sources, groupNames: groups.length ? await limitGroupNames(groups) : {}, ...imports(values.uploadMb), ...usage };
@@ -4068,6 +4072,8 @@ async function runCommand(
       case "comment.create": {
         const p = await requirePage(user, pid());
         await requireUnlocked(user, p);
+        // Shared in a call with "Lesen" only (modules/calls/page-share.ts): no comments.
+        if ((await callShareOnly(user, p)) === "viewer") throw new HttpError(403, "In diesem Anruf darfst du diese Seite nur lesen.");
         if (b.rowId) await requireRow(user, p.id, uuid.parse(b.rowId));
         // Plain text, or formatted like text comments (#450): people and
         // pages mentioned, attachments, link previews (modules/document-model/comment-extras.ts).
