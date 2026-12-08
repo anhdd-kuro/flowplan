@@ -10,7 +10,9 @@
 //   the client keeps those ratings to itself; forgotten and ahead do by
 //   default, each rating then an ordinary study.review.
 import { z } from "zod";
-import { all } from "@/modules/platform/db";
+import { and, eq, gte, isNull } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { reviewLog } from "./db-schema/review-log";
 import { HttpError } from "@/modules/platform/http-error";
 import { allow } from "@/modules/platform/action-limits";
 import { studyClock } from "./study-day";
@@ -49,12 +51,18 @@ export async function studyCustom(user: Identity, raw: unknown) {
     mode === "forgotten"
       ? new Set(
           (
-            await all<{ row_id: string; sub: string }>(
-              "SELECT DISTINCT row_id,sub FROM review_log WHERE user_id=? AND page_id=? AND rating=1 AND undone_at IS NULL AND reviewed_at>=?",
-              user.id,
-              deck.page.id,
-              now - days * DAY,
-            )
+            await orm
+              .selectDistinct({ row_id: reviewLog.row_id, sub: reviewLog.sub })
+              .from(reviewLog)
+              .where(
+                and(
+                  eq(reviewLog.user_id, user.id),
+                  eq(reviewLog.page_id, deck.page.id),
+                  eq(reviewLog.rating, 1),
+                  isNull(reviewLog.undone_at),
+                  gte(reviewLog.reviewed_at, now - days * DAY),
+                ),
+              )
           ).map((r) => cardKey({ rowId: r.row_id, sub: r.sub })),
         )
       : undefined;

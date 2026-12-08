@@ -15,7 +15,12 @@
 // - At most PUBLIC_STUDY_PAGE cards per answer; `next` names the offset of
 //   the next part.
 import { moduleOff } from "@/modules/feature-modules/instance-modules";
-import { all, one } from "@/modules/platform/db";
+import { and, asc, eq, inArray, isNull, like, ne } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { databases } from "@/modules/platform/db-schema/databases";
+import { files } from "@/modules/platform/db-schema/files";
+import { rowDocuments } from "@/modules/platform/db-schema/row-documents";
+import { rows } from "@/modules/platform/db-schema/rows";
 import { HttpError } from "@/modules/platform/http-error";
 import { publicFile, publicPage, publishedHtml } from "@/modules/publishing/publication";
 import { publicFieldIds } from "@/modules/publishing/shared-content";
@@ -45,7 +50,7 @@ export async function publicStudyDeck(token: string, pageId?: string): Promise<D
   const { page, pages } = await publicPage(token, pageId);
   // Flashcards switched off for the instance (#386): no public studying.
   if (page.kind !== "database" || (await moduleOff("flashcards")) || (await isEncryptedPage(page))) return null;
-  const raw = await one<{ fields: string; views: string }>("SELECT fields,views FROM databases WHERE page_id=?", page.id);
+  const [raw] = await orm.select({ fields: databases.fields, views: databases.views }).from(databases).where(eq(databases.page_id, page.id)).limit(1);
   if (!raw) return null;
   const fields: Field[] = JSON.parse(raw.fields);
   const settings = (await databaseSettings(page.id)).study;
@@ -62,10 +67,11 @@ async function publicRecords(deck: Deck, view: View | undefined): Promise<Public
   const filtered = !!group && filterCount(group) > 0;
   const now = new Date();
   const out: PublicRow[] = [];
-  for (const r of await all<{ id: string; cells: string; content: string | null }>(
-    "SELECT id,cells,content FROM rows WHERE page_id=? AND access!='private' ORDER BY position,id",
-    deck.page.id,
-  )) {
+  for (const r of await orm
+    .select({ id: rows.id, cells: rows.cells, content: rows.content })
+    .from(rows)
+    .where(and(eq(rows.page_id, deck.page.id), ne(rows.access, "private")))
+    .orderBy(asc(rows.position), asc(rows.id))) {
     const stored = JSON.parse(r.cells || "{}") as Record<string, unknown>;
     const cells = Object.fromEntries(Object.entries(stored).filter(([key]) => shown.has(key)));
     if (filtered && !matchesFilterGroup(cells, group!, deck.fields, now)) continue;
@@ -78,7 +84,7 @@ async function documentsOf(ids: string[]) {
   const out = new Map<string, string>();
   for (let i = 0; i < ids.length; i += 500) {
     const part = ids.slice(i, i + 500);
-    for (const d of await all<{ row_id: string; html: string }>(`SELECT row_id,html FROM row_documents WHERE row_id IN (${part.map(() => "?").join(",")})`, ...part))
+    for (const d of await orm.select({ row_id: rowDocuments.row_id, html: rowDocuments.html }).from(rowDocuments).where(inArray(rowDocuments.row_id, part)))
       out.set(d.row_id, d.html);
   }
   return out;
@@ -109,11 +115,21 @@ function fileCheck(token: string, deck: Deck) {
       known.set(
         fileId,
         (async () => {
-          own ??= all<{ id: string }>("SELECT id FROM files WHERE page_id=? AND deleted_at IS NULL", deck.page.id).then((list) => new Set(list.map((f) => f.id)));
+          own ??= orm
+            .select({ id: files.id })
+            .from(files)
+            .where(and(eq(files.page_id, deck.page.id), isNull(files.deleted_at)))
+            .then((list) => new Set(list.map((f) => f.id)));
           if ((await own).has(fileId)) {
             // Files of the database are served when a public record uses
             // them (modules/publishing/publication.ts publicFile) – these documents are.
-            if (await one("SELECT 1 FROM row_documents d JOIN rows r ON r.id=d.row_id WHERE r.page_id=? AND r.access!='private' AND d.html LIKE ? LIMIT 1", deck.page.id, `%/api/files/${fileId}%`)) return true;
+            const [used] = await orm
+              .select({ row_id: rowDocuments.row_id })
+              .from(rowDocuments)
+              .innerJoin(rows, eq(rows.id, rowDocuments.row_id))
+              .where(and(eq(rows.page_id, deck.page.id), ne(rows.access, "private"), like(rowDocuments.html, `%/api/files/${fileId}%`)))
+              .limit(1);
+            if (used) return true;
           }
           try {
             await publicFile(token, fileId);

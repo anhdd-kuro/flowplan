@@ -19,7 +19,8 @@
 // - Study data is private: only `user_id = the person` is ever read.
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
-import { all, one, run, sql } from "@/modules/platform/db";
+import { and, desc, eq, gt, inArray, isNotNull, isNull, ne, not, or, sql } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
 import { HttpError } from "@/modules/platform/http-error";
 import { allow } from "@/modules/platform/action-limits";
 import { fsrsCardId, retrievability, type Memory, type StudyRating } from "./fsrs";
@@ -31,6 +32,10 @@ import { sidePlain } from "./study-content";
 import type { DeckOptions } from "@/modules/shared/study-schema";
 import type { Identity, Page } from "@/modules/shared/types";
 import { UNDO_WINDOW, cardParams, cardsOfRows, deckOf, effective, foldEvents, memoryOf, requireCard, requireDeck, rowsOf, storeState, studyQueue, studyable, zoneFor, drainStudyCards } from "./study";
+import { cardEvents } from "./db-schema/card-events";
+import { cardStates } from "./db-schema/card-states";
+import { reviewLog } from "./db-schema/review-log";
+import { studyCards as studyCardsTable } from "./db-schema/study-cards";
 
 const uuid = z.string().uuid();
 const zoneInput = z.string().max(100).optional();
@@ -55,10 +60,30 @@ type StateRow = {
   leech: number;
   orphaned_at: number | null;
 };
-const COLUMNS = "state,step,due,due_day,stability,difficulty,reps,lapses,last_review,suspended,buried_day,flag,leech,orphaned_at";
-const MARKED = "(suspended=1 OR flag<>0 OR leech<>0 OR buried_day IS NOT NULL)";
-const stateOf = async (userId: string, rowId: string, sub: string) =>
-  (await one<StateRow>(`SELECT ${COLUMNS} FROM card_states WHERE user_id=? AND row_id=? AND sub=?${sql.forUpdate()}`, userId, rowId, sub)) ?? null;
+const COLUMNS = {
+  state: cardStates.state,
+  step: cardStates.step,
+  due: cardStates.due,
+  due_day: cardStates.due_day,
+  stability: cardStates.stability,
+  difficulty: cardStates.difficulty,
+  reps: cardStates.reps,
+  lapses: cardStates.lapses,
+  last_review: cardStates.last_review,
+  suspended: cardStates.suspended,
+  buried_day: cardStates.buried_day,
+  flag: cardStates.flag,
+  leech: cardStates.leech,
+  orphaned_at: cardStates.orphaned_at,
+};
+// or() of fixed conditions is never undefined.
+const MARKED = or(eq(cardStates.suspended, 1), ne(cardStates.flag, 0), ne(cardStates.leech, 0), isNotNull(cardStates.buried_day))!;
+// The person's row of one card.
+const cardOf = (userId: string, rowId: string, sub: string) => and(eq(cardStates.user_id, userId), eq(cardStates.row_id, rowId), eq(cardStates.sub, sub));
+const stateOf = async (userId: string, rowId: string, sub: string): Promise<StateRow | null> => {
+  const [row] = await orm.select(COLUMNS).from(cardStates).where(cardOf(userId, rowId, sub)).limit(1).for("update");
+  return row ?? null;
+};
 // A plain copy of the row (numbers as numbers) for card_events.before.
 const snapshot = (s: StateRow | null) =>
   s
@@ -82,40 +107,56 @@ type Snapshot = ReturnType<typeof snapshot>;
 
 // A row of state 0 (a new card) so a mark has a place.
 async function ensureRow(user: Identity, page: Page, rowId: string, sub: string) {
-  await run(
-    `INSERT INTO card_states(user_id,workspace_id,page_id,row_id,sub,state,step,due,due_day,stability,difficulty,reps,lapses,last_review,suspended,updated_at)
-     VALUES(?,?,?,?,?,0,0,0,NULL,0,0,0,0,0,0,?) ON CONFLICT(user_id,row_id,sub) DO NOTHING`,
-    user.id,
-    page.workspace_id,
-    page.id,
-    rowId,
-    sub,
-    Date.now(),
-  );
+  await orm
+    .insert(cardStates)
+    .values({
+      user_id: user.id,
+      workspace_id: page.workspace_id,
+      page_id: page.id,
+      row_id: rowId,
+      sub,
+      state: 0,
+      step: 0,
+      due: 0,
+      due_day: null,
+      stability: 0,
+      difficulty: 0,
+      reps: 0,
+      lapses: 0,
+      last_review: 0,
+      suspended: 0,
+      updated_at: Date.now(),
+    })
+    .onConflictDoNothing({ target: [cardStates.user_id, cardStates.row_id, cardStates.sub] });
 }
 // A new card without any mark needs no row ("no row = new").
-const tidy = async (userId: string, rowId: string, sub: string) => await run(`DELETE FROM card_states WHERE user_id=? AND row_id=? AND sub=? AND state=0 AND NOT ${MARKED}`, userId, rowId, sub);
+const tidy = async (userId: string, rowId: string, sub: string) =>
+  await orm.delete(cardStates).where(and(cardOf(userId, rowId, sub), eq(cardStates.state, 0), not(MARKED)));
+const VERSION_UP = sql`${cardStates.version} + 1`;
 async function setMark(user: Identity, page: Page, rowId: string, sub: string, column: "suspended" | "buried_day" | "flag" | "leech", value: number | string | null) {
   await ensureRow(user, page, rowId, sub);
-  await run(`UPDATE card_states SET ${column}=?,version=version+1,updated_at=? WHERE user_id=? AND row_id=? AND sub=?`, value, Date.now(), user.id, rowId, sub);
+  const mark = { [column]: value } as Partial<typeof cardStates.$inferInsert>;
+  await orm
+    .update(cardStates)
+    .set({ ...mark, version: VERSION_UP, updated_at: Date.now() })
+    .where(cardOf(user.id, rowId, sub));
   await tidy(user.id, rowId, sub);
 }
 async function logEvent(user: Identity, page: Page, rowId: string, sub: string, batch: string, kind: string, value: unknown, before: Snapshot, day: string) {
-  await run(
-    "INSERT INTO card_events(id,user_id,workspace_id,page_id,row_id,sub,batch,kind,value,before,at,day) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
-    randomUUID(),
-    user.id,
-    page.workspace_id,
-    page.id,
-    rowId,
+  await orm.insert(cardEvents).values({
+    id: randomUUID(),
+    user_id: user.id,
+    workspace_id: page.workspace_id,
+    page_id: page.id,
+    row_id: rowId,
     sub,
     batch,
     kind,
-    value === undefined || value === null ? null : typeof value === "string" ? value : JSON.stringify(value),
-    JSON.stringify(before),
-    Date.now(),
+    value: value === undefined || value === null ? null : typeof value === "string" ? value : JSON.stringify(value),
+    before: JSON.stringify(before),
+    at: Date.now(),
     day,
-  );
+  });
 }
 
 // ---- The list ----
@@ -335,21 +376,25 @@ export async function markLeech(user: Identity, page: Page, rowId: string, sub: 
   const before = await stateOf(user.id, rowId, sub);
   if (!before) return null;
   const suspend = options.leechAction === "suspend";
-  await run(`UPDATE card_states SET leech=1${suspend ? ",suspended=1" : ""},version=version+1,updated_at=? WHERE user_id=? AND row_id=? AND sub=?`, Date.now(), user.id, rowId, sub);
+  await orm
+    .update(cardStates)
+    .set({ leech: 1, ...(suspend ? { suspended: 1 } : {}), version: VERSION_UP, updated_at: Date.now() })
+    .where(cardOf(user.id, rowId, sub));
   await logEvent(user, page, rowId, sub, reviewId, "leech", options.leechAction, snapshot(before), day);
   return { action: options.leechAction, suspended: suspend };
 }
 export async function undoLeech(user: Identity, reviewId: string) {
-  for (const e of await all<{
-    id: string;
-    row_id: string;
-    sub: string;
-    before: string;
-  }>("SELECT id,row_id,sub,before FROM card_events WHERE user_id=? AND batch=? AND kind='leech' AND undone_at IS NULL", user.id, reviewId)) {
+  for (const e of await orm
+    .select({ id: cardEvents.id, row_id: cardEvents.row_id, sub: cardEvents.sub, before: cardEvents.before })
+    .from(cardEvents)
+    .where(and(eq(cardEvents.user_id, user.id), eq(cardEvents.batch, reviewId), eq(cardEvents.kind, "leech"), isNull(cardEvents.undone_at)))) {
     const before = JSON.parse(e.before || "null") as Snapshot;
-    await run("UPDATE card_states SET leech=?,suspended=?,updated_at=? WHERE user_id=? AND row_id=? AND sub=?", before?.leech ?? 0, before?.suspended ?? 0, Date.now(), user.id, e.row_id, e.sub);
+    await orm
+      .update(cardStates)
+      .set({ leech: before?.leech ?? 0, suspended: before?.suspended ?? 0, updated_at: Date.now() })
+      .where(cardOf(user.id, e.row_id, e.sub));
     await tidy(user.id, e.row_id, e.sub);
-    await run("UPDATE card_events SET undone_at=? WHERE id=?", Date.now(), e.id);
+    await orm.update(cardEvents).set({ undone_at: Date.now() }).where(eq(cardEvents.id, e.id));
   }
 }
 
@@ -377,7 +422,20 @@ type EventRow = {
 // was rated or changed since, the fold of its log without it.
 export async function studyCardUndo(user: Identity, raw: unknown) {
   const input = undoInput.parse(raw);
-  const events = await all<EventRow>("SELECT id,page_id,row_id,sub,kind,value,before,at,undone_at FROM card_events WHERE user_id=? AND batch=? AND kind<>'leech'", user.id, input.id);
+  const events: EventRow[] = await orm
+    .select({
+      id: cardEvents.id,
+      page_id: cardEvents.page_id,
+      row_id: cardEvents.row_id,
+      sub: cardEvents.sub,
+      kind: cardEvents.kind,
+      value: cardEvents.value,
+      before: cardEvents.before,
+      at: cardEvents.at,
+      undone_at: cardEvents.undone_at,
+    })
+    .from(cardEvents)
+    .where(and(eq(cardEvents.user_id, user.id), eq(cardEvents.batch, input.id), ne(cardEvents.kind, "leech")));
   if (!events.length || events.some((e) => e.page_id !== input.pageId)) throw new HttpError(404, "Aktion nicht gefunden.");
   if (events.every((e) => e.undone_at)) throw new HttpError(409, "Diese Aktion ist schon rückgängig gemacht.");
   if (events.some((e) => Number(e.at) < Date.now() - UNDO_WINDOW)) throw new HttpError(409, "Nur Aktionen der letzten 24 Stunden lassen sich rückgängig machen.");
@@ -390,7 +448,7 @@ export async function studyCardUndo(user: Identity, raw: unknown) {
   for (const e of events) {
     if (e.undone_at) continue;
     const before = JSON.parse(e.before || "null") as Snapshot;
-    await run("UPDATE card_events SET undone_at=? WHERE id=?", now, e.id);
+    await orm.update(cardEvents).set({ undone_at: now }).where(eq(cardEvents.id, e.id));
     cards.push({ rowId: e.row_id, sub: e.sub });
     if (e.kind === "suspend" || e.kind === "unsuspend") await setMark(user, deck.page, e.row_id, e.sub, "suspended", before?.suspended ?? 0);
     else if (e.kind === "bury" || e.kind === "unbury") await setMark(user, deck.page, e.row_id, e.sub, "buried_day", before?.buried_day ?? null);
@@ -399,20 +457,38 @@ export async function studyCardUndo(user: Identity, raw: unknown) {
       // reset, due: nothing since – the state before; else the fold.
       await stateOf(user.id, e.row_id, e.sub);
       const later =
-        (await one("SELECT 1 FROM review_log WHERE user_id=? AND row_id=? AND sub=? AND undone_at IS NULL AND reviewed_at>?", user.id, e.row_id, e.sub, Number(e.at))) ||
-        (await one("SELECT 1 FROM card_events WHERE user_id=? AND row_id=? AND sub=? AND kind IN ('reset','due') AND undone_at IS NULL AND at>?", user.id, e.row_id, e.sub, Number(e.at)));
+        (
+          await orm
+            .select({ one: sql`1` })
+            .from(reviewLog)
+            .where(and(eq(reviewLog.user_id, user.id), eq(reviewLog.row_id, e.row_id), eq(reviewLog.sub, e.sub), isNull(reviewLog.undone_at), gt(reviewLog.reviewed_at, Number(e.at))))
+            .limit(1)
+        ).length > 0 ||
+        (
+          await orm
+            .select({ one: sql`1` })
+            .from(cardEvents)
+            .where(
+              and(
+                eq(cardEvents.user_id, user.id),
+                eq(cardEvents.row_id, e.row_id),
+                eq(cardEvents.sub, e.sub),
+                inArray(cardEvents.kind, ["reset", "due"]),
+                isNull(cardEvents.undone_at),
+                gt(cardEvents.at, Number(e.at)),
+              ),
+            )
+            .limit(1)
+        ).length > 0;
       let memory: Memory | null;
       if (!later && before) memory = before.state ? memoryOf(before) : null;
       else if (!later) memory = null;
       else {
         const history = (
-          await all<{
-            id: string;
-            rating: number;
-            reviewed_at: number;
-            zone: string;
-            due: number | null;
-          }>("SELECT id,rating,reviewed_at,zone,due FROM review_log WHERE user_id=? AND row_id=? AND sub=? AND undone_at IS NULL", user.id, e.row_id, e.sub)
+          await orm
+            .select({ id: reviewLog.id, rating: reviewLog.rating, reviewed_at: reviewLog.reviewed_at, zone: reviewLog.zone, due: reviewLog.due })
+            .from(reviewLog)
+            .where(and(eq(reviewLog.user_id, user.id), eq(reviewLog.row_id, e.row_id), eq(reviewLog.sub, e.sub), isNull(reviewLog.undone_at)))
         ).map((l) => ({
           id: l.id,
           rating: Number(l.rating) as StudyRating,
@@ -456,33 +532,37 @@ export async function studyCardInfo(user: Identity, raw: unknown) {
   const now = Date.now();
   const today = studyClock(now, clock.zone, clock.dayStart);
   const [card] = (await cardsOfRows(settings, deck.fields, await rowsOf(deck.page.id, [input.rowId]))).get(input.rowId)?.filter((d) => d.sub === input.sub) ?? [];
-  const state = await one<StateRow>(`SELECT ${COLUMNS} FROM card_states WHERE user_id=? AND row_id=? AND sub=?`, user.id, input.rowId, input.sub);
+  const [state] = await orm.select(COLUMNS).from(cardStates).where(cardOf(user.id, input.rowId, input.sub)).limit(1);
   const memory = state ? memoryOf(state) : null;
-  const added = await one<{ created_at: number }>("SELECT created_at FROM study_cards WHERE page_id=? AND row_id=? AND sub=?", deck.page.id, input.rowId, input.sub);
+  const [added] = await orm
+    .select({ created_at: studyCardsTable.created_at })
+    .from(studyCardsTable)
+    .where(and(eq(studyCardsTable.page_id, deck.page.id), eq(studyCardsTable.row_id, input.rowId), eq(studyCardsTable.sub, input.sub)))
+    .limit(1);
   const mine = await effective(user, deck.page.id, settings, today.day);
-  const reviews = await all<{
-    id: string;
-    rating: number;
-    state_before: number;
-    reviewed_at: number;
-    day: string;
-    scheduled_days: number;
-    stability: number;
-    difficulty: number;
-    duration_ms: number | null;
-    source: string;
-  }>(
-    `SELECT id,rating,state_before,reviewed_at,day,scheduled_days,stability,difficulty,duration_ms,source FROM review_log WHERE user_id=? AND row_id=? AND sub=? AND undone_at IS NULL ORDER BY reviewed_at DESC,id DESC LIMIT ${MAX_INFO_REVIEWS}`,
-    user.id,
-    input.rowId,
-    input.sub,
-  );
-  const events = await all<{ kind: string; value: string | null; at: number }>(
-    "SELECT kind,value,at FROM card_events WHERE user_id=? AND row_id=? AND sub=? AND undone_at IS NULL ORDER BY at DESC LIMIT 200",
-    user.id,
-    input.rowId,
-    input.sub,
-  );
+  const reviews = await orm
+    .select({
+      id: reviewLog.id,
+      rating: reviewLog.rating,
+      state_before: reviewLog.state_before,
+      reviewed_at: reviewLog.reviewed_at,
+      day: reviewLog.day,
+      scheduled_days: reviewLog.scheduled_days,
+      stability: reviewLog.stability,
+      difficulty: reviewLog.difficulty,
+      duration_ms: reviewLog.duration_ms,
+      source: reviewLog.source,
+    })
+    .from(reviewLog)
+    .where(and(eq(reviewLog.user_id, user.id), eq(reviewLog.row_id, input.rowId), eq(reviewLog.sub, input.sub), isNull(reviewLog.undone_at)))
+    .orderBy(desc(reviewLog.reviewed_at), desc(reviewLog.id))
+    .limit(MAX_INFO_REVIEWS);
+  const events = await orm
+    .select({ kind: cardEvents.kind, value: cardEvents.value, at: cardEvents.at })
+    .from(cardEvents)
+    .where(and(eq(cardEvents.user_id, user.id), eq(cardEvents.row_id, input.rowId), eq(cardEvents.sub, input.sub), isNull(cardEvents.undone_at)))
+    .orderBy(desc(cardEvents.at))
+    .limit(200);
   const weights = mine.params.weights ?? undefined;
   return {
     pageId: deck.page.id,

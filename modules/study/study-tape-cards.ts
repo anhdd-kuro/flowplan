@@ -12,7 +12,10 @@
 //   for image occlusion – one is added by name when missing). A deck with
 //   one fixed other type is refused.
 import { z } from "zod";
-import { one } from "@/modules/platform/db";
+import { and, eq, isNull } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { databases } from "@/modules/platform/db-schema/databases";
+import { files } from "@/modules/platform/db-schema/files";
 import { HttpError } from "@/modules/platform/http-error";
 import { command } from "@/modules/api/api";
 import { databaseSettings } from "@/modules/databases/database-settings";
@@ -59,10 +62,16 @@ export async function createTapeCards(user: Identity, deck: Page, raw: unknown) 
   const settings = (await databaseSettings(deck.id)).study;
   if (!settings) throw new HttpError(409, "Für diese Datenbank sind noch keine Lernkarten eingerichtet.");
   // The picture: a file of the deck's page (uploaded there just before).
-  if (!(await one("SELECT 1 FROM files WHERE id=? AND page_id=? AND deleted_at IS NULL", data.fileId, deck.id))) throw new HttpError(404, "Bild nicht gefunden.");
+  const [picture] = await orm
+    .select({ id: files.id })
+    .from(files)
+    .where(and(eq(files.id, data.fileId), eq(files.page_id, deck.id), isNull(files.deleted_at)))
+    .limit(1);
+  if (!picture) throw new HttpError(404, "Bild nicht gefunden.");
   const occlusion = occlusionAttribute({ v: 1, mode: data.mode, masks: data.masks });
   if (!occlusion) throw new HttpError(400, "Kein Klebeband auf dem Blatt.");
-  const fields = JSON.parse((await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", deck.id))?.fields || "[]") as Field[];
+  const [database] = await orm.select({ fields: databases.fields }).from(databases).where(eq(databases.page_id, deck.id)).limit(1);
+  const fields = JSON.parse(database?.fields || "[]") as Field[];
   const record = occlusionRecord(settings, fields, { src: `/api/files/${data.fileId}`, alt: data.alt, title: data.title, occlusion });
   if (!record) throw new HttpError(409, "Dieser Stapel nimmt keine Bildverdeckungskarten auf – wähle einen mit dem Kartentyp „Bildverdeckung“.");
   await command(user, { action: "rows.import", pageId: deck.id, rows: [record.cells], documents: [record.html], ...(data.timeZone ? { timeZone: data.timeZone } : {}) }, true);

@@ -17,13 +17,20 @@
 // #study. With the inbox off it is a push-only row (notifications.push_only,
 // modules/platform/db.ts migrateStudyReminders), which the inbox never lists.
 // A leader duty every 5 minutes, like the date reminders.
-import { all, id, one, run, transaction } from "@/modules/platform/db";
+import { and, eq, isNotNull, isNull, max, sql } from "drizzle-orm";
+import { id, one, transaction } from "@/modules/platform/db";
+import { changes, orm } from "@/modules/platform/orm";
+import { groupMembers } from "@/modules/platform/db-schema/group-members";
+import { notifications } from "@/modules/platform/db-schema/notifications";
+import { users } from "@/modules/platform/db-schema/users";
 import { notificationOn } from "@/modules/platform/notification-kinds";
 import { leaderDuty } from "@/modules/platform/cluster/leader";
 import { workersPaused } from "@/modules/instance/instance-read-only";
 import { moduleOff } from "@/modules/feature-modules/instance-modules";
 import { DEFAULT_DAY_START, REMIND_AT, reminderMoment, studyDay, studyZone } from "./study-day";
-import type { Identity } from "@/modules/shared/types";
+import type { Identity, User } from "@/modules/shared/types";
+import { reviewLog } from "./db-schema/review-log";
+import { studyPrefs } from "./db-schema/study-prefs";
 
 export const REMINDER_PAUSE_DAYS = 30;
 const PAUSE_MS = REMINDER_PAUSE_DAYS * 86_400_000;
@@ -63,13 +70,20 @@ export function reminderText(decks: { title: string; due: number }[]) {
 export const PAUSED_TEXT = "Lernerinnerungen pausiert: Du hast seit 30 Tagen nicht gelernt. Sobald du wieder lernst, erinnert Flowplan dich wieder.";
 
 const asIdentity = async (userId: string): Promise<Identity | null> => {
-  const person = await one<Identity>("SELECT * FROM users WHERE id=? AND disabled=0 AND demo_until IS NULL", userId);
+  const [person] = await orm
+    .select()
+    .from(users)
+    .where(and(eq(users.id, userId), eq(users.disabled, 0), isNull(users.demo_until)))
+    .limit(1);
   if (!person) return null;
-  const groups = (await all<{ group_id: string }>("SELECT group_id FROM group_members WHERE user_id=?", userId)).map((g) => g.group_id);
-  return { ...person, groups, isAdmin: false };
+  // The key columns of group_members are never null.
+  const groups = (await orm.select({ group_id: groupMembers.group_id }).from(groupMembers).where(eq(groupMembers.user_id, userId))).map((g) => g.group_id as string);
+  // The whole row, as SELECT * gave it (User types a few nullable columns as set).
+  return { ...(person as User), groups, isAdmin: false };
 };
 // Whether a notification of this kind reaches the person anywhere.
 async function channels(userId: string) {
+  // Raw SQL: notificationOn() builds its test as text with ? placeholders.
   const on = await one<{ inbox: number; other: number }>(
     `SELECT CASE WHEN ${notificationOn("inbox", "?", "'study'")} THEN 1 ELSE 0 END inbox,
        CASE WHEN ${notificationOn("push", "?", "'study'")} OR ${notificationOn("email", "?", "'study'")} OR ${notificationOn("messenger", "?", "'study'")} THEN 1 ELSE 0 END other`,
@@ -85,39 +99,57 @@ async function channels(userId: string) {
 async function send(userId: string, day: string, body: string, pause: boolean) {
   const reach = await channels(userId);
   return await transaction(async () => {
-    const claimed = await run(
-      `UPDATE study_prefs SET reminded_day=?${pause ? ",reminder_paused_at=?" : ""} WHERE user_id=? AND page_id='' AND reminded_day IS DISTINCT FROM ?`,
-      day,
-      ...(pause ? [Date.now()] : []),
-      userId,
-      day,
+    const claimed = await changes(
+      orm
+        .update(studyPrefs)
+        .set({ reminded_day: day, ...(pause ? { reminder_paused_at: Date.now() } : {}) })
+        .where(and(eq(studyPrefs.user_id, userId), eq(studyPrefs.page_id, ""), sql`${studyPrefs.reminded_day} IS DISTINCT FROM ${day}`)),
     );
-    if (!claimed.changes || (!reach.inbox && !reach.other)) return false;
-    await run(
-      "INSERT INTO notifications(id,user_id,body,page_id,kind,link,push_only) VALUES(?,?,?,NULL,'study','#study',?)",
-      id(),
-      userId,
+    if (!claimed || (!reach.inbox && !reach.other)) return false;
+    await orm.insert(notifications).values({
+      id: id(),
+      user_id: userId,
       body,
-      reach.inbox ? null : 1,
-    );
+      page_id: null,
+      kind: "study",
+      link: "#study",
+      push_only: reach.inbox ? null : 1,
+    });
     return true;
   });
 }
-const markDay = async (userId: string, day: string) => await run("UPDATE study_prefs SET reminded_day=? WHERE user_id=? AND page_id=''", day, userId);
+const markDay = async (userId: string, day: string) =>
+  await orm
+    .update(studyPrefs)
+    .set({ reminded_day: day })
+    .where(and(eq(studyPrefs.user_id, userId), eq(studyPrefs.page_id, "")));
 
 // Everyone whose reminder is due now. Returns how many were sent.
 export async function processStudyReminders(now = Date.now()) {
-  const people = await all<{ user_id: string; remind_at: string; time_zone: string | null; day_start: number | null; reminded_day: string | null; reminder_paused_at: number | null; updated_at: number }>(
-    `SELECT p.user_id,p.remind_at,p.time_zone,p.day_start,p.reminded_day,p.reminder_paused_at,p.updated_at FROM study_prefs p JOIN users u ON u.id=p.user_id
-      WHERE p.page_id='' AND p.remind_at IS NOT NULL AND u.disabled=0 AND u.demo_until IS NULL`,
-  );
+  const people = await orm
+    .select({
+      user_id: studyPrefs.user_id,
+      // Never null here (the WHERE).
+      remind_at: sql<string>`${studyPrefs.remind_at}`,
+      time_zone: studyPrefs.time_zone,
+      day_start: studyPrefs.day_start,
+      reminded_day: studyPrefs.reminded_day,
+      reminder_paused_at: studyPrefs.reminder_paused_at,
+      updated_at: studyPrefs.updated_at,
+    })
+    .from(studyPrefs)
+    .innerJoin(users, eq(users.id, studyPrefs.user_id))
+    .where(and(eq(studyPrefs.page_id, ""), isNotNull(studyPrefs.remind_at), eq(users.disabled, 0), isNull(users.demo_until)));
   let sent = 0;
   for (const p of people) {
     const zone = studyZone(p.time_zone);
     const dayStart = p.day_start ?? DEFAULT_DAY_START;
     // Cheap first: the time of day, then the log.
     if (reminderStep({ now, zone, dayStart, remindAt: p.remind_at, remindedDay: p.reminded_day, pausedAt: null, lastReview: null, updatedAt: now }).step === "wait") continue;
-    const last = await one<{ at: number | null }>("SELECT MAX(reviewed_at) at FROM review_log WHERE user_id=? AND undone_at IS NULL", p.user_id);
+    const [last] = await orm
+      .select({ at: max(reviewLog.reviewed_at) })
+      .from(reviewLog)
+      .where(and(eq(reviewLog.user_id, p.user_id), isNull(reviewLog.undone_at)));
     const state = reminderStep({
       now,
       zone,
@@ -137,7 +169,12 @@ export async function processStudyReminders(now = Date.now()) {
       continue;
     }
     if (state.step !== "check") continue;
-    if (await one("SELECT 1 FROM review_log WHERE user_id=? AND day=? AND undone_at IS NULL LIMIT 1", p.user_id, state.day)) {
+    const studied = await orm
+      .select({ one: sql`1` })
+      .from(reviewLog)
+      .where(and(eq(reviewLog.user_id, p.user_id), eq(reviewLog.day, state.day), isNull(reviewLog.undone_at)))
+      .limit(1);
+    if (studied.length) {
       await markDay(p.user_id, state.day);
       continue;
     }

@@ -16,7 +16,12 @@
 // - SQL stays portable (SQLite and PostgreSQL): COUNT/SUM(CASE …), no
 //   FILTER, numbers read through Number().
 import { z } from "zod";
-import { all, one } from "@/modules/platform/db";
+import { and, asc, count, countDistinct, eq, gt, gte, inArray, isNull, like, lt, lte, max, ne, notExists, or, sql } from "drizzle-orm";
+import { one } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { databases } from "@/modules/platform/db-schema/databases";
+import { members } from "@/modules/platform/db-schema/members";
+import { pages } from "@/modules/platform/db-schema/pages";
 import { HttpError } from "@/modules/platform/http-error";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
 import { lockedPageIds, requireUnlocked } from "@/modules/page-locks/page-locks";
@@ -28,31 +33,56 @@ import { studyFieldIds } from "./study-content";
 import { DEFAULT_DAY_START, addDays, studyClock, studyZone } from "./study-day";
 import { STUDY_DEFAULTS, type StudySettings } from "@/modules/shared/study-schema";
 import { personalWeights } from "./study-params";
+import { cardStates } from "./db-schema/card-states";
+import { reviewLog } from "./db-schema/review-log";
+import { studyCards } from "./db-schema/study-cards";
+import { studyDirty } from "./db-schema/study-dirty";
+import { studyPrefs } from "./db-schema/study-prefs";
 import type { Field, Identity, Page } from "@/modules/shared/types";
 
-const placeholders = (n: number) => Array.from({ length: n }, () => "?").join(",");
 const chunks = <T>(list: T[], size: number) => Array.from({ length: Math.ceil(list.length / size) }, (_, i) => list.slice(i * size, i * size + size));
 type Deck = { page: Page; settings: StudySettings; hidden: Set<string> };
+// A database of the workspace with a card mapping (its settings name "study").
+const studyDatabases = (workspaceId: string) =>
+  and(eq(pages.workspace_id, workspaceId), isNull(pages.deleted_at), eq(pages.kind, "database"), like(databases.settings, '%"study"%'));
+// The card of a card state (card_states JOIN study_cards).
+const stateCard = and(eq(studyCards.page_id, cardStates.page_id), eq(studyCards.row_id, cardStates.row_id), eq(studyCards.sub, cardStates.sub));
 
 // The zone of the request, else the one the person's study settings
 // remember, else UTC; and their day start.
 async function clockOf(user: Identity, zone: unknown) {
-  const prefs = await one<{ time_zone: string | null; day_start: number | null }>("SELECT time_zone,day_start FROM study_prefs WHERE user_id=? AND page_id=''", user.id);
+  const [prefs] = await orm
+    .select({ time_zone: studyPrefs.time_zone, day_start: studyPrefs.day_start })
+    .from(studyPrefs)
+    .where(and(eq(studyPrefs.user_id, user.id), eq(studyPrefs.page_id, "")))
+    .limit(1);
   return { zone: studyZone(zone, prefs?.time_zone), dayStart: prefs?.day_start ?? DEFAULT_DAY_START };
+}
+
+// The daily reminder (modules/study/study-reminders.ts), a setting of the person.
+async function remindAtOf(user: Identity) {
+  const [prefs] = await orm
+    .select({ remind_at: studyPrefs.remind_at })
+    .from(studyPrefs)
+    .where(and(eq(studyPrefs.user_id, user.id), eq(studyPrefs.page_id, "")))
+    .limit(1);
+  return prefs?.remind_at ?? null;
 }
 
 // The decks of a workspace the person may study now: readable databases
 // with a card mapping, outside journals behind a PIN, without a side the
 // person may not see.
 export async function readableDecks(user: Identity, workspaceId: string, only?: string[]): Promise<Deck[]> {
-  const pages = await all<{ id: string }>(
-    "SELECT p.id FROM pages p JOIN databases d ON d.page_id=p.id WHERE p.workspace_id=? AND p.deleted_at IS NULL AND p.kind='database' AND d.settings LIKE ? ORDER BY p.title,p.id LIMIT 500",
-    workspaceId,
-    '%"study"%',
-  );
+  const candidates = await orm
+    .select({ id: pages.id })
+    .from(pages)
+    .innerJoin(databases, eq(databases.page_id, pages.id))
+    .where(studyDatabases(workspaceId))
+    .orderBy(asc(pages.title), asc(pages.id))
+    .limit(500);
   const locked = await lockedPageIds(user, workspaceId);
   const out: Deck[] = [];
-  for (const { id } of pages) {
+  for (const { id } of candidates) {
     if (locked.has(id) || (only && !only.includes(id))) continue;
     let page: Page;
     try {
@@ -64,7 +94,7 @@ export async function readableDecks(user: Identity, workspaceId: string, only?: 
     }
     const settings = (await databaseSettings(id)).study;
     if (!settings) continue;
-    const raw = await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", id);
+    const [raw] = await orm.select({ fields: databases.fields }).from(databases).where(eq(databases.page_id, id)).limit(1);
     const fields = JSON.parse(raw?.fields || "[]") as Field[];
     const hiddenFields = await hiddenFieldsFor(user, page, fields);
     if (studyFieldIds(settings).some((f) => hiddenFields.has(f) || !fields.some((x) => x.id === f))) continue;
@@ -74,7 +104,7 @@ export async function readableDecks(user: Identity, workspaceId: string, only?: 
   const ids = out.map((d) => d.page.id);
   for (const part of chunks(ids, 400)) {
     if (!part.length) continue;
-    for (const d of await all<{ page_id: string }>(`SELECT DISTINCT page_id FROM study_dirty WHERE page_id IN (${placeholders(part.length)})`, ...part)) await drainStudyCards(d.page_id);
+    for (const d of await orm.selectDistinct({ page_id: studyDirty.page_id }).from(studyDirty).where(inArray(studyDirty.page_id, part))) await drainStudyCards(d.page_id);
   }
   return out;
 }
@@ -88,13 +118,11 @@ async function hiddenCounts(user: Identity, decks: Deck[], dayEnd: number, day: 
     if (!ids.length) continue;
     const sum = { new: 0, learning: 0, review: 0, total: 0 };
     for (const part of chunks(ids, 400)) {
-      const rows = await all<{ state: number | null; due: number | null; suspended: number | null; orphaned_at: number | null; buried_day: string | null }>(
-        `SELECT s.state,s.due,s.suspended,s.orphaned_at,s.buried_day FROM study_cards c LEFT JOIN card_states s ON s.user_id=? AND s.row_id=c.row_id AND s.sub=c.sub
-          WHERE c.page_id=? AND c.row_id IN (${placeholders(part.length)})`,
-        user.id,
-        deck.page.id,
-        ...part,
-      );
+      const rows = await orm
+        .select({ state: cardStates.state, due: cardStates.due, suspended: cardStates.suspended, orphaned_at: cardStates.orphaned_at, buried_day: cardStates.buried_day })
+        .from(studyCards)
+        .leftJoin(cardStates, and(eq(cardStates.user_id, user.id), eq(cardStates.row_id, studyCards.row_id), eq(cardStates.sub, studyCards.sub)))
+        .where(and(eq(studyCards.page_id, deck.page.id), inArray(studyCards.row_id, part)));
       for (const r of rows) {
         sum.total++;
         // A new card with a mark has a row of state 0 (#811); a buried or
@@ -129,34 +157,53 @@ export async function studyDue(user: Identity, raw: unknown) {
   };
   for (const part of chunks(ids, 400)) {
     if (!part.length) continue;
-    const list = placeholders(part.length);
-    for (const r of await all<{ page_id: string; state: number; n: number }>(
-      `SELECT s.page_id,s.state,COUNT(*) n FROM card_states s JOIN study_cards c ON c.page_id=s.page_id AND c.row_id=s.row_id AND c.sub=s.sub
-        WHERE s.user_id=? AND s.page_id IN (${list}) AND s.suspended=0 AND s.orphaned_at IS NULL AND s.state>0 AND (s.buried_day IS NULL OR s.buried_day<?) AND s.due<? GROUP BY s.page_id,s.state`,
-      user.id,
-      ...part,
-      today.day,
-      today.end,
-    ))
+    for (const r of await orm
+      .select({ page_id: cardStates.page_id, state: cardStates.state, n: count() })
+      .from(cardStates)
+      .innerJoin(studyCards, stateCard)
+      .where(
+        and(
+          eq(cardStates.user_id, user.id),
+          inArray(cardStates.page_id, part),
+          eq(cardStates.suspended, 0),
+          isNull(cardStates.orphaned_at),
+          gt(cardStates.state, 0),
+          or(isNull(cardStates.buried_day), lt(cardStates.buried_day, today.day)),
+          lt(cardStates.due, today.end),
+        ),
+      )
+      .groupBy(cardStates.page_id, cardStates.state))
       entry(r.page_id)[Number(r.state) === 2 ? "review" : "learning"] += Number(r.n);
-    for (const r of await all<{ page_id: string; total: number; fresh: number }>(
-      `SELECT c.page_id,COUNT(*) total,SUM(CASE WHEN NOT EXISTS(SELECT 1 FROM card_states s WHERE s.user_id=? AND s.row_id=c.row_id AND s.sub=c.sub AND (s.state>0 OR s.suspended=1 OR (s.buried_day IS NOT NULL AND s.buried_day>=?))) THEN 1 ELSE 0 END) fresh
-         FROM study_cards c WHERE c.page_id IN (${list}) GROUP BY c.page_id`,
-      user.id,
-      today.day,
-      ...part,
-    )) {
+    // Fresh: no state of the person that is studied, suspended or buried today.
+    const started = orm
+      .select({ one: sql`1` })
+      .from(cardStates)
+      .where(
+        and(
+          eq(cardStates.user_id, user.id),
+          eq(cardStates.row_id, studyCards.row_id),
+          eq(cardStates.sub, studyCards.sub),
+          or(gt(cardStates.state, 0), eq(cardStates.suspended, 1), gte(cardStates.buried_day, today.day)),
+        ),
+      );
+    for (const r of await orm
+      .select({ page_id: studyCards.page_id, total: count(), fresh: sql<number | null>`sum(case when ${notExists(started)} then 1 else 0 end)` })
+      .from(studyCards)
+      .where(inArray(studyCards.page_id, part))
+      .groupBy(studyCards.page_id)) {
       const e = entry(r.page_id);
       e.total = Number(r.total);
       e.new = Number(r.fresh || 0);
     }
-    for (const r of await all<{ page_id: string; fresh: number; reviewed: number }>(
-      `SELECT page_id,SUM(CASE WHEN state_before=0 THEN 1 ELSE 0 END) fresh,SUM(CASE WHEN state_before=2 THEN 1 ELSE 0 END) reviewed
-         FROM review_log WHERE user_id=? AND day=? AND undone_at IS NULL AND page_id IN (${list}) GROUP BY page_id`,
-      user.id,
-      today.day,
-      ...part,
-    )) {
+    for (const r of await orm
+      .select({
+        page_id: reviewLog.page_id,
+        fresh: sql<number | null>`sum(case when ${reviewLog.state_before} = 0 then 1 else 0 end)`,
+        reviewed: sql<number | null>`sum(case when ${reviewLog.state_before} = 2 then 1 else 0 end)`,
+      })
+      .from(reviewLog)
+      .where(and(eq(reviewLog.user_id, user.id), eq(reviewLog.day, today.day), isNull(reviewLog.undone_at), inArray(reviewLog.page_id, part)))
+      .groupBy(reviewLog.page_id)) {
       const e = entry(r.page_id);
       e.doneNew = Number(r.fresh || 0);
       e.doneReview = Number(r.reviewed || 0);
@@ -164,7 +211,12 @@ export async function studyDue(user: Identity, raw: unknown) {
   }
   const hidden = await hiddenCounts(user, decks, today.end, today.day);
   const prefs = new Map(
-    (await all<{ page_id: string; new_per_day: number | null; reviews_per_day: number | null; extra: string }>("SELECT page_id,new_per_day,reviews_per_day,extra FROM study_prefs WHERE user_id=? AND page_id<>''", user.id)).map((p) => [p.page_id, p]),
+    (
+      await orm
+        .select({ page_id: studyPrefs.page_id, new_per_day: studyPrefs.new_per_day, reviews_per_day: studyPrefs.reviews_per_day, extra: studyPrefs.extra })
+        .from(studyPrefs)
+        .where(and(eq(studyPrefs.user_id, user.id), ne(studyPrefs.page_id, "")))
+    ).map((p) => [p.page_id, p]),
   );
   const out: DueDeck[] = decks.map((deck) => {
     const c = entry(deck.page.id);
@@ -191,8 +243,7 @@ export async function studyDue(user: Identity, raw: unknown) {
     };
   });
   out.sort((a, b) => b.review + b.learning + b.new - (a.review + a.learning + a.new) || (a.title < b.title ? -1 : a.title > b.title ? 1 : 0));
-  // The daily reminder (modules/study/study-reminders.ts), a setting of the person.
-  const reminder = (await one<{ remind_at: string | null }>("SELECT remind_at FROM study_prefs WHERE user_id=? AND page_id=''", user.id))?.remind_at ?? null;
+  const reminder = await remindAtOf(user);
   return { day: today.day, zone: clock.zone, decks: out, streak: await streakOf(user, input.workspaceId, today.day), reminder };
 }
 
@@ -204,14 +255,12 @@ export type DueEverywhere = { day: string; zone: string; decks: (DueDeck & { wor
 export async function studyDueEverywhere(user: Identity, zone?: string, only?: string[]): Promise<DueEverywhere> {
   const clock = await clockOf(user, zone);
   const today = studyClock(Date.now(), clock.zone, clock.dayStart);
-  const workspaces = await all<{ workspace_id: string }>("SELECT workspace_id FROM members WHERE user_id=? ORDER BY workspace_id", user.id);
+  const workspaces = await orm.select({ workspace_id: members.workspace_id }).from(members).where(eq(members.user_id, user.id)).orderBy(asc(members.workspace_id));
   const decks: (DueDeck & { workspaceId: string })[] = [];
   for (const { workspace_id } of workspaces) {
-    const has = await one(
-      "SELECT 1 FROM pages p JOIN databases d ON d.page_id=p.id WHERE p.workspace_id=? AND p.deleted_at IS NULL AND p.kind='database' AND d.settings LIKE ? LIMIT 1",
-      workspace_id,
-      '%"study"%',
-    );
+    // A membership without a workspace has no decks.
+    if (workspace_id === null) continue;
+    const [has] = await orm.select({ one: sql`1` }).from(pages).innerJoin(databases, eq(databases.page_id, pages.id)).where(studyDatabases(workspace_id)).limit(1);
     if (!has) continue;
     const due = await studyDue(user, { workspaceId: workspace_id, zone: clock.zone, ...(only?.length ? { pageIds: only.slice(0, 50) } : {}) });
     decks.push(...due.decks.filter((d) => d.total > 0).map((d) => ({ ...d, workspaceId: workspace_id })));
@@ -224,7 +273,7 @@ export async function studyDueEverywhere(user: Identity, zone?: string, only?: s
     due: decks.reduce((sum, d) => sum + d.new + d.learning + d.review, 0),
     new: decks.reduce((sum, d) => sum + d.new, 0),
     streak: decks.length ? await streakOf(user, null, today.day) : 0,
-    remindAt: (await one<{ remind_at: string | null }>("SELECT remind_at FROM study_prefs WHERE user_id=? AND page_id=''", user.id))?.remind_at ?? null,
+    remindAt: await remindAtOf(user),
   };
 }
 
@@ -241,17 +290,19 @@ export const studyStreak = (user: Identity, workspaceId: string, today: string) 
 // studied; studied yesterday but not yet today keeps the streak.
 // Without a workspace: across all of the person's workspaces.
 async function streakOf(user: Identity, workspaceId: string | null, today: string, pageId?: string) {
-  const days = new Set(
-    (
-      await all<{ day: string }>(
-        `SELECT DISTINCT day FROM review_log WHERE user_id=?${workspaceId ? " AND workspace_id=?" : ""} AND undone_at IS NULL AND day>=?${pageId ? " AND page_id=?" : ""}`,
-        user.id,
-        ...(workspaceId ? [workspaceId] : []),
-        addDays(today, -800),
-        ...(pageId ? [pageId] : []),
-      )
-    ).map((d) => d.day),
-  );
+  const rows = await orm
+    .selectDistinct({ day: reviewLog.day })
+    .from(reviewLog)
+    .where(
+      and(
+        eq(reviewLog.user_id, user.id),
+        workspaceId ? eq(reviewLog.workspace_id, workspaceId) : undefined,
+        isNull(reviewLog.undone_at),
+        gte(reviewLog.day, addDays(today, -800)),
+        pageId ? eq(reviewLog.page_id, pageId) : undefined,
+      ),
+    );
+  const days = new Set(rows.map((d) => d.day));
   let day = days.has(today) ? today : addDays(today, -1);
   let streak = 0;
   while (days.has(day)) {
@@ -281,35 +332,47 @@ export async function studyStats(user: Identity, raw: unknown) {
     decks = await readableDecks(user, workspaceId, [page.id]);
   } else {
     if (!workspaceId) throw new HttpError(400, "Arbeitsbereich fehlt.");
-    if (!(await one("SELECT 1 FROM members WHERE workspace_id=? AND user_id=?", workspaceId, user.id))) throw new HttpError(404, "Arbeitsbereich nicht gefunden.");
+    const [member] = await orm
+      .select({ one: sql`1` })
+      .from(members)
+      .where(and(eq(members.workspace_id, workspaceId), eq(members.user_id, user.id)))
+      .limit(1);
+    if (!member) throw new HttpError(404, "Arbeitsbereich nicht gefunden.");
     decks = await readableDecks(user, workspaceId);
   }
   const clock = await clockOf(user, input.zone);
   const now = Date.now();
   const today = studyClock(now, clock.zone, clock.dayStart);
   const from = addDays(today.day, -(HEATMAP_DAYS - 1));
-  const scope = input.pageId ? " AND page_id=?" : "";
-  const scoped = input.pageId ? [input.pageId] : [];
   // The log: the person's own, of decks they may still read for a deck,
   // and of the whole workspace for all (their history outlives the trash).
-  const perDay = await all<{ day: string; n: number; ms: number; fresh: number; correct: number }>(
-    `SELECT day,COUNT(*) n,SUM(COALESCE(duration_ms,0)) ms,SUM(CASE WHEN state_before=0 THEN 1 ELSE 0 END) fresh,SUM(CASE WHEN rating>1 THEN 1 ELSE 0 END) correct
-       FROM review_log WHERE user_id=? AND workspace_id=? AND undone_at IS NULL AND day>=?${scope} GROUP BY day ORDER BY day`,
-    user.id,
-    workspaceId,
-    from,
-    ...scoped,
+  const ownLog = and(
+    eq(reviewLog.user_id, user.id),
+    eq(reviewLog.workspace_id, workspaceId),
+    isNull(reviewLog.undone_at),
+    input.pageId ? eq(reviewLog.page_id, input.pageId) : undefined,
   );
+  const correct = sql<number | null>`sum(case when ${reviewLog.rating} > 1 then 1 else 0 end)`;
+  const perDay = await orm
+    .select({
+      day: reviewLog.day,
+      n: count(),
+      ms: sql<number | null>`sum(coalesce(${reviewLog.duration_ms}, 0))`,
+      fresh: sql<number | null>`sum(case when ${reviewLog.state_before} = 0 then 1 else 0 end)`,
+      correct,
+    })
+    .from(reviewLog)
+    .where(and(ownLog, gte(reviewLog.day, from)))
+    .groupBy(reviewLog.day)
+    .orderBy(asc(reviewLog.day));
   const heatmap = perDay.map((d) => ({ day: d.day, reviews: Number(d.n), minutes: Math.round(Number(d.ms || 0) / 60_000) }));
   const todayRow = perDay.find((d) => d.day === today.day);
   const retention = async (days: number) => {
-    const r = await one<{ n: number; ok: number }>(
-      `SELECT COUNT(*) n,SUM(CASE WHEN rating>1 THEN 1 ELSE 0 END) ok FROM review_log WHERE user_id=? AND workspace_id=? AND undone_at IS NULL AND state_before=2 AND day>=?${scope}`,
-      user.id,
-      workspaceId,
-      addDays(today.day, -(days - 1)),
-      ...scoped,
-    );
+    const [r] = await orm
+      .select({ n: count(), ok: correct })
+      .from(reviewLog)
+      .where(and(ownLog, eq(reviewLog.state_before, 2), gte(reviewLog.day, addDays(today.day, -(days - 1)))))
+      .limit(1);
     const n = Number(r?.n || 0);
     return { days, reviews: n, rate: n ? Number(r?.ok || 0) / n : null };
   };
@@ -321,19 +384,32 @@ export async function studyStats(user: Identity, raw: unknown) {
   const last = addDays(today.day, FORECAST_DAYS - 1);
   for (const part of chunks(ids, 400)) {
     if (!part.length) continue;
-    const list = placeholders(part.length);
-    const fresh = await one<{ n: number }>(
-      `SELECT COUNT(*) n FROM study_cards c WHERE c.page_id IN (${list}) AND NOT EXISTS(SELECT 1 FROM card_states s WHERE s.user_id=? AND s.row_id=c.row_id AND s.sub=c.sub AND (s.state>0 OR s.suspended=1))`,
-      ...part,
-      user.id,
-    );
+    const started = orm
+      .select({ one: sql`1` })
+      .from(cardStates)
+      .where(
+        and(
+          eq(cardStates.user_id, user.id),
+          eq(cardStates.row_id, studyCards.row_id),
+          eq(cardStates.sub, studyCards.sub),
+          or(gt(cardStates.state, 0), eq(cardStates.suspended, 1)),
+        ),
+      );
+    const [fresh] = await orm
+      .select({ n: count() })
+      .from(studyCards)
+      .where(and(inArray(studyCards.page_id, part), notExists(started)))
+      .limit(1);
     states.new += Number(fresh?.n || 0);
-    for (const r of await all<{ state: number; suspended: number; mature: number; n: number }>(
-      `SELECT s.state,s.suspended,CASE WHEN s.stability>=${MATURE_DAYS} THEN 1 ELSE 0 END mature,COUNT(*) n FROM card_states s JOIN study_cards c ON c.page_id=s.page_id AND c.row_id=s.row_id AND c.sub=s.sub
-        WHERE s.user_id=? AND s.page_id IN (${list}) AND s.orphaned_at IS NULL GROUP BY s.state,s.suspended,CASE WHEN s.stability>=${MATURE_DAYS} THEN 1 ELSE 0 END`,
-      user.id,
-      ...part,
-    )) {
+    // The threshold is written into the SQL, not bound: PostgreSQL groups by
+    // the same expression as the select only when its text is the same.
+    const mature = sql<number>`case when ${cardStates.stability} >= ${sql.raw(String(MATURE_DAYS))} then 1 else 0 end`;
+    for (const r of await orm
+      .select({ state: cardStates.state, suspended: cardStates.suspended, mature, n: count() })
+      .from(cardStates)
+      .innerJoin(studyCards, stateCard)
+      .where(and(eq(cardStates.user_id, user.id), inArray(cardStates.page_id, part), isNull(cardStates.orphaned_at)))
+      .groupBy(cardStates.state, cardStates.suspended, mature)) {
       const n = Number(r.n);
       if (Number(r.suspended)) states.suspended += n;
       // A new card with a flag or burial (#811): counted as new above.
@@ -341,14 +417,26 @@ export async function studyStats(user: Identity, raw: unknown) {
       else if (Number(r.state) !== 2) states.learning += n;
       else states[Number(r.mature) ? "mature" : "young"] += n;
     }
-    for (const r of await all<{ due_day: string | null; state: number; n: number; early: number }>(
-      `SELECT s.due_day,s.state,COUNT(*) n,SUM(CASE WHEN s.due<? THEN 1 ELSE 0 END) early FROM card_states s JOIN study_cards c ON c.page_id=s.page_id AND c.row_id=s.row_id AND c.sub=s.sub
-        WHERE s.user_id=? AND s.page_id IN (${list}) AND s.suspended=0 AND s.orphaned_at IS NULL AND s.state>0 AND (s.state<>2 OR s.due_day<=?) GROUP BY s.due_day,s.state`,
-      today.end,
-      user.id,
-      ...part,
-      last,
-    )) {
+    for (const r of await orm
+      .select({
+        due_day: cardStates.due_day,
+        state: cardStates.state,
+        n: count(),
+        early: sql<number | null>`sum(case when ${cardStates.due} < ${today.end} then 1 else 0 end)`,
+      })
+      .from(cardStates)
+      .innerJoin(studyCards, stateCard)
+      .where(
+        and(
+          eq(cardStates.user_id, user.id),
+          inArray(cardStates.page_id, part),
+          eq(cardStates.suspended, 0),
+          isNull(cardStates.orphaned_at),
+          gt(cardStates.state, 0),
+          or(ne(cardStates.state, 2), lte(cardStates.due_day, last)),
+        ),
+      )
+      .groupBy(cardStates.due_day, cardStates.state)) {
       const n = Number(r.n);
       // Learning cards: due today (or tomorrow when a step passes the day).
       if (Number(r.state) !== 2) {
@@ -361,12 +449,7 @@ export async function studyStats(user: Identity, raw: unknown) {
     }
   }
   const streak = await streakOf(user, workspaceId!, today.day, input.pageId);
-  const studiedDays = await one<{ n: number }>(
-    `SELECT COUNT(DISTINCT day) n FROM review_log WHERE user_id=? AND workspace_id=? AND undone_at IS NULL${scope}`,
-    user.id,
-    workspaceId,
-    ...scoped,
-  );
+  const [studiedDays] = await orm.select({ n: countDistinct(reviewLog.day) }).from(reviewLog).where(ownLog).limit(1);
   const target = input.pageId && decks[0] ? await targetRetention(user, decks[0]) : null;
   return {
     day: today.day,
@@ -400,7 +483,11 @@ async function modelOf(userId: string, pageId: string) {
   return { source, at, reviews, fit };
 }
 async function targetRetention(user: Identity, deck: Deck) {
-  const own = await one<{ retention: number | null }>("SELECT retention FROM study_prefs WHERE user_id=? AND page_id=?", user.id, deck.page.id);
+  const [own] = await orm
+    .select({ retention: studyPrefs.retention })
+    .from(studyPrefs)
+    .where(and(eq(studyPrefs.user_id, user.id), eq(studyPrefs.page_id, deck.page.id)))
+    .limit(1);
   return own?.retention ?? deck.settings.retention ?? STUDY_DEFAULTS.retention;
 }
 
@@ -409,16 +496,24 @@ async function targetRetention(user: Identity, deck: Deck) {
 // another person's, whatever the filter. Only decks the person may read
 // now, outside journals behind a PIN.
 export async function studiedOn(user: Identity, workspaceId: string, start: number, end: number, locked: Set<string>) {
-  const groups = await all<{ page_id: string; n: number; at: number }>(
-    `SELECT page_id,COUNT(*) n,MAX(reviewed_at) at FROM review_log WHERE user_id=? AND workspace_id=? AND undone_at IS NULL AND reviewed_at>=? AND reviewed_at<? GROUP BY page_id`,
-    user.id,
-    workspaceId,
-    start,
-    end,
-  );
+  const groups = await orm
+    .select({ page_id: reviewLog.page_id, n: count(), at: max(reviewLog.reviewed_at) })
+    .from(reviewLog)
+    .where(
+      and(
+        eq(reviewLog.user_id, user.id),
+        eq(reviewLog.workspace_id, workspaceId),
+        isNull(reviewLog.undone_at),
+        gte(reviewLog.reviewed_at, start),
+        lt(reviewLog.reviewed_at, end),
+      ),
+    )
+    .groupBy(reviewLog.page_id);
   const out: { pageId: string; count: number; at: number; title: string; icon: string }[] = [];
   for (const g of groups) {
     if (locked.has(g.page_id)) continue;
+    // Raw SQL: the whole row as `Page` for pageRole(); the generated schema's
+    // row type is not `Page` (nullable columns) and lists PostgreSQL's columns.
     const page = await one<Page>("SELECT * FROM pages WHERE id=? AND deleted_at IS NULL", g.page_id);
     if (!page || !(await pageRole(user, page))) continue;
     out.push({ pageId: page.id, count: Number(g.n), at: Number(g.at), title: page.title, icon: page.icon });
