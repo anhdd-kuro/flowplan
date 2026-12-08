@@ -293,3 +293,28 @@ test("a session's last batch carries the streak for the summary (#346)", async (
   assert.deepEqual(last.cards, []);
   assert.ok(last.streak >= 1);
 });
+
+// A page without a workspace matches no learning state when its cards are
+// indexed (`workspace_id = NULL` matched nothing before the query builder).
+test("a page without a workspace takes no orphaned state of workspace ''", async () => {
+  const { drainStudyCards } = await import("../modules/study/study");
+  const pageId = await deck("Ohne Arbeitsbereich");
+  const elsewhere = await deck("Anderswo");
+  const rowId = await card(pageId, "nube", "Wolke");
+  // A state that rests in a workspace with the id '' (the old NULL never matched it).
+  await run("INSERT INTO workspaces(id,name) VALUES('','Leer') ON CONFLICT DO NOTHING");
+  await run("INSERT INTO members(workspace_id,user_id,role) VALUES('',?,'viewer') ON CONFLICT DO NOTHING", reader.id);
+  await run(
+    "INSERT INTO card_states(user_id,workspace_id,page_id,row_id,sub,state,due,stability,difficulty,last_review,orphaned_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+    reader.id, "", elsewhere, rowId, "", 2, 0, 1, 5, 0, 1, 0,
+  );
+  await run("UPDATE pages SET workspace_id=NULL WHERE id=?", pageId);
+  try {
+    await run("INSERT INTO study_dirty(page_id,row_id) VALUES(?,?) ON CONFLICT DO NOTHING", pageId, rowId);
+    await drainStudyCards(pageId);
+    const state = await one<{ page_id: string; orphaned_at: number | null }>("SELECT page_id, orphaned_at FROM card_states WHERE user_id=? AND row_id=?", reader.id, rowId);
+    assert.deepEqual({ ...state, orphaned_at: Number(state!.orphaned_at) }, { page_id: elsewhere, orphaned_at: 1 });
+  } finally {
+    await run("UPDATE pages SET workspace_id=? WHERE id=?", wid, pageId);
+  }
+});

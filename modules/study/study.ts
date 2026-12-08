@@ -188,19 +188,20 @@ export async function drainStudyCards(pageId: string) {
           .set({ position: at })
           .where(and(eq(studyCardsTable.page_id, pageId), eq(studyCardsTable.row_id, rowId), eq(studyCardsTable.sub, card.sub), ne(studyCardsTable.position, at)));
       // A card that is back (restored from the trash, moved here, its
-      // sides filled again) finds its learning state again.
-      await orm
-        .update(cardStatesTable)
-        .set({ orphaned_at: null, page_id: pageId })
-        .where(
-          and(
-            eq(cardStatesTable.row_id, rowId),
-            eq(cardStatesTable.sub, card.sub),
-            // (A page without a workspace matches no state, as NULL did.)
-            eq(cardStatesTable.workspace_id, page.workspace_id ?? ""),
-            or(isNotNull(cardStatesTable.orphaned_at), ne(cardStatesTable.page_id, pageId)),
-          ),
-        );
+      // sides filled again) finds its learning state again – within the
+      // page's workspace (a page without one has no state to find).
+      if (page.workspace_id !== null)
+        await orm
+          .update(cardStatesTable)
+          .set({ orphaned_at: null, page_id: pageId })
+          .where(
+            and(
+              eq(cardStatesTable.row_id, rowId),
+              eq(cardStatesTable.sub, card.sub),
+              eq(cardStatesTable.workspace_id, page.workspace_id),
+              or(isNotNull(cardStatesTable.orphaned_at), ne(cardStatesTable.page_id, pageId)),
+            ),
+          );
     }
   for (const e of existing) {
     const key = `${e.row_id}\u0000${e.sub}`;
