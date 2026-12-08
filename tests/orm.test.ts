@@ -143,6 +143,31 @@ test("SQLite text: DEFAULT in VALUES leaves the column out", () => {
   assert.equal(sqliteText(`update "t" set "default" = $1`), `update "t" set "default" = ?1`);
 });
 
+test("SQLite text: dollar-quoted strings and nested comments are not SQL", () => {
+  assert.equal(sqliteText(`select $$ $1 $$, $t$ $2 $t$, $1`), `select $$ $1 $$, $t$ $2 $t$, ?1`);
+  assert.equal(sqliteText(`select /* a /* b */ $2 */ $1`), `select /* a /* b */ $2 */ ?1`);
+  assert.equal(sqliteText(`select E'\\' $3 ', $1`), `select E'\\' $3 ', ?1`);
+});
+
+test("SQLite text: a row lock before a semicolon goes, one inside the statement is refused", () => {
+  assert.equal(sqliteText(`select "id" from "t" where "id" = $1 for update;`), `select "id" from "t" where "id" = ?1;`);
+  assert.equal(sqliteText(`select "id" from "t" for update skip locked ; -- done`), `select "id" from "t";`);
+  assert.throws(() => sqliteText(`select * from (select "id" from "t" for update) "s"`), /row lock that is not at the end/);
+  // Words in strings and comments are not a lock.
+  assert.equal(sqliteText(`select 'for update' from "t" /* for share */ where "x" = $1`), `select 'for update' from "t" /* for share */ where "x" = ?1`);
+});
+
+test("SQLite text: rows of an insert with DEFAULT are found past newlines and comments", () => {
+  assert.equal(sqliteText(`insert into "t" ("a", "b") values ($1, default),\n($2, default)`), `insert into "t" ("a") values (?1), (?2)`);
+  assert.equal(sqliteText(`insert into "t" ("a", "b")\nvalues ($1, /* , ) */ default) -- x\n, ($2, default) returning "a"`), `insert into "t" ("a") values (?1), (?2) returning "a"`);
+  assert.throws(() => sqliteText(`insert into "t" ("a", "b") values (default, default),\n(default, default)`), /only defaults/);
+  assert.throws(() => sqliteText(`insert into "t" ("a", "b") values (default, default) /* , */ , (default, default)`), /only defaults/);
+  // A row list that goes on with something other than a row.
+  assert.throws(() => sqliteText(`insert into "t" ("a", "b") values ($1, default), $2`), /cannot translate/);
+  // "default" only in a string: no rewrite.
+  assert.equal(sqliteText(`insert into "t" ("a") values ('default')`), `insert into "t" ("a") values ('default')`);
+});
+
 test("the recipient of a notification inserted through the query builder is found", () => {
   assert.equal(notificationParamIndex(`insert into "notifications" ("id", "user_id", "body", "seq") values ($1, $2, $3, default)`), 1);
   assert.equal(notificationParamIndex(`insert into "notifications" ("id", "body", "user_id") values (?1, ?2, ?3)`), 2);

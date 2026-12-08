@@ -16,11 +16,13 @@
 // The SQL is PostgreSQL's (the fork runs on PostgreSQL only). On SQLite –
 // the default test suite and the browser build – it goes through
 // `sqliteText()`: numbered parameters, no row locks, no DEFAULT in VALUES.
-// That is a bridge for the tests, not a second dialect: a construct it does
-// not translate fails on SQLite with SQLite's syntax error.
+// That is a bridge for the tests, not a second dialect: a row lock inside
+// the statement or an insert's DEFAULTs it cannot leave out are refused
+// with an error that says so; anything else it does not translate fails on
+// SQLite with SQLite's syntax error. It reads the SQL with sql-scan.ts.
 import { drizzle } from "drizzle-orm/pg-proxy";
 import { database, type Param } from "./db-driver";
-import { code, tuple } from "./sql-scan";
+import { code, next, tuple } from "./sql-scan";
 
 type Built = { toSQL(): { sql: string; params: unknown[] } };
 
@@ -68,7 +70,7 @@ export function sqliteText(sql: string): string {
 }
 
 // `$1` → `?1` (SQLite binds `$1` by name, not by position), outside
-// strings, quoted names and comments.
+// strings (dollar-quoted ones too), quoted names and comments.
 function numbered(sql: string): string {
   const scanned = code(sql);
   let out = "";
@@ -76,13 +78,19 @@ function numbered(sql: string): string {
   return out;
 }
 
-// A trailing row lock (`for update`, `for share … skip locked`), outside
-// strings, quoted names and comments: SQLite has one writer at a time,
-// like the dialect's forUpdate() (dialect.ts).
-const LOCK = /\s+for\s+(update|no\s+key\s+update|share|key\s+share)(\s+of\s+[\w", ]+)?(\s+(nowait|skip\s+locked))?\s*$/i;
+// A trailing row lock (`for update`, `for share … skip locked`), before an
+// optional semicolon, outside strings, quoted names and comments: SQLite
+// has one writer at a time, like the dialect's forUpdate() (dialect.ts). A
+// lock anywhere else (in a subquery) is refused.
+const LOCK_WORDS = String.raw`\bfor\s+(?:update|no\s+key\s+update|share|key\s+share)\b`;
+const LOCK = new RegExp(String.raw`\s+${LOCK_WORDS}(?:\s+of\s+[\w", ]+)?(?:\s+(?:nowait|skip\s+locked))?\s*(;)?\s*$`, "i");
+const ANY_LOCK = new RegExp(LOCK_WORDS, "i");
 function withoutLocks(sql: string): string {
-  const lock = LOCK.exec(code(sql));
-  return lock ? sql.slice(0, lock.index) : sql;
+  const scanned = code(sql);
+  const lock = LOCK.exec(scanned);
+  const kept = lock ? scanned.slice(0, lock.index) : scanned;
+  if (ANY_LOCK.test(kept)) throw new Error(`A row lock that is not at the end of the statement; SQLite cannot take it: ${sql.slice(0, 200)}`);
+  return lock ? sql.slice(0, lock.index) + (lock[1] ?? "") : sql;
 }
 
 // Drizzle lists every column of the table in an INSERT and writes `default`
@@ -93,20 +101,20 @@ function withoutLocks(sql: string): string {
 const INSERT = /^insert into ("(?:[^"]|"")+") \(/i;
 function withoutDefaults(sql: string): string {
   const head = INSERT.exec(sql);
-  if (!head || !/\bdefault\b/i.test(sql)) return sql;
-  const columnsAt = head[0].length - 1;
-  const columns = tuple(sql, columnsAt);
-  const rest = sql.slice(columns.end + 1);
-  const valuesHead = /^ values /i.exec(rest);
-  if (!valuesHead) return sql;
+  if (!head || !/\bdefault\b/i.test(code(sql))) return sql;
+  const columns = tuple(sql, head[0].length - 1);
+  const valuesAt = next(sql, columns.end + 1);
+  if (!/^values\b/i.test(sql.slice(valuesAt, valuesAt + 7))) return sql;
   const rows: string[][] = [];
-  let at = columns.end + 1 + valuesHead[0].length;
-  for (;;) {
+  let end = valuesAt + 6;
+  for (let at = next(sql, end); ; ) {
     const row = tuple(sql, at);
     rows.push(row.items);
-    at = row.end + 1;
-    if (!sql.startsWith(", (", at)) break;
-    at += 2;
+    end = row.end + 1;
+    const comma = next(sql, end);
+    if (sql[comma] !== ",") break;
+    at = next(sql, comma + 1);
+    if (sql[at] !== "(") throw new Error(`A row list of an insert that SQLite's bridge cannot translate: ${sql.slice(0, 200)}`);
   }
   const isDefault = (v: string) => /^default$/i.test(v);
   const drop = columns.items.map((_, i) => isDefault(rows[0][i]));
@@ -114,7 +122,7 @@ function withoutDefaults(sql: string): string {
   if (rows.some((row) => row.some((v, i) => isDefault(v) !== drop[i])))
     throw new Error(`A multi-row insert leaves out different columns per row; SQLite cannot take it: ${sql.slice(0, 200)}`);
   const keep = <T>(items: T[]) => items.filter((_, i) => !drop[i]);
-  const tail = sql.slice(at);
+  const tail = sql.slice(end);
   if (drop.every(Boolean)) {
     // DEFAULT VALUES inserts one row; PostgreSQL inserts one per tuple.
     if (rows.length > 1) throw new Error(`A multi-row insert of only defaults; SQLite cannot take it: ${sql.slice(0, 200)}`);
