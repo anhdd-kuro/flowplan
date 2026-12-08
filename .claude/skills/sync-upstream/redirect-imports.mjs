@@ -129,8 +129,8 @@ if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToP
   const files = execFileSync("git", ["ls-files", "-z", "--", "*.ts", "*.tsx", "*.mjs", "*.js"], { encoding: "utf8", maxBuffer: 1 << 28 })
     .split("\0")
     .filter(Boolean)
-    // tests/redirect-imports.test.ts: its fixtures are import lines to rewrite.
-    .filter((f) => !/(^|\/)node_modules\/|^tests\/fixtures\/|^tests\/redirect-imports\.test\.ts$/.test(f));
+    // tests/redirect-imports.test.ts and tests/no-radix.test.ts: their fixtures are such import lines.
+    .filter((f) => !/(^|\/)node_modules\/|^tests\/fixtures\/|^tests\/(redirect-imports|no-radix)\.test\.ts$/.test(f));
   let changed = 0;
   for (const f of files) {
     let text;

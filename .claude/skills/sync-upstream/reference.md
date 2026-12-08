@@ -94,6 +94,7 @@ The three kinds seen so far (`bb114088`):
 | Content conflict in a file the fork split (`journal/journal-extras.ts`) | Upstream edited or added code inside the region HEAD moved out. | Keep HEAD's side in that file. Port the upstream lines verbatim into the redirect's `to` file; update `redirects.json` and the new callers' imports (worked example above). |
 | Content conflict next to a fork-only edit (`feature-modules/feature-media.ts`, `scripts/feature-media/check.ts`) | Upstream changed lines next to ones the fork changed (npm → pnpm wording). | Keep both: upstream's change with the fork's wording. |
 | `CONFLICT (modify/delete): package-lock.json deleted in HEAD` | The fork uses `pnpm-lock.yaml`. | `git rm package-lock.json`; new dependencies come in with the lockfile step. |
+| `package.json` conflicts on a `@radix-ui/*` line | Upstream bumped or added a Radix package; the fork dropped Radix for Base UI (`tests/no-radix.test.ts`). | Keep the fork's side (no Radix). A new Radix package upstream uses: map it like the dropdown menu (`packages` in `redirects.json`) or ask the owner. |
 
 Any other conflict: take upstream's change and keep the fork's change. If both cannot hold at once, stop and ask the owner with both sides quoted. `rewritten` declarations always keep the fork's code; the upstream change is ported into it.
 

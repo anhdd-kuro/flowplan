@@ -14,6 +14,7 @@ Mục tiêu: tự quản lý codebase này về lâu dài — modular monolith, 
 | Merge 50 commit upstream tiếp theo (đến `5967a7e5`; chat, calls, scheduling), 4 conflict | `bb114088` |
 | Sync 2026-12-08: 63 commit upstream (`f306709a..8bd47cba`; my tasks, cài đặt kênh chat, đổi tên thành viên, guest link cho cuộc gọi), 1 conflict | `6cf028cb` |
 | Sync 2026-12-08 lần 2: 76 commit upstream (`8bd47cba..f20f2e4d`; clip video, đồng hồ, date chip, tag mention, thứ tự workspace), 7 conflict | `14bf4d3f` |
+| Bước 5: Radix → Base UI (menu và dialog), facade giữ API và DOM của Radix | `f62a5385` … (Bước 5) |
 
 Layout hiện tại: `modules/<m>/` chứa logic, `modules/<m>/ui/` chứa React component. Commit `7329dd34` chỉ di chuyển file và sửa path; phụ thuộc giữa các module chưa đổi.
 
@@ -283,14 +284,21 @@ Vì vậy sync upstream ngay trước mỗi nút lớn và ghi lại số confli
 
 Làm theo từng module, mỗi module một commit.
 
-- [ ] **Radix → Base UI**: 39 file (`dropdown-menu` 37, `dialog` 2). Làm trước vì nhỏ.
-- [ ] **Drizzle**: viết schema cho toàn bộ bảng trước; pilot trên `study`; sau đó từng module. Cần quyết định giữ SQLite + PostgreSQL hay chỉ PostgreSQL.
+- [x] **Radix → Base UI** (2026-12-08, `f62a5385` … commit xoá `@radix-ui`): `@base-ui/react` 1.9.0, phương án D.
+  - Facade fork-owned `modules/ui/ui/dropdown-menu.tsx` giữ API Radix (`Dropdown.Root/Trigger/Portal/Content/Item/…`, `asChild`, `onSelect` + `preventDefault`, `onCloseAutoFocus`, `modal`, vị trí) và DOM Radix (`data-state`, wrapper `[data-radix-popper-content-wrapper]` với z-index, `--radix-dropdown-menu-content-*`). 43 file menu chỉ đổi dòng import, do chính `redirect-imports.mjs` đổi.
+  - `Modal` (`modules/ui/ui/ui.tsx`) và `ConfirmHost` viết lại trên Base UI Dialog, giữ props và DOM; ghi trong `rewrites.json`.
+  - Hành vi Radix mà Base UI khác, nay ở facade và `modules/ui/ui/escape-layers.ts`: Escape là một listener capture trên document cho layer mở sau cùng (menu trong dialog đóng trước, #232); loop tắt; `collisionPadding` 0; checkbox/radio item đóng menu; focus khi mở và khi đóng (trả về trigger sau khi dialog do item mở đã lấy focus, mục đầu tiên khi đang dùng bàn phím, field `autoFocus` giữ focus); phím mũi tên tới được document trong dialog; đóng là gỡ khỏi DOM ngay (không chờ exit animation); bấm ngoài chỉ tính khi bắt đầu lúc layer đã mở (long press, double click trên điện thoại).
+  - `LanguageSwitch` cắt từ `i18n/ui/i18n.tsx` sang `ui/ui/language-switch.tsx` để `i18n` không import `ui` (`redirects.json`; baseline runtime 913 → 912).
+  - Sync: `redirects.json` có mục `packages`; `import * as Dropdown from "@radix-ui/react-dropdown-menu"` của upstream được đổi sang facade lúc sync. `tests/no-radix.test.ts` đỏ khi file nào import `@radix-ui` hoặc `package.json` có lại `@radix-ui/*`.
+  - JS gzip mỗi trang +24,5 KB, đo cùng máy so với `b84ac2b8`: login 257,6 → 282,0, document 1417,0 → 1439,8, database 1076,1 → 1100,8, home 891,2 → 915,8 KB; ngân sách nâng trong `scripts/quality-check.mjs`.
+  - Browser spec (cả bộ, hai lần): mọi spec còn fail trên Mac cũng fail trên `b84ac2b8` cùng máy; các spec từng fail chỉ ở bản mới (focus, phím, đóng, bấm ngoài) đã được sửa trong các commit `fix(ui)`.
+- [ ] **Drizzle**: viết schema cho toàn bộ bảng trước; pilot trên `study`; sau đó từng module. Chỉ PostgreSQL (quyết định 2026-12-08, xem "Quyết định còn mở").
 - [ ] **Tailwind v4**: `app/globals.css` 46k dòng. Cài Tailwind song song với CSS cũ, đổi theo từng `modules/<m>/ui/`, xoá rule cũ khi module xong.
 
 ## Quyết định còn mở
 
 1. ~~Mô hình sync upstream~~: đã quyết định, xem "Chiến lược sync" ở bước 4.
-2. **Database cho Drizzle**: giữ cả SQLite và PostgreSQL, hay chỉ PostgreSQL.
+2. ~~Database cho Drizzle~~: owner quyết định 2026-12-08 – chỉ PostgreSQL cho Drizzle; bỏ hỗ trợ SQLite.
 
 ## Cách verify mỗi bước
 
