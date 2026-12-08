@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { Tag, X } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Modal } from "@/modules/ui/ui/ui";
-import { aliasList, MAX_ALIAS_LENGTH, MAX_ALIASES, pageAliases } from "@/modules/documents/aliases";
+import { aliasList, MAX_ALIAS_LENGTH, MAX_ALIASES, pageAliases } from "@/modules/shared/aliases";
 import type { Page } from "@/modules/shared/types";
 
 type Act = (b: Record<string, unknown>) => Promise<unknown>;

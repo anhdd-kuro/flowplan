@@ -9,7 +9,7 @@ import { WORKSPACE_PLACES } from "@/modules/workspaces/workspace-navigation";
 import { LOOK_CHOICES, personalLookPatchSchema, personalLookSchema, workspaceThemeSchema } from "@/modules/appearance/workspace-theme";
 import { autoLinkRulesSchema } from "@/modules/editor-kit/auto-link";
 import { textMenuPrefSchema } from "@/modules/documents/text-menu-pref";
-import { printOptionsSchema, printPresetSchema, printPresetsSchema } from "@/modules/import-export/print-options";
+import { printOptionsSchema, printPresetSchema, printPresetsSchema } from "@/modules/shared/print-options";
 import { pageIconPrefSchema } from "@/modules/document-model/page-icon-pref";
 import { externalLinkIconSchema } from "@/modules/document-model/external-link-icon-pref";
 import { quoteShortcutSchema } from "@/modules/documents/quote-shortcut-pref";

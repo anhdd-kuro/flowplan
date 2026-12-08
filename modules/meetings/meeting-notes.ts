@@ -23,7 +23,7 @@ import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { createPage } from "@/modules/workspaces/seed";
 import { escaped, htmlState } from "@/modules/document-model/document-server";
 import { indexPageTasks } from "@/modules/tasks/doc-tasks";
-import { syncedAttendees, type Attendee } from "@/modules/calendar/calendar-sync";
+import { syncedAttendees, type Attendee } from "@/modules/database-model/synced-attendees";
 import { cellText } from "@/modules/shared/cell-text";
 import { visibleFields } from "@/modules/record-access/field-access";
 import { contentLocale, ct } from "@/modules/platform/content-locale";

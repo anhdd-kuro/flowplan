@@ -7,7 +7,7 @@ import { id, run } from "@/modules/platform/db";
 import { htmlState } from "@/modules/document-model/document-server";
 import { createPage } from "@/modules/workspaces/seed";
 import { writeWhiteboard } from "@/modules/whiteboards/whiteboard";
-import { applyStarterTemplate } from "@/modules/templates/starter-templates";
+import { applyStarterTemplate } from "@/modules/api/starter-templates";
 import { dayTitle } from "@/modules/journal/journal";
 import { indexPageTasks } from "@/modules/tasks/doc-tasks";
 import { ct } from "@/modules/platform/content-locale";

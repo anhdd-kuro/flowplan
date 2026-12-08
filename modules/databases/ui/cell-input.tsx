@@ -20,7 +20,7 @@ import {
 } from "@/modules/database-model/file-cells";
 import type { Field, Row, User } from "@/modules/shared/types";
 import { useSprints } from "./sprint-context";
-import { aliasList } from "@/modules/documents/aliases";
+import { aliasList } from "@/modules/shared/aliases";
 import { isLinkField } from "@/modules/database-model/cell-links";
 import { LinkInput } from "./link-cell";
 import { TagCellInput } from "./tag-cell-input";

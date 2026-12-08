@@ -24,7 +24,7 @@ import { assertRowAccess } from "@/modules/record-access/row-access";
 import { replaceRowDocument } from "@/modules/document-model/row-document";
 import { snapshotRow } from "@/modules/document-model/row-document";
 import { splitFrontmatter, type FrontmatterValue } from "./frontmatter";
-import { aliasField, aliasList, frontmatterAliases } from "@/modules/documents/aliases";
+import { aliasField, aliasList, frontmatterAliases } from "@/modules/shared/aliases";
 import { computedTypes } from "./markdown-export";
 import { exportTitle, importDate } from "./zip-import";
 import type { Field, Identity, Page } from "@/modules/shared/types";

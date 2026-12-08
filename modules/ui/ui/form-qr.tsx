@@ -2,8 +2,8 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { DownloadSimple, Printer } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
-import { Modal } from "@/modules/ui/ui/ui";
-import { printPage } from "@/modules/import-export/ui/print-page";
+import { Modal } from "./ui";
+import { printPage } from "./print-page";
 import { QR_MAX_BYTES, QR_QUIET_ZONE, qrBytes, qrFits, qrModules, qrPath, qrSvg } from "@/modules/shared/qr";
 
 // The QR code of a link – a form's (#415), a page's or a record's (#448):

@@ -10,7 +10,7 @@
 // question and autocomplete on – nothing is stored by Flowplan.
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useT } from "@/modules/i18n/ui/i18n";
-import { matchSuggestionList, mergeSuggestions, SUGGESTION_BROWSE } from "@/modules/forms/form-suggestion-list";
+import { matchSuggestionList, mergeSuggestions, SUGGESTION_BROWSE } from "@/modules/database-model/form-suggestion-list";
 import type { Field } from "@/modules/shared/types";
 
 export type SuggestSource = (fieldId: string, query: string) => Promise<string[]>;

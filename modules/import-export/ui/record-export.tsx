@@ -12,7 +12,7 @@ import { flushOpenDocuments } from "@/modules/document-model/document-flush";
 import { exportName } from "@/modules/import-export/export-name";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { downloadBlob } from "@/modules/ui/ui/ui";
-import { printPage } from "./print-page";
+import { printPage } from "@/modules/ui/ui/print-page";
 import { requestPrint } from "./print-dialog";
 import { docxUrl, downloadExport } from "./export-download";
 

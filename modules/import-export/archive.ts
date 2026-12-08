@@ -14,7 +14,7 @@ import { importNotebook, notebookArchive, notebookArchiveSchema } from "@/module
 import { restoreRecordings } from "@/modules/notebooks/notebook-audio";
 import { pageInkDocs, writeSurface, inkBlockIds } from "@/modules/notebooks/page-ink-store";
 import { emptyInk, hasInk, parseInk, serializeInk } from "@/modules/notebooks/ink/model";
-import { aliasList, pageAliases, storedAliases } from "@/modules/documents/aliases";
+import { aliasList, pageAliases, storedAliases } from "@/modules/shared/aliases";
 import { MAX_TILES, parseTiles } from "@/modules/home/dashboard-schema";
 import { whiteboardData, writeWhiteboard } from "@/modules/whiteboards/whiteboard";
 import { parseRecordLayout, recordLayoutSchema } from "@/modules/database-model/record-layout";
@@ -54,7 +54,7 @@ import {
   insertRelationPair,
   validateRelationGraph,
 } from "@/modules/database-model/relation-sync";
-import { formConfigSchema } from "@/modules/forms/form-settings";
+import { formConfigSchema } from "@/modules/database-model/form-settings";
 import { indexPageTasks } from "@/modules/tasks/doc-tasks";
 import {
   databaseExtrasShape,
@@ -368,7 +368,7 @@ export const archiveSchema = z.object({
         // Archived (#806, modules/document-model/page-archive.ts): when, so a restore keeps the
         // page in the archive (who archived it belongs to the old workspace).
         archived_at: str.nullable().optional(),
-        // Other names of the page (modules/documents/aliases.ts).
+        // Other names of the page (modules/shared/aliases.ts).
         aliases: z.array(z.string().max(1000)).max(100).optional(),
         // Tags and property values by name (modules/documents/page-properties-server.ts).
         meta: portableMetaSchema,

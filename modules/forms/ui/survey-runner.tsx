@@ -5,8 +5,8 @@ import { useT, useLocale } from "@/modules/i18n/ui/i18n";
 import { FormFiles } from "./form-questions";
 import { FormText } from "@/modules/databases/ui/inline-text";
 import { DraftControls, FormThanks, useFocusFirstError, type Draft } from "./form-flow";
-import { logicPages } from "@/modules/forms/form-logic";
-import { isQuestion, questionFields, range, surveyLogic, surveyLogicItems, validateSurvey, type Survey, type SurveyItem, type SurveyQuestion } from "@/modules/forms/survey";
+import { logicPages } from "@/modules/database-model/form-logic";
+import { isQuestion, questionFields, range, surveyLogic, surveyLogicItems, validateSurvey, type Survey, type SurveyItem, type SurveyQuestion } from "@/modules/database-model/survey";
 import type { Field } from "@/modules/shared/types";
 
 type Texts = { title: string; description: string; submitLabel: string; successTitle: string; successMessage: string };

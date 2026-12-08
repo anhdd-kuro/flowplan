@@ -4700,7 +4700,7 @@ tr:hover .row-open,
   padding-top: 20px;
 }
 /* "Formularlink kopieren" and "QR-Code" side by side; the QR code of the
-   form's link (modules/forms/ui/form-qr.tsx, #415): dark on a white tile, in dark
+   form's link (modules/ui/ui/form-qr.tsx, #415): dark on a white tile, in dark
    mode too, printed as a sheet with the title and the link. */
 .form-link-actions {
   display: flex;
@@ -5195,7 +5195,7 @@ tr:hover .row-open,
   font-weight: 600;
 }
 /* The footer of dialogs; .dialog-actions is the calendar's period dialog
-   (modules/databases/ui/database-calendar.tsx, #714), which had no rule. */
+   (modules/screens/ui/database-calendar.tsx, #714), which had no rule. */
 .modal-actions,
 .dialog-actions {
   display: flex;
@@ -36179,7 +36179,7 @@ html.hide-keyboard-fab-shown .modal {
   font-weight: 400;
 }
 
-/* ---------- Time reports (modules/timetracking/ui/time-report.tsx) and the operations
+/* ---------- Time reports (modules/screens/ui/time-report.tsx) and the operations
    dashboard with the maintenance banner (modules/admin/ui/admin-operations.tsx,
    modules/admin/ui/maintenance-banner.tsx) ---------- */
 .time-report .time-report-bar {
@@ -36481,7 +36481,7 @@ html.hide-keyboard-fab-shown .modal {
   background: var(--border);
 }
 /* All slides for printing: off screen in the app, one landscape page each
-   in the print copy (modules/import-export/ui/print-page.ts). */
+   in the print copy (modules/ui/ui/print-page.ts). */
 body:not(.print-view) .presentation-print {
   position: fixed;
   top: 0;

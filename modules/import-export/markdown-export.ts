@@ -51,7 +51,7 @@ import { emptyInk } from "@/modules/notebooks/ink/model";
 import { notebookPdf, notebookPdfSheets } from "@/modules/notebooks/ink/notebook-pdf";
 import { commentText } from "@/modules/document-model/comment-content";
 import { toFrontmatter, type Frontmatter, type FrontmatterValue } from "./frontmatter";
-import { aliasList, pageAliases } from "@/modules/documents/aliases";
+import { aliasList, pageAliases } from "@/modules/shared/aliases";
 import { metaFrontmatter } from "@/modules/documents/page-properties-server";
 import { whiteboardSnapshotItems } from "@/modules/whiteboards/whiteboard";
 import { whiteboardSvg, type WhiteboardSvgContext } from "@/modules/whiteboards/whiteboard-svg";

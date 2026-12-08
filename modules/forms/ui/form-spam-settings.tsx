@@ -4,7 +4,7 @@
 // answers refused in the last seven days, per reason.
 import { useState } from "react";
 import { useT } from "@/modules/i18n/ui/i18n";
-import type { FormConfig } from "@/modules/forms/form-settings";
+import type { FormConfig } from "@/modules/database-model/form-settings";
 
 export type BlockedAnswers = { pow: number; honeypot: number; fast: number; rate: number; total: number };
 type Limits = FormConfig["answerLimits"];

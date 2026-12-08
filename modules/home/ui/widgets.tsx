@@ -50,7 +50,7 @@ import type { Locale } from "@/modules/i18n/i18n";
 import type { ActivityPeriod, HomeWidget, WidgetConfig } from "@/modules/home/home-layout-schema";
 import type { ActivityFigure, MyActivity } from "@/modules/home/my-activity";
 import { taskTicked } from "@/modules/notifications/task-done-sound-client";
-import type { TimeTarget } from "@/modules/timetracking/time-targets";
+import type { TimeTarget } from "@/modules/home/time-targets";
 import { widgetIcon, widgetName } from "./meta";
 import { clockTime, dayHeading, greeting, hours, longDate, relativeTime } from "@/modules/ui/ui/format";
 
@@ -1172,7 +1172,7 @@ function FocusWidget({ widget, config, data }: DataProps<"focus">) {
 
 // "Worauf buchen?" (#966): up to three suggestions as chips – scheduled
 // now, next today, tracked recently – and a search over the records of
-// databases with time tracking the person may track on (modules/timetracking/time-targets.ts).
+// databases with time tracking the person may track on (modules/home/time-targets.ts).
 function TrackTime({
   suggestions,
   busy,

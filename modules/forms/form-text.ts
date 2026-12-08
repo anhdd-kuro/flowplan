@@ -7,8 +7,8 @@
 //
 // Rendering never goes through HTML (modules/databases/ui/inline-text.tsx).
 import { normalizeInline, parseInline, toPlain, type InlineOptions } from "@/modules/shared/inline-markdown";
-import type { FormConfig } from "./form-settings";
-import type { Survey } from "./survey";
+import type { FormConfig } from "@/modules/database-model/form-settings";
+import type { Survey } from "@/modules/database-model/survey";
 
 export const FORM_TEXT: InlineOptions = { spans: true };
 

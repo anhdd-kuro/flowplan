@@ -1,4 +1,4 @@
-// How "Print / PDF" prints here (modules/import-export/ui/print-page.ts, #424):
+// How "Print / PDF" prints here (modules/ui/ui/print-page.ts, #424):
 //
 // - "app": the iPhone/iPad and Android app (flowplan-app) prints itself –
 //   their web views ignore window.print() (Android's WebView never prints,

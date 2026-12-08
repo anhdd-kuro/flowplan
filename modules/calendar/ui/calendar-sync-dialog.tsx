@@ -16,7 +16,7 @@ type ExternalCalendar = { id: string; name: string; primary: boolean };
 // Whether a database offers it: editable, with a date property.
 export const calendarSyncAvailable = (fields: Field[], editable: boolean) => editable && fields.some((f) => f.type === "date");
 export { CalendarCheck as CalendarSyncIcon };
-// Opened from the database's "⋯" menu (#605, modules/databases/ui/database-tools.tsx).
+// Opened from the database's "⋯" menu (#605, modules/screens/ui/database-tools.tsx).
 export function CalendarSyncModal({ pageId, fields, views, open, onClose }: { pageId: string; fields: Field[]; views: View[]; open: boolean; onClose: () => void }) {
   const t = useT();
   return (

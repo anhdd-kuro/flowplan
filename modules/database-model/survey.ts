@@ -59,7 +59,7 @@ export const storageType: Record<SurveyType, FieldType> = {
 export const choiceTypes = new Set<SurveyType>(["single", "dropdown", "multiple", "ranking"]);
 
 const fid = z.string().min(1).max(500);
-// Conditions are shared with ordinary forms (modules/forms/form-logic.ts).
+// Conditions are shared with ordinary forms (modules/database-model/form-logic.ts).
 export { conditionSchema, conditionMet, type Condition } from "./form-logic";
 
 const questionSchema = z.object({

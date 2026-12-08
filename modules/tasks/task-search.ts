@@ -2,7 +2,7 @@
 // field above the list and the board, and the open tasks like the one being
 // typed into "Aufgabe hinzufügen …". Case and accents do not count
 // ("uber" finds "Über", "cafe" finds "Café").
-import { fold } from "@/modules/documents/aliases";
+import { fold } from "@/modules/shared/aliases";
 
 // The words of a search: folded, without the shorthand of a new task
 // (@person, #tag, !priority) and words of one letter.

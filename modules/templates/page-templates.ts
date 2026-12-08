@@ -50,7 +50,7 @@ import {
   flushRelationChanges,
   validateRelationGraph,
 } from "@/modules/database-model/relation-sync";
-import { formConfigSchema } from "@/modules/forms/form-settings";
+import { formConfigSchema } from "@/modules/database-model/form-settings";
 import { importNotebook, notebookArchiveSchema } from "@/modules/notebooks/notebook";
 import type { Identity, Page, Field, Space } from "@/modules/shared/types";
 import { filterAsync, flatMapAsync, mapAsync } from "@/modules/shared/each-async";

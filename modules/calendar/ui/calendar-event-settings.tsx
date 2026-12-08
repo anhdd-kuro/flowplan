@@ -11,13 +11,13 @@ import {
   titleAffix,
   type EventTextConfig,
   type EventTextStyle,
-} from "@/modules/calendar/calendar-event-text";
+} from "@/modules/database-model/calendar-event-text";
 import type { Field } from "@/modules/shared/types";
 
 // "Termine in Kalender-Apps" in the settings of a calendar or timeline view
 // (#844): which properties go into the title of the events (and how) and
 // which into their description – for the subscription, CalDAV and the
-// calendar sync alike (modules/calendar/calendar-event-text.ts).
+// calendar sync alike (modules/database-model/calendar-event-text.ts).
 export function CalendarEventSettings({
   fields,
   value,

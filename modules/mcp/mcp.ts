@@ -9,7 +9,7 @@ import { moduleOff, moduleOffError, modulesOff, toolModule } from "@/modules/fea
 import { workspaceModuleOffError, workspaceModulesOff } from "@/modules/feature-modules/workspace-modules";
 import { randomBytes } from "node:crypto";
 import { isFormattedText } from "@/modules/shared/inline-markdown";
-import { aliasList } from "@/modules/documents/aliases";
+import { aliasList } from "@/modules/shared/aliases";
 import * as Y from "yjs";
 import { z } from "zod";
 import { Node as PMNode } from "@tiptap/pm/model";

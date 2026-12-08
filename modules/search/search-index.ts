@@ -15,7 +15,7 @@ import { ticketId } from "@/modules/database-model/ticket-ids";
 import { isFormattedText, toPlain } from "@/modules/shared/inline-markdown";
 import type { Field, Identity, Page } from "@/modules/shared/types";
 import { footnoteTexts } from "@/modules/document-model/footnotes";
-import { matchedAlias, pageAliases, recordAliases } from "@/modules/documents/aliases";
+import { matchedAlias, pageAliases, recordAliases } from "@/modules/shared/aliases";
 import { pageInkSearchText } from "@/modules/notebooks/page-ink-store";
 import { parseRecognizedMap } from "@/modules/notebooks/ink/recognized";
 import { filteredPageIds, pageMetaSearchText, visibleScopes, workspaceProperties, workspaceTags } from "@/modules/documents/page-properties-server";

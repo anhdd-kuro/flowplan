@@ -12,7 +12,7 @@ import { Printer } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Modal } from "@/modules/ui/ui/ui";
 import { Select } from "@/modules/ui/ui/select";
-import { printPage } from "@/modules/import-export/ui/print-page";
+import { printPage } from "@/modules/ui/ui/print-page";
 import { cellText } from "@/modules/shared/cell-text";
 import { clipboardCell, type ClipboardContext } from "@/modules/databases/database-clipboard";
 import { isFormattedText } from "@/modules/shared/inline-markdown";

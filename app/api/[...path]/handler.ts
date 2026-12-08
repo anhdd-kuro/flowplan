@@ -146,7 +146,7 @@ import { recordToPagePlan } from "@/modules/databases/record-to-page";
 import { importTracker } from "@/modules/import-export/tracker-import";
 import { trackJob } from "@/modules/platform/background-jobs";
 import { recordBacklinks } from "@/modules/databases/relation-backlinks";
-import { recordContext } from "@/modules/databases/record-context";
+import { recordContext } from "@/modules/api/record-context";
 import { pagePreview } from "@/modules/documents/page-preview";
 import { blockPreview, searchBlocks } from "@/modules/documents/block-links";
 import { withActivity } from "@/modules/documents/page-activity";

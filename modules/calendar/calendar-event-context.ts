@@ -1,4 +1,4 @@
-// The event text of a view (#844, modules/calendar/calendar-event-text.ts) for one
+// The event text of a view (#844, modules/database-model/calendar-event-text.ts) for one
 // reader: only properties they may read, people by name, related records
 // by title (only those they may see), computed properties computed. Null
 // when the view adds nothing, so events stay byte for byte as before.
@@ -27,7 +27,7 @@ import {
   syncDescription,
   titleAffix,
   type TitleAffix,
-} from "./calendar-event-text";
+} from "@/modules/database-model/calendar-event-text";
 import type { Field, Identity, Page, Row, View } from "@/modules/shared/types";
 
 const COMPUTED = new Set<Field["type"]>(["formula", "rollup", "created_at", "updated_at", "created_by", "updated_by", "id", "progress", "time"]);

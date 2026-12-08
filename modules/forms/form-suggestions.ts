@@ -13,7 +13,7 @@ import { visibleRows } from "@/modules/record-access/row-access";
 import { cellText } from "@/modules/shared/cell-text";
 import { isFormattedText, toPlain } from "@/modules/shared/inline-markdown";
 import { getForm } from "./forms";
-import { formSuggestionsAllowed, suggestionScope } from "./form-settings";
+import { formSuggestionsAllowed, suggestionScope } from "@/modules/database-model/form-settings";
 import type { Field, Identity, Page } from "@/modules/shared/types";
 
 export const SUGGESTION_MIN_CHARS = 2;

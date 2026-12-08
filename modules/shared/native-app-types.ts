@@ -34,7 +34,7 @@ export type AppOfflineStatus = {
   appBytes?: number;
 };
 
-// Printing in the app (modules/import-export/print-way.ts).
+// Printing in the app (modules/shared/print-way.ts).
 // What the app's print request carries (FlowplanApp.print).
 export type AppPrintRequest = { html: string; title: string; paper: "a4" | "letter" | null };
 

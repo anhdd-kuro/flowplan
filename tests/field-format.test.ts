@@ -127,7 +127,7 @@ test("fixed decimals apply to plain numbers, currencies and summaries", () => {
 test("star ratings store whole values within the configured maximum", async () => {
   const { numberCell, ratingMax } = await import("../modules/database-model/field-format");
   const { validateFormValues, formConfigSchema } =
-    await import("../modules/forms/form-settings");
+    await import("../modules/database-model/form-settings");
   const rating = {
     id: "score",
     name: "Bewertung",

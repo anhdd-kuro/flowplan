@@ -17,7 +17,7 @@ const { htmlState } = await import("../modules/document-model/document-server");
 const { exportArchive, importArchive, jsonExportWorkspace } = await import("../modules/import-export/archive");
 const { exportPrintHtml } = await import("../modules/import-export/export-pdf");
 const { workspacePrintPresets, userPrintSettings } = await import("../modules/import-export/print-settings");
-const P = await import("../modules/import-export/print-options");
+const P = await import("../modules/shared/print-options");
 
 async function account(name: string) {
   const uid = id();

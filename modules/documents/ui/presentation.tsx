@@ -12,7 +12,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { ArrowLeft, ArrowRight, CornersOut, Moon, Notepad, Printer, Sun, X } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { ReadOnlyDocument } from "./read-only-document";
-import { printPage } from "@/modules/import-export/ui/print-page";
+import { printPage } from "@/modules/ui/ui/print-page";
 import { planSlides } from "@/modules/documents/slides";
 import { applyTheme, syncThemeColor } from "@/modules/appearance/theme";
 

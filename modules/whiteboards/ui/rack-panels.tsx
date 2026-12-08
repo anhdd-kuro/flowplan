@@ -11,7 +11,7 @@ import { confirmDanger } from "@/modules/ui/ui/confirm-dialog";
 import { Modal, api } from "@/modules/ui/ui/ui";
 import { Select } from "@/modules/ui/ui/select";
 import { showToast } from "@/modules/ui/ui/toast";
-import { printDocument } from "@/modules/import-export/ui/print-page";
+import { printDocument } from "@/modules/ui/ui/print-page";
 import { saveFile, exportFileName } from "./board-export";
 import type { BoardApi } from "./board-context";
 import type { Point, WhiteboardItem } from "@/modules/whiteboards/whiteboard-model";

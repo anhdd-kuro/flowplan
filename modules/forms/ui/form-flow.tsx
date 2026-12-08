@@ -9,8 +9,8 @@ import { serverMessage } from "@/modules/i18n/server-message";
 import { useT } from "@/modules/i18n/ui/i18n";
 import FormQuestions from "./form-questions";
 import type { SuggestSource } from "./form-suggest-input";
-import { formItems, formLogicItems, validateFormValues, type FormConfig, type FormItem } from "@/modules/forms/form-settings";
-import { answersByName, evaluateLogic, fillPlaceholders, logicPages, redirectTarget } from "@/modules/forms/form-logic";
+import { formItems, formLogicItems, validateFormValues, type FormConfig, type FormItem } from "@/modules/database-model/form-settings";
+import { answersByName, evaluateLogic, fillPlaceholders, logicPages, redirectTarget } from "@/modules/database-model/form-logic";
 import type { Field } from "@/modules/shared/types";
 
 // After a failed check (#716): the first invalid question is scrolled into

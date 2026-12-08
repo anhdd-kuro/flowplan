@@ -9,7 +9,7 @@ import { linkTargetInfo } from "@/modules/editor-kit/ui/page-link-icons-store";
 import { parsePageLocation, pageLocationHash, inAppPageHash } from "@/modules/ui/page-location";
 import { openModeOf, requestOpen, type OpenMode } from "@/modules/settings-kit/open-place";
 import type { ContactCardData } from "@/modules/contacts/contacts-io";
-import { ContactAvatar } from "@/modules/contacts/ui/contacts";
+import { ContactAvatar } from "@/modules/ui/ui/contact-avatar";
 import type { IssuePreviewResult } from "@/modules/issues/issue-preview";
 import { enableIssueLinks, isIssueLink, issuePreviewOf, IssueCardBody, loadIssuePreview } from "@/modules/issues/ui/issue-links-store";
 

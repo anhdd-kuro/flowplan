@@ -3,12 +3,12 @@
 // views and example entries.
 import { id, run } from "@/modules/platform/db";
 import { htmlState } from "@/modules/document-model/document-server";
-import { resolveCatalogDates, templateCatalog, type TemplateKey } from "./template-catalog";
-import { catalogFor } from "./template-catalogs";
+import { resolveCatalogDates, templateCatalog, type TemplateKey } from "@/modules/templates/template-catalog";
+import { catalogFor } from "@/modules/templates/template-catalogs";
 import { contentLocale } from "@/modules/platform/content-locale";
 import { starterSurvey } from "@/modules/forms/survey-server";
 import { forEachAsync } from "@/modules/shared/each-async";
-import { catalogRows } from "./template-rows";
+import { catalogRows } from "@/modules/templates/template-rows";
 
 export const starterTemplates = templateCatalog;
 export type StarterTemplateKey = TemplateKey;

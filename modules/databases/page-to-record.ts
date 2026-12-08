@@ -22,7 +22,7 @@
 // - a database cannot go into a database.
 // The record is made by row.create for those two (rights, the default
 // record template, defaults), in the same transaction.
-import { aliasField, pageAliases } from "@/modules/documents/aliases";
+import { aliasField, pageAliases } from "@/modules/shared/aliases";
 import { Transform } from "@tiptap/pm/transform";
 import type { Node as PMNode } from "@tiptap/pm/model";
 import { all, id, inSavepoint, one, run, nowText, sql } from "@/modules/platform/db";

@@ -7,7 +7,7 @@ import { HttpError } from "@/modules/platform/http-error";
 import { getForm } from "@/modules/forms/forms";
 import { formPrefill } from "@/modules/app-shell/feedback";
 import FormClient from "@/modules/forms/ui/form-client";
-import { surveyClosed } from "@/modules/forms/survey";
+import { surveyClosed } from "@/modules/database-model/survey";
 import { one } from "@/modules/platform/db";
 import { workspaceLook } from "@/modules/appearance/workspace-fonts";
 import { WorkspaceThemeStyle } from "@/modules/appearance/ui/workspace-theme-style";

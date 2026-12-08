@@ -27,7 +27,7 @@ import { withToggleIds } from "@/modules/document-model/block-ids";
 import { enforceQuota } from "@/modules/admin/instance-ops";
 import { enforceUserStorage } from "@/modules/admin/user-limits";
 import { sanitizeFileName, verifiedMime } from "@/modules/files/upload-safety";
-import { storedAliases } from "@/modules/documents/aliases";
+import { storedAliases } from "@/modules/shared/aliases";
 import { applyPortableMeta, canManageScope, frontmatterMeta, memberByName } from "@/modules/documents/page-properties-server";
 import type { PropertyHints } from "../frontmatter-types";
 import { ct } from "@/modules/platform/content-locale";

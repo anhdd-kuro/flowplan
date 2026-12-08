@@ -13,7 +13,7 @@ const { id, run } = await import("../modules/platform/db");
 const { command, database, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { homeAction, homeData, homeOptions } = await import("../modules/home/home-widgets");
-const { rankTimeSuggestions, searchTimeTargets, timeSuggestions } = await import("../modules/timetracking/time-targets");
+const { rankTimeSuggestions, searchTimeTargets, timeSuggestions } = await import("../modules/home/time-targets");
 
 async function account(name: string): Promise<Identity> {
   const uid = id();

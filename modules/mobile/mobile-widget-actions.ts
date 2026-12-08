@@ -39,7 +39,7 @@ import {
 } from "./mobile-widgets";
 import type { Field, Identity, Page } from "@/modules/shared/types";
 import { actionSchemas, widgetActions } from "./mobile-widget-schema";
-import { markLiveActivity } from "./live-activity-queue";
+import { markLiveActivity } from "@/modules/notifications/live-activity-queue";
 import { publishUpload } from "@/modules/platform/storage";
 
 export { actionSchemas, widgetActions, type WidgetAction } from "./mobile-widget-schema";

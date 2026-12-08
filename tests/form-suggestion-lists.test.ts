@@ -1,5 +1,5 @@
 // Fixed suggestion lists for a form's text questions (#385,
-// modules/forms/form-suggestion-list.ts): cleaning and limits, the order when merged
+// modules/database-model/form-suggestion-list.ts): cleaning and limits, the order when merged
 // with earlier answers, validation on saving and what a public form page
 // gets – the lists of the questions it asks, nothing more.
 import { test } from "node:test";
@@ -14,7 +14,7 @@ const { id, run } = await import("../modules/platform/db");
 const { command, bootstrap, database } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { formSettings, getForm } = await import("../modules/forms/forms");
-const { formConfigSchema, suggestionList } = await import("../modules/forms/form-settings");
+const { formConfigSchema, suggestionList } = await import("../modules/database-model/form-settings");
 const {
   cleanSuggestionList,
   matchSuggestionList,
@@ -23,7 +23,7 @@ const {
   suggestionListProblem,
   SUGGESTION_LIST_MAX,
   SUGGESTION_LIST_ITEM_MAX,
-} = await import("../modules/forms/form-suggestion-list");
+} = await import("../modules/database-model/form-suggestion-list");
 const route = await import("../app/api/forms/[token]/suggestions/handler");
 
 test("lists are trimmed, without empty lines and duplicates, the first spelling kept", () => {

@@ -4,19 +4,19 @@ import { Select } from "@/modules/ui/ui/select";
 import { Fragment, useEffect, useId, useMemo, useRef, useState } from "react";
 import { formSuggestSource } from "./form-suggest-input";
 import { Article, ChartBar, Copy, Info, ListBullets, QrCode, Rows, SlidersHorizontal, Trash } from "@phosphor-icons/react";
-import { FormQrDialog } from "./form-qr";
+import { FormQrDialog } from "@/modules/ui/ui/form-qr";
 import { clientPublicBase } from "@/modules/publishing/public-pages";
 import { PublicSharingNote, usePublicSharing } from "@/modules/publishing/ui/public-sharing-note";
 import { Modal, requireConnection } from "@/modules/ui/ui/ui";
 import { FormFlow, FormThanks } from "./form-flow";
 import { FormConditionEditor, FormFollowUpSettings, fieldTarget, type ConditionTarget } from "./form-logic-editor";
-import { validRedirect } from "@/modules/forms/form-logic";
+import { validRedirect } from "@/modules/database-model/form-logic";
 import {
   cleanSuggestionList,
   SUGGESTION_LIST_ITEM_MAX,
   SUGGESTION_LIST_MAX,
   suggestionListProblem,
-} from "@/modules/forms/form-suggestion-list";
+} from "@/modules/database-model/form-suggestion-list";
 import {
   formConfigSchema,
   formRedirect,
@@ -30,7 +30,7 @@ import {
   suggestible,
   type SuggestionScope,
   withRequiredProperties,
-} from "@/modules/forms/form-settings";
+} from "@/modules/database-model/form-settings";
 import { isRequired } from "@/modules/database-model/field-required";
 import type { Field, Page, Row } from "@/modules/shared/types";
 import { SurveyBuilder } from "./survey-builder";

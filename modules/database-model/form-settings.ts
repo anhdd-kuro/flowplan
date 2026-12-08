@@ -1,10 +1,10 @@
-import { aliasList } from "@/modules/documents/aliases";
-import { isMultiPerson, MAX_PEOPLE, personCell, personIds } from "@/modules/database-model/person-values";
-import { numberCell } from "@/modules/database-model/field-format";
+import { aliasList } from "@/modules/shared/aliases";
+import { isMultiPerson, MAX_PEOPLE, personCell, personIds } from "./person-values";
+import { numberCell } from "./field-format";
 import { z } from "zod";
 import { newTimeRefused, validDateValue } from "@/modules/shared/date-values";
 import type { Field } from "@/modules/shared/types";
-import { isRequired } from "@/modules/database-model/field-required";
+import { isRequired } from "./field-required";
 import { isQuestion, surveyLogic, surveySchema, validateSurvey } from "./survey";
 import { conditionSchema, evaluateLogic, validRedirect, type Condition, type LogicItem } from "./form-logic";
 import { cleanSuggestionList, SUGGESTION_LIST_ITEM_MAX, SUGGESTION_LIST_MAX } from "./form-suggestion-list";
@@ -67,7 +67,7 @@ export const formConfigSchema = z.object({
   // signed-in members that record who answered offer them
   // (modules/forms/form-suggestions.ts); a question without an entry gets none.
   suggestions: z.record(z.string(), z.enum(["own", "all"])).default({}),
-  // Fixed suggestions per text question (#385, modules/forms/form-suggestion-list.ts):
+  // Fixed suggestions per text question (#385, modules/database-model/form-suggestion-list.ts):
   // the author's own entries, offered in every form, public ones too.
   // Trimmed and without duplicates; questions without entries drop out.
   suggestionLists: z
@@ -96,7 +96,7 @@ export const formConfigSchema = z.object({
       perHour: z.number().int().min(1).max(1000).default(200),
     })
     .default({ perSender: 5, perHour: 200 }),
-  // Survey mode (modules/forms/survey.ts): question types, pages, conditions …
+  // Survey mode (modules/database-model/survey.ts): question types, pages, conditions …
   survey: surveySchema.optional(),
 });
 // The stored defaults are German; readers see them in their language as

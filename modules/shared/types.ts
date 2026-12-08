@@ -149,7 +149,7 @@ export type Page = {
   // sub-pages archived together share the time.
   archived_at?: string | null;
   archived_by?: string | null;
-  // Other names of the page as a JSON array (modules/documents/aliases.ts).
+  // Other names of the page as a JSON array (modules/shared/aliases.ts).
   aliases?: string | null;
   // Marked "Geschützt" (#950, schema 168, modules/page-locks/protected-pages.ts): when;
   // NULL when not.
@@ -185,7 +185,7 @@ export type FieldType =
   | "time"
   | "sprint"
   // Other names of the record (at most one per database): found by @
-  // mentions, search and unlinked mentions like the title (modules/documents/aliases.ts).
+  // mentions, search and unlinked mentions like the title (modules/shared/aliases.ts).
   | "aliases";
 export type Field = {
   id: string;
@@ -346,8 +346,8 @@ export type View = {
   // with ▶️/⏹️ on each record (#963); unset: no button.
   timerField?: string;
   // Calendar and timeline: properties in the title and description of the
-  // events in external calendars (#844, modules/calendar/calendar-event-text.ts).
-  eventText?: import("@/modules/calendar/calendar-event-text").EventTextConfig;
+  // events in external calendars (#844, modules/database-model/calendar-event-text.ts).
+  eventText?: import("@/modules/database-model/calendar-event-text").EventTextConfig;
 };
 export type Database = {
   page_id: string;
@@ -413,10 +413,10 @@ export type Bootstrap = {
   linkRules?: import("@/modules/editor-kit/auto-link").AutoLinkRule[];
   // "Menü bei Textauswahl" (#200, modules/documents/text-menu-pref.ts).
   textMenu?: import("@/modules/documents/text-menu-pref").TextMenuPref;
-  // Print options (#215, modules/import-export/print-options.ts): the person's last choice
+  // Print options (#215, modules/shared/print-options.ts): the person's last choice
   // and own presets; the workspace's presets.
-  print?: import("@/modules/import-export/print-options").UserPrintSettings;
-  printPresets?: import("@/modules/import-export/print-options").WorkspacePrintPresets;
+  print?: import("./print-options").UserPrintSettings;
+  printPresets?: import("./print-options").WorkspacePrintPresets;
   // "Seitensymbol" (#214, modules/document-model/page-icon-pref.ts).
   pageIcon?: import("@/modules/document-model/page-icon-pref").PageIconPref;
   // "Symbol bei externen Links" (#217, modules/document-model/external-link-icon-pref.ts).

@@ -1,13 +1,13 @@
 "use client";
 // Settings → Persönlich → Drucken / PDF and Settings → Arbeitsbereich →
-// Druckvorlagen (#215, modules/import-export/print-options.ts): named sets of print options
+// Druckvorlagen (#215, modules/shared/print-options.ts): named sets of print options
 // the print dialog offers. A person's own presets; the workspace's, which
 // owners define for everyone (members use them, the dialog marks them).
 import { useT } from "@/modules/i18n/ui/i18n";
 import { SettingGroup } from "@/modules/settings-kit/ui/settings-ui";
 import { useUserSettings } from "../user-context";
 import { PresetManager, savePresets } from "@/modules/import-export/ui/print-dialog";
-import type { PrintPreset, WorkspacePrintPresets } from "@/modules/import-export/print-options";
+import type { PrintPreset, WorkspacePrintPresets } from "@/modules/shared/print-options";
 
 export function PrintSection() {
   const t = useT();

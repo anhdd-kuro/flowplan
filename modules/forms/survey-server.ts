@@ -7,11 +7,11 @@ import { z } from "zod";
 import { id, one, run } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
 import { field as fieldSchema } from "@/modules/databases/database-schema";
-import { formConfigSchema, formFollowUpSchema, publicFormFields } from "./form-settings";
+import { formConfigSchema, formFollowUpSchema, publicFormFields } from "@/modules/database-model/form-settings";
 import { formSettings } from "./forms";
 import { cleanFormConfigTexts, cleanSurveyTexts } from "./form-text";
-import { isQuestion, questionFields, storageType, surveySchema, type Survey, type SurveyItem } from "./survey";
-import { newQuestion } from "./survey";
+import { isQuestion, questionFields, storageType, surveySchema, type Survey, type SurveyItem } from "@/modules/database-model/survey";
+import { newQuestion } from "@/modules/database-model/survey";
 import { colorOptions } from "@/modules/database-model/option-colors";
 import type { Field, Page } from "@/modules/shared/types";
 

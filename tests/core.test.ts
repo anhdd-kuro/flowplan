@@ -976,7 +976,7 @@ test("form configuration validates required fields, types and hidden answers on 
   const { formSettings, getForm, saveFormSubmission } =
     await import("../modules/forms/forms");
   const { formConfigSchema, validateFormValues } =
-    await import("../modules/forms/form-settings");
+    await import("../modules/database-model/form-settings");
   const table = (await command(owner, {
     action: "page.create",
     workspaceId: wid,
@@ -1464,7 +1464,7 @@ test("document template replacement snapshots content and rotates collaboration 
 
 test("form file questions accept only server-attached uploads and enforce required answers", async () => {
   const { formConfigSchema, validateFormValues, publicFormFields } =
-    await import("../modules/forms/form-settings");
+    await import("../modules/database-model/form-settings");
   const fields: Field[] = [
     { id: "title", name: "Name", type: "text" },
     { id: "cv", name: "Lebenslauf", type: "files" },

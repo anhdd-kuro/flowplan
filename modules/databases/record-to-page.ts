@@ -6,7 +6,7 @@
 // the trash, so nothing is lost if the change was a mistake.
 import { adoptRecordSubPages, recordSubTree } from "./record-pages";
 import { hiddenFieldsFor } from "@/modules/record-access/field-access";
-import { recordAliases, storedAliases } from "@/modules/documents/aliases";
+import { recordAliases, storedAliases } from "@/modules/shared/aliases";
 import { copyFileSync, existsSync, mkdirSync, unlinkSync } from "node:fs";
 import { resolve } from "node:path";
 import { Fragment, Node as PMNode } from "@tiptap/pm/model";

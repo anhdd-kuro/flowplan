@@ -3,7 +3,7 @@
 // throws and so undoes the change; automations add their changes in one
 // pass (their own changes do not trigger further automations, so rules
 // cannot loop). Overdue rules are checked by a background tick.
-import { assertContactWritable } from "@/modules/contacts/contacts";
+import { assertContactWritable } from "@/modules/record-access/contact-writable";
 import { all, id, inSavepoint, one, run, transaction, nowText } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
 import { pageRole } from "@/modules/workspaces/permissions";

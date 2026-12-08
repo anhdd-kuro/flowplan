@@ -1,10 +1,10 @@
-// Server side of aliases (modules/documents/aliases.ts): the checks of the API and the
+// Server side of aliases (modules/shared/aliases.ts): the checks of the API and the
 // command "page.aliases".
 import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
 import { run } from "@/modules/platform/db";
 import { requirePage } from "@/modules/workspaces/permissions";
-import { aliasList, fold, MAX_ALIAS_LENGTH, MAX_ALIASES, storedAliases } from "./aliases";
+import { aliasList, fold, MAX_ALIAS_LENGTH, MAX_ALIASES, storedAliases } from "@/modules/shared/aliases";
 import type { Identity } from "@/modules/shared/types";
 
 // What the API accepts: a list of at most 10 names of at most 100

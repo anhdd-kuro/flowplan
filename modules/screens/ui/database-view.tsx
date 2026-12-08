@@ -29,7 +29,7 @@ import { RowAccess, rowAccessSummary } from "@/modules/databases/ui/row-access";
 import TicketThread from "@/modules/issues/ui/ticket-thread";
 import { RecordRepeat } from "@/modules/databases/ui/record-repeat";
 import { CalendarEventSettings } from "@/modules/calendar/ui/calendar-event-settings";
-import { DatabaseTools } from "@/modules/databases/ui/database-tools";
+import { DatabaseTools } from "./database-tools";
 import { RecordSubtasks } from "@/modules/databases/ui/record-subtasks";
 import { BoardWipSettings, WipCount } from "@/modules/databases/ui/board-wip";
 import { RecordTime } from "@/modules/timetracking/ui/record-time";
@@ -210,7 +210,7 @@ import { describeRule } from "@/modules/shared/field-access-rules";
 export { CellInput } from "@/modules/databases/ui/cell-input";
 import { AI_OUTPUT_TYPES, AiCellControl, AiFieldEditor, AiFillAll, AiFillDialog, unknownReferences, useAiDatabaseStatus } from "@/modules/ai/ui/ai-database";
 import { aiPageReadable, aiUsable, type AiStatus } from "@/modules/ai/client";
-import type { FormConfig } from "@/modules/forms/form-settings";
+import type { FormConfig } from "@/modules/database-model/form-settings";
 import {
   Plus,
   Sparkle,
@@ -302,7 +302,7 @@ const DatabaseSprints = dynamic(() => loadView(() => import("@/modules/databases
 });
 const DatabaseStudy = dynamic(() => loadView(() => import("@/modules/study/ui/database-study")), { ssr: false, loading: () => <ViewSkeleton type="study" /> });
 const DatabaseFeed = dynamic(() => loadView(() => import("@/modules/databases/ui/database-feed")), { ssr: false, loading: () => <ViewSkeleton type="feed" /> });
-const DatabaseCalendar = dynamic(() => loadView(() => import("@/modules/databases/ui/database-calendar")), { ssr: false, loading: () => <ViewSkeleton type="calendar" /> });
+const DatabaseCalendar = dynamic(() => loadView(() => import("./database-calendar")), { ssr: false, loading: () => <ViewSkeleton type="calendar" /> });
 const DatabaseTimeline = dynamic(() => loadView(() => import("@/modules/databases/ui/database-timeline")), { ssr: false, loading: () => <ViewSkeleton type="timeline" /> });
 const DatabaseChart = dynamic(() => loadView(() => import("@/modules/databases/ui/database-chart")), { ssr: false, loading: () => <ViewSkeleton type="chart" /> });
 // The AI summary dialog (Markdown and code highlighting): loaded with its

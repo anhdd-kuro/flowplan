@@ -43,6 +43,7 @@ import { cellsFromFilters } from "@/modules/database-model/filter-cells";
 import { validFilterCells } from "@/modules/databases/database-operations";
 import { escaped } from "@/modules/document-model/document-server";
 import { replaceRowDocument } from "@/modules/document-model/row-document";
+import type { Attendee } from "@/modules/database-model/synced-attendees";
 import { openSecret, sealSecret } from "@/modules/platform/secret-box";
 import { privateAddress, safeSend } from "@/modules/platform/safe-fetch";
 import { CalDavClient, DavAuthError, DavChanged, DavFailed, DavTokenInvalid, canonicalUrl, excludeIcsOccurrence, icsOccurrences, newIcsEvent, patchIcsEvent, ridStart, type DavRequest } from "./caldav-client";
@@ -50,7 +51,7 @@ import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 import { ct } from "@/modules/platform/content-locale";
 import { instantOf, isTimed, validDateValue, validZone } from "@/modules/shared/date-values";
-import { documentText, htmlToText, normalizeText } from "./calendar-event-text";
+import { documentText, htmlToText, normalizeText } from "@/modules/database-model/calendar-event-text";
 import { eventDecor, type EventDecor } from "./calendar-event-context";
 import type { Field, Identity, Page, Row, View } from "@/modules/shared/types";
 import { flatMapAsync } from "@/modules/shared/each-async";
@@ -406,7 +407,6 @@ function failed(answer: Answer, what: string): never {
 // What both sides share: all-day events as dates with an inclusive end,
 // timed ones as UTC instants to the minute ("2026-10-06T08:00Z").
 export type EventContent = { title: string; allDay: boolean; start: string; end: string; description: string };
-export type Attendee = { email: string; name: string };
 // `plain`: the description read as plain text, when it was read as HTML. Our
 // own text can look like HTML ("<b>"), so its echo is matched against both.
 // `etag`: the version of a CalDAV event, for If-Match on the next change.
@@ -414,7 +414,7 @@ export type RemoteEvent = EventContent & { id: string; deleted: boolean; updated
 type CalendarInfo = { id: string; name: string; primary: boolean; color?: string };
 
 const addDays = (date: string, days: number) => Temporal.PlainDate.from(date.slice(0, 10)).add({ days }).toString();
-// Moved to modules/calendar/calendar-event-text.ts (#844); still exported from here.
+// Moved to modules/database-model/calendar-event-text.ts (#844); still exported from here.
 export { htmlToText, normalizeText };
 const minute = (instant: Temporal.Instant) => `${instant.round({ smallestUnit: "minute", roundingMode: "floor" }).toString().slice(0, 16)}Z`;
 // The link back to the record at the end of a description.
@@ -1299,16 +1299,6 @@ export async function calendarSyncStatus(user: Identity, pageId?: string | null)
     })),
   };
 }
-// Attendees of the calendar events behind a record (meeting notes).
-export async function syncedAttendees(rowId: string): Promise<Attendee[]> {
-  const seen = new Map<string, Attendee>();
-  for (const item of await all<{ attendees: string }>("SELECT attendees FROM calendar_sync_items WHERE row_id=?", rowId))
-    try {
-      for (const a of JSON.parse(item.attendees) as Attendee[]) if (a.email && !seen.has(a.email)) seen.set(a.email, a);
-    } catch {}
-  return [...seen.values()];
-}
-
 /* ---------- Sync engine ---------- */
 
 type MappingRow = {

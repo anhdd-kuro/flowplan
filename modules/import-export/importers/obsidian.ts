@@ -21,7 +21,7 @@ import { posix } from "node:path";
 import { markdownToRawHtml } from "../markdown-html";
 import { blockMarkers } from "../markdown-import";
 import { splitFrontmatter, type FrontmatterValue } from "../frontmatter";
-import { frontmatterAliases } from "@/modules/documents/aliases";
+import { frontmatterAliases } from "@/modules/shared/aliases";
 import { inferPropertyTypes, obsidianTypes } from "../frontmatter-types";
 import { fileRef, isImage, mimeOf, pageRef } from "./html";
 import { nameKey } from "../zip-names";

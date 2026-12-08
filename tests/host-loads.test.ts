@@ -29,6 +29,32 @@ const COMPUTED_IMPORTS: Record<string, string> = {
   "modules/viewers/ui/viewer2d/parse-worker.ts": "the LibreDWG reader from a URL inside the parse worker (webpackIgnore, turbopackIgnore); not a module of the app",
 };
 
+// The arguments of every import(…) in `src` that are not one plain specifier.
+// The whole argument, up to the matching ")", is judged on the masked source
+// (string contents and comments blanked, quotes kept): accepted is exactly one
+// string literal, or a template literal without ${…}, with whitespace and
+// comments around it and optionally import attributes after a comma.
+// Anything else – a concatenation, a template with a substitution, a
+// variable, a call – is computed: no check can see what it loads.
+const PLAIN_ARGUMENT = /^\s*(["'`])[^"'`$]*\1\s*(?:,\s*(?:\{[\s\S]*\}\s*,?\s*)?)?$/;
+function computedImports(src: string): string[] {
+  const masked = mask(src) as string;
+  const found: string[] = [];
+  for (const m of masked.matchAll(/\bimport\s*\(/g)) {
+    const start = m.index + m[0].length;
+    let depth = 1;
+    let end = start;
+    while (end < masked.length && depth > 0) {
+      if (masked[end] === "(") depth++;
+      else if (masked[end] === ")") depth--;
+      end++;
+    }
+    const close = depth === 0 ? end - 1 : masked.length;
+    if (!PLAIN_ARGUMENT.test(masked.slice(start, close))) found.push(src.slice(start, close).trim());
+  }
+  return found;
+}
+
 function walk(rel: string, out: string[] = []): string[] {
   for (const e of readdirSync(path.join(ROOT, rel), { withFileTypes: true })) {
     if (e.name === "node_modules" || e.name.startsWith(".")) continue;
@@ -86,7 +112,10 @@ test("hosts: no file of the feature layer or below loads a file of the screens l
 });
 
 test("hosts: only the registration file and the shell's frame load the hosts", () => {
-  assert.deepEqual([...screenLoads().keys()].sort(), [
+  // Other files of the screens layer (the database view's tools, the time
+  // report) are parts of a host; settings and the shell may show them.
+  const hostLoaders = [...screenLoads()].filter(([, list]) => list.some((l) => HOSTS[l.target])).map(([file]) => file);
+  assert.deepEqual(hostLoaders.sort(), [
     REGISTRATION,
     "modules/app-shell/ui/split-pane.tsx",
     "modules/app-shell/ui/workspace-app.tsx",
@@ -113,16 +142,29 @@ test("hosts: modules/app-shell/ui/workspace-app.tsx imports the registration sta
   );
 });
 
+test("hosts: computedImports judges the whole argument of import()", () => {
+  const cases: [string, string[]][] = [
+    ['import("./table-read")', []],
+    ['import( "./table-read")', []],
+    ['import(\n  /* the reader */ "./table-read"\n)', []],
+    ["import(`./table-read`)", []],
+    ['import("./data.json", { with: { type: "json" } })', []],
+    ['typeof import("@/modules/shared/types")', []],
+    ['import("@/modules/screens/ui/" + "editor")', ['"@/modules/screens/ui/" + "editor"']],
+    ["import(`./views/${name}`)", ["`./views/${name}`"]],
+    ["import(path)", ["path"]],
+    ["import(pick(kind))", ["pick(kind)"]],
+    ["import(`./table-read\n`)", []],
+    ["// import(path)\nconst s = 'import(path)';", []],
+  ];
+  for (const [src, expected] of cases) assert.deepEqual(computedImports(src), expected, src);
+});
+
 test("hosts: no file of the feature layer or below has a computed import() that is not listed", () => {
   const found: string[] = [];
   for (const file of files) {
     if (!CODE.test(file) || rank(file) > FEATURE) continue;
-    const src = read(file);
-    // import(x), import(f(…)): an argument that does not start with a string literal
-    const computed = /\bimport\s*\(\s*(?!["'`])/.test(mask(src));
-    // import(`…${x}…`): a template with a substitution (scanImports gives no specifier)
-    const template = (scanImports(src) as { spec: string | null; via: string }[]).some((i) => i.spec === null && i.via === "import()");
-    if (computed || template) found.push(file);
+    if (computedImports(read(file)).length) found.push(file);
   }
   const unlisted = found.filter((f) => !COMPUTED_IMPORTS[f]).map(
     (f) => `${f}: an import() with a computed argument loads a file no check can see; write the specifier as a string literal (a host: loadHost(), "Hosts and slots"), or list the file in COMPUTED_IMPORTS of tests/host-loads.test.ts with the reason`,

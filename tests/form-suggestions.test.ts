@@ -17,7 +17,7 @@ const { command, bootstrap, database } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { formSettings, saveFormSubmission } = await import("../modules/forms/forms");
 const { rankSuggestions, SUGGESTION_REQUESTS_PER_MINUTE } = await import("../modules/forms/form-suggestions");
-const { formConfigSchema, suggestionScope } = await import("../modules/forms/form-settings");
+const { formConfigSchema, suggestionScope } = await import("../modules/database-model/form-settings");
 const route = await import("../app/api/forms/[token]/suggestions/handler");
 
 test("suggestions: prefix matches first, then by frequency and recency, distinct and capped", () => {

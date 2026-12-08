@@ -4,7 +4,7 @@ import {
   formConfigSchema,
   questionStyle,
   validateFormValues,
-} from "../modules/forms/form-settings";
+} from "../modules/database-model/form-settings";
 import type { Field } from "../modules/shared/types";
 
 const fields: Field[] = [

@@ -5,8 +5,8 @@ import { serverMessage } from "@/modules/i18n/server-message";
 import { flushOpenDocuments } from "@/modules/document-model/document-flush";
 import { tr } from "@/modules/i18n/locale-tag";
 import { downloadBlob } from "@/modules/ui/ui/ui";
-import { printDocument } from "./print-page";
-import { printOptionsQuery, type PrintOptions } from "@/modules/import-export/print-options";
+import { printDocument } from "@/modules/ui/ui/print-page";
+import { printOptionsQuery, type PrintOptions } from "@/modules/shared/print-options";
 
 async function fetchExport(url: string) {
   await flushOpenDocuments();

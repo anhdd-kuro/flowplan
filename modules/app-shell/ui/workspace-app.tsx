@@ -315,7 +315,7 @@ import TrashView from "@/modules/documents/ui/trash-view";
 import { FocusBar } from "@/modules/documents/ui/focus-bar";
 import { PageGraph } from "@/modules/documents/ui/page-graph";
 import { QuickCapture } from "@/modules/capture/ui/quick-capture";
-import { printPage } from "@/modules/import-export/ui/print-page";
+import { printPage } from "@/modules/ui/ui/print-page";
 import { PrintDialogHost, requestPrint } from "@/modules/import-export/ui/print-dialog";
 import type { FileFieldOptions, PagesMoved } from "@/modules/databases/ui/page-to-record";
 import {

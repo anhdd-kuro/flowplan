@@ -9,8 +9,8 @@ import {
   redirectTarget,
   validRedirect,
   type LogicItem,
-} from "../modules/forms/form-logic";
-import { formConfigSchema, formItems, formLogic, formRedirect, validateFormValues } from "../modules/forms/form-settings";
+} from "../modules/database-model/form-logic";
+import { formConfigSchema, formItems, formLogic, formRedirect, validateFormValues } from "../modules/database-model/form-settings";
 import type { Field } from "../modules/shared/types";
 
 test("conditions compare answers", () => {

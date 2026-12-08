@@ -2,7 +2,7 @@
 import { useT, useLocale } from "@/modules/i18n/ui/i18n";
 import { localeTag } from "@/modules/i18n/i18n";
 import { surveyResults, type Bar, type QuestionResult } from "@/modules/forms/survey-results";
-import type { Survey } from "@/modules/forms/survey";
+import type { Survey } from "@/modules/database-model/survey";
 import type { Field, Row } from "@/modules/shared/types";
 
 // Results of a survey: answers in total and per day, then one card per

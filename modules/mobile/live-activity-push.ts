@@ -1,6 +1,6 @@
 // Live Activities (iOS) updated by push through the relay (PROTOCOL.md §3,
 // type "liveactivity"): the focus session and the running timer, whose
-// state the instance changes itself (modules/mobile/live-activity-queue.ts marks the
+// state the instance changes itself (modules/notifications/live-activity-queue.ts marks the
 // change; modules/notifications/push.ts calls flushLiveActivities with its queue).
 //
 // The app draws its activities with expo-widgets, whose ActivityKit content

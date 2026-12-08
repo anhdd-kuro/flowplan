@@ -78,7 +78,7 @@ type FlowplanApp = {
   offlineStatus?: (status: import("@/modules/shared/native-app-types").AppOfflineStatus) => void;
   // Printing (#424; apps newer than 1.1.2): their web views ignore
   // window.print(), so the page hands its lean print copy – styles and
-  // pictures inside, at most modules/import-export/print-way.ts APP_PRINT_MAX_CHARS – to the
+  // pictures inside, at most modules/shared/print-way.ts APP_PRINT_MAX_CHARS – to the
   // app, which opens the system's print dialog (a printer or "Save as PDF").
   print?: (request: import("@/modules/shared/native-app-types").AppPrintRequest) => void;
   // Calls (#955; apps newer than 1.2.2): the app runs a call natively

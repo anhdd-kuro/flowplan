@@ -21,6 +21,7 @@ const { myTasks } = await import("../modules/tasks/doc-tasks");
 const { parseIcs, icsEventsOn } = await import("../modules/journal/journal-extras");
 const { withMeetingNotes } = await import("../modules/meetings/meeting-notes");
 const sync = await import("../modules/calendar/calendar-sync");
+const { syncedAttendees } = await import("../modules/database-model/synced-attendees");
 type CalendarRequest = import("../modules/calendar/calendar-sync").CalendarRequest;
 
 async function user(name: string): Promise<Identity> {
@@ -461,7 +462,7 @@ test("Microsoft Graph: delta link, UTC times, all-day events and removals", asyn
   assert.deepEqual([result.created, result.pushed], [1, 1]);
   const customer = (await one<{ row_id: string }>("SELECT row_id FROM calendar_sync_items WHERE event_id='x1'"))!.row_id;
   assert.deepEqual([(await cells(customer)).title, (await cells(customer)).start, (await cells(customer)).end], ["Kundentermin", `${day}T07:30Z`, `${day}T08:15Z`]);
-  assert.deepEqual((await sync.syncedAttendees(customer)).map((a) => a.email), ["viewer@test.invalid", "guest@example.test"]);
+  assert.deepEqual((await syncedAttendees(customer)).map((a) => a.email), ["viewer@test.invalid", "guest@example.test"]);
   const fair = [...events.values()].find((e) => e.subject === "Messe")!;
   assert.deepEqual([fair.isAllDay, fair.start.dateTime, fair.end.dateTime, fair.start.timeZone], [true, `${soon(7)}T00:00:00`, `${soon(9)}T00:00:00`, "UTC"]);
   assert.ok(fair.body.content.includes(`row=${local}`));

@@ -8,7 +8,7 @@ import { SurveyRunner } from "./survey-runner";
 import { FormText } from "@/modules/databases/ui/inline-text";
 import { FormFlow, FormThanks, useFormDraft } from "./form-flow";
 import { FormHoneypot, useFormProof } from "./form-proof";
-import { formRedirect, formSuggestionsAllowed, localizedFormTexts, type FormConfig } from "@/modules/forms/form-settings";
+import { formRedirect, formSuggestionsAllowed, localizedFormTexts, type FormConfig } from "@/modules/database-model/form-settings";
 import type { Field } from "@/modules/shared/types";
 export default function FormClient({
   token,

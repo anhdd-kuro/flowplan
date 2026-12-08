@@ -13,7 +13,7 @@ import { assertRowAccess, rowRoleResolver } from "@/modules/record-access/row-ac
 import { requireRow } from "@/modules/record-access/require-row";
 import { cellText } from "@/modules/shared/cell-text";
 import { HttpError } from "@/modules/platform/http-error";
-import { aliasIndex, MIN_ALIAS_MENTION, pageAliases, recordAliases } from "./aliases";
+import { aliasIndex, MIN_ALIAS_MENTION, pageAliases, recordAliases } from "@/modules/shared/aliases";
 import { contentLocale } from "@/modules/platform/content-locale";
 import { localeTag } from "@/modules/i18n/i18n";
 import type { Field, Identity, Page } from "@/modules/shared/types";

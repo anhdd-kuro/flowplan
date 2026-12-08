@@ -16,7 +16,7 @@ import {
   SCALE_MIN,
   suggestionList,
   suggestionScope,
-} from "@/modules/forms/form-settings";
+} from "@/modules/database-model/form-settings";
 import type { Field, Row, User } from "@/modules/shared/types";
 export default function FormQuestions({
   fields,

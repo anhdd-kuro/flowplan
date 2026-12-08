@@ -5,8 +5,8 @@
 // notification).
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Select } from "@/modules/ui/ui/select";
-import { validRedirect, type Condition, type ConditionOp } from "@/modules/forms/form-logic";
-import type { FormConfig } from "@/modules/forms/form-settings";
+import { validRedirect, type Condition, type ConditionOp } from "@/modules/database-model/form-logic";
+import type { FormConfig } from "@/modules/database-model/form-settings";
 import type { Field } from "@/modules/shared/types";
 
 // What a condition can look at: an earlier question and how its answer

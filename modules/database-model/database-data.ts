@@ -7,7 +7,7 @@ import type { PageImage } from "@/modules/ui/page-appearance";
 import type { RelationPair } from "./relation-sync";
 import type { Database, Row, Field, Comment } from "@/modules/shared/types";
 import type { DateReminder } from "./date-reminder-options";
-import type { FormConfig } from "@/modules/forms/form-settings";
+import type { FormConfig } from "./form-settings";
 import type { RecordPropertiesChoice } from "@/modules/document-model/page-view-prefs";
 import type { ThisRecord } from "./this-record";
 

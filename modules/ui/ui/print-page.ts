@@ -1,11 +1,11 @@
 "use client";
 import { tr } from "@/modules/i18n/locale-tag";
 import { serverMessage } from "@/modules/i18n/server-message";
-import { applyPrintOptions, printOptionsCss, type PrintOptions } from "@/modules/import-export/print-options";
+import { applyPrintOptions, printOptionsCss, type PrintOptions } from "@/modules/shared/print-options";
 import { nativeApp } from "@/modules/ui/native-app";
-import { absoluteCssUrls, APP_PRINT_IMAGE_BUDGET, APP_PRINT_MAX_CHARS, printWay, styleText } from "@/modules/import-export/print-way";
+import { absoluteCssUrls, APP_PRINT_IMAGE_BUDGET, APP_PRINT_MAX_CHARS, printWay, styleText } from "@/modules/shared/print-way";
 import type { AppPrintRequest } from "@/modules/shared/native-app-types";
-import { showToast } from "@/modules/ui/ui/toast";
+import { showToast } from "./toast";
 // Printing (and "Save as PDF"): the page content alone, as a lean copy –
 // Safari lays out the whole app before showing its print dialog, which takes
 // long. Started after the menu has closed – Safari ignores print() while a
@@ -83,7 +83,7 @@ export function printDocument(html: string) {
     printInFrame(html.replace(/<head>/i, `<head><base href="${location.origin}/">`));
   }, 120);
 }
-// The options' style sheet (modules/import-export/print-options.ts), after the app's.
+// The options' style sheet (modules/shared/print-options.ts), after the app's.
 const optionsStyle = (options?: PrintOptions) => {
   const css = options ? printOptionsCss(options, "page") : "";
   return css ? `<style data-print-options>${css.replace(/<\//g, "<\\/")}</style>` : "";

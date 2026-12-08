@@ -3,7 +3,7 @@ import { test, expect, type Page } from "@playwright/test";
 
 // QR codes for every page and record and QR label sheets of a database
 // (#448): the page's ⋯ menu and a record's menu open the form's QR dialog
-// (modules/forms/ui/form-qr.tsx) with their own address; "QR-Etiketten drucken"
+// (modules/ui/ui/form-qr.tsx) with their own address; "QR-Etiketten drucken"
 // prints the view's or the selected records as labels
 // (modules/databases/ui/qr-labels.tsx). Nothing is really printed: the print frame's
 // print() counts instead, and the test reads the copy inside it.

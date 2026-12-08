@@ -26,7 +26,7 @@ import { PHONE_MEDIA } from "@/modules/ui/phone-media";
 import { dragCursor, usePointerDrag } from "@/modules/ui/ui/pointer-drag";
 import { CalendarSubscribe } from "@/modules/calendar/ui/calendar-subscribe";
 import { ScheduleButton } from "@/modules/scheduling/ui/schedule-button";
-import DateInput from "./date-input";
+import DateInput from "@/modules/databases/ui/date-input";
 import {
   OCCURRENCE_SEPARATOR,
   localDay,

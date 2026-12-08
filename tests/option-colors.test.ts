@@ -245,7 +245,7 @@ test("options created in a cell, on the board, by an import, a survey or the con
   assert.deepEqual(imported.newOptions[0].options, ["Wartet auf Kunde"]);
   assert.ok((await database(pageId)).fields.find((f) => f.id === status.id)!.optionColors?.["Wartet auf Kunde"]);
   // A survey's answers.
-  const { newQuestion } = await import("../modules/forms/survey");
+  const { newQuestion } = await import("../modules/database-model/survey");
   const surveyPage = (await act({ action: "page.create", workspaceId: wid, spaceId: boot.spaces[0].id, title: "Umfrage", kind: "database", databaseKind: "empty" })).id as string;
   const choice = newQuestion("single", "de");
   choice.title = "Wie oft?";

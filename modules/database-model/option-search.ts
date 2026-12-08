@@ -7,7 +7,7 @@ export const MAX_OPTION_LENGTH = 100;
 export const MAX_FIELD_OPTIONS = 1000;
 
 // Case, accents and runs of spaces do not count: "cafe" finds "Café",
-// "in  arbeit" finds "In Arbeit" (as the search and @ mentions fold, modules/documents/aliases.ts).
+// "in  arbeit" finds "In Arbeit" (as the search and @ mentions fold, modules/shared/aliases.ts).
 export const foldOption = (text: string) =>
   text.normalize("NFD").replace(/\p{M}/gu, "").replace(/\s+/g, " ").trim().toLocaleLowerCase("de");
 // A typed name as it is stored: trimmed, inner spaces collapsed.

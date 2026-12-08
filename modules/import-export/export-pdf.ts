@@ -1,7 +1,7 @@
 // A page with its sub-pages, or a whole space, as one print view: a cover,
 // a table of contents and every page as a chapter on a new page. The PDF
 // itself comes from the browser's print dialog, like "Print / PDF" of a
-// single page (modules/import-export/ui/print-page.ts) – there is no renderer on the
+// single page (modules/ui/ui/print-page.ts) – there is no renderer on the
 // server. Pictures stay at /api/files/…, which the browser loads with the
 // session; renderers that know `target-counter` (Prince, Paged.js) also
 // fill in the page numbers of the table of contents.
@@ -13,7 +13,7 @@ import { exportName } from "./export-name";
 import { collectExportContent, withExportLookups, type ExportContent } from "./export-content";
 import { creditHtml, documentXhtml, xml } from "./export-xhtml";
 import { exportUrl } from "./export-docx";
-import { DEFAULT_PRINT_OPTIONS, printOptionsCss, type PrintFontStacks, type PrintOptions } from "./print-options";
+import { DEFAULT_PRINT_OPTIONS, printOptionsCss, type PrintFontStacks, type PrintOptions } from "@/modules/shared/print-options";
 import { workspaceLook } from "@/modules/appearance/workspace-fonts";
 import { appFontUrl, themeFontFaces } from "@/modules/appearance/workspace-theme";
 import { DEFAULT_FONTS, customFontId, fontStack } from "@/modules/appearance/theme-fonts";
@@ -24,7 +24,7 @@ export const PDF_MAX_PAGES = 200;
 // Resized columns (modules/import-export/export-xhtml.ts): their share of the row as flex weight.
 const COLUMN_SHARE_STYLE = Array.from({ length: 99 }, (_, i) => `.print-book .column[data-width="${i + 1}"] { flex-grow: ${i + 1}; }`).join(" ");
 // Paper, page numbers, link addresses, title size and typefaces come from
-// the print options (#215, modules/import-export/print-options.ts printOptionsCss).
+// the print options (#215, modules/shared/print-options.ts printOptionsCss).
 export const PRINT_STYLE = `html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 body { margin: 0; background: #fff; }
 .print-book { max-width: 760px; margin: 0 auto; padding: 24px 16px; color: #111; font: 11pt/1.5 Georgia, "Times New Roman", serif; }

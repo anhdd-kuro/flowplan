@@ -456,7 +456,7 @@
   outline-offset: 1px;
 }
 /* The calendar's list of records without a date, or a drop zone in its
-   place, while a dated entry is dragged (modules/databases/ui/database-calendar.tsx). */
+   place, while a dated entry is dragged (modules/screens/ui/database-calendar.tsx). */
 .undated.is-unschedule-target {
   padding: 10px 12px;
   border: 2px dashed color-mix(in srgb, var(--blue) 70%, transparent);

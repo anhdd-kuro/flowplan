@@ -12,7 +12,7 @@ import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { assertFieldsWritable, hiddenFieldsFor } from "@/modules/record-access/field-access";
 import { cellText } from "@/modules/shared/cell-text";
 import type { Field, Identity, Page } from "@/modules/shared/types";
-import { markLiveActivity } from "@/modules/mobile/live-activity-queue";
+import { markLiveActivity } from "@/modules/notifications/live-activity-queue";
 
 type Entry = { id: string; page_id: string; row_id: string; field_id: string; user_id: string; start: number; end: number | null; note: string };
 

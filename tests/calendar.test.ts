@@ -18,7 +18,7 @@ import {
   daySegments,
   calendarClock,
 } from "../modules/database-model/database-calendar";
-import { formConfigSchema, validateFormValues } from "../modules/forms/form-settings";
+import { formConfigSchema, validateFormValues } from "../modules/database-model/form-settings";
 import type { Field, View, Row, Identity } from "../modules/shared/types";
 import { htmlState, escaped } from "../modules/document-model/document-server";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(

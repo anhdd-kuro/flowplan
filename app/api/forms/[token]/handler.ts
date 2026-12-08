@@ -11,7 +11,7 @@ import {
   FORM_FILE_BYTES,
   FORM_FILES_PER_QUESTION,
   FORM_TOTAL_BYTES,
-} from "@/modules/forms/form-settings";
+} from "@/modules/database-model/form-settings";
 import { one, run, id, transaction, onTransactionRollback } from "@/modules/platform/db";
 import { enforceQuota } from "@/modules/admin/instance-ops";
 import { takeAnonymousBudget } from "@/modules/platform/anonymous-budget";
@@ -20,7 +20,7 @@ import { clientAddress } from "@/modules/platform/client-address";
 import { accountKey, ipKey } from "@/modules/auth/security-events";
 import { contentLocale, withRequestLocale } from "@/modules/platform/content-locale";
 import { createTicket, mailTicketLink } from "@/modules/forms/service-desk";
-import { surveyClosed } from "@/modules/forms/survey";
+import { surveyClosed } from "@/modules/database-model/survey";
 import { readFormData, readTextLimited } from "@/modules/platform/request-body";
 import { mapAsync } from "@/modules/shared/each-async";
 import { publishUpload } from "@/modules/platform/storage";

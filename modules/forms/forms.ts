@@ -16,8 +16,8 @@ import {
   validateFormValues,
   withRequiredProperties,
   type FormConfig,
-} from "./form-settings";
-import { answerText, answersByName, fillPlaceholders } from "./form-logic";
+} from "@/modules/database-model/form-settings";
+import { answerText, answersByName, fillPlaceholders } from "@/modules/database-model/form-logic";
 import type { Identity, Field, Page } from "@/modules/shared/types";
 import { emitWebhook } from "@/modules/notifications/webhooks";
 import { rowCreated } from "@/modules/workflows/automations";

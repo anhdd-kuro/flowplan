@@ -23,7 +23,7 @@ const { coerceToField } = await import("../modules/workflows/values");
 const { withDefaults } = await import("../modules/database-model/field-defaults");
 const { titleDisplayText, titleMode } = await import("../modules/database-model/title-input");
 const { englishMessage } = await import("../modules/i18n/i18n-errors");
-const { validateFormValues, formConfigSchema } = await import("../modules/forms/form-settings");
+const { validateFormValues, formConfigSchema } = await import("../modules/database-model/form-settings");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();

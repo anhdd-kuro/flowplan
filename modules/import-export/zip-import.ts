@@ -15,7 +15,7 @@ import { createPage } from "@/modules/workspaces/seed";
 import { htmlState } from "@/modules/document-model/document-server";
 import { markdownToHtml, markdownToHtmlAsync } from "./markdown-import";
 import { splitFrontmatter } from "./frontmatter";
-import { frontmatterAliases, storedAliases } from "@/modules/documents/aliases";
+import { frontmatterAliases, storedAliases } from "@/modules/shared/aliases";
 import { numberedInFrontmatter } from "@/modules/document-model/block-captions";
 import { applyPortableMeta, canManageScope, frontmatterMeta, memberByName } from "@/modules/documents/page-properties-server";
 import { enforceQuota } from "@/modules/admin/instance-ops";

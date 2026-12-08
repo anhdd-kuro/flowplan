@@ -1239,7 +1239,7 @@ const databaseScenes: Scene[] = [
     id: "database-form-qr",
     group: "Databases",
     title: "Form QR code",
-    covers: ["modules/forms/ui/form-qr.tsx"],
+    covers: ["modules/ui/ui/form-qr.tsx"],
     path: dbPath,
     steps: async (page) => {
       await openView(page, "Form");
@@ -1252,7 +1252,7 @@ const databaseScenes: Scene[] = [
     id: "page-qr",
     group: "Documents & editor",
     title: "Page QR code",
-    covers: ["modules/forms/ui/form-qr.tsx"],
+    covers: ["modules/ui/ui/form-qr.tsx"],
     path: docPath,
     steps: async (page) => {
       await pageAction(page, "QR code");
@@ -1392,7 +1392,7 @@ const databaseScenes: Scene[] = [
     group: "Databases",
     title: "More tools menu",
     path: dbPath,
-    covers: ["modules/databases/ui/database-tools.tsx"],
+    covers: ["modules/screens/ui/database-tools.tsx"],
     steps: async (page) => {
       await button(page, "More tools").first().click();
     },
@@ -1403,7 +1403,7 @@ const databaseScenes: Scene[] = [
     title: "Automations dialog",
     path: dbPath,
     // The dialogs of the "…" menu load with the first one opened.
-    covers: ["modules/databases/ui/database-tool-panels.tsx"],
+    covers: ["modules/screens/ui/database-tool-panels.tsx"],
     steps: async (page) => {
       await button(page, "More tools").first().click();
       await menu(page).getByRole("menuitem", { name: "Automations", exact: true }).click();

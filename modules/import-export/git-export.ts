@@ -29,7 +29,7 @@ import { replacedState } from "@/modules/document-model/document-lineage";
 import { markdownToHtmlAsync } from "./markdown-import";
 import { splitFrontmatter } from "./frontmatter";
 import { numberedInFrontmatter } from "@/modules/document-model/block-captions";
-import { frontmatterAliases, pageAliases, storedAliases } from "@/modules/documents/aliases";
+import { frontmatterAliases, pageAliases, storedAliases } from "@/modules/shared/aliases";
 import { syncMetaFromFrontmatter } from "@/modules/documents/page-properties-server";
 import { importMarkdownRecords } from "./markdown-records";
 import type { Identity } from "@/modules/shared/types";

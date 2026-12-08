@@ -23,7 +23,7 @@ import {
   type PrintPreset,
   type UserPrintSettings,
   type WorkspacePrintPresets,
-} from "@/modules/import-export/print-options";
+} from "@/modules/shared/print-options";
 
 type Say = (de: string, en: string) => string;
 export type PrintRequest = { kind: PrintContext; run: (options: PrintOptions) => void | Promise<void> };

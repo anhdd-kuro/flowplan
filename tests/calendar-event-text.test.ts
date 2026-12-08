@@ -1,5 +1,5 @@
 // Properties in the title and description of calendar events (#844,
-// modules/calendar/calendar-event-text.ts, modules/calendar/calendar-event-context.ts): the formatter,
+// modules/database-model/calendar-event-text.ts, modules/calendar/calendar-event-context.ts): the formatter,
 // the subscription (modules/calendar/calendar-feed.ts), the CalDAV server (modules/calendar/caldav.ts)
 // and the two-way sync (modules/calendar/calendar-sync.ts) against the local CalDAV mock –
 // what goes out, what comes back without the generated parts, change
@@ -22,7 +22,7 @@ const { createWorkspace } = await import("../modules/workspaces/seed");
 const { calendarFeed } = await import("../modules/calendar/calendar-feed");
 const { handleCalDav } = await import("../modules/calendar/caldav");
 const { replaceRowDocument } = await import("../modules/document-model/row-document");
-const text = await import("../modules/calendar/calendar-event-text");
+const text = await import("../modules/database-model/calendar-event-text");
 const { view: viewSchema } = await import("../modules/databases/database-schema");
 const sync = await import("../modules/calendar/calendar-sync");
 sync.calendarSyncTesting({ sleep: async () => {} });

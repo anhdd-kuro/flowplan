@@ -1,4 +1,4 @@
-// Print options on the server (#215, modules/import-export/print-options.ts): a person's last
+// Print options on the server (#215, modules/shared/print-options.ts): a person's last
 // choice and own print presets in users.print_settings, a workspace's
 // presets and its default one in workspaces.print_presets (JSON, NULL =
 // none). Workspace presets are delivered to every member and guest in the
@@ -17,7 +17,7 @@ import {
   type PrintPreset,
   type UserPrintSettings,
   type WorkspacePrintPresets,
-} from "./print-options";
+} from "@/modules/shared/print-options";
 import type { Identity } from "@/modules/shared/types";
 
 const parse = (raw: string | null | undefined) => {

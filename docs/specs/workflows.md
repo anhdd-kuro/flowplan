@@ -109,7 +109,7 @@ Inhalt
   nicht einzeln nachgeholt, der letzte läuft einmal.
 - `modules/workflows/ui/database-automations.tsx` (+ `modules/workflows/ui/automation-schedule.tsx`):
   das Formular „Wenn …, nur wenn …, dann …“ mit Vorschlägen, erreichbar über
-  `modules/databases/ui/database-tools.tsx` → „Automationen“.
+  `modules/screens/ui/database-tools.tsx` → „Automationen“.
 
 ### Prinzip: ein Graph-Modell, zwei Ausführungsarten
 
@@ -2243,10 +2243,10 @@ erst am Ende nach `main`.
    MCP noch Token, nur angemeldet.*
    **Entschieden:** wie empfohlen – über REST/`POST /api/command` mit Schreib-Token ja, über MCP nein; Freigaben nur angemeldet.
 7. **Namenskollision** mit „Workflow und Erledigt“ in den
-   Datenbankwerkzeugen (`modules/databases/ui/database-tools.tsx`). *Empfehlung: beim
+   Datenbankwerkzeugen (`modules/screens/ui/database-tools.tsx`). *Empfehlung: beim
    Merge umbenennen in „Statusregeln und Erledigt“ (Docs-Anker als
    Weiterleitung behalten).*
-   **Entschieden:** wie empfohlen – umbenannt in „Statusregeln und Erledigt“ (auf dem Branch schon umgesetzt, `modules/databases/ui/database-tools.tsx`; Docs-Anker bleiben als Weiterleitung).
+   **Entschieden:** wie empfohlen – umbenannt in „Statusregeln und Erledigt“ (auf dem Branch schon umgesetzt, `modules/screens/ui/database-tools.tsx`; Docs-Anker bleiben als Weiterleitung).
 8. **Pausieren: laufende Läufe anhalten oder weiterlaufen lassen?**
    *Empfehlung: anhalten (wie spezifiziert), im Dialog „abbrechen“
    anbieten; „weiterlaufen lassen“ nicht anbieten – Pausieren soll

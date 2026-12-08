@@ -5,7 +5,7 @@
 // (scripts/facts.mjs); the two sites read that file at build time and
 // tests/facts.test.ts fails when it is out of date.
 import { field, view } from "@/modules/databases/database-schema";
-import { surveyTypes } from "@/modules/forms/survey";
+import { surveyTypes } from "@/modules/database-model/survey";
 import { LANGUAGES, textLocale } from "@/modules/i18n/i18n";
 import { CALLOUT_TYPES } from "@/modules/document-model/document-schema";
 import { templateKeys } from "@/modules/templates/template-catalog";

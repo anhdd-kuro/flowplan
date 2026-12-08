@@ -11,7 +11,7 @@ import { moveRecordSubPages } from "./record-pages";
 import { escapeInline, isFormattedText, toPlain } from "@/modules/shared/inline-markdown";
 import { isTagField, syncTagFieldOptions, tagCells } from "./tag-fields";
 import { assertFieldsWritable, hiddenFieldsFor } from "@/modules/record-access/field-access";
-import { aliasList } from "@/modules/documents/aliases";
+import { aliasList } from "@/modules/shared/aliases";
 import { copyFileSync, existsSync, mkdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { z } from "zod";

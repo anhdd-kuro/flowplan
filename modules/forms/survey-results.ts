@@ -1,7 +1,7 @@
 // The analysis of a survey from its records: per question counts, shares,
 // averages, the NPS score, matrix tables, average ranks and the latest
 // text answers. Client-safe; computed from the rows the viewer may see.
-import { isQuestion, range, type Survey, type SurveyQuestion } from "./survey";
+import { isQuestion, range, type Survey, type SurveyQuestion } from "@/modules/database-model/survey";
 import type { Field, Row } from "@/modules/shared/types";
 
 export type Bar = { label: string; count: number; share: number };

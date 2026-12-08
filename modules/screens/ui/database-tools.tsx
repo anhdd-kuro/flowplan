@@ -14,7 +14,7 @@ import type { Database, Page, User } from "@/modules/shared/types";
 
 export type ToolPanel = "automations" | "workflow" | "time" | "git";
 
-// The dialogs load with the first one opened (modules/databases/ui/database-tool-panels.tsx);
+// The dialogs load with the first one opened (modules/screens/ui/database-tool-panels.tsx);
 // a dialog opens once its code is there, so its focus lands as before.
 const DatabaseToolPanels = dynamic(() => loadView(() => import("./database-tool-panels")), { ssr: false });
 

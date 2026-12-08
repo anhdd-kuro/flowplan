@@ -34,6 +34,7 @@ import { safeCollisionPadding } from "@/modules/ui/ui/safe-area";
 import { showToast } from "@/modules/ui/ui/toast";
 import { canInstallProfile } from "@/modules/calendar/ui/caldav-profile";
 import type { ContactsData } from "@/modules/database-model/database-data";
+import { ContactAvatar } from "@/modules/ui/ui/contact-avatar";
 
 type Status = {
   available: boolean;
@@ -57,26 +58,6 @@ export function contactLocked(contacts: ContactsData | undefined, rowId: string,
 }
 
 const text = (value: unknown) => (value === null || value === undefined ? "" : Array.isArray(value) ? value.join(", ") : String(value)).trim();
-export function initials(name: string) {
-  const words = name.split(/\s+/).filter((w) => /\p{L}/u.test(w));
-  return ((words[0]?.[0] || "") + (words.length > 1 ? words[words.length - 1][0] : "")).toUpperCase() || "?";
-}
-const HUES = [210, 160, 25, 280, 340, 45, 190, 0];
-export function avatarHue(name: string) {
-  let h = 0;
-  for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-  return HUES[h % HUES.length];
-}
-export function ContactAvatar({ name, photo, size = 64 }: { name: string; photo?: string | null; size?: number }) {
-  if (photo && /^\/api\/(?:files|share\/[\w-]+\/files)\/[\w-]+$/.test(photo))
-    // eslint-disable-next-line @next/next/no-img-element
-    return <img className="contact-avatar" src={photo} alt="" style={{ width: size, height: size }} />;
-  return (
-    <span className="contact-avatar contact-initials" aria-hidden style={{ width: size, height: size, fontSize: size * 0.38, ["--contact-hue" as string]: avatarHue(name) }}>
-      {initials(name)}
-    </span>
-  );
-}
 const telHref = (value: string) => `tel:${value.replace(/[^\d+]/g, "")}`;
 
 async function downloadVCards(pageId: string, title: string, rowIds?: string[]) {

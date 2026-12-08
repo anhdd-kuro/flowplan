@@ -3,7 +3,7 @@
 // entries with their billing status, rates and the exports in one card.
 import { useT } from "@/modules/i18n/ui/i18n";
 import { SettingGroup } from "@/modules/settings-kit/ui/settings-ui";
-import { TimeReport } from "@/modules/timetracking/ui/time-report";
+import { TimeReport } from "@/modules/screens/ui/time-report";
 import { useUserSettings } from "../user-context";
 
 export default function TimeSection() {

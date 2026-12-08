@@ -1,13 +1,13 @@
 "use client";
-// The dialogs of a database's "…" menu (modules/databases/ui/database-tools.tsx):
+// The dialogs of a database's "…" menu (modules/screens/ui/database-tools.tsx):
 // automations, status rules, the time report and the Git connection. They
 // load with the first one opened, not with every database.
-import { TimeReport } from "@/modules/timetracking/ui/time-report";
+import { TimeReport } from "./time-report";
 import { GitSettings } from "@/modules/issues/ui/git-settings";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Modal } from "@/modules/ui/ui/ui";
 import { DatabaseAutomations } from "@/modules/workflows/ui/database-automations";
-import { DatabaseWorkflow } from "./database-workflow";
+import { DatabaseWorkflow } from "@/modules/databases/ui/database-workflow";
 import type { Database, Page, User } from "@/modules/shared/types";
 import type { ToolPanel } from "./database-tools";
 

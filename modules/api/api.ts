@@ -283,7 +283,7 @@ import {
 } from "@/modules/templates/page-templates";
 import { formSettings, saveFormSubmission } from "@/modules/forms/forms";
 import { withBlockedAnswers } from "@/modules/forms/form-protection";
-import { formConfigSchema } from "@/modules/forms/form-settings";
+import { formConfigSchema } from "@/modules/database-model/form-settings";
 import { cleanFormConfigTexts } from "@/modules/forms/form-text";
 import {
   bulkRows,
@@ -313,7 +313,7 @@ import { configureRelation } from "@/modules/databases/two-way-relations";
 import { relationPairs, restoreRelationPairs } from "@/modules/database-model/relation-sync";
 import { duplicatePageTree, withDeferredCopyPlacement } from "@/modules/documents/page-tree";
 import { PAGES_BULK_MAX } from "@/modules/shared/bulk-limits";
-import { applyStarterTemplate, starterTemplates } from "@/modules/templates/starter-templates";
+import { applyStarterTemplate, starterTemplates } from "./starter-templates";
 import { catalogFor } from "@/modules/templates/template-catalogs";
 import { templateKeys } from "@/modules/templates/template-catalog";
 import { catalogRows } from "@/modules/templates/template-rows";
@@ -517,7 +517,7 @@ export async function bootstrap(user: Identity, wid?: string) {
     linkRules: await workspaceLinkRules(workspace.id),
     // "Menü bei Textauswahl" (#200, modules/documents/text-menu-pref.ts).
     textMenu: await userTextMenu(user.id),
-    // Print options (#215, modules/import-export/print-options.ts): the person's last choice
+    // Print options (#215, modules/shared/print-options.ts): the person's last choice
     // and own presets, the workspace's presets.
     print: await userPrintSettings(user.id),
     printPresets: await workspacePrintPresets(workspace.id),
@@ -3535,7 +3535,7 @@ async function runCommand(
         // Personen", else one id – whatever the template or caller gave.
         for (const f of (await database(pid())).fields)
           if (f.type === "person" && cells[f.id] !== undefined && cells[f.id] !== null) cells[f.id] = personCell(f, personIds(cells[f.id]));
-        // Aliases follow their limits (modules/documents/aliases.ts).
+        // Aliases follow their limits (modules/shared/aliases.ts).
         const aliasProperty = aliasField((await database(pid())).fields);
         if (aliasProperty && cells[aliasProperty.id] !== undefined)
           cells[aliasProperty.id] = parseAliases(Array.isArray(cells[aliasProperty.id]) ? cells[aliasProperty.id] : aliasList(cells[aliasProperty.id]));
@@ -5566,8 +5566,8 @@ import { prepareTagFields, reconcileTagFields, tagCells } from "@/modules/databa
 import { applyMovePlan, changeScope, metaUsage, moveForeignMeta, needsPlanMessage, parseMetaPlan } from "@/modules/documents/meta-scope-server";
 import { choiceFor } from "@/modules/document-model/meta-scope";
 import { splitFrontmatter } from "@/modules/import-export/frontmatter";
-import { frontmatterAliases, storedAliases } from "@/modules/documents/aliases";
-import { aliasField, aliasList } from "@/modules/documents/aliases";
+import { frontmatterAliases, storedAliases } from "@/modules/shared/aliases";
+import { aliasField, aliasList } from "@/modules/shared/aliases";
 import { copyPublication } from "@/modules/publishing/publication-copy";
 import { purgeTrashedRow, restoreTrashedRow, trashRow } from "@/modules/databases/row-trash";
 import { purgeTrashedFile, restoreFile, trashFiles, trashUnusedFiles } from "@/modules/files/file-trash";

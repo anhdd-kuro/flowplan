@@ -6,7 +6,7 @@
 // person.
 // Pure: no React, no DOM types beyond what happy-dom and the browser share,
 // no database – the dialog (modules/import-export/ui/print-dialog.tsx), the print copy
-// (modules/import-export/ui/print-page.ts), the server's print view and the tests use it.
+// (modules/ui/ui/print-page.ts), the server's print view and the tests use it.
 import { z } from "zod";
 
 export const PAPER_SIZES = ["auto", "a4", "letter"] as const;
@@ -120,7 +120,7 @@ export const sameOptions = (a: PrintOptions, b: PrintOptions) =>
 
 export type PrintContext = "page" | "book";
 
-// What leaves the copy of a page or a record (modules/import-export/ui/print-page.ts):
+// What leaves the copy of a page or a record (modules/ui/ui/print-page.ts):
 // the elements of modules/app-shell/ui/workspace-app.tsx, page-properties.tsx and
 // database-view.tsx. A record's tag fields are among its properties.
 export function hiddenSelectors(options: PrintOptions): string[] {

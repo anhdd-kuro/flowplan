@@ -165,7 +165,7 @@
       ]
     },
     {
-      "from": "modules/import-export/print-way.ts",
+      "from": "modules/shared/print-way.ts",
       "to": "modules/shared/native-app-types.ts",
       "names": [
         "AppPrintRequest"
@@ -230,6 +230,37 @@
       "to": "modules/database-model/database-data.ts",
       "names": [
         "ContactsData"
+      ]
+    },
+    {
+      "from": "modules/contacts/ui/contacts.tsx",
+      "to": "modules/ui/ui/contact-avatar.tsx",
+      "names": [
+        "initials",
+        "avatarHue",
+        "ContactAvatar"
+      ]
+    },
+    {
+      "from": "modules/contacts/contacts.ts",
+      "to": "modules/record-access/contact-writable.ts",
+      "names": [
+        "assertContactWritable"
+      ]
+    },
+    {
+      "from": "modules/calendar/calendar-sync.ts",
+      "to": "modules/database-model/synced-attendees.ts",
+      "names": [
+        "Attendee",
+        "syncedAttendees"
+      ]
+    },
+    {
+      "from": "modules/databases/record-context.ts",
+      "to": "modules/api/record-context.ts",
+      "names": [
+        "recordContext"
       ]
     }
   ]

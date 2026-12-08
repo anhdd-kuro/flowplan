@@ -38,7 +38,7 @@ A rank of modules; a module may import lower layers and same-layer peers without
 - **document-model**: `document-model` (the editor schema, the Yjs ↔ HTML conversion, a record's stored document with its writes and versions, document size, revision, lineage and authorship, server-side rewrites, the share-link projections, the document's live channel and the page helpers features share: page path, mode and width, covers, archive, presence, text links, embeds, library, and a comment's stored content with what reads it on the server and the attachment cleanup of comments), `database-model` (the model of a database, pure except four files that read the database – related-data, relation-sync, repeat-records, ticket-refs – and page-open-pref-client, a browser store with state of its own: schema and settings types, filters, rollups, field formats, the data of each view)
 - **editor-kit**: `editor-kit` (the editor's plugins and helpers that features build on and that know no feature, the link icons among them)
 - **feature**: every module not listed elsewhere (the default)
-- **screens**: `screens` (the two host screens, which show the UI of most features and take what they need from above through slots)
+- **screens**: `screens` (the two host screens, which show the UI of most features and take what they need from above through slots, and the parts only the database view shows: its tools menu and panels, the time report, the calendar view)
 - **settings**: `settings`
 - **shell**: `app-shell`
 - **api**: `api` (the command API `api.ts` and the OpenAPI document `openapi.ts`, which compose every feature, the data steps of the migrations `data-steps.ts`, and the worker jobs `worker-jobs.ts` with the worker entry `workers/job-worker.ts`)
@@ -140,6 +140,6 @@ The checks run after a sync or a knot cut: typecheck, tests, i18n with `locales/
 - **"cycle"**: a peer-cycle is between modules of one layer; the plan's "vòng import mức file lớn nhất" (largest file-level cycle, 435 files) is between files across all modules.
 - **Provenance level three**: the plan describes one new map holding both `moved` and `rewritten` statuses; the tools put moved names in `redirects.json` and only re-implementations in `rewrites.json`.
 - **"host"** names the host screens (this glossary) and, in the app's code, the page that holds a synced block or a linked database. Say "host screen" where it is unclear.
-- **"screens"** is the layer and module of the two host screens only; the settings screen, lock screens and the app's other screens are not in it.
+- **"screens"** is the layer and module of the two host screens and the parts only the database view shows (its tools menu and panels, the time report, the calendar view); the settings screen, lock screens and the app's other screens are not in it.
 - **"slot"** names a host's slot (this glossary) and the concurrency slots of `modules/platform/concurrency.ts`.
 - **"khoanh vùng"** (the sync strategy, 2026-12-07) means locating each upstream change in the fork, not avoiding conflicts; there is no English term for it yet besides "every upstream change points at its fork location".

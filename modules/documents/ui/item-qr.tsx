@@ -1,9 +1,9 @@
 "use client";
 // The QR code of a page or a record (#448), from the page's "⋯" menu and a
-// record's menus: the same dialog as a form's (modules/forms/ui/form-qr.tsx) with
+// record's menus: the same dialog as a form's (modules/ui/ui/form-qr.tsx) with
 // the address "Copy link" gives (modules/database-model/qr-labels.ts). Loaded on first use.
 import { useT } from "@/modules/i18n/ui/i18n";
-import { QrDialog } from "@/modules/forms/ui/form-qr";
+import { QrDialog } from "@/modules/ui/ui/form-qr";
 import { itemLink } from "@/modules/database-model/qr-labels";
 
 export default function ItemQrDialog({ pageId, rowId, title, onClose }: { pageId: string; rowId?: string; title: string; onClose: () => void }) {

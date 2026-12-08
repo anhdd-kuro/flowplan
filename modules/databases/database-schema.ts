@@ -1,6 +1,6 @@
 import { timelineSchema } from "@/modules/database-model/database-timeline";
 import { calendarSchema } from "@/modules/database-model/database-calendar";
-import { eventTextSchema } from "@/modules/calendar/calendar-event-text";
+import { eventTextSchema } from "@/modules/database-model/calendar-event-text";
 import { gallerySchema } from "@/modules/database-model/database-gallery";
 import { feedSchema } from "@/modules/database-model/database-feed";
 import { chartSchema } from "@/modules/database-model/database-chart";
@@ -201,7 +201,7 @@ export const view = z
     // (modules/timetracking/time-tracking.ts); unset shows no button.
     timerField: z.string().min(1).max(500).optional(),
     // Calendar and timeline: properties in the events of external calendars
-    // (#844, modules/calendar/calendar-event-text.ts).
+    // (#844, modules/database-model/calendar-event-text.ts).
     eventText: eventTextSchema.optional(),
   })
   .superRefine((v, ctx) => {

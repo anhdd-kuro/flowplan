@@ -760,7 +760,7 @@ function migrate(d: DatabaseSync) {
     CREATE TABLE IF NOT EXISTS issue_comment_links(comment_id TEXT PRIMARY KEY,page_id TEXT NOT NULL REFERENCES pages(id) ON DELETE CASCADE,provider TEXT NOT NULL,repo TEXT NOT NULL,remote_id TEXT NOT NULL,UNIQUE(provider,repo,remote_id));
     CREATE TABLE IF NOT EXISTS issue_sync_queue(row_id TEXT PRIMARY KEY,page_id TEXT NOT NULL REFERENCES pages(id) ON DELETE CASCADE,at INTEGER NOT NULL);`);
   migrateIssueProviders(d);
-  // Aliases of pages (modules/documents/aliases.ts): a JSON array of other names, kept in
+  // Aliases of pages (modules/shared/aliases.ts): a JSON array of other names, kept in
   // the search index next to the title.
   if (!(d.prepare("PRAGMA table_info(pages)").all() as { name: string }[]).some((c) => c.name === "aliases"))
     d.exec("ALTER TABLE pages ADD COLUMN aliases TEXT");
