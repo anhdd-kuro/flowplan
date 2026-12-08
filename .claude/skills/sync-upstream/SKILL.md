@@ -116,6 +116,18 @@ git diff --stat pnpm-lock.yaml      # only upstream's new packages are added
 
 Commit separately (`chore: pnpm lockfile gains <packages>`, cf. `fa49ce3b`). If `pnpm import` drops or bumps packages the fork pins, stop and ask.
 
+## 5b. Database schema and the Drizzle schema
+
+Upstream adds tables and columns in `modules/platform/db.ts` migrations and commits the regenerated `modules/platform/db-driver/postgres-schema.json` with them. The fork's Drizzle schema (`modules/*/db-schema/*.ts`, used by code converted to the query builder, `modules/platform/orm.ts`) is generated from that JSON and is not upstream's, so regenerate it after every merge:
+
+```bash
+node --import tsx scripts/db-pg-schema.mjs --check   # upstream's JSON matches its migrations; if not: run without --check
+node scripts/db-drizzle-schema.mjs                   # right after db-pg-schema.mjs: writes, moves and removes modules/*/db-schema/<table>.ts
+git status --short modules/*/db-schema scripts/modules/table-owners.json
+```
+
+Commit the generated files on their own (`chore: Drizzle schema takes the tables of the upstream merge`). A new table lands in `modules/platform/db-schema/`; `scripts/modules/table-owners.json` names the tables a module owns, and the generator fails if it names a table upstream dropped (remove the entry). A renamed or dropped column used by converted code fails `pnpm run typecheck` (step 6): port the change by hand like a `rewritten` item.
+
 ## 6. Verify suite
 
 ```bash
@@ -167,6 +179,7 @@ The next sync can only point at fork code that is recorded. Any commit that move
 | moves a whole file to another module, same name | [modules.json](modules.json): the upstream path's value becomes the new module (`"lib/cell-text.ts": "shared"`, `16d7d37a`). A file in a `FOLDERS` folder gets an entry of its own, which wins over the folder rule; only the module segment changes (`"lib/restarts/history.ts": "admin"` → `modules/admin/restarts/history.ts`) | upstream's edits follow the file |
 | cuts exports out of a file into another (a knot cut) | [redirects.json](redirects.json) (`from`, `to`, `names`) | `redirect-imports.mjs` re-points upstream callers; edits show as `moved` |
 | re-implements declarations instead of moving them | [rewrites.json](rewrites.json) (`from`, `names`, `to`, `note`) | edits show as `rewritten` with their diff |
+| converts a declaration's SQL to the query builder (`modules/platform/orm.ts`) | [rewrites.json](rewrites.json): one entry per file and conversion commit, `from` = `to` = the file, every converted top-level declaration in `names`, `note` starting "Drizzle:" and naming what stayed raw | upstream's SQL edits to those declarations show as `rewritten`; port the change into the Drizzle query (the column names are the SQL's) |
 | replaces an npm package by a file of its own with the same API (the Base UI dropdown menu for `@radix-ui/react-dropdown-menu`) | [redirects.json](redirects.json) `packages` (`from` the package, `to` the file, `note`) | `redirect-imports.mjs` points upstream's imports of the package at the file; a new upstream menu file merges with the fork's import |
 
 Private helpers that moved along with listed exports need no entry. `modules.json` cannot express a rename. A renamed or deleted file has no record of its own, so upstream's edits to it show up as `gone`. How to record a rename is not decided yet: ask the owner before renaming an upstream file.

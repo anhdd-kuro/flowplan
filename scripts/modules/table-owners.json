@@ -1,0 +1,14 @@
+{
+  "$comment": "The module whose Drizzle schema file holds a table (scripts/db-drizzle-schema.mjs writes modules/<owner>/db-schema/<table>.ts); a table not listed goes to modules/platform/db-schema/. Only a module that is the table's sole user in code converted to Drizzle owns it; tables several modules use stay in platform, so importing them adds no edge to the module boundaries. `skip`: tables that get no Drizzle schema, with the reason.",
+  "owners": {
+    "card_events": "study",
+    "card_states": "study",
+    "review_log": "study",
+    "study_cards": "study",
+    "study_dirty": "study",
+    "study_prefs": "study"
+  },
+  "skip": {
+    "search_index": "The search store's own table: FTS5 on SQLite, a table with extra columns (doc_length) on PostgreSQL that modules/platform/search-store.ts adds; its SQL stays raw."
+  }
+}
