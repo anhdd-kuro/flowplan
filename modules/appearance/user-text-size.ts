@@ -1,7 +1,7 @@
-// The person's "Textgröße" (#857, modules/appearance/text-size-pref.ts), kept in
+// The person's "Textgröße" (#857, modules/shared/text-size-pref.ts), kept in
 // users.text_size (NULL: never chosen, the default – normal – applies).
 import { one, run } from "@/modules/platform/db";
-import { DEFAULT_TEXT_SIZE, textSizeOf, textSizeSchema } from "./text-size-pref";
+import { DEFAULT_TEXT_SIZE, textSizeOf, textSizeSchema } from "@/modules/shared/text-size-pref";
 import type { Identity } from "@/modules/shared/types";
 
 export async function userTextSize(userId: string) {

@@ -2,7 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 
 const origin = process.env.TEST_BASE_URL || "http://127.0.0.1:3000";
 
-// "Seitensymbol: Neben dem Titel" (#214, modules/document-model/page-icon-pref.ts,
+// "Seitensymbol: Neben dem Titel" (#214, modules/shared/page-icon-pref.ts,
 // app/page-icon-inline.css): the page icon small on the title's first line
 // instead of large above it; a cover stays above. A new account has the
 // icon above the title (tests/page-icon-pref.test.ts); a test server may sign

@@ -1769,7 +1769,7 @@ kbd,
   background: var(--border);
   margin: 0 5px;
 }
-/* Text size (#857, modules/appearance/text-size-pref.ts): the sizes of the text of
+/* Text size (#857, modules/shared/text-size-pref.ts): the sizes of the text of
    documents (body, headings, code, captions, also on phones and in
    records) and of comments are multiplied by --text-scale – set on the
    root by modules/appearance/ui/text-size-style.tsx for this person only, absent (1,
@@ -15029,7 +15029,7 @@ tr.row-sliding > td {
    Opening animations change only opacity and scale – never translate or
    transform, which many of these elements use for their position – so a
    keyframe cannot move an element away from its place.
-   "Animationen" (Settings → Appearance, modules/ui/motion-pref.ts) sets
+   "Animationen" (Settings → Appearance, modules/shared/motion-pref.ts) sets
    data-motion on <html> and the app's root: "reduced" keeps short fades
    (no scale, no slide: --motion-scale and --motion-move), "off" – like the
    system's "reduce motion" – lets nothing animate. --ease-spring stays

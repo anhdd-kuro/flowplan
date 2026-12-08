@@ -1,4 +1,4 @@
-// "Formatierungsleiste" (#235, modules/documents/toolbar-pref.ts, modules/documents/user-formatting-toolbar.ts):
+// "Formatierungsleiste" (#235, modules/shared/toolbar-pref.ts, modules/documents/user-formatting-toolbar.ts):
 // whether pages and records show the fixed formatting toolbar, saved per
 // person on the server, validated and delivered with the bootstrap; and
 // what "Umwandeln in" at the start of the full text menu shows
@@ -23,7 +23,7 @@ after(async () => {
 const { run, id, one } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { command, bootstrap } = await import("../modules/api/api");
-const pref = { ...(await import("../modules/documents/toolbar-pref")), ...(await import("../modules/documents/toolbar-pref-client")) };
+const pref = { ...(await import("../modules/shared/toolbar-pref")), ...(await import("../modules/documents/toolbar-pref-client")) };
 const { currentTextBlock, sameKind, CLEARED_MARKS } = await import("../modules/documents/text-menu-turn");
 const { documentSchema } = await import("../modules/document-model/document-schema");
 const { textMenuMarks } = await import("../modules/documents/text-menu-placement");

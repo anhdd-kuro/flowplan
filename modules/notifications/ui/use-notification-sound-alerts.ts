@@ -1,5 +1,5 @@
 "use client";
-// "Ton bei neuen Benachrichtigungen" (#401, modules/notifications/notification-sound.ts): the
+// "Ton bei neuen Benachrichtigungen" (#401, modules/shared/notification-sound.ts): the
 // open app plays the person's sound when a new notification arrives.
 //
 // When: the workspace's live signal says the notifications changed
@@ -23,7 +23,7 @@
 import { useEffect, useRef, type RefObject } from "react";
 import { api } from "@/modules/ui/ui/ui";
 import { desktopApp, nativeApp } from "@/modules/ui/native-app";
-import { rememberKnown, soundDecision, type SoundItem } from "@/modules/notifications/notification-sound";
+import { rememberKnown, soundDecision, type SoundItem } from "@/modules/shared/notification-sound";
 import { armAudioUnlock, audioUnlocked, notificationSound, ownActionAgo, playNotificationSound } from "@/modules/notifications/notification-sound-client";
 
 type Feed = { now: string; notifications: SoundItem[] };

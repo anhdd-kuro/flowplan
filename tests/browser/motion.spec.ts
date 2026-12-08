@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 
-// The motion standard (#260, app/globals.css "Motion", modules/ui/motion-pref.ts):
+// The motion standard (#260, app/globals.css "Motion", modules/shared/motion-pref.ts):
 // menus and the text menu appear at their final place – opacity and a
 // scale from 98 % at their anchor, never a translate – and "Animationen:
 // Aus" (Settings → Appearance) lets nothing animate, like the system's

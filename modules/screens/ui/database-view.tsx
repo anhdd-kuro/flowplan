@@ -908,7 +908,7 @@ function DatabaseViewBody({
   const [shareRecord, setShareRecord] = useState<{ id: string; title: string } | null>(null);
   // Records open for reading as the person switched them on this device
   // (same list as pages, by record id), else as the database's space or the
-  // personal setting says (#938, modules/document-model/page-mode.ts); records as full pages
+  // personal setting says (#938, modules/shared/page-mode.ts); records as full pages
   // across the whole width (issue #25).
   const recordModeOf = useOpenMode();
   const rowReading = (row: { id: string }) => recordModeOf({ id: row.id, spaceId: page.space_id }) === "read";

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { all, run } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
-import { updateNotesLevelSchema } from "@/modules/instance/update-notes-pref";
+import { updateNotesLevelSchema } from "@/modules/shared/update-notes-pref";
 import { settingsLevelSchema } from "@/modules/settings-kit/settings-level";
 import { hiddenModulesOf } from "@/modules/instance/feature-modules";
 import { hiddenModulesSchema } from "@/modules/instance/feature-modules-schema";
@@ -91,7 +91,7 @@ export const instanceSettingsSchema = z.object({
   // Days without use until an app's session ends.
   appDays: z.number().int().min(1).max(365).nullable().default(null),
   // "Neuigkeiten nach Updates" that new accounts start with (#223,
-  // modules/instance/update-notes-pref.ts); existing accounts keep theirs.
+  // modules/shared/update-notes-pref.ts); existing accounts keep theirs.
   updateNotesDefault: updateNotesLevelSchema.default("all"),
   // The settings level of accounts without one of their own (#294,
   // modules/settings-kit/settings-level.ts): new accounts and those an administrator set to

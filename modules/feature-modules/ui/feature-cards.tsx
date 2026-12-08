@@ -51,7 +51,7 @@ import { FEATURE_GROUPS, GROUP_TEXTS, blocksOfGroup, featureBlock, switchBlock, 
 import { blockLabel, blockText } from "@/modules/feature-modules/feature-block-texts";
 import { cardState, type FeatureLevel, type ResolvedLevels } from "@/modules/feature-modules/feature-levels";
 import { featureMedia, featureStill, featureVideo, mediaLocaleOf } from "@/modules/feature-modules/feature-media";
-import type { MotionPref } from "@/modules/ui/motion-pref";
+import type { MotionPref } from "@/modules/shared/motion-pref";
 import type { FeatureModule } from "@/modules/instance/feature-modules";
 import { useMotionPref } from "@/modules/ui/motion-pref-client";
 import { prefersReducedMotion } from "@/modules/ui/motion";

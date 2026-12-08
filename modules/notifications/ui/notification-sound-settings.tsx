@@ -1,12 +1,12 @@
 "use client";
 // Settings → Benachrichtigungen → "Ton bei neuen Benachrichtigungen" (#401,
-// modules/notifications/notification-sound.ts): off or one of three short sounds, played in
+// modules/shared/notification-sound.ts): off or one of three short sounds, played in
 // the open app when a new notification arrives; "Anhören" plays the chosen
 // one (the click itself allows the browser to make sound). Below it
 // "Ton beim Abhaken von Aufgaben" (#960, modules/notifications/task-done-sound.ts): on or off.
 import { SpeakerHigh } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
-import { NOTIFICATION_SOUNDS, type NotificationSound } from "@/modules/notifications/notification-sound";
+import { NOTIFICATION_SOUNDS, type NotificationSound } from "@/modules/shared/notification-sound";
 import { notificationSound, playNotificationSound, setNotificationSoundLocal, useNotificationSound } from "@/modules/notifications/notification-sound-client";
 import { playTaskDoneSound, setTaskDoneSoundLocal, taskDoneSound, useTaskDoneSound } from "@/modules/notifications/task-done-sound-client";
 import { SettingGroup, SettingRow } from "@/modules/settings-kit/ui/settings-ui";

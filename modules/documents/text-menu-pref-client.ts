@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
-import { DEFAULT_TEXT_MENU_PREF, textMenuPrefOf, type TextMenuPref } from "./text-menu-pref";
+import { DEFAULT_TEXT_MENU_PREF, textMenuPrefOf, type TextMenuPref } from "@/modules/shared/text-menu-pref";
 
-// "Menü bei Textauswahl" (#200, modules/documents/text-menu-pref.ts) in the browser: the
+// "Menü bei Textauswahl" (#200, modules/shared/text-menu-pref.ts) in the browser: the
 // current choice, set from the bootstrap (modules/app-shell/ui/workspace-app.tsx) and
 // by the settings; the text menus read it.
 const listeners = new Set<() => void>();

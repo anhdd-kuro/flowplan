@@ -1,6 +1,6 @@
 import { test, expect, type Locator, type Page } from "@playwright/test";
 
-// "Textgröße" (#857, modules/appearance/text-size-pref.ts): Settings → Darstellung &
+// "Textgröße" (#857, modules/shared/text-size-pref.ts): Settings → Darstellung &
 // Sprache → "Sehr groß" makes the text of documents larger right away and
 // after a reload (saved for the person), while menus keep their size.
 // A test server may sign every test in as the same person, so the test puts

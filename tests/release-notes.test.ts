@@ -8,7 +8,7 @@ import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Identity } from "../modules/shared/types";
-import type { ReleaseNotes } from "../modules/instance/update-notes-pref";
+import type { ReleaseNotes } from "../modules/shared/update-notes-pref";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-release-notes-"));
 const { run, id, one } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
@@ -17,7 +17,7 @@ const { commandActionNames } = await import("../modules/api/openapi");
 const { saveInstanceSettings } = await import("../modules/instance/instance-settings");
 const notesLib = await import("../modules/admin/release-notes");
 const userNotes = await import("../modules/admin/user-update-notes");
-const pref = await import("../modules/instance/update-notes-pref");
+const pref = await import("../modules/shared/update-notes-pref");
 const script = await import("../scripts/release-notes.mjs");
 
 const DIR = join(process.cwd(), "release-notes");

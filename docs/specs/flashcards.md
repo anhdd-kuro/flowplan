@@ -858,7 +858,7 @@ greifen nur Enter und Esc. Persönliche Tastenbelegung über
   offene Ebene; Zurück = Sitzung beenden mit Zusammenfassung.
 - Haptik in der App über die vorhandene Brücke (`window.FlowplanApp`), falls
   angeboten (zu prüfen in `flowplan-app/src/bridge-script.ts`).
-- Animationen folgen `modules/ui/motion-pref.ts` (normal / reduziert / aus).
+- Animationen folgen `modules/shared/motion-pref.ts` (normal / reduziert / aus).
 
 ### 6.4 Rückgängig der letzten Wertung
 

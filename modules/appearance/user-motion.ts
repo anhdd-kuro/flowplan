@@ -1,7 +1,7 @@
-// The person's "Animationen" (#260, modules/ui/motion-pref.ts), kept in users.motion
+// The person's "Animationen" (#260, modules/shared/motion-pref.ts), kept in users.motion
 // (NULL: never chosen, the default – normal – applies).
 import { one, run } from "@/modules/platform/db";
-import { motionPrefOf, motionPrefSchema } from "@/modules/ui/motion-pref";
+import { motionPrefOf, motionPrefSchema } from "@/modules/shared/motion-pref";
 import type { Identity } from "@/modules/shared/types";
 
 export async function userMotion(userId: string) {

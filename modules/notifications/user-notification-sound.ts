@@ -1,8 +1,8 @@
 // The person's "Ton bei neuen Benachrichtigungen" (#401,
-// modules/notifications/notification-sound.ts), kept in users.notification_sound (NULL: never
+// modules/shared/notification-sound.ts), kept in users.notification_sound (NULL: never
 // chosen, the default – "soft" – applies).
 import { one, run } from "@/modules/platform/db";
-import { notificationSoundOf, notificationSoundSchema } from "./notification-sound";
+import { notificationSoundOf, notificationSoundSchema } from "@/modules/shared/notification-sound";
 import type { Identity } from "@/modules/shared/types";
 
 export async function userNotificationSound(userId: string) {

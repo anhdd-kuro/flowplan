@@ -1,8 +1,8 @@
-// The person's "Whiteboard-Fläche" (#399, modules/whiteboards/whiteboard-canvas-pref.ts),
+// The person's "Whiteboard-Fläche" (#399, modules/shared/whiteboard-canvas-pref.ts),
 // kept in users.whiteboard_canvas (NULL: never chosen, the default – the
 // canvas follows the colour scheme – applies).
 import { one, run } from "@/modules/platform/db";
-import { whiteboardCanvasOf, whiteboardCanvasSchema } from "./whiteboard-canvas-pref";
+import { whiteboardCanvasOf, whiteboardCanvasSchema } from "@/modules/shared/whiteboard-canvas-pref";
 import type { Identity } from "@/modules/shared/types";
 
 export async function userWhiteboardCanvas(userId: string) {

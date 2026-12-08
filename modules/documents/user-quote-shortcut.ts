@@ -1,7 +1,7 @@
-// The person's "`>` erzeugt" (#230, modules/documents/quote-shortcut-pref.ts), kept in
+// The person's "`>` erzeugt" (#230, modules/shared/quote-shortcut-pref.ts), kept in
 // users.quote_shortcut (NULL: never chosen, the default – a toggle – applies).
 import { one, run } from "@/modules/platform/db";
-import { quoteShortcutOf, quoteShortcutSchema } from "./quote-shortcut-pref";
+import { quoteShortcutOf, quoteShortcutSchema } from "@/modules/shared/quote-shortcut-pref";
 import type { Identity } from "@/modules/shared/types";
 
 export async function userQuoteShortcut(userId: string) {

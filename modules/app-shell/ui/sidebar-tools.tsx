@@ -9,7 +9,7 @@
 // legal, sign out) are in the workspace menu at the top of the sidebar on
 // every screen (#565), so the sheet holds the tools alone (#613). Which
 // symbols the row shows is each person's choice (#589,
-// modules/ui/sidebar-tools-pref.ts): a right click – on touch screens a long
+// modules/shared/sidebar-tools-pref.ts): a right click – on touch screens a long
 // press – on a symbol offers to hide it or to customize the row in
 // Settings.
 import { Fragment, useRef, useState, type ReactElement, type ReactNode, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";

@@ -310,7 +310,7 @@ export function SplitPane({
   const page = data?.page || pages.find((p) => p.id === pageId);
   // Read-only while its kind is switched off for the instance (#386).
   const kindOff = !!data && featureModules().off.some((m) => m === (data.page.journal_date ? "journal" : PAGE_KIND_MODULE[data.page.kind]));
-  // Documents open for reading as on the main frame (#938, modules/document-model/page-mode.ts).
+  // Documents open for reading as on the main frame (#938, modules/shared/page-mode.ts).
   const openMode = useOpenMode();
   const editable =
     !!data &&

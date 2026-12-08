@@ -1,11 +1,11 @@
 "use client";
 // Settings → Darstellung & Sprache → Seitenleiste (#589,
-// modules/ui/sidebar-tools-pref.ts): a checkbox per symbol of the sidebar's bottom
+// modules/shared/sidebar-tools-pref.ts): a checkbox per symbol of the sidebar's bottom
 // row. Each change is saved at once (profile.sidebarTools, all devices);
 // "Alle anzeigen" shows every symbol again. The row's own menu ("Leiste
 // anpassen …", modules/app-shell/ui/sidebar-tools.tsx) leads here.
 import { Cards, GearSix, Graph, Images, Question, SquaresFour, Tag, Trash, type Icon } from "@phosphor-icons/react";
-import { SIDEBAR_TOOL_IDS, setSidebarToolShown, type SidebarToolId } from "@/modules/ui/sidebar-tools-pref";
+import { SIDEBAR_TOOL_IDS, setSidebarToolShown, type SidebarToolId } from "@/modules/shared/sidebar-tools-pref";
 import { saveHiddenSidebarTools, useHiddenSidebarTools } from "@/modules/ui/sidebar-tools-pref-client";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { SettingGroup, SettingRow } from "@/modules/settings-kit/ui/settings-ui";

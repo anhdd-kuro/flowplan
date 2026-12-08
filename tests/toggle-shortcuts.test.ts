@@ -30,7 +30,7 @@ const { emptyTitleToParagraph, titleToParagraph, toggleAfter, turnIntoToggle, to
 const { isToggleClosed, toggleBlocksPlugin, toggleKey } = await import("../modules/document-model/toggle-view");
 const { readClosedToggles, writeClosedToggles, TOGGLE_STORAGE_KEY, MAX_CLOSED_TOGGLES, MAX_TOGGLE_DOCUMENTS, toggleDocumentKey } = await import("../modules/document-model/toggle-memory");
 const { ShortcutBlockquote, MARKER_RULE, QUOTE_MARK_RULE } = await import("../modules/documents/quote-shortcut");
-const { quoteShortcutOf } = await import("../modules/documents/quote-shortcut-pref");
+const { quoteShortcutOf } = await import("../modules/shared/quote-shortcut-pref");
 const { htmlState, stateHtml } = await import("../modules/document-model/document-server");
 const { htmlToMarkdown } = await import("../modules/import-export/markdown");
 const { markdownToHtml } = await import("../modules/import-export/markdown-import");

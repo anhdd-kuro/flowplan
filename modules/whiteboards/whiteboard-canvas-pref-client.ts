@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
-import { DEFAULT_WHITEBOARD_CANVAS, showsDarkCanvas, whiteboardCanvasOf, type WhiteboardCanvasPref } from "./whiteboard-canvas-pref";
+import { DEFAULT_WHITEBOARD_CANVAS, showsDarkCanvas, whiteboardCanvasOf, type WhiteboardCanvasPref } from "@/modules/shared/whiteboard-canvas-pref";
 
-// "Whiteboard-Fläche" (#399, modules/whiteboards/whiteboard-canvas-pref.ts) in the browser:
+// "Whiteboard-Fläche" (#399, modules/shared/whiteboard-canvas-pref.ts) in the browser:
 // set from the bootstrap (modules/app-shell/ui/workspace-app.tsx), by the settings and
 // by the board's quick toggle; the boards read it together with the page's
 // colour scheme (data-theme on <html>, modules/appearance/theme.ts).

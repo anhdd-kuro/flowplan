@@ -8,7 +8,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
 import { compareVersions } from "./update-check";
-import { RELEASE_NOTE_SECTIONS, type ReleaseNoteItem, type ReleaseNotes, type UpdateNotesLevel } from "@/modules/instance/update-notes-pref";
+import { RELEASE_NOTE_SECTIONS, type ReleaseNoteItem, type ReleaseNotes, type UpdateNotesLevel } from "@/modules/shared/update-notes-pref";
 
 // "0.9.4", "1.0.0-beta.1" – what a file name may be.
 export const VERSION_PATTERN = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;

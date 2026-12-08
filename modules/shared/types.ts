@@ -101,7 +101,7 @@ export type Space = {
   // What the overview's cards show (#858, schema 161): JSON { tags, date,
   // properties } (modules/workspaces/subspace-tree.ts cardFieldsOf); null: the default.
   card_fields?: string | null;
-  // "Seiten in diesem Bereich öffnen zum" (#938, schema 164, modules/document-model/page-mode.ts):
+  // "Seiten in diesem Bereich öffnen zum" (#938, schema 164, modules/shared/page-mode.ts):
   // 'read' or 'edit' for everyone; null: as in each person's settings.
   page_mode?: string | null;
 };
@@ -406,28 +406,28 @@ export type Bootstrap = {
   // "Schriftart" (#512, modules/settings/personal-font.ts): this person's typeface
   // for the interface and text, null: the default.
   uiFont?: import("@/modules/settings/personal-font").PersonalFont;
-  // "Textgröße" (#857, modules/appearance/text-size-pref.ts): the size of the text of
+  // "Textgröße" (#857, modules/shared/text-size-pref.ts): the size of the text of
   // pages, records and comments for this person.
-  textSize?: import("@/modules/appearance/text-size-pref").TextSize;
-  // "Symbole unten in der Seitenleiste" (#589, modules/ui/sidebar-tools-pref.ts):
+  textSize?: import("./text-size-pref").TextSize;
+  // "Symbole unten in der Seitenleiste" (#589, modules/shared/sidebar-tools-pref.ts):
   // the symbols this person hid from the sidebar's bottom row.
-  hiddenSidebarTools?: import("@/modules/ui/sidebar-tools-pref").SidebarToolId[];
+  hiddenSidebarTools?: import("./sidebar-tools-pref").SidebarToolId[];
   // The workspace's automatic link rules (#202, modules/editor-kit/auto-link.ts).
   linkRules?: import("@/modules/editor-kit/auto-link").AutoLinkRule[];
-  // "Menü bei Textauswahl" (#200, modules/documents/text-menu-pref.ts).
-  textMenu?: import("@/modules/documents/text-menu-pref").TextMenuPref;
+  // "Menü bei Textauswahl" (#200, modules/shared/text-menu-pref.ts).
+  textMenu?: import("./text-menu-pref").TextMenuPref;
   // Print options (#215, modules/shared/print-options.ts): the person's last choice
   // and own presets; the workspace's presets.
   print?: import("./print-options").UserPrintSettings;
   printPresets?: import("./print-options").WorkspacePrintPresets;
-  // "Seitensymbol" (#214, modules/document-model/page-icon-pref.ts).
-  pageIcon?: import("@/modules/document-model/page-icon-pref").PageIconPref;
+  // "Seitensymbol" (#214, modules/shared/page-icon-pref.ts).
+  pageIcon?: import("./page-icon-pref").PageIconPref;
   // "Symbol bei externen Links" (#217, modules/document-model/external-link-icon-pref.ts).
   externalLinkIcon?: boolean;
-  // "`>` erzeugt" (#230, modules/documents/quote-shortcut-pref.ts).
-  quoteShortcut?: import("@/modules/documents/quote-shortcut-pref").QuoteShortcutPref;
-  // "Formatierungsleiste" (#235, modules/documents/toolbar-pref.ts).
-  formattingToolbar?: import("@/modules/documents/toolbar-pref").FormattingToolbarPref;
+  // "`>` erzeugt" (#230, modules/shared/quote-shortcut-pref.ts).
+  quoteShortcut?: import("./quote-shortcut-pref").QuoteShortcutPref;
+  // "Formatierungsleiste" (#235, modules/shared/toolbar-pref.ts).
+  formattingToolbar?: import("./toolbar-pref").FormattingToolbarPref;
   // "Formatierungsleiste anpassen" (#292, modules/shared/toolbar-layout.ts).
   toolbarLayout?: import("@/modules/shared/toolbar-layout").ToolbarLayout;
   // What applies without a layout of one's own: the instance's default or
@@ -438,32 +438,32 @@ export type Bootstrap = {
   settingsLevel?: import("@/modules/settings-kit/settings-level").SettingsLevelBoot;
   // The features the person switched off (#378, modules/instance/feature-modules.ts).
   modules?: import("@/modules/instance/feature-modules").FeatureModulesBoot;
-  // "Animationen" (#260, modules/ui/motion-pref.ts).
-  motion?: import("@/modules/ui/motion-pref").MotionPref;
+  // "Animationen" (#260, modules/shared/motion-pref.ts).
+  motion?: import("./motion-pref").MotionPref;
   // "Seiten in voller Breite anzeigen" (#257, modules/document-model/page-width-pref.ts).
   fullWidthPages?: boolean;
   // "Textkommentare: am Rand / unter dem Dokument" (#387, modules/comments/comment-margin-pref.ts).
   commentMargin?: boolean;
   // "Erledigte Aufgaben durchstreichen" (#458, modules/ui/done-strike-pref.ts).
   strikeDoneTasks?: boolean;
-  // "Whiteboard-Fläche" (#399, modules/whiteboards/whiteboard-canvas-pref.ts).
-  whiteboardCanvas?: import("@/modules/whiteboards/whiteboard-canvas-pref").WhiteboardCanvasPref;
+  // "Whiteboard-Fläche" (#399, modules/shared/whiteboard-canvas-pref.ts).
+  whiteboardCanvas?: import("./whiteboard-canvas-pref").WhiteboardCanvasPref;
   // "Seiten öffnen" (#859, modules/database-model/page-open-pref.ts).
   pageOpen?: import("@/modules/database-model/page-open-pref").PageOpenPref;
-  // "Seiten öffnen zum" (#938, modules/document-model/page-mode.ts).
-  pageMode?: import("@/modules/document-model/page-mode").PageMode;
-  // "Ton bei neuen Benachrichtigungen" (#401, modules/notifications/notification-sound.ts).
-  notificationSound?: import("@/modules/notifications/notification-sound").NotificationSound;
+  // "Seiten öffnen zum" (#938, modules/shared/page-mode.ts).
+  pageMode?: import("./page-mode").PageMode;
+  // "Ton bei neuen Benachrichtigungen" (#401, modules/shared/notification-sound.ts).
+  notificationSound?: import("./notification-sound").NotificationSound;
   // "Ton beim Abhaken von Aufgaben" (#960, modules/notifications/task-done-sound.ts).
   taskDoneSound?: boolean;
   // "Uhrzeit" (#986, modules/shared/clock-pref.ts).
   clock?: import("./clock-pref").ClockPref;
   // The due groups folded in My tasks (#961, modules/shared/my-tasks-folded.ts).
   myTasksFolded?: import("./my-tasks-folded").FoldableGroup[];
-  // "Beim Öffnen auf dem Handy" (modules/ui/start-screen.ts).
-  startScreen?: import("@/modules/ui/start-screen").StartScreen;
+  // "Beim Öffnen auf dem Handy" (modules/shared/start-screen.ts).
+  startScreen?: import("./start-screen").StartScreen;
   // "Neuigkeiten nach Updates" (#223, modules/admin/user-update-notes.ts).
-  updateNotes?: import("@/modules/instance/update-notes-pref").UpdateNotesBoot;
+  updateNotes?: import("./update-notes-pref").UpdateNotesBoot;
   // The workspace as a library and the sidebar's places it hides (#564,
   // modules/workspaces/workspace-navigation.ts); missing from older servers: neither.
   navigation?: import("@/modules/workspaces/workspace-navigation").WorkspaceNavigation;

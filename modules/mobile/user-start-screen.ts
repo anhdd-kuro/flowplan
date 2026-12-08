@@ -1,7 +1,7 @@
-// The person's "Beim Öffnen auf dem Handy" (modules/ui/start-screen.ts), kept in
+// The person's "Beim Öffnen auf dem Handy" (modules/shared/start-screen.ts), kept in
 // users.start_screen (NULL: never chosen, the default – the app – applies).
 import { one, run } from "@/modules/platform/db";
-import { startScreenOf, startScreenSchema } from "@/modules/ui/start-screen";
+import { startScreenOf, startScreenSchema } from "@/modules/shared/start-screen";
 import type { Identity } from "@/modules/shared/types";
 
 export async function userStartScreen(userId: string) {

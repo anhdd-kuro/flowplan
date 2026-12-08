@@ -514,7 +514,7 @@ export default function Whiteboard({
   const [templatesOpen, setTemplatesOpen] = useState(false),
     [presenting, setPresenting] = useState<number | null>(null);
   // The dark canvas (#399): in dark mode unless the person keeps boards
-  // light (modules/whiteboards/whiteboard-canvas-pref.ts). Display only – an export draws a
+  // light (modules/shared/whiteboard-canvas-pref.ts). Display only – an export draws a
   // light copy (lightCopy) – and the stored colours never change.
   const darkTheme = useDarkTheme();
   const darkCanvas = useDarkCanvas();

@@ -1,4 +1,4 @@
-// "Ton bei neuen Benachrichtigungen" (#401, modules/notifications/notification-sound.ts,
+// "Ton bei neuen Benachrichtigungen" (#401, modules/shared/notification-sound.ts,
 // modules/notifications/user-notification-sound.ts): whether a look at the inbox makes a
 // sound (new vs. own vs. count down vs. setting off vs. do-not-disturb),
 // the tones, the setting saved per person and validated, the API
@@ -13,7 +13,7 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-notificatio
 const { run, id, one } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { command, bootstrap } = await import("../modules/api/api");
-const sound = { ...(await import("../modules/notifications/notification-sound")), ...(await import("../modules/notifications/notification-sound-client")) };
+const sound = { ...(await import("../modules/shared/notification-sound")), ...(await import("../modules/notifications/notification-sound-client")) };
 const { commandActions } = await import("../modules/api/openapi");
 const { SETTINGS_SECTIONS } = await import("../modules/settings-kit/settings-sections");
 const { wantedFor } = await import("../modules/ui/ui/use-workspace-signals");

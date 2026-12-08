@@ -1,9 +1,9 @@
 import { useSyncExternalStore } from "react";
-import type { PageMode } from "./page-mode";
+import type { PageMode } from "@/modules/shared/page-mode";
 
 // Pages and records the person switched to reading or editing on this
 // device (the reading mode button, Mod+Alt+E): their choice beats the
-// defaults of the space and the personal setting (#938, modules/document-model/page-mode.ts).
+// defaults of the space and the personal setting (#938, modules/shared/page-mode.ts).
 // One list of [id, "read" | "edit"], the latest switch last, at most
 // MAX_PAGE_MODES. Before #938 only pages opened for reading were kept, as
 // a list of ids under READ_MODE_KEY; that list becomes "read" entries the

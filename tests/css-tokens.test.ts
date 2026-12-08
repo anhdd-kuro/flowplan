@@ -29,7 +29,7 @@ const RUNTIME: [string, string[], string][] = [
   ["modules/app-shell/ui/sidebar-resize.tsx", ["--ask-width", "--sidebar-width"], "dragged widths"],
   ["modules/app-shell/ui/workspace-app.tsx", ["--overlay-width", "--side-dock-width"], "the workspace's panes"],
   ["modules/app-shell/ui/frame-tabs.tsx", ["--frame-left", "--frame-top", "--frame-right", "--frame-bottom", "--frame-share"], "a frame's box in the split tree (#993)"],
-  ["modules/appearance/text-size-pref.ts", ["--text-scale"], "a person's text size (#857), written into :root only when it isn't Normal; every use falls back to 1"],
+  ["modules/shared/text-size-pref.ts", ["--text-scale"], "a person's text size (#857), written into :root only when it isn't Normal; every use falls back to 1"],
   ["modules/app-shell/ui/side-panel.tsx", ["--side-panel-inline-width", "--side-panel-width"], "the side panel's width"],
   ["modules/databases/ui/board-card-drag.ts", ["--drop-gap"], "the gap a dragged board card opens"],
   ["modules/databases/ui/cell-popover.tsx", ["--cell-popover-left", "--cell-popover-top", "--cell-popover-width"], "a measured popover position"],

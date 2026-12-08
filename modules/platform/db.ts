@@ -1337,12 +1337,12 @@ function migrate(d: DatabaseSync) {
   migrateWorkspaceTheme(d);
   // Schema 103 – meeting notes (#199, modules/meetings/meetings.ts).
   migrateMeetings(d);
-  // "Menü bei Textauswahl" per person (#200, modules/documents/text-menu-pref.ts):
+  // "Menü bei Textauswahl" per person (#200, modules/shared/text-menu-pref.ts):
   // users.text_menu, NULL = the default. An older version ignores the
   // column, so the schema number stays.
   if (!(d.prepare("PRAGMA table_info(users)").all() as { name: string }[]).some((c) => c.name === "text_menu"))
     d.exec("ALTER TABLE users ADD COLUMN text_menu TEXT");
-  // "Seitensymbol" per person (#214, modules/document-model/page-icon-pref.ts): users.page_icon,
+  // "Seitensymbol" per person (#214, modules/shared/page-icon-pref.ts): users.page_icon,
   // NULL = the default (above the title). An older version ignores the
   // column, so the schema number stays.
   if (!(d.prepare("PRAGMA table_info(users)").all() as { name: string }[]).some((c) => c.name === "page_icon"))
@@ -1353,12 +1353,12 @@ function migrate(d: DatabaseSync) {
   // the schema number stays.
   if (!(d.prepare("PRAGMA table_info(users)").all() as { name: string }[]).some((c) => c.name === "external_link_icon"))
     d.exec("ALTER TABLE users ADD COLUMN external_link_icon INTEGER");
-  // "`>` erzeugt" per person (#230, modules/documents/quote-shortcut-pref.ts):
+  // "`>` erzeugt" per person (#230, modules/shared/quote-shortcut-pref.ts):
   // users.quote_shortcut, NULL = the default ('toggle'), or 'quote'. An
   // older version ignores the column, so the schema number stays.
   if (!(d.prepare("PRAGMA table_info(users)").all() as { name: string }[]).some((c) => c.name === "quote_shortcut"))
     d.exec("ALTER TABLE users ADD COLUMN quote_shortcut TEXT");
-  // "Formatierungsleiste" per person (#235, modules/documents/toolbar-pref.ts):
+  // "Formatierungsleiste" per person (#235, modules/shared/toolbar-pref.ts):
   // users.formatting_toolbar, NULL = the default ('show'), or 'hide'. An
   // older version ignores the column, so the schema number stays.
   if (!(d.prepare("PRAGMA table_info(users)").all() as { name: string }[]).some((c) => c.name === "formatting_toolbar"))
@@ -1368,7 +1368,7 @@ function migrate(d: DatabaseSync) {
   // older version ignores the column, so the schema number stays.
   if (!(d.prepare("PRAGMA table_info(users)").all() as { name: string }[]).some((c) => c.name === "toolbar_layout"))
     d.exec("ALTER TABLE users ADD COLUMN toolbar_layout TEXT");
-  // "Animationen" per person (#260, modules/ui/motion-pref.ts): users.motion,
+  // "Animationen" per person (#260, modules/shared/motion-pref.ts): users.motion,
   // NULL = the default ('normal'), 'reduced' or 'off'. An older version
   // ignores the column, so the schema number stays.
   if (!(d.prepare("PRAGMA table_info(users)").all() as { name: string }[]).some((c) => c.name === "motion"))
@@ -1385,19 +1385,19 @@ function migrate(d: DatabaseSync) {
   // schema number stays.
   if (!(d.prepare("PRAGMA table_info(users)").all() as { name: string }[]).some((c) => c.name === "comment_margin"))
     d.exec("ALTER TABLE users ADD COLUMN comment_margin INTEGER");
-  // "Whiteboard-Fläche" per person (#399, modules/whiteboards/whiteboard-canvas-pref.ts):
+  // "Whiteboard-Fläche" per person (#399, modules/shared/whiteboard-canvas-pref.ts):
   // users.whiteboard_canvas, NULL = the default (the canvas follows the
   // colour scheme) or 'light'. Only the interface reads it – an older
   // version ignores the column – so the schema number stays.
   if (!(d.prepare("PRAGMA table_info(users)").all() as { name: string }[]).some((c) => c.name === "whiteboard_canvas"))
     d.exec("ALTER TABLE users ADD COLUMN whiteboard_canvas TEXT");
   // "Ton bei neuen Benachrichtigungen" per person (#401,
-  // modules/notifications/notification-sound.ts): users.notification_sound, NULL = the default
+  // modules/shared/notification-sound.ts): users.notification_sound, NULL = the default
   // ('soft'), 'off', 'clear' or 'bell'. Only the interface reads it – an
   // older version ignores the column – so the schema number stays.
   if (!(d.prepare("PRAGMA table_info(users)").all() as { name: string }[]).some((c) => c.name === "notification_sound"))
     d.exec("ALTER TABLE users ADD COLUMN notification_sound TEXT");
-  // "Beim Öffnen auf dem Handy" per person (modules/ui/start-screen.ts):
+  // "Beim Öffnen auf dem Handy" per person (modules/shared/start-screen.ts):
   // users.start_screen, NULL = the default ('home') or 'capture'. An older
   // version ignores the column, so the schema number stays.
   if (!(d.prepare("PRAGMA table_info(users)").all() as { name: string }[]).some((c) => c.name === "start_screen"))
@@ -1720,7 +1720,7 @@ function migrate(d: DatabaseSync) {
   // signature beyond the 14 days of the error details (modules/admin/error-digest.ts).
   migrateErrorDigest(d);
   // Schema 142 – "Symbole unten in der Seitenleiste" per person (#589,
-  // modules/ui/sidebar-tools-pref.ts).
+  // modules/shared/sidebar-tools-pref.ts).
   migrateSidebarToolsPref(d);
   // Schema 143 – reports of content on public pages ("Inhalt melden",
   // modules/publishing/content-reports.ts).
@@ -1773,7 +1773,7 @@ function migrate(d: DatabaseSync) {
   // Schema 159 – building blocks switched off per workspace (#836,
   // modules/feature-modules/workspace-modules.ts): workspaces.modules_off and modules_off_by.
   migrateWorkspaceModules(d);
-  // Schema 160 – "Textgröße" per person (#857, modules/appearance/text-size-pref.ts).
+  // Schema 160 – "Textgröße" per person (#857, modules/shared/text-size-pref.ts).
   migrateTextSize(d);
   // Schema 161 – what the cards of a sub-space's overview show (#858,
   // modules/workspaces/subspace-tree.ts cardFieldsOf): spaces.card_fields.
@@ -1785,7 +1785,7 @@ function migrate(d: DatabaseSync) {
   // (#868, modules/database-model/option-colors.ts): the options from before get theirs in
   // the data step option-colors-163 (modules/api/data-steps.ts, on both
   // databases). No table changes; the number marks the stored colours.
-  // Schema 164 – "Seiten öffnen zum" (#938, modules/document-model/page-mode.ts):
+  // Schema 164 – "Seiten öffnen zum" (#938, modules/shared/page-mode.ts):
   // users.page_mode and spaces.page_mode.
   migratePageMode(d);
   // Schema 165 – sorting the capture inbox (#940, modules/capture/inbox-sort.ts): the
@@ -2513,7 +2513,7 @@ function migrateInviteGroups(d: DatabaseSync) {
     if (!(d.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).some((c) => c.name === "group_ids"))
       d.exec(`ALTER TABLE ${table} ADD COLUMN group_ids TEXT`);
 }
-// Schema 164 (#938, modules/document-model/page-mode.ts): users.page_mode – whether the
+// Schema 164 (#938, modules/shared/page-mode.ts): users.page_mode – whether the
 // person opens documents and records for editing (NULL, the default) or
 // 'read'ing; spaces.page_mode – the space's default for everyone (NULL: as
 // in each person's settings, or 'read' / 'edit'), set by who manages the
@@ -2612,7 +2612,7 @@ function migrateContentReports(d: DatabaseSync) {
     CREATE INDEX IF NOT EXISTS content_reports_page ON content_reports(page_id,created_at);
     CREATE INDEX IF NOT EXISTS content_reports_created ON content_reports(created_at);`);
 }
-// Schema 142 – users.sidebar_tools (#589, modules/ui/sidebar-tools-pref.ts): the
+// Schema 142 – users.sidebar_tools (#589, modules/shared/sidebar-tools-pref.ts): the
 // symbols of the sidebar's bottom row this person hid, as JSON (NULL:
 // every symbol shown). An older version would show every symbol, hence
 // the number.
@@ -2698,7 +2698,7 @@ function migrateUpstreamFailures(d: DatabaseSync) {
   d.exec(`CREATE TABLE IF NOT EXISTS upstream_failures(fingerprint TEXT PRIMARY KEY,kind TEXT NOT NULL DEFAULT 'request',route TEXT NOT NULL,action TEXT NOT NULL DEFAULT '',service TEXT NOT NULL,host TEXT NOT NULL DEFAULT '',status INTEGER NOT NULL DEFAULT 502,message TEXT NOT NULL DEFAULT '',count INTEGER NOT NULL DEFAULT 0,first_seen INTEGER NOT NULL,last_seen INTEGER NOT NULL,slots TEXT NOT NULL DEFAULT '{}');
     CREATE INDEX IF NOT EXISTS upstream_failures_last ON upstream_failures(last_seen);`);
 }
-// Schema 160 – users.text_size (#857, modules/appearance/text-size-pref.ts): how large
+// Schema 160 – users.text_size (#857, modules/shared/text-size-pref.ts): how large
 // this person reads the text of pages, records and comments (NULL: the
 // default, normal; otherwise small, large or x-large). An older version
 // would ignore it, hence the number.

@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
-import { DEFAULT_MOTION, motionAttribute, motionPrefOf, type MotionPref } from "./motion-pref";
+import { DEFAULT_MOTION, motionAttribute, motionPrefOf, type MotionPref } from "@/modules/shared/motion-pref";
 
-// "Animationen" (#260, modules/ui/motion-pref.ts) in the browser: the current
+// "Animationen" (#260, modules/shared/motion-pref.ts) in the browser: the current
 // choice, set from the bootstrap (modules/app-shell/ui/workspace-app.tsx) and by the
 // settings. It is mirrored as data-motion on <html>, which the stylesheet
 // (app/globals.css, "Motion") and modules/ui/motion.ts read; the server renders

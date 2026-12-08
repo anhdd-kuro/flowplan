@@ -1,5 +1,5 @@
 import { escapeInline, isFormattedText } from "@/modules/shared/inline-markdown";
-import { spacePageModeOf } from "@/modules/document-model/page-mode";
+import { spacePageModeOf } from "@/modules/shared/page-mode";
 import { OVERVIEWS, SUBSPACE_DEPTH } from "@/modules/workspaces/subspace-tree";
 import { exportNavigation, importNavigation } from "@/modules/workspaces/workspace-navigation-server";
 import { IN_MEMORY_FILE_MB } from "@/modules/instance/upload-limit";
@@ -328,7 +328,7 @@ export const archiveSchema = z.object({
         parent_id: uid.nullable().optional(),
         description: z.string().max(2000).optional(),
         overview: z.enum(OVERVIEWS).optional(),
-        // How its pages open (#938, modules/document-model/page-mode.ts); archives before have none.
+        // How its pages open (#938, modules/shared/page-mode.ts); archives before have none.
         page_mode: z.enum(["read", "edit"]).optional(),
       }),
     )
@@ -1564,7 +1564,7 @@ async function importEntries(
           s.parent_id && archived.has(s.parent_id) && levelOf(s) <= SUBSPACE_DEPTH ? spaceMap.get(s.parent_id)! : null,
           s.description ?? "",
           s.overview ?? "wiki",
-          // How its pages open (#938, modules/document-model/page-mode.ts).
+          // How its pages open (#938, modules/shared/page-mode.ts).
           spacePageModeOf(s.page_mode),
         );
       for (const p of data.pages)

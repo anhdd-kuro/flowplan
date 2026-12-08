@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
-import { DEFAULT_UPDATE_NOTES_LEVEL, updateNotesLevelOf, type UpdateNotesLevel } from "@/modules/instance/update-notes-pref";
+import { DEFAULT_UPDATE_NOTES_LEVEL, updateNotesLevelOf, type UpdateNotesLevel } from "@/modules/shared/update-notes-pref";
 
-// "Neuigkeiten nach Updates" (#223, modules/instance/update-notes-pref.ts) in the browser:
+// "Neuigkeiten nach Updates" (#223, modules/shared/update-notes-pref.ts) in the browser:
 // the level, set from the bootstrap (modules/app-shell/ui/workspace-app.tsx) and by the
 // settings; and the request to open "Was ist neu" from anywhere (menus,
 // settings), which modules/admin/ui/whats-new.tsx answers.

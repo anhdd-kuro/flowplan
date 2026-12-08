@@ -1,10 +1,10 @@
 // The person's "Symbole unten in der Seitenleiste" (#589,
-// modules/ui/sidebar-tools-pref.ts), kept in users.sidebar_tools as JSON (NULL:
+// modules/shared/sidebar-tools-pref.ts), kept in users.sidebar_tools as JSON (NULL:
 // never chosen or every symbol shown again).
 import { z } from "zod";
 import { one, run, sql } from "@/modules/platform/db";
 import { applyListDelta } from "@/modules/shared/list-delta";
-import { hiddenSidebarToolsOf, hiddenSidebarToolsSchema, SIDEBAR_TOOL_IDS } from "@/modules/ui/sidebar-tools-pref";
+import { hiddenSidebarToolsOf, hiddenSidebarToolsSchema, SIDEBAR_TOOL_IDS } from "@/modules/shared/sidebar-tools-pref";
 import type { Identity } from "@/modules/shared/types";
 
 export async function userHiddenSidebarTools(userId: string) {

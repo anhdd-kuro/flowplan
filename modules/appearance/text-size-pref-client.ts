@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
-import { DEFAULT_TEXT_SIZE, textSizeOf, type TextSize } from "./text-size-pref";
+import { DEFAULT_TEXT_SIZE, textSizeOf, type TextSize } from "@/modules/shared/text-size-pref";
 
-// "Textgröße" (#857, modules/appearance/text-size-pref.ts) in the browser: the current
+// "Textgröße" (#857, modules/shared/text-size-pref.ts) in the browser: the current
 // choice, set from the bootstrap (modules/app-shell/ui/workspace-app.tsx) and by the
 // settings, which change it at once; modules/appearance/ui/text-size-style.tsx turns
 // it into the style element.

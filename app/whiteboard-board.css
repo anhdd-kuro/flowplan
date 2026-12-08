@@ -1082,7 +1082,7 @@ p.wb-frame-notes {
 
 /* ---------- Dark canvas (#399) ----------
    In dark mode the canvas is dark unless the person keeps it light
-   (Settings → Appearance & language, modules/whiteboards/whiteboard-canvas-pref.ts); the
+   (Settings → Appearance & language, modules/shared/whiteboard-canvas-pref.ts); the
    class comes from modules/whiteboards/ui/board-colors.tsx. The elements'
    own colours are mapped in script (modules/whiteboards/whiteboard-display-colors.ts);
    these rules give the canvas, its grid and the parts styled here the

@@ -1,4 +1,4 @@
-// "Beim Öffnen auf dem Handy" (modules/ui/start-screen.ts, modules/mobile/user-start-screen.ts):
+// "Beim Öffnen auf dem Handy" (modules/shared/start-screen.ts, modules/mobile/user-start-screen.ts):
 // the quick capture as the start screen of phones – the decision on the
 // device (setting × deep link × screen size), the server's phone guess,
 // the setting saved per person and delivered with the bootstrap.
@@ -12,7 +12,7 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-start-scree
 const { run, id } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { command, bootstrap } = await import("../modules/api/api");
-const pref = { ...(await import("../modules/ui/start-screen")), ...(await import("../modules/ui/start-screen-client")) };
+const pref = { ...(await import("../modules/shared/start-screen")), ...(await import("../modules/ui/start-screen-client")) };
 const { commandActions } = await import("../modules/api/openapi");
 
 const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 FlowplanMobile/1.2.0";

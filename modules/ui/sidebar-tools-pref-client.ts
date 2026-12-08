@@ -1,8 +1,8 @@
 import { useSyncExternalStore } from "react";
 import { listDelta, type ListDelta } from "@/modules/shared/list-delta";
-import { hiddenSidebarToolsOf, sameHiddenSidebarTools, type SidebarToolId } from "./sidebar-tools-pref";
+import { hiddenSidebarToolsOf, sameHiddenSidebarTools, type SidebarToolId } from "@/modules/shared/sidebar-tools-pref";
 
-// "Symbole unten in der Seitenleiste" (#589, modules/ui/sidebar-tools-pref.ts) in
+// "Symbole unten in der Seitenleiste" (#589, modules/shared/sidebar-tools-pref.ts) in
 // the browser: set from the bootstrap (modules/app-shell/ui/workspace-app.tsx), by
 // the settings and by the row's own menu ("Aus Leiste ausblenden"); the
 // sidebar reads it.

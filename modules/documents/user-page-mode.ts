@@ -1,7 +1,7 @@
-// The person's "Seiten öffnen zum" (#938, modules/document-model/page-mode.ts), kept in
+// The person's "Seiten öffnen zum" (#938, modules/shared/page-mode.ts), kept in
 // users.page_mode (NULL: never chosen or the default – "edit").
 import { one, run } from "@/modules/platform/db";
-import { DEFAULT_PAGE_MODE, pageModeOf, pageModeSchema } from "@/modules/document-model/page-mode";
+import { DEFAULT_PAGE_MODE, pageModeOf, pageModeSchema } from "@/modules/shared/page-mode";
 import type { Identity } from "@/modules/shared/types";
 
 export async function userPageMode(userId: string) {

@@ -6,7 +6,7 @@
    stack – the plan drops in, then the layers rise one after the other, a
            short pause, again (1.6 s × 1.6).
    The system's "reduce motion" and "Animationen: Reduziert/Aus"
-   (data-motion, modules/ui/motion-pref.ts) leave the still mark. */
+   (data-motion, modules/shared/motion-pref.ts) leave the still mark. */
 .brand-mark {
   --brand-mark-dur: 1.6s;
 }

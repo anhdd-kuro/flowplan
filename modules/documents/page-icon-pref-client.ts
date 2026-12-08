@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
-import { DEFAULT_PAGE_ICON_PREF, pageIconPrefOf, type PageIconPref } from "@/modules/document-model/page-icon-pref";
+import { DEFAULT_PAGE_ICON_PREF, pageIconPrefOf, type PageIconPref } from "@/modules/shared/page-icon-pref";
 
-// "Seitensymbol" (#214, modules/document-model/page-icon-pref.ts) in the browser: the current
+// "Seitensymbol" (#214, modules/shared/page-icon-pref.ts) in the browser: the current
 // choice, set from the bootstrap (modules/app-shell/ui/workspace-app.tsx) and by the
 // settings; the page header reads it.
 const listeners = new Set<() => void>();

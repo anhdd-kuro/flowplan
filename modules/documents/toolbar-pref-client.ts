@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
-import { DEFAULT_FORMATTING_TOOLBAR, formattingToolbarOf, type FormattingToolbarPref } from "./toolbar-pref";
+import { DEFAULT_FORMATTING_TOOLBAR, formattingToolbarOf, type FormattingToolbarPref } from "@/modules/shared/toolbar-pref";
 
-// "Formatierungsleiste" (#235, modules/documents/toolbar-pref.ts) in the browser: the
+// "Formatierungsleiste" (#235, modules/shared/toolbar-pref.ts) in the browser: the
 // current choice, set from the bootstrap (modules/app-shell/ui/workspace-app.tsx) and
 // by the settings; the editors read it.
 const listeners = new Set<() => void>();

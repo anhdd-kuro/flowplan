@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { toggleReadingMode } from "./page-top-bar";
 
-// "Seiten öffnen zum" (#938, modules/document-model/page-mode.ts): documents and records open
+// "Seiten öffnen zum" (#938, modules/shared/page-mode.ts): documents and records open
 // for reading when the space or the person says so; the reading mode
 // button switches the open page and the device remembers that switch –
 // also "Bearbeiten" against a reading default; a page made in the app

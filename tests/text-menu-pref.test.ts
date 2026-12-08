@@ -1,4 +1,4 @@
-// "Menü bei Textauswahl" (#200, modules/documents/text-menu-pref.ts, modules/documents/user-text-menu.ts):
+// "Menü bei Textauswahl" (#200, modules/shared/text-menu-pref.ts, modules/documents/user-text-menu.ts):
 // whether selecting text shows the text menu, by the person's choice and the
 // input the selection was made with; the choice is saved per person on the
 // server, validated, and comes with the bootstrap.
@@ -12,7 +12,7 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-text-menu-"
 const { run, id, one } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { command, bootstrap } = await import("../modules/api/api");
-const pref = { ...(await import("../modules/documents/text-menu-pref")), ...(await import("../modules/documents/text-menu-pref-client")) };
+const pref = { ...(await import("../modules/shared/text-menu-pref")), ...(await import("../modules/documents/text-menu-pref-client")) };
 
 async function account(name: string) {
   const uid = id();

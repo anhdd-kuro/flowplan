@@ -128,7 +128,7 @@ import { ColumnKeys, insideColumn } from "@/modules/document-model/columns-block
 import { ShortcutBlockquote } from "@/modules/documents/quote-shortcut";
 import { quoteShortcut } from "@/modules/documents/quote-shortcut-pref-client";
 import { useFormattingToolbar } from "@/modules/documents/toolbar-pref-client";
-import { showsFormattingToolbar } from "@/modules/documents/toolbar-pref";
+import { showsFormattingToolbar } from "@/modules/shared/toolbar-pref";
 import { useToolbarLayout } from "@/modules/documents/toolbar-layout-client";
 import { moduleShownIn, SLASH_MODULE } from "@/modules/instance/feature-modules";
 import { useHiddenModules } from "@/modules/feature-modules/feature-modules-client";
@@ -428,7 +428,7 @@ export default function DocumentEditor({
   // its end closes the keyboard to see what it covered (#120).
   const keyboardOpen = useSoftKeyboard();
   const touchPhone = useTouchPhone();
-  // "Formatierungsleiste" (#235, modules/documents/toolbar-pref.ts): hidden, the text
+  // "Formatierungsleiste" (#235, modules/shared/toolbar-pref.ts): hidden, the text
   // menu offers the whole set; the row docked on a phone's keyboard stays.
   const toolbarShown = showsFormattingToolbar(useFormattingToolbar(), touchPhone);
   // Its buttons as the person chose them (#292, modules/shared/toolbar-layout.ts).

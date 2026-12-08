@@ -1,6 +1,6 @@
 // The dark whiteboard canvas (#399): how a board's stored colours are shown
 // on it. Display only – the stored colours never change, other people see
-// their own setting (modules/whiteboards/whiteboard-canvas-pref.ts) and the exports stay
+// their own setting (modules/shared/whiteboard-canvas-pref.ts) and the exports stay
 // light. Pure functions, used by the board (modules/whiteboards/ui/
 // board-colors.tsx) and tested in tests/whiteboard-display-colors.test.ts.
 //

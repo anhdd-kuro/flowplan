@@ -1,4 +1,4 @@
-// "Textgröße" (#857, modules/appearance/text-size-pref.ts, modules/appearance/user-text-size.ts): how
+// "Textgröße" (#857, modules/shared/text-size-pref.ts, modules/appearance/user-text-size.ts): how
 // large one person reads pages, records and comments – saved on the server,
 // validated, delivered with the bootstrap and applied as --text-scale,
 // which only the text rules of documents and comments use.
@@ -12,7 +12,7 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-text-size-"
 const { run, id, one, SCHEMA_VERSION } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { command, bootstrap } = await import("../modules/api/api");
-const size = await import("../modules/appearance/text-size-pref");
+const size = await import("../modules/shared/text-size-pref");
 const client = await import("../modules/appearance/text-size-pref-client");
 const { commandActions } = await import("../modules/api/openapi");
 const { SETTINGS_SECTIONS } = await import("../modules/settings-kit/settings-sections");

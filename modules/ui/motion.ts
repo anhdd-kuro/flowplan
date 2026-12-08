@@ -6,7 +6,7 @@
 // unit-tested in tests/motion.test.ts.
 
 import { unfoldElement } from "@/modules/ui/heading-folds";
-import { effectiveMotion, motionPrefOf, type MotionPref } from "./motion-pref";
+import { effectiveMotion, motionPrefOf, type MotionPref } from "@/modules/shared/motion-pref";
 import { DONE_TASKS_PLAIN_CLASS } from "@/modules/ui/done-strike-pref";
 import { TASK_TICK_SURFACES, TASK_TICKED_ATTR } from "@/modules/ui/task-tick";
 

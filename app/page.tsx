@@ -10,7 +10,7 @@ import { withContentLocale } from "@/modules/platform/content-locale";
 import { rememberLocale } from "@/modules/i18n/user-locale";
 import { requestLocale } from "@/modules/i18n/i18n-server";
 import { AppEntry } from "@/modules/app-shell/ui/app-entry";
-import { phoneUserAgent } from "@/modules/ui/start-screen";
+import { phoneUserAgent } from "@/modules/shared/start-screen";
 import { MoveBanner } from "@/modules/admin/ui/move-banner";
 import { readOnlyState } from "@/modules/instance/instance-read-only";
 import { redirect } from "next/navigation";
@@ -71,7 +71,7 @@ export default async function Home({
   const remembered = lastWorkspace(jar.get(WORKSPACE_COOKIE)?.value);
   const head = await headers();
   const initial = (await bootstrap(user, invited || (joined && joined.status !== "refused" ? joined.workspaceId : null) || remembered)) as unknown as Bootstrap;
-  // "Beim Öffnen auf dem Handy: Schnellerfassung" (modules/ui/start-screen.ts): on
+  // "Beim Öffnen auf dem Handy: Schnellerfassung" (modules/shared/start-screen.ts): on
   // a phone the capture may come first – modules/capture/ui/start-capture.tsx
   // decides on the device and loads the workspace only when it is needed
   // (modules/app-shell/ui/app-entry.tsx). Invitations and templates always open the

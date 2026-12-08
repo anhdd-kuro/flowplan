@@ -1,4 +1,4 @@
-// "Animationen" (#260, modules/ui/motion-pref.ts, modules/appearance/user-motion.ts): normal,
+// "Animationen" (#260, modules/shared/motion-pref.ts, modules/appearance/user-motion.ts): normal,
 // reduced or off, saved per person on the server, validated and delivered
 // with the bootstrap; mirrored on <html> and read by modules/ui/motion.ts.
 import { test, after } from "node:test";
@@ -20,7 +20,7 @@ after(async () => {
 const { run, id, one } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { command, bootstrap } = await import("../modules/api/api");
-const pref = { ...(await import("../modules/ui/motion-pref")), ...(await import("../modules/ui/motion-pref-client")) };
+const pref = { ...(await import("../modules/shared/motion-pref")), ...(await import("../modules/ui/motion-pref-client")) };
 const { motionLevel, prefersReducedMotion } = await import("../modules/ui/motion");
 const { commandActions } = await import("../modules/api/openapi");
 

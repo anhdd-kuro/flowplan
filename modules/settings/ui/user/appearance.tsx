@@ -15,7 +15,7 @@
 // profile, all devices),
 // keyboard shortcuts, the introduction and "Neuigkeiten nach Updates" with
 // "Was ist neu" (#223, profile, all devices), "Beim Öffnen auf dem Handy"
-// (modules/ui/start-screen.ts, profile, all devices). "Funktionen" (#378) has its
+// (modules/shared/start-screen.ts, profile, all devices). "Funktionen" (#378) has its
 // own section since 0.13.0 (#836, modules/settings/ui/user/feature-modules.tsx).
 import { useKeyboardHints } from "@/modules/ui/keyboard-hints";
 import { useInFlowplanApp } from "@/modules/ui/native-app";
@@ -33,34 +33,34 @@ import { setEdgeSwipePref, useEdgeSwipeChoosable, useEdgeSwipePref, useForwardSw
 import { useUserSettings } from "../user-context";
 import { setDrawioPref, useDrawioPrefs } from "@/modules/drawio/drawio-prefs";
 import { DRAWIO_UIS, type DrawioUi } from "@/modules/document-model/drawio";
-import type { TextMenuPref } from "@/modules/documents/text-menu-pref";
+import type { TextMenuPref } from "@/modules/shared/text-menu-pref";
 import { setTextMenuPrefLocal, textMenuPref, useTextMenuPref } from "@/modules/documents/text-menu-pref-client";
-import type { PageIconPref } from "@/modules/document-model/page-icon-pref";
+import type { PageIconPref } from "@/modules/shared/page-icon-pref";
 import { pageIconPref, setPageIconPrefLocal, usePageIconPref } from "@/modules/documents/page-icon-pref-client";
 import { externalLinkIcon, setExternalLinkIconLocal, useExternalLinkIcon } from "@/modules/documents/external-link-icon-pref-client";
-import type { QuoteShortcutPref } from "@/modules/documents/quote-shortcut-pref";
+import type { QuoteShortcutPref } from "@/modules/shared/quote-shortcut-pref";
 import { quoteShortcut, setQuoteShortcutLocal, useQuoteShortcut } from "@/modules/documents/quote-shortcut-pref-client";
-import type { FormattingToolbarPref } from "@/modules/documents/toolbar-pref";
+import type { FormattingToolbarPref } from "@/modules/shared/toolbar-pref";
 import { formattingToolbar, setFormattingToolbarLocal, useFormattingToolbar } from "@/modules/documents/toolbar-pref-client";
 import { ToolbarLayoutEditor } from "./toolbar-layout-editor";
 import type { ToolbarLayoutAnswer } from "@/modules/documents/toolbar-layout-client";
 import { AppearancePreview } from "../previews";
 import { SidebarToolsSettings } from "./sidebar-tools-settings";
-import type { MotionPref } from "@/modules/ui/motion-pref";
+import type { MotionPref } from "@/modules/shared/motion-pref";
 import { motionPref, setMotionPrefLocal, useMotionPref } from "@/modules/ui/motion-pref-client";
-import type { TextSize } from "@/modules/appearance/text-size-pref";
+import type { TextSize } from "@/modules/shared/text-size-pref";
 import { setTextSizeLocal, textSizePref, useTextSize } from "@/modules/appearance/text-size-pref-client";
 import { fullWidthPages, setFullWidthPagesLocal, useFullWidthPages } from "@/modules/document-model/page-width-pref-client";
 import { commentMargin, setCommentMarginLocal, useCommentMargin } from "@/modules/comments/comment-margin-pref-client";
 import { setStrikeDoneTasksLocal, strikeDoneTasks, useStrikeDoneTasks } from "@/modules/documents/done-strike-pref-client";
-import type { WhiteboardCanvasPref } from "@/modules/whiteboards/whiteboard-canvas-pref";
+import type { WhiteboardCanvasPref } from "@/modules/shared/whiteboard-canvas-pref";
 import { setWhiteboardCanvasLocal, useWhiteboardCanvas, whiteboardCanvas } from "@/modules/whiteboards/whiteboard-canvas-pref-client";
 import type { PageOpenPref } from "@/modules/database-model/page-open-pref";
 import { pageOpen as pageOpenNow, setPageOpenLocal, usePageOpen } from "@/modules/database-model/page-open-pref-client";
-import type { PageMode } from "@/modules/document-model/page-mode";
+import type { PageMode } from "@/modules/shared/page-mode";
 import { pageModeDefaults, setPageModeLocal, usePageModeDefaults } from "@/modules/document-model/page-mode-client";
-import type { UpdateNotesLevel } from "@/modules/instance/update-notes-pref";
-import type { StartScreen } from "@/modules/ui/start-screen";
+import type { UpdateNotesLevel } from "@/modules/shared/update-notes-pref";
+import type { StartScreen } from "@/modules/shared/start-screen";
 import { setStartScreenLocal, startScreen as startScreenNow, useStartScreen } from "@/modules/ui/start-screen-client";
 import { openWhatsNew, setUpdateNotesLevelLocal, updateNotesLevel, useUpdateNotesLevel } from "@/modules/instance/update-notes-client";
 import { PERSONAL_FONTS, personalFontOf } from "@/modules/settings/personal-font";
@@ -174,7 +174,7 @@ export default function AppearanceSection() {
       }
     });
   };
-  // "Textgröße" (#857, modules/appearance/text-size-pref.ts): applies at once, back on failure.
+  // "Textgröße" (#857, modules/shared/text-size-pref.ts): applies at once, back on failure.
   const textSize = useTextSize(boot.textSize);
   const [textSizeStatus, runTextSize] = useSaveState();
   const chooseTextSize = (value: TextSize) => {
@@ -277,7 +277,7 @@ export default function AppearanceSection() {
       }
     });
   };
-  // "Seiten öffnen zum" (#938, modules/document-model/page-mode.ts).
+  // "Seiten öffnen zum" (#938, modules/shared/page-mode.ts).
   const mode = usePageModeDefaults().personal;
   const [modeStatus, runMode] = useSaveState();
   const chooseMode = (value: PageMode) => {

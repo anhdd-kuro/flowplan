@@ -370,7 +370,7 @@ import { queueDrawioOpen, setDrawioEditor } from "@/modules/drawio/drawio-prefs"
 import { PersonalFontStyle } from "@/modules/settings/ui/personal-font-style";
 import { TextSizeStyle } from "@/modules/appearance/ui/text-size-style";
 import { setTextSizeLocal, useTextSize } from "@/modules/appearance/text-size-pref-client";
-import { textSizeOf } from "@/modules/appearance/text-size-pref";
+import { textSizeOf } from "@/modules/shared/text-size-pref";
 import { WorkspaceThemeStyle } from "@/modules/appearance/ui/workspace-theme-style";
 import { WorkspaceFavicon } from "@/modules/appearance/ui/workspace-favicon";
 import { shownLook as lookShown } from "@/modules/appearance/workspace-theme";
@@ -382,13 +382,13 @@ import { setQuoteShortcutLocal } from "@/modules/documents/quote-shortcut-pref-c
 import { setFormattingToolbarLocal } from "@/modules/documents/toolbar-pref-client";
 import { setToolbarLayoutFromServer } from "@/modules/documents/toolbar-layout-client";
 import { hiddenSidebarTools, primeHiddenSidebarTools, saveHiddenSidebarTools, setHiddenSidebarToolsFromServer, useHiddenSidebarTools } from "@/modules/ui/sidebar-tools-pref-client";
-import { isSidebarToolId, moreSheetOf, setSidebarToolShown, settingsInMenu, toolRowOf } from "@/modules/ui/sidebar-tools-pref";
+import { isSidebarToolId, moreSheetOf, setSidebarToolShown, settingsInMenu, toolRowOf } from "@/modules/shared/sidebar-tools-pref";
 import { setSettingsLevelFromServer } from "@/modules/settings/settings-level-client";
 import { primeFeatureModules, setFeatureModulesFromServer, useFeatureModules } from "@/modules/feature-modules/feature-modules-client";
 import { moduleShownIn, PAGE_KIND_MODULE, type FeatureModule } from "@/modules/instance/feature-modules";
 import { placeShownIn, type WorkspacePlace } from "@/modules/workspaces/workspace-navigation";
 import { setMotionPrefLocal, useMotionPref } from "@/modules/ui/motion-pref-client";
-import { motionAttribute, motionPrefOf } from "@/modules/ui/motion-pref";
+import { motionAttribute, motionPrefOf } from "@/modules/shared/motion-pref";
 import { setFullWidthPagesLocal, useFullWidthPages } from "@/modules/document-model/page-width-pref-client";
 import { setCommentMarginLocal } from "@/modules/comments/comment-margin-pref-client";
 import { setStrikeDoneTasksLocal, useStrikeDoneTasks } from "@/modules/documents/done-strike-pref-client";
@@ -876,7 +876,7 @@ export default function WorkspaceApp({
   // puts a class on <html> that hides the arrow everywhere in the app;
   // gone again when the app is left (published pages keep the arrow).
   useEffect(() => setExternalLinkIconLocal(boot.externalLinkIcon), [boot.externalLinkIcon]);
-  // "`>` erzeugt" (#230, modules/documents/quote-shortcut-pref.ts): the editor's "> " rule.
+  // "`>` erzeugt" (#230, modules/shared/quote-shortcut-pref.ts): the editor's "> " rule.
   useEffect(() => setQuoteShortcutLocal(boot.quoteShortcut), [boot.quoteShortcut]);
   // "Formatierungsleiste" (#235): the editors read it.
   useEffect(() => setFormattingToolbarLocal(boot.formattingToolbar), [boot.formattingToolbar]);
@@ -896,7 +896,7 @@ export default function WorkspaceApp({
   const commentsShownRef = useRef(commentsShown);
   commentsShownRef.current = commentsShown;
   // The symbols this person hid from the sidebar's bottom row (#589,
-  // modules/ui/sidebar-tools-pref.ts): from the first bootstrap before anything
+  // modules/shared/sidebar-tools-pref.ts): from the first bootstrap before anything
   // renders, later ones in the effect.
   primeHiddenSidebarTools(boot.hiddenSidebarTools);
   useEffect(() => setHiddenSidebarToolsFromServer(boot.hiddenSidebarTools), [boot.hiddenSidebarTools]);
@@ -906,13 +906,13 @@ export default function WorkspaceApp({
   // open from links.
   const placeShown = (place: WorkspacePlace | undefined) => placeShownIn(boot.navigation, place);
   const uiAi = featureShown("ai") ? boot.ai : undefined;
-  // "Animationen" (#260, modules/ui/motion-pref.ts): data-motion on <html>, which
+  // "Animationen" (#260, modules/shared/motion-pref.ts): data-motion on <html>, which
   // menus and dialogs outside the app's root follow; the root carries it
   // too, so the server-rendered first paint has it. Gone when the app is left.
   useEffect(() => setMotionPrefLocal(boot.motion), [boot.motion]);
   useEffect(() => () => void delete document.documentElement.dataset.motion, []);
   const motion = useMotionPref(motionPrefOf(boot.motion));
-  // "Textgröße" (#857, modules/appearance/text-size-pref.ts): the factor of this person's
+  // "Textgröße" (#857, modules/shared/text-size-pref.ts): the factor of this person's
   // text size as a style element (modules/appearance/ui/text-size-style.tsx); from the
   // bootstrap until the browser's copy is set, so the first paint has it.
   // Gone with the app.
@@ -926,13 +926,13 @@ export default function WorkspaceApp({
   // "Textkommentare: am Rand / unter dem Dokument" (#387, modules/comments/comment-margin-pref.ts).
   useEffect(() => setCommentMarginLocal(boot.commentMargin), [boot.commentMargin]);
   useEffect(() => setStrikeDoneTasksLocal(boot.strikeDoneTasks), [boot.strikeDoneTasks]);
-  // "Whiteboard-Fläche: folgt dem Farbschema / immer hell" (#399, modules/whiteboards/whiteboard-canvas-pref.ts).
+  // "Whiteboard-Fläche: folgt dem Farbschema / immer hell" (#399, modules/shared/whiteboard-canvas-pref.ts).
   useEffect(() => setWhiteboardCanvasLocal(boot.whiteboardCanvas), [boot.whiteboardCanvas]);
   useEffect(() => setPageOpenLocal(boot.pageOpen), [boot.pageOpen]);
-  // "Seiten öffnen zum" (#938, modules/document-model/page-mode.ts): the person's choice and the spaces' defaults.
+  // "Seiten öffnen zum" (#938, modules/shared/page-mode.ts): the person's choice and the spaces' defaults.
   useEffect(() => setPageModeLocal(boot.pageMode), [boot.pageMode]);
   useEffect(() => setSpacePageModes(boot.spaces), [boot.spaces]);
-  // "Ton bei neuen Benachrichtigungen" (#401, modules/notifications/notification-sound.ts).
+  // "Ton bei neuen Benachrichtigungen" (#401, modules/shared/notification-sound.ts).
   useEffect(() => setNotificationSoundLocal(boot.notificationSound), [boot.notificationSound]);
   // "Ton beim Abhaken von Aufgaben" (#960, modules/notifications/task-done-sound.ts).
   useEffect(() => setTaskDoneSoundLocal(boot.taskDoneSound), [boot.taskDoneSound]);
@@ -949,7 +949,7 @@ export default function WorkspaceApp({
   // Inside the iPhone, iPad and Android app: the app's profiles from the
   // workspace menu and a long press on the own account row (modules/ui/native-app.ts).
   const profileSwitcher = useProfileSwitcherWay();
-  // "Beim Öffnen auf dem Handy" (modules/ui/start-screen.ts): the settings show it.
+  // "Beim Öffnen auf dem Handy" (modules/shared/start-screen.ts): the settings show it.
   useEffect(() => setStartScreenLocal(boot.startScreen), [boot.startScreen]);
   // The share dialog loads with its first opening and stays mounted.
   useEffect(() => {
@@ -2753,7 +2753,7 @@ export default function WorkspaceApp({
   const mayEdit = !!data && ["editor", "owner"].includes(data.role) && !data.page.locked && !kindOff,
     canRead = mayEdit && data?.page.kind === "document",
     // Documents open for reading as the person switched them on this device,
-    // else as the space or the personal setting says (#938, modules/document-model/page-mode.ts).
+    // else as the space or the personal setting says (#938, modules/shared/page-mode.ts).
     reading = canRead && openMode({ id: data!.page.id, spaceId: data!.page.space_id, offline: data!.page.offline }) === "read";
   const toggleReading = () => {
     if (!data || !canRead) return;
@@ -5314,7 +5314,7 @@ export default function WorkspaceApp({
       ),
     },
   ];
-  // Each person's choice of symbols (#589, modules/ui/sidebar-tools-pref.ts): the
+  // Each person's choice of symbols (#589, modules/shared/sidebar-tools-pref.ts): the
   // row leaves the hidden ones out; the phone's "Mehr" sheet too, but keeps
   // Settings; the quick search still has them all.
   const saveSidebarTools = (next: ReturnType<typeof hiddenSidebarTools>) =>

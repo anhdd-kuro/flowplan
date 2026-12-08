@@ -22,7 +22,7 @@ import { setUserWhiteboardCanvas, userWhiteboardCanvas } from "@/modules/whitebo
 import { setUserPageOpen, userPageOpen } from "@/modules/documents/user-page-open";
 import { inWorkspaceOrder, setWorkspaceOrder } from "@/modules/workspaces/user-workspace-order";
 import { setUserPageMode, userPageMode } from "@/modules/documents/user-page-mode";
-import { spacePageModeColumn, spacePageModeOf, spacePageModeSchema } from "@/modules/document-model/page-mode";
+import { spacePageModeColumn, spacePageModeOf, spacePageModeSchema } from "@/modules/shared/page-mode";
 import { setUserFont, userFont } from "@/modules/appearance/user-font";
 import { setUserTextSize, userTextSize } from "@/modules/appearance/user-text-size";
 import { setUserHiddenSidebarTools, userHiddenSidebarTools } from "@/modules/app-shell/user-sidebar-tools";
@@ -512,33 +512,33 @@ export async function bootstrap(user: Identity, wid?: string) {
     // "Schriftart" (#512, modules/settings/personal-font.ts): this person's typeface,
     // over the workspace's interface font.
     uiFont: await userFont(user.id),
-    // "Textgröße" (#857, modules/appearance/text-size-pref.ts): how large this person
+    // "Textgröße" (#857, modules/shared/text-size-pref.ts): how large this person
     // reads the text of pages, records and comments.
     textSize: await userTextSize(user.id),
-    // "Symbole unten in der Seitenleiste" (#589, modules/ui/sidebar-tools-pref.ts):
+    // "Symbole unten in der Seitenleiste" (#589, modules/shared/sidebar-tools-pref.ts):
     // the symbols this person hid from the sidebar's bottom row.
     hiddenSidebarTools: await userHiddenSidebarTools(user.id),
     // Automatic links (#202, modules/editor-kit/auto-link.ts) for the editors.
     linkRules: await workspaceLinkRules(workspace.id),
-    // "Menü bei Textauswahl" (#200, modules/documents/text-menu-pref.ts).
+    // "Menü bei Textauswahl" (#200, modules/shared/text-menu-pref.ts).
     textMenu: await userTextMenu(user.id),
     // Print options (#215, modules/shared/print-options.ts): the person's last choice
     // and own presets, the workspace's presets.
     print: await userPrintSettings(user.id),
     printPresets: await workspacePrintPresets(workspace.id),
-    // "Seitensymbol" (#214, modules/document-model/page-icon-pref.ts).
+    // "Seitensymbol" (#214, modules/shared/page-icon-pref.ts).
     pageIcon: await userPageIcon(user.id),
     // "Symbol bei externen Links" (#217, modules/document-model/external-link-icon-pref.ts).
     externalLinkIcon: await userExternalLinkIcon(user.id),
-    // "`>` erzeugt" (#230, modules/documents/quote-shortcut-pref.ts).
+    // "`>` erzeugt" (#230, modules/shared/quote-shortcut-pref.ts).
     quoteShortcut: await userQuoteShortcut(user.id),
-    // "Formatierungsleiste" (#235, modules/documents/toolbar-pref.ts).
+    // "Formatierungsleiste" (#235, modules/shared/toolbar-pref.ts).
     formattingToolbar: await userFormattingToolbar(user.id),
     // "Formatierungsleiste anpassen" (#292, modules/shared/toolbar-layout.ts).
     // The layout, the default it falls back to (the instance's, else the
     // built-in one) and whether it is the person's own.
     ...(await userToolbarLayoutState(user.id).then(({ layout, standard, custom }) => ({ toolbarLayout: layout, toolbarLayoutDefault: standard, toolbarLayoutCustom: custom }))),
-    // "Animationen" (#260, modules/ui/motion-pref.ts).
+    // "Animationen" (#260, modules/shared/motion-pref.ts).
     motion: await userMotion(user.id),
     // "Seiten in voller Breite anzeigen" (#257, modules/document-model/page-width-pref.ts).
     fullWidthPages: await userFullWidthPages(user.id),
@@ -546,13 +546,13 @@ export async function bootstrap(user: Identity, wid?: string) {
     commentMargin: await userCommentMargin(user.id),
     // "Erledigte Aufgaben durchstreichen" (#458, modules/ui/done-strike-pref.ts).
     strikeDoneTasks: await userStrikeDoneTasks(user.id),
-    // "Whiteboard-Fläche: folgt dem Farbschema / immer hell" (#399, modules/whiteboards/whiteboard-canvas-pref.ts).
+    // "Whiteboard-Fläche: folgt dem Farbschema / immer hell" (#399, modules/shared/whiteboard-canvas-pref.ts).
     whiteboardCanvas: await userWhiteboardCanvas(user.id),
     // "Seiten öffnen: ganz / in der Mitte / daneben" (#859, modules/database-model/page-open-pref.ts).
     pageOpen: await userPageOpen(user.id),
-    // "Seiten öffnen zum: Bearbeiten / Lesen" (#938, modules/document-model/page-mode.ts).
+    // "Seiten öffnen zum: Bearbeiten / Lesen" (#938, modules/shared/page-mode.ts).
     pageMode: await userPageMode(user.id),
-    // "Ton bei neuen Benachrichtigungen" (#401, modules/notifications/notification-sound.ts).
+    // "Ton bei neuen Benachrichtigungen" (#401, modules/shared/notification-sound.ts).
     notificationSound: await userNotificationSound(user.id),
     // "Ton beim Abhaken von Aufgaben" (#960, modules/notifications/task-done-sound.ts).
     taskDoneSound: await userTaskDoneSound(user.id),
@@ -560,7 +560,7 @@ export async function bootstrap(user: Identity, wid?: string) {
     clock: await userClock(user.id),
     // The due groups folded in My tasks (#961, modules/shared/my-tasks-folded.ts).
     myTasksFolded: await userFoldedGroups(user.id),
-    // "Beim Öffnen auf dem Handy" (modules/ui/start-screen.ts).
+    // "Beim Öffnen auf dem Handy" (modules/shared/start-screen.ts).
     startScreen: await userStartScreen(user.id),
     // "Neuigkeiten nach Updates" (#223, modules/admin/user-update-notes.ts): the level
     // and, once after an update, the release notes to show.
@@ -1364,19 +1364,19 @@ async function runCommand(
       case "profile.font":
         result = await setUserFont(user, b.font);
         break;
-      // How large this person reads pages, records and comments (#857, modules/appearance/text-size-pref.ts).
+      // How large this person reads pages, records and comments (#857, modules/shared/text-size-pref.ts).
       case "profile.textSize":
         result = await setUserTextSize(user, b.textSize);
         break;
-      // The symbols hidden from the sidebar's bottom row (#589, modules/ui/sidebar-tools-pref.ts).
+      // The symbols hidden from the sidebar's bottom row (#589, modules/shared/sidebar-tools-pref.ts).
       case "profile.sidebarTools":
         result = await setUserHiddenSidebarTools(user, b);
         break;
-      // The text menu on selecting text (#200, modules/documents/text-menu-pref.ts).
+      // The text menu on selecting text (#200, modules/shared/text-menu-pref.ts).
       case "profile.textMenu":
         result = await setUserTextMenu(user, b.textMenu);
         break;
-      // Where the page icon sits in the page header (#214, modules/document-model/page-icon-pref.ts).
+      // Where the page icon sits in the page header (#214, modules/shared/page-icon-pref.ts).
       case "profile.pageIcon":
         result = await setUserPageIcon(user, b.pageIcon);
         break;
@@ -1385,11 +1385,11 @@ async function runCommand(
         result = await setUserExternalLinkIcon(user, b.externalLinkIcon);
         break;
       // What "> " typed at the start of a line creates (#230,
-      // modules/documents/quote-shortcut-pref.ts).
+      // modules/shared/quote-shortcut-pref.ts).
       case "profile.quoteShortcut":
         result = await setUserQuoteShortcut(user, b.quoteShortcut);
         break;
-      // The fixed formatting toolbar shown or hidden (#235, modules/documents/toolbar-pref.ts).
+      // The fixed formatting toolbar shown or hidden (#235, modules/shared/toolbar-pref.ts).
       case "profile.formattingToolbar":
         result = await setUserFormattingToolbar(user, b.formattingToolbar);
         break;
@@ -1405,7 +1405,7 @@ async function runCommand(
         result = { toolbarLayout: state.layout, standard: state.standard, custom: state.custom };
         break;
       }
-      // "Animationen": normal, reduced or off (#260, modules/ui/motion-pref.ts).
+      // "Animationen": normal, reduced or off (#260, modules/shared/motion-pref.ts).
       case "profile.motion":
         result = await setUserMotion(user, b.motion);
         break;
@@ -1421,7 +1421,7 @@ async function runCommand(
       case "profile.strikeDoneTasks":
         result = await setUserStrikeDoneTasks(user, b.strikeDoneTasks);
         break;
-      // The whiteboard canvas dark in dark mode or always light (#399, modules/whiteboards/whiteboard-canvas-pref.ts).
+      // The whiteboard canvas dark in dark mode or always light (#399, modules/shared/whiteboard-canvas-pref.ts).
       case "profile.whiteboardCanvas":
         result = await setUserWhiteboardCanvas(user, b.whiteboardCanvas);
         break;
@@ -1433,11 +1433,11 @@ async function runCommand(
       case "profile.workspaceOrder":
         result = await setWorkspaceOrder(user, b);
         break;
-      // Whether documents and records open for editing or reading (#938, modules/document-model/page-mode.ts).
+      // Whether documents and records open for editing or reading (#938, modules/shared/page-mode.ts).
       case "profile.pageMode":
         result = await setUserPageMode(user, b.pageMode);
         break;
-      // The sound for new notifications in the open app, or none (#401, modules/notifications/notification-sound.ts).
+      // The sound for new notifications in the open app, or none (#401, modules/shared/notification-sound.ts).
       case "profile.notificationSound":
         result = await setUserNotificationSound(user, b.notificationSound);
         break;
@@ -1449,7 +1449,7 @@ async function runCommand(
       case "profile.taskDoneSound":
         result = await setUserTaskDoneSound(user, b.taskDoneSound);
         break;
-      // What a phone opens with (modules/ui/start-screen.ts).
+      // What a phone opens with (modules/shared/start-screen.ts).
       case "profile.startScreen":
         result = await setUserStartScreen(user, b.startScreen);
         break;
@@ -2009,7 +2009,7 @@ async function runCommand(
           );
         // "Als Bibliothek anzeigen" (#329): left as it is when not sent.
         const library = b.library === undefined ? (s.library ? 1 : 0) : z.boolean().parse(b.library) ? 1 : 0;
-        // "Seiten in diesem Bereich öffnen zum" (#938, modules/document-model/page-mode.ts): left as it is when not sent.
+        // "Seiten in diesem Bereich öffnen zum" (#938, modules/shared/page-mode.ts): left as it is when not sent.
         const pageMode = b.pageMode === undefined ? spacePageModeOf(s.page_mode) : spacePageModeColumn(spacePageModeSchema.parse(b.pageMode));
         await run(
           "UPDATE spaces SET name=?,visibility=?,icon=?,icon_color=?,library=?,page_mode=?,version=version+1 WHERE id=?",

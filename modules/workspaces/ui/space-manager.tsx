@@ -10,7 +10,7 @@ import { ChoiceCards, SettingsBlock, SettingsDialog, SettingsFooter, SettingsGro
 import dynamic from "next/dynamic";
 import { flushOpenDocuments } from "@/modules/document-model/document-flush";
 import type { Space } from "@/modules/shared/types";
-import { spacePageModeOf, type SpacePageMode } from "@/modules/document-model/page-mode";
+import { spacePageModeOf, type SpacePageMode } from "@/modules/shared/page-mode";
 import { ownLibrary } from "@/modules/workspaces/workspace-navigation";
 import { api } from "@/modules/ui/ui/ui";
 // "Wer hat Zugriff" (#816), for workspace owners: loaded with the dialog.
@@ -55,7 +55,7 @@ export function SpaceManager({
     // The space's own choice, also while the workspace shows every space
     // as a library (#564: then `own_library`).
     [library, setLibrary] = useState(ownLibrary(space)),
-    // "Seiten in diesem Bereich öffnen zum" (#938, modules/document-model/page-mode.ts).
+    // "Seiten in diesem Bereich öffnen zum" (#938, modules/shared/page-mode.ts).
     [pageMode, setPageMode] = useState<SpacePageMode>(spacePageModeOf(space.page_mode) ?? "personal"),
     [confirmation, setConfirmation] = useState(""),
     // A sub-space's overview page and where its pages go when it is deleted.

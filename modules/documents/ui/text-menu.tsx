@@ -3,7 +3,7 @@
 // where above would cover the formatting toolbar or another bar at the top
 // (#210, modules/documents/text-menu-placement.ts) – a right click opens it at the pointer (Shift + right click keeps the browser's
 // own menu). Whether selecting shows it is the person's "Menü bei
-// Textauswahl" (#200, modules/documents/text-menu-pref.ts): by default only for a
+// Textauswahl" (#200, modules/shared/text-menu-pref.ts): by default only for a
 // selection made with a mouse, trackpad or keyboard – on a phone or tablet
 // the system's selection menu and the toolbar docked on the keyboard
 // (formatting, comment) take over. The right click (a long press where the
@@ -18,7 +18,7 @@
 // suggestions at the top (the app's own menu does not appear over this one).
 import { useKeyboardHints } from "@/modules/ui/keyboard-hints";
 import { desktopApp } from "@/modules/ui/native-app";
-import { longPressContext, pointerInput, showsMenuOnSelection, TOUCH_SETTLE_MS, type SelectionInput } from "@/modules/documents/text-menu-pref";
+import { longPressContext, pointerInput, showsMenuOnSelection, TOUCH_SETTLE_MS, type SelectionInput } from "@/modules/shared/text-menu-pref";
 import { textMenuPref } from "@/modules/documents/text-menu-pref-client";
 import { wordAt } from "@/modules/documents/spelling-word";
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";
@@ -202,7 +202,7 @@ export function TextMenu({
     // After selecting with the mouse or keyboard: above the selection.
     // The view exists only while the editor is mounted.
     const mounted = () => !editor.isDestroyed;
-    // The input of the latest press or Shift + arrow (modules/documents/text-menu-pref.ts
+    // The input of the latest press or Shift + arrow (modules/shared/text-menu-pref.ts
     // decides with it whether selecting shows the menu).
     const coarse = !!window.matchMedia?.("(pointer: coarse)").matches;
     let lastInput: SelectionInput = pointerInput(null, coarse);

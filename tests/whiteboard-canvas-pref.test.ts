@@ -1,4 +1,4 @@
-// "Whiteboard-Fläche" (#399, modules/whiteboards/whiteboard-canvas-pref.ts,
+// "Whiteboard-Fläche" (#399, modules/shared/whiteboard-canvas-pref.ts,
 // modules/whiteboards/user-whiteboard-canvas.ts): the canvas follows the colour scheme by
 // default or always stays light – saved per person on the server,
 // validated and delivered with the bootstrap; boards' colours stay as stored.
@@ -12,7 +12,7 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-wb-canvas-"
 const { run, id, one } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { command, bootstrap } = await import("../modules/api/api");
-const pref = { ...(await import("../modules/whiteboards/whiteboard-canvas-pref")), ...(await import("../modules/whiteboards/whiteboard-canvas-pref-client")) };
+const pref = { ...(await import("../modules/shared/whiteboard-canvas-pref")), ...(await import("../modules/whiteboards/whiteboard-canvas-pref-client")) };
 const { commandActions } = await import("../modules/api/openapi");
 const { SETTINGS_SECTIONS } = await import("../modules/settings-kit/settings-sections");
 

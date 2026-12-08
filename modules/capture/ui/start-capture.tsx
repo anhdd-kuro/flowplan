@@ -1,5 +1,5 @@
 "use client";
-// "Beim Öffnen auf dem Handy: Schnellerfassung" (modules/ui/start-screen.ts): the
+// "Beim Öffnen auf dem Handy: Schnellerfassung" (modules/shared/start-screen.ts): the
 // root page renders this instead of the workspace when the person chose
 // the quick capture and the request came from a phone (app/page.tsx). On
 // the device it decides (startDecision): the bare address on a phone shows
@@ -10,7 +10,7 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState, type ComponentProps } from "react";
 import { Check } from "@phosphor-icons/react";
-import { startDecision } from "@/modules/ui/start-screen";
+import { startDecision } from "@/modules/shared/start-screen";
 import { nativeRefresh } from "@/modules/ui/native-app";
 import { AiProvider } from "@/modules/ai/ui/ai-context";
 import { useT } from "@/modules/i18n/ui/i18n";
@@ -22,7 +22,7 @@ import { PersonalFontStyle } from "@/modules/settings/ui/personal-font-style";
 import { api, friendlyError, isTransient } from "@/modules/ui/ui/ui";
 import { BrandMark } from "@/modules/ui/ui/brand-mark";
 import { setMotionPrefLocal } from "@/modules/ui/motion-pref-client";
-import { motionAttribute, motionPrefOf, type MotionPref } from "@/modules/ui/motion-pref";
+import { motionAttribute, motionPrefOf, type MotionPref } from "@/modules/shared/motion-pref";
 
 const loadWorkspace = () => import("@/modules/app-shell/ui/workspace-app");
 const WorkspaceApp = dynamic(loadWorkspace, { ssr: false, loading: () => <StartSplash /> });

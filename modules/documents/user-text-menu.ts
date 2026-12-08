@@ -1,7 +1,7 @@
-// The person's "Menü bei Textauswahl" (#200, modules/documents/text-menu-pref.ts), kept in
+// The person's "Menü bei Textauswahl" (#200, modules/shared/text-menu-pref.ts), kept in
 // users.text_menu (NULL: never chosen, the default applies).
 import { one, run } from "@/modules/platform/db";
-import { textMenuPrefOf, textMenuPrefSchema } from "./text-menu-pref";
+import { textMenuPrefOf, textMenuPrefSchema } from "@/modules/shared/text-menu-pref";
 import type { Identity } from "@/modules/shared/types";
 
 export async function userTextMenu(userId: string) {

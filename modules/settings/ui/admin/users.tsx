@@ -36,7 +36,7 @@ import {
 import type { MergePreview } from "@/modules/auth/account-merge";
 import type { SsoGroupReport } from "@/modules/auth/sso-group-report";
 import type { User } from "@/modules/shared/types";
-import { UPDATE_NOTES_LEVELS, updateNotesLevelOf, type UpdateNotesLevel } from "@/modules/instance/update-notes-pref";
+import { UPDATE_NOTES_LEVELS, updateNotesLevelOf, type UpdateNotesLevel } from "@/modules/shared/update-notes-pref";
 import { SETTINGS_LEVELS, isSettingsLevel } from "@/modules/settings-kit/settings-level";
 import { useLevelName } from "@/modules/settings-kit/ui/settings-level";
 import { hiddenModulesOf, type FeatureModule } from "@/modules/instance/feature-modules";

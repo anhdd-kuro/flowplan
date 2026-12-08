@@ -1,7 +1,7 @@
 "use client";
 // What the root page renders for a signed-in person (app/page.tsx): the
 // workspace, or – "Beim Öffnen auf dem Handy: Schnellerfassung" on a phone
-// (modules/ui/start-screen.ts) – the start gate, which shows the quick capture
+// (modules/shared/start-screen.ts) – the start gate, which shows the quick capture
 // without the workspace's JavaScript (modules/capture/ui/start-capture.tsx). Both
 // load through next/dynamic so neither is part of the page's own bundle:
 // the workspace is still rendered on the server and its files are preloaded

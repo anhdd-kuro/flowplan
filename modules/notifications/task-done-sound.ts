@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { Tone } from "./notification-sound";
+import type { Tone } from "@/modules/shared/notification-sound";
 
 // "Ton beim Abhaken von Aufgaben" (#960, Settings → Notifications → Sound):
 // a short, quiet two-note chime when the person ticks a task off in the
