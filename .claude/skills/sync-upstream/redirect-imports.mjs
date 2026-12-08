@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Points imports of names that moved to another file at their new home.
 //
-//   node .claude/skills/sync-upstream/redirect-imports.mjs [--repo DIR] [--map FILE] [--dry-run]
+//   node .claude/skills/sync-upstream/redirect-imports.mjs [--repo DIR] [--map FILE] [--ts-from DIR] [--dry-run]
 //
 // modules.json moves whole files: lib/x.ts → modules/<module>/x.ts. When a
 // fork commit later moves some exports of a file into another file (a knot
@@ -21,9 +21,10 @@
 // moved name: namespace imports, re-exports, require(), import("…").Type,
 // a destructuring with a rest element.
 // Packages the fork replaced by a module of its own (redirects.json,
-// "packages": `from` a package name, `to` the fork file): every import of
-// exactly that specifier – named, namespace, side effect, re-export,
-// import() – is pointed at the fork file, so upstream's namespace import
+// "packages": `from` a package name, `to` the fork file): every module
+// specifier of exactly that package – named, namespace, side effect,
+// re-export, import(), import("…") types; found by the TypeScript parser,
+// so strings and comments stay – is pointed at the fork file, so upstream's namespace import
 // of @radix-ui/react-dropdown-menu reads like HEAD's import of
 // modules/ui/ui/dropdown-menu.tsx.
 // Not rewritten: the declarations themselves. An upstream edit inside a
@@ -33,6 +34,7 @@ import { readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
 import path from "node:path";
+import { walk, withSourceFile } from "./ts-parse.mjs";
 
 const argv = process.argv.slice(2);
 const opt = (name, def) => (argv.includes(name) ? argv[argv.indexOf(name) + 1] : def);
@@ -40,6 +42,9 @@ const HERE = path.dirname(new URL(import.meta.url).pathname);
 const REPO = path.resolve(opt("--repo", process.cwd()));
 const MAP = path.resolve(opt("--map", path.join(HERE, "redirects.json")));
 const DRY = argv.includes("--dry-run");
+// The TypeScript parser (ts-parse.mjs): sync-upstream.mjs runs this copied
+// into a scratch folder on trees without node_modules and names the fork.
+const TS_DIRS = [HERE, process.cwd(), opt("--ts-from", null) && path.resolve(opt("--ts-from"))];
 
 const strip = (f) => f.replace(/\.(tsx?|mjs|js)$/, "");
 const nameOf = (s) => s.replace(/^type\s+/, "").split(/\s+as\s+|\s*:/)[0].trim();
@@ -57,21 +62,41 @@ function specFor(file, to) {
   return r.startsWith(".") ? r : `./${r}`;
 }
 
+// Module specifiers (the string literal, quotes included, as [start, end)
+// and its value) of import and export declarations, import() calls and
+// import("…") types – from the TypeScript parser, so a string or a comment
+// that only looks like an import stays as it is.
+function moduleSpecifiers(file, text) {
+  return withSourceFile(TS_DIRS, file, text, (source, { K }) => {
+    const out = [];
+    const add = (lit) => lit?.kind === K.StringLiteral && out.push({ start: lit.getStart(), end: lit.end, value: lit.text });
+    walk(source, (n) => {
+      if (n.kind === K.ImportDeclaration || n.kind === K.ExportDeclaration) add(n.moduleSpecifier);
+      else if (n.kind === K.CallExpression && n.expression.kind === K.ImportKeyword) add(n.arguments[0]);
+      else if (n.kind === K.ImportType) add(n.argument?.literal);
+    });
+    return out;
+  });
+}
+
 // Imports of a replaced package, pointed at the fork file that replaces it.
 export function redirectPackages(file, text, packages = []) {
-  let out = text;
+  const wanted = packages.filter(({ from, to }) => strip(file) !== strip(to) && text.includes(from));
+  if (!wanted.length) return { text, notes: [] };
   const notes = [];
-  for (const { from, to } of packages) {
-    if (strip(file) === strip(to) || !out.includes(from)) continue;
-    const re = new RegExp(`(\\bfrom\\s*|\\bimport\\s*\\(\\s*|^[ \\t]*import\\s*)(["'])${esc(from)}\\2`, "gm");
-    let count = 0;
-    out = out.replace(re, (_, lead, q) => {
-      count++;
-      return `${lead}${q}${specFor(file, strip(to))}${q}`;
-    });
-    if (count) notes.push(`${file}: ${from} → ${to}`);
+  let out = "";
+  let last = 0;
+  const counts = new Map();
+  for (const { start, end, value } of moduleSpecifiers(file, text)) {
+    const pkg = wanted.find((p) => p.from === value);
+    if (!pkg) continue;
+    const q = text[start];
+    out += text.slice(last, start) + q + specFor(file, strip(pkg.to)) + q;
+    last = end;
+    counts.set(pkg, (counts.get(pkg) ?? 0) + 1);
   }
-  return { text: out, notes };
+  for (const { from, to } of counts.keys()) notes.push(`${file}: ${from} → ${to}`);
+  return { text: last ? out + text.slice(last) : text, notes };
 }
 
 export function redirect(file, text, redirects, packages = []) {

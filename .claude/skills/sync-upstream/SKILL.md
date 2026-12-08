@@ -7,7 +7,7 @@ description: Bring new upstream commits (yannicschuller/flowplan) into this fork
 
 Upstream keeps its sources in `lib/` and `components/`; the fork moved them to `modules/<m>/` and has since cut some files apart. A plain `git merge` conflicts everywhere. [sync-upstream.mjs](sync-upstream.mjs) moves the merge base and the upstream tip the same way first, so only real content conflicts remain, and [port-list.mjs](port-list.mjs) says, per upstream declaration, where its change has to land in the fork.
 
-This folder holds the tools (`move.mjs`, `redirect-imports.mjs`, `sync-upstream.mjs`, `port-list.mjs`) and the mapping they read (`modules.json`, `redirects.json`, `rewrites.json`). Commands below run from the repository root.
+This folder holds the tools (`move.mjs`, `redirect-imports.mjs`, `sync-upstream.mjs`, `port-list.mjs`, and `ts-parse.mjs`, the TypeScript parser the first two share) and the mapping they read (`modules.json`, `redirects.json`, `rewrites.json`). Commands below run from the repository root.
 
 The owner's rule (2026-12-07): refactors may cause conflicts; what must hold is that **every upstream change points at the exact place in the fork that needs it**. Your job is that every upstream change ends up in the right fork file, and every one that the tools could not place is named in your report.
 

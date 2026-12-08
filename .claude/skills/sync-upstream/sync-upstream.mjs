@@ -71,6 +71,8 @@ try {
 const scratch = mkdtempSync(path.join(tmpdir(), "flowplan-sync-"));
 const tool = path.join(scratch, "move.mjs");
 copyFileSync(path.join(HERE, "move.mjs"), tool);
+// The parser both tools import (ts-parse.mjs) sits next to them.
+copyFileSync(path.join(HERE, "ts-parse.mjs"), path.join(scratch, "ts-parse.mjs"));
 const redirectTool = path.join(scratch, "redirect-imports.mjs");
 const redirects = path.join(scratch, "redirects.json");
 copyFileSync(path.join(HERE, "redirect-imports.mjs"), redirectTool);
@@ -92,7 +94,7 @@ const moved = (rev, name) => {
   } catch (e) {
     die(`move.mjs failed on ${rev}:\n${e.stdout ?? ""}${e.stderr ?? ""}`);
   }
-  const redirected = execFileSync("node", [redirectTool, "--repo", dir, "--map", redirects], { cwd: dir, encoding: "utf8", maxBuffer: 1 << 28 });
+  const redirected = execFileSync("node", [redirectTool, "--repo", dir, "--map", redirects, "--ts-from", path.resolve(HERE, "../../..")], { cwd: dir, encoding: "utf8", maxBuffer: 1 << 28 });
   console.log(`sync-upstream: ${name}: ${redirected.trim().split("\n").pop()}`);
   for (const line of redirected.split("\n")) if (line.includes("CHECK BY HAND")) console.log(`sync-upstream: ${name}:${line}`);
   git(["add", "-A"], { cwd: dir });

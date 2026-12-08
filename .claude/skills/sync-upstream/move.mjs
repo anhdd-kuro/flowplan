@@ -21,8 +21,8 @@
 import { readFileSync, writeFileSync, existsSync, mkdirSync, renameSync, rmdirSync, realpathSync, lstatSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
-import { createRequire } from "node:module";
 import path from "node:path";
+import { withSourceFile } from "./ts-parse.mjs";
 
 const argv = process.argv.slice(2);
 const opt = (name, def) => {
@@ -346,74 +346,44 @@ function commentRanges(file, text) {
   }
   return out;
 }
-// typescript 7: the parser is the native compiler behind typescript/unstable/sync,
-// fed from memory. Found from this script's folder, the working folder or
-// --ts-from; without it the tool stops rather than guess at comments.
-let ts = null;
-function typescript() {
-  if (ts) return ts;
-  const tried = [];
-  for (const from of [HERE, process.cwd(), TS_FROM].filter(Boolean)) {
-    try {
-      const req = createRequire(path.join(from, "noop.js"));
-      const { API } = req("typescript/unstable/sync");
-      const { SyntaxKind, createScanner } = req("typescript/unstable/ast");
-      const files = new Map();
-      const api = new API({ cwd: "/", fs: { readFile: (f) => files.get(f), fileExists: (f) => files.has(f) } });
-      process.on("exit", () => api.close());
-      return (ts = { api, files, K: SyntaxKind, scanner: createScanner(false), parses: 0, open: null });
-    } catch (e) {
-      tried.push(`${from}: ${e.message.split("\n")[0]}`);
-    }
-  }
-  die(`cannot load the TypeScript parser (typescript 7, typescript/unstable/sync), needed to tell comments from code; pass --ts-from <folder with node_modules/typescript>\n  ${tried.join("\n  ")}`);
-}
+// The parser (ts-parse.mjs): found from this script's folder, the working
+// folder or --ts-from; without it the tool stops rather than guess at comments.
+const TS_DIRS = [HERE, process.cwd(), TS_FROM];
 function parsedComments(file, text) {
-  const { api, files, K, scanner } = typescript();
-  const dir = `/move-comments/${ts.parses++}`;
-  const name = `${dir}/f${path.extname(file)}`;
-  const config = `${dir}/tsconfig.json`;
-  files.set(config, JSON.stringify({ compilerOptions: { allowJs: true, noLib: true, noResolve: true, jsx: "preserve", types: [] }, files: [name] }));
-  files.set(name, text);
-  // The previous parse's project is closed here; otherwise every project stays open until exit.
-  const snapshot = api.updateSnapshot({ openProject: config, ...(ts.open ? { closeProjects: [ts.open] } : {}) });
-  ts.open = config;
-  const out = [];
-  // Trivia tokens from `a` until `b`, or until the first other token (`first`).
-  const scan = (a, b, first) => {
-    scanner.setText(text, a, b - a);
-    for (let k = scanner.scan(); k !== K.EndOfFile; k = scanner.scan()) {
-      if (k === K.SingleLineCommentTrivia || k === K.MultiLineCommentTrivia) out.push([scanner.getTokenStart(), scanner.getTokenEnd()]);
-      else if (first && (k < K.FirstTriviaToken || k > K.LastTriviaToken)) return;
-    }
-  };
-  // Between the children of a node there are only punctuation, keywords and
-  // trivia; a token (identifier, literal, regex, JSX text) has trivia before it only.
-  const walk = (node) => {
-    const kids = [];
-    node.forEachChild((c) => void kids.push(c), (cs) => void kids.push(...cs));
-    if (!kids.length && node.kind < K.FirstNode) {
-      if (node.kind !== K.JsxText && node.kind !== K.JsxTextAllWhiteSpaces) scan(node.pos, node.end, true);
-      return;
-    }
-    let at = node.pos;
-    for (const c of kids) {
-      if (c.pos > at) scan(at, c.pos, false);
-      walk(c);
-      at = c.end;
-    }
-    if (node.end > at) scan(at, node.end, false);
-  };
   try {
-    const source = snapshot.getProject(config)?.program.getSourceFile(name);
-    if (!source) die(`the TypeScript parser returned nothing for ${file}`);
-    walk(source);
-  } finally {
-    snapshot.dispose();
-    files.delete(config);
-    files.delete(name);
+    return withSourceFile(TS_DIRS, file, text, (source, { K, scanner }) => {
+      const out = [];
+      // Trivia tokens from `a` until `b`, or until the first other token (`first`).
+      const scan = (a, b, first) => {
+        scanner.setText(text, a, b - a);
+        for (let k = scanner.scan(); k !== K.EndOfFile; k = scanner.scan()) {
+          if (k === K.SingleLineCommentTrivia || k === K.MultiLineCommentTrivia) out.push([scanner.getTokenStart(), scanner.getTokenEnd()]);
+          else if (first && (k < K.FirstTriviaToken || k > K.LastTriviaToken)) return;
+        }
+      };
+      // Between the children of a node there are only punctuation, keywords and
+      // trivia; a token (identifier, literal, regex, JSX text) has trivia before it only.
+      const walk = (node) => {
+        const kids = [];
+        node.forEachChild((c) => void kids.push(c), (cs) => void kids.push(...cs));
+        if (!kids.length && node.kind < K.FirstNode) {
+          if (node.kind !== K.JsxText && node.kind !== K.JsxTextAllWhiteSpaces) scan(node.pos, node.end, true);
+          return;
+        }
+        let at = node.pos;
+        for (const c of kids) {
+          if (c.pos > at) scan(at, c.pos, false);
+          walk(c);
+          at = c.end;
+        }
+        if (node.end > at) scan(at, node.end, false);
+      };
+      walk(source);
+      return out.sort((x, y) => x[0] - y[0]);
+    });
+  } catch (e) {
+    die(`${e.message} (needed to tell comments from code)`);
   }
-  return out.sort((x, y) => x[0] - y[0]);
 }
 const inRanges = (ranges, at) => ranges.some(([a, b]) => at >= a && at < b);
 // The text with its comments blanked (offsets kept).

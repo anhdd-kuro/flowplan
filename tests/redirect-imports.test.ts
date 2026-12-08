@@ -45,6 +45,41 @@ test("every import form of exactly that package is rewritten; a file elsewhere g
   );
 });
 
+test("only parsed module specifiers change: a comment before the string is fine, strings and comments that look like imports stay", () => {
+  const source = [
+    'import * as Dropdown from /* Radix */ "@radix-ui/react-dropdown-menu";',
+    "export {",
+    "  Root,",
+    '} from // the menu',
+    "  '@radix-ui/react-dropdown-menu';",
+    'type Props = import("@radix-ui/react-dropdown-menu").DropdownMenuProps;',
+    '// import * as Old from "@radix-ui/react-dropdown-menu";',
+    'const doc = `import "@radix-ui/react-dropdown-menu"`;',
+    'const hint = \'from "@radix-ui/react-dropdown-menu"\';',
+    "",
+  ].join("\n");
+  const { text, notes } = redirectPackages("modules/x/ui/menu.tsx", source, PACKAGES);
+  assert.equal(
+    text,
+    [
+      'import * as Dropdown from /* Radix */ "@/modules/ui/ui/dropdown-menu";',
+      "export {",
+      "  Root,",
+      '} from // the menu',
+      "  '@/modules/ui/ui/dropdown-menu';",
+      'type Props = import("@/modules/ui/ui/dropdown-menu").DropdownMenuProps;',
+      '// import * as Old from "@radix-ui/react-dropdown-menu";',
+      'const doc = `import "@radix-ui/react-dropdown-menu"`;',
+      'const hint = \'from "@radix-ui/react-dropdown-menu"\';',
+      "",
+    ].join("\n"),
+  );
+  assert.equal(notes.length, 1);
+  // A file that only mentions the package keeps its text and gets no note.
+  const mention = '// was "@radix-ui/react-dropdown-menu"\nexport const x = 1;\n';
+  assert.deepEqual(redirectPackages("modules/x/a.ts", mention, PACKAGES), { text: mention, notes: [] });
+});
+
 test("the fork file itself and files without the package stay as they are", () => {
   const facade = 'import { Menu } from "@base-ui/react/menu";\n// replaces "@radix-ui/react-dropdown-menu"\n';
   assert.equal(redirectPackages("modules/ui/ui/dropdown-menu.tsx", facade, PACKAGES).text, facade);
