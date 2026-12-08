@@ -3752,26 +3752,30 @@ function statementCaches() {
 }
 // Only reads: a SELECT, or a WITH … SELECT without INSERT/UPDATE/DELETE.
 const READ_ONLY = /^\s*(SELECT\b|WITH\b(?![\s\S]*\b(INSERT|UPDATE|DELETE|REPLACE)\b))/i;
-function statement(sql: string): Cached {
+// `values`: the statement of sqliteValues(), whose rows are always arrays;
+// cached apart from the same SQL's statement for objects.
+const VALUES_KEY = "\0values\0";
+function statement(sql: string, values = false): Cached {
   const d = db();
   const caches = statementCaches();
   let cache = caches.get(d);
   if (!cache) caches.set(d, (cache = new Map()));
-  let cached = cache.get(sql);
+  const key = values ? VALUES_KEY + sql : sql;
+  let cached = cache.get(key);
   if (cached) {
     // Most recently used last, so the first key is the one to drop.
-    cache.delete(sql);
-    cache.set(sql, cached);
+    cache.delete(key);
+    cache.set(key, cached);
     return cached;
   }
   const prepared = d.prepare(sql);
   // Rows come as arrays and are built into objects here (rowObject below);
   // not for a column called __proto__ (an assignment would not make it a
-  // property).
-  const arrays = typeof (prepared as { setReturnArrays?: unknown }).setReturnArrays === "function" && !columnNames(prepared).includes("__proto__");
+  // property), unless they stay arrays (sqliteValues).
+  const arrays = typeof (prepared as { setReturnArrays?: unknown }).setReturnArrays === "function" && (values || !columnNames(prepared).includes("__proto__"));
   if (arrays) (prepared as StatementSync & { setReturnArrays(on: boolean): void }).setReturnArrays(true);
   cached = { statement: prepared, reads: READ_ONLY.test(sql), names: arrays ? columnNames(prepared) : null };
-  cache.set(sql, cached);
+  cache.set(key, cached);
   if (cache.size > STATEMENT_CACHE_SIZE) cache.delete(cache.keys().next().value!);
   return cached;
 }
@@ -4026,12 +4030,12 @@ export function sqliteAll<T = Record<string, unknown>>(sql: string, ...params: P
 // name that comes twice keeps both values): for the query builder
 // (modules/platform/orm.ts), which reads joins by position.
 export function sqliteValues(sql: string, ...params: Param[]): unknown[][] {
-  return sqliteRows(sql, params, rowValues) as unknown[][];
+  return sqliteRows(sql, params, rowValues, true) as unknown[][];
 }
 const rowValues = (cached: Cached, row: unknown): unknown[] => (cached.names ? (row as unknown[]) : Object.values(row as object));
-function sqliteRows(sql: string, params: Param[], shape: (cached: Cached, row: unknown) => unknown): unknown[] {
+function sqliteRows(sql: string, params: Param[], shape: (cached: Cached, row: unknown) => unknown, values = false): unknown[] {
   const start = runtimeMetricsOn ? performance.now() : 0;
-  const cached = statement(sql);
+  const cached = statement(sql, values);
   if (dbContext.sqliteActive) outsideAsyncTransaction(!cached.reads);
   const rows = cached.statement.all(...params) as unknown[];
   for (let i = 0; i < rows.length; i++) rows[i] = shape(cached, rows[i]);

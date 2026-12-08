@@ -30,6 +30,8 @@ test("values() gives rows as arrays, a column name that comes twice keeps both",
   const rows = await db.values("SELECT c.id, p.id, c.n FROM orm_probe c JOIN orm_probe p ON p.id=c.parent");
   assert.deepEqual(rows, [["b", "a", 2]]);
   assert.deepEqual(await db.values("SELECT id FROM orm_probe WHERE id=?", "none"), []);
+  // Also with a column called __proto__ (where all() builds no arrays).
+  assert.deepEqual(await db.values(`SELECT 1 AS "__proto__", 2 AS id, 3 AS id`), [[1, 2, 3]]);
 });
 
 test("select, join with the same column names, count", async () => {
