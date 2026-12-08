@@ -26,7 +26,7 @@ import {
   Cards,
   type Icon,
 } from "@phosphor-icons/react";
-import type { HomeWidget } from "@/modules/home/home-layout-schema";
+import type { HomeWidget } from "@/modules/shared/home-layout-schema";
 import type { HomeWidgetKind } from "@/modules/shared/home-widget-kinds";
 
 type Text = { de: string; en: string };

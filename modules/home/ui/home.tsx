@@ -14,7 +14,7 @@ import { api } from "@/modules/ui/ui/ui";
 import type { Bootstrap, Page, PageKind } from "@/modules/shared/types";
 import type { PageLocation } from "@/modules/ui/page-location";
 import type { HomeState } from "@/modules/home/home-layout";
-import { isServerKind, type HomeLayout } from "@/modules/home/home-layout-schema";
+import { isServerKind, type HomeLayout } from "@/modules/shared/home-layout-schema";
 import { HomeEnvContext, WidgetBody, WidgetFrame, widgetHidden, type HomeEnv, type WidgetResult } from "./widgets";
 import { localDay, localZone } from "@/modules/ui/ui/format";
 import { headerStyle } from "./look";

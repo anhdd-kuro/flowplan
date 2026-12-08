@@ -41,7 +41,7 @@ import { exportName } from "./export-name";
 type AsyncMarkdownContext = Awaitable<MarkdownContext>;
 import { contentLocale, ct } from "@/modules/platform/content-locale";
 import { dayTitle as localDayTitle, dayTitleFormatOf } from "@/modules/journal/journal-title";
-import { dashboardSummary } from "@/modules/home/dashboard";
+import { dashboardSummary } from "@/modules/document-model/dashboard-tiles";
 import { readableRecords, inkPicture } from "@/modules/notebooks/ink-export";
 import { notebookPaper, notebookSheets, notebookText } from "@/modules/notebooks/notebook";
 import { notebookRecordings } from "@/modules/notebooks/notebook-audio";

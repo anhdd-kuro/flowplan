@@ -9,13 +9,13 @@ import { chatArchive } from "@/modules/chat/chat";
 import { importPrintPresets, workspacePrintPresets } from "./print-settings";
 import { importWorkflow, workflowArchive, workflowArchiveSchema } from "@/modules/workflows/archive";
 import { reconcileTagFields } from "@/modules/databases/tag-fields";
-import { copyDashboard, dashboardTiles } from "@/modules/home/dashboard";
+import { copyDashboard, dashboardTiles } from "@/modules/document-model/dashboard-tiles";
 import { importNotebook, notebookArchive, notebookArchiveSchema } from "@/modules/notebooks/notebook";
 import { restoreRecordings } from "@/modules/notebooks/notebook-audio";
 import { pageInkDocs, writeSurface, inkBlockIds } from "@/modules/notebooks/page-ink-store";
 import { emptyInk, hasInk, parseInk, serializeInk } from "@/modules/shared/ink/model";
 import { aliasList, pageAliases, storedAliases } from "@/modules/shared/aliases";
-import { MAX_TILES, parseTiles } from "@/modules/home/dashboard-schema";
+import { MAX_TILES, parseTiles } from "@/modules/shared/dashboard-schema";
 import { whiteboardData, writeWhiteboard } from "@/modules/whiteboards/whiteboard";
 import { parseRecordLayout, recordLayoutSchema } from "@/modules/database-model/record-layout";
 import { hiddenRowIds, visibleRows } from "@/modules/record-access/row-access";
@@ -254,7 +254,7 @@ export const archiveSchema = z.object({
         .default([]),
     })
     .optional(),
-  // The exporter's start page of the workspace (modules/home/home-layout-schema.ts).
+  // The exporter's start page of the workspace (modules/shared/home-layout-schema.ts).
   home: z.unknown().optional(),
   // The workspace's look (#196, modules/appearance/workspace-fonts.ts): its theme and the
   // faces its owners uploaded (fonts/<id>). Taken over on import by an owner

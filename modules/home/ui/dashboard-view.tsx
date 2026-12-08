@@ -1,5 +1,5 @@
 "use client";
-// Dashboard pages: a grid of tiles (modules/home/dashboard-schema.ts) with data the
+// Dashboard pages: a grid of tiles (modules/shared/dashboard-schema.ts) with data the
 // server computes per person (modules/home/dashboard.ts). Editors switch to edit
 // mode to add, configure, resize and reorder tiles (drag or menu); viewers
 // only read.
@@ -29,7 +29,7 @@ import { currentStreak, localDay } from "@/modules/journal/ui/journal-view";
 import { localToday } from "@/modules/document-model/task-due";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { chartGroupField, chartNumberField } from "@/modules/database-model/database-chart";
-import { tileTypes, tileSizes, type Tile, type TileSize, type TileType } from "@/modules/home/dashboard-schema";
+import { tileTypes, tileSizes, type Tile, type TileSize, type TileType } from "@/modules/shared/dashboard-schema";
 import type { DashboardSources } from "@/modules/home/dashboard";
 import type { DatabaseData } from "@/modules/database-model/database-data";
 import type { Field, Page, Role, Row, User, View } from "@/modules/shared/types";

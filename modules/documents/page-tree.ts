@@ -19,7 +19,7 @@ import { createPage } from "@/modules/workspaces/seed";
 import { hiddenRecordPageIds } from "@/modules/databases/record-pages";
 import { htmlState, cleanHtml } from "../document-model/document-server";
 import { relationPairs, insertRelationPair } from "@/modules/database-model/relation-sync";
-import { copyDashboard, dashboardTiles } from "@/modules/home/dashboard";
+import { copyDashboard, dashboardTiles } from "@/modules/document-model/dashboard-tiles";
 import { copyNotebook } from "@/modules/notebooks/notebook";
 import { copyPageInk, copyRecordInk } from "@/modules/notebooks/page-ink-store";
 import { claimTicketPrefix } from "@/modules/database-model/ticket-refs";

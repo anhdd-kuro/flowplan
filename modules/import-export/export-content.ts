@@ -29,7 +29,7 @@ import { documentSchema } from "@/modules/document-model/document-schema";
 import { whiteboardSnapshotItems } from "@/modules/whiteboards/whiteboard";
 import { whiteboardSvg, type WhiteboardSvgContext } from "@/modules/whiteboards/whiteboard-svg";
 import { ct } from "@/modules/platform/content-locale";
-import { dashboardSummary } from "@/modules/home/dashboard";
+import { dashboardSummary } from "@/modules/document-model/dashboard-tiles";
 import { readableRecords, inkPicture, notebookExportHtml, type InkPicture } from "@/modules/notebooks/ink-export";
 import { markdownToHtml } from "./markdown-import";
 import type { Identity, Page, Row, Field, Space } from "@/modules/shared/types";

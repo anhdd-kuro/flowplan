@@ -17,7 +17,7 @@ const { createWorkspace } = await import("../modules/workspaces/seed");
 const { withContentLocale } = await import("../modules/platform/content-locale");
 const { homeLayout } = await import("../modules/home/home-layout");
 const { homeData } = await import("../modules/home/home-widgets");
-const S = await import("../modules/home/home-layout-schema");
+const S = await import("../modules/shared/home-layout-schema");
 const { periodRange, offsetSpans, myActivity } = await import("../modules/home/my-activity");
 
 async function account(name: string) {

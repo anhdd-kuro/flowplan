@@ -9,7 +9,7 @@ process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-metric-"));
 const { id, run } = await import("../modules/platform/db");
 const { command, database, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
-const { computeMetric, metricSchema, metricSources } = await import("../modules/home/dashboard-metric");
+const { computeMetric, metricSchema, metricSources } = await import("../modules/databases/dashboard-metric");
 
 async function user(name: string): Promise<Identity> {
   const uid = id();

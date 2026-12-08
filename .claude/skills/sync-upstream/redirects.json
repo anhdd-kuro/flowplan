@@ -146,7 +146,7 @@
       ]
     },
     {
-      "from": "modules/home/home-layout-schema.ts",
+      "from": "modules/shared/home-layout-schema.ts",
       "to": "modules/shared/home-widget-kinds.ts",
       "names": [
         "homeWidgetKinds",
@@ -355,6 +355,15 @@
       "to": "modules/shared/file-url.ts",
       "names": [
         "fileLink"
+      ]
+    },
+    {
+      "from": "modules/home/dashboard.ts",
+      "to": "modules/document-model/dashboard-tiles.ts",
+      "names": [
+        "dashboardTiles",
+        "copyDashboard",
+        "dashboardSummary"
       ]
     }
   ]

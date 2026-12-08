@@ -23,7 +23,7 @@ import { all, one, sql } from "@/modules/platform/db";
 import { editActions } from "@/modules/api/api";
 import { lockedPageIds } from "@/modules/page-locks/page-locks";
 import { pageRole } from "@/modules/workspaces/permissions";
-import type { ActivityPeriod } from "./home-layout-schema";
+import type { ActivityPeriod } from "@/modules/shared/home-layout-schema";
 import type { Identity, Page } from "@/modules/shared/types";
 import { filterAsync } from "@/modules/shared/each-async";
 

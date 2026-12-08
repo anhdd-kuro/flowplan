@@ -46,7 +46,7 @@ import {
   type HomeLayout,
   type HomeWidget,
   type WidgetSize,
-} from "@/modules/home/home-layout-schema";
+} from "@/modules/shared/home-layout-schema";
 import {
   homeWidgetKinds,
   type HomeWidgetKind,

@@ -1,29 +1,25 @@
-// Dashboard pages (modules/home/dashboard-schema.ts): saving the tiles and computing
+// Dashboard pages (modules/shared/dashboard-schema.ts): saving the tiles and computing
 // what each tile shows for the person looking at it. Every tile checks its
 // source like the source itself does (requirePage, visible records, journal
 // locks); a tile the person may not see yields `{ available: false }` and
 // nothing else – no title, no error text.
 import { all, one, run, nowText } from "@/modules/platform/db";
 import { HttpError } from "@/modules/platform/http-error";
-import { pageRole, requirePage } from "@/modules/workspaces/permissions";
+import { pageRole } from "@/modules/workspaces/permissions";
 import { visibleFields } from "@/modules/record-access/field-access";
 import { queryDatabaseRows } from "@/modules/databases/database-query";
 import { relatedData } from "@/modules/database-model/related-data";
-import { computeMetric } from "./dashboard-metric";
+import { computeMetric } from "@/modules/databases/dashboard-metric";
 import { defaultChart, type ChartConfig } from "@/modules/database-model/database-chart";
 import { journalDayDetails } from "@/modules/journal/journal-extras";
-import { journalLocked, lockedPageIds, requireUnlocked } from "@/modules/page-locks/page-locks";
+import { journalLocked, lockedPageIds } from "@/modules/page-locks/page-locks";
 import { myTasks } from "@/modules/tasks/doc-tasks";
 import { markdownToHtml } from "@/modules/import-export/markdown-import";
 import { escaped } from "@/modules/document-model/document-server";
-import { ct } from "@/modules/platform/content-locale";
-import { parseTiles, tilesSchema, type Tile } from "./dashboard-schema";
+import { tilesSchema, type Tile } from "@/modules/shared/dashboard-schema";
 import type { Field, Identity, Page, Role, View } from "@/modules/shared/types";
-import { filterAsync, flatMapAsync, mapAsync } from "@/modules/shared/each-async";
-
-export async function dashboardTiles(pageId: string): Promise<Tile[]> {
-  return parseTiles((await one<{ tiles: string }>("SELECT tiles FROM dashboards WHERE page_id=?", pageId))?.tiles);
-}
+import { filterAsync, flatMapAsync } from "@/modules/shared/each-async";
+import { dashboardTiles, readableSource } from "@/modules/document-model/dashboard-tiles";
 
 // Runs inside the command transaction; the caller checked editor rights and locks.
 export async function saveDashboard(page: Page, input: unknown) {
@@ -48,30 +44,7 @@ export async function saveDashboard(page: Page, input: unknown) {
   return { tiles };
 }
 
-// Copies the tiles of a duplicated or imported dashboard; sources that were
-// copied along point to their copies.
-export async function copyDashboard(from: Tile[], to: string, pageIds: Map<string, string>) {
-  const tiles = from.map((t) => ("source" in t ? { ...t, source: pageIds.get(t.source) || t.source } : t));
-  await run(
-    "INSERT INTO dashboards(page_id,tiles) VALUES(?,?) ON CONFLICT(page_id) DO UPDATE SET tiles=excluded.tiles",
-    to,
-    JSON.stringify(tiles),
-  );
-}
-
 const unavailable = { available: false as const };
-// A source page the person can read, in the dashboard's workspace and not
-// behind a journal PIN; otherwise null.
-async function readableSource(user: Identity, dashboard: Page, id: string, kind: Page["kind"]) {
-  try {
-    const page = await requirePage(user, id);
-    if (page.kind !== kind || page.workspace_id !== dashboard.workspace_id) return null;
-    await requireUnlocked(user, page);
-    return page;
-  } catch {
-    return null;
-  }
-}
 async function databaseOf(pageId: string) {
   const raw = await one<{ fields: string; views: string }>("SELECT fields,views FROM databases WHERE page_id=?", pageId);
   return raw ? { fields: JSON.parse(raw.fields) as Field[], views: JSON.parse(raw.views) as View[] } : null;
@@ -214,28 +187,3 @@ export async function dashboardData(user: Identity, page: Page, role: Role | nul
   };
 }
 
-// A plain summary for exports (Markdown, PDF …): what each tile shows,
-// sources named only when the exporting person can read them.
-export async function dashboardSummary(user: Identity, page: Page) {
-  const tiles = await dashboardTiles(page.id);
-  const sourceTitle = async (id: string, kind: Page["kind"]) => (await readableSource(user, page, id, kind))?.title || null;
-  const labels: Record<Tile["type"], string> = {
-    view: ct("Datenbankansicht", "Database view"),
-    number: ct("Kennzahl", "Metric"),
-    chart: ct("Diagramm", "Chart"),
-    journal: ct("Journal-Serie", "Journal streak"),
-    tasks: ct("Meine fälligen Aufgaben", "My due tasks"),
-    recent: ct("Zuletzt geändert", "Recently changed"),
-    text: ct("Text", "Text"),
-  };
-  return await mapAsync(tiles, async (tile) => {
-    const source =
-      "source" in tile ? (await sourceTitle(tile.source, tile.type === "journal" ? "journal" : "database")) : null;
-    return {
-      title: tile.title || labels[tile.type],
-      kind: labels[tile.type],
-      source: "source" in tile ? source || ct("Nicht verfügbar", "Not available") : null,
-      text: tile.type === "text" ? tile.text : "",
-    };
-  });
-}

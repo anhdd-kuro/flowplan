@@ -13,7 +13,7 @@ const { run, id } = await import("../modules/platform/db");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const api = await import("../modules/api/api");
 const { aiRules } = await import("../modules/ai/access");
-const { computeMetric, metricSources } = await import("../modules/home/dashboard-metric");
+const { computeMetric, metricSources } = await import("../modules/databases/dashboard-metric");
 
 async function account(name: string) {
   const uid = id();

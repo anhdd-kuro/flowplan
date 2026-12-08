@@ -40,8 +40,8 @@ import { FEATURE_MODULES } from "@/modules/instance/feature-modules";
 import { MEETING_LANGUAGES } from "@/modules/shared/meeting-languages";
 import { hiddenModulesSchema } from "@/modules/instance/feature-modules-schema";
 import { releaseNoteItemSchema } from "@/modules/admin/release-notes";
-import { MAX_HOME_WIDGETS, MAX_LAYOUT_BYTES, saveSchema } from "@/modules/home/home-layout-schema";
-import { MAX_TILES, tileSizes, tileTypes } from "@/modules/home/dashboard-schema";
+import { MAX_HOME_WIDGETS, MAX_LAYOUT_BYTES, saveSchema } from "@/modules/shared/home-layout-schema";
+import { MAX_TILES, tileSizes, tileTypes } from "@/modules/shared/dashboard-schema";
 import { PAPER_COLORS, PAPER_ORIENTATIONS, PAPER_SIZES, PAPER_TEMPLATES } from "@/modules/shared/notebook-paper";
 import { z } from "zod";
 import { field, view } from "@/modules/databases/database-schema";
@@ -2275,7 +2275,7 @@ export const commandActions: ActionDoc[] = [
     action: "home.save",
     summary: "Save your start page layout",
     description:
-      "The widgets of your start page (kind, size, settings) and its look, versioned (`version: 1`, see modules/home/home-layout-schema.ts). `scope: \"workspace\"` keeps it for this workspace, `\"personal\"` makes it your default for every workspace without its own. At most " + MAX_HOME_WIDGETS + " widgets and " + MAX_LAYOUT_BYTES + " bytes. `home.reset` goes back one step, `home.note` saves the text of one note widget, `home.config` one setting changed on a widget itself (`{ widgetId, config: { period } }` of a `myActivity` widget), `home.default` (owners) sets the layout members see by default.",
+      "The widgets of your start page (kind, size, settings) and its look, versioned (`version: 1`, see modules/shared/home-layout-schema.ts). `scope: \"workspace\"` keeps it for this workspace, `\"personal\"` makes it your default for every workspace without its own. At most " + MAX_HOME_WIDGETS + " widgets and " + MAX_LAYOUT_BYTES + " bytes. `home.reset` goes back one step, `home.note` saves the text of one note widget, `home.config` one setting changed on a widget itself (`{ widgetId, config: { period } }` of a `myActivity` widget), `home.default` (owners) sets the layout members see by default.",
     input: saveSchema.extend({ action: z.literal("home.save") }),
     result: z.object({ layout: z.unknown(), source: z.enum(["workspace", "personal", "team", "builtin"]), fallback: z.unknown(), fallbackSource: z.string(), teamDefault: z.boolean(), updatedAt: z.number().nullable() }),
   },

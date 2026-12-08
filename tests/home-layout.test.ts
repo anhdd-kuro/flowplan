@@ -14,7 +14,7 @@ const { command, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { htmlState } = await import("../modules/document-model/document-server");
 const { withContentLocale } = await import("../modules/platform/content-locale");
-const S = await import("../modules/home/home-layout-schema");
+const S = await import("../modules/shared/home-layout-schema");
 const { homeLayout } = await import("../modules/home/home-layout");
 const { homeData, homeAction, homeOptions } = await import("../modules/home/home-widgets");
 

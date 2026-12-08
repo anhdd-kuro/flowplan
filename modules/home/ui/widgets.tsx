@@ -47,7 +47,7 @@ import { useCaptureTargets } from "@/modules/capture/ui/capture-target";
 import { Select } from "@/modules/ui/ui/select";
 import type { Bootstrap, Page, PageKind } from "@/modules/shared/types";
 import type { Locale } from "@/modules/i18n/i18n";
-import type { ActivityPeriod, HomeWidget, WidgetConfig } from "@/modules/home/home-layout-schema";
+import type { ActivityPeriod, HomeWidget, WidgetConfig } from "@/modules/shared/home-layout-schema";
 import type { ActivityFigure, MyActivity } from "@/modules/home/my-activity";
 import { taskTicked } from "@/modules/notifications/task-done-sound-client";
 import type { TimeTarget } from "@/modules/home/time-targets";

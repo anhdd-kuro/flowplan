@@ -12,7 +12,7 @@ import { settingsSchema, type DatabaseSettings } from "@/modules/database-model/
 import { studyFieldIds } from "@/modules/study/study-content";
 import { rowAccessModes } from "@/modules/shared/row-access-modes";
 import { journalOptionsSchema, trackerSchema } from "@/modules/journal/journal-extras";
-import { parseLayout, layoutBytes, MAX_LAYOUT_BYTES } from "@/modules/home/home-layout-schema";
+import { parseLayout, layoutBytes, MAX_LAYOUT_BYTES } from "@/modules/shared/home-layout-schema";
 import { parseInk, serializeInk, inkText, INK_LIMITS } from "@/modules/shared/ink/model";
 import { cleanRecognizedMap, parseRecognizedMap } from "@/modules/notebooks/ink/recognized";
 import type { Field } from "@/modules/shared/types";

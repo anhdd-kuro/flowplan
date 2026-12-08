@@ -2,7 +2,7 @@
 // (table home_layouts, schema 62 in modules/platform/db.ts). The layout of a workspace
 // is, in this order: the one the person set up for this workspace, their
 // own default for all workspaces, the default the workspace's owners chose
-// for their members, the built-in default (modules/home/home-layout-schema.ts).
+// for their members, the built-in default (modules/shared/home-layout-schema.ts).
 // Sent with the bootstrap, so every device shows the same start page;
 // changed with the commands home.save, home.reset, home.note, home.config,
 // home.default.
@@ -20,7 +20,7 @@ import {
   saveSchema,
   type HomeLayout,
   type InlineKind,
-} from "./home-layout-schema";
+} from "@/modules/shared/home-layout-schema";
 import type { Identity } from "@/modules/shared/types";
 
 // Where the layout shown came from (the editor offers what fits).

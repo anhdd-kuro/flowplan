@@ -4802,7 +4802,7 @@ export type CommandShortcutsSaveResult = {
   bindings: Record<string, string[]>;
 };
 
-/** Save your start page layout. The widgets of your start page (kind, size, settings) and its look, versioned (`version: 1`, see modules/home/home-layout-schema.ts). `scope: "workspace"` keeps it for this workspace, `"personal"` makes it your default for every workspace without its own. At most 24 widgets and 24000 bytes. `home.reset` goes back one step, `home.note` saves the text of one note widget, `home.config` one setting changed on a widget itself (`{ widgetId, config: { period } }` of a `myActivity` widget), `home.default` (owners) sets the layout members see by default. */
+/** Save your start page layout. The widgets of your start page (kind, size, settings) and its look, versioned (`version: 1`, see modules/shared/home-layout-schema.ts). `scope: "workspace"` keeps it for this workspace, `"personal"` makes it your default for every workspace without its own. At most 24 widgets and 24000 bytes. `home.reset` goes back one step, `home.note` saves the text of one note widget, `home.config` one setting changed on a widget itself (`{ widgetId, config: { period } }` of a `myActivity` widget), `home.default` (owners) sets the layout members see by default. */
 export type CommandHomeSave = {
   workspaceId: string;
   scope?: "workspace" | "personal";

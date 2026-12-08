@@ -22,7 +22,7 @@ import { crossRecords, recordViews } from "@/modules/tasks/cross-records";
 import { hasCalDavAccess } from "@/modules/calendar/caldav";
 import { withMeetingNotes } from "@/modules/meetings/meeting-notes";
 import { transferTargets } from "@/modules/databases/row-transfer";
-import { computeMetric, metricSchema, metricSources } from "@/modules/home/dashboard-metric";
+import { computeMetric, metricSchema, metricSources } from "@/modules/databases/dashboard-metric";
 import { limitedRequest, readFormData, readJsonLimited, readTextLimited } from "@/modules/platform/request-body";
 import { requireBodySize } from "@/modules/files/upload-safety";
 import { uploadsDir } from "@/modules/platform/storage";

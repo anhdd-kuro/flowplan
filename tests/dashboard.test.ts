@@ -11,8 +11,9 @@ const { command, database, bootstrap, pageData } = await import("../modules/api/
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { htmlState } = await import("../modules/document-model/document-server");
 const { rollJournal } = await import("../modules/journal/journal");
-const { tilesSchema, parseTiles, MAX_TILES } = await import("../modules/home/dashboard-schema");
-const { dashboardData, dashboardSummary } = await import("../modules/home/dashboard");
+const { tilesSchema, parseTiles, MAX_TILES } = await import("../modules/shared/dashboard-schema");
+const { dashboardData } = await import("../modules/home/dashboard");
+const { dashboardSummary } = await import("../modules/document-model/dashboard-tiles");
 const { exportMarkdown } = await import("../modules/import-export/markdown-export");
 const { currentStreak } = await import("../modules/journal/ui/journal-view");
 

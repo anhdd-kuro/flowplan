@@ -47,7 +47,7 @@ import {
 } from "@/modules/mobile/mobile-widgets";
 import { widgetAction } from "@/modules/mobile/mobile-widget-actions";
 import { searchTimeTargets, timeSuggestions } from "./time-targets";
-import { MAX_HOME_WIDGETS, serverWidgetKinds, widgetConfigs, type ServerWidgetKind, type WidgetConfig } from "./home-layout-schema";
+import { MAX_HOME_WIDGETS, serverWidgetKinds, widgetConfigs, type ServerWidgetKind, type WidgetConfig } from "@/modules/shared/home-layout-schema";
 import type { Field, Identity, Page } from "@/modules/shared/types";
 import { filterAsync, findAsync, mapAsync } from "@/modules/shared/each-async";
 
