@@ -17,7 +17,7 @@ const { replaceRowDocument } = await import("../modules/document-model/row-docum
 const { documentJira, jiraText, codeLanguage, exportJira } = await import("../modules/import-export/export-jira");
 const { documentConfluence, cdata, exportConfluence } = await import("../modules/import-export/export-confluence");
 const { assertWellFormedXml } = await import("./helpers/xml-check");
-const { exportName } = await import("../modules/import-export/export-name");
+const { exportName } = await import("../modules/shared/export-name");
 
 const BASE = "https://flowplan.example.test";
 // Links and pictures as the export keeps them: absolute, files of the instance.

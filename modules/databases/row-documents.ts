@@ -6,7 +6,7 @@ import { requireRow } from "@/modules/record-access/require-row";
 import { unwritableFieldIds } from "@/modules/record-access/field-access";
 import { ensureRowDocument } from "@/modules/document-model/row-document";
 import type { Identity, Field } from "@/modules/shared/types";
-import { mapHtmlPlaceholders, mapPlaceholders, mapTextCells, storeKey } from "@/modules/templates/record-placeholders";
+import { mapHtmlPlaceholders, mapPlaceholders, mapTextCells, storeKey } from "@/modules/database-model/record-placeholders";
 export type RowTemplate = {
   id: string;
   page_id: string;
@@ -76,7 +76,7 @@ export async function saveRowTemplate(
   const unwritable = await unwritableFieldIds(user, page, fields);
   for (const key of unwritable) delete cells[key];
   // Placeholders name properties by id from now on, so renaming a
-  // property keeps the template working (modules/templates/record-placeholders.ts).
+  // property keeps the template working (modules/database-model/record-placeholders.ts).
   const store = (key: string) => storeKey(key, fields);
   const html = mapHtmlPlaceholders(d.html, store);
   const stored = mapTextCells(cells, fields, (text) => mapPlaceholders(text, store));

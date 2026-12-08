@@ -7,7 +7,7 @@ import { useState } from "react";
 import * as Dropdown from "@/modules/ui/ui/dropdown-menu";
 import { CaretDown, Palette } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
-import { colorLabel } from "./color-label";
+import { colorLabel } from "@/modules/document-model/ui/color-label";
 import { safeCollisionPadding } from "@/modules/ui/ui/safe-area";
 import { OPTION_COLORS, autoColors, choiceChipClass, type OptionColor } from "@/modules/database-model/option-colors";
 

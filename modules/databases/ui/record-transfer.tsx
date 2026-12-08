@@ -6,7 +6,7 @@ import { Modal, PageIcon, api } from "@/modules/ui/ui/ui";
 import { ContextMenu, type ContextMenuItem } from "@/modules/ui/ui/context-menu";
 import { openAsItems } from "@/modules/app-shell/ui/open-as-menu";
 import type { PageOpenPref } from "@/modules/database-model/page-open-pref";
-import { useDatabaseEntries } from "./database-picker";
+import { useDatabaseEntries } from "@/modules/database-model/ui/database-picker";
 import { ROWS_BULK_MAX } from "@/modules/shared/bulk-limits";
 
 type Target = { id: string; title: string; icon: string };

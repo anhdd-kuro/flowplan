@@ -31,7 +31,7 @@ import { taskFields } from "@/modules/tasks/task-database-fields";
 import { ensureRowDocument } from "@/modules/document-model/row-document";
 import { requireRow } from "@/modules/record-access/require-row";
 import { withPlaceholders } from "@/modules/templates/record-template-apply";
-import { mapPlaceholders } from "@/modules/templates/record-placeholders";
+import { mapPlaceholders } from "@/modules/database-model/record-placeholders";
 import { appendTask, taskItemJson } from "@/modules/tasks/task-append";
 import { rewriteSchema } from "@/modules/document-model/document-rewrite";
 import { flushRelationChanges } from "@/modules/database-model/relation-sync";

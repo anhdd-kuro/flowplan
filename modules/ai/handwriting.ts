@@ -18,7 +18,7 @@ import { HttpError } from "@/modules/platform/http-error";
 import { ct } from "@/modules/platform/content-locale";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
-import { cleanRecognizedText, RECOGNIZED_LIMITS } from "@/modules/notebooks/ink/recognized";
+import { cleanRecognizedText, RECOGNIZED_LIMITS } from "@/modules/shared/ink/recognized";
 import type { Identity } from "@/modules/shared/types";
 import type { AiRunInput } from "./run";
 import { aiComplete, requireAi } from "./run";

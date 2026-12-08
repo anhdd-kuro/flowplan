@@ -25,7 +25,7 @@ import { noteSpans } from "@/modules/document-model/footnote-format";
 import { captionCounter, captionText } from "@/modules/document-model/block-captions";
 import { citeScope } from "@/modules/shared/meeting-cites";
 import { formatTimestamp } from "@/modules/shared/format-timestamp";
-import { exportName } from "./export-name";
+import { exportName } from "@/modules/shared/export-name";
 import { collectExportContent, documentNode, withExportLookups, type ExportContent, type ExportPage } from "./export-content";
 import { exportUrl } from "./export-docx";
 import type { Identity } from "@/modules/shared/types";

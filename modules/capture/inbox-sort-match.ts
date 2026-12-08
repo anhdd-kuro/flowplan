@@ -153,6 +153,6 @@ export function suggestWithoutAi(input: {
   });
 }
 
-// Destinations are the values of the move picker (modules/documents/move-targets.ts):
+// Destinations are the values of the move picker (modules/database-model/move-targets.ts):
 // "space:<id>" (its top level) or "page:<id>" (a page or a database).
 export const TARGET_VALUE = /^(space|page):[0-9a-f-]{36}$/i;

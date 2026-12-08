@@ -13,7 +13,7 @@ import { cellText } from "@/modules/shared/cell-text";
 import { databaseSettings } from "@/modules/databases/database-settings";
 import { doneRule, dueField, isDone } from "@/modules/database-model/database-settings-schema";
 import { ticketId } from "@/modules/database-model/ticket-ids";
-import { priorityField, priorityRank } from "./task-order";
+import { priorityField, priorityRank } from "@/modules/database-model/task-order";
 import { DUE_RANGES, inDueRange, ISO_DAY } from "./due-range";
 import { chosenProperties, rawValues, resolveValues, shownProperties, tagColors, type RawValues, type TaskPropertiesOfDatabase, type TaskPropertyValue } from "./my-task-properties";
 import type { Field, Identity, Page, Row, View } from "@/modules/shared/types";
@@ -122,7 +122,7 @@ export async function crossRecords(user: Identity, workspaceId: string, input: u
     repeat?: string;
     repeatField?: string;
     repeatEditable: boolean;
-    // The record's priority (modules/tasks/task-order.ts, 0 the most urgent), null
+    // The record's priority (modules/database-model/task-order.ts, 0 the most urgent), null
     // without one; and its database's space (the query block, #808).
     priority: number | null;
     spaceId: string;

@@ -24,7 +24,7 @@ import {
 } from "@phosphor-icons/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { serverMessage } from "@/modules/i18n/server-message";
-import { exportName } from "@/modules/import-export/export-name";
+import { exportName } from "@/modules/shared/export-name";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { qrModules, qrPath } from "@/modules/shared/qr";
 import { nativeApp } from "@/modules/ui/native-app";

@@ -11,7 +11,7 @@ import {
   placeholderTarget,
   placeholderValue,
   type PlaceholderFormat,
-} from "../modules/templates/record-placeholders";
+} from "../modules/database-model/record-placeholders";
 import { emptyDocument } from "../modules/templates/record-template-apply";
 import { undoFor } from "../modules/app-shell/undo";
 

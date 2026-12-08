@@ -6,7 +6,7 @@
 import { useState } from "react";
 import { serverMessage } from "@/modules/i18n/server-message";
 import { flushOpenDocuments } from "@/modules/document-model/document-flush";
-import { exportName } from "@/modules/import-export/export-name";
+import { exportName } from "@/modules/shared/export-name";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Select } from "@/modules/ui/ui/select";
 import { downloadBlob, Modal } from "@/modules/ui/ui/ui";

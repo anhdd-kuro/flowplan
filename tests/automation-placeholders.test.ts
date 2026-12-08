@@ -1,10 +1,10 @@
 // The placeholder picker of the database rules (#413,
 // modules/workflows/automation-placeholders.ts): what it offers and what it inserts –
-// always text the rules' resolver (modules/templates/record-placeholders.ts) reads back.
+// always text the rules' resolver (modules/database-model/record-placeholders.ts) reads back.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { builtinLang, builtinToken, fieldToken, insertToken, opensPicker, rulePlaceholders } from "../modules/workflows/automation-placeholders";
-import { mapPlaceholders, placeholderTarget } from "../modules/templates/record-placeholders";
+import { mapPlaceholders, placeholderTarget } from "../modules/database-model/record-placeholders";
 import type { Field } from "../modules/shared/types";
 
 const fields: Field[] = [

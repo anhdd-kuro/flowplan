@@ -33,7 +33,7 @@ import { pagePreview } from "@/modules/documents/page-preview";
 import { pageRole, requireMember, requirePage } from "@/modules/workspaces/permissions";
 import { hiddenRowIds } from "@/modules/record-access/row-access";
 import { htmlText } from "@/modules/search/search-index";
-import { sortTasks } from "@/modules/tasks/task-order";
+import { sortTasks } from "@/modules/database-model/task-order";
 import {
   calendarSourceList,
   habitDatabases,

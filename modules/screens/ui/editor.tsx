@@ -170,7 +170,7 @@ import Typography from "@tiptap/extension-typography";
 import Collaboration from "@tiptap/extension-collaboration";
 import { Extension } from "@tiptap/core";
 import type { Editor as TiptapEditor, JSONContent } from "@tiptap/core";
-import { SlashMenu, type SlashItem } from "@/modules/documents/ui/slash-menu";
+import { SlashMenu, type SlashItem } from "@/modules/editor-kit/ui/slash-menu";
 import { EmojiSuggest, useEmojiSuggest } from "@/modules/ui/ui/emoji-suggest";
 import { TagSuggest, useTagSuggest } from "@/modules/documents/ui/tag-mention-suggest";
 import { TagMentionView, useMentionTags } from "@/modules/documents/ui/tag-mention-view";
@@ -327,7 +327,7 @@ import { addPlaceholder, announce, placeholderPosition, removePlaceholder, Uploa
 import { blockPaste, syncDomSelection, syncDomSelectionOnKey } from "@/modules/documents/block-paste";
 import { shortcutLetter } from "@/modules/ui/keymap";
 import { fileBlock } from "@/modules/files/file-blocks";
-import { useDatabaseEntries } from "@/modules/databases/ui/database-picker";
+import { useDatabaseEntries } from "@/modules/database-model/ui/database-picker";
 import { useMedia } from "@/modules/ui/ui/use-media";
 import { TOUCH_PHONE_MEDIA } from "@/modules/ui/phone-media";
 // Blocks of the toolbar (#292) that go in at the caret, not in a block of

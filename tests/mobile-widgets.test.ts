@@ -468,7 +468,7 @@ test("my tasks include open records I am assigned to, with the web's rights", as
     ((await one_(M, "tasks", { source: "mine", filter: "open", max: 10, ...config })).items as Record<string, any>[]).filter((t) => t.pageId === db);
   const open = await records();
   // Overdue first, then today, then the ones without a date in the
-  // database's order (modules/tasks/task-order.ts).
+  // database's order (modules/database-model/task-order.ts).
   assert.deepEqual(open.map((t) => t.text), ["Late invoice", "Fix login", "Write docs", "Look only"]);
   const first = open.find((t) => t.rowId === fix)!;
   // The due date is the property named like one, not simply the first date.

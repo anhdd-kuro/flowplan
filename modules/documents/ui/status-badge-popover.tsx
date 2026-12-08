@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Trash } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
-import { colorLabel } from "@/modules/databases/ui/color-label";
+import { colorLabel } from "@/modules/document-model/ui/color-label";
 import { STATUS_COLORS, statusText } from "@/modules/document-model/page-blocks";
 
 export default function StatusBadgePopover({

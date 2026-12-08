@@ -30,7 +30,7 @@ import { one } from "@/modules/platform/db";
 import { sharedContent } from "@/modules/publishing/shared-content";
 import { mapAsync } from "@/modules/shared/each-async";
 import { withInkPictures } from "@/modules/notebooks/ink-export";
-import { InlineText } from "@/modules/databases/ui/inline-text";
+import { InlineText } from "@/modules/ui/ui/inline-text";
 import { WorkspaceThemeStyle } from "@/modules/appearance/ui/workspace-theme-style";
 import { SharedInteractions } from "./shared-interactions";
 import { PublicThemeToggle } from "./public-theme-toggle";

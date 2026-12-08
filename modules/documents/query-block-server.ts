@@ -27,7 +27,7 @@ import { hiddenRowIds } from "@/modules/record-access/row-access";
 import { workspaceTags, workspaceTaxonomy } from "./page-properties-server";
 import { foldName } from "@/modules/shared/fold-name";
 import { ISO_DAY, inDueRange, type DueRange } from "@/modules/tasks/due-range";
-import { compareTasks, dueGroup } from "@/modules/tasks/task-order";
+import { compareTasks, dueGroup } from "@/modules/database-model/task-order";
 import { archivedPageIds } from "@/modules/document-model/page-archive";
 import { taskStatusOf } from "@/modules/document-model/task-status";
 import { filterAsync } from "@/modules/shared/each-async";

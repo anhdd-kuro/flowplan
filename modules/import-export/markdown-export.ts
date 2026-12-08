@@ -35,7 +35,7 @@ import {
   markdownUrl,
   type MarkdownContext,
 } from "./markdown";
-import { exportName } from "./export-name";
+import { exportName } from "@/modules/shared/export-name";
 // The lookups of the Markdown conversion as this export answers them:
 // from the database, so they may return a promise (withLookups in render()).
 type AsyncMarkdownContext = Awaitable<MarkdownContext>;

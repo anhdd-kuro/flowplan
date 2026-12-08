@@ -12,7 +12,7 @@
 // private space "Privat" – exactly what "Neuer Bereich → Privat" makes.
 // Guests and readers have no such space and cannot add tasks here.
 //
-// The shorthand of quick capture (modules/capture/capture-parse.ts) applies to the
+// The shorthand of quick capture (modules/database-model/capture-parse.ts) applies to the
 // text: "Steuer morgen" gets tomorrow as its due date. "@name" gives the
 // task to that member only when they may open the page – a private page is
 // theirs to read only after it was shared or moved; otherwise the name
@@ -36,7 +36,7 @@ import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import { journalLocked } from "@/modules/page-locks/page-locks";
 import { instantOf, validZone } from "@/modules/shared/date-values";
 import { quickReminder } from "./task-reminder-parse";
-import { findMember, parseCapture, type CaptureMember } from "@/modules/capture/capture-parse";
+import { findMember, parseCapture, type CaptureMember } from "@/modules/database-model/capture-parse";
 import { repeatInText } from "./task-repeat-parse";
 import { firstTaskDue, formatTaskRepeat } from "../document-model/task-repeat";
 import { syncDocTasks } from "./doc-tasks";

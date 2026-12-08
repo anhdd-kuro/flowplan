@@ -2,14 +2,14 @@
 // "Platzhalter einfügen" beside a record's content: the database's
 // properties and the built-ins as "{{Name}}" at the cursor. Saved as a
 // record template, they become the values of each record the template is
-// applied to (modules/templates/record-placeholders.ts). The draft of a saved page
+// applied to (modules/database-model/record-placeholders.ts). The draft of a saved page
 // template offers the page's properties the same way (#653).
 import * as Dropdown from "@/modules/ui/ui/dropdown-menu";
 import { BracketsCurly } from "@phosphor-icons/react";
 import type { Editor } from "@tiptap/core";
 import { safeCollisionPadding } from "@/modules/ui/ui/safe-area";
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";
-import { BUILTINS, type Builtin } from "@/modules/templates/record-placeholders";
+import { BUILTINS, type Builtin } from "@/modules/database-model/record-placeholders";
 import { readRestricted } from "@/modules/shared/field-access-rules";
 import type { Field } from "@/modules/shared/types";
 

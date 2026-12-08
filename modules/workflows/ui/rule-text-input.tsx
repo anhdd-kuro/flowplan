@@ -9,7 +9,7 @@ import { BracketsCurly } from "@phosphor-icons/react";
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";
 import { PickerList, type PickerItem } from "./placeholder-picker";
 import { builtinLang, insertToken, opensPicker, rulePlaceholders } from "@/modules/workflows/automation-placeholders";
-import type { Builtin } from "@/modules/templates/record-placeholders";
+import type { Builtin } from "@/modules/database-model/record-placeholders";
 import type { Field } from "@/modules/shared/types";
 
 export function RuleTextInput({

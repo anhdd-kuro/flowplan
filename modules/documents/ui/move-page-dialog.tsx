@@ -7,7 +7,7 @@ import { MetaResolution, moveIntro } from "./meta-scope";
 import { planFrom, type ForeignMeta, type MetaChoice, type MetaPlan } from "@/modules/document-model/meta-scope";
 import type { Field, Page, Space } from "@/modules/shared/types";
 import { cellText } from "@/modules/shared/cell-text";
-import { moveTargets, parseTargetValue, rememberMoveTarget, withDescendants } from "@/modules/documents/move-targets";
+import { moveTargets, parseTargetValue, rememberMoveTarget, withDescendants } from "@/modules/database-model/move-targets";
 import { MoveTargetPicker, searchHoldsEscape, touchInput } from "./move-target-picker";
 
 type Workspace = { id: string; name: string; role: string; guest?: number };

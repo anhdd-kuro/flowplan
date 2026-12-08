@@ -538,7 +538,7 @@ Regeln (`modules/workflows/graph.ts`, Zod-Schema + Prüffunktion, client-safe):
   Prüffehler).
 - Referenzen auf Seiten, Datenbanken, Felder, Personen, Vorlagen werden
   **immer per ID** gespeichert, im UI mit aktuellem Namen gezeigt (wie
-  `{{field:abc}}` in `modules/templates/record-placeholders.ts`).
+  `{{field:abc}}` in `modules/database-model/record-placeholders.ts`).
 
 ### 5.2 Prüfung beim Aktivieren
 
@@ -760,7 +760,7 @@ arg         := "\"" (zeichen | "\\\"" | "\\\\")* "\"" | zahl | pfad
 
 - Der Editor übersetzt in beide Richtungen; Feld- und Knotennamen werden
   ohne Rücksicht auf Groß-/Kleinschreibung aufgelöst (wie
-  `placeholderTarget()` in `modules/templates/record-placeholders.ts`), eingebaute Namen
+  `placeholderTarget()` in `modules/database-model/record-placeholders.ts`), eingebaute Namen
   auf Deutsch, Englisch, Französisch (`Auslöser/Trigger/Déclencheur`,
   `Heute/Today/Aujourd’hui` …). Feldnamen mit Leerzeichen oder Sonderzeichen
   in `["…"]`.
@@ -828,7 +828,7 @@ reist mit (für die KI-Prüfung, Abschnitt 9.8).
 
 | Ziel | Behandlung |
 |---|---|
-| Seiten-/Eintragsinhalt (Dokument) | Werte werden als **Textknoten** in den ProseMirror-Baum gesetzt, nie als HTML/Markdown geparst – ein Wert wird nie zu Markup (gleiche Regel wie `modules/templates/record-placeholders.ts`). Seiten-Werte werden echte Links |
+| Seiten-/Eintragsinhalt (Dokument) | Werte werden als **Textknoten** in den ProseMirror-Baum gesetzt, nie als HTML/Markdown geparst – ein Wert wird nie zu Markup (gleiche Regel wie `modules/database-model/record-placeholders.ts`). Seiten-Werte werden echte Links |
 | Eintragsfeld | typisierte Umwandlung (7.3) |
 | Benachrichtigung, E-Mail-Text | Text; E-Mail-HTML wird aus Text erzeugt und escaped (`mailEscape`) |
 | Chat-Nachricht | Text; die Formatierer der Plattform escapen (`renderPayload` u. a. in `modules/notifications/notification-templates.ts`) |

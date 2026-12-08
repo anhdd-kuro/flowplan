@@ -6,7 +6,7 @@ import { useId, useState } from "react";
 import { downloadBlob, download as downloadText, Modal } from "@/modules/ui/ui/ui";
 import { showToast } from "@/modules/ui/ui/toast";
 import { flushOpenDocuments } from "@/modules/document-model/document-flush";
-import { exportName } from "@/modules/import-export/export-name";
+import { exportName } from "@/modules/shared/export-name";
 import { docxUrl, downloadExport, epubUrl, exportText, pdfUrl, printExport, textExportUrl } from "./export-download";
 import { requestPrint } from "./print-dialog";
 import { absoluteLinks, copyExport, storeDestination, storedDestination, type ExportDestination as Destination } from "@/modules/import-export/export-clipboard";

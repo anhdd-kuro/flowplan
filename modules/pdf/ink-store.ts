@@ -13,7 +13,7 @@ import { hiddenFileIds } from "@/modules/databases/row-files";
 import { publicFile } from "@/modules/publishing/publication";
 import { INK_LIMITS, inkItemCount, inkText, parseInk, serializeInk, type InkDoc } from "@/modules/shared/ink/model";
 import { keepShapes } from "@/modules/notebooks/ink/merge";
-import { cleanRecognizedMap, parseRecognizedMap } from "@/modules/notebooks/ink/recognized";
+import { cleanRecognizedMap, parseRecognizedMap } from "@/modules/shared/ink/recognized";
 import type { Identity, Page } from "@/modules/shared/types";
 import { moduleOffWhere, requireModuleIn } from "@/modules/feature-modules/workspace-modules";
 

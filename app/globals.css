@@ -9565,7 +9565,7 @@ time.date-chip::before {
   min-width: 220px;
 }
 /* Formatted text properties (#126): the editor (modules/databases/ui/rich-text-editor.tsx)
-   looks like an input; values render with modules/databases/ui/inline-text.tsx. */
+   looks like an input; values render with modules/ui/ui/inline-text.tsx. */
 .rich-text-field {
   position: relative;
   min-width: 0;
@@ -21691,7 +21691,7 @@ label.task-due {
 }
 
 
-/* "/" block menu next to the caret (modules/documents/ui/slash-menu.tsx). */
+/* "/" block menu next to the caret (modules/editor-kit/ui/slash-menu.tsx). */
 .slash-menu {
   position: fixed;
   z-index: 400;
@@ -34651,7 +34651,7 @@ td.ai-filled {
 .push-ios-hint p {
   margin-top: 6px;
 }
-/* "/" block menu rebuilt as a listbox in sections (modules/documents/ui/slash-menu.tsx):
+/* "/" block menu rebuilt as a listbox in sections (modules/editor-kit/ui/slash-menu.tsx):
    section headings, "Recently used" first, a second level for the callout
    kinds. Overrides the earlier .slash-menu rules above. */
 .slash-menu {
@@ -34660,7 +34660,7 @@ td.ai-filled {
      sideways pan of the page, and (below) no scrolling handed on to the
      document at the list's ends – on iPhones that moved the page, the caret
      and the menu with it instead of the entries. The height comes from the
-     room on screen (modules/documents/ui/slash-menu.tsx). */
+     room on screen (modules/editor-kit/ui/slash-menu.tsx). */
   touch-action: pan-y;
 }
 .slash-menu-list {

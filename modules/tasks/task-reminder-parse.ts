@@ -6,7 +6,7 @@
 //     "!1h", "!1d" that long before it. Only as a word of its own – "Hallo!",
 //     "a!b" or a "!" in an address never count – and only together with a
 //     date (else the "!" stays text). "!!", "!1" or "!hoch" stay the
-//     priority of quick capture (modules/capture/capture-parse.ts).
+//     priority of quick capture (modules/database-model/capture-parse.ts).
 //   - the choices of a task row's bell: at the due time, 10 minutes, 1 hour
 //     or 1 day before.
 //
@@ -17,7 +17,7 @@
 // (modules/notifications/page-reminders.ts, "Meine Erinnerungen") with the task's text as
 // its note – that is how a row finds its own.
 
-import { tokens } from "@/modules/capture/capture-parse";
+import { tokens } from "@/modules/database-model/capture-parse";
 
 // As ALL_DAY_HOUR there (not imported: that module pulls in Temporal).
 export const DEFAULT_REMINDER_TIME = "09:00";

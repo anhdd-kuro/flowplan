@@ -22,7 +22,7 @@ import { loadView } from "@/modules/ui/ui/view-fallback";
 // Loads when it opens (#948): the emoji and symbol pickers.
 const TagLookDialog = dynamic(() => loadView(() => import("@/modules/documents/ui/tag-look-dialog")), { ssr: false });
 import { useUserSettings } from "../user-context";
-import { colorLabel } from "@/modules/databases/ui/color-label";
+import { colorLabel } from "@/modules/document-model/ui/color-label";
 
 type ScopeTarget = { kind: "tag" | "property"; item: PageTag | PagePropertyDef };
 type Usage = { spaceId: string; spaceName: string; pages: number; records: number; titles: string[] };

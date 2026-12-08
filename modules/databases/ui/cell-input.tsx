@@ -5,7 +5,7 @@ import { Select } from "@/modules/ui/ui/select";
 import { useState, useEffect, useRef, type ComponentProps, type KeyboardEvent, type ReactNode } from "react";
 import { isEmptyValue } from "@/modules/database-model/empty-value";
 import { isRequired } from "@/modules/database-model/field-required";
-import { InlineText } from "./inline-text";
+import { InlineText } from "@/modules/ui/ui/inline-text";
 import { fieldUnit, ratingMax, stripUnit } from "@/modules/database-model/field-format";
 import { parseNumber } from "@/modules/database-model/table-database";
 import DateInput from "@/modules/ui/ui/date-input";

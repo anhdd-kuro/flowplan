@@ -48,7 +48,7 @@ export type QueryTaskFilter = {
   // the one in scopeId (a page with its sub-pages).
   scope: (typeof QUERY_TASK_SCOPES)[number];
   scopeId: string;
-  // Only records of a database with a priority (modules/tasks/task-order.ts) have one.
+  // Only records of a database with a priority (modules/database-model/task-order.ts) have one.
   priority: (typeof QUERY_TASK_PRIORITIES)[number];
   sources: (typeof QUERY_TASK_SOURCES)[number];
 };

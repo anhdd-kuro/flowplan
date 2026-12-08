@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Star } from "@phosphor-icons/react";
 import { useT, useLocale } from "@/modules/i18n/ui/i18n";
 import { FormFiles } from "./form-questions";
-import { FormText } from "@/modules/databases/ui/inline-text";
+import { FormText } from "@/modules/ui/ui/inline-text";
 import { DraftControls, FormThanks, useFocusFirstError, type Draft } from "./form-flow";
 import { logicPages } from "@/modules/database-model/form-logic";
 import { isQuestion, questionFields, range, surveyLogic, surveyLogicItems, validateSurvey, type Survey, type SurveyItem, type SurveyQuestion } from "@/modules/database-model/survey";

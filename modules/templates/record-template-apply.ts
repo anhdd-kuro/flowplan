@@ -1,5 +1,5 @@
 import { withLookups, type Awaitable } from "@/modules/shared/resolve-ahead";
-// Applying a record template with its placeholders (modules/templates/record-placeholders.ts):
+// Applying a record template with its placeholders (modules/database-model/record-placeholders.ts):
 // to a new record (row.create, capture, scheduled rules), to an existing one
 // by hand (row.template.apply) or by an automation ("apply template").
 // An existing record's text is never overwritten: the template fills an
@@ -32,7 +32,7 @@ import {
   storeKey,
   type Builtin,
   type PlaceholderFormat,
-} from "./record-placeholders";
+} from "@/modules/database-model/record-placeholders";
 import type { Field, Identity, Page, Row } from "@/modules/shared/types";
 
 type Cells = Record<string, unknown>;

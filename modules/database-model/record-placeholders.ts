@@ -13,7 +13,7 @@
 // modules/templates/record-template-apply.ts.
 import { cellText } from "@/modules/shared/cell-text";
 import { isTimed, localValue, validDateValue, Temporal } from "@/modules/shared/date-values";
-import { formatFieldNumber, formatNumber } from "@/modules/database-model/field-format";
+import { formatFieldNumber, formatNumber } from "./field-format";
 import type { Field } from "@/modules/shared/types";
 
 // "{{ Name }}": up to 120 characters, no braces, angle brackets or breaks.

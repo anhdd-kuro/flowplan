@@ -2,13 +2,13 @@
 // for the text after "@": "heute", "morgen", "übermorgen", "nächsten
 // Freitag", "Freitag 14 Uhr", "in 3 Tagen", "today", "tomorrow", "next
 // friday 2pm", "in 3 days", "24.12.", "2026-12-24" … The words are those of
-// quick capture's shorthand (modules/capture/capture-parse.ts tokens(), also behind
+// quick capture's shorthand (modules/database-model/capture-parse.ts tokens(), also behind
 // the add bar of My tasks) – one parser for dates typed anywhere. Only a
 // text that is a date as a whole counts ("morgen Einkauf" is not one).
 // While a word is still being typed ("mor", "übermo", "fre", from three
 // letters) its date is offered too, after the other hits. "gestern" and
 // "yesterday" as well, which a due date never needs.
-import { tokens } from "@/modules/capture/capture-parse";
+import { tokens } from "@/modules/database-model/capture-parse";
 import { cleanDateChip, type DateChipValue } from "@/modules/document-model/date-chip";
 
 export type DateChipContext = {

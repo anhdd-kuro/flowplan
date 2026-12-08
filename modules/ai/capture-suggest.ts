@@ -18,7 +18,7 @@ import { ct } from "@/modules/platform/content-locale";
 import { all, one } from "@/modules/platform/db";
 import type { Identity, Page } from "@/modules/shared/types";
 import { captureTargetList } from "@/modules/mobile/mobile-widgets";
-import { findMember, type CaptureMember, type CaptureProperty } from "@/modules/capture/capture-parse";
+import { findMember, type CaptureMember, type CaptureProperty } from "@/modules/database-model/capture-parse";
 import { aiMayRead } from "./access";
 import { aiJson } from "./json";
 import { deviceGate, resolveAi } from "./resolve";

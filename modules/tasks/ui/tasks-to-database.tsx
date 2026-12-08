@@ -12,7 +12,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Modal, PageIcon, api } from "@/modules/ui/ui/ui";
 import { Select } from "@/modules/ui/ui/select";
-import { useDatabaseEntries } from "@/modules/databases/ui/database-picker";
+import { useDatabaseEntries } from "@/modules/database-model/ui/database-picker";
 import { taskFields } from "@/modules/tasks/task-database-fields";
 import { serverMessage } from "@/modules/i18n/i18n-errors";
 import type { Database, Field, Page } from "@/modules/shared/types";

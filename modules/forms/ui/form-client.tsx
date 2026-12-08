@@ -5,7 +5,7 @@ import { useMemo, useRef, useState } from "react";
 import { formSuggestSource } from "./form-suggest-input";
 import { api } from "@/modules/ui/ui/ui";
 import { SurveyRunner } from "./survey-runner";
-import { FormText } from "@/modules/databases/ui/inline-text";
+import { FormText } from "@/modules/ui/ui/inline-text";
 import { FormFlow, FormThanks, useFormDraft } from "./form-flow";
 import { FormHoneypot, useFormProof } from "./form-proof";
 import { formRedirect, formSuggestionsAllowed, localizedFormTexts, type FormConfig } from "@/modules/database-model/form-settings";

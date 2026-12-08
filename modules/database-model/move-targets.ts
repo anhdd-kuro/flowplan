@@ -3,7 +3,7 @@
 // found by typing, with the destinations used last at the top. Pure and
 // client-safe – no database, React or Node APIs (localStorage is passed in).
 
-import { foldOption } from "@/modules/database-model/option-search";
+import { foldOption } from "./option-search";
 import { rootSpaces } from "@/modules/workspaces/subspace-tree";
 
 export type MoveTargetKind = "space" | "page" | "database" | "record";

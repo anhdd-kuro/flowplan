@@ -7,7 +7,7 @@
 //
 // Everything that treats a value as text (search, filters, sorting,
 // grouping, formulas, CSV, notifications) reads `toPlain`; the table, the
-// record and published pages render `parseInline` (modules/databases/ui/
+// record and published pages render `parseInline` (modules/ui/ui/
 // inline-text.tsx, never as HTML); the editor (components/
 // rich-text-input.tsx) reads and writes runs. Values that arrive as plain
 // text (a CSV, a form) are stored through `escapeInline`.

@@ -850,7 +850,7 @@ const editorScenes: Scene[] = [
     id: "slash-menu",
     group: "Documents & editor",
     title: "Slash menu",
-    covers: ["modules/documents/ui/slash-menu.tsx"],
+    covers: ["modules/editor-kit/ui/slash-menu.tsx"],
     steps: async (page, ctx) => {
       await editorWith(page, ctx, RICH_HTML);
       await caretAfter(page, "Bravo");

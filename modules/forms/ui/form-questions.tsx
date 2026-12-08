@@ -4,7 +4,7 @@ import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { useRef, useState } from "react";
 import { serverMessage } from "@/modules/i18n/server-message";
 import { CellInput } from "@/modules/databases/ui/cell-input";
-import { FormText } from "@/modules/databases/ui/inline-text";
+import { FormText } from "@/modules/ui/ui/inline-text";
 import { FormSuggestInput, type SuggestSource } from "./form-suggest-input";
 import {
   FORM_FILE_BYTES,

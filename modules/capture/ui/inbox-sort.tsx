@@ -35,7 +35,7 @@ import { useT } from "@/modules/i18n/ui/i18n";
 import { Modal, api, reportError } from "@/modules/ui/ui/ui";
 import { Select } from "@/modules/ui/ui/select";
 import { MoveTargetPicker, searchHoldsEscape, touchInput } from "@/modules/documents/ui/move-target-picker";
-import { rememberMoveTarget, type MoveTarget } from "@/modules/documents/move-targets";
+import { rememberMoveTarget, type MoveTarget } from "@/modules/database-model/move-targets";
 import { RULES_MAX, RULE_TEXT_MAX, type RuleField, type SortRule, type SortTier } from "@/modules/capture/inbox-sort-match";
 import type { UndoState } from "@/modules/app-shell/undo";
 import type { Command } from "@/modules/app-shell/optimistic-commands";

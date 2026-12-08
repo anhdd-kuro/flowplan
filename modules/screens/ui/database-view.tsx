@@ -260,7 +260,7 @@ import { RecordShareDialog } from "@/modules/publishing/ui/record-share-dialog";
 import { RecordSubPages } from "@/modules/databases/ui/record-sub-pages";
 import { isFormattedText } from "@/modules/shared/inline-markdown";
 import { studyViewSchema } from "@/modules/shared/study-schema";
-import { InlineText } from "@/modules/databases/ui/inline-text";
+import { InlineText } from "@/modules/ui/ui/inline-text";
 import { SettingsBlock, SettingsDialog, SettingsGroup, SettingsNote, SettingsRow, SettingsSection, SettingsToggle, type SettingsSectionItem } from "@/modules/settings-kit/ui/settings-dialog";
 import { Modal, viewIcons, download, Avatar, api, ApiError, PageIcon, reportError, requireConnection } from "@/modules/ui/ui/ui";
 import { CoverPicker } from "@/modules/documents/ui/cover-picker";
@@ -296,7 +296,7 @@ import { PageComment } from "@/modules/comments/ui/page-comment";
 import { loadView } from "@/modules/ui/ui/view-fallback";
 import { RecordSkeleton, rememberViewShape, ViewSkeleton } from "@/modules/ui/ui/skeleton";
 import { showToast, showUndo, toastSerial, undoShownSince } from "@/modules/ui/ui/toast";
-import { colorLabel } from "@/modules/databases/ui/color-label";
+import { colorLabel } from "@/modules/document-model/ui/color-label";
 import { OptionColorList } from "@/modules/databases/ui/option-color-list";
 import { FieldTypeIcon } from "@/modules/databases/ui/field-type-icon";
 // The views besides table, board, gallery and list load when a database
@@ -341,7 +341,7 @@ import {
   type DateReminder,
 } from "@/modules/database-model/date-reminder-options";
 import { recordPart } from "@/modules/databases/record-context-client";
-import { DatabaseOptions, useDatabaseGroups } from "@/modules/databases/ui/database-picker";
+import { DatabaseOptions, useDatabaseGroups } from "@/modules/database-model/ui/database-picker";
 import { ThisRecordContext } from "@/modules/databases/ui/this-record-context";
 import { resolveThisRecord, thisRecordCells, type ThisRecord } from "@/modules/database-model/this-record";
 import type { DatabaseData } from "@/modules/database-model/database-data";

@@ -5,7 +5,7 @@
 // before are plain text and read the same way: their line breaks stay, and
 // they only change their look if they happen to contain Markdown.
 //
-// Rendering never goes through HTML (modules/databases/ui/inline-text.tsx).
+// Rendering never goes through HTML (modules/ui/ui/inline-text.tsx).
 import { normalizeInline, parseInline, toPlain, type InlineOptions } from "@/modules/shared/inline-markdown";
 import type { FormConfig } from "@/modules/database-model/form-settings";
 import type { Survey } from "@/modules/database-model/survey";

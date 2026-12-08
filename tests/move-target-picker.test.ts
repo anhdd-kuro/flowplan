@@ -20,7 +20,7 @@ const React = await import("react");
 const { act } = React;
 const { createRoot } = await import("react-dom/client");
 const { MoveTargetPicker, searchHoldsEscape } = await import("../modules/documents/ui/move-target-picker");
-const { moveTargets, recentKey } = await import("../modules/documents/move-targets");
+const { moveTargets, recentKey } = await import("../modules/database-model/move-targets");
 
 const options = moveTargets({
   spaces: [

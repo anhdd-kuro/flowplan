@@ -5,7 +5,7 @@ import { mapAsync } from "@/modules/shared/each-async";
 import { pageMetaSearchText } from "@/modules/documents/page-properties-server";
 import { notebookText } from "@/modules/notebooks/notebook";
 import { pageInkSearchText } from "@/modules/notebooks/page-ink-store";
-import { parseRecognizedMap } from "@/modules/notebooks/ink/recognized";
+import { parseRecognizedMap } from "@/modules/shared/ink/recognized";
 import { all, one } from "@/modules/platform/db";
 import { publicHiddenFieldIds } from "@/modules/record-access/field-access";
 import { ct } from "@/modules/platform/content-locale";

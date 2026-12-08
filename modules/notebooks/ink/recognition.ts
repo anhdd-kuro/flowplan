@@ -18,12 +18,12 @@
 //   }))
 //
 // (boxes in the same pt coordinates). Used for search (the text is saved
-// with the ink, modules/notebooks/ink/recognized.ts) and for "Convert to text" on a lasso
+// with the ink, modules/shared/ink/recognized.ts) and for "Convert to text" on a lasso
 // selection. Safe for the server: no DOM access at import time.
 import { nativeApp } from "@/modules/ui/native-app";
 import type { PageSize } from "@/modules/shared/ink/coords";
 import type { InkItem } from "@/modules/shared/ink/model";
-import { cleanRecognizedText, RECOGNIZED_LIMITS } from "./recognized";
+import { cleanRecognizedText, RECOGNIZED_LIMITS } from "@/modules/shared/ink/recognized";
 import type { InkRecognitionRequest } from "@/modules/shared/native-app-types";
 
 export const INK_RECOGNIZED_EVENT = "flowplan:ink-recognized";

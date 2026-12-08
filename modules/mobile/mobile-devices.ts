@@ -32,7 +32,7 @@ import { adminGroup, refuseReadToken, touchSession } from "@/modules/auth/auth";
 import { HttpError } from "@/modules/platform/http-error";
 import { cellText } from "@/modules/shared/cell-text";
 import { openTasksEverywhere } from "@/modules/tasks/doc-tasks";
-import { sortTasks } from "@/modules/tasks/task-order";
+import { sortTasks } from "@/modules/database-model/task-order";
 import { pageLocationHash } from "@/modules/ui/page-location";
 import { pageRole } from "@/modules/workspaces/permissions";
 import { EXPO_ENDPOINT, RELAY_ENDPOINT } from "@/modules/notifications/push";

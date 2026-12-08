@@ -42,7 +42,7 @@ import {
 } from "@/modules/databases/database-groups";
 import { displayText } from "@/modules/database-model/field-format";
 import { isFormattedText } from "@/modules/shared/inline-markdown";
-import { InlineText } from "@/modules/databases/ui/inline-text";
+import { InlineText } from "@/modules/ui/ui/inline-text";
 import { PublicationCopy } from "./publication-copy";
 import { HttpError } from "@/modules/platform/http-error";
 import type { Field, Page, Row, View } from "@/modules/shared/types";

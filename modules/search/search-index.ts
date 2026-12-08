@@ -17,7 +17,7 @@ import type { Field, Identity, Page } from "@/modules/shared/types";
 import { footnoteTexts } from "@/modules/document-model/footnotes";
 import { matchedAlias, pageAliases, recordAliases } from "@/modules/shared/aliases";
 import { pageInkSearchText } from "@/modules/notebooks/page-ink-store";
-import { parseRecognizedMap } from "@/modules/notebooks/ink/recognized";
+import { parseRecognizedMap } from "@/modules/shared/ink/recognized";
 import { filteredPageIds, pageMetaSearchText, visibleScopes, workspaceProperties, workspaceTags } from "@/modules/documents/page-properties-server";
 import { parseSearchTokens, tagFilterIds } from "@/modules/document-model/page-properties";
 import { taggedRecords } from "@/modules/databases/tag-fields";

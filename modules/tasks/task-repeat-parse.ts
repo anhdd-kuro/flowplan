@@ -2,7 +2,7 @@
 // jeden Montag", "Report every 2 weeks on friday", "Miete monatlich am
 // letzten Tag", "Gießen alle 3 Tage nach Erledigung" – in German, English
 // and French. Used where task text is already read for a date and a person
-// (the shorthand of quick capture, modules/capture/capture-parse.ts): "Aufgabe
+// (the shorthand of quick capture, modules/database-model/capture-parse.ts): "Aufgabe
 // hinzufügen" in My tasks (modules/tasks/personal-tasks.ts). Also the Obsidian Tasks
 // form "🔁 every week on Monday" in Markdown (modules/import-export/markdown.ts,
 // modules/import-export/markdown-html.ts), which repeatPhrase() writes.

@@ -31,7 +31,7 @@ import { htmlText } from "@/modules/search/search-index";
 import { cellText } from "@/modules/shared/cell-text";
 import { titleMode } from "@/modules/database-model/title-input";
 import { markdownToHtml } from "@/modules/import-export/markdown-import";
-import { moveTargets, type MoveTarget } from "@/modules/documents/move-targets";
+import { moveTargets, type MoveTarget } from "@/modules/database-model/move-targets";
 import {
   HISTORY_MAX,
   RULES_MAX,
@@ -89,7 +89,7 @@ export async function requireInbox(user: Identity, pageId: string): Promise<Page
   return page;
 }
 
-// Where items of the inbox may go: the move picker's tree (modules/documents/move-targets.ts)
+// Where items of the inbox may go: the move picker's tree (modules/database-model/move-targets.ts)
 // without the inbox, encrypted spaces and records; destinations the person
 // may not write to (or that are locked) are shown greyed out.
 export async function sortDestinations(user: Identity, inbox: Page): Promise<MoveTarget[]> {

@@ -1,6 +1,6 @@
 "use client";
 // Where a page goes (#929): a search field over the destinations of
-// modules/documents/move-targets.ts – spaces, sub-spaces, pages, databases (and records,
+// modules/database-model/move-targets.ts – spaces, sub-spaces, pages, databases (and records,
 // when given). With the field empty, "Zuletzt benutzt" (the destinations
 // used last in this browser and workspace) and then the whole tree; while
 // typing, the matches as a flat list with their path, the found words
@@ -12,7 +12,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type Ref } from "react";
 import { Check, ClockCounterClockwise, FileText, FolderSimple, MagnifyingGlass, Rows, Table } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
-import { markMatches, queryWords, readRecent, recentTargets, searchMoveTargets, type MoveTarget } from "@/modules/documents/move-targets";
+import { markMatches, queryWords, readRecent, recentTargets, searchMoveTargets, type MoveTarget } from "@/modules/database-model/move-targets";
 
 // A finger is the main input: no focus on opening (no keyboard popping up).
 export const TOUCH_INPUT = "(hover: none) and (pointer: coarse)";
@@ -46,7 +46,7 @@ export function MoveTargetPicker({
   onChange: (value: string) => void;
   // Enter on a destination: chosen and confirmed (e.g. move at once).
   onConfirm?: (value: string) => void;
-  // Whose "Zuletzt benutzt" (modules/documents/move-targets.ts, rememberMoveTarget).
+  // Whose "Zuletzt benutzt" (modules/database-model/move-targets.ts, rememberMoveTarget).
   workspaceId: string;
   // The field's name ("Ziel suchen").
   label?: string;

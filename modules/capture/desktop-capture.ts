@@ -7,7 +7,7 @@
 //                              properties the shorthand can fill and what
 //                              the instance offers (voice notes, AI)
 //   POST /api/capture/preview  the shorthand of a text as chips for a target
-//                              (modules/capture/capture-parse.ts, nothing is saved)
+//                              (modules/database-model/capture-parse.ts, nothing is saved)
 //   GET  /api/capture/fields   the properties "+ Eigenschaft" can set, and
 //   GET  /api/capture/records  records for a relation (modules/capture/capture-fields.ts)
 //   POST /api/capture/save     text (parsed again), a link with its preview,
@@ -45,7 +45,7 @@ import { rowTemplates } from "@/modules/databases/row-documents";
 import { syncDocTasks } from "@/modules/tasks/doc-tasks";
 import { transcribe, transcriptionEnabled } from "@/modules/transcription/transcribe";
 import { enforceUserStorage, maxUploadMbFor } from "@/modules/admin/user-limits";
-import { parseCapture, type CaptureMember, type CaptureProperty } from "./capture-parse";
+import { parseCapture, type CaptureMember, type CaptureProperty } from "@/modules/database-model/capture-parse";
 import { captureFieldCells, captureFieldsOf, captureRecordsOf, relationProperties } from "./capture-fields";
 import { captureSuggestMode } from "@/modules/ai/capture-suggest";
 import { captureImproveMode } from "@/modules/ai/capture-improve";

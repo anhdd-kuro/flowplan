@@ -40,7 +40,7 @@ import { inlineToHtml, toPlain } from "@/modules/shared/inline-markdown";
 import { readUpload } from "@/modules/platform/storage";
 import { CSV_FORMULA } from "@/modules/shared/cell-text";
 import { ct } from "@/modules/platform/content-locale";
-import { exportName } from "@/modules/import-export/export-name";
+import { exportName } from "@/modules/shared/export-name";
 import type { Field, Identity, Page, View } from "@/modules/shared/types";
 import { withInkPictures } from "@/modules/notebooks/ink-export";
 import { mapAsync } from "@/modules/shared/each-async";

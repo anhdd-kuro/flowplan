@@ -9,7 +9,7 @@ import { useT } from "@/modules/i18n/ui/i18n";
 import { api, Modal } from "@/modules/ui/ui/ui";
 import { MoveTargetPicker, searchHoldsEscape } from "@/modules/documents/ui/move-target-picker";
 import { FileFieldPicker, initialFileField, type FileFieldOptions, type FileFieldValue } from "@/modules/databases/ui/page-to-record";
-import { moveTargets, parseTargetValue } from "@/modules/documents/move-targets";
+import { moveTargets, parseTargetValue } from "@/modules/database-model/move-targets";
 import { serverMessage } from "@/modules/i18n/server-message";
 import type { MediaItem } from "@/modules/files/media-library";
 

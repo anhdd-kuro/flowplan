@@ -2,7 +2,7 @@
 // text or a text property of a saved document template becomes the new
 // page's value of that property – once, when the page is created from the
 // template. The same names, rules and formatting as record templates
-// (modules/templates/record-placeholders.ts): properties by name (a property named like a
+// (modules/database-model/record-placeholders.ts): properties by name (a property named like a
 // built-in wins), the built-ins {{Titel}}, {{Heute}}, {{Jetzt}},
 // {{Ersteller}}, {{Ich}} and {{Bereich}}; values only ever as plain text,
 // unknown placeholders stay as written, empty properties become empty.
@@ -12,7 +12,7 @@ import { htmlState } from "@/modules/document-model/document-server";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import { contextProperties, pageMeta, setPageValue } from "@/modules/documents/page-properties-server";
 import { MAX_TEXT_VALUE, type PageInfo, type PagePropertyDef } from "@/modules/document-model/page-properties";
-import { mapHtmlPlaceholders, mapPlaceholders, placeholderTarget, placeholderValue, type PlaceholderFormat } from "./record-placeholders";
+import { mapHtmlPlaceholders, mapPlaceholders, placeholderTarget, placeholderValue, type PlaceholderFormat } from "@/modules/database-model/record-placeholders";
 import { builtinValue, formatFor, placeholderZone, spaceName, type BuiltinValues } from "./record-template-apply";
 import { Temporal } from "@/modules/shared/date-values";
 import type { Field, Identity, Page } from "@/modules/shared/types";

@@ -11,7 +11,7 @@ import { loadEmojiEntries, type EmojiEntry } from "@/modules/ui/emoji-data";
 import { exactEmoji, rankEmojis, readEmojiRecents, readEmojiTone, rememberEmoji } from "@/modules/ui/emoji-rank";
 import type { EmojiTrigger } from "@/modules/ui/emoji-trigger";
 import { placeAtCaret } from "@/modules/ui/caret-popover";
-import { popoverArea } from "@/modules/documents/ui/slash-menu";
+import { popoverArea } from "@/modules/editor-kit/ui/slash-menu";
 import type { EmojiSuggestController } from "./emoji-suggest";
 
 export default function EmojiSuggestMenu({

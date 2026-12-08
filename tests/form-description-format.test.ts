@@ -21,7 +21,7 @@ const { cleanFormText, formTextPlain, FORM_TEXT } = await import("../modules/for
 const { parseInline, serializeInline, htmlRuns } = await import("../modules/shared/inline-markdown");
 type HtmlNode = import("../modules/shared/inline-markdown").HtmlNode;
 const { htmlToInline } = await import("../modules/import-export/inline-markdown-html");
-const { FormText, InlineText } = await import("../modules/databases/ui/inline-text");
+const { FormText, InlineText } = await import("../modules/ui/ui/inline-text");
 
 const html = (value: string) => renderToStaticMarkup(createElement(FormText, { value }));
 

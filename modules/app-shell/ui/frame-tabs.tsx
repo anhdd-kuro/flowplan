@@ -36,7 +36,7 @@ import {
   X,
   XSquare,
 } from "@phosphor-icons/react";
-import { colorLabel } from "@/modules/databases/ui/color-label";
+import { colorLabel } from "@/modules/document-model/ui/color-label";
 import { HeldKeyBadge } from "./held-keys";
 import { tabBadge } from "@/modules/app-shell/workspace-shortcuts";
 import { useT } from "@/modules/i18n/ui/i18n";

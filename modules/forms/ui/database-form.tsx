@@ -35,7 +35,7 @@ import { isRequired } from "@/modules/database-model/field-required";
 import type { Field, Page, Row } from "@/modules/shared/types";
 import { SurveyBuilder } from "./survey-builder";
 import { SurveyRunner } from "./survey-runner";
-import { FormText } from "@/modules/databases/ui/inline-text";
+import { FormText } from "@/modules/ui/ui/inline-text";
 import { FormTextInput } from "./form-text-input";
 import { FormSpamSettings, type BlockedAnswers } from "./form-spam-settings";
 type Form = {

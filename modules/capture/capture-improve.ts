@@ -7,7 +7,7 @@
 // the original. The desktop app's capture window (one field with shorthand,
 // POST /api/ai/capture/improve, modules/ai/capture-improve.ts) checks that the
 // shorthand survived (lostCaptureTokens). Browser and server safe.
-import { tokens, type ParseContext } from "./capture-parse";
+import { tokens, type ParseContext } from "@/modules/database-model/capture-parse";
 
 // The capture form's limits (modules/capture/ui/quick-capture.tsx, modules/capture/capture.ts).
 export const CAPTURE_IMPROVE_LIMITS = { title: 300, text: 20_000 } as const;
@@ -50,7 +50,7 @@ export function parseCaptureImprove(answer: string, original: CaptureText): Capt
 export const captureImproveChanged = (original: CaptureText, improved: CaptureText) =>
   oneLine(original.title) !== oneLine(improved.title) || normalize(original.text) !== normalize(improved.text);
 
-// The shorthand (#tag, @person, !priority, dates – modules/capture/capture-parse.ts) and
+// The shorthand (#tag, @person, !priority, dates – modules/database-model/capture-parse.ts) and
 // links of the original that the improved text no longer has: the shorthand
 // fills properties on saving, so the window warns before the text is taken.
 // Each token as typed, in the original's order.

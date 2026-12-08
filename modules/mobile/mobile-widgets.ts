@@ -29,7 +29,7 @@ import { doneRule, dueField, isDone, type DatabaseSettings } from "@/modules/dat
 import { scheduleFields } from "@/modules/database-model/database-timeline";
 import { validZone } from "@/modules/shared/date-values";
 import { openTasksEverywhere, taskKey } from "@/modules/tasks/doc-tasks";
-import { priorityField, priorityRank, sortTasks, type OrderedTask } from "@/modules/tasks/task-order";
+import { priorityField, priorityRank, sortTasks, type OrderedTask } from "@/modules/database-model/task-order";
 import { rewriteStoredDocument } from "@/modules/document-model/document-rewrite";
 import { unwritableFieldIds, visibleFields } from "@/modules/record-access/field-access";
 import { assignedTo } from "@/modules/tasks/cross-records";
@@ -415,7 +415,7 @@ export async function myRecordTasks(user: Identity, keep: (due: string | null) =
 async function tasksData(ctx: Context, config: WidgetConfig<"tasks">) {
   const { user, today } = ctx;
   const keep = dueFilter(config.filter, today);
-  // With what puts them in order (modules/tasks/task-order.ts), dropped before sending.
+  // With what puts them in order (modules/database-model/task-order.ts), dropped before sending.
   let items: (WidgetTask & { order: OrderedTask })[] = [];
   let heading = ct("Meine Aufgaben", "My tasks");
   if (config.source === "mine") {

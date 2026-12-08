@@ -26,7 +26,7 @@ import { BlockMenu, type BlockMenuClose, type BlockMenuItem } from "@/modules/do
 import { layerHost } from "@/modules/ui/ui/layer-host";
 import { applyBlockChange } from "@/modules/documents/block-shortcuts";
 import { drawBlockChange, drawBlockMoves, revealOffset, takeHeightTip, HEIGHT_TIP_MS, type DrawBlockAction } from "@/modules/notebooks/draw-block-actions";
-import { popoverArea } from "@/modules/documents/ui/slash-menu";
+import { popoverArea } from "@/modules/editor-kit/ui/slash-menu";
 import { InkLayer } from "./ink-layer";
 import { InkToolbar } from "./ink-toolbar";
 import { useInkEditor, useInkShortcuts } from "./use-ink-editor";

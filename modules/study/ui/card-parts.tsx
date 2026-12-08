@@ -9,7 +9,7 @@
 import { Fragment, useMemo } from "react";
 import { Check, X as Cross } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
-import { InlineText } from "@/modules/databases/ui/inline-text";
+import { InlineText } from "@/modules/ui/ui/inline-text";
 import { ReadOnlyDocument } from "@/modules/documents/ui/read-only-document";
 import { parseClozeText } from "@/modules/study/study-cloze";
 import { seededRank } from "@/modules/study/study-queue";

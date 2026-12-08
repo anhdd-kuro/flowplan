@@ -1,6 +1,6 @@
 // The placeholder picker of the database rules (#413): which placeholders
 // a rule's text may hold and how one goes into it. The rules fill them as
-// record templates do (modules/templates/record-placeholders.ts, modules/templates/record-template-
+// record templates do (modules/database-model/record-placeholders.ts, modules/templates/record-template-
 // apply.ts): "{{Name}}" is the property of that name (any case, spaces
 // squeezed), the built-ins answer to their German, English, French and
 // Russian names. A property whose name cannot stand between braces (braces or
@@ -9,7 +9,7 @@
 // resolver reads as well. Names are what the rule stores: a property
 // renamed later no longer matches and its placeholder stays as written.
 // Pure and client-safe.
-import { BUILTINS, FIELD_PREFIX, placeholderTarget, type Builtin } from "@/modules/templates/record-placeholders";
+import { BUILTINS, FIELD_PREFIX, placeholderTarget, type Builtin } from "@/modules/database-model/record-placeholders";
 import { readRestricted } from "@/modules/shared/field-access-rules";
 import type { Field, FieldType } from "@/modules/shared/types";
 

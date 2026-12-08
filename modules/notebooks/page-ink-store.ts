@@ -30,7 +30,7 @@ import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import { emptyInk, INK_LIMITS, inkItemCount, inkText, mapInkFiles, parseInk, serializeInk, type InkDoc, type InkItem } from "@/modules/shared/ink/model";
 import { keepShapes, mergeInk } from "./ink/merge";
 import { withoutRec } from "./ink/audio-sync";
-import { cleanRecognizedText } from "./ink/recognized";
+import { cleanRecognizedText } from "@/modules/shared/ink/recognized";
 import { recordPageEdit } from "@/modules/documents/page-activity";
 import type { Identity, Page } from "@/modules/shared/types";
 

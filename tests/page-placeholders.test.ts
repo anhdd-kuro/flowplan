@@ -7,7 +7,7 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Identity } from "../modules/shared/types";
-import { placeholderTarget, placeholderDate } from "../modules/templates/record-placeholders";
+import { placeholderTarget, placeholderDate } from "../modules/database-model/record-placeholders";
 
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-page-placeholders-"));
 const { id, one, run } = await import("../modules/platform/db");

@@ -22,7 +22,7 @@ import { ct, contentLocale } from "@/modules/platform/content-locale";
 import { localeTag } from "@/modules/i18n/i18n";
 import { footnoteText } from "@/modules/document-model/footnotes";
 import { noteSpans } from "@/modules/document-model/footnote-format";
-import { exportName } from "./export-name";
+import { exportName } from "@/modules/shared/export-name";
 import { CAPTION_KINDS, captionCounter, captionText, type CaptionKind } from "@/modules/document-model/block-captions";
 import { collectExportContent, withExportLookups, documentNode, imageExtension, type ExportFile } from "./export-content";
 import type { Identity } from "@/modules/shared/types";

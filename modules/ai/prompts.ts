@@ -193,7 +193,7 @@ export type WriteRequest = {
   capture?: boolean;
 };
 
-// Quick capture's shorthand (modules/capture/capture-parse.ts): "#kunde @anna !hoch
+// Quick capture's shorthand (modules/database-model/capture-parse.ts): "#kunde @anna !hoch
 // morgen 15 Uhr" fills properties when the capture is saved, so the
 // improved text must keep every such token character for character.
 export const CAPTURE_RULES = [

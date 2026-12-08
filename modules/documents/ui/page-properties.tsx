@@ -41,7 +41,7 @@ import { appCache, pageKey } from "@/modules/shared/swr-cache";
 import { isLinkField } from "@/modules/database-model/cell-links";
 import { ScopeBadge, ScopeChoice } from "./meta-scope";
 import { TagSymbol } from "@/modules/document-model/ui/tag-symbol";
-import { colorLabel } from "@/modules/databases/ui/color-label";
+import { colorLabel } from "@/modules/document-model/ui/color-label";
 import {
   contextOf,
   isBarCollapsed,

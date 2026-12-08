@@ -18,7 +18,7 @@ const { field } = await import("../modules/databases/database-schema");
 const { formConfigSchema, validateFormValues } = await import("../modules/database-model/form-settings");
 const { validateSurvey, surveySchema } = await import("../modules/database-model/survey");
 const { coerceToField } = await import("../modules/workflows/values");
-const { mapTokens, cellsOf, tokens } = await import("../modules/capture/capture-parse");
+const { mapTokens, cellsOf, tokens } = await import("../modules/database-model/capture-parse");
 const { englishMessage } = await import("../modules/i18n/i18n-errors");
 const { openApiDocument } = await import("../modules/api/openapi");
 

@@ -28,7 +28,7 @@ import {
   TextUnderline,
 } from "@phosphor-icons/react";
 import { TextSelection } from "@tiptap/pm/state";
-import { SlashMenu, type SlashItem } from "@/modules/documents/ui/slash-menu";
+import { SlashMenu, type SlashItem } from "@/modules/editor-kit/ui/slash-menu";
 import { AlignMenu, HeadingMenu } from "@/modules/documents/ui/format-menus";
 import { canShiftText, pressTab } from "@/modules/documents/block-indent";
 import { slashSections } from "@/modules/editor-kit/slash-commands";

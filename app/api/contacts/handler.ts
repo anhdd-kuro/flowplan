@@ -10,7 +10,7 @@ import { contactCard, exportVCards, importVCards } from "@/modules/contacts/cont
 import { createCardDavAccess, createCardDavProfileLink, hasCardDavAccess, redeemCardDavProfileLink, revokeCardDavAccess } from "@/modules/contacts/carddav";
 import { requireContactsDatabase } from "@/modules/contacts/contacts";
 import { requirePage } from "@/modules/workspaces/permissions";
-import { exportName } from "@/modules/import-export/export-name";
+import { exportName } from "@/modules/shared/export-name";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

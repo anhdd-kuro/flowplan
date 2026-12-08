@@ -30,7 +30,7 @@ import {
   type EmergencyOverview,
   type EmergencyPage,
 } from "@/modules/auth/emergency-kinds";
-import { exportName } from "@/modules/import-export/export-name";
+import { exportName } from "@/modules/shared/export-name";
 
 const when = (ms: number | null) => (ms ? new Date(ms).toLocaleString(LOCALE_TAG, clockOptions({ dateStyle: "medium", timeStyle: "short" })) : "");
 

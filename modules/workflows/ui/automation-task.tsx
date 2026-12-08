@@ -9,7 +9,7 @@ import { Trash } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { api } from "@/modules/ui/ui/ui";
 import { Select } from "@/modules/ui/ui/select";
-import { DatabaseOptions, useDatabaseGroups } from "@/modules/databases/ui/database-picker";
+import { DatabaseOptions, useDatabaseGroups } from "@/modules/database-model/ui/database-picker";
 import { RuleTextInput } from "./rule-text-input";
 import { dueField, type DatabaseSettings, type TaskAction } from "@/modules/database-model/database-settings-schema";
 import { serverMessage } from "@/modules/i18n/i18n-errors";

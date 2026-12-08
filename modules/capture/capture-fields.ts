@@ -27,7 +27,7 @@ import { validateCellPatch } from "@/modules/databases/database-operations";
 import { isMultiPerson } from "@/modules/database-model/person-values";
 import { cellText } from "@/modules/shared/cell-text";
 import { localToInstant, validZone } from "@/modules/shared/date-values";
-import { norm, relationQueries, type CaptureMember, type CaptureProperty, type CaptureRecord } from "./capture-parse";
+import { norm, relationQueries, type CaptureMember, type CaptureProperty, type CaptureRecord } from "@/modules/database-model/capture-parse";
 import type { Field, Identity, Page } from "@/modules/shared/types";
 
 // What a small picker can set. Files need an upload, checklists and aliases

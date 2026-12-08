@@ -33,7 +33,7 @@ block of documents (`modules/notebooks/ui/ink/draw-block*.tsx`,
 | `modules/notebooks/ink/stickers.ts` | Built-in stickers (paths in a 100 × 100 box, CC0; `public/stickers/*.svg` are written from them), date/time stamps as ink |
 | `modules/notebooks/ui/ink/ink-picture.tsx` | `<InkImageItem>` (drawing) and `<ImageFrame>` (move, resize, rotate, crop, order, opacity, duplicate, delete, save as sticker) |
 | `modules/notebooks/ink/recognition.ts` | Handwriting recognition in the iPhone/iPad app (contract below) |
-| `modules/notebooks/ink/recognized.ts` | Cleaning and capping recognised text |
+| `modules/shared/ink/recognized.ts` | Cleaning and capping recognised text |
 | `modules/notebooks/ink/audio-sync.ts` | Notebook audio: limits, recording format, time marks (`rec`) on new items, what playback has not reached |
 | `modules/pdf/ink-store.ts` | Server: ink of PDF files (`file_ink`, `file_ink_versions`, `recognized`) |
 | `modules/notebooks/page-ink-store.ts` | Server: ink of a page's surfaces – notebook sheets, drawing blocks (`page_ink`, `page_ink_versions`) |

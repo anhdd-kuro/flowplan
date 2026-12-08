@@ -20,7 +20,7 @@ import { isUuid, recipientName, displayContext, type Credential, type Resources,
 import { api, Modal } from "@/modules/ui/ui/ui";
 import type { DatabaseInfo } from "./use-databases";
 import { useLocale } from "@/modules/i18n/ui/i18n";
-import { DatabaseOptions, useDatabaseGroups } from "@/modules/databases/ui/database-picker";
+import { DatabaseOptions, useDatabaseGroups } from "@/modules/database-model/ui/database-picker";
 
 type Schema = {
   type?: string | string[];

@@ -82,7 +82,7 @@ import { CollectionsNav } from "@/modules/search/ui/collections-nav";
 import type { CollectionDraft } from "@/modules/search/ui/collection-editor";
 import type { CollectionInfo } from "@/modules/search/collections";
 import { TagOptionsContext } from "@/modules/document-model/ui/tag-options-context";
-import { DatabaseLabelsContext } from "@/modules/databases/ui/database-picker";
+import { DatabaseLabelsContext } from "@/modules/database-model/ui/database-picker";
 import { contextOf, type TemplatePropertyField } from "@/modules/document-model/page-properties";
 import { Tag as TagIcon, type Icon } from "@phosphor-icons/react";
 import { SidebarMore, SidebarToolRow, type SidebarTool } from "./sidebar-tools";
@@ -296,7 +296,7 @@ import {
 import type { DatabaseData } from "@/modules/database-model/database-data";
 import { MovePageDialog } from "@/modules/documents/ui/move-page-dialog";
 import { MoveTargetPicker, searchHoldsEscape, touchInput } from "@/modules/documents/ui/move-target-picker";
-import { moveTargets, rememberMoveTarget, withDescendants } from "@/modules/documents/move-targets";
+import { moveTargets, rememberMoveTarget, withDescendants } from "@/modules/database-model/move-targets";
 import { MetaResolveDialog, moveIntro, ScopeChoice } from "@/modules/documents/ui/meta-scope";
 import type { ForeignMeta, MetaPlan } from "@/modules/document-model/meta-scope";
 import { JournalView, localDay, localZone, type JournalDay } from "@/modules/journal/ui/journal-view";

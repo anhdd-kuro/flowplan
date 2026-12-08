@@ -1,6 +1,6 @@
 // "In Seite verschieben …" in My tasks (#969): a task goes to another
 // document or database – chosen with the move picker (modules/tasks/ui/my-task-
-// move-dialog.tsx, modules/documents/move-targets.ts) from the row's menu or a click on
+// move-dialog.tsx, modules/database-model/move-targets.ts) from the row's menu or a click on
 // its source label. Not to be mixed up with "Verschieben nach …" (#864),
 // which changes the due date.
 //
@@ -48,7 +48,7 @@ import { hiddenFieldsFor } from "@/modules/record-access/field-access";
 import { cellText } from "@/modules/shared/cell-text";
 import { newBlockId, validBlockId } from "@/modules/document-model/block-ids";
 import { taskStatusAttrs } from "@/modules/document-model/task-status";
-import { moveTargets, type MoveTarget } from "@/modules/documents/move-targets";
+import { moveTargets, type MoveTarget } from "@/modules/database-model/move-targets";
 import { TASK_TEXT_MAX } from "@/modules/tasks/task-text-max";
 import type { Field, Identity, Page, Space as BareSpace } from "@/modules/shared/types";
 
@@ -123,7 +123,7 @@ async function checkTarget(user: Identity, targetId: string, workspaceId: string
 }
 
 // The picker's destinations (task.moveTargets): the workspace's tree
-// (modules/documents/move-targets.ts) without encrypted spaces; only documents and task
+// (modules/database-model/move-targets.ts) without encrypted spaces; only documents and task
 // databases the person may write to can be chosen, the rest is shown for
 // orientation. `exclude`: the task's own page (nothing to move there).
 export async function taskMoveTargets(user: Identity, workspaceId: string, exclude: string | null): Promise<MoveTarget[]> {

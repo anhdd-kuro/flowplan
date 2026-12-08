@@ -23,7 +23,7 @@ import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 import { quotaCheckpoint } from "@/modules/admin/instance-ops";
 import { copyPageInk, deleteSurface, pageInkDocs, writeSurface } from "./page-ink-store";
 import { emptyInk, inkFiles, parseInk, serializeInk, type InkDoc } from "@/modules/shared/ink/model";
-import { cleanRecognizedText } from "./ink/recognized";
+import { cleanRecognizedText } from "@/modules/shared/ink/recognized";
 import { cleanPaper, effectivePaper, MAX_SHEETS, type PaperOverride } from "@/modules/shared/notebook-paper";
 import {
   cleanLinks,
