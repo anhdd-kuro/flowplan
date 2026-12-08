@@ -15,7 +15,7 @@ import { finishDocumentHtml, wrapTables } from "@/modules/documents/document-htm
 import { mountPluginBlock } from "@/modules/editor-kit/ui/plugin-block";
 import { mountWorkflowButton } from "@/modules/editor-kit/ui/workflow-button";
 import { decorateLinkIcons, setLinkTargetPages } from "@/modules/editor-kit/ui/page-link-icons-store";
-import { decorateIssueStates, issueStateLabel } from "@/modules/issues/ui/issue-links-store";
+import { decorateIssueStates, issueStateLabel } from "@/modules/editor-kit/ui/issue-links-store";
 // Callers provide server-sanitized HTML. Generated math is never stored as document content.
 export function ReadOnlyDocument({
   html,

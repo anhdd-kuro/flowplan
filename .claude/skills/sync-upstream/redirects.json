@@ -284,6 +284,38 @@
       "names": [
         "withCommentDocument"
       ]
+    },
+    {
+      "from": "modules/issues/issue-sync.ts",
+      "to": "modules/database-model/issue-sync-config.ts",
+      "names": [
+        "issueSyncConfigSchema"
+      ]
+    },
+    {
+      "from": "modules/issues/issue-sync.ts",
+      "to": "modules/shared/issue-types.ts",
+      "names": [
+        "IssueProvider"
+      ]
+    },
+    {
+      "from": "modules/issues/issue-preview.ts",
+      "to": "modules/shared/issue-types.ts",
+      "names": [
+        "IssueState",
+        "IssueLabel",
+        "IssuePreview",
+        "IssuePreviewError",
+        "IssuePreviewResult"
+      ]
+    },
+    {
+      "from": "modules/documents/ui/page-activity.tsx",
+      "to": "modules/ui/ui/format.ts",
+      "names": [
+        "ago"
+      ]
     }
   ]
 }

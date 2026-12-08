@@ -11,7 +11,7 @@
 // that person may not read are skipped.
 //
 // Pull: issues updated since the cursor (updated_at), bounded per run.
-// Push: records queued by the write paths (modules/issues/issue-sync-queue.ts) or found
+// Push: records queued by the write paths (modules/database-model/issue-sync-queue.ts) or found
 // changed by the poll. Each record and issue are linked once in issue_links
 // (unique per provider, repository and issue), with the last state seen on
 // either side; when both changed since then, the later change wins and the
@@ -45,7 +45,9 @@ import { markdownSource } from "@/modules/import-export/markdown";
 import { markdownToHtml } from "@/modules/import-export/markdown-import";
 import { privateAddress, safeFetch } from "@/modules/platform/safe-fetch";
 import { openSecret, sealSecret } from "@/modules/platform/secret-box";
-import { onIssueQueued, quietly } from "./issue-sync-queue";
+import { onIssueQueued, quietly } from "@/modules/database-model/issue-sync-queue";
+import { issueSyncConfigSchema } from "@/modules/database-model/issue-sync-config";
+import type { IssueProvider } from "@/modules/shared/issue-types";
 import { noteWorkerRun } from "@/modules/platform/ops-events";
 import type { Field, Identity, Page, User } from "@/modules/shared/types";
 import { mapAsync } from "@/modules/shared/each-async";
@@ -53,7 +55,6 @@ import { leaderDuty } from "@/modules/platform/cluster/leader";
 import { workersPaused } from "@/modules/instance/instance-read-only";
 import { moduleOff } from "@/modules/feature-modules/instance-modules";
 
-export type IssueProvider = "github" | "gitlab" | "forgejo";
 export const ISSUE_PROVIDERS = ["github", "gitlab", "forgejo"] as const;
 const MINUTE = 60_000;
 const POLL_EVERY = 10 * MINUTE;
@@ -70,30 +71,6 @@ const providerName = { github: "GitHub", gitlab: "GitLab", forgejo: "Forgejo/Git
 
 /* ---------- Configuration ---------- */
 
-const fieldId = z.string().max(100);
-export const issueSyncConfigSchema = z.object({
-  direction: z.enum(["both", "pull", "push"]).default("both"),
-  title: fieldId,
-  // A text property or "@document" (the record's page), "" for none.
-  body: fieldId.default(""),
-  status: z
-    .object({
-      field: fieldId,
-      map: z
-        .array(z.object({ value: z.string().max(200), state: z.enum(["open", "closed"]), label: z.string().max(100).default("") }))
-        .max(50),
-    })
-    .nullable()
-    .default(null),
-  labels: fieldId.default(""),
-  assignee: fieldId.default(""),
-  milestone: fieldId.default(""),
-  number: fieldId.default(""),
-  url: fieldId.default(""),
-  comments: z.object({ pull: z.boolean().default(false), push: z.boolean().default(false) }).default({ pull: false, push: false }),
-  // Also take over issues that existed before the mapping was saved.
-  importExisting: z.boolean().default(false),
-});
 export type IssueSyncConfig = z.infer<typeof issueSyncConfigSchema>;
 const peopleSchema = z.array(z.object({ login: z.string().trim().min(1).max(100), email: z.string().trim().toLowerCase().max(200) })).max(500);
 type People = z.infer<typeof peopleSchema>;
@@ -743,7 +720,7 @@ async function memberConnections(user: Identity) {
 }
 const connectionWeb = (row: Pick<ConnectionRow, "provider" | "base_url">) => row.base_url || `https://${PUBLIC_HOST[row.provider] || ""}`;
 // Self-hosted servers connected there: their provider and web address, to
-// read links to them (modules/issues/issue-link-url.ts). Still only listed hosts.
+// read links to them (modules/shared/issue-link-url.ts). Still only listed hosts.
 export async function issueServersOf(user: Identity) {
   return (await memberConnections(user)).filter((row) => row.base_url).map((row) => ({ provider: row.provider, web: row.base_url }));
 }

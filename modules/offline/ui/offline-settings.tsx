@@ -4,7 +4,7 @@ import { ANDROID_APK_URL, APP_STORE_URL, DOWNLOAD_URL } from "@/modules/mobile/a
 import { friendlyError } from "@/modules/ui/ui/ui";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { CircleNotch } from "@phosphor-icons/react";
-import { ago } from "@/modules/documents/ui/page-activity";
+import { ago } from "@/modules/ui/ui/format";
 import {
   SettingGroup,
   SettingRow,

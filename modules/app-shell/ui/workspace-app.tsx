@@ -334,11 +334,13 @@ import { ROWS_BULK_MAX } from "@/modules/shared/bulk-limits";
 import {
   FollowButton,
   ReadersButton,
-  ago,
   SinceVisitBanner,
   type Reader,
   type SinceVisit,
 } from "@/modules/documents/ui/page-activity";
+import {
+  ago,
+} from "@/modules/ui/ui/format";
 import {
   JournalDayBar,
   JournalLockScreen,

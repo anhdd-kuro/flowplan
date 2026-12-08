@@ -10,8 +10,8 @@ import { parsePageLocation, pageLocationHash, inAppPageHash } from "@/modules/ui
 import { openModeOf, requestOpen, type OpenMode } from "@/modules/settings-kit/open-place";
 import type { ContactCardData } from "@/modules/contacts/contacts-io";
 import { ContactAvatar } from "@/modules/ui/ui/contact-avatar";
-import type { IssuePreviewResult } from "@/modules/issues/issue-preview";
-import { enableIssueLinks, isIssueLink, issuePreviewOf, IssueCardBody, loadIssuePreview } from "@/modules/issues/ui/issue-links-store";
+import type { IssuePreviewResult } from "@/modules/shared/issue-types";
+import { enableIssueLinks, isIssueLink, issuePreviewOf, IssueCardBody, loadIssuePreview } from "@/modules/editor-kit/ui/issue-links-store";
 
 type Preview = {
   id: string;

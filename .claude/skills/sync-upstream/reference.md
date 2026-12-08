@@ -133,6 +133,7 @@ Found in review of `1b8a213a`. Read the diff of each item, not only its category
 
 ## Known limits of boundaries.mjs
 
-Found in review of `3cbb81d7`, left as they are (no file has either form today). If a sync adds one, count the edge by hand.
+Found in review of `3cbb81d7` and `a21f6f2a`, left as they are (no file has any of these forms today). If a sync adds one, count the edge by hand.
 
 - `import("./x")` is read as a type edge when `typeof` stands before it, also at run time (`typeof import("./x") === …` in an expression), and as a runtime edge in a type position without `typeof` or `.Name` after it (`type M = import("./x")`). The kind comes from the 12 characters around the call (`scanImports`, `DYNAMIC`), not from whether it sits in a type.
+- A runtime `import("./x")` followed by a member access other than `.then`, `.catch` or `.finally` (`const ctor = import("./x").constructor`) is read as a type edge (the same `.Name` rule), and `tests/host-loads.test.ts` judges only the first argument, which is a literal: the file loads at run time and neither check sees it. Measured on `a21f6f2a` + U22 with the TypeScript 7 parser (`typescript/unstable/sync`: an `import()` call whose parent is a property access other than those three, or `typeof`; an `import("…").Name` in a type is an `ImportType` node, not a call): 237 files under `modules/` and `app/` with `import(`, 676 calls, 123 import types, no such call. An exact check in `tests/host-loads.test.ts` would take about 20 lines with that parser; not added.

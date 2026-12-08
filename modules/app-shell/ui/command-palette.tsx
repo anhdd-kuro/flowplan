@@ -32,7 +32,7 @@ import { shownPageIcon } from "@/modules/document-model/page-link-icons";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";
 import { Modal, PageIcon, api, deviceOffline } from "@/modules/ui/ui/ui";
-import { ago } from "@/modules/documents/ui/page-activity";
+import { ago } from "@/modules/ui/ui/format";
 import { Select } from "@/modules/ui/ui/select";
 import { SearchTagFilter, useTagSuggest } from "@/modules/documents/ui/tag-suggestions";
 import { isPdfName, openPdfPanel } from "@/modules/pdf/ui/pdf-viewer";

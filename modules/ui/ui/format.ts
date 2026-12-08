@@ -51,3 +51,15 @@ export function clockTime(iso: string) {
 export function hours(value: number) {
   return `${value.toLocaleString(LOCALE_TAG, { maximumFractionDigits: 1 })} h`;
 }
+export function ago(ms: number, now = Date.now(), locale: Locale = "de") {
+  const t = translate(locale);
+  const minutes = Math.round((now - ms) / 60_000);
+  if (minutes < 1) return t("gerade eben", "just now");
+  if (minutes < 60) return t(`vor ${minutes} Min.`, `${minutes} min ago`);
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return t(`vor ${hours} Std.`, `${hours} h ago`);
+  const days = Math.round(hours / 24);
+  if (days === 1) return t("gestern", "yesterday");
+  if (days < 30) return t(`vor ${days} Tagen`, `${days} days ago`);
+  return new Date(ms).toLocaleDateString(LOCALE_TAG, { day: "numeric", month: "long", year: "numeric" });
+}

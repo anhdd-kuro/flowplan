@@ -10,10 +10,10 @@
 //     modules/issues/ui/issue-links.tsx) and by read-only documents
 //     (decorateIssueStates) from what the store knows; it never asks.
 import { useEffect, useRef } from "react";
-import { issueLinkShape } from "@/modules/issues/issue-link-url";
-import type { IssuePreviewResult, IssueState } from "@/modules/issues/issue-preview";
+import { issueLinkShape } from "@/modules/shared/issue-link-url";
+import type { IssuePreviewResult, IssueState } from "@/modules/shared/issue-types";
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";
-import { ago } from "@/modules/documents/ui/page-activity";
+import { ago } from "@/modules/ui/ui/format";
 
 const REFETCH_AFTER = 5 * 60_000;
 const BATCH = 20;

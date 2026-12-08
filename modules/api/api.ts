@@ -85,7 +85,7 @@ import { clearHtmlScripts, htmlScriptsHash, setHtmlScripts } from "@/modules/vie
 import { gitSetup } from "@/modules/issues/git-integration";
 import { gitAccessCommand } from "@/modules/issues/git-backlinks";
 import { issueSyncCommand } from "@/modules/issues/issue-sync";
-import { queueIssuePush } from "@/modules/issues/issue-sync-queue";
+import { queueIssuePush } from "@/modules/database-model/issue-sync-queue";
 import { deleteRecordView, saveRecordView } from "@/modules/tasks/cross-records";
 import { createCalDavAccess, revokeCalDavAccess } from "@/modules/calendar/caldav";
 import { deleteCalendarMapping, disconnectCalendar, saveCalendarMapping } from "@/modules/calendar/calendar-sync";

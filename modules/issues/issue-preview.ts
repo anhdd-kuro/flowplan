@@ -2,7 +2,7 @@
 // hover card and the small state icon of a link to GitHub, GitLab or
 // Forgejo/Gitea in a document (modules/issues/ui/issue-links.tsx).
 //
-// The address is read strictly (modules/issues/issue-link-url.ts); the hosts are those
+// The address is read strictly (modules/shared/issue-link-url.ts); the hosts are those
 // of the issue sync (github.com, gitlab.com, codeberg.org, and others only
 // from ISSUE_SYNC_ALLOWED_HOSTS – modules/issues/issue-sync.ts decides, with
 // ISSUE_SYNC_ALLOW_PRIVATE for internal addresses), and every request goes
@@ -23,32 +23,10 @@
 // what another's token read. Each person may cause at most 60 lookups a
 // minute; the rest answer "rate_limited" until then.
 import { allow } from "@/modules/platform/action-limits";
-import { issueEndpoint, issueRateLimited, issueReadCredentials, issueServersOf, issueSyncHosts, issueTransport, type IssueProvider, type IssueReadCredential } from "./issue-sync";
-import { parseIssueUrl, type IssueLinkKind, type IssueLinkRef } from "./issue-link-url";
+import { issueEndpoint, issueRateLimited, issueReadCredentials, issueServersOf, issueSyncHosts, issueTransport, type IssueReadCredential } from "./issue-sync";
+import type { IssuePreview, IssuePreviewResult, IssueLabel, IssueProvider } from "@/modules/shared/issue-types";
+import { parseIssueUrl, type IssueLinkKind, type IssueLinkRef } from "@/modules/shared/issue-link-url";
 import type { Identity } from "@/modules/shared/types";
-
-export type IssueState = "open" | "closed" | "merged" | "draft";
-export type IssueLabel = { name: string; color: string };
-export type IssuePreview = {
-  url: string;
-  provider: IssueProvider;
-  host: string;
-  repo: string;
-  number: number;
-  kind: IssueLinkKind;
-  state: IssueState;
-  title: string;
-  author: string;
-  createdAt: string;
-  excerpt: string;
-  labels: IssueLabel[];
-};
-// unsupported: no issue link of an allowed host; private: not readable
-// without a token (no connection to that server); not_found: not there,
-// or the token may not read it; rate_limited: the provider or the per-person
-// limit; unavailable: the provider did not answer.
-export type IssuePreviewError = "unsupported" | "private" | "not_found" | "rate_limited" | "unavailable";
-export type IssuePreviewResult = IssuePreview | { url: string; error: IssuePreviewError };
 
 export const MAX_PREVIEW_URLS = 20;
 const TTL = 5 * 60_000;

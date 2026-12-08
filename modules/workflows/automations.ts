@@ -22,7 +22,7 @@ import { spawnNextRecord } from "@/modules/database-model/repeat-records";
 import { emitWebhook } from "@/modules/notifications/webhooks";
 import { runInlineWorkflows, runRuleAutomations, runScheduledRule } from "./inline";
 import { recordWorkflowEvents } from "./hooks";
-import { queueIssuePush } from "@/modules/issues/issue-sync-queue";
+import { queueIssuePush } from "@/modules/database-model/issue-sync-queue";
 import { leaderDuty } from "@/modules/platform/cluster/leader";
 import { workersPaused } from "@/modules/instance/instance-read-only";
 import { reportTaskFailure, runTaskActions } from "./automation-task";

@@ -2,9 +2,8 @@
 // Following a page, who has read it and what changed since one's own last
 // visit (components of the page header and above the content).
 import { safeCollisionPadding } from "@/modules/ui/ui/safe-area";
-import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";
-import { translate, type Locale } from "@/modules/i18n/i18n";
+import { ago } from "@/modules/ui/ui/format";
 import { useState } from "react";
 import * as Dropdown from "@radix-ui/react-dropdown-menu";
 import { Bell, CheckCircle, Eye, X } from "@phosphor-icons/react";
@@ -25,18 +24,6 @@ export type SinceVisit = {
   changes: TextChange[] | null;
   rows: number;
 };
-export function ago(ms: number, now = Date.now(), locale: Locale = "de") {
-  const t = translate(locale);
-  const minutes = Math.round((now - ms) / 60_000);
-  if (minutes < 1) return t("gerade eben", "just now");
-  if (minutes < 60) return t(`vor ${minutes} Min.`, `${minutes} min ago`);
-  const hours = Math.round(minutes / 60);
-  if (hours < 24) return t(`vor ${hours} Std.`, `${hours} h ago`);
-  const days = Math.round(hours / 24);
-  if (days === 1) return t("gestern", "yesterday");
-  if (days < 30) return t(`vor ${days} Tagen`, `${days} days ago`);
-  return new Date(ms).toLocaleDateString(LOCALE_TAG, { day: "numeric", month: "long", year: "numeric" });
-}
 const names = (list: string[], t: (de: string, en: string) => string) =>
   list.length <= 2
     ? list.join(t(" und ", " and "))

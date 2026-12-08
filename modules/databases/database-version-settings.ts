@@ -8,7 +8,7 @@
 import { one, run } from "@/modules/platform/db";
 import { databaseSettings, stampAutomation } from "./database-settings";
 import { settingsSchema, type DatabaseSettings } from "@/modules/database-model/database-settings-schema";
-import { issueSyncConfigSchema } from "@/modules/issues/issue-sync";
+import { issueSyncConfigSchema } from "@/modules/database-model/issue-sync-config";
 import type { Identity } from "@/modules/shared/types";
 
 const KEPT = ["done", "workflow", "automations"] as const;

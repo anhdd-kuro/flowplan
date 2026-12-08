@@ -1,6 +1,6 @@
 "use client";
 import { GitFork, GithubLogo, GitlabLogo } from "@phosphor-icons/react";
-import type { IssueProvider } from "@/modules/issues/issue-sync";
+import type { IssueProvider } from "@/modules/shared/issue-types";
 
 export type { IssueProvider };
 
