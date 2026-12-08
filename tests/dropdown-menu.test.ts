@@ -276,6 +276,10 @@ test("keys: Enter opens on the first item, arrows move without looping by defaul
   assert.equal(menu(), null);
   assert.equal(escapeLayerCount(), 0);
   assert.equal(document.activeElement, button, "focus back on the trigger");
+  // ↓ on the trigger opens it too, again with the focus on the first item.
+  await key(button, "ArrowDown");
+  assert.ok(menu());
+  assert.equal(document.activeElement, item("Umbenennen"));
   await unmount();
 });
 

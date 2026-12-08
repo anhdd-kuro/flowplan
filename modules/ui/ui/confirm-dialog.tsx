@@ -17,6 +17,7 @@
 import { Dialog } from "@base-ui/react/dialog";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useT } from "@/modules/i18n/ui/i18n";
+import { keepKeysGoing } from "@/modules/ui/ui/escape-layers";
 
 // "danger": the confirming button red; "ask": the primary one; "prompt": a
 // text field above the buttons, its value the answer (null: cancelled).
@@ -168,6 +169,7 @@ export function ConfirmHost() {
           data-confirm-dialog
           initialFocus={initialFocus}
           finalFocus={finalFocus}
+          onKeyDown={keepKeysGoing}
         >
           <form
             onSubmit={(event) => {

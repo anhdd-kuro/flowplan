@@ -359,8 +359,10 @@ export const Content = forwardRef<HTMLDivElement, DropdownMenuContentProps>(func
   const zIndex = usePositionerZIndex(popup);
   const finalFocus = useFinalFocus(root, onCloseAutoFocus);
   // Radix focuses the menu itself on a pointer or programmatic opening, the
-  // first item when the keys opened it (Base UI highlights that one).
-  const initialFocus = useCallback((type: string) => (type === "keyboard" ? true : popup.current), []);
+  // first item when the keys opened it. Base UI highlights that item on a
+  // key opening (Enter, Space, the arrows) but knows the way it opened only
+  // for clicks, so the highlight decides.
+  const initialFocus = useCallback(() => popup.current?.querySelector<HTMLElement>(":scope [data-highlighted]") ?? popup.current, []);
   const popupProps = { initialFocus } as object;
   return (
     <Menu.Positioner

@@ -25,7 +25,7 @@ import { noteCreated } from "@/modules/document-model/page-mode-client";
 import { noteLocked } from "@/modules/page-locks/unlock-signal";
 import { usingKeyboard } from "./input-modality";
 import { Dialog } from "@base-ui/react/dialog";
-import { useEscapeLayer } from "./escape-layers";
+import { keepKeysGoing, useEscapeLayer } from "./escape-layers";
 import {
   X,
   Cards,
@@ -200,6 +200,7 @@ export function Modal({
   const contentRef = useCallback((node: HTMLDivElement | null) => {
     content.current = node;
     setElement(node);
+    if (node) preventScrollOnFocus(node);
   }, []);
   useSheetDrag(element, sheet && open, { onDismiss: onClose, media: SHEET_MEDIA, backdrop: () => overlay.current });
   useEffect(() => {
@@ -319,6 +320,7 @@ export function Modal({
           data-state={open ? "open" : "closed"}
           initialFocus={initialFocus}
           finalFocus={finalFocus}
+          onKeyDown={keepKeysGoing}
           ref={contentRef}
         >
           <div className="modal-scroll-sentinel" aria-hidden />
@@ -343,6 +345,15 @@ export function Modal({
     </Dialog.Root>
     </DialogErrorContext.Provider>
   );
+}
+
+// When the element with the focus disappears (a popover in the dialog
+// closes), Base UI gives the focus back to the dialog with a plain focus(),
+// which scrolls and stops a smooth scroll under way (the outline's jump to a
+// heading, record-floating-menus.spec.ts). Radix focused the dialog with
+// preventScroll; this keeps that for every focus() call on it without options.
+function preventScrollOnFocus(node: HTMLElement) {
+  node.focus = (options?: FocusOptions) => HTMLElement.prototype.focus.call(node, { preventScroll: true, ...options });
 }
 
 // Radix's first focus in a dialog: the first element Tab reaches that is

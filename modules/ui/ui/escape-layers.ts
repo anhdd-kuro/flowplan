@@ -43,6 +43,13 @@ export function useEscapeLayer(open: boolean, handler: EscapeLayer): void {
   }, [open]);
 }
 
+// Base UI's dialog stops arrow keys, Home and End at the dialog
+// (stopPropagation); Radix let them reach the document, where dialogs such
+// as the inbox sorting listen for them (inbox-sort.tsx: → skips).
+export function keepKeysGoing(event: { preventBaseUIHandler?: () => void }) {
+  event.preventBaseUIHandler?.();
+}
+
 // For tests: how many layers are open.
 export function escapeLayerCount() {
   return layers.length;
