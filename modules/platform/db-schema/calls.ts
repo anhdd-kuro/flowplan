@@ -12,4 +12,8 @@ export const callsTable = pgTable("calls", {
   webinar: bigint({ mode: "number" }).notNull().default(sql`0`),
   breakout: text(),
   removed: text(),
+  co_moderators: text(),
+  captions: text(),
+  spotlight: text(),
+  media_route: text(),
 });

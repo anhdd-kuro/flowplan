@@ -13,4 +13,5 @@ export const shareLinksTable = pgTable("share_links", {
   password_hash: text(),
   expires_at: bigint({ mode: "number" }),
   appearance: text(),
+  call_id: text(),
 });
