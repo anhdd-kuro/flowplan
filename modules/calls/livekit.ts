@@ -1,4 +1,4 @@
-// LiveKit, the optional media server of calls (#954, modules/calls/
+// LiveKit, the optional media server of calls (#954, modules/instance/
 // media-config.ts): the access tokens Flowplan issues and the few calls of
 // LiveKit's server API it makes. Rights stay in Flowplan: a token lets one
 // person into one room, for a short while, with exactly the grants their
@@ -22,7 +22,7 @@
 // The server API (RoomServiceClient, EgressClient) sits behind MediaServerApi
 // so tests use a local stand-in (setMediaServerApi) and never the network.
 import { AccessToken, EgressClient, EncodedFileOutput, EncodedFileType, RoomServiceClient, TrackSource, TrackType, WebhookReceiver, type VideoGrant } from "livekit-server-sdk";
-import { mediaServerConfig, type MediaServerConfig } from "./media-config";
+import { mediaServerConfig, type MediaServerConfig } from "@/modules/instance/media-config";
 
 export const TOKEN_TTL_SECONDS = 300;
 

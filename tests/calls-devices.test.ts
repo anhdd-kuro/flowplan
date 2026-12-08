@@ -19,7 +19,7 @@ const { id, one, run } = await import("../modules/platform/db");
 const { command, bootstrap } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { setWorkspaceModules } = await import("../modules/feature-modules/workspace-modules");
-const { CALL_MAX_DEVICES, CALL_MAX_PEOPLE, callLoad, callMode } = await import("../modules/calls/limits");
+const { CALL_MAX_DEVICES, CALL_MAX_PEOPLE, callLoad, callMode } = await import("../modules/shared/limits");
 const { deviceIdentity, identityOwner, peerOfIdentity, identityMetadata } = await import("../modules/calls/identity");
 const livekit = await import("../modules/calls/livekit");
 const store = await import("../modules/calls/store");
@@ -236,7 +236,7 @@ test("between devices: signals reach only the addressed device, the chat reaches
   assert.equal(main.events.filter((e) => e.kind === "chat").length, 1);
   assert.equal(second.events.filter((e) => e.kind === "chat").length, 0);
   // The added device shares its screen; up to three screens at once count
-  // every device (modules/calls/limits.ts CALL_MAX_SCREENS): Ben's and her main
+  // every device (modules/shared/limits.ts CALL_MAX_SCREENS): Ben's and her main
   // device's too – each device's share is its own.
   await store.setMedia(mara, call.id, m2, { mic: false, cam: false, screen: true });
   let view = (await store.callViewOf(call.id))!;

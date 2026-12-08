@@ -1,5 +1,5 @@
 // Recordings of calls (#954) with LiveKit Egress, a transcript and an AI
-// summary. Only with the media server and LIVEKIT_EGRESS (modules/calls/
+// summary. Only with the media server and LIVEKIT_EGRESS (modules/instance/
 // media-config.ts).
 //
 //   Consent    a moderator of the call asks (who started it, or whom the
@@ -46,7 +46,7 @@ import { all, id as newId, one, run } from "@/modules/platform/db";
 import type { Identity, Page } from "@/modules/shared/types";
 import { deliver } from "./hub";
 import { identityOwner, mediaServerApi, parseRoomName, roomName, type MediaEvent } from "./livekit";
-import { mediaServerConfig } from "./media-config";
+import { mediaServerConfig } from "@/modules/instance/media-config";
 import { routeOfRow, usesMediaServer } from "./route";
 import { consentOutcome, recordingDeleteAt, type RecordingStatus } from "./media-rules";
 import { announce, callRow, contextOf, participant, registerCallTick, type CallRow } from "./store";

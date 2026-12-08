@@ -27,7 +27,7 @@ import {
   PushPinSlash,
   Star,
 } from "@phosphor-icons/react";
-import { videoAllowed } from "@/modules/calls/limits";
+import { videoAllowed } from "@/modules/shared/limits";
 import { chooseLayout, galleryColumns, isScreenKey, screenPeer } from "@/modules/calls/layout";
 import type { LinkQuality } from "@/modules/calls/quality";
 import type { Participant } from "@/modules/calls/store";

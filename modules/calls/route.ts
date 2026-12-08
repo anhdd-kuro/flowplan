@@ -2,7 +2,7 @@
 // kept on its row (calls.media_route, schema 191): a call never switches
 // between the media server and peer to peer while it runs.
 //
-//   "livekit"  the instance has a media server (modules/calls/media-config.ts)
+//   "livekit"  the instance has a media server (modules/instance/media-config.ts)
 //              and the person who started the call may use it – their
 //              limit `mediaServer` (modules/admin/user-limits.ts: own value, else
 //              true wins among their groups, else CALLS_DEFAULT_MEDIA_SERVER,
@@ -10,7 +10,7 @@
 //              through LiveKit, guests too.
 //   "plan"     the instance has a media server, but the starter may not use
 //              it (e.g. the free tier of a hosted instance): peer to peer
-//              with the mesh's limits (modules/calls/limits.ts); recordings and
+//              with the mesh's limits (modules/shared/limits.ts); recordings and
 //              webinars are off, with the hint that they come with a plan
 //              that includes the media server (the instance's "Mehr
 //              Speicher oder KI?" link, moreLimitsUrl, when it has one).
@@ -20,8 +20,8 @@
 // start it, else whoever does. A row from before schema 191 (NULL) follows
 // the instance's configuration, as calls did then. When the media server is
 // gone (its variables removed) every call is peer to peer.
-import { CALL_MAX_PEOPLE } from "./limits";
-import { callFeatures, mediaServerConfigured, type CallFeatures } from "./media-config";
+import { CALL_MAX_PEOPLE } from "@/modules/shared/limits";
+import { callFeatures, mediaServerConfigured, type CallFeatures } from "@/modules/instance/media-config";
 
 type Env = Record<string, string | undefined>;
 export const MEDIA_ROUTES = ["livekit", "mesh", "plan"] as const;

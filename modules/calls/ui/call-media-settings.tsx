@@ -7,7 +7,7 @@
 // (modules/calls/ui/media.ts readCallPrefs).
 import { useEffect, useState } from "react";
 import { Trash, UploadSimple } from "@phosphor-icons/react";
-import { videoAllowed } from "@/modules/calls/limits";
+import { videoAllowed } from "@/modules/shared/limits";
 import { BACKGROUNDS, sameEffect, type Background, type VideoEffect } from "@/modules/calls/video-effects";
 import { useT } from "@/modules/i18n/ui/i18n";
 import type { CallSession, SessionView } from "./call-session";

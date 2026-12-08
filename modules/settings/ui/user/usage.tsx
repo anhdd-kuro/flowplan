@@ -20,7 +20,7 @@ import { useUserSettings } from "../user-context";
 import type { UserLimitField } from "@/modules/admin/user-limits";
 import { minutesShare, usedMinutesText, type TranscriptionQuotaInfo } from "@/modules/transcription/transcription-quota-text";
 import { UsageOverview } from "../previews";
-import { CALL_AUDIO_ONLY_FROM, CALL_MAX_PEOPLE } from "@/modules/calls/limits";
+import { CALL_AUDIO_ONLY_FROM, CALL_MAX_PEOPLE } from "@/modules/shared/limits";
 
 export default function UsageSection() {
   const t = useT();

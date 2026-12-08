@@ -27,7 +27,7 @@ import { transactionTimes } from "@/modules/platform/runtime-metrics";
 import { instanceMetrics } from "./instance-ops";
 import { callFailures } from "@/modules/calls/failures";
 import { googleStunUsed, iceConfig } from "@/modules/calls/turn";
-import { mediaServerConfig } from "@/modules/calls/media-config";
+import { mediaServerConfig } from "@/modules/instance/media-config";
 import { modulesOff } from "@/modules/feature-modules/instance-modules";
 import { AI_LATENCY_FEATURES, cleanThresholds, dataGrowthPerDay, evaluate, RECOMMENDATION_IDS, type Recommendation, type RecommendationId, type RecommendationInput, type Thresholds } from "./recommendations";
 

@@ -53,7 +53,7 @@ import { allGroupKeys, groupChoices, personGroupKeys, validGroupKey } from "@/mo
 import { MAX_DIRECTORY_NAME } from "@/modules/instance/group-keys";
 import { MAX_UPLOAD_MB } from "@/modules/instance/upload-limit";
 import { MAX_RECORDING_MINUTES } from "@/modules/transcription/transcription-quota-text";
-import { mediaServerConfigured } from "@/modules/calls/media-config";
+import { mediaServerConfigured } from "@/modules/instance/media-config";
 export { MAX_RECORDING_MINUTES };
 
 export const userLimitsSchema = z.object({

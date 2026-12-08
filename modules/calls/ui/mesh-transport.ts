@@ -12,7 +12,7 @@
 // listener (modules/calls/rights.ts) has no slots at all: its descriptions only
 // receive, which the server checks. Let speak, it adds them; taken back,
 // they go inactive.
-import { CAMERA_QUALITY, SCREEN_QUALITY, type CallMode } from "@/modules/calls/limits";
+import { CAMERA_QUALITY, SCREEN_QUALITY, type CallMode } from "@/modules/shared/limits";
 import type { CallTransport, LocalTracks, MeshSignal, PeerState, RemoteMedia, TransportPeer, TransportStats } from "./transport";
 import { relayOf, sampleOf } from "./call-stats";
 

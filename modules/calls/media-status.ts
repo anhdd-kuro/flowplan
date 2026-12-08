@@ -8,7 +8,7 @@
 // (POST /api/calls/server-info) – kept here as "x.y.z" only.
 import { one, run } from "@/modules/platform/db";
 import { mediaServerApi } from "./livekit";
-import { callMaxPeople, mediaServerConfig } from "./media-config";
+import { callMaxPeople, mediaServerConfig } from "@/modules/instance/media-config";
 import { effectiveTranscription, transcriptionOptions, type CallTranscription } from "./transcription";
 
 const PING_EVERY_MS = 60_000;

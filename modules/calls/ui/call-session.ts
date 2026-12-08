@@ -16,7 +16,7 @@
 // others know it by its own peer id, the call screen shows it under its
 // person. When the main device leaves, an added one takes over ("promoted",
 // promoteHere below).
-import { callLoad, callMode, videoAllowed, type CallMode } from "@/modules/calls/limits";
+import { callLoad, callMode, videoAllowed, type CallMode } from "@/modules/shared/limits";
 import type { CallContext, CallRight } from "@/modules/calls/rights";
 import type { CallMedia, CallView, JoinDevice, Joined, MediaAccess, Participant } from "@/modules/calls/store";
 import { mediaNoticeCode, type MediaKind } from "@/modules/calls/media-errors";
@@ -225,7 +225,7 @@ export type CallSession = {
   micTrack: () => MediaStreamTrack | null;
 };
 // The screens shared in this tab's room – several at once (at most
-// CALL_MAX_SCREENS, modules/calls/limits.ts): this tab's own first, then the
+// CALL_MAX_SCREENS, modules/shared/limits.ts): this tab's own first, then the
 // others' in the order of the call's people. `audio`: it sends its sound.
 export type ScreenShare = { peer: string; name: string; mine: boolean; stream: MediaStream; audio: boolean };
 export function screenShares(view: SessionView): ScreenShare[] {

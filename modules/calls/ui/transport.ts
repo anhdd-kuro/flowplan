@@ -4,7 +4,7 @@
 // LiveKit configured (#954) a LiveKit transport takes its place – the call
 // screen, the session (modules/calls/ui/call-session.ts) and the server's
 // rights and state stay as they are.
-import type { CallMode } from "@/modules/calls/limits";
+import type { CallMode } from "@/modules/shared/limits";
 import type { StatsSample } from "@/modules/calls/quality";
 
 // What the others send, per person: their audio, camera and screen, and the
@@ -32,7 +32,7 @@ export interface CallTransport {
   setPeers(peers: TransportPeer[], selfSpeaker: boolean): void;
   // What this browser sends now.
   setLocal(tracks: LocalTracks): Promise<void>;
-  // The call's size: video quality (modules/calls/limits.ts).
+  // The call's size: video quality (modules/shared/limits.ts).
   setMode(mode: CallMode): void;
   // A relayed signal from another participant (the mesh's; others ignore it).
   receive(from: string, signal: { kind: string; sdp?: string; candidate?: RTCIceCandidateInit | null }): void;

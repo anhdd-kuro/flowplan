@@ -7,7 +7,7 @@
 // blurs itself (the camera's own "backgroundBlur" – Windows Studio Effects,
 // macOS, some Chromebooks) that is used for a blur; everything else is drawn
 // in the page (modules/calls/ui/effects.ts, modules/calls/video-effects.ts).
-import { CAMERA_QUALITY, SCREEN_QUALITY, type CallMode } from "@/modules/calls/limits";
+import { CAMERA_QUALITY, SCREEN_QUALITY, type CallMode } from "@/modules/shared/limits";
 import { NO_EFFECT, parseEffect, type VideoEffect } from "@/modules/calls/video-effects";
 
 export type DeviceChoice = { audioinput?: string; videoinput?: string; audiooutput?: string };

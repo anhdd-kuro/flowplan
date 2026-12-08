@@ -21,7 +21,7 @@ import { one, run } from "@/modules/platform/db";
 import type { Identity } from "@/modules/shared/types";
 import { allow } from "@/modules/platform/action-limits";
 import { deliver } from "./hub";
-import { callLoad, callMode, videoAllowed } from "./limits";
+import { callLoad, callMode, videoAllowed } from "@/modules/shared/limits";
 import { announce, callRow, coModeratorsOf, participant, view, type CallRow } from "./store";
 
 export const ROLE_TEXTS = {

@@ -17,7 +17,7 @@ export const CALL_AUDIO_ONLY_FROM = 7;
 export const CALL_MAX_PEOPLE = 12;
 
 export type CallMode = "full" | "reduced" | "audio";
-// With the media server (#954, modules/calls/media-config.ts) every browser
+// With the media server (#954, modules/instance/media-config.ts) every browser
 // sends once, in layers (simulcast), and receives only what it shows: the
 // call stays "full" whatever its size.
 export const callMode = (people: number, mediaServer = false): CallMode =>
@@ -46,7 +46,7 @@ export const CALL_MAX_SCREENS = 3;
 export const SCREENS_FULL = "Es teilen schon drei ihren Bildschirm – mehr gehen nicht gleichzeitig.";
 export const screensFull = (sharing: number) => sharing >= CALL_MAX_SCREENS;
 // Whether one more person may join a call of `people`.
-// `max`: callMaxPeople() of modules/calls/media-config.ts with a media server.
+// `max`: callMaxPeople() of modules/instance/media-config.ts with a media server.
 export const callHasRoom = (people: number, max = CALL_MAX_PEOPLE) => people < max;
 
 // A person in a call on more than one device (modules/calls/store.ts

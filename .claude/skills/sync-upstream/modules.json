@@ -921,6 +921,8 @@
   "lib/calendar-sync-view.ts": "calendar",
   "lib/calendar-sync.ts": "calendar",
   "lib/callout-types.ts": "document-model",
+  "lib/calls/limits.ts": "shared",
+  "lib/calls/media-config.ts": "instance",
   "lib/capture-fields.ts": "capture",
   "lib/capture-improve.ts": "capture",
   "lib/capture-parse.ts": "database-model",

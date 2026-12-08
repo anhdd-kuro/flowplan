@@ -122,7 +122,7 @@ export async function finishCall(callId: string, end = Date.now()) {
   if (!open) return false;
   if (!(await run("DELETE FROM metrics_calls_open WHERE call_id=?", callId)).changes) return false;
   if (!metricsEnabled()) return false;
-  const { mediaServerConfigured } = await import("@/modules/calls/media-config");
+  const { mediaServerConfigured } = await import("@/modules/instance/media-config");
   const mediaServer = open.media_server === null || open.media_server === undefined ? (mediaServerConfigured() ? 1 : 0) : Number(open.media_server) ? 1 : 0;
   await add(localDay(end), {
     calls: 1,
@@ -233,7 +233,7 @@ async function liveCalls(now: number) {
 
 export async function commsLive(now = Date.now()) {
   const { calls, people, guests } = await liveCalls(now);
-  const { mediaServerConfigured } = await import("@/modules/calls/media-config");
+  const { mediaServerConfigured } = await import("@/modules/instance/media-config");
   // Through the media server: as the browsers reported it, else what the
   // instance offers.
   const reported = await all<{ media_server: number | null }>("SELECT o.media_server FROM metrics_calls_open o WHERE o.media_server IS NOT NULL AND o.call_id IN (SELECT id FROM calls)");

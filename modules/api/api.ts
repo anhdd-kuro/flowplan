@@ -71,7 +71,7 @@ import { confirmAddress } from "@/modules/auth/local-auth";
 import { cancelUnconfirmed, markUnconfirmed, pendingDeletionOf, resendKeepLink, unconfirmedPlan } from "@/modules/auth/unconfirmed-deletion";
 import { addToDirectoryGroup, directoryGroupMembers, directoryGroupNames, personDirectoryGroups, removeFromDirectoryGroup } from "@/modules/auth/directory-groups";
 import { transcriptionQuota } from "@/modules/transcription/transcription-quota";
-import { mediaServerConfigured } from "@/modules/calls/media-config";
+import { mediaServerConfigured } from "@/modules/instance/media-config";
 import { importEnvMb, importLimitMb } from "@/modules/import-export/importers/upload";
 import { assertMayCreateWorkspace, MAX_RECORDING_MINUTES, limitGroupNames, ownedWorkspaces, setGroupLimits, setUserLimits, userBytes, userLimitDetails, userStorageCheckpoint } from "@/modules/admin/user-limits";
 import { exportLimitsFile, importLimitsFile } from "@/modules/admin/limits-file";

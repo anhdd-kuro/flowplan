@@ -3,7 +3,7 @@ import { refuseWhileReadOnly } from "@/modules/auth/auth";
 import { HttpError } from "@/modules/platform/http-error";
 import { readTextLimited } from "@/modules/platform/request-body";
 import { serverError } from "@/modules/platform/request-context";
-import { mediaServerConfig } from "@/modules/calls/media-config";
+import { mediaServerConfig } from "@/modules/instance/media-config";
 import { receiveMediaWebhook } from "@/modules/calls/livekit";
 import { onMediaEvent } from "@/modules/calls/recording";
 

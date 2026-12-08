@@ -33,7 +33,7 @@ import {
   X,
 } from "@phosphor-icons/react";
 import { REACTIONS } from "@/modules/calls/signal";
-import { CALL_AUDIO_ONLY_FROM, CALL_MAX_SCREENS, CALL_REDUCED_FROM, videoAllowed } from "@/modules/calls/limits";
+import { CALL_AUDIO_ONLY_FROM, CALL_MAX_SCREENS, CALL_REDUCED_FROM, videoAllowed } from "@/modules/shared/limits";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Avatar } from "@/modules/ui/ui/ui";
 import { SidePanel } from "@/modules/app-shell/ui/side-panel";
@@ -327,7 +327,7 @@ function CallNotice({ notice }: { notice: Notice | null }) {
 
 function Hints({ view, self }: { view: SessionView; self: Self }) {
   const t = useT();
-  // Over the media server the call stays in full quality at any size (modules/calls/limits.ts callMode).
+  // Over the media server the call stays in full quality at any size (modules/shared/limits.ts callMode).
   const people = view.call?.media === "livekit" ? 0 : (view.call?.people.length ?? 0);
   const plan = view.call?.features.plan;
   const failed = view.remote.filter((r) => r.state === "failed");

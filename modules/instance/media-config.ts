@@ -25,7 +25,7 @@
 //
 // All three LIVEKIT_ variables or nothing: a half configuration is ignored
 // (with one warning) and calls stay peer to peer.
-import { CALL_MAX_PEOPLE } from "./limits";
+import { CALL_MAX_PEOPLE } from "@/modules/shared/limits";
 
 type Env = Record<string, string | undefined>;
 export type MediaServerConfig = {

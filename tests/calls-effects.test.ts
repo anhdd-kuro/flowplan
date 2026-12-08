@@ -20,7 +20,7 @@ import {
   type EffectSupport,
   type VideoEffect,
 } from "../modules/calls/video-effects";
-import { CALL_MAX_SCREENS, screensFull } from "../modules/calls/limits";
+import { CALL_MAX_SCREENS, screensFull } from "../modules/shared/limits";
 import { meshTransport } from "../modules/calls/ui/mesh-transport";
 import { screenShares, screensShared, type SessionView } from "../modules/calls/ui/call-session";
 import type { Participant } from "../modules/calls/store";

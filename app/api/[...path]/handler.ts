@@ -194,7 +194,7 @@ import { ARCHIVE_LIMIT, jsonExportWorkspace } from "@/modules/import-export/arch
 import { buildInfo } from "@/modules/platform/build-info";
 import { plainHttpInstance } from "@/modules/platform/instance-https";
 import { googleStunUsed } from "@/modules/calls/turn";
-import { mediaServerConfig } from "@/modules/calls/media-config";
+import { mediaServerConfig } from "@/modules/instance/media-config";
 import { lastUpdateCheck, updateCheckForcedOff, updateHintFor, updateStatus } from "@/modules/admin/update-check";
 import { groupLimitsView, maxUploadMbFor, usersUsage } from "@/modules/admin/user-limits";
 import { exportTemplate, importTemplate } from "@/modules/templates/template-exchange";

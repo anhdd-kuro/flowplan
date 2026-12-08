@@ -14,7 +14,7 @@
 // that closes leaves at once (modules/calls/ui/call-session.ts sends the
 // leave); one that vanished (a crash, no network) drops out after STALE_MS.
 //
-// With the media server (#954, modules/calls/media-config.ts) the same state
+// With the media server (#954, modules/instance/media-config.ts) the same state
 // runs the call: who is in it, who speaks, raised hands. The media goes
 // through LiveKit with a token per person (modules/calls/livekit.ts) whose
 // grants follow the right here; the larger features – recordings, breakout
@@ -31,7 +31,7 @@
 //               the others address it by, its own media state and hand;
 //               rights, speaking, the breakout room and moderation stay the
 //               person's. At most CALL_MAX_DEVICES (3) per person; how they
-//               count towards the call's size: modules/calls/limits.ts.
+//               count towards the call's size: modules/shared/limits.ts.
 //               Removed by a moderator or out of rights, the person goes on
 //               all devices. When the main device leaves or drops out
 //               (stale), the most recently active added device becomes the
@@ -52,8 +52,8 @@ import { all, id as newId, one, run, transaction } from "@/modules/platform/db";
 import { withReadMemo } from "@/modules/platform/read-memo";
 import { callsChanged, ringPeople, ringStopped, type CallRing } from "@/modules/workspaces/workspace-live";
 import type { Identity } from "@/modules/shared/types";
-import { CALL_MAX_DEVICES, callHasRoom, callLoad, callMode, deviceSends, SCREENS_FULL, screensFull, videoAllowed, type CallMode } from "./limits";
-import { mediaServerConfig, mediaServerConfigured, type CallFeatures } from "./media-config";
+import { CALL_MAX_DEVICES, callHasRoom, callLoad, callMode, deviceSends, SCREENS_FULL, screensFull, videoAllowed, type CallMode } from "@/modules/shared/limits";
+import { mediaServerConfig, mediaServerConfigured, type CallFeatures } from "@/modules/instance/media-config";
 import { callFeaturesOf, mayUseMediaServer, routeFeatures, routeMaxPeople, routeOfRow, startRoute, usesMediaServer } from "./route";
 import { bestEffort, deviceIdentity, identityMetadata, livekitToken, roomName } from "./livekit";
 import { ADMITTED, LISTENS, isModerator, joinNeedsConsent, orderQuestions, speakerLevel, type RecordingStatus } from "./media-rules";
@@ -826,7 +826,7 @@ export async function setMedia(user: Identity, callId: string, clientId: string,
   if ((media.mic || media.cam || media.screen) && !member.speaker) throw new HttpError(403, "Du hörst in diesem Anruf zu. Hebe die Hand, um mitzumachen.");
   const count = await one<{ n: number }>("SELECT COUNT(*) n FROM call_members WHERE call_id=?", callId);
   const guests = await extraParticipants(callId);
-  // Added devices weigh only while they send (modules/calls/limits.ts callLoad) – this one as it will.
+  // Added devices weigh only while they send (modules/shared/limits.ts callLoad) – this one as it will.
   const others = (await devicesOf(callId)).filter((d) => d.client_id !== clientId);
   const load = Number(count?.n) + guests.length + others.filter((d) => deviceSends(mediaOf(d.media))).length + (device && deviceSends(media) ? 1 : 0);
   if ((media.cam || media.screen) && !videoAllowed(callMode(load, usesMediaServer(routeOfRow(row))))) throw new HttpError(409, "Ab 7 Personen ist der Anruf nur Audio.");

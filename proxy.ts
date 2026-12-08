@@ -8,7 +8,7 @@ import {
 import { upgradeInsecureRequests } from "./modules/platform/instance-https";
 import { BUILD_HEADER } from "./modules/platform/stale-copy";
 import { drawioServerConfig } from "./modules/drawio/drawio-bundle";
-import { mediaServerOrigins } from "./modules/calls/media-config";
+import { mediaServerOrigins } from "./modules/instance/media-config";
 import { appHostRedirect, appOrigin, framedByApp, onPublicHost, PUBLIC_HOST_HEADER, publicHostCookies, publicHostRoute, publicPagesHost } from "./modules/publishing/public-pages";
 
 // Content Security Policy for every page. Scripts run only with the nonce
