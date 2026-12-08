@@ -10,7 +10,7 @@ import { useRef, useState, type PointerEvent as ReactPointerEvent, type MouseEve
 import { turnIntoText } from "@/modules/documents/block-turn";
 import type { Editor } from "@tiptap/react";
 import { useEditorState } from "@tiptap/react";
-import * as Dropdown from "@radix-ui/react-dropdown-menu";
+import * as Dropdown from "@/modules/ui/ui/dropdown-menu";
 import {
   CaretDown,
   Check,

@@ -7,7 +7,8 @@
 import type { ReactNode } from "react";
 import { BrandMark } from "@/modules/ui/ui/brand-mark";
 import { AuthLayout } from "./auth-layout";
-import { LanguageSwitch, useLocale, useT } from "@/modules/i18n/ui/i18n";
+import { useLocale, useT } from "@/modules/i18n/ui/i18n";
+import { LanguageSwitch } from "@/modules/ui/ui/language-switch";
 import { LegalFooter } from "@/modules/ui/ui/legal-footer";
 import type { LegalLinks } from "@/modules/platform/legal-links";
 import { GITHUB_URL, LICENSE_URL } from "@/modules/instance/about";

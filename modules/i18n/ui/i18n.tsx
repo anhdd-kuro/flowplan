@@ -2,11 +2,8 @@
 // The language in the browser: provided by the root layout, switchable.
 // Switching stores the choice in a cookie for a year and reloads, so server
 // and client render the same language.
-import { safeCollisionPadding } from "@/modules/ui/ui/safe-area";
 import { createContext, useContext, useMemo } from "react";
-import * as Dropdown from "@radix-ui/react-dropdown-menu";
-import { CaretDown, Check } from "@phosphor-icons/react";
-import { LANGUAGES, LOCALES, LOCALE_COOKIE, isLocale, translate, type Locale } from "@/modules/i18n/i18n";
+import { LOCALE_COOKIE, translate, type Locale } from "@/modules/i18n/i18n";
 import { translateLabel } from "@/modules/i18n/i18n-labels";
 import { saveStatusLabel, saveStatusOf, type SaveStatus } from "@/modules/document-model/save-status";
 
@@ -49,38 +46,6 @@ export function clearLocale() {
   writeLocaleCookie(null);
   location.reload();
 }
-// "🇩🇪 DE ▾": a small menu of all languages (flag and own name), so the
-// switch keeps its size however many languages there are.
-export function LanguageSwitch({ className }: { className?: string }) {
-  const locale = useLocale();
-  const t = useT();
-  return (
-    <Dropdown.Root modal={false}>
-      {/* The name contains the visible code (WCAG 2.5.3): "Sprache: Deutsch – DE". */}
-      <Dropdown.Trigger className={className} aria-label={`${t("Sprache", "Language")}: ${LANGUAGES[locale].name} – ${locale.toUpperCase()}`}>
-        <span aria-hidden>{LANGUAGES[locale].flag}</span>
-        {locale.toUpperCase()}
-        <CaretDown size={11} aria-hidden />
-      </Dropdown.Trigger>
-      <Dropdown.Portal>
-        <Dropdown.Content className="dropdown language-menu" side="top" align="end" sideOffset={6} collisionPadding={safeCollisionPadding()}>
-          <Dropdown.RadioGroup value={locale} onValueChange={(l) => isLocale(l) && l !== locale && setLocale(l)}>
-            {LOCALES.map((l) => (
-              <Dropdown.RadioItem key={l} value={l} lang={l} className="dropdown-item">
-                <span className="language-flag" aria-hidden>{LANGUAGES[l].flag}</span>
-                <span>{LANGUAGES[l].name}</span>
-                <Dropdown.ItemIndicator className="language-check">
-                  <Check size={14} aria-hidden />
-                </Dropdown.ItemIndicator>
-              </Dropdown.RadioItem>
-            ))}
-          </Dropdown.RadioGroup>
-        </Dropdown.Content>
-      </Dropdown.Portal>
-    </Dropdown.Root>
-  );
-}
-
 // Saving states travel through the app as keys (modules/document-model/save-status.ts) and are
 // put into words only where they are shown. Callers that still report the
 // German words get the same labels; anything else is shown as it is.

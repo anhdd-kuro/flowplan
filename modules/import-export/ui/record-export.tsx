@@ -3,7 +3,7 @@
 // Markdown (with frontmatter) as one file or as a ZIP with files, and for a
 // record also Print / PDF.
 import { safeCollisionPadding } from "@/modules/ui/ui/safe-area";
-import * as Dropdown from "@radix-ui/react-dropdown-menu";
+import * as Dropdown from "@/modules/ui/ui/dropdown-menu";
 import { BellRinging, DotsThree, DownloadSimple, FileCsv, FileDoc, FileText, FileZip, NotePencil, Printer, QrCode, Sparkle, SquaresFour } from "@phosphor-icons/react";
 import { openPageReminder } from "@/modules/notifications/ui/page-reminder-open";
 import { useState } from "react";

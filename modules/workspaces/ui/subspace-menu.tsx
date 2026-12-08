@@ -4,7 +4,7 @@
 // menu of a page row. Loaded on demand (modules/app-shell/ui/workspace-app.tsx), so it
 // stays out of the shared bundle. Each entry shows only when the person may
 // do it; the workspace passes what applies and does the work.
-import * as Dropdown from "@radix-ui/react-dropdown-menu";
+import * as Dropdown from "@/modules/ui/ui/dropdown-menu";
 import {
   ArrowDown,
   ArrowSquareOut,

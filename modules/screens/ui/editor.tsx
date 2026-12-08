@@ -87,7 +87,7 @@ import { drawBlockNode } from "@/modules/notebooks/ui/ink/draw-block";
 import { queueDrawingStart } from "@/modules/ui/ui/ink/drawing-start";
 import { newDrawBlockId } from "@/modules/document-model/draw-block-node";
 import { Select } from "@/modules/ui/ui/select";
-import * as Dropdown from "@radix-ui/react-dropdown-menu";
+import * as Dropdown from "@/modules/ui/ui/dropdown-menu";
 import {
   FlowCode,
   highlightColors,

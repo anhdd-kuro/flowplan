@@ -365,6 +365,13 @@
         "copyDashboard",
         "dashboardSummary"
       ]
+    },
+    {
+      "from": "modules/i18n/ui/i18n.tsx",
+      "to": "modules/ui/ui/language-switch.tsx",
+      "names": [
+        "LanguageSwitch"
+      ]
     }
   ],
   "packages": [

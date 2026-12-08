@@ -13,7 +13,7 @@
 // press – on a symbol offers to hide it or to customize the row in
 // Settings.
 import { Fragment, useRef, useState, type ReactElement, type ReactNode, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
-import * as Dropdown from "@radix-ui/react-dropdown-menu";
+import * as Dropdown from "@/modules/ui/ui/dropdown-menu";
 import { EyeSlash, SlidersHorizontal, Toolbox, type Icon } from "@phosphor-icons/react";
 import { Modal } from "@/modules/ui/ui/ui";
 import { useT } from "@/modules/i18n/ui/i18n";

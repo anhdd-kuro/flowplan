@@ -13,7 +13,7 @@
 // (modules/document-model/page-properties.ts isBarCollapsed), decided when the page opens so it
 // never folds away while one is filling it in.
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore, type FocusEvent, type KeyboardEvent, type ReactNode } from "react";
-import * as Dropdown from "@radix-ui/react-dropdown-menu";
+import * as Dropdown from "@/modules/ui/ui/dropdown-menu";
 import {
   CalendarBlank,
   CaretRight,

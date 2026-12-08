@@ -4,7 +4,7 @@
 // record template, they become the values of each record the template is
 // applied to (modules/templates/record-placeholders.ts). The draft of a saved page
 // template offers the page's properties the same way (#653).
-import * as Dropdown from "@radix-ui/react-dropdown-menu";
+import * as Dropdown from "@/modules/ui/ui/dropdown-menu";
 import { BracketsCurly } from "@phosphor-icons/react";
 import type { Editor } from "@tiptap/core";
 import { safeCollisionPadding } from "@/modules/ui/ui/safe-area";

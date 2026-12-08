@@ -8,7 +8,7 @@
 // Ctrl/⌘ + Shift shows each entry's number for Ctrl/⌘ + Shift + 1 … 9
 // (modules/app-shell/ui/held-keys.tsx).
 import { useEffect, useRef, useState } from "react";
-import * as Dropdown from "@radix-ui/react-dropdown-menu";
+import * as Dropdown from "@/modules/ui/ui/dropdown-menu";
 import { ArrowsDownUp, Check, DotsSixVertical } from "@phosphor-icons/react";
 import { formatCombo } from "@/modules/ui/keymap";
 import { moveWorkspaceTo, stepWorkspace } from "@/modules/workspaces/workspace-order";

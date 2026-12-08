@@ -1,7 +1,7 @@
 "use client";
 import { safeCollisionPadding } from "@/modules/ui/ui/safe-area";
 import { useState, type ReactNode } from "react";
-import * as Dropdown from "@radix-ui/react-dropdown-menu";
+import * as Dropdown from "@/modules/ui/ui/dropdown-menu";
 import { DotsThree, Lightning, FlowArrow, Copy, Timer, GitBranch, Plus } from "@phosphor-icons/react";
 import dynamic from "next/dynamic";
 import { CalendarSyncIcon, CalendarSyncModal, calendarSyncAvailable } from "@/modules/calendar/ui/calendar-sync-dialog";

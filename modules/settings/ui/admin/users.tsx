@@ -7,7 +7,7 @@
 // Anmeldung & SSO.
 import { formatDateTime } from "@/modules/ui/clock";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import * as Dropdown from "@radix-ui/react-dropdown-menu";
+import * as Dropdown from "@/modules/ui/ui/dropdown-menu";
 import {
   ArrowCounterClockwise,
   ArrowDown,

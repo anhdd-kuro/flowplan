@@ -8,7 +8,7 @@
 import dynamic from "next/dynamic";
 import { loadView } from "@/modules/ui/ui/view-fallback";
 import { useCallback, useEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
-import * as Dropdown from "@radix-ui/react-dropdown-menu";
+import * as Dropdown from "@/modules/ui/ui/dropdown-menu";
 import {
   ArrowDown,
   ArrowUp,

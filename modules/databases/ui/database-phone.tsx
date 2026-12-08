@@ -8,7 +8,7 @@
 // Desktop never renders any of this: the view asks only in the phone layout
 // (modules/ui/phone-media.ts).
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import * as Dropdown from "@radix-ui/react-dropdown-menu";
+import * as Dropdown from "@/modules/ui/ui/dropdown-menu";
 import {
   ArrowRight,
   CalendarBlank,

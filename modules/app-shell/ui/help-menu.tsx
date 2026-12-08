@@ -6,7 +6,7 @@
 // (FeedbackSheetPart); the command palette has them as commands
 // (modules/app-shell/ui/workspace-app.tsx). The "?" key still opens the shortcuts.
 import type { ReactElement } from "react";
-import * as Dropdown from "@radix-ui/react-dropdown-menu";
+import * as Dropdown from "@/modules/ui/ui/dropdown-menu";
 import { BookOpen, Bug, ChatsCircle, Keyboard, Lightbulb, type Icon } from "@phosphor-icons/react";
 import { bugReportUrl, DISCORD_URL, feedbackFormUrl, ideaUrl, type FeedbackContext, type FeedbackView } from "@/modules/app-shell/feedback";
 import { useT } from "@/modules/i18n/ui/i18n";

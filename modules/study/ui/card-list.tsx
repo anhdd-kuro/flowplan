@@ -13,7 +13,7 @@ import { handwritingText } from "@/modules/study/study-handwriting";
 // difficulty, reviews, tags) sort the list by a click on their heading.
 // The chosen columns stay on this device.
 import { useCallback, useEffect, useMemo, useState } from "react";
-import * as Dropdown from "@radix-ui/react-dropdown-menu";
+import * as Dropdown from "@/modules/ui/ui/dropdown-menu";
 import { CaretDown, Check, Columns, DotsThree, Flag, SortAscending, SortDescending } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Modal, api } from "@/modules/ui/ui/ui";

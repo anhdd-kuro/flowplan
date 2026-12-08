@@ -447,7 +447,6 @@
     "modules/i18n/i18n-labels.ts -> modules/database-model/field-format.ts",
     "modules/i18n/i18n-server.ts -> modules/auth/auth.ts",
     "modules/i18n/ui/i18n.tsx -> modules/document-model/save-status.ts",
-    "modules/i18n/ui/i18n.tsx -> modules/ui/ui/safe-area.ts",
     "modules/i18n/user-locale.ts -> modules/platform/db.ts",
     "modules/import-export/archive-extras.ts -> modules/journal/journal-extras.ts",
     "modules/import-export/archive-extras.ts -> modules/notebooks/ink/recognized.ts",

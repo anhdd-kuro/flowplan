@@ -7,7 +7,7 @@
 // current one marked (#647) – back or forward through the history where it
 // can, otherwise as a new step. Disabled where there is nothing to go to.
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import * as Dropdown from "@radix-ui/react-dropdown-menu";
+import * as Dropdown from "@/modules/ui/ui/dropdown-menu";
 import { ArrowLeft, ArrowRight, Check } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { safeCollisionPadding } from "@/modules/ui/ui/safe-area";

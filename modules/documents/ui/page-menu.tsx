@@ -9,7 +9,7 @@
 // alike. Sections carry a label and a line above (design review: some 25
 // entries in one list); a Sub is a submenu in the dropdown and a section of
 // its own in the sheet.
-import * as Dropdown from "@radix-ui/react-dropdown-menu";
+import * as Dropdown from "@/modules/ui/ui/dropdown-menu";
 import { Children, createContext, useContext, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { CaretRight } from "@phosphor-icons/react";
 import { safeCollisionPadding } from "@/modules/ui/ui/safe-area";

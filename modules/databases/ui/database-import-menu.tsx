@@ -9,7 +9,7 @@
 // Android app. Without `onFiles` (views without that flow) the button
 // opens the table import straight away, as before.
 import { useRef } from "react";
-import * as Dropdown from "@radix-ui/react-dropdown-menu";
+import * as Dropdown from "@/modules/ui/ui/dropdown-menu";
 import { Files, Table, UploadSimple } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { safeCollisionPadding } from "@/modules/ui/ui/safe-area";

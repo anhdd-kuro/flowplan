@@ -1,7 +1,7 @@
 "use client";
 import { formatDateTime } from "@/modules/ui/clock";
 import { useEffect, useState } from "react";
-import * as Dropdown from "@radix-ui/react-dropdown-menu";
+import * as Dropdown from "@/modules/ui/ui/dropdown-menu";
 import { ArrowsClockwise, GithubLogo } from "@phosphor-icons/react";
 import { LOCALE_TAG } from "@/modules/i18n/locale-tag";
 import { useT } from "@/modules/i18n/ui/i18n";

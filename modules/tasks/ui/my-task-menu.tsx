@@ -19,7 +19,7 @@
 //
 // #978: "Wiederholen …" (after "Erinnerung") sets, changes or removes the
 // repeat rule (modules/tasks/ui/my-task-repeat-dialog.tsx).
-import * as Dropdown from "@radix-ui/react-dropdown-menu";
+import * as Dropdown from "@/modules/ui/ui/dropdown-menu";
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode, type TouchEvent } from "react";
 import { ArrowSquareOut, ArrowsLeftRight, Bell, BellRinging, CaretRight, Check, CheckCircle, FolderSimpleDashed, PencilSimple, Repeat, Trash } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";

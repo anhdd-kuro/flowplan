@@ -5,7 +5,7 @@
 import { useT } from "@/modules/i18n/ui/i18n";
 import { Select } from "@/modules/ui/ui/select";
 import { useId, useState } from "react";
-import * as Dropdown from "@radix-ui/react-dropdown-menu";
+import * as Dropdown from "@/modules/ui/ui/dropdown-menu";
 import { Check, Copy, DotsThree, Link as LinkIcon, PencilSimple, Plus, Trash, X } from "@phosphor-icons/react";
 import type { ShareLink } from "@/modules/publishing/share-links";
 import { ExpiryEditor, PasswordEditor, ProtectionChips, fromLocalInput } from "./link-protection";

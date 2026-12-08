@@ -4,7 +4,7 @@
 // all options in turn; "Undo" beside it puts the colours back (a toast
 // would sit behind the dialog). Nothing is stored before "Save".
 import { useState } from "react";
-import * as Dropdown from "@radix-ui/react-dropdown-menu";
+import * as Dropdown from "@/modules/ui/ui/dropdown-menu";
 import { CaretDown, Palette } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { colorLabel } from "./color-label";

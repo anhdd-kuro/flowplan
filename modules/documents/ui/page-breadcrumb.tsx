@@ -4,7 +4,7 @@
 // tab with ⌘/Ctrl or the middle button). A long path folds its middle
 // into "…" with a menu of the hidden segments; phones show "…" and the
 // current segment.
-import * as Dropdown from "@radix-ui/react-dropdown-menu";
+import * as Dropdown from "@/modules/ui/ui/dropdown-menu";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { PageIcon } from "@/modules/ui/ui/ui";
 import { safeCollisionPadding } from "@/modules/ui/ui/safe-area";

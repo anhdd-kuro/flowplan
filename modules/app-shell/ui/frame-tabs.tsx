@@ -12,7 +12,7 @@
 // frame is a navigation of the main view (the address is replaced), the
 // other frames show their active tab's page (modules/app-shell/ui/split-pane.tsx).
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import * as Dropdown from "@radix-ui/react-dropdown-menu";
+import * as Dropdown from "@/modules/ui/ui/dropdown-menu";
 import {
   ArrowLeft,
   ArrowLineDown,

@@ -19,7 +19,7 @@ import { useEditorEditable } from "@/modules/editor-kit/ui/editor-editable";
 import { linkedDatabaseAccess } from "@/modules/databases/embed-access";
 import { unresolvedThisRecord } from "@/modules/database-model/this-record";
 import { LINKED_SEARCH_EVENT, linkedBlockOptions } from "@/modules/database-model/linked-block-options";
-import * as Dropdown from "@radix-ui/react-dropdown-menu";
+import * as Dropdown from "@/modules/ui/ui/dropdown-menu";
 import { ArrowSquareOut, Check, DotsThree, MagnifyingGlass, Trash } from "@phosphor-icons/react";
 import { safeCollisionPadding } from "@/modules/ui/ui/safe-area";
 import { registerLinkedDatabase } from "./linked-database-registry";

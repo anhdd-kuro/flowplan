@@ -7,7 +7,7 @@
 // the task's text as its note (modules/tasks/task-reminder-parse.ts). Filled while
 // one is set, its time in the tooltip. On phones the same choices are in
 // the row's menu (bellChoices).
-import * as Dropdown from "@radix-ui/react-dropdown-menu";
+import * as Dropdown from "@/modules/ui/ui/dropdown-menu";
 import { Bell, BellRinging, BellSlash, CalendarPlus, Check } from "@phosphor-icons/react";
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";
 import { localeTag } from "@/modules/i18n/i18n";

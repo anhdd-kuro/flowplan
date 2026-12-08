@@ -24839,7 +24839,7 @@ h3 .block-reactions {
   color: var(--text);
 }
 /* DE · EN on the sign-in page (modules/i18n/ui/i18n.tsx). */
-/* Language menu on the sign-in page (LanguageSwitch in modules/i18n/ui/i18n.tsx). */
+/* Language menu on the sign-in page (LanguageSwitch in modules/ui/ui/language-switch.tsx). */
 .language-switch {
   display: inline-flex;
   align-items: center;

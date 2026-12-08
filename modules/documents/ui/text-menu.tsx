@@ -74,7 +74,7 @@ import {
   Square,
   CheckSquareOffset,
 } from "@phosphor-icons/react";
-import * as Dropdown from "@radix-ui/react-dropdown-menu";
+import * as Dropdown from "@/modules/ui/ui/dropdown-menu";
 import { CellSelection } from "@tiptap/pm/tables";
 import { blockToMath, blockToToggle } from "@/modules/documents/block-turn";
 import { highlightColors, textColors } from "@/modules/document-model/text-marks";

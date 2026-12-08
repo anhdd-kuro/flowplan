@@ -75,7 +75,7 @@ import { PhoneCard, PhoneFieldsSetting, PhoneGroupHeader, PhoneLayoutSwitch, Pho
 import { PHONE_CARD_MAX, filterChipText, filterChips, pagerPosition, phoneCardFields, quickAddCells, quickAddFields, showsPhoneTable, swipeRightChange, withoutFilterChip, type SwipeChange } from "@/modules/database-model/database-phone";
 import { PHONE_MEDIA } from "@/modules/ui/phone-media";
 import { useMedia } from "@/modules/ui/ui/use-media";
-import * as Dropdown from "@radix-ui/react-dropdown-menu";
+import * as Dropdown from "@/modules/ui/ui/dropdown-menu";
 import { parsePageLocation, pageLocationHash } from "@/modules/ui/page-location";
 import { plainClick, relationClick } from "@/modules/databases/related-record";
 import { RelatedRecord, useRelatedRecord } from "@/modules/databases/ui/related-record";

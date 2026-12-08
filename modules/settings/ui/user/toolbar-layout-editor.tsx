@@ -12,7 +12,7 @@
 // saying whether the toolbar is customized and "Zurücksetzen" for the
 // default. Each change is saved right away.
 import { useState, type DragEvent, type ReactNode } from "react";
-import * as Dropdown from "@radix-ui/react-dropdown-menu";
+import * as Dropdown from "@/modules/ui/ui/dropdown-menu";
 import { ArrowCounterClockwise, ArrowDown, ArrowSquareOut, ArrowUp, CaretDown, DotsSixVertical, LineVertical, LinkBreak, Stack, X } from "@phosphor-icons/react";
 import {
   addToolbarDivider,

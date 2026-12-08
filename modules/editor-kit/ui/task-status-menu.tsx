@@ -3,7 +3,7 @@
 // or a long press on its box (modules/document-model/document-schema.ts FlowTaskItem). The
 // items and the hint below them are shared with the menu of a task in My
 // tasks (#882, modules/tasks/ui/my-task-menu.tsx).
-import * as Dropdown from "@radix-ui/react-dropdown-menu";
+import * as Dropdown from "@/modules/ui/ui/dropdown-menu";
 import { Check } from "@phosphor-icons/react";
 import type { Editor } from "@tiptap/react";
 import { safeCollisionPadding } from "@/modules/ui/ui/safe-area";

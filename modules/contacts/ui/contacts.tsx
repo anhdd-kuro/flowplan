@@ -4,7 +4,7 @@
 // and sync, vCard import and export, CardDAV address book) and the import
 // dialog with the directory's organizational units.
 import { formatDateTime } from "@/modules/ui/clock";
-import * as Dropdown from "@radix-ui/react-dropdown-menu";
+import * as Dropdown from "@/modules/ui/ui/dropdown-menu";
 import {
   AddressBook,
   ArrowsClockwise,

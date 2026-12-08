@@ -5,7 +5,7 @@
 // remove on hover (one ⋯ menu by touch), and older ones page by page.
 import { formatDateTime } from "@/modules/ui/clock";
 import { Fragment, useMemo, useState } from "react";
-import * as Dropdown from "@radix-ui/react-dropdown-menu";
+import * as Dropdown from "@/modules/ui/ui/dropdown-menu";
 import {
   Alarm,
   ArrowRight,

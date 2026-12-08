@@ -3,7 +3,7 @@
 // card, ./focus-core.tsx) and on a row of the card list (./card-list.tsx).
 // Edit, card info, bury, suspend, the flags, reset and the due date – each
 // with its key in the focus mode. Rendered inside a Dropdown.Content.
-import * as Dropdown from "@radix-ui/react-dropdown-menu";
+import * as Dropdown from "@/modules/ui/ui/dropdown-menu";
 import { ArrowCounterClockwise, CalendarBlank, Flag, Info, PauseCircle, PencilSimple, PlayCircle, MoonStars, SunHorizon } from "@phosphor-icons/react";
 import { useT } from "@/modules/i18n/ui/i18n";
 import { useKeyboardHints } from "@/modules/ui/keyboard-hints";

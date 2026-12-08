@@ -5,7 +5,7 @@ import { safeCollisionPadding } from "@/modules/ui/ui/safe-area";
 import { useLocale, useT } from "@/modules/i18n/ui/i18n";
 import { ago } from "@/modules/ui/ui/format";
 import { useState } from "react";
-import * as Dropdown from "@radix-ui/react-dropdown-menu";
+import * as Dropdown from "@/modules/ui/ui/dropdown-menu";
 import { Bell, CheckCircle, Eye, X } from "@phosphor-icons/react";
 import { Avatar, Modal } from "@/modules/ui/ui/ui";
 import { TextChanges } from "./version-changes";
