@@ -17,12 +17,12 @@ Mục tiêu: tự quản lý codebase này về lâu dài — modular monolith, 
 
 Layout hiện tại: `modules/<m>/` chứa logic, `modules/<m>/ui/` chứa React component. Commit `7329dd34` chỉ di chuyển file và sửa path; phụ thuộc giữa các module chưa đổi.
 
-Chưa verify: GitHub CI (fork chưa có run nào — cần bật workflow trong tab Actions của repo).
+CI của fork chạy từ 2026-12-08 (Actions bật tay; `browser.yml` cần `gh workflow enable` vì GitHub tắt workflow có lịch trên fork). `UI gallery` và `Site media` vẫn tắt: chúng phục vụ website của upstream.
 
 ## Bước 1 — Kiểm chứng trên CI
 
 - [x] Push `main` lên `origin`.
-- [ ] GitHub CI xanh (`ci.yml`, `browser.yml`).
+- [x] GitHub CI xanh (`ci.yml`, `browser.yml`): `ci.yml` 9/9 trên `64dc2e22` (run 48003230413, cả test PostgreSQL và `postgres-standalone`), `browser.yml` 8/8 shard (run 48003204233).
 - [x] `docker build .` chạy hết, kể cả các dòng COPY vào `/app/modules/platform/db-driver/`.
 - [x] Chạy thử image trên SQLite: `/api/health` và `/login` trả 200.
 - [ ] Chạy thử image trên PostgreSQL.
