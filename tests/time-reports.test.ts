@@ -152,3 +152,42 @@ test("CSV export in two variants, with formulas neutralized", async () => {
   // Viewers get no amount columns.
   assert.ok(!(await timeReportCsv(viewer, { page: tasks, period: "this-week" })).body.includes("Betrag"));
 });
+
+test("rates and currency overwrite on a second save; reopening clears the billing marks", async () => {
+  await setRate(owner, { workspace: wid, kind: "person", targetId: viewer.id, rate: 50 });
+  const rates = await setRate(owner, { workspace: wid, kind: "person", targetId: viewer.id, rate: 60.5 });
+  assert.deepEqual(rates.filter((r) => r.targetId === viewer.id), [{ kind: "person", targetId: viewer.id, rate: 60.5 }]);
+  // Sorted by kind, then target.
+  assert.deepEqual(rates.map((r) => r.kind), [...rates.map((r) => r.kind)].sort());
+  await setRate(owner, { workspace: wid, kind: "person", targetId: viewer.id, rate: null });
+  assert.equal((await one("SELECT 1 FROM time_rates WHERE target_id=?", viewer.id)) ?? null, null);
+  await setCurrency(owner, { workspace: wid, currency: "USD" });
+  assert.equal((await timeReportData(owner, { page: tasks, period: "this-week" })).currency, "USD");
+  await assert.rejects(async () => await setRate(owner, { workspace: wid, kind: "person", targetId: stranger.id, rate: 10 }), /Person nicht gefunden/);
+  await assert.rejects(async () => await setRate(owner, { workspace: wid, kind: "project", targetId: id(), rate: 10 }), /Eintrag nicht gefunden/);
+  const billed = (await timeReportData(owner, { page: tasks, period: "this-week", status: "billed" })).entries[0];
+  assert.deepEqual(await setBilling(owner, { status: "open", ids: [billed.id], workspace: wid }), { changed: 1, skipped: 0 });
+  const row = await one<{ billing: string; billed_at: number | null; billed_by: string | null }>("SELECT billing,billed_at,billed_by FROM time_entries WHERE id=?", billed.id);
+  assert.deepEqual({ ...row }, { billing: "open", billed_at: null, billed_by: null });
+  assert.deepEqual(await setBilling(owner, { status: "open", ids: [], workspace: wid }), { changed: 0, skipped: 0 });
+});
+
+test("entries of a removed record or an unknown person, and running ones", async () => {
+  const gone = id(),
+    ghost = id();
+  const start = new Date().setHours(0, 5, 0, 0);
+  await run(`INSERT INTO time_entries(id,page_id,row_id,field_id,user_id,start,"end",note) VALUES(?,?,?,?,?,?,?,?)`, id(), tasks, gone, "spent", owner.id, start, start + 600_000, "weg");
+  await run(`INSERT INTO time_entries(id,page_id,row_id,field_id,user_id,start,"end",note) VALUES(?,?,?,?,?,?,?,?)`, id(), tasks, design, "spent", ghost, start, start + 60_000, "");
+  await run(`INSERT INTO time_entries(id,page_id,row_id,field_id,user_id,start) VALUES(?,?,?,?,?,?)`, id(), tasks, build, "spent", editor.id, Date.now() - 120_000);
+  const report = await timeReportData(owner, { page: tasks, period: "this-week" });
+  const removed = report.entries.find((e) => e.rowId === gone)!;
+  assert.equal(removed.restricted, true);
+  assert.equal(removed.note, "weg");
+  assert.equal(report.entries.find((e) => e.userId === ghost)!.person, "?");
+  const running = report.entries.find((e) => e.end === null)!;
+  assert.ok(running.seconds >= 119);
+  assert.equal(running.editable, false);
+  // Newest first.
+  assert.deepEqual(report.entries.map((e) => e.start), [...report.entries.map((e) => e.start)].sort((a, b) => b - a));
+  assert.equal((await timeReportData(owner, { page: tasks, period: "this-week", database: projects })).entries.length, 0);
+});
