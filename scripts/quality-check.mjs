@@ -132,6 +132,7 @@ import { hasBuild, seedAccount, startProductionServer } from "./production-serve
 // stayed within theirs.
 // 2026-12-05: pages of every kind and dropped files into a database (#905, its dialogs load when they open: modules/databases/ui/page-to-record.tsx) and the upload limit message (#907) leave in the shell the drop and undo handling of files on a database, the upload panel's record texts and the English of the new server messages (modules/i18n/i18n-errors.ts, loaded while idle after the start of a page not in German): document 1387.2, database 1035.4, workflow 1123.4, home 875.1, settings 909.2, settings section 997.7, instance 908.7, monitoring 942.4, push status 917.6 KB (before #905: 1385.2, 1033.0, 1121.1, 873.1, 907.2, 995.7, 906.7, 940.5, 915.7); each budget about 1 KB above.
 // 2026-12-07: chat, calls and meetings (#956: the chat and call entries in the sidebar, presence, the incoming-call banner and the call panel's shell part) on every signed-in page: database 1061.5, workflow 1152.0, home 895.6, settings 929.7, settings section 1018.3, instance 929.2, monitoring 963.6, push status 938.2 KB (from 1035.4, 1123.4, 875.1, 909.2, 997.7, 908.7, 942.4, 917.6).
+// 2026-12-08: menus and dialogs on Base UI instead of Radix (modules/ui/ui/dropdown-menu.tsx, Modal and the confirm dialog on @base-ui/react 1.9.0, with Floating UI) in every page's shell, the sign-in pages too (their language menu): about +24.5 KB on each, measured on the same machine against the build before the change (b84ac2b88): login/register 282.0 (257.6), document 1439.8 (1417.0), database 1100.8 (1076.1), workflow 1173.6 (1149.5), home 915.8 (891.2), settings 950.0 (925.3), settings section 1039.4 (1014.5), instance 950.0 (925.3), monitoring 984.4 (959.7), push status 959.0 (934.4) KB. Base UI's menu and dialog are larger than Radix's (bundlephobia: menu 56.3 vs 31.0 KB, dialog 20.9 vs 14.2 KB gzip, before their shared parts); the parts the app does not use (viewport, filtering) are left out of the build.
 // 2026-12-05: the budgets became measured value + 2 % (JS_HEADROOM, see the
 // header) instead of a hand-set value 0-1 KB above the measurement, which
 // turned CI red with every feature: measured login/register 255.1, document
@@ -151,9 +152,9 @@ import { hasBuild, seedAccount, startProductionServer } from "./production-serve
 // section 978.2, instance 890.3, monitoring 925.3 KB; each raised to about
 // 3 KB above.
 const PAGES = [
-  { path: "/login", measuredKb: 255.1 },
-  { path: "/register", measuredKb: 255.1 },
-  { path: (ids) => `/#page=${ids.documentId}`, name: "document", signedIn: true, measuredKb: 1416.8 },
+  { path: "/login", measuredKb: 282.0 },
+  { path: "/register", measuredKb: 282.0 },
+  { path: (ids) => `/#page=${ids.documentId}`, name: "document", signedIn: true, measuredKb: 1439.8 },
   // The signed-in pages were raised on 2026-11-19 by 7-15 KB (under 1.5 %):
   // offline creation (#370: the queue of new pages and uploads, the "not yet
   // synced" marks), the library (#329), passkeys from the apps and the
@@ -179,7 +180,7 @@ const PAGES = [
   // list, the group chip with one-tap choices, the kind of a new database
   // as a select) and the limits notice in the shell. Measured: database
   // 920.3, settings section 884.3 KB; both budgets are about 3 % above.
-  { path: (ids) => `/#page=${ids.databaseId}`, name: "database", signedIn: true, measuredKb: 1061.5 },
+  { path: (ids) => `/#page=${ids.databaseId}`, name: "database", signedIn: true, measuredKb: 1100.8 },
   // A workflow page with its canvas (@xyflow/react, modules/workflows/ui):
   // at most a database page + 120 KB (docs/specs/workflows.md §10.1);
   // 1830 since 0.9.6: measured 1818.7 KB with tabs and frames (#279) and
@@ -189,21 +190,21 @@ const PAGES = [
   // 2026-11-18 (flashcards phase 5: 1175.2 KB after the offline sending
   // moved out of the shell; that is 3 % above the 1153.2 KB of 2026-11-17,
   // the margin the other pages have).
-  { path: (ids) => `/#page=${ids.workflowId}`, name: "workflow", signedIn: true, measuredKb: 1152.0, ready: ".react-flow__node, .wf-list-node" },
+  { path: (ids) => `/#page=${ids.workflowId}`, name: "workflow", signedIn: true, measuredKb: 1173.6, ready: ".react-flow__node, .wf-list-node" },
   // The landing pages of the settings and the administration (tiles), and a
   // settings section on a phone (modules/settings/ui/shell.tsx).
   // The start page with its widgets; customizing loads on demand
   // (modules/home/ui/home-editor.tsx).
-  { path: "/#home", name: "home", signedIn: true, measuredKb: 895.6, ready: ".home-grid" },
-  { path: "/#settings", name: "settings", signedIn: true, measuredKb: 929.7, ready: ".sv-start .sv-start-ring, .sv-start .sv-start-setup a" },
-  { path: "/#settings/account", name: "settings section", signedIn: true, measuredKb: 1018.3, ready: ".settings-detail .setting-group" },
+  { path: "/#home", name: "home", signedIn: true, measuredKb: 915.8, ready: ".home-grid" },
+  { path: "/#settings", name: "settings", signedIn: true, measuredKb: 950.0, ready: ".sv-start .sv-start-ring, .sv-start .sv-start-setup a" },
+  { path: "/#settings/account", name: "settings section", signedIn: true, measuredKb: 1039.4, ready: ".settings-detail .setting-group" },
   // The start page of an admin: the instance at a glance (#532, the former
   // administration landing page).
-  { path: "/#settings/instance", name: "settings: instance", signedIn: true, measuredKb: 929.2, ready: ".sv-glance-grid:not(.placeholder)" },
+  { path: "/#settings/instance", name: "settings: instance", signedIn: true, measuredKb: 950.0, ready: ".sv-glance-grid:not(.placeholder)" },
   // The live dashboard with every chart (modules/settings/ui/admin/monitoring.tsx).
-  { path: "/#settings/instance/monitoring", name: "monitoring", signedIn: true, measuredKb: 963.6, ready: ".mon-health" },
+  { path: "/#settings/instance/monitoring", name: "monitoring", signedIn: true, measuredKb: 984.4, ready: ".mon-health" },
   // The push relay's state (modules/settings/ui/admin/push.tsx).
-  { path: "/#settings/instance/push", name: "push status", signedIn: true, measuredKb: 938.2, ready: "#relay" },
+  { path: "/#settings/instance/push", name: "push status", signedIn: true, measuredKb: 959.0, ready: "#relay" },
 ];
 const BUDGET = { jsKb: 255, lcpMs: 2500 };
 // Budget = last measured value + 2 %, rounded up; a warning within 1 KB of it.
