@@ -47,7 +47,7 @@ import {
   type RefCallback,
 } from "react";
 import { flushSync } from "react-dom";
-import { pushEscapeLayer } from "@/modules/ui/ui/escape-layers";
+import { useEscapeLayer } from "@/modules/ui/ui/escape-layers";
 
 type DivProps = Omit<ComponentPropsWithoutRef<"div">, "onSelect" | "dir">;
 type Side = "top" | "right" | "bottom" | "left";
@@ -98,19 +98,6 @@ function dispatchSelect(item: HTMLElement, onSelect: ((event: Event) => void) | 
 
 function outsideEvent<E extends Event>(originalEvent: E | undefined) {
   return new CustomEvent("dismissableLayer.outside", { bubbles: false, cancelable: true, detail: { originalEvent } });
-}
-
-// Registers an Escape layer while `open`; the handler may change between
-// renders without re-registering.
-function useEscapeLayer(open: boolean, handler: (event: KeyboardEvent) => void) {
-  const latest = useRef(handler);
-  useLayoutEffect(() => {
-    latest.current = handler;
-  });
-  useEffect(() => {
-    if (!open) return;
-    return pushEscapeLayer((event) => latest.current(event));
-  }, [open]);
 }
 
 // The z-index Radix copied from the content to its wrapper: the positioner

@@ -24,7 +24,8 @@ import { keepDialogForLayer } from "./layer-host";
 import { noteCreated } from "@/modules/document-model/page-mode-client";
 import { noteLocked } from "@/modules/page-locks/unlock-signal";
 import { usingKeyboard } from "./input-modality";
-import * as Dialog from "@radix-ui/react-dialog";
+import { Dialog } from "@base-ui/react/dialog";
+import { useEscapeLayer } from "./escape-layers";
 import {
   X,
   Cards,
@@ -251,32 +252,73 @@ export function Modal({
       setStuck(false);
     };
   }, [element]);
+  // Base UI's Dialog with Radix's behaviour, which callers and specs rely
+  // on (the props below take Radix's cancelable events):
+  // - Escape the Radix way (modules/ui/ui/escape-layers.ts): onEscapeKeyDown
+  //   first, a menu or popover inside closes first (#232), preventDefault()
+  //   keeps the dialog open;
+  // - opening: onOpenAutoFocus, else the first focusable element that is no
+  //   link, else the dialog;
+  // - closing: onCloseAutoFocus, and no focus return of its own (Radix
+  //   returns it only to a Dialog.Trigger, which a Modal has none of).
+  const latest = useRef({ open, onClose, onOpenAutoFocus, onCloseAutoFocus, onEscapeKeyDown });
+  latest.current = { open, onClose, onOpenAutoFocus, onCloseAutoFocus, onEscapeKeyDown };
+  useEscapeLayer(open, (event) => {
+    latest.current.onEscapeKeyDown?.(event);
+    if (!event.defaultPrevented) keepDialogForLayer(content.current, event);
+    if (event.defaultPrevented) return;
+    event.preventDefault();
+    latest.current.onClose();
+  });
+  const initialFocus = useCallback(() => {
+    const event = new CustomEvent("focusScope.autoFocusOnMount", { cancelable: true });
+    latest.current.onOpenAutoFocus?.(event);
+    if (event.defaultPrevented) return false;
+    if (!usingKeyboard()) {
+      // Opened by a tap or click: the dialog itself takes the focus (its
+      // name is announced, Tab reaches ✕ next) instead of ✕ with a focus
+      // ring (modules/ui/ui/input-modality.ts, #346).
+      return content.current;
+    }
+    const first = firstFocusable(content.current);
+    if (!first) return content.current;
+    // As Radix: without scrolling, and a text field's text selected.
+    first.focus({ preventScroll: true });
+    if (first instanceof HTMLInputElement) first.select();
+    return false;
+  }, []);
+  const finalFocus = useCallback(() => {
+    if (latest.current.open) return false;
+    latest.current.onCloseAutoFocus?.(new CustomEvent("focusScope.autoFocusOnUnmount", { cancelable: true }));
+    return false;
+  }, []);
   return (
     <DialogErrorContext.Provider value={showAlert}>
-    <Dialog.Root open={open} onOpenChange={(v) => !v && onClose()}>
+    <Dialog.Root
+      open={open}
+      onOpenChange={(v, details) => {
+        if (v) return;
+        // Escape is the layer's (above); focus leaving a modal dialog closes nothing.
+        if (details.reason === "escape-key" || details.reason === "focus-out") {
+          details.cancel();
+          details.allowPropagation();
+          return;
+        }
+        onClose();
+      }}
+    >
       <Dialog.Portal>
-        <Dialog.Overlay className="modal-overlay" ref={overlay} />
-        <Dialog.Content
+        <Dialog.Backdrop className="modal-overlay" ref={overlay} forceRender data-state={open ? "open" : "closed"} />
+        <Dialog.Popup
           className={`modal ${wide ? "modal-wide" : ""}${sheet ? " modal-sheet" : ""} ${className}`}
           aria-describedby={undefined}
           aria-labelledby={undefined}
           aria-label={title}
           aria-modal="true"
-          onCloseAutoFocus={onCloseAutoFocus}
-          onOpenAutoFocus={(event) => {
-            onOpenAutoFocus?.(event);
-            if (event.defaultPrevented || usingKeyboard()) return;
-            // Opened by a tap or click: the dialog itself takes the focus
-            // (its name is announced, Tab reaches ✕ next) instead of ✕
-            // with a focus ring (modules/ui/ui/input-modality.ts, #346).
-            event.preventDefault();
-            content.current?.focus({ preventScroll: true });
-          }}
-          onEscapeKeyDown={(event) => {
-            onEscapeKeyDown?.(event);
-            // A menu or popover inside the dialog closes first (#232).
-            if (!event.defaultPrevented) keepDialogForLayer(content.current, event);
-          }}
+          tabIndex={-1}
+          data-state={open ? "open" : "closed"}
+          initialFocus={initialFocus}
+          finalFocus={finalFocus}
           ref={contentRef}
         >
           <div className="modal-scroll-sentinel" aria-hidden />
@@ -296,11 +338,37 @@ export function Modal({
           {alert && <ErrorAlert ref={alertRef} error={alert} onDismiss={() => setAlert(null)} />}
           {notice && <DialogNotice ref={alertRef} text={notice} onDismiss={() => setNotice(null)} />}
           {children}
-        </Dialog.Content>
+        </Dialog.Popup>
       </Dialog.Portal>
     </Dialog.Root>
     </DialogErrorContext.Provider>
   );
+}
+
+// Radix's first focus in a dialog: the first element Tab reaches that is
+// not a link (focus-scope's focusFirst with removeLinks).
+function firstFocusable(container: HTMLElement | null): HTMLElement | null {
+  if (!container) return null;
+  const walker = document.createTreeWalker(container, NodeFilter.SHOW_ELEMENT, {
+    acceptNode: (node) => {
+      const el = node as HTMLElement & { disabled?: boolean; type?: string };
+      if (el.disabled || el.hidden || (el.tagName === "INPUT" && el.type === "hidden")) return NodeFilter.FILTER_SKIP;
+      return el.tabIndex >= 0 ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP;
+    },
+  });
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const el = node as HTMLElement;
+    if (el.tagName === "A" || hiddenIn(el, container)) continue;
+    return el;
+  }
+  return null;
+}
+function hiddenIn(el: HTMLElement, upTo: HTMLElement) {
+  if (getComputedStyle(el).visibility === "hidden") return true;
+  for (let node: HTMLElement | null = el; node && node !== upTo; node = node.parentElement) {
+    if (getComputedStyle(node).display === "none") return true;
+  }
+  return false;
 }
 // ---------------------------------------------------------------------------
 // Error presentation: one path for every failure the reader sees.

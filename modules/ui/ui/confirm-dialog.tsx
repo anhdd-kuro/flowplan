@@ -14,8 +14,8 @@
 // button is styled as danger (.button.danger-solid), and the focus returns
 // to where it was. Without a host (it is not mounted yet) the browser's
 // confirm answers instead, so a question is never skipped.
-import * as Dialog from "@radix-ui/react-dialog";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Dialog } from "@base-ui/react/dialog";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useT } from "@/modules/i18n/ui/i18n";
 
 // "danger": the confirming button red; "ask": the primary one; "prompt": a
@@ -24,8 +24,8 @@ type Kind = "danger" | "ask" | "prompt";
 type Question = { id: number; kind: Kind; text: string; confirm: string; value: string; maxLength?: number; resolve: (answer: string | null) => void; returnTo: HTMLElement | null };
 
 let current: Question | null = null;
-// Where the focus goes once the dialog has closed (Radix returns it only to
-// a Dialog.Trigger, and this dialog has none).
+// Where the focus goes once the dialog has closed (the dialog itself
+// returns it nowhere, as Radix did without a Dialog.Trigger).
 let returnTo: HTMLElement | null = null;
 let serial = 0;
 let hosts = 0;
@@ -53,7 +53,8 @@ function focusOrigin() {
 // dialog is shown and "Abbrechen" has the focus: an Escape in between went
 // to the dialog below (draw.io's editor), which asked again – the question
 // stayed. Listening from the moment it is asked closes that gap, and
-// stopping the event keeps every dialog below out of it.
+// stopping the event keeps every dialog below out of it (and the
+// document's Escape layers, modules/ui/ui/escape-layers.ts).
 function escape(event: KeyboardEvent) {
   if (event.key !== "Escape" || event.isComposing || !current) return;
   event.preventDefault();
@@ -124,37 +125,49 @@ export function ConfirmHost() {
     };
   }, []);
   const prompt = question?.kind === "prompt";
+  // Base UI's initialFocus / finalFocus, doing what Radix's
+  // onOpenAutoFocus / onCloseAutoFocus did here.
+  const initialFocus = useCallback(() => {
+    // A prompt: the field, its text selected; a question: the safe choice.
+    if (field.current) {
+      field.current.focus({ preventScroll: true });
+      field.current.select();
+    } else cancel.current?.focus({ preventScroll: true });
+    return false;
+  }, []);
+  const finalFocus = useCallback(() => {
+    if (current) return false;
+    const target = returnTo;
+    returnTo = null;
+    if (target?.isConnected) target.focus({ preventScroll: true });
+    return false;
+  }, []);
   return (
     // A click beside it (Escape is taken by escape() above): cancelled once
     // the event is over – closed at once, a dialog below would take the
     // same event as its own.
-    <Dialog.Root open={!!question} onOpenChange={(open) => {
+    <Dialog.Root open={!!question} onOpenChange={(open, details) => {
+        if (open) return;
+        if (details.reason === "escape-key" || details.reason === "focus-out") {
+          details.cancel();
+          details.allowPropagation();
+          return;
+        }
         const asked = current;
-        if (!open) setTimeout(() => current === asked && settle(false));
+        setTimeout(() => current === asked && settle(false));
       }}>
       <Dialog.Portal>
-        <Dialog.Overlay className="modal-overlay confirm-overlay" />
+        <Dialog.Backdrop className="modal-overlay confirm-overlay" forceRender data-state={question ? "open" : "closed"} />
         {/* A question: role="alertdialog"; a prompt: role="dialog". */}
-        <Dialog.Content
+        <Dialog.Popup
           role={prompt ? "dialog" : "alertdialog"}
           className={`modal confirm-dialog${prompt ? " confirm-prompt" : ""}`}
           aria-describedby={undefined}
+          tabIndex={-1}
+          data-state={question ? "open" : "closed"}
           data-confirm-dialog
-          onOpenAutoFocus={(event) => {
-            event.preventDefault();
-            // A prompt: the field, its text selected; a question: the safe
-            // choice.
-            if (prompt) {
-              field.current?.focus({ preventScroll: true });
-              field.current?.select();
-            } else cancel.current?.focus({ preventScroll: true });
-          }}
-          onCloseAutoFocus={(event) => {
-            event.preventDefault();
-            const target = returnTo;
-            returnTo = null;
-            if (target?.isConnected) target.focus({ preventScroll: true });
-          }}
+          initialFocus={initialFocus}
+          finalFocus={finalFocus}
         >
           <form
             onSubmit={(event) => {
@@ -165,11 +178,7 @@ export function ConfirmHost() {
           >
             {prompt ? (
               <>
-                <Dialog.Title asChild>
-                  <label className="confirm-dialog-text" htmlFor="confirm-prompt-field">
-                    {question?.text}
-                  </label>
-                </Dialog.Title>
+                <Dialog.Title render={<label className="confirm-dialog-text" htmlFor="confirm-prompt-field" />}>{question?.text}</Dialog.Title>
                 <input
                   ref={field}
                   id="confirm-prompt-field"
@@ -181,9 +190,7 @@ export function ConfirmHost() {
                 />
               </>
             ) : (
-              <Dialog.Title asChild>
-                <p className="confirm-dialog-text">{question?.text}</p>
-              </Dialog.Title>
+              <Dialog.Title render={<p className="confirm-dialog-text" />}>{question?.text}</Dialog.Title>
             )}
             <div className="modal-actions">
               <button ref={cancel} type="button" className="button" onClick={() => settle(false)}>
@@ -194,7 +201,7 @@ export function ConfirmHost() {
               </button>
             </div>
           </form>
-        </Dialog.Content>
+        </Dialog.Popup>
       </Dialog.Portal>
     </Dialog.Root>
   );

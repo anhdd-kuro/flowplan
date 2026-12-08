@@ -8,6 +8,8 @@
 // a menu inside a dialog would close the dialog too – so those parts cancel
 // it and register here instead.
 
+import { useEffect, useLayoutEffect, useRef } from "react";
+
 export type EscapeLayer = (event: KeyboardEvent) => void;
 
 const layers: EscapeLayer[] = [];
@@ -26,6 +28,19 @@ export function pushEscapeLayer(layer: EscapeLayer): () => void {
     if (i >= 0) layers.splice(i, 1);
     if (!layers.length) document.removeEventListener("keydown", onKeyDown, true);
   };
+}
+
+// Registers a layer while `open`; the handler may change between renders
+// without re-registering.
+export function useEscapeLayer(open: boolean, handler: EscapeLayer): void {
+  const latest = useRef(handler);
+  useLayoutEffect(() => {
+    latest.current = handler;
+  });
+  useEffect(() => {
+    if (!open) return;
+    return pushEscapeLayer((event) => latest.current(event));
+  }, [open]);
 }
 
 // For tests: how many layers are open.

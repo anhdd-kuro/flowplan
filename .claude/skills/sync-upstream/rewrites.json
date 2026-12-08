@@ -135,6 +135,27 @@
         "modules/app-shell/ui/host-registration.ts"
       ],
       "note": "The import of the shell's hook (import { useSoftKeyboard } from \"@/modules/app-shell/ui/mobile-tab-bar\", a statement, not a declaration) moved verbatim to modules/app-shell/ui/host-registration.ts and is registered there as the slot useSoftKeyboard (registerSlots: the hook function itself); the host reads it once at module level with const useSoftKeyboard = slot(\"useSoftKeyboard\"), so it does not import the shell and every render calls the same hook. An upstream edit of that import line belongs in modules/app-shell/ui/host-registration.ts: port-list.mjs reports it as auto, \"(module scope)\" of the editor (an import is no declaration, so this entry's name matches nothing), and the merge conflicts on that line, where HEAD has the slot; an upstream change of the hook itself merges in modules/app-shell/ui/mobile-tab-bar.tsx as before; a new import of settings, app-shell or api in a host becomes a slot the same way (reference.md, \"Hosts and slots\")."
+    },
+    {
+      "from": "modules/ui/ui/ui.tsx",
+      "names": [
+        "Modal"
+      ],
+      "to": [
+        "modules/ui/ui/ui.tsx",
+        "modules/ui/ui/escape-layers.ts"
+      ],
+      "note": "Base UI Dialog instead of Radix: same props and DOM (data-state, .modal-overlay, aria-label/aria-modal); Escape through escape-layers.ts (capture phase, top layer only), onOpenAutoFocus/onCloseAutoFocus emulated with initialFocus/finalFocus."
+    },
+    {
+      "from": "modules/ui/ui/confirm-dialog.tsx",
+      "names": [
+        "ConfirmHost"
+      ],
+      "to": [
+        "modules/ui/ui/confirm-dialog.tsx"
+      ],
+      "note": "Base UI Dialog instead of Radix: Overlay → Backdrop, Content → Popup with role dialog/alertdialog, the focus handlers as initialFocus/finalFocus, Title asChild → render."
     }
   ]
 }
