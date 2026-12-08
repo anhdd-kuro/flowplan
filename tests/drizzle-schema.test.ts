@@ -8,10 +8,13 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { getTableColumns, getTableName } from "drizzle-orm";
-import type { PgTable } from "drizzle-orm/pg-core";
+import { getTableConfig, type PgTable } from "drizzle-orm/pg-core";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(join(tmpdir(), "flowplan-drizzle-schema-"));
 const { database } = await import("../modules/platform/db-driver");
-const { generate } = (await import("../scripts/db-drizzle-schema.mjs")) as { generate(): Map<string, string> };
+const { generate, tableSource } = (await import("../scripts/db-drizzle-schema.mjs")) as {
+  generate(): Map<string, string>;
+  tableSource(table: unknown): string;
+};
 
 test("the generated files are current", () => {
   execFileSync(process.execPath, ["scripts/db-drizzle-schema.mjs", "--check"], { stdio: "pipe" });
@@ -26,4 +29,26 @@ test("every table's columns are the database's, in its order", async () => {
     const columns = Object.values(getTableColumns(table)).map((c) => c.name);
     assert.deepEqual(columns, await database().columns(getTableName(table)), file);
   }
+});
+
+// A primary key's columns are NOT NULL in PostgreSQL whatever the column
+// says; the schema says so too, so an inferred row type has no null there.
+test("every primary-key column is NOT NULL", async () => {
+  const composite = tableSource({
+    name: "pk_probe",
+    primaryKey: ["a", "b"],
+    columns: [
+      { name: "a", type: "text", notNull: false, default: null },
+      { name: "b", type: "text", notNull: false, default: null },
+      { name: "c", type: "text", notNull: false, default: null },
+    ],
+  });
+  assert.match(composite, /a: text\(\)\.notNull\(\),/);
+  assert.match(composite, /b: text\(\)\.notNull\(\),/);
+  assert.match(composite, /c: text\(\),/);
+  const [members] = Object.values((await import("../modules/platform/db-schema/members")) as Record<string, PgTable>);
+  const config = getTableConfig(members);
+  const keyColumns = config.primaryKeys.flatMap((k) => k.columns);
+  assert.ok(keyColumns.length === 2);
+  for (const column of keyColumns) assert.equal(column.notNull, true, column.name);
 });

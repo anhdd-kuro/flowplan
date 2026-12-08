@@ -8,7 +8,7 @@
 // pg-schema-file.ts), and no file imports another, so a table moved to its
 // owner adds no import edge but the owner's own.
 //
-// Columns, NOT NULL, defaults (as the database's own expression: an insert
+// Columns, NOT NULL (every primary-key column too), defaults (as the database's own expression: an insert
 // without a value writes DEFAULT) and the primary key. No foreign keys,
 // checks or indexes: the database has them (ensurePostgresSchema), the
 // query builder needs none. Column keys are the column names, so a row has
@@ -47,8 +47,9 @@ export function tableSource(table) {
     if (!builder) throw new Error(`${table.name}.${c.name}: no Drizzle type for ${c.type}`);
     used.add(builder.slice(0, builder.indexOf("(")));
     let out = `${key(c.name)}: ${builder}`;
+    // A key column is NOT NULL in PostgreSQL whatever the column says.
     if (pk.length === 1 && pk[0] === c.name) out += ".primaryKey()";
-    else if (c.notNull) out += ".notNull()";
+    else if (c.notNull || pk.includes(c.name)) out += ".notNull()";
     if (c.identity) out += ".generatedByDefaultAsIdentity()";
     if (c.default !== null) {
       used.add("sql");

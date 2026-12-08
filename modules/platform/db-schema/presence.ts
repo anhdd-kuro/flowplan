@@ -2,7 +2,7 @@
 import { bigint, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
 
 export const presence = pgTable("presence", {
-  page_id: text(),
-  user_id: text(),
+  page_id: text().notNull(),
+  user_id: text().notNull(),
   seen: bigint({ mode: "number" }),
 }, (t) => [primaryKey({ columns: [t.page_id, t.user_id] })]);

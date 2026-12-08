@@ -2,7 +2,7 @@
 import { bigint, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
 
 export const favorites = pgTable("favorites", {
-  user_id: text(),
-  page_id: text(),
+  user_id: text().notNull(),
+  page_id: text().notNull(),
   seq: bigint({ mode: "number" }).generatedByDefaultAsIdentity(),
 }, (t) => [primaryKey({ columns: [t.user_id, t.page_id] })]);

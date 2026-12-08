@@ -2,6 +2,6 @@
 import { pgTable, primaryKey, text } from "drizzle-orm/pg-core";
 
 export const publicationPages = pgTable("publication_pages", {
-  root_id: text(),
-  page_id: text(),
+  root_id: text().notNull(),
+  page_id: text().notNull(),
 }, (t) => [primaryKey({ columns: [t.root_id, t.page_id] })]);

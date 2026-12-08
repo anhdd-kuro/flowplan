@@ -2,6 +2,6 @@
 import { pgTable, primaryKey, text } from "drizzle-orm/pg-core";
 
 export const groupMembers = pgTable("group_members", {
-  group_id: text(),
-  user_id: text(),
+  group_id: text().notNull(),
+  user_id: text().notNull(),
 }, (t) => [primaryKey({ columns: [t.group_id, t.user_id] })]);
