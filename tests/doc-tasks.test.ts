@@ -297,3 +297,27 @@ test("the switch for unassigned tasks from my pages", async () => {
   await command(anna, { action: "tasks.unassigned", unassigned: false });
   assert.ok(!(await texts(anna)).includes("Noch eine"));
 });
+
+test("My tasks: dated tasks first by date, then undated; done ones only on request", async () => {
+  const ordered = (
+    (await command(anna, { action: "page.create", workspaceId: wid, spaceId: space, title: "Reihenfolge", kind: "document" })) as { id: string }
+  ).id;
+  const done = `<li data-type="taskItem" data-checked="true"><p>Ordnung erledigt ${mention(ben)}</p></li>`;
+  await syncPage(
+    anna,
+    wid,
+    ordered,
+    `<ul data-type="taskList">${task(`Ordnung spät ${mention(ben)}`, ' data-due="2027-03-05"')}${task(`Ordnung ohne ${mention(ben)}`)}${task(`Ordnung früh ${mention(ben)}`, ' data-due="2027-03-01"')}${done}</ul>`,
+  );
+  const listed = async (includeDone: boolean) =>
+    (await myTasks(ben, wid, includeDone)).filter((t) => t.pageId === ordered).map((t) => ({ text: t.text, due: t.due, journal: t.journal, own: t.own, checked: t.checked }));
+  assert.deepEqual(await listed(false), [
+    { text: "Ordnung früh @Ben", due: "2027-03-01", journal: false, own: false, checked: false },
+    { text: "Ordnung spät @Ben", due: "2027-03-05", journal: false, own: false, checked: false },
+    { text: "Ordnung ohne @Ben", due: null, journal: false, own: false, checked: false },
+  ]);
+  assert.deepEqual(
+    (await listed(true)).map((t) => t.text).sort(),
+    ["Ordnung erledigt @Ben", "Ordnung früh @Ben", "Ordnung ohne @Ben", "Ordnung spät @Ben"],
+  );
+});

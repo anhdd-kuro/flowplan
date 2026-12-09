@@ -7,17 +7,20 @@
 // Everything built on My tasks follows it: the list, the other workspaces,
 // the start page's and the phone's task widgets, the weekly digest and MCP.
 import { z } from "zod";
-import { one, run } from "@/modules/platform/db";
+import { eq } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { usersTable } from "@/modules/platform/db-schema/users";
 import type { Identity } from "@/modules/shared/types";
 
 export const unassignedTasksSchema = z.boolean();
 
 export async function userUnassignedTasks(userId: string) {
-  return Number((await one<{ my_tasks_unassigned: number | null }>("SELECT my_tasks_unassigned FROM users WHERE id=?", userId))?.my_tasks_unassigned || 0) === 1;
+  const [user] = await orm.select({ my_tasks_unassigned: usersTable.my_tasks_unassigned }).from(usersTable).where(eq(usersTable.id, userId)).limit(1);
+  return Number(user?.my_tasks_unassigned || 0) === 1;
 }
 // The command `tasks.unassigned`.
 export async function setUserUnassignedTasks(user: Identity, input: unknown) {
   const unassigned = unassignedTasksSchema.parse(input);
-  await run("UPDATE users SET my_tasks_unassigned=? WHERE id=?", unassigned ? 1 : 0, user.id);
+  await orm.update(usersTable).set({ my_tasks_unassigned: unassigned ? 1 : 0 }).where(eq(usersTable.id, user.id));
   return { unassigned };
 }

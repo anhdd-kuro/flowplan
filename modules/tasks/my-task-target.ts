@@ -25,7 +25,12 @@
 // `encrypted`. The row's `kind` says which of the two database_id names.
 import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
-import { all, one, run } from "@/modules/platform/db";
+import { and, eq, sql } from "drizzle-orm";
+import { all, one } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { spacesTable } from "@/modules/platform/db-schema/spaces";
+import { myTaskTargetsTable } from "./db-schema/my-task-targets";
 import { pageRole, requireMember } from "@/modules/workspaces/permissions";
 import { captureTargets, writable } from "@/modules/capture/capture";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
@@ -54,7 +59,7 @@ export const taskTargetInput = z.object({
 });
 
 async function fieldsOf(pageId: string) {
-  const raw = await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", pageId);
+  const [raw] = await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, pageId)).limit(1);
   return raw ? (JSON.parse(raw.fields) as Field[]) : null;
 }
 
@@ -74,7 +79,7 @@ const rank: Record<string, number> = { viewer: 1, commenter: 1, editor: 2, owner
 // Whether the journal can take this person's tasks (#803): null when it can.
 export async function journalTargetProblem(user: Identity, page: Page | undefined, workspaceId: string): Promise<TaskTargetProblem | null> {
   if (!page || page.deleted_at || page.kind !== "journal" || page.workspace_id !== workspaceId) return "missing";
-  const space = await one<{ deleted_at: string | null }>("SELECT deleted_at FROM spaces WHERE id=?", page.space_id);
+  const [space] = await orm.select({ deleted_at: spacesTable.deleted_at }).from(spacesTable).where(eq(spacesTable.id, page.space_id)).limit(1);
   if (!space || space.deleted_at) return "missing";
   const role = await pageRole(user, page);
   if (!role) return "missing";
@@ -87,6 +92,7 @@ export async function journalTargetProblem(user: Identity, page: Page | undefine
 // The journals to choose from in My tasks (#803), with their space.
 export async function taskTargetJournals(user: Identity, workspaceId: string) {
   await requireMember(user, workspaceId);
+  // Raw: read as a Page.
   const journals = await all<Page & { space_name: string }>(
     `SELECT p.*,s.name space_name FROM pages p JOIN spaces s ON s.id=p.space_id
      WHERE p.workspace_id=? AND p.kind='journal' AND p.deleted_at IS NULL AND s.deleted_at IS NULL AND COALESCE(p.synced,0)=0
@@ -109,11 +115,12 @@ export async function taskTargetDatabases(user: Identity, workspaceId: string) {
 
 // The stored choice with the database as it is now (its problem, if any).
 export async function myTaskTarget(user: Identity, workspaceId: string): Promise<TaskTarget> {
-  const row = await one<{ database_id: string; kind: string }>(
-    "SELECT database_id,kind FROM my_task_targets WHERE user_id=? AND workspace_id=?",
-    user.id,
-    workspaceId,
-  );
+  const t = myTaskTargetsTable;
+  const [row] = await orm
+    .select({ database_id: t.database_id, kind: t.kind })
+    .from(t)
+    .where(and(eq(t.user_id, user.id), eq(t.workspace_id, workspaceId)))
+    .limit(1);
   if (!row) return { kind: "page" };
   const page = await one<Page>("SELECT * FROM pages WHERE id=?", row.database_id);
   const kind = row.kind === "journal" ? "journal" : "database";
@@ -134,7 +141,7 @@ export async function setMyTaskTarget(user: Identity, raw: unknown): Promise<{ t
   if (input.databaseId && input.journalId) throw new HttpError(400, "Entweder eine Datenbank oder ein Journal.");
   if (input.journalId) return await setJournalTarget(user, input.workspaceId, input.journalId);
   if (!input.databaseId) {
-    await run("DELETE FROM my_task_targets WHERE user_id=? AND workspace_id=?", user.id, input.workspaceId);
+    await orm.delete(myTaskTargetsTable).where(and(eq(myTaskTargetsTable.user_id, user.id), eq(myTaskTargetsTable.workspace_id, input.workspaceId)));
     return { target: { kind: "page" } };
   }
   const page = await one<Page>("SELECT * FROM pages WHERE id=?", input.databaseId);
@@ -143,14 +150,7 @@ export async function setMyTaskTarget(user: Identity, raw: unknown): Promise<{ t
   if (problem === "readonly") throw new HttpError(403, "In dieser Datenbank darfst du keine Einträge anlegen.");
   if (problem === "untracked")
     throw new HttpError(400, "Diese Datenbank zählt nicht für Meine Aufgaben: Sie braucht einen Status oder ein Erledigt-Häkchen.");
-  await run(
-    `INSERT INTO my_task_targets(user_id,workspace_id,database_id,kind,updated_at) VALUES(?,?,?,'database',?)
-     ON CONFLICT(user_id,workspace_id) DO UPDATE SET database_id=excluded.database_id,kind=excluded.kind,updated_at=excluded.updated_at`,
-    user.id,
-    input.workspaceId,
-    page!.id,
-    Date.now(),
-  );
+  await storeTarget(user.id, input.workspaceId, page!.id, "database");
   return { target: await myTaskTarget(user, input.workspaceId) };
 }
 
@@ -162,13 +162,17 @@ async function setJournalTarget(user: Identity, workspaceId: string, journalId: 
   if (problem === "encrypted") throw new HttpError(409, "Für verschlüsselte Seiten nicht verfügbar.");
   if (problem === "locked") throw new HttpError(423, "Dieses Journal ist gesperrt.");
   if (problem) throw new HttpError(403, "In dieses Journal darfst du nicht schreiben.");
-  await run(
-    `INSERT INTO my_task_targets(user_id,workspace_id,database_id,kind,updated_at) VALUES(?,?,?,'journal',?)
-     ON CONFLICT(user_id,workspace_id) DO UPDATE SET database_id=excluded.database_id,kind=excluded.kind,updated_at=excluded.updated_at`,
-    user.id,
-    workspaceId,
-    page!.id,
-    Date.now(),
-  );
+  await storeTarget(user.id, workspaceId, page!.id, "journal");
   return { target: await myTaskTarget(user, workspaceId) };
+}
+
+// The person's choice in a workspace, replacing the one before.
+async function storeTarget(userId: string, workspaceId: string, databaseId: string, kind: "database" | "journal") {
+  await orm
+    .insert(myTaskTargetsTable)
+    .values({ user_id: userId, workspace_id: workspaceId, database_id: databaseId, kind, updated_at: Date.now() })
+    .onConflictDoUpdate({
+      target: [myTaskTargetsTable.user_id, myTaskTargetsTable.workspace_id],
+      set: { database_id: sql`excluded.database_id`, kind: sql`excluded.kind`, updated_at: sql`excluded.updated_at` },
+    });
 }

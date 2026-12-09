@@ -18,7 +18,12 @@
 // not behind a journal PIN still to be entered, with its title readable;
 // related records they may not see are left out, not named.
 import { z } from "zod";
-import { all, one, run } from "@/modules/platform/db";
+import { and, eq, inArray, sql } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { usersTable } from "@/modules/platform/db-schema/users";
+import { myTaskPropertiesTable } from "./db-schema/my-task-properties";
 import { HttpError } from "@/modules/platform/http-error";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { journalLocked } from "@/modules/page-locks/page-locks";
@@ -122,11 +127,11 @@ export async function chosenProperties(userId: string, databaseIds: readonly str
   for (let i = 0; i < databaseIds.length; i += 500) {
     const chunk = databaseIds.slice(i, i + 500);
     if (!chunk.length) continue;
-    for (const row of await all<{ database_id: string; fields: string }>(
-      `SELECT database_id,fields FROM my_task_properties WHERE user_id=? AND database_id IN (${chunk.map(() => "?").join(",")})`,
-      userId,
-      ...chunk,
-    )) {
+    const t = myTaskPropertiesTable;
+    for (const row of await orm
+      .select({ database_id: t.database_id, fields: t.fields })
+      .from(t)
+      .where(and(eq(t.user_id, userId), inArray(t.database_id, chunk)))) {
       try {
         const list = JSON.parse(row.fields);
         out.set(row.database_id, Array.isArray(list) ? list.filter((x): x is string => typeof x === "string") : []);
@@ -242,7 +247,7 @@ export async function resolveValues(
   const ids = [...people];
   for (let i = 0; i < ids.length; i += 500) {
     const chunk = ids.slice(i, i + 500);
-    for (const u of await all<{ id: string; name: string }>(`SELECT id,name FROM users WHERE id IN (${chunk.map(() => "?").join(",")})`, ...chunk))
+    for (const u of await orm.select({ id: usersTable.id, name: usersTable.name }).from(usersTable).where(inArray(usersTable.id, chunk)))
       names.set(u.id, u.name);
   }
   const titles = new Map<string, { title: string; icon: string }>();
@@ -254,7 +259,7 @@ export async function resolveValues(
       continue;
     }
     if (page.workspace_id !== workspaceId || page.kind !== "database" || (await journalLocked(user, page))) continue;
-    const raw = await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", pageId);
+    const [raw] = await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, pageId)).limit(1);
     if (!raw) continue;
     const fields = JSON.parse(raw.fields) as Field[];
     const title = fields[0];
@@ -265,11 +270,10 @@ export async function resolveValues(
       const rows = await visibleRows(
         user,
         page,
-        await all<{ id: string; access: string; created_by: string; icon: string | null; cells: string }>(
-          `SELECT id,access,created_by,icon,cells FROM rows WHERE page_id=? AND id IN (${chunk.map(() => "?").join(",")})`,
-          pageId,
-          ...chunk,
-        ),
+        await orm
+          .select({ id: rowsTable.id, access: rowsTable.access, created_by: rowsTable.created_by, icon: rowsTable.icon, cells: rowsTable.cells })
+          .from(rowsTable)
+          .where(and(eq(rowsTable.page_id, pageId), inArray(rowsTable.id, chunk))),
       );
       for (const r of rows) {
         let text = "";
@@ -312,10 +316,10 @@ export async function setTaskProperties(user: Identity, input: unknown) {
   const page = await requirePage(user, b.databaseId);
   if (page.kind !== "database") throw new HttpError(400, "Keine Datenbank.");
   if (b.fields === null) {
-    await run("DELETE FROM my_task_properties WHERE user_id=? AND database_id=?", user.id, page.id);
+    await orm.delete(myTaskPropertiesTable).where(and(eq(myTaskPropertiesTable.user_id, user.id), eq(myTaskPropertiesTable.database_id, page.id)));
     return { databaseId: page.id, fields: null };
   }
-  const raw = await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", page.id);
+  const [raw] = await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, page.id)).limit(1);
   const fields = JSON.parse(raw?.fields || "[]") as Field[];
   const hidden = await hiddenFieldsFor(user, page, fields);
   // Only properties the person may read and My tasks can show (not the
@@ -323,12 +327,12 @@ export async function setTaskProperties(user: Identity, input: unknown) {
   const settings = await databaseSettings(page.id);
   const choosable = choosableFields(fields, hidden, [doneRule(fields, settings)?.field.id, dueField(fields, settings)?.id]);
   const kept = [...new Set(b.fields)].filter((id) => choosable.some((f) => f.id === id)).slice(0, MY_TASK_PROPERTIES_MAX);
-  await run(
-    "INSERT INTO my_task_properties(user_id,database_id,fields,updated_at) VALUES(?,?,?,?) ON CONFLICT(user_id,database_id) DO UPDATE SET fields=excluded.fields,updated_at=excluded.updated_at",
-    user.id,
-    page.id,
-    JSON.stringify(kept),
-    Date.now(),
-  );
+  await orm
+    .insert(myTaskPropertiesTable)
+    .values({ user_id: user.id, database_id: page.id, fields: JSON.stringify(kept), updated_at: Date.now() })
+    .onConflictDoUpdate({
+      target: [myTaskPropertiesTable.user_id, myTaskPropertiesTable.database_id],
+      set: { fields: sql`excluded.fields`, updated_at: sql`excluded.updated_at` },
+    });
   return { databaseId: page.id, fields: kept };
 }

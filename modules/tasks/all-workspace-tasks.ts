@@ -14,7 +14,10 @@
 // ALL_RECORDS_MAX records in total – the records of the later workspaces
 // are not collected once the cap is reached (`limited`).
 import { z } from "zod";
-import { all } from "@/modules/platform/db";
+import { asc, eq, sql } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { membersTable } from "@/modules/platform/db-schema/members";
+import { workspacesTable } from "@/modules/platform/db-schema/workspaces";
 import { tasksInWorkspaces } from "./doc-tasks";
 import { crossRecords, type RecordStatuses } from "./cross-records";
 import type { TaskPropertiesOfDatabase } from "./my-task-properties";
@@ -38,10 +41,13 @@ export type WorkspaceRef = { id: string; name: string };
 
 export async function allWorkspaceTasks(user: Identity, input: unknown) {
   const options = allTasksSchema.parse(input ?? {});
-  const mine = await all<WorkspaceRef>(
-    "SELECT w.id,w.name FROM workspaces w JOIN members m ON m.workspace_id=w.id WHERE m.user_id=? ORDER BY lower(w.name),w.id",
-    user.id,
-  );
+  const ws = workspacesTable;
+  const mine: WorkspaceRef[] = await orm
+    .select({ id: ws.id, name: ws.name })
+    .from(ws)
+    .innerJoin(membersTable, eq(membersTable.workspace_id, ws.id))
+    .where(eq(membersTable.user_id, user.id))
+    .orderBy(sql`lower(${ws.name})`, asc(ws.id));
   const wanted = options.workspaces.length ? mine.filter((w) => options.workspaces.includes(w.id)) : mine;
   const chosen = wanted.slice(0, ALL_WORKSPACES_MAX);
   const ids = chosen.map((w) => w.id);

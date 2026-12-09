@@ -1348,6 +1348,123 @@
         "modules/whiteboards/user-whiteboard-canvas.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Nothing stays raw. Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/tasks/all-workspace-tasks.ts",
+      "names": [
+        "allWorkspaceTasks"
+      ],
+      "to": [
+        "modules/tasks/all-workspace-tasks.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/tasks/cross-records.ts",
+      "names": [
+        "crossRecords",
+        "recordViews",
+        "saveRecordView",
+        "deleteRecordView"
+      ],
+      "to": [
+        "modules/tasks/cross-records.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). record_views is in modules/tasks/db-schema. Raw: crossRecords' SELECT * FROM pages and SELECT * FROM rows (read as a Page and a Row). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/tasks/my-task-properties.ts",
+      "names": [
+        "chosenProperties",
+        "resolveValues",
+        "setTaskProperties"
+      ],
+      "to": [
+        "modules/tasks/my-task-properties.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). my_task_properties is in modules/tasks/db-schema. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/tasks/my-task-target.ts",
+      "names": [
+        "fieldsOf",
+        "journalTargetProblem",
+        "myTaskTarget",
+        "setMyTaskTarget",
+        "setJournalTarget",
+        "storeTarget"
+      ],
+      "to": [
+        "modules/tasks/my-task-target.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). my_task_targets is in modules/tasks/db-schema; the two upserts are storeTarget(). Raw: taskTargetJournals' query and every SELECT * FROM pages (read as a Page). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/tasks/personal-tasks.ts",
+      "names": [
+        "personalTaskPage",
+        "ensurePersonalTaskPage",
+        "members",
+        "remindOfNewTask",
+        "addToDatabase"
+      ],
+      "to": [
+        "modules/tasks/personal-tasks.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Raw: privateSpace() (ORDER BY the shared SPACE_ORDER fragment) and every SELECT * FROM pages (read as a Page). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/tasks/tasks-to-database.ts",
+      "names": [
+        "documentJson",
+        "tasksToDatabasePlan",
+        "tasksToDatabase",
+        "undoTasksToDatabase"
+      ],
+      "to": [
+        "modules/tasks/tasks-to-database.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). documentJson's row lock is .for(\"update\"). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/tasks/doc-tasks.ts",
+      "names": [
+        "syncDocTasks",
+        "followDoneLog",
+        "taskRows",
+        "otherWorkspaceTasks",
+        "changeDocTask",
+        "processDueTasks",
+        "indexRowTasks",
+        "reindexRowTasks",
+        "markTasksSeen"
+      ],
+      "to": [
+        "modules/tasks/doc-tasks.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). task_reminders is in modules/tasks/db-schema; taskRows' joins of the journal and the own task page are alias()es j and o. Raw: the notification INSERTs (NOTIFICATION_FIELDS), processDueTasks' SELECT (notificationOn() builds text with ? placeholders), indexPageTasks, backfillDocTasks (one-time bulk step reading pages as a Page) and every SELECT * FROM pages or rows (read as a Page or Row). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/tasks/unassigned-tasks-pref.ts",
+      "names": [
+        "userUnassignedTasks",
+        "setUserUnassignedTasks"
+      ],
+      "to": [
+        "modules/tasks/unassigned-tasks-pref.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/tasks/user-my-tasks-folded.ts",
+      "names": [
+        "userFoldedGroups",
+        "setUserFoldedGroups"
+      ],
+      "to": [
+        "modules/tasks/user-my-tasks-folded.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Port an upstream SQL change into the query; the column names are the SQL's."
     }
   ]
 }

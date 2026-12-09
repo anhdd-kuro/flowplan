@@ -10,7 +10,20 @@ import { hiddenRowIds } from "@/modules/record-access/row-access";
 import { Node as PMNode } from "@tiptap/pm/model";
 import { yDocToProsemirrorJSON } from "y-prosemirror";
 import { z } from "zod";
+import { and, asc, desc, eq, exists, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { all, id, one, run } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { docTasksTable } from "@/modules/platform/db-schema/doc-tasks";
+import { membersTable } from "@/modules/platform/db-schema/members";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { personalTaskPagesTable } from "@/modules/platform/db-schema/personal-task-pages";
+import { rowDocumentsTable } from "@/modules/platform/db-schema/row-documents";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { taskDoneLogTable } from "@/modules/platform/db-schema/task-done-log";
+import { usersTable } from "@/modules/platform/db-schema/users";
+import { workspacesTable } from "@/modules/platform/db-schema/workspaces";
+import { taskRemindersTable } from "./db-schema/task-reminders";
 import { htmlState } from "@/modules/document-model/document-server";
 import { rewriteDocument } from "@/modules/document-model/document-rewrite";
 import { HttpError } from "@/modules/platform/http-error";
@@ -136,11 +149,12 @@ export async function syncDocTasks(
   notify = true,
 ) {
   const tasks = extractTasks(yDocToProsemirrorJSON(ydoc, "default") as JsonNode);
-  const previous = await all<{ idx: number; text: string; assignee: string | null; checked: number; status: string | null; assigned_at: number | null; block_id: string | null }>(
-    "SELECT idx,text,assignee,checked,status,assigned_at,block_id FROM doc_tasks WHERE page_id=? AND row_id=?",
-    page.id,
-    rowId || "",
-  );
+  const t = docTasksTable;
+  const ofDocument = and(eq(t.page_id, page.id), eq(t.row_id, rowId || ""));
+  const previous = await orm
+    .select({ idx: t.idx, text: t.text, assignee: t.assignee, checked: t.checked, status: t.status, assigned_at: t.assigned_at, block_id: t.block_id })
+    .from(t)
+    .where(ofDocument);
   // When each task was given to its person (kept while it stays, #208).
   const known = new Map(previous.map((t) => [`${t.assignee}\u0000${t.text}`, t.assigned_at === null || t.assigned_at === undefined ? null : Number(t.assigned_at)]));
   // Tasks that were there and not done: ticked off now when they are done.
@@ -148,7 +162,7 @@ export async function syncDocTasks(
   const wasDone = new Set(previous.filter((t) => Number(t.checked) && !t.status).map((t) => t.text));
   const previousOf = taskBefore(previous, tasks);
   await followDoneLog(page, rowId, previousOf, tasks, wasDone);
-  await run("DELETE FROM doc_tasks WHERE page_id=? AND row_id=?", page.id, rowId || "");
+  await orm.delete(t).where(ofDocument);
   const notified = new Set<string>();
   const logged = new Set<string>();
   const assignees = new Set(tasks.flatMap((task) => task.assignees));
@@ -165,40 +179,30 @@ export async function syncDocTasks(
     const wasOpenTask = wasOpen.has(text) || (!!before && !(Number(before.checked) && !before.status));
     if (notify && task.status === "done" && text && wasOpenTask && !wasDone.has(text) && !logged.has(text)) {
       logged.add(text);
-      await run(
-        "INSERT INTO task_done_log(id,page_id,row_id,text,user_id,workspace_id,at) VALUES(?,?,?,?,?,?,?)",
-        id(),
-        page.id,
-        rowId || "",
-        text,
-        user.id,
-        page.workspace_id,
-        now,
-      );
+      await orm.insert(taskDoneLogTable).values({ id: id(), page_id: page.id, row_id: rowId || "", text, user_id: user.id, workspace_id: page.workspace_id, at: now });
     }
     for (const assignee of people) {
       const key = `${assignee}\u0000${task.text}`;
       // New for its person when someone else gave it to them now (as the
       // notice below); "Neu" in My tasks until they open it.
       const assignedAt = known.has(key) ? known.get(key)! : notify && assignee && assignee !== user.id && !task.checked ? now : null;
-      await run(
-        "INSERT INTO doc_tasks(id,page_id,row_id,idx,text,checked,status,assignee,due,workspace_id,updated_by,updated_at,assigned_at,block_id,repeat) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-        id(),
-        page.id,
-        rowId || "",
-        task.index,
+      await orm.insert(t).values({
+        id: id(),
+        page_id: page.id,
+        row_id: rowId || "",
+        idx: task.index,
         text,
-        task.checked ? 1 : 0,
-        storedStatus(task.status),
+        checked: task.checked ? 1 : 0,
+        status: storedStatus(task.status),
         assignee,
-        task.due,
-        page.workspace_id,
-        user.id,
-        now,
-        assignedAt,
-        task.blockId,
-        task.repeat ?? null,
-      );
+        due: task.due ?? null,
+        workspace_id: page.workspace_id,
+        updated_by: user.id,
+        updated_at: now,
+        assigned_at: assignedAt,
+        block_id: task.blockId ?? null,
+        repeat: task.repeat ?? null,
+      });
       if (
         notify &&
         assignee &&
@@ -211,6 +215,7 @@ export async function syncDocTasks(
         // private record stays private): like My tasks and mentions.
         if (!(await mayHear(assignee, page, rowId))) continue;
         notified.add(assignee);
+        // Raw: NOTIFICATION_FIELDS is a column list shared by every notice.
         await run(
           `INSERT INTO notifications(id,user_id,body,page_id,row_id,kind,${NOTIFICATION_FIELDS}) VALUES(?,?,?,?,?,'mention',${NOTIFICATION_FIELD_VALUES})`,
           id(),
@@ -256,8 +261,9 @@ async function followDoneLog(
     if (!old || !(Number(old.checked) && !old.status) || old.text === text || renamed.has(old.text)) continue;
     renamed.set(old.text, text);
   }
+  const l = taskDoneLogTable;
   for (const [from, to] of renamed)
-    await run("UPDATE task_done_log SET text=? WHERE page_id=? AND row_id=? AND text=?", to, page.id, rowId || "", from);
+    await orm.update(l).set({ text: to }).where(and(eq(l.page_id, page.id), eq(l.row_id, rowId || ""), eq(l.text, from)));
 }
 
 // Tasks for "Meine Aufgaben": assigned to the person, unassigned ones with
@@ -290,37 +296,66 @@ type TaskRow = {
 async function taskRows(user: Identity, workspaceId: string | readonly string[] | null, includeDone: boolean) {
   const some = Array.isArray(workspaceId) ? (workspaceId as readonly string[]) : null;
   if (some && !some.length) return [];
-  const where =
+  const t = docTasksTable;
+  const p = pagesTable;
+  // The journal a day page belongs to, and the person's own task page.
+  const j = alias(pagesTable, "j");
+  const o = alias(personalTaskPagesTable, "o");
+  const inWorkspaces =
     typeof workspaceId === "string"
-      ? "t.workspace_id=?"
-      : `t.workspace_id IN (SELECT workspace_id FROM members WHERE user_id=?)${some ? ` AND t.workspace_id IN (${some.map(() => "?").join(",")})` : ""}`;
+      ? eq(t.workspace_id, workspaceId)
+      : and(
+          inArray(t.workspace_id, orm.select({ workspace_id: membersTable.workspace_id }).from(membersTable).where(eq(membersTable.user_id, user.id))),
+          some ? inArray(t.workspace_id, [...some]) : undefined,
+        );
   const undated = await userUnassignedTasks(user.id);
-  const rows = await all<TaskRow>(
-    `SELECT t.page_id,t.row_id,t.idx,t.text,t.checked,t.status,t.assignee,t.due,t.updated_at,t.assigned_at,t.repeat,p.title,p.icon,t.workspace_id,
-       (j.id IS NOT NULL) AS journal,(o.page_id IS NOT NULL) AS own
-     FROM doc_tasks t JOIN pages p ON p.id=t.page_id
-     LEFT JOIN pages j ON j.id=p.parent_id AND j.kind='journal' AND p.journal_date IS NOT NULL
-       AND t.row_id='' AND (j.created_by=? OR p.created_by=?)
-     LEFT JOIN personal_task_pages o ON o.page_id=t.page_id AND o.user_id=? AND t.row_id=''
-     WHERE ${where}
-       AND p.deleted_at IS NULL AND p.archived_at IS NULL
-       AND (t.row_id='' OR EXISTS (SELECT 1 FROM rows r WHERE r.id=t.row_id AND r.page_id=t.page_id))
-       AND (t.assignee=?
-         OR (t.assignee IS NULL AND p.created_by=?${undated ? "" : " AND t.due IS NOT NULL"})
-         OR (t.assignee IS NULL AND j.id IS NOT NULL)
-         OR (t.assignee IS NULL AND o.page_id IS NOT NULL))
-     ${includeDone ? "" : "AND t.checked=0"}
-     ORDER BY CASE WHEN t.due IS NULL THEN 1 ELSE 0 END, t.due, t.updated_at DESC LIMIT 1000`,
-    user.id,
-    user.id,
-    user.id,
-    typeof workspaceId === "string" ? workspaceId : user.id,
-    ...(some || []),
-    user.id,
-    user.id,
-  );
+  const rows: TaskRow[] = await orm
+    .select({
+      page_id: t.page_id,
+      row_id: t.row_id,
+      idx: t.idx,
+      text: t.text,
+      checked: t.checked,
+      status: t.status,
+      assignee: t.assignee,
+      due: t.due,
+      updated_at: t.updated_at,
+      assigned_at: t.assigned_at,
+      repeat: t.repeat,
+      title: p.title,
+      icon: sql<string>`${p.icon}`,
+      workspace_id: t.workspace_id,
+      // true/false on PostgreSQL, 1/0 on SQLite.
+      journal: sql<number>`(${j.id} is not null)`,
+      own: sql<number>`(${o.page_id} is not null)`,
+    })
+    .from(t)
+    .innerJoin(p, eq(p.id, t.page_id))
+    .leftJoin(
+      j,
+      and(eq(j.id, p.parent_id), eq(j.kind, "journal"), isNotNull(p.journal_date), eq(t.row_id, ""), or(eq(j.created_by, user.id), eq(p.created_by, user.id))),
+    )
+    .leftJoin(o, and(eq(o.page_id, t.page_id), eq(o.user_id, user.id), eq(t.row_id, "")))
+    .where(
+      and(
+        inWorkspaces,
+        isNull(p.deleted_at),
+        isNull(p.archived_at),
+        or(eq(t.row_id, ""), exists(orm.select({ one: sql`1` }).from(rowsTable).where(and(eq(rowsTable.id, t.row_id), eq(rowsTable.page_id, t.page_id))))),
+        or(
+          eq(t.assignee, user.id),
+          and(isNull(t.assignee), eq(p.created_by, user.id), undated ? undefined : isNotNull(t.due)),
+          and(isNull(t.assignee), isNotNull(j.id)),
+          and(isNull(t.assignee), isNotNull(o.page_id)),
+        ),
+        includeDone ? undefined : eq(t.checked, 0),
+      ),
+    )
+    .orderBy(sql`case when ${t.due} is null then 1 else 0 end`, asc(t.due), desc(t.updated_at))
+    .limit(1000);
   // Given to the person by someone else since they last opened My tasks (#208).
-  const seen = Number((await one<{ tasks_seen_at: number | null }>("SELECT tasks_seen_at FROM users WHERE id=?", user.id))?.tasks_seen_at || 0);
+  const [me] = await orm.select({ tasks_seen_at: usersTable.tasks_seen_at }).from(usersTable).where(eq(usersTable.id, user.id)).limit(1);
+  const seen = Number(me?.tasks_seen_at || 0);
   const allowed = new Map<string, boolean>(),
     hidden = new Map<string, Set<string>>(),
     // May change the page's tasks (#882: what My tasks' menu offers).
@@ -330,6 +365,7 @@ async function taskRows(user: Identity, workspaceId: string | readonly string[] 
   if (rows.length) for (const w of new Set(rows.map((r) => r.workspace_id))) await workspaceRoles(user, w);
   return (await filterAsync(rows, async (row) => {
       if (!allowed.has(row.page_id)) {
+        // Raw: read as a Page.
         const page = await one<Page>("SELECT * FROM pages WHERE id=?", row.page_id);
         const role = page ? await pageRole(user, page) : null;
         allowed.set(row.page_id, !!page && !!role && !(await journalLocked(user, page)));
@@ -381,12 +417,14 @@ export async function tasksInWorkspaces(user: Identity, workspaceIds: readonly s
 }
 // The person's tasks in their other workspaces, per workspace.
 export async function otherWorkspaceTasks(user: Identity, workspaceId: string, includeDone = false) {
+  const ws = workspacesTable;
   const names = new Map(
-    (await all<{ id: string; name: string }>(
-      "SELECT w.id,w.name FROM workspaces w JOIN members m ON m.workspace_id=w.id WHERE m.user_id=? AND w.id<>? ORDER BY lower(w.name)",
-      user.id,
-      workspaceId,
-    )).map((w) => [w.id, w.name]),
+    (await orm
+      .select({ id: ws.id, name: ws.name })
+      .from(ws)
+      .innerJoin(membersTable, eq(membersTable.workspace_id, ws.id))
+      .where(and(eq(membersTable.user_id, user.id), ne(ws.id, workspaceId)))
+      .orderBy(sql`lower(${ws.name})`)).map((w) => [w.id, w.name]),
   );
   if (!names.size) return [];
   const tasks = (await taskRows(user, null, includeDone)).filter((t) => names.has(t.workspaceId));
@@ -479,11 +517,14 @@ export async function changeDocTask(user: Identity, input: unknown) {
   const page = await writableTaskDocument(user, change.pageId, rowId);
   // Only to a member of the page's workspace.
   const assignee = change.assignee
-    ? await one<{ id: string; name: string }>(
-        "SELECT u.id,u.name FROM users u JOIN members m ON m.user_id=u.id WHERE u.id=? AND m.workspace_id=?",
-        change.assignee,
-        page.workspace_id,
-      )
+    ? ((
+        await orm
+          .select({ id: usersTable.id, name: usersTable.name })
+          .from(usersTable)
+          .innerJoin(membersTable, eq(membersTable.user_id, usersTable.id))
+          .where(and(eq(usersTable.id, change.assignee), eq(membersTable.workspace_id, page.workspace_id)))
+          .limit(1)
+      )[0] ?? null)
     : null;
   if (change.assignee && !assignee) throw new HttpError(400, "Die Person ist kein Mitglied dieses Arbeitsbereichs.");
   const repeat = change.repeat === undefined || change.repeat === null ? change.repeat : taskRepeatValue(change.repeat);
@@ -628,6 +669,7 @@ export async function restoreDocTask(user: Identity, input: unknown) {
 
 // Morning reminders: open tasks due today, once per task and person.
 export async function processDueTasks(today = localToday()) {
+  // Raw: notificationOn() builds SQL text with ? placeholders.
   const due = await all<{ id: string; page_id: string; row_id: string; text: string; assignee: string; title: string }>(
     `SELECT t.id,t.page_id,t.row_id,t.text,t.assignee,p.title FROM doc_tasks t JOIN pages p ON p.id=t.page_id
      WHERE t.due=? AND t.checked=0 AND t.assignee IS NOT NULL AND p.deleted_at IS NULL
@@ -639,19 +681,15 @@ export async function processDueTasks(today = localToday()) {
   );
   let sent = 0;
   for (const task of due) {
-    await run(
-      "INSERT INTO task_reminders(user_id,page_id,text,due) VALUES(?,?,?,?) ON CONFLICT DO NOTHING",
-      task.assignee,
-      task.page_id,
-      task.text,
-      today,
-    );
+    await orm.insert(taskRemindersTable).values({ user_id: task.assignee, page_id: task.page_id, text: task.text, due: today }).onConflictDoNothing();
     // Nobody hears of a task they may not read (a page they cannot open, a
     // private record): the same check as My tasks and the assignment notice.
+    // Raw: read as a Page.
     const page = await one<Page>("SELECT * FROM pages WHERE id=?", task.page_id);
     if (!page || !(await mayHear(task.assignee, page, task.row_id || null))) continue;
     sent++;
     const notificationId = id();
+    // Raw: NOTIFICATION_FIELDS is a column list shared by every notice.
     await run(
       `INSERT INTO notifications(id,user_id,body,page_id,row_id,kind,${NOTIFICATION_FIELDS}) VALUES(?,?,?,?,?,'reminder',${NOTIFICATION_FIELD_VALUES})`,
       notificationId,
@@ -674,6 +712,7 @@ function localToday() {
 // days). `notify` false: only the list is updated (tasks moved between
 // journal days are not new).
 export async function indexPageTasks(pageId: string, notify = true) {
+  // Raw: read as a Page.
   const page = await one<Page & { state: Uint8Array | null; html: string }>(
     "SELECT p.*,d.state,d.html FROM pages p JOIN documents d ON d.page_id=p.id WHERE p.id=?",
     pageId,
@@ -692,7 +731,7 @@ export async function indexPageTasks(pageId: string, notify = true) {
 // capture of the desktop app, share and clipper as a record): collected at
 // once, so they show under "My tasks" before anyone opens the record.
 export async function indexRowTasks(user: Identity, page: Page, rowId: string) {
-  const doc = await one<{ state: Uint8Array | null; html: string }>("SELECT state,html FROM row_documents WHERE row_id=?", rowId);
+  const [doc] = await orm.select({ state: rowDocumentsTable.state, html: rowDocumentsTable.html }).from(rowDocumentsTable).where(eq(rowDocumentsTable.row_id, rowId)).limit(1);
   if (!doc) return;
   const ydoc = new Y.Doc();
   try {
@@ -706,15 +745,17 @@ export async function indexRowTasks(user: Identity, page: Page, rowId: string) {
 // database): their tasks were removed with them and are indexed again.
 export async function reindexRowTasks(user: Identity, page: Page, rowIds: Iterable<string>) {
   for (const rowId of rowIds) {
+    // Raw: read as a Row.
     const row = await one<Row>("SELECT * FROM rows WHERE id=? AND page_id=?", rowId, page.id);
     if (!row) continue;
-    const stored = await one<{ html: string }>("SELECT html FROM row_documents WHERE row_id=?", rowId);
+    const [stored] = await orm.select({ html: rowDocumentsTable.html }).from(rowDocumentsTable).where(eq(rowDocumentsTable.row_id, rowId)).limit(1);
     if (!(stored?.html ?? row.content ?? "").includes('data-type="taskItem"')) continue;
     if (!stored) await ensureRowDocument(row);
     await indexRowTasks(user, page, rowId);
   }
 }
 // Documents written before tasks were collected: indexed once.
+// Raw: a one-time bulk data step that reads pages as a Page.
 export async function backfillDocTasks() {
   if (await one("SELECT 1 FROM instance_state WHERE key='doc_tasks_indexed'")) return;
   const index = async (page: Page, rowId: string | null, state: Uint8Array | null, html: string) => {
@@ -782,6 +823,6 @@ export async function startTaskWorker(onFired: () => void) {
 // The sidebar's badges: modules/tasks/task-badges.ts (#976).
 // Opening My tasks: what was new is seen now (the badge and "Neu" go).
 export async function markTasksSeen(user: Identity, at = Date.now()) {
-  await run("UPDATE users SET tasks_seen_at=? WHERE id=?", at, user.id);
+  await orm.update(usersTable).set({ tasks_seen_at: at }).where(eq(usersTable.id, user.id));
   return { seenAt: at };
 }

@@ -32,7 +32,12 @@ import * as Y from "yjs";
 import { Node as PMNode } from "@tiptap/pm/model";
 import { prosemirrorJSONToYDoc } from "y-prosemirror";
 import { HttpError } from "@/modules/platform/http-error";
-import { one, sql } from "@/modules/platform/db";
+import { and, eq } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { documentsTable } from "@/modules/platform/db-schema/documents";
+import { membersTable } from "@/modules/platform/db-schema/members";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
@@ -334,13 +339,14 @@ async function targets(user: Identity, pageId: string, databaseId: string) {
 
 // `lock`: kept until the transaction ends (the rewrite below reads the same).
 async function documentJson(pageId: string, lock = false) {
-  const stored = await one<{ state: Uint8Array | null; html: string }>(`SELECT state,html FROM documents WHERE page_id=?${lock ? sql.forUpdate() : ""}`, pageId);
+  const read = orm.select({ state: documentsTable.state, html: documentsTable.html }).from(documentsTable).where(eq(documentsTable.page_id, pageId)).limit(1);
+  const [stored] = lock ? await read.for("update") : await read;
   if (!stored) throw new HttpError(404, "Dokument nicht gefunden.");
   const { htmlState } = await import("@/modules/document-model/document-server");
   const { yDocToProsemirrorJSON } = await import("y-prosemirror");
   const ydoc = new Y.Doc();
   try {
-    Y.applyUpdate(ydoc, stored.state || htmlState(stored.html));
+    Y.applyUpdate(ydoc, stored.state || htmlState(stored.html!));
     return yDocToProsemirrorJSON(ydoc, "default") as JsonNode;
   } finally {
     ydoc.destroy();
@@ -357,7 +363,10 @@ export async function tasksToDatabasePlan(user: Identity, pageId: string) {
   const { databases } = await captureTargets(user, page.workspace_id);
   // Plaintext databases only (encrypted spaces have none yet).
   const plain: typeof databases = [];
-  for (const d of databases) if (!(await isEncryptedPage({ space_id: (await one<{ space_id: string }>("SELECT space_id FROM pages WHERE id=?", d.id))!.space_id }))) plain.push(d);
+  for (const d of databases) {
+    const [stored] = await orm.select({ space_id: pagesTable.space_id }).from(pagesTable).where(eq(pagesTable.id, d.id)).limit(1);
+    if (!(await isEncryptedPage({ space_id: stored!.space_id! }))) plain.push(d);
+  }
   return { ...summary, databases: plain };
 }
 
@@ -401,7 +410,7 @@ export async function tasksToDatabase(user: Identity, raw: unknown, afterCommit:
   const members = new Set<string>();
   if (person)
     for (const uid of new Set(moving.flatMap((t) => t.assignees.slice(0, 1))))
-      if (await one("SELECT 1 FROM members WHERE workspace_id=? AND user_id=?", db.workspace_id, uid)) members.add(uid);
+      if ((await orm.select({ user_id: membersTable.user_id }).from(membersTable).where(and(eq(membersTable.workspace_id, db.workspace_id), eq(membersTable.user_id, uid))).limit(1)).length) members.add(uid);
 
   const rowIds = new Map<number, string>();
   const created: string[] = [];
@@ -464,7 +473,11 @@ export async function undoTasksToDatabase(user: Identity, raw: unknown, afterCom
   const access = await rowRoleResolver(user, db);
   let removed = 0;
   for (const rid of b.rowIds) {
-    const row = await one<{ id: string; access: string; created_by: string | null }>("SELECT id,access,created_by FROM rows WHERE id=? AND page_id=?", rid, db.id);
+    const [row] = await orm
+      .select({ id: rowsTable.id, access: rowsTable.access, created_by: rowsTable.created_by })
+      .from(rowsTable)
+      .where(and(eq(rowsTable.id, rid), eq(rowsTable.page_id, db.id)))
+      .limit(1);
     // Only records this person created (and may still change).
     if (!row || row.created_by !== user.id) continue;
     const role = access(row);

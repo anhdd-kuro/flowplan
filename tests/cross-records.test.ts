@@ -98,6 +98,17 @@ test("a saved view is deleted by its owner only", async () => {
   await assert.rejects(async () => await act({ action: "recordView.delete", viewId: "nope" }));
 });
 
+test("a person keeps at most 30 saved views per workspace", async () => {
+  const before = (await recordViews(me, wid)).length;
+  for (let i = before; i < 30; i++) await act({ action: "recordView.save", workspaceId: wid, name: `View ${i}`, filter: {} });
+  const names = (await recordViews(me, wid)).map((v) => v.name);
+  assert.equal(names.length, 30);
+  await assert.rejects(async () => await act({ action: "recordView.save", workspaceId: wid, name: "One too many", filter: {} }), /Höchstens 30/);
+  // Someone else's are their own.
+  await command(other, { action: "recordView.save", workspaceId: wid, name: "Theirs", filter: {} });
+  for (const v of await recordViews(me, wid)) if (/^View \d+$/.test(v.name)) await act({ action: "recordView.delete", viewId: v.id });
+});
+
 test("the record layout keeps the title visible and drops unknown properties; viewers cannot change it", async () => {
   const layout = await act({
     action: "database.recordLayout",

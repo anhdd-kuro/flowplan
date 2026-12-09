@@ -28,7 +28,16 @@
 // its own – the rule's first day as its due date. Into a task database the
 // record gets the repeat rule of records (row.repeat) instead.
 import { z } from "zod";
-import { all, lockFor, one, run } from "@/modules/platform/db";
+import { and, asc, desc, eq, sql } from "drizzle-orm";
+import { lockFor, one } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { docTasksTable } from "@/modules/platform/db-schema/doc-tasks";
+import { membersTable } from "@/modules/platform/db-schema/members";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { personalTaskPagesTable } from "@/modules/platform/db-schema/personal-task-pages";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { usersTable } from "@/modules/platform/db-schema/users";
 import { pageRole, requireMember } from "@/modules/workspaces/permissions";
 import { ct } from "@/modules/platform/content-locale";
 import { rewriteDocument, rewriteSchema } from "@/modules/document-model/document-rewrite";
@@ -55,8 +64,10 @@ const api = import("@/modules/api/api");
 
 // The page, when it still exists and the person may write into it.
 export async function personalTaskPage(user: Identity, workspaceId: string): Promise<Page | null> {
-  const row = await one<{ page_id: string }>("SELECT page_id FROM personal_task_pages WHERE user_id=? AND workspace_id=?", user.id, workspaceId);
+  const t = personalTaskPagesTable;
+  const [row] = await orm.select({ page_id: t.page_id }).from(t).where(and(eq(t.user_id, user.id), eq(t.workspace_id, workspaceId))).limit(1);
   if (!row) return null;
+  // Raw: read as a Page.
   const page = await one<Page>("SELECT * FROM pages WHERE id=? AND deleted_at IS NULL", row.page_id);
   if (!page || page.workspace_id !== workspaceId || page.kind !== "document" || page.locked) return null;
   const role = await pageRole(user, page);
@@ -69,6 +80,7 @@ export async function personalTaskPage(user: Identity, workspaceId: string): Pro
 // server can write into and that is not shown as a library (a page there
 // would open as a book, not as the document), else a new one.
 async function privateSpace(user: Identity, workspaceId: string) {
+  // Raw: SPACE_ORDER is a SQL fragment shared by every list of spaces.
   const own = await one<{ id: string }>(
     `SELECT id FROM spaces WHERE workspace_id=? AND owner_id=? AND visibility='private' AND deleted_at IS NULL AND COALESCE(encrypted,0)=0 AND COALESCE(library,0)=0 AND parent_id IS NULL
      ORDER BY ${SPACE_ORDER} LIMIT 1`,
@@ -89,15 +101,14 @@ export async function ensurePersonalTaskPage(user: Identity, workspaceId: string
   await requireMember(user, workspaceId, "editor");
   const space = await privateSpace(user, workspaceId);
   const made = (await (await api).command(user, { action: "page.create", workspaceId, spaceId: space.id, title: ct("Aufgaben", "Tasks"), kind: "document" }, true)) as { id: string };
-  await run("UPDATE pages SET icon=? WHERE id=?", "✅", made.id);
-  await run(
-    `INSERT INTO personal_task_pages(user_id,workspace_id,page_id,created_at) VALUES(?,?,?,?)
-     ON CONFLICT(user_id,workspace_id) DO UPDATE SET page_id=excluded.page_id,created_at=excluded.created_at`,
-    user.id,
-    workspaceId,
-    made.id,
-    Date.now(),
-  );
+  await orm.update(pagesTable).set({ icon: "✅" }).where(eq(pagesTable.id, made.id));
+  await orm
+    .insert(personalTaskPagesTable)
+    .values({ user_id: user.id, workspace_id: workspaceId, page_id: made.id, created_at: Date.now() })
+    .onConflictDoUpdate({
+      target: [personalTaskPagesTable.user_id, personalTaskPagesTable.workspace_id],
+      set: { page_id: sql`excluded.page_id`, created_at: sql`excluded.created_at` },
+    });
   return { page: (await one<Page>("SELECT * FROM pages WHERE id=?", made.id))!, created: true, spaceCreated: space.created };
 }
 
@@ -113,10 +124,14 @@ export async function canAddPersonalTask(user: Identity, workspaceId: string) {
 }
 
 async function members(workspaceId: string): Promise<CaptureMember[]> {
-  return await all<CaptureMember>(
-    "SELECT u.id,u.name,u.email FROM members m JOIN users u ON u.id=m.user_id WHERE m.workspace_id=? AND COALESCE(u.disabled,0)=0 ORDER BY u.name LIMIT 500",
-    workspaceId,
-  );
+  const u = usersTable;
+  return await orm
+    .select({ id: u.id, name: u.name, email: u.email })
+    .from(membersTable)
+    .innerJoin(u, eq(u.id, membersTable.user_id))
+    .where(and(eq(membersTable.workspace_id, workspaceId), sql`coalesce(${u.disabled}, 0) = 0`))
+    .orderBy(asc(u.name))
+    .limit(500);
 }
 
 export const personalTaskInput = z.object({
@@ -174,12 +189,14 @@ async function remindOfNewTask(user: Identity, added: { pageId: string; rowId: s
   if (added.target === "database" && added.rowId) {
     // A record: its title.
     const { cellText } = await import("@/modules/shared/cell-text");
-    const row = await one<{ cells: string }>("SELECT cells FROM rows WHERE id=?", added.rowId);
-    const fields = JSON.parse((await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", added.pageId))?.fields || "[]") as Field[];
+    const [row] = await orm.select({ cells: rowsTable.cells }).from(rowsTable).where(eq(rowsTable.id, added.rowId)).limit(1);
+    const [db] = await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, added.pageId)).limit(1);
+    const fields = JSON.parse(db?.fields || "[]") as Field[];
     note = fields[0] && row ? cellText(JSON.parse(row.cells)[fields[0].id]) : "";
   } else {
     // The task appended last.
-    const task = await one<{ text: string }>("SELECT text FROM doc_tasks WHERE page_id=? AND row_id=? ORDER BY idx DESC LIMIT 1", added.pageId, added.rowId || "");
+    const t = docTasksTable;
+    const [task] = await orm.select({ text: t.text }).from(t).where(and(eq(t.page_id, added.pageId), eq(t.row_id, added.rowId || ""))).orderBy(desc(t.idx)).limit(1);
     note = task?.text || "";
   }
   const { setPageReminder, PAGE_REMINDER_NOTE_MAX } = await import("@/modules/notifications/page-reminders");
@@ -261,7 +278,8 @@ async function addToDatabase(user: Identity, databaseId: string, input: TaskInpu
   const { command } = await api;
   const { captureProperties } = await import("@/modules/capture/desktop-capture");
   const db = (await one<Page>("SELECT * FROM pages WHERE id=?", databaseId))!;
-  const fields = JSON.parse((await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", db.id))!.fields) as Field[];
+  const [stored] = await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, db.id)).limit(1);
+  const fields = JSON.parse(stored!.fields) as Field[];
   const properties = await captureProperties(user, db);
   const people = await members(input.workspaceId);
   const context = { today: input.today, locale: input.locale, properties, members: people };
@@ -309,7 +327,8 @@ async function addToDatabase(user: Identity, databaseId: string, input: TaskInpu
   const row = (await command(user, { action: "row.create", pageId: db.id, cells }, true)) as { id: string };
   // The repeat as the record's rule (records count from their date).
   if (due && rule) {
-    const version = Number((await one<{ version: number }>("SELECT version FROM rows WHERE id=?", row.id))?.version || 1);
+    const [current] = await orm.select({ version: rowsTable.version }).from(rowsTable).where(eq(rowsTable.id, row.id)).limit(1);
+    const version = Number(current?.version || 1);
     const zone = input.zone && validZone(input.zone) ? input.zone : undefined;
     await command(
       user,

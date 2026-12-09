@@ -3,7 +3,12 @@
 // views per person (shown in "My tasks").
 import { optionColor, type OptionColor } from "@/modules/database-model/option-colors";
 import { z } from "zod";
-import { all, id, one, run } from "@/modules/platform/db";
+import { and, asc, count, eq, inArray } from "drizzle-orm";
+import { all, id } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { usersTable } from "@/modules/platform/db-schema/users";
+import { recordViewsTable } from "./db-schema/record-views";
 import { HttpError } from "@/modules/platform/http-error";
 import { pageRole, requireMember, requirePage } from "@/modules/workspaces/permissions";
 import { lockedPageIds } from "@/modules/page-locks/page-locks";
@@ -73,6 +78,7 @@ export async function crossRecords(user: Identity, workspaceId: string, input: u
   // without such a record are not even looked at.
   const like = filter.mine ? `%${user.id}%` : null;
   const narrow = like && options.listDatabases === false;
+  // Raw: read as a Page.
   const pages = (await all<Page>(
     `SELECT * FROM pages p WHERE p.workspace_id=? AND p.kind='database' AND p.deleted_at IS NULL${
       narrow ? " AND EXISTS (SELECT 1 FROM rows r WHERE r.page_id=p.id AND r.cells LIKE ?)" : ""
@@ -147,7 +153,7 @@ export async function crossRecords(user: Identity, workspaceId: string, input: u
       continue;
     }
     if (locked.has(page.id)) continue;
-    const stored = await one<{ fields: string; views: string }>("SELECT fields,views FROM databases WHERE page_id=?", page.id);
+    const [stored] = await orm.select({ fields: databasesTable.fields, views: databasesTable.views }).from(databasesTable).where(eq(databasesTable.page_id, page.id)).limit(1);
     if (!stored) continue;
     const fields = JSON.parse(stored.fields) as Field[];
     // Properties hidden from the reader (modules/record-access/field-access.ts, derived ones
@@ -212,6 +218,7 @@ export async function crossRecords(user: Identity, workspaceId: string, input: u
     const rows = (await visibleRows(
       user,
       page,
+      // Raw: read as a Row.
       await all<Row & { cells: string }>(`SELECT * FROM rows WHERE page_id=?${like ? " AND cells LIKE ?" : ""} ORDER BY position`, page.id, ...(like ? [like] : [])),
     )).map((r) => ({ ...r, cells: JSON.parse(r.cells as unknown as string) as Record<string, unknown> }));
     for (const r of rows) {
@@ -281,7 +288,7 @@ export async function crossRecords(user: Identity, workspaceId: string, input: u
   const names = new Map<string, string>();
   for (let i = 0; i < ids.length; i += 500) {
     const chunk = ids.slice(i, i + 500);
-    for (const u of await all<{ id: string; name: string }>(`SELECT id,name FROM users WHERE id IN (${chunk.map(() => "?").join(",")})`, ...chunk))
+    for (const u of await orm.select({ id: usersTable.id, name: usersTable.name }).from(usersTable).where(inArray(usersTable.id, chunk)))
       names.set(u.id, u.name);
   }
   // #820: people and related records of the shown properties, for all
@@ -304,11 +311,12 @@ export async function crossRecords(user: Identity, workspaceId: string, input: u
 /* ---------- Saved views ---------- */
 
 export async function recordViews(user: Identity, workspaceId: string) {
-  return (await all<{ id: string; name: string; config: string }>(
-    "SELECT id,name,config FROM record_views WHERE user_id=? AND workspace_id=? ORDER BY created_at",
-    user.id,
-    workspaceId,
-  )).map((v) => ({ id: v.id, name: v.name, filter: crossFilterSchema.parse(JSON.parse(v.config)) }));
+  const v = recordViewsTable;
+  return (await orm
+    .select({ id: v.id, name: v.name, config: v.config })
+    .from(v)
+    .where(and(eq(v.user_id, user.id), eq(v.workspace_id, workspaceId)))
+    .orderBy(asc(v.created_at))).map((v) => ({ id: v.id, name: v.name, filter: crossFilterSchema.parse(JSON.parse(v.config)) }));
 }
 export async function saveRecordView(user: Identity, input: unknown) {
   const b = z.object({ workspaceId: z.uuid(), name: z.string().trim().min(1).max(80), filter: crossFilterSchema }).parse(input);
@@ -316,14 +324,16 @@ export async function saveRecordView(user: Identity, input: unknown) {
   // A view keeps what the person chose; the day it was saved on and the
   // "tasks only" of My tasks are the caller's, each time it is shown.
   const { today: _today, tasks: _tasks, ...filter } = b.filter;
-  if (((await one<{ n: number }>("SELECT count(*) n FROM record_views WHERE user_id=? AND workspace_id=?", user.id, b.workspaceId))?.n || 0) >= 30)
+  const v = recordViewsTable;
+  const [saved] = await orm.select({ n: count() }).from(v).where(and(eq(v.user_id, user.id), eq(v.workspace_id, b.workspaceId)));
+  if ((saved?.n || 0) >= 30)
     throw new HttpError(400, "Höchstens 30 gespeicherte Ansichten.");
   const vid = id();
-  await run("INSERT INTO record_views(id,user_id,workspace_id,name,config,created_at) VALUES(?,?,?,?,?,?)", vid, user.id, b.workspaceId, b.name, JSON.stringify(filter), Date.now());
+  await orm.insert(v).values({ id: vid, user_id: user.id, workspace_id: b.workspaceId, name: b.name, config: JSON.stringify(filter), created_at: Date.now() });
   return { id: vid };
 }
 export async function deleteRecordView(user: Identity, input: unknown) {
   const viewId = z.uuid().parse((input as { viewId?: unknown })?.viewId);
-  await run("DELETE FROM record_views WHERE id=? AND user_id=?", viewId, user.id);
+  await orm.delete(recordViewsTable).where(and(eq(recordViewsTable.id, viewId), eq(recordViewsTable.user_id, user.id)));
   return { ok: true };
 }
