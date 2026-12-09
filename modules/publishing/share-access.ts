@@ -15,7 +15,12 @@
 import { pruneLoginFailures, reserveAttempt } from "@/modules/auth/local-auth";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { z } from "zod";
-import { one } from "@/modules/platform/db";
+import { and, eq, isNull, sql } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { publicationsTable } from "@/modules/platform/db-schema/publications";
+import { recordSharesTable } from "@/modules/platform/db-schema/record-shares";
+import { shareLinksTable } from "@/modules/platform/db-schema/share-links";
 import { appUrl } from "@/modules/platform/app-url";
 import { HttpError } from "@/modules/platform/http-error";
 import { DUMMY_HASH, hashPasswordSync, verifyPassword } from "@/modules/auth/local-auth";
@@ -44,17 +49,29 @@ export const withShareRequest = <T>(req: Request, fn: () => T): T => withShareCo
 
 // The protection of a link or a publication (null: no such link).
 export async function shareProtection(token: string): Promise<Protection | null> {
-  const link = await one<Protection>("SELECT password_hash,expires_at FROM share_links WHERE token=?", token);
+  const [link] = await orm
+    .select({ password_hash: shareLinksTable.password_hash, expires_at: shareLinksTable.expires_at })
+    .from(shareLinksTable)
+    .where(eq(shareLinksTable.token, token))
+    .limit(1);
   if (link) return link;
   // A shared or published record (modules/publishing/record-share.ts).
-  const record = await one<Protection>("SELECT password_hash,expires_at FROM record_shares WHERE token=?", token);
+  const [record] = await orm
+    .select({ password_hash: recordSharesTable.password_hash, expires_at: recordSharesTable.expires_at })
+    .from(recordSharesTable)
+    .where(eq(recordSharesTable.token, token))
+    .limit(1);
   if (record) return record;
+  const published = and(eq(pagesTable.public_token, token), isNull(pagesTable.deleted_at));
+  const [publication] = await orm
+    .select({ password_hash: publicationsTable.password_hash, expires_at: publicationsTable.expires_at })
+    .from(publicationsTable)
+    .innerJoin(pagesTable, eq(pagesTable.id, publicationsTable.page_id))
+    .where(published)
+    .limit(1);
   return (
-    await one<Protection>(
-      "SELECT p.password_hash,p.expires_at FROM publications p JOIN pages g ON g.id=p.page_id WHERE g.public_token=? AND g.deleted_at IS NULL",
-      token,
-    ) ||
-    ((await one("SELECT 1 FROM pages WHERE public_token=? AND deleted_at IS NULL", token)) ? { password_hash: null, expires_at: null } : null)
+    publication ||
+    ((await orm.select({ one: sql`1` }).from(pagesTable).where(published).limit(1)).length ? { password_hash: null, expires_at: null } : null)
   );
 }
 export const isExpired = (p: Protection, now = Date.now()) => !!p.expires_at && p.expires_at <= now;

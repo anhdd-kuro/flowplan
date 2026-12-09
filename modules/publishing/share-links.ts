@@ -1,7 +1,11 @@
 import { assertMayPublish } from "./public-sharing";
 import { privateRecordPageIds } from "@/modules/databases/record-pages";
 import { z } from "zod";
-import { all, one, run, id, lockFor } from "@/modules/platform/db";
+import { and, asc, count, eq, isNotNull, isNull, sql } from "drizzle-orm";
+import { all, id, lockFor } from "@/modules/platform/db";
+import { changes, orm } from "@/modules/platform/orm";
+import { shareLinkPagesTable } from "@/modules/platform/db-schema/share-link-pages";
+import { shareLinksTable } from "@/modules/platform/db-schema/share-links";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { inPinJournal, lockedPageIds, pinJournalPageIds, PIN_JOURNAL_NOT_SHARED, requireUnlocked } from "@/modules/page-locks/page-locks";
 import { HttpError } from "@/modules/platform/http-error";
@@ -24,12 +28,22 @@ export type ShareLink = {
 };
 export async function listShareLinks(user: Identity, pageId: string): Promise<ShareLink[]> {
   await requirePage(user, pageId, true);
-  return (await all<Omit<ShareLink, "password"> & { password: number }>(
-    `SELECT token,name,role,include_children,password_hash IS NOT NULL password,expires_at,
-    (SELECT count(*) FROM share_link_pages p WHERE p.token=l.token) count
-    FROM share_links l WHERE root_id=? AND call_id IS NULL ORDER BY created_at,token`,
-    pageId,
-  )).map((link) => ({ ...link, password: !!link.password }));
+  const l = shareLinksTable;
+  const links = await orm
+    .select({
+      token: l.token,
+      name: l.name,
+      role: l.role,
+      include_children: l.include_children,
+      password: sql<number>`${isNotNull(l.password_hash)}`,
+      expires_at: l.expires_at,
+      // Qualified: a bare column of a one-table select renders unqualified.
+      count: sql<number>`(select count(*) from ${shareLinkPagesTable} where ${shareLinkPagesTable.token} = ${l}.${sql.identifier("token")})`,
+    })
+    .from(l)
+    .where(and(eq(l.root_id, pageId), isNull(l.call_id)))
+    .orderBy(asc(l.created_at), asc(l.token));
+  return links.map((link) => ({ ...(link as Omit<ShareLink, "password">), password: !!link.password }));
 }
 // Called inside the command transaction; the explicit page set never grows implicitly.
 export async function manageShareLink(
@@ -43,19 +57,19 @@ export async function manageShareLink(
   if (input.action !== "share.revoke" && root.kind === "workflow") throw new HttpError(409, "Workflow-Seiten lassen sich nicht veröffentlichen oder per Link teilen.");
   if (input.action === "share.revoke") {
     const token = z.string().uuid().parse(input.token);
-    if ((await run("DELETE FROM share_links WHERE token=? AND root_id=?", token, pageId)).changes) await dropLiveProjections([token]);
+    if (await changes(orm.delete(shareLinksTable).where(and(eq(shareLinksTable.token, token), eq(shareLinksTable.root_id, pageId)))))
+      await dropLiveProjections([token]);
     return { ok: true };
   }
   // Password and end date of an existing link (modules/publishing/share-access.ts).
   if (input.action === "share.protect") {
     const token = z.string().uuid().parse(input.token);
-    if (!(await one("SELECT 1 FROM share_links WHERE token=? AND root_id=?", token, pageId)))
+    const theLink = eq(shareLinksTable.token, token);
+    if (!(await orm.select({ one: sql`1` }).from(shareLinksTable).where(and(theLink, eq(shareLinksTable.root_id, pageId))).limit(1)).length)
       throw new HttpError(404, "Link nicht gefunden.");
-    const changes = protectionChanges(input);
-    if (changes.password_hash !== undefined)
-      await run("UPDATE share_links SET password_hash=? WHERE token=?", changes.password_hash, token);
-    if (changes.expires_at !== undefined)
-      await run("UPDATE share_links SET expires_at=? WHERE token=?", changes.expires_at, token);
+    const protection = protectionChanges(input);
+    if (protection.password_hash !== undefined) await orm.update(shareLinksTable).set({ password_hash: protection.password_hash }).where(theLink);
+    if (protection.expires_at !== undefined) await orm.update(shareLinksTable).set({ expires_at: protection.expires_at }).where(theLink);
     return { ok: true };
   }
   // A journal with a PIN is never shared by link (setting the PIN revoked
@@ -70,16 +84,14 @@ export async function manageShareLink(
   // Links of one page are created one after the other (count, then insert).
   await lockFor(`share-links:${pageId}`);
   if (
-    ((await one<{ n: number }>(
-      "SELECT count(*) n FROM share_links WHERE root_id=?",
-      pageId,
-    ))?.n || 0) >= 50
+    ((await orm.select({ n: count() }).from(shareLinksTable).where(eq(shareLinksTable.root_id, pageId)))[0]?.n || 0) >= 50
   )
     throw new HttpError(400, "Maximal 50 aktive Links pro Seite.");
   // With sub-pages: a journal with a PIN below stays out, with all its days.
   const pinned = includeChildren ? (await pinJournalPageIds(root.workspace_id)) : new Set<string>();
   const pages = includeChildren
-    ? (await all<Page>(
+    ? // WITH RECURSIVE: the query builder has none.
+      (await all<Page>(
         `WITH RECURSIVE tree AS (
     SELECT * FROM pages WHERE id=? AND deleted_at IS NULL UNION ALL
     SELECT p.* FROM pages p JOIN tree t ON p.parent_id=t.id WHERE p.deleted_at IS NULL
@@ -98,21 +110,20 @@ export async function manageShareLink(
   // Who may share publicly (#819, modules/publishing/public-sharing.ts).
   await assertMayPublish(user, root.workspace_id);
   const token = id();
-  await run(
-    "INSERT INTO share_links(token,root_id,name,role,include_children,created_by,password_hash,expires_at,appearance) VALUES(?,?,?,?,?,?,?,?,?)",
+  await orm.insert(shareLinksTable).values({
     token,
-    pageId,
+    root_id: pageId,
     name,
     role,
-    includeChildren ? 1 : 0,
-    user.id,
-    protection.password_hash ?? null,
-    protection.expires_at ?? null,
+    include_children: includeChildren ? 1 : 0,
+    created_by: user.id,
+    password_hash: protection.password_hash ?? null,
+    expires_at: protection.expires_at ?? null,
     // The creator's page icon, font and done tasks (#526, modules/publishing/public-appearance.ts).
-    publicAppearanceJson(await userPublicAppearance(user.id)),
-  );
+    appearance: publicAppearanceJson(await userPublicAppearance(user.id)),
+  });
   // Workflow pages are never shared by link (#168).
   for (const page of pages)
-    if ((page as { kind?: string }).kind !== "workflow") await run("INSERT INTO share_link_pages VALUES(?,?)", token, page.id);
+    if ((page as { kind?: string }).kind !== "workflow") await orm.insert(shareLinkPagesTable).values({ token, page_id: page.id });
   return { token };
 }

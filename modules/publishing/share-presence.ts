@@ -1,7 +1,11 @@
 // Guests on edit links: their cursor as text address (modules/editor-kit/text-anchors.ts)
 // and the cursors of members and other guests on the same page or record.
 import { z } from "zod";
-import { one } from "@/modules/platform/db";
+import { and, eq, notInArray, sql } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { recordSharesTable } from "@/modules/platform/db-schema/record-shares";
+import { shareLinksTable } from "@/modules/platform/db-schema/share-links";
 import { HttpError } from "@/modules/platform/http-error";
 import { publicPage } from "./publication";
 import { textCursorSchema } from "@/modules/document-model/cursor-protocol";
@@ -21,7 +25,16 @@ export async function shareAccess(token: string, pageId: string, rowId?: string 
   }
   const { page, role } = await publicPage(token, pageId);
   if (role !== "editor") throw new HttpError(403, "Dieser Link erlaubt keine Live-Bearbeitung.");
-  if (rowId && !(await one("SELECT 1 FROM rows WHERE id=? AND page_id=? AND access NOT IN ('private','readonly')", rowId, page.id)))
+  if (
+    rowId &&
+    !(
+      await orm
+        .select({ one: sql`1` })
+        .from(rowsTable)
+        .where(and(eq(rowsTable.id, rowId), eq(rowsTable.page_id, page.id), notInArray(rowsTable.access, ["private", "readonly"])))
+        .limit(1)
+    ).length
+  )
     throw new HttpError(404, "Datensatz nicht gefunden.");
   return page;
 }
@@ -39,8 +52,8 @@ export async function sharePresence(token: string, input: unknown) {
   const prefix = presencePrefix(page.id, b.rowId);
   const id = `guest:${b.clientId}`;
   const link =
-    (await one<{ name: string }>("SELECT name FROM share_links WHERE token=?", token)) ||
-    (await one<{ name: string }>("SELECT name FROM record_shares WHERE token=?", token));
+    (await orm.select({ name: shareLinksTable.name }).from(shareLinksTable).where(eq(shareLinksTable.token, token)).limit(1))[0] ||
+    (await orm.select({ name: recordSharesTable.name }).from(recordSharesTable).where(eq(recordSharesTable.token, token)).limit(1))[0];
   const changed = setTextPresence(
     prefix,
     b.text

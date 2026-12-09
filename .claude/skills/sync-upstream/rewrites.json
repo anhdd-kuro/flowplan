@@ -3451,6 +3451,58 @@
         "scripts/quality-check.mjs"
       ],
       "note": "The fork offers only ja/en: the budgets measure German pages through NEXT_PUBLIC_FLOWPLAN_TEST_LOCALES=de (set in ci.yml, job build), a page not in its expected language fails (checkPage returns lang), and a Japanese sign-in page (login (ja), entry.locale) has its own budget."
+    },
+    {
+      "from": "modules/publishing/user-public-appearance.ts",
+      "names": [
+        "userPublicAppearance"
+      ],
+      "to": [
+        "modules/publishing/user-public-appearance.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/publishing/share-presence.ts",
+      "names": [
+        "shareAccess",
+        "sharePresence"
+      ],
+      "to": [
+        "modules/publishing/share-presence.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/publishing/share-access.ts",
+      "names": [
+        "shareProtection"
+      ],
+      "to": [
+        "modules/publishing/share-access.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/publishing/publication-meta.ts",
+      "names": [
+        "publicationPreview"
+      ],
+      "to": [
+        "modules/publishing/publication-meta.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/publishing/share-links.ts",
+      "names": [
+        "listShareLinks",
+        "manageShareLink"
+      ],
+      "to": [
+        "modules/publishing/share-links.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); the link count is a correlated sql`` subquery with the outer token qualified by hand. Raw: manageShareLink's WITH RECURSIVE page tree. Port an upstream SQL change into the query; the column names are the SQL's."
     }
   ]
 }

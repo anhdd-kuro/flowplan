@@ -6,7 +6,9 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { CUSTOM_HOST_HEADER } from "./custom-domain-routing";
 import { customHostFor, publicationHost, renderedTheme } from "./custom-domains";
-import { one } from "@/modules/platform/db";
+import { eq } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { documentsTable } from "@/modules/platform/db-schema/documents";
 import { imageFileId } from "@/modules/ui/page-appearance";
 import { publicFile, publicPage, publishedHtml } from "./publication";
 import { recordScope, recordTitle } from "./record-share";
@@ -36,7 +38,7 @@ export async function publicationPreview(
   context: Awaited<ReturnType<typeof publicPage>>,
 ): Promise<{ description?: string; image?: string }> {
   const { page, pages } = context;
-  const html = String((await one<{ html: string }>("SELECT html FROM documents WHERE page_id=?", page.id))?.html || "");
+  const html = String((await orm.select({ html: documentsTable.html }).from(documentsTable).where(eq(documentsTable.page_id, page.id)).limit(1))[0]?.html || "");
   const description = html ? excerpt(htmlText(await publishedHtml(html, token, pages))) : "";
   let image: string | undefined;
   const coverId = imageFileId(page.cover || "");

@@ -87,6 +87,12 @@ test("independent links enforce read, comment and edit rights, hide tokens and r
     edit = await link(pid, "editor");
   assert.equal(new Set([read, comment, edit]).size, 3);
   assert.equal((await listShareLinks(owner, pid)).length, 3);
+  const listed = (await listShareLinks(owner, pid)).find((l) => l.token === read)!;
+  assert.deepEqual(
+    { count: listed.count, password: listed.password, expires_at: listed.expires_at, include_children: listed.include_children },
+    { count: 1, password: false, expires_at: null, include_children: 0 },
+    "one page per link, no password, no end",
+  );
   assert.deepEqual((await pageData(viewer, pid)).shareLinks, []);
   await fails(async () => await listShareLinks(viewer, pid), 403);
   await fails(
