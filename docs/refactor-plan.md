@@ -323,7 +323,7 @@ Làm theo từng module, mỗi module một commit.
   - Pilot `viewers` (hai unit); test upstream kiểm rule CSS đã xoá được viết lại theo fork và ghi `rewrites.json`.
   - Giá trị cố định của CSS cũ: giá trị gần nhất trên thang (thang của app khi theme của fork có, vd. cỡ chữ 13px → `text-md`; không thì thang Tailwind), bằng nhau lấy giá trị nhỏ hơn; lệch quá 10 % thì arbitrary value bằng rem, không bao giờ px. Chấp nhận rem theo cỡ chữ gốc và cỡ chữ theo điện thoại/người dùng. Diff style-snapshot chỉ được chứa các thay đổi đó, liệt kê kèm ảnh A/B (`docs/research/tailwind-v4.md` §4).
   - [x] U0 (Tailwind cài song song, `@layer legacy`, `cn`, Oxlint, style-snapshot), U1 `viewer-state` + `html-viewer`.
-  - [ ] U2 `viewers` còn lại: `sheet-viewer`, `office-viewer`, `viewer2d`, `viewer3d`.
+  - [x] U2 `viewers` còn lại: `sheet-viewer`, `office-viewer`, `viewer2d`, `viewer3d` (khung dùng chung: `modules/viewers/ui/viewer-parts.tsx`; giá trị tương đối giữ nguyên, xem `docs/research/tailwind-v4.md` §4, 3a).
   - [ ] U3 facade + shadcn (`dropdown-menu`, `Modal` sang `@layer components`, `no-restyle`).
   - [ ] U4+ từng module theo thứ tự §8 của `docs/research/tailwind-v4.md`.
 
