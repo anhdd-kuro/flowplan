@@ -22,9 +22,10 @@
 // that moves something shows in the boxes. Not recorded: <head> (a new
 // <link> there changes nothing on screen) and iframes' documents.
 //
-// diff prints, per state, elements only in one snapshot and the changed
-// properties, grouped by (property, before, after); exit code 1 when anything
-// differs, so `diff` of two runs of the same build is the self-check.
+// snap refuses --only names that are not states. diff prints, per state,
+// elements only in one snapshot and the changed properties, grouped by
+// (property, before, after); exit code 1 when anything differs – a state in
+// only one snapshot, or no state at all, counts – so `diff` of two runs of the same build is the self-check.
 //
 // A/B across two commits, on one machine:
 //   git checkout <A> && pnpm run build && node --import tsx scripts/style-snapshot.mjs snap --out /tmp/a.json.gz
@@ -102,8 +103,17 @@ function captureInPage() {
 
 // ---- snap ----
 
+// The names in --only (comma-separated) that are not states.
+export function unknownStates(only, states) {
+  const names = new Set(states.map((state) => state.name));
+  return only.split(",").filter((name) => !names.has(name));
+}
+
 async function snap(opts) {
   const { seedSnapshot, STATES, FIXED_TIME, settle, shownErrors } = await import("./style-snapshot-states.mjs");
+  if (opts.only === true) throw new Error("--only needs state names: a,b");
+  const unknown = typeof opts.only === "string" ? unknownStates(opts.only, STATES) : [];
+  if (unknown.length) throw new Error(`--only: no state ${unknown.map((n) => JSON.stringify(n)).join(", ")}; states: ${STATES.map((s) => s.name).join(", ")}`);
   const only = typeof opts.only === "string" ? new Set(opts.only.split(",")) : null;
   const distDir = typeof opts.dist === "string" ? opts.dist : ".next";
   const server = await startProductionServer({ distDir });
@@ -219,7 +229,10 @@ const parseStyle = (text) => new Map(text.split("\n").map((line) => [line.slice(
 // { states: { name: { onlyA, onlyB, changes: [{ prop, a, b, paths }] , error } }, total }
 export function diffSnapshots(a, b) {
   const out = { states: {}, total: 0 };
-  for (const name of new Set([...Object.keys(a.states), ...Object.keys(b.states)])) {
+  const names = new Set([...Object.keys(a.states), ...Object.keys(b.states)]);
+  // Nothing compared is no proof of anything.
+  if (!names.size) return { ...out, total: 1, error: "no states in either snapshot" };
+  for (const name of names) {
     const sa = a.states[name];
     const sb = b.states[name];
     const entry = { onlyA: [], onlyB: [], changes: [] };
@@ -282,13 +295,14 @@ function printDiff(a, b, max) {
     for (const change of entry.changes.slice(0, max))
       console.log(`  ${change.prop}: ${cut(change.a)} → ${cut(change.b)} (${change.paths.length}×, e.g. ${change.paths[0]})`);
   }
-  console.log(result.total ? `${result.total} state(s) differ` : "no differences");
+  if (result.error) console.log(`ERROR ${result.error}`);
+  else console.log(result.total ? `${result.total} state(s) differ` : `no differences (${Object.keys(result.states).length} states)`);
   return result.total;
 }
 
 // ---- main ----
 
-const opts = args(process.argv.slice(2));
+const opts = import.meta.main ? args(process.argv.slice(2)) : { _: [] };
 const [command, ...files] = opts._;
 if (command === "snap") {
   if (typeof opts.out !== "string") throw new Error("snap needs --out <file.json.gz>");
@@ -296,7 +310,7 @@ if (command === "snap") {
   writeFileSync(opts.out, gzipSync(JSON.stringify(result)));
   const failed = Object.entries(result.states).filter(([, s]) => s.error);
   console.log(`${Object.keys(result.states).length} states → ${opts.out}${failed.length ? `; ${failed.length} failed: ${failed.map(([n]) => n).join(", ")}` : ""}`);
-  process.exit(failed.length ? 1 : 0);
+  process.exit(failed.length || !Object.keys(result.states).length ? 1 : 0);
 } else if (command === "diff" && files.length === 2) {
   const max = Number(opts.max) || 20;
   process.exit(printDiff(load(files[0]), load(files[1]), max) ? 1 : 0);
