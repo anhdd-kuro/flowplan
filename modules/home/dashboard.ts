@@ -3,7 +3,14 @@
 // source like the source itself does (requirePage, visible records, journal
 // locks); a tile the person may not see yields `{ available: false }` and
 // nothing else – no title, no error text.
-import { all, one, run, nowText } from "@/modules/platform/db";
+import { and, count, eq, isNull, sql } from "drizzle-orm";
+import { all, nowText } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { dashboardsTable } from "@/modules/platform/db-schema/dashboards";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { documentsTable } from "@/modules/platform/db-schema/documents";
+import { notificationsTable } from "@/modules/platform/db-schema/notifications";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
 import { HttpError } from "@/modules/platform/http-error";
 import { pageRole } from "@/modules/workspaces/permissions";
 import { visibleFields } from "@/modules/record-access/field-access";
@@ -25,28 +32,26 @@ import { dashboardTiles, readableSource } from "@/modules/document-model/dashboa
 export async function saveDashboard(page: Page, input: unknown) {
   if (page.kind !== "dashboard") throw new HttpError(400, "Kein Dashboard.");
   const tiles = tilesSchema.parse(input);
-  await run(
-    "INSERT INTO dashboards(page_id,tiles,updated_at) VALUES(?,?,?) ON CONFLICT(page_id) DO UPDATE SET tiles=excluded.tiles,updated_at=excluded.updated_at",
-    page.id,
-    JSON.stringify(tiles), nowText(),
-  );
+  await orm
+    .insert(dashboardsTable)
+    .values({ page_id: page.id, tiles: JSON.stringify(tiles), updated_at: nowText() })
+    .onConflictDoUpdate({ target: dashboardsTable.page_id, set: { tiles: sql`excluded.tiles`, updated_at: sql`excluded.updated_at` } });
   // Tile titles and texts in the page's document, for search and previews.
   // Nothing from the sources: those depend on who is looking.
   const html = tiles
     .map((t) => (t.title ? `<h2>${escaped(t.title)}</h2>` : "") + (t.type === "text" ? markdownToHtml(t.text) : ""))
     .join("");
-  await run(
-    "INSERT INTO documents(page_id,html) VALUES(?,?) ON CONFLICT(page_id) DO UPDATE SET html=excluded.html,updated_at=?",
-    page.id,
-    html, nowText(),
-  );
-  await run("UPDATE pages SET updated_at=? WHERE id=?", nowText(), page.id);
+  await orm
+    .insert(documentsTable)
+    .values({ page_id: page.id, html })
+    .onConflictDoUpdate({ target: documentsTable.page_id, set: { html: sql`excluded.html`, updated_at: nowText() } });
+  await orm.update(pagesTable).set({ updated_at: nowText() }).where(eq(pagesTable.id, page.id));
   return { tiles };
 }
 
 const unavailable = { available: false as const };
 async function databaseOf(pageId: string) {
-  const raw = await one<{ fields: string; views: string }>("SELECT fields,views FROM databases WHERE page_id=?", pageId);
+  const [raw] = await orm.select({ fields: databasesTable.fields, views: databasesTable.views }).from(databasesTable).where(eq(databasesTable.page_id, pageId)).limit(1);
   return raw ? { fields: JSON.parse(raw.fields) as Field[], views: JSON.parse(raw.views) as View[] } : null;
 }
 const allRecords: View = { id: "all", name: "", type: "table", filters: [], sorts: [] };
@@ -122,16 +127,18 @@ async function tileData(user: Identity, dashboard: Page, tile: Tile, cache: { lo
     }
     case "recent": {
       cache.locked ??= (await lockedPageIds(user, dashboard.workspace_id));
+      // Raw: read as a Page.
       const pages = (await filterAsync(await all<Page>(
         "SELECT * FROM pages WHERE workspace_id=? AND deleted_at IS NULL AND synced=0 ORDER BY updated_at DESC LIMIT 300",
         dashboard.workspace_id,
       ), async (p) => p.id !== dashboard.id && !cache.locked!.has(p.id) && !!(await pageRole(user, p)) && !(await journalLocked(user, p))))
         .slice(0, tile.limit)
         .map((p) => ({ id: p.id, title: p.title, icon: p.icon, kind: p.kind, updated_at: p.updated_at }));
-      const unread = (await one<{ n: number }>(
-        "SELECT COUNT(*) n FROM notifications WHERE user_id=? AND read_at IS NULL AND push_only IS NULL",
-        user.id,
-      ))!.n;
+      const n = notificationsTable;
+      const [{ unread }] = await orm
+        .select({ unread: count() })
+        .from(n)
+        .where(and(eq(n.user_id, user.id), isNull(n.read_at), isNull(n.push_only)));
       return { available: true, pages, unread };
     }
     case "text":
@@ -145,6 +152,7 @@ export type DashboardSources = {
 };
 // What an editor can choose from: readable databases and journals of the workspace.
 export async function dashboardSources(user: Identity, dashboard: Page): Promise<DashboardSources> {
+  // Raw: read as a Page.
   const pages = await filterAsync(await all<Page>(
     "SELECT * FROM pages WHERE workspace_id=? AND deleted_at IS NULL AND kind IN ('database','journal') ORDER BY title",
     dashboard.workspace_id,

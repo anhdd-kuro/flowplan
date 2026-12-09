@@ -7,7 +7,10 @@
 // changed with the commands home.save, home.reset, home.note, home.config,
 // home.default.
 import { z } from "zod";
-import { one, run } from "@/modules/platform/db";
+import { and, eq, sql } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { homeDefaultsTable } from "@/modules/platform/db-schema/home-defaults";
+import { homeLayoutsTable } from "@/modules/platform/db-schema/home-layouts";
 import { HttpError } from "@/modules/platform/http-error";
 import { requireMember } from "@/modules/workspaces/permissions";
 import {
@@ -36,10 +39,19 @@ export type HomeState = {
   updatedAt: number | null;
 };
 
+const own = (userId: string, workspaceId: string) => and(eq(homeLayoutsTable.user_id, userId), eq(homeLayoutsTable.workspace_id, workspaceId));
 const stored = async (userId: string, workspaceId: string) =>
-  await one<{ layout: string; updated_at: number }>("SELECT layout,updated_at FROM home_layouts WHERE user_id=? AND workspace_id=?", userId, workspaceId);
+  (await orm.select({ layout: homeLayoutsTable.layout, updated_at: homeLayoutsTable.updated_at }).from(homeLayoutsTable).where(own(userId, workspaceId)).limit(1))[0];
 const teamStored = async (workspaceId: string) =>
-  await one<{ layout: string; updated_at: number }>("SELECT layout,updated_at FROM home_defaults WHERE workspace_id=?", workspaceId);
+  (await orm
+    .select({ layout: homeDefaultsTable.layout, updated_at: homeDefaultsTable.updated_at })
+    .from(homeDefaultsTable)
+    .where(eq(homeDefaultsTable.workspace_id, workspaceId))
+    .limit(1))[0];
+// The layout stored for the person in a workspace ('' = their default) goes.
+const remove = async (userId: string, workspaceId: string) => {
+  await orm.delete(homeLayoutsTable).where(own(userId, workspaceId));
+};
 
 export async function homeLayout(user: Pick<Identity, "id">, workspaceId: string): Promise<HomeState> {
   const own = await stored(user.id, workspaceId);
@@ -71,14 +83,13 @@ function checkedJson(layout: HomeLayout) {
   return JSON.stringify(clean);
 }
 async function write(userId: string, workspaceId: string, json: string) {
-  await run(
-    `INSERT INTO home_layouts(user_id,workspace_id,layout,updated_at) VALUES(?,?,?,?)
-     ON CONFLICT(user_id,workspace_id) DO UPDATE SET layout=excluded.layout,updated_at=excluded.updated_at`,
-    userId,
-    workspaceId,
-    json,
-    Date.now(),
-  );
+  await orm
+    .insert(homeLayoutsTable)
+    .values({ user_id: userId, workspace_id: workspaceId, layout: json, updated_at: Date.now() })
+    .onConflictDoUpdate({
+      target: [homeLayoutsTable.user_id, homeLayoutsTable.workspace_id],
+      set: { layout: sql`excluded.layout`, updated_at: sql`excluded.updated_at` },
+    });
 }
 
 // Saves the edited layout for this workspace, or as the person's default
@@ -89,7 +100,7 @@ export async function saveHomeLayout(user: Identity, body: unknown): Promise<Hom
   const json = checkedJson(input.layout as HomeLayout);
   if (input.scope === "personal") {
     await write(user.id, "", json);
-    await run("DELETE FROM home_layouts WHERE user_id=? AND workspace_id=?", user.id, input.workspaceId);
+    await remove(user.id, input.workspaceId);
   } else await write(user.id, input.workspaceId, json);
   return await homeLayout(user, input.workspaceId);
 }
@@ -100,8 +111,8 @@ export async function resetHomeLayout(user: Identity, body: unknown): Promise<Ho
   const input = z.object({ workspaceId: z.uuid(), scope: z.enum(["workspace", "personal"]).default("workspace") }).parse(body);
   await requireMember(user, input.workspaceId);
   const own = await stored(user.id, input.workspaceId);
-  if (own) await run("DELETE FROM home_layouts WHERE user_id=? AND workspace_id=?", user.id, input.workspaceId);
-  if (input.scope === "personal" || !own) await run("DELETE FROM home_layouts WHERE user_id=? AND workspace_id=''", user.id);
+  if (own) await remove(user.id, input.workspaceId);
+  if (input.scope === "personal" || !own) await remove(user.id, "");
   return await homeLayout(user, input.workspaceId);
 }
 
@@ -143,19 +154,18 @@ export async function saveHomeConfig(user: Identity, body: unknown): Promise<{ o
 export async function setTeamDefault(user: Identity, body: unknown): Promise<HomeState> {
   const input = z.object({ workspaceId: z.uuid(), layout: z.unknown().nullable() }).parse(body);
   await requireMember(user, input.workspaceId, "owner");
-  if (input.layout === null) await run("DELETE FROM home_defaults WHERE workspace_id=?", input.workspaceId);
+  if (input.layout === null) await orm.delete(homeDefaultsTable).where(eq(homeDefaultsTable.workspace_id, input.workspaceId));
   else {
     const layout = saveSchema.shape.layout.parse(input.layout) as HomeLayout;
     // Personal notes stay personal.
     for (const w of layout.widgets) if (w.kind === "notes") (w.config as { text: string }).text = "";
-    await run(
-      `INSERT INTO home_defaults(workspace_id,layout,updated_by,updated_at) VALUES(?,?,?,?)
-       ON CONFLICT(workspace_id) DO UPDATE SET layout=excluded.layout,updated_by=excluded.updated_by,updated_at=excluded.updated_at`,
-      input.workspaceId,
-      checkedJson(layout),
-      user.id,
-      Date.now(),
-    );
+    await orm
+      .insert(homeDefaultsTable)
+      .values({ workspace_id: input.workspaceId, layout: checkedJson(layout), updated_by: user.id, updated_at: Date.now() })
+      .onConflictDoUpdate({
+        target: homeDefaultsTable.workspace_id,
+        set: { layout: sql`excluded.layout`, updated_by: sql`excluded.updated_by`, updated_at: sql`excluded.updated_at` },
+      });
   }
   return await homeLayout(user, input.workspaceId);
 }

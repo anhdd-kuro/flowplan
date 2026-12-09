@@ -8,7 +8,11 @@
 // and write, the database editable for them (not locked, not behind a
 // journal PIN, not in an end-to-end encrypted space, not archived) and the
 // record itself writable (record permissions, modules/record-access/row-access.ts).
-import { all, one } from "@/modules/platform/db";
+import { and, desc, eq, inArray, isNull, like } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
 import { cellText } from "@/modules/shared/cell-text";
 import { ct } from "@/modules/platform/content-locale";
 import { databaseSettings } from "@/modules/databases/database-settings";
@@ -59,7 +63,7 @@ export async function trackableDatabase(user: Identity, pageId: string, archived
   const access = await pageAccess(user, pageId);
   if (!access || access.page.kind !== "database" || access.locked || access.encrypted || access.page.locked) return null;
   if (rank[access.role] < 2 || archived?.has(pageId)) return null;
-  const raw = await one<{ fields: string; views: string }>("SELECT fields,views FROM databases WHERE page_id=?", pageId);
+  const [raw] = await orm.select({ fields: databasesTable.fields, views: databasesTable.views }).from(databasesTable).where(eq(databasesTable.page_id, pageId)).limit(1);
   const fields = JSON.parse(raw?.fields || "[]") as Field[];
   const shown = await visibleFields(user, access.page, fields);
   const unwritable = await unwritableFieldIds(user, access.page, fields);
@@ -84,18 +88,22 @@ export async function trackableDatabase(user: Identity, pageId: string, archived
 export async function trackableDatabases(user: Identity, workspaceId: string, max = MAX_DATABASES): Promise<Trackable[]> {
   const archived = await archivedPageIds(workspaceId);
   const out: Trackable[] = [];
-  for (const { page_id } of await all<{ page_id: string }>(
-    `SELECT d.page_id FROM databases d JOIN pages p ON p.id=d.page_id
-     WHERE p.workspace_id=? AND p.deleted_at IS NULL AND d.fields LIKE ? ORDER BY p.updated_at DESC LIMIT 200`,
-    workspaceId,
-    '%"type":"time"%',
-  )) {
+  for (const { page_id } of await orm
+    .select({ page_id: databasesTable.page_id })
+    .from(databasesTable)
+    .innerJoin(pagesTable, eq(pagesTable.id, databasesTable.page_id))
+    .where(and(eq(pagesTable.workspace_id, workspaceId), isNull(pagesTable.deleted_at), like(databasesTable.fields, '%"type":"time"%')))
+    .orderBy(desc(pagesTable.updated_at))
+    .limit(200)) {
     const db = await trackableDatabase(user, page_id, archived);
     if (db) out.push(db);
     if (out.length >= max) break;
   }
   return out;
 }
+
+// What a record needs for the permission check and its title.
+const ROW = { id: rowsTable.id, access: rowsTable.access, created_by: rowsTable.created_by, cells: rowsTable.cells };
 
 type Candidate = Omit<TimeTarget, "reason" | "startMs"> & { startMs: number | null; endMs: number | null; timed: boolean };
 
@@ -149,11 +157,10 @@ export async function timeSuggestions(
       continue;
     }
     if (!today.length) continue;
-    const rows = await all<{ id: string; access: string; created_by: string | null; cells: string }>(
-      `SELECT id,access,created_by,cells FROM rows WHERE page_id=? AND id IN (${today.map(() => "?").join(",")})`,
-      db.page.id,
-      ...today.map((e) => e.rowId),
-    );
+    const rows = await orm
+      .select(ROW)
+      .from(rowsTable)
+      .where(and(eq(rowsTable.page_id, db.page.id), inArray(rowsTable.id, today.map((e) => e.rowId))));
     const byRow = new Map(rows.map((r) => [r.id, r]));
     const rule = doneRule(db.fields, await databaseSettings(db.page.id));
     for (const e of today) {
@@ -179,7 +186,11 @@ export async function timeSuggestions(
   for (const r of await recentTimers(user, 12)) {
     const db = byId.get(r.pageId) ?? (await trackableInWorkspace(user, workspaceId, r.pageId));
     if (!db || db.fieldId !== r.fieldId) continue;
-    const row = await one<{ id: string; access: string; created_by: string | null }>("SELECT id,access,created_by FROM rows WHERE id=? AND page_id=?", r.rowId, r.pageId);
+    const [row] = await orm
+      .select({ id: rowsTable.id, access: rowsTable.access, created_by: rowsTable.created_by })
+      .from(rowsTable)
+      .where(and(eq(rowsTable.id, r.rowId), eq(rowsTable.page_id, r.pageId)))
+      .limit(1);
     if (!row || !db.writable(row)) continue;
     recent.push({ pageId: r.pageId, rowId: r.rowId, fieldId: r.fieldId, title: r.title, database: r.database, url: url(r.pageId, r.rowId) });
   }
@@ -187,7 +198,11 @@ export async function timeSuggestions(
 }
 
 async function trackableInWorkspace(user: Identity, workspaceId: string, pageId: string) {
-  const page = await one<{ workspace_id: string }>("SELECT workspace_id FROM pages WHERE id=? AND deleted_at IS NULL", pageId);
+  const [page] = await orm
+    .select({ workspace_id: pagesTable.workspace_id })
+    .from(pagesTable)
+    .where(and(eq(pagesTable.id, pageId), isNull(pagesTable.deleted_at)))
+    .limit(1);
   if (page?.workspace_id !== workspaceId) return null;
   return await trackableDatabase(user, pageId, await archivedPageIds(workspaceId));
 }
@@ -206,7 +221,11 @@ export async function searchTimeTargets(user: Identity, workspaceId: string, que
     if (!databases.has(hit.id)) databases.set(hit.id, await trackableDatabase(user, hit.id, archived));
     const db = databases.get(hit.id);
     if (!db || db.page.workspace_id !== workspaceId) continue;
-    const row = await one<{ id: string; access: string; created_by: string | null; cells: string }>("SELECT id,access,created_by,cells FROM rows WHERE id=? AND page_id=?", hit.rowId!, db.page.id);
+    const [row] = await orm
+      .select(ROW)
+      .from(rowsTable)
+      .where(and(eq(rowsTable.id, hit.rowId!), eq(rowsTable.page_id, db.page.id)))
+      .limit(1);
     if (!row || !db.writable(row)) continue;
     const title = db.title ? clip(cellText((JSON.parse(row.cells || "{}") as Record<string, unknown>)[db.title.id]), 80) : "";
     out.push({

@@ -109,6 +109,7 @@ export async function activityDays(user: Identity, workspaceId: string, from: st
   for (const span of offsetSpans(from, until, zone)) {
     const start = sqlTime(span.start),
       end = sqlTime(span.end);
+    // Raw: the local day is sql.dayOf (dialect SQL with the span's offset as its first parameter).
     created.push(
       ...await all<PageDay>(
         `SELECT id page_id,${sql.dayOf("created_at")} AS day FROM pages
@@ -120,7 +121,8 @@ export async function activityDays(user: Identity, workspaceId: string, from: st
         workspaceId,
       ),
     );
-    // UNION: one row per page and day, whichever source saw it.
+    // UNION: one row per page and day, whichever source saw it. Raw: a
+    // UNION over three tables with sql.dayOf/dayOfMs (dialect SQL).
     edited.push(
       ...await all<PageDay>(
         `SELECT e.page_id,e.day FROM (
@@ -151,6 +153,7 @@ export async function activityDays(user: Identity, workspaceId: string, from: st
   const readable = new Map<string, boolean>();
   const canRead = async (pageId: string) => {
     if (!readable.has(pageId)) {
+      // Raw: read as a Page.
       const page = hidden.has(pageId) ? undefined : (await one<Page>("SELECT * FROM pages WHERE id=?", pageId));
       readable.set(pageId, !!page && !!(await pageRole(user, page)));
     }

@@ -1643,6 +1643,63 @@
         "modules/comments/user-comment-margin.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Raw: none. Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/home/home-layout.ts",
+      "names": [
+        "own",
+        "stored",
+        "teamStored",
+        "remove",
+        "write",
+        "saveHomeLayout",
+        "resetHomeLayout",
+        "setTeamDefault"
+      ],
+      "to": [
+        "modules/home/home-layout.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); own() and remove() (new) are the shared WHERE and DELETE of home_layouts. Nothing stays raw. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/home/dashboard.ts",
+      "names": [
+        "saveDashboard",
+        "databaseOf",
+        "tileData"
+      ],
+      "to": [
+        "modules/home/dashboard.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); the unread count is count(). Raw: the recent tile's and dashboardSources' SELECT * FROM pages (read as a Page). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/home/home-widgets.ts",
+      "names": [
+        "scopeOf",
+        "journal",
+        "activity",
+        "stats"
+      ],
+      "to": [
+        "modules/home/home-widgets.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Raw: every SELECT * FROM pages and stats' SELECT p.*,d.fields (read as a Page), defaultJournal's (ORDER BY (created_by=?)). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/home/time-targets.ts",
+      "names": [
+        "ROW",
+        "trackableDatabase",
+        "trackableDatabases",
+        "timeSuggestions",
+        "trackableInWorkspace",
+        "searchTimeTargets"
+      ],
+      "to": [
+        "modules/home/time-targets.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); ROW (new) is the columns of a record read for its permission check, inArray() builds the IN list. Nothing stays raw. Port an upstream SQL change into the query; the column names are the SQL's."
     }
   ]
 }

@@ -199,3 +199,17 @@ test("ticking off a task and writing into the journal from the start page", asyn
   assert.ok(!lockedJournal.excerpt);
   await assert.rejects(() => homeAction(owner, { action: "journal.note", journalId: journal, today: TODAY, text: "sneaky" }));
 });
+
+test("activity: records newest first with their title, who changed them and when", async () => {
+  const contacts = await page(owner, wid, sid, "Contacts", "database");
+  const fields = JSON.parse((await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", contacts))!.fields) as { id: string }[];
+  const older = id(),
+    newer = id();
+  await run("INSERT INTO rows(id,page_id,cells,updated_at,updated_by) VALUES(?,?,?,?,?)", older, contacts, JSON.stringify({ [fields[0].id]: "Ada" }), "2099-01-01 10:00:00", owner.id);
+  await run("INSERT INTO rows(id,page_id,cells,updated_at,updated_by) VALUES(?,?,?,?,?)", newer, contacts, JSON.stringify({ [fields[0].id]: "Grace" }), "2099-01-02 10:00:00", member.id);
+  const items = ((await data(owner, [{ id: "a", kind: "activity", config: { max: 3 } }]))[0] as { data: { items: Record<string, unknown>[] } }).data.items;
+  assert.deepEqual(items.slice(0, 2), [
+    { type: "record", pageId: contacts, rowId: newer, title: "Grace", page: "Contacts", icon: items[0].icon, by: "home-member", mine: false, at: Date.parse("2099-01-02T10:00:00Z") },
+    { type: "record", pageId: contacts, rowId: older, title: "Ada", page: "Contacts", icon: items[1].icon, by: "home-owner", mine: true, at: Date.parse("2099-01-01T10:00:00Z") },
+  ]);
+});

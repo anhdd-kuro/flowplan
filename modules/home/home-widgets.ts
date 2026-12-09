@@ -15,7 +15,16 @@ import { serverError } from "@/modules/platform/request-context";
 import { z } from "zod";
 import { Fragment } from "@tiptap/pm/model";
 import { Temporal } from "@js-temporal/polyfill";
+import { and, desc, eq, gte, isNull } from "drizzle-orm";
 import { all, audit, one, transaction } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { documentsTable } from "@/modules/platform/db-schema/documents";
+import { pageEditsTable } from "@/modules/platform/db-schema/page-edits";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { rowStatusLogTable } from "@/modules/platform/db-schema/row-status-log";
+import { usersTable } from "@/modules/platform/db-schema/users";
 import { HttpError } from "@/modules/platform/http-error";
 import { allow } from "@/modules/platform/action-limits";
 import { command } from "@/modules/api/api";
@@ -76,7 +85,14 @@ function scopeOf(user: Identity, workspaceId: string): Scope {
   const cache = new Map<string, string | null>();
   const inside = async (pageId: string | null | undefined) => {
     if (!pageId) return false;
-    if (!cache.has(pageId)) cache.set(pageId, (await one<{ workspace_id: string }>("SELECT workspace_id FROM pages WHERE id=? AND deleted_at IS NULL", pageId))?.workspace_id ?? null);
+    if (!cache.has(pageId)) {
+      const [page] = await orm
+        .select({ workspace_id: pagesTable.workspace_id })
+        .from(pagesTable)
+        .where(and(eq(pagesTable.id, pageId), isNull(pagesTable.deleted_at)))
+        .limit(1);
+      cache.set(pageId, page?.workspace_id ?? null);
+    }
     return cache.get(pageId) === workspaceId;
   };
   const need = async (pageId: string | null | undefined) => {
@@ -158,6 +174,7 @@ const calendar: Builder<"calendar"> = async (ctx, scope, config) => {
 
 // The person's journal in this workspace: their own first.
 async function defaultJournal(user: Identity, workspaceId: string) {
+  // Raw: read as a Page.
   return (await findAsync(await all<Page>("SELECT * FROM pages WHERE workspace_id=? AND kind='journal' AND deleted_at IS NULL ORDER BY (created_by=?) DESC, position", workspaceId, user.id), async (p) => await pageRole(user, p)))?.id;
 }
 const journal: Builder<"journal"> = async (ctx, scope, config) => {
@@ -168,8 +185,12 @@ const journal: Builder<"journal"> = async (ctx, scope, config) => {
   const entry = data.journal;
   let excerpt = "";
   if (entry && !entry.locked && !entry.encrypted) {
+    // Raw: read as a Page.
     const today = await one<Page>("SELECT * FROM pages WHERE parent_id=? AND journal_date=? AND deleted_at IS NULL", journalId, ctx.today);
-    if (today && await pageRole(ctx.user, today)) excerpt = clip(htmlText((await one<{ html: string }>("SELECT html FROM documents WHERE page_id=?", today.id))?.html || ""), 280);
+    if (today && await pageRole(ctx.user, today)) {
+      const [doc] = await orm.select({ html: documentsTable.html }).from(documentsTable).where(eq(documentsTable.page_id, today.id)).limit(1);
+      excerpt = clip(htmlText(doc?.html || ""), 280);
+    }
   }
   return { journal: entry ? { ...entry, excerpt } : null };
 };
@@ -234,6 +255,7 @@ const activity: Builder<"activity"> = async (ctx, scope, config) => {
   const readable = new Map<string, Page | null>();
   const page = async (id: string) => {
     if (!readable.has(id)) {
+      // Raw: read as a Page.
       const p = await one<Page>("SELECT * FROM pages WHERE id=? AND deleted_at IS NULL AND COALESCE(synced,0)=0", id);
       readable.set(id, p && !hidden.has(p.id) && await pageRole(user, p) ? p : null);
     }
@@ -242,14 +264,17 @@ const activity: Builder<"activity"> = async (ctx, scope, config) => {
   const names = new Map<string, string>();
   const nameOf = async (id: string | null) => {
     if (!id) return "";
-    if (!names.has(id)) names.set(id, (await one<{ name: string }>("SELECT name FROM users WHERE id=?", id))?.name || "");
+    if (!names.has(id)) names.set(id, (await orm.select({ name: usersTable.name }).from(usersTable).where(eq(usersTable.id, id)).limit(1))[0]?.name || "");
     return names.get(id)!;
   };
   const items: { type: "page" | "record"; pageId: string; rowId?: string; title: string; page?: string; icon: string; by: string; mine: boolean; at: number }[] = [];
-  for (const e of await all<{ page_id: string; user_id: string; at: number }>(
-    "SELECT e.page_id,e.user_id,e.at FROM page_edits e JOIN pages p ON p.id=e.page_id WHERE p.workspace_id=? ORDER BY e.at DESC LIMIT 200",
-    workspaceId,
-  )) {
+  for (const e of await orm
+    .select({ page_id: pageEditsTable.page_id, user_id: pageEditsTable.user_id, at: pageEditsTable.at })
+    .from(pageEditsTable)
+    .innerJoin(pagesTable, eq(pagesTable.id, pageEditsTable.page_id))
+    .where(eq(pagesTable.workspace_id, workspaceId))
+    .orderBy(desc(pageEditsTable.at))
+    .limit(200)) {
     const p = await page(e.page_id);
     if (!p) continue;
     items.push({ type: "page", pageId: p.id, title: clip(p.title || untitled(), 80), icon: p.icon, by: await nameOf(e.user_id), mine: e.user_id === user.id, at: e.at });
@@ -257,17 +282,21 @@ const activity: Builder<"activity"> = async (ctx, scope, config) => {
   }
   if (config.records) {
     const fieldsOf = new Map<string, { fields: Field[]; shown: Field[]; hidden: Set<string> }>();
-    const candidates = await all<{ id: string; page_id: string; cells: string; updated_at: string; updated_by: string | null }>(
-      `SELECT r.id,r.page_id,r.cells,r.updated_at,r.updated_by FROM rows r JOIN pages p ON p.id=r.page_id
-       WHERE p.workspace_id=? AND p.deleted_at IS NULL ORDER BY r.updated_at DESC LIMIT 200`,
-      workspaceId,
-    );
+    const r = rowsTable;
+    const candidates = await orm
+      .select({ id: r.id, page_id: r.page_id, cells: r.cells, updated_at: r.updated_at, updated_by: r.updated_by })
+      .from(r)
+      .innerJoin(pagesTable, eq(pagesTable.id, r.page_id))
+      .where(and(eq(pagesTable.workspace_id, workspaceId), isNull(pagesTable.deleted_at)))
+      .orderBy(desc(r.updated_at))
+      .limit(200);
     let records = 0;
     for (const r of candidates) {
-      const p = await page(r.page_id);
+      const p = await page(r.page_id!);
       if (!p || p.kind !== "database") continue;
       if (!fieldsOf.has(p.id)) {
-        const fields = JSON.parse((await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", p.id))?.fields || "[]") as Field[];
+        const [db] = await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, p.id)).limit(1);
+        const fields = JSON.parse(db?.fields || "[]") as Field[];
         fieldsOf.set(p.id, { fields, shown: await visibleFields(user, p, fields), hidden: await hiddenRowIds(user, p) });
       }
       const { fields, shown, hidden: privateRows } = fieldsOf.get(p.id)!;
@@ -279,7 +308,7 @@ const activity: Builder<"activity"> = async (ctx, scope, config) => {
         cells = JSON.parse(r.cells);
       } catch {}
       const title = (first && shown.includes(first) ? clip(cellText(cells[first.id]), 80) : "") || untitled();
-      const at = Date.parse(`${r.updated_at.replace(" ", "T")}Z`);
+      const at = Date.parse(`${r.updated_at!.replace(" ", "T")}Z`);
       items.push({ type: "record", pageId: p.id, rowId: r.id, title, page: clip(p.title || untitled(), 60), icon: p.icon, by: await nameOf(r.updated_by), mine: r.updated_by === user.id, at: Number.isFinite(at) ? at : 0 });
       if (++records >= config.max) break;
     }
@@ -298,16 +327,18 @@ const stats: Builder<"stats"> = async (ctx, scope) => {
   const readable = new Map<string, boolean>();
   const canRead = async (id: string) => {
     if (!readable.has(id)) {
+      // Raw: read as a Page.
       const p = await one<Page>("SELECT * FROM pages WHERE id=? AND deleted_at IS NULL", id);
       readable.set(id, !!p && !hidden.has(id) && !!(await pageRole(user, p)));
     }
     return readable.get(id)!;
   };
-  const edits = await filterAsync(await all<{ page_id: string; user_id: string }>(
-    "SELECT e.page_id,e.user_id FROM page_edits e JOIN pages p ON p.id=e.page_id WHERE p.workspace_id=? AND e.at>=? LIMIT 5000",
-    workspaceId,
-    from,
-  ), async (e) => await canRead(e.page_id));
+  const edits = await filterAsync(await orm
+    .select({ page_id: pageEditsTable.page_id, user_id: pageEditsTable.user_id })
+    .from(pageEditsTable)
+    .innerJoin(pagesTable, eq(pagesTable.id, pageEditsTable.page_id))
+    .where(and(eq(pagesTable.workspace_id, workspaceId), gte(pageEditsTable.at, from)))
+    .limit(5000), async (e) => await canRead(e.page_id));
   // Records that became done this week (modules/workflows/automations.ts writes the log):
   // only records the person may see, and only in databases whose done
   // property they may read (as modules/journal/journal-completed.ts).
@@ -315,6 +346,7 @@ const stats: Builder<"stats"> = async (ctx, scope) => {
   const countable = async (pageId: string, rowId: string) => {
     if (!(await canRead(pageId))) return false;
     if (!hiddenRows.has(pageId)) {
+      // Raw: read as a Page.
       const p = (await one<Page & { fields: string | null }>("SELECT p.*,d.fields FROM pages p LEFT JOIN databases d ON d.page_id=p.id WHERE p.id=?", pageId))!;
       const fields = JSON.parse(p.fields || "[]") as Field[];
       const rule = doneRule(fields, await databaseSettings(pageId));
@@ -324,11 +356,13 @@ const stats: Builder<"stats"> = async (ctx, scope) => {
     const hiddenHere = hiddenRows.get(pageId);
     return !!hiddenHere && !hiddenHere.has(rowId);
   };
-  const done = await filterAsync(await all<{ page_id: string; row_id: string }>(
-    "SELECT l.page_id,l.row_id FROM row_status_log l JOIN pages p ON p.id=l.page_id WHERE p.workspace_id=? AND l.done=1 AND l.at>=? LIMIT 5000",
-    workspaceId,
-    from,
-  ), async (l) => await countable(l.page_id, l.row_id));
+  const l = rowStatusLogTable;
+  const done = await filterAsync(await orm
+    .select({ page_id: l.page_id, row_id: l.row_id })
+    .from(l)
+    .innerJoin(pagesTable, eq(pagesTable.id, l.page_id))
+    .where(and(eq(pagesTable.workspace_id, workspaceId), eq(l.done, 1), gte(l.at, from)))
+    .limit(5000), async (row) => await countable(row.page_id, row.row_id));
   const open = await myTasks(user, workspaceId);
   const time = (await widgetData(ctx, "time", {}, HOME_WIDGET_BYTES)) as { week?: number };
   return {
