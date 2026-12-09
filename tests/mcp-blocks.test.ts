@@ -242,6 +242,32 @@ test("rights: mentions, embeds and placeholders are checked like in the editor",
   assert.match(card.text, /https/);
 });
 
+test("tag mentions: the workspace's tags and the page's space's, by their current name", async () => {
+  const tag = async (name: string, spaceId: string | null) => {
+    const tid = id();
+    await run("INSERT INTO page_tags(id,workspace_id,name,created_at,space_id) VALUES(?,?,?,?,?)", tid, wid, name, Date.now(), spaceId);
+    return tid;
+  };
+  const everywhere = await tag("Überall", null),
+    here = await tag("Hier", team),
+    elsewhere = await tag("Dort", secretSpace);
+  const doc = await page("Tags");
+  await ok(benMcp, "update_page", { pageId: doc, markdown: `:mention[#Alt]{tag=${everywhere}} :mention[#Alt]{tag=${here}} :mention[#Fremd]{tag=${elsewhere}}` });
+  const stored = await html(doc);
+  assert.match(stored, new RegExp(`data-tag="${everywhere}"[^>]*>#Überall<`));
+  assert.match(stored, new RegExp(`data-tag="${here}"[^>]*>#Hier<`));
+  // Another space's tag stays its text.
+  assert.equal(stored.includes(elsewhere), false);
+  assert.match(stored, /#Fremd/);
+});
+
+test("list_workspaces says who is a guest", async () => {
+  const guestOf = async (user: Identity) =>
+    (JSON.parse((await call(user, "list_workspaces", {})).text).workspaces as { id: string; guest: boolean }[]).find((w) => w.id === wid)!.guest;
+  assert.equal(await guestOf(gusMcp), true);
+  assert.equal(await guestOf(benMcp), false);
+});
+
 test("get_record and record documents use the same directives", async () => {
   const { id: recordId } = await ok(benMcp, "create_record", {
     databaseId: tasksDb,

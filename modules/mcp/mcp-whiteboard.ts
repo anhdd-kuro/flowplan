@@ -250,6 +250,7 @@ export async function boardSource(user: Identity, workspaceId: string, args: { m
   const pages = new Map<string, string>();
   if (names.size) {
     const candidates = await filterAsync(
+      // Raw: the whole page row, read as a Page.
       await all<Page>("SELECT * FROM pages WHERE workspace_id=? AND deleted_at IS NULL AND kind IN ('document','database','whiteboard')", workspaceId),
       async (page) => names.has(page.title.trim().toLowerCase()) && !!(await pageRole(user, page)),
     );

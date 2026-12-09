@@ -23,7 +23,12 @@
 // The HTML then goes through the same cleaning as every import
 // (cleanHtml) and is saved like an edit in the editor.
 import { HttpError } from "@/modules/platform/http-error";
-import { all, one } from "@/modules/platform/db";
+import { and, eq, isNull, or } from "drizzle-orm";
+import { all } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { membersTable } from "@/modules/platform/db-schema/members";
+import { pageTagsTable } from "@/modules/platform/db-schema/page-tags";
+import { usersTable } from "@/modules/platform/db-schema/users";
 import { cleanHtml, htmlJson, jsonHtml } from "@/modules/document-model/document-server";
 import { documentSchema } from "@/modules/document-model/document-schema";
 import { filterAsync } from "@/modules/shared/each-async";
@@ -94,11 +99,12 @@ export async function mcpMarkdownHtml(
       case "user": {
         const [uid, label] = args;
         guest ??= await isGuest(user, workspaceId);
-        const person = await one<{ id: string; name: string }>(
-          "SELECT u.id,u.name FROM users u JOIN members m ON m.user_id=u.id WHERE m.workspace_id=? AND u.id=? AND u.disabled=0",
-          workspaceId,
-          uid,
-        );
+        const [person] = await orm
+          .select({ id: usersTable.id, name: usersTable.name })
+          .from(usersTable)
+          .innerJoin(membersTable, eq(membersTable.user_id, usersTable.id))
+          .where(and(eq(membersTable.workspace_id, workspaceId), eq(usersTable.id, uid), eq(usersTable.disabled, 0)))
+          .limit(1);
         if (!person || (guest && person.id !== user.id) || !(await pageRole({ ...user, id: person.id }, host.page)))
           throw refused("Diese Person kannst du hier nicht erwähnen.");
         return { label: label && stored().labels.has(`${person.id}\u0000${label}`) ? label : person.name.slice(0, 200) };
@@ -109,6 +115,7 @@ export async function mcpMarkdownHtml(
       }
       case "title": {
         pages ??= await filterAsync(
+          // Raw: the whole page row, read as a Page.
           await all<Page>("SELECT * FROM pages WHERE workspace_id=? AND deleted_at IS NULL AND archived_at IS NULL", workspaceId),
           async (page) => !!(await pageRole(user, page)),
         );
@@ -119,12 +126,17 @@ export async function mcpMarkdownHtml(
       case "tag": {
         // A tag of the page's workspace that its pages may use (its own
         // space's or the whole workspace's); its current name (#984).
-        const tag = await one<{ id: string; name: string }>(
-          "SELECT id,name FROM page_tags WHERE id=? AND workspace_id=? AND (space_id IS NULL OR space_id=?)",
-          args[0],
-          workspaceId,
-          host.page.space_id,
-        );
+        const [tag] = await orm
+          .select({ id: pageTagsTable.id, name: pageTagsTable.name })
+          .from(pageTagsTable)
+          .where(
+            and(
+              eq(pageTagsTable.id, args[0]),
+              eq(pageTagsTable.workspace_id, workspaceId),
+              or(isNull(pageTagsTable.space_id), eq(pageTagsTable.space_id, host.page.space_id)),
+            ),
+          )
+          .limit(1);
         return tag ? { name: tag.name } : null;
       }
       case "day": {

@@ -2180,6 +2180,42 @@
         "modules/scheduling/reminders.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (sched_sent in modules/scheduling/db-schema, the others in modules/platform/db-schema); occurrencePageMade (new) is the SELECT 1 FROM sched_occurrences of the minutes page check; run().changes of the sched_sent insert is changes(); MAX(remind_min) is max(); the notification columns of notificationFields() are named values. Raw: the SELECT * FROM sched_meetings of due meetings (read as a MeetingRow). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/mcp/mcp.ts",
+      "names": [
+        "workspaces",
+        "storedDocument",
+        "members",
+        "getRecord",
+        "tasks",
+        "appendToPage",
+        "toolWorkspace"
+      ],
+      "to": [
+        "modules/mcp/mcp.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over modules/platform/db-schema; workspaces' guest flag is an sql`EXISTS(…)` field without mapWith (the driver's value: boolean on PostgreSQL, 0/1 on SQLite); storedDocument keeps StoredDocument by assertion. Raw, each with a comment: SELECT * FROM spaces of workspaces, SELECT * FROM pages of readablePages, updatePage, movePage and createPage, the favorites' SELECT p.* (read as a Page), SELECT * FROM rows of updateRecord (read as a Row), WITH RECURSIVE of subtreeOf. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/mcp/mcp-blocks.ts",
+      "names": [
+        "mcpMarkdownHtml"
+      ],
+      "to": [
+        "modules/mcp/mcp-blocks.ts"
+      ],
+      "note": "Drizzle: the user and tag lookups of mcpMarkdownHtml's directives are the query builder (modules/platform/orm.ts); the tag's (space_id IS NULL OR space_id=?) is or(isNull(), eq()). Raw: SELECT * FROM pages of the title directive (read as a Page). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/mcp/mcp-structure.ts",
+      "names": [
+        "people"
+      ],
+      "to": [
+        "modules/mcp/mcp-structure.ts"
+      ],
+      "note": "Drizzle: people is the query builder (modules/platform/orm.ts). Raw: SELECT * FROM spaces of spaceAnswer, createSpace and updateSpace (read as a Space). Port an upstream SQL change into the query; the column names are the SQL's."
     }
   ]
 }

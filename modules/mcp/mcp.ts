@@ -19,7 +19,16 @@ import { requirePlaintext } from "@/modules/auth/e2ee-server";
 import { trashDays } from "@/modules/documents/trash";
 import { TASK_STATUSES } from "@/modules/document-model/task-status";
 import { yDocToProsemirrorJSON } from "y-prosemirror";
+import { asc, eq, sql } from "drizzle-orm";
 import { all, one, transaction } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { documentsTable } from "@/modules/platform/db-schema/documents";
+import { membersTable } from "@/modules/platform/db-schema/members";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { rowDocumentsTable } from "@/modules/platform/db-schema/row-documents";
+import { usersTable } from "@/modules/platform/db-schema/users";
+import { workspaceGuestsTable } from "@/modules/platform/db-schema/workspace-guests";
+import { workspacesTable } from "@/modules/platform/db-schema/workspaces";
 import { captureHandledError } from "@/modules/platform/error-details";
 import { appUrl } from "@/modules/platform/app-url";
 import { HttpError } from "@/modules/platform/http-error";
@@ -135,11 +144,19 @@ const json = (value: unknown) => clip(JSON.stringify(value, null, 2));
 
 async function workspaces(user: Identity) {
   // In the person's own order (#991).
-  return await mapAsync(await inWorkspaceOrder(user.id, await all<{ id: string; name: string; role: string; guest: number }>(
-    `SELECT w.id,w.name,m.role,EXISTS(SELECT 1 FROM workspace_guests g WHERE g.workspace_id=w.id AND g.user_id=m.user_id) guest
-     FROM workspaces w JOIN members m ON m.workspace_id=w.id WHERE m.user_id=? ORDER BY w.created_at`,
-    user.id,
-  )), async (w) => {
+  const g = workspaceGuestsTable;
+  return await mapAsync(await inWorkspaceOrder(user.id, await orm
+    .select({
+      id: workspacesTable.id,
+      name: workspacesTable.name,
+      role: membersTable.role,
+      // The driver's value: a boolean on PostgreSQL, 0/1 on SQLite.
+      guest: sql<number>`EXISTS(SELECT 1 FROM ${g} WHERE ${g.workspace_id}=${workspacesTable.id} AND ${g.user_id}=${membersTable.user_id})`,
+    })
+    .from(workspacesTable)
+    .innerJoin(membersTable, eq(membersTable.workspace_id, workspacesTable.id))
+    .where(eq(membersTable.user_id, user.id))
+    .orderBy(asc(workspacesTable.created_at))), async (w) => {
     const visible = new Set((await readablePages(user, w.id)).map((p) => p.space_id));
     const nav = await workspaceNavigation(w.id);
     return {
@@ -147,6 +164,7 @@ async function workspaces(user: Identity) {
       name: w.name,
       role: w.role,
       guest: !!w.guest,
+      // Raw: the whole space row, read as a Space.
       spaces: await mapAsync(await filterAsync(await all<Space>(
         "SELECT * FROM spaces WHERE workspace_id=? AND deleted_at IS NULL ORDER BY lower(name)",
         w.id,
@@ -165,6 +183,7 @@ async function workspaces(user: Identity) {
   });
 }
 async function readablePages(user: Identity, workspaceId: string) {
+  // Raw: the whole page row, read as a Page.
   return await filterAsync(await all<Page>(
     "SELECT * FROM pages WHERE workspace_id=? AND deleted_at IS NULL AND synced=0 ORDER BY position,id",
     workspaceId,
@@ -226,7 +245,8 @@ async function pageMarkdown(user: Identity, pageId: string) {
 }
 type StoredDocument = { state: Uint8Array | null; html: string; generation: string };
 async function storedDocument(pageId: string) {
-  const stored = await one<StoredDocument>("SELECT state,html,generation FROM documents WHERE page_id=?", pageId);
+  const d = documentsTable;
+  const [stored] = (await orm.select({ state: d.state, html: d.html, generation: d.generation }).from(d).where(eq(d.page_id, pageId)).limit(1)) as StoredDocument[];
   if (!stored) throw new HttpError(404, "Dokument nicht gefunden.");
   return stored;
 }
@@ -302,10 +322,11 @@ const plainLinks: MarkdownContext = {
   linked: () => null,
 };
 async function members(workspaceId: string) {
-  return await all<{ id: string; name: string; email: string }>(
-    "SELECT u.id,u.name,u.email FROM users u JOIN members m ON m.user_id=u.id WHERE m.workspace_id=?",
-    workspaceId,
-  );
+  return await orm
+    .select({ id: usersTable.id, name: usersTable.name, email: usersTable.email })
+    .from(usersTable)
+    .innerJoin(membersTable, eq(membersTable.user_id, usersTable.id))
+    .where(eq(membersTable.workspace_id, workspaceId));
 }
 async function databaseOf(user: Identity, databaseId: string) {
   const page = await readable(user, databaseId);
@@ -397,7 +418,11 @@ async function getRecord(user: Identity, args: { databaseId: string; recordId: s
     { ...row, cells: typeof row.cells === "string" ? JSON.parse(row.cells) : row.cells } as Row,
   ]);
   const cells = computedCells(parsed, schema.fields, related, relatedSchemas);
-  const stored = await one<{ html: string; state: Uint8Array | null }>("SELECT html,state FROM row_documents WHERE row_id=?", row.id);
+  const [stored] = await orm
+    .select({ html: rowDocumentsTable.html, state: rowDocumentsTable.state })
+    .from(rowDocumentsTable)
+    .where(eq(rowDocumentsTable.row_id, row.id))
+    .limit(1);
   const html = stored?.html || row.content || "";
   const people = new Map((await members(page.workspace_id)).map((m) => [m.id, m.name]));
   const source = { state: stored?.html ? stored.state : null, html };
@@ -466,7 +491,7 @@ async function removeCollection(user: Identity, args: { collectionId: string }) 
 async function tasks(user: Identity, args: { workspaceId?: string; includeDone?: boolean }) {
   const ids = args.workspaceId
     ? [args.workspaceId]
-    : (await all<{ workspace_id: string }>("SELECT workspace_id FROM members WHERE user_id=?", user.id)).map(
+    : (await orm.select({ workspace_id: membersTable.workspace_id }).from(membersTable).where(eq(membersTable.user_id, user.id))).map(
         (m) => m.workspace_id,
       );
   return {
@@ -531,7 +556,7 @@ export const mcpMarkdownToHtml = (markdown: string) => markdownToHtml(markdown, 
 // writer's rights.
 export async function appendToPage(user: Identity, args: { pageId: string; markdown: string }) {
   const page = await requirePage(user, args.pageId, true);
-  const stored = await one<{ html: string }>("SELECT html FROM documents WHERE page_id=?", page.id);
+  const [stored] = await orm.select({ html: documentsTable.html }).from(documentsTable).where(eq(documentsTable.page_id, page.id)).limit(1);
   return await appendHtmlToPage(user, { pageId: args.pageId, html: await mcpMarkdownHtml(user, args.markdown, { page, html: stored?.html }, mcpMarkdownHref) });
 }
 // A record's document (Markdown) written like an edit in the record's
@@ -667,6 +692,7 @@ async function updatePage(
     ...(args.icon !== undefined && args.icon !== page.icon ? { icon: args.icon } : {}),
   };
   if (Object.keys(patch).length) await command(user, { action: "page.update", pageId: page.id, patch });
+  // Raw: the whole page row, read as a Page.
   const after = (await one<Page>("SELECT * FROM pages WHERE id=?", page.id))!;
   return {
     ok: true,
@@ -678,6 +704,7 @@ async function updatePage(
 }
 // The page and every page below it.
 async function subtreeOf(pageId: string) {
+  // Raw: WITH RECURSIVE.
   return (await all<{ id: string; deleted_at: string | null }>(
     "WITH RECURSIVE tree(id) AS (SELECT id FROM pages WHERE id=? UNION ALL SELECT p.id FROM pages p JOIN tree t ON p.parent_id=t.id) SELECT p.id,p.deleted_at FROM pages p JOIN tree t ON t.id=p.id",
     pageId,
@@ -728,6 +755,7 @@ async function movePage(
       throw new HttpError(409, `The pages use tags or properties the destination does not have (${foreign[1]}). Pass tagsAndProperties: "auto" (same name there, else a copy), "copy" or "remove".`);
     throw e;
   }
+  // Raw: the whole page row, read as a Page.
   const moved = (await one<Page>("SELECT * FROM pages WHERE id=?", page.id))!;
   return {
     ok: true,
@@ -877,9 +905,11 @@ async function createPage(
     const properties = args.properties;
     const id = await transaction(async () => {
       const { id } = (await command(user, { ...create, databaseKind: "empty" }, true)) as { id: string };
+      // Raw: the whole page row, read as a Page.
       await setUpProperties(user, (await one<Page>("SELECT * FROM pages WHERE id=?", id))!, properties);
       return id;
     }, user);
+    // Raw: the whole page row, read as a Page.
     const page = (await one<Page>("SELECT * FROM pages WHERE id=?", id))!;
     return { id, kind, url: pageLink(id), properties: (await readableDatabase(user, page, await database(id))).fields.map(fieldInfo) };
   }
@@ -1015,6 +1045,7 @@ async function updateRecord(
       occurrence: args.occurrence,
       revision: args.revision,
     });
+  // Raw: the whole row, read as a Row.
   const after = (await one<Row>("SELECT * FROM rows WHERE id=?", row.id)) ?? row;
   return {
     ok: true,
@@ -1538,7 +1569,9 @@ async function toolWorkspace(args: unknown): Promise<string | null> {
   const a = (args && typeof args === "object" ? args : {}) as Record<string, unknown>;
   if (typeof a.workspaceId === "string") return a.workspaceId;
   const pageId = [a.pageId, a.databaseId, a.parentId].find((v): v is string => typeof v === "string" && /^[0-9a-f-]{36}$/i.test(v));
-  return pageId ? ((await one<{ workspace_id: string }>("SELECT workspace_id FROM pages WHERE id=?", pageId))?.workspace_id ?? null) : null;
+  if (!pageId) return null;
+  const [page] = await orm.select({ workspace_id: pagesTable.workspace_id }).from(pagesTable).where(eq(pagesTable.id, pageId)).limit(1);
+  return page?.workspace_id ?? null;
 }
 async function callTool(user: Identity, name: unknown, args: unknown): Promise<ToolResult> {
   const tool = tools.find((t) => t.name === name);
@@ -1638,6 +1671,7 @@ async function dispatch(user: Identity, method: string, params: Record<string, u
       return callTool(user, params.name, params.arguments);
     case "resources/list":
       return {
+        // Raw: the whole page row, read as a Page.
         resources: (await filterAsync(await all<Page>(
           "SELECT p.* FROM favorites f JOIN pages p ON p.id=f.page_id WHERE f.user_id=? AND p.deleted_at IS NULL LIMIT 100",
           user.id,

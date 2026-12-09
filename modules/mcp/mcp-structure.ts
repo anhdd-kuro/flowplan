@@ -11,7 +11,11 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
-import { all, one, transaction } from "@/modules/platform/db";
+import { eq } from "drizzle-orm";
+import { one, transaction } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { membersTable } from "@/modules/platform/db-schema/members";
+import { usersTable } from "@/modules/platform/db-schema/users";
 import { command, database } from "@/modules/api/api";
 import { view as viewSchema } from "@/modules/databases/database-schema";
 import { calendarSchema } from "@/modules/database-model/database-calendar";
@@ -220,10 +224,11 @@ export function viewInfo(view: View, fields: Field[]) {
 }
 
 async function people(workspaceId: string) {
-  return await all<{ id: string; name: string; email: string }>(
-    "SELECT u.id,u.name,u.email FROM users u JOIN members m ON m.user_id=u.id WHERE m.workspace_id=?",
-    workspaceId,
-  );
+  return await orm
+    .select({ id: usersTable.id, name: usersTable.name, email: usersTable.email })
+    .from(usersTable)
+    .innerJoin(membersTable, eq(membersTable.user_id, usersTable.id))
+    .where(eq(membersTable.workspace_id, workspaceId));
 }
 type Context = { fields: Field[]; members: { id: string; name: string; email: string }[] };
 
@@ -502,6 +507,7 @@ export const updateSpaceInput = z.object({
 });
 
 async function spaceAnswer(user: Identity, spaceId: string) {
+  // Raw: the whole space row, read as a Space.
   const s = (await one<Space & { library?: number; icon_color?: string }>("SELECT * FROM spaces WHERE id=?", spaceId))!;
   return {
     ok: true,
@@ -534,6 +540,7 @@ export async function createSpace(user: Identity, args: z.infer<typeof createSpa
     )) as { id: string };
     // "Als Bibliothek anzeigen" is a setting of the space, as in its dialog.
     if (args.library) {
+      // Raw: the whole space row, read as a Space.
       const s = (await one<Space & { version: number }>("SELECT * FROM spaces WHERE id=?", id))!;
       await command(user, { action: "space.update", spaceId: id, name: s.name, private: s.visibility === "private", library: true, version: s.version }, true);
     }
@@ -545,6 +552,7 @@ export async function createSpace(user: Identity, args: z.infer<typeof createSpa
 export async function updateSpace(user: Identity, args: z.infer<typeof updateSpaceInput>) {
   if (args.name === undefined && args.icon === undefined && args.iconColor === undefined && args.library === undefined)
     throw new HttpError(400, "Nichts zu ändern: gib name, icon, iconColor oder library an.");
+  // Raw: the whole space row, read as a Space.
   const s = await one<Space & { version: number; deleted_at?: string | null }>("SELECT * FROM spaces WHERE id=?", args.spaceId);
   // Spaces this person cannot see are not found, like everywhere in MCP.
   if (!s || s.deleted_at || !(await spaceRole(user, s))) throw new HttpError(404, "Bereich nicht gefunden.");
