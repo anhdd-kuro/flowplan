@@ -21,6 +21,7 @@
     "journal_day_meta": "journal",
     "journal_drafts": "journal",
     "journal_templates": "journal",
+    "meeting_reminders": "meetings",
     "my_task_properties": "tasks",
     "my_task_targets": "tasks",
     "offline_log": "offline",

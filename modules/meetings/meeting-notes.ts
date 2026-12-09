@@ -14,7 +14,15 @@ import { setMeetingReminder } from "./meeting-reminders";
 import { newBlockId } from "@/modules/document-model/block-ids";
 import { z } from "zod";
 import { Temporal } from "@js-temporal/polyfill";
-import { all, one, run } from "@/modules/platform/db";
+import { and, eq, sql } from "drizzle-orm";
+import { one } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { documentsTable } from "@/modules/platform/db-schema/documents";
+import { meetingNotesTable } from "@/modules/platform/db-schema/meeting-notes";
+import { membersTable } from "@/modules/platform/db-schema/members";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { usersTable } from "@/modules/platform/db-schema/users";
 import { HttpError } from "@/modules/platform/http-error";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
 import { requireRow } from "@/modules/record-access/require-row";
@@ -45,12 +53,15 @@ export function meetingEventKey(event: Pick<DayEvent, "rowId" | "uid" | "title" 
 export async function withMeetingNotes<E extends DayEvent>(user: Identity, day: Pick<Page, "parent_id" | "journal_date">, events: E[]): Promise<(E & { noteId?: string })[]> {
   if (!day.parent_id || !day.journal_date) return events;
   const notes = new Map(
-    (await all<{ event_key: string; page_id: string }>("SELECT event_key,page_id FROM meeting_notes WHERE journal_id=?", day.parent_id)).map((n) => [n.event_key, n.page_id]),
+    (
+      await orm.select({ event_key: meetingNotesTable.event_key, page_id: meetingNotesTable.page_id }).from(meetingNotesTable).where(eq(meetingNotesTable.journal_id, day.parent_id))
+    ).map((n) => [n.event_key, n.page_id]),
   );
   if (!notes.size) return events;
   return await mapAsync(events, async (event) => {
     const noteId = notes.get(meetingEventKey(event, day.journal_date!));
     if (!noteId) return event;
+    // Raw: the whole page row, read as a Page.
     const page = await one<Page>("SELECT * FROM pages WHERE id=? AND deleted_at IS NULL", noteId);
     return page && await pageRole(user, page) ? { ...event, noteId } : event;
   });
@@ -74,10 +85,11 @@ export const meetingNoteInput = z.object({
 
 type Person = { userId?: string; name: string; email?: string };
 async function members(workspaceId: string) {
-  return await all<{ id: string; name: string; email: string }>(
-    "SELECT u.id,u.name,u.email FROM members m JOIN users u ON u.id=m.user_id WHERE m.workspace_id=? AND u.disabled=0",
-    workspaceId,
-  );
+  return await orm
+    .select({ id: usersTable.id, name: usersTable.name, email: usersTable.email })
+    .from(membersTable)
+    .innerJoin(usersTable, eq(usersTable.id, membersTable.user_id))
+    .where(and(eq(membersTable.workspace_id, workspaceId), eq(usersTable.disabled, 0)));
 }
 // Attendees as people: members (by e-mail or id) become mentions.
 async function people(workspaceId: string, attendees: Attendee[], userIds: string[]): Promise<Person[]> {
@@ -159,7 +171,7 @@ export async function createMeetingNote(user: Identity, input: unknown) {
     if (!b.event.pageId) throw new HttpError(400, "Datensatz nicht gefunden.");
     const { page, row } = await requireRow(user, b.event.pageId, b.event.rowId);
     // Only properties the person may read.
-    const declared = JSON.parse((await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", page.id))!.fields) as Field[];
+    const declared = JSON.parse((await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, page.id)).limit(1))[0]!.fields) as Field[];
     const fields = await visibleFields(user, page, declared);
     const cells = JSON.parse(row.cells as unknown as string) as Record<string, unknown>;
     if (declared[0] && fields.includes(declared[0])) title = cellText(cells[declared[0].id]) || title;
@@ -171,8 +183,13 @@ export async function createMeetingNote(user: Identity, input: unknown) {
     link = { href: `/#page=${page.id}&row=${row.id}`, label: ct("Eintrag öffnen", "Open record") };
   }
   const key = meetingEventKey({ rowId: b.event.rowId, uid: b.event.uid, title, start }, date);
-  const existing = await one<{ page_id: string }>("SELECT page_id FROM meeting_notes WHERE journal_id=? AND event_key=?", journal.id, key);
+  const [existing] = await orm
+    .select({ page_id: meetingNotesTable.page_id })
+    .from(meetingNotesTable)
+    .where(and(eq(meetingNotesTable.journal_id, journal.id), eq(meetingNotesTable.event_key, key)))
+    .limit(1);
   if (existing) {
+    // Raw: the whole page row, read as a Page.
     const page = await one<Page>("SELECT * FROM pages WHERE id=? AND deleted_at IS NULL", existing.page_id);
     if (page && await pageRole(user, page)) return { id: page.id, existing: true };
   }
@@ -192,18 +209,17 @@ export async function createMeetingNote(user: Identity, input: unknown) {
       eventStart: start,
     });
   const created = await createPage(journal.workspace_id, journal.space_id, user.id, noteTitle(title, date).slice(0, 500), "document", journal.id);
-  await run("UPDATE pages SET icon=? WHERE id=?", "📝", created);
-  await run("UPDATE documents SET html=?,state=? WHERE page_id=?", html, htmlState(html), created);
+  await orm.update(pagesTable).set({ icon: "📝" }).where(eq(pagesTable.id, created));
+  await orm.update(documentsTable).set({ html, state: htmlState(html) }).where(eq(documentsTable.page_id, created));
   // Assigned tasks count for "Meine Aufgaben" without waiting for the first edit.
   await indexPageTasks(created, false);
-  await run(
-    "INSERT INTO meeting_notes(journal_id,event_key,page_id,created_by,created_at) VALUES(?,?,?,?,?) ON CONFLICT(journal_id,event_key) DO UPDATE SET page_id=excluded.page_id,created_by=excluded.created_by,created_at=excluded.created_at",
-    journal.id,
-    key,
-    created,
-    user.id,
-    Date.now(),
-  );
+  await orm
+    .insert(meetingNotesTable)
+    .values({ journal_id: journal.id, event_key: key, page_id: created, created_by: user.id, created_at: Date.now() })
+    .onConflictDoUpdate({
+      target: [meetingNotesTable.journal_id, meetingNotesTable.event_key],
+      set: { page_id: sql`excluded.page_id`, created_by: sql`excluded.created_by`, created_at: sql`excluded.created_at` },
+    });
   // Whoever created the note is reminded when the appointment starts
   // (modules/meetings/meeting-reminders.ts).
   await setMeetingReminder(user, { meetingId, pageId: created, rowId: null, eventKey: key, title: title || "", start, timed, zone });

@@ -50,7 +50,18 @@ import { Transform } from "@tiptap/pm/transform";
 import * as Y from "yjs";
 import { yDocToProsemirrorJSON } from "y-prosemirror";
 import { z } from "zod";
-import { all, audit, id as newId, lockFor, one, onTransactionRollback, run, transaction } from "@/modules/platform/db";
+import { and, eq, inArray, isNotNull, isNull, lte } from "drizzle-orm";
+import { audit, id as newId, lockFor, one, onTransactionRollback, transaction } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { docTasksTable } from "@/modules/platform/db-schema/doc-tasks";
+import { documentsTable } from "@/modules/platform/db-schema/documents";
+import { filesTable } from "@/modules/platform/db-schema/files";
+import { meetingsTable } from "@/modules/platform/db-schema/meetings";
+import { membersTable } from "@/modules/platform/db-schema/members";
+import { notificationsTable } from "@/modules/platform/db-schema/notifications";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { usersTable } from "@/modules/platform/db-schema/users";
+import { workspacesTable } from "@/modules/platform/db-schema/workspaces";
 import { HttpError } from "@/modules/platform/http-error";
 import { requireModuleIn } from "@/modules/feature-modules/workspace-modules";
 import { requireMember, requirePage } from "@/modules/workspaces/permissions";
@@ -166,7 +177,7 @@ export const whisperHints = (settings: Pick<MeetingSettings, "glossary" | "langu
 });
 
 export async function meetingSettings(workspaceId: string): Promise<MeetingSettings> {
-  const row = await one<{ meeting_settings: string | null }>("SELECT meeting_settings FROM workspaces WHERE id=?", workspaceId);
+  const [row] = await orm.select({ meeting_settings: workspacesTable.meeting_settings }).from(workspacesTable).where(eq(workspacesTable.id, workspaceId)).limit(1);
   let stored: unknown = {};
   try {
     stored = JSON.parse(row?.meeting_settings || "{}");
@@ -196,7 +207,7 @@ export async function saveMeetingSettings(user: Identity, workspaceId: string, i
   if (user.apiScope) throw new HttpError(403, "Mit einem API-Token nicht erlaubt.");
   await requireMember(user, workspaceId, "owner");
   const next = meetingSettingsSchema.parse({ ...(await meetingSettings(workspaceId)), ...((input && typeof input === "object" ? input : {}) as object) });
-  await run("UPDATE workspaces SET meeting_settings=? WHERE id=?", JSON.stringify(next), workspaceId);
+  await orm.update(workspacesTable).set({ meeting_settings: JSON.stringify(next) }).where(eq(workspacesTable.id, workspaceId));
   await audit(user.id, "workspace.meetings", workspaceId, JSON.stringify({ retention: next.retention, days: next.retentionDays, consent: next.consentRequired, languages: next.languages }));
   return await readMeetingSettings(user, workspaceId);
 }
@@ -256,7 +267,21 @@ const parse = <T>(text: string | null | undefined, fallback: T): T => {
 };
 const sessionsOf = (row: MeetingRow) => parse<MeetingSession[]>(row.sessions, []);
 const audioOf = (row: MeetingRow) => parse<KeptAudio[]>(row.audio, []);
-const meetingRow = async (meetingId: string) => await one<MeetingRow>("SELECT * FROM meetings WHERE id=?", meetingId);
+const meetingRow = async (meetingId: string): Promise<MeetingRow | undefined> => (await orm.select().from(meetingsTable).where(eq(meetingsTable.id, meetingId)).limit(1))[0];
+const setMeeting = async (meetingId: string, values: Partial<typeof meetingsTable.$inferInsert>) => {
+  await orm.update(meetingsTable).set(values).where(eq(meetingsTable.id, meetingId));
+};
+// The members of a workspace whose account is active.
+const activeMembers = async (workspaceId: string) =>
+  await orm
+    .select({ id: usersTable.id, name: usersTable.name, email: usersTable.email })
+    .from(membersTable)
+    .innerJoin(usersTable, eq(usersTable.id, membersTable.user_id))
+    .where(and(eq(membersTable.workspace_id, workspaceId), eq(usersTable.disabled, 0)));
+const filesOf = async (audio: KeptAudio[]) =>
+  (audio.length
+    ? await orm.select({ id: filesTable.id, page_id: filesTable.page_id }).from(filesTable).where(inArray(filesTable.id, audio.map((f) => f.fileId)))
+    : []) as { id: string; page_id: string }[];
 
 export const MEETING_COPY = "Dieser Besprechungsblock ist eine Kopie und bekommt eine eigene Aufnahme.";
 const TRACKS = ["me", "others", "mixed"] as const;
@@ -286,11 +311,15 @@ async function requireMeetingCaller(user: Identity) {
 
 async function storedDocument(pageId: string, rowId: string | null) {
   if (rowId) {
+    // Raw: the whole record row, which ensureRowDocument takes.
     const row = await one<{ id: string; page_id: string }>("SELECT * FROM rows WHERE id=? AND page_id=?", rowId, pageId);
     if (!row) throw new HttpError(404, "Datensatz nicht gefunden.");
     return await ensureRowDocument(row as never);
   }
-  const stored = await one<{ state: Uint8Array | null; html: string }>("SELECT state,html FROM documents WHERE page_id=?", pageId);
+  const [stored] = (await orm.select({ state: documentsTable.state, html: documentsTable.html }).from(documentsTable).where(eq(documentsTable.page_id, pageId)).limit(1)) as {
+    state: Uint8Array | null;
+    html: string;
+  }[];
   if (!stored) throw new HttpError(404, "Dokument nicht gefunden.");
   return stored;
 }
@@ -365,16 +394,10 @@ export async function ensureMeeting(user: Identity, input: { meetingId: string; 
   await requireModuleIn("meetings", page.workspace_id);
   if (!findMeeting(await readDocument(pageId, rowId), meetingId)) throw new HttpError(404, "Besprechung nicht gefunden.");
   const now = Date.now();
-  await run(
-    "INSERT INTO meetings(id,workspace_id,page_id,row_id,created_by,status,sessions,audio,created_at,updated_at) VALUES(?,?,?,?,?,'new','[]','[]',?,?) ON CONFLICT(id) DO NOTHING",
-    meetingId,
-    page.workspace_id,
-    pageId,
-    rowId,
-    user.id,
-    now,
-    now,
-  );
+  await orm
+    .insert(meetingsTable)
+    .values({ id: meetingId, workspace_id: page.workspace_id, page_id: pageId, row_id: rowId, created_by: user.id, status: "new", sessions: "[]", audio: "[]", created_at: now, updated_at: now })
+    .onConflictDoNothing({ target: meetingsTable.id });
   const row = (await meetingRow(meetingId))!;
   if (row.page_id !== pageId || (row.row_id || null) !== rowId) throw new HttpError(409, MEETING_COPY);
   return { row, page };
@@ -533,14 +556,15 @@ export async function startMeetingSession(user: Identity, input: unknown, kind: 
       ...(limitMs !== undefined ? { limitMs } : {}),
     };
     sessions.push(session);
-    await run(
-      "UPDATE meetings SET sessions=?,status='recording',error=NULL,error_detail=NULL,consent_by=COALESCE(?,consent_by),consent_at=COALESCE(?,consent_at),updated_at=? WHERE id=?",
-      JSON.stringify(sessions),
-      b.consent ? user.id : null,
-      b.consent ? Date.now() : null,
-      Date.now(),
-      row.id,
-    );
+    await setMeeting(row.id, {
+      sessions: JSON.stringify(sessions),
+      status: "recording",
+      error: null,
+      error_detail: null,
+      // Without consent now, the earlier one stays.
+      ...(b.consent ? { consent_by: user.id, consent_at: Date.now() } : {}),
+      updated_at: Date.now(),
+    });
     if (b.consent) await audit(user.id, "meeting.consent", page.id, row.id);
     const left = MEETING_MAX_SECONDS * 1000 - offsetMs;
     return { session: n, offsetMs, maxMs: limitMs !== undefined ? Math.min(left, limitMs) : left, chunkSeconds: MEETING_CHUNK_SECONDS, live };
@@ -649,13 +673,14 @@ export async function finishMeetingSession(user: Identity, meetingId: string, in
     own.durationMs = Math.round(Math.min(b.durationMs, MEETING_MAX_SECONDS * 1000 - own.offsetMs));
     own.state = "uploaded";
     await closeStaged("meetings", row.id, `${session.n}/`);
-    await run(
-      "UPDATE meetings SET sessions=?,duration_ms=?,status='transcribing',error=NULL,error_detail=NULL,updated_at=? WHERE id=?",
-      JSON.stringify(sessions),
-      sessions.reduce((sum, s) => sum + (s.state === "recording" ? 0 : s.durationMs), 0),
-      Date.now(),
-      row.id,
-    );
+    await setMeeting(row.id, {
+      sessions: JSON.stringify(sessions),
+      duration_ms: sessions.reduce((sum, s) => sum + (s.state === "recording" ? 0 : s.durationMs), 0),
+      status: "transcribing",
+      error: null,
+      error_detail: null,
+      updated_at: Date.now(),
+    });
   }, user);
   launchProcessing(user, row.id, b.language || languageOfLocale());
   return await meetingStatus(user, row.id);
@@ -667,7 +692,7 @@ export async function retryMeeting(user: Identity, meetingId: string, language?:
   if (running().has(row.id)) return await meetingStatus(user, row.id);
   const sessions = sessionsOf(row);
   for (const s of sessions) if (s.state === "failed") s.state = "uploaded";
-  await run("UPDATE meetings SET sessions=?,status='transcribing',error=NULL,error_detail=NULL,updated_at=? WHERE id=?", JSON.stringify(sessions), Date.now(), row.id);
+  await setMeeting(row.id, { sessions: JSON.stringify(sessions), status: "transcribing", error: null, error_detail: null, updated_at: Date.now() });
   launchProcessing(user, row.id, meetingLanguage(language || languageOfLocale()));
   return await meetingStatus(user, row.id);
 }
@@ -688,14 +713,7 @@ function launchProcessing(user: Identity, meetingId: string, language: MeetingLa
 export const meetingJob = (meetingId: string) => running().get(meetingId) ?? Promise.resolve();
 
 async function setStatus(meetingId: string, status: string, error: string | null = null, detail: string | null = null) {
-  await run(
-    "UPDATE meetings SET status=?,error=?,error_detail=?,updated_at=? WHERE id=?",
-    status,
-    error ? error.slice(0, 500) : null,
-    detail ? detail.slice(0, 1000) : null,
-    Date.now(),
-    meetingId,
-  );
+  await setMeeting(meetingId, { status, error: error ? error.slice(0, 500) : null, error_detail: detail ? detail.slice(0, 1000) : null, updated_at: Date.now() });
 }
 // The message people see and the detail administrators see.
 function failure(error: unknown, fallback: string) {
@@ -714,7 +732,7 @@ async function saveSession(meetingId: string, n: number, change: (s: MeetingSess
     const s = sessions.find((x) => x.n === n);
     if (s) change(s);
     const total = sessions.reduce((sum, x) => sum + (x.state === "recording" ? 0 : x.durationMs), 0);
-    await run("UPDATE meetings SET sessions=?,duration_ms=?,updated_at=? WHERE id=?", JSON.stringify(sessions), total, Date.now(), meetingId);
+    await setMeeting(meetingId, { sessions: JSON.stringify(sessions), duration_ms: total, updated_at: Date.now() });
   });
 }
 
@@ -723,6 +741,7 @@ async function saveSession(meetingId: string, n: number, change: (s: MeetingSess
 // `notify` false: tasks it gives to people are stored (My tasks) without
 // telling them (the AI summary, until a person confirms).
 async function editPart(actor: Identity, row: MeetingRow, partName: string, change: (meeting: PMNode, part: PMNode) => PMNode[] | null, notify = true) {
+  // Raw: the whole page row, read as a Page.
   const page = (await one<Page>("SELECT * FROM pages WHERE id=?", row.page_id))!;
   let publish = () => {};
   let missing = false;
@@ -1106,6 +1125,7 @@ async function keepOrDropAudio(actor: Identity, row: MeetingRow, session: Meetin
   try {
     // Transcribed again from the kept audio: it is kept already.
     if (settings.retention === "delete" || session.kind === "text" || session.source === "kept") return;
+    // Raw: the whole page row, read as a Page.
     const page = (await one<Page>("SELECT * FROM pages WHERE id=?", row.page_id))!;
     const kept: KeptAudio[] = [];
     for (const track of session.tracks) {
@@ -1129,7 +1149,7 @@ async function keepOrDropAudio(actor: Identity, row: MeetingRow, session: Meetin
           // Cluster mode: into the bucket before it counts (modules/platform/storage.ts).
           await publishUpload(fid);
           const name = sanitizeFileName(`${ct("Besprechung", "Meeting")}-${session.n}-${track}.${extension(session.mime)}`, `besprechung.${extension(session.mime)}`);
-          await run("INSERT INTO files(id,page_id,name,mime,size,created_by) VALUES(?,?,?,?,?,?)", fid, page.id, name, session.mime, audio.length, actor.id);
+          await orm.insert(filesTable).values({ id: fid, page_id: page.id, name, mime: session.mime, size: audio.length, created_by: actor.id });
         }, actor);
         kept.push({ session: session.n, track, fileId: fid, mime: session.mime });
       } catch {
@@ -1143,7 +1163,7 @@ async function keepOrDropAudio(actor: Identity, row: MeetingRow, session: Meetin
       const current = (await meetingRow(row.id))!;
       const audio = [...audioOf(current).filter((a) => a.session !== session.n), ...kept];
       const until = settings.retention === "days" ? Date.now() + settings.retentionDays * 86_400_000 : null;
-      await run("UPDATE meetings SET audio=?,audio_until=?,updated_at=? WHERE id=?", JSON.stringify(audio), until, Date.now(), row.id);
+      await setMeeting(row.id, { audio: JSON.stringify(audio), audio_until: until, updated_at: Date.now() });
     });
   } finally {
     await staged().remove(stagingDir(row.id, session.n));
@@ -1157,10 +1177,7 @@ async function keepOrDropAudio(actor: Identity, row: MeetingRow, session: Meetin
 
 const MAX_PROMPT_TRANSCRIPT = 180_000;
 async function readers(page: Page, rowId: string | null): Promise<Person[]> {
-  const people = await all<{ id: string; name: string; email: string }>(
-    "SELECT u.id,u.name,u.email FROM members m JOIN users u ON u.id=m.user_id WHERE m.workspace_id=? AND u.disabled=0",
-    page.workspace_id,
-  );
+  const people = await activeMembers(page.workspace_id);
   const out: Person[] = [];
   // Only who may read the page (and the record) becomes an owner.
   for (const p of people) if (await mayHear(p.id, page, rowId)) out.push(p);
@@ -1173,6 +1190,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 // than MIN_SUMMARY_SECONDS of audio it says so instead. `instructions`
 // overrides the block's own (re-generating with other instructions).
 async function writeSummary(actor: Identity, row: MeetingRow, options: { language: MeetingLanguage; instructions?: MeetingPreset; prompt?: string }) {
+  // Raw: the whole page row, read as a Page.
   const page = (await one<Page>("SELECT * FROM pages WHERE id=?", row.page_id))!;
   const found = findMeeting(await readDocument(row.page_id, row.row_id), row.id);
   if (!found) throw new HttpError(404, "Der Besprechungsblock wurde aus der Seite entfernt.");
@@ -1187,7 +1205,7 @@ async function writeSummary(actor: Identity, row: MeetingRow, options: { languag
   const labels = MEETING_TEXT[language];
   const say = async (text: string) => {
     await editPart(actor, row, "meetingSummary", () => [rewriteSchema().nodeFromJSON({ type: "paragraph", content: [{ type: "text", text }] })]);
-    await run("UPDATE meetings SET assignees_pending=NULL WHERE id=?", row.id);
+    await setMeeting(row.id, { assignees_pending: null });
     return { note: text };
   };
   if (!segments.length) return await say(labels.noSpeech);
@@ -1225,7 +1243,7 @@ async function writeSummary(actor: Identity, row: MeetingRow, options: { languag
   // task: they are not told until a person confirms (confirmMeetingAssignees).
   await editPart(actor, row, "meetingSummary", () => nodes.map((json) => rewriteSchema().nodeFromJSON(json)), false);
   const pending = await untoldAssignees(actor, row, summaryTasks(nodes));
-  await run("UPDATE meetings SET summarized_at=?,assignees_pending=? WHERE id=?", Date.now(), pending.length ? JSON.stringify(pending) : null, row.id);
+  await setMeeting(row.id, { summarized_at: Date.now(), assignees_pending: pending.length ? JSON.stringify(pending) : null });
   return { note: null };
 }
 
@@ -1233,6 +1251,14 @@ async function writeSummary(actor: Identity, row: MeetingRow, options: { languag
 
 type SummaryTask = ReturnType<typeof extractTasks>[number];
 const summaryTasks = (content: unknown[]) => extractTasks({ type: "doc", content: content as never });
+// The stored task of the meeting's document given to `uid`.
+const sameTask = (row: MeetingRow, uid: string, task: SummaryTask) =>
+  and(
+    eq(docTasksTable.page_id, row.page_id),
+    eq(docTasksTable.row_id, row.row_id || ""),
+    eq(docTasksTable.assignee, uid),
+    eq(docTasksTable.text, task.text.slice(0, TASK_TEXT_MAX)),
+  );
 // The open tasks of the summary per person (not the one acting), whose
 // task nobody has told them about yet (doc_tasks.assigned_at unset – a
 // task they were told about already keeps its time).
@@ -1242,13 +1268,7 @@ async function untoldAssignees(actor: Identity, row: MeetingRow, tasks: SummaryT
     if (task.checked) continue;
     for (const uid of task.assignees) {
       if (uid === actor.id || out.includes(uid)) continue;
-      const stored = await one<{ assigned_at: number | null }>(
-        "SELECT assigned_at FROM doc_tasks WHERE page_id=? AND row_id=? AND assignee=? AND text=?",
-        row.page_id,
-        row.row_id || "",
-        uid,
-        task.text.slice(0, TASK_TEXT_MAX),
-      );
+      const [stored] = await orm.select({ assigned_at: docTasksTable.assigned_at }).from(docTasksTable).where(sameTask(row, uid, task)).limit(1);
       if (stored && (stored.assigned_at === null || stored.assigned_at === undefined)) out.push(uid);
     }
   }
@@ -1258,7 +1278,7 @@ const pendingIds = (row: MeetingRow) => parse<unknown[]>(row.assignees_pending, 
 async function pendingAssignees(row: MeetingRow) {
   const ids = pendingIds(row);
   if (!ids.length) return [];
-  const people = await all<{ id: string; name: string }>(`SELECT id,name FROM users WHERE id IN (${ids.map(() => "?").join(",")})`, ...ids);
+  const people = await orm.select({ id: usersTable.id, name: usersTable.name }).from(usersTable).where(inArray(usersTable.id, ids));
   return ids.flatMap((uid) => people.filter((p) => p.id === uid).map((p) => ({ id: p.id, name: p.name })));
 }
 
@@ -1277,7 +1297,7 @@ export async function confirmMeetingAssignees(user: Identity, meetingId: string,
     await lockFor(`meeting:${row.id}`);
     const current = (await meetingRow(row.id))!;
     const pending = new Set(pendingIds(current));
-    await run("UPDATE meetings SET assignees_pending=NULL WHERE id=?", row.id);
+    await setMeeting(row.id, { assignees_pending: null });
     if (!b.notify || !pending.size) return;
     const found = findMeeting(await readDocument(row.page_id, row.row_id), row.id);
     const part = found && partOf(found.node, "meetingSummary");
@@ -1289,20 +1309,16 @@ export async function confirmMeetingAssignees(user: Identity, meetingId: string,
       if (!untold.has(uid) || !(await mayHear(uid, page, row.row_id))) continue;
       const theirs = tasks.filter((t) => !t.checked && t.assignees.includes(uid));
       for (const task of theirs)
-        await run(
-          "UPDATE doc_tasks SET assigned_at=? WHERE page_id=? AND row_id=? AND assignee=? AND text=? AND assigned_at IS NULL",
-          now,
-          row.page_id,
-          row.row_id || "",
-          uid,
-          task.text.slice(0, TASK_TEXT_MAX),
-        );
+        await orm
+          .update(docTasksTable)
+          .set({ assigned_at: now })
+          .where(and(sameTask(row, uid, task), isNull(docTasksTable.assigned_at)));
       const title = page.title || "Ohne Titel";
       const body =
         theirs.length === 1
           ? `${user.name} hat dir eine Aufgabe in „${title}“ gegeben: ${theirs[0].text.slice(0, 120)}`
           : `${user.name} hat dir ${theirs.length} Aufgaben in „${title}“ gegeben: ${theirs.map((t) => t.text.slice(0, 60)).join("; ").slice(0, 240)}`;
-      await run("INSERT INTO notifications(id,user_id,body,page_id,row_id,kind) VALUES(?,?,?,?,?,'mention')", newId(), uid, body, page.id, row.row_id);
+      await orm.insert(notificationsTable).values({ id: newId(), user_id: uid, body, page_id: page.id, row_id: row.row_id, kind: "mention" });
       told++;
     }
   }, user);
@@ -1367,7 +1383,7 @@ export async function retranscribeMeeting(user: Identity, meetingId: string, inp
         s.source = "kept";
         s.keepEdited = !b.force;
       }
-    await run("UPDATE meetings SET sessions=?,status='transcribing',error=NULL,error_detail=NULL,updated_at=? WHERE id=?", JSON.stringify(sessions), Date.now(), row.id);
+    await setMeeting(row.id, { sessions: JSON.stringify(sessions), status: "transcribing", error: null, error_detail: null, updated_at: Date.now() });
     await audit(user.id, "meeting.retranscribe", page.id, row.id);
   }, user);
   // Nothing from an earlier attempt counts.
@@ -1433,8 +1449,13 @@ const DONE = /^(erledigt|done|abgeschlossen|completed|fertig|protokolliert|trans
 // when the database has such properties the person may change.
 export async function fillRecordProperties(actor: Identity, row: MeetingRow) {
   if (!row.row_id) return;
+  // Raw: the whole page row, read as a Page.
   const page = (await one<Page>("SELECT * FROM pages WHERE id=?", row.page_id))!;
-  const record = await one<{ id: string; version: number; cells: string }>("SELECT id,version,cells FROM rows WHERE id=? AND page_id=?", row.row_id, page.id);
+  const [record] = await orm
+    .select({ id: rowsTable.id, version: rowsTable.version, cells: rowsTable.cells })
+    .from(rowsTable)
+    .where(and(eq(rowsTable.id, row.row_id), eq(rowsTable.page_id, page.id)))
+    .limit(1);
   if (!record) return;
   const found = findMeeting(await readDocument(page.id, row.row_id), row.id);
   if (!found) return;
@@ -1456,7 +1477,11 @@ export async function fillRecordProperties(actor: Identity, row: MeetingRow) {
   if (attendeeField && people.length && empty(cells[attendeeField.id])) {
     const members: string[] = [];
     for (const uid of personIds(people))
-      if (await one("SELECT user_id FROM members WHERE workspace_id=? AND user_id=?", page.workspace_id, uid)) members.push(uid);
+      if (
+        (await orm.select({ user_id: membersTable.user_id }).from(membersTable).where(and(eq(membersTable.workspace_id, page.workspace_id), eq(membersTable.user_id, uid))).limit(1))
+          .length
+      )
+        members.push(uid);
     if (members.length) patch[attendeeField.id] = personCell(attendeeField, members);
   }
   const durationField = usable.find((f) => f.type === "number" && NAMES.duration.test(f.name));
@@ -1479,15 +1504,13 @@ export async function fillRecordProperties(actor: Identity, row: MeetingRow) {
 
 // Kept audio past its date, and pieces of recordings nobody finished.
 export async function sweepMeetingAudio(now = Date.now()) {
-  const due = await all<MeetingRow>("SELECT * FROM meetings WHERE audio_until IS NOT NULL AND audio_until<=?", now);
+  const due: MeetingRow[] = await orm.select().from(meetingsTable).where(and(isNotNull(meetingsTable.audio_until), lte(meetingsTable.audio_until, now)));
   for (const row of due) {
     const files = audioOf(row);
-    const existing = files.length
-      ? await all<{ id: string; page_id: string }>(`SELECT id,page_id FROM files WHERE id IN (${files.map(() => "?").join(",")})`, ...files.map((f) => f.fileId))
-      : [];
+    const existing = await filesOf(files);
     await transaction(async () => {
       await purgeFiles(existing);
-      await run("UPDATE meetings SET audio='[]',audio_until=NULL,updated_at=? WHERE id=?", now, row.id);
+      await setMeeting(row.id, { audio: "[]", audio_until: null, updated_at: now });
     });
   }
   // Staged pieces older than a week (the browser keeps its own copy).
@@ -1503,12 +1526,10 @@ export async function sweepMeetingAudio(now = Date.now()) {
 export async function deleteMeetingAudio(user: Identity, meetingId: string) {
   const { row } = await meetingFor(user, meetingId, true);
   const files = audioOf(row);
-  const existing = files.length
-    ? await all<{ id: string; page_id: string }>(`SELECT id,page_id FROM files WHERE id IN (${files.map(() => "?").join(",")})`, ...files.map((f) => f.fileId))
-    : [];
+  const existing = await filesOf(files);
   await transaction(async () => {
     await purgeFiles(existing);
-    await run("UPDATE meetings SET audio='[]',audio_until=NULL,updated_at=? WHERE id=?", Date.now(), row.id);
+    await setMeeting(row.id, { audio: "[]", audio_until: null, updated_at: Date.now() });
     await audit(user.id, "meeting.audio.delete", row.page_id, row.id);
   }, user);
   return await meetingStatus(user, row.id);
@@ -1588,10 +1609,7 @@ export async function createMeetingFromUpload(user: Identity, input: MeetingUplo
   await requireModuleIn("meetings", pageOrDb.workspace_id);
   const settings = await meetingSettings(pageOrDb.workspace_id);
   if (settings.consentRequired && !input.consent) throw new HttpError(428, "Bitte bestätige zuerst, dass alle Teilnehmenden der Aufnahme zugestimmt haben.");
-  const team = await all<{ id: string; name: string; email: string }>(
-    "SELECT u.id,u.name,u.email FROM members m JOIN users u ON u.id=m.user_id WHERE m.workspace_id=? AND u.disabled=0",
-    pageOrDb.workspace_id,
-  );
+  const team = await activeMembers(pageOrDb.workspace_id);
   const attendees = (input.attendees || [])
     .map((a) => a.trim())
     .filter(Boolean)
@@ -1618,6 +1636,7 @@ export async function createMeetingFromUpload(user: Identity, input: MeetingUplo
     rowId = created.id;
     pageId = pageOrDb.id;
     const blockNode = rewriteSchema().nodeFromJSON((htmlJson(html) as { content: Record<string, unknown>[] }).content[0]);
+    // Raw: the whole record row, which ensureRowDocument takes.
     await ensureRowDocument((await one("SELECT * FROM rows WHERE id=?", rowId)) as never);
     await transaction(async () => {
       const changed = await rewriteDocument(pageId, rowId, user.id, (doc) => {
@@ -1625,6 +1644,7 @@ export async function createMeetingFromUpload(user: Identity, input: MeetingUplo
         return doc.type.create(doc.attrs, empty ? Fragment.from(blockNode) : doc.content.append(Fragment.from(blockNode)), doc.marks);
       });
       if (changed) {
+        // Raw: the whole page row, read as a Page.
         const page = (await one<Page>("SELECT * FROM pages WHERE id=?", pageId))!;
         await syncDocTasks(user, page, rowId, changed.ydoc);
         changed.publish();

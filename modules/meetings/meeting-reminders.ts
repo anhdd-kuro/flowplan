@@ -20,7 +20,15 @@ import { z } from "zod";
 import * as Y from "yjs";
 import { Node as PMNode } from "@tiptap/pm/model";
 import { yDocToProsemirrorJSON } from "y-prosemirror";
-import { all, id as newId, one, run, transaction } from "@/modules/platform/db";
+import { and, asc, eq, isNull, lte, sql } from "drizzle-orm";
+import { id as newId, one, transaction } from "@/modules/platform/db";
+import { changes, orm } from "@/modules/platform/orm";
+import { documentsTable } from "@/modules/platform/db-schema/documents";
+import { notificationsTable } from "@/modules/platform/db-schema/notifications";
+import { rowDocumentsTable } from "@/modules/platform/db-schema/row-documents";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { usersTable } from "@/modules/platform/db-schema/users";
+import { meetingRemindersTable } from "./db-schema/meeting-reminders";
 import { HttpError } from "@/modules/platform/http-error";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
 import { requireRow } from "@/modules/record-access/require-row";
@@ -58,20 +66,33 @@ export async function setMeetingReminder(
 ) {
   const at = meetingReminderAt(input.start, input.timed, input.zone);
   if (at === null) return null;
-  await run(
-    `INSERT INTO meeting_reminders(meeting_id,user_id,page_id,row_id,event_key,title,remind_at,fired_at,created_at) VALUES(?,?,?,?,?,?,?,NULL,?)
-     ON CONFLICT(meeting_id) DO UPDATE SET user_id=excluded.user_id,page_id=excluded.page_id,row_id=excluded.row_id,title=excluded.title,remind_at=excluded.remind_at,
-       fired_at=CASE WHEN meeting_reminders.event_key=excluded.event_key AND meeting_reminders.remind_at=excluded.remind_at THEN meeting_reminders.fired_at ELSE NULL END,
-       event_key=excluded.event_key`,
-    input.meetingId,
-    user.id,
-    input.pageId,
-    input.rowId,
-    input.eventKey.slice(0, 600),
-    input.title.slice(0, 300),
-    at,
-    Date.now(),
-  );
+  const r = meetingRemindersTable;
+  await orm
+    .insert(r)
+    .values({
+      meeting_id: input.meetingId,
+      user_id: user.id,
+      page_id: input.pageId,
+      row_id: input.rowId,
+      event_key: input.eventKey.slice(0, 600),
+      title: input.title.slice(0, 300),
+      remind_at: at,
+      fired_at: null,
+      created_at: Date.now(),
+    })
+    .onConflictDoUpdate({
+      target: r.meeting_id,
+      // SET reads the stored row: the same event at the same time keeps fired_at.
+      set: {
+        user_id: sql`excluded.user_id`,
+        page_id: sql`excluded.page_id`,
+        row_id: sql`excluded.row_id`,
+        title: sql`excluded.title`,
+        remind_at: sql`excluded.remind_at`,
+        fired_at: sql`CASE WHEN ${r.event_key}=excluded.event_key AND ${r.remind_at}=excluded.remind_at THEN ${r.fired_at} ELSE NULL END`,
+        event_key: sql`excluded.event_key`,
+      },
+    });
   return at;
 }
 
@@ -94,24 +115,28 @@ export async function linkMeetingEvent(user: Identity, meetingId: string, raw: u
   const rowId = b.rowId || null;
   const page = rowId ? (await requireRow(user, b.pageId, rowId, true)).page : await requirePage(user, b.pageId, true);
   await requireUnlocked(user, page);
-  const existing = await one<{ page_id: string; row_id: string | null }>("SELECT page_id,row_id FROM meeting_reminders WHERE meeting_id=?", id);
+  const [existing] = await orm
+    .select({ page_id: meetingRemindersTable.page_id, row_id: meetingRemindersTable.row_id })
+    .from(meetingRemindersTable)
+    .where(eq(meetingRemindersTable.meeting_id, id))
+    .limit(1);
   // A block id belongs to one page (a copy gets its own in the editor).
   if (existing && (existing.page_id !== page.id || (existing.row_id || null) !== rowId)) throw new HttpError(409, "Dieser Besprechungsblock ist eine Kopie und bekommt eine eigene Aufnahme.");
   if (!b.event || !b.start) {
-    await run("DELETE FROM meeting_reminders WHERE meeting_id=?", id);
+    await orm.delete(meetingRemindersTable).where(eq(meetingRemindersTable.meeting_id, id));
     return { reminder: null };
   }
   const at = await setMeetingReminder(user, { meetingId: id, pageId: page.id, rowId, eventKey: b.event, title: b.title, start: b.start, timed: b.timed, zone: b.zone });
   return { reminder: at };
 }
 
-type Due = { meeting_id: string; user_id: string; page_id: string; row_id: string | null; event_key: string; title: string; remind_at: number; disabled: number };
+type Due = { meeting_id: string; user_id: string; page_id: string; row_id: string | null; event_key: string; title: string; remind_at: number; disabled: number | null };
 
 // The meeting block in the stored document (page or record), or null.
 async function storedMeeting(pageId: string, rowId: string | null, meetingId: string) {
-  const stored = rowId
-    ? await one<{ state: Uint8Array | null; html: string }>("SELECT state,html FROM row_documents WHERE row_id=?", rowId)
-    : await one<{ state: Uint8Array | null; html: string }>("SELECT state,html FROM documents WHERE page_id=?", pageId);
+  const [stored] = (rowId
+    ? await orm.select({ state: rowDocumentsTable.state, html: rowDocumentsTable.html }).from(rowDocumentsTable).where(eq(rowDocumentsTable.row_id, rowId)).limit(1)
+    : await orm.select({ state: documentsTable.state, html: documentsTable.html }).from(documentsTable).where(eq(documentsTable.page_id, pageId)).limit(1)) as { state: Uint8Array | null; html: string }[];
   if (!stored) return null;
   const ydoc = new Y.Doc();
   try {
@@ -130,46 +155,63 @@ async function storedMeeting(pageId: string, rowId: string | null, meetingId: st
 
 export async function processMeetingReminders(now = Date.now()) {
   let fired = 0;
-  const due = await all<Due>(
-    `SELECT r.*,u.disabled FROM meeting_reminders r JOIN users u ON u.id=r.user_id
-     WHERE r.fired_at IS NULL AND r.remind_at<=? ORDER BY r.remind_at LIMIT 500`,
-    now,
-  );
+  const r = meetingRemindersTable;
+  const due: Due[] = await orm
+    .select({
+      meeting_id: r.meeting_id,
+      user_id: r.user_id,
+      page_id: r.page_id,
+      row_id: r.row_id,
+      event_key: r.event_key,
+      title: r.title,
+      remind_at: r.remind_at,
+      disabled: usersTable.disabled,
+    })
+    .from(r)
+    .innerJoin(usersTable, eq(usersTable.id, r.user_id))
+    .where(and(isNull(r.fired_at), lte(r.remind_at, now)))
+    .orderBy(asc(r.remind_at))
+    .limit(500);
   for (const reminder of due) {
     // Too late (the server was down): dropped without a message.
     if (reminder.remind_at < now - STALE_MS) {
-      await run("UPDATE meeting_reminders SET fired_at=? WHERE meeting_id=? AND fired_at IS NULL", now, reminder.meeting_id);
+      await orm.update(r).set({ fired_at: now }).where(and(eq(r.meeting_id, reminder.meeting_id), isNull(r.fired_at)));
       continue;
     }
     if (reminder.disabled) continue;
+    // Raw: the whole page row, read as a Page.
     const page = await one<Page>("SELECT * FROM pages WHERE id=? AND deleted_at IS NULL", reminder.page_id);
     const person = { id: reminder.user_id } as Identity;
     // Missing access keeps the reminder; it may fire after access returns.
     if (!page || !(await pageRole(person, page))) continue;
     if (reminder.row_id) {
-      const row = await one<{ id: string; access: string; created_by: string }>("SELECT id,access,created_by FROM rows WHERE id=? AND page_id=?", reminder.row_id, page.id);
+      const [row] = await orm
+        .select({ id: rowsTable.id, access: rowsTable.access, created_by: rowsTable.created_by })
+        .from(rowsTable)
+        .where(and(eq(rowsTable.id, reminder.row_id), eq(rowsTable.page_id, page.id)))
+        .limit(1);
       if (!row || !(await rowRole(person, page, row))) continue;
     }
     // The block removed, or linked to another event since: no reminder.
     const block = await storedMeeting(page.id, reminder.row_id, reminder.meeting_id);
     if (!block || String(block.attrs.event || "") !== reminder.event_key) {
-      await run("DELETE FROM meeting_reminders WHERE meeting_id=? AND event_key=?", reminder.meeting_id, reminder.event_key);
+      await orm.delete(r).where(and(eq(r.meeting_id, reminder.meeting_id), eq(r.event_key, reminder.event_key)));
       continue;
     }
     const title = String(block.attrs.title || reminder.title || "").trim().slice(0, 200) || "Besprechung";
     const blockId = validBlockId(block.attrs.blockId);
     await transaction(async () => {
       // Once per event occurrence, also with two workers at once.
-      if (!(await run("UPDATE meeting_reminders SET fired_at=? WHERE meeting_id=? AND event_key=? AND fired_at IS NULL", now, reminder.meeting_id, reminder.event_key)).changes) return;
-      await run(
-        "INSERT INTO notifications(id,user_id,body,page_id,row_id,kind,link) VALUES(?,?,?,?,?,'reminder',?)",
-        newId(),
-        reminder.user_id,
-        `Die Besprechung „${title}“ beginnt gleich.`,
-        page.id,
-        reminder.row_id,
-        blockId ? `block:${blockId}` : null,
-      );
+      if (!(await changes(orm.update(r).set({ fired_at: now }).where(and(eq(r.meeting_id, reminder.meeting_id), eq(r.event_key, reminder.event_key), isNull(r.fired_at)))))) return;
+      await orm.insert(notificationsTable).values({
+        id: newId(),
+        user_id: reminder.user_id,
+        body: `Die Besprechung „${title}“ beginnt gleich.`,
+        page_id: page.id,
+        row_id: reminder.row_id,
+        kind: "reminder",
+        link: blockId ? `block:${blockId}` : null,
+      });
       fired++;
     });
   }

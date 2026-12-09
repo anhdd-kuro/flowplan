@@ -2017,6 +2017,69 @@
         "modules/files/staging-quota.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). s (new) names stagedUploadsTable; the sums are sql<number | null> without mapWith (the driver's number, null without rows), the upsert uses onConflictDoUpdate with excluded. Nothing stays raw. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (search_meta in modules/search/db-schema, the others in modules/platform/db-schema); spaceOf (new) is the SELECT space_id FROM pages of indexPage and indexExtra, ranOnce and markRan (new) read and write search_meta; the string concatenations of indexExtra are sql`` fragments; withIcons reads rows with inArray() instead of sql.jsonValues(); indexPage, indexRow and the file entry of indexExtra keep the old row types by assertion. Raw: the INSERT INTO search_dirty … SELECT statements of ensureSearchIndex (bulk data steps), every statement on search_index (FTS: termMatches, the candidates and snippets of searchWorkspace), searchWorkspace's and recentlyVisited's SELECT * / p.* FROM pages (read as a Page). Port an upstream SQL change into the query; the column names are the SQL's; processSearchIndex reads search_dirty raw (bound LIMIT: a negative limit keeps each database's answer)."
+    },
+    {
+      "from": "modules/meetings/meetings.ts",
+      "names": [
+        "meetingSettings",
+        "saveMeetingSettings",
+        "meetingRow",
+        "setMeeting",
+        "activeMembers",
+        "filesOf",
+        "storedDocument",
+        "ensureMeeting",
+        "startMeetingSession",
+        "finishMeetingSession",
+        "retryMeeting",
+        "setStatus",
+        "saveSession",
+        "keepOrDropAudio",
+        "readers",
+        "writeSummary",
+        "sameTask",
+        "untoldAssignees",
+        "pendingAssignees",
+        "confirmMeetingAssignees",
+        "retranscribeMeeting",
+        "fillRecordProperties",
+        "sweepMeetingAudio",
+        "deleteMeetingAudio",
+        "createMeetingFromUpload"
+      ],
+      "to": [
+        "modules/meetings/meetings.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema: meetings stays in platform, databases/row-files.ts and feature-modules/feature-content.ts read it too); setMeeting (new) is every UPDATE meetings … WHERE id=?, activeMembers (new) the members-join-users read of readers and createMeetingFromUpload, filesOf (new) the files read of the audio sweep and deletion, sameTask (new) the doc_tasks predicate of untoldAssignees and confirmMeetingAssignees; startMeetingSession's COALESCE(?,consent_by/consent_at) is a conditional set. Raw: SELECT * FROM pages (read as a Page) and SELECT * FROM rows (the whole row ensureRowDocument takes). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/meetings/meeting-notes.ts",
+      "names": [
+        "withMeetingNotes",
+        "members",
+        "createMeetingNote"
+      ],
+      "to": [
+        "modules/meetings/meeting-notes.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); meeting_notes stays in platform (journal and mobile read it). Raw: SELECT * FROM pages (read as a Page). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/meetings/meeting-reminders.ts",
+      "names": [
+        "setMeetingReminder",
+        "linkMeetingEvent",
+        "Due",
+        "storedMeeting",
+        "processMeetingReminders"
+      ],
+      "to": [
+        "modules/meetings/meeting-reminders.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (meeting_reminders in modules/meetings/db-schema, the others in modules/platform/db-schema); the upsert's fired_at CASE is an sql`` fragment; Due allows the null users.disabled the schema has. Raw: processMeetingReminders' SELECT * FROM pages (read as a Page). Port an upstream SQL change into the query; the column names are the SQL's."
     }
   ]
 }

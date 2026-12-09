@@ -77,6 +77,11 @@ test("fires once per event occurrence, at the block, for whoever linked it", asy
   // Linking the same event again does not remind twice.
   await link(ben, meetingId, pageId, event);
   assert.equal(await reminders.processMeetingReminders(AT + 60_000), 0);
+  // The same event at another time reminds again.
+  const later = new Date(AT + 3_600_000).toISOString();
+  await link(ben, meetingId, pageId, event, later);
+  assert.equal(await reminders.processMeetingReminders(AT + 60_000), 0);
+  assert.equal(await reminders.processMeetingReminders(AT + 3_600_000), 1);
 });
 
 test("a block linked to another event, or removed, does not remind", async () => {
