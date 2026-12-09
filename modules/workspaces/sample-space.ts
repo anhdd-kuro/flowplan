@@ -5,7 +5,13 @@
 // those: pages the person added to the space themself stay (with the
 // space), pages they moved elsewhere stay where they are.
 import { z } from "zod";
-import { all, id, lockMembership, one, run } from "@/modules/platform/db";
+import { and, count, eq, isNull, ne, sql } from "drizzle-orm";
+import { all, id, lockMembership, one } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { documentsTable } from "@/modules/platform/db-schema/documents";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { spacesTable } from "@/modules/platform/db-schema/spaces";
+import { sampleSpacesTable } from "./db-schema/sample-spaces";
 import { HttpError } from "@/modules/platform/http-error";
 import { requireMember } from "./permissions";
 import { createPage } from "./seed";
@@ -29,11 +35,13 @@ const ids = (text: string): string[] => {
 
 // The person's sample in this workspace (one at most), while its space exists.
 export async function sampleSpaceOf(user: Pick<Identity, "id">, workspaceId: string) {
-  const row = await one<SampleRow & { name: string; deleted_at: string | null }>(
-    "SELECT x.space_id,x.page_ids,x.created_at,s.name,s.deleted_at FROM sample_spaces x JOIN spaces s ON s.id=x.space_id WHERE x.workspace_id=? AND x.user_id=?",
-    workspaceId,
-    user.id,
-  );
+  const x = sampleSpacesTable;
+  const [row] = await orm
+    .select({ space_id: x.space_id, page_ids: x.page_ids, created_at: x.created_at, name: spacesTable.name, deleted_at: spacesTable.deleted_at })
+    .from(x)
+    .innerJoin(spacesTable, eq(spacesTable.id, x.space_id))
+    .where(and(eq(x.workspace_id, workspaceId), eq(x.user_id, user.id)))
+    .limit(1);
   if (!row) return null;
   return { spaceId: row.space_id, name: row.name, pages: ids(row.page_ids).length, trashed: !!row.deleted_at, createdAt: row.created_at };
 }
@@ -55,16 +63,15 @@ export async function createSampleSpace(user: Identity, workspaceId: string) {
   // A sample in the trash: removed for good before the new one.
   if (existing) await removeSampleSpace(user, workspaceId);
   const sid = id();
-  await run(
-    "INSERT INTO spaces(id,workspace_id,name,visibility,owner_id,icon,icon_color) VALUES(?,?,?,?,?,?,?)",
-    sid,
-    workspaceId,
-    ct("Beispielbereich", "Sample space"),
-    "private",
-    user.id,
-    "🧪",
-    "none",
-  );
+  await orm.insert(spacesTable).values({
+    id: sid,
+    workspace_id: workspaceId,
+    name: ct("Beispielbereich", "Sample space"),
+    visibility: "private",
+    owner_id: user.id,
+    icon: "🧪",
+    icon_color: "none",
+  });
   const made: string[] = [];
   const page = async (title: string, kind = "document", parent: string | null = null) => {
     const pid = await createPage(workspaceId, sid, user.id, title, kind, parent);
@@ -73,8 +80,8 @@ export async function createSampleSpace(user: Identity, workspaceId: string) {
   };
   const welcome = await page(ct("Willkommen im Beispielbereich", "Welcome to the sample space"));
   const html = welcomeHtml();
-  await run("UPDATE pages SET icon=? WHERE id=?", "👋", welcome);
-  await run("UPDATE documents SET html=?,state=? WHERE page_id=?", html, htmlState(html), welcome);
+  await orm.update(pagesTable).set({ icon: "👋" }).where(eq(pagesTable.id, welcome));
+  await orm.update(documentsTable).set({ html, state: htmlState(html) }).where(eq(documentsTable.page_id, welcome));
   const project = await page(ct("Projektplanung", "Project planning"), "database");
   await applyStarterTemplate(project, user.id, "project");
   const wiki = await page(ct("Team-Wiki", "Team wiki"));
@@ -83,14 +90,7 @@ export async function createSampleSpace(user: Identity, workspaceId: string) {
   await applyStarterTemplate(meeting, user.id, "meetingNote");
   const board = await page(ct("Ideen-Whiteboard", "Ideas whiteboard"), "whiteboard");
   void board;
-  await run(
-    "INSERT INTO sample_spaces(space_id,workspace_id,user_id,page_ids,created_at) VALUES(?,?,?,?,?)",
-    sid,
-    workspaceId,
-    user.id,
-    JSON.stringify(made),
-    Date.now(),
-  );
+  await orm.insert(sampleSpacesTable).values({ space_id: sid, workspace_id: workspaceId, user_id: user.id, page_ids: JSON.stringify(made), created_at: Date.now() });
   return (await sampleSpaceOf(user, workspaceId))!;
 }
 
@@ -100,28 +100,34 @@ export async function createSampleSpace(user: Identity, workspaceId: string) {
 // empty space goes as well, unless it is the last active space.
 export async function removeSampleSpace(user: Identity, workspaceId: string) {
   await requireMember(user, workspaceId, "editor");
-  const row = await one<SampleRow>("SELECT space_id,page_ids,created_at FROM sample_spaces WHERE workspace_id=? AND user_id=?", workspaceId, user.id);
+  const x = sampleSpacesTable;
+  const [row]: SampleRow[] = await orm
+    .select({ space_id: x.space_id, page_ids: x.page_ids, created_at: x.created_at })
+    .from(x)
+    .where(and(eq(x.workspace_id, workspaceId), eq(x.user_id, user.id)))
+    .limit(1);
   if (!row) throw new HttpError(404, "Kein Beispielbereich vorhanden.");
   const space = await one<Space>("SELECT * FROM spaces WHERE id=?", row.space_id);
   if (!space) {
-    await run("DELETE FROM sample_spaces WHERE space_id=?", row.space_id);
+    await orm.delete(x).where(eq(x.space_id, row.space_id));
     return { removedPages: 0, keptPages: 0, spaceRemoved: true };
   }
   const tracked = new Set(ids(row.page_ids));
   const inSpace = await all<Page>("SELECT * FROM pages WHERE space_id=?", space.id);
   const remove = inSpace.filter((p) => tracked.has(p.id));
   const kept = inSpace.filter((p) => !tracked.has(p.id));
-  const others = Number((await one<{ n: number }>("SELECT count(*) n FROM spaces WHERE workspace_id=? AND deleted_at IS NULL AND id<>?", workspaceId, space.id))?.n || 0);
+  const s = spacesTable;
+  const others = Number((await orm.select({ n: count() }).from(s).where(and(eq(s.workspace_id, workspaceId), isNull(s.deleted_at), ne(s.id, space.id))))[0]?.n || 0);
   let spaceRemoved = false;
   // A sub-space made in it (#818) keeps it, like a page of one's own.
-  const subspaces = !!(await one("SELECT 1 FROM spaces WHERE parent_id=?", space.id));
+  const subspaces = (await orm.select({ one: sql`1` }).from(s).where(eq(s.parent_id, space.id)).limit(1)).length > 0;
   if (!kept.length && !subspaces && (others > 0 || space.deleted_at)) {
     await purgeSpace(space);
     spaceRemoved = true;
   } else {
     // purgePages lifts the person's own sub-pages to the top of the space.
     await purgePages(workspaceId, remove);
-    await run("DELETE FROM sample_spaces WHERE space_id=?", space.id);
+    await orm.delete(x).where(eq(x.space_id, space.id));
   }
   return { removedPages: remove.length, keptPages: kept.length, spaceRemoved };
 }

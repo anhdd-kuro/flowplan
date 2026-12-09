@@ -16,7 +16,11 @@
 // account still gets its workspace, with the built-in pages, and the
 // server log says why.
 import { HttpError } from "@/modules/platform/http-error";
-import { all, inSavepoint, one, run, transaction } from "@/modules/platform/db";
+import { and, asc, count, eq, isNull, ne } from "drizzle-orm";
+import { all, inSavepoint, one, transaction } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { spacesTable } from "@/modules/platform/db-schema/spaces";
 import { encryptedSpace } from "@/modules/auth/e2ee-server";
 import { forEachAsync } from "@/modules/shared/each-async";
 import { instanceSettings, type InstanceSettings } from "@/modules/instance/instance-settings";
@@ -69,7 +73,7 @@ export async function starterSpaceStatus(settings?: InstanceSettings) {
     id: starterSpace,
     name: space?.name ?? null,
     workspace: space?.workspace_name ?? null,
-    pages: space ? Number((await one<{ n: number }>("SELECT count(*) n FROM pages WHERE space_id=? AND deleted_at IS NULL", space.id))?.n ?? 0) : 0,
+    pages: space ? Number((await orm.select({ n: count() }).from(pagesTable).where(and(eq(pagesTable.space_id, space.id), isNull(pagesTable.deleted_at))))[0]?.n ?? 0) : 0,
     problem: problem as null | "admin gone" | "space gone" | "space end-to-end encrypted" | "space not readable by the administrator who chose it",
   };
 }
@@ -139,7 +143,7 @@ export async function createPersonalWorkspace(userId: string, name: string) {
   const identity: Identity = { ...owner, groups: [], isAdmin: false };
   return await transaction(async () => {
     const wid = await createWorkspace(userId, name, false, false);
-    const sid = (await one<{ id: string }>("SELECT id FROM spaces WHERE workspace_id=?", wid))!.id;
+    const sid = (await orm.select({ id: spacesTable.id }).from(spacesTable).where(eq(spacesTable.workspace_id, wid)).limit(1))[0]!.id;
     if (!(await copyStarterContent(settings, identity, wid, sid))) {
       await seedWelcome(wid, sid, userId);
       await seedExamples(wid, sid, userId);
@@ -148,12 +152,14 @@ export async function createPersonalWorkspace(userId: string, name: string) {
     if (settings.starterKeepWelcome) {
       // The welcome page first, then the starter pages in their order.
       const home = await seedWelcome(wid, sid, userId);
-      const roots = (await all<{ id: string }>(
-        "SELECT id FROM pages WHERE space_id=? AND parent_id IS NULL AND id!=? ORDER BY position,id",
-        sid,
-        home,
-      )).map((p) => p.id);
-      await forEachAsync([home, ...roots], async (page, i) => await run("UPDATE pages SET position=? WHERE id=?", i, page));
+      const roots = (
+        await orm
+          .select({ id: pagesTable.id })
+          .from(pagesTable)
+          .where(and(eq(pagesTable.space_id, sid), isNull(pagesTable.parent_id), ne(pagesTable.id, home)))
+          .orderBy(asc(pagesTable.position), asc(pagesTable.id))
+      ).map((p) => p.id);
+      await forEachAsync([home, ...roots], async (page, i) => await orm.update(pagesTable).set({ position: i }).where(eq(pagesTable.id, page)));
     }
     return wid;
   }, identity);

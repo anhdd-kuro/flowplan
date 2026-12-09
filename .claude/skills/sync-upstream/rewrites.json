@@ -4800,6 +4800,43 @@
         "modules/workspaces/share-requests.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); REQUEST (the columns of RequestRow), anyRequest() and requestsFor() are new. Raw: personOf's SELECT * FROM users (read as an Identity), shareRequestDeciders' UNION, and the notifications inserts of requestShare and decideShareRequest (NOTIFICATION_FIELDS is SQL text). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/workspaces/seed.ts",
+      "names": [
+        "createPage",
+        "seedWelcome",
+        "seedExamples",
+        "createWorkspace",
+        "ensureWorkspace"
+      ],
+      "to": [
+        "modules/workspaces/seed.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); setIcon() and setHtml() (new) are the repeated icon and html updates; parent_id IS NOT DISTINCT FROM is an sql fragment. Nothing stayed raw. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/workspaces/sample-space.ts",
+      "names": [
+        "sampleSpaceOf",
+        "createSampleSpace",
+        "removeSampleSpace"
+      ],
+      "to": [
+        "modules/workspaces/sample-space.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (sample_spaces in modules/workspaces/db-schema, the others in modules/platform/db-schema). Raw: removeSampleSpace's SELECT * FROM spaces and pages (read as a Space and Pages for purgeSpace()/purgePages()). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/workspaces/starter-content.ts",
+      "names": [
+        "starterSpaceStatus",
+        "createPersonalWorkspace"
+      ],
+      "to": [
+        "modules/workspaces/starter-content.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Raw: the SELECT * FROM users, spaces and pages and the s.*,w.name joins (read as Users, Spaces and Pages for spaceRole() and duplicatePages()). Port an upstream SQL change into the query; the column names are the SQL's."
     }
   ]
 }
