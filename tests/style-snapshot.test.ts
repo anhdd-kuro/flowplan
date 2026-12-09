@@ -3,7 +3,10 @@
 // named for --only that does not exist is refused before the run.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { diffSnapshots, unknownStates } from "../scripts/style-snapshot.mjs";
+import { diffSnapshots as diffUntyped, unknownStates } from "../scripts/style-snapshot.mjs";
+
+type Diff = { total: number; error?: string; states: Record<string, { error?: string; changes: { prop: string; paths: string[] }[] }> };
+const diffSnapshots = (a: unknown, b: unknown) => diffUntyped(a as never, b as never) as Diff;
 
 const state = { styles: ["color:red"], elements: { html: [0, "0,0 10×10"] } };
 const snapshot = (states: Record<string, unknown>) => ({ meta: {}, states });
@@ -11,7 +14,7 @@ const snapshot = (states: Record<string, unknown>) => ({ meta: {}, states });
 test("diff of two snapshots without states is a failure, not 'no differences'", () => {
   const result = diffSnapshots(snapshot({}), snapshot({}));
   assert.ok(result.total > 0);
-  assert.match(result.error, /no states/);
+  assert.match(result.error ?? "", /no states/);
 });
 
 test("a state in only one snapshot counts as a difference", () => {
@@ -63,7 +66,7 @@ test("a list item's ::marker is recorded, so a marker colour change shows in the
     const b = await capture("li::marker { color: rgb(255, 0, 0) }");
     const marker = "html>body>ol>li::marker";
     assert.ok(marker in a.elements, `recorded: ${Object.keys(a.elements).join(", ")}`);
-    const change = diffSnapshots({ meta: {}, states: { s: a } }, { meta: {}, states: { s: b } }).states.s.changes.find((c: { prop: string }) => c.prop === "color");
+    const change = diffSnapshots({ meta: {}, states: { s: a } }, { meta: {}, states: { s: b } }).states.s.changes.find((c) => c.prop === "color");
     assert.deepEqual(change?.paths, [marker]);
   } finally {
     await browser.close();
