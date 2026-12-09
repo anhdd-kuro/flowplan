@@ -14,98 +14,19 @@
 // every other locales/<code>.json maps them to its language, "" meaning not
 // translated yet (shown in English).
 // locales/reference/de.json gives the German text of every key, for
-// translators (generated, not a catalogue).
-import { readFileSync, readdirSync, statSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
-import { join, relative } from "node:path";
-import { parse } from "@babel/parser";
+// translators (generated, not a catalogue). modules/i18n/catalog-parts.json
+// says which texts a page loads with which screen (scripts/i18n-parts.mjs);
+// --check reports when it is out of date.
+import { readFileSync, readdirSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
+import { join } from "node:path";
+import { scanSources } from "./i18n-extract.mjs";
+import { catalogParts, committedParts, PARTS_FILE, partsJson } from "./i18n-parts.mjs";
 
 const root = new URL("..", import.meta.url).pathname;
 const localesDir = join(root, "locales");
-const TRANSLATORS = new Set(["t", "tr", "ct", "pick", "say", "bad"]);
-const CURRIED = new Set(["translate", "tr", "serverT"]);
-const TABLE_FILES = new Set(["modules/i18n/i18n-errors.ts", "modules/i18n/i18n-labels.ts", "modules/i18n/ui/i18n.tsx"]);
-
-function files(dir) {
-  return readdirSync(dir).flatMap((name) => {
-    const path = join(dir, name);
-    if (statSync(path).isDirectory()) return name === "node_modules" ? [] : files(path);
-    return /\.(ts|tsx)$/.test(name) && !name.endsWith(".d.ts") ? [path] : [];
-  });
-}
-// The text of a string or template literal, variables as {0}, {1} …
-function text(node) {
-  if (!node) return null;
-  if (node.type === "StringLiteral") return node.value;
-  if (node.type === "TemplateLiteral")
-    return node.quasis.map((q, i) => (i ? `{${i - 1}}` : "") + q.value.cooked).join("");
-  return null;
-}
-const keys = new Map(); // key → first place it occurs
-const german = new Map(); // key → the German texts next to it, in the order found
-function add(key, file, node, de = null) {
-  if (!key || !/\p{L}/u.test(key.replace(/\{\d+\}/g, ""))) return;
-  if (!keys.has(key)) keys.set(key, `${relative(root, file)}:${node.loc.start.line}`);
-  if (de) german.set(key, [...(german.get(key) ?? []), de]);
-}
-function walk(node, visit) {
-  if (!node || typeof node.type !== "string") return;
-  visit(node);
-  for (const key of Object.keys(node)) {
-    if (key === "loc" || key === "leadingComments" || key === "trailingComments") continue;
-    const value = node[key];
-    if (Array.isArray(value)) for (const child of value) walk(child, visit);
-    else if (value && typeof value.type === "string") walk(value, visit);
-  }
-}
-for (const file of ["modules", "app"].flatMap((d) => files(join(root, d)))) {
-  const ast = parse(readFileSync(file, "utf8"), {
-    sourceType: "module",
-    plugins: ["typescript", ...(file.endsWith(".tsx") ? ["jsx"] : [])],
-  });
-  const table = TABLE_FILES.has(relative(root, file));
-  walk(ast.program, (node) => {
-    // Tables marked "// i18n-table: 1" (English at that tuple index; several
-    // indexes allowed) or "// i18n-table: values" (English object values).
-    const marker = node.leadingComments?.map((c) => c.value.match(/i18n-table:\s*([\w ]+?)\s*(?:–|$)/)?.[1]).find(Boolean);
-    if (marker && (node.type === "VariableDeclaration" || node.type === "ExportNamedDeclaration"))
-      walk(node, (inner) => {
-        if (marker === "values") {
-          if (inner.type === "ObjectProperty" && inner.value.type === "StringLiteral") add(inner.value.value, file, inner.value);
-          return;
-        }
-        if (inner.type !== "ArrayExpression") return;
-        for (const index of marker.split(/\s+/).map(Number)) {
-          // German sits just before the English ("[German, English]").
-          const value = text(inner.elements[index]);
-          if (value !== null) add(value, file, inner.elements[index], index > 0 ? text(inner.elements[index - 1]) : null);
-        }
-      });
-    if (node.type === "CallExpression" && node.arguments.length >= 2) {
-      const callee = node.callee;
-      const named = callee.type === "Identifier" && TRANSLATORS.has(callee.name);
-      // translate(locale)(de, en), tr(locale)(de, en), (await serverT())(de, en)
-      const factory = callee.type === "AwaitExpression" ? callee.argument : callee;
-      const curried = factory?.type === "CallExpression" && factory.callee.type === "Identifier" && CURRIED.has(factory.callee.name);
-      if (named || curried) {
-        const de = text(node.arguments[0]), en = text(node.arguments[1]);
-        if (de !== null && en !== null) add(en, file, node.arguments[1], de);
-      }
-    }
-    // { de: "Frage", en: "Question" }
-    if (node.type === "ObjectExpression") {
-      const prop = (name) => node.properties.find((p) => p.type === "ObjectProperty" && ((p.key.type === "Identifier" && p.key.name === name) || (p.key.type === "StringLiteral" && p.key.value === name)));
-      const de = prop("de"), en = prop("en");
-      if (de && en && text(de.value) !== null && text(en.value) !== null) add(text(en.value), file, en.value, text(de.value));
-    }
-    if (!table) return;
-    // "German": "English"
-    if (node.type === "ObjectProperty" && node.value.type === "StringLiteral" && (node.key.type === "StringLiteral" || node.key.type === "Identifier"))
-      add(node.value.value, file, node.value, node.key.type === "StringLiteral" ? node.key.value : null);
-    // [/^German (.+)$/, "English $1"]
-    if (node.type === "ArrayExpression" && node.elements.length === 2 && node.elements[0]?.type === "RegExpLiteral" && node.elements[1]?.type === "StringLiteral")
-      add(node.elements[1].value.replace(/\$(\d)/g, (_, n) => `{${Number(n) - 1}}`), file, node.elements[1]);
-  });
-}
+// The texts and where they occur (scripts/i18n-extract.mjs).
+const scan = scanSources(root);
+const { keys, german } = scan;
 
 const sorted = [...keys.keys()].sort((a, b) => a.localeCompare(b, "en"));
 const args = process.argv.slice(2);
@@ -149,4 +70,8 @@ for (const name of catalogs) {
     if (args.includes("--missing")) for (const k of missing) console.log(`  missing: ${JSON.stringify(k)}  (${keys.get(k)})`);
   } else write(path, next);
 }
+// Which screen loads which texts (scripts/i18n-parts.mjs).
+const parts = partsJson(catalogParts(scan));
+if (!check) writeFileSync(join(root, PARTS_FILE), parts);
+else if (committedParts(root) !== parts) console.log(`\n${PARTS_FILE} is not up to date – run pnpm run i18n.`);
 if (added) console.log(`\nNext: add "${added}" to LANGUAGES in modules/i18n/i18n.ts and to the loaders in modules/i18n/i18n-catalogs-server.ts.`);

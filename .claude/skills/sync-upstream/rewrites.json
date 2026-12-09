@@ -4326,6 +4326,25 @@
         "modules/document-model/user-external-link-icon.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "scripts/i18n.mjs",
+      "names": [
+        "files",
+        "text",
+        "walk",
+        "add",
+        "TRANSLATORS",
+        "CURRIED",
+        "TABLE_FILES",
+        "keys",
+        "german"
+      ],
+      "to": [
+        "scripts/i18n-extract.mjs",
+        "scripts/i18n.mjs"
+      ],
+      "note": "The text extraction moved into scanSources() of scripts/i18n-extract.mjs, which also records each file's texts and imports; i18n.mjs uses it and writes modules/i18n/catalog-parts.json (scripts/i18n-parts.mjs) – an upstream change to the extraction is ported into i18n-extract.mjs."
     }
   ]
 }

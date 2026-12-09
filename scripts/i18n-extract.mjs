@@ -1,0 +1,137 @@
+// The texts of the code and where they are used, for `pnpm run i18n`
+// (scripts/i18n.mjs: the catalogues in locales/) and the catalogue parts
+// (scripts/i18n-parts.mjs: which screen needs which text).
+//
+// The English text of t(de, en), tr(de, en), ct(de, en), translate(…)(…),
+// tr(…)(…) and (await serverT())(…) calls is the key; texts with variables get numbered placeholders
+// (`Group ${name}` → "Group {0}"). A context after "||" ("Open||status")
+// keeps two meanings of one English word apart. The tables of modules/i18n/i18n-errors.ts,
+// modules/i18n/i18n-labels.ts and the saving states in modules/i18n/ui/i18n.tsx count as
+// well. Besides the texts, each file's imports (static and import()) and
+// whether it is a client module ("use client") are collected.
+import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
+import { dirname, join, relative, resolve } from "node:path";
+import { parse } from "@babel/parser";
+
+const TRANSLATORS = new Set(["t", "tr", "ct", "pick", "say", "bad"]);
+const CURRIED = new Set(["translate", "tr", "serverT"]);
+const TABLE_FILES = new Set(["modules/i18n/i18n-errors.ts", "modules/i18n/i18n-labels.ts", "modules/i18n/ui/i18n.tsx"]);
+export const SOURCE_DIRS = ["modules", "app"];
+
+function files(dir) {
+  return readdirSync(dir).flatMap((name) => {
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) return name === "node_modules" ? [] : files(path);
+    return /\.(ts|tsx)$/.test(name) && !name.endsWith(".d.ts") ? [path] : [];
+  });
+}
+// The text of a string or template literal, variables as {0}, {1} …
+function text(node) {
+  if (!node) return null;
+  if (node.type === "StringLiteral") return node.value;
+  if (node.type === "TemplateLiteral")
+    return node.quasis.map((q, i) => (i ? `{${i - 1}}` : "") + q.value.cooked).join("");
+  return null;
+}
+function walk(node, visit) {
+  if (!node || typeof node.type !== "string") return;
+  visit(node);
+  for (const key of Object.keys(node)) {
+    if (key === "loc" || key === "leadingComments" || key === "trailingComments") continue;
+    const value = node[key];
+    if (Array.isArray(value)) for (const child of value) walk(child, visit);
+    else if (value && typeof value.type === "string") walk(value, visit);
+  }
+}
+// "@/modules/x", "./y" → the project file it names (project-relative), or
+// null for packages, style sheets and anything else that is not code here.
+function resolveImport(root, from, specifier) {
+  let base;
+  if (specifier.startsWith("@/")) base = join(root, specifier.slice(2));
+  else if (specifier.startsWith(".")) base = resolve(dirname(from), specifier);
+  else return null;
+  for (const candidate of [base, `${base}.ts`, `${base}.tsx`, join(base, "index.ts"), join(base, "index.tsx")])
+    if (/\.(ts|tsx)$/.test(candidate) && existsSync(candidate) && statSync(candidate).isFile()) return relative(root, candidate);
+  return null;
+}
+const typeOnly = (node) =>
+  node.importKind === "type" || node.exportKind === "type" || (node.type === "ImportDeclaration" && node.specifiers.length > 0 && node.specifiers.every((s) => s.importKind === "type"));
+
+// keys: key → first place it occurs; german: key → the German texts next to
+// it; fileKeys: file → its keys; modules: file → { client, imports, lazy }.
+export function scanSources(root) {
+  const keys = new Map();
+  const german = new Map();
+  const fileKeys = new Map();
+  const modules = new Map();
+  for (const file of SOURCE_DIRS.flatMap((d) => files(join(root, d)))) {
+    const rel = relative(root, file);
+    const own = new Set();
+    const add = (key, node, de = null) => {
+      if (!key || !/\p{L}/u.test(key.replace(/\{\d+\}/g, ""))) return;
+      own.add(key);
+      if (!keys.has(key)) keys.set(key, `${rel}:${node.loc.start.line}`);
+      if (de) german.set(key, [...(german.get(key) ?? []), de]);
+    };
+    const ast = parse(readFileSync(file, "utf8"), {
+      sourceType: "module",
+      plugins: ["typescript", ...(file.endsWith(".tsx") ? ["jsx"] : [])],
+    });
+    const info = { client: ast.program.directives.some((d) => d.value.value === "use client"), imports: new Set(), lazy: new Set() };
+    const table = TABLE_FILES.has(rel);
+    walk(ast.program, (node) => {
+      if ((node.type === "ImportDeclaration" || ((node.type === "ExportNamedDeclaration" || node.type === "ExportAllDeclaration") && node.source)) && !typeOnly(node)) {
+        const target = resolveImport(root, file, node.source.value);
+        if (target) info.imports.add(target);
+      }
+      if (node.type === "ImportExpression" || (node.type === "CallExpression" && node.callee.type === "Import")) {
+        const target = text(node.source ?? node.arguments[0]);
+        const resolved = target === null ? null : resolveImport(root, file, target);
+        if (resolved) info.lazy.add(resolved);
+      }
+      // Tables marked "// i18n-table: 1" (English at that tuple index; several
+      // indexes allowed) or "// i18n-table: values" (English object values).
+      const marker = node.leadingComments?.map((c) => c.value.match(/i18n-table:\s*([\w ]+?)\s*(?:–|$)/)?.[1]).find(Boolean);
+      if (marker && (node.type === "VariableDeclaration" || node.type === "ExportNamedDeclaration"))
+        walk(node, (inner) => {
+          if (marker === "values") {
+            if (inner.type === "ObjectProperty" && inner.value.type === "StringLiteral") add(inner.value.value, inner.value);
+            return;
+          }
+          if (inner.type !== "ArrayExpression") return;
+          for (const index of marker.split(/\s+/).map(Number)) {
+            // German sits just before the English ("[German, English]").
+            const value = text(inner.elements[index]);
+            if (value !== null) add(value, inner.elements[index], index > 0 ? text(inner.elements[index - 1]) : null);
+          }
+        });
+      if (node.type === "CallExpression" && node.arguments.length >= 2) {
+        const callee = node.callee;
+        const named = callee.type === "Identifier" && TRANSLATORS.has(callee.name);
+        // translate(locale)(de, en), tr(locale)(de, en), (await serverT())(de, en)
+        const factory = callee.type === "AwaitExpression" ? callee.argument : callee;
+        const curried = factory?.type === "CallExpression" && factory.callee.type === "Identifier" && CURRIED.has(factory.callee.name);
+        if (named || curried) {
+          const de = text(node.arguments[0]), en = text(node.arguments[1]);
+          if (de !== null && en !== null) add(en, node.arguments[1], de);
+        }
+      }
+      // { de: "Frage", en: "Question" }
+      if (node.type === "ObjectExpression") {
+        const prop = (name) => node.properties.find((p) => p.type === "ObjectProperty" && ((p.key.type === "Identifier" && p.key.name === name) || (p.key.type === "StringLiteral" && p.key.value === name)));
+        const de = prop("de"), en = prop("en");
+        if (de && en && text(de.value) !== null && text(en.value) !== null) add(text(en.value), en.value, text(de.value));
+      }
+      if (!table) return;
+      // "German": "English"
+      if (node.type === "ObjectProperty" && node.value.type === "StringLiteral" && (node.key.type === "StringLiteral" || node.key.type === "Identifier"))
+        add(node.value.value, node.value, node.key.type === "StringLiteral" ? node.key.value : null);
+      // [/^German (.+)$/, "English $1"]
+      if (node.type === "ArrayExpression" && node.elements.length === 2 && node.elements[0]?.type === "RegExpLiteral" && node.elements[1]?.type === "StringLiteral")
+        add(node.elements[1].value.replace(/\$(\d)/g, (_, n) => `{${Number(n) - 1}}`), node.elements[1]);
+    });
+    if (own.size) fileKeys.set(rel, own);
+    modules.set(rel, info);
+  }
+  return { keys, german, fileKeys, modules };
+}
