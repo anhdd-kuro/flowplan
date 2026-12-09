@@ -4,12 +4,7 @@
 // fork's type scale (`text-xs-plus` is a size, not a colour).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { pathToFileURL } from "node:url";
-import { build } from "cn/build";
-import { createCn } from "cn/engine";
+import { existsSync, readFileSync } from "node:fs";
 import { cn } from "../modules/ui/cn";
 import { TEXT_SIZES } from "../modules/ui/cn-theme.mjs";
 const { generate, OUT, THEME_CSS } = (await import("../scripts/cn-tables.mjs")) as { generate(): Promise<string>; OUT: string; THEME_CSS: string };
@@ -31,7 +26,7 @@ test("the fork's type scale merges as font size, apart from text colour", () => 
   assert.equal(cn("text-muted-foreground text-foreground"), "text-foreground");
 });
 
-test("conflicts in the groups the tables keep: the later class wins", () => {
+test("conflicts: the later class wins", () => {
   assert.equal(cn("bg-surface", "bg-primary"), "bg-primary");
   assert.equal(cn("hover:bg-surface hover:bg-primary"), "hover:bg-primary");
   assert.equal(cn("hover:bg-surface bg-primary"), "hover:bg-surface bg-primary");
@@ -40,32 +35,33 @@ test("conflicts in the groups the tables keep: the later class wins", () => {
   assert.equal(cn("inline flex"), "flex");
 });
 
-// The committed tables keep only the groups the sources use (a class of
-// another group passes through unmerged), so the conflict cases run on
-// tables with every group and the same theme (--full).
-test("with every group kept, the fork's theme merges like tailwind-merge", async () => {
-  const dir = mkdtempSync(join(tmpdir(), "flowplan-cn-test-"));
-  try {
-    const out = join(dir, "cn-tables.ts");
-    await build({ cwd: process.cwd(), full: true, out, config: "modules/ui/cn-theme.mjs", css: false });
-    const full = createCn((await import(pathToFileURL(out).href)).default);
-    const cases: [string, string][] = [
-      ["text-xs-plus text-foreground", "text-xs-plus text-foreground"],
-      ["text-xs-plus text-lg", "text-lg"],
-      ["p-2 p-4", "p-4"],
-      ["px-2 p-4", "p-4"],
-      ["p-4 px-2", "p-4 px-2"],
-      ["mt-2 mt-4", "mt-4"],
-      ["border-0 border-y", "border-0 border-y"],
-      ["flex-1 flex-wrap", "flex-1 flex-wrap"],
-      ["w-full w-4", "w-4"],
-      ["gap-2 gap-x-3", "gap-2 gap-x-3"],
-      ["font-ui font-mono", "font-mono"],
-    ];
-    for (const [input, merged] of cases) assert.equal(full(input), merged, input);
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
+// A class from a group the tables lack must not be taken for one they keep:
+// `text-left` is alignment, not colour; `bg-cover` size, not colour.
+test("utilities of compatible groups are both kept", () => {
+  const pairs: [string, string][] = [
+    ["text-left text-foreground", "text-left text-foreground"],
+    ["bg-cover bg-red-500", "bg-cover bg-red-500"],
+    ["font-medium font-mono", "font-medium font-mono"],
+    ["p-2 p-4", "p-4"],
+  ];
+  for (const [input, merged] of pairs) assert.equal(cn(input), merged, input);
+});
+
+test("the fork's theme merges like tailwind-merge", () => {
+  const cases: [string, string][] = [
+    ["text-xs-plus text-foreground", "text-xs-plus text-foreground"],
+    ["text-xs-plus text-lg", "text-lg"],
+    ["p-2 p-4", "p-4"],
+    ["px-2 p-4", "p-4"],
+    ["p-4 px-2", "p-4 px-2"],
+    ["mt-2 mt-4", "mt-4"],
+    ["border-0 border-y", "border-0 border-y"],
+    ["flex-1 flex-wrap", "flex-1 flex-wrap"],
+    ["w-full w-4", "w-4"],
+    ["gap-2 gap-x-3", "gap-2 gap-x-3"],
+    ["font-ui font-mono", "font-mono"],
+  ];
+  for (const [input, merged] of cases) assert.equal(cn(input), merged, input);
 });
 
 const textNames = (css: string) => [...css.matchAll(/--text-([a-z0-9]+(?:-[a-z0-9]+)*)\s*:/g)].map((m) => m[1]);

@@ -1,24 +1,23 @@
 // Writes modules/ui/cn-tables.ts, the merge tables of `cn` (modules/ui/cn.ts),
-// with `cn build` (npm `cn`): the class groups the sources use, plus the
-// fork's theme (modules/ui/cn-theme.mjs, and the `@theme` of
+// with `cn build` (npm `cn`): every class group (`full`), plus the fork's
+// theme (modules/ui/cn-theme.mjs, and the `@theme` of
 // modules/ui/ui/tailwind.css once it exists). Deterministic, so the file is
 // committed and checked like the Drizzle schema.
 //
-//   pnpm run cn                         after adding classes from a new group, or a theme change
-//   node scripts/cn-tables.mjs --check  only compares (tests/cn.test.ts does the same)
+// Not reduced to the groups the sources use: a class of a group the tables
+// lack is then read as one of a kept group with the same prefix and dropped
+// (`cn("text-left text-foreground")` → "text-foreground").
 //
-// A class from a group the tables lack is not merged (`cn("p-2 p-4")` keeps
-// both), so a stale table merges too little, never wrongly.
+//   pnpm run cn                         after a theme change
+//   node scripts/cn-tables.mjs --check  only compares (tests/cn.test.ts does the same)
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build } from "cn/build";
-import { TEXT_SIZES } from "../modules/ui/cn-theme.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 export const OUT = "modules/ui/cn-tables.ts";
-export const CONTENT = ["modules/**/ui/**/*.tsx"];
 export const THEME_CSS = "modules/ui/ui/tailwind.css";
 const CONFIG = "modules/ui/cn-theme.mjs";
 
@@ -26,14 +25,10 @@ const CONFIG = "modules/ui/cn-theme.mjs";
 export async function generate() {
   const dir = mkdtempSync(join(tmpdir(), "flowplan-cn-"));
   try {
-    // The scale is always kept, used or not, so a new size merges at once.
-    const safelist = join(dir, "safelist.txt");
-    writeFileSync(safelist, TEXT_SIZES.map((s) => `text-${s}`).join("\n"));
     const { source, warnings } = await build({
       cwd: root,
-      content: CONTENT,
+      full: true,
       out: join(dir, "cn-tables.ts"),
-      safelist,
       config: CONFIG,
       css: existsSync(join(root, THEME_CSS)) ? THEME_CSS : false,
     });
