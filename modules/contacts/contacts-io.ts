@@ -5,7 +5,15 @@
 import { toPlain } from "@/modules/shared/inline-markdown";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { resolve } from "node:path";
-import { all, audit, id, one, run, transaction, nowText } from "@/modules/platform/db";
+import { and, eq, sql } from "drizzle-orm";
+import { all, audit, id, transaction, nowText } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { filesTable } from "@/modules/platform/db-schema/files";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { rowDocumentsTable } from "@/modules/platform/db-schema/row-documents";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { contactLdapLinksTable } from "./db-schema/contact-ldap-links";
 import { HttpError } from "@/modules/platform/http-error";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { visibleRows } from "@/modules/record-access/row-access";
@@ -37,14 +45,19 @@ import { uploadSource } from "@/modules/platform/storage";
 import { withDefaults } from "@/modules/database-model/field-defaults";
 
 const MAX_PHOTO = 256 * 1024;
-const fieldsOf = async (pageId: string) => JSON.parse((await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", pageId))!.fields) as Field[];
+const fieldsOf = async (pageId: string) =>
+  JSON.parse((await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, pageId)).limit(1))[0]!.fields) as Field[];
 
 // The photo behind a record's symbol, when it is a small image of the database.
 export async function rowPhoto(pageId: string, icon: string | null | undefined): Promise<VCardContact["photo"]> {
   const fid = /^\/api\/files\/([\w-]+)$/.exec(icon || "")?.[1];
   if (!fid) return null;
-  const file = await one<{ mime: string; size: number }>("SELECT mime,size FROM files WHERE id=? AND page_id=?", fid, pageId);
-  if (!file || !["image/jpeg", "image/png"].includes(file.mime) || file.size > MAX_PHOTO) return null;
+  const [file] = await orm
+    .select({ mime: filesTable.mime, size: filesTable.size })
+    .from(filesTable)
+    .where(and(eq(filesTable.id, fid), eq(filesTable.page_id, pageId)))
+    .limit(1);
+  if (!file?.mime || !["image/jpeg", "image/png"].includes(file.mime) || (file.size ?? 0) > MAX_PHOTO) return null;
   const path = (await uploadSource(fid));
   try {
     if (!existsSync(path) || statSync(path).size > MAX_PHOTO) return null;
@@ -57,7 +70,13 @@ export async function rowPhoto(pageId: string, icon: string | null | undefined):
 export async function contactsAsVCards(user: Identity, page: Page, rows: Row[], options: { photos?: boolean } = {}) {
   const fields = await visibleFields(user, page, await fieldsOf(page.id));
   const notes = new Map(
-    (await all<{ row_id: string; html: string }>("SELECT d.row_id,d.html FROM row_documents d JOIN rows r ON r.id=d.row_id WHERE r.page_id=?", page.id)).map((d) => [d.row_id, d.html]),
+    (
+      await orm
+        .select({ row_id: rowDocumentsTable.row_id, html: rowDocumentsTable.html })
+        .from(rowDocumentsTable)
+        .innerJoin(rowsTable, eq(rowsTable.id, rowDocumentsTable.row_id))
+        .where(eq(rowsTable.page_id, page.id))
+    ).map((d) => [d.row_id, d.html]),
   );
   return await mapAsync(rows, async (row) => {
     const contact = cellsToContact(row.id, row.cells, fields, rowNoteText(notes.get(row.id) ?? row.content ?? ""));
@@ -67,6 +86,7 @@ export async function contactsAsVCards(user: Identity, page: Page, rows: Row[], 
 }
 export async function readableContactRows(user: Identity, page: Page, rowIds?: string[]) {
   const wanted = rowIds ? new Set(rowIds) : null;
+  // Raw: SELECT * read as a Row.
   const rows = (await all<Row & { cells: string }>("SELECT * FROM rows WHERE page_id=? ORDER BY position", page.id))
     .filter((r) => !wanted || wanted.has(r.id))
     .map((r) => ({ ...r, cells: JSON.parse(r.cells as unknown as string) }) as Row);
@@ -110,34 +130,40 @@ export async function importVCards(user: Identity, pageId: string, text: string)
     for (const contact of contacts) {
       const cells = contactToCells({ ...contact, categories: contact.categories.filter((c) => !MISSING_TAGS.includes(c)) }, fields);
       await assertFieldsWritable(user, page, fields, Object.keys(cells));
-      const existing = contact.uid ? (await one<Row & { cells: string }>("SELECT * FROM rows WHERE id=? AND page_id=?", contact.uid, page.id)) : undefined;
+      const existing = contact.uid
+        ? (await orm.select({ id: rowsTable.id }).from(rowsTable).where(and(eq(rowsTable.id, contact.uid), eq(rowsTable.page_id, page.id))).limit(1))[0]
+        : undefined;
       if (existing) {
         // Records the directory keeps are left alone.
-        if (await one("SELECT 1 FROM contact_ldap_links WHERE row_id=?", existing.id)) {
+        if ((await orm.select({ one: sql`1` }).from(contactLdapLinksTable).where(eq(contactLdapLinksTable.row_id, existing.id)).limit(1)).length) {
           result.skipped++;
           continue;
         }
         const { row } = await requireRow(user, page.id, existing.id, true);
         const before = JSON.parse(row.cells as unknown as string);
         const after = deriveContactCells(fields, before, { ...before, ...cells }, Object.keys(cells));
-        await run("UPDATE rows SET cells=?,updated_at=?,updated_by=?,version=version+1 WHERE id=?", JSON.stringify(after), nowText(), user.id, row.id);
-        if (contact.note && contact.note !== rowNoteText((await one<{ html: string }>("SELECT html FROM row_documents WHERE row_id=?", row.id))?.html ?? row.content ?? ""))
+        await orm
+          .update(rowsTable)
+          .set({ cells: JSON.stringify(after), updated_at: nowText(), updated_by: user.id, version: sql`${rowsTable.version} + 1` })
+          .where(eq(rowsTable.id, row.id));
+        const documentHtml = async () =>
+          (await orm.select({ html: rowDocumentsTable.html }).from(rowDocumentsTable).where(eq(rowDocumentsTable.row_id, row.id)).limit(1))[0]?.html;
+        if (contact.note && contact.note !== rowNoteText((await documentHtml()) ?? row.content ?? ""))
           await replaceRowDocument(row.id, noteHtml(contact.note), user.id);
         await afterContactWrite(page.id, row.id);
         result.updated++;
         continue;
       }
       const rid = id();
-      await run(
-        "INSERT INTO rows(id,page_id,cells,position,created_by,updated_by) VALUES(?,?,?,?,?,?)",
-        rid,
-        page.id,
+      await orm.insert(rowsTable).values({
+        id: rid,
+        page_id: page.id,
         // An import: only properties the card does not carry get their default (#411).
-        JSON.stringify(withDefaults(fields, deriveContactCells(fields, {}, cells, Object.keys(cells)), { creator: user.id, mode: "missing" })),
-        position++,
-        user.id,
-        user.id,
-      );
+        cells: JSON.stringify(withDefaults(fields, deriveContactCells(fields, {}, cells, Object.keys(cells)), { creator: user.id, mode: "missing" })),
+        position: position++,
+        created_by: user.id,
+        updated_by: user.id,
+      });
       if (contact.note) await replaceRowDocument(rid, noteHtml(contact.note), user.id);
       if (contact.photo) {
         const bytes = Buffer.from(contact.photo.base64, "base64");
@@ -148,7 +174,7 @@ export async function importVCards(user: Identity, pageId: string, text: string)
       await rowCreated(user, page, rid);
       result.created++;
     }
-    await run("UPDATE pages SET updated_at=? WHERE id=?", nowText(), page.id);
+    await orm.update(pagesTable).set({ updated_at: nowText() }).where(eq(pagesTable.id, page.id));
     await audit(user.id, "contacts.vcard.import", page.id, JSON.stringify(result));
     return result;
   }, user);
@@ -163,7 +189,7 @@ export async function contactCard(user: Identity, pageId: string, rowId: string)
   const cells = JSON.parse(row.cells as unknown as string) as Record<string, unknown>;
   // Formatted text (#126) as plain text.
   const value = (key: string) => (fields.some((f) => f.id === key) ? toPlain(cellText(cells[key])).trim() : "");
-  const link = await one<{ missing_at: number | null }>("SELECT missing_at FROM contact_ldap_links WHERE row_id=?", row.id);
+  const [link] = await orm.select({ missing_at: contactLdapLinksTable.missing_at }).from(contactLdapLinksTable).where(eq(contactLdapLinksTable.row_id, row.id)).limit(1);
   return {
     pageId: page.id,
     rowId: row.id,

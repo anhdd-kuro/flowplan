@@ -496,6 +496,73 @@
         "modules/forms/survey-server.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); version=version+1 and the upsert's excluded.config are sql`` fragments. Nothing stayed raw. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/contacts/contacts.ts",
+      "names": [
+        "isContactsDatabase",
+        "syncBirthdaySeries",
+        "ensureOptions",
+        "contactsPageData"
+      ],
+      "to": [
+        "modules/contacts/contacts.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); contact_ldap_sources and contact_ldap_links are in modules/contacts/db-schema. Nothing stayed raw. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/contacts/contacts-io.ts",
+      "names": [
+        "fieldsOf",
+        "rowPhoto",
+        "contactsAsVCards",
+        "importVCards",
+        "contactCard"
+      ],
+      "to": [
+        "modules/contacts/contacts-io.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); importVCards reads only the id of an existing record. Raw: readableContactRows' SELECT * FROM rows (read as a Row). Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/contacts/carddav.ts",
+      "names": [
+        "newAccess",
+        "createCardDavAccess",
+        "revokeCardDavAccess",
+        "hasCardDavAccess",
+        "createCardDavProfileLink",
+        "redeemCardDavProfileLink",
+        "authenticate",
+        "ctag"
+      ],
+      "to": [
+        "modules/contacts/carddav.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over modules/contacts/db-schema (carddav_accesses, carddav_profile_links); ofPerson and databaseVersion are the fork's helpers. Raw: the SELECT * FROM users and pages of redeemCardDavProfileLink and authenticate (read as an Identity and a Page). Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/contacts/contacts-ldap.ts",
+      "names": [
+        "storedSettings",
+        "saveContactsLdapSettings",
+        "contactsLdapStatus",
+        "directoryAccess",
+        "listPeople",
+        "importContacts",
+        "unsubscribeUnit",
+        "syncContactsNow",
+        "contactsSourceStatus",
+        "syncContactsSource",
+        "writeCells",
+        "storePhoto",
+        "storeContactPhoto",
+        "syncAllContactSources"
+      ],
+      "to": [
+        "modules/contacts/contacts-ldap.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); sourceOus is the fork's helper for the repeated SELECT ous. Raw: directoryAccess's WITH RECURSIVE chain and subscriberEntitled's SELECT * FROM users (read as an Identity). Port an upstream SQL change into the query."
     }
   ]
 }

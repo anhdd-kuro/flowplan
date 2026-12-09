@@ -16,7 +16,12 @@
 //   the directory's values: those properties are read-only here.
 import { escapeInline, toPlain } from "@/modules/shared/inline-markdown";
 import { escapeFormattedCells } from "@/modules/platform/formatted-text";
-import { all, one, run } from "@/modules/platform/db";
+import { eq, sql } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { contactLdapLinksTable } from "./db-schema/contact-ldap-links";
+import { contactLdapSourcesTable } from "./db-schema/contact-ldap-sources";
 import { HttpError } from "@/modules/platform/http-error";
 import { ct } from "@/modules/platform/content-locale";
 import { cellText } from "@/modules/shared/cell-text";
@@ -40,7 +45,7 @@ export function isContactsLayout(raw: unknown) {
   return parseRecordLayout(raw).card === "contact";
 }
 export async function isContactsDatabase(pageId: string) {
-  const row = await one<{ record_layout: string | null }>("SELECT record_layout FROM databases WHERE page_id=?", pageId);
+  const [row] = await orm.select({ record_layout: databasesTable.record_layout }).from(databasesTable).where(eq(databasesTable.page_id, pageId)).limit(1);
   return !!row && isContactsLayout(row.record_layout);
 }
 export async function requireContactsDatabase(pageId: string) {
@@ -98,19 +103,19 @@ export async function afterContactWrite(pageId: string, rowId: string) {
 }
 const YEARLY = JSON.stringify({ freq: "yearly", interval: 1 });
 export async function syncBirthdaySeries(rowId: string) {
-  const row = await one<{ cells: string; recurrence: string | null }>("SELECT cells,recurrence FROM rows WHERE id=?", rowId);
+  const [row] = await orm.select({ cells: rowsTable.cells, recurrence: rowsTable.recurrence }).from(rowsTable).where(eq(rowsTable.id, rowId)).limit(1);
   if (!row) return;
   const birthday = cellText(JSON.parse(row.cells)[F.birthday]);
   const wanted = /^\d{4}-\d{2}-\d{2}$/.test(birthday.slice(0, 10)) ? YEARLY : "";
   // A series someone set up by hand stays.
-  if (wanted && !row.recurrence) await run("UPDATE rows SET recurrence=? WHERE id=?", wanted, rowId);
-  else if (!wanted && row.recurrence === YEARLY) await run("UPDATE rows SET recurrence='' WHERE id=?", rowId);
+  if (wanted && !row.recurrence) await orm.update(rowsTable).set({ recurrence: wanted }).where(eq(rowsTable.id, rowId));
+  else if (!wanted && row.recurrence === YEARLY) await orm.update(rowsTable).set({ recurrence: "" }).where(eq(rowsTable.id, rowId));
 }
 
 // Adds options a multiselect needs (imported categories, the missing tag).
 export async function ensureOptions(pageId: string, fieldId: string, values: string[]) {
   if (!values.length) return;
-  const raw = await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", pageId);
+  const [raw] = await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, pageId)).limit(1);
   if (!raw) return;
   const fields = JSON.parse(raw.fields) as Field[];
   const field = fields.find((f) => f.id === fieldId);
@@ -121,7 +126,10 @@ export async function ensureOptions(pageId: string, fieldId: string, values: str
   field.options = [...options, ...missing].slice(0, 500);
   // The new options get their colours (#868).
   colorOptions(fields, JSON.parse(raw.fields) as Field[]);
-  await run("UPDATE databases SET fields=?,version=version+1 WHERE page_id=?", JSON.stringify(fields), pageId);
+  await orm
+    .update(databasesTable)
+    .set({ fields: JSON.stringify(fields), version: sql`${databasesTable.version} + 1` })
+    .where(eq(databasesTable.page_id, pageId));
 }
 
 /* ---------- Records ↔ vCards ---------- */
@@ -210,12 +218,16 @@ export function noteHtml(note: string) {
 // keeps (read-only here), for the record pages (modules/api/api.ts pageData).
 export async function contactsPageData(pageId: string) {
   if (!(await isContactsDatabase(pageId))) return undefined;
-  const source = await one<{ fields: string; last_sync_at: number | null; last_result: string | null; ous: string }>(
-    "SELECT fields,last_sync_at,last_result,ous FROM contact_ldap_sources WHERE page_id=?",
-    pageId,
-  );
+  const [source] = await orm
+    .select({ fields: contactLdapSourcesTable.fields, last_sync_at: contactLdapSourcesTable.last_sync_at, last_result: contactLdapSourcesTable.last_result, ous: contactLdapSourcesTable.ous })
+    .from(contactLdapSourcesTable)
+    .where(eq(contactLdapSourcesTable.page_id, pageId))
+    .limit(1);
   const synced: Record<string, { missing: boolean }> = {};
-  for (const link of await all<{ row_id: string; missing_at: number | null }>("SELECT row_id,missing_at FROM contact_ldap_links WHERE page_id=?", pageId))
+  for (const link of await orm
+    .select({ row_id: contactLdapLinksTable.row_id, missing_at: contactLdapLinksTable.missing_at })
+    .from(contactLdapLinksTable)
+    .where(eq(contactLdapLinksTable.page_id, pageId)))
     synced[link.row_id] = { missing: !!link.missing_at };
   let fields: string[] = [];
   try {

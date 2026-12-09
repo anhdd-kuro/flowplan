@@ -35,7 +35,20 @@ import { createHash } from "node:crypto";
 import { mkdirSync, writeFileSync, unlinkSync } from "node:fs";
 import { resolve } from "node:path";
 import { z } from "zod";
-import { all, audit, id, one, run, transaction, onTransactionRollback, nowText, sql } from "@/modules/platform/db";
+import { and, asc, count, desc, eq, isNotNull, isNull, ne, sql as dsql } from "drizzle-orm";
+import { audit, id, one, transaction, onTransactionRollback, nowText, sql } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { directoryStatusTable } from "@/modules/platform/db-schema/directory-status";
+import { filesTable } from "@/modules/platform/db-schema/files";
+import { ldapAccountsTable } from "@/modules/platform/db-schema/ldap-accounts";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { pendingFileDeletionsTable } from "@/modules/platform/db-schema/pending-file-deletions";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { usersTable } from "@/modules/platform/db-schema/users";
+import { workspaceGuestsTable } from "@/modules/platform/db-schema/workspace-guests";
+import { contactLdapLinksTable } from "./db-schema/contact-ldap-links";
+import { contactLdapSourcesTable } from "./db-schema/contact-ldap-sources";
 import { adminUserIds } from "@/modules/auth/auth";
 import { HttpError } from "@/modules/platform/http-error";
 import { requirePage } from "@/modules/workspaces/permissions";
@@ -104,7 +117,7 @@ export type ContactsLdapSettings = z.infer<typeof settingsSchema>;
 const SETTINGS_KEY = "contacts.ldap.settings";
 
 async function storedSettings(): Promise<Partial<ContactsLdapSettings>> {
-  const row = await one<{ value: string }>("SELECT value FROM directory_status WHERE key=?", SETTINGS_KEY);
+  const [row] = await orm.select({ value: directoryStatusTable.value }).from(directoryStatusTable).where(eq(directoryStatusTable.key, SETTINGS_KEY)).limit(1);
   try {
     const parsed = settingsSchema.partial().safeParse(row ? JSON.parse(row.value) : {});
     return parsed.success ? parsed.data : {};
@@ -173,29 +186,30 @@ export async function saveContactsLdapSettings(user: Identity, input: unknown) {
       throw new HttpError(400, "Der LDAP-Filter ist ungültig.");
     }
   const merged = { ...(await storedSettings()), ...next };
-  await run(
-    "INSERT INTO directory_status(key,value,updated_at) VALUES(?,?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at",
-    SETTINGS_KEY,
-    JSON.stringify(merged),
-    Date.now(),
-  );
+  await orm
+    .insert(directoryStatusTable)
+    .values({ key: SETTINGS_KEY, value: JSON.stringify(merged), updated_at: Date.now() })
+    .onConflictDoUpdate({ target: directoryStatusTable.key, set: { value: dsql`excluded.value`, updated_at: dsql`excluded.updated_at` } });
   await audit(user.id, "contacts.ldap.config", "", JSON.stringify(next).slice(0, 500));
   return await contactsLdapStatus();
 }
 export async function contactsLdapStatus() {
   const settings = await contactsLdapSettings();
-  const last = await one<{ last_sync_at: number; last_result: string }>(
-    "SELECT last_sync_at,last_result FROM contact_ldap_sources WHERE last_sync_at IS NOT NULL ORDER BY last_sync_at DESC LIMIT 1",
-  );
+  const [last] = await orm
+    .select({ last_sync_at: contactLdapSourcesTable.last_sync_at, last_result: contactLdapSourcesTable.last_result })
+    .from(contactLdapSourcesTable)
+    .where(isNotNull(contactLdapSourcesTable.last_sync_at))
+    .orderBy(desc(contactLdapSourcesTable.last_sync_at))
+    .limit(1);
   let lastResult: SyncResult | null = null;
   try {
-    lastResult = last ? (JSON.parse(last.last_result) as SyncResult) : null;
+    lastResult = last ? (JSON.parse(last.last_result!) as SyncResult) : null;
   } catch {}
   return {
     ...settings,
     available: !!(await contactsLdapConfig()),
-    databases: Number((await one<{ n: number }>("SELECT COUNT(*) n FROM contact_ldap_sources s JOIN pages p ON p.id=s.page_id WHERE p.deleted_at IS NULL"))?.n || 0),
-    records: Number((await one<{ n: number }>("SELECT COUNT(*) n FROM contact_ldap_links"))?.n || 0),
+    databases: Number((await orm.select({ n: count() }).from(contactLdapSourcesTable).innerJoin(pagesTable, eq(pagesTable.id, contactLdapSourcesTable.page_id)).where(isNull(pagesTable.deleted_at)))[0]?.n || 0),
+    records: Number((await orm.select({ n: count() }).from(contactLdapLinksTable))[0]?.n || 0),
     lastSync: lastResult,
   };
 }
@@ -335,11 +349,16 @@ export function syncedFieldIds(mapping: Mapping, fields: Field[]) {
 // an administrator or an LDAP account.
 export async function directoryAccess(user: Identity, workspaceId: string) {
   if (user.apiScope) return false;
-  if (await one("SELECT 1 FROM workspace_guests WHERE workspace_id=? AND user_id=?", workspaceId, user.id)) return false;
+  const guest = await orm
+    .select({ one: dsql`1` })
+    .from(workspaceGuestsTable)
+    .where(and(eq(workspaceGuestsTable.workspace_id, workspaceId), eq(workspaceGuestsTable.user_id, user.id)))
+    .limit(1);
+  if (guest.length) return false;
   if (user.isAdmin) return true;
-  if (await one("SELECT 1 FROM ldap_accounts WHERE user_id=?", user.id)) return true;
+  if ((await orm.select({ one: dsql`1` }).from(ldapAccountsTable).where(eq(ldapAccountsTable.user_id, user.id)).limit(1)).length) return true;
   // The person and, step by step, the creators of the workspaces they are
-  // full members of (other than their own).
+  // full members of (other than their own). Raw: WITH RECURSIVE.
   return !!(await one(
     `WITH RECURSIVE chain(id) AS (
         SELECT ?
@@ -359,6 +378,7 @@ export async function directoryAccess(user: Identity, workspaceId: string) {
     JSON.stringify(await adminUserIds()),
   ));
 }
+const sourceOus = async (pageId: string) => (await orm.select({ ous: contactLdapSourcesTable.ous }).from(contactLdapSourcesTable).where(eq(contactLdapSourcesTable.page_id, pageId)).limit(1))[0];
 export const DIRECTORY_REFUSED = "Das LDAP-Verzeichnis ist nur für Mitglieder der Organisation da: Administratoren, Konten mit LDAP-Anmeldung und Mitglieder, die in einen Arbeitsbereich eingeladen wurden.";
 async function directoryContext(user: Identity, pageId: string) {
   if (user.apiScope) throw new HttpError(403, "Mit einem API-Token nicht möglich.");
@@ -414,7 +434,8 @@ export async function listPeople(user: Identity, pageId: string, unit?: string, 
         ],
       }
     : (await personFilter());
-  const mapping = parseMapping((await one<{ mapping: string }>("SELECT mapping FROM contact_ldap_sources WHERE page_id=?", page.id))?.mapping, await allowedAttributes());
+  const [stored] = await orm.select({ mapping: contactLdapSourcesTable.mapping }).from(contactLdapSourcesTable).where(eq(contactLdapSourcesTable.page_id, page.id)).limit(1);
+  const mapping = parseMapping(stored?.mapping, await allowedAttributes());
   const people = await directory(config, (conn) =>
     conn.search({
       base,
@@ -425,9 +446,9 @@ export async function listPeople(user: Identity, pageId: string, unit?: string, 
       sizeLimit: 500,
     }),
   );
-  const linked = new Set((await all<{ dn: string }>("SELECT dn FROM contact_ldap_links WHERE page_id=?", page.id)).map((l) => normalizeDn(l.dn)));
-  const uuids = new Set((await all<{ uuid: string }>("SELECT uuid FROM contact_ldap_links WHERE page_id=? AND uuid<>''", page.id)).map((l) => l.uuid));
-  const source = await one<{ ous: string }>("SELECT ous FROM contact_ldap_sources WHERE page_id=?", page.id);
+  const linked = new Set((await orm.select({ dn: contactLdapLinksTable.dn }).from(contactLdapLinksTable).where(eq(contactLdapLinksTable.page_id, page.id))).map((l) => normalizeDn(l.dn)));
+  const uuids = new Set((await orm.select({ uuid: contactLdapLinksTable.uuid }).from(contactLdapLinksTable).where(and(eq(contactLdapLinksTable.page_id, page.id), ne(contactLdapLinksTable.uuid, "")))).map((l) => l.uuid));
+  const source = await sourceOus(page.id);
   const ous = parseOus(source?.ous);
   return {
     unit: base,
@@ -474,22 +495,15 @@ export async function importContacts(user: Identity, pageId: string, input: unkn
   if (!entries.length && !units.length) throw new HttpError(400, "Bitte Einträge oder eine OU auswählen.");
   const now = Date.now();
   await transaction(async () => {
-    const source = await one<{ ous: string }>("SELECT ous FROM contact_ldap_sources WHERE page_id=?", page.id);
+    const source = await sourceOus(page.id);
     const ous = parseOus(source?.ous);
     for (const unit of units) if (!ous.some((o) => normalizeDn(o) === normalizeDn(unit))) ous.push(unit);
     if (ous.length > MAX_OUS) throw new HttpError(400, "Höchstens 20 OUs je Datenbank.");
     if (!source)
-      await run(
-        "INSERT INTO contact_ldap_sources(page_id,ous,mapping,created_by,created_at) VALUES(?,?,?,?,?)",
-        page.id,
-        JSON.stringify(ous),
-        JSON.stringify(b.mapping || DEFAULT_MAPPING),
-        user.id,
-        now,
-      );
+      await orm.insert(contactLdapSourcesTable).values({ page_id: page.id, ous: JSON.stringify(ous), mapping: JSON.stringify(b.mapping || DEFAULT_MAPPING), created_by: user.id, created_at: now });
     else {
-      await run("UPDATE contact_ldap_sources SET ous=? WHERE page_id=?", JSON.stringify(ous), page.id);
-      if (b.mapping) await run("UPDATE contact_ldap_sources SET mapping=? WHERE page_id=?", JSON.stringify(b.mapping), page.id);
+      await orm.update(contactLdapSourcesTable).set({ ous: JSON.stringify(ous) }).where(eq(contactLdapSourcesTable.page_id, page.id));
+      if (b.mapping) await orm.update(contactLdapSourcesTable).set({ mapping: JSON.stringify(b.mapping) }).where(eq(contactLdapSourcesTable.page_id, page.id));
     }
     await audit(user.id, "contacts.ldap.import", page.id, JSON.stringify({ entries: entries.length, units }).slice(0, 1000));
   });
@@ -498,41 +512,45 @@ export async function importContacts(user: Identity, pageId: string, input: unkn
 // Stops following a unit (its records stay, as individual imports).
 export async function unsubscribeUnit(user: Identity, pageId: string, unit: string) {
   const { page } = await directoryContext(user, pageId);
-  const source = await one<{ ous: string }>("SELECT ous FROM contact_ldap_sources WHERE page_id=?", page.id);
+  const source = await sourceOus(page.id);
   const ous = parseOus(source?.ous).filter((o) => normalizeDn(o) !== normalizeDn(unit));
-  await run("UPDATE contact_ldap_sources SET ous=? WHERE page_id=?", JSON.stringify(ous), page.id);
-  await run("UPDATE contact_ldap_links SET ou='' WHERE page_id=? AND lower(ou)=lower(?)", page.id, unit);
+  await orm.update(contactLdapSourcesTable).set({ ous: JSON.stringify(ous) }).where(eq(contactLdapSourcesTable.page_id, page.id));
+  await orm
+    .update(contactLdapLinksTable)
+    .set({ ou: "" })
+    .where(and(eq(contactLdapLinksTable.page_id, page.id), dsql`lower(${contactLdapLinksTable.ou}) = lower(${unit})`));
   await audit(user.id, "contacts.ldap.unsubscribe", page.id, unit.slice(0, 500));
   return await contactsSourceStatus(page.id);
 }
 // "Jetzt abgleichen" in the database.
 export async function syncContactsNow(user: Identity, pageId: string) {
   const { page, config } = await directoryContext(user, pageId);
-  if (!(await one("SELECT 1 FROM contact_ldap_sources WHERE page_id=?", page.id))) throw new HttpError(409, "Diese Datenbank hat noch keine Kontakte aus dem Verzeichnis.");
+  if (!(await orm.select({ one: dsql`1` }).from(contactLdapSourcesTable).where(eq(contactLdapSourcesTable.page_id, page.id)).limit(1)).length) throw new HttpError(409, "Diese Datenbank hat noch keine Kontakte aus dem Verzeichnis.");
   return syncContactsSource(page.id, { actor: user.id, config });
 }
 export async function contactsSourceStatus(pageId: string, user?: Identity) {
-  const source = await one<{ ous: string; last_sync_at: number | null; last_result: string | null; mapping: string }>(
-    "SELECT ous,last_sync_at,last_result,mapping FROM contact_ldap_sources WHERE page_id=?",
-    pageId,
-  );
+  const [source] = await orm
+    .select({ ous: contactLdapSourcesTable.ous, last_sync_at: contactLdapSourcesTable.last_sync_at, last_result: contactLdapSourcesTable.last_result, mapping: contactLdapSourcesTable.mapping })
+    .from(contactLdapSourcesTable)
+    .where(eq(contactLdapSourcesTable.page_id, pageId))
+    .limit(1);
   let last: SyncResult | null = null;
   try {
     last = source?.last_result ? (JSON.parse(source.last_result) as SyncResult) : null;
   } catch {}
   const allowed = await allowedAttributes();
-  const page = user ? await one<{ workspace_id: string }>("SELECT workspace_id FROM pages WHERE id=?", pageId) : undefined;
+  const page = user ? (await orm.select({ workspace_id: pagesTable.workspace_id }).from(pagesTable).where(eq(pagesTable.id, pageId)).limit(1))[0] : undefined;
   return {
     available: await contactsLdapAvailable(),
     // Whether this person may use the directory here (directoryAccess).
-    ...(user ? { allowed: !!page && await directoryAccess(user, page.workspace_id) } : {}),
+    ...(user ? { allowed: !!page && await directoryAccess(user, page.workspace_id!) } : {}),
     connected: !!source,
     units: parseOus(source?.ous),
     mapping: parseMapping(source?.mapping, allowed),
     defaultMapping: DEFAULT_MAPPING,
     allowedAttributes: allowed,
-    records: Number((await one<{ n: number }>("SELECT COUNT(*) n FROM contact_ldap_links WHERE page_id=?", pageId))?.n || 0),
-    missing: Number((await one<{ n: number }>("SELECT COUNT(*) n FROM contact_ldap_links WHERE page_id=? AND missing_at IS NOT NULL", pageId))?.n || 0),
+    records: Number((await orm.select({ n: count() }).from(contactLdapLinksTable).where(eq(contactLdapLinksTable.page_id, pageId)))[0]?.n || 0),
+    missing: Number((await orm.select({ n: count() }).from(contactLdapLinksTable).where(and(eq(contactLdapLinksTable.page_id, pageId), isNotNull(contactLdapLinksTable.missing_at))))[0]?.n || 0),
     lastSync: last,
   };
 }
@@ -542,6 +560,7 @@ export async function contactsSourceStatus(pageId: string, user?: Identity) {
 // passes directoryAccess for its workspace.
 async function subscriberEntitled(userId: string | null, pageId: string, workspaceId: string) {
   if (!userId) return false;
+  // Raw: SELECT * read as an Identity.
   const account = await one<{ id: string; name: string; email: string; disabled: number; created_at: string }>("SELECT * FROM users WHERE id=? AND disabled=0", userId);
   if (!account) return false;
   const person = { ...account, groups: [], isAdmin: (await adminUserIds()).includes(account.id) } as unknown as Identity;
@@ -566,8 +585,13 @@ export async function syncContactsSource(
   const now = options.now ?? Date.now();
   const result: SyncResult = { at: now, ok: true, created: 0, updated: 0, missing: 0, back: 0 };
   const config = options.config ?? await contactsLdapConfig();
-  const source = await one<{ ous: string; mapping: string; created_by: string | null }>("SELECT ous,mapping,created_by FROM contact_ldap_sources WHERE page_id=?", pageId);
-  const page = await one<{ id: string; workspace_id: string; deleted_at: string | null }>("SELECT id,workspace_id,deleted_at FROM pages WHERE id=?", pageId);
+  const [source] = await orm.select({ ous: contactLdapSourcesTable.ous, mapping: contactLdapSourcesTable.mapping, created_by: contactLdapSourcesTable.created_by }).from(contactLdapSourcesTable).where(eq(contactLdapSourcesTable.page_id, pageId)).limit(1);
+  const [stored] = await orm
+    .select({ id: pagesTable.id, workspace_id: pagesTable.workspace_id, deleted_at: pagesTable.deleted_at })
+    .from(pagesTable)
+    .where(eq(pagesTable.id, pageId))
+    .limit(1);
+  const page = stored && { ...stored, workspace_id: stored.workspace_id! };
   if (!source || !page || page.deleted_at) return { ...result, ok: false, error: "No LDAP source" };
   if (running.has(pageId)) throw new HttpError(409, "Der Abgleich läuft bereits.");
   running.add(pageId);
@@ -576,7 +600,7 @@ export async function syncContactsSource(
     if (options.actor) {
       // An interactive import or sync (directoryContext checked the person):
       // they now stand behind the subscription.
-      await run("UPDATE contact_ldap_sources SET created_by=? WHERE page_id=?", options.actor, pageId);
+      await orm.update(contactLdapSourcesTable).set({ created_by: options.actor }).where(eq(contactLdapSourcesTable.page_id, pageId));
     } else if (!(await subscriberEntitled(source.created_by, pageId, page.workspace_id))) {
       // The background sync (#481): only while the person behind the
       // subscription may still edit the database and use the directory in
@@ -585,7 +609,11 @@ export async function syncContactsSource(
     }
     const mapping = parseMapping(source.mapping, await allowedAttributes());
     const units = parseOus(source.ous).filter((u) => withinBase(u, config.baseDn));
-    const links = await all<Link>("SELECT row_id,dn,uuid,ou,hash,photo_hash,missing_at FROM contact_ldap_links WHERE page_id=? LIMIT ?", pageId, MAX_LINKS);
+    const links: Link[] = await orm
+      .select({ row_id: contactLdapLinksTable.row_id, dn: contactLdapLinksTable.dn, uuid: contactLdapLinksTable.uuid, ou: contactLdapLinksTable.ou, hash: contactLdapLinksTable.hash, photo_hash: contactLdapLinksTable.photo_hash, missing_at: contactLdapLinksTable.missing_at })
+      .from(contactLdapLinksTable)
+      .where(eq(contactLdapLinksTable.page_id, pageId))
+      .limit(MAX_LINKS);
     const attributes = searchAttributes(mapping);
     const filter = await personFilter();
     const found = new Map<string, Found>(); // by normalized DN
@@ -632,20 +660,20 @@ export async function syncContactsSource(
     if (vanished >= 5 && vanished * 2 > links.length) throw new LdapError(`Sync stopped: ${vanished} of ${links.length} contacts would be marked as gone`);
     const fresh = [...found.values()].filter((f) => !used.has(f));
     await transaction(async () => {
-      const fields = JSON.parse((await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", pageId))!.fields) as Field[];
+      const fields = JSON.parse((await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, pageId)).limit(1))[0]!.fields) as Field[];
       const synced = syncedFieldIds(mapping, fields);
-      await run("UPDATE contact_ldap_sources SET fields=? WHERE page_id=?", JSON.stringify(synced), pageId);
+      await orm.update(contactLdapSourcesTable).set({ fields: JSON.stringify(synced) }).where(eq(contactLdapSourcesTable.page_id, pageId));
       const actor = options.actor ?? source.created_by;
-      const author = actor && await one("SELECT 1 FROM users WHERE id=?", actor) ? actor : null;
+      const author = actor && (await orm.select({ one: dsql`1` }).from(usersTable).where(eq(usersTable.id, actor)).limit(1)).length ? actor : null;
       const tags = fields.find((f) => f.id === CONTACT_FIELDS.tags && f.type === "multiselect");
       const missingTag = tags?.options?.find((o) => MISSING_TAGS.includes(o)) || ct("Nicht mehr im Verzeichnis", "No longer in directory");
       for (const { link, match } of plan) {
-        const row = await one<{ cells: string; icon: string | null }>("SELECT cells,icon FROM rows WHERE id=?", link.row_id);
+        const [row] = await orm.select({ cells: rowsTable.cells, icon: rowsTable.icon }).from(rowsTable).where(eq(rowsTable.id, link.row_id)).limit(1);
         if (!row) continue;
         const cells = JSON.parse(row.cells) as Record<string, unknown>;
         if (!match) {
           if (link.missing_at) continue;
-          await run("UPDATE contact_ldap_links SET missing_at=?,synced_at=? WHERE row_id=?", now, now, link.row_id);
+          await orm.update(contactLdapLinksTable).set({ missing_at: now, synced_at: now }).where(eq(contactLdapLinksTable.row_id, link.row_id));
           if (tags) {
             await ensureOptions(pageId, tags.id, [missingTag]);
             const list = Array.isArray(cells[tags.id]) ? (cells[tags.id] as string[]) : [];
@@ -668,47 +696,39 @@ export async function syncContactsSource(
           result.updated++;
         } else next = cells;
         const photoHash = await storePhoto(page, link.row_id, match.entry, link.photo_hash, row.icon, author);
-        await run(
-          "UPDATE contact_ldap_links SET dn=?,uuid=?,ou=?,hash=?,photo_hash=?,missing_at=NULL,synced_at=? WHERE row_id=?",
-          match.entry.dn,
-          uuidOf(match.entry),
-          match.ou,
-          hash,
-          photoHash,
-          now,
-          link.row_id,
-        );
+        await orm
+          .update(contactLdapLinksTable)
+          .set({ dn: match.entry.dn, uuid: uuidOf(match.entry), ou: match.ou, hash, photo_hash: photoHash, missing_at: null, synced_at: now })
+          .where(eq(contactLdapLinksTable.row_id, link.row_id));
         await syncBirthdaySeries(link.row_id);
       }
       let position = Date.now();
       for (const f of fresh) {
         const values = entryCells(f.entry, mapping, fields);
         const rid = id();
-        await run(
-          "INSERT INTO rows(id,page_id,cells,position,created_by,updated_by) VALUES(?,?,?,?,?,?)",
-          rid,
-          pageId,
-          JSON.stringify(Object.fromEntries(Object.entries(values).filter(([, v]) => v))),
-          position++,
-          author,
-          author,
-        );
+        await orm.insert(rowsTable).values({
+          id: rid,
+          page_id: pageId,
+          cells: JSON.stringify(Object.fromEntries(Object.entries(values).filter(([, v]) => v))),
+          position: position++,
+          created_by: author,
+          updated_by: author,
+        });
         const photoHash = await storePhoto(page, rid, f.entry, "", "", author);
-        await run(
-          "INSERT INTO contact_ldap_links(row_id,page_id,dn,uuid,ou,hash,photo_hash,synced_at) VALUES(?,?,?,?,?,?,?,?)",
-          rid,
-          pageId,
-          f.entry.dn,
-          uuidOf(f.entry),
-          f.ou,
-          createHash("sha256").update(JSON.stringify(values)).digest("hex"),
-          photoHash,
-          now,
-        );
+        await orm.insert(contactLdapLinksTable).values({
+          row_id: rid,
+          page_id: pageId,
+          dn: f.entry.dn,
+          uuid: uuidOf(f.entry),
+          ou: f.ou,
+          hash: createHash("sha256").update(JSON.stringify(values)).digest("hex"),
+          photo_hash: photoHash,
+          synced_at: now,
+        });
         await syncBirthdaySeries(rid);
         result.created++;
       }
-      if (result.created || result.updated || result.missing) await run("UPDATE pages SET updated_at=? WHERE id=?", nowText(), pageId);
+      if (result.created || result.updated || result.missing) await orm.update(pagesTable).set({ updated_at: nowText() }).where(eq(pagesTable.id, pageId));
     });
   } catch (e) {
     result.ok = false;
@@ -717,11 +737,14 @@ export async function syncContactsSource(
   } finally {
     running.delete(pageId);
   }
-  await run("UPDATE contact_ldap_sources SET last_sync_at=?,last_result=? WHERE page_id=?", now, JSON.stringify(result), pageId);
+  await orm.update(contactLdapSourcesTable).set({ last_sync_at: now, last_result: JSON.stringify(result) }).where(eq(contactLdapSourcesTable.page_id, pageId));
   return result;
 }
 async function writeCells(rowId: string, cells: Record<string, unknown>, author: string | null) {
-  await run("UPDATE rows SET cells=?,updated_at=?,updated_by=?,version=version+1 WHERE id=?", JSON.stringify(cells), nowText(), author, rowId);
+  await orm
+    .update(rowsTable)
+    .set({ cells: JSON.stringify(cells), updated_at: nowText(), updated_by: author, version: dsql`${rowsTable.version} + 1` })
+    .where(eq(rowsTable.id, rowId));
 }
 // The directory's photo as the record's symbol – only when it changed and
 // the symbol is empty or the previous photo.
@@ -732,11 +755,11 @@ async function storePhoto(page: { id: string; workspace_id: string }, rowId: str
   const previous = /^\/api\/files\/([\w-]+)$/.exec(icon || "")?.[1];
   if (icon && !previous) return hash;
   if (previous && previousHash) {
-    await run("DELETE FROM files WHERE id=? AND page_id=?", previous, page.id);
-    await run("INSERT INTO pending_file_deletions(id) VALUES(?) ON CONFLICT DO NOTHING", previous);
+    await orm.delete(filesTable).where(and(eq(filesTable.id, previous), eq(filesTable.page_id, page.id)));
+    await orm.insert(pendingFileDeletionsTable).values({ id: previous }).onConflictDoNothing();
   }
   if (!photo) {
-    if (previous && previousHash) await run("UPDATE rows SET icon='' WHERE id=?", rowId);
+    if (previous && previousHash) await orm.update(rowsTable).set({ icon: "" }).where(eq(rowsTable.id, rowId));
     return "";
   }
   return (await storeContactPhoto(page, rowId, photo.bytes, photo.mime, author)) ? hash : "";
@@ -759,16 +782,8 @@ export async function storeContactPhoto(page: { id: string; workspace_id: string
     } catch {}
   });
   await publishUpload(fid);
-  await run(
-    "INSERT INTO files(id,page_id,name,mime,size,created_by) VALUES(?,?,?,?,?,?)",
-    fid,
-    page.id,
-    mime === "image/png" ? "foto.png" : "foto.jpg",
-    mime,
-    bytes.length,
-    author,
-  );
-  await run("UPDATE rows SET icon=? WHERE id=?", `/api/files/${fid}`, rowId);
+  await orm.insert(filesTable).values({ id: fid, page_id: page.id, name: mime === "image/png" ? "foto.png" : "foto.jpg", mime, size: bytes.length, created_by: author });
+  await orm.update(rowsTable).set({ icon: `/api/files/${fid}` }).where(eq(rowsTable.id, rowId));
   return true;
 }
 
@@ -778,9 +793,14 @@ export async function syncAllContactSources(now = Date.now()) {
   const config = await contactsLdapConfig();
   if (!config) return [];
   const results: SyncResult[] = [];
-  for (const source of await all<{ page_id: string }>(
-    "SELECT s.page_id FROM contact_ldap_sources s JOIN pages p ON p.id=s.page_id WHERE p.deleted_at IS NULL ORDER BY s.last_sync_at IS NOT NULL,s.last_sync_at LIMIT 200",
-  )) {
+  // Never synced first (false < true on both databases), then the oldest.
+  for (const source of await orm
+    .select({ page_id: contactLdapSourcesTable.page_id })
+    .from(contactLdapSourcesTable)
+    .innerJoin(pagesTable, eq(pagesTable.id, contactLdapSourcesTable.page_id))
+    .where(isNull(pagesTable.deleted_at))
+    .orderBy(dsql`${contactLdapSourcesTable.last_sync_at} is not null`, asc(contactLdapSourcesTable.last_sync_at))
+    .limit(200)) {
     if (running.has(source.page_id)) continue;
     results.push(await syncContactsSource(source.page_id, { config, now }));
   }

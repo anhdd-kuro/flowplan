@@ -463,3 +463,49 @@ test("attributes: only those of the allow-list, which administrators extend", as
   assert.equal((await syncContactsNow(owner, page)).ok, true);
   assert.ok(fake.searches.slice(before).every((s) => !s.attributes.some((a) => /homePhone|employeeNumber/i.test(a))));
 });
+
+test("the background sync takes databases never synced first, then the oldest, never a deleted one; the status counts the same way", async () => {
+  const units = ["t1", "t2", "t3", "t4"].map((name) => {
+    const unit = `ou=${name},${PEOPLE}`;
+    ou(unit, name);
+    person(`uid=${name}-person,${unit}`, name.toUpperCase(), "Order");
+    return unit;
+  });
+  const source = async (title: string, unit: string, lastSync: number | null) => {
+    const page = (await act({ action: "page.create", spaceId: boot.spaces[0].id, kind: "database", databaseKind: "contacts", title })).id as string;
+    await run(
+      "INSERT INTO contact_ldap_sources(page_id,ous,mapping,created_by,created_at,last_sync_at,last_result) VALUES(?,?,?,?,?,?,?)",
+      page,
+      JSON.stringify([unit]),
+      "{}",
+      owner.id,
+      1,
+      lastSync,
+      lastSync === null ? null : JSON.stringify({ at: lastSync, ok: true, created: 0, updated: 0, missing: 0, back: 0 }),
+    );
+    return page;
+  };
+  const before = await contactsLdapStatus();
+  const synced = await source("Zuletzt", units[0], 2000);
+  await source("Nie", units[1], null);
+  await source("Früher", units[2], 1000);
+  const gone = await source("Gelöscht", units[3], null);
+  await run("UPDATE pages SET deleted_at=? WHERE id=?", "2024-01-01 00:00:00", gone);
+  const status = await contactsLdapStatus();
+  assert.equal(status.databases, before.databases + 3, "the deleted database does not count");
+  assert.equal(status.records, Number((await one<{ n: number }>("SELECT COUNT(*) n FROM contact_ldap_links"))!.n));
+  const from = fake.searches.length;
+  await ldapContacts.syncAllContactSources();
+  const order = units.map((unit) => fake.searches.slice(from).findIndex((s) => s.base === unit));
+  assert.equal(order[3], -1, "a deleted database is not synced");
+  assert.ok(order[1] >= 0 && order[1] < order[2] && order[2] < order[0], `never synced, then the oldest: ${order}`);
+  // The newest sync is the status's last one.
+  const latest = (await one<{ at: number }>("SELECT MAX(last_sync_at) at FROM contact_ldap_sources"))!.at;
+  assert.equal((await contactsLdapStatus()).lastSync?.at, Number(latest));
+  // Unsubscribing a unit forgets it on its records whatever its case.
+  const linked = async () => (await all<{ ou: string }>("SELECT ou FROM contact_ldap_links WHERE page_id=?", synced)).map((l) => l.ou);
+  assert.deepEqual(await linked(), [units[0]]);
+  await unsubscribeUnit(owner, synced, units[0].toUpperCase());
+  assert.deepEqual(await linked(), [""]);
+  assert.deepEqual((await contactsSourceStatus(synced)).units, []);
+});
