@@ -33,17 +33,19 @@ const clean = (s) => s.replace(/\s+/g, " ").trim();
 export function cssRulesOf(text) {
   const root = postcss.parse(text);
   const byKey = new Map();
-  const add = (key, node, selectors, startLine) => {
+  // `headers`: the header lines of the at-rules around the node, which govern it.
+  const add = (key, node, selectors, startLine, headers) => {
     const classes = [];
     node.walkRules?.((r) => void classes.push(...r.selectors.flatMap(classesOf)));
     classes.push(...selectors.flatMap(classesOf));
     const r = byKey.get(key) ?? { key, names: [key], ranges: [], selectors: [], classes: [] };
+    for (const h of headers) if (!r.ranges.some(([a, b]) => a === h[0] && b === h[1])) r.ranges.push(h);
     r.ranges.push([startLine, node.source.end.line]);
     for (const s of selectors) if (!r.selectors.includes(s)) r.selectors.push(s);
     for (const c of classes) if (!r.classes.includes(c)) r.classes.push(c);
     byKey.set(key, r);
   };
-  const walk = (container, context) => {
+  const walk = (container, context, headers) => {
     // The comments right above the next node (no blank line between): { start, end }.
     let comment = null;
     for (const node of container.nodes ?? []) {
@@ -57,17 +59,20 @@ export function cssRulesOf(text) {
       comment = null;
       if (node.type === "rule") {
         const selectors = node.selectors.map(clean);
-        add(context + selectors.join(", "), node, selectors, start);
+        add(context + selectors.join(", "), node, selectors, start, headers);
       } else if (node.type === "atrule" && CONTAINERS.has(node.name) && node.nodes) {
-        walk(node, `${context}@${node.name} ${clean(node.params)} › `);
+        // Its header (comments above, `@media …` up to `{`) belongs to every rule inside.
+        const head = `@${node.name}${node.raws.afterName ?? ""}${node.raws.params?.raw ?? node.params}${node.raws.between ?? ""}`;
+        const header = [start, line + head.split("\n").length - 1];
+        walk(node, `${context}@${node.name} ${clean(node.params)} › `, [...headers, header]);
       } else if (node.type === "atrule") {
         // @keyframes, @font-face, @property, @import: one unit each
-        add(`${context}@${node.name}${node.params ? ` ${clean(node.params)}` : ""}`, node, [], start);
+        add(`${context}@${node.name}${node.params ? ` ${clean(node.params)}` : ""}`, node, [], start, headers);
       }
       // a declaration at the top level (nesting) stays module scope
     }
   };
-  walk(root, "");
+  walk(root, "", []);
   return [...byKey.values()];
 }
 

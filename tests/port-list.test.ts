@@ -294,7 +294,8 @@ test("a style sheet's rules: selector keys inside their at-rules, comments right
     [
       [".html-viewer-frame", [[3, 6]]],
       [".html-viewer-bar, .html-viewer-tools", [[7, 9]]],
-      ["@media (max-width: 600px) › .html-viewer-bar", [[11, 13]]],
+      // The @media header line governs the rule: a change to it is the rule's change.
+      ["@media (max-width: 600px) › .html-viewer-bar", [[10, 10], [11, 13]]],
       [".page-title", [[15, 17]]],
     ],
   );
@@ -381,4 +382,19 @@ test("an upstream CSS diff from history (acb701a7, content-manager.css)", { skip
   assert.equal(by[".modal.content-manager:not(.sd-dialog)"].category, "auto");
   assert.ok(items.filter((i) => i.category === "rewritten").length >= 20);
   assert.ok(items.every((i) => i.category === "rewritten" || i.category === "auto"));
+});
+
+// Review findings on the CSS classification (2026-12-09).
+const cssCase = (base: string, tip: string, extra: Record<string, unknown> = {}) =>
+  analyzeCssFile({ file: CSS_FILE, status: "M", forkFile: CSS_FILE, baseRules: cssRulesOf(base), tipRules: cssRulesOf(tip), hunks: diffOf(CSS_FILE, base, tip), forkExists: true, ...extra }) as Item[];
+
+test("a change to an at-rule header only goes to the rules it governs", () => {
+  const base = lines("@media (min-width: 600px) {", "  .html-viewer-frame { gap: 0; }", "}", ".page-title { gap: 0; }");
+  const tip = lines("@media (min-width: 700px) {", "  .html-viewer-frame { gap: 0; }", "}", ".page-title { gap: 0; }");
+  const items = cssCase(base, tip, { rewrites: [{ from: CSS_FILE, selectors: [".html-viewer-frame"], to: VIEWER_TSX, note: "n" }] });
+  assert.ok(items.length > 0);
+  assert.deepEqual(items.map((i) => [i.declaration, i.category]), [
+    ["@media (min-width: 600px) › .html-viewer-frame", "rewritten"],
+    ["@media (min-width: 700px) › .html-viewer-frame", "rewritten"],
+  ]);
 });
