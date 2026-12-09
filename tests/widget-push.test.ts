@@ -275,3 +275,16 @@ test("two profiles on one phone share its widget token: one push, one budget", a
   assert.equal(await flushWidgetPushes(gone.send, now + 2 * WIDGET_PUSH_INTERVAL_MS), 1);
   assert.equal(await one("SELECT 1 FROM mobile_widget_push WHERE device_id IN (?,?)", ...both), undefined);
 });
+
+test("a rate-limited push stays pending and waits for the relay's retry time", async () => {
+  await reset();
+  const eve = await account("wp-eve");
+  await registerMobileDevice(eve.user, eve.token, { installationId: randomUUID(), platform: "ios", widgetPush: { relayToken: relayToken() } });
+  await run("INSERT INTO widget_push_dirty(scope,key,at) VALUES('u',?,?)", eve.user.id, 1000);
+  const now = 1000 + WIDGET_PUSH_DEBOUNCE_MS + WIDGET_PUSH_INTERVAL_MS;
+  const before = Date.now();
+  assert.equal(await flushWidgetPushes(recorder(() => ({ status: "rate_limited", retryAfter: 120 })).send, now), 1);
+  const row = (await one<{ pending_since: number | null; sent_at: number }>("SELECT pending_since,sent_at FROM mobile_widget_push WHERE device_id=?", await deviceOf(eve.user.id)))!;
+  assert.equal(row.pending_since, now);
+  assert.ok(row.sent_at >= before + 120_000 - WIDGET_PUSH_INTERVAL_MS && row.sent_at <= Date.now() + 120_000 - WIDGET_PUSH_INTERVAL_MS);
+});

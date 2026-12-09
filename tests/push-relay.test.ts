@@ -320,6 +320,9 @@ test("registration: older apps (Expo only) unchanged; relay token and key valida
   // The device list says relay, never the token.
   const listed = await devices.listMobileDevices(user);
   assert.equal(listed.find((d) => d.installation_id === installationId)?.relay, 1);
+  // Numbers 1/0 on both databases, as the settings read them.
+  assert.equal(listed.find((d) => d.installation_id === installationId)?.push, 1);
+  assert.equal(listed.find((d) => d.installation_id === installationId)?.widget_push, 0);
   assert.doesNotMatch(JSON.stringify(listed), new RegExp(relay));
 
   const base = { installationId: randomUUID(), platform: "ios" };

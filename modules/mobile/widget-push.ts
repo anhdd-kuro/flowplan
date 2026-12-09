@@ -27,7 +27,13 @@
 // Installations of inactive profiles (`push: false`) get widget pushes too:
 // their widgets show that profile. Profiles of one phone on this instance
 // share its widget token: one push (and one budget) for all of them.
-import { all, one, run } from "@/modules/platform/db";
+import { and, asc, eq, inArray, isNull, lte, ne, or, sql } from "drizzle-orm";
+import { changes, orm } from "@/modules/platform/orm";
+import { membersTable } from "@/modules/platform/db-schema/members";
+import { mobileDevicesTable } from "@/modules/platform/db-schema/mobile-devices";
+import { widgetPushDirtyTable } from "@/modules/platform/db-schema/widget-push-dirty";
+import { mobileWidgetPushTable } from "@/modules/notifications/db-schema/mobile-widget-push";
+import { pendingWidgetPush } from "./mobile-indexes";
 import { deviceIdentity, openWidgetToken } from "./mobile-devices";
 import { sendBatched, type RelayMessage, type RelayResult, type RelaySender } from "@/modules/notifications/push-relay";
 import { forEachAsync } from "@/modules/shared/each-async";
@@ -51,67 +57,69 @@ export const widgetMessage = (to: string): RelayMessage => ({
   liveActivity: null,
 });
 
+const dirty = widgetPushDirtyTable,
+  w = mobileWidgetPushTable;
+// A pending registration whose budget allows a push at `now`.
+const sendable = (now: number) => and(pendingWidgetPush(), or(isNull(w.sent_at), lte(w.sent_at, now - WIDGET_PUSH_INTERVAL_MS)));
+
 export async function widgetPushWaiting(now = Date.now()) {
   return (
-    !!(await one("SELECT 1 FROM widget_push_dirty WHERE at<=? LIMIT 1", now - WIDGET_PUSH_DEBOUNCE_MS)) ||
-    !!(await one("SELECT 1 FROM mobile_widget_push WHERE pending_since IS NOT NULL AND (sent_at IS NULL OR sent_at<=?) LIMIT 1", now - WIDGET_PUSH_INTERVAL_MS))
+    (await orm.select({ one: sql`1` }).from(dirty).where(lte(dirty.at, now - WIDGET_PUSH_DEBOUNCE_MS)).limit(1)).length > 0 ||
+    (await orm.select({ one: sql`1` }).from(w).where(sendable(now)).limit(1)).length > 0
   );
 }
 
 // Step 1: the marks past the debounce become pending devices.
 export async function expandWidgetMarks(now = Date.now()) {
-  const marks = await all<{ scope: "u" | "w"; key: string; at: number }>(
-    "SELECT scope,key,at FROM widget_push_dirty WHERE at<=? ORDER BY at LIMIT ?",
-    now - WIDGET_PUSH_DEBOUNCE_MS,
-    BATCH,
-  );
+  const marks = (await orm
+    .select({ scope: dirty.scope, key: dirty.key, at: dirty.at })
+    .from(dirty)
+    .where(lte(dirty.at, now - WIDGET_PUSH_DEBOUNCE_MS))
+    .orderBy(asc(dirty.at))
+    .limit(BATCH)) as { scope: "u" | "w"; key: string; at: number }[];
+  const d = mobileDevicesTable,
+    m = membersTable;
   let devices = 0;
   for (const mark of marks) {
     // Claimed by removing it; a change after this marks anew.
-    if (!(await run("DELETE FROM widget_push_dirty WHERE scope=? AND key=? AND at=?", mark.scope, mark.key, mark.at)).changes) continue;
+    if (!(await changes(orm.delete(dirty).where(and(eq(dirty.scope, mark.scope), eq(dirty.key, mark.key), eq(dirty.at, mark.at)))))) continue;
     const owners =
       mark.scope === "u"
-        ? "SELECT d.id FROM mobile_devices d WHERE d.user_id=?"
-        : "SELECT d.id FROM mobile_devices d JOIN members m ON m.user_id=d.user_id WHERE m.workspace_id=?";
-    devices += (await run(`UPDATE mobile_widget_push SET pending_since=? WHERE pending_since IS NULL AND device_id IN (${owners})`, now, mark.key)).changes;
+        ? orm.select({ id: d.id }).from(d).where(eq(d.user_id, mark.key))
+        : orm.select({ id: d.id }).from(d).innerJoin(m, eq(m.user_id, d.user_id)).where(eq(m.workspace_id, mark.key));
+    devices += await changes(orm.update(w).set({ pending_since: now }).where(and(isNull(w.pending_since), inArray(w.device_id, owners))));
   }
   return devices;
 }
 
 // A registration goes, with those of the phone's other profiles (same token).
-const forget = async (tokenHash: string) => await run("DELETE FROM mobile_widget_push WHERE token_hash=?", tokenHash);
+const forget = async (tokenHash: string) => await orm.delete(w).where(eq(w.token_hash, tokenHash));
 
 // Steps 1 and 2; `send` is the relay (tests pass their own). Returns how
 // many pushes went out.
 export async function flushWidgetPushes(send: RelaySender, now = Date.now()) {
   await expandWidgetMarks(now);
-  const due = await all<{ device_id: string; relay_token: string; token_hash: string; pending_since: number }>(
-    "SELECT device_id,relay_token,token_hash,pending_since FROM mobile_widget_push WHERE pending_since IS NOT NULL AND (sent_at IS NULL OR sent_at<=?) ORDER BY pending_since LIMIT ?",
-    now - WIDGET_PUSH_INTERVAL_MS,
-    BATCH,
-  );
+  const due = (await orm
+    .select({ device_id: w.device_id, relay_token: w.relay_token, token_hash: w.token_hash, pending_since: w.pending_since })
+    .from(w)
+    .where(sendable(now))
+    .orderBy(asc(w.pending_since))
+    .limit(BATCH)) as { device_id: string; relay_token: string; token_hash: string; pending_since: number }[];
   const batch: { tokenHash: string; pendingSince: number; message: RelayMessage }[] = [];
   for (const item of due) {
     // Claimed: this instance sends it, and the budget starts now.
-    if (
-      !(await run(
-        "UPDATE mobile_widget_push SET pending_since=NULL,sent_at=? WHERE device_id=? AND pending_since IS NOT NULL AND (sent_at IS NULL OR sent_at<=?)",
-        now,
-        item.device_id,
-        now - WIDGET_PUSH_INTERVAL_MS,
-      )).changes
-    )
+    if (!(await changes(orm.update(w).set({ pending_since: null, sent_at: now }).where(and(eq(w.device_id, item.device_id), sendable(now))))))
       continue;
     // The phone's other profiles share the token: this push reloads their
     // widgets too and counts for their budget.
-    await run("UPDATE mobile_widget_push SET pending_since=NULL,sent_at=? WHERE token_hash=? AND device_id<>?", now, item.token_hash, item.device_id);
+    await orm.update(w).set({ pending_since: null, sent_at: now }).where(and(eq(w.token_hash, item.token_hash), ne(w.device_id, item.device_id)));
     // The session ended (its device entry goes with it): nothing to reload.
     if (!(await deviceIdentity(item.device_id))) continue;
     let to: string;
     try {
       to = openWidgetToken(item.device_id, item.relay_token);
     } catch {
-      await run("DELETE FROM mobile_widget_push WHERE device_id=?", item.device_id);
+      await orm.delete(w).where(eq(w.device_id, item.device_id));
       continue;
     }
     batch.push({ tokenHash: item.token_hash, pendingSince: Number(item.pending_since), message: widgetMessage(to) });
@@ -137,15 +145,13 @@ async function outcome(item: { tokenHash: string; pendingSince: number }, result
       return;
     case "rate_limited":
       // Pending again, sent once the relay allows it.
-      await run(
-        "UPDATE mobile_widget_push SET pending_since=COALESCE(pending_since,?),sent_at=? WHERE token_hash=?",
-        item.pendingSince,
-        Date.now() + (result.retryAfter ?? 60) * 1000 - WIDGET_PUSH_INTERVAL_MS,
-        item.tokenHash,
-      );
+      await orm
+        .update(w)
+        .set({ pending_since: sql`coalesce(${w.pending_since}, ${item.pendingSince})`, sent_at: Date.now() + (result.retryAfter ?? 60) * 1000 - WIDGET_PUSH_INTERVAL_MS })
+        .where(eq(w.token_hash, item.tokenHash));
       return;
     default:
       // Not delivered: still pending, tried again after the interval.
-      await run("UPDATE mobile_widget_push SET pending_since=COALESCE(pending_since,?) WHERE token_hash=?", item.pendingSince, item.tokenHash);
+      await orm.update(w).set({ pending_since: sql`coalesce(${w.pending_since}, ${item.pendingSince})` }).where(eq(w.token_hash, item.tokenHash));
   }
 }

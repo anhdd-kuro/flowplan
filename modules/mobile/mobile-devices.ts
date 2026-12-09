@@ -27,7 +27,22 @@
 //   reload them (no content).
 import { createHash, randomBytes } from "node:crypto";
 import { z } from "zod";
-import { all, id, lockFor, one, run, transaction } from "@/modules/platform/db";
+import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, sql } from "drizzle-orm";
+import { id, lockFor, one, transaction } from "@/modules/platform/db";
+import { changes, orm } from "@/modules/platform/orm";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { mobileDevicesTable } from "@/modules/platform/db-schema/mobile-devices";
+import { notificationsTable } from "@/modules/platform/db-schema/notifications";
+import { pushDeliveriesTable } from "@/modules/platform/db-schema/push-deliveries";
+import { pushSubscriptionsTable } from "@/modules/platform/db-schema/push-subscriptions";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { sessionsTable } from "@/modules/platform/db-schema/sessions";
+import { timeEntriesTable } from "@/modules/platform/db-schema/time-entries";
+import { usersTable } from "@/modules/platform/db-schema/users";
+import { mobileLiveActivitiesTable } from "@/modules/notifications/db-schema/mobile-live-activities";
+import { mobilePushRelayTable } from "@/modules/notifications/db-schema/mobile-push-relay";
+import { mobileWidgetPushTable } from "@/modules/notifications/db-schema/mobile-widget-push";
+import { runningTimeEntries } from "./mobile-indexes";
 import { adminGroup, refuseReadToken, touchSession } from "@/modules/auth/auth";
 import { HttpError } from "@/modules/platform/http-error";
 import { cellText } from "@/modules/shared/cell-text";
@@ -43,6 +58,9 @@ import type { Field, Identity, Page, User } from "@/modules/shared/types";
 
 const MAX_DEVICES = 20;
 const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
+const devices = mobileDevicesTable,
+  widgets = mobileWidgetPushTable,
+  lives = mobileLiveActivitiesTable;
 
 // Push to the apps goes through Expo's push service (exp.host), which hands
 // it to Apple and Google. MOBILE_PUSH=off switches it off for an instance.
@@ -129,19 +147,16 @@ export const openWidgetToken = (deviceId: string, sealed: string) => openSecret(
 
 // The widget push registration of an installation (null removes it).
 async function storeWidgetToken(deviceId: string, token: string | null) {
-  await run("DELETE FROM mobile_widget_push WHERE device_id=?", deviceId);
+  await orm.delete(widgets).where(eq(widgets.device_id, deviceId));
   if (!token) return;
   // The phone has one widget token for all its profiles: the same token
   // may stand at several installations (modules/mobile/widget-push.ts sends it once).
-  await run(
-    "INSERT INTO mobile_widget_push(device_id,relay_token,token_hash,created_at) VALUES(?,?,?,?)",
-    deviceId,
-    sealSecret(token, widgetTokenAad(deviceId)),
-    hashToken(token),
-    Date.now(),
-  );
+  await orm
+    .insert(widgets)
+    .values({ device_id: deviceId, relay_token: sealSecret(token, widgetTokenAad(deviceId)), token_hash: hashToken(token), created_at: Date.now() });
 }
-const hasWidgetPush = async (deviceId: string) => !!(await one("SELECT 1 FROM mobile_widget_push WHERE device_id=?", deviceId));
+const hasWidgetPush = async (deviceId: string) =>
+  (await orm.select({ one: sql`1` }).from(widgets).where(eq(widgets.device_id, deviceId)).limit(1)).length > 0;
 
 // What the app needs to register with the relay: which relay, and the
 // instance origin it signs as (the "instance" of the relay registration).
@@ -157,27 +172,27 @@ const parseLabels = (value: unknown): LiveLabels | null => {
 };
 
 async function storeLiveToken(deviceId: string, kind: LiveActivityKind, token: string | null, labels: LiveLabels | null) {
-  await run("DELETE FROM mobile_live_activities WHERE device_id=? AND kind=?", deviceId, kind);
+  await orm.delete(lives).where(and(eq(lives.device_id, deviceId), eq(lives.kind, kind)));
   if (!token) return;
   const tokenHash = hashToken(token);
   // An activity token belongs to one installation (another account on the phone before).
-  await run("DELETE FROM mobile_live_activities WHERE token_hash=?", tokenHash);
-  await run(
-    "INSERT INTO mobile_live_activities(device_id,kind,relay_token,token_hash,created_at,labels) VALUES(?,?,?,?,?,?)",
-    deviceId,
+  await orm.delete(lives).where(eq(lives.token_hash, tokenHash));
+  await orm.insert(lives).values({
+    device_id: deviceId,
     kind,
-    sealSecret(token, liveAad(deviceId, kind)),
-    tokenHash,
-    Date.now(),
-    labels ? JSON.stringify(labels) : null,
-  );
+    relay_token: sealSecret(token, liveAad(deviceId, kind)),
+    token_hash: tokenHash,
+    created_at: Date.now(),
+    labels: labels ? JSON.stringify(labels) : null,
+  });
 }
 const liveKinds = async (deviceId: string) =>
-  (await all<{ kind: LiveActivityKind }>("SELECT kind FROM mobile_live_activities WHERE device_id=? ORDER BY kind", deviceId)).map((r) => r.kind);
+  (await orm.select({ kind: lives.kind }).from(lives).where(eq(lives.device_id, deviceId)).orderBy(asc(lives.kind))).map((r) => r.kind as LiveActivityKind);
 
 async function requireSession(user: Identity, sessionToken: string) {
   if (user.apiScope) throw new HttpError(403, "Mit einem API-Token nicht erlaubt.");
-  if (!(await one("SELECT token FROM sessions WHERE token=? AND user_id=? AND expires>?", sessionToken, user.id, Date.now())))
+  const s = sessionsTable;
+  if (!(await orm.select({ token: s.token }).from(s).where(and(eq(s.token, sessionToken), eq(s.user_id, user.id), gt(s.expires, Date.now()))).limit(1)).length)
     throw new HttpError(401, "Sitzung abgelaufen.");
 }
 
@@ -193,16 +208,12 @@ export async function registerMobileDevice(user: Identity, sessionToken: string,
     const relayMatches = !!relay && (!b.relayUrl || strictOrigin(b.relayUrl) === relay.url);
     // A person's apps are counted and registered one at a time.
     await lockFor(`mobile-devices:${user.id}`);
-    const existing = await one<{ id: string; push_subscription_id: string | null }>(
-      "SELECT id,push_subscription_id FROM mobile_devices WHERE user_id=? AND installation_id=?",
-      user.id,
-      b.installationId,
-    );
+    const existing = await installation(user.id, b.installationId);
     // The widget push registration outlives a renewal unless the app sends
     // its own (re-sealed for the new entry below).
     let keptWidgetToken: string | null = null;
     if (existing && b.widgetPush === undefined) {
-      const stored = await one<{ relay_token: string }>("SELECT relay_token FROM mobile_widget_push WHERE device_id=?", existing.id);
+      const [stored] = await orm.select({ relay_token: widgets.relay_token }).from(widgets).where(eq(widgets.device_id, existing.id)).limit(1);
       if (stored)
         try {
           keptWidgetToken = openWidgetToken(existing.id, stored.relay_token);
@@ -210,13 +221,10 @@ export async function registerMobileDevice(user: Identity, sessionToken: string,
     }
     if (
       !existing &&
-      Number((await one<{ n: number }>("SELECT COUNT(*) n FROM mobile_devices WHERE user_id=?", user.id))?.n || 0) >= MAX_DEVICES
+      Number((await orm.select({ n: sql<number>`count(*)` }).from(devices).where(eq(devices.user_id, user.id)))[0]?.n || 0) >= MAX_DEVICES
     )
       throw new HttpError(429, "Höchstens 20 Apps pro Konto.");
-    if (existing) {
-      if (existing.push_subscription_id) await run("DELETE FROM push_subscriptions WHERE id=?", existing.push_subscription_id);
-      await run("DELETE FROM mobile_devices WHERE id=?", existing.id);
-    }
+    if (existing) await removeDevice(existing);
     const deviceId = id();
     const withRelay = relayMatches && !!b.relayToken && !!b.publicKey;
     let subscription: string | null = null;
@@ -224,50 +232,36 @@ export async function registerMobileDevice(user: Identity, sessionToken: string,
       // Expo stays the fallback when the relay refuses the device (modules/notifications/push.ts).
       const endpoint = b.pushToken ? `${EXPO_ENDPOINT}${b.pushToken}` : `${RELAY_ENDPOINT}${deviceId}`;
       // A phone signed in with another account before: its pushes now go here.
-      await run("DELETE FROM push_subscriptions WHERE endpoint=?", endpoint);
+      await orm.delete(pushSubscriptionsTable).where(eq(pushSubscriptionsTable.endpoint, endpoint));
       subscription = id();
-      await run(
-        "INSERT INTO push_subscriptions(id,user_id,session_token,endpoint,p256dh,auth) VALUES(?,?,?,?,?,?)",
-        subscription,
-        user.id,
-        sessionToken,
-        endpoint,
-        "",
-        "",
-      );
+      await orm.insert(pushSubscriptionsTable).values({ id: subscription, user_id: user.id, session_token: sessionToken, endpoint, p256dh: "", auth: "" });
     }
     const token = `fpd_${randomBytes(30).toString("base64url")}`;
     const shareToken = b.shareToken ? `fps_${randomBytes(30).toString("base64url")}` : null;
     const now = Date.now();
-    await run(
-      "INSERT INTO mobile_devices(id,user_id,installation_id,session_token,platform,name,app_version,token_hash,push_subscription_id,created_at,last_seen_at,approval_key,push_enabled,share_token_hash) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-      deviceId,
-      user.id,
-      b.installationId,
-      sessionToken,
-      b.platform,
-      b.name,
-      b.appVersion,
-      hashToken(token),
-      subscription,
-      now,
-      now,
-      b.approvalKey ?? null,
-      b.push === false ? 0 : 1,
-      shareToken ? hashToken(shareToken) : null,
-    );
+    await orm.insert(devices).values({
+      id: deviceId,
+      user_id: user.id,
+      installation_id: b.installationId,
+      session_token: sessionToken,
+      platform: b.platform,
+      name: b.name,
+      app_version: b.appVersion,
+      token_hash: hashToken(token),
+      push_subscription_id: subscription,
+      created_at: now,
+      last_seen_at: now,
+      approval_key: b.approvalKey ?? null,
+      push_enabled: b.push === false ? 0 : 1,
+      share_token_hash: shareToken ? hashToken(shareToken) : null,
+    });
     if (withRelay && subscription) {
       const relayHash = hashToken(b.relayToken!);
       // A phone signed in with another account before: its pushes now go here.
-      await run("DELETE FROM mobile_push_relay WHERE token_hash=?", relayHash);
-      await run(
-        "INSERT INTO mobile_push_relay(device_id,relay_token,token_hash,public_key,created_at) VALUES(?,?,?,?,?)",
-        deviceId,
-        sealSecret(b.relayToken!, relayAad(deviceId)),
-        relayHash,
-        b.publicKey!,
-        now,
-      );
+      await orm.delete(mobilePushRelayTable).where(eq(mobilePushRelayTable.token_hash, relayHash));
+      await orm
+        .insert(mobilePushRelayTable)
+        .values({ device_id: deviceId, relay_token: sealSecret(b.relayToken!, relayAad(deviceId)), token_hash: relayHash, public_key: b.publicKey!, created_at: now });
     }
     // Live Activities need no notification permission, only the relay.
     if (relayMatches && b.liveActivityRelayTokens) {
@@ -308,12 +302,18 @@ const liveInput = z
 // The installation behind "Bearer fpd_…" while its session lives; 401 otherwise.
 async function requireDevice(authorization: string | null) {
   const match = authorization?.match(/^Bearer\s+(fpd_[A-Za-z0-9_-]{20,80})$/);
+  const s = sessionsTable,
+    u = usersTable;
   const device = match
-    ? (await one<{ id: string; platform: string; push_enabled: number }>(
-        "SELECT d.id,d.platform,d.push_enabled FROM mobile_devices d JOIN sessions s ON s.token=d.session_token JOIN users u ON u.id=d.user_id WHERE d.token_hash=? AND s.expires>? AND u.disabled=0",
-        hashToken(match[1]),
-        Date.now(),
-      ))
+    ? (
+        await orm
+          .select({ id: devices.id, platform: devices.platform, push_enabled: devices.push_enabled })
+          .from(devices)
+          .innerJoin(s, eq(s.token, devices.session_token))
+          .innerJoin(u, eq(u.id, devices.user_id))
+          .where(and(eq(devices.token_hash, hashToken(match[1])), gt(s.expires, Date.now()), eq(u.disabled, 0)))
+          .limit(1)
+      )[0]
     : undefined;
   if (!device) throw new HttpError(401, "Bitte melde dich an.");
   return device;
@@ -348,19 +348,25 @@ const deviceInput = z.object({ push: z.boolean() }).strict();
 export async function setDevicePush(authorization: string | null, input: unknown) {
   const device = await requireDevice(authorization);
   const b = deviceInput.parse(input);
-  await run("UPDATE mobile_devices SET push_enabled=? WHERE id=?", b.push ? 1 : 0, device.id);
+  await orm.update(devices).set({ push_enabled: b.push ? 1 : 0 }).where(eq(devices.id, device.id));
   // Notifications that waited for it while it was off stay unsent.
+  const p = pushDeliveriesTable;
   if (!b.push)
-    await run(
-      "DELETE FROM push_deliveries WHERE delivered_at IS NULL AND subscription_id IN (SELECT push_subscription_id FROM mobile_devices WHERE id=? AND push_subscription_id IS NOT NULL)",
-      device.id,
-    );
+    await orm
+      .delete(p)
+      .where(
+        and(
+          isNull(p.delivered_at),
+          inArray(p.subscription_id, orm.select({ id: devices.push_subscription_id }).from(devices).where(and(eq(devices.id, device.id), isNotNull(devices.push_subscription_id)))),
+        ),
+      );
   return { ok: true, pushEnabled: b.push, widgetPush: await hasWidgetPush(device.id) };
 }
 
 // The person behind a device, with the rights of its session, for work in
 // the background (Live Activity pushes); null once the session ended.
 export async function deviceIdentity(deviceId: string): Promise<Identity | null> {
+  // Raw: the whole user row (u.*) is read as a User.
   const row = await one<User & { groups_json: string }>(
     `SELECT u.*,s.groups_json FROM mobile_devices d JOIN users u ON u.id=d.user_id JOIN sessions s ON s.token=d.session_token
      WHERE d.id=? AND s.expires>? AND u.disabled=0`,
@@ -389,16 +395,24 @@ export async function deviceIdentity(deviceId: string): Promise<Identity | null>
 
 export async function unregisterMobileDevice(user: Identity, installationId: unknown) {
   refuseReadToken(user);
-  const device = await one<{ id: string; push_subscription_id: string | null }>(
-    "SELECT id,push_subscription_id FROM mobile_devices WHERE user_id=? AND installation_id=?",
-    user.id,
-    z.uuid().parse(installationId),
-  );
-  if (device) {
-    if (device.push_subscription_id) await run("DELETE FROM push_subscriptions WHERE id=?", device.push_subscription_id);
-    await run("DELETE FROM mobile_devices WHERE id=?", device.id);
-  }
+  const device = await installation(user.id, z.uuid().parse(installationId));
+  if (device) await removeDevice(device);
   return { ok: true };
+}
+
+// An installation of a person, and removing one with its push subscription.
+type StoredDevice = { id: string; push_subscription_id: string | null };
+async function installation(userId: string, installationId: string): Promise<StoredDevice | undefined> {
+  const [device] = await orm
+    .select({ id: devices.id, push_subscription_id: devices.push_subscription_id })
+    .from(devices)
+    .where(and(eq(devices.user_id, userId), eq(devices.installation_id, installationId)))
+    .limit(1);
+  return device;
+}
+async function removeDevice(device: StoredDevice) {
+  if (device.push_subscription_id) await orm.delete(pushSubscriptionsTable).where(eq(pushSubscriptionsTable.id, device.push_subscription_id));
+  await orm.delete(devices).where(eq(devices.id, device.id));
 }
 
 // The app leaves the instance (another server, "forget"): its device token
@@ -406,13 +420,13 @@ export async function unregisterMobileDevice(user: Identity, installationId: unk
 export async function unregisterByDeviceToken(header: string | null) {
   const match = header?.match(/^Bearer\s+(fpd_[A-Za-z0-9_-]{20,80})$/);
   if (!match) return false;
-  const device = await one<{ id: string; push_subscription_id: string | null }>(
-    "SELECT id,push_subscription_id FROM mobile_devices WHERE token_hash=?",
-    hashToken(match[1]),
-  );
+  const [device] = await orm
+    .select({ id: devices.id, push_subscription_id: devices.push_subscription_id })
+    .from(devices)
+    .where(eq(devices.token_hash, hashToken(match[1])))
+    .limit(1);
   if (!device) return false;
-  if (device.push_subscription_id) await run("DELETE FROM push_subscriptions WHERE id=?", device.push_subscription_id);
-  await run("DELETE FROM mobile_devices WHERE id=?", device.id);
+  await removeDevice(device);
   return true;
 }
 
@@ -423,6 +437,7 @@ export async function deviceFromToken(header: string | null): Promise<{ user: Id
   const match = header?.match(/^Bearer\s+(fpd_[A-Za-z0-9_-]{20,80})$/);
   if (!match) return null;
   const now = Date.now();
+  // Raw: the whole user row (u.*) is read as a User.
   const row = await one<User & { device_id: string; device_platform: string; device_created: number; approval_key: string | null; last_seen_at: number; groups_json: string; session_token: string; expires: number; session_created: number | null; remember: number; sso: number; app: number; last_seen: number | null }>(
     `SELECT u.*,d.id device_id,d.platform device_platform,d.created_at device_created,d.approval_key,d.last_seen_at,d.session_token,s.groups_json,s.expires,s.created_at session_created,s.remember,s.sso,s.app,s.last_seen FROM mobile_devices d
        JOIN users u ON u.id=d.user_id JOIN sessions s ON s.token=d.session_token
@@ -431,7 +446,7 @@ export async function deviceFromToken(header: string | null): Promise<{ user: Id
     now,
   );
   if (!row) return null;
-  if (now - row.last_seen_at > 60_000) await run("UPDATE mobile_devices SET last_seen_at=? WHERE id=?", now, row.device_id);
+  if (now - row.last_seen_at > 60_000) await orm.update(devices).set({ last_seen_at: now }).where(eq(devices.id, row.device_id));
   // The widgets are the app in the background: they keep its session alive
   // like the app's web view does (a remembered session slides, never beyond
   // its maximum).
@@ -481,8 +496,9 @@ export async function mobileSummary(user: Identity, todayInput?: unknown, zone?:
   const today =
     day.parse(todayInput) ||
     `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  const n = notificationsTable;
   const unread = Number(
-    (await one<{ n: number }>("SELECT COUNT(*) n FROM notifications WHERE user_id=? AND read_at IS NULL AND push_only IS NULL", user.id))?.n || 0,
+    (await orm.select({ n: sql<number>`count(*)` }).from(n).where(and(eq(n.user_id, user.id), isNull(n.read_at), isNull(n.push_only))))[0]?.n || 0,
   );
   // Overdue, today, upcoming, undated – as in the "Tasks" widget with "My
   // tasks": the document tasks and the open records assigned to the person
@@ -539,16 +555,21 @@ export async function mobileSummary(user: Identity, todayInput?: unknown, zone?:
 
 // The person's running timer (time tracking), if they may still see it.
 async function runningTimer(user: Identity) {
-  const entry = await one<{ page_id: string; row_id: string; start: number }>(
-    `SELECT page_id,row_id,start FROM time_entries WHERE user_id=? AND "end" IS NULL ORDER BY start DESC LIMIT 1`,
-    user.id,
-  );
+  const t = timeEntriesTable;
+  const [entry] = await orm
+    .select({ page_id: t.page_id, row_id: t.row_id, start: t.start })
+    .from(t)
+    .where(and(eq(t.user_id, user.id), runningTimeEntries()))
+    .orderBy(desc(t.start))
+    .limit(1);
   if (!entry) return null;
+  // Raw: the whole page row is read as a Page for pageRole().
   const page = await one<Page>("SELECT * FROM pages WHERE id=? AND deleted_at IS NULL", entry.page_id);
   if (!page || !(await pageRole(user, page)) || (await hiddenRowIds(user, page)).has(entry.row_id)) return null;
-  const row = await one<{ cells: string }>("SELECT cells FROM rows WHERE id=? AND page_id=?", entry.row_id, page.id);
+  const [row] = await orm.select({ cells: rowsTable.cells }).from(rowsTable).where(and(eq(rowsTable.id, entry.row_id), eq(rowsTable.page_id, page.id))).limit(1);
   if (!row) return null;
-  const fields = JSON.parse((await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", page.id))?.fields || "[]") as Field[];
+  const [database] = await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, page.id)).limit(1);
+  const fields = JSON.parse(database?.fields || "[]") as Field[];
   const cells = JSON.parse(row.cells) as Record<string, unknown>;
   return {
     start: entry.start,
@@ -560,8 +581,21 @@ async function runningTimer(user: Identity) {
 
 // The installations of a person, for the profile settings.
 export async function listMobileDevices(user: Identity) {
-  return await all<{ installation_id: string; platform: string; name: string; app_version: string; created_at: number; last_seen_at: number; push: number; relay: number; push_enabled: number; widget_push: number }>(
-    "SELECT installation_id,platform,name,app_version,created_at,last_seen_at,(push_subscription_id IS NOT NULL) push,EXISTS(SELECT 1 FROM mobile_push_relay r WHERE r.device_id=mobile_devices.id) relay,push_enabled,EXISTS(SELECT 1 FROM mobile_widget_push w WHERE w.device_id=mobile_devices.id) widget_push FROM mobile_devices WHERE user_id=? ORDER BY last_seen_at DESC",
-    user.id,
-  );
+  const r = mobilePushRelayTable;
+  return await orm
+    .select({
+      installation_id: devices.installation_id,
+      platform: devices.platform,
+      name: devices.name,
+      app_version: devices.app_version,
+      created_at: devices.created_at,
+      last_seen_at: devices.last_seen_at,
+      push: sql<number>`(${devices.push_subscription_id} is not null)`,
+      relay: sql<number>`exists(select 1 from ${r} where ${r.device_id} = ${devices.id})`,
+      push_enabled: devices.push_enabled,
+      widget_push: sql<number>`exists(select 1 from ${widgets} where ${widgets.device_id} = ${devices.id})`,
+    })
+    .from(devices)
+    .where(eq(devices.user_id, user.id))
+    .orderBy(desc(devices.last_seen_at));
 }

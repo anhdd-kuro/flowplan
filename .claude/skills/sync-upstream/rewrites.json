@@ -3963,6 +3963,43 @@
         "modules/mobile/mobile-chat-share.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/mobile/widget-push.ts",
+      "names": [
+        "widgetPushWaiting",
+        "expandWidgetMarks",
+        "forget",
+        "flushWidgetPushes",
+        "outcome"
+      ],
+      "to": [
+        "modules/mobile/widget-push.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); the pending-and-budget condition is sendable() (new), pending_since IS NOT NULL is pendingWidgetPush() of mobile-indexes.ts (partial index mobile_widget_push_pending). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/mobile/mobile-devices.ts",
+      "names": [
+        "storeWidgetToken",
+        "hasWidgetPush",
+        "storeLiveToken",
+        "liveKinds",
+        "requireSession",
+        "registerMobileDevice",
+        "requireDevice",
+        "setDevicePush",
+        "unregisterMobileDevice",
+        "unregisterByDeviceToken",
+        "deviceFromToken",
+        "mobileSummary",
+        "runningTimer",
+        "listMobileDevices"
+      ],
+      "to": [
+        "modules/mobile/mobile-devices.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); the installation read and its removal with the push subscription are installation() and removeDevice() (new); \"end\" IS NULL is runningTimeEntries() of mobile-indexes.ts (partial index time_entries_running). Raw: deviceIdentity's and deviceFromToken's SELECT u.* (read as a User), runningTimer's SELECT * FROM pages (read as a Page). Port an upstream SQL change into the query; the column names are the SQL's."
     }
   ]
 }
