@@ -322,13 +322,15 @@ export async function deviceSummary(
   const all = chunkText(content, DEVICE_LIMITS.partChars);
   if (!all.length) throw new DeviceAiError("error", "empty");
   const parts = all.slice(0, DEVICE_LIMITS.maxParts);
+  // Decided once from the original text, for every step and the headings.
+  const language = deviceSummaryLanguage(content, locale);
   let truncated = all.length > parts.length;
   let text = parts[0];
   if (parts.length > 1) {
     const condensed: string[] = [];
     for (let i = 0; i < parts.length; i++) {
       options.onPart?.(i + 1, parts.length);
-      condensed.push(String(await runOnDevice(devicePartPrompt(parts[i], i + 1, parts.length, locale), { ...options, onText: undefined })).trim());
+      condensed.push(String(await runOnDevice(devicePartPrompt(parts[i], i + 1, parts.length, locale, language), { ...options, onText: undefined })).trim());
     }
     text = condensed.join("\n\n");
     if (text.length > DEVICE_LIMITS.partChars) {
@@ -336,6 +338,6 @@ export async function deviceSummary(
       truncated = true;
     }
   }
-  const json = await runOnDevice(deviceSummaryPrompt(text, locale, title), { ...options, onText: undefined });
-  return { markdown: deviceSummaryMarkdown(json, deviceSummaryLanguage(content, locale)), parts: parts.length, truncated };
+  const json = await runOnDevice(deviceSummaryPrompt(text, locale, title, language), { ...options, onText: undefined });
+  return { markdown: deviceSummaryMarkdown(json, language), parts: parts.length, truncated };
 }

@@ -3,13 +3,16 @@
 // without the app's styles and language provider, so the text follows the
 // browser's language and the look stays plain.
 import { useEffect } from "react";
-import { DEFAULT_LOCALE, isLocale, translate, type Locale } from "@/modules/i18n/i18n";
+import { DEFAULT_LOCALE, LOCALE_COOKIE, pickLocale, translate, type Locale } from "@/modules/i18n/i18n";
 import { CHECK_EVENT, STALE_CHUNK_EVENT } from "@/modules/platform/stale-copy";
 
+// As the server picks it: the chosen language (cookie), else the browser's
+// languages in their order ("fr-FR, en-US" → en-US), else the default.
 function browserLocale(): Locale {
   if (typeof navigator === "undefined") return DEFAULT_LOCALE;
-  const tag = (navigator.language || "").slice(0, 2).toLowerCase();
-  return isLocale(tag) ? tag : DEFAULT_LOCALE;
+  const cookie = typeof document === "undefined" ? null : document.cookie.match(new RegExp(`(?:^|; )${LOCALE_COOKIE}=([^;]*)`))?.[1];
+  const languages = navigator.languages?.length ? navigator.languages : [navigator.language || ""];
+  return pickLocale(cookie, languages.join(","));
 }
 
 // This page cannot wait for a catalogue: the default language's texts

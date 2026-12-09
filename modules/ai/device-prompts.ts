@@ -206,10 +206,12 @@ export function deviceWriteFits(request: WriteRequest) {
 export const deviceSummaryLanguage = (content: string, locale: AiLocale): TextLanguage => guessLanguage(content, locale) || locale;
 
 // Guided generation: summary, key points, open tasks.
-export function deviceSummaryPrompt(content: string, locale: AiLocale, title?: string): DevicePrompt {
+// `language`: the output language resolved from the original content (the
+// parts of a long text are condensed first and must not decide it again).
+export function deviceSummaryPrompt(content: string, locale: AiLocale, title?: string, language?: TextLanguage): DevicePrompt {
   const ui = lang(locale);
   const x = TEXT[ui];
-  const output = deviceSummaryLanguage(content, locale);
+  const output = language ?? deviceSummaryLanguage(content, locale);
   return {
     instructions: [x.summary, x.write(languageName(output, ui))].join(" "),
     prompt: `${title ? `${x.title} ${title}\n\n` : ""}${x.content}\n${content}`,
@@ -236,11 +238,11 @@ export function deviceSummaryPrompt(content: string, locale: AiLocale, title?: s
 }
 
 // One part of a long text, condensed for the final summary (map step).
-export function devicePartPrompt(content: string, part: number, parts: number, locale: AiLocale): DevicePrompt {
+export function devicePartPrompt(content: string, part: number, parts: number, locale: AiLocale, language?: TextLanguage): DevicePrompt {
   const ui = lang(locale);
   const x = TEXT[ui];
   return {
-    instructions: [x.part(part, parts), x.write(languageName(deviceSummaryLanguage(content, locale), ui))].join(" "),
+    instructions: [x.part(part, parts), x.write(languageName(language ?? deviceSummaryLanguage(content, locale), ui))].join(" "),
     prompt: `${x.content}\n${content}`,
     temperature: 0.1,
     maxTokens: 400,

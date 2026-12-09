@@ -24,6 +24,15 @@ test("kanji with a few kana is not Chinese; with the Japanese interface it stays
   assert.equal(guessLanguage("我们明天开会，讨论新的预算，和项目计划安排。"), "zh");
 });
 
+test("kana-free text with Chinese-only characters is Chinese, also under the Japanese interface", () => {
+  const chinese = "明天我们将发布新版本。请阅读发布说明。欢迎提供反馈。";
+  assert.equal(guessLanguage(chinese, "ja"), "zh");
+  assert.equal(summaryLanguage(chinese, "ja"), "zh");
+  // Japanese stays Japanese.
+  assert.equal(summaryLanguage(KANJI_HEAVY, "ja"), "ja");
+  assert.equal(guessLanguage("新製品開発会議、予算百万円、決定事項確認", "ja"), null);
+});
+
 test("middle dots and long marks are not kana: a Chinese list stays Chinese", () => {
   const list = "参会人员：张伟・李娜・王芳・刘洋・陈静・赵磊，会议讨论预算和项目计划安排。";
   assert.equal(guessLanguage(list), "zh");
@@ -37,6 +46,19 @@ test("an on-device summary of Japanese content asks for Japanese and uses Japane
   const markdown = deviceSummaryMarkdown({ summary: "予算の話", points: ["資料"], tasks: [] }, deviceSummaryLanguage(content, "ja"));
   assert.match(markdown, /^## 要約/);
   assert.match(markdown, /## 未完了のタスク\n- なし/);
+});
+
+test("the root error page follows the browser's ordered languages, as the app does", () => {
+  const saved = Object.getOwnPropertyDescriptor(globalThis, "navigator");
+  Object.defineProperty(globalThis, "navigator", { value: { language: "fr-FR", languages: ["fr-FR", "en-US"], onLine: true }, configurable: true });
+  try {
+    const html = renderToStaticMarkup(createElement(GlobalError, { error: new Error("x"), retry: () => {}, reset: () => {} }));
+    assert.match(html, /<html lang="en-US">/);
+    assert.match(html, /Something went wrong\./);
+  } finally {
+    if (saved) Object.defineProperty(globalThis, "navigator", saved);
+    else delete (globalThis as { navigator?: unknown }).navigator;
+  }
 });
 
 test("the root error page in Japanese reads Japanese", () => {

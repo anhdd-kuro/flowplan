@@ -363,3 +363,21 @@ test("prompts for the small model: short, in the interface's language, within th
   assert.deepEqual(parseSummary(deviceSummaryMarkdown({ summary: "S" }, "en")), { summary: "S", points: [], tasks: [] });
   assert.match(deviceSummaryMarkdown(null, "fr"), /## Résumé[\s\S]*## Tâches ouvertes\n- Aucune$/);
 });
+
+test("a long Japanese summary on the device: parts answered in English, the final step still asks for Japanese", async () => {
+  const prompts: DeviceAiRequest[] = [];
+  const { bridge } = fakeBridge(async (call) => {
+    prompts.push(call.request!);
+    if (call.request?.schema) return { json: { summary: "予算の話", points: [], tasks: [] } };
+    return { text: "The team discussed the budget and the next steps of the project in detail." };
+  });
+  const paragraph = "今日はプロジェクトについて話し合い、次のステップを計画しました。予算と日程も確認しました。".repeat(80);
+  const long = Array.from({ length: 3 }, () => paragraph).join("\n\n");
+  const result = await deviceSummary(long, { bridge, locale: "ja" });
+  assert.ok(result.parts > 1);
+  const final = prompts.at(-1)!;
+  assert.ok(final.schema);
+  assert.match(final.instructions ?? "", /Japanese/);
+  assert.doesNotMatch(final.instructions ?? "", /in English/);
+  assert.match(result.markdown, /^## 要約/);
+});

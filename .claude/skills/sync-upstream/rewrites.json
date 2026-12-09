@@ -3126,7 +3126,7 @@
       "to": [
         "app/global-error.tsx"
       ],
-      "note": "Japanese (ja) UI language, the fork default: an unknown or missing browser language gives DEFAULT_LOCALE instead of \"en\". GlobalError shows its three texts in Japanese from an inline table (texts, JAPANESE) under lang=\"ja\", as the page cannot load a catalogue. Only ja/en offered (owner, 2026-12-09): browserLocale matches with isLocale (offered languages), so a German browser gets Japanese."
+      "note": "Japanese (ja) UI language, the fork default: an unknown or missing browser language gives DEFAULT_LOCALE instead of \"en\". GlobalError shows its three texts in Japanese from an inline table (texts, JAPANESE) under lang=\"ja\", as the page cannot load a catalogue. Only ja/en offered (owner, 2026-12-09): browserLocale matches with isLocale (offered languages), so a German browser gets Japanese. Round 2: browserLocale picks like the server: pickLocale over the flowplan-lang cookie and the ordered navigator.languages."
     },
     {
       "from": "modules/platform/content-locale.ts",
@@ -3178,12 +3178,24 @@
       "names": [
         "deviceWritePrompt",
         "deviceSummaryLanguage",
-        "deviceSummaryMarkdown"
+        "deviceSummaryMarkdown",
+        "deviceSummaryPrompt",
+        "devicePartPrompt"
       ],
       "to": [
         "modules/ai/device-prompts.ts"
       ],
-      "note": "Japanese (ja) UI language: the summary language is the content's TextLanguage (ja kept, not collapsed to the instruction language de/en/fr), so a Japanese summary is asked in Japanese with Japanese headings; guessLanguage gets the locale."
+      "note": "Japanese (ja) UI language: the summary language is the content's TextLanguage (ja kept, not collapsed to the instruction language de/en/fr), so a Japanese summary is asked in Japanese with Japanese headings; guessLanguage gets the locale. Round 2: deviceSummaryPrompt and devicePartPrompt take the output language resolved once from the original content (optional language argument)."
+    },
+    {
+      "from": "modules/ai/device.ts",
+      "names": [
+        "deviceSummary"
+      ],
+      "to": [
+        "modules/ai/device.ts"
+      ],
+      "note": "Japanese (ja) UI language: deviceSummary resolves the output language once from the original content and passes it to the part prompts, the final prompt and the headings (the condensed parts could be in another language)."
     },
     {
       "from": "modules/meetings/meetings.ts",
@@ -3304,12 +3316,13 @@
         "guessLanguage",
         "defaultTranslateTarget",
         "writePrompt",
-        "summaryLanguage"
+        "summaryLanguage",
+        "CHINESE_ONLY"
       ],
       "to": [
         "modules/ai/prompts.ts"
       ],
-      "note": "Japanese (ja) UI language, the fork default: ja in the unions, Japanese headings, and guessLanguage tells Japanese (kana) from Chinese. guessLanguage counts kana letters only (not ・ or ー), and kanji with few or no kana are not Chinese when some kana are present or the interface is Japanese (its new locale argument, passed by defaultTranslateTarget, writePrompt and summaryLanguage)."
+      "note": "Japanese (ja) UI language, the fork default: ja in the unions, Japanese headings, and guessLanguage tells Japanese (kana) from Chinese. guessLanguage counts kana letters only (not ・ or ー), and kanji with few or no kana are not Chinese when some kana are present or the interface is Japanese (its new locale argument, passed by defaultTranslateTarget, writePrompt and summaryLanguage). Round 2: kana-free text with two or more Chinese-only characters (CHINESE_ONLY, new: simplified forms, 們 這, 吗 呢 吧) is Chinese also under the Japanese interface."
     },
     {
       "from": "modules/ai/whiteboard.ts",

@@ -75,6 +75,9 @@ const STOPWORDS: Record<"de" | "en" | "fr" | "pl" | "pt", Set<string>> = {
   en: new Set("the and is are not a an with for on i we you it to of in this that be will can or but as at by from have has was were if what which our your there".split(" ")),
   fr: new Set("le la les et est pas un une des du de avec pour sur je nous vous il elle ce cette qui que dans au aux sont être ou mais comme par plus se".split(" ")),
 };
+// Characters only Chinese writes: simplified forms whose Japanese form
+// differs (们, 说 for 説, 发 for 発 …), traditional 們 這, and particles (吗 呢 吧).
+const CHINESE_ONLY = /[们們这這说个么麼发请读关应该样东车见实现进过开对头为时题问还吗呢吧嗎馈欢]/gu;
 // "de", "en", "fr", "ja", "zh" or "ru" when the text clearly is in that language, else
 // null (too short, mixed or another language: the model then keeps the text's
 // language by itself). With the Japanese interface (locale "ja") kanji
@@ -88,7 +91,13 @@ export function guessLanguage(text: string, locale?: string): TextLanguage | nul
   // Kana letters only: the middle dot ・ and the long mark ー also occur in Chinese text.
   const kana = (text.match(/[\u3041-\u3096\u30a1-\u30fa]/g) || []).length;
   if (kana >= 5 && (kana + cjk) / letters > 0.2) return "ja";
-  if (cjk >= 10 && cjk / letters > 0.2) return kana || locale === "ja" ? null : "zh";
+  if (cjk >= 10 && cjk / letters > 0.2) {
+    if (kana) return null;
+    // With the Japanese interface kanji alone stay ambiguous, unless the text
+    // has characters Japanese never writes (simplified forms, Chinese particles).
+    if (locale === "ja" && (text.match(CHINESE_ONLY) || []).length < 2) return null;
+    return "zh";
+  }
   // Mostly Cyrillic and none of the letters only Ukrainian has (і ї є ґ).
   const cyrillic = (text.match(/[\u0400-\u04ff]/g) || []).length;
   if (cyrillic >= 10 && cyrillic / letters > 0.5) return /[іїєґ]/i.test(text) ? null : "ru";

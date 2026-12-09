@@ -186,3 +186,13 @@ test("a rule's date placeholders follow the language of whoever triggered it, no
     await run("UPDATE users SET locale=NULL WHERE id IN (?,?)", owner.id, editor.id);
   }
 });
+
+// A rule's placeholders only reach text: a placeholder for a select is refused
+// when the rule is saved, so the runner's language (above) never has to match
+// an option ("Yes" against "Ja").
+test("a rule cannot copy a placeholder into a select, so the runner's language never meets its options", async () => {
+  await assert.rejects(
+    settings({ automations: [{ id: "c1", name: "Copy", trigger: { type: "created" }, actions: [{ type: "set", field: "status", value: "{{$trigger.record.fields.title}}" }] }] }),
+    /passt nicht zur Eigenschaft|nicht zur Eigenschaft passt/,
+  );
+});
