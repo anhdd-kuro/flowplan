@@ -1,15 +1,18 @@
 // The person's "Whiteboard-Fläche" (#399, modules/shared/whiteboard-canvas-pref.ts),
 // kept in users.whiteboard_canvas (NULL: never chosen, the default – the
 // canvas follows the colour scheme – applies).
-import { one, run } from "@/modules/platform/db";
+import { eq } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { usersTable } from "@/modules/platform/db-schema/users";
 import { whiteboardCanvasOf, whiteboardCanvasSchema } from "@/modules/shared/whiteboard-canvas-pref";
 import type { Identity } from "@/modules/shared/types";
 
 export async function userWhiteboardCanvas(userId: string) {
-  return whiteboardCanvasOf((await one<{ whiteboard_canvas: string | null }>("SELECT whiteboard_canvas FROM users WHERE id=?", userId))?.whiteboard_canvas);
+  const [row] = await orm.select({ whiteboard_canvas: usersTable.whiteboard_canvas }).from(usersTable).where(eq(usersTable.id, userId)).limit(1);
+  return whiteboardCanvasOf(row?.whiteboard_canvas);
 }
 export async function setUserWhiteboardCanvas(user: Identity, input: unknown) {
   const whiteboardCanvas = whiteboardCanvasSchema.parse(input);
-  await run("UPDATE users SET whiteboard_canvas=? WHERE id=?", whiteboardCanvas, user.id);
+  await orm.update(usersTable).set({ whiteboard_canvas: whiteboardCanvas }).where(eq(usersTable.id, user.id));
   return { whiteboardCanvas };
 }

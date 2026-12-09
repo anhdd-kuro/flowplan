@@ -3,7 +3,12 @@
 // go out as raw values with their format, so the browser writes them in the
 // person's language and time zone (modules/whiteboards/ui/render.tsx); an
 // empty title stays empty and the card says "Untitled" in their language.
-import { all, one } from "@/modules/platform/db";
+import { and, eq } from "drizzle-orm";
+import { one } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { usersTable } from "@/modules/platform/db-schema/users";
 import { pageRole } from "@/modules/workspaces/permissions";
 import { journalLocked } from "@/modules/page-locks/page-locks";
 import { hiddenRowIds } from "@/modules/record-access/row-access";
@@ -22,12 +27,15 @@ export type RowCardProp = {
 };
 export type RowCardData = { title: string; database: string; props: RowCardProp[] };
 
+const databaseFields = async (pageId: string) =>
+  (await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, pageId)).limit(1))[0]?.fields;
 export async function whiteboardRowCards(user: Identity, refs: { pageId: string; rowId: string }[]) {
   const out: Record<string, RowCardData> = {};
   const pages = new Map<string, { page: Page; fields: Field[]; hidden: Set<unknown> } | null>();
-  const names = new Map((await all<{ id: string; name: string }>("SELECT id,name FROM users")).map((u) => [u.id, u.name]));
+  const names = new Map((await orm.select({ id: usersTable.id, name: usersTable.name }).from(usersTable)).map((u) => [u.id, u.name]));
   for (const ref of refs.slice(0, 200)) {
     if (!pages.has(ref.pageId)) {
+      // Raw: read as a Page.
       const page = await one<Page>("SELECT * FROM pages WHERE id=? AND deleted_at IS NULL AND kind='database'", ref.pageId);
       pages.set(
         ref.pageId,
@@ -35,7 +43,7 @@ export async function whiteboardRowCards(user: Identity, refs: { pageId: string;
           ? {
               page,
               // Without properties hidden from this person (modules/record-access/field-access.ts).
-              fields: await visibleFields(user, page, JSON.parse((await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", page.id))?.fields || "[]")),
+              fields: await visibleFields(user, page, JSON.parse((await databaseFields(page.id)) || "[]")),
               hidden: await hiddenRowIds(user, page),
             }
           : null,
@@ -43,7 +51,11 @@ export async function whiteboardRowCards(user: Identity, refs: { pageId: string;
     }
     const db = pages.get(ref.pageId);
     if (!db || db.hidden.has(ref.rowId)) continue;
-    const row = await one<{ cells: string }>("SELECT cells FROM rows WHERE id=? AND page_id=?", ref.rowId, ref.pageId);
+    const [row] = await orm
+      .select({ cells: rowsTable.cells })
+      .from(rowsTable)
+      .where(and(eq(rowsTable.id, ref.rowId), eq(rowsTable.page_id, ref.pageId)))
+      .limit(1);
     if (!row) continue;
     const cells = JSON.parse(row.cells) as Record<string, unknown>;
     const [titleField, ...rest] = db.fields;

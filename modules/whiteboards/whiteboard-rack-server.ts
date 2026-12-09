@@ -6,7 +6,10 @@
 //   are neither stored nor logged. NETBOX_ALLOW_PRIVATE=true lets an
 //   administrator allow NetBox on internal addresses and plain http.
 import { z } from "zod";
-import { all, audit, id, one, run, lockFor } from "@/modules/platform/db";
+import { and, count, eq, sql } from "drizzle-orm";
+import { audit, id, lockFor } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { rackDeviceTemplatesTable } from "./db-schema/rack-device-templates";
 import { HttpError } from "@/modules/platform/http-error";
 import { isGuest, requireMember, requirePage } from "@/modules/workspaces/permissions";
 import { safeFetch } from "@/modules/platform/safe-fetch";
@@ -28,12 +31,14 @@ export async function listRackTemplates(user: Identity, pageId: unknown) {
   const role = await requireMember(user, page.workspace_id);
   // Guests see only their own, like whiteboard templates.
   const guest = await isGuest(user, page.workspace_id);
-  return (await all<Row>(
-    "SELECT * FROM rack_device_templates WHERE workspace_id=? AND (?=0 OR created_by=?) ORDER BY lower(name)",
-    page.workspace_id,
-    guest ? 1 : 0,
-    user.id,
-  )).flatMap((row) => {
+  const t = rackDeviceTemplatesTable;
+  return (
+    await orm
+      .select()
+      .from(t)
+      .where(guest ? and(eq(t.workspace_id, page.workspace_id), eq(t.created_by, user.id)) : eq(t.workspace_id, page.workspace_id))
+      .orderBy(sql`lower(${t.name})`)
+  ).flatMap((row: Row) => {
     let device;
     try {
       device = cleanDevice(JSON.parse(row.device));
@@ -60,29 +65,33 @@ export async function saveRackTemplate(user: Identity, pageId: unknown, raw: unk
   if (!cleaned) throw new HttpError(400, "Ungültiges Gerät.");
   const device = withoutAddresses(cleaned);
   await lockFor(`rack-templates:${page.workspace_id}`);
-  if (((await one<{ n: number }>("SELECT COUNT(*) n FROM rack_device_templates WHERE workspace_id=?", page.workspace_id))?.n || 0) >= 500)
+  const [templates] = await orm.select({ n: count() }).from(rackDeviceTemplatesTable).where(eq(rackDeviceTemplatesTable.workspace_id, page.workspace_id));
+  if ((templates?.n || 0) >= 500)
     throw new HttpError(409, "Dieser Arbeitsbereich hat schon 500 eigene Geräte.");
   const templateId = id();
-  await run(
-    "INSERT INTO rack_device_templates(id,workspace_id,name,device,fill,created_by,created_at) VALUES(?,?,?,?,?,?,?)",
-    templateId,
-    page.workspace_id,
-    input.name,
-    JSON.stringify(device),
-    input.fill || null,
-    user.id,
-    Date.now(),
-  );
+  await orm.insert(rackDeviceTemplatesTable).values({
+    id: templateId,
+    workspace_id: page.workspace_id,
+    name: input.name,
+    device: JSON.stringify(device),
+    fill: input.fill || null,
+    created_by: user.id,
+    created_at: Date.now(),
+  });
   return { id: templateId };
 }
 export async function deleteRackTemplate(user: Identity, pageId: unknown, templateId: unknown) {
   const page = await boardPage(user, pageId);
   const role = await requireMember(user, page.workspace_id, "editor");
-  const row = await one<Row>("SELECT * FROM rack_device_templates WHERE id=? AND workspace_id=?", z.uuid().parse(templateId), page.workspace_id);
+  const [row]: Row[] = await orm
+    .select()
+    .from(rackDeviceTemplatesTable)
+    .where(and(eq(rackDeviceTemplatesTable.id, z.uuid().parse(templateId)), eq(rackDeviceTemplatesTable.workspace_id, page.workspace_id)))
+    .limit(1);
   if (!row) throw new HttpError(404, "Vorlage fehlt.");
   if (row.created_by !== user.id && role !== "owner")
     throw new HttpError(403, "Nur der Ersteller oder ein Besitzer darf die Vorlage verwalten.");
-  await run("DELETE FROM rack_device_templates WHERE id=?", row.id);
+  await orm.delete(rackDeviceTemplatesTable).where(eq(rackDeviceTemplatesTable.id, row.id));
   return { ok: true };
 }
 

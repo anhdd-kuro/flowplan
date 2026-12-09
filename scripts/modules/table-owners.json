@@ -19,11 +19,17 @@
     "journal_drafts": "journal",
     "journal_templates": "journal",
     "offline_log": "offline",
+    "rack_device_templates": "whiteboards",
     "study_cards": "study",
     "study_dirty": "study",
     "study_prefs": "study",
     "ticket_messages": "forms",
-    "time_billing": "timetracking"
+    "time_billing": "timetracking",
+    "whiteboard_estimate_votes": "whiteboards",
+    "whiteboard_estimation": "whiteboards",
+    "whiteboard_mention_notices": "whiteboards",
+    "whiteboard_private_clients": "whiteboards",
+    "whiteboard_templates": "whiteboards"
   },
   "skip": {
     "search_index": "The search store's own table: FTS5 on SQLite, a table with extra columns (doc_length) on PostgreSQL that modules/platform/search-store.ts adds; its SQL stays raw."

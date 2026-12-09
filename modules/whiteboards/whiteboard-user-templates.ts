@@ -5,7 +5,11 @@
 // board, inserted where the view is, so they have their own table
 // (schema 71 in modules/platform/db.ts).
 import { z } from "zod";
-import { all, id, one, run } from "@/modules/platform/db";
+import { and, count, eq, or, sql } from "drizzle-orm";
+import { id } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { usersTable } from "@/modules/platform/db-schema/users";
+import { whiteboardTemplatesTable } from "./db-schema/whiteboard-templates";
 import { HttpError } from "@/modules/platform/http-error";
 import { isGuest, requireMember, requirePage } from "@/modules/workspaces/permissions";
 import type { LinkPreview } from "./whiteboard-tables";
@@ -101,6 +105,16 @@ export function cleanTemplateItems(raw: unknown): TemplateDraft[] {
 }
 
 type Row = { id: string; workspace_id: string; name: string; items: string; created_by: string | null; visibility: string; created_at: number };
+const templateCount = async (workspaceId: string) =>
+  (await orm.select({ n: count() }).from(whiteboardTemplatesTable).where(eq(whiteboardTemplatesTable.workspace_id, workspaceId)))[0]?.n || 0;
+const templateIn = async (templateId: string, workspaceId: string): Promise<Row | undefined> =>
+  (
+    await orm
+      .select()
+      .from(whiteboardTemplatesTable)
+      .where(and(eq(whiteboardTemplatesTable.id, templateId), eq(whiteboardTemplatesTable.workspace_id, workspaceId)))
+      .limit(1)
+  )[0];
 async function boardPage(user: Identity, pageId: unknown, write = false) {
   const page = await requirePage(user, z.uuid().parse(pageId), write);
   if (page.kind !== "whiteboard") throw new HttpError(400, "Kein Whiteboard.");
@@ -110,13 +124,17 @@ export async function listBoardTemplates(user: Identity, pageId: unknown) {
   const page = await boardPage(user, pageId);
   const role = await requireMember(user, page.workspace_id);
   const guest = await isGuest(user, page.workspace_id);
-  const names = new Map((await all<{ id: string; name: string }>("SELECT id,name FROM users")).map((u) => [u.id, u.name]));
-  return (await all<Row>(
-    `SELECT * FROM whiteboard_templates WHERE workspace_id=? AND (created_by=? OR (visibility='workspace' AND ?=0)) ORDER BY lower(name)`,
-    page.workspace_id,
-    user.id,
-    guest ? 1 : 0,
-  )).map((row) => ({
+  const names = new Map((await orm.select({ id: usersTable.id, name: usersTable.name }).from(usersTable)).map((u) => [u.id, u.name]));
+  const t = whiteboardTemplatesTable;
+  // Guests see only their own templates, members the workspace's too.
+  const own = eq(t.created_by, user.id);
+  return (
+    await orm
+      .select()
+      .from(t)
+      .where(and(eq(t.workspace_id, page.workspace_id), guest ? own : or(own, eq(t.visibility, "workspace"))))
+      .orderBy(sql`lower(${t.name})`)
+  ).map((row: Row) => ({
     id: row.id,
     name: row.name,
     private: row.visibility === "private",
@@ -146,19 +164,18 @@ export async function saveBoardTemplate(user: Identity, pageId: unknown, raw: un
   const items = cleanTemplateItems(input.items);
   const json = JSON.stringify(items);
   if (json.length > 4_000_000) throw new HttpError(413, "Vorlage zu groß.");
-  if (((await one<{ n: number }>("SELECT COUNT(*) n FROM whiteboard_templates WHERE workspace_id=?", page.workspace_id))?.n || 0) >= 500)
+  if ((await templateCount(page.workspace_id)) >= 500)
     throw new HttpError(409, "Dieser Arbeitsbereich hat schon 500 Whiteboard-Vorlagen.");
   const templateId = id();
-  await run(
-    "INSERT INTO whiteboard_templates(id,workspace_id,name,items,created_by,visibility,created_at) VALUES(?,?,?,?,?,?,?)",
-    templateId,
-    page.workspace_id,
-    input.name,
-    json,
-    user.id,
-    input.private ? "private" : "workspace",
-    Date.now(),
-  );
+  await orm.insert(whiteboardTemplatesTable).values({
+    id: templateId,
+    workspace_id: page.workspace_id,
+    name: input.name,
+    items: json,
+    created_by: user.id,
+    visibility: input.private ? "private" : "workspace",
+    created_at: Date.now(),
+  });
   return { id: templateId };
 }
 // ---- Portable whiteboard templates (the marketplace, modules/marketplace/marketplace-package.ts) ----
@@ -198,7 +215,7 @@ export function portableTemplateItems(items: TemplateDraft[]) {
 export async function exportBoardTemplate(user: Identity, workspaceId: string, templateId: unknown) {
   const role = await requireMember(user, workspaceId, "editor");
   if (await isGuest(user, workspaceId)) throw new HttpError(403, "Gäste dürfen keine Vorlagen veröffentlichen.");
-  const row = await one<Row>("SELECT * FROM whiteboard_templates WHERE id=? AND workspace_id=?", z.uuid().parse(templateId), workspaceId);
+  const row = await templateIn(z.uuid().parse(templateId), workspaceId);
   if (!row) throw new HttpError(404, "Vorlage fehlt.");
   if (row.created_by !== user.id && role !== "owner")
     throw new HttpError(403, "Nur der Ersteller oder ein Besitzer darf die Vorlage verwalten.");
@@ -214,28 +231,27 @@ export async function importBoardTemplate(user: Identity, workspaceId: string, i
   if (!items.length) throw new HttpError(400, "Die Vorlage ist leer.");
   const json = JSON.stringify(items);
   if (json.length > 4_000_000) throw new HttpError(413, "Vorlage zu groß.");
-  if (((await one<{ n: number }>("SELECT COUNT(*) n FROM whiteboard_templates WHERE workspace_id=?", workspaceId))?.n || 0) >= 500)
+  if ((await templateCount(workspaceId)) >= 500)
     throw new HttpError(409, "Dieser Arbeitsbereich hat schon 500 Whiteboard-Vorlagen.");
   const templateId = id();
-  await run(
-    "INSERT INTO whiteboard_templates(id,workspace_id,name,items,created_by,visibility,created_at) VALUES(?,?,?,?,?,?,?)",
-    templateId,
-    workspaceId,
-    name,
-    json,
-    user.id,
-    input.private ? "private" : "workspace",
-    Date.now(),
-  );
+  await orm.insert(whiteboardTemplatesTable).values({
+    id: templateId,
+    workspace_id: workspaceId,
+    name: name,
+    items: json,
+    created_by: user.id,
+    visibility: input.private ? "private" : "workspace",
+    created_at: Date.now(),
+  });
   return { id: templateId, items: items.length };
 }
 export async function deleteBoardTemplate(user: Identity, pageId: unknown, templateId: unknown) {
   const page = await boardPage(user, pageId);
   const role = await requireMember(user, page.workspace_id, "editor");
-  const row = await one<Row>("SELECT * FROM whiteboard_templates WHERE id=? AND workspace_id=?", z.uuid().parse(templateId), page.workspace_id);
+  const row = await templateIn(z.uuid().parse(templateId), page.workspace_id);
   if (!row) throw new HttpError(404, "Vorlage fehlt.");
   if (row.created_by !== user.id && role !== "owner")
     throw new HttpError(403, "Nur der Ersteller oder ein Besitzer darf die Vorlage verwalten.");
-  await run("DELETE FROM whiteboard_templates WHERE id=?", row.id);
+  await orm.delete(whiteboardTemplatesTable).where(eq(whiteboardTemplatesTable.id, row.id));
   return { ok: true };
 }

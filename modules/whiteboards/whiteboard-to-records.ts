@@ -12,7 +12,10 @@
 // permissions, options, members). At most WB_AI_LIMITS.batch records per
 // command; the browser sends larger selections in batches.
 import { HttpError } from "@/modules/platform/http-error";
-import { one } from "@/modules/platform/db";
+import { and, eq, sql } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { membersTable } from "@/modules/platform/db-schema/members";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
 import { command, database } from "@/modules/api/api";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
@@ -43,7 +46,7 @@ export async function notesToRecords(user: Identity, raw: unknown): Promise<ToRe
   if (b.personField && !personField) throw new HttpError(400, "Eigenschaft fehlt.");
   const records: ToRecordsResult["records"] = [];
   for (const note of b.records) {
-    const existing = await one<{ page_id: string }>("SELECT page_id FROM rows WHERE id=?", note.rowId);
+    const [existing] = await orm.select({ page_id: rowsTable.page_id }).from(rowsTable).where(eq(rowsTable.id, note.rowId)).limit(1);
     if (existing?.page_id === db.id) {
       records.push({ itemId: note.itemId, rowId: note.rowId, created: false });
       continue;
@@ -56,7 +59,17 @@ export async function notesToRecords(user: Identity, raw: unknown): Promise<ToRe
       if (option) given[colorField.id] = option;
     }
     // Authors who are no member of the workspace (any more) stay empty.
-    if (personField && note.author && await one("SELECT 1 FROM members WHERE workspace_id=? AND user_id=?", db.workspace_id, note.author))
+    if (
+      personField &&
+      note.author &&
+      (
+        await orm
+          .select({ one: sql`1` })
+          .from(membersTable)
+          .where(and(eq(membersTable.workspace_id, db.workspace_id), eq(membersTable.user_id, note.author)))
+          .limit(1)
+      ).length
+    )
       given[personField.id] = note.author;
     const checked = Object.keys(given).length ? (await validateCellPatch(user, db, fields, given)) : {};
     await command(user, { action: "row.create", pageId: db.id, rowId: note.rowId, cells: { ...checked, [title.id]: text } }, true);

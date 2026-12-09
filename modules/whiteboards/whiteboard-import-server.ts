@@ -3,7 +3,9 @@ import { IN_MEMORY_FILE_MB } from "@/modules/instance/upload-limit";
 import { mkdirSync, unlinkSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { z } from "zod";
-import { id, one, onTransactionRollback, run, transaction } from "@/modules/platform/db";
+import { id, one, onTransactionRollback, transaction } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { filesTable } from "@/modules/platform/db-schema/files";
 import { HttpError } from "@/modules/platform/http-error";
 import { requireMember, requirePage, spaceRole } from "@/modules/workspaces/permissions";
 import { enforceQuota } from "@/modules/admin/instance-ops";
@@ -62,15 +64,14 @@ export async function storeBoardImages(
     writeFileSync(resolve(dir, fid), data);
     onTransactionRollback(() => unlinkSync(resolve(dir, fid)));
     await publishUpload(fid);
-    await run(
-      "INSERT INTO files(id,page_id,name,mime,size,created_by) VALUES(?,?,?,?,?,?)",
-      fid,
-      pageId,
-      `${image.id}.${image.mime.split("/")[1].replace("jpeg", "jpg")}`,
-      image.mime,
-      data.length,
-      user.id,
-    );
+    await orm.insert(filesTable).values({
+      id: fid,
+      page_id: pageId,
+      name: `${image.id}.${image.mime.split("/")[1].replace("jpeg", "jpg")}`,
+      mime: image.mime,
+      size: data.length,
+      created_by: user.id,
+    });
     urls.set(IMPORT_IMAGE_PREFIX + image.id, `/api/files/${fid}`);
   }
   return urls;
@@ -131,6 +132,7 @@ export async function importWhiteboardFile(
     }, user);
   }
   await requireMember(user, where.workspaceId, "editor");
+  // Raw: read as a Space.
   const space = await one<Space>(
     "SELECT * FROM spaces WHERE id=? AND workspace_id=? AND deleted_at IS NULL",
     where.spaceId,

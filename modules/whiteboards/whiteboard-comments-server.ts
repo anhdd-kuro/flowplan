@@ -5,7 +5,12 @@
 // (app/api/whiteboards/[id]/comments/handler.ts).
 import * as Y from "yjs";
 import { HttpError } from "@/modules/platform/http-error";
-import { id, one, run } from "@/modules/platform/db";
+import { eq, lt } from "drizzle-orm";
+import { id } from "@/modules/platform/db";
+import { changes, orm } from "@/modules/platform/orm";
+import { notificationsTable } from "@/modules/platform/db-schema/notifications";
+import { whiteboardsTable } from "@/modules/platform/db-schema/whiteboards";
+import { whiteboardMentionNoticesTable } from "./db-schema/whiteboard-mention-notices";
 import { requirePage, isGuest } from "@/modules/workspaces/permissions";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { commentMentions, type CommentNode } from "@/modules/document-model/comment-content";
@@ -16,7 +21,7 @@ import { parseTargetKey } from "@/modules/document-model/link-targets";
 import { boardMessageContent } from "./whiteboard-comments";
 import type { WhiteboardMessage } from "./whiteboard-model";
 import type { Identity, Page } from "@/modules/shared/types";
-import { NOTIFICATION_FIELDS, NOTIFICATION_FIELD_VALUES, notificationFields } from "@/modules/notifications/notification-fields";
+import { notificationFields } from "@/modules/notifications/notification-fields";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 
 export const MENTION_KEYS_LIMIT = 100;
@@ -48,7 +53,7 @@ export async function boardMentionTitles(user: Identity, pageId: string, keys: s
 // The message as the board stores it now (the shared board; a private
 // writer's messages are not there yet).
 async function storedMessage(page: Page, itemId: string, messageId: string): Promise<WhiteboardMessage | null> {
-  const row = await one<{ state: Uint8Array }>("SELECT state FROM whiteboards WHERE page_id=?", page.id);
+  const [row] = await orm.select({ state: whiteboardsTable.state }).from(whiteboardsTable).where(eq(whiteboardsTable.page_id, page.id)).limit(1);
   if (!row) return null;
   const doc = new Y.Doc();
   try {
@@ -71,7 +76,7 @@ let lastPrune = 0;
 async function pruneMentionNotices(now: number) {
   if (now - lastPrune < DAY) return;
   lastPrune = now;
-  await run("DELETE FROM whiteboard_mention_notices WHERE notified_at<?", now - BOARD_MENTION_KEEP_DAYS * DAY);
+  await orm.delete(whiteboardMentionNoticesTable).where(lt(whiteboardMentionNoticesTable.notified_at, now - BOARD_MENTION_KEEP_DAYS * DAY));
 }
 // The people a message mentions hear of it once – only who may read the
 // board, never the author; guests of the workspace mention nobody (as page
@@ -93,24 +98,27 @@ export async function notifyBoardMentions(user: Identity, pageId: string, itemId
   for (const recipient of commentMentions(content)) {
     if (recipient === user.id || !(await mayHearComment(recipient, page, null))) continue;
     // Told before (this message, before an edit, or a replayed call).
-    const fresh = await run(
-      "INSERT INTO whiteboard_mention_notices(page_id,message_id,user_id,notified_at) VALUES(?,?,?,?) ON CONFLICT DO NOTHING",
-      page.id,
-      messageId,
-      recipient,
-      now,
+    const fresh = await changes(
+      orm
+        .insert(whiteboardMentionNoticesTable)
+        .values({ page_id: page.id, message_id: messageId, user_id: recipient, notified_at: now })
+        .onConflictDoNothing(),
     );
-    if (!Number(fresh.changes)) continue;
-    await run(
-      `INSERT INTO notifications(id,user_id,body,page_id,row_id,kind,${NOTIFICATION_FIELDS}) VALUES(?,?,?,?,?,?,${NOTIFICATION_FIELD_VALUES})`,
-      id(),
-      recipient,
-      `${user.name} hat dich in einem Kommentar in „${page.title}“ erwähnt` + attachmentNote(content),
-      page.id,
-      null,
-      "mention",
-      ...notificationFields({ actorId: user.id, subtype: "comment_mention", params: { actor: user.name, page: page.title }, excerpt: (await isEncryptedPage(page)) ? null : message.text }),
-    );
+    if (!fresh) continue;
+    const [actor_id, subtype, severity, params, excerpt] = notificationFields({ actorId: user.id, subtype: "comment_mention", params: { actor: user.name, page: page.title }, excerpt: (await isEncryptedPage(page)) ? null : message.text });
+    await orm.insert(notificationsTable).values({
+      id: id(),
+      user_id: recipient,
+      body: `${user.name} hat dich in einem Kommentar in „${page.title}“ erwähnt` + attachmentNote(content),
+      page_id: page.id,
+      row_id: null,
+      kind: "mention",
+      actor_id,
+      subtype,
+      severity,
+      params,
+      excerpt,
+    });
     await mentionWebhook(page.workspace_id, page.id, null, recipient, user.name, user.id);
     count++;
   }

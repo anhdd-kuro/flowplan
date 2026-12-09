@@ -14,7 +14,20 @@
 // presence.ts) as a bare signal; each browser then asks for its own view.
 import * as Y from "yjs";
 import { z } from "zod";
-import { all, id, one, run, transaction, nowText } from "@/modules/platform/db";
+import { and, asc, count, desc, eq, gt, isNull, lt, sql } from "drizzle-orm";
+import { id, transaction, nowText } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { documentsTable } from "@/modules/platform/db-schema/documents";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { snapshotsTable } from "@/modules/platform/db-schema/snapshots";
+import { whiteboardPrivatePartsTable } from "@/modules/platform/db-schema/whiteboard-private-parts";
+import { whiteboardPrivateTable } from "@/modules/platform/db-schema/whiteboard-private";
+import { whiteboardsTable } from "@/modules/platform/db-schema/whiteboards";
+import { whiteboardEstimateVotesTable } from "./db-schema/whiteboard-estimate-votes";
+import { whiteboardEstimationTable } from "./db-schema/whiteboard-estimation";
+import { whiteboardPrivateClientsTable } from "./db-schema/whiteboard-private-clients";
 import { HttpError } from "@/modules/platform/http-error";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
@@ -111,8 +124,31 @@ if (!hub.flowplanGatherBus) {
 }
 
 type Session = { id: string; page_id: string; frame_id: string | null; started_by: string | null; started_name: string; started_at: number; revealed_at: number | null; revealed_count: number | null };
-const activeSession = async (pageId: string) =>
-  await one<Session>("SELECT * FROM whiteboard_private WHERE page_id=? AND revealed_at IS NULL ORDER BY started_at DESC LIMIT 1", pageId);
+const activeSession = async (pageId: string): Promise<Session | undefined> =>
+  (
+    await orm
+      .select()
+      .from(whiteboardPrivateTable)
+      .where(and(eq(whiteboardPrivateTable.page_id, pageId), isNull(whiteboardPrivateTable.revealed_at)))
+      .orderBy(desc(whiteboardPrivateTable.started_at))
+      .limit(1)
+  )[0];
+const sessionOf = async (sessionId: string, pageId: string): Promise<Session | undefined> =>
+  (
+    await orm
+      .select()
+      .from(whiteboardPrivateTable)
+      .where(and(eq(whiteboardPrivateTable.id, sessionId), eq(whiteboardPrivateTable.page_id, pageId)))
+      .limit(1)
+  )[0];
+// The private writers (Yjs client ids) of a person in a session.
+const clientsOf = async (sessionId: string, userId: string) =>
+  (
+    await orm
+      .select({ client: whiteboardPrivateClientsTable.client })
+      .from(whiteboardPrivateClientsTable)
+      .where(and(eq(whiteboardPrivateClientsTable.session_id, sessionId), eq(whiteboardPrivateClientsTable.user_id, userId)))
+  ).map((r) => Number(r.client));
 async function board(user: Identity, pageId: string, write: boolean) {
   const page = await requirePage(user, pageId, write);
   if (page.kind !== "whiteboard") throw new HttpError(400, "Kein Whiteboard.");
@@ -131,7 +167,10 @@ export async function facilitationState(user: Identity, pageId: string): Promise
   const session = await activeSession(page.id);
   let view: PrivateView | null = null;
   if (session) {
-    const parts = await all<{ user_id: string; items: number }>("SELECT user_id,items FROM whiteboard_private_parts WHERE session_id=?", session.id);
+    const parts = await orm
+      .select({ user_id: whiteboardPrivatePartsTable.user_id, items: whiteboardPrivatePartsTable.items })
+      .from(whiteboardPrivatePartsTable)
+      .where(eq(whiteboardPrivatePartsTable.session_id, session.id));
     view = {
       id: session.id,
       frame: session.frame_id,
@@ -141,18 +180,15 @@ export async function facilitationState(user: Identity, pageId: string): Promise
       mine: parts.find((p) => p.user_id === user.id)?.items || 0,
       others: parts.filter((p) => p.user_id !== user.id).reduce((n, p) => n + p.items, 0),
       people: parts.filter((p) => p.items > 0).length,
-      clients: (await all<{ client: number }>(
-        "SELECT client FROM whiteboard_private_clients WHERE session_id=? AND user_id=?",
-        session.id,
-        user.id,
-      )).map((r) => Number(r.client)),
+      clients: await clientsOf(session.id, user.id),
     };
   }
-  const last = await one<Session>(
-    "SELECT * FROM whiteboard_private WHERE page_id=? AND revealed_at>? ORDER BY revealed_at DESC LIMIT 1",
-    page.id,
-    now - 60_000,
-  );
+  const [last] = await orm
+    .select()
+    .from(whiteboardPrivateTable)
+    .where(and(eq(whiteboardPrivateTable.page_id, page.id), gt(whiteboardPrivateTable.revealed_at, now - 60_000)))
+    .orderBy(desc(whiteboardPrivateTable.revealed_at))
+    .limit(1);
   const gather = gathers.get(page.id);
   return {
     private: view,
@@ -163,28 +199,38 @@ export async function facilitationState(user: Identity, pageId: string): Promise
   };
 }
 async function estimation(pageId: string): Promise<Estimation | null> {
-  const row = await one<{ data: string }>("SELECT data FROM whiteboard_estimation WHERE page_id=?", pageId);
+  const [row] = await orm
+    .select({ data: whiteboardEstimationTable.data })
+    .from(whiteboardEstimationTable)
+    .where(eq(whiteboardEstimationTable.page_id, pageId))
+    .limit(1);
   if (!row) return null;
   const parsed = estimationSchema.safeParse(JSON.parse(row.data));
   return parsed.success ? parsed.data : null;
 }
-const votesOf = async (pageId: string, round: string) =>
-  await all<EstimateVote>(`SELECT user_id AS "userId",name,value FROM whiteboard_estimate_votes WHERE page_id=? AND round=? ORDER BY at`, pageId, round);
+const votesOf = async (pageId: string, round: string): Promise<EstimateVote[]> =>
+  await orm
+    .select({ userId: whiteboardEstimateVotesTable.user_id, name: whiteboardEstimateVotesTable.name, value: whiteboardEstimateVotesTable.value })
+    .from(whiteboardEstimateVotesTable)
+    .where(and(eq(whiteboardEstimateVotesTable.page_id, pageId), eq(whiteboardEstimateVotesTable.round, round)))
+    .orderBy(asc(whiteboardEstimateVotesTable.at));
 async function estimationFor(pageId: string, viewer: string) {
   const session = await estimation(pageId);
   return session ? estimationView(session, await votesOf(pageId, session.round), viewer) : null;
 }
 async function saveEstimation(pageId: string, session: Estimation) {
-  await run(
-    "INSERT INTO whiteboard_estimation(page_id,data,updated_at) VALUES(?,?,?) ON CONFLICT(page_id) DO UPDATE SET data=excluded.data,updated_at=excluded.updated_at",
-    pageId,
-    JSON.stringify(estimationSchema.parse(session)),
-    Date.now(),
-  );
+  await orm
+    .insert(whiteboardEstimationTable)
+    .values({ page_id: pageId, data: JSON.stringify(estimationSchema.parse(session)), updated_at: Date.now() })
+    .onConflictDoUpdate({
+      target: whiteboardEstimationTable.page_id,
+      set: { data: sql`excluded.data`, updated_at: sql`excluded.updated_at` },
+    });
 }
 
 // ---- the shared board ----
-const sharedState = async (pageId: string) => (await one<{ state: Uint8Array }>("SELECT state FROM whiteboards WHERE page_id=?", pageId))?.state;
+const sharedState = async (pageId: string) =>
+  (await orm.select({ state: whiteboardsTable.state }).from(whiteboardsTable).where(eq(whiteboardsTable.page_id, pageId)).limit(1))[0]?.state;
 // Merges changes into the board like the normal sync does (a snapshot of the
 // state before at most every five minutes, the search summary).
 async function applyToBoard(page: Page, user: Identity, updates: Uint8Array[]) {
@@ -198,20 +244,24 @@ async function applyToBoard(page: Page, user: Identity, updates: Uint8Array[]) {
     if (Y.encodeStateAsUpdate(doc, before).length <= 2) return;
     const items = whiteboardItems(doc);
     if (items.length > 5000) throw new HttpError(413, "Zu viele Elemente auf dem Whiteboard.");
-    if (!(await one("SELECT id FROM snapshots WHERE page_id=? AND created_at>?", page.id, nowText(Date.now() - 300_000))))
-      await run(
-        "INSERT INTO snapshots(id,page_id,state,html,title,created_by) VALUES(?,?,?,?,?,?)",
-        id(),
-        page.id,
+    const [recent] = await orm
+      .select({ id: snapshotsTable.id })
+      .from(snapshotsTable)
+      .where(and(eq(snapshotsTable.page_id, page.id), gt(snapshotsTable.created_at, nowText(Date.now() - 300_000))))
+      .limit(1);
+    if (!recent)
+      await orm.insert(snapshotsTable).values({
+        id: id(),
+        page_id: page.id,
         state,
-        whiteboardSummary(await whiteboardSnapshotItems(page)),
-        page.title,
-        user.id,
-      );
-    await run("UPDATE whiteboards SET state=?,updated_at=? WHERE page_id=?", Y.encodeStateAsUpdate(doc), nowText(), page.id);
+        html: whiteboardSummary(await whiteboardSnapshotItems(page)),
+        title: page.title,
+        created_by: user.id,
+      });
+    await orm.update(whiteboardsTable).set({ state: Y.encodeStateAsUpdate(doc), updated_at: nowText() }).where(eq(whiteboardsTable.page_id, page.id));
     boardChanged(page.id);
-    await run("UPDATE documents SET html=?,updated_at=? WHERE page_id=?", whiteboardSummary(items), nowText(), page.id);
-    await run("UPDATE pages SET updated_at=? WHERE id=?", nowText(), page.id);
+    await orm.update(documentsTable).set({ html: whiteboardSummary(items), updated_at: nowText() }).where(eq(documentsTable.page_id, page.id));
+    await orm.update(pagesTable).set({ updated_at: nowText() }).where(eq(pagesTable.id, page.id));
   } finally {
     doc.destroy();
   }
@@ -239,17 +289,18 @@ export async function facilitate(user: Identity, pageId: string, raw: unknown): 
         if (await activeSession(page.id)) throw new HttpError(409, "Der private Modus läuft bereits.");
         if (body.frame && (await boardItem(page, body.frame))?.type !== "frame") throw new HttpError(400, "Rahmen nicht gefunden.");
         // Sessions revealed long ago are of no use any more.
-        await run("DELETE FROM whiteboard_private WHERE page_id=? AND revealed_at<?", page.id, Date.now() - 7 * 86400_000);
+        await orm
+          .delete(whiteboardPrivateTable)
+          .where(and(eq(whiteboardPrivateTable.page_id, page.id), lt(whiteboardPrivateTable.revealed_at, Date.now() - 7 * 86400_000)));
         const sid = id();
-        await run(
-          "INSERT INTO whiteboard_private(id,page_id,frame_id,started_by,started_name,started_at) VALUES(?,?,?,?,?,?)",
-          sid,
-          page.id,
-          body.frame || null,
-          user.id,
-          user.name,
-          Date.now(),
-        );
+        await orm.insert(whiteboardPrivateTable).values({
+          id: sid,
+          page_id: page.id,
+          frame_id: body.frame || null,
+          started_by: user.id,
+          started_name: user.name,
+          started_at: Date.now(),
+        });
         return sid;
       }, user);
       announce(page.id);
@@ -259,15 +310,18 @@ export async function facilitate(user: Identity, pageId: string, raw: unknown): 
       return await privateSync(user, page, body);
     case "private.reveal": {
       const count = await transaction(async () => {
-        const session = await one<Session>("SELECT * FROM whiteboard_private WHERE id=? AND page_id=?", body.session, page.id);
+        const session = await sessionOf(body.session, page.id);
         if (!session) throw new HttpError(404, "Der private Modus ist beendet.");
         if (session.revealed_at) return session.revealed_count || 0;
         unlocked(page);
-        const parts = await all<{ state: Uint8Array | null; items: number }>("SELECT state,items FROM whiteboard_private_parts WHERE session_id=?", session.id);
+        const parts = await orm
+          .select({ state: whiteboardPrivatePartsTable.state, items: whiteboardPrivatePartsTable.items })
+          .from(whiteboardPrivatePartsTable)
+          .where(eq(whiteboardPrivatePartsTable.session_id, session.id));
         await applyToBoard(page, user, parts.flatMap((p) => (p.state ? [p.state] : [])));
         const total = parts.reduce((n, p) => n + p.items, 0);
-        await run("UPDATE whiteboard_private SET revealed_at=?,revealed_count=? WHERE id=?", Date.now(), total, session.id);
-        await run("UPDATE whiteboard_private_parts SET state=NULL WHERE session_id=?", session.id);
+        await orm.update(whiteboardPrivateTable).set({ revealed_at: Date.now(), revealed_count: total }).where(eq(whiteboardPrivateTable.id, session.id));
+        await orm.update(whiteboardPrivatePartsTable).set({ state: null }).where(eq(whiteboardPrivatePartsTable.session_id, session.id));
         return total;
       }, user);
       announce(page.id);
@@ -282,7 +336,7 @@ export async function facilitate(user: Identity, pageId: string, raw: unknown): 
       if (!keys.length) throw new HttpError(400, "Wähle Zettel oder Datensatzkarten zum Schätzen aus.");
       await transaction(async () => {
         const previous = await estimation(page.id);
-        if (previous) await run("DELETE FROM whiteboard_estimate_votes WHERE page_id=?", page.id);
+        if (previous) await orm.delete(whiteboardEstimateVotesTable).where(eq(whiteboardEstimateVotesTable.page_id, page.id));
         await saveEstimation(page.id, {
           id: id(),
           deck: body.deck,
@@ -308,18 +362,25 @@ export async function facilitate(user: Identity, pageId: string, raw: unknown): 
         if (!session || session.round !== body.round) throw new HttpError(409, "Diese Schätzrunde ist schon vorbei.");
         if (body.action === "estimate.vote") {
           if (session.revealed) throw new HttpError(409, "Die Karten sind schon aufgedeckt.");
-          if (body.value === null) await run("DELETE FROM whiteboard_estimate_votes WHERE page_id=? AND round=? AND user_id=?", page.id, session.round, user.id);
+          if (body.value === null)
+            await orm
+              .delete(whiteboardEstimateVotesTable)
+              .where(
+                and(
+                  eq(whiteboardEstimateVotesTable.page_id, page.id),
+                  eq(whiteboardEstimateVotesTable.round, session.round),
+                  eq(whiteboardEstimateVotesTable.user_id, user.id),
+                ),
+              );
           else {
             if (!session.deck.values.includes(body.value)) throw new HttpError(400, "Diesen Wert gibt es im Kartensatz nicht.");
-            await run(
-              "INSERT INTO whiteboard_estimate_votes(page_id,round,user_id,name,value,at) VALUES(?,?,?,?,?,?) ON CONFLICT(page_id,round,user_id) DO UPDATE SET value=excluded.value,name=excluded.name",
-              page.id,
-              session.round,
-              user.id,
-              user.name,
-              body.value,
-              Date.now(),
-            );
+            await orm
+              .insert(whiteboardEstimateVotesTable)
+              .values({ page_id: page.id, round: session.round, user_id: user.id, name: user.name, value: body.value, at: Date.now() })
+              .onConflictDoUpdate({
+                target: [whiteboardEstimateVotesTable.page_id, whiteboardEstimateVotesTable.round, whiteboardEstimateVotesTable.user_id],
+                set: { value: sql`excluded.value`, name: sql`excluded.name` },
+              });
           }
           return;
         }
@@ -332,7 +393,9 @@ export async function facilitate(user: Identity, pageId: string, raw: unknown): 
           body.action === "estimate.revote"
             ? session.index
             : Math.min(session.items.length - 1, body.index ?? session.index + 1);
-        await run("DELETE FROM whiteboard_estimate_votes WHERE page_id=? AND round=?", page.id, session.round);
+        await orm
+          .delete(whiteboardEstimateVotesTable)
+          .where(and(eq(whiteboardEstimateVotesTable.page_id, page.id), eq(whiteboardEstimateVotesTable.round, session.round)));
         await saveEstimation(page.id, { ...session, index, round: id(), revealed: false });
       }, user);
       announce(page.id);
@@ -340,8 +403,8 @@ export async function facilitate(user: Identity, pageId: string, raw: unknown): 
     }
     case "estimate.end":
       await transaction(async () => {
-        await run("DELETE FROM whiteboard_estimation WHERE page_id=?", page.id);
-        await run("DELETE FROM whiteboard_estimate_votes WHERE page_id=?", page.id);
+        await orm.delete(whiteboardEstimationTable).where(eq(whiteboardEstimationTable.page_id, page.id));
+        await orm.delete(whiteboardEstimateVotesTable).where(eq(whiteboardEstimateVotesTable.page_id, page.id));
       }, user);
       announce(page.id);
       return { ok: true };
@@ -388,13 +451,13 @@ export async function facilitate(user: Identity, pageId: string, raw: unknown): 
 async function privateSync(user: Identity, page: Page, body: Extract<FacilitationAction, { action: "private.sync" }>) {
   let changed = false;
   const result = await transaction(async () => {
-    const session = await one<Session>("SELECT * FROM whiteboard_private WHERE id=? AND page_id=?", body.session, page.id);
+    const session = await sessionOf(body.session, page.id);
     if (!session) throw new HttpError(404, "Der private Modus ist beendet.");
-    const registered = await one<{ session_id: string; user_id: string }>(
-      "SELECT session_id,user_id FROM whiteboard_private_clients WHERE page_id=? AND client=?",
-      page.id,
-      body.client,
-    );
+    const [registered] = await orm
+      .select({ session_id: whiteboardPrivateClientsTable.session_id, user_id: whiteboardPrivateClientsTable.user_id })
+      .from(whiteboardPrivateClientsTable)
+      .where(and(eq(whiteboardPrivateClientsTable.page_id, page.id), eq(whiteboardPrivateClientsTable.client, body.client)))
+      .limit(1);
     if (registered && (registered.session_id !== session.id || registered.user_id !== user.id))
       throw new HttpError(409, "Diese Kennung ist schon vergeben.");
     if (!registered) {
@@ -402,15 +465,14 @@ async function privateSync(user: Identity, page: Page, body: Extract<Facilitatio
       const state = await sharedState(page.id);
       if (state && Y.decodeStateVector(Y.encodeStateVectorFromUpdate(state)).has(body.client))
         throw new HttpError(409, "Diese Kennung ist schon vergeben.");
-      if (((await one<{ n: number }>("SELECT COUNT(*) n FROM whiteboard_private_clients WHERE session_id=? AND user_id=?", session.id, user.id))?.n || 0) >= 200)
-        throw new HttpError(429, "Zu viele Anfragen. Bitte gleich erneut versuchen.");
-      await run("INSERT INTO whiteboard_private_clients(page_id,client,session_id,user_id) VALUES(?,?,?,?)", page.id, body.client, session.id, user.id);
+      const [registeredByPerson] = await orm
+        .select({ n: count() })
+        .from(whiteboardPrivateClientsTable)
+        .where(and(eq(whiteboardPrivateClientsTable.session_id, session.id), eq(whiteboardPrivateClientsTable.user_id, user.id)));
+      if ((registeredByPerson?.n || 0) >= 200) throw new HttpError(429, "Zu viele Anfragen. Bitte gleich erneut versuchen.");
+      await orm.insert(whiteboardPrivateClientsTable).values({ page_id: page.id, client: body.client, session_id: session.id, user_id: user.id });
     }
-    const clients = (await all<{ client: number }>(
-      "SELECT client FROM whiteboard_private_clients WHERE session_id=? AND user_id=?",
-      session.id,
-      user.id,
-    )).map((r) => Number(r.client));
+    const clients = await clientsOf(session.id, user.id);
     if (body.update) {
       const { bytes, clients: writers } = decode(body.update);
       if ([...writers].some((c) => !clients.includes(c))) throw new HttpError(403, "Nur eigene private Änderungen.");
@@ -420,31 +482,30 @@ async function privateSync(user: Identity, page: Page, body: Extract<Facilitatio
         await applyToBoard(page, user, [bytes]);
         changed = true;
       } else {
-        const part = await one<{ state: Uint8Array | null; items: number }>(
-          "SELECT state,items FROM whiteboard_private_parts WHERE session_id=? AND user_id=?",
-          session.id,
-          user.id,
-        );
+        const [part] = await orm
+          .select({ state: whiteboardPrivatePartsTable.state, items: whiteboardPrivatePartsTable.items })
+          .from(whiteboardPrivatePartsTable)
+          .where(and(eq(whiteboardPrivatePartsTable.session_id, session.id), eq(whiteboardPrivatePartsTable.user_id, user.id)))
+          .limit(1);
         const merged = part?.state ? Y.mergeUpdates([part.state, bytes]) : bytes;
         if (merged.length > PRIVATE_LIMITS.bytes) throw new HttpError(413, "Zu viele private Inhalte.");
         const items = privateItemCount(merged);
         if (items > PRIVATE_LIMITS.items) throw new HttpError(413, "Zu viele private Inhalte.");
-        await run(
-          `INSERT INTO whiteboard_private_parts(session_id,user_id,state,items,rev) VALUES(?,?,?,?,1)
-           ON CONFLICT(session_id,user_id) DO UPDATE SET state=excluded.state,items=excluded.items,rev=whiteboard_private_parts.rev+1`,
-          session.id,
-          user.id,
-          merged,
-          items,
-        );
+        await orm
+          .insert(whiteboardPrivatePartsTable)
+          .values({ session_id: session.id, user_id: user.id, state: merged, items, rev: 1 })
+          .onConflictDoUpdate({
+            target: [whiteboardPrivatePartsTable.session_id, whiteboardPrivatePartsTable.user_id],
+            set: { state: sql`excluded.state`, items: sql`excluded.items`, rev: sql`${whiteboardPrivatePartsTable.rev} + 1` },
+          });
         changed = items !== (part?.items || 0);
       }
     }
-    const part = await one<{ state: Uint8Array | null; rev: number }>(
-      "SELECT state,rev FROM whiteboard_private_parts WHERE session_id=? AND user_id=?",
-      session.id,
-      user.id,
-    );
+    const [part] = await orm
+      .select({ state: whiteboardPrivatePartsTable.state, rev: whiteboardPrivatePartsTable.rev })
+      .from(whiteboardPrivatePartsTable)
+      .where(and(eq(whiteboardPrivatePartsTable.session_id, session.id), eq(whiteboardPrivatePartsTable.user_id, user.id)))
+      .limit(1);
     const rev = part?.rev || 0;
     return {
       clients,
@@ -460,7 +521,8 @@ async function privateSync(user: Identity, page: Page, body: Extract<Facilitatio
 // "Ergebnis übernehmen" on a record card: into a number, select or text
 // property, with every check of a normal change of the record.
 async function writeEstimate(user: Identity, ref: { pageId: string; rowId: string; fieldId: string }, value: string) {
-  const fields = JSON.parse((await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", ref.pageId))?.fields || "[]") as Field[];
+  const [database] = await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, ref.pageId)).limit(1);
+  const fields = JSON.parse(database?.fields || "[]") as Field[];
   const field = fields.find((f) => f.id === ref.fieldId);
   if (!field || !["number", "select", "text"].includes(field.type)) throw new HttpError(400, "Eigenschaft kann nicht bearbeitet werden.");
   let cell: unknown = value;
@@ -470,7 +532,11 @@ async function writeEstimate(user: Identity, ref: { pageId: string; rowId: strin
     cell = n;
   } else if (field.type === "select" && !field.options?.includes(value))
     throw new HttpError(400, "Diesen Wert gibt es in der Auswahl nicht.");
-  const row = await one<{ version: number }>("SELECT version FROM rows WHERE id=? AND page_id=?", ref.rowId, ref.pageId);
+  const [row] = await orm
+    .select({ version: rowsTable.version })
+    .from(rowsTable)
+    .where(and(eq(rowsTable.id, ref.rowId), eq(rowsTable.page_id, ref.pageId)))
+    .limit(1);
   if (!row) throw new HttpError(404, "Datensatz fehlt.");
-  await command(user, { action: "row.update", pageId: ref.pageId, rowId: ref.rowId, version: row.version, cells: { [field.id]: cell } });
+  await command(user, { action: "row.update", pageId: ref.pageId, rowId: ref.rowId, version: row.version!, cells: { [field.id]: cell } });
 }

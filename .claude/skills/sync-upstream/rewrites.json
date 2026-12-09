@@ -1215,6 +1215,139 @@
         "modules/capture/web-clip.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Raw: addBookmarks' SELECT of the bookmark addresses (sql.jsonText() writes the JSON access of the database in use). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/whiteboards/whiteboard.ts",
+      "names": [
+        "notifyBoardMentions",
+        "retitleBoardMentions",
+        "stored",
+        "storedRow",
+        "snapshotBefore",
+        "whiteboardSnapshotItems",
+        "syncWhiteboard",
+        "copyWhiteboard",
+        "writeWhiteboard",
+        "restoreWhiteboardSnapshot"
+      ],
+      "to": [
+        "modules/whiteboards/whiteboard.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). sql.forUpdate() is .for(\"update\"); the notification columns of notificationFields() are named values. storedRow() (the board row, locked or not) and snapshotBefore() (the five-minute version) are new. Nothing stays raw. Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/whiteboards/whiteboard-facilitation.ts",
+      "names": [
+        "activeSession",
+        "sessionOf",
+        "clientsOf",
+        "facilitationState",
+        "estimation",
+        "votesOf",
+        "saveEstimation",
+        "sharedState",
+        "applyToBoard",
+        "facilitate",
+        "privateSync",
+        "writeEstimate"
+      ],
+      "to": [
+        "modules/whiteboards/whiteboard-facilitation.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (whiteboard_private_clients, whiteboard_estimation, whiteboard_estimate_votes in modules/whiteboards/db-schema, the others in modules/platform/db-schema). sessionOf() and clientsOf() are new. Nothing stays raw. Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/whiteboards/whiteboard-private-guard.ts",
+      "names": [
+        "activePrivateClients"
+      ],
+      "to": [
+        "modules/whiteboards/whiteboard-private-guard.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (whiteboard_private_clients in modules/whiteboards/db-schema, the others in modules/platform/db-schema). Nothing stays raw. Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/whiteboards/whiteboard-comments-server.ts",
+      "names": [
+        "storedMessage",
+        "pruneMentionNotices",
+        "notifyBoardMentions"
+      ],
+      "to": [
+        "modules/whiteboards/whiteboard-comments-server.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (whiteboard_mention_notices in modules/whiteboards/db-schema, the others in modules/platform/db-schema). run().changes is changes(); the notification columns of notificationFields() are named values. Nothing stays raw. Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/whiteboards/whiteboard-user-templates.ts",
+      "names": [
+        "templateCount",
+        "templateIn",
+        "listBoardTemplates",
+        "saveBoardTemplate",
+        "exportBoardTemplate",
+        "importBoardTemplate",
+        "deleteBoardTemplate"
+      ],
+      "to": [
+        "modules/whiteboards/whiteboard-user-templates.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (whiteboard_templates in modules/whiteboards/db-schema, the others in modules/platform/db-schema). The guest parameter (?=0) is a condition chosen in code; templateCount() and templateIn() are new. Nothing stays raw. Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/whiteboards/whiteboard-rack-server.ts",
+      "names": [
+        "listRackTemplates",
+        "saveRackTemplate",
+        "deleteRackTemplate"
+      ],
+      "to": [
+        "modules/whiteboards/whiteboard-rack-server.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (rack_device_templates in modules/whiteboards/db-schema, the others in modules/platform/db-schema). The guest parameter (?=0) is a condition chosen in code. Nothing stays raw. Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/whiteboards/whiteboard-cards.ts",
+      "names": [
+        "databaseFields",
+        "whiteboardRowCards"
+      ],
+      "to": [
+        "modules/whiteboards/whiteboard-cards.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). databaseFields() is new. Raw: whiteboardRowCards SELECT * FROM pages (read as a Page). Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/whiteboards/whiteboard-to-records.ts",
+      "names": [
+        "notesToRecords"
+      ],
+      "to": [
+        "modules/whiteboards/whiteboard-to-records.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Nothing stays raw. Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/whiteboards/whiteboard-import-server.ts",
+      "names": [
+        "storeBoardImages",
+        "importWhiteboardFile"
+      ],
+      "to": [
+        "modules/whiteboards/whiteboard-import-server.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Raw: the SELECT * FROM spaces (read as a Space). Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/whiteboards/user-whiteboard-canvas.ts",
+      "names": [
+        "userWhiteboardCanvas",
+        "setUserWhiteboardCanvas"
+      ],
+      "to": [
+        "modules/whiteboards/user-whiteboard-canvas.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Nothing stays raw. Port an upstream SQL change into the query."
     }
   ]
 }

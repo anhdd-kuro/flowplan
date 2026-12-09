@@ -1,10 +1,19 @@
 import * as Y from "yjs";
 import { z } from "zod";
-import { all, id, one, run, nowText, sql } from "@/modules/platform/db";
+import { and, eq, gt, ne, sql } from "drizzle-orm";
+import { id, nowText } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { documentsTable } from "@/modules/platform/db-schema/documents";
+import { notificationsTable } from "@/modules/platform/db-schema/notifications";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { snapshotsTable } from "@/modules/platform/db-schema/snapshots";
+import { usersTable } from "@/modules/platform/db-schema/users";
+import { whiteboardPresenceTable } from "@/modules/platform/db-schema/whiteboard-presence";
+import { whiteboardsTable } from "@/modules/platform/db-schema/whiteboards";
 import { HttpError } from "@/modules/platform/http-error";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
 import { retitleMentions, summaryHtml } from "./whiteboard-richtext";
-import { NOTIFICATION_FIELDS, NOTIFICATION_FIELD_VALUES, notificationFields } from "@/modules/notifications/notification-fields";
+import { notificationFields } from "@/modules/notifications/notification-fields";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { escaped } from "@/modules/document-model/document-server";
 import { itemText, type WhiteboardItem } from "./whiteboard-model";
@@ -74,16 +83,21 @@ async function notifyBoardMentions(user: Identity, page: Page, before: string, a
     const uid = match[1];
     if (seen.has(uid) || uid === user.id || before.includes(`data-mention="${uid}"`)) continue;
     seen.add(uid);
-    const person = await one<{ id: string }>("SELECT id FROM users WHERE id=?", uid);
+    const [person] = await orm.select({ id: usersTable.id }).from(usersTable).where(eq(usersTable.id, uid)).limit(1);
     if (!person || !(await pageRole({ ...user, id: uid }, page))) continue;
-    await run(
-      `INSERT INTO notifications(id,user_id,body,page_id,kind,${NOTIFICATION_FIELDS}) VALUES(?,?,?,?,'mention',${NOTIFICATION_FIELD_VALUES})`,
-      id(),
-      uid,
-      `${user.name} hat dich in „${page.title}“ erwähnt`,
-      page.id,
-      ...notificationFields({ actorId: user.id, subtype: "mention", params: { actor: user.name, page: page.title } }),
-    );
+    const [actor_id, subtype, severity, params, excerpt] = notificationFields({ actorId: user.id, subtype: "mention", params: { actor: user.name, page: page.title } });
+    await orm.insert(notificationsTable).values({
+      id: id(),
+      user_id: uid,
+      body: `${user.name} hat dich in „${page.title}“ erwähnt`,
+      page_id: page.id,
+      kind: "mention",
+      actor_id,
+      subtype,
+      severity,
+      params,
+      excerpt,
+    });
     const { mentionWebhook } = await import("@/modules/notifications/webhooks");
     await mentionWebhook(page.workspace_id, page.id, null, uid, user.name, user.id);
   }
@@ -107,8 +121,8 @@ export async function retitleBoardMentions(page: Page, target: { pageId: string;
       });
     });
     if (Y.encodeStateAsUpdate(doc, vector).length <= 2) return false;
-    await run("UPDATE whiteboards SET state=?,updated_at=? WHERE page_id=?", Y.encodeStateAsUpdate(doc), nowText(), page.id);
-    await run("UPDATE documents SET html=? WHERE page_id=?", whiteboardSummary(whiteboardItems(doc)), page.id);
+    await orm.update(whiteboardsTable).set({ state: Y.encodeStateAsUpdate(doc), updated_at: nowText() }).where(eq(whiteboardsTable.page_id, page.id));
+    await orm.update(documentsTable).set({ html: whiteboardSummary(whiteboardItems(doc)) }).where(eq(documentsTable.page_id, page.id));
     boardChanged(page.id);
     return true;
   } finally {
@@ -116,26 +130,24 @@ export async function retitleBoardMentions(page: Page, target: { pageId: string;
   }
 }
 // `forUpdate`: locked until the commit (PostgreSQL), for a merge.
+// The stored board of a page, if any.
+async function storedRow(pageId: string, forUpdate = false): Promise<Stored | undefined> {
+  const query = orm
+    .select({ state: whiteboardsTable.state, generation: whiteboardsTable.generation })
+    .from(whiteboardsTable)
+    .where(eq(whiteboardsTable.page_id, pageId))
+    .$dynamic();
+  const [row] = await (forUpdate ? query.for("update") : query);
+  return row;
+}
 async function stored(page: Page, forUpdate = false): Promise<Stored> {
-  const lock = forUpdate ? sql.forUpdate() : "";
-  let row = await one<Stored>(
-    `SELECT state,generation FROM whiteboards WHERE page_id=?${lock}`,
-    page.id,
-  );
+  let row = await storedRow(page.id, forUpdate);
   if (!row) {
     const doc = new Y.Doc();
     doc.getMap("items");
-    await run(
-      "INSERT INTO whiteboards(page_id,state,generation) VALUES(?,?,?) ON CONFLICT DO NOTHING",
-      page.id,
-      Y.encodeStateAsUpdate(doc),
-      id(),
-    );
+    await orm.insert(whiteboardsTable).values({ page_id: page.id, state: Y.encodeStateAsUpdate(doc), generation: id() }).onConflictDoNothing();
     doc.destroy();
-    row = (await one<Stored>(
-      `SELECT state,generation FROM whiteboards WHERE page_id=?${lock}`,
-      page.id,
-    ))!;
+    row = (await storedRow(page.id, forUpdate))!;
   }
   return row;
 }
@@ -149,7 +161,7 @@ export async function whiteboardData(page: Page) {
 export async function whiteboardSnapshotItems(page: Page) {
   // Only read: a board that was never opened has no row yet and no items
   // (the exports read it in a worker thread, which does not write).
-  const row = await one<Stored>("SELECT state,generation FROM whiteboards WHERE page_id=?", page.id);
+  const row = await storedRow(page.id);
   if (!row) return [];
   const doc = new Y.Doc();
   try {
@@ -158,6 +170,23 @@ export async function whiteboardSnapshotItems(page: Page) {
   } finally {
     doc.destroy();
   }
+}
+// The state before a change as a version, at most one every five minutes.
+async function snapshotBefore(page: Page, user: Identity, state: Uint8Array) {
+  const [recent] = await orm
+    .select({ id: snapshotsTable.id })
+    .from(snapshotsTable)
+    .where(and(eq(snapshotsTable.page_id, page.id), gt(snapshotsTable.created_at, nowText(Date.now() - 300_000))))
+    .limit(1);
+  if (recent) return;
+  await orm.insert(snapshotsTable).values({
+    id: id(),
+    page_id: page.id,
+    state,
+    html: whiteboardSummary(await whiteboardSnapshotItems(page)),
+    title: page.title,
+    created_by: user.id,
+  });
 }
 const syncInput = z.object({
   pageId: z.string().uuid(),
@@ -196,67 +225,47 @@ export async function syncWhiteboard(user: Identity, raw: unknown) {
         const items = whiteboardItems(doc);
         if (items.length > 5000)
           throw new HttpError(413, "Zu viele Elemente auf dem Whiteboard.");
-        if (
-          !(await one(
-            "SELECT id FROM snapshots WHERE page_id=? AND created_at>?",
-            page.id, nowText(Date.now() - 300_000),
-          ))
-        )
-          await run(
-            "INSERT INTO snapshots(id,page_id,state,html,title,created_by) VALUES(?,?,?,?,?,?)",
-            id(),
-            page.id,
-            s.state,
-            whiteboardSummary(await whiteboardSnapshotItems(page)),
-            page.title,
-            user.id,
-          );
-        await run(
-          "UPDATE whiteboards SET state=?,updated_at=? WHERE page_id=?",
-          Y.encodeStateAsUpdate(doc), nowText(),
-          page.id,
-        );
+        await snapshotBefore(page, user, s.state);
+        await orm.update(whiteboardsTable).set({ state: Y.encodeStateAsUpdate(doc), updated_at: nowText() }).where(eq(whiteboardsTable.page_id, page.id));
         const summary = whiteboardSummary(items);
-        const previous = (await one<{ html: string | null }>("SELECT html FROM documents WHERE page_id=?", page.id))?.html || "";
+        const [document] = await orm.select({ html: documentsTable.html }).from(documentsTable).where(eq(documentsTable.page_id, page.id)).limit(1);
+        const previous = document?.html || "";
         if (summary.includes("data-mention=")) await notifyBoardMentions(user, page, previous, summary);
-        await run(
-          "UPDATE documents SET html=?,updated_at=? WHERE page_id=?",
-          summary, nowText(),
-          page.id,
-        );
-        await run(
-          "UPDATE pages SET updated_at=? WHERE id=?", nowText(),
-          page.id,
-        );
+        await orm.update(documentsTable).set({ html: summary, updated_at: nowText() }).where(eq(documentsTable.page_id, page.id));
+        await orm.update(pagesTable).set({ updated_at: nowText() }).where(eq(pagesTable.id, page.id));
         boardChanged(page.id, b.client);
       }
     }
     if (b.cursor !== undefined)
       if (b.cursor)
-        await run(
-          `INSERT INTO whiteboard_presence(page_id,user_id,name,x,y,seen) VALUES(?,?,?,?,?,?)
-           ON CONFLICT(page_id,user_id) DO UPDATE SET name=excluded.name,x=excluded.x,y=excluded.y,seen=excluded.seen`,
-          page.id,
-          user.id,
-          user.name,
-          b.cursor.x,
-          b.cursor.y,
-          Date.now(),
-        );
+        await orm
+          .insert(whiteboardPresenceTable)
+          .values({ page_id: page.id, user_id: user.id, name: user.name, x: b.cursor.x, y: b.cursor.y, seen: Date.now() })
+          .onConflictDoUpdate({
+            target: [whiteboardPresenceTable.page_id, whiteboardPresenceTable.user_id],
+            set: { name: sql`excluded.name`, x: sql`excluded.x`, y: sql`excluded.y`, seen: sql`excluded.seen` },
+          });
       else
-        await run(
-          "DELETE FROM whiteboard_presence WHERE page_id=? AND user_id=?",
-          page.id,
-          user.id,
-        );
+        await orm
+          .delete(whiteboardPresenceTable)
+          .where(and(eq(whiteboardPresenceTable.page_id, page.id), eq(whiteboardPresenceTable.user_id, user.id)));
     return {
       state: Buffer.from(missingFor(doc, b.vector)).toString("base64"),
-      presence: await all<{ user_id: string; name: string; x: number; y: number }>(
-        "SELECT user_id,name,x,y FROM whiteboard_presence WHERE page_id=? AND user_id!=? AND seen>?",
-        page.id,
-        user.id,
-        Date.now() - 8000,
-      ),
+      presence: await orm
+        .select({
+          user_id: whiteboardPresenceTable.user_id,
+          name: whiteboardPresenceTable.name,
+          x: whiteboardPresenceTable.x,
+          y: whiteboardPresenceTable.y,
+        })
+        .from(whiteboardPresenceTable)
+        .where(
+          and(
+            eq(whiteboardPresenceTable.page_id, page.id),
+            ne(whiteboardPresenceTable.user_id, user.id),
+            gt(whiteboardPresenceTable.seen, Date.now() - 8000),
+          ),
+        ),
     };
   } finally {
     doc.destroy();
@@ -270,10 +279,7 @@ export async function copyWhiteboard(
   pageIds?: Map<string, string>,
   rewrite: (value: string) => string = (value) => value,
 ) {
-  const s = await one<Stored>(
-    "SELECT state,generation FROM whiteboards WHERE page_id=?",
-    source,
-  );
+  const s = await storedRow(source);
   if (s) await writeWhiteboard(target, s.state, pageIds, rewrite);
 }
 // Properties that hold file addresses inside them: the pictures of link
@@ -318,40 +324,31 @@ export async function writeWhiteboard(
           );
       items.set(item.id, map);
     }
-    await run(
-      "INSERT INTO whiteboards(page_id,state,generation) VALUES(?,?,?) ON CONFLICT(page_id) DO UPDATE SET state=excluded.state,generation=excluded.generation,updated_at=excluded.updated_at",
-      target,
-      Y.encodeStateAsUpdate(to),
-      id(),
-    );
+    await orm
+      .insert(whiteboardsTable)
+      .values({ page_id: target, state: Y.encodeStateAsUpdate(to), generation: id() })
+      .onConflictDoUpdate({
+        target: whiteboardsTable.page_id,
+        set: { state: sql`excluded.state`, generation: sql`excluded.generation`, updated_at: sql`excluded.updated_at` },
+      });
     const summary = whiteboardSummary(whiteboardItems(to));
-    await run(
-      "INSERT INTO documents(page_id,html) VALUES(?,?) ON CONFLICT(page_id) DO UPDATE SET html=excluded.html",
-      target,
-      summary,
-    );
+    await orm
+      .insert(documentsTable)
+      .values({ page_id: target, html: summary })
+      .onConflictDoUpdate({ target: documentsTable.page_id, set: { html: sql`excluded.html` } });
   } finally {
     from.destroy();
     to.destroy();
   }
 }
 export async function restoreWhiteboardSnapshot(page: Page, state: Uint8Array) {
-  await run(
-    "UPDATE whiteboards SET state=?,generation=?,updated_at=? WHERE page_id=?",
-    state,
-    id(), nowText(),
-    page.id,
-  );
+  await orm.update(whiteboardsTable).set({ state, generation: id(), updated_at: nowText() }).where(eq(whiteboardsTable.page_id, page.id));
   // A new generation: the open boards reload.
   boardChanged(page.id);
   const doc = new Y.Doc();
   try {
     Y.applyUpdate(doc, state);
-    await run(
-      "UPDATE documents SET html=? WHERE page_id=?",
-      whiteboardSummary(whiteboardItems(doc)),
-      page.id,
-    );
+    await orm.update(documentsTable).set({ html: whiteboardSummary(whiteboardItems(doc)) }).where(eq(documentsTable.page_id, page.id));
   } finally {
     doc.destroy();
   }
