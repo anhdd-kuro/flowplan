@@ -30,7 +30,8 @@ test("conflicts: the later class wins", () => {
   assert.equal(cn("bg-surface", "bg-primary"), "bg-primary");
   assert.equal(cn("hover:bg-surface hover:bg-primary"), "hover:bg-primary");
   assert.equal(cn("hover:bg-surface bg-primary"), "hover:bg-surface bg-primary");
-  assert.equal(cn("rounded-md rounded-lg"), "rounded-lg");
+  // The theme has one radius (--radius-md); rounded-full is built in.
+  assert.equal(cn("rounded-full rounded-md"), "rounded-md");
   // A class named like a utility is merged as one: do not mix old classes with utilities.
   assert.equal(cn("inline flex"), "flex");
 });
