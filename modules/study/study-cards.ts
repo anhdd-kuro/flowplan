@@ -34,7 +34,7 @@ import type { Identity, Page } from "@/modules/shared/types";
 import { UNDO_WINDOW, cardParams, cardsOfRows, deckOf, effective, foldEvents, memoryOf, requireCard, requireDeck, rowsOf, storeState, studyQueue, studyable, zoneFor, drainStudyCards } from "./study";
 import { cardEventsTable } from "./db-schema/card-events";
 import { cardStatesTable } from "./db-schema/card-states";
-import { reviewLogTable } from "./db-schema/review-log";
+import { reviewLogTable } from "@/modules/platform/db-schema/review-log";
 import { studyCardsTable } from "./db-schema/study-cards";
 
 const uuid = z.string().uuid();

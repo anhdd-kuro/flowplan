@@ -12,7 +12,7 @@
 import { z } from "zod";
 import { and, eq, gte, isNull } from "drizzle-orm";
 import { orm } from "@/modules/platform/orm";
-import { reviewLogTable } from "./db-schema/review-log";
+import { reviewLogTable } from "@/modules/platform/db-schema/review-log";
 import { HttpError } from "@/modules/platform/http-error";
 import { allow } from "@/modules/platform/action-limits";
 import { studyClock } from "./study-day";

@@ -1,5 +1,5 @@
 {
-  "$comment": "The module whose Drizzle schema file holds a table (scripts/db-drizzle-schema.mjs writes modules/<owner>/db-schema/<table>.ts); a table not listed goes to modules/platform/db-schema/. Only a module that is the table's sole user in code converted to Drizzle owns it; tables several modules use stay in platform, so importing them adds no edge to the module boundaries. `skip`: tables that get no Drizzle schema, with the reason.",
+  "$comment": "The module whose Drizzle schema file holds a table (scripts/db-drizzle-schema.mjs writes modules/<owner>/db-schema/<table>.ts); a table not listed goes to modules/platform/db-schema/. A module may own a table only if no other module runs SQL on it, except modules in a higher layer (layers.json; app/ is above all), whose import of the owner's schema goes down. A user in a lower layer would need an upward import once converted, a user in the same layer a peer import (and a cycle if the owner imports it anywhere), so such a table stays in platform. Not counted: SQL that stays raw by policy (modules/platform/db.ts migrations, modules/api/data-steps.ts, modules/platform/db-driver/, the generated db-schema), and what is not SQL: comments, and literals without a statement keyword, such as the table-name lists of account deletion, account merge and workspace cleanup, which build their SQL at run time. tests/table-owners.test.ts enforces it; `node scripts/modules/table-users.mjs` lists every use. `skip`: tables that get no Drizzle schema, with the reason.",
   "owners": {
     "card_events": "study",
     "card_states": "study",
@@ -9,7 +9,6 @@
     "git_backlinks": "issues",
     "issue_comment_links": "issues",
     "issue_links": "issues",
-    "review_log": "study",
     "study_cards": "study",
     "study_dirty": "study",
     "study_prefs": "study",

@@ -23,6 +23,7 @@ import { changes, orm } from "@/modules/platform/orm";
 import { reminderPrefs } from "./study-indexes";
 import { groupMembersTable } from "@/modules/platform/db-schema/group-members";
 import { notificationsTable } from "@/modules/platform/db-schema/notifications";
+import { reviewLogTable } from "@/modules/platform/db-schema/review-log";
 import { usersTable } from "@/modules/platform/db-schema/users";
 import { notificationOn } from "@/modules/platform/notification-kinds";
 import { leaderDuty } from "@/modules/platform/cluster/leader";
@@ -30,7 +31,6 @@ import { workersPaused } from "@/modules/instance/instance-read-only";
 import { moduleOff } from "@/modules/feature-modules/instance-modules";
 import { DEFAULT_DAY_START, REMIND_AT, reminderMoment, studyDay, studyZone } from "./study-day";
 import type { Identity, User } from "@/modules/shared/types";
-import { reviewLogTable } from "./db-schema/review-log";
 import { studyPrefsTable } from "./db-schema/study-prefs";
 
 export const REMINDER_PAUSE_DAYS = 30;

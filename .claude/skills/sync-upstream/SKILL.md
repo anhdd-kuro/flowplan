@@ -128,6 +128,13 @@ git status --short modules/*/db-schema scripts/modules/table-owners.json
 
 Commit the generated files on their own (`chore: Drizzle schema takes the tables of the upstream merge`). A new table lands in `modules/platform/db-schema/` and is exported as `<camelName>Table` (`card_states` → `cardStatesTable`); `scripts/modules/table-owners.json` names the tables a module owns, and the generator fails if it names a table upstream dropped (remove the entry). A renamed or dropped column used by converted code fails `pnpm run typecheck` (step 6): port the change by hand like a `rewritten` item.
 
+A table may leave platform (an entry in `table-owners.json`) only if converting any other module later never needs an upward or new peer import of the owner's schema. So the owner must be the only module that runs SQL on it, except modules in a higher layer (`scripts/modules/layers.json`; `app/` is above all), whose import goes down. A user in a lower layer blocks (upward import), and so does one in the same layer (a peer import, a cycle if the owner imports it anywhere). Not counted:
+
+- SQL that stays raw by policy: `modules/platform/db.ts` (migrations), `modules/api/data-steps.ts`, `modules/platform/db-driver/`, the generated `db-schema/` files.
+- What is not SQL: comments, and string or template literals without a statement keyword, such as the table-name lists of account deletion, account merge and workspace cleanup, which build `DELETE FROM ${table}` at run time.
+
+`tests/table-owners.test.ts` fails on a blocking use and names the file, its module and layer; `node scripts/modules/table-users.mjs` lists every use. An upstream sync that adds SQL on an owned table in another module fails that test: take the table out of `table-owners.json`, regenerate, and point the owner's imports at `@/modules/platform/db-schema/`.
+
 ## 6. Verify suite
 
 ```bash
