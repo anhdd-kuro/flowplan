@@ -1,15 +1,18 @@
 // The person's "Textkommentare: am Rand / unter dem Dokument" (#387,
 // modules/comments/comment-margin-pref.ts), kept in users.comment_margin (NULL: never
 // chosen, the default – the margin – applies).
-import { one, run } from "@/modules/platform/db";
+import { eq } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { usersTable } from "@/modules/platform/db-schema/users";
 import { commentMarginOf, commentMarginSchema } from "./comment-margin-pref";
 import type { Identity } from "@/modules/shared/types";
 
 export async function userCommentMargin(userId: string) {
-  return commentMarginOf((await one<{ comment_margin: number | null }>("SELECT comment_margin FROM users WHERE id=?", userId))?.comment_margin);
+  const [user] = await orm.select({ comment_margin: usersTable.comment_margin }).from(usersTable).where(eq(usersTable.id, userId));
+  return commentMarginOf(user?.comment_margin);
 }
 export async function setUserCommentMargin(user: Identity, input: unknown) {
   const commentMargin = commentMarginSchema.parse(input);
-  await run("UPDATE users SET comment_margin=? WHERE id=?", commentMargin ? 1 : 0, user.id);
+  await orm.update(usersTable).set({ comment_margin: commentMargin ? 1 : 0 }).where(eq(usersTable.id, user.id));
   return { commentMargin };
 }

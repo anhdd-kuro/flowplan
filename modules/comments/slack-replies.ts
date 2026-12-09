@@ -4,7 +4,12 @@
 // those threads to /api/webhooks/slack/<id>, and each one becomes a comment
 // on the record (or page), written as the person who set up the webhook.
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { all, one } from "@/modules/platform/db";
+import { and, eq } from "drizzle-orm";
+import { one } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { webhooksTable } from "@/modules/platform/db-schema/webhooks";
+import { webhookMessagesTable } from "@/modules/platform/db-schema/webhook-messages";
+import { groupMembersTable } from "@/modules/platform/db-schema/group-members";
 import { HttpError } from "@/modules/platform/http-error";
 import { command } from "@/modules/api/api";
 import { openSecret } from "@/modules/platform/secrets";
@@ -37,10 +42,10 @@ export function slackToPlain(text: string) {
 }
 
 export async function receiveSlackEvent(hookId: string, headers: Headers, body: string) {
-  const hook = await one<{ id: string; format: string; credentials: string | null; created_by: string | null }>(
-    "SELECT id,format,credentials,created_by FROM webhooks WHERE id=?",
-    hookId,
-  );
+  const [hook] = await orm
+    .select({ id: webhooksTable.id, format: webhooksTable.format, credentials: webhooksTable.credentials, created_by: webhooksTable.created_by })
+    .from(webhooksTable)
+    .where(eq(webhooksTable.id, hookId));
   if (!hook || hook.format !== "slack" || !hook.credentials) throw new HttpError(404, "Unbekannter Webhook.");
   let secret = "";
   try {
@@ -68,17 +73,17 @@ export async function receiveSlackEvent(hookId: string, headers: Headers, body: 
   const event = payload.event;
   if (payload.type !== "event_callback" || event?.type !== "message" || event.subtype || event.bot_id) return { ok: true, ignored: "event" };
   if (!event.thread_ts || event.thread_ts === event.ts || typeof event.text !== "string") return { ok: true, ignored: "not a reply" };
-  const message = await one<{ page_id: string; row_id: string | null }>(
-    "SELECT page_id,row_id FROM webhook_messages WHERE webhook_id=? AND ts=?",
-    hook.id,
-    event.thread_ts,
-  );
+  const [message] = await orm
+    .select({ page_id: webhookMessagesTable.page_id, row_id: webhookMessagesTable.row_id })
+    .from(webhookMessagesTable)
+    .where(and(eq(webhookMessagesTable.webhook_id, hook.id), eq(webhookMessagesTable.ts, event.thread_ts)));
   if (!message) return { ok: true, ignored: "unknown thread" };
+  // Raw: read as an Identity (every column of users).
   const person = hook.created_by ? (await one<Identity>("SELECT * FROM users WHERE id=? AND disabled=0", hook.created_by)) : undefined;
   if (!person) return { ok: true, ignored: "no author" };
   const identity: Identity = {
     ...person,
-    groups: (await all<{ group_id: string }>("SELECT group_id FROM group_members WHERE user_id=?", person.id)).map((g) => g.group_id),
+    groups: (await orm.select({ group_id: groupMembersTable.group_id }).from(groupMembersTable).where(eq(groupMembersTable.user_id, person.id))).map((g) => g.group_id),
     isAdmin: false,
   };
   const text = slackToPlain(event.text).slice(0, 4990);

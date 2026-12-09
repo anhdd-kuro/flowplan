@@ -1150,3 +1150,17 @@ test("thread colours (#450): chosen at creation, changed by the author or editor
   const colors = (await inlineThreads(f.owner, imported.pageIds[f.pageId])).map((t) => t.color);
   assert.deepEqual(colors.sort(), [null, "orange"].sort());
 });
+test("a message shows its author's current name, or the stored one without an account; replies list oldest first", async () => {
+  const f = await fixture(),
+    c = await f.create();
+  await f.act({ action: "thread.reply", pageId: f.pageId, threadId: c.threadId, messageId: id(), body: "Second" }, f.viewer);
+  await run("UPDATE users SET name=? WHERE id=?", "Writer Renamed", f.owner.id);
+  let thread = (await inlineThreads(f.owner, f.pageId)).find((t) => t.id === c.threadId)!;
+  assert.deepEqual(thread.messages.map((m) => [m.body, m.name]), [["Please review", "Writer Renamed"], ["Second", "Reader"]]);
+  // An author without an account (deleted, imported): the name stored with the message.
+  await run("UPDATE users SET name=? WHERE id=?", "Reader Renamed", f.viewer.id);
+  await run("UPDATE inline_messages SET author_id=NULL WHERE thread_id=? AND author_id=?", c.threadId, f.viewer.id);
+  thread = (await inlineThreads(f.owner, f.pageId)).find((t) => t.id === c.threadId)!;
+  assert.deepEqual(thread.messages.map((m) => m.name), ["Writer Renamed", "Reader"]);
+  assert.equal(thread.messages[1].author_id, null);
+});

@@ -1605,6 +1605,44 @@
         "modules/templates/template-files.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); captureTemplateFiles reads only page_id, name and mime of the file (was SELECT *), with the old row type by assertion. Nothing stayed raw. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/comments/inline-comments.ts",
+      "names": [
+        "StoredThread",
+        "StoredMessage",
+        "inlineThreads",
+        "inlineMentionCandidates",
+        "messageInput",
+        "sameMessage",
+        "notify",
+        "inlineCommentCommand"
+      ],
+      "to": [
+        "modules/comments/inline-comments.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over modules/platform/db-schema (inline_threads, inline_messages and inline_reactions stay in platform: document-model reads them); StoredThread and StoredMessage are gone (inferred rows; created_at read as text), the notification insert names the fields of notificationFields() instead of NOTIFICATION_FIELDS. Raw: none. Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/comments/slack-replies.ts",
+      "names": [
+        "receiveSlackEvent"
+      ],
+      "to": [
+        "modules/comments/slack-replies.ts"
+      ],
+      "note": "Drizzle: the SQL of receiveSlackEvent is the query builder (modules/platform/orm.ts). Raw: the author SELECT * FROM users (read as an Identity). Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/comments/user-comment-margin.ts",
+      "names": [
+        "userCommentMargin",
+        "setUserCommentMargin"
+      ],
+      "to": [
+        "modules/comments/user-comment-margin.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Raw: none. Port an upstream SQL change into the query."
     }
   ]
 }

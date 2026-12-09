@@ -18,7 +18,15 @@ import {
   trashDroppedAttachments,
 } from "@/modules/document-model/comment-extras";
 import { z } from "zod";
-import { all, one, run, id, nowText } from "@/modules/platform/db";
+import { and, asc, count, countDistinct, eq, getTableColumns, isNotNull, sql } from "drizzle-orm";
+import { id, nowText } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { inlineThreadsTable } from "@/modules/platform/db-schema/inline-threads";
+import { inlineMessagesTable } from "@/modules/platform/db-schema/inline-messages";
+import { inlineReactionsTable } from "@/modules/platform/db-schema/inline-reactions";
+import { membersTable } from "@/modules/platform/db-schema/members";
+import { notificationsTable } from "@/modules/platform/db-schema/notifications";
+import { usersTable } from "@/modules/platform/db-schema/users";
 import { isGuest, requirePage, pageRole } from "@/modules/workspaces/permissions";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
 import { HttpError } from "@/modules/platform/http-error";
@@ -27,7 +35,6 @@ import { ensureRowDocument } from "@/modules/document-model/row-document";
 import {
   commentAnchorSchema,
   type InlineThread,
-  type InlineMessage,
 } from "@/modules/document-model/inline-comment-types";
 import {
   commentRange,
@@ -39,7 +46,7 @@ import { emojiPresentation } from "@/modules/document-model/emoji-presentation";
 import type { Identity, Page } from "@/modules/shared/types";
 import { mapAsync } from "@/modules/shared/each-async";
 import { COMMENT_COLORS, storedCommentColor } from "@/modules/document-model/comment-colors";
-import { NOTIFICATION_FIELDS, NOTIFICATION_FIELD_VALUES, notificationFields } from "@/modules/notifications/notification-fields";
+import { notificationFields } from "@/modules/notifications/notification-fields";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
 // A colour sent with thread.create / thread.color (#450): a palette name, or
 // null/absent for the default. Anything else is refused.
@@ -48,15 +55,14 @@ const commentColorSchema = z.enum(COMMENT_COLORS).nullable().optional();
 const emojis = new Set((english as { emoji: string; skins?: { emoji: string }[] }[]).flatMap((e) => [e.emoji, ...(e.skins || []).map((s) => s.emoji)]));
 const bodySchema = z.string().trim().min(1).max(5000);
 const versionSchema = z.number().int().positive();
-type StoredThread = Omit<InlineThread, "anchor" | "messages" | "canResolve" | "color"> & {
-  anchor: string;
-  color: string | null;
-};
-type StoredMessage = Omit<InlineMessage, "reactions" | "name"> & {
-  thread_id: string;
-  rich_body: string | null;
-  author_name: string;
-};
+// The threads of a document, or of one record's document (row_id NULL: the
+// page's own).
+const threadsOf = (pageId: string, rowId: string | undefined) =>
+  and(eq(inlineThreadsTable.page_id, pageId), sql`${inlineThreadsTable.row_id} is not distinct from ${rowId || null}`);
+const messageCount = async (threadId: string) =>
+  Number((await orm.select({ n: count() }).from(inlineMessagesTable).where(eq(inlineMessagesTable.thread_id, threadId)))[0]?.n || 0);
+const bumpVersion = (threadId: string) =>
+  orm.update(inlineThreadsTable).set({ version: sql`${inlineThreadsTable.version} + 1` }).where(eq(inlineThreadsTable.id, threadId));
 async function scope(user: Identity, pageId: string, rowId?: string) {
   const page = await requirePage(user, pageId);
   await requireUnlocked(user, page);
@@ -75,12 +81,14 @@ export async function inlineThreads(
   const page = await scope(user, pageId, rowId),
     canEdit = (await pageRole(user, page)) !== "viewer",
     present = commentPresenter(user, page.workspace_id);
-  return await mapAsync(await all<StoredThread>(
-    "SELECT * FROM inline_threads WHERE page_id=? AND row_id IS NOT DISTINCT FROM ? ORDER BY created_at,id",
-    pageId,
-    rowId || null,
-  ), async (t) => ({
+  return await mapAsync(await orm
+    .select()
+    .from(inlineThreadsTable)
+    .where(threadsOf(pageId, rowId))
+    .orderBy(asc(inlineThreadsTable.created_at), asc(inlineThreadsTable.id)), async (t) => ({
     ...t,
+    // Set by the column's default, never NULL.
+    created_at: t.created_at as string,
     color: storedCommentColor(t.color),
     anchor: {
       ...JSON.parse(t.anchor),
@@ -89,25 +97,19 @@ export async function inlineThreads(
         summaries && t.id !== detailId ? 240 : 4000,
       ),
     },
-    messageCount: Number(
-      (await one<{ n: number }>(
-        "SELECT count(*) n FROM inline_messages WHERE thread_id=?",
-        t.id,
-      ))?.n || 0,
-    ),
+    messageCount: await messageCount(t.id),
     complete: !summaries || t.id === detailId,
     canResolve: canEdit || t.author_id === user.id,
-    messages: await mapAsync(await all<StoredMessage & { name: string; imported_reactions: string }>(
-      `SELECT m.*,COALESCE(u.name,m.author_name) name FROM inline_messages m LEFT JOIN users u ON u.id=m.author_id WHERE thread_id=? ORDER BY m.created_at,m.seq ${summaries && t.id !== detailId ? "LIMIT 1" : ""}`,
-      t.id,
-    ), async (m) => {
+    messages: await mapAsync(await threadMessages(t.id, summaries && t.id !== detailId), async (m) => {
       const reactions =
         summaries && t.id !== detailId
           ? []
-          : (await all<{ emoji: string; user_id: string; name: string }>(
-              "SELECT r.emoji,r.user_id,u.name FROM inline_reactions r JOIN users u ON u.id=r.user_id WHERE r.message_id=? ORDER BY r.emoji,u.name",
-              m.id,
-            ));
+          : (await orm
+              .select({ emoji: inlineReactionsTable.emoji, user_id: inlineReactionsTable.user_id, name: usersTable.name })
+              .from(inlineReactionsTable)
+              .innerJoin(usersTable, eq(usersTable.id, inlineReactionsTable.user_id))
+              .where(eq(inlineReactionsTable.message_id, m.id))
+              .orderBy(asc(inlineReactionsTable.emoji), asc(usersTable.name)));
       const imported: { emoji: string; names: string[] }[] = (
         summaries && t.id !== detailId
           ? []
@@ -132,7 +134,7 @@ export async function inlineThreads(
         body: shown.body.slice(0, summaries && t.id !== detailId ? 160 : 5000),
         version: m.version,
         deleted: m.deleted,
-        created_at: m.created_at,
+        created_at: m.created_at as string,
         edited_at: m.edited_at,
         reactions: Array.from(
           new Set([
@@ -158,6 +160,18 @@ export async function inlineThreads(
     }),
   }));
 }
+// A thread's messages with the author's current name (the stored one for a
+// deleted account), oldest first; only the first for a summary.
+function threadMessages(threadId: string, firstOnly: boolean) {
+  const query = orm
+    .select({ ...getTableColumns(inlineMessagesTable), name: sql<string>`coalesce(${usersTable.name}, ${inlineMessagesTable.author_name})` })
+    .from(inlineMessagesTable)
+    .leftJoin(usersTable, eq(usersTable.id, inlineMessagesTable.author_id))
+    .where(eq(inlineMessagesTable.thread_id, threadId))
+    .orderBy(asc(inlineMessagesTable.created_at), asc(inlineMessagesTable.seq))
+    .$dynamic();
+  return firstOnly ? query.limit(1) : query;
+}
 export async function inlineMentionCandidates(
   user: Identity,
   pageId: string,
@@ -173,10 +187,12 @@ export async function inlineMentionCandidates(
   // Guests see nobody of the workspace but themselves (like bootstrap and
   // the share dialog), so they get no names or addresses here either.
   const guest = await isGuest(user, page.workspace_id);
-  for (const member of await all<{ id: string; name: string; email: string }>(
-    "SELECT u.id,u.name,COALESCE(u.email,'') email FROM users u JOIN members m ON m.user_id=u.id WHERE m.workspace_id=? AND u.disabled=0 ORDER BY u.name,u.id",
-    page.workspace_id,
-  )) {
+  for (const member of await orm
+    .select({ id: usersTable.id, name: usersTable.name, email: sql<string>`coalesce(${usersTable.email}, '')` })
+    .from(usersTable)
+    .innerJoin(membersTable, eq(membersTable.user_id, usersTable.id))
+    .where(and(eq(membersTable.workspace_id, page.workspace_id), eq(usersTable.disabled, 0)))
+    .orderBy(asc(usersTable.name), asc(usersTable.id))) {
     if (guest && member.id !== user.id) continue;
     if (
       (member.name.toLocaleLowerCase().includes(search) ||
@@ -204,11 +220,11 @@ export async function messageInput(
   if (content)
     content = await mapCommentMentions(content, async (userId, label) => {
       if (!userId) return { userId: null, label };
-      const member = await one<{ id: string; name: string }>(
-        "SELECT u.id,u.name FROM users u JOIN members m ON m.user_id=u.id WHERE u.id=? AND m.workspace_id=? AND u.disabled=0",
-        userId,
-        page.workspace_id,
-      );
+      const [member] = await orm
+        .select({ id: usersTable.id, name: usersTable.name })
+        .from(usersTable)
+        .innerJoin(membersTable, eq(membersTable.user_id, usersTable.id))
+        .where(and(eq(usersTable.id, userId), eq(membersTable.workspace_id, page.workspace_id), eq(usersTable.disabled, 0)));
       if (!member || !(await pageRole({ id: userId } as Identity, page)))
         throw new HttpError(
           400,
@@ -229,7 +245,7 @@ export async function messageInput(
   };
 }
 async function sameMessage(
-  old: StoredMessage,
+  old: { rich_body: string | null; body: string },
   next: Awaited<ReturnType<typeof messageInput>>,
 ) {
   return old.rich_body && next.content
@@ -248,10 +264,7 @@ async function notify(
   // The message's plain text: its first words go to the inbox.
   text = "",
 ) {
-  const target = await one<{ row_id: string | null }>(
-    "SELECT row_id FROM inline_threads WHERE id=?",
-    threadId,
-  );
+  const [target] = await orm.select({ row_id: inlineThreadsTable.row_id }).from(inlineThreadsTable).where(eq(inlineThreadsTable.id, threadId));
   const rowId = target?.row_id || null;
   // Guests see nobody of the workspace (inlineMentionCandidates): their
   // mentions notify nobody, like "@Name" in their page comments.
@@ -262,32 +275,37 @@ async function notify(
     ? []
     : first
       ? (await commentRecipients(user, page, rowId))
-      : (await all<{ author_id: string }>(
-          "SELECT DISTINCT author_id FROM inline_messages WHERE thread_id=? AND author_id IS NOT NULL",
-          threadId,
-        )).map((m) => m.author_id);
+      : (await orm
+          .selectDistinct({ author_id: inlineMessagesTable.author_id })
+          .from(inlineMessagesTable)
+          .where(and(eq(inlineMessagesTable.thread_id, threadId), isNotNull(inlineMessagesTable.author_id)))).map((m) => m.author_id!);
   const encrypted = await isEncryptedPage(page);
   for (const uid of new Set([...recipients, ...mentions]))
     if (uid !== user.id && await mayHearComment(uid, page, rowId)) {
       if (mentions.includes(uid)) await mentionWebhook(page.workspace_id, page.id, rowId, uid, user.name, user.id);
-      await run(
-        `INSERT INTO notifications(id,user_id,body,page_id,row_id,thread_id,kind,${NOTIFICATION_FIELDS}) VALUES(?,?,?,?,?,?,?,${NOTIFICATION_FIELD_VALUES})`,
-        id(),
-        uid,
-        (mentions.includes(uid)
-          ? `${user.name} hat dich in einem Kommentar in „${page.title}“ erwähnt`
-          : `${user.name} ${first ? "kommentiert eine Textstelle in" : "antwortet auf einen Kommentar in"} „${page.title}“`) + note,
-        page.id,
-        target?.row_id || null,
-        threadId,
-        mentions.includes(uid) ? "mention" : "comment",
-        ...notificationFields({
-          actorId: user.id,
-          subtype: mentions.includes(uid) ? "comment_mention" : first ? "comment_text" : "comment_reply",
-          params: { actor: user.name, page: page.title },
-          excerpt: encrypted ? null : text,
-        }),
-      );
+      const [actor_id, subtype, severity, params, excerpt] = notificationFields({
+        actorId: user.id,
+        subtype: mentions.includes(uid) ? "comment_mention" : first ? "comment_text" : "comment_reply",
+        params: { actor: user.name, page: page.title },
+        excerpt: encrypted ? null : text,
+      });
+      await orm.insert(notificationsTable).values({
+        id: id(),
+        user_id: uid,
+        body:
+          (mentions.includes(uid)
+            ? `${user.name} hat dich in einem Kommentar in „${page.title}“ erwähnt`
+            : `${user.name} ${first ? "kommentiert eine Textstelle in" : "antwortet auf einen Kommentar in"} „${page.title}“`) + note,
+        page_id: page.id,
+        row_id: target?.row_id || null,
+        thread_id: threadId,
+        kind: mentions.includes(uid) ? "mention" : "comment",
+        actor_id,
+        subtype,
+        severity,
+        params,
+        excerpt,
+      });
     }
 }
 export async function inlineCommentCommand(
@@ -305,16 +323,12 @@ export async function inlineCommentCommand(
       { body } = messageInputValue,
       anchor = commentAnchorSchema.parse(input.anchor),
       color = storedCommentColor(commentColorSchema.parse(input.color));
-    const existing = await one<StoredThread>(
-      "SELECT * FROM inline_threads WHERE id=?",
-      threadId,
-    );
+    const [existing] = await orm.select().from(inlineThreadsTable).where(eq(inlineThreadsTable.id, threadId));
     if (existing) {
-      const message = await one<StoredMessage>(
-        "SELECT * FROM inline_messages WHERE id=? AND thread_id=?",
-        messageId,
-        threadId,
-      );
+      const [message] = await orm
+        .select()
+        .from(inlineMessagesTable)
+        .where(and(eq(inlineMessagesTable.id, messageId), eq(inlineMessagesTable.thread_id, threadId)));
       if (
         existing.page_id === pageId &&
         existing.row_id === (rowId || null) &&
@@ -329,15 +343,7 @@ export async function inlineCommentCommand(
         "Dieser Kommentar wurde bereits anders gespeichert.",
       );
     }
-    if (
-      Number(
-        (await one<{ n: number }>(
-          "SELECT count(*) n FROM inline_threads WHERE page_id=? AND row_id IS NOT DISTINCT FROM ?",
-          pageId,
-          rowId || null,
-        ))?.n,
-      ) >= 500
-    )
+    if (Number((await orm.select({ n: count() }).from(inlineThreadsTable).where(threadsOf(pageId, rowId)))[0]?.n) >= 500)
       throw new HttpError(409, "Maximal 500 Textkommentare pro Dokument.");
     if (rowId) await ensureRowDocument((await requireRow(user, pageId, rowId)).row);
     await withCommentDocument(pageId, rowId || null, (binding, generation) => {
@@ -351,24 +357,22 @@ export async function inlineCommentCommand(
           "Die ausgewählte Textstelle hat sich geändert. Bitte erneut auswählen; dein Entwurf bleibt erhalten.",
         );
     });
-    await run(
-      "INSERT INTO inline_threads(id,page_id,row_id,author_id,anchor,color) VALUES(?,?,?,?,?,?)",
-      threadId,
-      pageId,
-      rowId || null,
-      user.id,
-      JSON.stringify(anchor),
+    await orm.insert(inlineThreadsTable).values({
+      id: threadId,
+      page_id: pageId,
+      row_id: rowId || null,
+      author_id: user.id,
+      anchor: JSON.stringify(anchor),
       color,
-    );
-    await run(
-      "INSERT INTO inline_messages(id,thread_id,author_id,author_name,body,rich_body) VALUES(?,?,?,?,?,?)",
-      messageId,
-      threadId,
-      user.id,
-      user.name,
+    });
+    await orm.insert(inlineMessagesTable).values({
+      id: messageId,
+      thread_id: threadId,
+      author_id: user.id,
+      author_name: user.name,
       body,
-      messageInputValue.serialized,
-    );
+      rich_body: messageInputValue.serialized,
+    });
     await notify(
       user,
       page,
@@ -383,12 +387,10 @@ export async function inlineCommentCommand(
     return { id: threadId };
   }
   const threadId = z.uuid().parse(input.threadId),
-    thread = await one<StoredThread>(
-      "SELECT * FROM inline_threads WHERE id=? AND page_id=? AND row_id IS NOT DISTINCT FROM ?",
-      threadId,
-      pageId,
-      rowId || null,
-    );
+    [thread] = await orm
+      .select()
+      .from(inlineThreadsTable)
+      .where(and(eq(inlineThreadsTable.id, threadId), threadsOf(pageId, rowId)));
   if (!thread) throw new HttpError(404, "Kommentar nicht gefunden.");
   if (action === "thread.resolve") {
     if (thread.author_id !== user.id && (await pageRole(user, page)) === "viewer")
@@ -401,11 +403,10 @@ export async function inlineCommentCommand(
         409,
         "Der Thread wurde geändert. Bitte prüfe die neueste Antwort.",
       );
-    await run(
-      "UPDATE inline_threads SET resolved=?,version=version+1 WHERE id=?",
-      z.boolean().parse(input.resolved) ? 1 : 0,
-      thread.id,
-    );
+    await orm
+      .update(inlineThreadsTable)
+      .set({ resolved: z.boolean().parse(input.resolved) ? 1 : 0, version: sql`${inlineThreadsTable.version} + 1` })
+      .where(eq(inlineThreadsTable.id, thread.id));
   } else if (action === "thread.color") {
     // The highlight colour (#450): who may resolve the thread – its author
     // or an editor – may recolour it. Not a change of the discussion, so
@@ -415,11 +416,10 @@ export async function inlineCommentCommand(
         403,
         "Nur Verfasser oder Bearbeiter können die Farbe dieses Threads ändern.",
       );
-    await run(
-      "UPDATE inline_threads SET color=? WHERE id=?",
-      storedCommentColor(commentColorSchema.parse(input.color)),
-      thread.id,
-    );
+    await orm
+      .update(inlineThreadsTable)
+      .set({ color: storedCommentColor(commentColorSchema.parse(input.color)) })
+      .where(eq(inlineThreadsTable.id, thread.id));
   } else if (action === "thread.reanchor") {
     // A block moved up, down or by dragging (#314): Yjs inserts it anew,
     // so the editor that moved it hands over where the same passage is now.
@@ -444,19 +444,12 @@ export async function inlineCommentCommand(
       )
         throw new HttpError(409, "Der Kommentar hat seine Textstelle noch.");
     });
-    await run(
-      "UPDATE inline_threads SET anchor=? WHERE id=?",
-      JSON.stringify(anchor),
-      thread.id,
-    );
+    await orm.update(inlineThreadsTable).set({ anchor: JSON.stringify(anchor) }).where(eq(inlineThreadsTable.id, thread.id));
   } else if (action === "thread.reply") {
     const messageId = z.uuid().parse(input.messageId),
       messageInputValue = await messageInput(input, page, user),
       { body } = messageInputValue;
-    const old = await one<StoredMessage>(
-      "SELECT * FROM inline_messages WHERE id=?",
-      messageId,
-    );
+    const [old] = await orm.select().from(inlineMessagesTable).where(eq(inlineMessagesTable.id, messageId));
     if (old) {
       if (
         old.thread_id === thread.id &&
@@ -471,25 +464,17 @@ export async function inlineCommentCommand(
     }
     if (thread.resolved)
       throw new HttpError(409, "Bitte den Thread zuerst wieder öffnen.");
-    if (
-      Number(
-        (await one<{ n: number }>(
-          "SELECT count(*) n FROM inline_messages WHERE thread_id=?",
-          thread.id,
-        ))?.n,
-      ) >= 500
-    )
+    if ((await messageCount(thread.id)) >= 500)
       throw new HttpError(409, "Maximal 500 Antworten pro Thread.");
-    await run(
-      "INSERT INTO inline_messages(id,thread_id,author_id,author_name,body,rich_body) VALUES(?,?,?,?,?,?)",
-      messageId,
-      thread.id,
-      user.id,
-      user.name,
+    await orm.insert(inlineMessagesTable).values({
+      id: messageId,
+      thread_id: thread.id,
+      author_id: user.id,
+      author_name: user.name,
       body,
-      messageInputValue.serialized,
-    );
-    await run("UPDATE inline_threads SET version=version+1 WHERE id=?", thread.id);
+      rich_body: messageInputValue.serialized,
+    });
+    await bumpVersion(thread.id);
     await notify(
       user,
       page,
@@ -503,11 +488,10 @@ export async function inlineCommentCommand(
     await commentEvent(page.id, thread.row_id || null, user.id, { id: messageId, text: body, inline: true, attachments: commentAttachments(messageInputValue.content).length });
   } else {
     const messageId = z.uuid().parse(input.messageId),
-      message = await one<StoredMessage>(
-        "SELECT * FROM inline_messages WHERE id=? AND thread_id=?",
-        messageId,
-        thread.id,
-      );
+      [message] = await orm
+        .select()
+        .from(inlineMessagesTable)
+        .where(and(eq(inlineMessagesTable.id, messageId), eq(inlineMessagesTable.thread_id, thread.id)));
     if (!message || message.deleted)
       throw new HttpError(404, "Antwort nicht gefunden.");
     if (action === "thread.react") {
@@ -520,31 +504,20 @@ export async function inlineCommentCommand(
       if (z.boolean().parse(input.active)) {
         if (
           Number(
-            (await one<{ n: number }>(
-              "SELECT count(DISTINCT emoji) n FROM inline_reactions WHERE message_id=?",
-              messageId,
-            ))?.n,
+            (await orm.select({ n: countDistinct(inlineReactionsTable.emoji) }).from(inlineReactionsTable).where(eq(inlineReactionsTable.message_id, messageId)))[0]?.n,
           ) >= 50 &&
-          !(await one(
-            "SELECT 1 FROM inline_reactions WHERE message_id=? AND emoji=?",
-            messageId,
-            emoji,
-          ))
+          !(await orm
+            .select({ one: sql`1` })
+            .from(inlineReactionsTable)
+            .where(and(eq(inlineReactionsTable.message_id, messageId), eq(inlineReactionsTable.emoji, emoji)))
+            .limit(1)).length
         )
           throw new HttpError(409, "Maximal 50 unterschiedliche Reaktionen.");
-        await run(
-          "INSERT INTO inline_reactions VALUES(?,?,?) ON CONFLICT DO NOTHING",
-          messageId,
-          user.id,
-          emoji,
-        );
+        await orm.insert(inlineReactionsTable).values({ message_id: messageId, user_id: user.id, emoji }).onConflictDoNothing();
       } else
-        await run(
-          "DELETE FROM inline_reactions WHERE message_id=? AND user_id=? AND emoji=?",
-          messageId,
-          user.id,
-          emoji,
-        );
+        await orm
+          .delete(inlineReactionsTable)
+          .where(and(eq(inlineReactionsTable.message_id, messageId), eq(inlineReactionsTable.user_id, user.id), eq(inlineReactionsTable.emoji, emoji)));
     } else if (action === "thread.edit" || action === "thread.deleteMessage") {
       if (message.author_id !== user.id)
         throw new HttpError(
@@ -561,13 +534,16 @@ export async function inlineCommentCommand(
         action === "thread.edit"
           ? (await messageInput(input, page, user, stored))
           : { body: "", content: null, serialized: null };
-      await run(
-        "UPDATE inline_messages SET body=?,rich_body=?,deleted=?,version=version+1,edited_at=? WHERE id=?",
-        edited.body,
-        edited.serialized,
-        action === "thread.edit" ? 0 : 1, nowText(),
-        messageId,
-      );
+      await orm
+        .update(inlineMessagesTable)
+        .set({
+          body: edited.body,
+          rich_body: edited.serialized,
+          deleted: action === "thread.edit" ? 0 : 1,
+          version: sql`${inlineMessagesTable.version} + 1`,
+          edited_at: nowText(),
+        })
+        .where(eq(inlineMessagesTable.id, messageId));
       if (action === "thread.edit") {
         const before = commentMentions(
           message.rich_body ? JSON.parse(message.rich_body) : null,
@@ -586,10 +562,10 @@ export async function inlineCommentCommand(
         );
       }
       if (action === "thread.deleteMessage")
-        await run("DELETE FROM inline_reactions WHERE message_id=?", messageId);
+        await orm.delete(inlineReactionsTable).where(eq(inlineReactionsTable.message_id, messageId));
       // Files the message no longer has go to the file trash (#450).
       await trashDroppedAttachments(user, page, stored, edited.content);
-      await run("UPDATE inline_threads SET version=version+1 WHERE id=?", thread.id);
+      await bumpVersion(thread.id);
     } else throw new HttpError(400, "Unbekannte Kommentaraktion.");
   }
   return { ok: true };
