@@ -1859,6 +1859,109 @@
         "modules/marketplace/plugins.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over modules/platform/db-schema (plugins stays in platform: document-model, admin and feature-modules read it); pluginAt (new) is the SELECT * FROM plugins WHERE workspace_id AND url of registerPlugin, workspacePlugins (new) the list of listPlugins and pluginsForPage; updatePlugin's UPDATE plugins SET … per field is one helper. Raw: checkGrantable's SELECT * FROM pages (read as a Page). Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/files/file-access.ts",
+      "names": [
+        "readableFile"
+      ],
+      "to": [
+        "modules/files/file-access.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). The file row is read with every column (select()). Nothing stays raw. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/files/file-credits.ts",
+      "names": [
+        "fileCredit"
+      ],
+      "to": [
+        "modules/files/file-credits.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). file_credits is the module's own table (modules/files/db-schema/). Nothing stays raw. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/files/file-records.ts",
+      "names": [
+        "storedFields",
+        "resolveFileField",
+        "showFileInDocument"
+      ],
+      "to": [
+        "modules/files/file-records.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). version=version+1 is a sql fragment. Nothing stays raw. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/files/file-text.ts",
+      "names": [
+        "TEXT_SUFFIXES",
+        "extractPendingFileTexts"
+      ],
+      "to": [
+        "modules/files/file-text.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). TEXT_SUFFIXES (new) lists the extensions the LIKEs match, inArray() builds the IN list. Stays raw: the INSERT … SELECT into file_texts (the builder wants every column). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/files/file-pages.ts",
+      "names": [
+        "createFilePage"
+      ],
+      "to": [
+        "modules/files/file-pages.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Stays raw: the reads of spaces as a Space (filePagePlace, filePageSpaces). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/files/page-upload.ts",
+      "names": [
+        "store"
+      ],
+      "to": [
+        "modules/files/page-upload.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Nothing stays raw. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/files/image-library.ts",
+      "names": [
+        "storedKey",
+        "saveImageLibraryKey",
+        "importPhoto"
+      ],
+      "to": [
+        "modules/files/image-library.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). The key upsert uses onConflictDoUpdate with excluded.value. Nothing stays raw. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/files/image-placeholders.ts",
+      "names": [
+        "f",
+        "avatarSize",
+        "eligible",
+        "storePlaceholder",
+        "placeholderForUpload",
+        "backfillFile",
+        "readableFileIds",
+        "placeholdersFor",
+        "avatarPlaceholder"
+      ],
+      "to": [
+        "modules/files/image-placeholders.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). f (new) names filesTable, avatarSize (new) is the read of a profile picture's size that placeholdersFor ran twice. Nothing stays raw. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/files/file-usage.ts",
+      "names": [
+        "fileHeirs"
+      ],
+      "to": [
+        "modules/files/file-usage.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Stays raw: TEXT_SOURCES and STATE_SOURCES with scanUses (SQL over many tables, scoped by wrapping it). Port an upstream SQL change into the query; the column names are the SQL's."
     }
   ]
 }

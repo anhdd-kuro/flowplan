@@ -8,7 +8,9 @@
 // storeUploadFile moves it into place instead of writing bytes.
 import { linkSync, mkdirSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { audit, onTransactionRollback, run, transaction } from "@/modules/platform/db";
+import { audit, onTransactionRollback, transaction } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { filesTable } from "@/modules/platform/db-schema/files";
 import { enforceQuota } from "@/modules/admin/instance-ops";
 import { enforceUserStorage } from "@/modules/admin/user-limits";
 import type { Identity, Page } from "@/modules/shared/types";
@@ -91,16 +93,15 @@ async function store(
       // Cluster mode: into the bucket before the answer (modules/platform/storage.ts).
       await publishUpload(file.id);
     }
-    await run(
-      "INSERT INTO files(id,page_id,name,mime,size,created_by,sha256) VALUES(?,?,?,?,?,?,?)",
-      file.id,
-      pageId,
-      file.name,
-      file.mime,
-      file.size,
-      user.id,
-      file.sha256 ?? null,
-    );
+    await orm.insert(filesTable).values({
+      id: file.id,
+      page_id: pageId,
+      name: file.name,
+      mime: file.mime,
+      size: file.size,
+      created_by: user.id,
+      sha256: file.sha256 ?? null,
+    });
     await audit(user.id, "file.upload", pageId, file.name);
     return pageId;
   }, user);

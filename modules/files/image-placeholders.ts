@@ -11,7 +11,11 @@
 // plaintext. Who may see a placeholder follows the file itself (the same
 // rules as GET /api/files/<id>); everything else is left out of the answer,
 // indistinguishable from a file that does not exist.
-import { all, one, run } from "@/modules/platform/db";
+import { eq, inArray } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { filesTable } from "@/modules/platform/db-schema/files";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { userAvatarsTable } from "@/modules/platform/db-schema/user-avatars";
 import { avatarFor } from "@/modules/auth/avatars";
 import { decodeImageInSlices } from "./image-decode";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
@@ -56,6 +60,14 @@ export async function computePlaceholder(data: Uint8Array): Promise<Placeholder 
 
 type FileRow = { id: string; page_id: string | null; mime: string; size: number; thumbhash: string | null; width: number | null; height: number | null; deleted_at?: string | null };
 
+const f = filesTable;
+const avatarSize = (userId: string) =>
+  orm
+    .select({ width: userAvatarsTable.width, height: userAvatarsTable.height, thumbhash: userAvatarsTable.thumbhash })
+    .from(userAvatarsTable)
+    .where(eq(userAvatarsTable.user_id, userId))
+    .limit(1);
+
 const info = (row: { width: number | null; height: number | null; thumbhash: string | null }): PlaceholderInfo | null =>
   row.width && row.height ? { w: row.width, h: row.height, ...(row.thumbhash ? { hash: row.thumbhash } : {}) } : null;
 
@@ -63,23 +75,20 @@ const info = (row: { width: number | null; height: number | null; thumbhash: str
 // a plain download) are skipped without being read.
 async function eligible(file: Pick<FileRow, "mime" | "page_id">) {
   if (!PLACEHOLDER_TYPES.includes(file.mime) || !file.page_id) return false;
-  const page = await one<Pick<Page, "space_id">>("SELECT space_id FROM pages WHERE id=?", file.page_id);
+  const [page] = (await orm.select({ space_id: pagesTable.space_id }).from(pagesTable).where(eq(pagesTable.id, file.page_id)).limit(1)) as Pick<Page, "space_id">[];
   return !!page && !(await isEncryptedPage(page));
 }
 
 /** Stores what an upload computed (its bytes are at hand already). */
 export async function storePlaceholder(fileId: string, placeholder: Placeholder | null) {
   // Checked again on storing: the space may have been encrypted meanwhile.
-  const file = await one<FileRow>("SELECT id,page_id,mime FROM files WHERE id=?", fileId);
+  const [file] = (await orm.select({ id: f.id, page_id: f.page_id, mime: f.mime }).from(f).where(eq(f.id, fileId)).limit(1)) as Pick<FileRow, "id" | "page_id" | "mime">[];
   if (!file) return;
   const keep = placeholder && await eligible(file) ? placeholder : null;
-  await run(
-    "UPDATE files SET width=?,height=?,thumbhash=? WHERE id=?",
-    keep?.width ?? null,
-    keep?.height ?? null,
-    keep?.hash ?? "",
-    fileId,
-  );
+  await orm
+    .update(f)
+    .set({ width: keep?.width ?? null, height: keep?.height ?? null, thumbhash: keep?.hash ?? "" })
+    .where(eq(f.id, fileId));
 }
 
 /** The placeholder of a new upload, computed from its bytes and stored.
@@ -95,7 +104,7 @@ export async function placeholderForUpload(fileId: string, mime: string, pageId:
     console.error("Platzhalter konnte nicht berechnet werden:", (error as Error).message);
     return null;
   }
-  const row = await one<FileRow>("SELECT width,height,thumbhash FROM files WHERE id=?", fileId);
+  const [row] = await orm.select({ width: f.width, height: f.height, thumbhash: f.thumbhash }).from(f).where(eq(f.id, fileId)).limit(1);
   return row ? info(row) : null;
 }
 
@@ -109,7 +118,11 @@ function queueState() {
 }
 
 async function backfillFile(fileId: string) {
-  const file = await one<FileRow>("SELECT id,page_id,mime,size,thumbhash FROM files WHERE id=?", fileId);
+  const [file] = (await orm
+    .select({ id: f.id, page_id: f.page_id, mime: f.mime, size: f.size, thumbhash: f.thumbhash })
+    .from(f)
+    .where(eq(f.id, fileId))
+    .limit(1)) as Pick<FileRow, "id" | "page_id" | "mime" | "size" | "thumbhash">[];
   if (!file || file.thumbhash !== null) return;
   if (!(await eligible(file)) || file.size > MAX_BYTES) return await storePlaceholder(file.id, null);
   // Not here: gone for good, unless the bucket may still have it (asked again later).
@@ -149,10 +162,10 @@ export async function readableFileIds(user: Identity, ids: string[]): Promise<Ma
   const wanted = [...new Set(ids.filter((x) => UUID.test(x)))].slice(0, MAX_PLACEHOLDER_IDS);
   const readable = new Map<string, FileRow>();
   if (!wanted.length) return readable;
-  const files = await all<FileRow>(
-    `SELECT id,page_id,mime,size,thumbhash,width,height,deleted_at FROM files WHERE id IN (${wanted.map(() => "?").join(",")})`,
-    ...wanted,
-  );
+  const files = (await orm
+    .select({ id: f.id, page_id: f.page_id, mime: f.mime, size: f.size, thumbhash: f.thumbhash, width: f.width, height: f.height, deleted_at: f.deleted_at })
+    .from(f)
+    .where(inArray(f.id, wanted))) as FileRow[];
   const byPage = new Map<string, FileRow[]>();
   for (const file of files) if (file.page_id) byPage.set(file.page_id, [...(byPage.get(file.page_id) || []), file]);
   for (const [pageId, list] of byPage) {
@@ -196,15 +209,9 @@ export async function placeholdersFor(user: Identity, keys: string[], waitMs = W
   for (const key of avatarKeys) {
     const userId = key.slice("avatar:".length);
     if (!UUID.test(userId) || !(await avatarFor(user, userId))) continue;
-    const row = await one<{ width: number | null; height: number | null; thumbhash: string | null }>(
-      "SELECT width,height,thumbhash FROM user_avatars WHERE user_id=?",
-      userId,
-    );
+    const [row] = await avatarSize(userId);
     if (row && row.thumbhash === null) await avatarPlaceholder(userId);
-    const fresh = await one<{ width: number | null; height: number | null; thumbhash: string | null }>(
-      "SELECT width,height,thumbhash FROM user_avatars WHERE user_id=?",
-      userId,
-    );
+    const [fresh] = await avatarSize(userId);
     const entry = fresh && info(fresh);
     if (entry) result[key] = entry;
   }
@@ -213,7 +220,7 @@ export async function placeholdersFor(user: Identity, keys: string[], waitMs = W
 
 /** The placeholder of a profile picture (small images: computed at once). */
 export async function avatarPlaceholder(userId: string) {
-  const row = await one<{ data: Uint8Array }>("SELECT data FROM user_avatars WHERE user_id=?", userId);
+  const [row] = await orm.select({ data: userAvatarsTable.data }).from(userAvatarsTable).where(eq(userAvatarsTable.user_id, userId)).limit(1);
   if (!row) return;
   let placeholder: Placeholder | null = null;
   try {
@@ -221,11 +228,8 @@ export async function avatarPlaceholder(userId: string) {
   } catch {
     placeholder = null;
   }
-  await run(
-    "UPDATE user_avatars SET width=?,height=?,thumbhash=? WHERE user_id=?",
-    placeholder?.width ?? null,
-    placeholder?.height ?? null,
-    placeholder?.hash ?? "",
-    userId,
-  );
+  await orm
+    .update(userAvatarsTable)
+    .set({ width: placeholder?.width ?? null, height: placeholder?.height ?? null, thumbhash: placeholder?.hash ?? "" })
+    .where(eq(userAvatarsTable.user_id, userId));
 }

@@ -14,7 +14,10 @@
 // (modules/files/page-upload.ts) – quota, storage and the page in one transaction:
 // a refused file leaves no page, a refused page no file.
 import { z } from "zod";
-import { all, one, run } from "@/modules/platform/db";
+import { eq } from "drizzle-orm";
+import { all, one } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { documentsTable } from "@/modules/platform/db-schema/documents";
 import { HttpError } from "@/modules/platform/http-error";
 import { command } from "@/modules/api/api";
 import { ct } from "@/modules/platform/content-locale";
@@ -44,6 +47,7 @@ const writes = (role: string | null) => role === "editor" || role === "owner";
 // the page made there (a spreadsheet as a database, modules/import-export/sheet-database.ts).
 export async function filePagePlace(user: Identity, raw: unknown, kind: "document" | "database" = "document"): Promise<FilePagePlace> {
   const { spaceId, parentId } = filePagePlaceSchema.parse(raw);
+  // Raw: read as a Space.
   const space = await one<SpaceRow>("SELECT * FROM spaces WHERE id=? AND deleted_at IS NULL", spaceId);
   if (!space) throw new HttpError(404, ct("Bereich nicht gefunden.", "Space not found."));
   await requireMember(user, space.workspace_id, "editor");
@@ -86,7 +90,7 @@ export async function createFilePage(
         { action: "page.create", workspaceId: place.workspaceId, spaceId: place.spaceId, ...(place.parentId ? { parentId: place.parentId } : {}), title, kind: "document" },
         true,
       )) as { id: string };
-      await run("UPDATE documents SET html=?,state=? WHERE page_id=?", html, htmlState(html), created.id);
+      await orm.update(documentsTable).set({ html, state: htmlState(html) }).where(eq(documentsTable.page_id, created.id));
       return created.id;
     },
   };
@@ -100,6 +104,7 @@ export async function createFilePage(
 // The spaces a person may make pages in, for the phone's share sheet:
 // not encrypted, not deleted, with the workspace's name.
 export async function filePageSpaces(user: Identity) {
+  // Raw: read as a Space (s.*).
   const rows = await all<SpaceRow & { workspace_name: string }>(
     `SELECT s.*,w.name workspace_name FROM spaces s JOIN workspaces w ON w.id=s.workspace_id
        JOIN members m ON m.workspace_id=s.workspace_id AND m.user_id=?

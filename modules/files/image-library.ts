@@ -25,7 +25,11 @@ import { HttpError } from "@/modules/platform/http-error";
 import { allow } from "@/modules/platform/action-limits";
 import { keyHint, openSecret, sealSecret } from "@/modules/platform/secrets";
 import { pexelsLink, type CoverCredit } from "@/modules/ui/cover-credit";
-import { audit, id as newId, one, run } from "@/modules/platform/db";
+import { eq, sql } from "drizzle-orm";
+import { audit, id as newId } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { instanceSettingsTable } from "@/modules/platform/db-schema/instance-settings";
+import { fileCreditsTable } from "./db-schema/file-credits";
 import { requirePlaintext } from "@/modules/auth/e2ee-server";
 import { placeholderForUpload } from "./image-placeholders";
 import { instanceSettings } from "@/modules/instance/instance-settings";
@@ -101,7 +105,7 @@ async function pexels(url: string, options: { key?: string; maxBytes: number; ti
 
 type StoredKey = { cipher: string; hint: string };
 async function storedKey(): Promise<StoredKey | null> {
-  const row = await one<{ value: string }>("SELECT value FROM instance_settings WHERE key=?", KEY_SETTING);
+  const [row] = await orm.select({ value: instanceSettingsTable.value }).from(instanceSettingsTable).where(eq(instanceSettingsTable.key, KEY_SETTING)).limit(1);
   try {
     const value = row ? (JSON.parse(row.value) as StoredKey) : null;
     return value && typeof value.cipher === "string" && value.cipher ? value : null;
@@ -146,14 +150,17 @@ export async function saveImageLibraryKey(user: Identity, raw: unknown) {
   if (user.apiScope) throw new HttpError(403, "Mit einem API-Token nicht erlaubt.");
   const parsed = z.object({ apiKey: z.unknown() }).parse(raw ?? {});
   if (parsed.apiKey === null) {
-    await run("DELETE FROM instance_settings WHERE key=?", KEY_SETTING);
+    await orm.delete(instanceSettingsTable).where(eq(instanceSettingsTable.key, KEY_SETTING));
     await audit(user.id, "admin.imageLibrary", "instance", "key removed");
     return await imageLibraryAdminView();
   }
   const key = keySchema.safeParse(parsed.apiKey);
   if (!key.success) throw new HttpError(400, "Bitte einen gültigen Pexels-API-Schlüssel eingeben.");
   const value: StoredKey = { cipher: sealSecret(key.data, KEY_AAD), hint: keyHint(key.data) };
-  await run("INSERT INTO instance_settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", KEY_SETTING, JSON.stringify(value));
+  await orm
+    .insert(instanceSettingsTable)
+    .values({ key: KEY_SETTING, value: JSON.stringify(value) })
+    .onConflictDoUpdate({ target: instanceSettingsTable.key, set: { value: sql`excluded.value` } });
   await audit(user.id, "admin.imageLibrary", "instance", "key replaced");
   return await imageLibraryAdminView();
 }
@@ -375,15 +382,14 @@ export async function importPhoto(user: Identity, raw: unknown) {
   const ext = mime === "image/jpeg" ? "jpg" : mime.split("/")[1];
   const name = sanitizeFileName(`Pexels ${photo.data.id} – ${credit.author}.${ext}`, `pexels-${photo.data.id}.${ext}`);
   const pageId = await storeUpload(user, page, { id: fid, name, mime, content });
-  await run(
-    "INSERT INTO file_credits(file_id,provider,author,author_url,source_url,created_at) VALUES(?,?,?,?,?,?)",
-    fid,
-    credit.provider,
-    credit.author,
-    credit.authorUrl,
-    credit.sourceUrl,
-    Date.now(),
-  );
+  await orm.insert(fileCreditsTable).values({
+    file_id: fid,
+    provider: credit.provider,
+    author: credit.author,
+    author_url: credit.authorUrl,
+    source_url: credit.sourceUrl,
+    created_at: Date.now(),
+  });
   const placeholder = await placeholderForUpload(fid, mime, pageId, content);
   return { id: fid, url: `/api/files/${fid}`, name, mime, credit, ...(placeholder ? { placeholder } : {}) };
 }

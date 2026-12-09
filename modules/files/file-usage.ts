@@ -9,12 +9,17 @@
 // address, or a bare id ({"file":"<id>"} of a notebook sheet). Version
 // history does not count: restoring a version whose file was deleted shows
 // the image as missing. Pages in the trash still count (they may come back).
+import { and, eq, isNotNull } from "drizzle-orm";
 import { all } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
 
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
 
 // Text sources per workspace (one parameter: the workspace id), each with
 // the page the text belongs to (`p`; NULL for the workspace's own settings).
+// Raw, like STATE_SOURCES: a union of reads over many tables, some of
+// optional features, scoped to a page by wrapping the SQL.
 const TEXT_SOURCES = [
   "SELECT id p,COALESCE(icon,'')||' '||COALESCE(cover,'') t FROM pages WHERE workspace_id=?",
   "SELECT d.page_id p,d.html t FROM documents d JOIN pages p ON p.id=d.page_id WHERE p.workspace_id=?",
@@ -121,7 +126,7 @@ export async function fileHeirs(workspaceId: string, candidates: Iterable<string
   const heirs = new Map<string, string>();
   if (!users.size) return heirs;
   const trashed = new Set(
-    (await all<{ id: string }>("SELECT id FROM pages WHERE workspace_id=? AND deleted_at IS NOT NULL", workspaceId)).map((p) => p.id),
+    (await orm.select({ id: pagesTable.id }).from(pagesTable).where(and(eq(pagesTable.workspace_id, workspaceId), isNotNull(pagesTable.deleted_at)))).map((p) => p.id),
   );
   for (const [fid, pages] of users) {
     const sorted = [...pages].sort();

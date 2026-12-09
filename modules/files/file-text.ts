@@ -2,7 +2,11 @@ import { ensureLocal } from "@/modules/platform/storage";
 import { isPagesName } from "@/modules/files/office-files";
 import { readFileSync, statSync } from "node:fs";
 import { resolve } from "node:path";
-import { all, run } from "@/modules/platform/db";
+import { and, eq, inArray, isNull, like, or, sql } from "drizzle-orm";
+import { run } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { filesTable } from "@/modules/platform/db-schema/files";
+import { fileTextsTable } from "./db-schema/file-texts";
 import { MAX_PDF_TEXT, pdfScanImages, pdfText } from "./pdf-text";
 import { OFFICE_TYPES, officeKind, officeText } from "./office-text";
 import { ocrImage } from "./ocr";
@@ -88,21 +92,29 @@ async function extract(file: { id: string; name: string; mime: string }) {
     status: pages.length ? "ocr" : "ok",
   };
 }
+// Names read by their extension, whatever their type.
+const TEXT_SUFFIXES = ["docx", "xlsx", "pptx", "odt", "ods", "odp", "numbers", "pages"];
+
 // Extracts text of PDFs, Office, Numbers and Pages files and images without a stored result;
 // failures are stored too, so a broken file is not retried on every run.
 export async function extractPendingFileTexts(limit = 5) {
-  const pending = await all<{ id: string; name: string; mime: string }>(
-    `SELECT f.id,f.name,f.mime FROM files f LEFT JOIN file_texts t ON t.file_id=f.id
-     WHERE t.file_id IS NULL AND f.deleted_at IS NULL AND (f.mime IN (${["application/pdf", ...IMAGE_TYPES, ...officeMimes].map(() => "?").join(",")})
-       OR lower(f.name) LIKE '%.docx' OR lower(f.name) LIKE '%.xlsx' OR lower(f.name) LIKE '%.pptx'
-       OR lower(f.name) LIKE '%.odt' OR lower(f.name) LIKE '%.ods' OR lower(f.name) LIKE '%.odp'
-       OR lower(f.name) LIKE '%.numbers' OR lower(f.name) LIKE '%.pages')
-     LIMIT ?`,
-    "application/pdf",
-    ...IMAGE_TYPES,
-    ...officeMimes,
-    limit,
-  );
+  const f = filesTable,
+    t = fileTextsTable;
+  const pending = (await orm
+    .select({ id: f.id, name: f.name, mime: f.mime })
+    .from(f)
+    .leftJoin(t, eq(t.file_id, f.id))
+    .where(
+      and(
+        isNull(t.file_id),
+        isNull(f.deleted_at),
+        or(
+          inArray(f.mime, ["application/pdf", ...IMAGE_TYPES, ...officeMimes]),
+          ...TEXT_SUFFIXES.map((suffix) => like(sql`lower(${f.name})`, `%.${suffix}`)),
+        ),
+      ),
+    )
+    .limit(limit)) as { id: string; name: string; mime: string }[];
   for (const file of pending) {
     let text = "",
       status = "ok";
@@ -116,6 +128,8 @@ export async function extractPendingFileTexts(limit = 5) {
       );
     }
     // The file may have been deleted meanwhile; then nothing is stored.
+    // Raw: INSERT … SELECT of some columns (the builder wants every one,
+    // and extracted_at keeps its default).
     await run(
       "INSERT INTO file_texts(file_id,text,status) SELECT id,?,? FROM files WHERE id=? ON CONFLICT DO NOTHING",
       text.slice(0, MAX_PDF_TEXT),

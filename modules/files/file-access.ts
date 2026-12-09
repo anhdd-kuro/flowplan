@@ -3,7 +3,9 @@
 // from them uses it – or whoever may read another page that shows it from
 // the media library (#947, modules/files/file-links.ts). The download and the HTML
 // preview (#398) both ask here.
-import { one } from "@/modules/platform/db";
+import { eq } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { filesTable } from "@/modules/platform/db-schema/files";
 import { HttpError } from "@/modules/platform/http-error";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
@@ -15,7 +17,8 @@ export type StoredFile = { id: string; page_id: string; name: string; mime: stri
 type FileRow = StoredFile & { deleted_at?: string | null; chat_channel_id?: string | null; created_by?: string | null };
 
 export async function readableFile(user: Identity, fileId: string): Promise<StoredFile> {
-  const file = await one<FileRow>("SELECT * FROM files WHERE id=?", fileId);
+  // Every column, as the chat check reads chat_channel_id, created_by and deleted_at.
+  const [file] = (await orm.select().from(filesTable).where(eq(filesTable.id, fileId)).limit(1)) as FileRow[];
   if (!file) throw new HttpError(404, "Datei fehlt.");
   // Uploaded into a chat conversation (#951, modules/chat/chat-files.ts): no page,
   // only the conversation's readers (before it is sent: its uploader).

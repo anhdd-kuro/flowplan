@@ -17,7 +17,11 @@
 // file, no copy; the template's text stays below it. Other files (a zip)
 // are in the Files property only.
 import { z } from "zod";
-import { id, one, run } from "@/modules/platform/db";
+import { eq, sql } from "drizzle-orm";
+import { id } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { rowDocumentsTable } from "@/modules/platform/db-schema/row-documents";
 import { HttpError } from "@/modules/platform/http-error";
 import { ct } from "@/modules/platform/content-locale";
 import { autoDatabaseSnapshot } from "@/modules/databases/database-operations";
@@ -43,7 +47,7 @@ export const fileFieldChoiceOf = (get: (name: string) => string | undefined): Fi
   });
 
 export const storedFields = async (databaseId: string) =>
-  JSON.parse((await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", databaseId))?.fields || "[]") as Field[];
+  JSON.parse((await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, databaseId)).limit(1))[0]?.fields || "[]") as Field[];
 
 // The Files properties of a database the person may change, and whether
 // they may add one.
@@ -81,7 +85,10 @@ export async function resolveFileField(user: Identity, database: Page, choice: F
   for (let n = 2; taken.has(name.toLocaleLowerCase()); n++) name = `${base} ${n}`;
   const field: Field = { id: id(), name, type: "files" };
   await autoDatabaseSnapshot(user, database);
-  await run("UPDATE databases SET fields=?,version=version+1 WHERE page_id=?", JSON.stringify([...fields, field]), database.id);
+  await orm
+    .update(databasesTable)
+    .set({ fields: JSON.stringify([...fields, field]), version: sql`${databasesTable.version} + 1` })
+    .where(eq(databasesTable.page_id, database.id));
   return field.id;
 }
 
@@ -95,7 +102,7 @@ export const shownBlockOf = (file: { id: string; name: string; mime: string }) =
 // the record template put there; an empty document keeps an empty line
 // below it to write in.
 export async function showFileInDocument(user: Identity, rowId: string, block: FileBlock) {
-  const current = await one<{ html: string }>("SELECT html FROM row_documents WHERE row_id=?", rowId);
+  const [current] = await orm.select({ html: rowDocumentsTable.html }).from(rowDocumentsTable).where(eq(rowDocumentsTable.row_id, rowId)).limit(1);
   const rest = current?.html ? (((htmlJson(current.html) as FileBlock).content ?? []) as FileBlock[]) : [];
   const empty = !rest.length || (rest.length === 1 && rest[0].type === "paragraph" && !rest[0].content?.length);
   await replaceRowDocument(rowId, jsonHtml({ type: "doc", content: [block, ...(empty ? [{ type: "paragraph" }] : rest)] }), user.id);
