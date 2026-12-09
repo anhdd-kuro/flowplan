@@ -2,7 +2,7 @@
 // private mode keeps others' content off every path until it is revealed,
 // planning poker hides cards until the reveal, "Alle zu mir holen" reaches
 // everyone else once.
-import { test } from "node:test";
+import { after, test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -292,9 +292,23 @@ test("Alle zu mir holen: everyone else gets one jump, late joiners see it a minu
 const { transaction } = await import("../modules/platform/db");
 const { onPostgres } = await import("./helpers/backend");
 const pgOnly = !onPostgres && "PostgreSQL only: SQLite has one writer at a time";
+// The lock observer has a connection of its own: the blocker and the writers
+// may hold every connection of the pool.
+let observer: import("pg").Client | undefined;
+async function observe() {
+  if (!observer) {
+    const { default: pg } = await import("pg");
+    observer = new pg.Client({ connectionString: process.env.DATABASE_URL, connectionTimeoutMillis: 5000, statement_timeout: 5000 });
+    await observer.connect();
+  }
+  return observer;
+}
+after(async () => await observer?.end());
 // Backends waiting, directly or through others, for the blocker's locks.
 async function waitingBehind(blocker: number) {
-  const rows = await all<{ pid: number; by: number[] }>("SELECT pid, pg_blocking_pids(pid) AS by FROM pg_stat_activity WHERE cardinality(pg_blocking_pids(pid)) > 0");
+  const { rows } = await (
+    await observe()
+  ).query<{ pid: number; by: number[] }>("SELECT pid, pg_blocking_pids(pid) AS by FROM pg_stat_activity WHERE cardinality(pg_blocking_pids(pid)) > 0");
   const behind = new Set([blocker]);
   for (let grew = true; grew; ) {
     grew = false;
@@ -304,24 +318,41 @@ async function waitingBehind(blocker: number) {
   return behind.size - 1;
 }
 async function untilWaiting(blocker: number, n: number) {
-  for (let i = 0; i < 500; i++) {
+  const deadline = Date.now() + 5000;
+  while (Date.now() < deadline) {
     if ((await waitingBehind(blocker)) >= n) return;
     await new Promise((resolve) => setTimeout(resolve, 10));
   }
-  assert.fail(`${n} transactions should wait behind the blocker`);
+  assert.fail(`${n} transactions should wait behind the blocker within 5 s`);
 }
-// Holds `lockSql` in a transaction until released.
+// Holds `lockSql` in a transaction until released; `beforeCommit` runs in it
+// just before it commits.
 async function blocker(lockSql: string, ...params: string[]) {
-  let release!: () => void;
-  const gate = new Promise<void>((resolve) => (release = resolve));
+  let release!: (beforeCommit?: () => Promise<unknown>) => void;
+  const gate = new Promise<(() => Promise<unknown>) | undefined>((resolve) => (release = resolve));
   let pid!: (value: number) => void;
   const started = new Promise<number>((resolve) => (pid = resolve));
   const done = transaction(async () => {
     await one(lockSql, ...params);
     pid((await one<{ pid: number }>("SELECT pg_backend_pid() AS pid"))!.pid);
-    await gate;
+    await (await gate)?.();
   });
-  return { pid: await started, release: async () => (release(), await done) };
+  return { pid: await started, release: async (beforeCommit?: () => Promise<unknown>) => (release(beforeCommit), await done) };
+}
+// Starts each writer once the ones before wait behind the blocker, then
+// releases it – also when a writer never waits, so nothing hangs.
+async function overlap(lock: Awaited<ReturnType<typeof blocker>>, writers: (() => Promise<unknown>)[], beforeCommit?: () => Promise<unknown>) {
+  const running: Promise<unknown>[] = [];
+  try {
+    for (const writer of writers) {
+      running.push(writer());
+      await untilWaiting(lock.pid, running.length);
+    }
+  } finally {
+    await lock.release(beforeCommit);
+    await Promise.allSettled(running);
+  }
+  return await Promise.all(running);
 }
 const boardRow = async (pageId: string) => (await one<never>("SELECT * FROM pages WHERE id=?", pageId))!;
 
@@ -335,12 +366,7 @@ test("a reveal and a normal save at the same time: both changes stay on the boar
   const open = await browser(board, ben);
   const visible = open.add({ type: "sticky", x: 200, y: 0, w: 100, h: 100, z: 2, text: "Öffentlich" });
   const lock = await blocker("SELECT page_id FROM whiteboards WHERE page_id=? FOR UPDATE", board);
-  const save = open.sync();
-  await untilWaiting(lock.pid, 1);
-  const reveal = facilitate(ben, board, { action: "private.reveal", session });
-  await untilWaiting(lock.pid, 2);
-  await lock.release();
-  await Promise.all([save, reveal]);
+  await overlap(lock, [() => open.sync(), () => facilitate(ben, board, { action: "private.reveal", session })]);
   const texts = new Map((await whiteboardSnapshotItems(await boardRow(board))).map((item) => [item.id, item.text]));
   assert.equal(texts.get(visible), "Öffentlich", "the normal save");
   assert.equal(texts.get(secret), "Privat", "the revealed note");
@@ -358,12 +384,7 @@ test("two tabs of one person sync private notes at the same time: both notes are
   const one1 = first.add({ type: "sticky", x: 0, y: 0, w: 100, h: 100, z: 1, text: "Tab eins" });
   const two = second.add({ type: "sticky", x: 200, y: 0, w: 100, h: 100, z: 2, text: "Tab zwei" });
   const lock = await blocker("SELECT session_id FROM whiteboard_private_parts WHERE session_id=? AND user_id=? FOR UPDATE", session, mara.id);
-  const a = first.privateSync();
-  await untilWaiting(lock.pid, 1);
-  const b = second.privateSync();
-  await untilWaiting(lock.pid, 2);
-  await lock.release();
-  await Promise.all([a, b]);
+  await overlap(lock, [() => first.privateSync(), () => second.privateSync()]);
   await facilitate(ben, board, { action: "private.reveal", session });
   const texts = new Map((await whiteboardSnapshotItems(await boardRow(board))).map((item) => [item.id, item.text]));
   assert.equal(texts.get(one1), "Tab eins");
@@ -378,12 +399,7 @@ test("a private sync while the reveal runs: the note reaches the board", { skip:
   await tab.privateSync();
   const late = tab.add({ type: "sticky", x: 0, y: 0, w: 100, h: 100, z: 1, text: "Kurz vorher" });
   const lock = await blocker("SELECT session_id FROM whiteboard_private_parts WHERE session_id=? AND user_id=? FOR UPDATE", session, mara.id);
-  const sync = tab.privateSync();
-  await untilWaiting(lock.pid, 1);
-  const reveal = facilitate(ben, board, { action: "private.reveal", session });
-  await untilWaiting(lock.pid, 2);
-  await lock.release();
-  await Promise.all([sync, reveal]);
+  await overlap(lock, [() => tab.privateSync(), () => facilitate(ben, board, { action: "private.reveal", session })]);
   const texts = new Map((await whiteboardSnapshotItems(await boardRow(board))).map((item) => [item.id, item.text]));
   assert.equal(texts.get(late), "Kurz vorher");
 });
