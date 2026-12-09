@@ -20,6 +20,8 @@
 // the statement or an insert's DEFAULTs it cannot leave out are refused
 // with an error that says so; anything else it does not translate fails on
 // SQLite with SQLite's syntax error. It reads the SQL with sql-scan.ts.
+import { DrizzleQueryError } from "drizzle-orm";
+import { PgPreparedQuery } from "drizzle-orm/pg-core";
 import { drizzle } from "drizzle-orm/pg-proxy";
 import { database, type Param } from "./db-driver";
 import { code, next, tuple } from "./sql-scan";
@@ -39,6 +41,19 @@ function statement(sql: string, params: unknown[]): [string, Param[]] {
   const db = database();
   return [db.backend === "sqlite" ? sqliteText(sql) : sql, params.map(param)];
 }
+
+// Drizzle wraps a failing statement in DrizzleQueryError, whose message
+// lists the bound values (tokens, emails); route handlers log it. The raw
+// layer threw the database's own error: rethrow that (its `cause`).
+const prepared = PgPreparedQuery.prototype as unknown as { queryWithCache(...args: unknown[]): Promise<unknown> };
+const queryWithCache = prepared.queryWithCache;
+prepared.queryWithCache = async function (this: unknown, ...args: unknown[]) {
+  try {
+    return await queryWithCache.apply(this, args);
+  } catch (e) {
+    throw e instanceof DrizzleQueryError && e.cause ? e.cause : e;
+  }
+};
 
 export const orm = drizzle(async (sql, params, method) => {
   const [text, values] = statement(sql, params);

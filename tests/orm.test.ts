@@ -226,3 +226,14 @@ test("a two-row notification insert with a comment, run as SQL, tells both recip
   }
   assert.deepEqual(told, db.backend === "postgres" ? ["u3", "u4", "u4", "u3"] : ["u3", "u4"]);
 });
+
+test("a failing statement throws the database's own error, without the bound values", async () => {
+  const secret = "token-7f3a9c";
+  const missing = pgTable("orm_missing_table", { id: text("id") });
+  const direct = await db.all("SELECT id FROM orm_missing_table WHERE id=?", secret).catch((e: unknown) => e);
+  const built = await orm.select().from(missing).where(eq(missing.id, secret)).catch((e: unknown) => e);
+  assert.ok(built instanceof Error);
+  assert.equal(built.constructor, (direct as Error).constructor);
+  assert.equal(built.message.includes(secret), false);
+  assert.equal(built.message, (direct as Error).message);
+});
