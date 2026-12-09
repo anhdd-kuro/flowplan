@@ -17,7 +17,30 @@ import { toPlain } from "@/modules/shared/inline-markdown";
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import { Temporal } from "@js-temporal/polyfill";
-import { all, one, run, sql } from "@/modules/platform/db";
+import { and, asc, desc, eq, gte, inArray, isNull, lt, or, sql as dsql } from "drizzle-orm";
+import { all, one, sql } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { calendarSyncMappingsTable } from "@/modules/platform/db-schema/calendar-sync-mappings";
+import { captureTargetsTable } from "@/modules/platform/db-schema/capture-targets";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { docTasksTable } from "@/modules/platform/db-schema/doc-tasks";
+import { documentsTable } from "@/modules/platform/db-schema/documents";
+import { favoritesTable } from "@/modules/platform/db-schema/favorites";
+import { formsTable } from "@/modules/platform/db-schema/forms";
+import { localAccountsTable } from "@/modules/platform/db-schema/local-accounts";
+import { meetingNotesTable } from "@/modules/platform/db-schema/meeting-notes";
+import { membersTable } from "@/modules/platform/db-schema/members";
+import { notificationsTable } from "@/modules/platform/db-schema/notifications";
+import { pageVisitsTable } from "@/modules/platform/db-schema/page-visits";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { rowFavoritesTable } from "@/modules/platform/db-schema/row-favorites";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { spacesTable } from "@/modules/platform/db-schema/spaces";
+import { timeEntriesTable } from "@/modules/platform/db-schema/time-entries";
+import { usersTable } from "@/modules/platform/db-schema/users";
+import { widgetCounterDaysTable } from "./db-schema/widget-counter-days";
+import { widgetFocusTable } from "./db-schema/widget-focus";
+import { runningTimeEntries } from "./mobile-indexes";
 import { adminGroup } from "@/modules/auth/auth";
 import { HttpError } from "@/modules/platform/http-error";
 import { allow } from "@/modules/platform/action-limits";
@@ -123,15 +146,34 @@ export function widgetContext(user: Identity, today?: string, zone?: string, now
 }
 
 type SpaceInfo = { encrypted: number; encrypt_titles: number; name: string };
-export const spaceInfo = async (spaceId: string) =>
-  await one<SpaceInfo>("SELECT name,COALESCE(encrypted,0) encrypted,COALESCE(encrypt_titles,0) encrypt_titles FROM spaces WHERE id=?", spaceId);
+export const spaceInfo = async (spaceId: string): Promise<SpaceInfo | undefined> => {
+  const s = spacesTable;
+  const [space] = await orm
+    .select({ name: s.name, encrypted: dsql<number>`coalesce(${s.encrypted}, 0)`, encrypt_titles: dsql<number>`coalesce(${s.encrypt_titles}, 0)` })
+    .from(s)
+    .where(eq(s.id, spaceId))
+    .limit(1);
+  return space;
+};
 export const workspaceIds = async (user: Identity) =>
-  (await all<{ workspace_id: string }>("SELECT workspace_id FROM members WHERE user_id=?", user.id)).map((m) => m.workspace_id);
+  (await orm.select({ workspace_id: membersTable.workspace_id }).from(membersTable).where(eq(membersTable.user_id, user.id))).map((m) => m.workspace_id);
+// A database's stored properties, views and settings; a record's cells.
+async function databaseOf(pageId: string) {
+  const d = databasesTable;
+  const [database] = await orm.select({ fields: d.fields, views: d.views, settings: d.settings }).from(d).where(eq(d.page_id, pageId)).limit(1);
+  return database;
+}
+async function cellsOf(rowId: string, pageId: string) {
+  const [row] = await orm.select({ cells: rowsTable.cells }).from(rowsTable).where(and(eq(rowsTable.id, rowId), eq(rowsTable.page_id, pageId))).limit(1);
+  return row;
+}
+const te = timeEntriesTable;
 
 // What a page is for this person: readable, behind a PIN, encrypted.
 export type Access = { page: Page; role: NonNullable<Awaited<ReturnType<typeof pageRole>>>; locked: boolean; encrypted: boolean };
 export async function pageAccess(user: Identity, pageId: string | null | undefined): Promise<Access | null> {
   if (!pageId) return null;
+  // Raw: the whole page row is read as a Page (pageRole, the widgets).
   const page = await one<Page>("SELECT * FROM pages WHERE id=? AND deleted_at IS NULL", pageId);
   if (!page) return null;
   const role = await pageRole(user, page);
@@ -156,6 +198,7 @@ export async function readablePages(user: Identity, kinds: Page["kind"][], limit
   const out: (Listed & { pinLocked: boolean })[] = [];
   for (const wid of await workspaceIds(user)) {
     const locked = await lockedPageIds(user, wid);
+    // Raw: the whole page row (p.*) is read as a Page for pageRole().
     const pages = await all<Listed>(
       `SELECT p.*,s.name space_name,w.name workspace_name,COALESCE(s.encrypted,0) encrypted FROM pages p
          JOIN spaces s ON s.id=p.space_id JOIN workspaces w ON w.id=p.workspace_id
@@ -189,7 +232,7 @@ export const listedPage = (p: Listed & { pinLocked: boolean }) => ({
 type Loaded = { page: Page; fields: Field[]; shown: Field[]; views: View[]; view: View; rows: Row[]; settings: unknown };
 async function loadView(user: Identity, page: Page, viewKey?: string, now = new Date()): Promise<Loaded> {
   if (page.kind !== "database") throw new HttpError(400, ct("Keine Datenbank.", "Not a database."));
-  const raw = await one<{ fields: string; views: string; settings: string | null }>("SELECT fields,views,settings FROM databases WHERE page_id=?", page.id);
+  const raw = await databaseOf(page.id);
   if (!raw) throw new HttpError(404, ct("Datenbank nicht gefunden.", "Database not found."));
   const fields = parse<Field[]>(raw.fields, []);
   const views = parse<View[]>(raw.views, []);
@@ -197,6 +240,7 @@ async function loadView(user: Identity, page: Page, viewKey?: string, now = new 
     (viewKey ? views.find((v) => v.id === viewKey) : views.find((v) => v.default) || views.find((v) => v.type !== "form")) ||
     ({ id: "", name: "", type: "table", filters: [], sorts: [] } as View);
   if (viewKey && view.id !== viewKey) throw new HttpError(404, ct("Ansicht nicht gefunden.", "View not found."));
+  // Raw: whole record rows, read as Rows for visibleRows() and queryRows().
   const rows = (await all<Row & { cells: string }>("SELECT * FROM rows WHERE page_id=? LIMIT 5000", page.id)).map(
     (r) => ({ ...r, cells: parse<Record<string, unknown>>(r.cells as unknown as string, {}) }) as Row,
   );
@@ -216,7 +260,7 @@ async function loadView(user: Identity, page: Page, viewKey?: string, now = new 
 // A property value as a short text.
 const names = new Map<string, string>();
 async function personName(id: string) {
-  if (!names.has(id)) names.set(id, (await one<{ name: string }>("SELECT name FROM users WHERE id=?", id))?.name || "");
+  if (!names.has(id)) names.set(id, (await orm.select({ name: usersTable.name }).from(usersTable).where(eq(usersTable.id, id)).limit(1))[0]?.name || "");
   if (names.size > 2000) names.clear();
   return names.get(id) || "";
 }
@@ -302,7 +346,7 @@ export async function captureTargetList(user: Identity) {
 async function captureData(ctx: Context, config: WidgetConfig<"capture">) {
   const targetId =
     config.targetId ||
-    (await one<{ page_id: string }>("SELECT page_id FROM capture_targets WHERE user_id=? ORDER BY seq LIMIT 1", ctx.user.id))?.page_id;
+    (await orm.select({ page_id: captureTargetsTable.page_id }).from(captureTargetsTable).where(eq(captureTargetsTable.user_id, ctx.user.id)).orderBy(asc(captureTargetsTable.seq)).limit(1))[0]?.page_id;
   const access = await pageAccess(ctx.user, targetId);
   const usable = !!access && !access.locked && !access.encrypted && !access.page.locked && rank[access.role] >= 2;
   const space = access && await spaceInfo(access.page.space_id);
@@ -352,6 +396,7 @@ export async function myRecordTasks(user: Identity, keep: (due: string | null) =
   const like = `%${user.id}%`;
   for (const wid of await workspaceIds(user)) {
     const locked = await lockedPageIds(user, wid);
+    // Raw: the whole page row (p.*) is read as a Page for pageRole().
     const pages = await all<Page & { encrypted: number }>(
       `SELECT p.*,COALESCE(s.encrypted,0) encrypted FROM pages p JOIN spaces s ON s.id=p.space_id
        WHERE p.workspace_id=? AND p.kind='database' AND p.deleted_at IS NULL AND s.deleted_at IS NULL
@@ -364,7 +409,7 @@ export async function myRecordTasks(user: Identity, keep: (due: string | null) =
       if (page.encrypted || locked.has(page.id)) continue;
       const role = await pageRole(user, page);
       if (!role) continue;
-      const raw = await one<{ fields: string; settings: string | null }>("SELECT fields,settings FROM databases WHERE page_id=?", page.id);
+      const raw = await databaseOf(page.id);
       const fields = parse<Field[]>(raw?.fields, []);
       const shown = await visibleFields(user, page, fields);
       const people = shown.filter((f) => f.type === "person");
@@ -382,6 +427,7 @@ export async function myRecordTasks(user: Identity, keep: (due: string | null) =
       const rows = await visibleRows(
         user,
         page,
+        // Raw: whole record rows, read as Rows for visibleRows().
         (await all<Row & { cells: string }>("SELECT * FROM rows WHERE page_id=? AND cells LIKE ? ORDER BY position LIMIT 2000", page.id, like)).map(
           (r) => ({ ...r, cells: parse<Record<string, unknown>>(r.cells as unknown as string, {}) }) as Row,
         ),
@@ -451,10 +497,20 @@ async function tasksData(ctx: Context, config: WidgetConfig<"tasks">) {
     if (access.locked || access.encrypted) return { title: heading, ...status(access), items: [], total: 0 };
     const hidden = access.page.kind === "database" ? (await hiddenRowIds(user, access.page)) : new Set<string>();
     const seen = new Set<string>();
-    for (const t of await all<{ row_id: string; idx: number; text: string; due: string | null }>(
-      "SELECT t.row_id,t.idx,t.text,t.due FROM doc_tasks t WHERE t.page_id=? AND t.checked=0 AND (t.row_id='' OR EXISTS (SELECT 1 FROM rows r WHERE r.id=t.row_id AND r.page_id=t.page_id)) ORDER BY CASE WHEN t.due IS NULL THEN 1 ELSE 0 END,t.due,t.row_id,t.idx LIMIT 500",
-      access.page.id,
-    )) {
+    const d = docTasksTable,
+      r = rowsTable;
+    for (const t of await orm
+      .select({ row_id: d.row_id, idx: d.idx, text: d.text, due: d.due })
+      .from(d)
+      .where(
+        and(
+          eq(d.page_id, access.page.id),
+          eq(d.checked, 0),
+          or(eq(d.row_id, ""), dsql`exists (select 1 from ${r} where ${r.id} = ${d.row_id} and ${r.page_id} = ${d.page_id})`),
+        ),
+      )
+      .orderBy(dsql`case when ${d.due} is null then 1 else 0 end`, asc(d.due), asc(d.row_id), asc(d.idx))
+      .limit(500)) {
       const key = `${t.row_id}:${t.idx}`;
       if (seen.has(key) || (t.row_id && hidden.has(t.row_id)) || !keep(t.due)) continue;
       seen.add(key);
@@ -519,15 +575,17 @@ type CalendarSource = { pageId: string; viewId: string; name: string; database: 
 // with a Google or Microsoft 365 calendar.
 export async function calendarSourceList(user: Identity, limit = 60): Promise<CalendarSource[]> {
   const synced = new Map(
-    (await all<{ page_id: string; view_id: string; calendar_name: string }>(
-      "SELECT page_id,view_id,calendar_name FROM calendar_sync_mappings WHERE user_id=?",
-      user.id,
-    )).map((m) => [`${m.page_id}:${m.view_id}`, m.calendar_name]),
+    (
+      await orm
+        .select({ page_id: calendarSyncMappingsTable.page_id, view_id: calendarSyncMappingsTable.view_id, calendar_name: calendarSyncMappingsTable.calendar_name })
+        .from(calendarSyncMappingsTable)
+        .where(eq(calendarSyncMappingsTable.user_id, user.id))
+    ).map((m) => [`${m.page_id}:${m.view_id}`, m.calendar_name]),
   );
   const out: CalendarSource[] = [];
   for (const page of await readablePages(user, ["database"], 400)) {
     if (page.pinLocked || page.encrypted) continue;
-    const raw = await one<{ fields: string; views: string }>("SELECT fields,views FROM databases WHERE page_id=?", page.id);
+    const raw = await databaseOf(page.id);
     const fields = parse<Field[]>(raw?.fields, []);
     for (const view of parse<View[]>(raw?.views, [])) {
       const key = `${page.id}:${view.id}`;
@@ -659,7 +717,7 @@ async function calendarData(ctx: Context, config: WidgetConfig<"calendar">) {
 
 // A meeting note of this appointment, if there is one the person can open.
 async function meetingNote(user: Identity, rowId: string, date: string) {
-  for (const note of await all<{ page_id: string }>("SELECT page_id FROM meeting_notes WHERE event_key=?", `row:${rowId}@${date}`)) {
+  for (const note of await orm.select({ page_id: meetingNotesTable.page_id }).from(meetingNotesTable).where(eq(meetingNotesTable.event_key, `row:${rowId}@${date}`))) {
     const access = await pageAccess(user, note.page_id);
     if (access && !access.locked) return note.page_id;
   }
@@ -681,7 +739,7 @@ async function meetingData(ctx: Context, config: WidgetConfig<"meeting">) {
     if (!e) return null;
     const date = zonedDay(e.startMs!, ctx.zone);
     const noteId = await meetingNote(ctx.user, e.rowId, date);
-    const page = await one<{ workspace_id: string }>("SELECT workspace_id FROM pages WHERE id=?", e.pageId);
+    const [page] = await orm.select({ workspace_id: pagesTable.workspace_id }).from(pagesTable).where(eq(pagesTable.id, e.pageId)).limit(1);
     return {
       title: e.title,
       start: e.start,
@@ -695,7 +753,7 @@ async function meetingData(ctx: Context, config: WidgetConfig<"meeting">) {
       date,
       note: noteId ? { id: noteId, url: url(noteId) } : null,
       canCreateNote:
-        !noteId && (config.journalId ? !!(await writableJournals(ctx.user)).find((j) => j.id === config.journalId) : (await writableJournals(ctx.user, page?.workspace_id)).length > 0),
+        !noteId && (config.journalId ? !!(await writableJournals(ctx.user)).find((j) => j.id === config.journalId) : (await writableJournals(ctx.user, page?.workspace_id ?? undefined)).length > 0),
     };
   };
   const now = unique.find((e) => e.startMs! <= ctx.now && e.endMs! > ctx.now);
@@ -709,7 +767,7 @@ async function pinnedData(ctx: Context, config: WidgetConfig<"pinned">) {
   const { user } = ctx;
   if (config.mode === "favorites") {
     const items: Record<string, unknown>[] = [];
-    for (const f of await all<{ page_id: string }>("SELECT page_id FROM favorites WHERE user_id=? ORDER BY seq", user.id)) {
+    for (const f of await orm.select({ page_id: favoritesTable.page_id }).from(favoritesTable).where(eq(favoritesTable.user_id, user.id)).orderBy(asc(favoritesTable.seq))) {
       const access = await pageAccess(user, f.page_id);
       if (!access) continue;
       items.push(
@@ -719,12 +777,13 @@ async function pinnedData(ctx: Context, config: WidgetConfig<"pinned">) {
       );
       if (items.length >= MAX_ITEMS * 2) break;
     }
-    for (const f of await all<{ page_id: string; row_id: string }>("SELECT page_id,row_id FROM row_favorites WHERE user_id=? ORDER BY seq", user.id)) {
+    const rf = rowFavoritesTable;
+    for (const f of await orm.select({ page_id: rf.page_id, row_id: rf.row_id }).from(rf).where(eq(rf.user_id, user.id)).orderBy(asc(rf.seq))) {
       const access = await pageAccess(user, f.page_id);
       if (!access || access.locked || access.encrypted || (await hiddenRowIds(user, access.page)).has(f.row_id)) continue;
-      const fields = parse<Field[]>((await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", access.page.id))?.fields, []);
+      const fields = parse<Field[]>((await databaseOf(access.page.id))?.fields, []);
       const shown = await visibleFields(user, access.page, fields);
-      const row = await one<{ cells: string }>("SELECT cells FROM rows WHERE id=? AND page_id=?", f.row_id, access.page.id);
+      const row = await cellsOf(f.row_id, access.page.id);
       if (!row) continue;
       const title = fields[0] && shown.includes(fields[0]) ? clip(cellText(parse<Record<string, unknown>>(row.cells, {})[fields[0].id])) : "";
       items.push({ id: f.row_id, kind: "record", title: title || untitled(), detail: clip(access.page.title || untitled(), DETAIL), url: url(access.page.id, f.row_id) });
@@ -736,7 +795,8 @@ async function pinnedData(ctx: Context, config: WidgetConfig<"pinned">) {
     // Last opened first; pages behind a PIN or end-to-end encrypted are left
     // out (their titles are not shown outside the app).
     const items: Record<string, unknown>[] = [];
-    for (const v of await all<{ page_id: string }>("SELECT page_id FROM page_visits WHERE user_id=? ORDER BY seen_at DESC LIMIT 100", user.id)) {
+    const pv = pageVisitsTable;
+    for (const v of await orm.select({ page_id: pv.page_id }).from(pv).where(eq(pv.user_id, user.id)).orderBy(desc(pv.seen_at)).limit(100)) {
       const access = await pageAccess(user, v.page_id);
       if (!access || access.locked || access.encrypted || access.page.journal_date) continue;
       items.push({ id: access.page.id, kind: access.page.kind, title: clip(access.page.title || untitled()), icon: access.page.icon, url: url(access.page.id) });
@@ -766,6 +826,7 @@ async function pinnedData(ctx: Context, config: WidgetConfig<"pinned">) {
   }
   // Documents, journals, whiteboards: the pages below.
   const locked = await lockedPageIds(user, access.page.workspace_id);
+  // Raw: whole page rows, read as Pages for pageRole().
   const children = await filterAsync(await all<Page>(
     `SELECT * FROM pages WHERE parent_id=? AND deleted_at IS NULL AND COALESCE(synced,0)=0 ORDER BY ${access.page.kind === "journal" ? "journal_date DESC" : "position"} LIMIT 200`,
     access.page.id,
@@ -826,17 +887,14 @@ async function counterData(ctx: Context, config: WidgetConfig<"counter">) {
     const key = createHash("sha256")
       .update(JSON.stringify([ctx.user.id, config.pageId, config.viewId || "", config.aggregate, config.fieldId || "", config.groupFieldId || "", config.groupValue ?? null]))
       .digest("hex");
-    await run(
-      "INSERT INTO widget_counter_days(key,user_id,day,value,at) VALUES(?,?,?,?,?) ON CONFLICT(key,day) DO UPDATE SET value=excluded.value,at=excluded.at",
-      key,
-      ctx.user.id,
-      ctx.today,
-      value,
-      ctx.now,
-    );
-    if (Math.random() < 0.05) await run("DELETE FROM widget_counter_days WHERE at<?", ctx.now - 40 * 86_400_000);
+    const c = widgetCounterDaysTable;
+    await orm
+      .insert(c)
+      .values({ key, user_id: ctx.user.id, day: ctx.today, value, at: ctx.now })
+      .onConflictDoUpdate({ target: [c.key, c.day], set: { value: dsql`excluded.value`, at: dsql`excluded.at` } });
+    if (Math.random() < 0.05) await orm.delete(c).where(lt(c.at, ctx.now - 40 * 86_400_000));
     const stored = new Map(
-      (await all<{ day: string; value: number | null }>("SELECT day,value FROM widget_counter_days WHERE key=? AND day>=?", key, shift(ctx.today, -(HISTORY_DAYS - 1)))).map((r) => [r.day, r.value]),
+      (await orm.select({ day: c.day, value: c.value }).from(c).where(and(eq(c.key, key), gte(c.day, shift(ctx.today, -(HISTORY_DAYS - 1)))))).map((r) => [r.day, r.value]),
     );
     history = Array.from({ length: HISTORY_DAYS }, (_, i) => shift(ctx.today, i - (HISTORY_DAYS - 1))).map((d) => {
       if (stored.has(d)) return { day: d, value: stored.get(d)! };
@@ -867,7 +925,7 @@ export async function habitDatabases(user: Identity) {
   const out: { id: string; name: string; habits: { id: string; name: string }[] }[] = [];
   for (const page of await readablePages(user, ["database"], 400)) {
     if (page.pinLocked || page.encrypted) continue;
-    const fields = await visibleFields(user, page, parse<Field[]>((await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", page.id))?.fields, []));
+    const fields = await visibleFields(user, page, parse<Field[]>((await databaseOf(page.id))?.fields, []));
     const checks = fields.filter((f) => f.type === "checkbox");
     if (!checks.length || !fields.some((f) => f.type === "date")) continue;
     out.push({ id: page.id, name: clip(page.title || untitled(), 40), habits: checks.slice(0, 8).map((f) => ({ id: f.id, name: clip(f.name, 30) })) });
@@ -877,11 +935,12 @@ export async function habitDatabases(user: Identity) {
 }
 // The record of a habit database for a day: its date property is that day.
 export async function habitDay(user: Identity, page: Page, date: string) {
-  const fields = parse<Field[]>((await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", page.id))?.fields, []);
+  const fields = parse<Field[]>((await databaseOf(page.id))?.fields, []);
   const shown = await visibleFields(user, page, fields);
   const dateField = shown.find((f) => f.type === "date");
   const checks = shown.filter((f) => f.type === "checkbox").slice(0, 8);
   if (!dateField) return { fields, shown, dateField, checks, row: null as (Row & { role?: string }) | null };
+  // Raw: whole record rows with sql.jsonKey(), read as Rows for visibleRows().
   const candidates = (await all<Row & { cells: string }>(
     `SELECT * FROM rows WHERE page_id=? AND substr(${sql.jsonKey("cells")},1,10)=? ORDER BY created_at LIMIT 20`,
     page.id,
@@ -892,10 +951,10 @@ export async function habitDay(user: Identity, page: Page, date: string) {
   return { fields, shown, dateField, checks, row };
 }
 const writtenOn = async (dayPage: Page, date: string) => {
-  const doc = await one<{ state: Uint8Array | null; html: string }>("SELECT state,html FROM documents WHERE page_id=?", dayPage.id);
+  const [doc] = await orm.select({ state: documentsTable.state, html: documentsTable.html }).from(documentsTable).where(eq(documentsTable.page_id, dayPage.id)).limit(1);
   let own = false;
   if (doc)
-    rewriteStoredDocument(doc.state, doc.html, (node) => {
+    rewriteStoredDocument(doc.state, doc.html as string, (node) => {
       own = hasOwnEntry(node, date);
       return null;
     });
@@ -913,6 +972,7 @@ async function journalData(ctx: Context, config: WidgetConfig<"journal">) {
     const access = await requireAccess(user, chosen.id);
     if (access.locked) journal = { id: chosen.id, name: clip(chosen.title || untitled(), 40), locked: true, url: url(chosen.id) };
     else {
+      // Raw: whole page rows, read as Pages.
       const days = await all<Page>("SELECT * FROM pages WHERE parent_id=? AND journal_date IS NOT NULL AND journal_date<=? AND deleted_at IS NULL ORDER BY journal_date DESC LIMIT 400", chosen.id, today);
       const todayPage = days.find((d) => d.journal_date === today);
       // E2EE: whether a day exists, never what it says.
@@ -968,10 +1028,13 @@ async function journalData(ctx: Context, config: WidgetConfig<"journal">) {
 export async function recentTimers(user: Identity, max = 8) {
   const out: { pageId: string; rowId: string; fieldId: string; title: string; database: string }[] = [];
   const seen = new Set<string>();
-  for (const e of await all<{ page_id: string; row_id: string; field_id: string }>(
-    "SELECT page_id,row_id,field_id,MAX(start) last FROM time_entries WHERE user_id=? GROUP BY page_id,row_id,field_id ORDER BY last DESC LIMIT 50",
-    user.id,
-  )) {
+  for (const e of await orm
+    .select({ page_id: te.page_id, row_id: te.row_id, field_id: te.field_id })
+    .from(te)
+    .where(eq(te.user_id, user.id))
+    .groupBy(te.page_id, te.row_id, te.field_id)
+    .orderBy(desc(dsql`max(${te.start})`))
+    .limit(50)) {
     if (out.length >= max || seen.has(e.row_id)) continue;
     const timer = await timerView(user, e.page_id, e.row_id, e.field_id);
     if (!timer) continue;
@@ -983,19 +1046,21 @@ export async function recentTimers(user: Identity, max = 8) {
 async function timerView(user: Identity, pageId: string, rowId: string, fieldId: string) {
   const access = await pageAccess(user, pageId);
   if (!access || access.locked || access.encrypted || (await hiddenRowIds(user, access.page)).has(rowId)) return null;
-  const fields = parse<Field[]>((await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", pageId))?.fields, []);
+  const fields = parse<Field[]>((await databaseOf(pageId))?.fields, []);
   const shown = await visibleFields(user, access.page, fields);
   if (!shown.some((f) => f.id === fieldId && f.type === "time")) return null;
-  const row = await one<{ cells: string }>("SELECT cells FROM rows WHERE id=? AND page_id=?", rowId, pageId);
+  const row = await cellsOf(rowId, pageId);
   if (!row) return null;
   const title = fields[0] && shown.includes(fields[0]) ? clip(cellText(parse<Record<string, unknown>>(row.cells, {})[fields[0].id])) : "";
   return { title: title || untitled(), database: clip(access.page.title || untitled(), 40), url: url(pageId, rowId), canWrite: rank[access.role] >= 2 };
 }
 export async function runningTimer(user: Identity) {
-  const entry = await one<{ page_id: string; row_id: string; field_id: string; start: number }>(
-    `SELECT page_id,row_id,field_id,start FROM time_entries WHERE user_id=? AND "end" IS NULL ORDER BY start DESC LIMIT 1`,
-    user.id,
-  );
+  const [entry] = await orm
+    .select({ page_id: te.page_id, row_id: te.row_id, field_id: te.field_id, start: te.start })
+    .from(te)
+    .where(and(eq(te.user_id, user.id), runningTimeEntries()))
+    .orderBy(desc(te.start))
+    .limit(1);
   if (!entry) return null;
   const view = await timerView(user, entry.page_id, entry.row_id, entry.field_id);
   // Still running, but no longer readable: the clock without a title.
@@ -1007,7 +1072,10 @@ async function timeData(ctx: Context) {
   const days = Array.from({ length: 7 }, (_, i) => monday.add({ days: i }).toString());
   const from = monday.toZonedDateTime({ timeZone: ctx.zone }).epochMilliseconds;
   const seconds = new Map(days.map((d) => [d, 0]));
-  for (const e of await all<{ start: number; end: number | null }>(`SELECT start,"end" FROM time_entries WHERE user_id=? AND ("end" IS NULL OR "end">=?) AND start<?`, ctx.user.id, from, ctx.now + 1)) {
+  for (const e of await orm
+    .select({ start: te.start, end: te.end })
+    .from(te)
+    .where(and(eq(te.user_id, ctx.user.id), or(runningTimeEntries(), gte(te.end, from)), lt(te.start, ctx.now + 1)))) {
     // Split at midnight, so a late session counts for both days.
     let at = Math.max(e.start, from);
     const end = Math.min(e.end ?? ctx.now, ctx.now);
@@ -1037,12 +1105,15 @@ async function timeData(ctx: Context) {
 const ASSIGNMENT = /hat dir eine Aufgabe/;
 async function mentionsData(ctx: Context, config: WidgetConfig<"mentions">) {
   const { user } = ctx;
-  const rows = await all<{ id: string; body: string | null; page_id: string | null; row_id: string | null; thread_id: string | null; read_at: string | null; created_at: string }>(
-    `SELECT id,body,page_id,row_id,thread_id,read_at,created_at FROM notifications
-     WHERE user_id=? AND kind='mention' ${config.unreadOnly ? "AND read_at IS NULL" : ""} ORDER BY created_at DESC, seq DESC LIMIT 100`,
-    user.id,
-  );
-  const unread = await all<{ body: string | null }>("SELECT body FROM notifications WHERE user_id=? AND kind='mention' AND read_at IS NULL LIMIT 1000", user.id);
+  const n = notificationsTable;
+  const mentions = and(eq(n.user_id, user.id), eq(n.kind, "mention"));
+  const rows = (await orm
+    .select({ id: n.id, body: n.body, page_id: n.page_id, row_id: n.row_id, thread_id: n.thread_id, read_at: n.read_at, created_at: n.created_at })
+    .from(n)
+    .where(config.unreadOnly ? and(mentions, isNull(n.read_at)) : mentions)
+    .orderBy(desc(n.created_at), desc(n.seq))
+    .limit(100)) as { id: string; body: string | null; page_id: string | null; row_id: string | null; thread_id: string | null; read_at: string | null; created_at: string }[];
+  const unread = await orm.select({ body: n.body }).from(n).where(and(mentions, isNull(n.read_at))).limit(1000);
   const locale = contentLocale();
   const items: Record<string, unknown>[] = [];
   for (const n of rows) {
@@ -1080,8 +1151,8 @@ async function mentionsData(ctx: Context, config: WidgetConfig<"mentions">) {
 // ---- 9. Form responses ----
 
 export async function formList(user: Identity) {
-  const forms = new Set((await all<{ page_id: string }>("SELECT page_id FROM forms")).map((f) => f.page_id));
-  return (await filterAsync(await readablePages(user, ["database"], 400), async (p) => !p.pinLocked && !p.encrypted && (forms.has(p.id) || parse<View[]>((await one<{ views: string }>("SELECT views FROM databases WHERE page_id=?", p.id))?.views, []).some((v) => v.type === "form"))))
+  const forms = new Set((await orm.select({ page_id: formsTable.page_id }).from(formsTable)).map((f) => f.page_id));
+  return (await filterAsync(await readablePages(user, ["database"], 400), async (p) => !p.pinLocked && !p.encrypted && (forms.has(p.id) || parse<View[]>((await databaseOf(p.id))?.views, []).some((v) => v.type === "form"))))
     .slice(0, 100)
     .map(listedPage);
 }
@@ -1092,8 +1163,9 @@ async function formsData(ctx: Context, config: WidgetConfig<"forms">) {
   if (access.page.kind !== "database") throw new HttpError(400, ct("Keine Datenbank.", "Not a database."));
   const since = config.since === undefined ? ctx.now - 86_400_000 : typeof config.since === "number" ? config.since : Date.parse(config.since);
   const sinceSql = new Date(since).toISOString().replace("T", " ").slice(0, 19);
-  const fields = parse<Field[]>((await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", access.page.id))?.fields, []);
+  const fields = parse<Field[]>((await databaseOf(access.page.id))?.fields, []);
   const shown = await visibleFields(ctx.user, access.page, fields);
+  // Raw: whole record rows, read as Rows for visibleRows().
   const rows = await visibleRows(
     ctx.user,
     access.page,
@@ -1123,6 +1195,7 @@ async function formsData(ctx: Context, config: WidgetConfig<"forms">) {
 
 type FocusRow = { user_id: string; started_at: number; focus_ms: number; break_ms: number; page_id: string | null; row_id: string | null; field_id: string | null; timer: number; stopped_at: number | null };
 export async function focusRow(user: Identity) {
+  // Raw: the whole row is read as a FocusRow.
   return await one<FocusRow>("SELECT * FROM widget_focus WHERE user_id=?", user.id) || null;
 }
 // A focus session whose focus time is over stops its timer at that moment,
@@ -1132,9 +1205,9 @@ export async function finishFocus(user: Identity, now = Date.now()) {
   if (!focus || !focus.timer || focus.stopped_at) return;
   const end = focus.started_at + focus.focus_ms;
   if (now < end) return;
-  const running = await one<{ row_id: string; start: number }>(`SELECT row_id,start FROM time_entries WHERE user_id=? AND "end" IS NULL`, user.id);
+  const [running] = await orm.select({ row_id: te.row_id, start: te.start }).from(te).where(and(eq(te.user_id, user.id), runningTimeEntries())).limit(1);
   if (running && running.row_id === focus.row_id && running.start >= focus.started_at - 5000) await stopRunning(user.id, end);
-  await run("UPDATE widget_focus SET stopped_at=? WHERE user_id=?", end, user.id);
+  await orm.update(widgetFocusTable).set({ stopped_at: end }).where(eq(widgetFocusTable.user_id, user.id));
 }
 export async function focusState(user: Identity, now = Date.now()) {
   await finishFocus(user, now);
@@ -1179,8 +1252,8 @@ async function jobsData(ctx: Context) {
 // session –, the account must be active and a local account still an admin.
 export async function isInstanceAdmin(user: Identity) {
   if (user.demo || !user.groups.includes(adminGroup())) return false;
-  if (!(await one("SELECT 1 FROM users WHERE id=? AND disabled=0", user.id))) return false;
-  const local = await one<{ is_admin: number }>("SELECT is_admin FROM local_accounts WHERE user_id=?", user.id);
+  if (!(await orm.select({ one: dsql`1` }).from(usersTable).where(and(eq(usersTable.id, user.id), eq(usersTable.disabled, 0))).limit(1)).length) return false;
+  const [local] = await orm.select({ is_admin: localAccountsTable.is_admin }).from(localAccountsTable).where(eq(localAccountsTable.user_id, user.id)).limit(1);
   return !local || !!local.is_admin;
 }
 export const INCIDENT_ERROR_RATE = 0.05;
@@ -1305,7 +1378,7 @@ export async function widgetOptions(user: Identity, kind: WidgetKind, query: { p
     const access = await requireAccess(user, pageId);
     if (access.locked || access.encrypted) return { id: pageId, ...status(access) };
     if (access.page.kind !== "database") return { id: pageId, kind: access.page.kind, name: clip(access.page.title || untitled()) };
-    const raw = await one<{ fields: string; views: string }>("SELECT fields,views FROM databases WHERE page_id=?", pageId);
+    const raw = await databaseOf(pageId);
     const fields = await visibleFields(user, access.page, parse<Field[]>(raw?.fields, []));
     return {
       id: pageId,
@@ -1342,10 +1415,18 @@ export async function widgetOptions(user: Identity, kind: WidgetKind, query: { p
         databases: (await readablePages(user, ["database"])).filter((p) => !p.pinLocked && !p.encrypted).map(listedPage),
         pages: await (async () => {
           const ids = new Set(
-            (await all<{ page_id: string }>(
-              "SELECT DISTINCT page_id FROM doc_tasks WHERE checked=0 AND workspace_id IN (SELECT workspace_id FROM members WHERE user_id=?) LIMIT 2000",
-              user.id,
-            )).map((r) => r.page_id),
+            (
+              await orm
+                .selectDistinct({ page_id: docTasksTable.page_id })
+                .from(docTasksTable)
+                .where(
+                  and(
+                    eq(docTasksTable.checked, 0),
+                    inArray(docTasksTable.workspace_id, orm.select({ id: membersTable.workspace_id }).from(membersTable).where(eq(membersTable.user_id, user.id))),
+                  ),
+                )
+                .limit(2000)
+            ).map((r) => r.page_id),
           );
           return (await readablePages(user, ["document", "database", "journal"], 2000))
             .filter((p) => ids.has(p.id) && !p.pinLocked && !p.encrypted)

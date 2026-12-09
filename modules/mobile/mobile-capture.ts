@@ -22,7 +22,17 @@ import { mkdirSync, unlinkSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { z } from "zod";
 import { Fragment, type Node as PMNode } from "@tiptap/pm/model";
-import { all, audit, id, one, onTransactionRollback, run, transaction } from "@/modules/platform/db";
+import { and, asc, eq, sql } from "drizzle-orm";
+import { all, audit, id, onTransactionRollback, transaction } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { captureTargetsTable } from "@/modules/platform/db-schema/capture-targets";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { filesTable } from "@/modules/platform/db-schema/files";
+import { membersTable } from "@/modules/platform/db-schema/members";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { spacesTable } from "@/modules/platform/db-schema/spaces";
+import { fileTextsTable } from "@/modules/files/db-schema/file-texts";
 import { HttpError } from "@/modules/platform/http-error";
 import { command } from "@/modules/api/api";
 import { ct } from "@/modules/platform/content-locale";
@@ -53,14 +63,16 @@ export const MAX_SPOTLIGHT_TASKS = 200;
 const IMAGE = /^image\/(png|jpeg|gif|webp|avif|heic|heif)$/;
 const rank: Record<string, number> = { viewer: 1, editor: 2, owner: 3 };
 const url = (pageId: string, rowId?: string | null) => `/${pageLocationHash({ pageId, ...(rowId ? { rowId } : {}) })}`;
-const fieldsOf = async (pageId: string) => JSON.parse((await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", pageId))?.fields || "[]") as Field[];
+const fieldsOf = async (pageId: string) =>
+  JSON.parse((await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, pageId)).limit(1))[0]?.fields || "[]") as Field[];
 
 // ---- Targets ----
 
 // The inbox: the person's capture database (the first one they set, like
 // the capture widget without a target), while they may still add to it.
 export async function inboxTarget(user: Identity) {
-  for (const { page_id } of await all<{ page_id: string }>("SELECT page_id FROM capture_targets WHERE user_id=? ORDER BY seq", user.id)) {
+  const c = captureTargetsTable;
+  for (const { page_id } of await orm.select({ page_id: c.page_id }).from(c).where(eq(c.user_id, user.id)).orderBy(asc(c.seq))) {
     const access = await pageAccess(user, page_id);
     if (!access || access.locked || access.encrypted || access.page.locked || access.page.kind !== "database" || rank[access.role] < 2) continue;
     return { id: access.page.id, name: access.page.title || ct("Ohne Titel", "Untitled"), icon: access.page.icon, kind: access.page.kind };
@@ -205,15 +217,15 @@ export async function storeCaptureFiles(user: Identity, prepared: Prepared[], ow
     writeFileSync(path, file.content);
     onTransactionRollback(() => unlinkSync(path));
     await publishUpload(file.id);
-    await run("INSERT INTO files(id,page_id,name,mime,size,created_by) VALUES(?,?,?,?,?,?)", file.id, ownerId, file.name, file.mime, file.content.length, user.id);
+    await orm.insert(filesTable).values({ id: file.id, page_id: ownerId, name: file.name, mime: file.mime, size: file.content.length, created_by: user.id });
     await audit(user.id, "file.upload", ownerId, file.name);
     // The scan's text, recognised on the phone: the search finds it at
     // once, and the server's extraction skips the file.
     if (file.pdf && recognized && !textStored) {
       // A replacement, as INSERT OR REPLACE was: the insert queues the file
       // for the search (trigger search_file_text), an upsert's update would not.
-      await run("DELETE FROM file_texts WHERE file_id=?", file.id);
-      await run("INSERT INTO file_texts(file_id,text,status) VALUES(?,?,?)", file.id, recognized.slice(0, MAX_PDF_TEXT), "device-ocr");
+      await orm.delete(fileTextsTable).where(eq(fileTextsTable.file_id, file.id));
+      await orm.insert(fileTextsTable).values({ file_id: file.id, text: recognized.slice(0, MAX_PDF_TEXT), status: "device-ocr" });
       textStored = true;
     }
   }
@@ -269,7 +281,7 @@ export async function saveCapture(user: Identity, raw: unknown, files: UploadFil
       )) as { rowId: string };
       const filesField = (await visibleFields(user, page, await fieldsOf(page.id))).find((f) => f.type === "files" && !f.access?.write);
       if (filesField && prepared.length) {
-        const version = (await one<{ version: number }>("SELECT version FROM rows WHERE id=?", created.rowId))!.version;
+        const version = (await orm.select({ version: rowsTable.version }).from(rowsTable).where(eq(rowsTable.id, created.rowId)).limit(1))[0]!.version;
         await command(writer, { action: "row.update", pageId: page.id, rowId: created.rowId, version, cells: { [filesField.id]: prepared.map((f) => f.url) } }, true);
       }
       return { pageId: page.id, rowId: created.rowId, url: url(page.id, created.rowId) };
@@ -348,9 +360,11 @@ type SpotlightPage = Page & { space_name: string; workspace_name: string; excerp
 export async function spotlightItems(user: Identity) {
   const pages: SpotlightPage[] = [];
   const encryptedSpaces = new Set<string>();
-  for (const { workspace_id } of await all<{ workspace_id: string }>("SELECT workspace_id FROM members WHERE user_id=?", user.id)) {
+  const sp = spacesTable;
+  for (const { workspace_id } of await orm.select({ workspace_id: membersTable.workspace_id }).from(membersTable).where(eq(membersTable.user_id, user.id))) {
     const locked = await lockedPageIds(user, workspace_id);
-    for (const s of await all<{ id: string }>("SELECT id FROM spaces WHERE workspace_id=? AND COALESCE(encrypted,0)=1", workspace_id)) encryptedSpaces.add(s.id);
+    for (const s of await orm.select({ id: sp.id }).from(sp).where(and(eq(sp.workspace_id, workspace_id), sql`coalesce(${sp.encrypted}, 0) = 1`))) encryptedSpaces.add(s.id);
+    // Raw: the whole page row (p.*) is read as a Page for pageRole().
     const rows = await all<SpotlightPage>(
       `SELECT p.*,s.name space_name,w.name workspace_name,substr(d.html,1,4000) excerpt FROM pages p
          JOIN spaces s ON s.id=p.space_id JOIN workspaces w ON w.id=p.workspace_id
@@ -366,7 +380,8 @@ export async function spotlightItems(user: Identity) {
   pages.sort((a, b) => String(b.updated_at).localeCompare(String(a.updated_at)));
   const spaceOf = new Map<string, string>();
   const documentTasks = (await filterAsync(await openTasksEverywhere(user), async (task) => {
-      if (!spaceOf.has(task.pageId)) spaceOf.set(task.pageId, (await one<{ space_id: string }>("SELECT space_id FROM pages WHERE id=?", task.pageId))?.space_id || "");
+      if (!spaceOf.has(task.pageId))
+        spaceOf.set(task.pageId, (await orm.select({ space_id: pagesTable.space_id }).from(pagesTable).where(eq(pagesTable.id, task.pageId)).limit(1))[0]?.space_id || "");
       return !encryptedSpaces.has(spaceOf.get(task.pageId)!);
     })).map((t) => ({ id: `${t.pageId}:${t.rowId || ""}:${t.index}`, text: t.text, page: t.title || "", due: t.due, url: url(t.pageId, t.rowId) }));
   // And the open records assigned to the person, as in the Tasks widget

@@ -13,7 +13,17 @@
 // state only (`locked` / `encrypted`), at most about 2 KB per answer.
 import { createHash } from "node:crypto";
 import { Temporal } from "@js-temporal/polyfill";
-import { all, one, run } from "@/modules/platform/db";
+import { and, asc, desc, eq, gte, isNull, lte, sql } from "drizzle-orm";
+import { all, one } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { dashboardsTable } from "@/modules/platform/db-schema/dashboards";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { docTasksTable } from "@/modules/platform/db-schema/doc-tasks";
+import { pageVisitsTable } from "@/modules/platform/db-schema/page-visits";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { rowDocumentsTable } from "@/modules/platform/db-schema/row-documents";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { widgetCounterDaysTable } from "./db-schema/widget-counter-days";
 import { HttpError } from "@/modules/platform/http-error";
 import { ct } from "@/modules/platform/content-locale";
 import { computeMetric } from "@/modules/databases/dashboard-metric";
@@ -111,11 +121,25 @@ const stripHtml = (html: string) => html.replace(/<a\b[^>]*href="([^"]*)"[^>]*>/
 // The location and join link of one appointment: from its visible
 // properties (a property named like a location, links, texts) and its
 // description (the record's text – synced calendars put it there).
+// A database's stored properties and settings, and a dashboard's tiles.
+async function databaseOf(pageId: string) {
+  const d = databasesTable;
+  const [database] = await orm.select({ fields: d.fields, settings: d.settings }).from(d).where(eq(d.page_id, pageId)).limit(1);
+  return database;
+}
+const tilesOf = async (pageId: string) =>
+  (await orm.select({ tiles: dashboardsTable.tiles }).from(dashboardsTable).where(eq(dashboardsTable.page_id, pageId)).limit(1))[0]?.tiles;
+
 async function eventDetails(user: Identity, pageId: string, rowId: string, withJoin: boolean) {
+  // Raw: the whole page row is read as a Page for visibleFields().
   const page = await one<Page>("SELECT * FROM pages WHERE id=?", pageId);
-  const row = await one<{ cells: string; content: string | null }>("SELECT cells,content FROM rows WHERE id=? AND page_id=?", rowId, pageId);
+  const [row] = await orm
+    .select({ cells: rowsTable.cells, content: rowsTable.content })
+    .from(rowsTable)
+    .where(and(eq(rowsTable.id, rowId), eq(rowsTable.page_id, pageId)))
+    .limit(1);
   if (!page || !row) return {};
-  const fields = await visibleFields(user, page, parse<Field[]>((await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", pageId))?.fields, []));
+  const fields = await visibleFields(user, page, parse<Field[]>((await databaseOf(pageId))?.fields, []));
   const cells = parse<Record<string, unknown>>(row.cells, {});
   const place = fields.find((f) => (f.type === "text" || f.type === "url") && LOCATION.test(f.name.trim()));
   const location = place ? clip(toPlain(cellText(cells[place.id])).replace(/\s+/g, " "), 80) : "";
@@ -128,7 +152,7 @@ async function eventDetails(user: Identity, pageId: string, rowId: string, withJ
     ];
     join = joinUrl(texts);
     if (!join) {
-      const doc = await one<{ html: string }>("SELECT html FROM row_documents WHERE row_id=?", rowId);
+      const [doc] = await orm.select({ html: rowDocumentsTable.html }).from(rowDocumentsTable).where(eq(rowDocumentsTable.row_id, rowId)).limit(1);
       if (doc?.html) join = joinUrl([stripHtml(doc.html)]);
     }
   }
@@ -183,7 +207,8 @@ type ReadingItem = { id: string; title: string; icon: string; kind: string; url:
 
 async function recentReading(ctx: Context, max: number) {
   const items: ReadingItem[] = [];
-  for (const v of await all<{ page_id: string; seen_at: number }>("SELECT page_id,seen_at FROM page_visits WHERE user_id=? ORDER BY seen_at DESC LIMIT 100", ctx.user.id)) {
+  const pv = pageVisitsTable;
+  for (const v of await orm.select({ page_id: pv.page_id, seen_at: pv.seen_at }).from(pv).where(eq(pv.user_id, ctx.user.id)).orderBy(desc(pv.seen_at)).limit(100)) {
     const access = await pageAccess(ctx.user, v.page_id);
     if (!access || access.page.journal_date) continue;
     const base = { id: access.page.id, kind: access.page.kind, url: url(access.page.id), lastOpened: iso(Number(v.seen_at)) };
@@ -199,11 +224,17 @@ async function libraryReading(ctx: Context, max: number) {
   for (const wid of await workspaceIds(ctx.user)) {
     const { spaces, pages } = await libraryPages(ctx.user, wid);
     if (!spaces.length) continue;
-    const visits = (await all<{ page_id: string; seen_at: number }>(
-      `SELECT v.page_id,v.seen_at FROM page_visits v JOIN pages p ON p.id=v.page_id WHERE v.user_id=? AND p.workspace_id=? AND p.deleted_at IS NULL ORDER BY v.seen_at DESC LIMIT 300`,
-      ctx.user.id,
-      wid,
-    )).map((v) => ({ pageId: v.page_id, seenAt: Number(v.seen_at) }));
+    const v = pageVisitsTable,
+      p = pagesTable;
+    const visits = (
+      await orm
+        .select({ page_id: v.page_id, seen_at: v.seen_at })
+        .from(v)
+        .innerJoin(p, eq(p.id, v.page_id))
+        .where(and(eq(v.user_id, ctx.user.id), eq(p.workspace_id, wid), isNull(p.deleted_at)))
+        .orderBy(desc(v.seen_at))
+        .limit(300)
+    ).map((visit) => ({ pageId: visit.page_id, seenAt: Number(visit.seen_at) }));
     const encrypted = new Set<string>();
     for (const s of spaces) if ((await spaceInfo(s.id))?.encrypted) encrypted.add(s.id);
     for (const r of readingNow(pages, spaces.map((s) => s.id), visits, max)) {
@@ -242,7 +273,7 @@ export async function metricData(ctx: Context, config: WidgetConfig<"metric">) {
   if (access.page.kind !== "dashboard") throw new HttpError(400, ct("Kein Dashboard.", "Not a dashboard."));
   const heading = headingOf(access);
   if (access.locked || access.encrypted) return { title: heading, ...status(access), url: url(access.page.id) };
-  const tile = parseTiles((await one<{ tiles: string }>("SELECT tiles FROM dashboards WHERE page_id=?", access.page.id))?.tiles).find((t) => t.id === config.widgetId);
+  const tile = parseTiles(await tilesOf(access.page.id)).find((t) => t.id === config.widgetId);
   if (!tile || tile.type !== "number") throw new HttpError(404, ct("Kachel nicht gefunden.", "Tile not found."));
   // The source as the dashboard shows it: readable, in the dashboard's
   // workspace, not behind a PIN (modules/home/dashboard.ts); otherwise nothing of it.
@@ -253,24 +284,20 @@ export async function metricData(ctx: Context, config: WidgetConfig<"metric">) {
   const metric = await computeMetric(ctx.user, { source: tile.source, view: tile.view, aggregate: tile.aggregate, field: tile.field });
   // One value per day, as the counter widget keeps it (widget_counter_days).
   const key = createHash("sha256").update(JSON.stringify(["metric", ctx.user.id, config.dashboardId, config.widgetId])).digest("hex");
-  await run(
-    "INSERT INTO widget_counter_days(key,user_id,day,value,at) VALUES(?,?,?,?,?) ON CONFLICT(key,day) DO UPDATE SET value=excluded.value,at=excluded.at",
-    key,
-    ctx.user.id,
-    ctx.today,
-    metric.value,
-    ctx.now,
-  );
-  const stored = await all<{ day: string; value: number | null }>(
-    "SELECT day,value FROM widget_counter_days WHERE key=? AND day>=? AND day<=? ORDER BY day",
-    key,
-    shift(ctx.today, -(SERIES_DAYS - 1)),
-    ctx.today,
-  );
+  const c = widgetCounterDaysTable;
+  await orm
+    .insert(c)
+    .values({ key, user_id: ctx.user.id, day: ctx.today, value: metric.value, at: ctx.now })
+    .onConflictDoUpdate({ target: [c.key, c.day], set: { value: sql`excluded.value`, at: sql`excluded.at` } });
+  const stored = await orm
+    .select({ day: c.day, value: c.value })
+    .from(c)
+    .where(and(eq(c.key, key), gte(c.day, shift(ctx.today, -(SERIES_DAYS - 1))), lte(c.day, ctx.today)))
+    .orderBy(asc(c.day));
   const series = stored.map((r) => r.value).filter((v): v is number => typeof v === "number" && Number.isFinite(v));
   const before = stored.filter((r) => r.day < ctx.today && typeof r.value === "number").pop();
   const label = tile.title || [metric.source, metric.view].filter(Boolean).join(" · ") || untitled();
-  const percent = metric.field && tile.aggregate !== "count" && (await visibleFields(ctx.user, source.page, parse<Field[]>((await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", source.page.id))?.fields, []))).find((f) => f.id === tile.field)?.format === "percent";
+  const percent = metric.field && tile.aggregate !== "count" && (await visibleFields(ctx.user, source.page, parse<Field[]>((await databaseOf(source.page.id))?.fields, []))).find((f) => f.id === tile.field)?.format === "percent";
   return {
     title: heading,
     label: clip(label, 60),
@@ -316,20 +343,25 @@ export async function deadlineData(ctx: Context, config: WidgetConfig<"deadline"
     // A document task (the page's own document, or a record's with rowId).
     if (config.rowId && access.page.kind === "database" && (await hiddenRowIds(ctx.user, access.page)).has(config.rowId))
       throw new HttpError(404, ct("Eintrag nicht gefunden.", "Record not found."));
-    const tasks = (await all<{ idx: number; text: string; due: string | null; checked: number }>(
-      "SELECT idx,text,due,checked FROM doc_tasks WHERE page_id=? AND row_id=? ORDER BY idx LIMIT 5000",
-      access.page.id,
-      config.rowId ?? "",
-    )).filter((t) => taskKey(t.text) === config.taskKey);
+    const t = docTasksTable;
+    const tasks = (
+      await orm
+        .select({ idx: t.idx, text: t.text, due: t.due, checked: t.checked })
+        .from(t)
+        .where(and(eq(t.page_id, access.page.id), eq(t.row_id, config.rowId ?? "")))
+        .orderBy(asc(t.idx))
+        .limit(5000)
+    ).filter((task) => taskKey(task.text) === config.taskKey);
     const task = tasks.find((t) => t.idx === config.index) ?? tasks[0];
     if (!task) throw new HttpError(404, ct("Aufgabe nicht gefunden.", "Task not found."));
     return answer(clip(task.text, 120), task.due ? dueOf(task.due, ctx.zone) : null, !!task.checked, url(access.page.id, config.rowId));
   }
   if (access.page.kind !== "database") throw new HttpError(400, ct("Keine Datenbank.", "Not a database."));
-  const raw = await one<{ fields: string; settings: string | null }>("SELECT fields,settings FROM databases WHERE page_id=?", access.page.id);
+  const raw = await databaseOf(access.page.id);
   const fields = parse<Field[]>(raw?.fields, []);
   const settings = parse<DatabaseSettings | undefined>(raw?.settings, undefined);
   const shown = await visibleFields(ctx.user, access.page, fields);
+  // Raw: the whole record row is read as a Row for visibleRows().
   const stored = await one<Row & { cells: string }>("SELECT * FROM rows WHERE id=? AND page_id=?", config.rowId ?? "", access.page.id);
   const [row] = stored ? await visibleRows(ctx.user, access.page, [{ ...stored, cells: parse<Record<string, unknown>>(stored.cells, {}) } as Row]) : [];
   if (!row) throw new HttpError(404, ct("Eintrag nicht gefunden.", "Record not found."));
@@ -347,7 +379,7 @@ async function dashboardChoices(user: Identity) {
   const out: (ReturnType<typeof listedPage> & { widgets: { id: string; name: string }[] })[] = [];
   for (const page of await readablePages(user, ["dashboard"], 200)) {
     if (page.encrypted || page.pinLocked) continue;
-    const tiles = parseTiles((await one<{ tiles: string }>("SELECT tiles FROM dashboards WHERE page_id=?", page.id))?.tiles).filter((t) => t.type === "number");
+    const tiles = parseTiles(await tilesOf(page.id)).filter((t) => t.type === "number");
     if (!tiles.length) continue;
     const widgets = await mapAsync(tiles, async (t) => {
       if (t.title) return { id: t.id, name: clip(t.title, 40) };
@@ -364,7 +396,7 @@ async function deadlineChoices(user: Identity, pageId: string | null) {
   const databases: ReturnType<typeof listedPage>[] = [];
   for (const page of await readablePages(user, ["database"], 400)) {
     if (page.encrypted || page.pinLocked) continue;
-    const raw = await one<{ fields: string; settings: string | null }>("SELECT fields,settings FROM databases WHERE page_id=?", page.id);
+    const raw = await databaseOf(page.id);
     const fields = parse<Field[]>(raw?.fields, []);
     const due = dueField(fields, parse<DatabaseSettings | undefined>(raw?.settings, undefined));
     if (due && (await visibleFields(user, page, fields)).some((f) => f.id === due.id)) databases.push(listedPage(page));
@@ -375,13 +407,14 @@ async function deadlineChoices(user: Identity, pageId: string | null) {
   if (pageId) {
     const access = await requireAccess(user, pageId);
     if (access.page.kind === "database" && !access.locked && !access.encrypted) {
-      const raw = await one<{ fields: string; settings: string | null }>("SELECT fields,settings FROM databases WHERE page_id=?", pageId);
+      const raw = await databaseOf(pageId);
       const fields = parse<Field[]>(raw?.fields, []);
       const settings = parse<DatabaseSettings | undefined>(raw?.settings, undefined);
       const shown = await visibleFields(user, access.page, fields);
       const due = dueField(fields, settings);
       const rule = doneRule(fields, settings);
       if (due && shown.some((f) => f.id === due.id)) {
+        // Raw: whole record rows, read as Rows for visibleRows().
         const rows = await visibleRows(
           user,
           access.page,

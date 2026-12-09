@@ -282,6 +282,14 @@ test("share from another app: text, a link, photos and PDFs in one capture", asy
   assert.match(answer.url, new RegExp(answer.rowId));
 });
 
+test("tasks of a page: dated ones by date, undated ones last", async () => {
+  const doc = ((await command(owner.user, { action: "page.create", workspaceId: wid, spaceId: sid, title: "Order", kind: "document" })) as { id: string }).id;
+  const undated = (text: string) => `<li data-type="taskItem" data-checked="false"><p>${text}</p></li>`;
+  await writeDocument(owner.user, wid, doc, `<ul data-type="taskList">${undated("Someday")}${taskItem("Soon", day(3))}${taskItem("First", day(1))}</ul>`);
+  const page = await one_(O, "tasks", { source: "page", pageId: doc, filter: "open" });
+  assert.deepEqual(page.items.map((t: { text: string }) => t.text), ["First", "Soon", "Someday"]);
+});
+
 test("interactive tasks: my tasks, a view and a page, completed with the web app's rules", async () => {
   const doc = ((await command(owner.user, { action: "page.create", workspaceId: wid, spaceId: sid, title: "Sprint", kind: "document" })) as { id: string }).id;
   await writeDocument(owner.user, wid, doc, `<ul data-type="taskList">${taskItem("Late", day(-2))}${taskItem("Now", TODAY)}${taskItem("Later", day(5))}</ul>`);

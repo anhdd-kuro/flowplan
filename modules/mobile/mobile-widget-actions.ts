@@ -8,7 +8,17 @@ import { mkdirSync, unlinkSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { z } from "zod";
 import { Fragment } from "@tiptap/pm/model";
-import { audit, id, one, onTransactionRollback, run, transaction } from "@/modules/platform/db";
+import { and, desc, eq, isNull, sql } from "drizzle-orm";
+import { audit, id, onTransactionRollback, transaction } from "@/modules/platform/db";
+import { changes, orm } from "@/modules/platform/orm";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { documentsTable } from "@/modules/platform/db-schema/documents";
+import { filesTable } from "@/modules/platform/db-schema/files";
+import { notificationsTable } from "@/modules/platform/db-schema/notifications";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { timeEntriesTable } from "@/modules/platform/db-schema/time-entries";
+import { widgetFocusTable } from "./db-schema/widget-focus";
+import { runningTimeEntries } from "./mobile-indexes";
 import { HttpError } from "@/modules/platform/http-error";
 import { command } from "@/modules/api/api";
 import { ct } from "@/modules/platform/content-locale";
@@ -45,7 +55,13 @@ import { publishUpload } from "@/modules/platform/storage";
 export { actionSchemas, widgetActions, type WidgetAction } from "./mobile-widget-schema";
 const url = (pageId: string, rowId?: string | null) => `/#page=${pageId}${rowId ? `&row=${rowId}` : ""}`;
 const rank: Record<string, number> = { viewer: 1, editor: 2, owner: 3 };
-const fieldsOf = async (pageId: string) => JSON.parse((await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", pageId))?.fields || "[]") as Field[];
+const fieldsOf = async (pageId: string) =>
+  JSON.parse((await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, pageId)).limit(1))[0]?.fields || "[]") as Field[];
+// A record's version, for row.update.
+const versionOf = async (rowId: string) => (await orm.select({ version: rowsTable.version }).from(rowsTable).where(eq(rowsTable.id, rowId)).limit(1))[0]!.version;
+const setDocument = async (pageId: string, html: string) =>
+  await orm.update(documentsTable).set({ html, state: htmlState(html) }).where(eq(documentsTable.page_id, pageId));
+const stopFocusRow = async (userId: string) => await changes(orm.delete(widgetFocusTable).where(eq(widgetFocusTable.user_id, userId)));
 
 // ---- Capture ----
 
@@ -90,7 +106,7 @@ export async function subPage(writer: Identity, target: Page, title: string, htm
   )) as { id: string };
   if (html) {
     const safe = cleanHtml(html);
-    await run("UPDATE documents SET html=?,state=? WHERE page_id=?", safe, htmlState(safe), created.id);
+    await setDocument(created.id, safe);
     await indexPageTasks(created.id, false);
   }
   return created.id;
@@ -117,7 +133,7 @@ async function captureText(user: Identity, action: "capture.note" | "capture.tas
       const created = (await command(writer, { action: "capture.record", pageId: page.id, title: input.title, text: input.text || "" }, true)) as { rowId: string };
       const due = input.due ? (await dueField(user, page)) : undefined;
       if (input.due && due) {
-        const version = (await one<{ version: number }>("SELECT version FROM rows WHERE id=?", created.rowId))!.version;
+        const version = await versionOf(created.rowId);
         await command(writer, { action: "row.update", pageId: page.id, rowId: created.rowId, version, cells: { [due.id]: input.due } }, true);
       }
       return { pageId: page.id, rowId: created.rowId, url: url(page.id, created.rowId) };
@@ -181,7 +197,7 @@ async function captureUpload(user: Identity, input: z.infer<(typeof actionSchema
       writeFileSync(path, content);
       onTransactionRollback(() => unlinkSync(path));
       await publishUpload(fileId);
-      await run("INSERT INTO files(id,page_id,name,mime,size,created_by) VALUES(?,?,?,?,?,?)", fileId, ownerId, name, mime, content.length, user.id);
+      await orm.insert(filesTable).values({ id: fileId, page_id: ownerId, name, mime, size: content.length, created_by: user.id });
       await audit(user.id, "file.upload", ownerId, name);
     };
     if (page.kind === "database") {
@@ -190,7 +206,7 @@ async function captureUpload(user: Identity, input: z.infer<(typeof actionSchema
       const created = (await command(writer, { action: "capture.record", pageId: page.id, title, text: transcript, article: media }, true)) as { rowId: string };
       const filesField = (await visibleFields(user, page, await fieldsOf(page.id))).find((f) => f.type === "files" && !f.access?.write);
       if (filesField) {
-        const version = (await one<{ version: number }>("SELECT version FROM rows WHERE id=?", created.rowId))!.version;
+        const version = await versionOf(created.rowId);
         await command(writer, { action: "row.update", pageId: page.id, rowId: created.rowId, version, cells: { [filesField.id]: [fileUrl] } }, true);
       }
       return { pageId: page.id, rowId: created.rowId, url: url(page.id, created.rowId) };
@@ -198,7 +214,7 @@ async function captureUpload(user: Identity, input: z.infer<(typeof actionSchema
     const pageId = await subPage(writer, page, title, "");
     await store(pageId);
     const html = cleanHtml(media + textHtml(transcript));
-    await run("UPDATE documents SET html=?,state=? WHERE page_id=?", html, htmlState(html), pageId);
+    await setDocument(pageId, html);
     return { pageId, url: url(pageId) };
   }, writer);
   return { ...result, file: fileUrl, transcribed, ...(transcript ? { text: transcript.slice(0, 500) } : {}) };
@@ -266,7 +282,7 @@ async function captureShare(user: Identity, input: z.infer<(typeof actionSchemas
         writeFileSync(path, file.bytes);
         onTransactionRollback(() => unlinkSync(path));
         await publishUpload(file.id);
-        await run("INSERT INTO files(id,page_id,name,mime,size,created_by) VALUES(?,?,?,?,?,?)", file.id, ownerId, file.name, file.mime, file.bytes.length, user.id);
+        await orm.insert(filesTable).values({ id: file.id, page_id: ownerId, name: file.name, mime: file.mime, size: file.bytes.length, created_by: user.id });
         await audit(user.id, "file.upload", ownerId, file.name);
       }
     };
@@ -279,7 +295,7 @@ async function captureShare(user: Identity, input: z.infer<(typeof actionSchemas
       )) as { rowId: string };
       const filesField = (await visibleFields(user, page, await fieldsOf(page.id))).find((f) => f.type === "files" && !f.access?.write);
       if (filesField && stored.length) {
-        const version = (await one<{ version: number }>("SELECT version FROM rows WHERE id=?", created.rowId))!.version;
+        const version = await versionOf(created.rowId);
         await command(writer, { action: "row.update", pageId: page.id, rowId: created.rowId, version, cells: { [filesField.id]: stored.map((f) => f.url) } }, true);
       }
       return { pageId: page.id, rowId: created.rowId, url: url(page.id, created.rowId) };
@@ -288,7 +304,7 @@ async function captureShare(user: Identity, input: z.infer<(typeof actionSchemas
     const pageId = await subPage(writer, page, title, "");
     await store(pageId);
     const html = cleanHtml(textHtml(body) + (link ? `<p><a href="${escaped(link)}">${escaped(link)}</a></p>` : "") + media);
-    await run("UPDATE documents SET html=?,state=? WHERE page_id=?", html, htmlState(html), pageId);
+    await setDocument(pageId, html);
     return { pageId, url: url(pageId) };
   }, writer);
   return { ...result, files: stored.map((file) => file.url) };
@@ -306,7 +322,7 @@ async function completeTask(user: Identity, input: z.infer<(typeof actionSchemas
   }
   if (!input.rowId) throw new HttpError(400, ct("Ungültige Anfrage.", "Invalid request."));
   const { page, row } = await requireRow(writer, input.pageId, input.rowId, true);
-  const raw = (await one<{ fields: string; settings: string | null }>("SELECT fields,settings FROM databases WHERE page_id=?", page.id))!;
+  const raw = (await orm.select({ fields: databasesTable.fields, settings: databasesTable.settings }).from(databasesTable).where(eq(databasesTable.page_id, page.id)).limit(1))[0]!;
   const fields = JSON.parse(raw.fields) as Field[];
   const rule = doneRule(fields, raw.settings ? JSON.parse(raw.settings) : undefined);
   if (!rule || !(await visibleFields(user, page, fields)).includes(rule.field))
@@ -328,7 +344,7 @@ async function checkHabit(user: Identity, input: z.infer<(typeof actionSchemas)[
   const field = checks.find((f) => f.id === input.fieldId);
   if (!field || !dateField) throw new HttpError(400, ct("Eigenschaft fehlt.", "Property missing."));
   if (row) {
-    const version = (await one<{ version: number }>("SELECT version FROM rows WHERE id=?", row.id))!.version;
+    const version = await versionOf(row.id);
     await command(writer, { action: "row.update", pageId: page.id, rowId: row.id, version, cells: { [field.id]: input.done } });
     return { rowId: row.id, done: input.done };
   }
@@ -351,13 +367,16 @@ async function startTimer(user: Identity, input: z.infer<(typeof actionSchemas)[
   return { timer: await runningTimer(user) };
 }
 async function stopTimer(user: Identity) {
-  const running = await one<{ page_id: string; row_id: string; field_id: string }>(
-    `SELECT page_id,row_id,field_id FROM time_entries WHERE user_id=? AND "end" IS NULL ORDER BY start DESC LIMIT 1`,
-    user.id,
-  );
+  const t = timeEntriesTable;
+  const [running] = await orm
+    .select({ page_id: t.page_id, row_id: t.row_id, field_id: t.field_id })
+    .from(t)
+    .where(and(eq(t.user_id, user.id), runningTimeEntries()))
+    .orderBy(desc(t.start))
+    .limit(1);
   if (running) await command(writerOf(user), { action: "time.stop", pageId: running.page_id, rowId: running.row_id, fieldId: running.field_id });
   // A focus session ends with its timer.
-  if ((await run("DELETE FROM widget_focus WHERE user_id=?", user.id)).changes) await markLiveActivity(user.id, "focus");
+  if (await stopFocusRow(user.id)) await markLiveActivity(user.id, "focus");
   return { timer: null };
 }
 
@@ -367,19 +386,33 @@ async function startFocus(user: Identity, input: z.infer<(typeof actionSchemas)[
   if ((input.pageId || input.rowId || input.fieldId) && !target) throw new HttpError(400, ct("Ungültige Anfrage.", "Invalid request."));
   // Time is recorded like with the timer (one running timer per person).
   if (target) await command(writerOf(user), { action: "time.start", ...target });
-  await run(
-    `INSERT INTO widget_focus(user_id,started_at,focus_ms,break_ms,page_id,row_id,field_id,timer,stopped_at) VALUES(?,?,?,?,?,?,?,?,NULL)
-     ON CONFLICT(user_id) DO UPDATE SET started_at=excluded.started_at,focus_ms=excluded.focus_ms,break_ms=excluded.break_ms,
-       page_id=excluded.page_id,row_id=excluded.row_id,field_id=excluded.field_id,timer=excluded.timer,stopped_at=NULL`,
-    user.id,
-    now,
-    input.minutes * 60_000,
-    input.breakMinutes * 60_000,
-    target?.pageId ?? null,
-    target?.rowId ?? null,
-    target?.fieldId ?? null,
-    target ? 1 : 0,
-  );
+  const f = widgetFocusTable;
+  await orm
+    .insert(f)
+    .values({
+      user_id: user.id,
+      started_at: now,
+      focus_ms: input.minutes * 60_000,
+      break_ms: input.breakMinutes * 60_000,
+      page_id: target?.pageId ?? null,
+      row_id: target?.rowId ?? null,
+      field_id: target?.fieldId ?? null,
+      timer: target ? 1 : 0,
+      stopped_at: null,
+    })
+    .onConflictDoUpdate({
+      target: f.user_id,
+      set: {
+        started_at: sql`excluded.started_at`,
+        focus_ms: sql`excluded.focus_ms`,
+        break_ms: sql`excluded.break_ms`,
+        page_id: sql`excluded.page_id`,
+        row_id: sql`excluded.row_id`,
+        field_id: sql`excluded.field_id`,
+        timer: sql`excluded.timer`,
+        stopped_at: null,
+      },
+    });
   // The focus Live Activity: now, and again when the focus time and the
   // break are over (modules/mobile/live-activity-push.ts).
   const focusEnd = now + input.minutes * 60_000;
@@ -390,29 +423,33 @@ async function stopFocus(user: Identity, now = Date.now()) {
   await finishFocus(user, now);
   const focus = await focusRow(user);
   if (focus && !focus.stopped_at) {
-    const running = await one<{ row_id: string }>(`SELECT row_id FROM time_entries WHERE user_id=? AND "end" IS NULL`, user.id);
+    const t = timeEntriesTable;
+    const [running] = await orm.select({ row_id: t.row_id }).from(t).where(and(eq(t.user_id, user.id), runningTimeEntries())).limit(1);
     if (focus.timer && running && running.row_id === focus.row_id)
       await command(writerOf(user), { action: "time.stop", pageId: focus.page_id, rowId: focus.row_id, fieldId: focus.field_id });
   }
   // Also ends a running break.
-  if ((await run("DELETE FROM widget_focus WHERE user_id=?", user.id)).changes) await markLiveActivity(user.id, "focus", [now]);
+  if (await stopFocusRow(user.id)) await markLiveActivity(user.id, "focus", [now]);
   return await focusState(user, now);
 }
 
 // ---- Mentions ----
 
 async function readMention(user: Identity, input: z.infer<(typeof actionSchemas)["mention.read"]>) {
-  if (!(await one("SELECT 1 FROM notifications WHERE id=? AND user_id=? AND kind='mention'", input.notificationId, user.id)))
+  const n = notificationsTable;
+  if (!(await orm.select({ one: sql`1` }).from(n).where(and(eq(n.id, input.notificationId), eq(n.user_id, user.id), eq(n.kind, "mention"))).limit(1)).length)
     throw new HttpError(404, ct("Benachrichtigung nicht gefunden.", "Notification not found."));
   await command(writerOf(user), { action: "notification.mark", notificationId: input.notificationId, read: input.read });
   return { read: input.read };
 }
 async function readAllMentions(user: Identity) {
-  const changed = (await run(
-    "UPDATE notifications SET read_at=? WHERE user_id=? AND kind='mention' AND read_at IS NULL",
-    new Date().toISOString().replace("T", " ").slice(0, 19),
-    user.id,
-  )).changes;
+  const n = notificationsTable;
+  const changed = await changes(
+    orm
+      .update(n)
+      .set({ read_at: new Date().toISOString().replace("T", " ").slice(0, 19) })
+      .where(and(eq(n.user_id, user.id), eq(n.kind, "mention"), isNull(n.read_at))),
+  );
   return { changed: Number(changed) };
 }
 

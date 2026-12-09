@@ -4000,6 +4000,91 @@
         "modules/mobile/mobile-devices.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); the installation read and its removal with the push subscription are installation() and removeDevice() (new); \"end\" IS NULL is runningTimeEntries() of mobile-indexes.ts (partial index time_entries_running). Raw: deviceIdentity's and deviceFromToken's SELECT u.* (read as a User), runningTimer's SELECT * FROM pages (read as a Page). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/mobile/mobile-capture.ts",
+      "names": [
+        "fieldsOf",
+        "inboxTarget",
+        "storeCaptureFiles",
+        "saveCapture",
+        "spotlightItems"
+      ],
+      "to": [
+        "modules/mobile/mobile-capture.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Raw: spotlightItems' SELECT p.* (read as a Page for pageRole()). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/mobile/mobile-widget-actions.ts",
+      "names": [
+        "fieldsOf",
+        "subPage",
+        "captureText",
+        "captureUpload",
+        "captureShare",
+        "completeTask",
+        "checkHabit",
+        "stopTimer",
+        "startFocus",
+        "stopFocus",
+        "readMention",
+        "readAllMentions"
+      ],
+      "to": [
+        "modules/mobile/mobile-widget-actions.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (widget_focus in modules/mobile/db-schema); the version read, the document write and the focus delete are versionOf(), setDocument() and stopFocusRow() (new); \"end\" IS NULL is runningTimeEntries() of mobile-indexes.ts. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/mobile/mobile-widget-kinds.ts",
+      "names": [
+        "eventDetails",
+        "recentReading",
+        "libraryReading",
+        "metricData",
+        "deadlineData",
+        "dashboardChoices",
+        "deadlineChoices"
+      ],
+      "to": [
+        "modules/mobile/mobile-widget-kinds.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (widget_counter_days in modules/mobile/db-schema); the database and dashboard reads are databaseOf() and tilesOf() (new). Raw: eventDetails' SELECT * FROM pages (read as a Page), deadlineData's and deadlineChoices' SELECT * FROM rows (read as Rows for visibleRows()). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/mobile/mobile-widgets.ts",
+      "names": [
+        "spaceInfo",
+        "workspaceIds",
+        "loadView",
+        "personName",
+        "captureData",
+        "tasksData",
+        "myRecordTasks",
+        "calendarSourceList",
+        "meetingNote",
+        "meetingData",
+        "pinnedData",
+        "counterData",
+        "habitDatabases",
+        "habitDay",
+        "writtenOn",
+        "recentTimers",
+        "timerView",
+        "runningTimer",
+        "timeData",
+        "mentionsData",
+        "formList",
+        "formsData",
+        "finishFocus",
+        "isInstanceAdmin",
+        "widgetOptions"
+      ],
+      "to": [
+        "modules/mobile/mobile-widgets.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (widget_counter_days and widget_focus in modules/mobile/db-schema); the database and record reads are databaseOf() and cellsOf() (new), te is time_entries; \"end\" IS NULL is runningTimeEntries() of mobile-indexes.ts. Raw: the whole-row reads – pageAccess's and journalData's SELECT * FROM pages, readablePages', myRecordTasks' and pinnedData's SELECT p.* / * FROM pages (read as Pages for pageRole()), loadView's, myRecordTasks', habitDay's (sql.jsonKey()) and formsData's SELECT * FROM rows (read as Rows for visibleRows()), focusRow's SELECT * FROM widget_focus. Port an upstream SQL change into the query; the column names are the SQL's."
     }
   ]
 }
