@@ -85,6 +85,7 @@ import { enforceUserStorage } from "@/modules/admin/user-limits";
 import { purgeFiles } from "@/modules/files/file-trash";
 import { sanitizeFileName } from "@/modules/files/upload-safety";
 import { contentLocale, ct } from "@/modules/platform/content-locale";
+import { textLocale } from "@/modules/i18n/i18n";
 import { requireTokenAi } from "@/modules/ai/token-access";
 import { aiJson } from "@/modules/ai/json";
 import { aiStreamResponse } from "@/modules/ai/run";
@@ -696,7 +697,8 @@ export async function retryMeeting(user: Identity, meetingId: string, language?:
   launchProcessing(user, row.id, meetingLanguage(language || languageOfLocale()));
   return await meetingStatus(user, row.id);
 }
-const languageOfLocale = (): MeetingLanguage => meetingLanguage(contentLocale());
+// The request's language without its region ("en-US" → "en").
+const languageOfLocale = (): MeetingLanguage => meetingLanguage(textLocale(contentLocale()));
 
 // ---- Processing ----
 

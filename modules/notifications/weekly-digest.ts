@@ -21,7 +21,7 @@ import { weeklyDigestsTable } from "./db-schema/weekly-digests";
 import { pageRole } from "@/modules/workspaces/permissions";
 import { journalLocked } from "@/modules/page-locks/page-locks";
 import { openTasksEverywhere } from "@/modules/tasks/doc-tasks";
-import { translate, type Locale } from "@/modules/i18n/i18n";
+import { LANGUAGES, textLocale, translate, type Locale } from "@/modules/i18n/i18n";
 import { userLocale } from "@/modules/i18n/user-locale";
 import { mailAppUrl, mailConfig, mailEscape, mailLayout, queueMail } from "./mail";
 import type { Identity, Page } from "@/modules/shared/types";
@@ -164,7 +164,7 @@ export async function digestSummary(user: Identity, digest: WeeklyDigest, locale
       "summarize",
       {
         system: DIGEST_SYSTEM,
-        messages: [{ role: "user", content: `${parts.join("\n\n")}\n\nSprache der Antwort: ${locale === "de" ? "Deutsch" : "English"}.` }],
+        messages: [{ role: "user", content: `${parts.join("\n\n")}\n\nSprache der Antwort: ${LANGUAGES[textLocale(locale)].name}.` }],
         maxTokens: 600,
         temperature: 0.2,
       },

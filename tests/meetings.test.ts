@@ -32,7 +32,7 @@ const { resolveAi } = await import("../modules/ai/resolve");
 const { webmClusters, webmHeader } = await import("../modules/transcription/webm");
 import * as Y from "yjs";
 import type { Identity } from "../modules/shared/types";
-const { enterContentLocale } = await import("../modules/platform/content-locale");
+const { enterContentLocale, withContentLocale } = await import("../modules/platform/content-locale");
 // German texts expected: content outside of a request in German, not in the default language.
 enterContentLocale("de");
 
@@ -813,6 +813,15 @@ test("the workspace's meeting languages: validated, and they choose the summary'
     if (fixed === undefined) delete process.env.WHISPER_LANGUAGE;
     else process.env.WHISPER_LANGUAGE = fixed;
   }
+});
+
+test("no language given: a regional request language (en-US) counts as its language, not the default", async () => {
+  const { pageId, meetingId } = await pageWithMeeting("Region");
+  // The mixed track's short line names no clear language: the request's decides.
+  await record(ada, pageId, meetingId, ["mixed"]);
+  const chats = mock.chats.length;
+  await withContentLocale("en-US", () => meetings.regenerateSummary(ada, meetingId, {}));
+  assert.match(mock.chats[chats].system, /Write in English\./);
 });
 
 test("made-up lines are marked in the transcript and left out of the summary", async () => {

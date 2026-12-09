@@ -6,7 +6,7 @@
 // JSON, turned into the same Markdown the server's summaries have.
 //
 // Plain functions, no server imports: everything here runs in the browser.
-import { CAPTURE_RULES, guessLanguage, SUMMARY_HEADINGS, WRITE_LANGUAGES, type AiLocale, type WriteRequest } from "./prompts";
+import { CAPTURE_RULES, guessLanguage, SUMMARY_HEADINGS, WRITE_LANGUAGES, type AiLocale, type TextLanguage, type WriteRequest } from "./prompts";
 
 export const DEVICE_LIMITS = {
   // The model's context (tokens): instructions, text and answer together.
@@ -157,7 +157,7 @@ export function deviceWritePrompt(request: WriteRequest): DevicePrompt {
   const x = TEXT[ui];
   const text = (request.text || "").trim();
   const instruction = (request.instruction || "").trim();
-  const detected = guessLanguage(text);
+  const detected = guessLanguage(text, request.locale);
   let task: string,
     language = detected ? x.write(languageName(detected, ui)) : x.same;
   switch (request.action) {
@@ -175,7 +175,7 @@ export function deviceWritePrompt(request: WriteRequest): DevicePrompt {
       break;
     case "prompt":
       task = x.tasks.prompt;
-      language = x.write(languageName(guessLanguage(instruction) || request.locale, ui));
+      language = x.write(languageName(guessLanguage(instruction, request.locale) || request.locale, ui));
       break;
     default:
       task = x.tasks[request.action];
@@ -201,8 +201,9 @@ export function deviceWriteFits(request: WriteRequest) {
 }
 
 // The language of a summary: that of the content when clear, else the
-// interface's (as on the server).
-export const deviceSummaryLanguage = (content: string, locale: AiLocale): Lang => lang(guessLanguage(content) || locale);
+// interface's (as on the server). Only the instructions fall back to
+// English (lang); the summary itself and its headings keep this language.
+export const deviceSummaryLanguage = (content: string, locale: AiLocale): TextLanguage => guessLanguage(content, locale) || locale;
 
 // Guided generation: summary, key points, open tasks.
 export function deviceSummaryPrompt(content: string, locale: AiLocale, title?: string): DevicePrompt {
@@ -251,7 +252,7 @@ const clean = (value: unknown, max = 2_000) => (typeof value === "string" ? valu
 // The guided answer as the Markdown of a summary (modules/ai/prompts.ts
 // summaryPrompt: the three sections), so parseSummary, the callout and the
 // checklist work the same.
-export function deviceSummaryMarkdown(json: unknown, language: Lang): string {
+export function deviceSummaryMarkdown(json: unknown, language: TextLanguage): string {
   const h = SUMMARY_HEADINGS[language];
   const value = (json && typeof json === "object" ? json : {}) as { summary?: unknown; points?: unknown; tasks?: unknown };
   const points = (Array.isArray(value.points) ? value.points : []).map((p) => clean(p, 500)).filter(Boolean).slice(0, 8);

@@ -169,3 +169,20 @@ test("scheduled rules create records from a template, once per date, as their cr
   await run("UPDATE members SET role='editor' WHERE workspace_id=? AND user_id=?", wid, editor.id);
   await settings({ automations: [] });
 });
+
+test("a rule's date placeholders follow the language of whoever triggered it, not German", async () => {
+  await run("UPDATE users SET locale='ja' WHERE id=?", owner.id);
+  await run("UPDATE users SET locale='de' WHERE id=?", editor.id);
+  try {
+    await settings({
+      automations: [{ id: "d1", name: "Due text", trigger: { type: "created" }, actions: [{ type: "set", field: "solution", value: "{{$trigger.record.fields.due}}" }] }],
+    });
+    const ja = (await act({ action: "row.create", pageId, cells: { title: "J", due: "2026-11-13" } })).id;
+    assert.equal((await cells(ja)).solution, "2026/11/13");
+    const de = (await act({ action: "row.create", pageId, cells: { title: "D", due: "2026-11-13" } }, editor)).id;
+    assert.equal((await cells(de)).solution, "13.11.2026");
+  } finally {
+    await settings({ automations: [] });
+    await run("UPDATE users SET locale=NULL WHERE id IN (?,?)", owner.id, editor.id);
+  }
+});

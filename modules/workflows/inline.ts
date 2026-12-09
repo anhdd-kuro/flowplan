@@ -193,7 +193,8 @@ export async function runRuleAutomations(input: { page: Page; rowId: string; act
       graph,
       values,
       base: {
-        scope: scopeOf(values, "UTC", "de"),
+        // Dates in the language of whoever triggered it, else the rule's creator (as runs, ./engine.ts).
+        scope: scopeOf(values, "UTC", await runnerLocale(input.actor?.id || a.createdBy)),
         runner: input.actor,
         actor: input.actor,
         run: { id: "", pageId: input.page.id, workspaceId: input.page.workspace_id, mode: "live", depth: 0, triggerNodeId: trigger.id },
@@ -237,7 +238,7 @@ export async function runScheduledRule(a: Automation, page: Page, who: Identity,
     graph,
     values,
     base: {
-      scope: scopeOf(values, (trigger.config.timeZone as string) || "UTC", "de"),
+      scope: scopeOf(values, (trigger.config.timeZone as string) || "UTC", await runnerLocale(who.id)),
       runner: who,
       actor: who,
       run: { id: "", pageId: page.id, workspaceId: page.workspace_id, mode: "live", depth: 0, triggerNodeId: trigger.id },

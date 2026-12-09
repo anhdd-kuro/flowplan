@@ -3097,12 +3097,13 @@
     {
       "from": "app/global-error.tsx",
       "names": [
-        "browserLocale"
+        "browserLocale",
+        "GlobalError"
       ],
       "to": [
         "app/global-error.tsx"
       ],
-      "note": "Japanese (ja) UI language, the fork default: an unknown or missing browser language gives DEFAULT_LOCALE instead of \"en\"."
+      "note": "Japanese (ja) UI language, the fork default: an unknown or missing browser language gives DEFAULT_LOCALE instead of \"en\". GlobalError shows its three texts in Japanese from an inline table (texts, JAPANESE) under lang=\"ja\", as the page cannot load a catalogue."
     },
     {
       "from": "modules/platform/content-locale.ts",
@@ -3140,12 +3141,46 @@
     {
       "from": "modules/workflows/inline.ts",
       "names": [
-        "runnerLocale"
+        "runnerLocale",
+        "runRuleAutomations",
+        "runScheduledRule"
       ],
       "to": [
         "modules/workflows/inline.ts"
       ],
-      "note": "Japanese (ja) UI language, the fork default: a run without a person is in DEFAULT_LOCALE instead of \"de\"."
+      "note": "Japanese (ja) UI language, the fork default: a run without a person is in DEFAULT_LOCALE instead of \"de\". Database rules render dates in runnerLocale (the actor, else the rule creator; a scheduled rule its creator) instead of always \"de\"."
+    },
+    {
+      "from": "modules/ai/device-prompts.ts",
+      "names": [
+        "deviceWritePrompt",
+        "deviceSummaryLanguage",
+        "deviceSummaryMarkdown"
+      ],
+      "to": [
+        "modules/ai/device-prompts.ts"
+      ],
+      "note": "Japanese (ja) UI language: the summary language is the content's TextLanguage (ja kept, not collapsed to the instruction language de/en/fr), so a Japanese summary is asked in Japanese with Japanese headings; guessLanguage gets the locale."
+    },
+    {
+      "from": "modules/meetings/meetings.ts",
+      "names": [
+        "languageOfLocale"
+      ],
+      "to": [
+        "modules/meetings/meetings.ts"
+      ],
+      "note": "Japanese (ja) UI language, the fork default: the request language drops its region (textLocale, en-US → en) before meetingLanguage, which would map it to DEFAULT_LOCALE."
+    },
+    {
+      "from": "modules/notifications/weekly-digest.ts",
+      "names": [
+        "digestSummary"
+      ],
+      "to": [
+        "modules/notifications/weekly-digest.ts"
+      ],
+      "note": "Japanese (ja) UI language: the AI summary is asked in the recipient's language by its own name (LANGUAGES[textLocale(locale)].name) instead of Deutsch or English."
     },
     {
       "from": "modules/workflows/engine.ts",
@@ -3241,12 +3276,15 @@
         "TextLanguage",
         "SUMMARY_HEADINGS",
         "JOURNAL_SUMMARY_HEADINGS",
-        "guessLanguage"
+        "guessLanguage",
+        "defaultTranslateTarget",
+        "writePrompt",
+        "summaryLanguage"
       ],
       "to": [
         "modules/ai/prompts.ts"
       ],
-      "note": "Japanese (ja) UI language, the fork default: ja in the unions, Japanese headings, and guessLanguage tells Japanese (kana) from Chinese."
+      "note": "Japanese (ja) UI language, the fork default: ja in the unions, Japanese headings, and guessLanguage tells Japanese (kana) from Chinese. guessLanguage counts kana letters only (not ・ or ー), and kanji with few or no kana are not Chinese when some kana are present or the interface is Japanese (its new locale argument, passed by defaultTranslateTarget, writePrompt and summaryLanguage)."
     },
     {
       "from": "modules/ai/whiteboard.ts",

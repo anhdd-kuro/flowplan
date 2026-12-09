@@ -77,16 +77,18 @@ const STOPWORDS: Record<"de" | "en" | "fr" | "pl" | "pt", Set<string>> = {
 };
 // "de", "en", "fr", "ja", "zh" or "ru" when the text clearly is in that language, else
 // null (too short, mixed or another language: the model then keeps the text's
-// language by itself).
-export function guessLanguage(text: string): TextLanguage | null {
+// language by itself). With the Japanese interface (locale "ja") kanji
+// without kana stay ambiguous: a Japanese headline has none either.
+export function guessLanguage(text: string, locale?: string): TextLanguage | null {
   const words = text.toLowerCase().match(/[\p{L}']+/gu) || [];
   if (words.length < 3) return null;
   const cjk = (text.match(/[㐀-鿿]/g) || []).length;
   const letters = (text.match(/\p{L}/gu) || []).length;
   // Japanese writes kanji with kana (ひらがな, カタカナ); Chinese has none.
-  const kana = (text.match(/[\u3040-\u30ff]/g) || []).length;
+  // Kana letters only: the middle dot ・ and the long mark ー also occur in Chinese text.
+  const kana = (text.match(/[\u3041-\u3096\u30a1-\u30fa]/g) || []).length;
   if (kana >= 5 && (kana + cjk) / letters > 0.2) return "ja";
-  if (cjk >= 10 && cjk / letters > 0.2) return "zh";
+  if (cjk >= 10 && cjk / letters > 0.2) return kana || locale === "ja" ? null : "zh";
   // Mostly Cyrillic and none of the letters only Ukrainian has (і ї є ґ).
   const cyrillic = (text.match(/[\u0400-\u04ff]/g) || []).length;
   if (cyrillic >= 10 && cyrillic / letters > 0.5) return /[іїєґ]/i.test(text) ? null : "ru";
@@ -105,7 +107,7 @@ export function guessLanguage(text: string): TextLanguage | null {
 // Default target of "Übersetzen": German text to English, everything else
 // to German – the other of the two main interface languages.
 export function defaultTranslateTarget(text: string, locale: AiLocale): WriteLanguage {
-  const lang = guessLanguage(text) || locale;
+  const lang = guessLanguage(text, locale) || locale;
   if (locale === "pl") return lang === "pl" ? "en" : "pl";
   if (locale === "pt") return lang === "pt" ? "en" : "pt";
   return lang === "de" ? "en" : "de";
@@ -222,7 +224,7 @@ const TASKS: Record<Exclude<WriteAction, "custom" | "prompt" | "tone" | "transla
 export function writePrompt(request: WriteRequest): AiRunInput {
   const text = (request.text || "").trim();
   const instruction = (request.instruction || "").trim();
-  const textLanguage = guessLanguage(text);
+  const textLanguage = guessLanguage(text, request.locale);
   let task: string, language: string;
   switch (request.action) {
     case "translate": {
@@ -244,7 +246,7 @@ export function writePrompt(request: WriteRequest): AiRunInput {
         "Write what the person asks for (between <instruction> tags). Your answer is inserted into their document at the cursor, so write the content itself, ready to use – tasks to tick off as \"- [ ] task\"." +
         (request.page ? " The current page is given between <page> tags as context; use it where it helps and stay consistent with it." : "");
       language = languageRule(
-        guessLanguage(instruction) || (request.page ? guessLanguage(request.page.markdown) : null) || request.locale,
+        guessLanguage(instruction, request.locale) || (request.page ? guessLanguage(request.page.markdown, request.locale) : null) || request.locale,
         "",
       ) + " Use another language only when the instruction asks for it.";
       break;
@@ -317,7 +319,7 @@ const KIND_HINT: Record<SummaryKind, string> = {
 // The language of a summary: that of the content when clear, else the
 // interface's.
 export function summaryLanguage(content: string, locale: AiLocale): TextLanguage {
-  return guessLanguage(content) || locale;
+  return guessLanguage(content, locale) || locale;
 }
 
 export type SummaryRequest = {

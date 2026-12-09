@@ -15,7 +15,7 @@ const { identityFromToken } = await import("../modules/auth/auth");
 const { command } = await import("../modules/api/api");
 const { prepareAsk, askWorkspaces } = await import("../modules/ai/ask");
 const { setMailSender } = await import("../modules/notifications/mail");
-const { setWeeklyDigest, weeklyDigestPrefs, digestDue, localTime, buildWeeklyDigest, queueWeeklyDigests, weeklyDigestMail } = await import("../modules/notifications/weekly-digest");
+const { setWeeklyDigest, weeklyDigestPrefs, digestDue, localTime, buildWeeklyDigest, queueWeeklyDigests, weeklyDigestMail, digestSummary } = await import("../modules/notifications/weekly-digest");
 const { startOllamaMock } = await import("./helpers/ai-mock");
 import type { Identity } from "../modules/shared/types";
 const { enterContentLocale } = await import("../modules/platform/content-locale");
@@ -151,6 +151,18 @@ test("weekly digest: followed pages, overdue tasks, AI summary only when opted i
   assert.ok(!plain.includes("(KI)"));
   assert.match(plain, /Quartalsbericht Team/);
   assert.equal((await all("SELECT 1 FROM mail_queue")).length, 2);
+});
+
+test("the AI summary is asked in the recipient's language: Japanese, German, and English for en-US", async () => {
+  await setAi({ enabled: true, provider: { kind: "ollama", baseUrl: mock.base, model: "chat", embeddingModel: "" } });
+  const digest = await buildWeeklyDigest(ben, MONDAY, "2026-10-26");
+  mock.answer = () => "- 報告";
+  for (const [locale, name] of [["ja", "日本語"], ["de", "Deutsch"], ["en-US", "English"]] as const) {
+    const before = mock.chats.length;
+    assert.ok(await digestSummary(ben, digest, locale));
+    assert.match(mock.chats[before].prompt, new RegExp(`Sprache der Antwort: ${name}\\.`));
+  }
+  await setAi({ enabled: false });
 });
 
 test("the digest mail in English", async () => {
