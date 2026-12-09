@@ -4557,6 +4557,55 @@
         "modules/import-export/importers/anki.ts"
       ],
       "note": "Drizzle: the record's page read is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema), imported statically (was import() of db). Nothing stays raw. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/import-export/tracker-import.ts",
+      "names": [
+        "importTracker"
+      ],
+      "to": [
+        "modules/import-export/tracker-import.ts"
+      ],
+      "note": "Drizzle: the SQL of this declaration is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema). Raw: the SELECT * FROM spaces (the whole row as a Space for spaceRole()). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/import-export/markdown-records.ts",
+      "names": [
+        "importMarkdownRecords"
+      ],
+      "to": [
+        "modules/import-export/markdown-records.ts"
+      ],
+      "note": "Drizzle: the SQL of this declaration is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); SELECT fields FROM databases is fieldsOf() (new), version=version+1 a sql fragment. Raw: relatedTitles' SELECT * FROM pages (the whole row as a Page for pageRole()). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/import-export/export-content.ts",
+      "names": [
+        "collect",
+        "propertyText"
+      ],
+      "to": [
+        "modules/import-export/export-content.ts"
+      ],
+      "note": "Drizzle: the file, member, document and record-document reads are the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema). Raw: collect's SELECT * FROM spaces and SELECT * FROM pages (whole rows as Space and Pages that go to the exporters). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/import-export/archive-extras.ts",
+      "names": [
+        "exportDatabaseExtras",
+        "exportPageExtras",
+        "exportFileInk",
+        "exportHomeLayout",
+        "importDatabaseSettings",
+        "importDatabaseHistory",
+        "importPageExtras",
+        "importFileInk",
+        "importHomeLayout"
+      ],
+      "to": [
+        "modules/import-export/archive-extras.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); the upserts' excluded.<column> is excluded() (new), workspace_id IN (?, '') inArray(). Nothing stays raw. Port an upstream SQL change into the query; the column names are the SQL's."
     }
   ]
 }

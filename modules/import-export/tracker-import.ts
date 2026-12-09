@@ -6,7 +6,15 @@
 import { colorOptions } from "@/modules/database-model/option-colors";
 import { escapeFormattedCells } from "@/modules/platform/formatted-text";
 import Papa from "papaparse";
-import { all, id, one, run, transaction } from "@/modules/platform/db";
+import { eq } from "drizzle-orm";
+import { id, one, transaction } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { commentsTable } from "@/modules/platform/db-schema/comments";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { membersTable } from "@/modules/platform/db-schema/members";
+import { rowDocumentsTable } from "@/modules/platform/db-schema/row-documents";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { usersTable } from "@/modules/platform/db-schema/users";
 import { HttpError } from "@/modules/platform/http-error";
 import { requireMember, spaceRole } from "@/modules/workspaces/permissions";
 import { createPage } from "@/modules/workspaces/seed";
@@ -221,13 +229,15 @@ function finish(title: string, fields: Field[], records: Record_[], status: Fiel
 // or e-mail: when all match, the property becomes a person property.
 export async function importTracker(user: Identity, workspaceId: string, spaceId: string, kind: "jira" | "trello", text: string, fileName = "") {
   await requireMember(user, workspaceId, "editor");
+  // Raw: the whole row as a Space for spaceRole().
   const space = await one<Space>("SELECT * FROM spaces WHERE id=? AND workspace_id=? AND deleted_at IS NULL", spaceId, workspaceId);
   if (!space || !["editor", "owner"].includes(await spaceRole(user, space) || "")) throw new HttpError(403, "Keine Schreibrechte im Zielbereich.");
   const draft = kind === "jira" ? parseJira(text, fileName.replace(/\.csv$/i, "") || "Jira") : parseTrello(text);
-  const members = await all<{ id: string; name: string; email: string }>(
-    "SELECT u.id,u.name,u.email FROM users u JOIN members m ON m.user_id=u.id WHERE m.workspace_id=?",
-    workspaceId,
-  );
+  const members = await orm
+    .select({ id: usersTable.id, name: usersTable.name, email: usersTable.email })
+    .from(usersTable)
+    .innerJoin(membersTable, eq(membersTable.user_id, usersTable.id))
+    .where(eq(membersTable.workspace_id, workspaceId));
   const match = (name: string) => members.find((m) => m.name.toLowerCase() === name.toLowerCase() || m.email.toLowerCase() === name.toLowerCase());
   for (const [fid] of draft.people) {
     const field = draft.fields.find((f) => f.id === fid);
@@ -242,7 +252,7 @@ export async function importTracker(user: Identity, workspaceId: string, spaceId
     for (const f of draft.fields) if (f.parent) f.relationPage = pageId;
     // Options coloured in turn (#242).
     colorOptions(draft.fields);
-    await run("UPDATE databases SET fields=?,views=? WHERE page_id=?", JSON.stringify(draft.fields), JSON.stringify(draft.views), pageId);
+    await orm.update(databasesTable).set({ fields: JSON.stringify(draft.fields), views: JSON.stringify(draft.views) }).where(eq(databasesTable.page_id, pageId));
     const ids = new Map<string, string>();
     const parentField = draft.fields.find((f) => f.parent);
     await forEachAsync(draft.records, async (r, i) => {
@@ -252,27 +262,17 @@ export async function importTracker(user: Identity, workspaceId: string, spaceId
       // Jira and Trello values are plain text; formatted text properties
       // (#126) keep "*" and "_" as written.
       const cells = escapeFormattedCells(Object.fromEntries(Object.entries(r.cells).filter(([k]) => draft.fields.some((f) => f.id === k))), draft.fields).cells;
-      await run(
-        "INSERT INTO rows(id,page_id,cells,position,created_by,updated_by,content) VALUES(?,?,?,?,?,?,?)",
-        rid,
-        pageId,
-        JSON.stringify(cells),
-        i,
-        user.id,
-        user.id,
-        r.html,
-      );
-      if (r.html) await run("INSERT INTO row_documents(row_id,state,html,generation) VALUES(?,?,?,?)", rid, htmlState(r.html), r.html, id());
+      await orm.insert(rowsTable).values({ id: rid, page_id: pageId, cells: JSON.stringify(cells), position: i, created_by: user.id, updated_by: user.id, content: r.html });
+      if (r.html) await orm.insert(rowDocumentsTable).values({ row_id: rid, state: htmlState(r.html), html: r.html, generation: id() });
       for (const c of r.comments.slice(0, 200)) {
         const prefix = [c.author, c.at].filter(Boolean).join(", ");
-        await run(
-          "INSERT INTO comments(id,page_id,row_id,author_id,body) VALUES(?,?,?,?,?)",
-          id(),
-          pageId,
-          rid,
-          user.id,
-          `${prefix ? `${prefix}: ` : ""}${c.text}`.slice(0, 5000),
-        );
+        await orm.insert(commentsTable).values({
+          id: id(),
+          page_id: pageId,
+          row_id: rid,
+          author_id: user.id,
+          body: `${prefix ? `${prefix}: ` : ""}${c.text}`.slice(0, 5000),
+        });
       }
     });
     // Parents after all records exist (Jira lists children before parents).
@@ -281,8 +281,8 @@ export async function importTracker(user: Identity, workspaceId: string, spaceId
         const child = ids.get(r.ref || r.key);
         const parent = r.parentRef ? ids.get(r.parentRef) : undefined;
         if (!child || !parent || child === parent) return;
-        const row = (await one<{ cells: string }>("SELECT cells FROM rows WHERE id=?", child))!;
-        await run("UPDATE rows SET cells=? WHERE id=?", JSON.stringify({ ...JSON.parse(row.cells), [parentField.id]: [parent] }), child);
+        const [row] = await orm.select({ cells: rowsTable.cells }).from(rowsTable).where(eq(rowsTable.id, child)).limit(1);
+        await orm.update(rowsTable).set({ cells: JSON.stringify({ ...JSON.parse(row!.cells), [parentField.id]: [parent] }) }).where(eq(rowsTable.id, child));
       });
     return { pageId, rows: draft.records.length, comments: draft.records.reduce((s, r) => s + r.comments.length, 0) };
   });

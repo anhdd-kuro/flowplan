@@ -7,7 +7,18 @@
 // drawing blocks). All of them are optional in the manifest, so older
 // archives import as before and older servers skip what they do not know.
 import { z } from "zod";
-import { all, id, one, run } from "@/modules/platform/db";
+import { and, asc, eq, inArray, isNotNull, sql } from "drizzle-orm";
+import { id } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { fileInkTable } from "@/modules/platform/db-schema/file-ink";
+import { fileInkVersionsTable } from "@/modules/platform/db-schema/file-ink-versions";
+import { homeLayoutsTable } from "@/modules/platform/db-schema/home-layouts";
+import { journalEntriesTable } from "@/modules/platform/db-schema/journal-entries";
+import { journalSettingsTable } from "@/modules/platform/db-schema/journal-settings";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { rowStatusLogTable } from "@/modules/platform/db-schema/row-status-log";
+import { timeEntriesTable } from "@/modules/platform/db-schema/time-entries";
 import { settingsSchema, type DatabaseSettings } from "@/modules/database-model/database-settings-schema";
 import { studyFieldIds } from "@/modules/study/study-content";
 import { rowAccessModes } from "@/modules/shared/row-access-modes";
@@ -16,6 +27,9 @@ import { parseLayout, layoutBytes, MAX_LAYOUT_BYTES } from "@/modules/shared/hom
 import { parseInk, serializeInk, inkText, INK_LIMITS } from "@/modules/shared/ink/model";
 import { cleanRecognizedMap, parseRecognizedMap } from "@/modules/shared/ink/recognized";
 import type { Field } from "@/modules/shared/types";
+
+// The value of the row an upsert would have inserted.
+const excluded = (column: string) => sql`excluded.${sql.identifier(column)}`;
 
 // ---- Manifest parts ----
 
@@ -60,7 +74,7 @@ export const fileInkSchema = z.object({ data: z.string().max(6_500_000), recogni
 // ---- Export ----
 
 export async function exportDatabaseExtras(pageId: string, visibleRows: Set<string>) {
-  const raw = (await one<{ settings: string }>("SELECT settings FROM databases WHERE page_id=?", pageId))?.settings;
+  const raw = (await orm.select({ settings: databasesTable.settings }).from(databasesTable).where(eq(databasesTable.page_id, pageId)).limit(1))[0]?.settings;
   let settings: DatabaseSettings | undefined;
   try {
     const parsed = settingsSchema.parse(JSON.parse(raw || "{}"));
@@ -70,13 +84,18 @@ export async function exportDatabaseExtras(pageId: string, visibleRows: Set<stri
     if (!parsed.automations?.length) delete parsed.automations;
     settings = Object.keys(parsed).length ? parsed : undefined;
   } catch {}
-  const timeEntries = (await all<z.infer<typeof timeEntrySchema>>(
-    `SELECT row_id,field_id,start,"end",note FROM time_entries WHERE page_id=? AND "end" IS NOT NULL ORDER BY start`,
-    pageId,
-  )).filter((e) => visibleRows.has(e.row_id));
-  const statusLog = (await all<z.infer<typeof statusEntrySchema>>("SELECT row_id,done,at FROM row_status_log WHERE page_id=? ORDER BY at", pageId)).filter((e) =>
-    visibleRows.has(e.row_id),
-  );
+  const te = timeEntriesTable;
+  const timeEntries = (
+    (await orm
+      .select({ row_id: te.row_id, field_id: te.field_id, start: te.start, end: te.end, note: te.note })
+      .from(te)
+      .where(and(eq(te.page_id, pageId), isNotNull(te.end)))
+      .orderBy(asc(te.start))) as z.infer<typeof timeEntrySchema>[]
+  ).filter((e) => visibleRows.has(e.row_id));
+  const log = rowStatusLogTable;
+  const statusLog = (
+    await orm.select({ row_id: log.row_id, done: log.done, at: log.at }).from(log).where(eq(log.page_id, pageId)).orderBy(asc(log.at))
+  ).filter((e) => visibleRows.has(e.row_id));
   return {
     ...(settings ? { settings } : {}),
     ...(timeEntries.length ? { timeEntries } : {}),
@@ -88,7 +107,8 @@ export async function exportPageExtras(page: { id: string; kind: string; synced?
   const out: { synced?: number; journal?: unknown; journalEntry?: unknown } = {};
   if (page.synced) out.synced = 1;
   if (page.kind === "journal") {
-    const row = await one<{ template: string; trackers: string; options: string }>("SELECT template,trackers,options FROM journal_settings WHERE page_id=?", page.id);
+    const js = journalSettingsTable;
+    const [row] = await orm.select({ template: js.template, trackers: js.trackers, options: js.options }).from(js).where(eq(js.page_id, page.id)).limit(1);
     if (row)
       out.journal = {
         template: row.template || "",
@@ -97,14 +117,15 @@ export async function exportPageExtras(page: { id: string; kind: string; synced?
       };
   }
   if (page.journal_date) {
-    const entry = await one<{ data: string; place: string }>("SELECT data,place FROM journal_entries WHERE page_id=?", page.id);
+    const je = journalEntriesTable;
+    const [entry] = await orm.select({ data: je.data, place: je.place }).from(je).where(eq(je.page_id, page.id)).limit(1);
     if (entry) out.journalEntry = { values: entryValues.catch({}).parse(safeJson(entry.data, {})), place: entry.place || "" };
   }
   return out;
 }
 
 export async function exportFileInk(fileId: string) {
-  const row = await one<{ data: string; recognized: string }>("SELECT data,recognized FROM file_ink WHERE file_id=?", fileId);
+  const [row] = await orm.select({ data: fileInkTable.data, recognized: fileInkTable.recognized }).from(fileInkTable).where(eq(fileInkTable.file_id, fileId)).limit(1);
   if (!row) return {};
   const doc = parseInk(row.data);
   if (!Object.values(doc.pages).some((items) => items.length)) return {};
@@ -114,7 +135,8 @@ export async function exportFileInk(fileId: string) {
 
 // The exporter's own start page of this workspace, if they set one up.
 export async function exportHomeLayout(userId: string, workspaceId: string) {
-  const row = await one<{ layout: string }>("SELECT layout FROM home_layouts WHERE user_id=? AND workspace_id=?", userId, workspaceId);
+  const h = homeLayoutsTable;
+  const [row] = await orm.select({ layout: h.layout }).from(h).where(and(eq(h.user_id, userId), eq(h.workspace_id, workspaceId))).limit(1);
   return row ? { home: parseLayout(row.layout) } : {};
 }
 
@@ -185,7 +207,7 @@ export async function importDatabaseSettings(
       return action;
     }),
   })).filter((a) => a.actions.length);
-  await run("UPDATE databases SET settings=? WHERE page_id=?", JSON.stringify(settings), pageId);
+  await orm.update(databasesTable).set({ settings: JSON.stringify(settings) }).where(eq(databasesTable.page_id, pageId));
 }
 
 export async function importDatabaseHistory(
@@ -196,20 +218,19 @@ export async function importDatabaseHistory(
   const timeFields = new Set(ctx.fields.filter((f) => f.type === "time").map((f) => f.id));
   for (const e of data.timeEntries || [])
     if (ctx.rows.has(e.row_id) && timeFields.has(e.field_id) && e.end >= e.start)
-      await run(
-        `INSERT INTO time_entries(id,page_id,row_id,field_id,user_id,start,"end",note) VALUES(?,?,?,?,?,?,?,?)`,
-        id(),
-        pageId,
-        ctx.rows.get(e.row_id)!,
-        e.field_id,
-        ctx.user,
-        e.start,
-        e.end,
-        e.note,
-      );
+      await orm.insert(timeEntriesTable).values({
+        id: id(),
+        page_id: pageId,
+        row_id: ctx.rows.get(e.row_id)!,
+        field_id: e.field_id,
+        user_id: ctx.user,
+        start: e.start,
+        end: e.end,
+        note: e.note,
+      });
   for (const e of data.statusLog || [])
     if (ctx.rows.has(e.row_id))
-      await run("INSERT INTO row_status_log(id,page_id,row_id,done,at) VALUES(?,?,?,?,?)", id(), pageId, ctx.rows.get(e.row_id)!, e.done, e.at);
+      await orm.insert(rowStatusLogTable).values({ id: id(), page_id: pageId, row_id: ctx.rows.get(e.row_id)!, done: e.done, at: e.at });
 }
 
 export async function importPageExtras(
@@ -217,25 +238,27 @@ export async function importPageExtras(
   p: { synced?: number; journal?: { template: string; trackers: z.infer<typeof trackerSchema>[]; options?: z.infer<typeof journalOptionsSchema> }; journalEntry?: { values: Record<string, number | boolean>; place: string } },
   rewriteHtml: (html: string) => string,
 ) {
-  if (p.synced) await run("UPDATE pages SET synced=1 WHERE id=?", pageId);
+  if (p.synced) await orm.update(pagesTable).set({ synced: 1 }).where(eq(pagesTable.id, pageId));
   if (p.journal) {
     if (new Set(p.journal.trackers.map((t) => t.id)).size !== p.journal.trackers.length) return;
-    await run(
-      "INSERT INTO journal_settings(page_id,template,trackers,options) VALUES(?,?,?,?) ON CONFLICT(page_id) DO UPDATE SET template=excluded.template,trackers=excluded.trackers,options=excluded.options",
-      pageId,
-      p.journal.template ? rewriteHtml(p.journal.template) : "",
-      JSON.stringify(p.journal.trackers),
-      JSON.stringify(p.journal.options || { place: true, events: true }),
-    );
+    await orm
+      .insert(journalSettingsTable)
+      .values({
+        page_id: pageId,
+        template: p.journal.template ? rewriteHtml(p.journal.template) : "",
+        trackers: JSON.stringify(p.journal.trackers),
+        options: JSON.stringify(p.journal.options || { place: true, events: true }),
+      })
+      .onConflictDoUpdate({
+        target: journalSettingsTable.page_id,
+        set: { template: excluded("template"), trackers: excluded("trackers"), options: excluded("options") },
+      });
   }
   if (p.journalEntry)
-    await run(
-      "INSERT INTO journal_entries(page_id,data,place,updated_at) VALUES(?,?,?,?) ON CONFLICT(page_id) DO UPDATE SET data=excluded.data,place=excluded.place",
-      pageId,
-      JSON.stringify(p.journalEntry.values),
-      p.journalEntry.place,
-      Date.now(),
-    );
+    await orm
+      .insert(journalEntriesTable)
+      .values({ page_id: pageId, data: JSON.stringify(p.journalEntry.values), place: p.journalEntry.place, updated_at: Date.now() })
+      .onConflictDoUpdate({ target: journalEntriesTable.page_id, set: { data: excluded("data"), place: excluded("place") } });
 }
 
 export async function importFileInk(fileId: string, ink: z.infer<typeof fileInkSchema> | undefined, user: string) {
@@ -246,23 +269,24 @@ export async function importFileInk(fileId: string, ink: z.infer<typeof fileInkS
   const recognized = cleanRecognizedMap(safeJson(ink.recognized || "{}", {}));
   for (const key of Object.keys(recognized)) if (!doc.pages[key]?.length) delete recognized[key];
   const now = Date.now();
-  await run(
-    "INSERT INTO file_ink(file_id,data,text,recognized,version,updated_by,updated_at) VALUES(?,?,?,?,1,?,?)",
-    fileId,
+  await orm.insert(fileInkTable).values({
+    file_id: fileId,
     data,
-    inkText(doc).slice(0, 100000),
-    JSON.stringify(recognized),
-    user,
-    now,
-  );
-  await run("INSERT INTO file_ink_versions(file_id,version,data,created_by,created_at) VALUES(?,1,?,?,?)", fileId, data, user, now);
+    text: inkText(doc).slice(0, 100000),
+    recognized: JSON.stringify(recognized),
+    version: 1,
+    updated_by: user,
+    updated_at: now,
+  });
+  await orm.insert(fileInkVersionsTable).values({ file_id: fileId, version: 1, data, created_by: user, created_at: now });
 }
 
 // The start page comes along only for someone who has not set one up yet
 // (neither for this workspace nor as their own default); "Reset" undoes it.
 export async function importHomeLayout(user: string, workspaceId: string, raw: unknown, maps: Maps) {
   if (raw === undefined) return;
-  if (await one("SELECT 1 FROM home_layouts WHERE user_id=? AND workspace_id IN (?, '')", user, workspaceId)) return;
+  const h = homeLayoutsTable;
+  if ((await orm.select({ one: sql`1` }).from(h).where(and(eq(h.user_id, user), inArray(h.workspace_id, [workspaceId, ""]))).limit(1)).length) return;
   const layout = parseLayout(raw);
   const pageKeys = ["pageId", "journalId", "targetId"];
   layout.widgets = layout.widgets.flatMap((w) => {
@@ -288,7 +312,7 @@ export async function importHomeLayout(user: string, workspaceId: string, raw: u
   }
   const clean = parseLayout(layout);
   if (layoutBytes(clean) > MAX_LAYOUT_BYTES) return;
-  await run("INSERT INTO home_layouts(user_id,workspace_id,layout,updated_at) VALUES(?,?,?,?)", user, workspaceId, JSON.stringify(clean), Date.now());
+  await orm.insert(h).values({ user_id: user, workspace_id: workspaceId, layout: JSON.stringify(clean), updated_at: Date.now() });
 }
 
 function safeJson<T>(value: string | null | undefined, fallback: T): T {

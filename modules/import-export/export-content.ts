@@ -9,7 +9,14 @@ import { withLookups, type Awaitable } from "@/modules/shared/resolve-ahead";
 import { readableDatabase } from "@/modules/record-access/field-access";
 import { readFileSync, statSync } from "node:fs";
 import { resolve } from "node:path";
+import { eq } from "drizzle-orm";
 import { all, one, transaction } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { documentsTable } from "@/modules/platform/db-schema/documents";
+import { filesTable } from "@/modules/platform/db-schema/files";
+import { membersTable } from "@/modules/platform/db-schema/members";
+import { rowDocumentsTable } from "@/modules/platform/db-schema/row-documents";
+import { usersTable } from "@/modules/platform/db-schema/users";
 import { appUrl } from "@/modules/platform/app-url";
 import { HttpError } from "@/modules/platform/http-error";
 import { requirePage, pageRole, spaceRole } from "@/modules/workspaces/permissions";
@@ -136,6 +143,7 @@ async function collect(user: Identity, options: ExportSelection): Promise<Collec
     root: Page | null = null;
   if (options.spaceId) {
     if (options.pageId || options.rowId) throw new HttpError(400, "Entweder eine Seite oder einen Bereich exportieren.");
+    // Raw: the whole row as a Space (spaceRole(), and it goes to the exporters).
     space = await one<Space>("SELECT * FROM spaces WHERE id=? AND deleted_at IS NULL", options.spaceId) || null;
     if (!space) throw new HttpError(404, "Bereich nicht gefunden.");
     if (!(await spaceRole(user, space))) throw new HttpError(403, "Keine Berechtigung für diesen Bereich.");
@@ -151,6 +159,7 @@ async function collect(user: Identity, options: ExportSelection): Promise<Collec
     throw new HttpError(400, "Nur ein Eintrag einer Datenbank.");
   const workspaceId = space ? space.workspace_id : root!.workspace_id;
   const locked = await lockedPageIds(user, workspaceId);
+  // Raw: whole rows as Pages (pageRole(), and they go to the exporters).
   const visible = await filterAsync(await all<Page>(
     "SELECT * FROM pages WHERE workspace_id=? AND deleted_at IS NULL AND synced=0 ORDER BY position,id",
     workspaceId,
@@ -210,7 +219,13 @@ async function collect(user: Identity, options: ExportSelection): Promise<Collec
     return await infos.get(id)!;
   };
   const lookUpFile = async (id: string): Promise<ExportFileInfo | null> => {
-    const row = await one<{ id: string; page_id: string; name: string; mime: string }>("SELECT id,page_id,name,mime FROM files WHERE id=?", id);
+    const f = filesTable;
+    const [row] = (await orm.select({ id: f.id, page_id: f.page_id, name: f.name, mime: f.mime }).from(f).where(eq(f.id, id)).limit(1)) as {
+      id: string;
+      page_id: string;
+      name: string;
+      mime: string;
+    }[];
     const owner = row ? (await readable(row.page_id)) : null;
     if (!row || !owner) return null;
     try {
@@ -311,10 +326,13 @@ async function collect(user: Identity, options: ExportSelection): Promise<Collec
     return boards.get(page.id)!;
   };
   const members = new Map(
-    (await all<{ id: string; name: string }>(
-      "SELECT u.id,u.name FROM users u JOIN members m ON m.user_id=u.id WHERE m.workspace_id=?",
-      workspaceId,
-    )).map((member) => [member.id, member.name]),
+    (
+      await orm
+        .select({ id: usersTable.id, name: usersTable.name })
+        .from(usersTable)
+        .innerJoin(membersTable, eq(membersTable.user_id, usersTable.id))
+        .where(eq(membersTable.workspace_id, workspaceId))
+    ).map((member) => [member.id, member.name]),
   );
   let rowCount = 0;
   const queryMemo = new Map();
@@ -342,7 +360,7 @@ async function collect(user: Identity, options: ExportSelection): Promise<Collec
     if (page.kind === "notebook") return { page, depth, title: page.title, html: await notebookExportHtml(page), svg: null, cover };
     // Query blocks (#808) as their results for this person, at export time.
     if (page.kind === "document" || page.kind === "journal" || page.kind === "workflow")
-      return { page, depth, title: page.title, html: await expandPageBlocks(user, page, await expand(page, (await one<{ html: string }>("SELECT html FROM documents WHERE page_id=?", page.id))?.html || "")), svg: null, cover };
+      return { page, depth, title: page.title, html: await expandPageBlocks(user, page, await expand(page, (await orm.select({ html: documentsTable.html }).from(documentsTable).where(eq(documentsTable.page_id, page.id)).limit(1))[0]?.html || "")), svg: null, cover };
     // A database: its records as a table, then every record's document.
     // Properties hidden from this person are left out (modules/record-access/field-access.ts).
     const schema = await readableDatabase(user, page, await database(page.id)),
@@ -356,7 +374,8 @@ async function collect(user: Identity, options: ExportSelection): Promise<Collec
       const computed = computedCells(row, fields, related.related, related.relatedSchemas);
       const title = cellText(computed[fields[0].id]) || recordWord();
       const values = await mapAsync(fields, async (field) => await propertyText(computed[field.id], field, related, members));
-      const content = (await one<{ html: string }>("SELECT html FROM row_documents WHERE row_id=?", row.id))?.html ?? row.content ?? "";
+      const content =
+        (await orm.select({ html: rowDocumentsTable.html }).from(rowDocumentsTable).where(eq(rowDocumentsTable.row_id, row.id)).limit(1))[0]?.html ?? row.content ?? "";
       const body = content.trimStart().startsWith("<") ? await expandPageBlocks(user, page, await expand(page, content)) : content ? `<p>${escaped(content)}</p>` : "";
       return { row, title, values, body };
     });
@@ -413,7 +432,7 @@ async function propertyText(
   if (field.type === "files")
     return (await mapAsync(fileUrls(value), async (raw) => {
         const id = fileId(raw);
-        const file = id ? (await one<{ name: string }>("SELECT name FROM files WHERE id=?", id)) : null;
+        const file = id ? (await orm.select({ name: filesTable.name }).from(filesTable).where(eq(filesTable.id, id)).limit(1))[0] : null;
         return id ? file?.name || ct("Datei nicht verfügbar", "File not available") : raw;
       }))
       .join(", ");

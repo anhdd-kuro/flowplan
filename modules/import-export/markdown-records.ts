@@ -8,7 +8,16 @@ import { isTagField, syncTagFieldOptions, tagCells } from "@/modules/databases/t
 import { assertFieldsWritable } from "@/modules/record-access/field-access";
 import { mkdirSync, unlinkSync, writeFileSync } from "node:fs";
 import { posix, resolve } from "node:path";
-import { all, id, one, onTransactionRollback, run, transaction, nowText } from "@/modules/platform/db";
+import { and, asc, eq, sql } from "drizzle-orm";
+import { id, one, onTransactionRollback, transaction, nowText } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { filesTable } from "@/modules/platform/db-schema/files";
+import { membersTable } from "@/modules/platform/db-schema/members";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { rowDocumentsTable } from "@/modules/platform/db-schema/row-documents";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { usersTable } from "@/modules/platform/db-schema/users";
 import { HttpError } from "@/modules/platform/http-error";
 import { pageRole, requirePage } from "@/modules/workspaces/permissions";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
@@ -122,6 +131,11 @@ export type MarkdownImportPlan = {
 };
 
 export type MarkdownImportResult = MarkdownImportPlan & { created?: number; updated?: number; fieldsCreated?: string[]; files?: number };
+// A database's properties as stored.
+async function fieldsOf(pageId: string): Promise<{ fields: string } | undefined> {
+  return (await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, pageId)).limit(1))[0];
+}
+
 export async function importMarkdownRecords(
   user: Identity,
   pageId: string,
@@ -137,7 +151,7 @@ export async function importMarkdownRecords(
   if (paths.some((p) => p.startsWith("records/"))) paths = paths.filter((p) => p.startsWith("records/"));
   if (!paths.length) throw new HttpError(400, "Keine Markdown-Dateien gefunden.");
   if (paths.length > MAX_MARKDOWN_RECORDS) throw new HttpError(413, `Maximal ${MAX_MARKDOWN_RECORDS} Einträge je Import.`);
-  const raw = (await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", page.id))!;
+  const raw = (await fieldsOf(page.id))!;
   const fields = JSON.parse(raw.fields) as Field[];
   const titleField = fields[0];
   const parsed = paths
@@ -161,11 +175,11 @@ export async function importMarkdownRecords(
   const existing = new Map<string, { id: string; access: string; created_by: string }>();
   for (const file of parsed) {
     if (!file.flowplanId) continue;
-    const row = await one<{ id: string; access: string; created_by: string }>(
-      "SELECT id,access,created_by FROM rows WHERE id=? AND page_id=?",
-      file.flowplanId,
-      page.id,
-    );
+    const [row] = (await orm
+      .select({ id: rowsTable.id, access: rowsTable.access, created_by: rowsTable.created_by })
+      .from(rowsTable)
+      .where(and(eq(rowsTable.id, file.flowplanId), eq(rowsTable.page_id, page.id)))
+      .limit(1)) as { id: string; access: string; created_by: string }[];
     if (!row) continue;
     try {
       await assertRowAccess(user, page, row, true);
@@ -202,10 +216,11 @@ export async function importMarkdownRecords(
     const relatedTitles = async (target: string) => {
       if (!related.has(target)) {
         const map = new Map<string, string>();
+        // Raw: the whole row as a Page for pageRole().
         const targetPage = await one<Page>("SELECT * FROM pages WHERE id=? AND deleted_at IS NULL", target);
         if (targetPage && await pageRole(user, targetPage)) {
-          const targetFields = JSON.parse((await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", target))?.fields || "[]") as Field[];
-          for (const row of await all<{ id: string; cells: string }>("SELECT id,cells FROM rows WHERE page_id=? ORDER BY position", target)) {
+          const targetFields = JSON.parse((await fieldsOf(target))?.fields || "[]") as Field[];
+          for (const row of await orm.select({ id: rowsTable.id, cells: rowsTable.cells }).from(rowsTable).where(eq(rowsTable.page_id, target)).orderBy(asc(rowsTable.position))) {
             const name = lower(cellText((JSON.parse(row.cells) as Record<string, unknown>)[targetFields[0]?.id || "title"]));
             if (name && !map.has(name)) map.set(name, row.id);
           }
@@ -214,10 +229,11 @@ export async function importMarkdownRecords(
       }
       return related.get(target)!;
     };
-    const members = await all<{ id: string; name: string; email: string }>(
-      "SELECT u.id,u.name,u.email FROM users u JOIN members m ON m.user_id=u.id WHERE m.workspace_id=?",
-      page.workspace_id,
-    );
+    const members = await orm
+      .select({ id: usersTable.id, name: usersTable.name, email: usersTable.email })
+      .from(usersTable)
+      .innerJoin(membersTable, eq(membersTable.user_id, usersTable.id))
+      .where(eq(membersTable.workspace_id, page.workspace_id));
     const member = (text: string) => members.find((m) => lower(m.name) === lower(text) || lower(m.email) === lower(text))?.id;
     // Unknown choices become new options.
     const option = (field: Field, text: string) => {
@@ -307,15 +323,14 @@ export async function importMarkdownRecords(
       writeFileSync(resolve(dir, fid), data);
       onTransactionRollback(() => unlinkSync(resolve(dir, fid)));
       await publishUpload(fid);
-      await run(
-        "INSERT INTO files(id,page_id,name,mime,size,created_by) VALUES(?,?,?,?,?,?)",
-        fid,
-        page.id,
-        posix.basename(target).slice(0, 200),
-        mimeTypes[ext] || "application/octet-stream",
-        data.length,
-        user.id,
-      );
+      await orm.insert(filesTable).values({
+        id: fid,
+        page_id: page.id,
+        name: posix.basename(target).slice(0, 200),
+        mime: mimeTypes[ext] || "application/octet-stream",
+        size: data.length,
+        created_by: user.id,
+      });
       const url = `/api/files/${fid}`;
       uploaded.set(target, url);
       return url;
@@ -337,7 +352,10 @@ export async function importMarkdownRecords(
     // New options and properties get colours in turn (#242).
     colorOptions(next, JSON.parse(raw.fields) as Field[]);
     if (JSON.stringify(next) !== raw.fields)
-      await run("UPDATE databases SET fields=?,version=version+1 WHERE page_id=?", JSON.stringify(next), page.id);
+      await orm
+        .update(databasesTable)
+        .set({ fields: JSON.stringify(next), version: sql`${databasesTable.version} + 1` })
+        .where(eq(databasesTable.page_id, page.id));
     await syncTagFieldOptions(page.workspace_id);
     let updated = 0;
     await forEachAsync(rows, async ({ file, cells }, i) => {
@@ -345,10 +363,13 @@ export async function importMarkdownRecords(
       const html = file.body ? await markdownToHtmlAsync(file.body, resolver(file.path)) : "";
       // Round trip: the exported record gets the file's values and text.
       if (update(file)) {
-        const before = JSON.parse((await one<{ cells: string }>("SELECT cells FROM rows WHERE id=?", rid))!.cells) as Record<string, unknown>;
+        const before = JSON.parse((await orm.select({ cells: rowsTable.cells }).from(rowsTable).where(eq(rowsTable.id, rid)).limit(1))[0]!.cells) as Record<string, unknown>;
         const merged = JSON.stringify({ ...before, ...cells });
         if (merged.length > 200000) throw new HttpError(413, `${file.path}: Datensatz zu groß.`);
-        await run("UPDATE rows SET cells=?,version=version+1,updated_at=?,updated_by=? WHERE id=?", merged, nowText(), user.id, rid);
+        await orm
+          .update(rowsTable)
+          .set({ cells: merged, version: sql`${rowsTable.version} + 1`, updated_at: nowText(), updated_by: user.id })
+          .where(eq(rowsTable.id, rid));
         await snapshotRow(user, page.id, rid);
         await replaceRowDocument(rid, html, user.id);
         updated++;
@@ -357,20 +378,11 @@ export async function importMarkdownRecords(
       // An import: only properties the file does not carry get their default (#411).
       const serialized = JSON.stringify(withDefaults(next, cells, { creator: user.id, mode: "missing" }));
       if (serialized.length > 200000) throw new HttpError(413, `${file.path}: Datensatz zu groß.`);
-      await run(
-        "INSERT INTO rows(id,page_id,cells,position,created_by,updated_by,content) VALUES(?,?,?,?,?,?,?)",
-        rid,
-        page.id,
-        serialized,
-        start + i,
-        user.id,
-        user.id,
-        html,
-      );
-      if (html) await run("INSERT INTO row_documents(row_id,state,html,generation) VALUES(?,?,?,?)", rid, htmlState(html), html, id());
+      await orm.insert(rowsTable).values({ id: rid, page_id: page.id, cells: serialized, position: start + i, created_by: user.id, updated_by: user.id, content: html });
+      if (html) await orm.insert(rowDocumentsTable).values({ row_id: rid, state: htmlState(html), html, generation: id() });
       created.push(rid);
     });
-    await run("UPDATE pages SET updated_at=? WHERE id=?", nowText(), page.id);
+    await orm.update(pagesTable).set({ updated_at: nowText() }).where(eq(pagesTable.id, page.id));
     for (const rid of created) await rowCreated(user, page, rid);
     return {
       ...plan,
