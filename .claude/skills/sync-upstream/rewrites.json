@@ -893,6 +893,19 @@
         "modules/offline/client-ids.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). The SELECT 1 checks of claimRowIds and claimSheetId go through the helper taken(). Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/onboarding/getting-started.ts",
+      "names": [
+        "rowOf",
+        "noteGettingStarted",
+        "gettingStartedCommand",
+        "gettingStartedAfterCommand"
+      ],
+      "to": [
+        "modules/onboarding/getting-started.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). The rows of one person and workspace are theRow(). Port an upstream SQL change into the query."
     }
   ]
 }

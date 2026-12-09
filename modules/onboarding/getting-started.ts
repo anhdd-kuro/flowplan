@@ -5,7 +5,12 @@
 // or from the browser (the app, the search), and by hand. The list a person
 // sees: modules/settings-kit/getting-started-items.ts.
 import { z } from "zod";
-import { one, run } from "@/modules/platform/db";
+import { and, eq, sql } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { gettingStartedTable } from "@/modules/platform/db-schema/getting-started";
 import { HttpError } from "@/modules/platform/http-error";
 import { isGuest, memberRole, requireMember } from "@/modules/workspaces/permissions";
 import {
@@ -20,7 +25,6 @@ import {
 } from "@/modules/settings-kit/getting-started-items";
 import type { Field, Identity } from "@/modules/shared/types";
 
-type Row = { started_at: number; hidden_at: number | null; goal: string | null; source: string | null; done: string };
 
 function parseDone(text: string): ChecklistState["done"] {
   try {
@@ -32,6 +36,16 @@ function parseDone(text: string): ChecklistState["done"] {
     return {};
   }
 }
+const ROW = {
+  started_at: gettingStartedTable.started_at,
+  hidden_at: gettingStartedTable.hidden_at,
+  goal: gettingStartedTable.goal,
+  source: gettingStartedTable.source,
+  done: gettingStartedTable.done,
+};
+type Row = { started_at: number; hidden_at: number | null; goal: string | null; source: string | null; done: string };
+// The person's row of a workspace.
+const theRow = (userId: string, workspaceId: string) => and(eq(gettingStartedTable.user_id, userId), eq(gettingStartedTable.workspace_id, workspaceId));
 function stateOf(row: Row): ChecklistState {
   return {
     startedAt: row.started_at,
@@ -41,8 +55,8 @@ function stateOf(row: Row): ChecklistState {
     done: parseDone(row.done),
   };
 }
-const rowOf = async (userId: string, workspaceId: string) =>
-  await one<Row>("SELECT started_at,hidden_at,goal,source,done FROM getting_started WHERE user_id=? AND workspace_id=?", userId, workspaceId);
+const rowOf = async (userId: string, workspaceId: string): Promise<Row | undefined> =>
+  (await orm.select(ROW).from(gettingStartedTable).where(theRow(userId, workspaceId)).limit(1))[0];
 
 // For the bootstrap: null until the introduction ended once.
 export async function gettingStarted(user: Identity, workspaceId: string) {
@@ -62,7 +76,7 @@ export async function noteGettingStarted(userId: string, workspaceId: string, it
   const done = parseDone(row.done);
   if (done[item] !== undefined) return false;
   done[item] = at;
-  await run("UPDATE getting_started SET done=? WHERE user_id=? AND workspace_id=?", JSON.stringify(done), userId, workspaceId);
+  await orm.update(gettingStartedTable).set({ done: JSON.stringify(done) }).where(theRow(userId, workspaceId));
   return true;
 }
 
@@ -82,28 +96,28 @@ export async function gettingStartedCommand(user: Identity, action: string, inpu
     await requireMember(user, b.workspaceId);
     const row = await rowOf(user.id, b.workspaceId);
     if (!row) {
-      await run(
-        "INSERT INTO getting_started(user_id,workspace_id,started_at,goal,source,done) VALUES(?,?,?,?,?,?)",
-        user.id,
-        b.workspaceId,
-        now,
-        b.goal ?? null,
-        b.source ?? null,
-        JSON.stringify(b.imported ? { import: now } : {}),
-      );
+      await orm.insert(gettingStartedTable).values({
+        user_id: user.id,
+        workspace_id: b.workspaceId,
+        started_at: now,
+        goal: b.goal ?? null,
+        source: b.source ?? null,
+        done: JSON.stringify(b.imported ? { import: now } : {}),
+      });
     } else {
       // The introduction again (Settings, command palette): the list shows
       // again, with what was done; new answers replace the old ones.
       const done = parseDone(row.done);
       if (b.imported && done.import === undefined) done.import = now;
-      await run(
-        "UPDATE getting_started SET hidden_at=NULL,goal=COALESCE(?,goal),source=COALESCE(?,source),done=? WHERE user_id=? AND workspace_id=?",
-        b.goal ?? null,
-        b.source ?? null,
-        JSON.stringify(done),
-        user.id,
-        b.workspaceId,
-      );
+      await orm
+        .update(gettingStartedTable)
+        .set({
+          hidden_at: null,
+          goal: sql`COALESCE(${b.goal ?? null}, ${gettingStartedTable.goal})`,
+          source: sql`COALESCE(${b.source ?? null}, ${gettingStartedTable.source})`,
+          done: JSON.stringify(done),
+        })
+        .where(theRow(user.id, b.workspaceId));
     }
     return await gettingStarted(user, b.workspaceId);
   }
@@ -115,14 +129,14 @@ export async function gettingStartedCommand(user: Identity, action: string, inpu
     const done = parseDone(row.done);
     if (b.done) done[b.item] ??= now;
     else delete done[b.item];
-    await run("UPDATE getting_started SET done=? WHERE user_id=? AND workspace_id=?", JSON.stringify(done), user.id, b.workspaceId);
+    await orm.update(gettingStartedTable).set({ done: JSON.stringify(done) }).where(theRow(user.id, b.workspaceId));
     return await gettingStarted(user, b.workspaceId);
   }
   if (action === "gettingStarted.hide") {
     const b = hideSchema.parse(input);
     await requireMember(user, b.workspaceId);
     if (!(await rowOf(user.id, b.workspaceId))) throw new HttpError(404, "Keine Checkliste „Erste Schritte“ in diesem Arbeitsbereich.");
-    await run("UPDATE getting_started SET hidden_at=? WHERE user_id=? AND workspace_id=?", b.hidden ? now : null, user.id, b.workspaceId);
+    await orm.update(gettingStartedTable).set({ hidden_at: b.hidden ? now : null }).where(theRow(user.id, b.workspaceId));
     return await gettingStarted(user, b.workspaceId);
   }
   throw new HttpError(400, "Unbekannte Aktion.");
@@ -141,19 +155,22 @@ export async function gettingStartedAfterCommand(user: Identity, action: string,
   switch (action) {
     case "page.create": {
       if (typeof created.id !== "string") return;
-      const page = await one<{ workspace_id: string; kind: string }>("SELECT workspace_id,kind FROM pages WHERE id=?", created.id);
-      if (page?.kind === "document") await noteGettingStarted(user.id, page.workspace_id, "page");
+      const [page] = await orm.select({ workspace_id: pagesTable.workspace_id, kind: pagesTable.kind }).from(pagesTable).where(eq(pagesTable.id, created.id)).limit(1);
+      if (page?.kind === "document") await noteGettingStarted(user.id, page.workspace_id as string, "page");
       return;
     }
     case "row.create":
     case "capture.record": {
       const rowId = action === "row.create" ? created.id : created.rowId;
       if (typeof rowId !== "string") return;
-      const db = await one<{ workspace_id: string; fields: string }>(
-        "SELECT p.workspace_id,d.fields FROM rows r JOIN pages p ON p.id=r.page_id JOIN databases d ON d.page_id=r.page_id WHERE r.id=?",
-        rowId,
-      );
-      if (db && taskLike(JSON.parse(db.fields) as Field[])) await noteGettingStarted(user.id, db.workspace_id, "task");
+      const [db] = await orm
+        .select({ workspace_id: pagesTable.workspace_id, fields: databasesTable.fields })
+        .from(rowsTable)
+        .innerJoin(pagesTable, eq(pagesTable.id, rowsTable.page_id))
+        .innerJoin(databasesTable, eq(databasesTable.page_id, rowsTable.page_id))
+        .where(eq(rowsTable.id, rowId))
+        .limit(1);
+      if (db && taskLike(JSON.parse(db.fields) as Field[])) await noteGettingStarted(user.id, db.workspace_id as string, "task");
       return;
     }
     case "task.add":
@@ -168,8 +185,8 @@ export async function gettingStartedAfterCommand(user: Identity, action: string,
     // A first card rated: "Lerne Flowplans Tastenkürzel" (or any deck).
     case "study.review": {
       if (typeof b.pageId !== "string") return;
-      const page = await one<{ workspace_id: string }>("SELECT workspace_id FROM pages WHERE id=?", b.pageId);
-      if (page) await noteGettingStarted(user.id, page.workspace_id, "shortcuts");
+      const [page] = await orm.select({ workspace_id: pagesTable.workspace_id }).from(pagesTable).where(eq(pagesTable.id, b.pageId)).limit(1);
+      if (page) await noteGettingStarted(user.id, page.workspace_id as string, "shortcuts");
       return;
     }
   }
