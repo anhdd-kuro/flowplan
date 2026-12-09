@@ -21,7 +21,11 @@ A fork of `yannicschuller/flowplan` whose sources moved from `lib/` and `compone
 - Report only the four consequences above. No style, naming or refactor ideas.
 - Each finding gives a concrete trigger sequence and consequence, marked `REPRODUCED` or `INFERRED`. No "could" or "might" without a trigger.
 - Give the smallest fix: no redesign, new abstraction, dependency or feature. A risk outside the change becomes a gotcha line or follow-up note.
-- Skip what the brief or an existing gotcha line already accepts. Stop after three rounds later rounds only re-check earlier fixes.
+- Skip what the brief or an existing gotcha line already accepts. Stop after three rounds; later rounds only re-check earlier fixes.
+
+## Living Notes
+
+Gotcha lines from code review (format in [Code review](#code-review)), newest first. Delete a line when its case is fixed in code.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

@@ -313,7 +313,7 @@ Làm theo từng module, mỗi module một commit.
   - Phạm vi: đổi **mọi** module, kể cả module upstream sửa CSS hằng ngày; chấp nhận port tay khi sync (port-list phải chỉ ra rule CSS nào upstream sửa, unit U0e).
   - Không prefix; 8 tên class cũ trùng utility bị chặn bằng `@source not inline` và test.
   - Helper gộp class là `cn` (shadcn-ui/cn) với `cn build`, bảng sinh ra được commit; không dùng `clsx`/`tailwind-merge`.
-  - Lint: Oxlint + `@shadcn/lint`, một bước CI; rule chỉ bật cho thư mục đã đổi.
+  - Lint: Oxlint + `@shadcn/lint`, một bước CI; rule chỉ bật cho thư mục đã đổi. Cấu hình Oxlint theo example `with-oxlint` của Next.js (https://github.com/vercel/next.js/blob/canary/examples/with-oxlint/README.md): `plugins` eslint, react, unicorn, oxc, typescript, nextjs; `ignorePatterns` cho `.next`, `dist`, `build`, `node_modules`; `oxlint --type-aware` với `oxlint-tsgolint`.
   - Pilot `viewers` (hai unit); test upstream kiểm rule CSS đã xoá được viết lại theo fork và ghi `rewrites.json`.
 
 ## Quyết định còn mở
