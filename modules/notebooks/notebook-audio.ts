@@ -486,7 +486,8 @@ export async function deleteRecording(user: Identity, pageId: string, recId: str
 export async function saveRecordingTranscript(pageId: string, recId: string, transcript: unknown) {
   await orm
     .update(notebookRecordingsTable)
-    .set({ transcript: transcript === null ? null : JSON.stringify(transcript) })
+    // JSON.stringify(undefined) is undefined, which Drizzle drops ("No values to set"); the raw update stored NULL.
+    .set({ transcript: JSON.stringify(transcript) ?? null })
     .where(and(eq(notebookRecordingsTable.page_id, pageId), eq(notebookRecordingsTable.id, recId)));
 }
 
