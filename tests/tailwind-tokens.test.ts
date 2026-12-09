@@ -186,4 +186,7 @@ test("the facade's record header switches at the width of its rules in globals.c
   const wrap = legacy.match(/@media \(([^)]*)\) \{\s*\.modal-heading:has\(\.modal-heading-actions\) \{\s*flex-wrap: wrap;/);
   assert.ok(wrap, "the heading wrapping on phones");
   assert.equal(wrap[1], `width <= ${Number(old[1]) / 16}rem`);
+  // The dialog's other phone rule (scrolling only up and down) too: no rule of
+  // the facade switches at max-sm.
+  assert.doesNotMatch(legacy, /width < 40rem/);
 });
