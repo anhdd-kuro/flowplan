@@ -1700,6 +1700,47 @@
         "modules/home/time-targets.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); ROW (new) is the columns of a record read for its permission check, inArray() builds the IN list. Nothing stays raw. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/search/collections.ts",
+      "names": [
+        "listCollections",
+        "requireCollection",
+        "getCollection",
+        "checkLimits",
+        "append",
+        "setPosition",
+        "createCollection",
+        "updateCollection",
+        "deleteCollection",
+        "restoreCollection",
+        "reorderCollections",
+        "evaluateQuery",
+        "runCollection"
+      ],
+      "to": [
+        "modules/search/collections.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); setPosition (new) is the collection_order upsert of append and reorderCollections; evaluateQuery keeps the old row type of rows by assertion. collections and collection_order stay in platform: auth (account deletion, merge, demo) uses them too. Raw: saveSearchAsCollection's and evaluateQuery's SELECT * FROM spaces (read as a Space), evaluateQuery's SELECT p.*,… FROM pages (read as a Page), textMatches (search_index: FTS and the dialect helpers sql.ilike and textMatch). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/search/search-index.ts",
+      "names": [
+        "spaceOf",
+        "indexPage",
+        "indexRow",
+        "indexExtra",
+        "ranOnce",
+        "markRan",
+        "ensureSearchIndex",
+        "processSearchIndex",
+        "searchWorkspace",
+        "recentlyVisited"
+      ],
+      "to": [
+        "modules/search/search-index.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (search_meta in modules/search/db-schema, the others in modules/platform/db-schema); spaceOf (new) is the SELECT space_id FROM pages of indexPage and indexExtra, ranOnce and markRan (new) read and write search_meta; the string concatenations of indexExtra are sql`` fragments; withIcons reads rows with inArray() instead of sql.jsonValues(); indexPage, indexRow and the file entry of indexExtra keep the old row types by assertion. Raw: the INSERT INTO search_dirty … SELECT statements of ensureSearchIndex (bulk data steps), every statement on search_index (FTS: termMatches, the candidates and snippets of searchWorkspace), searchWorkspace's and recentlyVisited's SELECT * / p.* FROM pages (read as a Page). Port an upstream SQL change into the query; the column names are the SQL's."
     }
   ]
 }

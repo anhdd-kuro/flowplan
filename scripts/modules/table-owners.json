@@ -23,6 +23,7 @@
     "offline_log": "offline",
     "rack_device_templates": "whiteboards",
     "record_views": "tasks",
+    "search_meta": "search",
     "study_cards": "study",
     "study_dirty": "study",
     "study_prefs": "study",

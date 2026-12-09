@@ -19,7 +19,20 @@
 // person's order in the sidebar).
 import { z } from "zod";
 import { HttpError } from "@/modules/platform/http-error";
-import { all, audit, id, one, run, sql, lockFor } from "@/modules/platform/db";
+import { and, count, eq, getTableColumns, inArray, isNotNull, isNull, lt, max, ne, or, sql as q } from "drizzle-orm";
+import { all, audit, id, one, sql, lockFor } from "@/modules/platform/db";
+import { changes, orm } from "@/modules/platform/orm";
+import { collectionOrderTable } from "@/modules/platform/db-schema/collection-order";
+import { collectionsTable } from "@/modules/platform/db-schema/collections";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { membersTable } from "@/modules/platform/db-schema/members";
+import { pageEditsTable } from "@/modules/platform/db-schema/page-edits";
+import { pagePropertyValuesTable } from "@/modules/platform/db-schema/page-property-values";
+import { pageTagLinksTable } from "@/modules/platform/db-schema/page-tag-links";
+import { pageTagsTable } from "@/modules/platform/db-schema/page-tags";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { usersTable } from "@/modules/platform/db-schema/users";
 import { textMatch } from "@/modules/platform/search-store";
 import { refreshSearchIndex } from "./search-index";
 import { isEncryptedPage } from "@/modules/auth/e2ee-server";
@@ -138,22 +151,26 @@ export async function listCollections(user: Identity, workspaceId: string): Prom
   // Purged only when there is something to purge: a write on every
   // bootstrap would drop what the request remembered (modules/platform/read-memo.ts).
   const expired = Date.now() - COLLECTION_TRASH_DAYS * 86_400_000;
-  if (await one("SELECT 1 FROM collections WHERE deleted_at IS NOT NULL AND deleted_at<? LIMIT 1", expired))
-    await run("DELETE FROM collections WHERE deleted_at IS NOT NULL AND deleted_at<?", expired);
+  const purgeable = () => and(isNotNull(collectionsTable.deleted_at), lt(collectionsTable.deleted_at, expired));
+  if ((await orm.select({ one: q`1` }).from(collectionsTable).where(purgeable()).limit(1)).length) await changes(orm.delete(collectionsTable).where(purgeable()));
   const guest = await isGuest(user, workspaceId);
   const owner = role === "owner" && !guest;
-  return await mapAsync(await all<Row & { owner_name: string | null }>(
-    `SELECT c.*,u.name owner_name FROM collections c LEFT JOIN users u ON u.id=c.owner_id
-     LEFT JOIN collection_order o ON o.collection_id=c.id AND o.user_id=?
-     WHERE c.workspace_id=? AND c.deleted_at IS NULL AND (c.owner_id=?${guest ? "" : " OR c.shared=1"})
-     ORDER BY o.position IS NULL,o.position,c.created_at,c.seq`,
-    user.id,
-    workspaceId,
-    user.id,
-  ), async (c) => await info(user, c, owner));
+  const c = collectionsTable,
+    o = collectionOrderTable;
+  const listed = await orm
+    .select({ ...getTableColumns(c), owner_name: usersTable.name })
+    .from(c)
+    .leftJoin(usersTable, eq(usersTable.id, c.owner_id))
+    .leftJoin(o, and(eq(o.collection_id, c.id), eq(o.user_id, user.id)))
+    .where(and(eq(c.workspace_id, workspaceId), isNull(c.deleted_at), guest ? eq(c.owner_id, user.id) : or(eq(c.owner_id, user.id), eq(c.shared, 1))))
+    .orderBy(q`${o.position} is null`, o.position, c.created_at, c.seq);
+  return await mapAsync(listed, async (c) => await info(user, c, owner));
 }
 async function requireCollection(user: Identity, collectionId: string, edit = false, deleted = false): Promise<Row> {
-  const c = await one<Row>(`SELECT * FROM collections WHERE id=? AND deleted_at IS ${deleted ? "NOT " : ""}NULL`, collectionId);
+  const [c]: (Row | undefined)[] = await orm
+    .select()
+    .from(collectionsTable)
+    .where(and(eq(collectionsTable.id, collectionId), deleted ? isNotNull(collectionsTable.deleted_at) : isNull(collectionsTable.deleted_at)));
   if (!c || !(await canSee(user, c))) throw new HttpError(404, "Sammlung nicht gefunden.");
   if (edit && !(await canEditRow(user, c)))
     throw new HttpError(403, "Diese Sammlung ändern nur die Person, die sie angelegt hat, und Eigentümer des Arbeitsbereichs.");
@@ -161,7 +178,8 @@ async function requireCollection(user: Identity, collectionId: string, edit = fa
 }
 export async function getCollection(user: Identity, collectionId: string): Promise<CollectionInfo> {
   const c = await requireCollection(user, collectionId);
-  return await info(user, { ...c, owner_name: (await one<{ name: string }>("SELECT name FROM users WHERE id=?", c.owner_id))?.name ?? null });
+  const [owner] = await orm.select({ name: usersTable.name }).from(usersTable).where(eq(usersTable.id, c.owner_id));
+  return await info(user, { ...c, owner_name: owner?.name ?? null });
 }
 
 // ---- Changing ----
@@ -176,25 +194,37 @@ function cleanQuery(raw: string) {
   return query;
 }
 async function checkLimits(user: Identity, workspaceId: string, shared: boolean, except?: string) {
-  const own = Number(
-    (await one<{ n: number }>("SELECT COUNT(*) n FROM collections WHERE owner_id=? AND workspace_id=? AND deleted_at IS NULL AND id!=?", user.id, workspaceId, except ?? ""))?.n || 0,
-  );
+  const c = collectionsTable;
+  const [{ n: own }] = await orm
+    .select({ n: count() })
+    .from(c)
+    .where(and(eq(c.owner_id, user.id), eq(c.workspace_id, workspaceId), isNull(c.deleted_at), ne(c.id, except ?? "")));
   if (own >= MAX_COLLECTIONS) throw new HttpError(409, `Höchstens ${MAX_COLLECTIONS} Sammlungen je Person und Arbeitsbereich.`);
   if (!shared) return;
   if (await isGuest(user, workspaceId)) throw new HttpError(403, "Gäste können keine Sammlungen teilen.");
-  const sharedCount = Number(
-    (await one<{ n: number }>("SELECT COUNT(*) n FROM collections WHERE workspace_id=? AND shared=1 AND deleted_at IS NULL AND id!=?", workspaceId, except ?? ""))?.n || 0,
-  );
+  const [{ n: sharedCount }] = await orm
+    .select({ n: count() })
+    .from(c)
+    .where(and(eq(c.workspace_id, workspaceId), eq(c.shared, 1), isNull(c.deleted_at), ne(c.id, except ?? "")));
   if (sharedCount >= MAX_SHARED_COLLECTIONS) throw new HttpError(409, `Höchstens ${MAX_SHARED_COLLECTIONS} geteilte Sammlungen je Arbeitsbereich.`);
 }
 async function append(userId: string, collectionId: string, workspaceId: string) {
   await lockFor(`collection-order:${userId}`);
-  const last = (await one<{ p: number | null }>(
-    "SELECT MAX(o.position) p FROM collection_order o JOIN collections c ON c.id=o.collection_id WHERE o.user_id=? AND c.workspace_id=?",
-    userId,
-    workspaceId,
-  ))?.p;
-  await run("INSERT INTO collection_order(user_id,collection_id,position) VALUES(?,?,?) ON CONFLICT(user_id,collection_id) DO UPDATE SET position=excluded.position", userId, collectionId, (last ?? 0) + 1);
+  const o = collectionOrderTable;
+  const [{ p: last }] = await orm
+    .select({ p: max(o.position) })
+    .from(o)
+    .innerJoin(collectionsTable, eq(collectionsTable.id, o.collection_id))
+    .where(and(eq(o.user_id, userId), eq(collectionsTable.workspace_id, workspaceId)));
+  await setPosition(userId, collectionId, (last ?? 0) + 1);
+}
+// The person's place of a collection in their sidebar.
+async function setPosition(userId: string, collectionId: string, position: number) {
+  const o = collectionOrderTable;
+  await orm
+    .insert(o)
+    .values({ user_id: userId, collection_id: collectionId, position })
+    .onConflictDoUpdate({ target: [o.user_id, o.collection_id], set: { position: q`excluded.position` } });
 }
 export async function createCollection(user: Identity, raw: unknown) {
   const b = z
@@ -206,18 +236,17 @@ export async function createCollection(user: Identity, raw: unknown) {
   const cid = id();
   const now = Date.now();
   {
-    await run(
-      "INSERT INTO collections(id,workspace_id,owner_id,name,icon,query,shared,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?)",
-      cid,
-      b.workspaceId,
-      user.id,
-      b.name,
-      b.icon ?? "",
+    await orm.insert(collectionsTable).values({
+      id: cid,
+      workspace_id: b.workspaceId,
+      owner_id: user.id,
+      name: b.name,
+      icon: b.icon ?? "",
       query,
-      b.shared ? 1 : 0,
-      now,
-      now,
-    );
+      shared: b.shared ? 1 : 0,
+      created_at: now,
+      updated_at: now,
+    });
     await append(user.id, cid, b.workspaceId);
   }
   if (b.shared) await audit(user.id, "collection.share", cid, b.name);
@@ -235,26 +264,21 @@ export async function updateCollection(user: Identity, raw: unknown) {
     if (b.shared) await checkLimits(user, c.workspace_id, true, c.id);
     await audit(user.id, b.shared ? "collection.share" : "collection.unshare", c.id, c.name);
   }
-  await run(
-    "UPDATE collections SET name=?,icon=?,query=?,shared=?,updated_at=? WHERE id=?",
-    b.name ?? c.name,
-    b.icon ?? c.icon,
-    query,
-    (b.shared ?? !!c.shared) ? 1 : 0,
-    Date.now(),
-    c.id,
-  );
+  await orm
+    .update(collectionsTable)
+    .set({ name: b.name ?? c.name, icon: b.icon ?? c.icon, query, shared: (b.shared ?? !!c.shared) ? 1 : 0, updated_at: Date.now() })
+    .where(eq(collectionsTable.id, c.id));
   return { id: c.id, query };
 }
 export async function deleteCollection(user: Identity, collectionId: unknown) {
   const c = await requireCollection(user, z.uuid().parse(collectionId), true);
-  await run("UPDATE collections SET deleted_at=? WHERE id=?", Date.now(), c.id);
+  await orm.update(collectionsTable).set({ deleted_at: Date.now() }).where(eq(collectionsTable.id, c.id));
   return { id: c.id };
 }
 export async function restoreCollection(user: Identity, collectionId: unknown) {
   const c = await requireCollection(user, z.uuid().parse(collectionId), true, true);
   await checkLimits(user, c.workspace_id, !!c.shared && c.owner_id === user.id, c.id);
-  await run("UPDATE collections SET deleted_at=NULL WHERE id=?", c.id);
+  await orm.update(collectionsTable).set({ deleted_at: null }).where(eq(collectionsTable.id, c.id));
   return { id: c.id };
 }
 export async function duplicateCollection(user: Identity, raw: unknown) {
@@ -268,7 +292,7 @@ export async function reorderCollections(user: Identity, raw: unknown) {
   const visible = new Set((await listCollections(user, b.workspaceId)).map((c) => c.id));
   // (command() runs this in its transaction.)
   await forEachAsync(b.order
-    .filter((cid) => visible.has(cid)), async (cid, i) => await run("INSERT INTO collection_order(user_id,collection_id,position) VALUES(?,?,?) ON CONFLICT(user_id,collection_id) DO UPDATE SET position=excluded.position", user.id, cid, i + 1));
+    .filter((cid) => visible.has(cid)), async (cid, i) => await setPosition(user.id, cid, i + 1));
 }
 // search.save (before #86): the kind and the space become part of the query.
 export async function saveSearchAsCollection(user: Identity, raw: unknown) {
@@ -285,6 +309,7 @@ export async function saveSearchAsCollection(user: Identity, raw: unknown) {
   let query = b.query;
   if (["document", "database", "whiteboard", "row"].includes(b.kind)) query += ` type:${b.kind === "row" ? "record" : b.kind}`;
   if (b.spaceId) {
+    // Raw: read as a Space.
     const space = await one<Space>("SELECT * FROM spaces WHERE id=? AND workspace_id=? AND deleted_at IS NULL", b.spaceId, b.workspaceId);
     if (!space || !(await spaceRole(user, space))) throw new HttpError(404, "Bereich nicht gefunden.");
     query += ` in:"${space.name.replace(/"/g, "")}"`;
@@ -381,11 +406,22 @@ export async function evaluateQuery(user: Identity, workspaceId: string, input: 
   const defByName = new Map(defs.map((d) => [foldName(d.name), d]));
   const defIn = (spaceId: string, name: string) => defs.find((d) => inScope(d, spaceId) && foldName(d.name) === name);
   const members = new Map(
-    (await all<{ id: string; name: string }>("SELECT u.id,u.name FROM users u WHERE u.id IN (SELECT user_id FROM members WHERE workspace_id=?) OR u.id IN (SELECT created_by FROM pages WHERE workspace_id=?)", workspaceId, workspaceId)).map(
+    (
+      await orm
+        .select({ id: usersTable.id, name: usersTable.name })
+        .from(usersTable)
+        .where(
+          or(
+            inArray(usersTable.id, orm.select({ id: membersTable.user_id }).from(membersTable).where(eq(membersTable.workspace_id, workspaceId))),
+            inArray(usersTable.id, orm.select({ id: pagesTable.created_by }).from(pagesTable).where(eq(pagesTable.workspace_id, workspaceId))),
+          ),
+        )
+    ).map(
       (u) => [u.id, u.name],
     ),
   );
   const people = (uid: string) => members.get(uid);
+  // Raw: read as Spaces and Pages.
   const spaces = await all<Space>("SELECT * FROM spaces WHERE workspace_id=? AND deleted_at IS NULL", workspaceId);
   const spaceName = new Map(spaces.map((s) => [s.id, s.name]));
   // Which kinds of items can match at all.
@@ -414,18 +450,22 @@ export async function evaluateQuery(user: Identity, workspaceId: string, input: 
   });
   // Tags of pages, the last editor of each page.
   const pageTags = new Map<string, string[]>();
-  for (const link of await all<{ page_id: string; tag_id: string }>(
-    "SELECT l.page_id,l.tag_id FROM page_tag_links l JOIN page_tags t ON t.id=l.tag_id WHERE t.workspace_id=? ORDER BY l.position,t.position",
-    workspaceId,
-  ))
+  for (const link of await orm
+    .select({ page_id: pageTagLinksTable.page_id, tag_id: pageTagLinksTable.tag_id })
+    .from(pageTagLinksTable)
+    .innerJoin(pageTagsTable, eq(pageTagsTable.id, pageTagLinksTable.tag_id))
+    .where(eq(pageTagsTable.workspace_id, workspaceId))
+    .orderBy(pageTagLinksTable.position, pageTagsTable.position))
     (pageTags.get(link.page_id) ?? pageTags.set(link.page_id, []).get(link.page_id)!).push(link.tag_id);
   const needsEditor = conds.some((c) => c.type === "editor" || (c.type === "prop" && defByName.get(foldName(c.name ?? ""))?.type === "updated_by"));
   const editors = new Map<string, string>();
   if (needsEditor)
-    for (const e of await all<{ page_id: string; user_id: string }>(
-      `SELECT e.page_id,e.user_id FROM page_edits e JOIN pages p ON p.id=e.page_id WHERE p.workspace_id=? ORDER BY e.at`,
-      workspaceId,
-    ))
+    for (const e of await orm
+      .select({ page_id: pageEditsTable.page_id, user_id: pageEditsTable.user_id })
+      .from(pageEditsTable)
+      .innerJoin(pagesTable, eq(pagesTable.id, pageEditsTable.page_id))
+      .where(eq(pagesTable.workspace_id, workspaceId))
+      .orderBy(pageEditsTable.at))
       editors.set(e.page_id, e.user_id);
   const items: Item[] = [];
   for (const p of readable) {
@@ -452,7 +492,7 @@ export async function evaluateQuery(user: Identity, workspaceId: string, input: 
   if (wantType("record")) {
     for (const p of readable) {
       if (p.kind !== "database") continue;
-      const stored = await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", p.id);
+      const [stored] = await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, p.id));
       if (!stored) continue;
       const fields = JSON.parse(stored.fields) as Field[];
       const role = roles.get(p.id)!;
@@ -461,10 +501,12 @@ export async function evaluateQuery(user: Identity, workspaceId: string, input: 
       const titleField = fields[0] && !hidden.has(fields[0].id) ? fields[0].id : null;
       const tagFields = shown.filter(isTagField);
       const resolve = await rowRoleResolver(user, p, role);
-      for (const row of await all<{ id: string; cells: string; access: string; created_by: string | null; updated_by: string | null; created_at: string; updated_at: string; icon: string | null }>(
-        "SELECT id,cells,access,created_by,updated_by,created_at,updated_at,icon FROM rows WHERE page_id=?",
-        p.id,
-      )) {
+      const r = rowsTable;
+      const records = (await orm
+        .select({ id: r.id, cells: r.cells, access: r.access, created_by: r.created_by, updated_by: r.updated_by, created_at: r.created_at, updated_at: r.updated_at, icon: r.icon })
+        .from(r)
+        .where(eq(r.page_id, p.id))) as { id: string; cells: string; access: string; created_by: string | null; updated_by: string | null; created_at: string; updated_at: string; icon: string | null }[];
+      for (const row of records) {
         if (!resolve(row)) continue;
         const cells = JSON.parse(row.cells) as Record<string, unknown>;
         const own = new Set<string>();
@@ -508,7 +550,12 @@ export async function evaluateQuery(user: Identity, workspaceId: string, input: 
       values.set(
         def.id,
         new Map(
-          (await all<{ page_id: string; value: string }>("SELECT page_id,value FROM page_property_values WHERE property_id=?", def.id)).map((v) => {
+          (
+            await orm
+              .select({ page_id: pagePropertyValuesTable.page_id, value: pagePropertyValuesTable.value })
+              .from(pagePropertyValuesTable)
+              .where(eq(pagePropertyValuesTable.property_id, def.id))
+          ).map((v) => {
             let value: unknown = null;
             try {
               value = JSON.parse(v.value);
@@ -690,8 +737,8 @@ export async function evaluateQuery(user: Identity, workspaceId: string, input: 
 // GET /api/collections/{id}: a collection with its current results.
 export async function runCollection(user: Identity, collectionId: string, options: EvalOptions = {}) {
   const collection = await getCollection(user, collectionId);
-  const c = (await one<Row>("SELECT * FROM collections WHERE id=?", collectionId))!;
-  return { collection, ...(await evaluateQuery(user, c.workspace_id, collection.query, options)) };
+  const [c] = await orm.select({ workspace_id: collectionsTable.workspace_id }).from(collectionsTable).where(eq(collectionsTable.id, collectionId));
+  return { collection, ...(await evaluateQuery(user, c!.workspace_id, collection.query, options)) };
 }
 // The results of a query not saved yet (the editor's preview).
 export async function previewQuery(user: Identity, workspaceId: string, query: string, options: EvalOptions = {}) {
