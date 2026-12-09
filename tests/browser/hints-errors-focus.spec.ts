@@ -101,9 +101,14 @@ async function probe(page: Page) {
       // style: the rules that paint it, read from the style sheets.
       progressFills: [...document.styleSheets].flatMap((sheet) => {
         try {
-          return [...sheet.cssRules].flatMap((rule) =>
-            rule instanceof CSSStyleRule && /\.high progress::-(webkit-progress-value|moz-progress-bar)/.test(rule.selectorText) ? [rule.style.background] : [],
-          );
+          // Into @layer and @media blocks: the fork wraps the legacy CSS in @layer legacy.
+          const walk = (rules: CSSRuleList): string[] =>
+            [...rules].flatMap((rule) =>
+              rule instanceof CSSStyleRule
+                ? /\.high progress::-(webkit-progress-value|moz-progress-bar)/.test(rule.selectorText) ? [rule.style.background] : []
+                : rule instanceof CSSGroupingRule ? walk(rule.cssRules) : [],
+            );
+          return walk(sheet.cssRules);
         } catch {
           return [];
         }

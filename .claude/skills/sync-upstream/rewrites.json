@@ -2124,6 +2124,16 @@
         "modules/feature-modules/workspace-modules.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); pageWorkspace (new) is the SELECT workspace_id FROM pages of requireModuleForPage and commandWorkspace; sql.forUpdate() is .for(\"update\"). Nothing stays raw. Port an upstream SQL change into the query."
+    },
+    {
+      "from": "tests/browser/hints-errors-focus.spec.ts",
+      "names": [
+        "probe"
+      ],
+      "to": [
+        "tests/browser/hints-errors-focus.spec.ts"
+      ],
+      "note": "Tailwind: progressFills walks into @layer/@media blocks (CSSGroupingRule), because the fork's build wraps the legacy CSS in @layer legacy (scripts/postcss/legacy-layer.mjs); a top-level-only walk finds no rule. Port an upstream edit of the probe keeping that walk."
     }
   ]
 }
