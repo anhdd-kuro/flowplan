@@ -175,3 +175,19 @@ test("a catalogue part whose answer stalls fails after the deadline instead of w
     server.close();
   }
 });
+
+test("a part asked for under another version answers 404 that nobody keeps", async () => {
+  const { GET } = await import("../app/i18n/[locale]/[part]/route");
+  const { catalogPart } = await import("../modules/i18n/catalog-parts-server");
+  const found = (await catalogPart("ja", "settings.json"))!;
+  const ask = (query: string) => GET(new Request(`http://x/i18n/ja/settings.json${query}`), { params: Promise.resolve({ locale: "ja", part: "settings.json" }) });
+  const current = await ask(`?v=${found.version}`);
+  assert.equal(current.status, 200);
+  assert.match(current.headers.get("Cache-Control") ?? "", /immutable/);
+  const old = await ask("?v=000000000000");
+  assert.equal(old.status, 404);
+  assert.equal(old.headers.get("Cache-Control"), "no-store");
+  const plain = await ask("");
+  assert.equal(plain.status, 200);
+  assert.equal(plain.headers.get("Cache-Control"), "public, max-age=300");
+});
