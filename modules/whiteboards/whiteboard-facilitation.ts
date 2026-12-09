@@ -503,7 +503,10 @@ async function privateSync(user: Identity, page: Page, body: Extract<Facilitatio
           .where(and(eq(whiteboardPrivatePartsTable.session_id, session.id), eq(whiteboardPrivatePartsTable.user_id, user.id)))
           .limit(1)
           .for("update");
-        const merged = part?.state ? Y.mergeUpdates([part.state, bytes]) : bytes;
+        // Gone while this sync waited for the lock (an account merge moved
+        // it, an account deletion removed it): the change was not kept.
+        if (!part) throw new HttpError(409, "Deine privaten Inhalte wurden verschoben. Lade die Seite neu.");
+        const merged = part.state ? Y.mergeUpdates([part.state, bytes]) : bytes;
         if (merged.length > PRIVATE_LIMITS.bytes) throw new HttpError(413, "Zu viele private Inhalte.");
         const items = privateItemCount(merged);
         if (items > PRIVATE_LIMITS.items) throw new HttpError(413, "Zu viele private Inhalte.");
@@ -511,7 +514,7 @@ async function privateSync(user: Identity, page: Page, body: Extract<Facilitatio
           .update(whiteboardPrivatePartsTable)
           .set({ state: merged, items, rev: sql`${whiteboardPrivatePartsTable.rev} + 1` })
           .where(and(eq(whiteboardPrivatePartsTable.session_id, session.id), eq(whiteboardPrivatePartsTable.user_id, user.id)));
-        changed = items !== (part?.items || 0);
+        changed = items !== (part.items || 0);
       }
     }
     const [part] = await orm

@@ -2063,6 +2063,7 @@ const exact: Record<string, string> = {
   "Diese Kennung ist schon vergeben.": "This ID is already taken.",
   "Nur eigene private Änderungen.": "Only your own private changes.",
   "Zu viele private Inhalte.": "Too much private content.",
+  "Deine privaten Inhalte wurden verschoben. Lade die Seite neu.": "Your private content was moved. Reload the page.",
   "Zu viele Anfragen. Bitte gleich erneut versuchen.": "Too many requests. Please try again shortly.",
   "Wähle Zettel oder Datensatzkarten zum Schätzen aus.": "Select notes or record cards to estimate.",
   "Diese Schätzrunde ist schon vorbei.": "This estimation round is already over.",

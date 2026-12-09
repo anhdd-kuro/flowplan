@@ -391,6 +391,22 @@ test("two tabs of one person sync private notes at the same time: both notes are
   assert.equal(texts.get(two), "Tab zwei");
 });
 
+test("an account merge moves the private part while a sync waits for it: the sync is refused, not acknowledged", { skip: pgOnly }, async () => {
+  const board = await create("Zusammenführen");
+  const { id: session } = (await facilitate(ben, board, { action: "private.start" })) as { id: string };
+  const tab = await browser(board, mara);
+  tab.joinPrivate(session);
+  tab.add({ type: "sticky", x: 0, y: 0, w: 100, h: 100, z: 1, text: "Schon da" });
+  await tab.privateSync();
+  tab.add({ type: "sticky", x: 200, y: 0, w: 100, h: 100, z: 2, text: "Beim Zusammenführen" });
+  // The merge (modules/auth/account-merge.ts) moves the part to the kept account.
+  const lock = await blocker("SELECT session_id FROM whiteboard_private_parts WHERE session_id=? AND user_id=? FOR UPDATE", session, mara.id);
+  await assert.rejects(
+    overlap(lock, [() => tab.privateSync()], () => run("UPDATE whiteboard_private_parts SET user_id=? WHERE session_id=? AND user_id=?", vera.id, session, mara.id)),
+    (e: { status?: number }) => e.status === 409,
+  );
+});
+
 test("a private sync while the reveal runs: the note reaches the board", { skip: pgOnly }, async () => {
   const board = await create("Aufdecken beim Tippen");
   const { id: session } = (await facilitate(ben, board, { action: "private.start" })) as { id: string };
