@@ -2,7 +2,11 @@ import { createHash } from "node:crypto";
 import * as Y from "yjs";
 import { Node } from "prosemirror-model";
 import { updateYFragment } from "y-prosemirror";
-import { all, one, run, id } from "@/modules/platform/db";
+import { eq, like, lt, sql } from "drizzle-orm";
+import { id } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { shareLinksTable } from "@/modules/platform/db-schema/share-links";
+import { shareLiveTable } from "./db-schema/share-live";
 import { cleanHtml, htmlState, stateHtml, htmlJson } from "@/modules/document-model/document-server";
 import { documentSchema } from "@/modules/document-model/document-schema";
 
@@ -28,31 +32,39 @@ export const liveKey = (token: string, pageId: string, rowId = "") =>
 // A link was revoked: its projections go with it (with `rootId`, those of
 // every link on that page).
 export async function dropLiveProjections(tokens: string[]) {
-  for (const token of tokens) await run("DELETE FROM share_live WHERE key LIKE ?", `${tokenPrefix(token)}%`);
+  for (const token of tokens) await orm.delete(shareLiveTable).where(like(shareLiveTable.key, `${tokenPrefix(token)}%`));
 }
 export async function dropLiveProjectionsOfRoot(rootId: string) {
-  await dropLiveProjections((await all<{ token: string }>("SELECT token FROM share_links WHERE root_id=?", rootId)).map((l) => l.token));
+  await dropLiveProjections(
+    (await orm.select({ token: shareLinksTable.token }).from(shareLinksTable).where(eq(shareLinksTable.root_id, rootId))).map((l) => l.token),
+  );
 }
 export async function loadLive(key: string) {
-  return await one<LiveEntry>(
-    "SELECT state,source_html,generation,pgen FROM share_live WHERE key=?",
-    key,
-  );
+  const s = shareLiveTable;
+  const [entry]: (LiveEntry | undefined)[] = await orm
+    .select({ state: s.state, source_html: s.source_html, generation: s.generation, pgen: s.pgen })
+    .from(s)
+    .where(eq(s.key, key))
+    .limit(1);
+  return entry;
 }
 export async function saveLive(key: string, entry: LiveEntry) {
-  await run(
-    `INSERT INTO share_live(key,state,source_html,generation,pgen,updated_at) VALUES(?,?,?,?,?,?)
-     ON CONFLICT(key) DO UPDATE SET state=excluded.state,source_html=excluded.source_html,
-     generation=excluded.generation,pgen=excluded.pgen,updated_at=excluded.updated_at`,
-    key,
-    entry.state,
-    entry.source_html,
-    entry.generation,
-    entry.pgen,
-    Date.now(),
-  );
+  const s = shareLiveTable;
+  await orm
+    .insert(s)
+    .values({ key, state: entry.state, source_html: entry.source_html, generation: entry.generation, pgen: entry.pgen, updated_at: Date.now() })
+    .onConflictDoUpdate({
+      target: s.key,
+      set: {
+        state: sql`excluded.state`,
+        source_html: sql`excluded.source_html`,
+        generation: sql`excluded.generation`,
+        pgen: sql`excluded.pgen`,
+        updated_at: sql`excluded.updated_at`,
+      },
+    });
   // Projections of links nobody used for a month are rebuilt when needed.
-  await run("DELETE FROM share_live WHERE updated_at<?", Date.now() - 30 * 86400000);
+  await orm.delete(s).where(lt(s.updated_at, Date.now() - 30 * 86400000));
 }
 // Replaces the content of `doc` with `html`, changing only what differs.
 export function applyHtml(doc: Y.Doc, html: string) {

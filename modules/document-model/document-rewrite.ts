@@ -5,7 +5,13 @@ import * as Y from "yjs";
 import { Node as PMNode } from "@tiptap/pm/model";
 import { Transform } from "@tiptap/pm/transform";
 import { updateYFragment, yDocToProsemirrorJSON } from "y-prosemirror";
-import { one, run, nowText, sql } from "@/modules/platform/db";
+import { eq } from "drizzle-orm";
+import { nowText } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { documentsTable } from "@/modules/platform/db-schema/documents";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { rowDocumentsTable } from "@/modules/platform/db-schema/row-documents";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
 import { documentSchema } from "./document-schema";
 import { htmlState, stateHtml } from "./document-server";
 import { documentKey, documentChanged, publishDocumentUpdate } from "@/modules/document-model/document-live";
@@ -80,15 +86,14 @@ export async function rewriteDocument(
   // record keeps its "changed" time and author.
   options: { touch?: boolean } = {},
 ) {
-  const stored = rowId
-    ? (await one<{ state: Uint8Array | null; html: string; generation: string }>(
-        `SELECT state,html,generation FROM row_documents WHERE row_id=?${sql.forUpdate()}`,
-        rowId,
-      ))
-    : (await one<{ state: Uint8Array | null; html: string; generation: string }>(
-        `SELECT state,html,generation FROM documents WHERE page_id=?${sql.forUpdate()}`,
-        pageId,
-      ));
+  // Read under a row lock (FOR UPDATE on PostgreSQL), as before: the state
+  // is merged and written back in the caller's transaction.
+  const rd = rowDocumentsTable,
+    d = documentsTable;
+  type Stored = { state: Uint8Array | null; html: string; generation: string };
+  const [stored] = (rowId
+    ? await orm.select({ state: rd.state, html: rd.html, generation: rd.generation }).from(rd).where(eq(rd.row_id, rowId)).limit(1).for("update")
+    : await orm.select({ state: d.state, html: d.html, generation: d.generation }).from(d).where(eq(d.page_id, pageId)).limit(1).for("update")) as (Stored | undefined)[];
   if (!stored) throw new HttpError(404, "Dokument nicht gefunden.");
   const ydoc = new Y.Doc();
   Y.applyUpdate(ydoc, stored.state || htmlState(stored.html));
@@ -109,12 +114,12 @@ export async function rewriteDocument(
   const html = stateHtml(ydoc);
   const touch = options.touch !== false;
   if (rowId) {
-    await run("UPDATE row_documents SET state=?,html=?,updated_at=? WHERE row_id=?", state, html, nowText(), rowId);
-    if (touch) await run("UPDATE rows SET content=?,updated_at=?,updated_by=? WHERE id=?", html, nowText(), userId, rowId);
-    else await run("UPDATE rows SET content=? WHERE id=?", html, rowId);
+    await orm.update(rd).set({ state, html, updated_at: nowText() }).where(eq(rd.row_id, rowId));
+    if (touch) await orm.update(rowsTable).set({ content: html, updated_at: nowText(), updated_by: userId }).where(eq(rowsTable.id, rowId));
+    else await orm.update(rowsTable).set({ content: html }).where(eq(rowsTable.id, rowId));
   } else {
-    await run("UPDATE documents SET state=?,html=?,updated_at=? WHERE page_id=?", state, html, nowText(), pageId);
-    if (touch) await run("UPDATE pages SET updated_at=? WHERE id=?", nowText(), pageId);
+    await orm.update(d).set({ state, html, updated_at: nowText() }).where(eq(d.page_id, pageId));
+    if (touch) await orm.update(pagesTable).set({ updated_at: nowText() }).where(eq(pagesTable.id, pageId));
   }
   const update = Buffer.from(Y.encodeStateAsUpdate(ydoc, before)).toString("base64");
   const key = documentKey(pageId, rowId, stored.generation);

@@ -1,4 +1,9 @@
-import { all, one, run } from "@/modules/platform/db";
+import { and, count, eq, ne } from "drizzle-orm";
+import { changes, orm } from "@/modules/platform/orm";
+import { documentAuthorsTable } from "./db-schema/document-authors";
+import { documentsTable } from "@/modules/platform/db-schema/documents";
+import { rowDocumentsTable } from "@/modules/platform/db-schema/row-documents";
+import { usersTable } from "@/modules/platform/db-schema/users";
 import { HttpError } from "@/modules/platform/http-error";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { requireRow } from "@/modules/record-access/require-row";
@@ -24,22 +29,17 @@ export async function recordDocumentAuthors(
   if (!clients.length) return 0;
   const row = rowId || "";
   // Earlier generations of this document are over.
-  await run("DELETE FROM document_authors WHERE page_id=? AND row_id=? AND generation!=?", pageId, row, generation);
+  const a = documentAuthorsTable;
+  await orm.delete(a).where(and(eq(a.page_id, pageId), eq(a.row_id, row), ne(a.generation, generation)));
   const known = Number(
-    (await one<{ n: number }>("SELECT COUNT(*) n FROM document_authors WHERE page_id=? AND row_id=?", pageId, row))?.n || 0,
+    (await orm.select({ n: count() }).from(a).where(and(eq(a.page_id, pageId), eq(a.row_id, row))))[0]?.n || 0,
   );
   let added = 0;
   for (const client of clients.slice(0, Math.max(0, Math.min(100, MAX_DOCUMENT_CLIENTS - known))))
     added += Number(
-      (await run(
-        "INSERT INTO document_authors(page_id,row_id,generation,client_id,user_id,at) VALUES(?,?,?,?,?,?) ON CONFLICT DO NOTHING",
-        pageId,
-        row,
-        generation,
-        client,
-        userId,
-        Date.now(),
-      )).changes,
+      await changes(
+        orm.insert(a).values({ page_id: pageId, row_id: row, generation, client_id: client, user_id: userId, at: Date.now() }).onConflictDoNothing(),
+      ),
     );
   return added;
 }
@@ -49,19 +49,22 @@ export async function documentAuthors(user: Identity, pageId: string, rowId?: st
   let generation: string;
   if (rowId) {
     await requireRow(user, pageId, rowId);
-    generation = (await one<{ generation: string }>("SELECT generation FROM row_documents WHERE row_id=?", rowId))?.generation || "";
+    const r = rowDocumentsTable;
+    generation = (await orm.select({ generation: r.generation }).from(r).where(eq(r.row_id, rowId)).limit(1))[0]?.generation || "";
   } else {
     const page = await requirePage(user, pageId);
     if (page.kind !== "document") throw new HttpError(400, "Kein Dokument.");
     await requireUnlocked(user, page);
-    generation = (await one<{ generation: string }>("SELECT generation FROM documents WHERE page_id=?", pageId))?.generation || "";
+    const d = documentsTable;
+    generation = (await orm.select({ generation: d.generation }).from(d).where(eq(d.page_id, pageId)).limit(1))[0]?.generation || "";
   }
-  const entries = await all<{ client_id: number; user_id: string; name: string }>(
-    "SELECT a.client_id,a.user_id,u.name FROM document_authors a JOIN users u ON u.id=a.user_id WHERE a.page_id=? AND a.row_id=? AND a.generation=?",
-    pageId,
-    rowId || "",
-    generation,
-  );
+  const a = documentAuthorsTable,
+    u = usersTable;
+  const entries = await orm
+    .select({ client_id: a.client_id, user_id: a.user_id, name: u.name })
+    .from(a)
+    .innerJoin(u, eq(u.id, a.user_id))
+    .where(and(eq(a.page_id, pageId), eq(a.row_id, rowId || ""), eq(a.generation, generation)));
   const people = new Map<string, string>();
   for (const e of entries) people.set(e.user_id, e.name);
   return {

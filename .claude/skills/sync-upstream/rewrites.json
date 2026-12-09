@@ -4133,6 +4133,66 @@
         "modules/document-model/inline-comment-archive.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema. Raw: exportInlineComments' SELECT * FROM inline_threads and SELECT m.* FROM inline_messages (whole rows that go into the archive). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/document-model/document-authors.ts",
+      "names": [
+        "recordDocumentAuthors",
+        "documentAuthors"
+      ],
+      "to": [
+        "modules/document-model/document-authors.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (document_authors in modules/document-model/db-schema). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/document-model/document-rewrite.ts",
+      "names": [
+        "rewriteDocument"
+      ],
+      "to": [
+        "modules/document-model/document-rewrite.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema; the read keeps its row lock (.for(\"update\")). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/document-model/row-document.ts",
+      "names": [
+        "ensureRowDocument",
+        "snapshotRow",
+        "rowDocumentRevision",
+        "rowDocumentData",
+        "syncRowDocument",
+        "restoreRow",
+        "replaceRowDocument"
+      ],
+      "to": [
+        "modules/document-model/row-document.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema; replaceRowDocument's read keeps its row lock (.for(\"update\")). Raw: ensureRowDocument's SELECT * FROM row_documents (the stored document other modules get), syncRowDocument's notification insert (NOTIFICATION_FIELDS, built at run time). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/document-model/text-links.ts",
+      "names": [
+        "drainTextLinks"
+      ],
+      "to": [
+        "modules/document-model/text-links.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (text_links and text_link_dirty in modules/document-model/db-schema), in the same transaction as before. Raw: markAllTextLinks (a bulk data step). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/document-model/shared-live.ts",
+      "names": [
+        "dropLiveProjections",
+        "dropLiveProjectionsOfRoot",
+        "loadLive",
+        "saveLive"
+      ],
+      "to": [
+        "modules/document-model/shared-live.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (share_live in modules/document-model/db-schema). Port an upstream SQL change into the query; the column names are the SQL's."
     }
   ]
 }

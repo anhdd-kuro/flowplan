@@ -1,7 +1,13 @@
 import { requireDocumentSize } from "@/modules/document-model/document-size";
 import * as Y from "yjs";
 import { z } from "zod";
-import { all, one, run, id, nowText, inSavepoint, sql } from "@/modules/platform/db";
+import { and, desc, eq, gt, sql as dsql } from "drizzle-orm";
+import { one, run, id, nowText, inSavepoint, sql } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { rowDocumentsTable } from "@/modules/platform/db-schema/row-documents";
+import { rowSnapshotsTable } from "@/modules/platform/db-schema/row-snapshots";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
 import { HttpError } from "@/modules/platform/http-error";
 import { requireRow } from "@/modules/record-access/require-row";
 import { applyDocumentUpdate, cleanHtml, escaped, htmlState, stateHtml } from "./document-server";
@@ -16,6 +22,7 @@ import { replacedState } from "@/modules/document-model/document-lineage";
 export type StoredDocument = { state: Uint8Array; html: string; generation: string };
 // `forUpdate`: the row stays locked until the commit (PostgreSQL), for a
 // merge that writes the state back (syncRowDocument).
+// Raw reads: the whole row (SELECT *) goes to other modules as the stored document.
 export async function ensureRowDocument(row: Row, forUpdate = false): Promise<StoredDocument> {
   const lock = forUpdate ? sql.forUpdate() : "";
   let d = await one<StoredDocument>(
@@ -28,13 +35,7 @@ export async function ensureRowDocument(row: Row, forUpdate = false): Promise<St
       ? cleanHtml(source)
       : `<p>${escaped(source).replaceAll("\n", "</p><p>")}</p>`;
     d = { state: htmlState(html), html, generation: id() };
-    await run(
-      "INSERT INTO row_documents(row_id,state,html,generation) VALUES(?,?,?,?) ON CONFLICT DO NOTHING",
-      row.id,
-      d.state,
-      d.html,
-      d.generation,
-    );
+    await orm.insert(rowDocumentsTable).values({ row_id: row.id, state: d.state, html: d.html, generation: d.generation }).onConflictDoNothing();
     d = (await one<StoredDocument>(
       `SELECT * FROM row_documents WHERE row_id=?${lock}`,
       row.id,
@@ -46,21 +47,15 @@ export async function snapshotRow(user: Identity, pageId: string, rowId: string)
   const { row } = await requireRow(user, pageId, rowId, true),
     d = await ensureRowDocument(row);
   const sid = id();
-  await run(
-    "INSERT INTO row_snapshots(id,row_id,state,html,created_by,kind) VALUES(?,?,?,?,?,'manual')",
-    sid,
-    rowId,
-    d.state,
-    d.html,
-    user.id,
-  );
+  await orm.insert(rowSnapshotsTable).values({ id: sid, row_id: rowId, state: d.state, html: d.html, created_by: user.id, kind: "manual" });
   return { id: sid };
 }
 // The revision of a record's document as MCP reads and writes it (#925,
 // modules/document-model/document-revision.ts): of the stored document, or – before anyone
 // opened it – of the record's text, without storing anything.
 export async function rowDocumentRevision(row: Pick<Row, "id" | "content">) {
-  const stored = await one<StoredDocument>("SELECT state,html,generation FROM row_documents WHERE row_id=?", row.id);
+  const r = rowDocumentsTable;
+  const [stored] = await orm.select({ state: r.state, html: r.html, generation: r.generation }).from(r).where(eq(r.row_id, row.id)).limit(1);
   return stored ? documentRevision(stored) : documentRevision({ generation: "", state: null, html: row.content || "" });
 }
 export async function rowDocumentData(user: Identity, pageId: string, rowId: string) {
@@ -72,10 +67,12 @@ export async function rowDocumentData(user: Identity, pageId: string, rowId: str
     state: Buffer.from(d.state).toString("base64"),
     html: d.html,
     generation: d.generation,
-    snapshots: await all<{ id: string; created_at: string; kind: string }>(
-      "SELECT id,created_at,kind FROM row_snapshots WHERE row_id=? ORDER BY created_at DESC,seq DESC LIMIT 50",
-      rowId,
-    ),
+    snapshots: (await orm
+      .select({ id: rowSnapshotsTable.id, created_at: rowSnapshotsTable.created_at, kind: rowSnapshotsTable.kind })
+      .from(rowSnapshotsTable)
+      .where(eq(rowSnapshotsTable.row_id, rowId))
+      .orderBy(desc(rowSnapshotsTable.created_at), desc(rowSnapshotsTable.seq))
+      .limit(50)) as { id: string; created_at: string; kind: string }[],
   };
 }
 export async function syncRowDocument(
@@ -110,25 +107,16 @@ export async function syncRowDocument(
     const html = stateHtml(doc);
     if (
       html !== previous.html &&
-      !(await one(
-        "SELECT id FROM row_snapshots WHERE row_id=? AND created_at>?",
-        row.id, nowText(Date.now() - 300_000),
-      ))
+      !(await orm
+        .select({ id: rowSnapshotsTable.id })
+        .from(rowSnapshotsTable)
+        .where(and(eq(rowSnapshotsTable.row_id, row.id), gt(rowSnapshotsTable.created_at, nowText(Date.now() - 300_000))))
+        .limit(1)).length
     )
       await snapshotRow(user, pageId, rowId);
-    await run(
-      "UPDATE row_documents SET state=?,html=?,updated_at=? WHERE row_id=?",
-      state,
-      html, nowText(),
-      row.id,
-    );
-    await run(
-      "UPDATE rows SET content=?,updated_at=?,updated_by=? WHERE id=?",
-      html, nowText(),
-      user.id,
-      row.id,
-    );
-    await run("UPDATE pages SET updated_at=? WHERE id=?", nowText(), pageId);
+    await orm.update(rowDocumentsTable).set({ state, html, updated_at: nowText() }).where(eq(rowDocumentsTable.row_id, row.id));
+    await orm.update(rowsTable).set({ content: html, updated_at: nowText(), updated_by: user.id }).where(eq(rowsTable.id, row.id));
+    await orm.update(pagesTable).set({ updated_at: nowText() }).where(eq(pagesTable.id, pageId));
     for (const match of html.matchAll(/data-mention="([^"]+)"/g)) {
       const uid = match[1];
       if (
@@ -137,6 +125,7 @@ export async function syncRowDocument(
       ) {
         try {
           await requireRow({ ...user, id: uid }, pageId, rowId);
+          // Raw: the notification columns are a list built at run time.
           await inSavepoint(async () =>
             await run(
               `INSERT INTO notifications(id,user_id,body,page_id,row_id,kind,${NOTIFICATION_FIELDS}) VALUES(?,?,?,?,?,'mention',${NOTIFICATION_FIELD_VALUES})`,
@@ -165,11 +154,11 @@ export async function restoreRow(
 ) {
   await requireRow(user, pageId, rowId, true);
   const sid = z.string().uuid().parse(snapshotId);
-  const s = await one<{ html: string }>(
-    "SELECT html FROM row_snapshots WHERE id=? AND row_id=?",
-    sid,
-    rowId,
-  );
+  const [s] = await orm
+    .select({ html: rowSnapshotsTable.html })
+    .from(rowSnapshotsTable)
+    .where(and(eq(rowSnapshotsTable.id, sid), eq(rowSnapshotsTable.row_id, rowId)))
+    .limit(1);
   if (!s) throw new HttpError(404, "Version nicht gefunden.");
   await snapshotRow(user, pageId, rowId);
   await replaceRowDocument(rowId, s.html, user.id);
@@ -182,21 +171,18 @@ export async function replaceRowDocument(
   const safe = cleanHtml(html);
   // A new generation that keeps the lineage: what a device has not sent
   // yet still merges (#943, modules/document-model/document-lineage.ts).
-  const current = await one<{ state: Uint8Array }>(`SELECT state FROM row_documents WHERE row_id=?${sql.forUpdate()}`, rowId);
+  // Read under a row lock (FOR UPDATE on PostgreSQL) until the write below.
+  const rd = rowDocumentsTable;
+  const [current] = await orm.select({ state: rd.state }).from(rd).where(eq(rd.row_id, rowId)).limit(1).for("update");
   const replaced = current ? replacedState(current.state, safe) : { state: htmlState(safe), html: safe };
-  await run(
-    "INSERT INTO row_documents(row_id,state,html,generation) VALUES(?,?,?,?) ON CONFLICT(row_id) DO UPDATE SET state=excluded.state,html=excluded.html,generation=excluded.generation,updated_at=?",
-    rowId,
-    replaced.state,
-    replaced.html,
-    id(), nowText(),
-  );
-  await run(
-    "UPDATE rows SET content=?,updated_at=?,updated_by=? WHERE id=?",
-    safe, nowText(),
-    userId,
-    rowId,
-  );
-  const owner = await one<{ page_id: string }>("SELECT page_id FROM rows WHERE id=?", rowId);
-  if (owner) documentChanged(owner.page_id, rowId);
+  await orm
+    .insert(rd)
+    .values({ row_id: rowId, state: replaced.state, html: replaced.html, generation: id() })
+    .onConflictDoUpdate({
+      target: rd.row_id,
+      set: { state: dsql`excluded.state`, html: dsql`excluded.html`, generation: dsql`excluded.generation`, updated_at: nowText() },
+    });
+  await orm.update(rowsTable).set({ content: safe, updated_at: nowText(), updated_by: userId }).where(eq(rowsTable.id, rowId));
+  const [owner] = await orm.select({ page_id: rowsTable.page_id }).from(rowsTable).where(eq(rowsTable.id, rowId)).limit(1);
+  if (owner) documentChanged(owner.page_id as string, rowId);
 }
