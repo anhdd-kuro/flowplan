@@ -48,4 +48,5 @@ test("isSqlOn: a name without a statement keyword or a longer name is not SQL on
   assert.equal(isSqlOn("SELECT 1 FROM card_states_105", "card_states"), false);
   assert.equal(isSqlOn("SELECT 1 FROM public.card_states", "card_states"), true);
   assert.equal(isSqlOn(`select 1 from "card_states"`, "card_states"), true);
+  assert.equal(isSqlOn("SELECT 1 FROM CARD_STATES", "card_states"), true);
 });

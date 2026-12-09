@@ -126,8 +126,9 @@ export function literals(src) {
   return out;
 }
 
-// Whether a literal is SQL that names the table.
-export const isSqlOn = (text, table) => SQL_KEYWORD.test(text) && new RegExp(`(?<!\\w)${table}(?!\\w)`).test(text);
+// Whether a literal is SQL that names the table. SQL identifiers without
+// quotes are case-insensitive, so the name is too.
+export const isSqlOn = (text, table) => SQL_KEYWORD.test(text) && new RegExp(`(?<!\\w)${table}(?!\\w)`, "i").test(text);
 
 function walk(root, rel, out) {
   let entries;
@@ -164,8 +165,9 @@ export function tableUsers(root = ROOT) {
     }
     const module = moduleOf(file);
     const lits = literals(src);
+    const lower = src.toLowerCase();
     for (const [table, owner] of Object.entries(owners)) {
-      if (module === owner || !src.includes(table)) continue;
+      if (module === owner || !lower.includes(table)) continue;
       for (const lit of lits) {
         if (!isSqlOn(lit.text, table)) continue;
         const line = src.slice(0, lit.at).split("\n").length;
