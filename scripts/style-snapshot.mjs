@@ -4,7 +4,7 @@
 // depend on fonts or anti-aliasing, so it works on any machine as long as
 // both snapshots come from the same one.
 //
-//   node --import tsx scripts/style-snapshot.mjs snap --out <file.json.gz> [--dist .next] [--only a,b]
+//   node --import tsx scripts/style-snapshot.mjs snap --out <file.json.gz> [--dist .next] [--only a,b] [--any-build]
 //   node scripts/style-snapshot.mjs diff <a.json.gz> <b.json.gz> [--max 20]
 //
 // snap starts the production build in --dist (`pnpm run build` → .next,
@@ -22,7 +22,9 @@
 // that moves something shows in the boxes. Not recorded: <head> (a new
 // <link> there changes nothing on screen) and iframes' documents.
 //
-// snap refuses --only names that are not states. diff prints, per state,
+// snap records the build's commit and id (buildInfo) and refuses a build of
+// another commit than the checkout's (--any-build records it anyway, under
+// the build's commit); it refuses --only names that are not states. diff prints, per state,
 // elements only in one snapshot and the changed properties, grouped by
 // (property, before, after); exit code 1 when anything differs – a state in
 // only one snapshot, or no state at all, counts – so `diff` of two runs of the same build is the self-check.
@@ -34,6 +36,7 @@
 import { request } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { launchChromium } from "./chromium.mjs";
 import { startProductionServer } from "./production-server.mjs";
@@ -116,6 +119,13 @@ async function snap(opts) {
   if (unknown.length) throw new Error(`--only: no state ${unknown.map((n) => JSON.stringify(n)).join(", ")}; states: ${STATES.map((s) => s.name).join(", ")}`);
   const only = typeof opts.only === "string" ? new Set(opts.only.split(",")) : null;
   const distDir = typeof opts.dist === "string" ? opts.dist : ".next";
+  const build = buildInfo(distDir);
+  const head = git(["rev-parse", "HEAD"]);
+  const stale = staleBuild(build, head);
+  if (stale && opts["any-build"] !== true) throw new Error(`${stale}. Build again (pnpm run build), or pass --any-build to record it anyway.`);
+  if (stale) console.warn(`WARNING ${stale}; recorded under the build's commit.`);
+  if (git(["status", "--porcelain", "--untracked-files=no"]))
+    console.warn("WARNING the checkout has uncommitted changes: the build may contain them, the snapshot names only the commit.");
   const server = await startProductionServer({ distDir });
   const { browser, error } = await launchChromium();
   if (!browser) {
@@ -124,7 +134,7 @@ async function snap(opts) {
   }
   const headers = { "Accept-Language": "de-DE,de;q=0.9" };
   const api = await request.newContext({ baseURL: server.origin, extraHTTPHeaders: headers });
-  const result = { meta: { commit: commit(), distDir, at: new Date().toISOString() }, states: {} };
+  const result = { meta: { commit: build.commit.slice(0, 12), buildId: build.buildId, builtAt: build.builtAt, head: head.slice(0, 12), distDir, at: new Date().toISOString() }, states: {} };
   try {
     const ids = await seedSnapshot(api, server.origin, server.data);
     const command = async (data) => {
@@ -213,12 +223,36 @@ async function stableLayout(page) {
   }
 }
 
-function commit() {
+function git(argv) {
   try {
-    return execFileSync("git", ["rev-parse", "--short", "HEAD"], { encoding: "utf8" }).trim();
+    return execFileSync("git", argv, { encoding: "utf8" }).trim();
   } catch {
     return "";
   }
+}
+
+// What the server runs: the standalone build's commit (FLOWPLAN_COMMIT,
+// next.config.ts, taken at build time), id and time – not the checkout's
+// HEAD, which a rebase or checkout after the build moves.
+export function buildInfo(distDir, root = process.cwd()) {
+  const dir = join(root, distDir, "standalone", distDir);
+  const read = (file) => {
+    try {
+      return readFileSync(join(dir, file), "utf8");
+    } catch {
+      return "";
+    }
+  };
+  const env = JSON.parse(read("required-server-files.json") || "{}").config?.env ?? {};
+  return { commit: env.FLOWPLAN_COMMIT ?? "", buildId: read("BUILD_ID").trim(), builtAt: env.FLOWPLAN_BUILT_AT ?? "" };
+}
+
+// Why the build does not belong to the checkout (null when it does).
+export function staleBuild(build, head) {
+  if (!build.commit) return `the build names no commit (no standalone build, or built without git)`;
+  if (!head) return null;
+  if (head.startsWith(build.commit) || build.commit.startsWith(head)) return null;
+  return `the build is of commit ${build.commit.slice(0, 12)} (built ${build.builtAt || "?"}), the checkout is at ${head.slice(0, 12)}`;
 }
 
 // ---- diff ----
@@ -278,7 +312,9 @@ const cut = (value = "") => (value.length > 100 ? `${value.slice(0, 97)}…` : v
 
 function printDiff(a, b, max) {
   const result = diffSnapshots(a, b);
-  console.log(`A ${a.meta.commit} (${a.meta.at})  B ${b.meta.commit} (${b.meta.at})`);
+  const side = (name, meta) => `${name} commit ${meta.commit || "?"} build ${meta.buildId || "?"}${meta.builtAt ? ` built ${meta.builtAt}` : ""}, recorded ${meta.at}`;
+  console.log(side("A", a.meta));
+  console.log(side("B", b.meta));
   for (const [name, entry] of Object.entries(result.states)) {
     const elements = Object.keys(b.states[name]?.elements ?? {}).length;
     if (entry.error) {
@@ -315,6 +351,6 @@ if (command === "snap") {
   const max = Number(opts.max) || 20;
   process.exit(printDiff(load(files[0]), load(files[1]), max) ? 1 : 0);
 } else if (command) {
-  console.error("Usage: snap --out <file> [--dist .next] [--only a,b] | diff <a> <b> [--max n]");
+  console.error("Usage: snap --out <file> [--dist .next] [--only a,b] [--any-build] | diff <a> <b> [--max n]");
   process.exit(2);
 }

@@ -30,3 +30,20 @@ test("--only names that are not states are reported", () => {
   assert.deepEqual(unknownStates("home,home-dark", states), []);
   assert.deepEqual(unknownStates("home,", states), [""]);
 });
+
+test("the build's commit and id come from the standalone build, and a build of another commit is refused", async () => {
+  const { mkdtempSync, mkdirSync, writeFileSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const { buildInfo, staleBuild } = await import("../scripts/style-snapshot.mjs");
+  const root = mkdtempSync(join(tmpdir(), "snap-build-"));
+  const dir = join(root, ".next", "standalone", ".next");
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, "BUILD_ID"), "abc123\n");
+  writeFileSync(join(dir, "required-server-files.json"), JSON.stringify({ config: { env: { FLOWPLAN_COMMIT: "859c917b8ec147c6", FLOWPLAN_BUILT_AT: "2026-12-09T04:39:21.206Z" } } }));
+  const info = buildInfo(".next", root);
+  assert.deepEqual(info, { commit: "859c917b8ec147c6", buildId: "abc123", builtAt: "2026-12-09T04:39:21.206Z" });
+  assert.equal(staleBuild(info, "859c917b8ec147c6cf8f7857e5010bb77ee88d95"), null);
+  assert.match(staleBuild(info, "6d5299a3a0c84f5c614a709a0bd1a90e7f00c3a3") ?? "", /859c917b8ec1.*6d5299a3a0c8/);
+  assert.match(staleBuild({ ...info, commit: "" }, "6d5299a3a0c8") ?? "", /no commit/);
+});
