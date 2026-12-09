@@ -3754,6 +3754,55 @@
         "modules/chat/chat-slack-import.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); the chat_members insert and the last_seq read are the new helpers addMember and lastSeq, the name check sql.ieq is lower()=lower(). Raw: SELECT * FROM spaces (a Space) and FROM chat_channels (a ChatChannel), and the three statements with sql.greatest (dialect SQL: MAX on SQLite). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/chat/chat.ts",
+      "names": [
+        "isMember",
+        "isPromoted",
+        "readers",
+        "ensureGeneral",
+        "nameFree",
+        "addMembers",
+        "createChannel",
+        "updateChannel",
+        "setPrivate",
+        "deleteChannel",
+        "channelMembers",
+        "leaveChannel",
+        "joinChannel",
+        "memberList",
+        "openDirect",
+        "plainExcerpt",
+        "attachFiles",
+        "requireRules",
+        "sendMessage",
+        "editMessage",
+        "deleteMessage",
+        "reactToMessage",
+        "setNotifyLevel",
+        "levelOf",
+        "VISIBLE",
+        "unreadOf",
+        "chatLinkReadable",
+        "forgetNotifications",
+        "notifyMessage",
+        "reactionsOf",
+        "messageViews",
+        "refsOf",
+        "summary",
+        "listChannels",
+        "searchChat",
+        "messageToTask",
+        "messageToPage",
+        "setChatRetention",
+        "chatRetention",
+        "rekeyDirectConversations"
+      ],
+      "to": [
+        "modules/chat/chat.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts; chat_admins, chat_links, chat_reactions and chat_reads in modules/chat/db-schema); VISIBLE is inlined into unreadOf, new helpers userName, workspaceRetention, addMember, attach and readState. Raw: every SELECT * (whole ChatChannel, ChatMessageRow, Page, Space rows: channelRow, spaceRow, requireMessage, readableChats, the message reads of sendMessage, editMessage, channelMessages, threadMessages, chatArchive, readableThroughChat), searchChat's word search (sql.instr), markRead (sql.greatest), notify (notificationOn, NOTIFICATION_FIELDS) and pruneChatMessages (a bulk step with JSON list parameters). Port an upstream SQL change into the query; the column names are the SQL's."
     }
   ]
 }

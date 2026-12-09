@@ -566,6 +566,23 @@ test("account merge and deletion take the chat along", async () => {
   assert.equal(kept.author, null);
 });
 
+test("unread counts: replies only when also sent to the channel, deleted ones left out, mentions by person or @channel", async () => {
+  const channelId = (await act(ed, { action: "chat.channel.create", spaceId: team, name: "Zählung" })).id;
+  // Vera's own message marks what came before as read.
+  await send(vera, channelId, "Eigene");
+  const first = await send(ed, channelId, "Erste");
+  await send(ed, channelId, `Hallo <@${vera.id}>`);
+  await send(ed, channelId, "<!channel> alle");
+  await send(ed, channelId, "Nur im Thread", { threadId: first.id });
+  await send(ed, channelId, `Auch im Kanal <@${vera.id}>`, { threadId: first.id, alsoChannel: true });
+  const gone = await send(ed, channelId, `Gelöscht <@${vera.id}>`);
+  await act(ed, { action: "chat.delete", messageId: gone.id });
+  const info = await chat.channelInfo(vera, channelId);
+  assert.deepEqual([info.unread, info.mentions], [4, 3]);
+  // The writer's own messages are never unread.
+  assert.deepEqual([(await chat.channelInfo(ed, channelId)).unread, (await chat.channelInfo(ed, channelId)).mentions], [0, 0]);
+});
+
 test("every new message has its English", () => {
   for (const text of Object.values(chat.CHAT_TEXTS)) assert.notEqual(localizedMessage(text, "en"), text, text);
   for (const body of ["Olga hat dir eine Nachricht geschrieben", "Olga hat in einem Thread geantwortet", "Olga hat in „#Projekt“ geschrieben", "Olga hat dich im Chat erwähnt"])
