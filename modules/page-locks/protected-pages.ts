@@ -20,7 +20,17 @@
 // or files (modules/search/search-index.ts) – only its title.
 import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
+import { and, asc, count, eq, gt, inArray, isNull, lt, sql } from "drizzle-orm";
 import { all, audit, id, lockFor, nowText, one, refuseKeeping, run } from "@/modules/platform/db";
+import { changes, orm } from "@/modules/platform/orm";
+import { loginFailuresTable } from "@/modules/platform/db-schema/login-failures";
+import { notificationsTable } from "@/modules/platform/db-schema/notifications";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { passkeysTable } from "@/modules/platform/db-schema/passkeys";
+import { spaceProtectionTable } from "@/modules/platform/db-schema/space-protection";
+import { spaceUnlocksTable } from "@/modules/platform/db-schema/space-unlocks";
+import { usersTable } from "@/modules/platform/db-schema/users";
+import { protectedPages } from "./page-locks-indexes";
 import { HttpError } from "@/modules/platform/http-error";
 import { ct } from "@/modules/platform/content-locale";
 import { failuresSince } from "@/modules/auth/local-auth";
@@ -54,12 +64,13 @@ export const protectionPasswordSchema = z
 type ProtectionRow = { space_id: string; hash: string; set_by: string | null; set_at: number };
 export async function spaceProtection(spaceId: string | null | undefined) {
   if (!spaceId) return undefined;
-  return await one<ProtectionRow>("SELECT * FROM space_protection WHERE space_id=?", spaceId);
+  const [row]: (ProtectionRow | undefined)[] = await orm.select().from(spaceProtectionTable).where(eq(spaceProtectionTable.space_id, spaceId)).limit(1);
+  return row;
 }
 // Whether any page of the instance is protected: without one nothing is
 // looked up.
 export async function anyProtected() {
-  return !!(await one("SELECT 1 FROM pages WHERE protected_at IS NOT NULL LIMIT 1"));
+  return (await orm.select({ one: sql`1` }).from(pagesTable).where(protectedPages()).limit(1)).length > 0;
 }
 
 function passwordHash(password: string, salt = randomBytes(16).toString("hex")) {
@@ -92,6 +103,7 @@ export async function mayResetProtection(user: Identity, space: Pick<Space, "wor
   return !user.apiScope && (await workspaceOwner(user, space.workspace_id));
 }
 async function spaceRow(spaceId: string) {
+  // Raw: read as a Space.
   const space = await one<Space>("SELECT * FROM spaces WHERE id=?", spaceId);
   if (!space) throw new HttpError(404, "Bereich nicht gefunden.");
   return space;
@@ -101,40 +113,37 @@ async function spaceRow(spaceId: string) {
 
 // Whether this session unlocked the space (API tokens and identities
 // without a session never have).
+// The session's unlock of the space that still lasts.
+async function unlockRow(sessionKey: string, spaceId: string, userId: string, now: number) {
+  const [row] = await orm
+    .select({ until: spaceUnlocksTable.until })
+    .from(spaceUnlocksTable)
+    .where(and(eq(spaceUnlocksTable.session_key, sessionKey), eq(spaceUnlocksTable.space_id, spaceId), eq(spaceUnlocksTable.user_id, userId), gt(spaceUnlocksTable.until, now)))
+    .limit(1);
+  return row;
+}
 export async function spaceUnlocked(user: Identity, spaceId: string, now = Date.now()) {
   if (user.apiScope || !user.unlockKey) return false;
-  const row = await one<{ until: number }>(
-    "SELECT until FROM space_unlocks WHERE session_key=? AND space_id=? AND user_id=? AND until>?",
-    user.unlockKey,
-    spaceId,
-    user.id,
-    now,
-  );
+  const row = await unlockRow(user.unlockKey, spaceId, user.id, now);
   // An answer kept for its unchanged refresh ends with the unlock (modules/platform/kept-answers.ts).
   if (row) keepUntil(Number(row.until));
   return !!row;
 }
 export async function unlockedUntil(user: Identity, spaceId: string, now = Date.now()) {
   if (user.apiScope || !user.unlockKey) return null;
-  const row = await one<{ until: number }>(
-    "SELECT until FROM space_unlocks WHERE session_key=? AND space_id=? AND user_id=? AND until>?",
-    user.unlockKey,
-    spaceId,
-    user.id,
-    now,
-  );
+  const row = await unlockRow(user.unlockKey, spaceId, user.id, now);
   return row ? Number(row.until) : null;
 }
 async function unlockFor(user: Identity, spaceId: string, now = Date.now()) {
   if (!user.unlockKey || user.apiScope) throw new HttpError(403, PROTECTION_SESSION_ONLY);
-  await run("DELETE FROM space_unlocks WHERE until<?", now);
-  await run(
-    "INSERT INTO space_unlocks(session_key,space_id,user_id,until) VALUES(?,?,?,?) ON CONFLICT(session_key,space_id) DO UPDATE SET until=excluded.until,user_id=excluded.user_id",
-    user.unlockKey,
-    spaceId,
-    user.id,
-    now + PROTECT_UNLOCK_MS,
-  );
+  await orm.delete(spaceUnlocksTable).where(lt(spaceUnlocksTable.until, now));
+  await orm
+    .insert(spaceUnlocksTable)
+    .values({ session_key: user.unlockKey, space_id: spaceId, user_id: user.id, until: now + PROTECT_UNLOCK_MS })
+    .onConflictDoUpdate({
+      target: [spaceUnlocksTable.session_key, spaceUnlocksTable.space_id],
+      set: { until: sql`excluded.until`, user_id: sql`excluded.user_id` },
+    });
   return now + PROTECT_UNLOCK_MS;
 }
 // Opening a protected page keeps the space unlocked: the 15 minutes count
@@ -143,15 +152,18 @@ async function unlockFor(user: Identity, spaceId: string, now = Date.now()) {
 export async function renewUnlock(user: Identity, spaceId: string, now = Date.now()) {
   if (user.apiScope || !user.unlockKey) return;
   try {
-    await run(
-      "UPDATE space_unlocks SET until=? WHERE session_key=? AND space_id=? AND user_id=? AND until>? AND until<?",
-      now + PROTECT_UNLOCK_MS,
-      user.unlockKey,
-      spaceId,
-      user.id,
-      now,
-      now + PROTECT_UNLOCK_MS - RENEW_AFTER_MS,
-    );
+    await orm
+      .update(spaceUnlocksTable)
+      .set({ until: now + PROTECT_UNLOCK_MS })
+      .where(
+        and(
+          eq(spaceUnlocksTable.session_key, user.unlockKey),
+          eq(spaceUnlocksTable.space_id, spaceId),
+          eq(spaceUnlocksTable.user_id, user.id),
+          gt(spaceUnlocksTable.until, now),
+          lt(spaceUnlocksTable.until, now + PROTECT_UNLOCK_MS - RENEW_AFTER_MS),
+        ),
+      );
   } catch {}
 }
 // Writing on a protected page (a command checked with write() in
@@ -171,6 +183,7 @@ async function requireReader(user: Identity, space: Space) {
   const missing = new HttpError(404, "Bereich nicht gefunden.");
   if (space.deleted_at || !(await memberRole(user, space.workspace_id))) throw missing;
   if (await spaceRole(user, space)) return;
+  // Raw: read as a Page.
   for (const page of await all<Page>("SELECT * FROM pages WHERE space_id=? AND protected_at IS NOT NULL AND deleted_at IS NULL", space.id))
     if (await pageRole(user, page)) return;
   throw missing;
@@ -186,15 +199,16 @@ export const protectionAttemptKey = (user: Pick<Identity, "id">, spaceId: string
 async function checkAttempt(user: Identity, space: Space, stored: string, password: string, wrong: string, now = Date.now()) {
   const key = protectionAttemptKey(user, space.id);
   await lockFor(key);
-  await run("DELETE FROM login_failures WHERE key=? AND at<?", key, now - DAY_MS);
+  await orm.delete(loginFailuresTable).where(and(eq(loginFailuresTable.key, key), lt(loginFailuresTable.at, now - DAY_MS)));
   if ((await failuresSince(key, DAY_MS, now)) >= PER_DAY)
     throw new HttpError(429, "Zu viele Versuche für heute. Bitte morgen erneut versuchen.");
   const burst = await failuresSince(key, BURST_MS, now);
   if (burst >= BURST) throw new HttpError(429, "Zu viele Versuche. Warte ein paar Minuten.");
   if (checkPassword(stored, password)) {
-    await run("DELETE FROM login_failures WHERE key=?", key);
+    await orm.delete(loginFailuresTable).where(eq(loginFailuresTable.key, key));
     return;
   }
+  // Raw: refuseKeeping takes the statements as text.
   await refuseKeeping(
     new HttpError(403, wrong),
     ["INSERT INTO login_failures(key,at) VALUES(?,?)", key, now],
@@ -208,12 +222,20 @@ async function managersToTell(space: Space, except: string) {
   const protection = await spaceProtection(space.id);
   const ids = [...new Set([space.owner_id, protection?.set_by].filter((v): v is string => !!v && v !== except))];
   const out: string[] = [];
-  for (const userId of ids) if (await one("SELECT 1 FROM users WHERE id=? AND disabled=0", userId)) out.push(userId);
+  for (const userId of ids)
+    if ((await orm.select({ one: sql`1` }).from(usersTable).where(and(eq(usersTable.id, userId), eq(usersTable.disabled, 0))).limit(1)).length) out.push(userId);
   return out;
 }
 async function firstProtectedPage(spaceId: string) {
-  return (await one<{ id: string }>("SELECT id FROM pages WHERE space_id=? AND protected_at IS NOT NULL ORDER BY id LIMIT 1", spaceId))?.id ?? null;
+  const [page] = await orm
+    .select({ id: pagesTable.id })
+    .from(pagesTable)
+    .where(and(eq(pagesTable.space_id, spaceId), protectedPages()))
+    .orderBy(asc(pagesTable.id))
+    .limit(1);
+  return page?.id ?? null;
 }
+// Raw: refuseKeeping (checkAttempt) takes the statements as text.
 async function attemptsAlert(user: Identity, space: Space): Promise<[string, ...(string | null)[]][]> {
   const pageId = await firstProtectedPage(space.id);
   return (await managersToTell(space, user.id)).map((to) => [
@@ -249,9 +271,11 @@ export async function unlockSpaceWithPasskey(user: Identity, spaceId: string, no
 // "Sperren": this session's unlock of the space (or of all spaces) ends.
 export async function lockSpaceNow(user: Identity, spaceId: string | null) {
   if (!user.unlockKey) return;
-  const spaces = spaceId ? [spaceId] : (await all<{ space_id: string }>("SELECT space_id FROM space_unlocks WHERE session_key=?", user.unlockKey)).map((r) => r.space_id);
-  if (spaceId) await run("DELETE FROM space_unlocks WHERE session_key=? AND space_id=?", user.unlockKey, spaceId);
-  else await run("DELETE FROM space_unlocks WHERE session_key=?", user.unlockKey);
+  const spaces = spaceId
+    ? [spaceId]
+    : (await orm.select({ space_id: spaceUnlocksTable.space_id }).from(spaceUnlocksTable).where(eq(spaceUnlocksTable.session_key, user.unlockKey))).map((r) => r.space_id);
+  if (spaceId) await orm.delete(spaceUnlocksTable).where(and(eq(spaceUnlocksTable.session_key, user.unlockKey), eq(spaceUnlocksTable.space_id, spaceId)));
+  else await orm.delete(spaceUnlocksTable).where(eq(spaceUnlocksTable.session_key, user.unlockKey));
   // Its live streams of the space's pages close at once (modules/page-locks/unlock-streams.ts).
   closeUnlockedStreams(user.unlockKey, spaceId);
   await signalLocked(spaces);
@@ -264,7 +288,7 @@ export async function lockSpaceNow(user: Identity, spaceId: string | null) {
 // the API alike.
 async function signalLocked(spaceIds: string[]) {
   if (!spaceIds.length) return;
-  const roots = (await all<{ id: string }>(`SELECT id FROM pages WHERE space_id IN (${spaceIds.map(() => "?").join(",")}) AND protected_at IS NOT NULL`, ...spaceIds)).map((r) => r.id);
+  const roots = (await orm.select({ id: pagesTable.id }).from(pagesTable).where(and(inArray(pagesTable.space_id, spaceIds), protectedPages()))).map((r) => r.id);
   if (roots.length) pagesChanged(await withDescendants(roots));
 }
 
@@ -274,12 +298,16 @@ export async function protectionStatus(user: Identity, spaceId: string) {
   const space = await spaceRow(spaceId);
   if (!(await spaceRole(user, space))) throw new HttpError(403, "Keine Berechtigung für diesen Bereich.");
   const protection = await spaceProtection(space.id);
-  const setBy = protection?.set_by ? await one<{ name: string }>("SELECT name FROM users WHERE id=?", protection.set_by) : undefined;
+  const setBy = protection?.set_by
+    ? (await orm.select({ name: usersTable.name }).from(usersTable).where(eq(usersTable.id, protection.set_by)).limit(1))[0]
+    : undefined;
   return {
     set: !!protection,
     setBy: setBy?.name ?? null,
     setAt: protection ? Number(protection.set_at) : null,
-    pages: Number((await one<{ n: number }>("SELECT COUNT(*) n FROM pages WHERE space_id=? AND protected_at IS NOT NULL AND deleted_at IS NULL", space.id))?.n || 0),
+    pages: Number(
+      (await orm.select({ n: count() }).from(pagesTable).where(and(eq(pagesTable.space_id, space.id), protectedPages(), isNull(pagesTable.deleted_at))))[0]?.n || 0,
+    ),
     manage: await mayManageProtection(user, space),
     reset: !!protection && (await mayResetProtection(user, space)),
     unlockedUntil: await unlockedUntil(user, space.id),
@@ -306,34 +334,34 @@ export async function setSpaceProtection(user: Identity, spaceId: string, next: 
       await audit(user.id, "protection.reset", space.id, space.name.slice(0, 200));
       const pageId = await firstProtectedPage(space.id);
       for (const to of await managersToTell(space, user.id))
-        await run(
-          "INSERT INTO notifications(id,user_id,body,page_id,kind) VALUES(?,?,?,?,'security')",
-          id(),
-          to,
-          ct(
+        await orm.insert(notificationsTable).values({
+          id: id(),
+          user_id: to,
+          body: ct(
             `${user.name} hat das Schutzpasswort des Bereichs „${space.name}“ zurückgesetzt – seine geschützten Seiten sind wieder offen`,
             `${user.name} reset the protection password of the space “${space.name}” – its protected pages are open again`,
           ),
-          pageId,
-        );
+          page_id: pageId,
+          kind: "security",
+        });
     } else await audit(user.id, "protection.remove", space.id, space.name.slice(0, 200));
-    unprotected = (await run("UPDATE pages SET protected_at=NULL WHERE space_id=? AND protected_at IS NOT NULL", space.id)).changes;
-    await run("DELETE FROM space_protection WHERE space_id=?", space.id);
-    await run("DELETE FROM space_unlocks WHERE space_id=?", space.id);
+    unprotected = await changes(orm.update(pagesTable).set({ protected_at: null }).where(and(eq(pagesTable.space_id, space.id), protectedPages())));
+    await orm.delete(spaceProtectionTable).where(eq(spaceProtectionTable.space_id, space.id));
+    await orm.delete(spaceUnlocksTable).where(eq(spaceUnlocksTable.space_id, space.id));
     if (unprotected) await markSpaceDirty(space.id);
     return { set: false, unprotected: Number(unprotected) };
   }
-  await run(
-    "INSERT INTO space_protection(space_id,hash,set_by,set_at) VALUES(?,?,?,?) ON CONFLICT(space_id) DO UPDATE SET hash=excluded.hash,set_by=excluded.set_by,set_at=excluded.set_at",
-    space.id,
-    passwordHash(next),
-    user.id,
-    Date.now(),
-  );
+  await orm
+    .insert(spaceProtectionTable)
+    .values({ space_id: space.id, hash: passwordHash(next), set_by: user.id, set_at: Date.now() })
+    .onConflictDoUpdate({
+      target: spaceProtectionTable.space_id,
+      set: { hash: sql`excluded.hash`, set_by: sql`excluded.set_by`, set_at: sql`excluded.set_at` },
+    });
   await audit(user.id, protection ? "protection.change" : "protection.set", space.id, space.name.slice(0, 200));
   // A new password: every other session locks again (their live streams
   // close); this one is open.
-  await run("DELETE FROM space_unlocks WHERE space_id=?", space.id);
+  await orm.delete(spaceUnlocksTable).where(eq(spaceUnlocksTable.space_id, space.id));
   closeUnlockedStreams(null, space.id);
   if (user.unlockKey) await unlockFor(user, space.id);
   await signalLocked([space.id]);
@@ -343,6 +371,7 @@ export async function setSpaceProtection(user: Identity, spaceId: string, next: 
 // ---- Marking pages ----
 
 // The page tree below `rootId` (the page itself too, trashed ones as well).
+// Raw, with everything that uses it: WITH RECURSIVE (the query builder has none).
 const TREE = `WITH RECURSIVE tree(id) AS (SELECT ? UNION SELECT p.id FROM pages p JOIN tree t ON p.parent_id=t.id)`;
 // The search index drops (or takes back) the content of the tree: pages,
 // records, comments, text comments and files (modules/search/search-index.ts).
@@ -359,7 +388,8 @@ async function markTreeDirty(rootId: string) {
   await run(`${TREE} INSERT INTO ai_embed_dirty(page_id,row_id) SELECT id,'' FROM tree WHERE true ON CONFLICT DO NOTHING`, rootId);
 }
 async function markSpaceDirty(spaceId: string) {
-  for (const page of await all<{ id: string }>("SELECT id FROM pages WHERE space_id=? AND parent_id IS NULL", spaceId)) await markTreeDirty(page.id);
+  for (const page of await orm.select({ id: pagesTable.id }).from(pagesTable).where(and(eq(pagesTable.space_id, spaceId), isNull(pagesTable.parent_id))))
+    await markTreeDirty(page.id);
 }
 // Marks the page "Geschützt" (on) or takes the mark away (off). Marking
 // needs the space's password to exist and ends every public way in (share
@@ -375,7 +405,7 @@ export async function setPageProtected(user: Identity, page: Page, on: boolean) 
     if (page.protected_at) return { protected: true, revoked: 0 };
     if (!(await spaceProtection(page.space_id)))
       throw new HttpError(409, "Lege zuerst in den Einstellungen des Bereichs ein Schutzpasswort fest.");
-    await run("UPDATE pages SET protected_at=? WHERE id=?", nowText(), page.id);
+    await orm.update(pagesTable).set({ protected_at: nowText() }).where(eq(pagesTable.id, page.id));
     await audit(user.id, "page.protect", page.id, (page.title || "").slice(0, 200));
     const { revokePublicAccess } = await import("@/modules/journal/journal-extras");
     const revoked = await revokePublicAccess(user, page, "protection.revoke");
@@ -388,12 +418,12 @@ export async function setPageProtected(user: Identity, page: Page, on: boolean) 
   }
   if (!(await spaceUnlocked(user, page.space_id)))
     throw new HttpError(423, "Entsperre zuerst den Bereich, um den Schutz aufzuheben.");
-  await run("UPDATE pages SET protected_at=NULL WHERE id=?", page.id);
+  await orm.update(pagesTable).set({ protected_at: null }).where(eq(pagesTable.id, page.id));
   await audit(user.id, "page.unprotect", page.id, (page.title || "").slice(0, 200));
   await markTreeDirty(page.id);
   return { protected: false, revoked: 0 };
 }
-// Whether a page above this one is protected.
+// Whether a page above this one is protected. Raw: WITH RECURSIVE.
 async function protectedAbove(page: Pick<Page, "id" | "parent_id">) {
   if (!page.parent_id) return false;
   return !!(await one(
@@ -404,7 +434,7 @@ async function protectedAbove(page: Pick<Page, "id" | "parent_id">) {
     page.parent_id,
   ));
 }
-// Whether the page or one above it is protected (whoever asks).
+// Whether the page or one above it is protected (whoever asks). Raw: WITH RECURSIVE.
 export async function underProtection(pageId: string) {
   return !!(await one(
     `WITH RECURSIVE up(id,parent_id,protected_at,depth) AS (
@@ -416,7 +446,11 @@ export async function underProtection(pageId: string) {
 }
 // The protected pages of a workspace (the marked ones) with their space.
 export async function protectedRoots(workspaceId: string) {
-  return await all<{ id: string; space_id: string }>("SELECT id,space_id FROM pages WHERE workspace_id=? AND protected_at IS NOT NULL", workspaceId);
+  // The old row type: a protected page always has a space (setPageProtected).
+  return (await orm
+    .select({ id: pagesTable.id, space_id: pagesTable.space_id })
+    .from(pagesTable)
+    .where(and(eq(pagesTable.workspace_id, workspaceId), protectedPages()))) as { id: string; space_id: string }[];
 }
 // Every page of the workspace that is protected or lies below a protected
 // page – whether or not the person unlocked it (search: titles only).
@@ -432,7 +466,7 @@ export async function withDescendants(roots: string[]) {
     const next: string[] = [];
     for (let i = 0; i < level.length; i += 500) {
       const part = level.slice(i, i + 500);
-      for (const r of await all<{ id: string }>(`SELECT id FROM pages WHERE parent_id IN (${part.map(() => "?").join(",")})`, ...part))
+      for (const r of await orm.select({ id: pagesTable.id }).from(pagesTable).where(inArray(pagesTable.parent_id, part)))
         if (!ids.has(r.id)) next.push(r.id);
     }
     for (const page of next) ids.add(page);
@@ -461,7 +495,7 @@ export async function lockedProtectedRoots(user: Identity, workspaceId: string) 
 export async function requireProtectionIn(pageIds: string[], spaceId: string) {
   for (let i = 0; i < pageIds.length; i += 500) {
     const part = pageIds.slice(i, i + 500);
-    if (await one(`SELECT 1 FROM pages WHERE id IN (${part.map(() => "?").join(",")}) AND protected_at IS NOT NULL LIMIT 1`, ...part)) {
+    if ((await orm.select({ one: sql`1` }).from(pagesTable).where(and(inArray(pagesTable.id, part), protectedPages())).limit(1)).length) {
       if (!(await spaceProtection(spaceId)))
         throw new HttpError(409, "Geschützte Seiten lassen sich nur in einen Bereich mit Schutzpasswort verschieben.");
       return;
@@ -478,10 +512,8 @@ export async function requireProtectedMovable(user: Identity, pageIds: string[],
   let marked = false;
   for (let i = 0; i < pageIds.length; i += 500) {
     const part = pageIds.slice(i, i + 500);
-    for (const page of await all<{ space_id: string }>(
-      `SELECT DISTINCT space_id FROM pages WHERE id IN (${part.map(() => "?").join(",")}) AND protected_at IS NOT NULL`,
-      ...part,
-    )) {
+    const spaces = (await orm.selectDistinct({ space_id: pagesTable.space_id }).from(pagesTable).where(and(inArray(pagesTable.id, part), protectedPages()))) as { space_id: string }[];
+    for (const page of spaces) {
       marked = true;
       if (!(await spaceUnlocked(user, page.space_id))) throw new HttpError(423, user.apiScope ? PROTECTED_TOKEN : PROTECTED_LOCKED);
     }
@@ -498,15 +530,12 @@ export async function keepProtection(sources: Pick<Page, "id" | "space_id" | "pr
   if (!(await spaceProtection(spaceId))) {
     const from = await spaceProtection(marked[0].space_id);
     if (from)
-      await run(
-        "INSERT INTO space_protection(space_id,hash,set_by,set_at) VALUES(?,?,?,?) ON CONFLICT(space_id) DO NOTHING",
-        spaceId,
-        from.hash,
-        from.set_by,
-        Date.now(),
-      );
+      await orm
+        .insert(spaceProtectionTable)
+        .values({ space_id: spaceId, hash: from.hash, set_by: from.set_by, set_at: Date.now() })
+        .onConflictDoNothing({ target: spaceProtectionTable.space_id });
   }
-  for (const page of marked) await run("UPDATE pages SET protected_at=? WHERE id=?", nowText(), copies.get(page.id)!);
+  for (const page of marked) await orm.update(pagesTable).set({ protected_at: nowText() }).where(eq(pagesTable.id, copies.get(page.id)!));
   // The copies' content entered the search index as plain pages.
   for (const page of marked) await markTreeDirty(copies.get(page.id)!);
 }
@@ -519,7 +548,7 @@ export async function reindexIfShielded(pageId: string, wasShielded: boolean) {
 
 // ---- For the page ----
 
-// The protected page the page lies under (or is), nearest first.
+// The protected page the page lies under (or is), nearest first. Raw: WITH RECURSIVE.
 export async function protectingRoot(pageId: string) {
   return await one<{ id: string; space_id: string }>(
     `WITH RECURSIVE up(id,parent_id,protected_at,space_id,depth) AS (
@@ -534,13 +563,14 @@ export async function protectingRoot(pageId: string) {
 // until one is set again), whether the person has a passkey to unlock with,
 // and whether they may reset the password.
 export async function protectedLockInfo(user: Identity, spaceId: string) {
+  // Raw: read as a Space.
   const space = await one<Space>("SELECT * FROM spaces WHERE id=?", spaceId);
   const protection = await spaceProtection(spaceId);
   return {
     spaceId,
     spaceName: space?.name ?? "",
     password: !!protection,
-    passkey: !user.apiScope && !!(await one("SELECT 1 FROM passkeys WHERE user_id=? LIMIT 1", user.id)),
+    passkey: !user.apiScope && (await orm.select({ one: sql`1` }).from(passkeysTable).where(eq(passkeysTable.user_id, user.id)).limit(1)).length > 0,
     canReset: !!space && !!protection && (await mayResetProtection(user, space)),
     canManage: !!space && (await mayManageProtection(user, space)),
   };
