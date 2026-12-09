@@ -314,7 +314,7 @@ Làm theo từng module, mỗi module một commit.
   - [x] `chat`, `publishing`, `mobile` (2026-12-09).
   - [x] `workspaces`, `import-export`, `document-model` (2026-12-10).
   - [ ] Sau đó: `calls`, `ai`, `admin`, `documents`, `api`, `auth`, `platform` (module lớn tách nhiều unit).
-  - [ ] Bỏ cầu nối SQLite khi mọi module đã đổi (owner quyết chỉ PostgreSQL).
+  - [ ] Bỏ cầu nối SQLite: tạm giữ (owner, 2026-12-10); tests vẫn chạy SQLite qua cầu nối.
 - [ ] **Tailwind v4**: `app/globals.css` 46k dòng. Cài Tailwind song song với CSS cũ, đổi theo từng `modules/<m>/ui/`, xoá rule cũ khi module xong. Thiết kế: `docs/research/tailwind-v4.md` (plan theo unit ở §8). Quyết định của owner (2026-12-09):
   - CSS cũ được bọc vào `@layer legacy` bằng một plugin PostCSS của fork lúc build; file CSS của upstream không sửa. Chứng minh bằng computed-style diff toàn app.
   - Phạm vi: đổi **mọi** module, kể cả module upstream sửa CSS hằng ngày; chấp nhận port tay khi sync (port-list phải chỉ ra rule CSS nào upstream sửa, unit U0e).
