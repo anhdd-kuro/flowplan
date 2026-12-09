@@ -5,7 +5,18 @@
 // (and a notification); for anyone else an invitation is sent and the grant
 // waits in invite_grants until they sign in (modules/auth/auth.ts acceptInvites).
 import { z } from "zod";
-import { all, id, lockMembership, one, run } from "@/modules/platform/db";
+import { and, asc, eq, exists, inArray, isNull, ne, notLike, or, sql } from "drizzle-orm";
+import { id, lockMembership, one, run } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { grantsTable } from "@/modules/platform/db-schema/grants";
+import { inviteGrantsTable } from "@/modules/platform/db-schema/invite-grants";
+import { invitesTable } from "@/modules/platform/db-schema/invites";
+import { membersTable } from "@/modules/platform/db-schema/members";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { spacesTable } from "@/modules/platform/db-schema/spaces";
+import { usersTable } from "@/modules/platform/db-schema/users";
+import { workspaceGuestsTable } from "@/modules/platform/db-schema/workspace-guests";
+import { workspacesTable } from "@/modules/platform/db-schema/workspaces";
 import { securityEvent } from "@/modules/auth/security-events";
 import { inviteToken } from "@/modules/auth/auth";
 import { HttpError } from "@/modules/platform/http-error";
@@ -18,6 +29,20 @@ import type { Identity, Page, Role, Space } from "@/modules/shared/types";
 import { NOTIFICATION_FIELDS, NOTIFICATION_FIELD_VALUES, notificationFields } from "@/modules/notifications/notification-fields";
 
 const rank: Record<string, number> = { viewer: 1, editor: 2, owner: 3 };
+const found = async (query: PromiseLike<unknown[]>) => (await query).length > 0;
+// The membership of a person in a workspace, as stored.
+const memberOf = (workspaceId: string, userId: string) => and(eq(membersTable.workspace_id, workspaceId), eq(membersTable.user_id, userId));
+const isMember = (workspaceId: string, userId: string) => found(orm.select({ one: sql`1` }).from(membersTable).where(memberOf(workspaceId, userId)).limit(1));
+const isGuestOf = (workspaceId: string, userId: string) =>
+  found(orm.select({ one: sql`1` }).from(workspaceGuestsTable).where(and(eq(workspaceGuestsTable.workspace_id, workspaceId), eq(workspaceGuestsTable.user_id, userId))).limit(1));
+const workspaceName = async (workspaceId: string) => (await orm.select({ name: workspacesTable.name }).from(workspacesTable).where(eq(workspacesTable.id, workspaceId)).limit(1))[0];
+// A person's own grant on a page (not one through a group), replaced.
+async function setPageGrant(pageId: string, userId: string, role: string, workspaceId: string) {
+  await deletePageGrant(pageId, userId);
+  await orm.insert(grantsTable).values({ resource_id: pageId, user_id: userId, group_id: "", role, resource_kind: "page", workspace_id: workspaceId });
+}
+const deletePageGrant = async (pageId: string, userId: string) =>
+  await orm.delete(grantsTable).where(and(eq(grantsTable.resource_id, pageId), eq(grantsTable.user_id, userId), eq(grantsTable.group_id, "")));
 const input = z.object({
   pageId: z.uuid(),
   email: z.email().max(320),
@@ -49,15 +74,28 @@ export async function pageShares(user: Identity, pageId: string) {
   // Who else has access is for those who manage it; members see names,
   // guests see nobody else.
   if (!manage && await isGuest(user, page.workspace_id)) return { manage, people: [], pending: [], ...requests };
-  const people = (await all<{ id: string; name: string; email: string; role: Role; guest: number }>(
-    `SELECT u.id,u.name,u.email,g.role,EXISTS(SELECT 1 FROM workspace_guests w WHERE w.workspace_id=? AND w.user_id=u.id) guest
-     FROM grants g JOIN users u ON u.id=g.user_id WHERE g.resource_id=? AND g.resource_kind='page' AND g.workspace_id=? AND g.user_id<>'' ORDER BY u.name`,
-    page.workspace_id,
-    page.id,
-    page.workspace_id,
-  )).map((p) => ({ ...p, email: manage ? p.email : "", guest: !!p.guest }));
+  const g = grantsTable,
+    w = workspaceGuestsTable;
+  const people = (
+    (await orm
+      .select({
+        id: usersTable.id,
+        name: usersTable.name,
+        email: usersTable.email,
+        role: g.role,
+        guest: sql<number>`${exists(orm.select({ one: sql`1` }).from(w).where(and(eq(w.workspace_id, page.workspace_id), eq(w.user_id, usersTable.id))))}`,
+      })
+      .from(g)
+      .innerJoin(usersTable, eq(usersTable.id, g.user_id))
+      .where(and(eq(g.resource_id, page.id), eq(g.resource_kind, "page"), eq(g.workspace_id, page.workspace_id), ne(g.user_id, "")))
+      .orderBy(asc(usersTable.name))) as { id: string; name: string; email: string; role: Role; guest: number }[]
+  ).map((p) => ({ ...p, email: manage ? p.email : "", guest: !!p.guest }));
   const pending = manage
-    ? (await all<{ email: string; role: Role }>("SELECT email,role FROM invite_grants WHERE resource_id=? ORDER BY email", page.id))
+    ? ((await orm
+        .select({ email: inviteGrantsTable.email, role: inviteGrantsTable.role })
+        .from(inviteGrantsTable)
+        .where(eq(inviteGrantsTable.resource_id, page.id))
+        .orderBy(asc(inviteGrantsTable.email))) as { email: string; role: Role }[])
     : [];
   return { manage, people, pending, ...requests };
 }
@@ -72,28 +110,31 @@ export async function sharePage(user: Identity, raw: unknown) {
   const email = b.email.trim().toLowerCase();
   // Only an account whose address is confirmed counts as this person; for
   // any other the invitation path applies (link or confirmed address).
-  const target = await one<{ id: string; name: string }>(
-    "SELECT id,name FROM users WHERE lower(email)=? AND email_verified=1 AND disabled=0 AND demo_until IS NULL AND subject NOT LIKE 'deleted:%' ORDER BY created_at LIMIT 1",
-    email,
-  );
+  const u = usersTable;
+  const [target] = await orm
+    .select({ id: u.id, name: u.name })
+    .from(u)
+    .where(and(sql`lower(${u.email}) = ${email}`, eq(u.email_verified, 1), eq(u.disabled, 0), isNull(u.demo_until), notLike(u.subject, "deleted:%")))
+    .orderBy(asc(u.created_at))
+    .limit(1);
   if (target?.id === user.id) throw new HttpError(400, "Du hast bereits Zugriff.");
   // Workflow pages: shared with full members only, never with guests (#168).
-  if (page.kind === "workflow" && (!target || !(await one("SELECT 1 FROM members WHERE workspace_id=? AND user_id=?", page.workspace_id, target.id)) || (await one("SELECT 1 FROM workspace_guests WHERE workspace_id=? AND user_id=?", page.workspace_id, target.id))))
+  if (page.kind === "workflow" && (!target || !(await isMember(page.workspace_id, target.id)) || (await isGuestOf(page.workspace_id, target.id))))
     throw new HttpError(409, "Workflow-Seiten lassen sich nur mit Mitgliedern teilen, nicht mit Gästen.");
   if (target) {
-    const membership = await one<{ role: Role }>("SELECT role FROM members WHERE workspace_id=? AND user_id=?", page.workspace_id, target.id);
-    const guest = !!(await one("SELECT 1 FROM workspace_guests WHERE workspace_id=? AND user_id=?", page.workspace_id, target.id));
+    const [membership] = await orm.select({ role: membersTable.role }).from(membersTable).where(memberOf(page.workspace_id, target.id)).limit(1);
+    const guest = await isGuestOf(page.workspace_id, target.id);
     if (!membership) {
-      await run("INSERT INTO members VALUES(?,?,?)", page.workspace_id, target.id, b.role);
-      await run("INSERT INTO workspace_guests(workspace_id,user_id) VALUES(?,?) ON CONFLICT DO NOTHING", page.workspace_id, target.id);
+      await orm.insert(membersTable).values({ workspace_id: page.workspace_id, user_id: target.id, role: b.role });
+      await orm.insert(workspaceGuestsTable).values({ workspace_id: page.workspace_id, user_id: target.id }).onConflictDoNothing();
     } else if (guest && rank[membership.role] < rank[b.role])
       // A guest's role caps their grants: raise it to what this page needs.
-      await run("UPDATE members SET role=? WHERE workspace_id=? AND user_id=?", b.role, page.workspace_id, target.id);
-    await run("DELETE FROM grants WHERE resource_id=? AND user_id=? AND group_id=''", page.id, target.id);
-    await run("INSERT INTO grants(resource_id,user_id,group_id,role,resource_kind,workspace_id) VALUES(?,?,?,?,'page',?)", page.id, target.id, "", b.role, page.workspace_id);
-    const workspace = await one<{ name: string }>("SELECT name FROM workspaces WHERE id=?", page.workspace_id);
+      await orm.update(membersTable).set({ role: b.role }).where(memberOf(page.workspace_id, target.id));
+    await setPageGrant(page.id, target.id, b.role, page.workspace_id);
+    const workspace = await workspaceName(page.workspace_id);
     // The e-mail goes out right away; the summary then leaves this one out.
     const mailed = mailAllowed(email) && await queueShareMail({ userId: target.id, inviter: user.name, pageId: page.id, page: page.title, workspace: workspace?.name || "Flowplan" });
+    // Raw: NOTIFICATION_FIELDS lists the shared columns as SQL text.
     await run(
       `INSERT INTO notifications(id,user_id,body,page_id,kind,emailed_at,${NOTIFICATION_FIELDS}) VALUES(?,?,?,?,'share',?,${NOTIFICATION_FIELD_VALUES})`,
       id(),
@@ -107,28 +148,25 @@ export async function sharePage(user: Identity, raw: unknown) {
   }
   // No account yet: an invitation as a guest, the grant waits for sign-in.
   securityEvent("invite.created", { actorId: user.id, subject: email, detail: `guest ${b.role} page ${page.id}` });
-  const invite = await one<{ guest: number; role: Role }>("SELECT guest,role FROM invites WHERE workspace_id=? AND email=?", page.workspace_id, email);
+  const inviteOf = and(eq(invitesTable.workspace_id, page.workspace_id), eq(invitesTable.email, email));
+  const [invite] = await orm.select({ guest: invitesTable.guest, role: invitesTable.role }).from(invitesTable).where(inviteOf).limit(1);
   if (!invite)
-    await run(
-      "INSERT INTO invites(id,workspace_id,email,role,created_by,guest,created_at,token) VALUES(?,?,?,?,?,1,?,?)",
-      id(),
-      page.workspace_id,
+    await orm.insert(invitesTable).values({
+      id: id(),
+      workspace_id: page.workspace_id,
       email,
-      b.role,
-      user.id,
-      Date.now(),
-      inviteToken(),
-    );
-  else if (invite.guest && rank[invite.role] < rank[b.role])
-    await run("UPDATE invites SET role=? WHERE workspace_id=? AND email=?", b.role, page.workspace_id, email);
-  await run(
-    "INSERT INTO invite_grants(workspace_id,email,resource_id,role) VALUES(?,?,?,?) ON CONFLICT(email,resource_id) DO UPDATE SET role=excluded.role",
-    page.workspace_id,
-    email,
-    page.id,
-    b.role,
-  );
-  const workspace = await one<{ name: string }>("SELECT name FROM workspaces WHERE id=?", page.workspace_id);
+      role: b.role,
+      created_by: user.id,
+      guest: 1,
+      created_at: Date.now(),
+      token: inviteToken(),
+    });
+  else if (invite.guest && rank[invite.role as Role] < rank[b.role]) await orm.update(invitesTable).set({ role: b.role }).where(inviteOf);
+  await orm
+    .insert(inviteGrantsTable)
+    .values({ workspace_id: page.workspace_id, email, resource_id: page.id, role: b.role })
+    .onConflictDoUpdate({ target: [inviteGrantsTable.email, inviteGrantsTable.resource_id], set: { role: sql`excluded.role` } });
+  const workspace = await workspaceName(page.workspace_id);
   return {
     status: "invited" as const,
     send: mailAllowed(email),
@@ -138,7 +176,7 @@ export async function sharePage(user: Identity, raw: unknown) {
       workspace: workspace?.name || "Flowplan",
       guest: true,
       page: page.title,
-      token: (await one<{ token: string | null }>("SELECT token FROM invites WHERE workspace_id=? AND email=?", page.workspace_id, email))?.token || undefined,
+      token: (await orm.select({ token: invitesTable.token }).from(invitesTable).where(inviteOf).limit(1))[0]?.token || undefined,
     },
     ...(await pageShares(user, page.id)),
   };
@@ -155,30 +193,44 @@ export async function updatePageShare(user: Identity, raw: unknown) {
   if (b.email) {
     const email = b.email.toLowerCase();
     if (b.role === "remove") {
-      await run("DELETE FROM invite_grants WHERE email=? AND resource_id=?", email, page.id);
+      const ig = inviteGrantsTable;
+      await orm.delete(ig).where(and(eq(ig.email, email), eq(ig.resource_id, page.id)));
       // An invitation that only existed for shared pages goes with the last one.
-      if (!(await one("SELECT 1 FROM invite_grants WHERE email=? AND workspace_id=?", email, page.workspace_id)))
-        await run("DELETE FROM invites WHERE workspace_id=? AND email=? AND guest=1", page.workspace_id, email);
-    } else await run("UPDATE invite_grants SET role=? WHERE email=? AND resource_id=?", b.role, email, page.id);
+      if (!(await found(orm.select({ one: sql`1` }).from(ig).where(and(eq(ig.email, email), eq(ig.workspace_id, page.workspace_id))).limit(1))))
+        await orm.delete(invitesTable).where(and(eq(invitesTable.workspace_id, page.workspace_id), eq(invitesTable.email, email), eq(invitesTable.guest, 1)));
+    } else
+      await orm
+        .update(inviteGrantsTable)
+        .set({ role: b.role })
+        .where(and(eq(inviteGrantsTable.email, email), eq(inviteGrantsTable.resource_id, page.id)));
     return await pageShares(user, page.id);
   }
   if (!b.userId) throw new HttpError(400, "Person fehlt.");
   if (b.role === "remove") {
-    await run("DELETE FROM grants WHERE resource_id=? AND user_id=? AND group_id=''", page.id, b.userId);
-    const guest = await one("SELECT 1 FROM workspace_guests WHERE workspace_id=? AND user_id=?", page.workspace_id, b.userId);
-    const left = await one(
-      `SELECT 1 FROM grants g WHERE g.user_id=? AND g.resource_id IN (SELECT id FROM pages WHERE workspace_id=? UNION SELECT id FROM spaces WHERE workspace_id=?)`,
-      b.userId,
-      page.workspace_id,
-      page.workspace_id,
+    await deletePageGrant(page.id, b.userId);
+    const guest = await isGuestOf(page.workspace_id, b.userId);
+    // resource_id IN (pages UNION spaces of the workspace), as two lists.
+    const left = await found(
+      orm
+        .select({ one: sql`1` })
+        .from(grantsTable)
+        .where(
+          and(
+            eq(grantsTable.user_id, b.userId),
+            or(
+              inArray(grantsTable.resource_id, orm.select({ id: pagesTable.id }).from(pagesTable).where(eq(pagesTable.workspace_id, page.workspace_id))),
+              inArray(grantsTable.resource_id, orm.select({ id: spacesTable.id }).from(spacesTable).where(eq(spacesTable.workspace_id, page.workspace_id))),
+            ),
+          ),
+        )
+        .limit(1),
     );
     if (guest && !left) await removeFromWorkspace(b.userId, page.workspace_id);
   } else {
-    if (!(await one("SELECT 1 FROM members WHERE workspace_id=? AND user_id=?", page.workspace_id, b.userId))) throw new HttpError(400, "Mitglied fehlt.");
-    await run("DELETE FROM grants WHERE resource_id=? AND user_id=? AND group_id=''", page.id, b.userId);
-    await run("INSERT INTO grants(resource_id,user_id,group_id,role,resource_kind,workspace_id) VALUES(?,?,?,?,'page',?)", page.id, b.userId, "", b.role, page.workspace_id);
-    if (b.role === "editor" && await one("SELECT 1 FROM workspace_guests WHERE workspace_id=? AND user_id=?", page.workspace_id, b.userId))
-      await run("UPDATE members SET role='editor' WHERE workspace_id=? AND user_id=? AND role='viewer'", page.workspace_id, b.userId);
+    if (!(await isMember(page.workspace_id, b.userId))) throw new HttpError(400, "Mitglied fehlt.");
+    await setPageGrant(page.id, b.userId, b.role, page.workspace_id);
+    if (b.role === "editor" && (await isGuestOf(page.workspace_id, b.userId)))
+      await orm.update(membersTable).set({ role: "editor" }).where(and(memberOf(page.workspace_id, b.userId), eq(membersTable.role, "viewer")));
   }
   return await pageShares(user, page.id);
 }

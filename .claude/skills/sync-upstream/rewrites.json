@@ -4771,6 +4771,35 @@
         "modules/workspaces/workspace-live.ts"
       ],
       "note": "Drizzle: the SQL of this declaration is the query builder (modules/platform/orm.ts). Raw: deliver's and readableCalls' SELECT * FROM pages with sql.jsonValues() (read as Pages for pageRole()). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/workspaces/page-share.ts",
+      "names": [
+        "canSharePage",
+        "pageShares",
+        "sharePage",
+        "updatePageShare"
+      ],
+      "to": [
+        "modules/workspaces/page-share.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); memberOf(), isMember(), isGuestOf(), workspaceName(), setPageGrant() and deletePageGrant() (new) are the repeated checks and the replaced own page grant; the left grants' resource_id IN (pages UNION spaces) is two IN lists joined by OR. Raw: canSharePage's SELECT * FROM spaces (read as a Space) and sharePage's notifications insert (NOTIFICATION_FIELDS is SQL text). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/workspaces/share-requests.ts",
+      "names": [
+        "personOf",
+        "dropNotices",
+        "sweepShareRequests",
+        "shareRequestsFor",
+        "requestShare",
+        "withdrawShareRequest",
+        "decideShareRequest"
+      ],
+      "to": [
+        "modules/workspaces/share-requests.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); REQUEST (the columns of RequestRow), anyRequest() and requestsFor() are new. Raw: personOf's SELECT * FROM users (read as an Identity), shareRequestDeciders' UNION, and the notifications inserts of requestShare and decideShareRequest (NOTIFICATION_FIELDS is SQL text). Port an upstream SQL change into the query; the column names are the SQL's."
     }
   ]
 }

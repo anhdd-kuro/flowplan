@@ -22,7 +22,16 @@
 // address has an account or already has access; the addresses are shown
 // only to those who decide, who see them in Share → People anyway.
 import { z } from "zod";
+import { and, asc, count, eq, gt, isNull, lte, notExists, notLike, sql, type SQL } from "drizzle-orm";
 import { all, audit, id, lockMembership, one, run } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { accessRequestsTable } from "@/modules/platform/db-schema/access-requests";
+import { groupMembersTable } from "@/modules/platform/db-schema/group-members";
+import { inviteGrantsTable } from "@/modules/platform/db-schema/invite-grants";
+import { membersTable } from "@/modules/platform/db-schema/members";
+import { notificationsTable } from "@/modules/platform/db-schema/notifications";
+import { usersTable } from "@/modules/platform/db-schema/users";
+import { workspaceGuestsTable } from "@/modules/platform/db-schema/workspace-guests";
 import { HttpError } from "@/modules/platform/http-error";
 import { ct } from "@/modules/platform/content-locale";
 import { limitInviter, requireAllowed } from "@/modules/platform/action-limits";
@@ -45,6 +54,12 @@ const DAY = 86_400_000;
 const HOUR = 3_600_000;
 
 type RequestRow = { id: string; workspace_id: string; page_id: string; email: string; message: string; requested_by: string; created_at: number; expires_at: number };
+const ar = accessRequestsTable;
+// The columns of RequestRow.
+const REQUEST = { id: ar.id, workspace_id: ar.workspace_id, page_id: ar.page_id, email: ar.email, message: ar.message, requested_by: ar.requested_by, created_at: ar.created_at, expires_at: ar.expires_at };
+const found = async (query: PromiseLike<unknown[]>) => (await query).length > 0;
+const anyRequest = (where: SQL | undefined) => found(orm.select({ one: sql`1` }).from(ar).where(where).limit(1));
+const requestsFor = (pageId: string, email: string) => and(eq(ar.page_id, pageId), eq(ar.email, email));
 // The deciders' notification of one request (page and address).
 const linkOf = (email: string) => `share-request:${email}`;
 
@@ -76,13 +91,14 @@ export async function mayRequestShare(user: Identity, page: Page) {
 async function personOf(userId: string): Promise<Identity | null> {
   const account = await one<Identity>("SELECT * FROM users WHERE id=? AND disabled=0 AND demo_until IS NULL", userId);
   if (!account) return null;
-  const groups = (await all<{ group_id: string }>("SELECT group_id FROM group_members WHERE user_id=?", userId)).map((g) => g.group_id);
+  const groups = (await orm.select({ group_id: groupMembersTable.group_id }).from(groupMembersTable).where(eq(groupMembersTable.user_id, userId))).map((g) => g.group_id);
   return { ...account, groups, isAdmin: false } as Identity;
 }
 
 // Who decides: whoever may add people to the page (Share → People) and can
 // read it – the workspace's owners and the space's owner.
 export async function shareRequestDeciders(page: Page) {
+  // Raw: a UNION of two selects.
   const candidates = await all<{ user_id: string }>(
     `SELECT user_id FROM members WHERE workspace_id=? AND role='owner'
      UNION SELECT s.owner_id FROM spaces s JOIN members m ON m.workspace_id=s.workspace_id AND m.user_id=s.owner_id WHERE s.id=?`,
@@ -101,17 +117,19 @@ export async function shareRequestDeciders(page: Page) {
 // withdrawn by everyone or expired.
 async function dropNotices(pageId: string, email: string) {
   const link = linkOf(email);
-  const users = await all<{ user_id: string }>("SELECT user_id FROM notifications WHERE kind='share_request' AND page_id=? AND link=?", pageId, link);
-  await run("DELETE FROM notifications WHERE kind='share_request' AND page_id=? AND link=?", pageId, link);
-  notificationsChanged(users.map((u) => u.user_id));
+  const n = notificationsTable;
+  const these = and(eq(n.kind, "share_request"), eq(n.page_id, pageId), eq(n.link, link));
+  const users = await orm.select({ user_id: n.user_id }).from(n).where(these);
+  await orm.delete(n).where(these);
+  notificationsChanged(users.map((u) => u.user_id as string));
 }
 
 // Expired requests go, with their notifications.
 export async function sweepShareRequests(now = Date.now()) {
-  const expired = await all<{ page_id: string; email: string }>("SELECT DISTINCT page_id,email FROM access_requests WHERE expires_at<=?", now);
+  const expired = await orm.selectDistinct({ page_id: ar.page_id, email: ar.email }).from(ar).where(lte(ar.expires_at, now));
   if (!expired.length) return 0;
-  await run("DELETE FROM access_requests WHERE expires_at<=?", now);
-  for (const r of expired) if (!(await one("SELECT 1 FROM access_requests WHERE page_id=? AND email=?", r.page_id, r.email))) await dropNotices(r.page_id, r.email);
+  await orm.delete(ar).where(lte(ar.expires_at, now));
+  for (const r of expired) if (!(await anyRequest(requestsFor(r.page_id, r.email)))) await dropNotices(r.page_id, r.email);
   return expired.length;
 }
 
@@ -120,11 +138,12 @@ export async function sweepShareRequests(now = Date.now()) {
 // to someone who may ask only their own.
 export async function shareRequestsFor(user: Identity, page: Page, manage: boolean, now = Date.now()) {
   if (manage) {
-    const rows = await all<RequestRow & { name: string }>(
-      "SELECT r.*,u.name FROM access_requests r JOIN users u ON u.id=r.requested_by WHERE r.page_id=? AND r.expires_at>? ORDER BY r.created_at",
-      page.id,
-      now,
-    );
+    const rows: (RequestRow & { name: string })[] = await orm
+      .select({ ...REQUEST, name: usersTable.name })
+      .from(ar)
+      .innerJoin(usersTable, eq(usersTable.id, ar.requested_by))
+      .where(and(eq(ar.page_id, page.id), gt(ar.expires_at, now)))
+      .orderBy(asc(ar.created_at));
     const byEmail = new Map<string, { email: string; requestedBy: string[]; messages: string[]; createdAt: number; expiresAt: number }>();
     for (const r of rows) {
       const entry = byEmail.get(r.email) ?? { email: r.email, requestedBy: [], messages: [], createdAt: r.created_at, expiresAt: r.expires_at };
@@ -136,12 +155,11 @@ export async function shareRequestsFor(user: Identity, page: Page, manage: boole
     return { requests: [...byEmail.values()], mayRequest: false, mine: [] };
   }
   if (!(await mayRequestShare(user, page))) return { requests: [], mayRequest: false, mine: [] };
-  const mine = await all<{ id: string; email: string; created_at: number; expires_at: number }>(
-    "SELECT id,email,created_at,expires_at FROM access_requests WHERE page_id=? AND requested_by=? AND expires_at>? ORDER BY created_at",
-    page.id,
-    user.id,
-    now,
-  );
+  const mine = await orm
+    .select({ id: ar.id, email: ar.email, created_at: ar.created_at, expires_at: ar.expires_at })
+    .from(ar)
+    .where(and(eq(ar.page_id, page.id), eq(ar.requested_by, user.id), gt(ar.expires_at, now)))
+    .orderBy(asc(ar.created_at));
   return { requests: [], mayRequest: true, mine: mine.map((r) => ({ id: r.id, email: r.email, createdAt: r.created_at, expiresAt: r.expires_at })) };
 }
 
@@ -166,45 +184,57 @@ export async function requestShare(user: Identity, raw: unknown, now = Date.now(
   if (email === (user.email || "").toLowerCase()) throw new HttpError(400, ct("Du hast bereits Zugriff.", "You already have access."));
   // Workflow pages are shared with full members only (#168, as sharePage).
   if (page.kind === "workflow") {
-    const member = await one(
-      `SELECT 1 FROM users u JOIN members m ON m.user_id=u.id AND m.workspace_id=? WHERE lower(u.email)=? AND u.email_verified=1
-       AND NOT EXISTS(SELECT 1 FROM workspace_guests g WHERE g.workspace_id=m.workspace_id AND g.user_id=u.id)`,
-      page.workspace_id,
-      email,
+    const u = usersTable,
+      m = membersTable,
+      g = workspaceGuestsTable;
+    const member = await found(
+      orm
+        .select({ one: sql`1` })
+        .from(u)
+        .innerJoin(m, and(eq(m.user_id, u.id), eq(m.workspace_id, page.workspace_id)))
+        .where(
+          and(
+            sql`lower(${u.email}) = ${email}`,
+            eq(u.email_verified, 1),
+            notExists(orm.select({ one: sql`1` }).from(g).where(and(eq(g.workspace_id, m.workspace_id), eq(g.user_id, u.id)))),
+          ),
+        )
+        .limit(1),
     );
     if (!member) throw new HttpError(409, ct("Workflow-Seiten lassen sich nur mit Mitgliedern teilen, nicht mit Gästen.", "Workflow pages can only be shared with members, not with guests."));
   }
   await lockMembership(page.workspace_id);
   await sweepShareRequests(now);
   const message = (b.message || "").replace(/\s+/g, " ").trim();
-  const own = await one<{ id: string }>("SELECT id FROM access_requests WHERE page_id=? AND email=? AND requested_by=?", page.id, email, user.id);
+  const [own] = await orm.select({ id: ar.id }).from(ar).where(and(requestsFor(page.id, email), eq(ar.requested_by, user.id))).limit(1);
   // Asked again: the same request, with the newer message.
   if (own) {
-    if (message) await run("UPDATE access_requests SET message=? WHERE id=?", message, own.id);
+    if (message) await orm.update(ar).set({ message }).where(eq(ar.id, own.id));
     return { status: "requested" as const, ...(await sharesAfter(user, page.id)) };
   }
-  const open = async (sql: string, ...args: (string | number)[]) => Number((await one<{ n: number }>(sql, ...args))?.n || 0);
-  if ((await open("SELECT COUNT(*) n FROM access_requests WHERE page_id=? AND requested_by=?", page.id, user.id)) >= SHARE_REQUESTS_PER_PAGE)
+  const open = async (where: SQL | undefined) => Number((await orm.select({ n: count() }).from(ar).where(where))[0]?.n || 0);
+  if ((await open(and(eq(ar.page_id, page.id), eq(ar.requested_by, user.id)))) >= SHARE_REQUESTS_PER_PAGE)
     throw new HttpError(429, ct(`Du hast für diese Seite schon ${SHARE_REQUESTS_PER_PAGE} offene Anfragen.`, `You already have ${SHARE_REQUESTS_PER_PAGE} open requests for this page.`));
-  if ((await open("SELECT COUNT(*) n FROM access_requests WHERE requested_by=?", user.id)) >= SHARE_REQUESTS_OPEN)
+  if ((await open(eq(ar.requested_by, user.id))) >= SHARE_REQUESTS_OPEN)
     throw new HttpError(429, ct("Du hast schon viele offene Anfragen. Warte, bis über sie entschieden ist.", "You already have many open requests. Wait until they are decided."));
   requireAllowed(`share-request:${user.id}`, SHARE_REQUESTS_PER_HOUR, HOUR);
   limitInviter(user.id);
   const deciders = await shareRequestDeciders(page);
   if (!deciders.length) throw new HttpError(409, ct("Niemand kann diese Seite gerade teilen.", "Nobody can share this page right now."));
   // Someone else asked for this address already: one request for those who decide.
-  const merged = !!(await one("SELECT 1 FROM access_requests WHERE page_id=? AND email=?", page.id, email));
-  await run(
-    "INSERT INTO access_requests(id,workspace_id,page_id,email,role,message,requested_by,created_at,expires_at) VALUES(?,?,?,?,'viewer',?,?,?,?)",
-    id(),
-    page.workspace_id,
-    page.id,
+  const merged = await anyRequest(requestsFor(page.id, email));
+  await orm.insert(ar).values({
+    id: id(),
+    workspace_id: page.workspace_id,
+    page_id: page.id,
     email,
+    role: "viewer",
     message,
-    user.id,
-    now,
-    now + SHARE_REQUEST_DAYS * DAY,
-  );
+    requested_by: user.id,
+    created_at: now,
+    expires_at: now + SHARE_REQUEST_DAYS * DAY,
+  });
+  // Raw: NOTIFICATION_FIELDS lists the shared columns as SQL text.
   if (!merged)
     for (const decider of deciders)
       await run(
@@ -222,10 +252,10 @@ export async function requestShare(user: Identity, raw: unknown, now = Date.now(
 // share.request.withdraw: the person who asked takes their request back.
 export async function withdrawShareRequest(user: Identity, raw: unknown) {
   const b = withdrawInput.parse(raw);
-  const row = await one<RequestRow>("SELECT * FROM access_requests WHERE id=? AND requested_by=?", b.requestId, user.id);
+  const [row]: RequestRow[] = await orm.select(REQUEST).from(ar).where(and(eq(ar.id, b.requestId), eq(ar.requested_by, user.id))).limit(1);
   if (!row) throw gone();
-  await run("DELETE FROM access_requests WHERE id=?", row.id);
-  if (!(await one("SELECT 1 FROM access_requests WHERE page_id=? AND email=?", row.page_id, row.email))) await dropNotices(row.page_id, row.email);
+  await orm.delete(ar).where(eq(ar.id, row.id));
+  if (!(await anyRequest(requestsFor(row.page_id, row.email)))) await dropNotices(row.page_id, row.email);
   const page = await one<Page>("SELECT * FROM pages WHERE id=?", row.page_id);
   return page && (await pageRole(user, page)) ? await sharesAfter(user, page.id) : { ok: true };
 }
@@ -243,24 +273,27 @@ export async function decideShareRequest(user: Identity, raw: unknown, now = Dat
   // Decisions on one workspace's people take turns: the first one wins.
   await lockMembership(page.workspace_id);
   await sweepShareRequests(now);
-  const rows = await all<RequestRow>("SELECT * FROM access_requests WHERE page_id=? AND email=?", page.id, email);
+  const rows: RequestRow[] = await orm.select(REQUEST).from(ar).where(requestsFor(page.id, email));
   if (!rows.length) throw gone();
   let shared: Awaited<ReturnType<typeof sharePage>> | null = null;
   let already = false;
   if (b.decision === "approve") {
     // Someone with access already keeps what they have (a grant for viewing
     // would narrow an editor's access); a waiting invitation stays as it is.
-    const target = await one<{ id: string }>(
-      "SELECT id FROM users WHERE lower(email)=? AND email_verified=1 AND disabled=0 AND demo_until IS NULL AND subject NOT LIKE 'deleted:%' ORDER BY created_at LIMIT 1",
-      email,
-    );
+    const u = usersTable;
+    const [target] = await orm
+      .select({ id: u.id })
+      .from(u)
+      .where(and(sql`lower(${u.email}) = ${email}`, eq(u.email_verified, 1), eq(u.disabled, 0), isNull(u.demo_until), notLike(u.subject, "deleted:%")))
+      .orderBy(asc(u.created_at))
+      .limit(1);
     const person = target ? await personOf(target.id) : null;
     already =
       (!!person && !!(await pageRole(person, page))) ||
-      !!(await one("SELECT 1 FROM invite_grants WHERE email=? AND resource_id=?", email, page.id));
+      (await found(orm.select({ one: sql`1` }).from(inviteGrantsTable).where(and(eq(inviteGrantsTable.email, email), eq(inviteGrantsTable.resource_id, page.id))).limit(1)));
     if (!already) shared = await sharePage(user, { pageId: page.id, email, role: "viewer" });
   }
-  await run("DELETE FROM access_requests WHERE page_id=? AND email=?", page.id, email);
+  await orm.delete(ar).where(requestsFor(page.id, email));
   await dropNotices(page.id, email);
   const approved = b.decision === "approve";
   for (const requester of [...new Set(rows.map((r) => r.requested_by))])
