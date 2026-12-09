@@ -4798,7 +4798,7 @@
       "to": [
         "modules/workspaces/share-requests.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); REQUEST (the columns of RequestRow), anyRequest() and requestsFor() are new. Raw: personOf's SELECT * FROM users (read as an Identity), shareRequestDeciders' UNION, and the notifications inserts of requestShare and decideShareRequest (NOTIFICATION_FIELDS is SQL text). Port an upstream SQL change into the query; the column names are the SQL's."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); REQUEST (the columns of RequestRow), anyRequest() and requestsFor() are new. Raw: personOf's SELECT * FROM users (read as an Identity), withdrawShareRequest's SELECT * FROM pages (read as a Page for pageRole), shareRequestDeciders' UNION, and the notifications inserts of requestShare and decideShareRequest (NOTIFICATION_FIELDS is SQL text). Port an upstream SQL change into the query; the column names are the SQL's."
     },
     {
       "from": "modules/workspaces/seed.ts",
