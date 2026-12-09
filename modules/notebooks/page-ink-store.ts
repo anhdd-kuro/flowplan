@@ -21,7 +21,18 @@
 // record whose document names a surface of another record (a copy made on
 // the server, a template) gets that ink as a copy to save under a new id
 // (`taken`), if this person may read the other record.
-import { all, audit, lockFor, one, run, transaction, nowText } from "@/modules/platform/db";
+import { and, count, desc, eq, exists, gt, isNull, lte, ne, notExists, or, sql } from "drizzle-orm";
+import { alias, type AnyPgColumn } from "drizzle-orm/pg-core";
+import { audit, lockFor, transaction, nowText } from "@/modules/platform/db";
+import { orm, changes } from "@/modules/platform/orm";
+import { filesTable } from "@/modules/platform/db-schema/files";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { rowTrashTable } from "@/modules/platform/db-schema/row-trash";
+import { usersTable } from "@/modules/platform/db-schema/users";
+import { notebookSheetsTable } from "@/modules/platform/db-schema/notebook-sheets";
+import { pageInkTable } from "@/modules/platform/db-schema/page-ink";
+import { pageInkVersionsTable } from "@/modules/platform/db-schema/page-ink-versions";
 import { HttpError } from "@/modules/platform/http-error";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
@@ -65,7 +76,8 @@ export function checkRow(row: unknown): string {
   return row;
 }
 
-const userName = async (userId: string | null) => (userId ? ((await one<{ name: string }>("SELECT name FROM users WHERE id=?", userId))?.name ?? null) : null);
+const userName = async (userId: string | null) =>
+  userId ? ((await orm.select({ name: usersTable.name }).from(usersTable).where(eq(usersTable.id, userId)).limit(1))[0]?.name ?? null) : null;
 export function checkSurface(surface: unknown): string {
   if (typeof surface !== "string" || !SURFACE.test(surface)) throw new HttpError(400, "Ungültige Fläche.");
   return surface;
@@ -108,11 +120,51 @@ export async function mayEditInk(user: Identity, page: Page) {
 }
 // Notebook surfaces are its sheets.
 async function requireSurface(page: Page, surface: string) {
-  if (page.kind === "notebook" && !(await one("SELECT 1 FROM notebook_sheets WHERE id=? AND page_id=?", surface, page.id)))
-    throw new HttpError(404, "Blatt nicht gefunden.");
+  if (page.kind !== "notebook") return;
+  const [sheet] = await orm
+    .select({ one: sql`1` })
+    .from(notebookSheetsTable)
+    .where(and(eq(notebookSheetsTable.id, surface), eq(notebookSheetsTable.page_id, page.id)))
+    .limit(1);
+  if (!sheet) throw new HttpError(404, "Blatt nicht gefunden.");
 }
-const stored = async (pageId: string, surface: string) =>
-  await one<InkRow>("SELECT data,version,updated_by,updated_at,recognized,row_id FROM page_ink WHERE page_id=? AND surface=?", pageId, surface);
+// One surface of a page.
+const surfaceOf = (pageId: string, surface: string) => and(eq(pageInkTable.page_id, pageId), eq(pageInkTable.surface, surface));
+// The versions of one surface.
+const versionsOf = (pageId: string, surface: string) => and(eq(pageInkVersionsTable.page_id, pageId), eq(pageInkVersionsTable.surface, surface));
+const stored = async (pageId: string, surface: string): Promise<InkRow | undefined> =>
+  (
+    await orm
+      .select({
+        data: pageInkTable.data,
+        version: pageInkTable.version,
+        updated_by: pageInkTable.updated_by,
+        updated_at: pageInkTable.updated_at,
+        recognized: pageInkTable.recognized,
+        row_id: pageInkTable.row_id,
+      })
+      .from(pageInkTable)
+      .where(surfaceOf(pageId, surface))
+      .limit(1)
+  )[0];
+// The data of one stored version of a surface.
+const versionData = async (pageId: string, surface: string, version: number) =>
+  (
+    await orm
+      .select({ data: pageInkVersionsTable.data })
+      .from(pageInkVersionsTable)
+      .where(and(versionsOf(pageId, surface), eq(pageInkVersionsTable.version, version)))
+      .limit(1)
+  )[0];
+// A save over a stored surface: everything but its record.
+const INK_UPDATE = {
+  data: sql`excluded.data`,
+  text: sql`excluded.text`,
+  recognized: sql`excluded.recognized`,
+  version: sql`excluded.version`,
+  updated_by: sql`excluded.updated_by`,
+  updated_at: sql`excluded.updated_at`,
+};
 // A stored surface of another record (or of the page, asked for a record).
 const takenBy = (row: InkRow | undefined | null, scope: string) => !!row && (row.row_id || "") !== scope;
 // Only the surface's own page key is kept.
@@ -183,7 +235,12 @@ export async function pageInkVersions(user: Identity, pageId: string, row = ""):
   const { page, row: scope } = await inkScope(user, pageId, checkRow(row));
   if (await isEncryptedPage(page)) return {};
   return Object.fromEntries(
-    (await all<{ surface: string; version: number }>("SELECT surface,version FROM page_ink WHERE page_id=? AND row_id=?", page.id, scope)).map((r) => [r.surface, r.version]),
+    (
+      await orm
+        .select({ surface: pageInkTable.surface, version: pageInkTable.version })
+        .from(pageInkTable)
+        .where(and(eq(pageInkTable.page_id, page.id), eq(pageInkTable.row_id, scope)))
+    ).map((r) => [r.surface, r.version]),
   );
 }
 
@@ -213,7 +270,7 @@ export function keepUnknownItems(ours: InkItem[], stored: InkItem[], knows: read
 // Pictures may only show files attached to the page itself.
 export async function onlyPageFiles(pageId: string, items: InkItem[]): Promise<InkItem[]> {
   if (!items.some((i) => i.type === "image" && i.file)) return items;
-  const files = new Set((await all<{ id: string }>("SELECT id FROM files WHERE page_id=?", pageId)).map((r) => r.id.toLowerCase()));
+  const files = new Set((await orm.select({ id: filesTable.id }).from(filesTable).where(eq(filesTable.page_id, pageId))).map((r) => r.id.toLowerCase()));
   const kept = items.filter((i) => i.type !== "image" || !i.file || files.has(i.file));
   return kept.length === items.length ? items : kept;
 }
@@ -262,8 +319,9 @@ export async function writePageInk(
     if (takenBy(current, row)) throw new HttpError(409, "Diese Zeichnung gehört zu einem anderen Eintrag.");
     // A document's limit, per record for record documents.
     if (!current && page.kind !== "notebook") {
-      const count = (await one<{ n: number }>("SELECT COUNT(*) n FROM page_ink WHERE page_id=? AND row_id=?", page.id, row))?.n ?? 0;
-      if (count >= MAX_SURFACES) throw new HttpError(413, "Zu viele Zeichnungen auf dieser Seite.");
+      const surfaces =
+        (await orm.select({ n: count() }).from(pageInkTable).where(and(eq(pageInkTable.page_id, page.id), eq(pageInkTable.row_id, row))))[0]?.n ?? 0;
+      if (surfaces >= MAX_SURFACES) throw new HttpError(413, "Zu viele Zeichnungen auf dieser Seite.");
     }
     // Strokes saved back unchanged by a version without shapes keep theirs.
     let doc = current ? keepShapes(surfaceDoc(parseInk(current.data), surface), ours) : ours;
@@ -276,13 +334,20 @@ export async function writePageInk(
     let conflict: SavePageInkResult["conflict"] = null;
     if (current && stale) {
       const other = writer.id
-        ? ((await one<{ who: string | null; stamp: number; version: number }>(
-            "SELECT created_by who,created_at stamp,version FROM page_ink_versions WHERE page_id=? AND surface=? AND version>? AND (created_by IS NULL OR created_by<>?) ORDER BY version DESC LIMIT 1",
-            page.id,
-            surface,
-            base,
-            writer.id,
-          )) ?? (current.updated_by !== writer.id ? { who: current.updated_by, stamp: current.updated_at, version: current.version } : null))
+        ? ((
+            await orm
+              .select({ who: pageInkVersionsTable.created_by, stamp: pageInkVersionsTable.created_at, version: pageInkVersionsTable.version })
+              .from(pageInkVersionsTable)
+              .where(
+                and(
+                  versionsOf(page.id, surface),
+                  gt(pageInkVersionsTable.version, base),
+                  or(isNull(pageInkVersionsTable.created_by), ne(pageInkVersionsTable.created_by, writer.id)),
+                ),
+              )
+              .orderBy(desc(pageInkVersionsTable.version))
+              .limit(1)
+          )[0] ?? (current.updated_by !== writer.id ? { who: current.updated_by, stamp: current.updated_at, version: current.version } : null))
         : { who: current.updated_by, stamp: current.updated_at, version: current.version };
       if (other) conflict = { by: await userName(other.who), at: other.stamp, version: other.version };
     }
@@ -291,8 +356,8 @@ export async function writePageInk(
       const original =
         base === 0
           ? emptyInk()
-          : parseInk((await one<{ data: string }>("SELECT data FROM page_ink_versions WHERE page_id=? AND surface=? AND version=?", page.id, surface, base))?.data);
-      const known = base === 0 || !!(await one("SELECT 1 FROM page_ink_versions WHERE page_id=? AND surface=? AND version=?", page.id, surface, base));
+          : parseInk((await versionData(page.id, surface, base))?.data);
+      const known = base === 0 || !!(await versionData(page.id, surface, base));
       if (known) {
         doc = surfaceDoc(mergeInk(original, doc, parseInk(current.data)), surface);
         merged = true;
@@ -318,29 +383,31 @@ export async function writePageInk(
     // Recognised text sent with the ink belongs to this state; otherwise
     // the earlier text stays until the device recognises the new one.
     const recognized = body.recognized !== undefined ? cleanRecognizedText(body.recognized) : (current?.recognized ?? "");
-    await run(
-      `INSERT INTO page_ink(page_id,surface,data,text,recognized,version,updated_by,updated_at,row_id) VALUES(?,?,?,?,?,?,?,?,?)
-       ON CONFLICT(page_id,surface) DO UPDATE SET data=excluded.data,text=excluded.text,recognized=excluded.recognized,version=excluded.version,updated_by=excluded.updated_by,updated_at=excluded.updated_at`,
-      page.id,
-      surface,
-      data,
-      inkText(doc).slice(0, 100000),
-      doc.pages[surface]?.length ? recognized : "",
-      version,
-      writer.id,
-      now,
-      row,
-    );
-    await run("INSERT INTO page_ink_versions(page_id,surface,version,data,created_by,created_at) VALUES(?,?,?,?,?,?)", page.id, surface, version, data, writer.id, now);
-    await run(
-      "DELETE FROM page_ink_versions WHERE page_id=? AND surface=? AND version<=(SELECT version FROM page_ink_versions WHERE page_id=? AND surface=? ORDER BY version DESC LIMIT 1 OFFSET ?)",
-      page.id,
-      surface,
-      page.id,
-      surface,
-      PAGE_INK_VERSIONS_KEPT,
-    );
-    await run("UPDATE pages SET updated_at=? WHERE id=?", nowText(), page.id);
+    await orm
+      .insert(pageInkTable)
+      .values({
+        page_id: page.id,
+        surface,
+        data,
+        text: inkText(doc).slice(0, 100000),
+        recognized: doc.pages[surface]?.length ? recognized : "",
+        version,
+        updated_by: writer.id,
+        updated_at: now,
+        row_id: row,
+      })
+      .onConflictDoUpdate({ target: [pageInkTable.page_id, pageInkTable.surface], set: INK_UPDATE });
+    await orm.insert(pageInkVersionsTable).values({ page_id: page.id, surface, version, data, created_by: writer.id, created_at: now });
+    // The newest PAGE_INK_VERSIONS_KEPT versions stay.
+    const oldest = orm
+      .select({ version: pageInkVersionsTable.version })
+      .from(pageInkVersionsTable)
+      .where(versionsOf(page.id, surface))
+      .orderBy(desc(pageInkVersionsTable.version))
+      .limit(1)
+      .offset(PAGE_INK_VERSIONS_KEPT);
+    await orm.delete(pageInkVersionsTable).where(and(versionsOf(page.id, surface), lte(pageInkVersionsTable.version, oldest)));
+    await orm.update(pagesTable).set({ updated_at: nowText() }).where(eq(pagesTable.id, page.id));
     await audit(writer.audit ?? writer.id ?? "guest", writer.user ? "page.ink" : "share.ink", page.id, `${surface} (${inkItemCount(doc)})`);
     if (writer.user) await recordPageEdit(writer.user, page.id);
     return { version, conflict, ...(merged ? { doc } : {}) };
@@ -359,26 +426,34 @@ export async function savePageRecognized(user: Identity, pageId: string, surface
   if (user.apiScope === "read") throw new HttpError(403, "Dieses API-Token darf nur lesen.");
   if (page.locked) throw new HttpError(409, "Seite ist gesperrt");
   const text = cleanRecognizedText(body.recognized);
-  const changed = await run("UPDATE page_ink SET recognized=? WHERE page_id=? AND surface=? AND version=? AND row_id=?", text, page.id, surface, version, scope);
-  return { saved: Number(changed.changes) > 0 };
+  const changed = await changes(
+    orm
+      .update(pageInkTable)
+      .set({ recognized: text })
+      .where(and(surfaceOf(page.id, surface), eq(pageInkTable.version, version), eq(pageInkTable.row_id, scope))),
+  );
+  return { saved: changed > 0 };
 }
 
 export async function pageInkHistory(user: Identity, pageId: string, surface: string, row = "") {
   const { page, row: scope } = await inkScope(user, pageId, checkRow(row));
   checkSurface(surface);
   if ((await isEncryptedPage(page)) || takenBy(await stored(page.id, surface), scope)) return [];
-  return (await all<{ version: number; data: string; created_at: number; name: string | null }>(
-    "SELECT v.version,v.data,v.created_at,u.name FROM page_ink_versions v LEFT JOIN users u ON u.id=v.created_by WHERE v.page_id=? AND v.surface=? ORDER BY v.version DESC",
-    page.id,
-    surface,
-  )).map((v) => ({ version: v.version, by: v.name, at: v.created_at, items: inkItemCount(parseInk(v.data)) }));
+  return (
+    await orm
+      .select({ version: pageInkVersionsTable.version, data: pageInkVersionsTable.data, created_at: pageInkVersionsTable.created_at, name: usersTable.name })
+      .from(pageInkVersionsTable)
+      .leftJoin(usersTable, eq(usersTable.id, pageInkVersionsTable.created_by))
+      .where(versionsOf(page.id, surface))
+      .orderBy(desc(pageInkVersionsTable.version))
+  ).map((v) => ({ version: v.version, by: v.name, at: v.created_at, items: inkItemCount(parseInk(v.data)) }));
 }
 export async function pageInkVersion(user: Identity, pageId: string, surface: string, version: number, rowId = "") {
   const { page, row: scope } = await inkScope(user, pageId, checkRow(rowId));
   checkSurface(surface);
   const row = (await isEncryptedPage(page)) || takenBy(await stored(page.id, surface), scope)
     ? null
-    : (await one<{ data: string }>("SELECT data FROM page_ink_versions WHERE page_id=? AND surface=? AND version=?", page.id, surface, version));
+    : await versionData(page.id, surface, version);
   if (!row) throw new HttpError(404, "Version nicht gefunden.");
   return { version, doc: surfaceDoc(parseInk(row.data), surface) };
 }
@@ -389,7 +464,12 @@ export async function pageInkVersion(user: Identity, pageId: string, surface: st
 // document; '' the page's own).
 export async function pageInkDocs(pageId: string, row = "") {
   return new Map(
-    (await all<{ surface: string; data: string; version: number; recognized: string }>("SELECT surface,data,version,recognized FROM page_ink WHERE page_id=? AND row_id=?", pageId, row)).map(
+    (
+      await orm
+        .select({ surface: pageInkTable.surface, data: pageInkTable.data, version: pageInkTable.version, recognized: pageInkTable.recognized })
+        .from(pageInkTable)
+        .where(and(eq(pageInkTable.page_id, pageId), eq(pageInkTable.row_id, row)))
+    ).map(
       (r) => [r.surface, { doc: surfaceDoc(parseInk(r.data), r.surface), version: r.version, recognized: r.recognized }],
     ),
   );
@@ -408,10 +488,10 @@ export async function copyPageInk(
   files?: Map<string, string>,
   { dropRec = false }: { dropRec?: boolean } = {},
 ) {
-  for (const row of await all<{ surface: string; data: string; text: string; recognized: string }>(
-    "SELECT surface,data,text,recognized FROM page_ink WHERE page_id=? AND row_id=''",
-    fromPage,
-  )) {
+  for (const row of await orm
+    .select({ surface: pageInkTable.surface, data: pageInkTable.data, text: pageInkTable.text, recognized: pageInkTable.recognized })
+    .from(pageInkTable)
+    .where(and(eq(pageInkTable.page_id, fromPage), eq(pageInkTable.row_id, "")))) {
     const target = surfaces ? surfaces.get(row.surface) : row.surface;
     if (!target) continue;
     const doc = parseInk(row.data);
@@ -428,24 +508,25 @@ export async function writeSurface(pageId: string, surface: string, doc: InkDoc,
   const data = serializeInk(clean);
   if (data.length > INK_LIMITS.bytes) throw new HttpError(413, "Zu viel Handschrift auf einer Fläche.");
   const version = ((await stored(pageId, surface))?.version ?? 0) + 1;
-  await run(
-    `INSERT INTO page_ink(page_id,surface,data,text,recognized,version,updated_by,updated_at,row_id) VALUES(?,?,?,?,?,?,?,?,?)
-     ON CONFLICT(page_id,surface) DO UPDATE SET data=excluded.data,text=excluded.text,recognized=excluded.recognized,version=excluded.version,updated_by=excluded.updated_by,updated_at=excluded.updated_at,row_id=excluded.row_id`,
-    pageId,
-    surface,
-    data,
-    inkText(clean).slice(0, 100000),
-    cleanRecognizedText(recognized),
-    version,
-    by,
-    now,
-    row,
-  );
-  await run("INSERT INTO page_ink_versions(page_id,surface,version,data,created_by,created_at) VALUES(?,?,?,?,?,?)", pageId, surface, version, data, by, now);
+  await orm
+    .insert(pageInkTable)
+    .values({
+      page_id: pageId,
+      surface,
+      data,
+      text: inkText(clean).slice(0, 100000),
+      recognized: cleanRecognizedText(recognized),
+      version,
+      updated_by: by,
+      updated_at: now,
+      row_id: row,
+    })
+    .onConflictDoUpdate({ target: [pageInkTable.page_id, pageInkTable.surface], set: { ...INK_UPDATE, row_id: sql`excluded.row_id` } });
+  await orm.insert(pageInkVersionsTable).values({ page_id: pageId, surface, version, data, created_by: by, created_at: now });
 }
 export async function deleteSurface(pageId: string, surface: string) {
-  await run("DELETE FROM page_ink WHERE page_id=? AND surface=?", pageId, surface);
-  await run("DELETE FROM page_ink_versions WHERE page_id=? AND surface=?", pageId, surface);
+  await orm.delete(pageInkTable).where(surfaceOf(pageId, surface));
+  await orm.delete(pageInkVersionsTable).where(versionsOf(pageId, surface));
 }
 
 // Drawing blocks a document's HTML names (data-ink-block="…").
@@ -457,13 +538,17 @@ export function inkBlockIds(html: string) {
 // blocks still in the document.
 // `row`: a record's document (its own drawing blocks only).
 export async function pageInkSearchText(pageId: string, kind: string, html: string, row = "") {
-  const rows = await all<{ surface: string; text: string; recognized: string }>(
+  const columns = { surface: pageInkTable.surface, text: pageInkTable.text, recognized: pageInkTable.recognized };
+  const where = and(eq(pageInkTable.page_id, pageId), eq(pageInkTable.row_id, row));
+  const rows =
     kind === "notebook"
-      ? "SELECT i.surface,i.text,i.recognized FROM page_ink i JOIN notebook_sheets s ON s.id=i.surface AND s.page_id=i.page_id WHERE i.page_id=? AND i.row_id=? ORDER BY s.position"
-      : "SELECT surface,text,recognized FROM page_ink WHERE page_id=? AND row_id=?",
-    pageId,
-    row,
-  );
+      ? await orm
+          .select(columns)
+          .from(pageInkTable)
+          .innerJoin(notebookSheetsTable, and(eq(notebookSheetsTable.id, pageInkTable.surface), eq(notebookSheetsTable.page_id, pageInkTable.page_id)))
+          .where(where)
+          .orderBy(notebookSheetsTable.position)
+      : await orm.select(columns).from(pageInkTable).where(where);
   const blocks = kind === "notebook" ? null : new Set(inkBlockIds(html));
   return rows
     .filter((r) => !blocks || blocks.has(r.surface))
@@ -494,11 +579,10 @@ export async function copyRecordInk(
   by: string | null = null,
   files?: Map<string, string>,
 ) {
-  for (const row of await all<{ surface: string; data: string; recognized: string }>(
-    "SELECT surface,data,recognized FROM page_ink WHERE page_id=? AND row_id=?",
-    from.page,
-    from.row,
-  )) {
+  for (const row of await orm
+    .select({ surface: pageInkTable.surface, data: pageInkTable.data, recognized: pageInkTable.recognized })
+    .from(pageInkTable)
+    .where(and(eq(pageInkTable.page_id, from.page), eq(pageInkTable.row_id, from.row)))) {
     const target = surfaces ? surfaces.get(row.surface) : row.surface;
     if (!target || (await stored(to.page, target))) continue;
     const doc = parseInk(row.data);
@@ -512,15 +596,36 @@ export async function copyRecordInk(
 // a page (modules/databases/record-to-page.ts): its drawing blocks keep ids, ink and
 // versions.
 export async function moveSurfaces(from: { page: string; row: string }, to: { page: string; row: string }) {
-  for (const { surface } of await all<{ surface: string }>("SELECT surface FROM page_ink WHERE page_id=? AND row_id=?", from.page, from.row)) {
+  for (const { surface } of await orm
+    .select({ surface: pageInkTable.surface })
+    .from(pageInkTable)
+    .where(and(eq(pageInkTable.page_id, from.page), eq(pageInkTable.row_id, from.row)))) {
     if (from.page !== to.page && (await stored(to.page, surface))) continue;
-    await run("UPDATE page_ink_versions SET page_id=? WHERE page_id=? AND surface=?", to.page, from.page, surface);
-    await run("UPDATE page_ink SET page_id=?,row_id=? WHERE page_id=? AND surface=?", to.page, to.row, from.page, surface);
+    await orm.update(pageInkVersionsTable).set({ page_id: to.page }).where(versionsOf(from.page, surface));
+    await orm.update(pageInkTable).set({ page_id: to.page, row_id: to.row }).where(surfaceOf(from.page, surface));
   }
 }
 // The ink of records gone for good: neither a record nor in the trash.
 export async function purgeRecordInk() {
-  const orphan = "i.row_id<>'' AND NOT EXISTS(SELECT 1 FROM rows r WHERE r.id=i.row_id) AND NOT EXISTS(SELECT 1 FROM row_trash t WHERE t.id=i.row_id)";
-  await run(`DELETE FROM page_ink_versions WHERE EXISTS(SELECT 1 FROM page_ink i WHERE i.page_id=page_ink_versions.page_id AND i.surface=page_ink_versions.surface AND ${orphan})`);
-  return Number((await run(`DELETE FROM page_ink WHERE EXISTS(SELECT 1 FROM page_ink i WHERE i.page_id=page_ink.page_id AND i.surface=page_ink.surface AND ${orphan})`)).changes);
+  // The surface `of` (page_ink or page_ink_versions) belongs to a record
+  // that is neither there nor in the trash.
+  const orphan = (of: { page_id: AnyPgColumn; surface: AnyPgColumn }) => {
+    const i = alias(pageInkTable, "i");
+    return exists(
+      orm
+        .select({ one: sql`1` })
+        .from(i)
+        .where(
+          and(
+            eq(i.page_id, of.page_id),
+            eq(i.surface, of.surface),
+            ne(i.row_id, ""),
+            notExists(orm.select({ one: sql`1` }).from(rowsTable).where(eq(rowsTable.id, i.row_id))),
+            notExists(orm.select({ one: sql`1` }).from(rowTrashTable).where(eq(rowTrashTable.id, i.row_id))),
+          ),
+        ),
+    );
+  };
+  await orm.delete(pageInkVersionsTable).where(orphan(pageInkVersionsTable));
+  return await changes(orm.delete(pageInkTable).where(orphan(pageInkTable)));
 }

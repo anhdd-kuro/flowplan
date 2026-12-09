@@ -15,7 +15,14 @@
 import { copyFileSync, mkdirSync, unlinkSync } from "node:fs";
 import { resolve } from "node:path";
 import { z } from "zod";
-import { all, id, inTransaction, one, onTransactionRollback, run } from "@/modules/platform/db";
+import { and, count as countRows, desc, eq, inArray, lt, sql } from "drizzle-orm";
+import { id, inTransaction, onTransactionRollback, all } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { filesTable } from "@/modules/platform/db-schema/files";
+import { usersTable } from "@/modules/platform/db-schema/users";
+import { notebooksTable } from "@/modules/platform/db-schema/notebooks";
+import { notebookSheetsTable } from "@/modules/platform/db-schema/notebook-sheets";
+import { notebookSheetTrashTable } from "@/modules/platform/db-schema/notebook-sheet-trash";
 import { HttpError } from "@/modules/platform/http-error";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
@@ -81,12 +88,26 @@ async function requireSheets(pageId: string, ids: string[]) {
   return unique;
 }
 async function room(pageId: string, count: number) {
-  const n = (await one<{ n: number }>("SELECT COUNT(*) n FROM notebook_sheets WHERE page_id=?", pageId))?.n ?? 0;
+  const n = (await orm.select({ n: countRows() }).from(notebookSheetsTable).where(eq(notebookSheetsTable.page_id, pageId)))[0]?.n ?? 0;
   if (n + count > MAX_SHEETS) throw new HttpError(413, `Ein Notizbuch hat höchstens ${MAX_SHEETS} Blätter.`);
 }
-type SheetRow = { id: string; position: number; paper: string; background: string | null; title: string | null; bookmark: number | null; links: string | null; tapes: string | null };
 const sheetRows = async (pageId: string) =>
-  await all<SheetRow>("SELECT id,position,paper,background,title,bookmark,links,tapes FROM notebook_sheets WHERE page_id=? ORDER BY position,created_at", pageId);
+  await orm
+    .select({
+      id: notebookSheetsTable.id,
+      position: notebookSheetsTable.position,
+      paper: notebookSheetsTable.paper,
+      background: notebookSheetsTable.background,
+      title: notebookSheetsTable.title,
+      bookmark: notebookSheetsTable.bookmark,
+      links: notebookSheetsTable.links,
+      tapes: notebookSheetsTable.tapes,
+    })
+    .from(notebookSheetsTable)
+    .where(eq(notebookSheetsTable.page_id, pageId))
+    .orderBy(notebookSheetsTable.position, notebookSheetsTable.created_at);
+// A sheet of a notebook, by id.
+const sheetIn = (pageId: string, sid: string) => and(eq(notebookSheetsTable.id, sid), eq(notebookSheetsTable.page_id, pageId));
 const parsePaper = (value: string | null) => {
   try {
     return cleanPaper(JSON.parse(value || "{}"));
@@ -103,7 +124,9 @@ const inkAnswer = async (pageId: string, ids: string[]) => {
 
 // Deleted sheets older than TRASH_DAYS go for good.
 export async function purgeSheetTrash(pageId: string, now = Date.now()) {
-  await run("DELETE FROM notebook_sheet_trash WHERE page_id=? AND deleted_at<?", pageId, now - TRASH_DAYS * DAY);
+  await orm
+    .delete(notebookSheetTrashTable)
+    .where(and(eq(notebookSheetTrashTable.page_id, pageId), lt(notebookSheetTrashTable.deleted_at, now - TRASH_DAYS * DAY)));
 }
 // Moves sheets into the notebook's trash, with their ink; at least one
 // sheet stays. Answers the trash entries (for undo).
@@ -119,12 +142,11 @@ export async function trashSheets(user: Identity, page: Page, ids: string[], now
     const row = rows[index.get(sid)!];
     const ink = inks.get(sid);
     const tid = id();
-    await run(
-      "INSERT INTO notebook_sheet_trash(id,page_id,position,sheet,deleted_by,deleted_at) VALUES(?,?,?,?,?,?)",
-      tid,
-      page.id,
-      index.get(sid)!,
-      JSON.stringify({
+    await orm.insert(notebookSheetTrashTable).values({
+      id: tid,
+      page_id: page.id,
+      position: index.get(sid)!,
+      sheet: JSON.stringify({
         id: sid,
         paper: parsePaper(row.paper),
         background: parseBackground(row.background),
@@ -135,10 +157,10 @@ export async function trashSheets(user: Identity, page: Page, ids: string[], now
         ...(ink?.doc.pages[sid]?.length ? { ink: serializeInk(ink.doc) } : {}),
         ...(ink?.recognized ? { recognized: ink.recognized } : {}),
       }),
-      user.id,
-      now,
-    );
-    await run("DELETE FROM notebook_sheets WHERE id=? AND page_id=?", sid, page.id);
+      deleted_by: user.id,
+      deleted_at: now,
+    });
+    await orm.delete(notebookSheetsTable).where(sheetIn(page.id, sid));
     await deleteSurface(page.id, sid);
     trashed.push(tid);
   }
@@ -157,6 +179,13 @@ const trashSchema = z.object({
   recognized: z.string().optional(),
 });
 type TrashRow = { id: string; position: number; sheet: string; deleted_by: string | null; deleted_at: number };
+const TRASH_COLUMNS = {
+  id: notebookSheetTrashTable.id,
+  position: notebookSheetTrashTable.position,
+  sheet: notebookSheetTrashTable.sheet,
+  deleted_by: notebookSheetTrashTable.deleted_by,
+  deleted_at: notebookSheetTrashTable.deleted_at,
+};
 const readTrash = (row: TrashRow) => {
   try {
     const parsed = trashSchema.safeParse(JSON.parse(row.sheet));
@@ -170,7 +199,7 @@ const readTrash = (row: TrashRow) => {
 // to them work again).
 export async function restoreSheets(user: Identity, page: Page, trashIds: string[]) {
   const rows = (
-    await all<TrashRow>(`SELECT id,position,sheet,deleted_by,deleted_at FROM notebook_sheet_trash WHERE page_id=? ORDER BY position`, page.id)
+    await orm.select(TRASH_COLUMNS).from(notebookSheetTrashTable).where(eq(notebookSheetTrashTable.page_id, page.id)).orderBy(notebookSheetTrashTable.position)
   ).filter((r) => trashIds.includes(r.id));
   if (!rows.length) throw new HttpError(404, "Das Blatt ist nicht mehr im Papierkorb.");
   await room(page.id, rows.length);
@@ -178,9 +207,9 @@ export async function restoreSheets(user: Identity, page: Page, trashIds: string
   const created: string[] = [];
   for (const row of rows) {
     const data = readTrash(row);
-    await run("DELETE FROM notebook_sheet_trash WHERE id=?", row.id);
+    await orm.delete(notebookSheetTrashTable).where(eq(notebookSheetTrashTable.id, row.id));
     if (!data) continue;
-    const taken = await one("SELECT 1 FROM notebook_sheets WHERE id=?", data.id);
+    const [taken] = await orm.select({ one: sql`1` }).from(notebookSheetsTable).where(eq(notebookSheetsTable.id, data.id)).limit(1);
     const background = parseBackground(data.background ? JSON.stringify(data.background) : null);
     const sid = await insertSheet(page.id, cleanPaper(data.paper), background, taken ? id() : data.id);
     await writeSheetMeta(sid, { title: data.title, bookmark: data.bookmark, links: data.links, tapes: data.tapes });
@@ -198,10 +227,13 @@ export async function restoreSheets(user: Identity, page: Page, trashIds: string
 // The trash of a notebook, newest first (GET /api/pages/{id}/notebook?part=trash).
 export async function sheetTrash(page: Page) {
   await purgeSheetTrash(page.id);
-  const rows = await all<TrashRow & { name: string | null }>(
-    "SELECT t.id,t.position,t.sheet,t.deleted_by,t.deleted_at,u.name FROM notebook_sheet_trash t LEFT JOIN users u ON u.id=t.deleted_by WHERE t.page_id=? ORDER BY t.deleted_at DESC LIMIT 200",
-    page.id,
-  );
+  const rows = await orm
+    .select({ ...TRASH_COLUMNS, name: usersTable.name })
+    .from(notebookSheetTrashTable)
+    .leftJoin(usersTable, eq(usersTable.id, notebookSheetTrashTable.deleted_by))
+    .where(eq(notebookSheetTrashTable.page_id, page.id))
+    .orderBy(desc(notebookSheetTrashTable.deleted_at))
+    .limit(200);
   return rows.flatMap((row) => {
     const data = readTrash(row);
     if (!data) return [];
@@ -232,25 +264,28 @@ export async function organizeCommand(user: Identity, page: Page, action: string
       const ids = await requireSheets(page.id, sheetIds.parse(b.sheetIds));
       if (b.title !== undefined) {
         if (ids.length !== 1) throw new HttpError(400, "Ein Titel gehört zu einem Blatt.");
-        await run("UPDATE notebook_sheets SET title=? WHERE id=? AND page_id=?", cleanTitle(z.string().max(1000).parse(b.title)), ids[0], page.id);
+        await orm
+          .update(notebookSheetsTable)
+          .set({ title: cleanTitle(z.string().max(1000).parse(b.title)) })
+          .where(sheetIn(page.id, ids[0]));
       }
       if (b.bookmark !== undefined) {
         const on = z.boolean().parse(b.bookmark);
-        for (const sid of ids) await run("UPDATE notebook_sheets SET bookmark=? WHERE id=? AND page_id=?", on ? 1 : 0, sid, page.id);
+        for (const sid of ids) await orm.update(notebookSheetsTable).set({ bookmark: on ? 1 : 0 }).where(sheetIn(page.id, sid));
       }
       return {};
     }
     case "notebook.sheet.links": {
       const [sid] = await requireSheets(page.id, [sheetId.parse(b.sheetId)]);
       const links = cleanLinks(z.array(z.unknown()).max(500).parse(b.links), new Set(await order(page.id)));
-      await run("UPDATE notebook_sheets SET links=? WHERE id=? AND page_id=?", JSON.stringify(links), sid, page.id);
+      await orm.update(notebookSheetsTable).set({ links: JSON.stringify(links) }).where(sheetIn(page.id, sid));
       return {};
     }
     case "notebook.sheet.tapes": {
       // The tape strips of a sheet (#814): all of them at once.
       const [sid] = await requireSheets(page.id, [sheetId.parse(b.sheetId)]);
       const tapes = cleanTapes(z.array(z.unknown()).max(MAX_TAPES * 2).parse(b.tapes));
-      await run("UPDATE notebook_sheets SET tapes=? WHERE id=? AND page_id=?", JSON.stringify(tapes), sid, page.id);
+      await orm.update(notebookSheetsTable).set({ tapes: JSON.stringify(tapes) }).where(sheetIn(page.id, sid));
       return { tapes };
     }
     case "notebook.outline": {
@@ -302,6 +337,7 @@ export async function organizeCommand(user: Identity, page: Page, action: string
 // copy or move sheets into (`writable`: the person may write there now)
 // and pages a link may point to (GET /api/pages/{id}/notebook?part=peers).
 export async function notebookPeers(user: Identity, page: Page) {
+  // Raw: read as a Page (every column of pages, as the rest of the app reads it).
   const pages = await all<Page>(
     "SELECT * FROM pages WHERE workspace_id=? AND deleted_at IS NULL AND synced=0 ORDER BY position LIMIT 5000",
     page.workspace_id,
@@ -336,10 +372,11 @@ async function copyFilesTo(target: Page, fileIds: string[], user: Identity) {
   const dir = resolve(process.env.FLOWPLAN_DATA_DIR || "./data", "uploads");
   mkdirSync(dir, { recursive: true });
   for (const fid of fileIds) {
-    const file = await one<{ id: string; name: string; mime: string; size: number; width: number | null; height: number | null }>(
-      "SELECT id,name,mime,size,width,height FROM files WHERE id=?",
-      fid,
-    );
+    const [file] = await orm
+      .select({ id: filesTable.id, name: filesTable.name, mime: filesTable.mime, size: filesTable.size, width: filesTable.width, height: filesTable.height })
+      .from(filesTable)
+      .where(eq(filesTable.id, fid))
+      .limit(1);
     if (!file) continue;
     const copy = id();
     // Through the storage layer: the source may live only in the bucket.
@@ -357,7 +394,9 @@ async function copyFilesTo(target: Page, fileIds: string[], user: Identity) {
         } catch {}
       });
     await publishUpload(copy);
-    await run("INSERT INTO files(id,page_id,name,mime,size,created_by,width,height) VALUES(?,?,?,?,?,?,?,?)", copy, target.id, file.name, file.mime, file.size, user.id, file.width, file.height);
+    await orm
+      .insert(filesTable)
+      .values({ id: copy, page_id: target.id, name: file.name, mime: file.mime, size: file.size, created_by: user.id, width: file.width, height: file.height });
     map.set(fid, copy);
   }
   await quota();
@@ -388,7 +427,7 @@ export async function transferSheets(user: Identity, b: Record<string, unknown>)
   if (mode === "move" && (await order(source.id)).length - rows.length < 1) throw new HttpError(400, "Ein Notizbuch braucht mindestens ein Blatt.");
   await room(target.id, rows.length);
   const place = sheetPlace(b);
-  if (typeof place === "object" && !(await one("SELECT 1 FROM notebook_sheets WHERE id=? AND page_id=?", place.after, target.id)))
+  if (typeof place === "object" && !(await orm.select({ one: sql`1` }).from(notebookSheetsTable).where(sheetIn(target.id, place.after)).limit(1)).length)
     throw new HttpError(404, "Blatt nicht gefunden.");
   // The paper as it looks: the target's default may differ.
   const [fromPaper, toPaper] = [await notebookPaper(source.id), await notebookPaper(target.id)];
@@ -405,7 +444,7 @@ export async function transferSheets(user: Identity, b: Record<string, unknown>)
       return ink ? inkFiles({ ...ink, pages: { [row.id]: ink.pages[row.id] || [] } }) : [];
     }),
   ]);
-  const sourceFiles = new Set((await all<{ id: string }>("SELECT id FROM files WHERE page_id=?", source.id)).map((f) => f.id.toLowerCase()));
+  const sourceFiles = new Set((await orm.select({ id: filesTable.id }).from(filesTable).where(eq(filesTable.page_id, source.id))).map((f) => f.id.toLowerCase()));
   const files = await copyFilesTo(target, [...wantedFiles].filter((f) => sourceFiles.has(f.toLowerCase())), user);
   const copies = new Map<string, string>();
   for (const [i, row] of rows.entries()) {
@@ -438,13 +477,16 @@ export async function transferSheets(user: Identity, b: Record<string, unknown>)
   }
   if (mode === "move") {
     for (const sid of copies.keys()) {
-      await run("DELETE FROM notebook_sheets WHERE id=? AND page_id=?", sid, source.id);
+      await orm.delete(notebookSheetsTable).where(sheetIn(source.id, sid));
       await deleteSurface(source.id, sid);
     }
     await writeOrder(source.id, await order(source.id));
   }
   const now = Date.now();
-  await run("UPDATE notebooks SET updated_at=? WHERE page_id IN (?,?)", now, source.id, target.id);
+  await orm
+    .update(notebooksTable)
+    .set({ updated_at: now })
+    .where(inArray(notebooksTable.page_id, [source.id, target.id]));
   const sheets = await notebookSheets(source.id);
   return {
     target: { id: target.id, title: target.title },

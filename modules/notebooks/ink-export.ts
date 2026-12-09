@@ -7,7 +7,10 @@ import { blockPaperLayout, effectivePaper, paperImageOf, paperLayout, paperSize,
 import { imageDataUrls, pageFileIds } from "./notebook-library";
 import { notebookPaper, notebookSheets } from "./notebook";
 import { pageInkDocs } from "./page-ink-store";
-import { one } from "@/modules/platform/db";
+import { and, eq } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { pageInkTable } from "@/modules/platform/db-schema/page-ink";
 import { inkSvg } from "./ink/svg";
 import { inkFiles, inkText, type InkItem } from "@/modules/shared/ink/model";
 import { ct } from "@/modules/platform/content-locale";
@@ -32,7 +35,13 @@ export type InkRecords = { row?: string; rows?: (rowId: string) => boolean | Pro
 async function surfaceInk(page: Pick<Page, "id" | "kind">, surface: string, records: InkRecords) {
   if (page.kind !== "database") return (await pageInkDocs(page.id)).get(surface);
   if (records.row) return (await pageInkDocs(page.id, records.row)).get(surface);
-  const owner = (await one<{ row_id: string }>("SELECT row_id FROM page_ink WHERE page_id=? AND surface=?", page.id, surface))?.row_id;
+  const owner = (
+    await orm
+      .select({ row_id: pageInkTable.row_id })
+      .from(pageInkTable)
+      .where(and(eq(pageInkTable.page_id, page.id), eq(pageInkTable.surface, surface)))
+      .limit(1)
+  )[0]?.row_id;
   if (!owner || !records.rows || !(await records.rows(owner))) return undefined;
   return (await pageInkDocs(page.id, owner)).get(surface);
 }
@@ -41,7 +50,11 @@ async function surfaceInk(page: Pick<Page, "id" | "kind">, surface: string, reco
 export function readableRecords(user: Identity, page: Page): InkRecords {
   return {
     rows: async (rowId) => {
-      const row = await one<{ id: string; access: string; created_by: string | null }>("SELECT id,access,created_by FROM rows WHERE id=? AND page_id=?", rowId, page.id);
+      const [row] = await orm
+        .select({ id: rowsTable.id, access: rowsTable.access, created_by: rowsTable.created_by })
+        .from(rowsTable)
+        .where(and(eq(rowsTable.id, rowId), eq(rowsTable.page_id, page.id)))
+        .limit(1);
       return !!row && (await visibleRows(user, page, [row])).length > 0;
     },
   };

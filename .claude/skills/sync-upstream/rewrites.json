@@ -563,6 +563,144 @@
         "modules/contacts/contacts-ldap.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); sourceOus is the fork's helper for the repeated SELECT ous. Raw: directoryAccess's WITH RECURSIVE chain and subscriberEntitled's SELECT * FROM users (read as an Identity). Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/notebooks/notebook.ts",
+      "names": [
+        "notebookAttachments",
+        "writeAttachments",
+        "notebookPaper",
+        "SHEET_COLUMNS",
+        "notebookSheets",
+        "notebookOutline",
+        "writeSheetMeta",
+        "insertSheet",
+        "writeOrder",
+        "createNotebook",
+        "sheetOf",
+        "sheetCount",
+        "upsertPaper",
+        "notebookCommand",
+        "copyNotebook",
+        "writeOutline",
+        "importNotebook"
+      ],
+      "to": [
+        "modules/notebooks/notebook.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema: every table is also used by SQL of a lower or equal layer, so notebooks owns none). Raw: none. New helpers: SHEET_COLUMNS, sheetOf, sheetCount (the checks of notebookCommand), upsertPaper (the notebooks upsert of copyNotebook and importNotebook). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/notebooks/page-ink-store.ts",
+      "names": [
+        "userName",
+        "requireSurface",
+        "surfaceOf",
+        "versionsOf",
+        "stored",
+        "versionData",
+        "INK_UPDATE",
+        "pageInkVersions",
+        "onlyPageFiles",
+        "writePageInk",
+        "savePageRecognized",
+        "pageInkHistory",
+        "pageInkVersion",
+        "pageInkDocs",
+        "copyPageInk",
+        "writeSurface",
+        "deleteSurface",
+        "pageInkSearchText",
+        "copyRecordInk",
+        "moveSurfaces",
+        "purgeRecordInk"
+      ],
+      "to": [
+        "modules/notebooks/page-ink-store.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema: every table is also used by SQL of a lower or equal layer, so notebooks owns none). Raw: none. New helpers: surfaceOf, versionsOf (the WHERE of one surface), versionData (one stored version), INK_UPDATE (the upsert SET of writePageInk and writeSurface; writeSurface adds row_id); the orphan test of purgeRecordInk is a function over an alias of page_ink. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/notebooks/ink-export.ts",
+      "names": [
+        "surfaceInk",
+        "readableRecords"
+      ],
+      "to": [
+        "modules/notebooks/ink-export.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema: every table is also used by SQL of a lower or equal layer, so notebooks owns none). Raw: none. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/notebooks/notebook-organize.ts",
+      "names": [
+        "room",
+        "SheetRow",
+        "sheetRows",
+        "sheetIn",
+        "purgeSheetTrash",
+        "trashSheets",
+        "TRASH_COLUMNS",
+        "restoreSheets",
+        "sheetTrash",
+        "organizeCommand",
+        "copyFilesTo",
+        "transferSheets"
+      ],
+      "to": [
+        "modules/notebooks/notebook-organize.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema: every table is also used by SQL of a lower or equal layer, so notebooks owns none). Raw: the SELECT * FROM pages of notebookPeers (read as a Page). SheetRow is gone (inferred rows). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/notebooks/notebook-audio.ts",
+      "names": [
+        "RecordingRow",
+        "RECORDING_SELECT",
+        "recordingRows",
+        "toRecording",
+        "notebookRecordings",
+        "recordingOf",
+        "finishRecording",
+        "renameRecording",
+        "deleteRecording",
+        "saveRecordingTranscript",
+        "restoreRecordings"
+      ],
+      "to": [
+        "modules/notebooks/notebook-audio.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema: every table is also used by SQL of a lower or equal layer, so notebooks owns none). Raw: none. RECORDING_SELECT is gone: recordingRows() builds the join, RecordingRow is its inferred row. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/notebooks/notebook-library.ts",
+      "names": [
+        "notebookPictures",
+        "PICTURE_TYPES",
+        "pageFileIds",
+        "attach",
+        "StickerRow",
+        "stickerOf",
+        "ownSticker",
+        "listStickers",
+        "roomForSticker",
+        "saveSticker",
+        "renameSticker",
+        "deleteSticker",
+        "listTemplates",
+        "templateOf",
+        "createTemplate",
+        "managedTemplate",
+        "updateTemplate",
+        "deleteTemplate",
+        "resolvePaperImage",
+        "libraryFile",
+        "imageDataUrls"
+      ],
+      "to": [
+        "modules/notebooks/notebook-library.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema: every table is also used by SQL of a lower or equal layer, so notebooks owns none). Raw: none. StickerRow is the inferred row; stickerOf and templateOf read one whole sticker or template (SELECT *). Port an upstream SQL change into the query; the column names are the SQL's."
     }
   ]
 }

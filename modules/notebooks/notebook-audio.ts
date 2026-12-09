@@ -39,7 +39,14 @@ import { releaseStaged, reserveStaged, sweepStaged } from "@/modules/files/stagi
 import { publishUpload } from "@/modules/platform/storage";
 import { pipeline } from "node:stream/promises";
 import { z } from "zod";
-import { all, audit, id, nowText, one, onTransactionRollback, run, transaction } from "@/modules/platform/db";
+import { and, eq, isNull, sql } from "drizzle-orm";
+import { audit, id, nowText, onTransactionRollback, transaction } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { filesTable } from "@/modules/platform/db-schema/files";
+import { searchDirtyTable } from "@/modules/platform/db-schema/search-dirty";
+import { usersTable } from "@/modules/platform/db-schema/users";
+import { notebooksTable } from "@/modules/platform/db-schema/notebooks";
+import { notebookRecordingsTable } from "@/modules/platform/db-schema/notebook-recordings";
 import { HttpError } from "@/modules/platform/http-error";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
@@ -115,14 +122,37 @@ export async function recordingRoom(user: Identity, page: Pick<Page, "workspace_
 
 // ---- Listing ----
 
-type RecordingRow = { id: string; file_id: string; name: string; duration_ms: number; created_by: string | null; created_at: number; mime: string; size: number; by_name: string | null };
-const RECORDING_SELECT = `SELECT r.id,r.file_id,r.name,r.duration_ms,r.created_by,r.created_at,f.mime,f.size,u.name by_name
-  FROM notebook_recordings r JOIN files f ON f.id=r.file_id LEFT JOIN users u ON u.id=r.created_by`;
+// The recordings of a notebook with their files (not in the trash) and who made them.
+const recordingRows = (pageId: string, recId?: string) =>
+  orm
+    .select({
+      id: notebookRecordingsTable.id,
+      file_id: notebookRecordingsTable.file_id,
+      name: notebookRecordingsTable.name,
+      duration_ms: notebookRecordingsTable.duration_ms,
+      created_by: notebookRecordingsTable.created_by,
+      created_at: notebookRecordingsTable.created_at,
+      mime: filesTable.mime,
+      size: filesTable.size,
+      by_name: usersTable.name,
+    })
+    .from(notebookRecordingsTable)
+    .innerJoin(filesTable, eq(filesTable.id, notebookRecordingsTable.file_id))
+    .leftJoin(usersTable, eq(usersTable.id, notebookRecordingsTable.created_by))
+    .where(
+      and(
+        eq(notebookRecordingsTable.page_id, pageId),
+        recId === undefined ? undefined : eq(notebookRecordingsTable.id, recId),
+        isNull(filesTable.deleted_at),
+      ),
+    );
+type RecordingRow = Awaited<ReturnType<typeof recordingRows>>[number];
 const toRecording = (r: RecordingRow): NotebookRecording => ({
   id: r.id,
   fileId: r.file_id,
   name: r.name,
-  mime: r.mime,
+  // A recording's file always has its type.
+  mime: r.mime as string,
   size: Number(r.size) || 0,
   durationMs: Number(r.duration_ms) || 0,
   createdAt: Number(r.created_at) || 0,
@@ -131,10 +161,10 @@ const toRecording = (r: RecordingRow): NotebookRecording => ({
 });
 // The recordings of a notebook, oldest first; files in the trash are left out.
 export async function notebookRecordings(pageId: string): Promise<NotebookRecording[]> {
-  return (await all<RecordingRow>(`${RECORDING_SELECT} WHERE r.page_id=? AND f.deleted_at IS NULL ORDER BY r.created_at,r.id`, pageId)).map(toRecording);
+  return (await recordingRows(pageId).orderBy(notebookRecordingsTable.created_at, notebookRecordingsTable.id)).map(toRecording);
 }
 async function recordingOf(pageId: string, recId: string) {
-  const row = await one<RecordingRow>(`${RECORDING_SELECT} WHERE r.page_id=? AND r.id=? AND f.deleted_at IS NULL`, pageId, recId);
+  const [row] = await recordingRows(pageId, recId).limit(1);
   return row ? toRecording(row) : null;
 }
 
@@ -387,18 +417,17 @@ export async function finishRecording(user: Identity, pageId: string, input: unk
           });
           // Cluster mode: into the bucket before the answer (modules/platform/storage.ts).
           await publishUpload(fid);
-          await run("INSERT INTO files(id,page_id,name,mime,size,created_by) VALUES(?,?,?,?,?,?)", fid, page.id, fileName, mime, stored, user.id);
-          await run(
-            "INSERT INTO notebook_recordings(page_id,id,file_id,name,duration_ms,created_by,created_at) VALUES(?,?,?,?,?,?,?)",
-            page.id,
-            b.recId,
-            fid,
+          await orm.insert(filesTable).values({ id: fid, page_id: page.id, name: fileName, mime, size: stored, created_by: user.id });
+          await orm.insert(notebookRecordingsTable).values({
+            page_id: page.id,
+            id: b.recId,
+            file_id: fid,
             name,
-            durationMs,
-            user.id,
-            Date.now(),
-          );
-          await run("UPDATE notebooks SET updated_at=? WHERE page_id=?", Date.now(), page.id);
+            duration_ms: durationMs,
+            created_by: user.id,
+            created_at: Date.now(),
+          });
+          await orm.update(notebooksTable).set({ updated_at: Date.now() }).where(eq(notebooksTable.page_id, page.id));
           await audit(user.id, "notebook.recording.add", page.id, name);
         }, user);
       } finally {
@@ -422,9 +451,15 @@ export async function renameRecording(user: Identity, pageId: string, recId: str
   const recording = await recordingOf(page.id, RECORDING_ID.parse(recId));
   if (!recording) throw new HttpError(404, "Aufnahme nicht gefunden.");
   const name = cleanRecordingName(rawName, recording.name);
-  await run("UPDATE notebook_recordings SET name=? WHERE page_id=? AND id=?", name, page.id, recording.id);
+  await orm
+    .update(notebookRecordingsTable)
+    .set({ name })
+    .where(and(eq(notebookRecordingsTable.page_id, page.id), eq(notebookRecordingsTable.id, recording.id)));
   // The file keeps the same name (downloads, media library).
-  await run("UPDATE files SET name=? WHERE id=?", sanitizeFileName(`${name}.${recordingExt(recording.mime)}`), recording.fileId);
+  await orm
+    .update(filesTable)
+    .set({ name: sanitizeFileName(`${name}.${recordingExt(recording.mime)}`) })
+    .where(eq(filesTable.id, recording.fileId));
   await audit(user.id, "notebook.recording.rename", page.id, name);
   return { recording: (await recordingOf(page.id, recording.id))! };
 }
@@ -436,8 +471,11 @@ export async function deleteRecording(user: Identity, pageId: string, recId: str
   const recording = await recordingOf(page.id, RECORDING_ID.parse(recId));
   if (!recording) throw new HttpError(404, "Aufnahme nicht gefunden.");
   await transaction(async () => {
-    await run("UPDATE files SET deleted_at=?,deleted_by=? WHERE id=? AND deleted_at IS NULL", nowText(), user.id, recording.fileId);
-    await run("INSERT INTO search_dirty(page_id,row_id) VALUES(?,?) ON CONFLICT DO NOTHING", page.id, `f:${recording.fileId}`);
+    await orm
+      .update(filesTable)
+      .set({ deleted_at: nowText(), deleted_by: user.id })
+      .where(and(eq(filesTable.id, recording.fileId), isNull(filesTable.deleted_at)));
+    await orm.insert(searchDirtyTable).values({ page_id: page.id, row_id: `f:${recording.fileId}` }).onConflictDoNothing();
     await audit(user.id, "file.trashed", recording.fileId, recording.name);
   }, user);
   return { ok: true };
@@ -446,7 +484,10 @@ export async function deleteRecording(user: Identity, pageId: string, recId: str
 // The hook for a transcription (not used yet): JSON of modules/transcription/transcribe.ts's
 // Transcript, shown nowhere until a client reads it.
 export async function saveRecordingTranscript(pageId: string, recId: string, transcript: unknown) {
-  await run("UPDATE notebook_recordings SET transcript=? WHERE page_id=? AND id=?", transcript === null ? null : JSON.stringify(transcript), pageId, recId);
+  await orm
+    .update(notebookRecordingsTable)
+    .set({ transcript: transcript === null ? null : JSON.stringify(transcript) })
+    .where(and(eq(notebookRecordingsTable.page_id, pageId), eq(notebookRecordingsTable.id, recId)));
 }
 
 // ---- Copies, archives, exports ----
@@ -472,17 +513,19 @@ export async function recordingsArchive(pageId: string): Promise<RecordingsArchi
 export async function restoreRecordings(pageId: string, list: RecordingsArchive | undefined, files: Map<string, string>, by: string | null) {
   for (const r of list || []) {
     const fid = files.get(r.file);
-    if (!fid || !(await one("SELECT 1 FROM files WHERE id=? AND page_id=?", fid, pageId))) continue;
-    await run(
-      "INSERT INTO notebook_recordings(page_id,id,file_id,name,duration_ms,created_by,created_at) VALUES(?,?,?,?,?,?,?) ON CONFLICT DO NOTHING",
-      pageId,
-      r.id,
-      fid,
-      cleanRecordingName(r.name, "Aufnahme"),
-      Math.round(Math.min(r.durationMs, RECORDING_MAX_MS)),
-      by,
-      r.createdAt ?? Date.now(),
-    );
+    if (!fid || !(await orm.select({ one: sql`1` }).from(filesTable).where(and(eq(filesTable.id, fid), eq(filesTable.page_id, pageId))).limit(1)).length) continue;
+    await orm
+      .insert(notebookRecordingsTable)
+      .values({
+        page_id: pageId,
+        id: r.id,
+        file_id: fid,
+        name: cleanRecordingName(r.name, "Aufnahme"),
+        duration_ms: Math.round(Math.min(r.durationMs, RECORDING_MAX_MS)),
+        created_by: by,
+        created_at: r.createdAt ?? Date.now(),
+      })
+      .onConflictDoNothing();
   }
 }
 export async function copyRecordings(fromPage: string, toPage: string, files: Map<string, string>, by: string | null) {
