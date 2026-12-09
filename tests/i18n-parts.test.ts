@@ -113,3 +113,23 @@ test("the server serves the parts of a language, versioned, and the head of a ro
   assert.equal(await catalogPart("de", "base.js"), null);
   assert.equal(await catalogPart("ja-xx", "base.js"), null);
 });
+
+test("a catalogue part whose answer stalls fails after the deadline instead of waiting for good", async () => {
+  const { createServer } = await import("node:http");
+  const { fetchPart } = await import("../modules/i18n/catalog-parts-client");
+  // Headers first, then a body that never ends.
+  const server = createServer((_request, response) => {
+    response.writeHead(200, { "content-type": "application/json" });
+    response.write('{"a":');
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const { port } = server.address() as { port: number };
+  try {
+    const started = Date.now();
+    await assert.rejects(fetchPart(`http://127.0.0.1:${port}/i18n/ja/x.json`, { timeoutMs: 300, delays: [0, 10] }));
+    assert.ok(Date.now() - started < 5000);
+  } finally {
+    server.closeAllConnections();
+    server.close();
+  }
+});

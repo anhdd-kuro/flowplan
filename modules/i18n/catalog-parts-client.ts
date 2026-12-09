@@ -20,18 +20,25 @@ const config = (): PartsConfig | undefined => (globalThis as Record<string, unkn
 const loading = new Map<string, Promise<void>>();
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function fetchPart(url: string): Promise<Catalog> {
+// Each attempt – the answer and its body – ends after ATTEMPT_MS: a request
+// that stalls must not keep the screen waiting for good.
+const ATTEMPT_MS = 15_000;
+export async function fetchPart(url: string, { timeoutMs = ATTEMPT_MS, delays = [0, 500, 2000] } = {}): Promise<Catalog> {
   let failure: unknown;
   // A short hiccup is tried again; the offline copy's service worker answers
   // from its cache (public/sw.js).
-  for (const delay of [0, 500, 2000]) {
+  for (const delay of delays) {
     if (delay) await wait(delay);
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(new Error(`no answer within ${timeoutMs} ms`)), timeoutMs);
     try {
-      const response = await fetch(url, { credentials: "same-origin" });
+      const response = await fetch(url, { credentials: "same-origin", signal: controller.signal });
       if (response.ok) return (await response.json()) as Catalog;
       failure = new Error(`HTTP ${response.status}`);
     } catch (error) {
       failure = error;
+    } finally {
+      clearTimeout(timer);
     }
   }
   throw failure;
