@@ -25,7 +25,7 @@ export async function workflowRetention(now = Date.now()) {
       .where(and(inArray(r.status, FINISHED), lt(r.finished_at, now - limits.runDays * 86_400_000)))
       .limit(BATCH);
     if (!old.length) break;
-    runs += await changes(orm.delete(r).where(inArray(r.id, old.map((x) => x.id))));
+    runs += await changes(orm.delete(r).where(and(inArray(r.id, old.map((x) => x.id)), inArray(r.status, FINISHED))));
     if (old.length < BATCH) break;
   }
   // Per workflow: the newest finished runs within the limit.
@@ -42,7 +42,8 @@ export async function workflowRetention(now = Date.now()) {
       .where(and(eq(r.page_id, p.page_id), inArray(r.status, FINISHED)))
       .orderBy(asc(r.created_at), asc(r.seq))
       .limit(Math.min(extra, 10_000));
-    if (victims.length) runs += await changes(orm.delete(r).where(inArray(r.id, victims.map((x) => x.id))));
+    // Still finished: a run retried after the read above is running again and stays.
+    if (victims.length) runs += await changes(orm.delete(r).where(and(inArray(r.id, victims.map((x) => x.id)), inArray(r.status, FINISHED))));
   }
   const dispatched = await changes(orm.delete(e).where(and(isNotNull(e.dispatched_at), lt(e.dispatched_at, now - 86_400_000))));
   const stale = await changes(orm.delete(e).where(and(isNull(e.dispatched_at), lt(e.created_at, now - 7 * 86_400_000))));

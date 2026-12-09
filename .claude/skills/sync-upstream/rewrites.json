@@ -2417,7 +2417,7 @@
       "to": [
         "modules/workflows/retention.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); the JSON-array IN of the deletes is inArray over the batch (at most 500, or 10 000 per workflow). Nothing stays raw. Port an upstream SQL change into the query."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); the JSON-array IN of the deletes is inArray over the batch (at most 500, or 10 000 per workflow). Fork fix: both run deletes also require a finished status, so a run retried after the batch was read is not deleted (READ COMMITTED re-checks the predicate); keep it when porting. Nothing stays raw. Port an upstream SQL change into the query."
     },
     {
       "from": "modules/workflows/store.ts",
@@ -2447,7 +2447,7 @@
       "to": [
         "modules/workflows/store.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); the draft's row lock is .for(\"update\"), the pause's row count is changes(), the upserts are onConflictDoNothing/onConflictDoUpdate with excluded.*. Kept raw: every SELECT * FROM pages (Page to the permission checks), workflowRow's SELECT * FROM workflows, workflowVersion's SELECT * FROM workflow_versions (spread into the answer), runDetail's SELECT * FROM workflow_runs, and listRuns' filtered SELECT * FROM workflow_runs (built per query, LIKE … ESCAPE). hasWorkflowRecord is new (replaces two SELECT 1). Port an upstream SQL change into the query."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); the draft's row lock is .for(\"update\"), the pause's row count is changes(), the upserts are onConflictDoNothing/onConflictDoUpdate with excluded.*. Kept raw: workflowState's SELECT * FROM workflow_versions and runDetail's SELECT * FROM workflow_steps (whole rows into the answer), every SELECT * FROM pages (Page to the permission checks), workflowRow's SELECT * FROM workflows, workflowVersion's SELECT * FROM workflow_versions (spread into the answer), runDetail's SELECT * FROM workflow_runs, and listRuns' filtered SELECT * FROM workflow_runs (built per query, LIKE … ESCAPE). hasWorkflowRecord is new (replaces two SELECT 1). Port an upstream SQL change into the query."
     },
     {
       "from": "modules/workflows/archive.ts",

@@ -22,7 +22,6 @@ import { workflowTriggersTable } from "@/modules/platform/db-schema/workflow-tri
 import { workflowsTable } from "@/modules/platform/db-schema/workflows";
 import { workflowDraftsTable } from "./db-schema/workflow-drafts";
 import { workflowHooksTable } from "./db-schema/workflow-hooks";
-import { workflowStepsTable } from "./db-schema/workflow-steps";
 import { workflowVersionsTable } from "./db-schema/workflow-versions";
 import { HttpError } from "@/modules/platform/http-error";
 import { isGuest, pageRole, requireMember, requirePage } from "@/modules/workspaces/permissions";
@@ -411,17 +410,9 @@ export async function workflowState(user: Identity, pageId: string) {
   const page = await requireWorkflow(user, pageId);
   const wf = await workflowRow(page.id);
   const canEdit = ["editor", "owner"].includes((await pageRole(user, page)) || "") && !(await isGuest(user, page.workspace_id)) && user.apiScope !== "read";
-  const wv = workflowVersionsTable;
   const runs = workflowRunsTable;
-  const version = wf.active_version_id
-    ? (
-        await orm
-          .select({ id: wv.id, number: wv.number, graph: wv.graph, activated_by: wv.activated_by, activated_at: wv.activated_at, note: wv.note, graph_hash: wv.graph_hash })
-          .from(wv)
-          .where(eq(wv.id, wf.active_version_id))
-          .limit(1)
-      )[0]
-    : undefined;
+  // raw: the whole version row, as upstream reads it (columns the schema does not list stay in it).
+  const version = wf.active_version_id ? await one<{ id: string; number: number; graph: string; activated_by: string; activated_at: number; note: string; graph_hash: string }>("SELECT * FROM workflow_versions WHERE id=?", wf.active_version_id) : undefined;
   const draft = canEdit ? await draftOf(page) : null;
   const stored = canEdit ? await storedDraft(page) : null;
   return {
@@ -618,27 +609,8 @@ export async function runDetail(user: Identity, runId: string) {
   if (!r) throw new HttpError(404, "Lauf nicht gefunden.");
   const page = await requireWorkflow(user, r.page_id);
   const contents = seesContents(user, r);
-  const st = workflowStepsTable;
-  const steps: StepView[] = await orm
-    .select({
-      id: st.id,
-      node_id: st.node_id,
-      iteration: st.iteration,
-      via: st.via,
-      status: st.status,
-      attempt: st.attempt,
-      port: st.port,
-      input: st.input,
-      output: st.output,
-      error: st.error,
-      error_kind: st.error_kind,
-      started_at: st.started_at,
-      finished_at: st.finished_at,
-      due_at: st.due_at,
-    })
-    .from(st)
-    .where(eq(st.run_id, r.id))
-    .orderBy(asc(st.created_at), asc(st.seq));
+  // raw: the whole step rows, as upstream reads them (they go into the answer).
+  const steps = await all<StepView>("SELECT * FROM workflow_steps WHERE run_id=? ORDER BY created_at,seq", r.id);
   const graph = await graphOf(r);
   const runs = workflowRunsTable;
   const ap = workflowApprovalsTable;
