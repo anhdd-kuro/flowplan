@@ -485,6 +485,8 @@ async function backgroundRefresh() {
   await queue(pages.fetch);
   // The app itself carries the page tree.
   let shell = false;
+  // Stored again without its whole catalogue: the old marker no longer holds.
+  let shellLost = false;
   if (newBuild || pages.fetch.length || pages.drop.length) {
     const response = await fetch("/", { cache: "no-store", credentials: "same-origin", headers: { "x-flowplan-offline": "1" } }).catch(() => null);
     const html = response?.ok ? await response.text() : "";
@@ -498,11 +500,14 @@ async function backgroundRefresh() {
       await data.put("/", new Response(html, { headers: response.headers }));
       // Stored only with its whole catalogue; otherwise again next time.
       if (parts) shell = true;
-      else incomplete = true;
+      else {
+        shellLost = true;
+        incomplete = true;
+      }
     }
   }
   const app = assets?.files?.length
-    ? await storeApp(assets, shell || (marker.app?.build === assets.build && !!marker.app?.shell), owner)
+    ? await storeApp(assets, shell || (!shellLost && marker.app?.build === assets.build && !!marker.app?.shell), owner)
     : marker.app;
   if (app && !app.complete && !app.space) incomplete = true;
   keys = (await data.keys()).map(cacheKey);

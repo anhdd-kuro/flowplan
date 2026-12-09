@@ -533,6 +533,9 @@ async function refreshNow({
     // The app itself carries the page tree: stored again when pages changed,
     // with the scripts it needs. The sign-in page is never stored.
     let shell = false;
+    // The page was stored again but a catalogue part was not: the old marker
+    // no longer holds, so the next refresh stores it again.
+    let shellLost = false;
     if (everything || newBuild || pages.fetch.length || pages.drop.length) {
       total++;
       try {
@@ -552,7 +555,10 @@ async function refreshNow({
           // The page counts as stored only with every part of its catalogue:
           // otherwise the next refresh stores it again.
           if (parts) shell = true;
-          else incomplete = true;
+          else {
+            shellLost = true;
+            incomplete = true;
+          }
         } else if (!html) incomplete = true;
       } catch (error) {
         if (error instanceof SignedOut) throw error;
@@ -566,7 +572,7 @@ async function refreshNow({
     let app = marker.app;
     if (assets?.files?.length) {
       app = await storeApp(assets, {
-        shell: shell || (marker.app?.build === assets.build && !!marker.app?.shell),
+        shell: shell || (!shellLost && marker.app?.build === assets.build && !!marker.app?.shell),
         live,
         onStart: (missing) => {
           total += missing;
