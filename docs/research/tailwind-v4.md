@@ -1,0 +1,309 @@
+# Tailwind v4: nghiên cứu thiết kế
+
+Ngày 2026-12-09. Chỉ nghiên cứu, chưa đổi code. Đo trên `main` (`0017f88dd`) và `upstream/main` (`c3d05772`, đã merge). Thử nghiệm chạy trong scratchpad với `tailwindcss` / `@tailwindcss/postcss` **4.3.5**, `lightningcss`, `cn` 0.5.2, `@shadcn/lint` 0.2.5, `oxlint` 1.97.0.
+
+## Kết luận
+
+**Chọn D = C + A có công cụ khoanh vùng.** Làm theo thứ tự:
+
+1. **Hạ tầng, không đổi pixel nào**: Tailwind v4 qua `@tailwindcss/postcss`, **không dùng preflight**, CSS cũ được một PostCSS plugin của fork tự bọc vào `@layer legacy` lúc build (không sửa file CSS nào của upstream). Thứ tự layer: `properties, vendor, theme, base, legacy, components, utilities`. Như vậy utility luôn thắng CSS cũ, bất kể specificity.
+2. **Token trước (C)**: `@theme inline` trỏ thẳng tới biến sẵn có (`--bg`, `--text`, `--text-md`, `--font-ui`, `--radius`…). Không định nghĩa lại biến nào, nên dark mode, workspace theme, font riêng và text size đi theo mà không cần `dark:`.
+3. **Đổi từng module (A)**, chỉ các module ít bị upstream sửa. Mỗi module xong thì xoá rule cũ của nó. Mọi thay đổi CSS sau đó của upstream được chỉ ra đúng chỗ nhờ ba lưới: port-list hiểu rule CSS, test chặn class đã đổi xuất hiện lại trong CSS, và lint `no-unknown-classes` trong code đã đổi.
+4. **B cho phần còn lại**: module upstream sửa hằng ngày (calls, chat, databases, app-shell, tasks, scheduling, screens) giữ CSS cũ. Chỉ UI mới của fork và facade dùng Tailwind.
+
+Pilot: **`viewers`** (12 file TSX, 6 file CSS riêng, 793 declaration, 93–100 % thuộc module, 1 commit upstream trong 4 ngày, 6 browser spec). Chứng minh không đổi gì trên màn hình bằng **diff computed style** chạy trên cùng một máy, giữa commit gốc và commit đổi, cộng với `test:visual` trên CI (baseline Linux).
+
+Lý do:
+
+- Upstream sửa CSS rất dày: **96/328 commit (29 %) trong 4 ngày**, +10.467/−1.504 dòng; riêng `globals.css` 47 commit. Viết lại toàn bộ (A thuần) nghĩa là port tay mỗi ngày.
+- 74 % declaration của `globals.css` gán được cho đúng một module, nên xoá theo module là khả thi.
+- Không có layer thì utility (specificity 0,1,0, nằm trong layer) **thua mọi rule cũ không layer**, kể cả `button { padding: 6px }`. Đây là quyết định kỹ thuật lớn nhất.
+
+## 1. Inventory CSS
+
+### File và kích thước
+
+| Nhóm | File | Dòng | Rule | Selector | Declaration | Nạp ở đâu |
+|---|---|---|---|---|---|---|
+| `app/globals.css` | 1 | 47.022 | 8.166 | 9.092 | 26.078 | `app/layout.tsx:2`, mọi trang |
+| `app/*.css` còn lại | 60 | 27.272 | 4.766 | 5.225 | 15.211 | 59 file import trong `app/layout.tsx:3-63` (mọi trang) |
+| `modules/*/ui/*.css` | 26 | 8.325 | 1.404 | 1.569 | 4.875 | component import (code-split), 26 mục `app/*.css` trong `modules.json` |
+| Tổng | 87 | 82.619 | 14.336 | 15.886 | 46.164 | |
+| Khác | 4 | | | | | `public/fonts.css` (`<link>`, layout:173), `extensions/browser/popup.css`, `examples/plugin-hello/hello.css`, `scripts/gallery/assets/gallery.css`: ngoài phạm vi |
+| Vendor | 2 | | | | | `katex/dist/katex.min.css` (layout:26), `@xyflow/react/dist/base.css` (`workflows/ui/canvas.tsx:9`) |
+
+Kích thước sau minify (Lightning CSS) và gzip: CSS ở root (61 file) **1,19 MB / 217 KB gzip**, nạp và chặn render trên mọi trang; riêng `globals.css` 752 KB / 140 KB; cả 87 file 1,31 MB / 238 KB.
+
+### Đặc điểm
+
+| Mục | Số | Ghi chú |
+|---|---|---|
+| Tên class khác nhau | 6.483 | |
+| Custom property: định nghĩa / tên / lượt `var()` | 820 / 287 / 8.749 | |
+| `@media` | 502 | width 250 (`max-width: 600px` 86, `767.98px` 44, `700px` 20, `640px` 16, `760px` 14, `min-width: 768px` 11); `prefers-reduced-motion` 81; `hover` 55; `pointer: coarse` 44; **print 40**; `prefers-color-scheme` 2 |
+| `@container` | 82 | 66 trong globals |
+| `:has()` | 206 | 143 trong globals |
+| `@keyframes` / `animation` / `transition` | 68 / 194 / 227 | |
+| `!important` | 177 | |
+| Selector `[data-theme="dark"]` | 194 | dark ghi đè theo từng component |
+| Selector `data-state` | 41 | DOM Radix mà facade Base UI giữ lại |
+| `@layer`, `@import`, `@font-face` | 0 | toàn bộ CSS cũ **không có layer** |
+| `font-size: Npx` cứng | 1.680 | so với ~650 lượt `var(--text-*)` |
+
+### Theme
+
+| Cơ chế | Ở đâu | Cách hoạt động |
+|---|---|---|
+| Token sáng | `globals.css:1-120` `:root` | ~90 biến: màu (`--bg`, `--surface`, `--text`, `--muted`, `--secondary`, `--blue`, `--accent-strong`, `--danger*`, `--chip-*`), thang chữ 9 bậc (`--text-2xs` … `--text-lg`, gồm `-plus`), 4 font (`--font-ui/display/mono/page-serif`), `--radius: 10px`, `--shadow`, `--z-*` |
+| Phone | `globals.css:~120-137` | media query nâng `--text-*` |
+| Dark | `globals.css:8245` `[data-theme="dark"] {…}` (~50 biến) | đặt bởi `modules/appearance/theme.ts:50` trên `<html>`; selector không gắn `:root` nên một cây con cũng có thể tối |
+| Workspace look | `modules/appearance/workspace-theme.ts:433-440` | `<style>` với `html:root{…}` và `html:root[data-theme="dark"]{…}`: màu nền, accent (`--blue`, `--accent`…), `--font-ui/display/mono` |
+| Text size của từng người | `modules/appearance/ui/text-size-style.tsx` | `<style data-text-size>` đặt `--text-scale` (18 lượt `calc(… * var(--text-scale, 1))`) |
+| Attribute trên root | | `data-theme`, `data-modality`, `data-motion`, `data-keyboard-hints`, `data-app-bars`, `data-route-pending`, class `native-app`, `printing-copy`, `*-dragging` |
+| Biến đặt từ JS | `tests/css-tokens.test.ts:17-60` | ~40 file đặt biến lúc chạy (vị trí, kích thước) |
+
+### CSS thuộc module nào
+
+Cách đo: rule được gán cho module chứa **tất cả** class của selector đầu tiên của nó trong source TS/TSX; đếm theo declaration (script trong scratchpad, `css-owner.cjs`).
+
+`app/globals.css` (25.974 declaration):
+
+| Chủ | % | Chủ | % |
+|---|---|---|---|
+| (dùng chung nhiều module) | 19,1 | ai | 4,2 |
+| documents | 7,5 | home | 3,6 |
+| settings | 6,5 | ui | 3,1 |
+| notebooks | 5,9 | tasks | 2,9 |
+| screens | 5,2 | forms | 2,9 |
+| databases | 5,1 | journal | 2,7 |
+| app-shell | 4,7 | auth | 2,3 |
+| whiteboards | 4,6 | không khớp source (class ghép động) | 4,4 |
+| | | chỉ element/attribute | 2,1 |
+
+→ **~74 % thuộc đúng một module.** Các file khác gần như mỗi file một module: `study.css` 90 % study, `workflow.css` 91 %, `settings-screen.css` 98 %, `whiteboard-board.css` 97 %, `chat.css` 95 %, `viewers/*` 93–100 %. Ngoại lệ: `mobile-ux.css` (32 % dùng chung), `comment-margin.css`, `page-properties.css`, `side-panel.css`, `timeline.css`.
+
+### Test đọc CSS
+
+| Loại | Số | Hệ quả khi xoá rule |
+|---|---|---|
+| Unit test đọc nội dung CSS | 38 file (26 đọc `globals.css`) | test của upstream kiểm rule của module sẽ đỏ → viết lại, ghi `rewrites.json` |
+| Test quét cả `app/*.css` | 5: `css-tokens`, `colour-tokens`, `accent-literals`, `hover-cursor`, `move-target` | class Tailwind lách được các test này (vd. `bg-[#3b3fd8]` lọt `accent-literals`) → cần lint `no-raw-colors` / `no-arbitrary-values` |
+| `stylesheet.test.ts` | 5 file | kiểm ngoặc và dấu merge conflict |
+| Browser spec dùng `toHaveCSS`/`getComputedStyle` | 124 spec, 278 lượt | kiểm hành vi theo style; phải giữ xanh |
+| Visual (`tests/visual/screens.spec.ts`) | 17 PNG, Linux, `maxDiffPixelRatio 0.005` | home (+dark, tab bar), command palette, settings ×3 (+phone), drawer dark, sign-in, document ×3 (de, en, phone), database table ×2, board ×2. **Không có màn hình nào của viewers, chat, calls, whiteboard.** Chạy ở `visual.yml` (owner push lên main hoặc chạy tay) |
+
+## 2. Upstream thay đổi CSS thế nào
+
+**Giới hạn đo**: clone shallow. `upstream/main` chỉ có từ 2026-12-05 tới 2026-12-08 23:13 UTC (437 commit, 3 shallow root). Không đo được 3 tháng nếu không `git fetch --unshallow`, mà brief cấm fetch. Số dưới đây là **4 ngày**, đã bỏ 3 commit root (chúng mang toàn bộ file dưới dạng "thêm mới").
+
+| Đo | Kết quả |
+|---|---|
+| Commit không merge | 328 |
+| Commit chạm `*.css` | **96 (29 %)**; riêng 2026-12-07: 60 |
+| Dòng CSS | **+10.467 / −1.504** |
+| `app/globals.css` | **47 commit, +1.602 / −411** (≈12 commit/ngày) |
+| File CSS mới | **19** (`chat`, `calls`, `call-view`, `scheduling`, `database-phone`, `settings-dialog`, `inbox-sort`, `move-target-picker`, …) |
+| File chạm nhiều nhất | `chat.css` 14 commit (+1.742/−530), `calls.css` 7, `mobile-ux.css` 6, `scheduling.css` 6, `database-phone.css` 3 (+1.465) |
+
+Dòng `globals.css` đổi trong 4 ngày, theo chủ (1.574 dòng): tasks 239, dùng chung 188, app-shell 184, ngoài rule 178, home 119, whiteboards 116, databases 100, screens 78, documents 78, settings 48, editor-kit 41, workflows 40, import-export 40, calendar 25.
+
+Commit upstream chạm TSX `components/` theo module (cùng 4 ngày): app-shell 39, screens 37, calls 25 (8.114 dòng), settings 22, databases 21, chat 21 (6.034), documents 20, whiteboards 17, ui 16, tasks 12, scheduling 10, files 8, workspaces 7 … **viewers 1 (6 dòng)**, forms 1, math 1, templates 1, offline 1, timetracking 1.
+
+### `sync-upstream` xử lý CSS hiện nay
+
+- **26 mục `app/*.css` trong `modules.json`** (CSS mà component import) → `move.mjs` chuyển sang `modules/<m>/ui/<x>.css` trước khi merge 3-way. Preflight của `sync-upstream.mjs:55-61` báo `app/*.css` mới mà `lib/`/`components/` import nhưng chưa có trong map.
+- **61 file `app/*.css` nạp từ layout** giữ đúng đường dẫn và merge 3-way tại chỗ. Fork mới sửa 2 file, 10 dòng (`globals.css` 8, `option-colors.css` 2).
+- `port-list.mjs` coi CSS là **`other`** (không phải code): không tách theo rule, không có `rewritten`/`moved` cho CSS (`port-list.mjs:34, 307`). Vì vậy **chưa có cách nào chỉ ra "upstream sửa rule X của module đã đổi sang Tailwind"**. Cần bổ sung (§6, U0e).
+
+## 3. Các phương án
+
+| | A. Song song, đổi từng module | B. Chỉ UI mới + facade | C. Token trước | **D. C + A có khoanh vùng, B cho module nóng** |
+|---|---|---|---|---|
+| Chi phí ban đầu | M (hạ tầng) + mỗi module S–XL | S | S | M (hạ tầng + tooling CSS) |
+| Chi phí tổng | toàn bộ 46k declaration, 12,5k `className` | rất thấp | thấp | khoảng ½ CSS (module ít churn) |
+| Rủi ro | trung bình mỗi module; cao ở module nóng | thấp | rất thấp | thấp → trung bình, tập trung ở U0 (layer) |
+| Sync | mỗi module đã đổi: mọi commit CSS/JSX upstream của nó → port tay. Module nóng (tasks, app-shell, chat, calls, databases): **hằng ngày** | không đổi | không đổi | port tay chỉ ở module ít churn (≈1 commit/4 ngày), được tool chỉ chỗ |
+| Bundle | CSS root giảm dần (tối đa −217 KB gzip); Tailwind +~5–30 KB gzip; `cn` +1,5–14 KB gzip JS | +Tailwind nhỏ; CSS cũ giữ nguyên | +0 (`@theme inline` không phát biến) | giảm theo phần module đã đổi |
+| Kiểm tra visual | computed-style diff + A/B screenshot từng module | chỉ component mới | không cần (0 utility) | như A, cộng U0 kiểm toàn app |
+| Đạt mục tiêu "shadcn-style" | có, sau nhiều tháng | một phần | không, nhưng là điều kiện cần | có cho phần fork sở hữu; module nóng giữ CSS upstream |
+
+Phương án đã cân nhắc và **loại**:
+
+- **E. Tách `globals.css` theo module bằng máy lúc sync** (giống `move.mjs`, áp lên base và tip rồi merge 3-way từng file): sync sạch hơn, nhưng đổi thứ tự cascade giữa các rule của các module khác nhau (đang dựa vào vị trí trong file) → rủi ro visual khắp app. Có thể xem lại khi đã có công cụ computed-style diff.
+- **Utility không layer** (bỏ `@layer` khỏi output Tailwind): thắng `button {}` nhưng thua selector ghép (`.sd-row .x`), và thứ tự phụ thuộc cách Next chia chunk CSS. Không dự đoán được.
+- **`@import "tailwindcss" important`**: mọi utility `!important`; shadcn và variant khó ghi đè lại. Không cần nếu có layer.
+- **Gom 60 `import` CSS của layout vào một entry có `@import … layer(legacy)`**: phải sửa `app/layout.tsx` ở 60 dòng; mỗi file CSS mới của upstream (19 trong 4 ngày) sẽ conflict ở đó. Plugin PostCSS đạt cùng kết quả mà không đụng file upstream.
+
+## 4. Setup kỹ thuật trên Next 16.4.6
+
+### Tích hợp
+
+- Docs Next (`node_modules/next/dist/docs/01-app/01-getting-started/11-css.md:22-60`): `pnpm add -D tailwindcss @tailwindcss/postcss`, `postcss.config.mjs` với `'@tailwindcss/postcss': {}`. Build dùng **Turbopack**, mà Turbopack **luôn dùng Lightning CSS** (`useLightningcss.md`). PostCSS chạy trong một Node worker pool cho **mọi** file CSS khi có `postcss.config.*` (`08-turbopack.md:99`).
+- Plugin viết dạng chuỗi, không `require()` (`02-pages/02-guides/post-css.md:144`). Có config riêng thì Next tắt bộ PostCSS mặc định (autoprefixer…). Turbopack vẫn để Lightning CSS lo prefix → kiểm bằng diff CSS build (U0a).
+- Đo trong scratchpad: chạy PostCSS (Tailwind + plugin layer) trên `globals.css` mất **569 ms** mỗi lần build. Lightning CSS minify **giữ nguyên `@layer`**.
+- Plugin local: docs không nói rõ Turbopack có resolve plugin theo đường dẫn tương đối hay không. Phương án dự phòng: biến plugin thành package `link:` trong `devDependencies`. **Phải kiểm ở U0a.**
+
+### Preflight: không dùng
+
+CSS cũ đã có reset riêng (`globals.css:139-200`: `* { box-sizing }`, `button { background: none; border: 0; display: inline-flex; gap: 7px; padding: 6px; border-radius: 5px }`, `h1-h3`, `input`). Preflight của Tailwind (`ul { list-style: none }`, `img { display: block }`, `h1 { font-size: inherit }`, `* { margin: 0; border: 0 solid }`) sẽ đổi những property mà CSS cũ không đặt, trên toàn app. Vì vậy entry import `tailwindcss/theme.css` và `tailwindcss/utilities.css`, **không** import `preflight.css`. Border vẫn đúng: utility `border` của v4 tự đặt `border-style` qua `--tw-border-style`.
+
+Hệ quả cho component shadcn: reset `button` cũ (padding 6px, gap 7px, hover `var(--hover)`) vẫn áp dụng ở dưới. Utility thắng ở property nó đặt. Property nó không đặt thì lấy reset cũ: component shadcn phải tự đặt `p-*`, `gap-*`, `hover:bg-*`. Ghi rõ trong hướng dẫn.
+
+### Cascade layer
+
+```css
+/* modules/ui/ui/tailwind.css (fork-owned, layer ui) */
+@layer properties, vendor, theme, base, legacy, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@source "../../viewers/ui";            /* chỉ thư mục đã đổi */
+```
+
+- Plugin `scripts/postcss/legacy-layer.mjs` (đã thử): bọc mọi stylesheet trong `app/` và `modules/` vào `@layer legacy { … }`, CSS từ `node_modules` vào `@layer vendor`, và chèn câu khai báo thứ tự layer lên đầu mỗi file. Thứ tự và specificity giữa các rule cũ giữ nguyên, vì tất cả cùng một layer.
+- `properties` phải đứng **đầu**: Tailwind phát `@layer properties` (fallback `--tw-*` cho trình duyệt không có `@property`). Nếu nó xuất hiện sau cùng, nó thành layer mạnh nhất và đè `--tw-border-style` của utility. Đã thấy trong output thử.
+- **Thay đổi khi bọc legacy vào layer** (U0 phải kiểm):
+  1. CSS không layer bây giờ thắng CSS cũ: các `<style>` runtime (workspace look `html:root`, `data-text-size`, content labels) vốn đã thắng nhờ specificity/thứ tự, nên không đổi. Style mà thư viện chèn lúc chạy (Mermaid SVG, xyflow, pdf.js) sẽ thắng các override cũ cùng property. Có 68 selector Mermaid/ProseMirror/pdf trong `globals.css`.
+  2. Vendor: trước đây `katex.min.css` nằm sau phần lớn CSS app, nên khi bằng specificity thì katex thắng; nay `legacy` > `vendor`, CSS cũ thắng. Chỉ có 3 rule `.katex-display` cũ (`globals.css:9552, 11571, 36871`). `workflow.css` ghi đè `.react-flow` 17 lần, vẫn thắng như cũ.
+  3. `!important`: trong layer thì đảo chiều (`!important` có layer thắng `!important` không layer). Có 177 chỗ; chỉ đáng ngại khi đụng `style="…!important"` inline.
+
+### Trùng tên class
+
+Kiểm tất cả 6.483 class cũ bằng design system của Tailwind 4.3.5 (`candidatesToCss`): **8 tên trùng utility**: `fixed`, `font-mono`, `font-serif`, `grid`, `inline`, `size-full`, `sr-only`, `sticky`.
+
+| Tên | Rủi ro |
+|---|---|
+| `inline` | `.sd-row.inline` (`settings-dialog.css:473`, `print-options.css:156`, `qr-labels.css:25`): nếu code đã đổi dùng utility `inline` thì `.inline{display:inline}` phát ra và phá hàng settings. **Thật.** |
+| `font-serif`, `font-mono` | class trên khung trang (`globals.css:1702-1706, 19183`): utility đặt `font-family` lên chính khung. **Thật.** |
+| `sr-only` | 118 lượt dùng; utility gần như giống hệt |
+| `fixed`, `sticky`, `grid`, `size-full` | dùng làm modifier ở 1–3 chỗ |
+
+Chỉ thành vấn đề khi **cả hai** điều xảy ra: CSS hay TSX cũ dùng tên đó, **và** một file nằm trong `@source` sinh ra utility cùng tên. Cách chặn: `@source not inline("inline fixed sticky grid size-full font-serif font-mono")` cộng một test so danh sách class cũ với danh sách utility đã sinh. **Không dùng prefix `tw:`**, để giữ class shadcn nguyên bản (owner quyết định, §8).
+
+### Dark mode và theme
+
+```css
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+@custom-variant motion-off (&:where([data-motion=off], [data-motion=off] *));
+@custom-variant pointer-mod (&:where([data-modality=pointer], [data-modality=pointer] *));
+@theme {
+  --color-*: initial; --text-*: initial; --font-*: initial; --radius-*: initial; --shadow-*: initial;
+  --breakpoint-phone: 768px;            /* max-phone: = < 768 (khớp 767.98px) */
+}
+@theme inline {
+  --color-background: var(--bg);   --color-foreground: var(--text);
+  --color-surface: var(--surface); --color-muted-foreground: var(--muted);
+  --color-primary: var(--blue);    --color-primary-foreground: var(--on-accent);
+  --color-border: var(--border);   --color-destructive: var(--danger-solid);
+  --color-ring: var(--focus-border);
+  --text-xs: var(--text-xs); --text-xs-plus: var(--text-xs-plus); /* … 9 bậc */
+  --font-ui: var(--font-ui); --font-display: var(--font-display); --font-mono: var(--font-mono);
+  --radius-md: var(--radius);
+}
+```
+
+Đã thử: `@theme inline` với tên tự tham chiếu sinh `font-size: var(--text-xs)`, `background-color: var(--surface)` và **không phát biến nào**, nên không có vòng tham chiếu. `--color-*: initial` bỏ bảng màu Tailwind (`bg-red-500` không còn sinh). Vì utility đọc biến lúc chạy:
+
+- dark (`[data-theme=dark]`), workspace look, font riêng và phone type scale đều đi theo **mà không cần variant**; `dark:` chỉ dùng cho 194 chỗ đổi khác ngoài token.
+- **Không bao giờ để `shadcn init`/`add` ghi block `:root { --muted; --secondary; --accent; --border; --radius }`**: fork đã dùng các tên này với nghĩa khác (`--muted`, `--secondary` là **màu chữ**, shadcn coi là màu nền; `--accent` do workspace look đặt). Chỉ map qua `--color-*`.
+- Spacing để mặc định (`--spacing: 0.25rem`, root 16px): mọi giá trị px nguyên đều có tên trên thang (7px = `p-1.75`, 13px = `p-3.25`; lint tự gợi ý).
+
+## 5. `cn` (quyết định của owner)
+
+| Câu hỏi | Trả lời |
+|---|---|
+| Đặt ở đâu | **`modules/ui/cn.ts`** (layer `ui`): nó mang kiến thức về design system (bảng merge sinh từ theme của fork). Module feature nào cũng import được `ui`. `shared` (base) thì không: `platform`/`i18n` không bao giờ cần, và bảng phụ thuộc theme. File thuần, không React, chạy được cả server lẫn client. |
+| Component shadcn import `@/lib/utils` | `components.json` (fork-owned, ở root) đặt `aliases.utils = "@/modules/ui/cn"`, `ui = "@/modules/ui/ui/shadcn"`, `lib = "@/modules/ui"`, `hooks = "@/modules/ui/ui"`, `tailwind.css = "modules/ui/ui/tailwind.css"`. CLI của shadcn tự viết lại import theo alias khi `add`. `lib/` vẫn rỗng; test layout hiện có đã đỏ nếu có file trong `lib/`. Copy tay từ registry thì sửa dòng import; `pnpm typecheck` đỏ nếu quên (`@/lib/utils` không tồn tại). |
+| Parity với Tailwind 4.3.5 | Đã kiểm 1.699 gốc utility của 4.3.5 (`getClassList`): **1.645 merge đúng**; 54 cặp không merge đều là nhóm khác nhau thật (`border-0`/`border-y`, `flex-1`/`flex-wrap`, `ring-0`/`ring-white`…). Utility mới của 4.2/4.3 (`pbs-*`, `mbs-*`, `inset-bs-*`, `border-bs-*`, `font-features-*`, `inline-*`/`block-*` size) merge đúng. README: bảng sinh từ config mặc định của tailwind-merge v3, 356k test so sánh. |
+| **Lỗi gặp với token của fork** | `cn("text-xs-plus text-muted-foreground")` → `"text-muted-foreground"`: mất cỡ chữ, vì `xs-plus` không phải t-shirt size nên bị coi là màu. `--text-sm-plus` và `--text-md-plus` bị tương tự. Sửa bằng `cn build` (đọc `@theme`, đã thử: giữ đúng `text-xs-plus text-fg`) hoặc `createCn({ extend: { theme: { text: ["xs-plus","sm-plus","md-plus"] } } })`. |
+| Class cũ qua `cn` | `cn("inline flex")` → `"flex"`: `cn` coi class cũ trùng tên (`inline`, `grid`, `fixed`…) là utility. Quy tắc: không trộn class cũ với utility trong cùng một lệnh `cn`. Lint `no-unknown-classes` trong vùng đã đổi bắt class cũ. |
+| `cn build` | **Có, ngay từ đầu.** Không phải vì kích thước (import mặc định ≈14 KB gzip trước minify: `engine` 8,7 + `tables` 5,1; `cn/config` +7,9; bảng `cn build` trong bản thử 1,5 KB gzip; trang hiện đã 1,1–1,4 MB JS gzip), mà để `text-*-plus` merge đúng mà không ship `cn/config`. Không dùng `withCn` (phải sửa `next.config.ts` của upstream). Thay vào đó: script `pnpm run cn` = `cn build --css modules/ui/ui/tailwind.css --content 'modules/**/ui/**/*.tsx' --out modules/ui/cn-tables.ts`. **Commit file sinh ra**; một unit test chạy lại build (output tất định) và đỏ khi file cũ, giống cách `db-drizzle-schema` kiểm. Cần Node ≥ 22. |
+
+```ts
+// modules/ui/cn.ts
+import { createCn } from "cn/engine";
+import tables from "@/modules/ui/cn-tables";
+export const cn = createCn(tables);
+```
+
+## 6. `@shadcn/lint` (quyết định của owner)
+
+Đã đọc README, SETUP.md, `docs/rules.md`, `docs/rules/no-unknown-classes.md`, `docs/how-it-works.md`, `docs/adoption.md`, và chạy thử.
+
+| Câu hỏi | Trả lời |
+|---|---|
+| Host | **Oxlint** (≥ 1.80; thử 1.97.0). Repo chưa có linter nào; SETUP.md khuyên Oxlint khi không có sẵn. Plugin qua `jsPlugins`. ESLint (≥ 9.30) cần thêm `@typescript-eslint/parser` và chậm hơn; chỉ cần cho Vue/Svelte. |
+| Chi phí CI | Đo trên repo: Oxlint với rule có sẵn, `modules/`+`app/`: **0,4 s**. Thêm 3 rule của `@shadcn/lint` trên toàn bộ: **~10 s**, ra 14.282 `no-unknown-classes` (class cũ) và 29 `no-raw-colors`. Chỉ trên vùng đã đổi: vài giây. Thêm `pnpm run lint` vào `check:fast`/`ci.yml`. |
+| Tìm theme | Không có `components.json` thì nó tìm "một stylesheet import Tailwind" (`how-it-works.md`). Đã thử với entry có layer (`@import "tailwindcss/theme.css" layer(theme)`): **tìm thấy**, gợi ý đúng token (`Use one of the theme colors: bg, fg, surface`). Có `components.json` (§5) thì nó đọc `tailwind.css` từ đó. |
+| Giới hạn vào module đã đổi | Rule chỉ bật trong `overrides[].files` (danh sách glob của module đã đổi). Gốc không bật rule nào. Danh sách glob có ở hai nơi (`.oxlintrc.json` và `@source` của `tailwind.css`) → một test kiểm hai nơi khớp nhau và khớp `rewrites.json`. |
+| **Lỗ "class không tồn tại bị bỏ qua im lặng"** | **Lấp được trong vùng đã đổi**: `no-unknown-classes` báo `"sd-row" is not a class this project's Tailwind knows, so no CSS is generated for it` (đã thử). Class cũ cố ý giữ (primitive dùng chung như `icon-button`, hook JS) liệt kê trong `allow` theo tên, không theo category. Ngoài vùng đã đổi thì không lấp (14k báo động). Phía CSS: test chặn (§7, U0e). |
+| Rule theo phase | **U0d**: cài, chưa bật rule. **Module đầu tiên (U1)**: trong vùng đã đổi bật `error` cho `no-unknown-classes`, `no-raw-colors`, `no-arbitrary-values`, `require-static-classes` (cũng bảo vệ `cn build`, vốn không thấy class ghép chuỗi). Thay cho `accent-literals`/`colour-tokens` ở phía class. **Facade (U3)**: `no-restyle` với contract cho `modules/ui/ui/shadcn/**` và facade (vd. `Button` chỉ cho `layout` + `mt-*`/`w-full`); thư mục component tắt `no-restyle` như hướng dẫn. **Sau cùng**: `no-inline-styles` dạng `warn` (app đặt ~40 nhóm biến qua `style`, xem `css-tokens.test.ts`), allow `--*`. |
+| Lưu ý | `@shadcn/lint` 0.2.5 kéo `cn` **0.4.0** riêng (chỉ dev, không vào bundle). Worker Tailwind timeout 60/30 s (`SHADCN_LINT_TAILWIND_TIMEOUT`). Package còn 0.x, 4 bản trong một tháng → pin đúng version. |
+
+## 7. Pilot: `viewers`
+
+### Vì sao
+
+| Tiêu chí | viewers | Ứng viên khác |
+|---|---|---|
+| Churn TSX upstream (4 ngày) | 1 commit, 6 dòng | contacts 2 (11), auth 5, settings 22, documents 20 |
+| CSS | 6 file riêng trong `modules/viewers/ui/` (viewer3d 459 dòng, office-viewer 323, sheet-viewer 252, viewer2d 160, viewer-state, html-viewer), 793 declaration, 93–100 % của module, **không có rule nào trong `globals.css`** | contacts: `contacts.css` 81 %, nằm ở root, **không có browser spec** |
+| Test | 6 browser spec: `html-viewer`, `office-viewer`, `sheet-viewer`, `model-viewer`, `drawing-viewer`, `viewer-dialogs` | |
+| Sync | toàn bộ file CSS là mục `modules.json` → xoá file thì mọi sửa đổi upstream thành modify/delete conflict, đúng chỗ | |
+| Tách nhỏ | U1: `viewer-state` + `html-viewer` (91 declaration); U2: các viewer còn lại | |
+
+Phần dùng chung còn giữ CSS cũ: `.icon-button` và nút của dialog → `allow` trong `no-unknown-classes` cho tới khi `ui` được đổi.
+
+### Cách chứng minh không đổi gì trên màn hình
+
+`test:visual` không có màn hình viewer, và baseline là Linux; Mac render khác. Bước Base UI đã xử lý bằng cách so với commit gốc **trên cùng máy** (`docs/refactor-plan.md`, Bước 5: "mọi spec còn fail trên Mac cũng fail trên `b84ac2b8` cùng máy"). Ở đây làm chặt hơn:
+
+1. **Computed-style diff** (`scripts/style-snapshot.mjs`, fork-owned, Playwright trên build `build:e2e`): với từng state (mở dialog qua chính các bước của browser spec), duyệt cây con của module, ghi `getComputedStyle` của mỗi element cùng `::before`/`::after` theo đường dẫn DOM (không theo class). Bỏ `--tw-*` và các custom property. Chạy ở commit gốc và commit đổi trên cùng máy → **diff phải rỗng**. Không phụ thuộc font hay anti-aliasing, nên Mac dùng được.
+2. **A/B screenshot** cùng máy, cùng state, giữa hai commit, `maxDiffPixelRatio 0`.
+3. **CI**: `test:visual` (17 baseline Linux) không đổi; 6 browser spec của viewers xanh.
+
+### Các bước của U1
+
+1. Chạy snapshot các state của `html-viewer` và `viewer-state` trên commit gốc.
+2. Đổi `className` trong `html-viewer*.tsx` và `viewer-state.tsx` sang utility (token; số px nằm trên thang), dùng `cn` khi có điều kiện. Thêm `modules/viewers/ui` vào `@source` và overrides của lint.
+3. Xoá `html-viewer.css`, `viewer-state.css` và dòng import của chúng.
+4. Ghi `rewrites.json` (CSS: `from` = `modules/viewers/ui/html-viewer.css`, `names: ["*"]`, `to` = các TSX, `note: "Tailwind"`), cùng tiền tố class đã đổi (`html-viewer-*`, `viewer-state-*`) cho test chặn.
+5. Snapshot lại → diff rỗng; A/B screenshot; `pnpm lint`, `pnpm test`, typecheck, spec của viewers.
+
+## 8. Khuyến nghị và plan theo unit
+
+Mỗi unit là một commit (hoặc một chuỗi ngắn), verify trước khi sang unit sau. Bộ verify chung: `pnpm run typecheck`, `pnpm test`, `pnpm run i18n`, `pnpm run check:fast`, `pnpm run build && pnpm run check:standalone`.
+
+| Unit | Việc | Verify |
+|---|---|---|
+| **U0a** Hạ tầng + layer | `tailwindcss`, `@tailwindcss/postcss` 4.3.5; `postcss.config.mjs`; plugin `legacy-layer`; `modules/ui/ui/tailwind.css` (thứ tự layer, theme, utilities, `source(none)`, `@source` rỗng); 1 dòng import đầu `app/layout.tsx` (ghi trong commit; `rewrites.json` không cần vì chỉ thêm dòng) | (1) CSS build trước/sau: bỏ wrapper `@layer` rồi so → giống từng byte (bắt cả việc mất autoprefix); (2) computed-style diff **toàn app** trên ~30 state (17 màn hình visual + dialog, menu, viewer, whiteboard, Mermaid, KaTeX, workflow canvas) = rỗng; (3) `test:visual` CI; (4) cả bộ browser spec như Bước 5 |
+| **U0b** Token | `@theme` reset + `@theme inline` map (màu kiểu shadcn → biến fork, 9 bậc chữ, font, radius, shadow, breakpoint `phone`), custom variant (`dark`, `motion-off`, `pointer-mod`), `@source not inline(8 tên trùng)` | CSS build không đổi (không có utility nào được dùng); test so class cũ với utility sinh ra |
+| **U0c** `cn` + shadcn config | `cn` 0.5.2; `modules/ui/cn.ts`; `pnpm run cn` → `modules/ui/cn-tables.ts` (commit); test kiểm bảng mới; `components.json` với alias | test `cn("text-xs-plus text-foreground")` giữ cả hai; test bảng mới |
+| **U0d** Lint | `oxlint`, `@shadcn/lint` 0.2.5 (pin), `.oxlintrc.json`, `pnpm run lint` vào `check:fast` + `ci.yml`; chưa bật rule `shadcn/*` | lint xanh, < 2 s |
+| **U0e** Sync tooling cho CSS | `port-list.mjs`: parse CSS theo rule (postcss); `rewrites.json` nhận mục CSS (`from` file CSS, `selectors`/tiền tố class hoặc `"*"`, `to` TSX) → sửa của upstream hiện là `rewritten` kèm diff. Test `tailwind-converted.test.ts`: không file CSS nào có selector dùng tiền tố class đã đổi (bắt rule upstream merge sạch quay lại); glob của `@source`, `.oxlintrc` và `rewrites.json` khớp nhau. `SKILL.md`, bảng "When the fork changes code": thêm dòng "converts a module's styles to Tailwind" | test của `port-list` (`tests/port-list.test.ts`) có ca CSS; thử trên một diff upstream có thật (vd. `content-manager.css` trong khoảng đo) |
+| **U0f** Công cụ snapshot | `scripts/style-snapshot.mjs` + tài liệu cách chạy A/B | tự kiểm: hai lần chạy cùng commit cho diff rỗng |
+| **U1** Pilot `viewers` (1) | `viewer-state`, `html-viewer` (§7) | snapshot diff rỗng, A/B screenshot, spec `html-viewer`, `viewer-dialogs`; lint `error` trong vùng |
+| **U2** `viewers` (2) | `sheet-viewer`, `office-viewer`, `viewer2d`, `viewer3d` | như U1, thêm `sheet-viewer`, `office-viewer`, `model-viewer*`, `drawing-viewer` |
+| **U3** Facade + shadcn | component shadcn trong `modules/ui/ui/shadcn/` (Base UI), dùng cho **UI mới của fork**; facade `dropdown-menu`/`Modal`: chuyển rule `.dropdown*`/`.modal*` từ `globals.css` sang `@layer components` trong entry, viết bằng token, **giữ tên class** (43 file upstream không đổi; sửa của upstream ở các rule đó → port-list `rewritten`); bật `no-restyle` với contract | computed-style diff trên menu/dialog toàn app; spec menu/dialog của Bước 5 |
+| **U4+** Module ít churn | thứ tự gợi ý (declaration lớn, churn ≤ 3 commit/4 ngày): `forms`, `ai`, `notifications`, `editor-kit`, `comments`, `admin`, `issues`, `contacts`, `offline`, `math`, `templates`, `meetings`, `pdf`, `study`, `workflows`. Mỗi module như U1 | như U1; ghi số conflict CSS mỗi lần sync vào bảng ở Bước 2 |
+| **Dừng/xem lại** | module nóng: calls, chat, scheduling, databases, app-shell, tasks, screens, settings, documents, whiteboards. Giữ CSS cũ (B) cho tới khi churn upstream giảm | đo lại churn sau mỗi 5 lần sync (cần unshallow) |
+
+Ghi chép theo `AGENTS.md`: mỗi module đổi thì ghi `rewrites.json` trong cùng commit; test upstream nào kiểm rule đã xoá thì viết lại trong cùng commit, cũng ghi vào `rewrites.json`.
+
+## 9. Owner cần quyết định
+
+1. **Bọc toàn bộ CSS cũ vào `@layer legacy` bằng plugin PostCSS lúc build** (U0a): đổi cascade toàn app một lần (vendor, style chèn lúc chạy, `!important`), kiểm bằng computed-style diff toàn app. Không có bước này thì utility thua CSS cũ.
+2. **Phạm vi**: D (đổi module ít churn, giữ CSS upstream cho ~10 module nóng) hay A đầy đủ (chấp nhận port tay CSS/JSX hằng ngày cho module nóng).
+3. **Không prefix** (giữ class shadcn nguyên bản; chặn 8 tên trùng bằng `@source not inline` + test) hay **prefix `tw:`** (an toàn tuyệt đối, dễ grep, nhưng khác bản shadcn).
+4. **Pilot = `viewers`**, chia hai unit.
+5. **`cn build` với bảng được commit + test kiểm bảng mới** (khuyên dùng) hay `createCn({ extend })` lúc chạy (+~8 KB gzip, không cần bước sinh file).
+6. **Thêm Oxlint** (dependency mới, bước CI ~vài giây) làm host cho `@shadcn/lint`.
+7. **Test upstream kiểm rule CSS đã xoá**: viết lại theo fork (test của fork khác upstream) hay xoá.
+8. **Cho phép `git fetch --unshallow upstream`** để đo churn CSS 3 tháng; số trong báo cáo này chỉ là 4 ngày.
+
+## Chưa kiểm chứng
+
+- Turbopack nhận plugin PostCSS theo đường dẫn local (dự phòng: package `link:`).
+- Turbopack bỏ autoprefix khi có `postcss.config` (cần diff CSS build ở U0a).
+- Ảnh hưởng của layer lên style chèn lúc chạy (Mermaid, pdf.js, xyflow): cần computed-style diff toàn app.
+- Kích thước Tailwind utilities thực tế trong build (bản thử: vài trăm byte cho một component).
+- Script thử nghiệm: `/private/tmp/claude-501/-Users-anhdd-kuro-Documents-kuro-krb-flowplan/d3aae132-b21b-4e00-82c2-ef6e3580f8d8/scratchpad/` (`css-stats.cjs`, `css-owner.cjs`, `hunk-owner.cjs`, `up-churn.mjs`, `tw/`, `pkgs/`, `lintproj/`).

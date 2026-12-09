@@ -308,7 +308,13 @@ Làm theo từng module, mỗi module một commit.
   - JS gzip mỗi trang +24,5 KB, đo cùng máy so với `b84ac2b8`: login 257,6 → 282,0, document 1417,0 → 1439,8, database 1076,1 → 1100,8, home 891,2 → 915,8 KB; ngân sách nâng trong `scripts/quality-check.mjs`.
   - Browser spec (cả bộ, hai lần): mọi spec còn fail trên Mac cũng fail trên `b84ac2b8` cùng máy; các spec từng fail chỉ ở bản mới (focus, phím, đóng, bấm ngoài) đã được sửa trong các commit `fix(ui)`.
 - [ ] **Drizzle**: viết schema cho toàn bộ bảng trước; pilot trên `study`; sau đó từng module. Chỉ PostgreSQL (quyết định 2026-12-08, xem "Quyết định còn mở").
-- [ ] **Tailwind v4**: `app/globals.css` 46k dòng. Cài Tailwind song song với CSS cũ, đổi theo từng `modules/<m>/ui/`, xoá rule cũ khi module xong.
+- [ ] **Tailwind v4**: `app/globals.css` 46k dòng. Cài Tailwind song song với CSS cũ, đổi theo từng `modules/<m>/ui/`, xoá rule cũ khi module xong. Thiết kế: `docs/research/tailwind-v4.md` (plan theo unit ở §8). Quyết định của owner (2026-12-09):
+  - CSS cũ được bọc vào `@layer legacy` bằng một plugin PostCSS của fork lúc build; file CSS của upstream không sửa. Chứng minh bằng computed-style diff toàn app.
+  - Phạm vi: đổi **mọi** module, kể cả module upstream sửa CSS hằng ngày; chấp nhận port tay khi sync (port-list phải chỉ ra rule CSS nào upstream sửa, unit U0e).
+  - Không prefix; 8 tên class cũ trùng utility bị chặn bằng `@source not inline` và test.
+  - Helper gộp class là `cn` (shadcn-ui/cn) với `cn build`, bảng sinh ra được commit; không dùng `clsx`/`tailwind-merge`.
+  - Lint: Oxlint + `@shadcn/lint`, một bước CI; rule chỉ bật cho thư mục đã đổi.
+  - Pilot `viewers` (hai unit); test upstream kiểm rule CSS đã xoá được viết lại theo fork và ghi `rewrites.json`.
 
 ## Quyết định còn mở
 
