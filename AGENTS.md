@@ -27,6 +27,8 @@ A fork of `yannicschuller/flowplan` whose sources moved from `lib/` and `compone
 
 Gotcha lines from code review (format in [Code review](#code-review)), newest first. Delete a line when its case is fixed in code.
 
+- 2026-12-09 scheduling poll (upstream, pre-existing): a public vote sends a valid slot followed by an unknown slot → the first vote is saved, though the request answers HTTP 400 (`modules/scheduling/poll.ts`, `storeVotes`; `modules/scheduling/public.ts`).
+- 2026-12-09 scheduling reminders (upstream, pre-existing): the worker exits after committing the `sched_sent` claim and before inserting the notifications → later rounds skip that occurrence and nobody gets its reminder (`modules/scheduling/reminders.ts`, `schedulingDueRound`).
 - 2026-12-09 style snapshot: another process replaces the build folder after `snap` read the build's commit but before the server copied the build → the snapshot names the old build's commit and ID (`scripts/style-snapshot.mjs`, `snap`, `buildInfo`; `scripts/production-server.mjs`, `startProductionServer`).
 - 2026-12-09 file duplicates (upstream, pre-existing): a merge reads a participant's private whiteboard part, the participant's private sync commits, then the merge writes its rewritten bytes → the participant's private edit is lost (`modules/files/file-duplicates.ts`, `rewritePrivateBoards`; no row lock).
 - 2026-12-09 file trash (upstream, pre-existing): a restore reads the trashed file, the retention job purges it and commits, then the restore updates no row → the person sees the file as restored, but it is gone (`modules/files/file-trash.ts`, `restoreFile`, `expireTrashedFiles`).
