@@ -358,6 +358,31 @@ export async function storeApp(
     for (const name of staleStaticCaches(await copies.names(), assets.build)) await copies.remove(name);
   return app;
 }
+// Every part of the catalogue a stored page names (its head scripts and the
+// parts screens load later, modules/i18n/catalog-parts-client.ts), into the
+// build's cache: screens opened first offline find their texts there. Each
+// download – the answer and its body – ends after timeoutMs, so a stalled
+// one cannot hold the refresh. True when all are stored. Mirrored in
+// public/sw.js (tests/offline-assets.test.ts compares them).
+export async function storeCatalogParts(cache: Pick<OfflineCache, "match" | "put">, html: string, { timeoutMs = 15_000 } = {}): Promise<boolean> {
+  let complete = true;
+  for (const address of catalogPartAddresses(html)) {
+    if (await cache.match(address)) continue;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const answer = await fetch(address, { credentials: "same-origin", headers: { [OFFLINE_HEADER]: "1" }, signal: controller.signal });
+      if (!answer.ok) throw new Error(`HTTP ${answer.status}`);
+      const body = await answer.arrayBuffer();
+      await cache.put(address, new Response(body, { status: answer.status, headers: answer.headers }));
+    } catch {
+      complete = false;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  return complete;
+}
 // The answer only counts as JSON from a valid session: a 401 or a sign-in
 // page (an expired session) must never replace the stored copy.
 async function fetchJson(url: string) {
@@ -517,20 +542,17 @@ async function refreshNow({
         if (html && (await live())) {
           const statics = await copies.open(assets ? staticCacheName(assets.build) : LEGACY_STATIC_CACHE);
           const found = [...new Set([...html.matchAll(/(?:src|href)="(\/_next\/static\/[^"]+)"/g)].map((m) => m[1].replace(/&amp;/g, "&")))];
-          // Every part of the page's catalogue, as the stored page names them:
-          // screens opened first offline load theirs from here
-          // (modules/i18n/catalog-parts-client.ts). One missing makes the
-          // refresh incomplete – its screen would show English offline.
-          const parts = catalogPartAddresses(html);
-          for (const asset of [...found, ...parts])
-            if (!(await statics.match(asset))) {
-              const kept = await fetch(asset, { credentials: "same-origin", headers: { [OFFLINE_HEADER]: "1" } })
-                .then(async (answer) => (answer.ok ? (await statics.put(asset, answer), true) : false))
-                .catch(() => false);
-              if (!kept && parts.includes(asset)) incomplete = true;
-            }
+          for (const asset of found)
+            if (!(await statics.match(asset)))
+              await fetch(asset, { credentials: "same-origin", headers: { [OFFLINE_HEADER]: "1" } })
+                .then((answer) => (answer.ok ? statics.put(asset, answer) : undefined))
+                .catch(() => undefined);
+          const parts = await storeCatalogParts(statics, html);
           await data.put("/", stored(response, html));
-          shell = true;
+          // The page counts as stored only with every part of its catalogue:
+          // otherwise the next refresh stores it again.
+          if (parts) shell = true;
+          else incomplete = true;
         } else if (!html) incomplete = true;
       } catch (error) {
         if (error instanceof SignedOut) throw error;

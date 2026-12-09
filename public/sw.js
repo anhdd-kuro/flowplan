@@ -398,6 +398,42 @@ async function storeApp(assets, shell, owner) {
   staticCache = undefined;
   return app;
 }
+// Mirrors storeCatalogParts and catalogPartAddresses (modules/offline/ui/offline.ts,
+// modules/i18n/catalog-parts-client.ts; tests/offline-assets.test.ts
+// compares them): every catalogue part the stored page names, each download
+// ending after timeoutMs. True when all are stored.
+const offlineCatalog = {
+  addresses(html) {
+    const found = [...html.matchAll(/src="(\/i18n\/[^"]+)"/g)].map((m) => m[1].replace(/&amp;/g, "&"));
+    for (const match of html.matchAll(/globalThis\.flowplanCatalogParts=(\{[^<]*?\});/g)) {
+      try {
+        const all = JSON.parse(match[1]).all;
+        if (Array.isArray(all)) found.push(...all.filter((address) => typeof address === "string" && address.startsWith("/i18n/")));
+        break;
+      } catch {}
+    }
+    return [...new Set(found)];
+  },
+  async store(cache, html, timeoutMs = 15000) {
+    let complete = true;
+    for (const address of offlineCatalog.addresses(html)) {
+      if (await cache.match(address)) continue;
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const answer = await fetch(address, { credentials: "same-origin", headers: { "x-flowplan-offline": "1" }, signal: controller.signal });
+        if (!answer.ok) throw new Error(`HTTP ${answer.status}`);
+        const body = await answer.arrayBuffer();
+        await cache.put(address, new Response(body, { status: answer.status, headers: answer.headers }));
+      } catch {
+        complete = false;
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+    return complete;
+  },
+};
 async function backgroundRefresh() {
   const marker = await offlineMarker();
   if (!marker?.user || !marker.workspace) return;
@@ -458,8 +494,11 @@ async function backgroundRefresh() {
       const statics = await caches.open(assets ? offlineAssets.staticCacheName(assets.build) : LEGACY_STATIC_CACHE);
       const found = [...new Set([...html.matchAll(/(?:src|href)="(\/_next\/static\/[^"]+)"/g)].map((m) => m[1].replace(/&amp;/g, "&")))];
       for (const asset of found) if (!(await statics.match(asset))) await statics.add(asset).catch(() => undefined);
+      const parts = await offlineCatalog.store(statics, html);
       await data.put("/", new Response(html, { headers: response.headers }));
-      shell = true;
+      // Stored only with its whole catalogue; otherwise again next time.
+      if (parts) shell = true;
+      else incomplete = true;
     }
   }
   const app = assets?.files?.length

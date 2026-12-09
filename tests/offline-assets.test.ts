@@ -334,3 +334,67 @@ test("the public fonts and icons the app's page loads are listed after the build
   assert.equal(assets.withoutDeployment("/_next/static/chunks/a.js?v=1&dpl=x"), "/_next/static/chunks/a.js?v=1");
   assert.equal(assets.withoutDeployment("/fonts.css"), "/fonts.css");
 });
+
+// The catalogue parts a stored page names (modules/offline/ui/offline.ts
+// storeCatalogParts, mirrored in public/sw.js offlineCatalog): all stored, or
+// the page does not count as stored; a stalled download ends.
+const partsPage = `<html><head><script src="/i18n/ja/base.js?v=aaa"></script><script>self.__next_f.push([1,"globalThis.flowplanCatalogParts={\\"all\\":[\\"/i18n/ja/x.json\\"]};"])</script><script>globalThis.flowplanCatalogParts={"locale":"ja","lazy":{"settings":"/i18n/ja/settings.json?v=bbb"},"all":["/i18n/ja/base.js?v=aaa","/i18n/ja/settings.json?v=bbb"]};</script></head></html>`;
+type PartsEnv = { caches: FakeCaches; fetch: (path: string, init?: RequestInit) => Promise<Response> };
+const partsFromPage = async (env: PartsEnv, timeoutMs: number) => {
+  const { storeCatalogParts } = await import("../modules/offline/ui/offline");
+  const g = globalThis as Record<string, unknown>;
+  const saved = g.fetch;
+  g.fetch = env.fetch;
+  try {
+    return await storeCatalogParts(await env.caches.open("flowplan-static-B"), partsPage, { timeoutMs });
+  } finally {
+    g.fetch = saved;
+  }
+};
+const partsFromWorker = async (env: PartsEnv, timeoutMs: number) => {
+  const context: Record<string, unknown> = { self: { addEventListener() {}, location: { origin: ORIGIN } }, caches: env.caches, fetch: env.fetch, URL, Request, Response, AbortController, setTimeout, clearTimeout };
+  runInNewContext(`${readFileSync("public/sw.js", "utf8")}\nself.offlineCatalog = offlineCatalog;`, context);
+  const worker = (context.self as { offlineCatalog: { store: (c: unknown, h: string, t: number) => Promise<boolean>; addresses: (h: string) => string[] } }).offlineCatalog;
+  const { catalogPartAddresses } = await import("../modules/i18n/catalog-parts-client");
+  assert.deepEqual([...worker.addresses(partsPage)], catalogPartAddresses(partsPage));
+  return worker.store(await env.caches.open("flowplan-static-B"), partsPage, timeoutMs);
+};
+// A body that never ends, until the request is aborted.
+const stalled = (init?: RequestInit) =>
+  new Response(
+    new ReadableStream({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode("{"));
+        init?.signal?.addEventListener("abort", () => controller.error(new Error("aborted")));
+      },
+    }),
+  );
+for (const [name, run] of [
+  ["the app", partsFromPage],
+  ["the service worker", partsFromWorker],
+] as const) {
+  test(`${name} stores every catalogue part the stored page names`, async () => {
+    const caches = new FakeCaches();
+    const asked: string[] = [];
+    const ok = await run({ caches, fetch: async (path) => (asked.push(path), new Response(`{"p":"${path}"}`)) }, 1000);
+    assert.equal(ok, true);
+    assert.deepEqual(asked.sort(), ["/i18n/ja/base.js?v=aaa", "/i18n/ja/settings.json?v=bbb"]);
+    const cache = await caches.open("flowplan-static-B");
+    assert.equal(await (await cache.match("/i18n/ja/settings.json?v=bbb"))!.text(), '{"p":"/i18n/ja/settings.json?v=bbb"}');
+    // Stored ones are not asked for again.
+    asked.length = 0;
+    assert.equal(await run({ caches, fetch: async (path) => (asked.push(path), new Response("{}")) }, 1000), true);
+    assert.deepEqual(asked, []);
+  });
+
+  test(`${name}: a catalogue part that fails or stalls leaves the page incomplete, without waiting for good`, async () => {
+    const failing = new FakeCaches();
+    assert.equal(await run({ caches: failing, fetch: async (path) => (path.includes("settings") ? new Response("", { status: 500 }) : new Response("{}")) }, 1000), false);
+    assert.ok(await (await failing.open("flowplan-static-B")).match("/i18n/ja/base.js?v=aaa"));
+    const stalling = new FakeCaches();
+    const started = Date.now();
+    assert.equal(await run({ caches: stalling, fetch: async (path, init) => (path.includes("settings") ? stalled(init) : new Response("{}")) }, 100), false);
+    assert.ok(Date.now() - started < 5000);
+    assert.equal(await (await stalling.open("flowplan-static-B")).match("/i18n/ja/settings.json?v=bbb"), undefined);
+  });
+}
