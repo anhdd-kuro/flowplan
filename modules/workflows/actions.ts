@@ -5,7 +5,17 @@
 // (released chat webhooks, inbound addresses to this workflow).
 import { createHash, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
-import { all, audit, id, one, run } from "@/modules/platform/db";
+import { and, asc, count, desc, eq, gte, isNotNull, isNull, sql } from "drizzle-orm";
+import { all, audit, id, one } from "@/modules/platform/db";
+import { changes, orm } from "@/modules/platform/orm";
+import { inboundAddressesTable } from "@/modules/platform/db-schema/inbound-addresses";
+import { journalSettingsTable } from "@/modules/platform/db-schema/journal-settings";
+import { workflowApprovalsTable } from "@/modules/platform/db-schema/workflow-approvals";
+import { workflowRunsTable } from "@/modules/platform/db-schema/workflow-runs";
+import { workflowsTable } from "@/modules/platform/db-schema/workflows";
+import { workflowCredentialsTable } from "./db-schema/workflow-credentials";
+import { workflowStepsTable } from "./db-schema/workflow-steps";
+import { workflowVersionsTable } from "./db-schema/workflow-versions";
 import { HttpError } from "@/modules/platform/http-error";
 import { allow } from "@/modules/platform/action-limits";
 import { securityEvent } from "@/modules/auth/security-events";
@@ -33,38 +43,56 @@ const uuid = z.string().uuid();
 // only while the workflow is active (or for a test run).
 export async function retryRun(user: Identity, raw: unknown) {
   const b = z.object({ runId: uuid, fromNode: z.string().max(40).optional() }).parse(raw);
+  // raw: the whole run (SELECT *) is the RunRow of the engine.
   const r = await one<RunRow & { finished_at: number | null; failed_node_id: string | null }>("SELECT * FROM workflow_runs WHERE id=?", b.runId);
   if (!r) throw new HttpError(404, "Lauf nicht gefunden.");
   await requireWorkflow(user, r.page_id, true);
   if (r.status !== "failed") throw new HttpError(409, "Nur fehlgeschlagene Läufe lassen sich wiederholen.");
   const limits = await workflowLimits();
   if (r.finished_at && r.finished_at < Date.now() - limits.runDays * 86_400_000) throw new HttpError(409, "Dieser Lauf ist zu alt zum Wiederholen.");
-  const wf = await one<{ status: string; runner_id: string | null }>("SELECT status,runner_id FROM workflows WHERE page_id=?", r.page_id);
+  const [wf] = await orm.select({ status: workflowsTable.status, runner_id: workflowsTable.runner_id }).from(workflowsTable).where(eq(workflowsTable.page_id, r.page_id)).limit(1);
   if (r.mode === "live" && wf?.status !== "active") throw new HttpError(409, "Der Workflow ist nicht aktiv.");
   // A live run is bound to the person it ran as: once someone else runs the
   // workflow, it is started anew rather than retried in another name.
   if (r.mode === "live" && r.runner_id !== wf?.runner_id) throw new HttpError(409, "Dieser Lauf lief als eine andere Person. Bitte starte ihn neu.");
-  const failed = await one<{ id: string; node_id: string }>("SELECT id,node_id FROM workflow_steps WHERE run_id=? AND status='failed' ORDER BY finished_at DESC,seq DESC LIMIT 1", r.id);
+  const steps = workflowStepsTable;
+  const [failed] = await orm
+    .select({ id: steps.id, node_id: steps.node_id })
+    .from(steps)
+    .where(and(eq(steps.run_id, r.id), eq(steps.status, "failed")))
+    .orderBy(desc(steps.finished_at), desc(steps.seq))
+    .limit(1);
   if (!failed) throw new HttpError(409, "Kein fehlgeschlagener Schritt zum Wiederholen.");
   if (b.fromNode && b.fromNode !== failed.node_id) throw new HttpError(400, "Wiederholen geht nur ab dem fehlgeschlagenen Knoten.");
   const now = Date.now();
-  await run(
-    "UPDATE workflow_steps SET status='queued',attempt=attempt+1,due_at=?,error=NULL,error_kind=NULL,finished_at=NULL,lease_token=NULL,lease_until=0,claimed_by=NULL WHERE id=?",
-    now,
-    failed.id,
-  );
+  await orm
+    .update(steps)
+    .set({ status: "queued", attempt: sql`${steps.attempt}+1`, due_at: now, error: null, error_kind: null, finished_at: null, lease_token: null, lease_until: 0, claimed_by: null })
+    .where(eq(steps.id, failed.id));
   // The steps the failure cancelled: waits, approvals and loops wait again, the rest is queued.
   const since = (r.finished_at ?? now) - 5000;
-  for (const s of await all<{ id: string; output: string | null; due_at: number }>("SELECT id,output,due_at FROM workflow_steps WHERE run_id=? AND status='cancelled' AND finished_at>=?", r.id, since)) {
+  const cancelled = await orm
+    .select({ id: steps.id, output: steps.output, due_at: steps.due_at })
+    .from(steps)
+    .where(and(eq(steps.run_id, r.id), eq(steps.status, "cancelled"), gte(steps.finished_at, since)));
+  for (const s of cancelled) {
     let state: Record<string, unknown> = {};
     try {
       state = s.output ? JSON.parse(s.output) : {};
     } catch {}
     const waits = !!state.$wait || Array.isArray(state.items);
-    await run("UPDATE workflow_steps SET status=?,finished_at=NULL,lease_token=NULL,lease_until=0,claimed_by=NULL,due_at=? WHERE id=?", waits ? "waiting" : "queued", waits ? s.due_at : now, s.id);
-    if (state.approvalId) await run("UPDATE workflow_approvals SET decision=NULL,decided_at=NULL WHERE id=? AND decision='cancelled'", String(state.approvalId));
+    await orm
+      .update(steps)
+      .set({ status: waits ? "waiting" : "queued", finished_at: null, lease_token: null, lease_until: 0, claimed_by: null, due_at: waits ? s.due_at : now })
+      .where(eq(steps.id, s.id));
+    const approvals = workflowApprovalsTable;
+    if (state.approvalId)
+      await orm
+        .update(approvals)
+        .set({ decision: null, decided_at: null })
+        .where(and(eq(approvals.id, String(state.approvalId)), eq(approvals.decision, "cancelled")));
   }
-  await run("UPDATE workflow_runs SET status='running',failed_node_id=NULL,error=NULL,error_kind=NULL,finished_at=NULL WHERE id=?", r.id);
+  await orm.update(workflowRunsTable).set({ status: "running", failed_node_id: null, error: null, error_kind: null, finished_at: null }).where(eq(workflowRunsTable.id, r.id));
   await audit(user.id, "workflow.run.retried", r.page_id, `${r.id} ${failed.node_id}`);
   wakeAfterCommit();
   return { ok: true, stepId: failed.id };
@@ -96,9 +124,11 @@ const approvalView = async (a: ApprovalRow, user: Identity, page: Page) => {
 export async function listApprovals(user: Identity, query: { pageId?: string; mine?: boolean; workspaceId?: string }) {
   if (query.pageId) {
     const page = await requireWorkflow(user, query.pageId);
+    // raw: whole approvals (SELECT *) reach the API response through approvalView.
     const rows = await all<ApprovalRow>("SELECT * FROM workflow_approvals WHERE page_id=? ORDER BY created_at DESC LIMIT 100", page.id);
     return { approvals: await Promise.all(rows.map((a) => approvalView(a, user, page))) };
   }
+  // raw: whole approvals (SELECT *) and pages reach the API response and requireWorkflow.
   const rows = await all<ApprovalRow>("SELECT * FROM workflow_approvals WHERE decision IS NULL AND approvers LIKE ? ORDER BY created_at DESC LIMIT 100", `%"${user.id}"%`);
   const out = [];
   for (const a of rows) {
@@ -114,6 +144,7 @@ export async function listApprovals(user: Identity, query: { pageId?: string; mi
   return { approvals: out };
 }
 export async function approvalDetail(user: Identity, approvalId: string) {
+  // raw: the whole approval (SELECT *) reaches the API response.
   const a = await one<ApprovalRow>("SELECT * FROM workflow_approvals WHERE id=?", uuid.parse(approvalId));
   if (!a) throw new HttpError(404, "Freigabe nicht gefunden.");
   const page = await requireWorkflow(user, a.page_id);
@@ -134,6 +165,7 @@ export async function decideApproval(user: Identity, raw: unknown) {
 // an approver, only while open and within its deadline; the same decision
 // by the same person again is answered as done (a retried button).
 async function settleApproval(user: Identity, approvalId: string, decision: "approved" | "rejected", comment: string, via: string) {
+  // raw: whole approvals and runs (SELECT *) go to approvalResult and the engine.
   const a = await one<ApprovalRow>("SELECT * FROM workflow_approvals WHERE id=?", approvalId);
   if (!a) throw new HttpError(404, "Freigabe nicht gefunden.");
   const page = await requireWorkflow(user, a.page_id);
@@ -141,10 +173,17 @@ async function settleApproval(user: Identity, approvalId: string, decision: "app
   if (a.decision === decision && a.decided_by === user.id) return { ok: true, decision, already: true };
   const now = Date.now();
   if (!a.decision && a.expires_at && a.expires_at <= now) throw new HttpError(409, "Die Frist dieser Freigabe ist abgelaufen.");
-  const decided = await run("UPDATE workflow_approvals SET decision=?,decided_by=?,comment=?,decided_at=? WHERE id=? AND decision IS NULL AND (expires_at IS NULL OR expires_at>?)", decision, user.id, comment, now, a.id, now);
-  if (!decided.changes) throw new HttpError(409, "Diese Freigabe ist schon entschieden oder nicht mehr nötig.");
+  const ap = workflowApprovalsTable;
+  const decided = await changes(
+    orm
+      .update(ap)
+      .set({ decision, decided_by: user.id, comment, decided_at: now })
+      .where(and(eq(ap.id, a.id), isNull(ap.decision), sql`(${ap.expires_at} is null or ${ap.expires_at} > ${now})`)),
+  );
+  if (!decided) throw new HttpError(409, "Diese Freigabe ist schon entschieden oder nicht mehr nötig.");
   const runRow = await one<RunRow>("SELECT * FROM workflow_runs WHERE id=?", a.run_id);
-  const step = await one<{ id: string; node_id: string; iteration: string; via: string; status: string }>("SELECT id,node_id,iteration,via,status FROM workflow_steps WHERE id=?", a.step_id);
+  const st = workflowStepsTable;
+  const [step] = await orm.select({ id: st.id, node_id: st.node_id, iteration: st.iteration, via: st.via, status: st.status }).from(st).where(eq(st.id, a.step_id)).limit(1);
   // A step a worker holds right now (its deadline just passed) sees the decision itself.
   if (runRow && step?.status === "waiting") {
     const graph = await graphOf(runRow);
@@ -152,9 +191,14 @@ async function settleApproval(user: Identity, approvalId: string, decision: "app
     if (graph && node) {
       const fresh = (await one<ApprovalRow>("SELECT * FROM workflow_approvals WHERE id=?", a.id))!;
       const result = await approvalResult(fresh, String((node.config as { onTimeout?: string }).onTimeout || "timeout"), page.workspace_id);
-      const done = await run("UPDATE workflow_steps SET status='succeeded',port=?,output=?,finished_at=? WHERE id=? AND status='waiting'", result.port, JSON.stringify(result.output), now, step.id);
-      if (done.changes) {
-        await run("UPDATE workflow_runs SET steps=steps+1 WHERE id=?", runRow.id);
+      const done = await changes(
+        orm
+          .update(st)
+          .set({ status: "succeeded", port: result.port, output: JSON.stringify(result.output), finished_at: now })
+          .where(and(eq(st.id, step.id), eq(st.status, "waiting"))),
+      );
+      if (done) {
+        await orm.update(workflowRunsTable).set({ steps: sql`${workflowRunsTable.steps}+1` }).where(eq(workflowRunsTable.id, runRow.id));
         await afterStep(step, runRow, graph, node, result, result.port);
       }
     }
@@ -227,49 +271,58 @@ function secretFor(kind: string, s: NonNullable<z.infer<typeof credentialInput>[
 }
 export async function setCredential(user: Identity, raw: unknown) {
   const b = credentialInput.parse(raw);
+  const cr = workflowCredentialsTable;
   const page = await requireWorkflow(user, b.pageId, true);
   if (!HOST.test(b.host)) throw new HttpError(400, "Ungültiger Host.");
   const now = Date.now();
   if (b.id) {
-    const existing = await one<{ id: string; host: string; kind: string }>("SELECT id,host,kind FROM workflow_credentials WHERE id=? AND page_id=?", b.id, page.id);
+    const [existing] = await orm.select({ id: cr.id, host: cr.host, kind: cr.kind }).from(cr).where(and(eq(cr.id, b.id), eq(cr.page_id, page.id))).limit(1);
     if (!existing) throw new HttpError(404, "Zugangsdaten nicht gefunden.");
     // A new host (or kind) never takes the old secret along.
     if ((existing.host !== b.host || existing.kind !== b.kind) && !b.secret) throw new HttpError(400, "Für einen neuen Host braucht es das Geheimnis neu.");
     const sealed = b.secret ? sealWorkflowCredential(existing.id, secretFor(b.kind, b.secret)) : null;
-    await run(`UPDATE workflow_credentials SET name=?,kind=?,host=?,${sealed ? "sealed=?," : ""}updated_at=? WHERE id=?`, b.name, b.kind, b.host, ...(sealed ? [sealed] : []), now, existing.id);
+    await orm
+      .update(cr)
+      .set({ name: b.name, kind: b.kind, host: b.host, ...(sealed ? { sealed } : {}), updated_at: now })
+      .where(eq(cr.id, existing.id));
     await audit(user.id, "workflow.credential.set", page.id, `${existing.id} ${b.host}`);
     return { id: existing.id };
   }
   if (!b.secret) throw new HttpError(400, "Die Zugangsdaten sind unvollständig.");
-  if (Number((await one<{ n: number }>("SELECT COUNT(*) n FROM workflow_credentials WHERE page_id=?", page.id))?.n || 0) >= 50) throw new HttpError(409, "Höchstens 50 Zugangsdaten je Workflow.");
+  if (Number((await orm.select({ n: count() }).from(cr).where(eq(cr.page_id, page.id)))[0]?.n || 0) >= 50) throw new HttpError(409, "Höchstens 50 Zugangsdaten je Workflow.");
   const credentialId = id();
-  await run(
-    "INSERT INTO workflow_credentials(id,page_id,name,kind,host,sealed,created_by,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?)",
-    credentialId,
-    page.id,
-    b.name,
-    b.kind,
-    b.host,
-    sealWorkflowCredential(credentialId, secretFor(b.kind, b.secret)),
-    user.id,
-    now,
-    now,
-  );
+  await orm.insert(cr).values({
+    id: credentialId,
+    page_id: page.id,
+    name: b.name,
+    kind: b.kind,
+    host: b.host,
+    sealed: sealWorkflowCredential(credentialId, secretFor(b.kind, b.secret)),
+    created_by: user.id,
+    created_at: now,
+    updated_at: now,
+  });
   await audit(user.id, "workflow.credential.set", page.id, `${credentialId} ${b.host}`);
   return { id: credentialId };
 }
 export async function removeCredential(user: Identity, raw: unknown) {
   const b = z.object({ pageId: uuid, id: uuid }).parse(raw);
   const page = await requireWorkflow(user, b.pageId, true);
-  const gone = await run("DELETE FROM workflow_credentials WHERE id=? AND page_id=?", b.id, page.id);
-  if (!gone.changes) throw new HttpError(404, "Zugangsdaten nicht gefunden.");
+  const cr = workflowCredentialsTable;
+  const gone = await changes(orm.delete(cr).where(and(eq(cr.id, b.id), eq(cr.page_id, page.id))));
+  if (!gone) throw new HttpError(404, "Zugangsdaten nicht gefunden.");
   await audit(user.id, "workflow.credential.removed", page.id, b.id);
   return { ok: true };
 }
 // Name, kind and host – never the secret (§9.5).
 export async function listCredentials(user: Identity, pageId: string) {
   const page = await requireWorkflow(user, pageId, true);
-  const rows = await all<{ id: string; name: string; kind: string; host: string; created_by: string | null; updated_at: number }>("SELECT id,name,kind,host,created_by,updated_at FROM workflow_credentials WHERE page_id=? ORDER BY name", page.id);
+  const cr = workflowCredentialsTable;
+  const rows = await orm
+    .select({ id: cr.id, name: cr.name, kind: cr.kind, host: cr.host, created_by: cr.created_by, updated_at: cr.updated_at })
+    .from(cr)
+    .where(eq(cr.page_id, page.id))
+    .orderBy(asc(cr.name));
   return { credentials: await Promise.all(rows.map(async (c) => ({ id: c.id, name: c.name, kind: c.kind, host: c.host, updatedAt: c.updated_at, createdBy: await personValue(c.created_by, page.workspace_id) }))) };
 }
 
@@ -279,7 +332,12 @@ export async function hookCommand(user: Identity, raw: unknown) {
   const b = hookCommandSchema.parse(raw);
   const page = await requireWorkflow(user, b.pageId, true);
   const draft = await draftOf(page);
-  const active = await one<{ graph: string }>("SELECT v.graph FROM workflows w JOIN workflow_versions v ON v.id=w.active_version_id WHERE w.page_id=?", page.id);
+  const [active] = await orm
+    .select({ graph: workflowVersionsTable.graph })
+    .from(workflowsTable)
+    .innerJoin(workflowVersionsTable, eq(workflowVersionsTable.id, workflowsTable.active_version_id))
+    .where(eq(workflowsTable.page_id, page.id))
+    .limit(1);
   const known = draft.nodes.some((n) => n.id === b.nodeId && n.type === "trigger.webhook") || (active && JSON.parse(active.graph).nodes?.some((n: { id: string; type: string }) => n.id === b.nodeId && n.type === "trigger.webhook"));
   if (!known) throw new HttpError(400, "Kein Webhook-Auslöser.");
   await ensureHook(user, page, b.nodeId, b.rotate);
@@ -292,14 +350,22 @@ export async function listHooks(user: Identity, pageId: string) {
 
 /* ---------- What the editor may pick ---------- */
 
+// Whether a journal is behind a PIN.
+async function journalLocked(pageId: string) {
+  const js = journalSettingsTable;
+  return (await orm.select({ page_id: js.page_id }).from(js).where(and(eq(js.page_id, pageId), isNotNull(js.lock_hash))).limit(1)).length > 0;
+}
+
 // Released chat webhooks, inbound addresses that go to this workflow, the
 // journals the person sees.
 export async function workflowResources(user: Identity, pageId: string) {
   const page = await requireWorkflow(user, pageId, true);
-  const addresses = await all<{ id: string; label: string; token: string; senders: string; secret: string }>("SELECT id,label,token,senders,secret FROM inbound_addresses WHERE page_id=? ORDER BY created_at", page.id);
+  const ia = inboundAddressesTable;
+  const addresses = await orm.select({ id: ia.id, label: ia.label, token: ia.token, senders: ia.senders, secret: ia.secret }).from(ia).where(eq(ia.page_id, page.id)).orderBy(asc(ia.created_at));
   const journals = [];
+  // raw: whole pages (SELECT *) go to pageRole.
   for (const j of await all<Page>("SELECT * FROM pages WHERE workspace_id=? AND kind='journal' AND deleted_at IS NULL ORDER BY title", page.workspace_id))
-    if (await pageRole(user, j)) journals.push({ id: j.id, title: j.title, locked: !!(await one("SELECT 1 FROM journal_settings WHERE page_id=? AND lock_hash IS NOT NULL", j.id)) });
+    if (await pageRole(user, j)) journals.push({ id: j.id, title: j.title, locked: (await journalLocked(j.id)) });
   return {
     chatHooks: await workflowChatHooks(page.workspace_id),
     addresses: addresses.map((a) => ({ id: a.id, label: a.label, signed: !!a.secret, senders: JSON.parse(a.senders) as string[] })),

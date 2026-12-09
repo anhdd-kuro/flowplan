@@ -20,7 +20,12 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import * as Y from "yjs";
 import { Node as PMNode } from "@tiptap/pm/model";
 import { updateYFragment, yDocToProsemirrorJSON } from "y-prosemirror";
-import { id, one, run } from "@/modules/platform/db";
+import { eq } from "drizzle-orm";
+import { id, one } from "@/modules/platform/db";
+import { changes, orm } from "@/modules/platform/orm";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { notificationsTable } from "@/modules/platform/db-schema/notifications";
+import { automationRunsTable } from "./db-schema/automation-runs";
 import { HttpError } from "@/modules/platform/http-error";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { Temporal } from "@/modules/shared/date-values";
@@ -74,6 +79,7 @@ export async function runTaskActions(input: TaskRun): Promise<number> {
   if ((taskDepth.getStore() ?? 0) > 0) return 0;
   const owner = await runnerIdentity(rule.createdBy);
   if (!owner) throw fail(rule, "die Person, die die Regel eingerichtet hat, gibt es nicht mehr.", 409);
+  // raw: the whole record (SELECT *) feeds the task's placeholders.
   const raw = input.rowId ? await one<Row & { cells: string }>("SELECT * FROM rows WHERE id=? AND page_id=?", input.rowId, input.page.id) : undefined;
   if (input.rowId && !raw) return 0;
   const record = raw ? { ...raw, cells: JSON.parse(raw.cells) as Record<string, unknown> } : null;
@@ -92,8 +98,8 @@ export async function runTaskActions(input: TaskRun): Promise<number> {
     if (action.target === "document" && !record) continue;
     // Once per record and rule (scheduled rules: once per date already).
     if (record) {
-      const fresh = await run("INSERT INTO automation_runs(automation_id,row_id,key,at) VALUES(?,?,?,?) ON CONFLICT DO NOTHING", rule.id, record.id, `task:${index}`, Date.now());
-      if (!fresh.changes) continue;
+      const fresh = await changes(orm.insert(automationRunsTable).values({ automation_id: rule.id, row_id: record.id, key: `task:${index}`, at: Date.now() }).onConflictDoNothing());
+      if (!fresh) continue;
     }
     const text = (await taskText(input, owner, action, record)) || ruleName(rule);
     const assignee = await assigneeOf(input, action, record);
@@ -135,6 +141,7 @@ async function assigneeOf(input: TaskRun, action: TaskAction, record: { created_
     uid = (Array.isArray(value) ? value : [value]).find((v): v is string => typeof v === "string" && !!v) ?? null;
   } else uid = to || null;
   if (!uid) return null;
+  // raw: the whole account (u.*) becomes the assignee's Identity.
   const member = await one<Identity>(
     "SELECT u.* FROM users u JOIN members m ON m.user_id=u.id AND m.workspace_id=? WHERE u.id=? AND COALESCE(u.disabled,0)=0",
     input.page.workspace_id,
@@ -193,6 +200,7 @@ async function intoDocument(input: TaskRun, owner: Identity, record: Row, text: 
 // (b) A new record in the task database.
 async function intoDatabase(input: TaskRun, owner: Identity, action: TaskAction, text: string, assignee: Identity | null, due: string | null) {
   const { rule } = input;
+  // raw: the whole page (SELECT *) goes to requirePage and isEncryptedPage.
   const stored = action.database ? await one<Page>("SELECT * FROM pages WHERE id=? AND deleted_at IS NULL", action.database) : undefined;
   if (!stored || stored.kind !== "database" || stored.workspace_id !== input.page.workspace_id) throw fail(rule, "die Datenbank für die Aufgabe gibt es nicht mehr.", 409);
   try {
@@ -202,7 +210,8 @@ async function intoDatabase(input: TaskRun, owner: Identity, action: TaskAction,
   }
   if (stored.locked) throw fail(rule, `„${stored.title || "Ohne Titel"}“ ist gesperrt.`, 409);
   if (await isEncryptedPage(stored)) throw fail(rule, "die Datenbank liegt in einem verschlüsselten Bereich, dort kann der Server nichts schreiben.");
-  const fields = JSON.parse((await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", stored.id))?.fields || "[]") as Field[];
+  const [storedFields] = await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, stored.id)).limit(1);
+  const fields = JSON.parse(storedFields?.fields || "[]") as Field[];
   const settings = await databaseSettings(stored.id);
   const cells: Record<string, unknown> = {};
   if (fields[0]) cells[fields[0].id] = text;
@@ -236,5 +245,5 @@ async function intoDatabase(input: TaskRun, owner: Identity, action: TaskAction,
 export async function reportTaskFailure(page: Page, userId: string, error: unknown) {
   const message = error instanceof Error ? error.message : String(error);
   console.error("Automation task failed", message);
-  await run("INSERT INTO notifications(id,user_id,body,page_id,row_id,kind) VALUES(?,?,?,?,?,'automation')", id(), userId, message.slice(0, 500), page.id, null);
+  await orm.insert(notificationsTable).values({ id: id(), user_id: userId, body: message.slice(0, 500), page_id: page.id, row_id: null, kind: "automation" });
 }

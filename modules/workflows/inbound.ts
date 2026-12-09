@@ -11,7 +11,14 @@
 import { requireModule } from "@/modules/feature-modules/instance-modules";
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
-import { all, audit, id, one, run, transaction } from "@/modules/platform/db";
+import { and, eq } from "drizzle-orm";
+import { all, audit, id, one, transaction } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { workflowRunsTable } from "@/modules/platform/db-schema/workflow-runs";
+import { workflowTriggersTable } from "@/modules/platform/db-schema/workflow-triggers";
+import { workflowsTable } from "@/modules/platform/db-schema/workflows";
+import { workflowEventsTable } from "./db-schema/workflow-events";
+import { workflowHooksTable } from "./db-schema/workflow-hooks";
 import { appUrl } from "@/modules/platform/app-url";
 import { HttpError } from "@/modules/platform/http-error";
 import { allow } from "@/modules/platform/action-limits";
@@ -39,6 +46,7 @@ const newSecret = () => `whsec_${randomBytes(24).toString("base64url")}`;
 // The address of a webhook trigger: made on first use, a new one on
 // rotation (the old one stops working at once). Audit both.
 export async function ensureHook(user: Identity, page: Page, nodeId: string, rotate = false) {
+  // raw: whole hooks (SELECT *) are opened by openWorkflowHook (platform).
   const existing = await one<HookRow>("SELECT * FROM workflow_hooks WHERE page_id=? AND node_id=?", page.id, nodeId);
   if (existing && !rotate) return existing;
   const token = newToken(),
@@ -46,18 +54,17 @@ export async function ensureHook(user: Identity, page: Page, nodeId: string, rot
   const hookId = existing?.id ?? id();
   const now = Date.now();
   if (existing) {
-    await run("UPDATE workflow_hooks SET token_hash=?,sealed=?,rotated_at=?,last_error=NULL WHERE id=?", workflowHookTokenHash(token), sealWorkflowHook(hookId, { token, secret }), now, hookId);
+    await orm
+      .update(workflowHooksTable)
+      .set({ token_hash: workflowHookTokenHash(token), sealed: sealWorkflowHook(hookId, { token, secret }), rotated_at: now, last_error: null })
+      .where(eq(workflowHooksTable.id, hookId));
     await audit(user.id, "workflow.hook.rotated", page.id, nodeId);
   } else {
-    await run(
-      "INSERT INTO workflow_hooks(id,page_id,node_id,token_hash,sealed,mode,created_at) VALUES(?,?,?,?,?,'signed',?) ON CONFLICT(page_id,node_id) DO NOTHING",
-      hookId,
-      page.id,
-      nodeId,
-      workflowHookTokenHash(token),
-      sealWorkflowHook(hookId, { token, secret }),
-      now,
-    );
+    const h = workflowHooksTable;
+    await orm
+      .insert(h)
+      .values({ id: hookId, page_id: page.id, node_id: nodeId, token_hash: workflowHookTokenHash(token), sealed: sealWorkflowHook(hookId, { token, secret }), mode: "signed", created_at: now })
+      .onConflictDoNothing({ target: [h.page_id, h.node_id] });
     await audit(user.id, "workflow.hook.created", page.id, nodeId);
   }
   return (await one<HookRow>("SELECT * FROM workflow_hooks WHERE page_id=? AND node_id=?", page.id, nodeId))!;
@@ -65,6 +72,7 @@ export async function ensureHook(user: Identity, page: Page, nodeId: string, rot
 // What editors see of a page's addresses: the address and the signing
 // secret (they set up the sender with it), when it was made and last used.
 export async function hookViews(pageId: string) {
+  // raw: whole hooks (SELECT *) are opened by openWorkflowHook (platform).
   const rows = await all<HookRow>("SELECT * FROM workflow_hooks WHERE page_id=? ORDER BY created_at", pageId);
   return rows.map((r) => {
     const open = openWorkflowHook(r);
@@ -83,7 +91,12 @@ export const hookSignature = (secret: string, timestamp: string, body: Buffer | 
 
 function refuse(hook: HookRow | undefined, reason: string, status = 401): never {
   securityEvent("workflow.hook.refused", { detail: `${hook ? hook.page_id : "?"}: ${reason}`.slice(0, 300) });
-  if (hook) void run("UPDATE workflow_hooks SET last_error=? WHERE id=?", reason.slice(0, 300), hook.id).catch(() => {});
+  if (hook)
+    void orm
+      .update(workflowHooksTable)
+      .set({ last_error: reason.slice(0, 300) })
+      .where(eq(workflowHooksTable.id, hook.id))
+      .catch(() => {});
   throw new HttpError(status, status === 401 ? "Signatur ungültig." : status === 404 ? "Webhook nicht gefunden." : status === 409 ? "Diese Signatur wurde schon verwendet." : reason);
 }
 
@@ -109,13 +122,19 @@ export async function receiveWorkflowHook(req: HookRequest): Promise<{ status: n
   // Workflows switched off for the instance (#386): not available.
   await requireModule("workflows");
   if (!/^[A-Za-z0-9_-]{30,100}$/.test(req.token)) refuse(undefined, "unknown token", 404);
+  // raw: whole rows (SELECT *) for openWorkflowHook, the engine (WorkflowRow) and pages.
   const hook = await one<HookRow>("SELECT * FROM workflow_hooks WHERE token_hash=?", workflowHookTokenHash(req.token));
   if (!hook) refuse(undefined, "unknown token", 404);
   const workflow = await one<WorkflowRow>("SELECT * FROM workflows WHERE page_id=?", hook.page_id);
   const page = await one<Page>("SELECT * FROM pages WHERE id=?", hook.page_id);
   if (!workflow || !page || page.deleted_at) throw new HttpError(404, "Webhook nicht gefunden.");
   if (workflow.status !== "active") throw new HttpError(409, "Der Workflow ist pausiert.");
-  const trigger = await one<{ version_id: string; config: string }>("SELECT version_id,config FROM workflow_triggers WHERE page_id=? AND node_id=? AND kind='webhook'", hook.page_id, hook.node_id);
+  const tr = workflowTriggersTable;
+  const [trigger] = await orm
+    .select({ version_id: tr.version_id, config: tr.config })
+    .from(tr)
+    .where(and(eq(tr.page_id, hook.page_id), eq(tr.node_id, hook.node_id), eq(tr.kind, "webhook")))
+    .limit(1);
   if (!trigger) throw new HttpError(409, "Dieser Auslöser ist in der aktiven Version nicht (mehr) da.");
   const config = JSON.parse(trigger.config || "{}") as { mode?: string };
   const signed = config.mode !== "token";
@@ -156,36 +175,40 @@ export async function receiveWorkflowHook(req: HookRequest): Promise<{ status: n
   const depth = Number.isInteger(depthHeader) && depthHeader > 0 ? Math.min(depthHeader, 100) : 0;
   return await transaction(async () => {
     if (dedupe) {
-      const earlier = await one<{ id: string }>("SELECT id FROM workflow_events WHERE dedupe_key=?", dedupe);
+      const [earlier] = await orm.select({ id: workflowEventsTable.id }).from(workflowEventsTable).where(eq(workflowEventsTable.dedupe_key, dedupe)).limit(1);
       if (earlier) {
-        const r = await one<{ id: string }>("SELECT id FROM workflow_runs WHERE event_id=?", earlier.id);
+        const [r] = await orm.select({ id: workflowRunsTable.id }).from(workflowRunsTable).where(eq(workflowRunsTable.event_id, earlier.id)).limit(1);
         return { status: 200, runId: r?.id ?? null, duplicate: true };
       }
     }
     // The event, dispatched at once (the run is answered with its id).
     const eventId = id();
-    await run(
-      "INSERT INTO workflow_events(id,workspace_id,kind,scope_id,page_id,row_id,payload,actor_id,origin_run_id,depth,dedupe_key,due_at,dispatched_at,created_at) VALUES(?,?,'webhook',?,NULL,NULL,?,NULL,NULL,?,?,?,?,?)",
-      eventId,
-      page.workspace_id,
-      page.id,
-      JSON.stringify(payload).slice(0, 500_000),
+    await orm.insert(workflowEventsTable).values({
+      id: eventId,
+      workspace_id: page.workspace_id,
+      kind: "webhook",
+      scope_id: page.id,
+      page_id: null,
+      row_id: null,
+      payload: JSON.stringify(payload).slice(0, 500_000),
+      actor_id: null,
+      origin_run_id: null,
       depth,
-      dedupe,
-      now,
-      now,
-      now,
-    );
+      dedupe_key: dedupe,
+      due_at: now,
+      dispatched_at: now,
+      created_at: now,
+    });
     const graph = await graphOf({ id: "", version_id: trigger.version_id });
     const node = graph?.nodes.find((n) => n.id === hook.node_id);
     if (!graph || !node) throw new HttpError(409, "Dieser Auslöser ist in der aktiven Version nicht (mehr) da.");
     const event: Pick<WorkflowEvent, "id" | "workspace_id" | "page_id" | "row_id" | "actor_id" | "depth" | "origin_run_id"> = { id: eventId, workspace_id: page.workspace_id, page_id: null, row_id: null, actor_id: null, depth, origin_run_id: null };
     const runId = await startLiveRun({ workflow, page, graph, node, event, payload, skipObserve: true });
-    await run("UPDATE workflow_hooks SET last_used_at=?,last_error=NULL WHERE id=?", now, hook.id);
+    await orm.update(workflowHooksTable).set({ last_used_at: now, last_error: null }).where(eq(workflowHooksTable.id, hook.id));
     if (!runId) {
       // No run (paused just now, or too many runs): the delivery may come again.
-      await run("DELETE FROM workflow_events WHERE id=?", eventId);
-      const state = await one<{ status: string }>("SELECT status FROM workflows WHERE page_id=?", page.id);
+      await orm.delete(workflowEventsTable).where(eq(workflowEventsTable.id, eventId));
+      const [state] = await orm.select({ status: workflowsTable.status }).from(workflowsTable).where(eq(workflowsTable.page_id, page.id)).limit(1);
       return { status: state?.status !== "active" ? 409 : 429, runId: null };
     }
     return { status: 202, runId };

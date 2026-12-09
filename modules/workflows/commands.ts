@@ -2,7 +2,10 @@
 // GET /api/workflows… (app/api/[...path]/handler.ts) – the API contract is in
 // docs/specs/workflows.md §11.1 ("Vertrag Welle 1").
 import { z } from "zod";
-import { all, audit, one, run } from "@/modules/platform/db";
+import { and, asc, eq, inArray, isNull } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { instanceSettingsTable } from "@/modules/platform/db-schema/instance-settings";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
 import { HttpError } from "@/modules/platform/http-error";
 import { requireAdmin, requireMember } from "@/modules/workspaces/permissions";
 import type { Identity } from "@/modules/shared/types";
@@ -112,11 +115,18 @@ export async function adminWorkflows(user: Identity) {
   return { limits: await workflowLimits(), stored: await storedWorkflowLimits(), defaults: envLimits(), monitoring: await workflowMonitoring(), mailMigration: await mailMigration() };
 }
 async function mailMigration() {
-  const raw = (await one<{ value: string }>("SELECT value FROM instance_settings WHERE key='workflowMailMigration'"))?.value;
+  const [setting] = await orm.select({ value: instanceSettingsTable.value }).from(instanceSettingsTable).where(eq(instanceSettingsTable.key, "workflowMailMigration")).limit(1);
+  const raw = setting?.value;
   if (!raw) return null;
   try {
     const value = JSON.parse(raw) as { at: number; workflows: string[] };
-    const pages = await all<{ id: string; title: string }>(`SELECT id,title FROM pages WHERE id IN (${value.workflows.map(() => "?").join(",") || "''"}) AND deleted_at IS NULL ORDER BY title`, ...value.workflows);
+    // Not a list: null, as the raw read's .map() threw.
+    if (!Array.isArray(value.workflows)) return null;
+    const pages = await orm
+      .select({ id: pagesTable.id, title: pagesTable.title })
+      .from(pagesTable)
+      .where(and(inArray(pagesTable.id, value.workflows), isNull(pagesTable.deleted_at)))
+      .orderBy(asc(pagesTable.title));
     return { at: value.at, workflows: pages.map((p) => ({ pageId: p.id, title: p.title })) };
   } catch {
     return null;

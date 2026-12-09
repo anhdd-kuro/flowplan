@@ -2502,6 +2502,92 @@
         "modules/workflows/monitoring.ts"
       ],
       "note": "Drizzle: the SQL of this declaration is the query builder (modules/platform/orm.ts): count(), min() and coalesce(sum()), each read with Number() as before. Nothing stays raw. Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/workflows/actions.ts",
+      "names": [
+        "retryRun",
+        "settleApproval",
+        "setCredential",
+        "removeCredential",
+        "listCredentials",
+        "hookCommand",
+        "workflowResources"
+      ],
+      "to": [
+        "modules/workflows/actions.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); the journal PIN check is a helper (journalLocked). Kept raw: the whole-row reads (SELECT *) of workflow_runs (RunRow of the engine), workflow_approvals (approvalView, approvalResult, API responses) and pages (pageRole, requireWorkflow). Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/workflows/inbound.ts",
+      "names": [
+        "ensureHook",
+        "refuse",
+        "receiveWorkflowHook"
+      ],
+      "to": [
+        "modules/workflows/inbound.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Kept raw: the whole-row reads (SELECT *) of workflow_hooks (opened by openWorkflowHook of platform), workflows (WorkflowRow of the engine) and pages, in ensureHook, hookViews and receiveWorkflowHook. Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/workflows/automations.ts",
+      "names": [
+        "checkParent",
+        "checkWipLimits",
+        "recordStatusChange",
+        "rowChanged",
+        "processOverdueAutomations",
+        "processScheduledAutomations"
+      ],
+      "to": [
+        "modules/workflows/automations.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts), with helpers storedFields, rowsOf, firstRun (automation_runs claim, changes()) and databasesWith (the settings LIKE). Kept raw: SELECT * FROM pages (the Page of the rules) and SELECT * FROM users (the Identity a scheduled rule acts as). Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/workflows/automation-task.ts",
+      "names": [
+        "runTaskActions",
+        "intoDatabase",
+        "reportTaskFailure"
+      ],
+      "to": [
+        "modules/workflows/automation-task.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Kept raw: the whole-row reads SELECT * FROM rows (the record of the task's placeholders), SELECT u.* FROM users (the assignee's Identity, assigneeOf) and SELECT * FROM pages (requirePage, isEncryptedPage). Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/workflows/schedules.ts",
+      "names": [
+        "once",
+        "processWorkflowSchedules"
+      ],
+      "to": [
+        "modules/workflows/schedules.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts), with helpers activeTriggers and firedBefore. Nothing stays raw. Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/workflows/commands.ts",
+      "names": [
+        "mailMigration"
+      ],
+      "to": [
+        "modules/workflows/commands.ts"
+      ],
+      "note": "Drizzle: the SQL of this declaration is the query builder (modules/platform/orm.ts); the IN list is inArray (an empty list matches nothing, as before; a stored value that is not a list gives null, as the old .map() threw). Nothing stays raw. Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/workflows/ai-builder.ts",
+      "names": [
+        "builderMeta"
+      ],
+      "to": [
+        "modules/workflows/ai-builder.ts"
+      ],
+      "note": "Drizzle: the spaces read of this declaration is the query builder (modules/platform/orm.ts). Kept raw: SELECT * FROM pages (whole pages for pageRole and aiFilter). Port an upstream SQL change into the query."
     }
   ]
 }

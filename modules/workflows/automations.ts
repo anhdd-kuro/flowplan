@@ -4,7 +4,15 @@
 // pass (their own changes do not trigger further automations, so rules
 // cannot loop). Overdue rules are checked by a background tick.
 import { assertContactWritable } from "@/modules/record-access/contact-writable";
-import { all, id, inSavepoint, one, run, transaction, nowText } from "@/modules/platform/db";
+import { and, eq, isNull, like } from "drizzle-orm";
+import { id, inSavepoint, one, transaction, nowText } from "@/modules/platform/db";
+import { changes, orm } from "@/modules/platform/orm";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { rowStatusLogTable } from "@/modules/platform/db-schema/row-status-log";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { usersTable } from "@/modules/platform/db-schema/users";
+import { automationRunsTable } from "./db-schema/automation-runs";
 import { HttpError } from "@/modules/platform/http-error";
 import { pageRole } from "@/modules/workspaces/permissions";
 import { hiddenRowIds } from "@/modules/record-access/row-access";
@@ -28,6 +36,26 @@ import { workersPaused } from "@/modules/instance/instance-read-only";
 import { reportTaskFailure, runTaskActions } from "./automation-task";
 
 type Cells = Record<string, unknown>;
+
+// The stored fields of a database (JSON), undefined without one.
+async function storedFields(pageId: string) {
+  const [d] = await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, pageId)).limit(1);
+  return d;
+}
+const rowsOf = (pageId: string) => orm.select({ id: rowsTable.id, cells: rowsTable.cells }).from(rowsTable).where(eq(rowsTable.page_id, pageId));
+// Whether a rule fired for a record and key before; true the first time.
+async function firstRun(automationId: string, rowId: string, key: string, at: number) {
+  return (await changes(orm.insert(automationRunsTable).values({ automation_id: automationId, row_id: rowId, key, at }).onConflictDoNothing())) > 0;
+}
+// The live databases whose settings name a trigger ("overdue", "schedule").
+function databasesWith(trigger: string) {
+  const d = databasesTable;
+  return orm
+    .select({ page_id: d.page_id })
+    .from(d)
+    .innerJoin(pagesTable, eq(pagesTable.id, d.page_id))
+    .where(and(isNull(pagesTable.deleted_at), like(d.settings, `%"${trigger}"%`)));
+}
 type Event = "created" | "form" | "updated" | "overdue";
 
 const empty = (v: unknown) => v === undefined || v === null || v === "" || (Array.isArray(v) && !v.length);
@@ -65,7 +93,7 @@ async function checkParent(page: Page, rowId: string, fields: Field[], before: C
   const next = Array.isArray(after[field.id]) ? (after[field.id] as string[])[0] : undefined;
   if (!next || text(before[field.id]) === text(after[field.id])) return;
   const parentOf = async (id: string) => {
-    const r = await one<{ cells: string }>("SELECT cells FROM rows WHERE id=? AND page_id=?", id, page.id);
+    const [r] = await orm.select({ cells: rowsTable.cells }).from(rowsTable).where(and(eq(rowsTable.id, id), eq(rowsTable.page_id, page.id))).limit(1);
     const v = r ? JSON.parse(r.cells)[field.id] : null;
     return Array.isArray(v) && typeof v[0] === "string" ? v[0] : null;
   };
@@ -78,7 +106,7 @@ async function checkParent(page: Page, rowId: string, fields: Field[], before: C
 // A board column with a locked limit takes no further records, however the
 // record gets there (board, table, record view, automations of others).
 async function checkWipLimits(page: Page, fields: Field[], before: Cells, after: Cells) {
-  const raw = await one<{ views: string }>("SELECT views FROM databases WHERE page_id=?", page.id);
+  const [raw] = await orm.select({ views: databasesTable.views }).from(databasesTable).where(eq(databasesTable.page_id, page.id)).limit(1);
   const views = JSON.parse(raw?.views || "[]") as View[];
   for (const view of views) {
     if (view.type !== "board" || !view.wip) continue;
@@ -90,7 +118,7 @@ async function checkWipLimits(page: Page, fields: Field[], before: Cells, after:
       const key = groupKey(value);
       const limit = view.wip[key];
       if (!limit?.lock || old.has(key)) continue;
-      const count = (await all<{ cells: string }>("SELECT cells FROM rows WHERE page_id=?", page.id)).filter((r) => {
+      const count = (await orm.select({ cells: rowsTable.cells }).from(rowsTable).where(eq(rowsTable.page_id, page.id))).filter((r) => {
         const v = JSON.parse(r.cells)[field.id];
         return (Array.isArray(v) ? v : [v]).some((x) => groupKey(x) === key);
       }).length;
@@ -123,8 +151,8 @@ export async function recordStatusChange(pageId: string, rowId: string, fields: 
   const was = isDone(rule, before),
     now = isDone(rule, after);
   if (was === now) return;
-  const by = userId && (await one<{ id: string }>("SELECT id FROM users WHERE id=?", userId)) ? userId : null;
-  await run("INSERT INTO row_status_log(id,page_id,row_id,done,at,user_id) VALUES(?,?,?,?,?,?)", id(), pageId, rowId, now ? 1 : 0, Date.now(), by);
+  const by = userId && (await orm.select({ id: usersTable.id }).from(usersTable).where(eq(usersTable.id, userId)).limit(1)).length ? userId : null;
+  await orm.insert(rowStatusLogTable).values({ id: id(), page_id: pageId, row_id: rowId, done: now ? 1 : 0, at: Date.now(), user_id: by });
 }
 
 /* ---------- Hooks for every write path ---------- */
@@ -133,7 +161,7 @@ export async function recordStatusChange(pageId: string, rowId: string, fields: 
 // automations. `user` is null for guests and the Git connection.
 export async function rowChanged(user: Identity | null | "system", page: Page, rowId: string, before: Cells, after: Cells, fields?: Field[]) {
   const settings = await databaseSettings(page.id);
-  const props = fields || (JSON.parse((await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", page.id))!.fields) as Field[]);
+  const props = fields || (JSON.parse((await storedFields(page.id))!.fields) as Field[]);
   // Properties an LDAP directory keeps stay as it says (modules/contacts/contacts.ts).
   if (user !== "system") await assertContactWritable(page.id, rowId, before, after);
   await checkParent(page, rowId, props, before, after);
@@ -174,32 +202,24 @@ async function rowCreatedRules(actor: Identity | null, page: Page, rowId: string
 
 // Fires overdue rules once per record and due date.
 export async function processOverdueAutomations() {
-  const databases = await all<{ page_id: string }>(
-    "SELECT d.page_id FROM databases d JOIN pages p ON p.id=d.page_id WHERE p.deleted_at IS NULL AND d.settings LIKE '%\"overdue\"%'",
-  );
+  const databases = await databasesWith("overdue");
   let fired = 0;
   const day = today();
   for (const { page_id } of databases) {
+    // raw: the whole page (SELECT *) goes to automations of other modules.
     const page = (await one<Page>("SELECT * FROM pages WHERE id=?", page_id))!;
     const settings = await databaseSettings(page_id);
-    const fields = JSON.parse((await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", page_id))!.fields) as Field[];
+    const fields = JSON.parse((await storedFields(page_id))!.fields) as Field[];
     const rule = doneRule(fields, settings);
     for (const a of settings.automations || []) {
       if (!a.enabled || a.trigger.type !== "overdue") continue;
       const fieldId = a.trigger.field;
-      for (const raw of await all<{ id: string; cells: string }>("SELECT id,cells FROM rows WHERE page_id=?", page_id)) {
+      for (const raw of await rowsOf(page_id)) {
         const cells = JSON.parse(raw.cells) as Cells;
         const due = cells[fieldId];
         if (typeof due !== "string" || due.slice(0, 10) >= day || isDone(rule, cells)) continue;
         const key = due.slice(0, 10);
-        const fresh = await run(
-          "INSERT INTO automation_runs(automation_id,row_id,key,at) VALUES(?,?,?,?) ON CONFLICT DO NOTHING",
-          a.id,
-          raw.id,
-          key,
-          Date.now(),
-        );
-        if (!fresh.changes) continue;
+        if (!(await firstRun(a.id, raw.id, key, Date.now()))) continue;
         fired += (await runAutomations({ page, rowId: raw.id, actor: null, event: "overdue", only: a.id }));
       }
     }
@@ -213,29 +233,22 @@ export async function processOverdueAutomations() {
 // rule and scheduled time (automation_runs). A rule acts for the person who
 // set it up and only while they may still edit the database.
 export async function processScheduledAutomations(now = Date.now()) {
-  const databases = await all<{ page_id: string }>(
-    "SELECT d.page_id FROM databases d JOIN pages p ON p.id=d.page_id WHERE p.deleted_at IS NULL AND d.settings LIKE '%\"schedule\"%'",
-  );
+  const databases = await databasesWith("schedule");
   let created = 0;
   for (const { page_id } of databases) {
+    // raw: the whole page (SELECT *) goes to automations of other modules.
     const page = (await one<Page>("SELECT * FROM pages WHERE id=?", page_id))!;
     const settings = await databaseSettings(page_id);
     for (const a of settings.automations || []) {
       if (!a.enabled || a.trigger.type !== "schedule" || !a.createdBy || !a.since) continue;
       const slot = latestSlot(a.trigger, a.since, now);
       if (!slot) continue;
+      // raw: the whole account (SELECT *) acts as the Identity of the rule.
       const member = await one<Identity>("SELECT * FROM users WHERE id=? AND disabled=0", a.createdBy);
       const who = member ? ({ ...member, groups: [], isAdmin: false } as Identity) : null;
       const role = who && await pageRole(who, page);
       if (!who || !role || role === "viewer" || page.locked) continue;
-      const fresh = await run(
-        "INSERT INTO automation_runs(automation_id,row_id,key,at) VALUES(?,?,?,?) ON CONFLICT DO NOTHING",
-        a.id,
-        "@schedule",
-        slot.key,
-        now,
-      );
-      if (!fresh.changes) continue;
+      if (!(await firstRun(a.id, "@schedule", slot.key, now))) continue;
       // The rule's graph, run for its creator (modules/workflows/inline.ts).
       const counter = { n: created, ids: [] as string[] };
       for (const rid of await runScheduledRule(a, page, who, slot, counter)) {
@@ -245,7 +258,7 @@ export async function processScheduledAutomations(now = Date.now()) {
       // "Aufgabe erstellen" into a task database (modules/workflows/automation-task.ts):
       // a failure costs only this date, its creator sees why in the inbox.
       if (a.actions.some((x) => x.type === "task")) {
-        const fields = JSON.parse((await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", page_id))!.fields) as Field[];
+        const fields = JSON.parse((await storedFields(page_id))!.fields) as Field[];
         try {
           created += await inSavepoint(async () => await runTaskActions({ rule: a, page, fields, rowId: null, actor: who, day: slot.date, zone: a.trigger.type === "schedule" ? a.trigger.timeZone : undefined }));
         } catch (error) {

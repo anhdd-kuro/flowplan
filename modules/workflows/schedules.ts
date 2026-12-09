@@ -4,7 +4,14 @@
 // records. Every hit becomes an event with a dedupe key and an
 // automation_runs entry: a leader change may run a tick twice, an event
 // still comes once. Retention runs here once a day as well.
-import { all, one, run, transaction } from "@/modules/platform/db";
+import { and, desc, eq } from "drizzle-orm";
+import { transaction } from "@/modules/platform/db";
+import { changes, orm } from "@/modules/platform/orm";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { workflowTriggersTable } from "@/modules/platform/db-schema/workflow-triggers";
+import { workflowsTable } from "@/modules/platform/db-schema/workflows";
+import { automationRunsTable } from "./db-schema/automation-runs";
 import { leaderDuty } from "@/modules/platform/cluster/leader";
 import { workersPaused } from "@/modules/instance/instance-read-only";
 import { moduleOff } from "@/modules/feature-modules/instance-modules";
@@ -37,14 +44,33 @@ function cellDay(value: string, zone: string) {
   return value.slice(0, 10);
 }
 async function once(pageId: string, nodeId: string, rowId: string, key: string, now: number) {
-  return !!(await run("INSERT INTO automation_runs(automation_id,row_id,key,at) VALUES(?,?,?,?) ON CONFLICT DO NOTHING", `wf:${pageId}:${nodeId}`, rowId, key, now)).changes;
+  return !!(await changes(orm.insert(automationRunsTable).values({ automation_id: `wf:${pageId}:${nodeId}`, row_id: rowId, key, at: now }).onConflictDoNothing()));
+}
+
+// The active triggers of a kind with their workflow's activation.
+function activeTriggers(kind: string): Promise<TriggerRow[]> {
+  const t = workflowTriggersTable;
+  const w = workflowsTable;
+  return orm
+    .select({ page_id: t.page_id, node_id: t.node_id, version_id: t.version_id, workspace_id: t.workspace_id, config: t.config, activated_at: w.activated_at })
+    .from(t)
+    .innerJoin(w, and(eq(w.page_id, t.page_id), eq(w.status, "active")))
+    .where(eq(t.kind, kind));
+}
+
+async function firedBefore(automationId: string, rowId: string, key: string) {
+  const runs = automationRunsTable;
+  const [hit] = await orm
+    .select({ one: runs.at })
+    .from(runs)
+    .where(and(eq(runs.automation_id, automationId), eq(runs.row_id, rowId), eq(runs.key, key)))
+    .limit(1);
+  return !!hit;
 }
 
 export async function processWorkflowSchedules(now = Date.now()) {
   let emitted = 0;
-  const schedules = await all<TriggerRow>(
-    "SELECT t.page_id,t.node_id,t.version_id,t.workspace_id,t.config,w.activated_at FROM workflow_triggers t JOIN workflows w ON w.page_id=t.page_id AND w.status='active' WHERE t.kind='schedule'",
-  );
+  const schedules = await activeTriggers("schedule");
   for (const t of schedules) {
     const graph = await graphOf({ id: "", version_id: t.version_id });
     const c = JSON.parse(t.config) as Record<string, unknown>;
@@ -61,7 +87,13 @@ export async function processWorkflowSchedules(now = Date.now()) {
     // republishing or resuming keeps it; slots from before the activation
     // (while paused) are not made up.
     const activated = t.activated_at || now;
-    const last = await one<{ key: string }>("SELECT key FROM automation_runs WHERE automation_id=? AND row_id='@schedule' ORDER BY key DESC LIMIT 1", `wf:${t.page_id}:${t.node_id}`);
+    const runs = automationRunsTable;
+    const [last] = await orm
+      .select({ key: runs.key })
+      .from(runs)
+      .where(and(eq(runs.automation_id, `wf:${t.page_id}:${t.node_id}`), eq(runs.row_id, "@schedule")))
+      .orderBy(desc(runs.key))
+      .limit(1);
     let since = activated;
     if (last && /^\d{4}-\d{2}-\d{2}T/.test(last.key)) {
       try {
@@ -88,13 +120,11 @@ export async function processWorkflowSchedules(now = Date.now()) {
   }
   // Date triggers: "date reached" (with an offset and an optional time) or
   // "overdue and open", once per record, date and node.
-  const dates = await all<TriggerRow>(
-    "SELECT t.page_id,t.node_id,t.version_id,t.workspace_id,t.config,w.activated_at FROM workflow_triggers t JOIN workflows w ON w.page_id=t.page_id AND w.status='active' WHERE t.kind='record.date'",
-  );
+  const dates = await activeTriggers("record.date");
   for (const t of dates) {
     const graph = await graphOf({ id: "", version_id: t.version_id });
     const c = JSON.parse(t.config) as { database: string; field: string; offsetDays?: number; time?: string; mode?: string };
-    const db = await one<{ id: string; deleted_at: string | null }>("SELECT id,deleted_at FROM pages WHERE id=?", c.database);
+    const [db] = await orm.select({ id: pagesTable.id, deleted_at: pagesTable.deleted_at }).from(pagesTable).where(eq(pagesTable.id, c.database)).limit(1);
     if (!db || db.deleted_at) continue;
     const zone = graph?.settings.timeZone || "UTC";
     const local = localNow(now, zone);
@@ -103,7 +133,7 @@ export async function processWorkflowSchedules(now = Date.now()) {
     const activatedDay = localNow(t.activated_at || now, zone).toPlainDate().toString();
     const fields = await databaseFields(db.id);
     const rule = doneRule(fields, await databaseSettings(db.id));
-    for (const row of await all<{ id: string; cells: string }>("SELECT id,cells FROM rows WHERE page_id=?", db.id)) {
+    for (const row of await orm.select({ id: rowsTable.id, cells: rowsTable.cells }).from(rowsTable).where(eq(rowsTable.page_id, db.id))) {
       const cells = JSON.parse(row.cells) as Record<string, unknown>;
       const value = cells[c.field];
       if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}/.test(value)) continue;
@@ -121,7 +151,7 @@ export async function processWorkflowSchedules(now = Date.now()) {
       const k = key;
       // Fired before under the UTC day of the moment (before it was read in the zone): not again.
       const utcKey = keyOf(value.slice(0, 10));
-      if (utcKey !== k && (await one("SELECT 1 FROM automation_runs WHERE automation_id=? AND row_id=? AND key=?", `wf:${t.page_id}:${t.node_id}`, row.id, utcKey))) continue;
+      if (utcKey !== k && (await firedBefore(`wf:${t.page_id}:${t.node_id}`, row.id, utcKey))) continue;
       await transaction(async () => {
         if (!(await once(t.page_id, t.node_id, row.id, k, now))) return;
         await emitWorkflowEvent("record.date", {

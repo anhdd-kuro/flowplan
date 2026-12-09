@@ -14,7 +14,10 @@
 // It costs the person's own AI requests (the personal limit), not the
 // workflow's budget.
 import { z } from "zod";
+import { asc, eq } from "drizzle-orm";
 import { all, audit } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { spacesTable } from "@/modules/platform/db-schema/spaces";
 import { HttpError } from "@/modules/platform/http-error";
 import { pageRole } from "@/modules/workspaces/permissions";
 import type { Field, Identity, Page } from "@/modules/shared/types";
@@ -204,12 +207,13 @@ export function sanitizeAiGraph(answer: AiAnswer, meta: BuilderMeta, timeZone = 
 
 // The metadata of the workspace for this person, filtered for the AI.
 async function builderMeta(user: Identity, workspaceId: string): Promise<BuilderMeta> {
+  // raw: whole pages (SELECT *) go to pageRole and aiFilter of other modules.
   const pages = await all<Page>("SELECT * FROM pages WHERE workspace_id=? AND deleted_at IS NULL AND kind<>'workflow' AND (journal_date IS NULL OR journal_date='') ORDER BY updated_at DESC LIMIT 2000", workspaceId);
   const readable: Page[] = [];
   for (const p of pages) if (await pageRole(user, p)) readable.push(p);
   const allowed = await aiFilter(user, readable.map((p) => ({ pageId: p.id, page: p })));
   const dbs = allowed.filter((a) => a.page.kind === "database").slice(0, AI_BUILDER_LIMITS.databases);
-  const spaces = await all<{ id: string; name: string }>("SELECT id,name FROM spaces WHERE workspace_id=? ORDER BY name", workspaceId);
+  const spaces = await orm.select({ id: spacesTable.id, name: spacesTable.name }).from(spacesTable).where(eq(spacesTable.workspace_id, workspaceId)).orderBy(asc(spacesTable.name));
   const visibleSpaces = spaces.filter((s) => readable.some((p) => p.space_id === s.id));
   return {
     databases: await Promise.all(dbs.map(async (d) => ({ id: d.page.id, title: d.page.title, fields: (await databaseFields(d.page.id)).map((f) => ({ id: f.id, name: f.name, type: f.type, ...(f.options ? { options: f.options } : {}) }) as Field) }))),
