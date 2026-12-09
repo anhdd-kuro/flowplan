@@ -858,6 +858,18 @@
         "modules/viewers/html-scripts-trust.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/editor-kit/auto-link-rules.ts",
+      "names": [
+        "workspaceLinkRules",
+        "saveWorkspaceLinkRules",
+        "importLinkRules"
+      ],
+      "to": [
+        "modules/editor-kit/auto-link-rules.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Port an upstream SQL change into the query."
     }
   ]
 }

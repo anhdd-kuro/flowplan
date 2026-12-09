@@ -1,7 +1,11 @@
 // A workspace's automatic link rules on the server (#202, modules/editor-kit/auto-link.ts):
 // stored as JSON in workspaces.link_rules (NULL = none), delivered to every
 // member and guest in the bootstrap, changed by owners only.
-import { audit, id, one, run } from "@/modules/platform/db";
+import { and, eq } from "drizzle-orm";
+import { audit, id } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { workspacesTable } from "@/modules/platform/db-schema/workspaces";
+import { membersTable } from "@/modules/platform/db-schema/members";
 import { HttpError } from "@/modules/platform/http-error";
 import { requireMember } from "@/modules/workspaces/permissions";
 import { AUTO_LINK_LIMITS, autoLinkRuleSchema, autoLinkRulesSchema, ruleProblems, type AutoLinkProblem, type AutoLinkRule, type AutoLinkRuleInput } from "./auto-link";
@@ -25,7 +29,8 @@ export const autoLinkProblemMessage = (problem: AutoLinkProblem) => MESSAGES[pro
 
 // Stored rules; anything unreadable counts as none.
 export async function workspaceLinkRules(workspaceId: string): Promise<AutoLinkRule[]> {
-  const raw = (await one<{ link_rules: string | null }>("SELECT link_rules FROM workspaces WHERE id=?", workspaceId))?.link_rules;
+  const [row] = await orm.select({ link_rules: workspacesTable.link_rules }).from(workspacesTable).where(eq(workspacesTable.id, workspaceId)).limit(1);
+  const raw = row?.link_rules;
   if (!raw) return [];
   try {
     const parsed = autoLinkRulesSchema.safeParse(JSON.parse(raw));
@@ -55,7 +60,7 @@ export async function saveWorkspaceLinkRules(user: Identity, workspaceId: string
     const [problem] = ruleProblems(rule);
     if (problem) throw new HttpError(400, MESSAGES[problem]);
   }
-  await run("UPDATE workspaces SET link_rules=? WHERE id=?", rules.length ? JSON.stringify(rules) : null, workspaceId);
+  await orm.update(workspacesTable).set({ link_rules: rules.length ? JSON.stringify(rules) : null }).where(eq(workspacesTable.id, workspaceId));
   await audit(user.id, "workspace.linkRules", workspaceId, String(rules.length));
   return { rules };
 }
@@ -71,7 +76,8 @@ export async function saveWorkspaceLinkRules(user: Identity, workspaceId: string
 // counts as dropped).
 export async function importLinkRules(user: Identity, workspaceId: string, input: unknown) {
   if (input === undefined || input === null) return { added: 0, dropped: 0 };
-  if ((await one<{ role: string }>("SELECT role FROM members WHERE workspace_id=? AND user_id=?", workspaceId, user.id))?.role !== "owner") return { added: 0, dropped: 0 };
+  const [member] = await orm.select({ role: membersTable.role }).from(membersTable).where(and(eq(membersTable.workspace_id, workspaceId), eq(membersTable.user_id, user.id))).limit(1);
+  if (member?.role !== "owner") return { added: 0, dropped: 0 };
   if (!Array.isArray(input)) return { added: 0, dropped: 1 };
   const rules = await workspaceLinkRules(workspaceId);
   const patterns = new Set(rules.map((r) => r.pattern));
@@ -96,6 +102,6 @@ export async function importLinkRules(user: Identity, workspaceId: string, input
     rules.push(rule);
     added++;
   }
-  if (added) await run("UPDATE workspaces SET link_rules=? WHERE id=?", JSON.stringify(rules), workspaceId);
+  if (added) await orm.update(workspacesTable).set({ link_rules: JSON.stringify(rules) }).where(eq(workspacesTable.id, workspaceId));
   return { added, dropped };
 }
