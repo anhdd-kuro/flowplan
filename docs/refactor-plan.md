@@ -312,7 +312,7 @@ Làm theo từng module, mỗi module một commit.
   - [x] Schema toàn bộ bảng, cầu nối SQLite (`modules/platform/orm.ts`), pilot `study`.
   - [x] Đã đổi (2026-12-09): app-shell, appearance, calendar, capture, comments, contacts, database-model, databases, editor-kit, feature-modules, files, forms, home, instance, issues, journal, marketplace, mcp, meetings, notebooks, notifications, offline, onboarding, page-locks, pdf, record-access, scheduling, search, settings, study, tasks, templates, timetracking, transcription, viewers, whiteboards, workflows. Query còn raw có lý do ghi trong `rewrites.json`.
   - [x] `chat`, `publishing`, `mobile` (2026-12-09).
-  - [ ] Đợt tiếp: `workspaces`, `import-export`, `document-model`.
+  - [x] `workspaces`, `import-export`, `document-model` (2026-12-10).
   - [ ] Sau đó: `calls`, `ai`, `admin`, `documents`, `api`, `auth`, `platform` (module lớn tách nhiều unit).
   - [ ] Bỏ cầu nối SQLite khi mọi module đã đổi (owner quyết chỉ PostgreSQL).
 - [ ] **Tailwind v4**: `app/globals.css` 46k dòng. Cài Tailwind song song với CSS cũ, đổi theo từng `modules/<m>/ui/`, xoá rule cũ khi module xong. Thiết kế: `docs/research/tailwind-v4.md` (plan theo unit ở §8). Quyết định của owner (2026-12-09):
@@ -326,6 +326,7 @@ Làm theo từng module, mỗi module một commit.
   - [x] U0 (Tailwind cài song song, `@layer legacy`, `cn`, Oxlint, style-snapshot), U1 `viewer-state` + `html-viewer`.
   - [x] U2 `viewers` còn lại: `sheet-viewer`, `office-viewer`, `viewer2d`, `viewer3d` (khung dùng chung: `modules/viewers/ui/viewer-parts.tsx`; giá trị tương đối giữ nguyên, xem `docs/research/tailwind-v4.md` §4, 3a).
   - [x] U3 facade + shadcn: rule `.dropdown*`/`.modal*` sang `modules/ui/ui/facade.css` (token, giữ tên class; `@layer legacy` thay vì `components` theo quyết định của owner, vì ~240 override của module; sang `components` khi U4+ đổi các module đó, xem `docs/research/tailwind-v4.md` §8); `Button` của shadcn trên Base UI ở `modules/ui/ui/shadcn/`; `shadcn/no-restyle` với contract trong `viewers`, tắt trong thư mục component. Style-snapshot 76 state (14 mới cho menu/dialog) diff rỗng; port list mô phỏng: sửa của upstream ở rule đã chuyển → `rewritten`. Test: `pnpm test` 6.934 test, 7 fail (6 đã biết; `task-reminders` "quick add" fail khi ngày giờ máy đi trước ngày UTC, không do U3); 26 spec menu/dialog trên build e2e: 62 pass, 43 skip, 3 fail: `workspace-menu` ×2 pass khi chạy riêng, `block-menu-placement:39` (dòng 99) fail y hệt trên build của `b6b69b69`.
+  - [x] Catalogue i18n tách theo module (2026-12-10): `pnpm run i18n` sinh `modules/i18n/catalog-parts.json` (part `base`, một part mỗi route, part lười mỗi module); trang tiếng Nhật chỉ tải part của màn hình (login lần đầu 878 → 505 KB gzip). Refresh offline lưu đủ part của HTML được lưu.
   - [ ] U4+ từng module theo thứ tự §8 của `docs/research/tailwind-v4.md`.
 
 ## Quyết định còn mở
