@@ -298,11 +298,16 @@ export async function processSearchIndex(limit = BATCH) {
   await ensureSearchIndex();
   // PostgreSQL's BM25 statistics, every few minutes (modules/platform/search-store.ts).
   await refreshSearchStats();
-  const d = searchDirtyTable;
   // In key order: a rebuild fills the index in the same order on both
-  // databases (equal ranks keep that order).
-  const dirty = await orm.select({ page_id: d.page_id, row_id: d.row_id }).from(d).orderBy(d.page_id, d.row_id).limit(limit);
+  // databases (equal ranks keep that order). Raw: the bound LIMIT keeps
+  // each database's answer to a negative limit (PostgreSQL refuses it,
+  // SQLite reads all); Drizzle's .limit() drops a negative one.
+  const dirty = await all<{ page_id: string; row_id: string }>(
+    "SELECT page_id,row_id FROM search_dirty ORDER BY page_id,row_id LIMIT ?",
+    limit,
+  );
   if (!dirty.length) return 0;
+  const d = searchDirtyTable;
   const fields = new Map<string, Field[]>();
   await transaction(async () => {
     for (const entry of dirty) {
