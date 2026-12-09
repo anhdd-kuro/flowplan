@@ -4440,6 +4440,32 @@
         "public/sw.js"
       ],
       "note": "The background refresh stores the catalogue parts the stored page names (offlineCatalog, mirroring storeCatalogParts in modules/offline/ui/offline.ts); the page counts as stored (shell) only once all are there."
+    },
+    {
+      "from": "modules/import-export/print-snapshots.ts",
+      "names": [
+        "sweepPrintSnapshots",
+        "storePrintSnapshot",
+        "printSnapshot"
+      ],
+      "to": [
+        "modules/import-export/print-snapshots.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (print_snapshots in modules/import-export/db-schema). Nothing stays raw. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/import-export/print-settings.ts",
+      "names": [
+        "userPrintSettings",
+        "workspacePrintPresets",
+        "setUserPrintSettings",
+        "saveWorkspacePrintPresets",
+        "importPrintPresets"
+      ],
+      "to": [
+        "modules/import-export/print-settings.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (modules/platform/db-schema); the two UPDATE workspaces SET print_presets are setWorkspacePresets() (new). Nothing stays raw. Port an upstream SQL change into the query; the column names are the SQL's."
     }
   ]
 }

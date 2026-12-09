@@ -3,7 +3,12 @@
 // presets and its default one in workspaces.print_presets (JSON, NULL =
 // none). Workspace presets are delivered to every member and guest in the
 // bootstrap and changed by owners only.
-import { audit, id, one, run } from "@/modules/platform/db";
+import { and, eq } from "drizzle-orm";
+import { audit, id } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { membersTable } from "@/modules/platform/db-schema/members";
+import { usersTable } from "@/modules/platform/db-schema/users";
+import { workspacesTable } from "@/modules/platform/db-schema/workspaces";
 import { HttpError } from "@/modules/platform/http-error";
 import { requireMember } from "@/modules/workspaces/permissions";
 import {
@@ -30,15 +35,21 @@ const parse = (raw: string | null | undefined) => {
 };
 
 export async function userPrintSettings(userId: string): Promise<UserPrintSettings> {
-  const stored = parse((await one<{ print_settings: string | null }>("SELECT print_settings FROM users WHERE id=?", userId))?.print_settings);
+  const [user] = await orm.select({ print_settings: usersTable.print_settings }).from(usersTable).where(eq(usersTable.id, userId)).limit(1);
+  const stored = parse(user?.print_settings);
   return { last: stored?.last ? printOptionsOf(stored.last) : null, presets: presetsOf(stored?.presets) };
 }
 
 export async function workspacePrintPresets(workspaceId: string): Promise<WorkspacePrintPresets> {
-  const stored = parse((await one<{ print_presets: string | null }>("SELECT print_presets FROM workspaces WHERE id=?", workspaceId))?.print_presets);
+  const [workspace] = await orm.select({ print_presets: workspacesTable.print_presets }).from(workspacesTable).where(eq(workspacesTable.id, workspaceId)).limit(1);
+  const stored = parse(workspace?.print_presets);
   const presets = presetsOf(stored?.presets);
   const defaultId = typeof stored?.defaultId === "string" && presets.some((p) => p.id === stored.defaultId) ? stored.defaultId : null;
   return { presets, defaultId };
+}
+
+async function setWorkspacePresets(workspaceId: string, stored: string | null) {
+  await orm.update(workspacesTable).set({ print_presets: stored }).where(eq(workspacesTable.id, workspaceId));
 }
 
 // A list as sent: every preset valid, unique ids (a repeated or missing one
@@ -64,7 +75,7 @@ export async function setUserPrintSettings(user: Identity, input: { options?: un
     last: input.options === undefined ? current.last : input.options === null ? null : printOptionsSchema.parse(input.options),
     presets: input.presets === undefined ? current.presets : cleanPresets(input.presets),
   };
-  await run("UPDATE users SET print_settings=? WHERE id=?", next.last || next.presets.length ? JSON.stringify(next) : null, user.id);
+  await orm.update(usersTable).set({ print_settings: next.last || next.presets.length ? JSON.stringify(next) : null }).where(eq(usersTable.id, user.id));
   return next;
 }
 
@@ -73,7 +84,7 @@ export async function saveWorkspacePrintPresets(user: Identity, workspaceId: str
   await requireMember(user, workspaceId, "owner");
   const presets = cleanPresets(input.presets);
   const defaultId = typeof input.defaultId === "string" && presets.some((p) => p.id === input.defaultId) ? input.defaultId : null;
-  await run("UPDATE workspaces SET print_presets=? WHERE id=?", presets.length ? JSON.stringify({ presets, defaultId }) : null, workspaceId);
+  await setWorkspacePresets(workspaceId, presets.length ? JSON.stringify({ presets, defaultId }) : null);
   await audit(user.id, "workspace.printPresets", workspaceId, String(presets.length));
   return { presets, defaultId };
 }
@@ -87,7 +98,9 @@ export async function saveWorkspacePrintPresets(user: Identity, workspaceId: str
 // in all. The default comes along when the workspace has none.
 export async function importPrintPresets(user: Identity, workspaceId: string, input: unknown) {
   if (input === undefined || input === null) return { added: 0, dropped: 0 };
-  if ((await one<{ role: string }>("SELECT role FROM members WHERE workspace_id=? AND user_id=?", workspaceId, user.id))?.role !== "owner") return { added: 0, dropped: 0 };
+  const m = membersTable;
+  const [member] = await orm.select({ role: m.role }).from(m).where(and(eq(m.workspace_id, workspaceId), eq(m.user_id, user.id))).limit(1);
+  if (member?.role !== "owner") return { added: 0, dropped: 0 };
   const list = (input as { presets?: unknown }).presets;
   if (typeof input !== "object" || !Array.isArray(list)) return { added: 0, dropped: 1 };
   const current = await workspacePrintPresets(workspaceId);
@@ -118,6 +131,6 @@ export async function importPrintPresets(user: Identity, workspaceId: string, in
     if (!defaultId && wantedDefault === original) defaultId = preset.id;
     added++;
   }
-  if (added) await run("UPDATE workspaces SET print_presets=? WHERE id=?", JSON.stringify({ presets, defaultId }), workspaceId);
+  if (added) await setWorkspacePresets(workspaceId, JSON.stringify({ presets, defaultId }));
   return { added, dropped };
 }

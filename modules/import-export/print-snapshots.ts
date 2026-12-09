@@ -1,6 +1,8 @@
 import { createHash, randomBytes } from "node:crypto";
 import sanitize from "sanitize-html";
-import { all, one, run } from "@/modules/platform/db";
+import { eq, lte, sql } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { printSnapshotsTable } from "./db-schema/print-snapshots";
 import { staging } from "@/modules/files/staging";
 
 // Print views for iPhone and iPad apps on the home screen, which cannot print
@@ -27,15 +29,16 @@ const hashOf = (token: string) => createHash("sha256").update(token).digest("hex
 // (an instance stopped between the two writes) goes once it is older than
 // the view could live.
 export async function sweepPrintSnapshots(now = Date.now(), options: { orphans?: boolean } = {}) {
-  const expired = await all<{ token_hash: string; html: string | null }>("SELECT token_hash,html FROM print_snapshots WHERE expires_at<=?", now);
+  const t = printSnapshotsTable;
+  const expired = await orm.select({ token_hash: t.token_hash, html: t.html }).from(t).where(lte(t.expires_at, now));
   for (const row of expired) {
-    await run("DELETE FROM print_snapshots WHERE token_hash=?", row.token_hash);
+    await orm.delete(t).where(eq(t.token_hash, row.token_hash));
     if (row.html === null) await parts().removeObject(row.token_hash);
   }
   if (!options.orphans) return;
   for (const object of await parts().list("")) {
     if (now - object.at < 2 * TTL_MS) continue;
-    if (!(await one("SELECT 1 AS ok FROM print_snapshots WHERE token_hash=?", object.name))) await parts().removeObject(object.name);
+    if (!(await orm.select({ ok: sql`1` }).from(t).where(eq(t.token_hash, object.name)).limit(1)).length) await parts().removeObject(object.name);
   }
 }
 
@@ -97,8 +100,9 @@ export async function storePrintSnapshot(userId: string, author: string, html: s
   html = withBar(cleanPrintView(html, marker), marker, author);
   await sweepPrintSnapshots(now);
   // One view per person at a time: a new one replaces the previous one.
-  for (const old of await all<{ token_hash: string; html: string | null }>("SELECT token_hash,html FROM print_snapshots WHERE user_id=?", userId)) {
-    await run("DELETE FROM print_snapshots WHERE token_hash=?", old.token_hash);
+  const t = printSnapshotsTable;
+  for (const old of await orm.select({ token_hash: t.token_hash, html: t.html }).from(t).where(eq(t.user_id, userId))) {
+    await orm.delete(t).where(eq(t.token_hash, old.token_hash));
     if (old.html === null) await parts().removeObject(old.token_hash);
   }
   const token = randomBytes(24).toString("base64url");
@@ -107,22 +111,15 @@ export async function storePrintSnapshot(userId: string, author: string, html: s
   const inline = bytes <= PRINT_SNAPSHOT_INLINE_BYTES;
   // The copy first, then the row: a row always finds its copy.
   if (!inline) await parts().put(hash, Buffer.from(html, "utf8"));
-  await run(
-    "INSERT INTO print_snapshots(token_hash,user_id,html,bytes,created_at,expires_at) VALUES(?,?,?,?,?,?)",
-    hash,
-    userId,
-    inline ? html : null,
-    bytes,
-    now,
-    now + TTL_MS,
-  );
+  await orm.insert(t).values({ token_hash: hash, user_id: userId, html: inline ? html : null, bytes, created_at: now, expires_at: now + TTL_MS });
   return token;
 }
 
 export async function printSnapshot(token: string, now = Date.now()): Promise<string | null> {
   if (!/^[\w-]{16,64}$/.test(token)) return null;
   const hash = hashOf(token);
-  const row = await one<{ html: string | null; expires_at: number }>("SELECT html,expires_at FROM print_snapshots WHERE token_hash=?", hash);
+  const t = printSnapshotsTable;
+  const [row] = await orm.select({ html: t.html, expires_at: t.expires_at }).from(t).where(eq(t.token_hash, hash)).limit(1);
   if (!row || Number(row.expires_at) <= now) return null;
   if (row.html !== null) return row.html;
   return (await parts().get(hash))?.toString("utf8") ?? null;
