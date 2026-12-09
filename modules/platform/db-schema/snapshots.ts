@@ -14,4 +14,6 @@ export const snapshotsTable = pgTable("snapshots", {
   appearance: text(),
   kind: text().notNull().default(sql`'auto'`),
   seq: bigint({ mode: "number" }).generatedByDefaultAsIdentity(),
+  html_gzip: bytea(),
+  html_bytes: bigint({ mode: "number" }),
 });

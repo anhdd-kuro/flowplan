@@ -55,6 +55,8 @@
     "relation_endpoints": "database-model",
     "relation_initializations": "database-model",
     "relation_sync_control": "database-model",
+    "row_changes": "databases",
+    "row_seq": "databases",
     "sample_spaces": "workspaces",
     "sched_sent": "scheduling",
     "search_meta": "search",

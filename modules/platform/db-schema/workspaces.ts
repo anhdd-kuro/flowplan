@@ -18,4 +18,5 @@ export const workspacesTable = pgTable("workspaces", {
   modules_off_by: text(),
   modules_on: text(),
   chat_retention_days: bigint({ mode: "number" }),
+  discovery_panels: text(),
 });

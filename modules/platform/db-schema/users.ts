@@ -58,4 +58,5 @@ export const usersTable = pgTable("users", {
   workspace_order: text(),
   clock: text(),
   page_open: text(),
+  discovery_panels: text(),
 });
