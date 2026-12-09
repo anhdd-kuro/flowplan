@@ -82,6 +82,15 @@ test("a rule using a converted class prefix is reported, except in the entry's o
   assert.deepEqual(prefixViolations(sheets, [{ ...VIEWERS, prefixes: [] }]), []);
 });
 
+test("a converted class is found in attribute selectors, escaped idents and @scope preludes", () => {
+  const sheets = [
+    { path: "app/a.css", text: '[class~="html-viewer-frame"] { gap: 0 }\n' },
+    { path: "app/b.css", text: ".\\68 tml-viewer-frame { gap: 0 }\n" },
+    { path: "app/c.css", text: "@scope (.html-viewer-frame) {\n  .child { gap: 0 }\n}\n" },
+  ];
+  assert.deepEqual(prefixViolations(sheets, [VIEWERS]).map((v) => v.split(":")[0]), ["app/a.css", "app/b.css", "app/c.css"]);
+});
+
 // A whole checkout, with git: one converted folder, then each place drifting.
 test("a fixture checkout: agreement, then each kind of drift", () => {
   const root = mkdtempSync(join(tmpdir(), "flowplan-tw-converted-"));

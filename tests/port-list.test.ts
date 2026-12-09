@@ -216,7 +216,8 @@ test("the declarations the Drizzle pilot re-implemented are recorded as rewritte
 // A style sheet is attributed rule by rule (css-rules.mjs); CSS entries of
 // rewrites.json (a module converted to Tailwind) make its rules `rewritten`.
 const { analyzeCssFile } = await import("../.claude/skills/sync-upstream/port-list.mjs");
-const { cssRulesOf } = await import("../.claude/skills/sync-upstream/css-rules.mjs");
+const cssRulesModule = await import("../.claude/skills/sync-upstream/css-rules.mjs");
+const { cssRulesOf } = cssRulesModule;
 const { execFileSync } = await import("node:child_process");
 const { mkdtempSync, rmSync, writeFileSync } = await import("node:fs");
 const { tmpdir } = await import("node:os");
@@ -424,4 +425,15 @@ test("an upstream edit to a rule the fork deleted, with no record, is gone", () 
   const tip = lines(".kept { gap: 1px; }", ".dropped { gap: 1px; }", ".fresh { gap: 0; }");
   const items = cssCase(base, tip, { forkRules: cssRulesOf(".kept { gap: 0; }\n") });
   assert.deepEqual(items.map((i) => [i.declaration, i.category]), [[".kept", "auto"], [".dropped", "gone"], [".fresh", "auto"]]);
+});
+
+test("class tokens in class attribute selectors, CSS escapes and @scope preludes are read", () => {
+  const { classesOf } = cssRulesModule;
+  assert.deepEqual(classesOf('[class~="html-viewer-frame"]'), ["html-viewer-frame"]);
+  assert.deepEqual(classesOf("[class='a b' i]"), ["a", "b"]);
+  assert.deepEqual(classesOf(".\\68 tml-viewer-frame"), ["html-viewer-frame"]);
+  assert.deepEqual(classesOf(".\\000068tml-viewer-frame"), ["html-viewer-frame"]);
+  assert.deepEqual(classesOf(".sm\\:p-2"), ["sm:p-2"]);
+  const [scoped] = cssRulesOf("@scope (.html-viewer-frame) {\n  .child { gap: 0; }\n}\n");
+  assert.deepEqual(scoped.classes, ["child", "html-viewer-frame"]);
 });
