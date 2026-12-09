@@ -15,3 +15,103 @@
 
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(utilities) source(none);
+
+/* Variants on the attributes the app sets on <html> (and that a subtree may
+ * carry, as [data-theme="dark"] does in the old CSS). */
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+@custom-variant motion-off (&:where([data-motion=off], [data-motion=off] *));
+@custom-variant pointer-mod (&:where([data-modality=pointer], [data-modality=pointer] *));
+
+/* Tailwind's own palette, type scale, fonts, radii, shadows and easings are
+ * gone: only the app's tokens exist (`bg-red-500` generates nothing).
+ * Easings too, because the app has an --ease-out of its own, which
+ * Tailwind's default would have declared a second time. `phone`: the old
+ * CSS's phone width (`max-width: 767.98px`) is `max-phone:`. */
+@theme {
+  --color-*: initial;
+  --text-*: initial;
+  --font-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+  --ease-*: initial;
+  --breakpoint-phone: 768px;
+}
+
+/* The tokens, as the app's own custom properties (app/globals.css :root,
+ * [data-theme="dark"], a workspace's look, a person's font and text size).
+ * `inline`: a utility uses the value itself, `background-color: var(--bg)`.
+ * `reference`: Tailwind declares none of these variables – without it,
+ * a name that reads itself (--text-xs: var(--text-xs)) counts as used and
+ * would be declared on :root. So the names on the left are only utility
+ * names: --color-muted never touches the app's --muted (a text colour here,
+ * where shadcn has a background). Dark mode, workspace looks, personal fonts
+ * and the phone type scale follow without a variant.
+ *
+ * Never let `shadcn init`/`add` write a :root block with --muted,
+ * --secondary, --accent, --border or --radius: the app uses those names
+ * with other meanings. Map through --color-* here instead. */
+@theme inline reference {
+  /* shadcn's names */
+  --color-background: var(--bg);
+  --color-foreground: var(--text);
+  --color-card: var(--surface);
+  --color-card-foreground: var(--text);
+  --color-popover: var(--raised);
+  --color-popover-foreground: var(--text);
+  --color-primary: var(--blue);
+  --color-primary-foreground: var(--on-accent);
+  --color-secondary: var(--hover);
+  --color-secondary-foreground: var(--text);
+  --color-muted: var(--hover);
+  --color-muted-foreground: var(--muted);
+  --color-accent: var(--hover);
+  --color-accent-foreground: var(--text);
+  --color-destructive: var(--danger-solid);
+  --color-destructive-foreground: var(--on-danger);
+  --color-border: var(--border);
+  --color-input: var(--border);
+  --color-ring: var(--focus-border);
+  /* the app's own */
+  --color-surface: var(--surface);
+  --color-sidebar: var(--sidebar);
+  --color-hover: var(--hover);
+  --color-secondary-text: var(--secondary);
+  --color-primary-hover: var(--primary-hover);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-border: var(--danger-border);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-signal: var(--signal);
+
+  /* The nine sizes of the type scale (the phone and a person's text size
+   * change the variables, not the names). */
+  --text-2xs: var(--text-2xs);
+  --text-xs: var(--text-xs);
+  --text-xs-plus: var(--text-xs-plus);
+  --text-sm: var(--text-sm);
+  --text-sm-plus: var(--text-sm-plus);
+  --text-md: var(--text-md);
+  --text-md-plus: var(--text-md-plus);
+  --text-base: var(--text-base);
+  --text-lg: var(--text-lg);
+
+  --font-ui: var(--font-ui);
+  --font-display: var(--font-display);
+  --font-mono: var(--font-mono);
+  --font-page-serif: var(--font-page-serif);
+
+  --radius-md: var(--radius);
+  --shadow-md: var(--shadow);
+
+  --ease-standard: var(--ease-standard);
+  --ease-out: var(--ease-out);
+  --ease-spring: var(--ease-spring);
+}
+
+/* Class names of the old CSS that are also utility names: never generated,
+ * so a converted file cannot put `.inline { display: inline }` next to the
+ * old `.sd-row.inline` (tests/tailwind-tokens.test.ts checks every class
+ * name of the old CSS). The eight of the report, and outline-popover, which
+ * the colour name `popover` made a utility. */
+@source not inline("fixed font-mono font-serif grid inline size-full sr-only sticky outline-popover");
