@@ -3535,7 +3535,7 @@
       "to": [
         "scripts/quality-check.mjs"
       ],
-      "note": "The fork offers only ja/en: the budgets measure German pages through NEXT_PUBLIC_FLOWPLAN_TEST_LOCALES=de (set in ci.yml, job build), a page not in its expected language fails (checkPage returns lang), and a Japanese sign-in page (login (ja), entry.locale) has its own budget."
+      "note": "The fork offers only ja/en: the budgets measure German pages through NEXT_PUBLIC_FLOWPLAN_TEST_LOCALES=de (set in ci.yml, job build), a page not in its expected language fails (checkPage returns lang), and a Japanese sign-in page (login (ja), entry.locale) has its own budget. The catalogue parts the screens fetch (/i18n/…) count with the scripts, and the signed-in pages have Japanese budgets too (JAPANESE)."
     },
     {
       "from": "modules/publishing/user-public-appearance.ts",

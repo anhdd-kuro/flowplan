@@ -163,12 +163,16 @@ import { hasBuild, seedAccount, startProductionServer } from "./production-serve
 // 3 KB above.
 const PAGES = [
   { path: "/login", measuredKb: 282.0 },
-  // The sign-in page in Japanese, the default language: the shell, its
-  // catalogue (/i18n/ja, about 524 KB) and the English server messages
-  // (modules/i18n/server-message.ts, loaded while idle): 2026-12-09 878.1 KB
-  // (shell 285.3, catalogue 524.2, server messages 65.4, a few small chunks), the same with
-  // and without the test switch. A German page measures the shell alone.
-  { path: "/login", name: "login (ja)", locale: "ja-JP", measuredKb: 878.1 },
+  // The sign-in page in Japanese, the default language: the shell, the
+  // catalogue parts of its route (modules/i18n/catalog-parts-server.ts) and
+  // the English server messages (modules/i18n/server-message.ts, loaded
+  // while idle) with their part. 2026-12-09: 878.1 KB with the whole
+  // catalogue (shell 285.3, catalogue 524.2, server messages 65.4, a few
+  // small chunks); 485.9 KB with the parts (130.6 KB of them: base, the
+  // route's part and those the lazily loaded sign-in code awaits – auth,
+  // shared, the server messages' i18n). A German page measures the shell
+  // alone.
+  { path: "/login", name: "login (ja)", locale: "ja-JP", measuredKb: 485.9 },
   { path: "/register", measuredKb: 282.0 },
   { path: (ids) => `/#page=${ids.documentId}`, name: "document", signedIn: true, measuredKb: 1439.8 },
   // The signed-in pages were raised on 2026-11-19 by 7-15 KB (under 1.5 %):
@@ -222,6 +226,14 @@ const PAGES = [
   // The push relay's state (modules/settings/ui/admin/push.tsx).
   { path: "/#settings/instance/push", name: "push status", signedIn: true, measuredKb: 959.0, ready: "#relay" },
 ];
+// The signed-in pages in Japanese: the shell, the head parts of "/" and
+// the catalogue parts each screen's code awaits (one per module it loads,
+// modules/i18n/catalog-parts.json; 29-36 requests). 2026-12-09, with the whole catalogue:
+// document 2037.6, database 1699.6, workflow 1702.2, home 1509.0, settings
+// 1543.2, settings section 1633.2 KB.
+const JAPANESE = { document: 1871.9, database: 1531.2, workflow: 1520.7, home: 1307.3, settings: 1439.0, "settings section": 1531.1 };
+for (const [name, measuredKb] of Object.entries(JAPANESE))
+  PAGES.push({ ...PAGES.find((entry) => entry.name === name), name: `${name} (ja)`, locale: "ja-JP", measuredKb });
 const BUDGET = { jsKb: 255, lcpMs: 2500 };
 // Budget = last measured value + 2 %, rounded up; a warning within 1 KB of it.
 const JS_HEADROOM = 0.02;
@@ -282,7 +294,9 @@ async function checkPage(browser, base, path, vp, options = {}) {
   });
   const sizes = [];
   page.on("requestfinished", (request) => {
-    if (request.resourceType() === "script") sizes.push(request.sizes().then((s) => s.responseBodySize).catch(() => 0));
+    // Scripts, and the catalogue parts screens fetch (/i18n/<code>/<part>.json).
+    if (request.resourceType() === "script" || new URL(request.url()).pathname.startsWith("/i18n/"))
+      sizes.push(request.sizes().then((s) => s.responseBodySize).catch(() => 0));
   });
   const response = await page.goto(base + path, { waitUntil: "load" });
   await page.waitForLoadState("networkidle", { timeout: 15000 }).catch(() => {});
