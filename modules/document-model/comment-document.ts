@@ -4,7 +4,10 @@
 // (inline-comment-archive.ts) use it.
 import * as Y from "yjs";
 import { initProseMirrorDoc } from "@tiptap/y-tiptap";
-import { one } from "@/modules/platform/db";
+import { eq } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { documentsTable } from "@/modules/platform/db-schema/documents";
+import { rowDocumentsTable } from "@/modules/platform/db-schema/row-documents";
 import { HttpError } from "@/modules/platform/http-error";
 import { documentSchema } from "./document-schema";
 import type { CommentBinding } from "./comment-positions";
@@ -14,12 +17,11 @@ export async function withCommentDocument<T>(
   rowId: string | null,
   fn: (binding: CommentBinding, generation: string) => T,
 ): Promise<T> {
-  const stored = await one<{ state: Uint8Array; generation: string }>(
-    rowId
-      ? "SELECT state,generation FROM row_documents WHERE row_id=?"
-      : "SELECT state,generation FROM documents WHERE page_id=?",
-    rowId || pageId,
-  );
+  const r = rowDocumentsTable,
+    d = documentsTable;
+  const [stored] = rowId
+    ? await orm.select({ state: r.state, generation: r.generation }).from(r).where(eq(r.row_id, rowId)).limit(1)
+    : await orm.select({ state: d.state, generation: d.generation }).from(d).where(eq(d.page_id, pageId)).limit(1);
   if (!stored?.state)
     throw new HttpError(409, "Das Dokument ist noch nicht gespeichert.");
   const doc = new Y.Doc();
@@ -29,7 +31,7 @@ export async function withCommentDocument<T>(
       result = initProseMirrorDoc(type, documentSchema());
     return fn(
       { doc, type, mapping: result.mapping, content: result.doc },
-      stored.generation,
+      stored.generation as string,
     );
   } finally {
     doc.destroy();

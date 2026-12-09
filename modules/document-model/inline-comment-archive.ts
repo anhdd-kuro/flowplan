@@ -3,7 +3,13 @@ import {
   commentText,
 } from "./comment-content";
 import { z } from "zod";
-import { all, run, id } from "@/modules/platform/db";
+import { asc, eq } from "drizzle-orm";
+import { all, id } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { inlineMessagesTable } from "@/modules/platform/db-schema/inline-messages";
+import { inlineReactionsTable } from "@/modules/platform/db-schema/inline-reactions";
+import { inlineThreadsTable } from "@/modules/platform/db-schema/inline-threads";
+import { usersTable } from "@/modules/platform/db-schema/users";
 import { emojiPresentation } from "./emoji-presentation";
 import { withCommentDocument } from "@/modules/document-model/comment-document";
 import { commentAnchor, commentQuote, commentRange } from "./comment-positions";
@@ -66,6 +72,7 @@ export const archivedThreadsSchema = z
 export type ArchivedThreads = z.infer<typeof archivedThreadsSchema>;
 // Call only after the containing page's export permission has been checked.
 export async function exportInlineComments(pageId: string): Promise<ArchivedThreads> {
+  // Raw: whole-row reads (SELECT *, m.*) whose rows go into the archive.
   const threads = await all<{
     id: string;
     row_id: string | null;
@@ -116,10 +123,14 @@ export async function exportInlineComments(pageId: string): Promise<ArchivedThre
         "SELECT m.*,COALESCE(u.name,m.author_name) name FROM inline_messages m LEFT JOIN users u ON u.id=m.author_id WHERE thread_id=? ORDER BY m.created_at,m.seq",
         t.id,
       ), async (m) => {
-        const live = await all<{ emoji: string; name: string }>(
-          "SELECT r.emoji,u.name FROM inline_reactions r JOIN users u ON u.id=r.user_id WHERE message_id=? ORDER BY r.emoji,u.name",
-          m.id,
-        );
+        const r = inlineReactionsTable,
+          u = usersTable;
+        const live = await orm
+          .select({ emoji: r.emoji, name: u.name })
+          .from(r)
+          .innerJoin(u, eq(u.id, r.user_id))
+          .where(eq(r.message_id, m.id))
+          .orderBy(asc(r.emoji), asc(u.name));
         const historical = (
           JSON.parse(m.imported_reactions) as { emoji: string; names: string[] }[]
         ).map((r) => ({ ...r, emoji: emojiPresentation(r.emoji) }));
@@ -187,31 +198,28 @@ export async function importInlineComments(
         /* Never guess an anchor in changed import content. */
       }
     const tid = id();
-    await run(
-      "INSERT INTO inline_threads(id,page_id,row_id,author_id,anchor,resolved,color,created_at) VALUES(?,?,?,?,?,?,?,?)",
-      tid,
-      pageId,
-      rowId,
-      ownerId,
-      JSON.stringify(anchor),
-      t.resolved,
-      storedCommentColor(t.color),
-      t.created_at,
-    );
+    await orm.insert(inlineThreadsTable).values({
+      id: tid,
+      page_id: pageId,
+      row_id: rowId ?? null,
+      author_id: ownerId,
+      anchor: JSON.stringify(anchor),
+      resolved: t.resolved,
+      color: storedCommentColor(t.color),
+      created_at: t.created_at,
+    });
     for (const m of t.messages)
-      await run(
-        "INSERT INTO inline_messages(id,thread_id,author_id,author_name,body,deleted,created_at,edited_at,imported_reactions,rich_body) VALUES(?,?,NULL,?,?,?,?,?,?,?)",
-        id(),
-        tid,
-        m.name,
-        m.deleted ? "" : m.body,
-        m.deleted,
-        m.created_at,
-        m.edited_at,
-        JSON.stringify(m.deleted ? [] : m.reactions),
-        m.deleted || !m.content
-          ? null
-          : JSON.stringify(await importedContent(m.content, mapSrc)),
-      );
+      await orm.insert(inlineMessagesTable).values({
+        id: id(),
+        thread_id: tid,
+        author_id: null,
+        author_name: m.name,
+        body: m.deleted ? "" : m.body,
+        deleted: m.deleted,
+        created_at: m.created_at,
+        edited_at: m.edited_at,
+        imported_reactions: JSON.stringify(m.deleted ? [] : m.reactions),
+        rich_body: m.deleted || !m.content ? null : JSON.stringify(await importedContent(m.content, mapSrc)),
+      });
   }
 }

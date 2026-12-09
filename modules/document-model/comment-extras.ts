@@ -20,7 +20,13 @@
 //   (modules/document-model/oembed.ts, SSRF-safe) while it was written; only links the comment
 //   contains keep theirs.
 import { HttpError } from "@/modules/platform/http-error";
-import { all, audit, nowText, one, run } from "@/modules/platform/db";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { audit, nowText, one } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { filesTable } from "@/modules/platform/db-schema/files";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { searchDirtyTable } from "@/modules/platform/db-schema/search-dirty";
 import { pageRole } from "@/modules/workspaces/permissions";
 import { journalLocked } from "@/modules/page-locks/page-locks";
 import { rowRoleResolver } from "@/modules/record-access/row-access";
@@ -48,6 +54,7 @@ export function mentionReader(user: Identity, workspaceId: string) {
   const targets = new Map<string, Target>();
   const page = async (pageId: string) => {
     if (!pages.has(pageId)) {
+      // Raw: the whole page row (SELECT *) is read as a Page for pageRole().
       const found = (await one<Page>("SELECT * FROM pages WHERE id=?", pageId)) || null;
       pages.set(
         pageId,
@@ -70,11 +77,12 @@ export function mentionReader(user: Identity, workspaceId: string) {
     const found = await page(pageId);
     if (found && !rowId) target = { title: found.title || "" };
     else if (found && found.kind === "database" && rowId) {
-      const row = await one<{ id: string; access: string; created_by: string; cells: string }>(
-        "SELECT id,access,created_by,cells FROM rows WHERE id=? AND page_id=?",
-        rowId,
-        pageId,
-      );
+      const r = rowsTable;
+      const [row] = await orm
+        .select({ id: r.id, access: r.access, created_by: r.created_by, cells: r.cells })
+        .from(r)
+        .where(and(eq(r.id, rowId), eq(r.page_id, pageId)))
+        .limit(1);
       if (row) {
         if (!resolvers.has(pageId)) resolvers.set(pageId, await rowRoleResolver(user, found));
         if (resolvers.get(pageId)!(row as never)) target = { title: await recordTitle(pageId, row.cells) };
@@ -86,7 +94,7 @@ export function mentionReader(user: Identity, workspaceId: string) {
 }
 // A record's title: its first property everybody may read (as the search).
 async function recordTitle(pageId: string, cells: string) {
-  const stored = await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", pageId);
+  const [stored] = await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, pageId)).limit(1);
   const fields = (stored ? JSON.parse(stored.fields) : []) as Field[];
   const hidden = publicHiddenFieldIds(fields);
   const first = fields.find((f) => !hidden.has(f.id));
@@ -122,10 +130,12 @@ export async function commentContentInput(
   const attachments: CommentAttachment[] = [];
   for (const attachment of commentAttachments(content)) {
     const fileId = attachmentFileId(attachment.src)!;
-    const file = await one<{ page_id: string; name: string | null; mime: string | null; size: number | null; created_by: string | null; deleted_at: string | null }>(
-      "SELECT page_id,name,mime,size,created_by,deleted_at FROM files WHERE id=?",
-      fileId,
-    );
+    const f = filesTable;
+    const [file] = await orm
+      .select({ page_id: f.page_id, name: f.name, mime: f.mime, size: f.size, created_by: f.created_by, deleted_at: f.deleted_at })
+      .from(f)
+      .where(eq(f.id, fileId))
+      .limit(1);
     if (!file || file.page_id !== page.id || file.deleted_at || (file.created_by !== user.id && !before.has(fileId)))
       throw new HttpError(400, "Ein Anhang ist nicht verfügbar. Bitte entferne ihn und lade die Datei erneut hoch.");
     attachments.push({ src: `/api/files/${fileId}`, name: file.name || "Datei", mime: file.mime || "", size: Number(file.size || 0) });
@@ -185,7 +195,10 @@ export function commentPresenter(user: Identity, workspaceId: string) {
       for (const a of n.attrs.attachments) {
         const fileId = attachmentFileId(a.src)!;
         if (!files.has(fileId))
-          files.set(fileId, !!(await one("SELECT 1 FROM files WHERE id=? AND deleted_at IS NULL", fileId)));
+          files.set(
+            fileId,
+            (await orm.select({ one: sql`1` }).from(filesTable).where(and(eq(filesTable.id, fileId), isNull(filesTable.deleted_at))).limit(1)).length > 0,
+          );
         attachments.push(files.get(fileId) ? a : { ...a, missing: true });
       }
       return { ...n, attrs: { ...n.attrs, attachments } };
@@ -220,20 +233,18 @@ export async function trashDroppedAttachments(
     .filter((fileId) => !kept.has(fileId));
   if (!dropped.length) return [];
   const own = (
-    await all<{ id: string }>(
-      `SELECT id FROM files WHERE page_id=? AND created_by=? AND deleted_at IS NULL AND id IN (${dropped.map(() => "?").join(",")})`,
-      page.id,
-      user.id,
-      ...dropped,
-    )
+    await orm
+      .select({ id: filesTable.id })
+      .from(filesTable)
+      .where(and(eq(filesTable.page_id, page.id), eq(filesTable.created_by, user.id), isNull(filesTable.deleted_at), inArray(filesTable.id, dropped)))
   ).map((f) => f.id);
   if (!own.length) return [];
   const used = await usedFileIds(page.workspace_id, own);
   const unused = own.filter((fileId) => !used.has(fileId.toLowerCase()));
   for (const fileId of unused) {
-    await run("UPDATE files SET deleted_at=?,deleted_by=? WHERE id=?", nowText(), user.id, fileId);
+    await orm.update(filesTable).set({ deleted_at: nowText(), deleted_by: user.id }).where(eq(filesTable.id, fileId));
     await audit(user.id, "file.trashed", fileId, "comment");
-    await run("INSERT INTO search_dirty(page_id,row_id) VALUES(?,?) ON CONFLICT DO NOTHING", page.id, `f:${fileId}`);
+    await orm.insert(searchDirtyTable).values({ page_id: page.id, row_id: `f:${fileId}` }).onConflictDoNothing();
   }
   return unused;
 }

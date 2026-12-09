@@ -4085,6 +4085,54 @@
         "modules/mobile/mobile-widgets.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (widget_counter_days and widget_focus in modules/mobile/db-schema); the database and record reads are databaseOf() and cellsOf() (new), te is time_entries; \"end\" IS NULL is runningTimeEntries() of mobile-indexes.ts. Raw: the whole-row reads – pageAccess's and journalData's SELECT * FROM pages, readablePages', myRecordTasks' and pinnedData's SELECT p.* / * FROM pages (read as Pages for pageRole()), loadView's, myRecordTasks', habitDay's (sql.jsonKey()) and formsData's SELECT * FROM rows (read as Rows for visibleRows()), focusRow's SELECT * FROM widget_focus. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/document-model/comment-document.ts",
+      "names": [
+        "withCommentDocument"
+      ],
+      "to": [
+        "modules/document-model/comment-document.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema. Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/document-model/comment-extras.ts",
+      "names": [
+        "mentionReader",
+        "recordTitle",
+        "commentContentInput",
+        "commentPresenter",
+        "trashDroppedAttachments"
+      ],
+      "to": [
+        "modules/document-model/comment-extras.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema. Raw: mentionReader's SELECT * FROM pages (read as a Page for pageRole()). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/document-model/comment-recipients.ts",
+      "names": [
+        "asRecipient",
+        "recordPeople",
+        "commentRecipients",
+        "commentTextMentions"
+      ],
+      "to": [
+        "modules/document-model/comment-recipients.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema; row_id IS NOT DISTINCT FROM stays as SQL. Raw: asRecipient's SELECT * FROM users (the Identity for pageRole()). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/document-model/inline-comment-archive.ts",
+      "names": [
+        "exportInlineComments",
+        "importInlineComments"
+      ],
+      "to": [
+        "modules/document-model/inline-comment-archive.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema. Raw: exportInlineComments' SELECT * FROM inline_threads and SELECT m.* FROM inline_messages (whole rows that go into the archive). Port an upstream SQL change into the query; the column names are the SQL's."
     }
   ]
 }

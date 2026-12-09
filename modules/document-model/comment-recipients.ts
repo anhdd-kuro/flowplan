@@ -11,7 +11,18 @@
 // page and record comments: "@Name" in the text, commentTextMentions). The
 // author, disabled accounts, anyone who may not read the page or the
 // record and whoever hides comments (#794, mayHearComment) are left out.
-import { all, one } from "@/modules/platform/db";
+import { and, eq, isNotNull, sql } from "drizzle-orm";
+import { one } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { commentsTable } from "@/modules/platform/db-schema/comments";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { groupMembersTable } from "@/modules/platform/db-schema/group-members";
+import { inlineMessagesTable } from "@/modules/platform/db-schema/inline-messages";
+import { inlineThreadsTable } from "@/modules/platform/db-schema/inline-threads";
+import { membersTable } from "@/modules/platform/db-schema/members";
+import { pageFollowsTable } from "@/modules/platform/db-schema/page-follows";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { usersTable } from "@/modules/platform/db-schema/users";
 import { isGuest, pageRole } from "@/modules/workspaces/permissions";
 import { hiddenRowIds } from "@/modules/record-access/row-access";
 import type { Field, Identity, Page } from "@/modules/shared/types";
@@ -19,9 +30,11 @@ import { filterAsync } from "@/modules/shared/each-async";
 import { hidesModule } from "@/modules/feature-modules/user-feature-modules";
 
 async function asRecipient(userId: string): Promise<Identity | null> {
+  // Raw: the whole user row (SELECT *) becomes the Identity for pageRole().
   const user = await one<Identity>("SELECT * FROM users WHERE id=? AND disabled=0", userId);
   if (!user) return null;
-  const groups = (await all<{ group_id: string }>("SELECT group_id FROM group_members WHERE user_id=?", userId)).map((g) => g.group_id);
+  const g = groupMembersTable;
+  const groups = (await orm.select({ group_id: g.group_id }).from(g).where(eq(g.user_id, userId))).map((m) => m.group_id);
   return { ...user, groups, isAdmin: false };
 }
 
@@ -38,9 +51,11 @@ export async function mayHearComment(userId: string, page: Page, rowId: string |
 }
 
 async function recordPeople(page: Page, rowId: string) {
-  const row = await one<{ cells: string; created_by: string | null }>("SELECT cells,created_by FROM rows WHERE id=? AND page_id=?", rowId, page.id);
+  const r = rowsTable,
+    d = databasesTable;
+  const [row] = await orm.select({ cells: r.cells, created_by: r.created_by }).from(r).where(and(eq(r.id, rowId), eq(r.page_id, page.id))).limit(1);
   if (!row) return [];
-  const fields = JSON.parse((await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", page.id))?.fields || "[]") as Field[];
+  const fields = JSON.parse((await orm.select({ fields: d.fields }).from(d).where(eq(d.page_id, page.id)).limit(1))[0]?.fields || "[]") as Field[];
   const cells = JSON.parse(row.cells || "{}") as Record<string, unknown>;
   const people: string[] = row.created_by ? [row.created_by] : [];
   for (const f of fields)
@@ -50,20 +65,22 @@ async function recordPeople(page: Page, rowId: string) {
 }
 
 export async function commentRecipients(author: Identity, page: Page, rowId: string | null, mentions: Iterable<string> = []) {
+  const c = commentsTable,
+    m = inlineMessagesTable,
+    t = inlineThreadsTable;
   const candidates = new Set<string>([
-    ...(await all<{ user_id: string }>("SELECT user_id FROM page_follows WHERE page_id=?", page.id)).map((f) => f.user_id),
+    ...(await orm.select({ user_id: pageFollowsTable.user_id }).from(pageFollowsTable).where(eq(pageFollowsTable.page_id, page.id))).map((f) => f.user_id),
     ...(page.owner_id ? [page.owner_id] : []),
     ...(rowId ? (await recordPeople(page, rowId)) : []),
-    ...(await all<{ author_id: string }>(
-      "SELECT DISTINCT author_id FROM comments WHERE page_id=? AND row_id IS NOT DISTINCT FROM ? AND author_id IS NOT NULL",
-      page.id,
-      rowId,
-    )).map((c) => c.author_id),
-    ...(await all<{ author_id: string }>(
-      "SELECT DISTINCT m.author_id FROM inline_messages m JOIN inline_threads t ON t.id=m.thread_id WHERE t.page_id=? AND t.row_id IS NOT DISTINCT FROM ? AND m.author_id IS NOT NULL",
-      page.id,
-      rowId,
-    )).map((m) => m.author_id),
+    ...(await orm
+      .selectDistinct({ author_id: c.author_id })
+      .from(c)
+      .where(and(eq(c.page_id, page.id), sql`${c.row_id} is not distinct from ${rowId}`, isNotNull(c.author_id)))).map((x) => x.author_id!),
+    ...(await orm
+      .selectDistinct({ author_id: m.author_id })
+      .from(m)
+      .innerJoin(t, eq(t.id, m.thread_id))
+      .where(and(eq(t.page_id, page.id), sql`${t.row_id} is not distinct from ${rowId}`, isNotNull(m.author_id)))).map((x) => x.author_id!),
     ...mentions,
   ]);
   candidates.delete(author.id);
@@ -78,10 +95,13 @@ export async function commentRecipients(author: Identity, page: Page, rowId: str
 // Who may not read the page or record is filtered by commentRecipients.
 export async function commentTextMentions(author: Identity, page: Page, body: string) {
   if (!body.includes("@") || await isGuest(author, page.workspace_id)) return [];
-  const members = (await all<{ id: string; name: string; email: string }>(
-    "SELECT u.id,u.name,COALESCE(u.email,'') email FROM users u JOIN members m ON m.user_id=u.id WHERE m.workspace_id=? AND u.disabled=0",
-    page.workspace_id,
-  )).flatMap((m) =>
+  const u = usersTable,
+    mb = membersTable;
+  const members = (await orm
+    .select({ id: u.id, name: u.name, email: sql<string>`coalesce(${u.email}, '')` })
+    .from(u)
+    .innerJoin(mb, eq(mb.user_id, u.id))
+    .where(and(eq(mb.workspace_id, page.workspace_id), eq(u.disabled, 0)))).flatMap((m) =>
     [m.name, m.email]
       .map((n) => n.trim().toLocaleLowerCase())
       .filter((n) => n.length > 0)
