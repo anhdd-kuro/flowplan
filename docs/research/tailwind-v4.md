@@ -207,6 +207,16 @@ Chỉ thành vấn đề khi **cả hai** điều xảy ra: CSS hay TSX cũ dùn
 - **Không bao giờ để `shadcn init`/`add` ghi block `:root { --muted; --secondary; --accent; --border; --radius }`**: fork đã dùng các tên này với nghĩa khác (`--muted`, `--secondary` là **màu chữ**, shadcn coi là màu nền; `--accent` do workspace look đặt). Chỉ map qua `--color-*`.
 - Spacing để mặc định (`--spacing: 0.25rem`, root 16px): mọi giá trị px nguyên đều có tên trên thang (7px = `p-1.75`, 13px = `p-3.25`; lint tự gợi ý).
 
+### Giá trị cố định của CSS cũ (quyết định của owner, 2026-12-09)
+
+Thay cho token đặt tên theo giá trị (`text-13px`, `rounded-8px`… của bản U1 đầu, đã bỏ):
+
+1. Lấy giá trị **gần nhất trên thang**; bằng nhau thì lấy giá trị **nhỏ hơn**. Thang là của app khi theme của fork có thang riêng: cỡ chữ = 9 bậc `--text-*` (13px → `text-md`, 14px → `text-base`), radius = `rounded-md` (`--radius`, 10px). Không có thì là thang của Tailwind: spacing (`--spacing: 0.25rem`, 52px → `13`), breakpoint (`sm` 40rem), độ dày border (`border-3`), `rounded-full`.
+2. **Ngưỡng "gần"**: lệch tối đa **10 %** so với giá trị cũ. Xa hơn thì viết arbitrary value bằng **rem**, không bao giờ px (`rounded-[0.5rem]`, `min-h-[calc(3.25rem+var(--safe-top,0rem))]`). Lint: `shadcn/no-arbitrary-values` cho phép `*-[*rem]`/`*-[*rem*]`; `scripts/modules/tailwind-converted.mjs` (`pxValues`) chặn mọi arbitrary value có px trong code đã đổi.
+3. Hệ quả chấp nhận: rem đi theo cỡ chữ gốc của người dùng (không đặt `--spacing: 4px`); cỡ chữ theo thang của app đổi theo điện thoại (`pointer: coarse`, 15px) và cỡ chữ của người dùng, như phần còn lại của app.
+4. Nghiệm thu: diff style-snapshot chỉ được chứa thay đổi do (1)–(3), liệt kê từng property (state, selector, cũ → mới), tách "làm tròn" và "thang của app", kèm ảnh A/B của mọi state đổi. Khác biệt nào khác vẫn là bug.
+5. `@utility` chỉ khi Tailwind không viết được như CSS cũ: `position-fixed` (`fixed` là class cũ), `shadow-sheet`/`shadow-off` (một shadow, không phải bốn shadow rỗng của `shadow-*`), `animate-*` trên keyframes cũ (`fade-in`, `spin`) viết bằng longhand – shorthand `animation` làm Tailwind phát `@keyframes` cùng tên ngoài `@layer legacy`. `--animate-*: initial` bỏ animation của Tailwind. `cn` biết các utility này (`modules/ui/cn-theme.mjs`, `UTILITY_GROUPS`).
+
 ## 5. `cn` (quyết định của owner)
 
 | Câu hỏi | Trả lời |
@@ -236,7 +246,7 @@ export const cn = createCn(tables);
 | Tìm theme | Không có `components.json` thì nó tìm "một stylesheet import Tailwind" (`how-it-works.md`). Đã thử với entry có layer (`@import "tailwindcss/theme.css" layer(theme)`): **tìm thấy**, gợi ý đúng token (`Use one of the theme colors: bg, fg, surface`). Có `components.json` (§5) thì nó đọc `tailwind.css` từ đó. |
 | Giới hạn vào module đã đổi | Rule chỉ bật trong `overrides[].files` (danh sách glob của module đã đổi). Gốc không bật rule nào. Danh sách glob có ở hai nơi (`.oxlintrc.json` và `@source` của `tailwind.css`) → một test kiểm hai nơi khớp nhau và khớp `rewrites.json`. |
 | **Lỗ "class không tồn tại bị bỏ qua im lặng"** | **Lấp được trong vùng đã đổi**: `no-unknown-classes` báo `"sd-row" is not a class this project's Tailwind knows, so no CSS is generated for it` (đã thử). Class cũ cố ý giữ (primitive dùng chung như `icon-button`, hook JS) liệt kê trong `allow` theo tên, không theo category. Ngoài vùng đã đổi thì không lấp (14k báo động). Phía CSS: test chặn (§7, U0e). |
-| Rule theo phase | **U0d**: cài, chưa bật rule. **Module đầu tiên (U1)**: trong vùng đã đổi bật `error` cho `no-unknown-classes`, `no-raw-colors`, `no-arbitrary-values`, `require-static-classes` (cũng bảo vệ `cn build`, vốn không thấy class ghép chuỗi). Thay cho `accent-literals`/`colour-tokens` ở phía class. **Facade (U3)**: `no-restyle` với contract cho `modules/ui/ui/shadcn/**` và facade (vd. `Button` chỉ cho `layout` + `mt-*`/`w-full`); thư mục component tắt `no-restyle` như hướng dẫn. **Sau cùng**: `no-inline-styles` dạng `warn` (app đặt ~40 nhóm biến qua `style`, xem `css-tokens.test.ts`), allow `--*`. |
+| Rule theo phase | **U0d**: cài, chưa bật rule. **Module đầu tiên (U1)**: trong vùng đã đổi bật `error` cho `no-unknown-classes`, `no-raw-colors`, `no-arbitrary-values` (cho phép rem, §4), `require-static-classes` (cũng bảo vệ `cn build`, vốn không thấy class ghép chuỗi); `tailwind-converted.mjs` đỏ khi một đường dẫn đã đổi thiếu rule nào ở `error`. Thay cho `accent-literals`/`colour-tokens` ở phía class. **Facade (U3)**: `no-restyle` với contract cho `modules/ui/ui/shadcn/**` và facade (vd. `Button` chỉ cho `layout` + `mt-*`/`w-full`); thư mục component tắt `no-restyle` như hướng dẫn. **Sau cùng**: `no-inline-styles` dạng `warn` (app đặt ~40 nhóm biến qua `style`, xem `css-tokens.test.ts`), allow `--*`. |
 | Lưu ý | `@shadcn/lint` 0.2.5 kéo `cn` **0.4.0** riêng (chỉ dev, không vào bundle). Worker Tailwind timeout 60/30 s (`SHADCN_LINT_TAILWIND_TIMEOUT`). Package còn 0.x, 4 bản trong một tháng → pin đúng version. |
 
 ## 7. Pilot: `viewers`
@@ -267,7 +277,7 @@ Phần dùng chung còn giữ CSS cũ: `.icon-button` và nút của dialog → 
 2. Đổi `className` trong `html-viewer*.tsx` và `viewer-state.tsx` sang utility (token; số px nằm trên thang), dùng `cn` khi có điều kiện. Thêm `modules/viewers/ui` vào `@source` và overrides của lint.
 3. Xoá `html-viewer.css`, `viewer-state.css` và dòng import của chúng.
 4. Ghi `rewrites.json` (CSS: `from` = `modules/viewers/ui/html-viewer.css`, `names: ["*"]`, `to` = các TSX, `note: "Tailwind"`), cùng tiền tố class đã đổi (`html-viewer-*`, `viewer-state-*`) cho test chặn.
-5. Snapshot lại → diff rỗng; A/B screenshot; `pnpm lint`, `pnpm test`, typecheck, spec của viewers.
+5. Snapshot lại → diff chỉ gồm các thay đổi do làm tròn và thang của app (§4, "Giá trị cố định"); A/B screenshot các state đổi; `pnpm lint`, `pnpm test`, typecheck, spec của viewers.
 
 ## 8. Khuyến nghị và plan theo unit
 
@@ -281,7 +291,7 @@ Mỗi unit là một commit (hoặc một chuỗi ngắn), verify trước khi s
 | **U0d** Lint | `oxlint`, `@shadcn/lint` 0.2.5 (pin), `.oxlintrc.json`, `pnpm run lint` vào `check:fast` + `ci.yml`; chưa bật rule `shadcn/*` | lint xanh, < 2 s |
 | **U0e** Sync tooling cho CSS | `port-list.mjs`: parse CSS theo rule (postcss); `rewrites.json` nhận mục CSS (`from` file CSS, `selectors`/tiền tố class hoặc `"*"`, `to` TSX) → sửa của upstream hiện là `rewritten` kèm diff. Test `tailwind-converted.test.ts`: không file CSS nào có selector dùng tiền tố class đã đổi (bắt rule upstream merge sạch quay lại); glob của `@source`, `.oxlintrc` và `rewrites.json` khớp nhau. `SKILL.md`, bảng "When the fork changes code": thêm dòng "converts a module's styles to Tailwind" | test của `port-list` (`tests/port-list.test.ts`) có ca CSS; thử trên một diff upstream có thật (vd. `content-manager.css` trong khoảng đo) |
 | **U0f** Công cụ snapshot | `scripts/style-snapshot.mjs` + tài liệu cách chạy A/B | tự kiểm: hai lần chạy cùng commit cho diff rỗng |
-| **U1** Pilot `viewers` (1) | `viewer-state`, `html-viewer` (§7) | snapshot diff rỗng, A/B screenshot, spec `html-viewer`, `viewer-dialogs`; lint `error` trong vùng |
+| **U1** Pilot `viewers` (1) | `viewer-state`, `html-viewer` (§7) | snapshot diff chỉ gồm thay đổi do làm tròn/thang của app (§4), A/B screenshot, spec `html-viewer`, `viewer-dialogs`; lint `error` trong vùng |
 | **U2** `viewers` (2) | `sheet-viewer`, `office-viewer`, `viewer2d`, `viewer3d` | như U1, thêm `sheet-viewer`, `office-viewer`, `model-viewer*`, `drawing-viewer` |
 | **U3** Facade + shadcn | component shadcn trong `modules/ui/ui/shadcn/` (Base UI), dùng cho **UI mới của fork**; facade `dropdown-menu`/`Modal`: chuyển rule `.dropdown*`/`.modal*` từ `globals.css` sang `@layer components` trong entry, viết bằng token, **giữ tên class** (43 file upstream không đổi; sửa của upstream ở các rule đó → port-list `rewritten`); bật `no-restyle` với contract | computed-style diff trên menu/dialog toàn app; spec menu/dialog của Bước 5 |
 | **U4+** Module ít churn | thứ tự gợi ý (declaration lớn, churn ≤ 3 commit/4 ngày): `forms`, `ai`, `notifications`, `editor-kit`, `comments`, `admin`, `issues`, `contacts`, `offline`, `math`, `templates`, `meetings`, `pdf`, `study`, `workflows`. Mỗi module như U1 | như U1; ghi số conflict CSS mỗi lần sync vào bảng ở Bước 2 |

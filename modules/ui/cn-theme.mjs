@@ -11,10 +11,16 @@
 // scripts/cn-tables.mjs reads it (`css`); this list then only adds the
 // safelist that keeps the scale's group in the tables.
 export const TEXT_SIZES = ["2xs", "xs", "xs-plus", "sm", "sm-plus", "md", "md-plus", "base", "lg"];
-// The fixed sizes of the old CSS that converted code keeps (tailwind.css,
-// `--text-13px`): sizes as well, not colours.
-export const FIXED_TEXT_SIZES = ["13px", "14px"];
+// The `@utility` classes of modules/ui/ui/tailwind.css, by the group whose
+// property they set: `cn build` does not read @utility, and a class it does
+// not know conflicts with nothing (`cn("position-fixed relative")` kept both).
+// tests/cn.test.ts fails when tailwind.css has an @utility not listed here.
+export const UTILITY_GROUPS = {
+  position: ["position-fixed"],
+  shadow: ["shadow-sheet", "shadow-off"],
+  animate: ["animate-fade-in", "animate-fade-in-late", "animate-spinner", "animate-spinner-slow"],
+};
 
 export default {
-  extend: { classGroups: { "font-size": [{ text: [...TEXT_SIZES, ...FIXED_TEXT_SIZES] }] } },
+  extend: { classGroups: { "font-size": [{ text: TEXT_SIZES }], ...UTILITY_GROUPS } },
 };

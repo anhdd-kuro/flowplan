@@ -30,8 +30,8 @@ export function ViewerFrame({ title, onClose, children }: { title?: string; onCl
       ref={dialog}
       tabIndex={-1}
     >
-      <header className="flex items-center gap-2.5 min-h-viewer-bar pt-viewer-bar-top pr-3 pb-1.5 pl-4 border-b border-b-border bg-surface">
-        <strong className="min-w-0 truncate text-14px" title={name}>
+      <header className="flex items-center gap-2.5 min-h-[calc(3.25rem+var(--safe-top,0rem))] pt-[calc(0.375rem+var(--safe-top,0rem))] pr-3 pb-1.5 pl-4 border-b border-b-border bg-surface">
+        <strong className="min-w-0 truncate text-base" title={name}>
           {name}
         </strong>
         {onClose && (
@@ -41,7 +41,7 @@ export function ViewerFrame({ title, onClose, children }: { title?: string; onCl
         )}
       </header>
       {/* The "could not load" card (view-fallback.tsx ViewUnavailable) as a card of its own here. */}
-      <div className="flex flex-1 min-h-0 items-center justify-center p-6 overflow-auto [&_.view-unavailable]:py-7 [&_.view-unavailable]:px-6 [&_.view-unavailable]:border [&_.view-unavailable]:border-border [&_.view-unavailable]:rounded-12px [&_.view-unavailable]:bg-surface [&_.view-unavailable_svg]:text-secondary-text">
+      <div className="flex flex-1 min-h-0 items-center justify-center p-6 overflow-auto [&_.view-unavailable]:py-7 [&_.view-unavailable]:px-6 [&_.view-unavailable]:border [&_.view-unavailable]:border-border [&_.view-unavailable]:rounded-[0.75rem] [&_.view-unavailable]:bg-surface [&_.view-unavailable_svg]:text-secondary-text">
         {children}
       </div>
     </div>
@@ -54,8 +54,8 @@ export function ViewerLoading({ title, onClose }: { title?: string; onClose?: ()
   return (
     <ViewerFrame title={title} onClose={onClose}>
       {/* A quick load shows only the frame, no flash of the spinner. */}
-      <div className="flex flex-col items-center gap-3 text-secondary-text text-14px animate-fade-in-late" role="status">
-        <span className="size-7 border-3 border-border border-t-primary rounded-circle animate-spinner motion-reduce:animate-spinner-slow" aria-hidden />
+      <div className="flex flex-col items-center gap-3 text-secondary-text text-base animate-fade-in-late" role="status">
+        <span className="size-7 border-3 border-border border-t-primary rounded-full animate-spinner motion-reduce:animate-spinner-slow" aria-hidden />
         <span>{t("Wird geladen …", "Loading …")}</span>
       </div>
     </ViewerFrame>

@@ -150,7 +150,7 @@ export default function HtmlViewerDialog({ src, title, onClose }: { src: string;
           </button>
         </span>
       </header>
-      <div className={scripts ? "viewer3d-note narrow:flex-wrap [&_svg]:text-primary" : "viewer3d-note narrow:flex-wrap"}>
+      <div className={scripts ? "viewer3d-note max-sm:flex-wrap [&_svg]:text-primary" : "viewer3d-note max-sm:flex-wrap"}>
         <Info size={16} aria-hidden />
         <span className="flex-1 min-w-0" role="status">
           {scripts
@@ -194,19 +194,19 @@ export default function HtmlViewerDialog({ src, title, onClose }: { src: string;
           </label>
         )}
         {scriptsAllowed && state === "ready" && (
-          <button type="button" className="button shrink-0 min-h-7.5 py-1 px-2.5 text-13px" onClick={() => setScripts(!scripts)}>
+          <button type="button" className="button shrink-0 min-h-7.5 py-1 px-2.5 text-md" onClick={() => setScripts(!scripts)}>
             {scripts ? <Stop size={14} aria-hidden /> : <Play size={14} aria-hidden />}
             {scripts ? t("Skripte anhalten", "Stop scripts") : t("Skripte ausführen", "Run scripts")}
           </button>
         )}
       </div>
-      <div className="viewer3d-stage flex p-4 narrow:p-0">
+      <div className="viewer3d-stage flex p-4 max-sm:p-0">
         {state === "ready" &&
           (scripts ? (
             // Scripts only (see above); keyed, so the page starts afresh.
             <iframe
               key="scripts"
-              className="html-viewer-frame flex-1 w-full min-w-0 h-full border border-border rounded-8px bg-white scheme-light shadow-sheet narrow:border-none narrow:border-current narrow:rounded-none narrow:shadow-off"
+              className="html-viewer-frame flex-1 w-full min-w-0 h-full border border-border rounded-[0.5rem] bg-white scheme-light shadow-sheet max-sm:border-none max-sm:border-current max-sm:rounded-none max-sm:shadow-off"
               src={`${preview}?scripts=1`}
               sandbox="allow-scripts"
               referrerPolicy="no-referrer"
@@ -214,7 +214,7 @@ export default function HtmlViewerDialog({ src, title, onClose }: { src: string;
             />
           ) : (
             // An empty sandbox: everything off (see above).
-            <iframe key="inert" className="html-viewer-frame flex-1 w-full min-w-0 h-full border border-border rounded-8px bg-white scheme-light shadow-sheet narrow:border-none narrow:border-current narrow:rounded-none narrow:shadow-off" src={preview} sandbox="" referrerPolicy="no-referrer" title={t(`Vorschau von ${name}`, `Preview of ${name}`)} />
+            <iframe key="inert" className="html-viewer-frame flex-1 w-full min-w-0 h-full border border-border rounded-[0.5rem] bg-white scheme-light shadow-sheet max-sm:border-none max-sm:border-current max-sm:rounded-none max-sm:shadow-off" src={preview} sandbox="" referrerPolicy="no-referrer" title={t(`Vorschau von ${name}`, `Preview of ${name}`)} />
           ))}
         {state === "loading" && (
           <p className="viewer3d-message" role="status">

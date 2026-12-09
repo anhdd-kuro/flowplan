@@ -6,7 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { cn } from "../modules/ui/cn";
-import { FIXED_TEXT_SIZES, TEXT_SIZES } from "../modules/ui/cn-theme.mjs";
+import { TEXT_SIZES, UTILITY_GROUPS } from "../modules/ui/cn-theme.mjs";
 const { generate, OUT, THEME_CSS } = (await import("../scripts/cn-tables.mjs")) as { generate(): Promise<string>; OUT: string; THEME_CSS: string };
 
 test("the committed tables are current (pnpm run cn)", async () => {
@@ -24,8 +24,8 @@ test("the fork's type scale merges as font size, apart from text colour", () => 
   assert.equal(cn("text-sm text-md-plus"), "text-md-plus");
   assert.equal(cn("text-md-plus text-2xs"), "text-2xs");
   assert.equal(cn("text-muted-foreground text-foreground"), "text-foreground");
-  assert.equal(cn("text-14px text-secondary-text"), "text-14px text-secondary-text");
-  assert.equal(cn("text-13px text-sm"), "text-sm");
+  assert.equal(cn("text-base text-secondary-text"), "text-base text-secondary-text");
+  assert.equal(cn("text-md text-sm"), "text-sm");
 });
 
 test("conflicts: the later class wins", () => {
@@ -80,5 +80,25 @@ test("the scale in cn-theme.mjs is the one app/globals.css defines", () => {
 test("the scale agrees with the @theme of the Tailwind entry, once it exists", { skip: !existsSync(THEME_CSS) && `${THEME_CSS} does not exist yet` }, () => {
   const css = readFileSync(THEME_CSS, "utf8");
   const themes = [...css.matchAll(/@theme[^{]*\{([^}]*)\}/g)].map((m) => m[1]).join("\n");
-  assert.deepEqual([...new Set(textNames(themes))].sort(), [...TEXT_SIZES, ...FIXED_TEXT_SIZES].sort());
+  assert.deepEqual([...new Set(textNames(themes))].sort(), [...TEXT_SIZES].sort());
+});
+
+// The entry's own utilities (@utility) merge with Tailwind's of the same property.
+test("the entry's @utility classes merge with their property's group", () => {
+  const cases: [string, string][] = [
+    ["position-fixed relative", "relative"],
+    ["absolute position-fixed", "position-fixed"],
+    ["shadow-sheet shadow-md", "shadow-md"],
+    ["shadow-md shadow-off", "shadow-off"],
+    ["shadow-sheet max-sm:shadow-off", "shadow-sheet max-sm:shadow-off"],
+    ["animate-fade-in animate-spinner", "animate-spinner"],
+    ["animate-spinner motion-reduce:animate-spinner-slow", "animate-spinner motion-reduce:animate-spinner-slow"],
+  ];
+  for (const [input, merged] of cases) assert.equal(cn(input), merged, input);
+});
+
+test("cn-theme.mjs lists every @utility of the Tailwind entry", { skip: !existsSync(THEME_CSS) && `${THEME_CSS} does not exist yet` }, () => {
+  const css = readFileSync(THEME_CSS, "utf8");
+  const utilities = [...css.matchAll(/@utility\s+([\w-]+)/g)].map((m) => m[1]).sort();
+  assert.deepEqual(Object.values(UTILITY_GROUPS).flat().sort(), utilities);
 });

@@ -315,6 +315,7 @@ Làm theo từng module, mỗi module một commit.
   - Helper gộp class là `cn` (shadcn-ui/cn) với `cn build`, bảng sinh ra được commit; không dùng `clsx`/`tailwind-merge`.
   - Lint: Oxlint + `@shadcn/lint`, một bước CI; rule chỉ bật cho thư mục đã đổi. Cấu hình Oxlint theo example `with-oxlint` của Next.js (https://github.com/vercel/next.js/blob/canary/examples/with-oxlint/README.md): `plugins` eslint, react, unicorn, oxc, typescript, nextjs; `ignorePatterns` cho `.next`, `dist`, `build`, `node_modules`; `oxlint --type-aware` với `oxlint-tsgolint`.
   - Pilot `viewers` (hai unit); test upstream kiểm rule CSS đã xoá được viết lại theo fork và ghi `rewrites.json`.
+  - Giá trị cố định của CSS cũ: giá trị gần nhất trên thang (thang của app khi theme của fork có, vd. cỡ chữ 13px → `text-md`; không thì thang Tailwind), bằng nhau lấy giá trị nhỏ hơn; lệch quá 10 % thì arbitrary value bằng rem, không bao giờ px. Chấp nhận rem theo cỡ chữ gốc và cỡ chữ theo điện thoại/người dùng. Diff style-snapshot chỉ được chứa các thay đổi đó, liệt kê kèm ảnh A/B (`docs/research/tailwind-v4.md` §4).
 
 ## Quyết định còn mở
 

@@ -10,6 +10,11 @@
 // viewer's frame (viewer3d*, is-error; converted next, Tailwind unit U2),
 // and hooks that tests find elements by (viewer-state, html-viewer-frame),
 // which no style sheet may style again.
+// no-arbitrary-values allows values in rem (`rounded-[0.5rem]`): a fixed value
+// of the old CSS that is more than 10 % off the nearest one of the scale
+// (docs/research/tailwind-v4.md §4). Values in px are refused by
+// scripts/modules/tailwind-converted.mjs (`pxValues`), as the glob cannot tell
+// `[1rem+2px]` apart.
 // Plugins, ignorePatterns and --type-aware follow the Next.js with-oxlint example
 // (examples/with-oxlint). integrations/n8n is ignored: its tsconfig uses
 // moduleResolution=node10, which tsgolint rejects.
@@ -47,7 +52,7 @@
           }
         ],
         "shadcn/no-raw-colors": "error",
-        "shadcn/no-arbitrary-values": "error",
+        "shadcn/no-arbitrary-values": ["error", { "allow": ["*-[*rem]", "*-[*rem*]"] }],
         "shadcn/require-static-classes": "error"
       }
     }

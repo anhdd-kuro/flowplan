@@ -110,3 +110,31 @@ test("the blocked names would be utilities without the block", async () => {
   // font-serif has no font of that name here; the others are utilities.
   assert.deepEqual(blocked.filter((name) => !rule(css, name)), ["font-serif"]);
 });
+
+// The code converted so far (the entry's @source files and folders), as candidates.
+function convertedCandidates(entry = readFileSync(ENTRY, "utf8")) {
+  const paths = [...entry.matchAll(/@source\s+"([^"]+)"/g)].map((m) => join(dirname(ENTRY), m[1]));
+  const files = paths.flatMap((p) => (p.match(/\.[jt]sx?$/) ? [p] : readdirSync(p, { recursive: true, encoding: "utf8" }).map((f) => join(p, f)).filter((f) => /\.[jt]sx?$/.test(f))));
+  return files.flatMap((f) => readFileSync(f, "utf8").split(/[\s"'`]+/)).filter(Boolean);
+}
+const keyframeNames = (css: string) => new Set([...css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/@keyframes\s+([\w-]+)/g)].map((m) => m[1]));
+
+// Keyframes Tailwind emits stand outside @layer legacy: one of an old name
+// would mask an upstream edit of the old keyframes. Converted code reuses
+// the old keyframes by name (tailwind.css, @utility animate-*).
+test("the compiled utilities define no keyframes the old CSS defines", async () => {
+  const entry = readFileSync(ENTRY, "utf8");
+  const own = [...entry.matchAll(/@utility\s+([\w-]+)/g)].map((m) => m[1]);
+  const candidates = [...convertedCandidates(entry), ...own, "animate-spin", "animate-ping", "animate-pulse", "animate-bounce"];
+  const css = await build(candidates, entry);
+  assert.match(css, /animation-name: spin/, "the converted spinner is compiled");
+  const sheets = [
+    ...readdirSync("app").filter((f) => f.endsWith(".css")).map((f) => join("app", f)),
+    ...readdirSync("modules", { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".css") && join("modules", f) !== ENTRY).map((f) => join("modules", f)),
+  ];
+  const old = new Set(sheets.flatMap((f) => [...keyframeNames(readFileSync(f, "utf8"))]));
+  assert.ok(old.has("spin") && old.has("fade-in"));
+  assert.deepEqual([...keyframeNames(css)].filter((name) => old.has(name)), []);
+  // The check sees it: an `animation` shorthand naming spin brings Tailwind's spin back.
+  assert.deepEqual([...keyframeNames(await build(["animate-[spin_1s_linear_infinite]"], entry))], ["spin"]);
+});

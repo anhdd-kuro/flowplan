@@ -2345,7 +2345,7 @@
       "to": [
         "modules/viewers/ui/html-viewer-dialog.tsx"
       ],
-      "note": "Tailwind: the html viewer's styles are utilities in html-viewer-dialog.tsx (@media (max-width: 600px) is the narrow: variant)."
+      "note": "Tailwind: the html viewer's styles are utilities in html-viewer-dialog.tsx (@media (max-width: 600px) is `max-sm:`, below 40rem: the nearest breakpoint, docs/research/tailwind-v4.md §4)."
     }
   ]
 }

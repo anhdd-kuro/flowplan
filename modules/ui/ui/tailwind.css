@@ -22,15 +22,22 @@
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 @custom-variant motion-off (&:where([data-motion=off], [data-motion=off] *));
 @custom-variant pointer-mod (&:where([data-modality=pointer], [data-modality=pointer] *));
-/* The old CSS's narrow width, `@media (max-width: 600px)` as it is written
- * there (`max-[600px]:` would be `width < 600px`). */
-@custom-variant narrow (@media (max-width: 600px));
 
 /* Tailwind's own palette, type scale, fonts, radii, shadows and easings are
  * gone: only the app's tokens exist (`bg-red-500` generates nothing).
  * Easings too, because the app has an --ease-out of its own, which
- * Tailwind's default would have declared a second time. `phone`: the old
- * CSS's phone width (`max-width: 767.98px`) is `max-phone:`. */
+ * Tailwind's default would have declared a second time. Animations too:
+ * their keyframes (spin, ping, pulse, bounce) would stand outside @layer
+ * legacy, over the old CSS's keyframes of the same name. `phone`: the old
+ * CSS's phone width (`max-width: 767.98px`) is `max-phone:`. Spacing and
+ * the other breakpoints stay Tailwind's (`--spacing: 0.25rem`, `sm` 40rem).
+ *
+ * Fixed values of the old CSS (owner decision 2026-12-09,
+ * docs/research/tailwind-v4.md §4): the nearest value of the scale – the
+ * app's where the theme has one (type: the nine sizes below, radius:
+ * rounded-md), else Tailwind's (spacing, breakpoints, border widths) – on a
+ * tie the smaller one. Only when the nearest is more than 10 % off, an
+ * arbitrary value in rem (`rounded-[0.5rem]`), never px. */
 @theme {
   --color-*: initial;
   --text-*: initial;
@@ -38,6 +45,7 @@
   --radius-*: initial;
   --shadow-*: initial;
   --ease-*: initial;
+  --animate-*: initial;
   --breakpoint-phone: 768px;
 }
 
@@ -113,52 +121,66 @@
   --ease-spring: var(--ease-spring);
 }
 
-/* Fixed values of the old CSS that the converted code keeps, named by what
- * they are (no theme variable carries them; the type scale above follows
- * the phone and a person's text size, these do not). Utilities use the
- * value itself; nothing is declared. */
+/* Tailwind's own white, which the reset above removed: the page in the
+ * html viewer's frame is a white sheet, as a browser shows a page. */
 @theme inline reference {
   --color-white: #fff;
-
-  --text-13px: 13px;
-  --text-14px: 14px;
-
-  --radius-8px: 8px;
-  --radius-12px: 12px;
-  --radius-circle: 50%;
-
-  /* A file viewer's bar (the frame of modules/viewers/ui): 52px high and
-   * 6px of padding above, below the phone's status bar (--safe-top). */
-  --spacing-viewer-bar: calc(52px + var(--safe-top, 0px));
-  --spacing-viewer-bar-top: calc(6px + var(--safe-top, 0px));
-
-  /* The keyframes are the old CSS's (app/globals.css fade-in, spin). */
-  --animate-fade-in: fade-in 0.15s ease both;
-  --animate-fade-in-late: fade-in 0.2s ease 0.25s both;
-  --animate-spinner: spin 0.8s linear infinite;
-  --animate-spinner-slow: spin 2.4s linear infinite;
 }
 
-/* Utilities the theme cannot express. `fixed` is a class of the old CSS
- * (below), so position: fixed has a name of its own. Tailwind's shadow-*
- * stack four empty shadows in front of the value: these are one shadow, as
- * the old CSS writes it. */
+/* What Tailwind's utilities cannot write as the old CSS does.
+ * - `fixed` is a class of the old CSS (below), so position: fixed has a
+ *   name of its own.
+ * - Tailwind's shadow-* stack four empty shadows in front of the value
+ *   (shadow-none too): these are one shadow, or none, as the old CSS writes it.
+ * - Animations on the old CSS's keyframes (app/globals.css fade-in, spin),
+ *   in longhands: an `animation` shorthand makes Tailwind emit its own
+ *   keyframes of that name, outside @layer legacy (tests/tailwind-tokens.test.ts).
+ * cn knows them (modules/ui/cn-theme.mjs). */
 @utility position-fixed {
   position: fixed;
 }
 @utility shadow-sheet {
-  box-shadow: 0 6px 24px #0000001a;
+  box-shadow: 0 0.375rem 1.5rem #0000001a;
 }
 @utility shadow-off {
   box-shadow: none;
 }
+@utility animate-fade-in {
+  animation-name: fade-in;
+  animation-duration: 0.15s;
+  animation-timing-function: ease;
+  animation-fill-mode: both;
+}
+/* A quick load shows only the frame, no flash of what comes late. */
+@utility animate-fade-in-late {
+  animation-name: fade-in;
+  animation-duration: 0.2s;
+  animation-timing-function: ease;
+  animation-delay: 0.25s;
+  animation-fill-mode: both;
+}
+@utility animate-spinner {
+  animation-name: spin;
+  animation-duration: 0.8s;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+/* With reduced motion: three times slower. */
+@utility animate-spinner-slow {
+  animation-name: spin;
+  animation-duration: 2.4s;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+/* The code converted to Tailwind (unit U1: three files of modules/viewers/ui). */
+@source "../../viewers/ui/viewer-state.tsx";
+@source "../../viewers/ui/html-viewer.tsx";
+@source "../../viewers/ui/html-viewer-dialog.tsx";
 
 /* Class names of the old CSS that are also utility names: never generated,
  * so a converted file cannot put `.inline { display: inline }` next to the
  * old `.sd-row.inline` (tests/tailwind-tokens.test.ts checks every class
  * name of the old CSS). The eight of the report, and outline-popover, which
  * the colour name `popover` made a utility. */
-@source "../../viewers/ui/viewer-state.tsx";
-@source "../../viewers/ui/html-viewer.tsx";
-@source "../../viewers/ui/html-viewer-dialog.tsx";
 @source not inline("fixed font-mono font-serif grid inline size-full sr-only sticky outline-popover");
