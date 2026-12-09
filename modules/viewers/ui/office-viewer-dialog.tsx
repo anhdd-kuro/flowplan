@@ -17,8 +17,8 @@ import { useLocale, useT } from "@/modules/i18n/ui/i18n";
 import { useViewerDialog } from "./use-viewer-dialog";
 import { localeTag } from "@/modules/i18n/i18n";
 import { isPresentationKind, listNumbers, officeImageUrl, officeKindOf, officePreviewUrl, type OfficeBlock, type OfficePreview } from "@/modules/files/office-files";
-import "@/modules/viewers/ui/viewer3d.css";
-import "@/modules/viewers/ui/office-viewer.css";
+import { cn } from "@/modules/ui/cn";
+import { ViewerBar, ViewerDialog, ViewerMessage, ViewerNote, ViewerProblem, ViewerStage, ViewerTool } from "./viewer-parts";
 
 type State =
   | { status: "loading" }
@@ -30,20 +30,45 @@ type State =
 
 const BULLETS = ["•", "◦", "▪"];
 
+// Sizes and spaces in em: of the slide's text or of the page's. List levels
+// are classes, never style attributes (`office-level-<n>` stays as a hook for
+// the tests); on a slide the levels below the first are smaller.
+const HEADING: Record<number, string> = {
+  1: "text-[1.75em]",
+  2: "text-[1.4em]",
+  3: "text-[1.2em]",
+  4: "text-[1.05em]",
+  5: "text-[1.05em]",
+  6: "text-[1.05em]",
+};
+const LEVEL = [
+  "office-level-0 ml-0",
+  "office-level-1 ml-[1.5em] max-sm:ml-[1em]",
+  "office-level-2 ml-[3em] max-sm:ml-[2em]",
+  "office-level-3 ml-[4.5em] max-sm:ml-[3em]",
+  "office-level-4 ml-[6em] max-sm:ml-[3em]",
+  "office-level-5 ml-[7.5em] max-sm:ml-[3em]",
+  "office-level-6 ml-[7.5em] max-sm:ml-[3em]",
+  "office-level-7 ml-[7.5em] max-sm:ml-[3em]",
+  "office-level-8 ml-[7.5em] max-sm:ml-[3em]",
+];
+// A page or slide: a card on the stage.
+const SHEET = "box-border mx-auto my-0 border border-border rounded-[0.75rem] bg-surface text-foreground shadow-page wrap-anywhere";
+
 function Picture({ src }: { src: string }) {
   const t = useT();
   const [failed, setFailed] = useState(false);
   if (failed)
     return (
-      <p className="office-image-missing">
+      <p className="flex items-center gap-1.5 my-[0.6em] mx-0 text-secondary-text text-md">
         <ImageBroken size={18} aria-hidden /> {t("Dieses Bild kann die Vorschau nicht zeigen.", "The preview cannot show this picture.")}
       </p>
     );
   // eslint-disable-next-line @next/next/no-img-element
-  return <img className="office-image" src={src} alt="" loading="lazy" decoding="async" onError={() => setFailed(true)} />;
+  return <img className="office-image block max-w-full max-h-105 my-[0.6em] mx-auto rounded-[0.375rem] object-contain" src={src} alt="" loading="lazy" decoding="async" onError={() => setFailed(true)} />;
 }
 
-function Blocks({ blocks, src }: { blocks: OfficeBlock[]; src: string }) {
+function Blocks({ blocks, src, slide }: { blocks: OfficeBlock[]; src: string; slide?: boolean }) {
   const numbers = useMemo(() => listNumbers(blocks), [blocks]);
   return (
     <>
@@ -51,38 +76,42 @@ function Blocks({ blocks, src }: { blocks: OfficeBlock[]; src: string }) {
         if (block.type === "heading") {
           const Tag = (["h2", "h3", "h4", "h5", "h6", "h6"] as const)[Math.min(5, Math.max(0, block.level - 1))];
           return (
-            <Tag key={i} className={`office-heading office-h${block.level}`}>
+            <Tag key={i} className={cn("mt-[1.1em] mx-0 mb-[0.4em] leading-tight first:mt-0", HEADING[block.level] ?? HEADING[6])}>
               {block.text}
             </Tag>
           );
         }
         if (block.type === "paragraph") {
-          const level = `office-level-${Math.min(8, block.level)}`;
+          const level = Math.min(8, Math.max(0, block.level));
+          // `office-paragraph` and `office-item` stay as hooks for the tests.
+          const paragraph = cn("office-paragraph mt-0 mr-0 mb-[0.55em] whitespace-pre-wrap", slide && "mb-[0.25em]", LEVEL[level], slide && level > 0 && "text-[0.9em]");
           if (!block.list)
             return (
-              <p key={i} className={`office-paragraph ${level}`}>
+              <p key={i} className={paragraph}>
                 {block.text}
               </p>
             );
           return (
-            <p key={i} className={`office-paragraph office-item ${level}`}>
-              <span className="office-marker" aria-hidden>
+            <p key={i} className={cn(paragraph, "office-item flex gap-[0.55em]")}>
+              <span className="flex-none min-w-[0.9em] text-secondary-text tabular-nums text-right" aria-hidden>
                 {block.list === "number" ? `${numbers[i] ?? 1}.` : BULLETS[block.level % BULLETS.length]}
               </span>
-              <span className="office-item-text">{block.text}</span>
+              <span className="min-w-0">{block.text}</span>
             </p>
           );
         }
         if (block.type === "table") {
           const columns = Math.max(...block.rows.map((row) => row.length));
           return (
-            <div key={i} className="office-table-wrap">
-              <table className="office-table">
+            <div key={i} className="max-w-full mt-[0.4em] mx-0 mb-[0.9em] overflow-x-auto">
+              <table className="office-table border-collapse text-[0.85em] leading-snug">
                 <tbody>
                   {block.rows.map((row, r) => (
                     <tr key={r}>
                       {Array.from({ length: columns }, (_, c) => (
-                        <td key={c}>{row[c]}</td>
+                        <td key={c} className={cn("min-w-15 py-1.5 px-2.5 border border-border align-top whitespace-pre-wrap", r === 0 && "bg-table-head font-semibold")}>
+                          {row[c]}
+                        </td>
                       ))}
                     </tr>
                   ))}
@@ -175,78 +204,103 @@ export default function OfficeViewerDialog({ src, title, onClose }: { src: strin
   const format = kind ? kind.toUpperCase() : "";
 
   return (
-    <div className="viewer3d office-viewer" role="dialog" aria-modal="true" aria-label={name} ref={dialog} tabIndex={-1}>
-      <header className="viewer3d-bar">
-        {presentation ? <FilePpt size={20} aria-hidden /> : <FileDoc size={20} aria-hidden />}
-        <strong title={name}>{name}</strong>
-        <span className="viewer3d-format">{format}</span>
-        <span className="viewer3d-actions">
-          <a className="icon-button" href={src} download={name} aria-label={t("Herunterladen", "Download")} title={t("Original herunterladen", "Download the original")}>
-            <DownloadSimple size={18} />
-          </a>
-          <button type="button" className="icon-button" aria-label={t("Schließen", "Close")} title={t("Schließen", "Close")} onClick={onClose}>
-            <X size={18} />
-          </button>
-        </span>
-      </header>
+    <ViewerDialog label={name} dialogRef={dialog}>
+      <ViewerBar icon={presentation ? <FilePpt size={20} aria-hidden /> : <FileDoc size={20} aria-hidden />} name={name} format={format}>
+        <a className="icon-button" href={src} download={name} aria-label={t("Herunterladen", "Download")} title={t("Original herunterladen", "Download the original")}>
+          <DownloadSimple size={18} />
+        </a>
+        <button type="button" className="icon-button" aria-label={t("Schließen", "Close")} title={t("Schließen", "Close")} onClick={onClose}>
+          <X size={18} />
+        </button>
+      </ViewerBar>
       {data && (
-        <p className="viewer3d-note office-viewer-note">
+        <ViewerNote>
           <Info size={16} aria-hidden />
           <span>
             {t("Inhaltsvorschau – nicht das genaue Layout. Das Original bekommst du mit dem Download.", "Content preview – not the exact layout. Download the file for the original.")}
             {data.truncated &&
               ` ${t("Die Datei ist sehr umfangreich, gezeigt wird nur der Anfang.", "The file is very large; only its beginning is shown.")}`}
           </span>
-        </p>
+        </ViewerNote>
       )}
-      <div className="viewer3d-stage office-viewer-stage">
+      {/* A presentation: one slide at a time on a card in the proportions of
+          a slide (taller when its text needs it), the list of slides beside
+          it on wide screens, the pager below. A text document: one scrolling
+          page. `office-slide`, `office-page`, `office-notes`, `office-table`,
+          `office-image` and `office-pager(-count)` stay as hooks for the tests. */}
+      <ViewerStage plain>
         {slides && count > 0 && slide && (
-          <div className="office-slides">
-            <nav className="office-outline" aria-label={t("Folien", "Slides")} ref={outline}>
-              <ol>
+          <div className="absolute inset-0 flex">
+            <nav className="grow-0 shrink-0 basis-60 overflow-y-auto overscroll-contain border-r border-r-border bg-surface max-[56.25rem]:hidden" aria-label={t("Folien", "Slides")} ref={outline}>
+              <ol className="m-0 p-2 list-none">
                 {slides.map((s, i) => (
                   <li key={i}>
-                    <button type="button" aria-current={i === index} onClick={() => go(i)}>
-                      <span className="office-outline-number">{number(i + 1)}</span>
-                      <span className="office-outline-title">{s.title || t(`Folie ${number(i + 1)}`, `Slide ${number(i + 1)}`)}</span>
+                    <button
+                      type="button"
+                      className="flex items-baseline justify-start gap-2.5 w-full py-1.75 px-2.5 rounded-[0.5rem] bg-transparent text-secondary-text text-md leading-snug text-left cursor-pointer [&:hover:not([aria-current=true])]:bg-hover [&:hover]:text-foreground aria-[current=true]:bg-blue-light aria-[current=true]:text-accent-strong aria-[current=true]:font-semibold focus-visible:outline-2 focus-visible:outline-primary focus-visible:-outline-offset-2"
+                      aria-current={i === index}
+                      onClick={() => go(i)}
+                    >
+                      <span className="grow-0 shrink-0 basis-5.5 tabular-nums text-right">{number(i + 1)}</span>
+                      <span className="line-clamp-2 min-w-0 wrap-anywhere">{s.title || t(`Folie ${number(i + 1)}`, `Slide ${number(i + 1)}`)}</span>
                     </button>
                   </li>
                 ))}
               </ol>
             </nav>
-            <div className="office-scroll" ref={scroller} tabIndex={0} onPointerDown={down} onPointerUp={up} onPointerCancel={() => (swipe.current = null)} aria-label={t("Folie", "Slide")}>
-              <article className="office-slide" aria-roledescription={t("Folie", "Slide")} aria-label={t(`Folie ${number(index + 1)} von ${number(count)}`, `Slide ${number(index + 1)} of ${number(count)}`)}>
-                {slide.title && <h2 className="office-slide-title">{slide.title}</h2>}
-                <Blocks blocks={slide.blocks} src={src} />
-                {!slide.title && !slide.blocks.length && <p className="office-empty">{t("Diese Folie enthält keinen Text.", "This slide has no text.")}</p>}
+            {/* A sideways swipe turns the slide; scrolling stays vertical. */}
+            <div
+              className="relative inset-0 flex-1 min-w-0 overflow-auto overscroll-contain pt-7 px-6 pb-10 touch-pan-y touch-pinch-zoom focus-visible:outline-2 focus-visible:outline-primary focus-visible:-outline-offset-2 max-sm:pt-3.5 max-sm:px-3 max-sm:pb-6"
+              ref={scroller}
+              tabIndex={0}
+              onPointerDown={down}
+              onPointerUp={up}
+              onPointerCancel={() => (swipe.current = null)}
+              aria-label={t("Folie", "Slide")}
+            >
+              <article
+                className={cn(SHEET, "office-slide flex flex-col gap-1.5 w-full max-w-230 aspect-video py-10 px-12 text-[1.125rem] leading-normal max-sm:aspect-auto max-sm:min-h-[56%] max-sm:py-5 max-sm:px-4.5 max-sm:text-lg")}
+                aria-roledescription={t("Folie", "Slide")}
+                aria-label={t(`Folie ${number(index + 1)} von ${number(count)}`, `Slide ${number(index + 1)} of ${number(count)}`)}
+              >
+                {slide.title && <h2 className="mt-0 mx-0 mb-3 text-[1.75rem] leading-tight max-sm:text-[1.3125rem]">{slide.title}</h2>}
+                <Blocks blocks={slide.blocks} src={src} slide />
+                {!slide.title && !slide.blocks.length && <p className="m-auto text-secondary-text text-lg">{t("Diese Folie enthält keinen Text.", "This slide has no text.")}</p>}
               </article>
               {slide.notes.length > 0 && (
-                <details className="office-notes" open={notesOpen} onToggle={(e) => setNotesOpen(e.currentTarget.open)}>
-                  <summary>{t("Notizen", "Notes")}</summary>
+                <details
+                  className="office-notes box-border max-w-230 mt-4 mx-auto mb-0 py-2.5 px-4 border border-border rounded-md bg-surface text-base leading-normal"
+                  open={notesOpen}
+                  onToggle={(e) => setNotesOpen(e.currentTarget.open)}
+                >
+                  <summary className="text-secondary-text font-semibold cursor-pointer focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 focus-visible:rounded-[0.25rem]">{t("Notizen", "Notes")}</summary>
                   {slide.notes.map((note, i) => (
-                    <p key={i}>{note}</p>
+                    <p key={i} className="mt-2 mx-0 mb-0 whitespace-pre-wrap">
+                      {note}
+                    </p>
                   ))}
                 </details>
               )}
             </div>
           </div>
         )}
-        {slides && count === 0 && <p className="viewer3d-message">{t("Diese Präsentation hat keine Folien.", "This presentation has no slides.")}</p>}
+        {slides && count === 0 && <ViewerMessage>{t("Diese Präsentation hat keine Folien.", "This presentation has no slides.")}</ViewerMessage>}
         {data?.blocks && (
-          <div className="office-scroll" ref={scroller} tabIndex={0} aria-label={t("Dokument", "Document")}>
-            <article className="office-page">
+          <div
+            className="absolute inset-0 overflow-auto overscroll-contain pt-7 px-6 pb-10 touch-pan-y touch-pinch-zoom focus-visible:outline-2 focus-visible:outline-primary focus-visible:-outline-offset-2 max-sm:pt-3.5 max-sm:px-3 max-sm:pb-6"
+            ref={scroller}
+            tabIndex={0}
+            aria-label={t("Dokument", "Document")}
+          >
+            <article className={cn(SHEET, "office-page max-w-195 py-12 px-14 text-lg leading-relaxed max-sm:py-5.5 max-sm:px-4.5")}>
               <Blocks blocks={data.blocks} src={src} />
-              {!data.blocks.length && <p className="office-empty">{t("Dieses Dokument ist leer.", "This document is empty.")}</p>}
+              {!data.blocks.length && <p className="m-auto text-secondary-text text-lg">{t("Dieses Dokument ist leer.", "This document is empty.")}</p>}
             </article>
           </div>
         )}
-        {state.status === "loading" && (
-          <p className="viewer3d-message" role="status">
-            {t("Vorschau wird geladen …", "Loading preview …")}
-          </p>
-        )}
+        {state.status === "loading" && <ViewerMessage role="status">{t("Vorschau wird geladen …", "Loading preview …")}</ViewerMessage>}
         {state.status !== "loading" && state.status !== "ready" && (
-          <div className="viewer3d-message is-error viewer3d-problem" role="alert">
+          <ViewerProblem>
             <p>
               {state.status === "large"
                 ? t("Die Datei ist zu groß für die Vorschau. Du kannst sie herunterladen.", "The file is too large for the preview. You can download it.")
@@ -263,22 +317,22 @@ export default function OfficeViewerDialog({ src, title, onClose }: { src: strin
                 <DownloadSimple size={16} aria-hidden /> {t("Herunterladen", "Download")}
               </a>
             )}
-          </div>
+          </ViewerProblem>
         )}
-      </div>
+      </ViewerStage>
       {slides && count > 0 && (
-        <footer className="office-pager">
-          <button type="button" className="viewer3d-tool" onClick={() => go(index - 1)} disabled={index === 0} aria-label={t("Vorherige Folie", "Previous slide")} title={t("Vorherige Folie (←)", "Previous slide (←)")}>
+        <footer className="office-pager flex shrink-0 items-center justify-center gap-3.5 min-h-12 py-1 px-3 border-t border-t-border bg-surface max-sm:min-h-13">
+          <ViewerTool className="max-sm:min-w-11 max-sm:min-h-10" onClick={() => go(index - 1)} disabled={index === 0} aria-label={t("Vorherige Folie", "Previous slide")} title={t("Vorherige Folie (←)", "Previous slide (←)")}>
             <CaretLeft size={18} aria-hidden />
-          </button>
-          <span className="office-pager-count" role="status" aria-label={t(`Folie ${number(index + 1)} von ${number(count)}`, `Slide ${number(index + 1)} of ${number(count)}`)}>
+          </ViewerTool>
+          <span className="office-pager-count min-w-18 text-foreground text-base tabular-nums text-center" role="status" aria-label={t(`Folie ${number(index + 1)} von ${number(count)}`, `Slide ${number(index + 1)} of ${number(count)}`)}>
             {number(index + 1)} / {number(count)}
           </span>
-          <button type="button" className="viewer3d-tool" onClick={() => go(index + 1)} disabled={index >= count - 1} aria-label={t("Nächste Folie", "Next slide")} title={t("Nächste Folie (→)", "Next slide (→)")}>
+          <ViewerTool className="max-sm:min-w-11 max-sm:min-h-10" onClick={() => go(index + 1)} disabled={index >= count - 1} aria-label={t("Nächste Folie", "Next slide")} title={t("Nächste Folie (→)", "Next slide (→)")}>
             <CaretRight size={18} aria-hidden />
-          </button>
+          </ViewerTool>
         </footer>
       )}
-    </div>
+    </ViewerDialog>
   );
 }

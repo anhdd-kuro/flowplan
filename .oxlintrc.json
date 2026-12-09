@@ -6,15 +6,22 @@
 // the @source lines of modules/ui/ui/tailwind.css;
 // tests/tailwind-converted.test.ts checks).
 // no-unknown-classes allows the old classes converted code still uses:
-// shared ones whose module is not converted (icon-button, button), the 3D
-// viewer's frame (viewer3d*, is-error; converted next, Tailwind unit U2),
-// and hooks that tests find elements by (viewer-state, html-viewer-frame),
-// which no style sheet may style again.
-// no-arbitrary-values allows values in rem (`rounded-[0.5rem]`): a fixed value
-// of the old CSS that is more than 10 % off the nearest one of the scale
-// (docs/research/tailwind-v4.md §4). Values in px are refused by
-// scripts/modules/tailwind-converted.mjs (`pxValues`), as the glob cannot tell
-// `[1rem+2px]` apart.
+// shared ones whose module is not converted (icon-button, button, muted, no-select: the chrome rule of globals.css),
+// and hooks that tests or code find elements by (viewer-state,
+// html-viewer-frame, the viewers' viewer3d-*, viewcube*, viewer2d-*,
+// sheet-*, office-* and is-* names), which no style sheet may style again.
+// no-arbitrary-values allows, each for one reason (docs/research/tailwind-v4.md §4):
+//   *-[*rem], *-[*rem*]        a fixed value of the old CSS more than 10 % off the scale
+//   (*:)[--viewcube-size:*rem] the 3D view cube's size, set in rem
+//   *-[*em]                    a size relative to the text (the office preview's headings, indents)
+//   *-[*%]                     a share of the box (the view cube's grid, a sheet's height on a phone)
+//   *-[calc(var(--*]           a size computed from a custom property (the view cube's box)
+//   [transform:*]              a transform as the old CSS writes it: Tailwind's translate-*/rotate-*
+//                              set the separate translate/rotate properties, another computed style
+//   [scrollbar-width:*]        no utility for it
+//   [font-family:inherit]      the inherited font where the browser sets one (kbd)
+// Values in px are refused by scripts/modules/tailwind-converted.mjs (`pxValues`), also inside
+// calc() or a var() fallback, as the globs cannot tell `[1rem+2px]` apart.
 // Plugins, ignorePatterns and --type-aware follow the Next.js with-oxlint example
 // (examples/with-oxlint). integrations/n8n is ignored: its tsconfig uses
 // moduleResolution=node10, which tsgolint rejects.
@@ -29,7 +36,16 @@
   "rules": {},
   "overrides": [
     {
-      "files": ["modules/viewers/ui/viewer-state.tsx", "modules/viewers/ui/html-viewer.tsx", "modules/viewers/ui/html-viewer-dialog.tsx"],
+      "files": [
+        "modules/viewers/ui/viewer-state.tsx",
+        "modules/viewers/ui/viewer-parts.tsx",
+        "modules/viewers/ui/html-viewer.tsx",
+        "modules/viewers/ui/html-viewer-dialog.tsx",
+        "modules/viewers/ui/sheet-viewer-dialog.tsx",
+        "modules/viewers/ui/office-viewer-dialog.tsx",
+        "modules/viewers/ui/viewer3d/dialog.tsx",
+        "modules/viewers/ui/viewer2d/dialog.tsx"
+      ],
       "rules": {
         "shadcn/no-unknown-classes": [
           "error",
@@ -37,22 +53,69 @@
             "allow": [
               "icon-button",
               "button",
-              "viewer3d",
-              "viewer3d-bar",
-              "viewer3d-format",
-              "viewer3d-actions",
-              "viewer3d-note",
-              "viewer3d-stage",
-              "viewer3d-message",
-              "viewer3d-problem",
-              "is-error",
+              "muted",
+              "no-select",
               "viewer-state",
-              "html-viewer-frame"
+              "html-viewer-frame",
+              "viewer3d-format",
+              "viewer3d-stage",
+              "viewer3d-canvas",
+              "viewer3d-dimension",
+              "viewer3d-size",
+              "viewer3d-distance",
+              "viewcube",
+              "viewcube-body",
+              "viewcube-face",
+              "viewcube-cell",
+              "viewcube-label",
+              "is-face",
+              "is-front",
+              "is-back",
+              "is-right",
+              "is-left",
+              "is-top",
+              "is-bottom",
+              "is-ready",
+              "viewer2d-stage",
+              "viewer2d-canvas",
+              "viewer2d-size",
+              "sheet-viewer",
+              "sheet-viewer-filter",
+              "sheet-viewer-search",
+              "sheet-viewer-scroll",
+              "sheet-grid",
+              "sheet-letters",
+              "sheet-head",
+              "sheet-number",
+              "sheet-spacer",
+              "office-slide",
+              "office-page",
+              "office-notes",
+              "office-table",
+              "office-image",
+              "office-paragraph",
+              "office-item",
+              "office-level-0",
+              "office-level-1",
+              "office-level-2",
+              "office-level-3",
+              "office-level-4",
+              "office-level-5",
+              "office-level-6",
+              "office-level-7",
+              "office-level-8",
+              "office-pager",
+              "office-pager-count"
             ]
           }
         ],
         "shadcn/no-raw-colors": "error",
-        "shadcn/no-arbitrary-values": ["error", { "allow": ["*-[*rem]", "*-[*rem*]"] }],
+        "shadcn/no-arbitrary-values": [
+          "error",
+          {
+            "allow": ["*-[*rem]", "*-[*rem*]", "[--viewcube-size:*rem]", "*:[--viewcube-size:*rem]", "*-[*em]", "*-[*%]", "*-[calc(var(--*]", "[transform:*]", "[scrollbar-width:*]", "[font-family:inherit]"]
+          }
+        ],
         "shadcn/require-static-classes": "error"
       }
     }

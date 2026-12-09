@@ -16,8 +16,8 @@ import { drawingUnit, hexColor } from "@/modules/viewers/drawing-model";
 import { INK, initialVisibility, layerCounts, setAllLayers, shownBounds, toggleLayer, type DrawingScene } from "@/modules/viewers/drawing-scene";
 import { DrawingLoadError, loadDrawing, type DrawingProblem } from "./load";
 import { DrawingCanvas, type Measurement, type Paper } from "./canvas";
-import "@/modules/viewers/ui/viewer3d.css";
-import "@/modules/viewers/ui/viewer2d.css";
+import { cn } from "@/modules/ui/cn";
+import { ViewerBar, ViewerDialog, ViewerDistance, ViewerDivider, ViewerHint, ViewerInfo, ViewerMeasurements, ViewerMessage, ViewerStage, ViewerTool, ViewerTools } from "../viewer-parts";
 
 // "120 × 80 mm"
 const formatSize = (size: [number, number], unit: string) =>
@@ -112,34 +112,28 @@ export default function DrawingViewerDialog({ src, title, format, onClose }: { s
   const ready = !!scene && !problem;
   const shown = visible.filter(Boolean).length;
   return (
-    <div className="viewer3d viewer2d" role="dialog" aria-modal="true" aria-label={name} ref={dialog} tabIndex={-1}>
-      <header className="viewer3d-bar">
-        <Blueprint size={20} aria-hidden />
-        <strong title={name}>{name}</strong>
-        <span className="viewer3d-format">{release ? `${MODEL_FORMAT_LABELS[format]} ${release}` : MODEL_FORMAT_LABELS[format]}</span>
-        <span className="viewer3d-actions">
-          <a className="icon-button" href={src} download={name} aria-label={t("Herunterladen", "Download")} title={t("Original herunterladen", "Download the original")}>
-            <DownloadSimple size={18} />
-          </a>
-          <button type="button" className="icon-button" aria-label={t("Schließen", "Close")} title={t("Schließen", "Close")} onClick={onClose}>
-            <X size={18} />
-          </button>
-        </span>
-      </header>
-      <div className="viewer3d-tools" role="toolbar" aria-label={t("Zeichnungsansicht", "Drawing view")}>
-        <button type="button" className="viewer3d-tool" disabled={!ready} onClick={() => view()?.fit()} aria-label={t("Einpassen", "Fit to view")} title={t("Ganze Zeichnung zeigen (0)", "Show the whole drawing (0)")}>
+    <ViewerDialog label={name} dialogRef={dialog}>
+      <ViewerBar icon={<Blueprint size={20} aria-hidden />} name={name} format={release ? `${MODEL_FORMAT_LABELS[format]} ${release}` : MODEL_FORMAT_LABELS[format]}>
+        <a className="icon-button" href={src} download={name} aria-label={t("Herunterladen", "Download")} title={t("Original herunterladen", "Download the original")}>
+          <DownloadSimple size={18} />
+        </a>
+        <button type="button" className="icon-button" aria-label={t("Schließen", "Close")} title={t("Schließen", "Close")} onClick={onClose}>
+          <X size={18} />
+        </button>
+      </ViewerBar>
+      <ViewerTools label={t("Zeichnungsansicht", "Drawing view")}>
+        <ViewerTool disabled={!ready} onClick={() => view()?.fit()} aria-label={t("Einpassen", "Fit to view")} title={t("Ganze Zeichnung zeigen (0)", "Show the whole drawing (0)")}>
           <ArrowsIn size={18} />
-        </button>
-        <button type="button" className="viewer3d-tool" disabled={!ready} onClick={() => view()?.zoom(1)} aria-label={t("Vergrößern", "Zoom in")} title={t("Vergrößern (+)", "Zoom in (+)")}>
+        </ViewerTool>
+        <ViewerTool disabled={!ready} onClick={() => view()?.zoom(1)} aria-label={t("Vergrößern", "Zoom in")} title={t("Vergrößern (+)", "Zoom in (+)")}>
           <MagnifyingGlassPlus size={18} />
-        </button>
-        <button type="button" className="viewer3d-tool" disabled={!ready} onClick={() => view()?.zoom(-1)} aria-label={t("Verkleinern", "Zoom out")} title={t("Verkleinern (−)", "Zoom out (−)")}>
+        </ViewerTool>
+        <ViewerTool disabled={!ready} onClick={() => view()?.zoom(-1)} aria-label={t("Verkleinern", "Zoom out")} title={t("Verkleinern (−)", "Zoom out (−)")}>
           <MagnifyingGlassMinus size={18} />
-        </button>
-        <span className="viewer3d-divider" aria-hidden />
-        <button
-          type="button"
-          className="viewer3d-tool is-labelled"
+        </ViewerTool>
+        <ViewerDivider />
+        <ViewerTool
+          labelled
           disabled={!ready}
           aria-pressed={layersOpen}
           aria-expanded={layersOpen}
@@ -150,20 +144,18 @@ export default function DrawingViewerDialog({ src, title, format, onClose }: { s
         >
           <Stack size={18} />
           <span>{t("Layer", "Layers")}</span>
-          {ready && <span className="viewer2d-count">{`${shown}/${visible.length}`}</span>}
-        </button>
-        <button type="button" className="viewer3d-tool is-labelled" disabled={!ready} aria-pressed={measuring} onClick={toggleMeasuring} aria-label={t("Messen", "Measure||3D tool")} title={t("Zwei Punkte anklicken – sie rasten an Endpunkten und Ecken ein", "Click two points – they snap to ends and corners")}>
+          {ready && <span className="py-0 px-1.5 rounded-full bg-hover text-secondary-text text-xs tabular-nums">{`${shown}/${visible.length}`}</span>}
+        </ViewerTool>
+        <ViewerTool labelled disabled={!ready} aria-pressed={measuring} onClick={toggleMeasuring} aria-label={t("Messen", "Measure||3D tool")} title={t("Zwei Punkte anklicken – sie rasten an Endpunkten und Ecken ein", "Click two points – they snap to ends and corners")}>
           <Ruler size={18} />
           <span>{t("Messen", "Measure||3D tool")}</span>
-        </button>
+        </ViewerTool>
         {measurements.length > 0 && (
-          <button type="button" className="viewer3d-tool" onClick={() => view()?.clearMeasurements()} aria-label={t("Messungen löschen", "Clear measurements")} title={t("Messungen löschen", "Clear measurements")}>
+          <ViewerTool onClick={() => view()?.clearMeasurements()} aria-label={t("Messungen löschen", "Clear measurements")} title={t("Messungen löschen", "Clear measurements")}>
             <Trash size={18} />
-          </button>
+          </ViewerTool>
         )}
-        <button
-          type="button"
-          className="viewer3d-tool"
+        <ViewerTool
           disabled={!ready}
           aria-pressed={paper === "dark"}
           onClick={() => setPaper(paper === "dark" ? "light" : "dark")}
@@ -171,12 +163,19 @@ export default function DrawingViewerDialog({ src, title, format, onClose }: { s
           title={paper === "dark" ? t("Auf weißes Papier wechseln", "Switch to white paper") : t("Auf dunkles Papier wechseln", "Switch to dark paper")}
         >
           {paper === "dark" ? <Sun size={18} /> : <Moon size={18} />}
-        </button>
-      </div>
-      <div className="viewer3d-stage viewer2d-stage" ref={stage} data-paper={paper}>
+        </ViewerTool>
+      </ViewerTools>
+      {/* The canvas paints its own paper (white or dark); the stage behind it
+          matches, and so does a message on it. `viewer2d-stage` stays as a
+          hook for the tests. */}
+      <ViewerStage plain className="viewer2d-stage bg-white data-[paper=dark]:bg-paper-dark" stageRef={stage} data-paper={paper}>
+        {/* Its size comes from here. Fingers pan and pinch the drawing, not the page. */}
         <canvas
           ref={canvas}
-          className={`viewer2d-canvas${ready ? " is-ready" : ""}`}
+          className={cn(
+            "viewer2d-canvas absolute inset-0 block w-full h-full touch-none cursor-grab [&:active:not(.is-measuring)]:cursor-grabbing opacity-0 transition-opacity duration-200 ease-plain [&.is-measuring]:cursor-crosshair focus-visible:outline-2 focus-visible:outline-primary focus-visible:-outline-offset-2",
+            ready && "is-ready opacity-100",
+          )}
           tabIndex={0}
           role="img"
           aria-label={t(
@@ -185,31 +184,36 @@ export default function DrawingViewerDialog({ src, title, format, onClose }: { s
           )}
         />
         {!scene && !problem && (
-          <p className="viewer3d-message" role="status">
+          <ViewerMessage className="in-data-[paper=light]:text-paper-ink in-data-[paper=dark]:text-paper-ink-dark" role="status">
             {format === "dwg"
               ? t("DWG-Datei wird gelesen … Beim ersten Mal lädt Flowplan dafür den DWG-Leser (etwa 11 MB).", "Reading the DWG file … The first time, Flowplan loads the DWG reader for it (about 11 MB).")
               : t("Zeichnung wird geladen …", "Loading drawing …")}
-          </p>
+          </ViewerMessage>
         )}
         {problem && (
-          <p className="viewer3d-message is-error" role="alert">
+          <ViewerMessage error className="in-data-[paper=light]:text-paper-ink in-data-[paper=dark]:text-paper-ink-dark" role="alert">
             {problemText(problem, t, format)}
-          </p>
+          </ViewerMessage>
         )}
         {ready && measuring && (
-          <p className="viewer3d-hint" role="status">
+          <ViewerHint>
             {pending ? t("Jetzt den zweiten Punkt anklicken.", "Now click the second point.") : t("Klicke einen Punkt an – er rastet am nächsten Endpunkt ein.", "Click a point – it snaps to the nearest end.")}
-          </p>
+          </ViewerHint>
         )}
         {ready && layersOpen && scene && (
-          <section className="viewer2d-layers" id="viewer2d-layers" aria-label={t("Layer", "Layers")}>
-            <header>
+          // Over the drawing on the right; a sheet from the bottom on a phone.
+          <section
+            className="absolute top-2.5 right-2.5 bottom-2.5 flex flex-col w-[min(18.75rem,calc(100%-1.25rem))] max-h-[calc(100%-1.25rem)] border border-border rounded-[0.75rem] bg-surface text-foreground shadow-panel overflow-hidden max-sm:top-auto max-sm:right-2 max-sm:bottom-2 max-sm:left-2 max-sm:w-auto max-sm:max-h-[55%]"
+            id="viewer2d-layers"
+            aria-label={t("Layer", "Layers")}
+          >
+            <header className="flex items-center gap-2 py-2 pr-2 pl-3.5 border-b border-b-border text-md">
               <strong>{t("Layer", "Layers")}</strong>
-              <span className="viewer2d-layer-all">
-                <button type="button" className="viewer2d-link" onClick={() => setVisible(setAllLayers(visible, true))}>
+              <span className="inline-flex gap-2 ml-auto">
+                <button type="button" className="py-0.5 px-1 bg-transparent hover:bg-hover text-accent-strong text-sm cursor-pointer [&:hover]:underline" onClick={() => setVisible(setAllLayers(visible, true))}>
                   {t("Alle ein", "All on")}
                 </button>
-                <button type="button" className="viewer2d-link" onClick={() => setVisible(setAllLayers(visible, false))}>
+                <button type="button" className="py-0.5 px-1 bg-transparent hover:bg-hover text-accent-strong text-sm cursor-pointer [&:hover]:underline" onClick={() => setVisible(setAllLayers(visible, false))}>
                   {t("Alle aus", "All off")}
                 </button>
               </span>
@@ -217,25 +221,26 @@ export default function DrawingViewerDialog({ src, title, format, onClose }: { s
                 <X size={15} />
               </button>
             </header>
-            <ul>
+            <ul className="flex-1 min-h-0 m-0 py-1 px-0 overflow-y-auto list-none">
               {scene.layers.map((layer, i) => (
                 <li key={`${i}-${layer.name}`}>
-                  <label>
-                    <input type="checkbox" checked={!!visible[i]} onChange={() => setVisible(toggleLayer(visible, i))} />
-                    <svg className="viewer2d-swatch" viewBox="0 0 12 12" aria-hidden>
+                  {/* A row, not the form label of globals.css (a column with a margin). */}
+                  <label className="flex flex-row items-center gap-2 min-h-8.5 m-0 py-0.5 px-3.5 text-md font-normal cursor-pointer [&:hover]:bg-hover">
+                    <input className="shrink-0 w-4 h-4 m-0 accent-primary" type="checkbox" checked={!!visible[i]} onChange={() => setVisible(toggleLayer(visible, i))} />
+                    <svg className="shrink-0 w-3.5 h-3.5 [&_rect]:stroke-border [&_rect]:stroke-1" viewBox="0 0 12 12" aria-hidden>
                       <rect x="0.5" y="0.5" width="11" height="11" rx="2.5" fill={layer.color === INK ? (paper === "dark" ? "#e8eaee" : "#1d2330") : hexColor(layer.color)} />
                     </svg>
-                    <span className="viewer2d-layer-name">{layer.name}</span>
-                    <small>{counts[i] || ""}</small>
+                    <span className="flex-1 min-w-0 truncate">{layer.name}</span>
+                    <small className="text-muted-foreground tabular-nums">{counts[i] || ""}</small>
                   </label>
                 </li>
               ))}
             </ul>
           </section>
         )}
-      </div>
+      </ViewerStage>
       {scene && (
-        <footer className="viewer3d-info" aria-label={t("Zeichnungsangaben", "Drawing details")}>
+        <ViewerInfo label={t("Zeichnungsangaben", "Drawing details")}>
           {size && (
             <span>
               {t("Größe:", "Size:")} <strong className="viewer2d-size">{formatSize(size, symbol)}</strong>
@@ -249,23 +254,23 @@ export default function DrawingViewerDialog({ src, title, format, onClose }: { s
           {skipped > 0 && <span className="muted">{t(`${skipped} Objekte nicht dargestellt (3D, Bilder, Tabellen)`, `${skipped} objects not shown (3D, images, tables)`)}</span>}
           {scene.truncated && <span className="muted">{t("Sehr große Zeichnung – nur ein Teil wird gezeigt.", "Very large drawing – only part of it is shown.")}</span>}
           {measurements.length > 0 && (
-            <ol className="viewer3d-measurements" aria-label={t("Messungen", "Measurements")} aria-live="polite">
+            <ViewerMeasurements label={t("Messungen", "Measurements")}>
               {measurements.map((m, i) => (
                 <li key={m.id}>
-                  <span>{t(`Messung ${i + 1}:`, `Measurement ${i + 1}:`)}</span> <strong className="viewer3d-distance">{formatLength(m.distance, symbol, LOCALE_TAG)}</strong>
-                  <small className="muted">
+                  <span>{t(`Messung ${i + 1}:`, `Measurement ${i + 1}:`)}</span> <ViewerDistance>{formatLength(m.distance, symbol, LOCALE_TAG)}</ViewerDistance>
+                  <small className="muted ml-0.5 max-sm:hidden">
                     {`Δx ${formatLength(m.dx, symbol, LOCALE_TAG)} · Δy ${formatLength(m.dy, symbol, LOCALE_TAG)}`}
                   </small>
-                  <button type="button" className="icon-button" aria-label={t(`Messung ${i + 1} entfernen`, `Remove measurement ${i + 1}`)} onClick={() => view()?.removeMeasurement(m.id)}>
+                  <button type="button" className="icon-button w-6 h-6 p-1" aria-label={t(`Messung ${i + 1} entfernen`, `Remove measurement ${i + 1}`)} onClick={() => view()?.removeMeasurement(m.id)}>
                     <X size={13} />
                   </button>
                 </li>
               ))}
-            </ol>
+            </ViewerMeasurements>
           )}
-        </footer>
+        </ViewerInfo>
       )}
-    </div>
+    </ViewerDialog>
   );
 }
 

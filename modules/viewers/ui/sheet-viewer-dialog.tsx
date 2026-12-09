@@ -22,16 +22,26 @@ import { useViewerDialog } from "./use-viewer-dialog";
 import { sheetAsDatabase } from "@/modules/files/ui/sheet-as-database";
 import { localeTag } from "@/modules/i18n/i18n";
 import { columnName, filterRows, sheetKindOf, sheetPreviewUrl, sortRows, type SheetPreview } from "@/modules/files/sheet-files";
-import "@/modules/viewers/ui/viewer3d.css";
-import "@/modules/viewers/ui/sheet-viewer.css";
+import { cn } from "@/modules/ui/cn";
+import { ViewerBar, ViewerDialog, ViewerMessage, ViewerNote, ViewerProblem, ViewerStage, ViewerTool } from "./viewer-parts";
 
 type State = { status: "loading" } | { status: "ready"; data: SheetPreview } | { status: "large" | "missing" | "unreadable" | "failed" };
 
-// Must match .sheet-grid's row height in modules/viewers/ui/sheet-viewer.css.
+// Must match the rows' height (h-7, CELL below).
 const ROW = 28;
 // Rows rendered above and below those in view.
 const MARGIN = 30;
 const NUMBER = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?%?$/i;
+
+// The grid: fixed layout, one height per row, no wrapping. Every cell, a
+// header's or a row's; the column letters and the header row stay on top,
+// the row numbers on the left (STICKY).
+const CELL = "h-7 py-0 px-2 overflow-hidden border-r border-r-border border-b border-b-border text-left text-ellipsis whitespace-nowrap leading-6.75";
+const STICKY = "position-sticky z-1 bg-surface text-secondary-text font-medium";
+// A row number: in the header row also above the rows (z-3).
+const NUMBER_CELL = "left-0 py-0 px-1.5 text-sm leading-6.75 text-right";
+// The rows not rendered: spacers of the height of those above and below (--sheet-before, --sheet-after).
+const SPACER = "h-0 p-0 border-0 border-none border-current text-foreground [tr:hover>&]:bg-hover";
 
 // A column's width from its longest text among the first rows: 56–320 px.
 function widths(rows: string[][], columns: number) {
@@ -148,47 +158,44 @@ export default function SheetViewerDialog({ src, title, onClose }: { src: string
     </a>
   );
   const cell = (text: string | undefined, key: number) => (
-    <td key={key} className={text && NUMBER.test(text) ? "is-number" : undefined} title={text && text.length > 24 ? text : undefined}>
+    <td key={key} className={cn(CELL, "text-foreground [tr:hover>&]:bg-hover", text && NUMBER.test(text) && "text-right")} title={text && text.length > 24 ? text : undefined}>
       {text}
     </td>
   );
   const cells = (count: number, row: string[]) => Array.from({ length: count }, (_, c) => cell(row[c], c));
 
   return (
-    <div className="viewer3d sheet-viewer" role="dialog" aria-modal="true" aria-label={name} ref={dialog} tabIndex={-1}>
-      <header className="viewer3d-bar">
-        {kind === "csv" ? <FileCsv size={20} aria-hidden /> : <FileXls size={20} aria-hidden />}
-        <strong title={name}>{name}</strong>
-        <span className="viewer3d-format">{kind === "csv" ? "CSV" : kind === "numbers" ? "Numbers" : "XLSX"}</span>
-        <span className="viewer3d-actions">
-          {data?.asDatabase && (
-            <button
-              type="button"
-              className="viewer3d-tool is-labelled sheet-viewer-database"
-              disabled={making}
-              aria-label={t("Als Datenbank", "As database")}
-              title={t("Dieses Blatt als neue Datenbank neben der Seite anlegen – die Datei bleibt unverändert", "Create a new database from this sheet next to the page – the file stays unchanged")}
-              onClick={() => void asDatabase()}
-            >
-              <Database size={18} aria-hidden />
-              <span>{making ? t("Wird angelegt …", "Creating …") : t("Als Datenbank", "As database")}</span>
-            </button>
-          )}
-          {download}
-          <button type="button" className="icon-button" aria-label={t("Schließen", "Close")} title={t("Schließen", "Close")} onClick={onClose}>
-            <X size={18} />
-          </button>
-        </span>
-      </header>
+    // `sheet-viewer`, `sheet-viewer-filter`, `sheet-viewer-search`, `sheet-viewer-scroll`, `sheet-grid`,
+    // `sheet-letters`, `sheet-head`, `sheet-number` and `sheet-spacer` stay as hooks for the tests and the keys, without styles.
+    <ViewerDialog className="sheet-viewer" label={name} dialogRef={dialog}>
+      <ViewerBar icon={kind === "csv" ? <FileCsv size={20} aria-hidden /> : <FileXls size={20} aria-hidden />} name={name} format={kind === "csv" ? "CSV" : kind === "numbers" ? "Numbers" : "XLSX"}>
+        {data?.asDatabase && (
+          <ViewerTool
+            labelled
+            disabled={making}
+            aria-label={t("Als Datenbank", "As database")}
+            title={t("Dieses Blatt als neue Datenbank neben der Seite anlegen – die Datei bleibt unverändert", "Create a new database from this sheet next to the page – the file stays unchanged")}
+            onClick={() => void asDatabase()}
+          >
+            <Database size={18} aria-hidden />
+            <span>{making ? t("Wird angelegt …", "Creating …") : t("Als Datenbank", "As database")}</span>
+          </ViewerTool>
+        )}
+        {download}
+        <button type="button" className="icon-button" aria-label={t("Schließen", "Close")} title={t("Schließen", "Close")} onClick={onClose}>
+          <X size={18} />
+        </button>
+      </ViewerBar>
       {/* There while a sheet loads too (#731): switching sheets does not
-          take the tools away and move the table up and back. */}
+          take the tools away and move the table up and back. On a phone the
+          filter takes a row of its own. */}
       {(data || state.status === "loading") && (
-        <div className="sheet-viewer-tools">
-          <div className="sheet-viewer-filter">
+        <div className="flex flex-wrap items-center gap-y-2 gap-x-2.5 py-2 pr-3 pl-4 border-b border-b-border bg-surface max-sm:py-1.5 max-sm:px-2.5">
+          <div className="sheet-viewer-filter flex grow-0 shrink basis-80 items-center gap-1.5 min-w-0 h-8.5 py-0 px-2.5 border border-border rounded-[0.5rem] bg-background text-secondary-text focus-within:border-primary focus-within:outline-2 focus-within:outline-ring-soft max-sm:grow max-sm:basis-full max-sm:order-0">
             <MagnifyingGlass size={16} aria-hidden />
             <input
               type="search"
-              className="sheet-viewer-search"
+              className="sheet-viewer-search flex-1 min-w-0 h-full p-0 border-0 border-none border-current rounded-none bg-transparent shadow-off text-foreground text-base outline-none"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={(e) => {
@@ -201,10 +208,10 @@ export default function SheetViewerDialog({ src, title, onClose }: { src: string
               aria-label={t("Zeilen filtern", "Filter rows")}
             />
           </div>
-          <button type="button" className="viewer3d-tool sheet-viewer-header" aria-pressed={header} onClick={() => setHeader((h) => !h)} title={t("Erste Zeile als Kopfzeile oben halten", "Keep the first row at the top as the header")}>
+          <ViewerTool className="max-sm:order-1" aria-pressed={header} onClick={() => setHeader((h) => !h)} title={t("Erste Zeile als Kopfzeile oben halten", "Keep the first row at the top as the header")}>
             {t("Kopfzeile", "Header row")}
-          </button>
-          <span className="sheet-viewer-count" role="status">
+          </ViewerTool>
+          <span className="ml-auto text-secondary-text text-md tabular-nums whitespace-nowrap max-sm:order-2" role="status">
             {!data
               ? null
               : deferred.trim()
@@ -214,7 +221,7 @@ export default function SheetViewerDialog({ src, title, onClose }: { src: string
         </div>
       )}
       {data?.truncated && (
-        <p className="viewer3d-note sheet-viewer-note">
+        <ViewerNote>
           <Info size={16} aria-hidden />
           <span>
             {t(
@@ -222,30 +229,32 @@ export default function SheetViewerDialog({ src, title, onClose }: { src: string
               `Showing at most the first ${number(data.limits.rows)} rows and ${number(data.limits.columns)} columns – download the file for all of it.`,
             )}
           </span>
-        </p>
+        </ViewerNote>
       )}
-      <div className="viewer3d-stage sheet-viewer-stage">
+      <ViewerStage plain>
         {data && (
-          <div className="sheet-viewer-scroll" ref={scroller} tabIndex={0} aria-label={t("Tabelle", "Spreadsheet")}>
+          <div className="sheet-viewer-scroll absolute inset-0 overflow-auto overscroll-contain focus-visible:outline-2 focus-visible:outline-primary focus-visible:-outline-offset-2" ref={scroller} tabIndex={0} aria-label={t("Tabelle", "Spreadsheet")}>
             {columns === 0 ? (
-              <p className="viewer3d-message">{t("Dieses Blatt ist leer.", "This sheet is empty.")}</p>
+              <ViewerMessage>{t("Dieses Blatt ist leer.", "This sheet is empty.")}</ViewerMessage>
             ) : (
-              <table className="sheet-grid" ref={table} aria-rowcount={rows.length + 1} aria-colcount={columns + 1}>
+              // Column widths (--w), the table's width and the spacers' heights are set from script.
+              <table className="sheet-grid w-(--sheet-width,auto) border-separate border-spacing-0 table-fixed text-md tabular-nums max-sm:text-sm" ref={table} aria-rowcount={rows.length + 1} aria-colcount={columns + 1}>
                 <colgroup>
-                  <col className="sheet-col-number" />
+                  <col className="w-12" />
                   {colWidths.map((w, c) => (
-                    <col key={c} ref={(el) => el?.style.setProperty("--w", `${w}px`)} />
+                    <col key={c} className="w-(--w,6rem)" ref={(el) => el?.style.setProperty("--w", `${w}px`)} />
                   ))}
                 </colgroup>
                 <thead>
-                  <tr className="sheet-letters">
-                    <th className="sheet-corner" aria-label={t("Zeile", "Row")} />
+                  <tr className="sheet-letters h-7">
+                    <th className={cn(CELL, STICKY, "top-0 left-0 z-3 p-0 text-center")} aria-label={t("Zeile", "Row")} />
                     {colWidths.map((_, c) => {
                       const sorted = sort?.column === c ? (sort.descending ? "descending" : "ascending") : undefined;
                       return (
-                        <th key={c} aria-sort={sorted ?? "none"}>
+                        <th key={c} className={cn(CELL, STICKY, "top-0 z-2 p-0 text-center aria-[sort=ascending]:bg-blue-light aria-[sort=ascending]:text-accent-strong aria-[sort=descending]:bg-blue-light aria-[sort=descending]:text-accent-strong")} aria-sort={sorted ?? "none"}>
                           <button
                             type="button"
+                            className="inline-flex items-center justify-center gap-0.75 w-full h-full py-0 px-1 bg-transparent text-sm cursor-pointer [&:hover]:bg-hover [&:hover]:text-foreground focus-visible:outline-2 focus-visible:outline-primary focus-visible:-outline-offset-2"
                             onClick={() => cycleSort(c)}
                             title={t(`Nach Spalte ${columnName(c)} sortieren (nur die Ansicht)`, `Sort by column ${columnName(c)} (view only)`)}
                           >
@@ -257,12 +266,12 @@ export default function SheetViewerDialog({ src, title, onClose }: { src: string
                     })}
                   </tr>
                   {first === 1 && (
-                    <tr className="sheet-head">
-                      <th className="sheet-number" scope="row">
+                    <tr className="sheet-head h-7">
+                      <th className={cn(CELL, STICKY, NUMBER_CELL, "sheet-number top-7 z-3 border-b-border-strong")} scope="row">
                         1
                       </th>
                       {Array.from({ length: columns }, (_, c) => (
-                        <th key={c} scope="col" title={rows[0][c] && rows[0][c].length > 24 ? rows[0][c] : undefined}>
+                        <th key={c} className={cn(CELL, STICKY, "top-7 z-2 text-foreground font-semibold border-b-border-strong")} scope="col" title={rows[0][c] && rows[0][c].length > 24 ? rows[0][c] : undefined}>
                           {rows[0][c]}
                         </th>
                       ))}
@@ -270,37 +279,33 @@ export default function SheetViewerDialog({ src, title, onClose }: { src: string
                   )}
                 </thead>
                 <tbody>
-                  <tr className="sheet-spacer sheet-spacer-before" aria-hidden>
-                    <td colSpan={columns + 1} />
+                  <tr className="sheet-spacer h-auto" aria-hidden>
+                    <td className={cn(CELL, SPACER, "h-(--sheet-before,0rem)")} colSpan={columns + 1} />
                   </tr>
                   {order.slice(start, end).map((index) => (
-                    <tr key={index} aria-rowindex={index + 2}>
-                      <th className="sheet-number" scope="row">
+                    <tr key={index} className="h-7" aria-rowindex={index + 2}>
+                      <th className={cn(CELL, STICKY, NUMBER_CELL, "sheet-number")} scope="row">
                         {index + 1}
                       </th>
                       {cells(columns, rows[index])}
                     </tr>
                   ))}
-                  <tr className="sheet-spacer sheet-spacer-after" aria-hidden>
-                    <td colSpan={columns + 1} />
+                  <tr className="sheet-spacer h-auto" aria-hidden>
+                    <td className={cn(CELL, SPACER, "h-(--sheet-after,0rem)")} colSpan={columns + 1} />
                   </tr>
                 </tbody>
               </table>
             )}
             {columns > 0 && !order.length && (
-              <p className="sheet-viewer-empty">
+              <p className="position-sticky left-0 m-0 py-6 px-4 text-secondary-text text-base">
                 {deferred.trim() ? t(`Keine Zeile enthält „${deferred.trim()}“.`, `No row contains “${deferred.trim()}”.`) : t("Keine weiteren Zeilen.", "No further rows.")}
               </p>
             )}
           </div>
         )}
-        {state.status === "loading" && (
-          <p className="viewer3d-message" role="status">
-            {t("Vorschau wird geladen …", "Loading preview …")}
-          </p>
-        )}
+        {state.status === "loading" && <ViewerMessage role="status">{t("Vorschau wird geladen …", "Loading preview …")}</ViewerMessage>}
         {state.status !== "loading" && state.status !== "ready" && (
-          <div className="viewer3d-message is-error viewer3d-problem" role="alert">
+          <ViewerProblem>
             <p>
               {state.status === "large"
                 ? t("Die Datei ist zu groß für die Vorschau. Du kannst sie herunterladen.", "The file is too large for the preview. You can download it.")
@@ -315,17 +320,18 @@ export default function SheetViewerDialog({ src, title, onClose }: { src: string
                 <DownloadSimple size={16} aria-hidden /> {t("Herunterladen", "Download")}
               </a>
             )}
-          </div>
+          </ViewerProblem>
         )}
-      </div>
+      </ViewerStage>
+      {/* Sheet tabs below, as in a spreadsheet. */}
       {sheets.length > 1 && (
-        <div className="sheet-tabs" role="tablist" aria-label={t("Tabellenblätter", "Sheets")}>
+        <div className="flex shrink-0 gap-0.5 py-0 px-2 border-t border-t-border bg-surface overflow-x-auto [scrollbar-width:thin]" role="tablist" aria-label={t("Tabellenblätter", "Sheets")}>
           {sheets.map((label, i) => (
             <button
               key={i}
               type="button"
               role="tab"
-              className="sheet-tab"
+              className="shrink-0 max-w-55 h-9 py-0 px-3.5 overflow-hidden border-t-2 border-t-transparent bg-transparent text-secondary-text text-md text-ellipsis whitespace-nowrap cursor-pointer [&:hover:not([aria-selected=true])]:bg-hover [&:hover]:text-foreground aria-selected:border-t-primary aria-selected:bg-background aria-selected:text-foreground aria-selected:font-semibold focus-visible:outline-2 focus-visible:outline-primary focus-visible:-outline-offset-2"
               aria-selected={i === sheet}
               onClick={() => setSheet(i)}
             >
@@ -334,6 +340,6 @@ export default function SheetViewerDialog({ src, title, onClose }: { src: string
           ))}
         </div>
       )}
-    </div>
+    </ViewerDialog>
   );
 }

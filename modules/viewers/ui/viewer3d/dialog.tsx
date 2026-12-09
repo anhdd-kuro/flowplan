@@ -28,7 +28,8 @@ import { MODEL_FORMAT_LABELS, isCadFormat, type LengthUnit, type ModelFormat } f
 import { cubeViewName, formatBox, formatLength, type CubeKey, type DimensionAxis, type FaceView, type StandardView, type Vec3 } from "@/modules/viewers/model-geometry";
 import { ModelLoadError, loadModel, type LoadProblem } from "./load";
 import { ModelScene, type Measurement, type ViewName } from "./scene";
-import "@/modules/viewers/ui/viewer3d.css";
+import { cn } from "@/modules/ui/cn";
+import { ViewerBar, ViewerDialog, ViewerDistance, ViewerDivider, ViewerHint, ViewerInfo, ViewerMeasurements, ViewerMessage, ViewerStage, ViewerTool, ViewerTools } from "../viewer-parts";
 
 type Info = { size: Vec3; unit: LengthUnit; assumedUnit: boolean; triangles: number };
 
@@ -44,6 +45,16 @@ const CUBE_FACES: [FaceView, CubeKey, CubeKey, CubeKey][] = [
   ["top", [0, 0, 1], [1, 0, 0], [0, -1, 0]],
   ["bottom", [0, 0, -1], [1, 0, 0], [0, 1, 0]],
 ];
+// Each face turned to its side of the cube, half an edge out from the middle;
+// `is-<face>` stays as a hook for the tests.
+const FACE_CLASSES: Record<FaceView, string> = {
+  front: "is-front [transform:translateZ(calc(var(--viewcube-size)/2))]",
+  back: "is-back [transform:rotateY(180deg)_translateZ(calc(var(--viewcube-size)/2))]",
+  right: "is-right [transform:rotateY(90deg)_translateZ(calc(var(--viewcube-size)/2))]",
+  left: "is-left [transform:rotateY(-90deg)_translateZ(calc(var(--viewcube-size)/2))]",
+  top: "is-top [transform:rotateX(90deg)_translateZ(calc(var(--viewcube-size)/2))]",
+  bottom: "is-bottom [transform:rotateX(-90deg)_translateZ(calc(var(--viewcube-size)/2))]",
+};
 const cells = (normal: CubeKey, right: CubeKey, up: CubeKey) =>
   [1, 0, -1].flatMap((row) => [-1, 0, 1].map((column) => normal.map((n, i) => n + column * right[i] + row * up[i]) as CubeKey));
 // The View menu's entries and their keys (1–6; 0 is the home view, iso).
@@ -81,7 +92,7 @@ export default function ModelViewerDialog({ src, title, format, onClose }: { src
 
   // After each picture: the view cube turns with the camera, the labels of
   // the dimension lines go to their lines. Custom properties set from
-  // script – the CSP allows no style attributes (modules/viewers/ui/viewer3d.css).
+  // script – the CSP allows no style attributes.
   const placeOverlay = () => {
     const scene = sceneRef.current;
     if (!scene) return;
@@ -174,7 +185,7 @@ export default function ModelViewerDialog({ src, title, format, onClose }: { src
     if (!current) return;
     const next = !dimensions;
     if (next) {
-      // Lines in the theme's accent, as the labels (modules/viewers/ui/viewer3d.css).
+      // Lines in the theme's accent, as the labels.
       const color = getComputedStyle(current.canvas).getPropertyValue("--blue").trim();
       current.setDimensions(true, color || undefined);
       setDimensions(current.dimensionLabels().map(({ axis, value }) => ({ axis, value })));
@@ -221,38 +232,32 @@ export default function ModelViewerDialog({ src, title, format, onClose }: { src
   const ready = !!info && !problem;
   const unit = info?.unit || "mm";
   return (
-    <div className="viewer3d" role="dialog" aria-modal="true" aria-label={name} ref={dialog} tabIndex={-1}>
-      <header className="viewer3d-bar">
-        <Cube size={20} aria-hidden />
-        <strong title={name}>{name}</strong>
-        <span className="viewer3d-format">{MODEL_FORMAT_LABELS[format]}</span>
-        <span className="viewer3d-actions">
-          <a className="icon-button" href={src} download={name} aria-label={t("Herunterladen", "Download")} title={t("Original herunterladen", "Download the original")}>
-            <DownloadSimple size={18} />
-          </a>
-          <button type="button" className="icon-button" aria-label={t("Schließen", "Close")} title={t("Schließen", "Close")} onClick={onClose}>
-            <X size={18} />
-          </button>
-        </span>
-      </header>
-      <div className="viewer3d-tools" role="toolbar" aria-label={t("3D-Ansicht", "3D view")}>
-        <button type="button" className="viewer3d-tool" disabled={!ready} onClick={() => scene()?.home()} aria-label={t("Startansicht", "Home view")} title={t("Startansicht (0)", "Home view (0)")}>
+    <ViewerDialog label={name} dialogRef={dialog}>
+      <ViewerBar icon={<Cube size={20} aria-hidden />} name={name} format={MODEL_FORMAT_LABELS[format]}>
+        <a className="icon-button" href={src} download={name} aria-label={t("Herunterladen", "Download")} title={t("Original herunterladen", "Download the original")}>
+          <DownloadSimple size={18} />
+        </a>
+        <button type="button" className="icon-button" aria-label={t("Schließen", "Close")} title={t("Schließen", "Close")} onClick={onClose}>
+          <X size={18} />
+        </button>
+      </ViewerBar>
+      <ViewerTools label={t("3D-Ansicht", "3D view")}>
+        <ViewerTool disabled={!ready} onClick={() => scene()?.home()} aria-label={t("Startansicht", "Home view")} title={t("Startansicht (0)", "Home view (0)")}>
           <HouseSimple size={18} />
-        </button>
-        <button type="button" className="viewer3d-tool" disabled={!ready} onClick={() => scene()?.fit()} aria-label={t("Einpassen", "Fit to view")} title={t("Ganzes Modell zeigen", "Show the whole model")}>
+        </ViewerTool>
+        <ViewerTool disabled={!ready} onClick={() => scene()?.fit()} aria-label={t("Einpassen", "Fit to view")} title={t("Ganzes Modell zeigen", "Show the whole model")}>
           <ArrowsIn size={18} />
-        </button>
-        <button type="button" className="viewer3d-tool" disabled={!ready} onClick={() => scene()?.zoom(1)} aria-label={t("Vergrößern", "Zoom in")} title={t("Vergrößern (+)", "Zoom in (+)")}>
+        </ViewerTool>
+        <ViewerTool disabled={!ready} onClick={() => scene()?.zoom(1)} aria-label={t("Vergrößern", "Zoom in")} title={t("Vergrößern (+)", "Zoom in (+)")}>
           <MagnifyingGlassPlus size={18} />
-        </button>
-        <button type="button" className="viewer3d-tool" disabled={!ready} onClick={() => scene()?.zoom(-1)} aria-label={t("Verkleinern", "Zoom out")} title={t("Verkleinern (−)", "Zoom out (−)")}>
+        </ViewerTool>
+        <ViewerTool disabled={!ready} onClick={() => scene()?.zoom(-1)} aria-label={t("Verkleinern", "Zoom out")} title={t("Verkleinern (−)", "Zoom out (−)")}>
           <MagnifyingGlassMinus size={18} />
-        </button>
-        <span className="viewer3d-divider" aria-hidden />
-        <button
+        </ViewerTool>
+        <ViewerDivider />
+        <ViewerTool
           ref={viewButton}
-          type="button"
-          className="viewer3d-tool is-labelled"
+          labelled
           disabled={!ready}
           aria-haspopup="menu"
           aria-expanded={viewMenu}
@@ -262,20 +267,19 @@ export default function ModelViewerDialog({ src, title, format, onClose }: { src
         >
           <Perspective size={18} />
           <span>{t("Ansicht", "View||3D view")}</span>
-        </button>
-        <span className="viewer3d-divider" aria-hidden />
-        <button type="button" className="viewer3d-tool is-labelled" disabled={!ready} aria-pressed={measuring} onClick={toggleMeasuring} aria-label={t("Messen", "Measure||3D tool")} title={t("Zwei Punkte auf der Oberfläche anklicken", "Click two points on the surface")}>
+        </ViewerTool>
+        <ViewerDivider />
+        <ViewerTool labelled disabled={!ready} aria-pressed={measuring} onClick={toggleMeasuring} aria-label={t("Messen", "Measure||3D tool")} title={t("Zwei Punkte auf der Oberfläche anklicken", "Click two points on the surface")}>
           <Ruler size={18} />
           <span>{t("Messen", "Measure||3D tool")}</span>
-        </button>
+        </ViewerTool>
         {measurements.length > 0 && (
-          <button type="button" className="viewer3d-tool" onClick={() => scene()?.clearMeasurements()} aria-label={t("Messungen löschen", "Clear measurements")} title={t("Messungen löschen", "Clear measurements")}>
+          <ViewerTool onClick={() => scene()?.clearMeasurements()} aria-label={t("Messungen löschen", "Clear measurements")} title={t("Messungen löschen", "Clear measurements")}>
             <Trash size={18} />
-          </button>
+          </ViewerTool>
         )}
-        <button
-          type="button"
-          className="viewer3d-tool is-labelled"
+        <ViewerTool
+          labelled
           disabled={!ready}
           aria-pressed={!!dimensions}
           onClick={toggleDimensions}
@@ -284,15 +288,21 @@ export default function ModelViewerDialog({ src, title, format, onClose }: { src
         >
           <BoundingBox size={18} />
           <span>{t("Maße", "Dimensions||3D tool")}</span>
-        </button>
-        <button type="button" className="viewer3d-tool" disabled={!ready} aria-pressed={wireframe} onClick={toggleWireframe} aria-label={t("Drahtgitter", "Wireframe")} title={t("Drahtgitter", "Wireframe")}>
+        </ViewerTool>
+        <ViewerTool disabled={!ready} aria-pressed={wireframe} onClick={toggleWireframe} aria-label={t("Drahtgitter", "Wireframe")} title={t("Drahtgitter", "Wireframe")}>
           <CubeTransparent size={18} />
-        </button>
-      </div>
-      <div className="viewer3d-stage" ref={stage}>
+        </ViewerTool>
+      </ViewerTools>
+      <ViewerStage stageRef={stage}>
+        {/* Its size comes from here (the renderer never sets a style
+            attribute); the scene is drawn transparent over the stage.
+            Fingers turn, pinch and pan the model, not the page. */}
         <canvas
           ref={canvas}
-          className={`viewer3d-canvas${ready ? " is-ready" : ""}`}
+          className={cn(
+            "viewer3d-canvas absolute inset-0 block w-full h-full touch-none opacity-0 transition-opacity duration-200 ease-plain [&.is-measuring]:cursor-crosshair focus-visible:outline-2 focus-visible:outline-primary focus-visible:-outline-offset-2",
+            ready && "opacity-100",
+          )}
           tabIndex={0}
           role="img"
           aria-label={t(
@@ -303,9 +313,14 @@ export default function ModelViewerDialog({ src, title, format, onClose }: { src
         />
         {ready && dimensions && (
           // The values are in the bar below as well: for screen readers there.
-          <div className="viewer3d-dimensions" ref={labels} aria-hidden="true">
+          // Each label at the middle of its line (--dimension-x/-y, set by the scene).
+          <div className="absolute inset-0 pointer-events-none" ref={labels} aria-hidden="true">
             {dimensions.map(({ axis, value }) => (
-              <span key={axis} className="viewer3d-dimension" data-axis={axis}>
+              <span
+                key={axis}
+                className="viewer3d-dimension absolute top-(--dimension-y,0rem) left-(--dimension-x,0rem) py-0.5 px-1.75 border border-primary rounded-[0.375rem] bg-background-veil text-accent-strong text-sm font-semibold tabular-nums leading-snug whitespace-nowrap [transform:translate(-50%,-50%)] [&.is-hidden]:invisible"
+                data-axis={axis}
+              >
                 {formatLength(value, unit, LOCALE_TAG)}
               </span>
             ))}
@@ -315,49 +330,79 @@ export default function ModelViewerDialog({ src, title, format, onClose }: { src
           // The view cube (#791): turns with the camera; a face, edge or
           // corner turns the camera there. Pointer only – the View menu and
           // the keys 1–6 and 0 do the same for the keyboard and screen readers.
-          <div className="viewcube" aria-hidden="true" data-view={view}>
-            <div className="viewcube-body" ref={cube}>
+          // The box leaves room for the turned cube (up to √3 its edge
+          // across); only the faces take the pointer, the rest of the box
+          // lets it through to the model. The scene sets the cube's rotation
+          // as --viewcube-transform after each picture.
+          <div className="viewcube absolute top-1 right-1 z-2 w-[calc(var(--viewcube-size)*1.75)] h-[calc(var(--viewcube-size)*1.75)] select-none touch-manipulation pointer-events-none max-sm:top-0 max-sm:right-0" aria-hidden="true" data-view={view}>
+            <div className="viewcube-body absolute top-[calc(var(--viewcube-size)*0.375)] left-[calc(var(--viewcube-size)*0.375)] w-(--viewcube-size) h-(--viewcube-size) transform-3d transform-(--viewcube-transform)" ref={cube}>
               {CUBE_FACES.map(([face, normal, right, up]) => (
-                <div key={face} className={`viewcube-face is-${face}`}>
+                // A 3 × 3 grid: the middle is the face, the sides its edges, the corners the cube's corners.
+                <div key={face} className={cn("viewcube-face absolute inset-0 display-grid grid-cols-[22%_56%_22%] grid-rows-[22%_56%_22%] border border-cube-edge rounded-[0.1875rem] bg-cube-face text-secondary-text backface-hidden", FACE_CLASSES[face], face === view && "bg-cube-active")}>
                   {cells(normal, right, up).map((key, i) => (
-                    <div key={i} className={`viewcube-cell${i === 4 ? " is-face" : ""}`} data-view={cubeViewName(key)} title={i === 4 ? viewLabel(face) : undefined} onClick={() => scene()?.showDirection(key)} />
+                    <div
+                      key={i}
+                      className={cn("viewcube-cell cursor-pointer pointer-events-auto [&:hover]:bg-cube-hover", i === 4 && "is-face")}
+                      data-view={cubeViewName(key)}
+                      title={i === 4 ? viewLabel(face) : undefined}
+                      onClick={() => scene()?.showDirection(key)}
+                    />
                   ))}
-                  <span className="viewcube-label">{viewLabel(face)}</span>
+                  <span className={cn("viewcube-label absolute inset-0 flex items-center justify-center overflow-hidden text-foreground text-xs font-semibold tracking-[0.01em] pointer-events-none max-sm:text-[0.5625rem]", face === view && "text-accent-strong")}>
+                    {viewLabel(face)}
+                  </span>
                 </div>
               ))}
             </div>
           </div>
         )}
         {viewMenu && (
-          <div ref={menu.ref} className="viewer3d-menu" role="menu" aria-label={t("Ansicht", "View||3D view")} onKeyDown={menu.onKeyDown}>
+          // Below its button, in the stage (--viewer3d-menu-x).
+          <div
+            ref={menu.ref}
+            className="absolute top-1.5 left-(--viewer3d-menu-x,0.5rem) z-3 flex flex-col min-w-50 p-1.25 border border-border rounded-md bg-background shadow-raised animate-fade-in-quick"
+            role="menu"
+            aria-label={t("Ansicht", "View||3D view")}
+            onKeyDown={menu.onKeyDown}
+          >
             {MENU_VIEWS.map(([id, key]) => (
-              <button key={id} type="button" role="menuitemradio" aria-checked={view === id} aria-keyshortcuts={key} onClick={() => chooseView(id)}>
+              <button
+                key={id}
+                type="button"
+                className="flex items-center justify-between gap-4 min-h-8.5 py-1.5 px-2.5 rounded-[0.375rem] bg-transparent text-foreground text-md text-left cursor-pointer [&:hover]:bg-hover focus-visible:bg-hover focus-visible:outline-none aria-checked:text-accent-strong aria-checked:font-semibold"
+                role="menuitemradio"
+                aria-checked={view === id}
+                aria-keyshortcuts={key}
+                onClick={() => chooseView(id)}
+              >
                 <span>{id === "iso" ? t("Isometrisch", "Isometric") : viewLabel(id)}</span>
-                <kbd aria-hidden="true">{key}</kbd>
+                <kbd className="min-w-5 py-px px-1.5 border border-border rounded-[0.3125rem] text-secondary-text [font-family:inherit] text-xs text-center" aria-hidden="true">
+                  {key}
+                </kbd>
               </button>
             ))}
           </div>
         )}
         {!info && !problem && (
-          <p className="viewer3d-message" role="status">
+          <ViewerMessage role="status">
             {cad
               ? t("CAD-Datei wird gelesen … Beim ersten Mal lädt Flowplan dafür den CAD-Leser (etwa 7 MB).", "Reading the CAD file … The first time, Flowplan loads the CAD reader for it (about 7 MB).")
               : t("3D-Modell wird geladen …", "Loading 3D model …")}
-          </p>
+          </ViewerMessage>
         )}
         {problem && (
-          <p className="viewer3d-message is-error" role="alert">
+          <ViewerMessage error role="alert">
             {problemText(problem, t, format)}
-          </p>
+          </ViewerMessage>
         )}
         {ready && measuring && (
-          <p className="viewer3d-hint" role="status">
+          <ViewerHint>
             {pending ? t("Jetzt den zweiten Punkt anklicken.", "Now click the second point.") : t("Klicke einen Punkt auf der Oberfläche an.", "Click a point on the surface.")}
-          </p>
+          </ViewerHint>
         )}
-      </div>
+      </ViewerStage>
       {info && (
-        <footer className="viewer3d-info" aria-label={t("Modellangaben", "Model details")}>
+        <ViewerInfo label={t("Modellangaben", "Model details")}>
           <span>
             {t("Abmessungen:", "Dimensions:")} <strong className="viewer3d-size">{formatBox(info.size, unit, LOCALE_TAG)}</strong>
           </span>
@@ -366,20 +411,20 @@ export default function ModelViewerDialog({ src, title, format, onClose }: { src
             <span className="muted">{t(`${MODEL_FORMAT_LABELS[format]} speichert keine Einheit – angenommen: Millimeter.`, `${MODEL_FORMAT_LABELS[format]} stores no unit – millimetres assumed.`)}</span>
           )}
           {measurements.length > 0 && (
-            <ol className="viewer3d-measurements" aria-label={t("Messungen", "Measurements")} aria-live="polite">
+            <ViewerMeasurements label={t("Messungen", "Measurements")}>
               {measurements.map((m, i) => (
                 <li key={m.id}>
-                  <span>{t(`Messung ${i + 1}:`, `Measurement ${i + 1}:`)}</span> <strong className="viewer3d-distance">{formatLength(m.distance, unit, LOCALE_TAG)}</strong>
-                  <button type="button" className="icon-button" aria-label={t(`Messung ${i + 1} entfernen`, `Remove measurement ${i + 1}`)} onClick={() => scene()?.removeMeasurement(m.id)}>
+                  <span>{t(`Messung ${i + 1}:`, `Measurement ${i + 1}:`)}</span> <ViewerDistance>{formatLength(m.distance, unit, LOCALE_TAG)}</ViewerDistance>
+                  <button type="button" className="icon-button w-6 h-6 p-1" aria-label={t(`Messung ${i + 1} entfernen`, `Remove measurement ${i + 1}`)} onClick={() => scene()?.removeMeasurement(m.id)}>
                     <X size={13} />
                   </button>
                 </li>
               ))}
-            </ol>
+            </ViewerMeasurements>
           )}
-        </footer>
+        </ViewerInfo>
       )}
-    </div>
+    </ViewerDialog>
   );
 }
 

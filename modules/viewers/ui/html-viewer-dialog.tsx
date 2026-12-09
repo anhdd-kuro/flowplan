@@ -32,7 +32,8 @@ import { useT } from "@/modules/i18n/ui/i18n";
 import { htmlPreviewUrl } from "@/modules/files/html-files";
 import { api } from "@/modules/ui/ui/ui";
 import { useViewerDialog } from "./use-viewer-dialog";
-import "@/modules/viewers/ui/viewer3d.css";
+import { cn } from "@/modules/ui/cn";
+import { ViewerBar, ViewerDialog, ViewerMessage, ViewerNote, ViewerProblem, ViewerStage } from "./viewer-parts";
 
 type State = "loading" | "ready" | "large" | "missing" | "failed";
 
@@ -133,24 +134,18 @@ export default function HtmlViewerDialog({ src, title, onClose }: { src: string;
     </a>
   );
   return (
-    // On the 3D viewer's frame (viewer3d.css); the rest is Tailwind (the
-    // fork, unit U1). The page in the frame keeps its own look: a white
-    // sheet, as a browser shows a page without a background of its own, in
-    // light and dark mode. `html-viewer-frame` is kept as a hook for the
-    // tests, without styles.
-    <div className="viewer3d" role="dialog" aria-modal="true" aria-label={name} ref={dialog} tabIndex={-1}>
-      <header className="viewer3d-bar">
-        <FileHtml size={20} aria-hidden />
-        <strong title={name}>{name}</strong>
-        <span className="viewer3d-format">HTML</span>
-        <span className="viewer3d-actions">
-          {download}
-          <button type="button" className="icon-button" aria-label={t("Schließen", "Close")} title={t("Schließen", "Close")} onClick={onClose}>
-            <X size={18} />
-          </button>
-        </span>
-      </header>
-      <div className={scripts ? "viewer3d-note max-sm:flex-wrap [&_svg]:text-primary" : "viewer3d-note max-sm:flex-wrap"}>
+    // On the viewers' frame (viewer-parts.tsx; Tailwind, the fork, units U1
+    // and U2). The page in the frame keeps its own look: a white sheet, as a
+    // browser shows a page without a background of its own, in light and
+    // dark mode. `html-viewer-frame` is kept as a hook for the tests, without styles.
+    <ViewerDialog label={name} dialogRef={dialog}>
+      <ViewerBar icon={<FileHtml size={20} aria-hidden />} name={name} format="HTML">
+        {download}
+        <button type="button" className="icon-button" aria-label={t("Schließen", "Close")} title={t("Schließen", "Close")} onClick={onClose}>
+          <X size={18} />
+        </button>
+      </ViewerBar>
+      <ViewerNote div className={cn("max-sm:flex-wrap", scripts && "[&_svg]:text-primary")}>
         <Info size={16} aria-hidden />
         <span className="flex-1 min-w-0" role="status">
           {scripts
@@ -199,8 +194,8 @@ export default function HtmlViewerDialog({ src, title, onClose }: { src: string;
             {scripts ? t("Skripte anhalten", "Stop scripts") : t("Skripte ausführen", "Run scripts")}
           </button>
         )}
-      </div>
-      <div className="viewer3d-stage flex p-4 max-sm:p-0">
+      </ViewerNote>
+      <ViewerStage className="flex p-4 max-sm:p-0">
         {state === "ready" &&
           (scripts ? (
             // Scripts only (see above); keyed, so the page starts afresh.
@@ -217,12 +212,10 @@ export default function HtmlViewerDialog({ src, title, onClose }: { src: string;
             <iframe key="inert" className="html-viewer-frame flex-1 w-full min-w-0 h-full border border-border rounded-[0.5rem] bg-white scheme-light shadow-sheet max-sm:border-none max-sm:border-current max-sm:rounded-none max-sm:shadow-off" src={preview} sandbox="" referrerPolicy="no-referrer" title={t(`Vorschau von ${name}`, `Preview of ${name}`)} />
           ))}
         {state === "loading" && (
-          <p className="viewer3d-message" role="status">
-            {t("Vorschau wird geladen …", "Loading preview …")}
-          </p>
+          <ViewerMessage role="status">{t("Vorschau wird geladen …", "Loading preview …")}</ViewerMessage>
         )}
         {state !== "loading" && state !== "ready" && (
-          <div className="viewer3d-message is-error viewer3d-problem" role="alert">
+          <ViewerProblem>
             <p>
               {state === "large"
                 ? t("Die Datei ist zu groß für die Vorschau. Du kannst sie herunterladen.", "The file is too large for the preview. You can download it.")
@@ -235,9 +228,9 @@ export default function HtmlViewerDialog({ src, title, onClose }: { src: string;
                 <DownloadSimple size={16} aria-hidden /> {t("Herunterladen", "Download")}
               </a>
             )}
-          </div>
+          </ViewerProblem>
         )}
-      </div>
-    </div>
+      </ViewerStage>
+    </ViewerDialog>
   );
 }

@@ -102,8 +102,16 @@ test("every custom property read in app/*.css is defined in the style sheets or 
   assert.deepEqual(missing, [], "use an existing token (DESIGN.md, app/globals.css :root) or define it in :root and [data-theme=\"dark\"]");
 });
 
+// The fork: code converted to Tailwind (the @source files of modules/ui/ui/tailwind.css) reads
+// a property in its classes, `top-(--y)` or `w-[calc(var(--x)*2)]`, where a style sheet did.
+const convertedReads = () => {
+  const entry = "modules/ui/ui/tailwind.css";
+  const files = [...readFileSync(entry, "utf8").matchAll(/@source\s+"([^"]+\.tsx?)"/g)].map((m) => join("modules/ui/ui", m[1]));
+  return files.flatMap((file) => [...readFileSync(file, "utf8").matchAll(/(?:var\(|-\()\s*(--[\w-]+)/g)].map((m) => m[1]));
+};
+
 test("the runtime list is current: each property is set in its file and read in the style sheets", () => {
-  const read = new Set(sheets.flatMap(({ css }) => [...css.matchAll(/var\(\s*(--[\w-]+)/g)].map((m) => m[1])));
+  const read = new Set([...sheets.flatMap(({ css }) => [...css.matchAll(/var\(\s*(--[\w-]+)/g)].map((m) => m[1])), ...convertedReads()]);
   for (const [file, names] of RUNTIME) {
     assert.ok(existsSync(file), file);
     const source = readFileSync(file, "utf8");
