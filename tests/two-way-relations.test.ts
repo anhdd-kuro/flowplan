@@ -8,7 +8,7 @@ import { mapAsync } from "../modules/shared/each-async";
 process.env.FLOWPLAN_DATA_DIR = mkdtempSync(
   join(tmpdir(), "flowplan-two-way-"),
 );
-const { id, run, all, one } = await import("../modules/platform/db");
+const { id, run, all, one, transaction, sql } = await import("../modules/platform/db");
 const { command, database, rows, bootstrap, pageData } =
   await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
@@ -538,4 +538,40 @@ test("mirrored links respect the record and property write rules of the other si
   const a4 = await mine("a4");
   await update(source, a4, { links: [b3] }, editor);
   assert.deepEqual((await cellsOf(b3))[inverse], [a4]);
+});
+
+test("records of two databases linked to the same target at the same moment both reach it (the target row is locked before it is read)", async () => {
+  const { source, target, a, b, inverse } = await fixture();
+  // A second database paired with the same target: its inverse is another
+  // property of the same target record.
+  const other = await create("Other");
+  await schema(other, [
+    { id: "title", name: "Title", type: "text" },
+    { id: "links", name: "Links", type: "relation", relationPage: target },
+  ]);
+  const second = (await connect(other, target)).right_field;
+  const p = await row(source, { title: "P" }),
+    q = await row(other, { title: "Q" });
+  // Two transactions link P and Q to B. Both write their record first and
+  // then wait for each other, so on PostgreSQL (READ COMMITTED) both relation
+  // syncs before the commit read B at the same time; without a lock the
+  // later commit writes its read back and drops the other link.
+  let arrived = 0;
+  let release!: () => void;
+  const together = new Promise<void>((resolve) => (release = resolve));
+  const link = (pageId: string, rowId: string) =>
+    transaction(async () => {
+      const cells = JSON.parse((await one<{ cells: string }>("SELECT cells FROM rows WHERE id=?", rowId))!.cells);
+      await run("UPDATE rows SET cells=? WHERE id=? AND page_id=?", JSON.stringify({ ...cells, links: [b] }), rowId, pageId);
+      // SQLite has one writer at a time: the second waits for the first's commit.
+      if (sql.name === "sqlite") return;
+      if (++arrived === 2) release();
+      await together;
+    }, owner);
+  await Promise.all([link(source, p), link(other, q)]);
+  const cells = (await record(target, b)).cells;
+  assert.deepEqual(new Set(cells[inverse] as string[]), new Set([a, p]));
+  assert.deepEqual(cells[second], [q]);
+  await cleanQueue();
+  await checkGraph([source, other, target]);
 });

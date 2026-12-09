@@ -220,7 +220,11 @@ export async function flushRelationChanges(actor?: Identity) {
         .select({ id: rowsTable.id, page_id: rowsTable.page_id, cells: rowsTable.cells, access: rowsTable.access, created_by: rowsTable.created_by })
         .from(rowsTable)
         .where(and(eq(rowsTable.id, rowId), eq(rowsTable.page_id, pageId)))
-        .limit(1);
+        .limit(1)
+        // Locked before it is read: a parallel sync that patches the same
+        // record waits for this commit and reads its cells (READ COMMITTED),
+        // instead of writing an older read back over this one's link.
+        .for("update");
       if (!row) return undefined;
       // page_id matched pageId above.
       patches.set(key, { ...row, page_id: pageId, cells: JSON.parse(row.cells) });
