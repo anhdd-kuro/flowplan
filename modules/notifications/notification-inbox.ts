@@ -2,7 +2,10 @@
 // ones page by page (GET /api/notifications/inbox?before=<id>), the number
 // of unread ones for the badges, and the command for several at once.
 import { z } from "zod";
-import { all, nowText, one, run } from "@/modules/platform/db";
+import { and, count, desc, eq, inArray, isNull, lt, or, sql, type SQL } from "drizzle-orm";
+import { nowText } from "@/modules/platform/db";
+import { changes, orm } from "@/modules/platform/orm";
+import { notificationsTable } from "@/modules/platform/db-schema/notifications";
 import { HttpError } from "@/modules/platform/http-error";
 import { LOCKED_NOTICE, lockedNotification } from "@/modules/page-locks/page-locks";
 import { mapAsync } from "@/modules/shared/each-async";
@@ -12,30 +15,43 @@ type InboxRow = Bootstrap["notifications"][number];
 // The bootstrap's first page; GET …/inbox pages after it.
 export const INBOX_FIRST = 100;
 export const INBOX_PAGE = 50;
-const COLUMNS =
-  "id,body,markup,page_id,row_id,thread_id,link,kind,read_at,created_at,actor_id,subtype,severity,params,excerpt";
+const n = notificationsTable;
+const COLUMNS = {
+  id: n.id,
+  body: n.body,
+  markup: n.markup,
+  page_id: n.page_id,
+  row_id: n.row_id,
+  thread_id: n.thread_id,
+  link: n.link,
+  kind: n.kind,
+  read_at: n.read_at,
+  created_at: n.created_at,
+  actor_id: n.actor_id,
+  subtype: n.subtype,
+  severity: n.severity,
+  params: n.params,
+  excerpt: n.excerpt,
+};
 
 // Newest first; `before`: the id of the last one the client has.
 export async function inboxNotifications(user: Identity, { before, limit = INBOX_FIRST }: { before?: string | null; limit?: number } = {}) {
-  let where = "";
-  const args: (string | number)[] = [user.id];
+  let after: SQL | undefined;
   if (before) {
-    const cursor = await one<{ created_at: string; seq: number }>(
-      "SELECT created_at,seq FROM notifications WHERE id=? AND user_id=?",
-      before,
-      user.id,
-    );
+    const [cursor] = await orm
+      .select({ created_at: n.created_at, seq: n.seq })
+      .from(n)
+      .where(and(eq(n.id, before), eq(n.user_id, user.id)))
+      .limit(1);
     // Removed meanwhile: start again from the newest.
-    if (cursor) {
-      where = " AND (created_at<? OR (created_at=? AND seq<?))";
-      args.push(cursor.created_at, cursor.created_at, cursor.seq);
-    }
+    if (cursor) after = or(lt(n.created_at, cursor.created_at!), and(eq(n.created_at, cursor.created_at!), lt(n.seq, cursor.seq!)));
   }
-  const rows = await all<InboxRow & { kind: string | null }>(
-    `SELECT ${COLUMNS} FROM notifications WHERE user_id=? AND push_only IS NULL${where} ORDER BY created_at DESC,seq DESC LIMIT ?`,
-    ...args,
-    limit + 1,
-  );
+  const rows = (await orm
+    .select(COLUMNS)
+    .from(n)
+    .where(and(eq(n.user_id, user.id), isNull(n.push_only), after))
+    .orderBy(desc(n.created_at), desc(n.seq))
+    .limit(limit + 1)) as (InboxRow & { kind: string | null })[];
   const locked = await lockedNotification();
   const notifications = await mapAsync(rows.slice(0, limit), async (n) =>
     // Behind a journal PIN not entered: only that the journal is locked –
@@ -48,9 +64,11 @@ export async function inboxNotifications(user: Identity, { before, limit = INBOX
 }
 
 export async function unreadNotifications(userId: string) {
-  return Number(
-    (await one<{ n: number }>("SELECT COUNT(*) n FROM notifications WHERE user_id=? AND read_at IS NULL AND push_only IS NULL", userId))?.n || 0,
-  );
+  const [row] = await orm
+    .select({ n: count() })
+    .from(n)
+    .where(and(eq(n.user_id, userId), isNull(n.read_at), isNull(n.push_only)));
+  return Number(row?.n || 0);
 }
 
 // notification.bulk: read, unread or remove several of your own at once.
@@ -61,17 +79,17 @@ export const notificationBulkSchema = z.object({
 export async function notificationBulk(user: Identity, input: unknown) {
   const { notificationIds, op } = notificationBulkSchema.parse(input);
   const ids = [...new Set(notificationIds)];
-  const marks = ids.map(() => "?").join(",");
+  const mine = and(eq(n.user_id, user.id), inArray(n.id, ids));
   const changed =
     op === "delete"
-      ? (await run(`DELETE FROM notifications WHERE user_id=? AND id IN (${marks})`, user.id, ...ids)).changes
-      : (await run(
+      ? await changes(orm.delete(n).where(mine))
+      : await changes(
           // Read stays read since then; unread clears it.
-          `UPDATE notifications SET read_at=${op === "read" ? "COALESCE(read_at,?)" : "?"} WHERE user_id=? AND id IN (${marks})`,
-          op === "read" ? nowText() : null,
-          user.id,
-          ...ids,
-        )).changes;
+          orm
+            .update(n)
+            .set({ read_at: op === "read" ? sql`coalesce(${n.read_at}, ${nowText()})` : null })
+            .where(mine),
+        );
   if (!Number(changed)) throw new HttpError(404, "Benachrichtigung nicht gefunden.");
   return { changed: Number(changed) };
 }

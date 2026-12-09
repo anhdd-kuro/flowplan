@@ -2733,6 +2733,91 @@
         "modules/workflows/validate.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); new helpers isMember and hasTemplate replace five member and two template probes. Stays raw: SELECT * FROM pages (read as Page for other modules). Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/notifications/live-activity-queue.ts",
+      "names": [
+        "markLiveActivity"
+      ],
+      "to": [
+        "modules/notifications/live-activity-queue.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); the queue entries are insert().select() with the push time as a bound value and ON CONFLICT DO NOTHING. Nothing stays raw. Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/notifications/notification-retention.ts",
+      "names": [
+        "pruneNotifications"
+      ],
+      "to": [
+        "modules/notifications/notification-retention.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); the newest 1,000 per person are a subquery with row_number() over (…) in sql``. Nothing stays raw. Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/notifications/notification-inbox.ts",
+      "names": [
+        "COLUMNS",
+        "inboxNotifications",
+        "unreadNotifications",
+        "notificationBulk"
+      ],
+      "to": [
+        "modules/notifications/notification-inbox.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); COLUMNS is a select object instead of a column list; the page cursor is an or()/and() condition. Nothing stays raw. Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/notifications/mobile-focus.ts",
+      "names": [
+        "deviceOf",
+        "setDeviceFocus",
+        "focusSilences",
+        "focusActive"
+      ],
+      "to": [
+        "modules/notifications/mobile-focus.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); the focus upsert is onConflictDoUpdate() with excluded.*. Nothing stays raw. Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/notifications/user-notification-sound.ts",
+      "names": [
+        "userNotificationSound",
+        "setUserNotificationSound"
+      ],
+      "to": [
+        "modules/notifications/user-notification-sound.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); Nothing stays raw. Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/notifications/user-task-done-sound.ts",
+      "names": [
+        "userTaskDoneSound",
+        "setUserTaskDoneSound"
+      ],
+      "to": [
+        "modules/notifications/user-task-done-sound.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); Nothing stays raw. Port an upstream SQL change into the query."
+    },
+    {
+      "from": "modules/notifications/notification-targets.ts",
+      "names": [
+        "rememberTaskTarget",
+        "taskTarget",
+        "rememberApprovalTarget",
+        "approvalTarget",
+        "openApprovalOf",
+        "hasDoneState",
+        "storeTarget",
+        "storedTarget"
+      ],
+      "to": [
+        "modules/notifications/notification-targets.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); storeTarget and storedTarget (new) are the upsert and the read of notification_targets the four target functions shared as copies. Nothing stays raw. Port an upstream SQL change into the query."
     }
   ]
 }

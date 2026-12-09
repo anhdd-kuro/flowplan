@@ -5,7 +5,11 @@
 // reminders (modules/tasks/doc-tasks.ts, modules/databases/date-reminders.ts) and the push queue
 // (modules/notifications/push.ts) only need the database.
 import { z } from "zod";
-import { one, run } from "@/modules/platform/db";
+import { and, eq, isNull, sql } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { workflowApprovalsTable } from "@/modules/platform/db-schema/workflow-approvals";
+import { notificationTargetsTable } from "./db-schema/notification-targets";
 import { doneRule } from "@/modules/database-model/database-settings-schema";
 import type { Field } from "@/modules/shared/types";
 
@@ -30,14 +34,21 @@ const targetSchema = z.discriminatedUnion("type", [
 ]);
 export type TaskTarget = z.infer<typeof targetSchema>;
 
+const t = notificationTargetsTable;
+async function storeTarget(notificationId: string, target: string) {
+  await orm.insert(t).values({ notification_id: notificationId, target }).onConflictDoUpdate({ target: t.notification_id, set: { target: sql`excluded.target` } });
+}
+async function storedTarget(notificationId: string) {
+  return (await orm.select({ target: t.target }).from(t).where(eq(t.notification_id, notificationId)).limit(1))[0]?.target;
+}
 
 // Right after the reminder's notification was written.
 export async function rememberTaskTarget(notificationId: string, target: TaskTarget) {
-  await run("INSERT INTO notification_targets(notification_id,target) VALUES(?,?) ON CONFLICT(notification_id) DO UPDATE SET target=excluded.target", notificationId, JSON.stringify(targetSchema.parse(target)));
+  await storeTarget(notificationId, JSON.stringify(targetSchema.parse(target)));
 }
 
 export async function taskTarget(notificationId: string): Promise<TaskTarget | null> {
-  const raw = (await one<{ target: string }>("SELECT target FROM notification_targets WHERE notification_id=?", notificationId))?.target;
+  const raw = await storedTarget(notificationId);
   if (!raw) return null;
   try {
     const parsed = targetSchema.safeParse(JSON.parse(raw));
@@ -52,10 +63,10 @@ export async function taskTarget(notificationId: string): Promise<TaskTarget | n
 // the notification is about, never on an id the phone names.
 const approvalSchema = z.object({ type: z.literal("approval"), approvalId: z.uuid() });
 export async function rememberApprovalTarget(notificationId: string, approvalId: string) {
-  await run("INSERT INTO notification_targets(notification_id,target) VALUES(?,?) ON CONFLICT(notification_id) DO UPDATE SET target=excluded.target", notificationId, JSON.stringify(approvalSchema.parse({ type: "approval", approvalId })));
+  await storeTarget(notificationId, JSON.stringify(approvalSchema.parse({ type: "approval", approvalId })));
 }
 export async function approvalTarget(notificationId: string): Promise<string | null> {
-  const raw = (await one<{ target: string }>("SELECT target FROM notification_targets WHERE notification_id=?", notificationId))?.target;
+  const raw = await storedTarget(notificationId);
   if (!raw) return null;
   try {
     const parsed = approvalSchema.safeParse(JSON.parse(raw));
@@ -69,12 +80,14 @@ export async function approvalTarget(notificationId: string): Promise<string | n
 export async function openApprovalOf(notificationId: string): Promise<string | null> {
   const approvalId = await approvalTarget(notificationId);
   if (!approvalId) return null;
-  const open = await one<{ expires_at: number | null }>("SELECT expires_at FROM workflow_approvals WHERE id=? AND decision IS NULL", approvalId);
+  const a = workflowApprovalsTable;
+  const [open] = await orm.select({ expires_at: a.expires_at }).from(a).where(and(eq(a.id, approvalId), isNull(a.decision))).limit(1);
   return open && (!open.expires_at || open.expires_at > Date.now()) ? approvalId : null;
 }
 
 export async function hasDoneState(pageId: string) {
-  const stored = await one<{ fields: string; settings: string | null }>("SELECT fields,settings FROM databases WHERE page_id=?", pageId);
+  const d = databasesTable;
+  const [stored] = await orm.select({ fields: d.fields, settings: d.settings }).from(d).where(eq(d.page_id, pageId)).limit(1);
   if (!stored) return false;
   return !!doneRule(JSON.parse(stored.fields) as Field[], stored.settings ? JSON.parse(stored.settings) : undefined);
 }

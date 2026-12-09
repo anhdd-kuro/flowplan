@@ -9,7 +9,11 @@
 // file without the rest of the mobile API.
 import { createHash } from "node:crypto";
 import { z } from "zod";
-import { one, run } from "@/modules/platform/db";
+import { and, eq, gt, sql } from "drizzle-orm";
+import { orm } from "@/modules/platform/orm";
+import { membersTable } from "@/modules/platform/db-schema/members";
+import { mobileDevicesTable } from "@/modules/platform/db-schema/mobile-devices";
+import { mobileFocusTable } from "./db-schema/mobile-focus";
 import { HttpError } from "@/modules/platform/http-error";
 import { ct } from "@/modules/platform/content-locale";
 import type { Identity } from "@/modules/shared/types";
@@ -27,29 +31,31 @@ export const focusInput = z.object({
 async function deviceOf(authorization: string | null) {
   const token = authorization?.match(/^Bearer\s+(fpd_[A-Za-z0-9_-]{20,80})$/)?.[1];
   if (!token) return null;
-  return await one<{ id: string; user_id: string }>(
-    "SELECT id,user_id FROM mobile_devices WHERE token_hash=?",
-    createHash("sha256").update(token).digest("hex"),
-  );
+  const d = mobileDevicesTable;
+  const [device] = await orm
+    .select({ id: d.id, user_id: d.user_id })
+    .from(d)
+    .where(eq(d.token_hash, createHash("sha256").update(token).digest("hex")))
+    .limit(1);
+  return device as { id: string; user_id: string } | undefined;
 }
 
 export async function setDeviceFocus(user: Identity, authorization: string | null, input: unknown, now = Date.now()) {
   const b = focusInput.parse(input);
   const device = await deviceOf(authorization);
   if (!device || device.user_id !== user.id) throw new HttpError(401, "Bitte melde dich an.");
-  if (b.workspaceId && !(await one("SELECT 1 FROM members WHERE workspace_id=? AND user_id=?", b.workspaceId, user.id)))
+  const m = membersTable;
+  if (b.workspaceId && !(await orm.select({ one: sql`1` }).from(m).where(and(eq(m.workspace_id, b.workspaceId), eq(m.user_id, user.id))).limit(1)).length)
     throw new HttpError(404, ct("Arbeitsbereich nicht gefunden.", "Workspace not found."));
   if (!b.hide) {
-    await run("DELETE FROM mobile_focus WHERE device_id=?", device.id);
+    await orm.delete(mobileFocusTable).where(eq(mobileFocusTable.device_id, device.id));
     return { ok: true, focus: null };
   }
   const until = now + b.hours * 3_600_000;
-  await run(
-    "INSERT INTO mobile_focus(device_id,workspace_id,until) VALUES(?,?,?) ON CONFLICT(device_id) DO UPDATE SET workspace_id=excluded.workspace_id,until=excluded.until",
-    device.id,
-    b.workspaceId,
-    until,
-  );
+  await orm
+    .insert(mobileFocusTable)
+    .values({ device_id: device.id, workspace_id: b.workspaceId, until })
+    .onConflictDoUpdate({ target: mobileFocusTable.device_id, set: { workspace_id: sql`excluded.workspace_id`, until: sql`excluded.until` } });
   return { ok: true, focus: { workspaceId: b.workspaceId, until } };
 }
 
@@ -57,11 +63,14 @@ export async function setDeviceFocus(user: Identity, authorization: string | nul
 // everything when the Focus is for another profile, otherwise what belongs
 // to another workspace. Notifications without a page always come through.
 export async function focusSilences(subscriptionId: string, workspaceId: string | null | undefined, now = Date.now()) {
-  const focus = await one<{ workspace_id: string | null }>(
-    "SELECT f.workspace_id FROM mobile_focus f JOIN mobile_devices d ON d.id=f.device_id WHERE d.push_subscription_id=? AND f.until>?",
-    subscriptionId,
-    now,
-  );
+  const f = mobileFocusTable,
+    d = mobileDevicesTable;
+  const [focus] = await orm
+    .select({ workspace_id: f.workspace_id })
+    .from(f)
+    .innerJoin(d, eq(d.id, f.device_id))
+    .where(and(eq(d.push_subscription_id, subscriptionId), gt(f.until, now)))
+    .limit(1);
   if (!focus) return false;
   if (!focus.workspace_id) return true;
   return !!workspaceId && workspaceId !== focus.workspace_id;
@@ -70,5 +79,6 @@ export async function focusSilences(subscriptionId: string, workspaceId: string 
 // Whether a Focus with a Flowplan filter is on for this app installation
 // right now (for the test notification in the settings, modules/notifications/push-test.ts).
 export async function focusActive(deviceId: string, now = Date.now()) {
-  return !!(await one("SELECT 1 FROM mobile_focus WHERE device_id=? AND until>?", deviceId, now));
+  const f = mobileFocusTable;
+  return (await orm.select({ one: sql`1` }).from(f).where(and(eq(f.device_id, deviceId), gt(f.until, now))).limit(1)).length > 0;
 }
