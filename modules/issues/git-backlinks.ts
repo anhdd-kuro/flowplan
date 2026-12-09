@@ -20,7 +20,12 @@
 // (without the token) and shown in the connection's settings.
 import { createHash } from "node:crypto";
 import { z } from "zod";
-import { audit, one, run } from "@/modules/platform/db";
+import { and, desc, eq, sql } from "drizzle-orm";
+import { audit, one } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { gitBacklinksTable } from "./db-schema/git-backlinks";
 import { afterTransaction } from "@/modules/platform/db-driver/context";
 import { appUrl } from "@/modules/platform/app-url";
 import { HttpError } from "@/modules/platform/http-error";
@@ -110,10 +115,8 @@ export const publicAccess = (access: { provider: IssueProvider; web: string; set
 
 // The last attempt of the connection: when, and the error if it failed.
 export async function gitBackLinkStatus(pageId: string) {
-  const last = await one<{ url: string; status: number | null; error: string | null; at: number }>(
-    "SELECT url,status,error,at FROM git_backlinks WHERE page_id=? ORDER BY at DESC LIMIT 1",
-    pageId,
-  );
+  const t = gitBacklinksTable;
+  const [last] = await orm.select({ url: t.url, status: t.status, error: t.error, at: t.at }).from(t).where(eq(t.page_id, pageId)).orderBy(desc(t.at)).limit(1);
   return last ? { url: last.url, at: Number(last.at), status: last.status === null ? null : Number(last.status), error: last.error } : null;
 }
 
@@ -206,7 +209,8 @@ function plain(text: string) {
     .replace(/@/g, "@⁠");
 }
 async function commentBody(page: Page, rowIds: string[]) {
-  const fields = JSON.parse((await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", page.id))?.fields || "[]") as Field[];
+  const [db] = await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, page.id)).limit(1);
+  const fields = JSON.parse(db?.fields || "[]") as Field[];
   const idField = fields.find((f) => f.type === "id" && f.prefix);
   if (!idField) return [];
   const titleField = fields.find((f) => f.type !== "id");
@@ -214,11 +218,11 @@ async function commentBody(page: Page, rowIds: string[]) {
   const locked = await journalLocked(NOBODY, page);
   const rows: { id: string; cells: string; number: number; access: string | null }[] = [];
   for (const rowId of [...new Set(rowIds)].slice(0, MAX_RECORDS)) {
-    const row = await one<{ id: string; cells: string; number: number | null; access: string | null }>(
-      "SELECT id,cells,number,access FROM rows WHERE id=? AND page_id=?",
-      rowId,
-      page.id,
-    );
+    const [row] = await orm
+      .select({ id: rowsTable.id, cells: rowsTable.cells, number: rowsTable.number, access: rowsTable.access })
+      .from(rowsTable)
+      .where(and(eq(rowsTable.id, rowId), eq(rowsTable.page_id, page.id)))
+      .limit(1);
     if (row && row.number !== null) rows.push({ ...row, number: Number(row.number) });
   }
   const base = appUrl().replace(/\/$/, "");
@@ -256,16 +260,14 @@ function paths(target: BackLinkTarget, commentId?: string) {
 const sameServer = (a: string, b: string) => a.replace(/\/+$/, "").toLowerCase() === b.replace(/\/+$/, "").toLowerCase();
 
 async function record(pageId: string, url: string, values: { commentId: string | null; hash: string; status: number | null; error: string | null }) {
-  await run(
-    "INSERT INTO git_backlinks(page_id,url,comment_id,body_hash,status,error,at) VALUES(?,?,?,?,?,?,?) ON CONFLICT(page_id,url) DO UPDATE SET comment_id=excluded.comment_id,body_hash=excluded.body_hash,status=excluded.status,error=excluded.error,at=excluded.at",
-    pageId,
-    url.slice(0, 1000),
-    values.commentId,
-    values.hash,
-    values.status,
-    values.error,
-    Date.now(),
-  );
+  const t = gitBacklinksTable;
+  await orm
+    .insert(t)
+    .values({ page_id: pageId, url: url.slice(0, 1000), comment_id: values.commentId, body_hash: values.hash, status: values.status, error: values.error, at: Date.now() })
+    .onConflictDoUpdate({
+      target: [t.page_id, t.url],
+      set: { comment_id: sql`excluded.comment_id`, body_hash: sql`excluded.body_hash`, status: sql`excluded.status`, error: sql`excluded.error`, at: sql`excluded.at` },
+    });
 }
 
 async function deliver(job: Job, q: Queue) {
@@ -273,12 +275,17 @@ async function deliver(job: Job, q: Queue) {
   const settings = await databaseSettings(pageId);
   const access = settings.git?.access;
   if (!access) return;
+  // Raw: read as a Page (every column of pages).
   const page = await one<Page & { space_deleted: string | null; encrypted: number | null }>(
     "SELECT p.*,s.deleted_at AS space_deleted,s.encrypted FROM pages p LEFT JOIN spaces s ON s.id=p.space_id WHERE p.id=?",
     pageId,
   );
   if (!page || page.deleted_at || page.space_deleted || Number(page.encrypted) === 1) return;
-  const before = await one<{ comment_id: string | null; body_hash: string }>("SELECT comment_id,body_hash FROM git_backlinks WHERE page_id=? AND url=?", pageId, target.url);
+  const [before] = await orm
+    .select({ comment_id: gitBacklinksTable.comment_id, body_hash: gitBacklinksTable.body_hash })
+    .from(gitBacklinksTable)
+    .where(and(eq(gitBacklinksTable.page_id, pageId), eq(gitBacklinksTable.url, target.url)))
+    .limit(1);
   try {
     if (target.provider !== access.provider) throw new HttpError(400, "Der Webhook kommt von einem anderen Git-Anbieter als dem des Zugangstokens.");
     // The allow-list and address rules as they are now.

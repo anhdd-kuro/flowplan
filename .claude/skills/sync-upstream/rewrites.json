@@ -359,6 +359,74 @@
         "modules/timetracking/time-reports.ts"
       ],
       "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); the shared SELECT of reportEntries and setBilling is rawEntries() (new), RawEntry.workspace_id allows the null the schema has, listRates casts kind to RateKind (new). Raw: contexts' SELECT * FROM pages (read as a Page). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/issues/issue-sync.ts",
+      "names": [
+        "ConnectionRow",
+        "MapRow",
+        "LinkRow",
+        "RowData",
+        "connectionRow",
+        "saveConnection",
+        "testIssueConnection",
+        "memberConnections",
+        "issueReadCredentials",
+        "databaseFields",
+        "saveMapping",
+        "issueSyncCommand",
+        "dropMapping",
+        "issueSyncOverview",
+        "issueSyncDatabase",
+        "issueLinkOf",
+        "documentMarkdown",
+        "peopleMaps",
+        "saveMapState",
+        "saveConnectionState",
+        "rowOf",
+        "localUpdated",
+        "linkOfIssue",
+        "applyIssue",
+        "storeLink",
+        "pullComments",
+        "pushComments",
+        "pull",
+        "pushCandidates",
+        "push",
+        "syncIssues",
+        "runIssueSync",
+        "receiveIssueWebhook",
+        "pollAll"
+      ],
+      "to": [
+        "modules/issues/issue-sync.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (issue_links and issue_comment_links in modules/issues/db-schema, the others in modules/platform/db-schema); ConnectionRow, MapRow and LinkRow are the inferred rows (provider narrowed), RowData allows the nulls the schema has; firstConnection, mapOf, firstLink and deleteMappingData are the fork's shared reads and deletes. saveMapping's conditional upsert (CASE WHEN ? THEN excluded.x ELSE x END) sets state and created_at only for a fresh mapping. Raw: connector's SELECT * FROM users (read as a User) and syncIssues' SELECT * FROM pages (read as a Page). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/issues/git-integration.ts",
+      "names": [
+        "closeRecord",
+        "receiveGitWebhook",
+        "gitLinks"
+      ],
+      "to": [
+        "modules/issues/git-integration.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts). Raw: closeRecord's SELECT * FROM pages (read as a Page). Port an upstream SQL change into the query; the column names are the SQL's."
+    },
+    {
+      "from": "modules/issues/git-backlinks.ts",
+      "names": [
+        "gitBackLinkStatus",
+        "commentBody",
+        "record",
+        "deliver"
+      ],
+      "to": [
+        "modules/issues/git-backlinks.ts"
+      ],
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts) over the generated schema (git_backlinks in modules/issues/db-schema). Raw: deliver's SELECT p.*,… FROM pages LEFT JOIN spaces (read as a Page). Port an upstream SQL change into the query; the column names are the SQL's."
     }
   ]
 }

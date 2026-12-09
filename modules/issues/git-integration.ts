@@ -6,7 +6,13 @@
 // and secret are kept sealed (modules/platform/sealed-values.ts); the address is found
 // by a hash of the token.
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
-import { all, id, one, run, nowText } from "@/modules/platform/db";
+import { and, desc, eq, isNull, like, or, sql } from "drizzle-orm";
+import { id, one, nowText } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { gitLinksTable } from "@/modules/platform/db-schema/git-links";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
 import { HttpError } from "@/modules/platform/http-error";
 import { requirePage } from "@/modules/workspaces/permissions";
 import { requireUnlocked } from "@/modules/page-locks/page-locks";
@@ -115,20 +121,28 @@ function items(provider: "github" | "gitlab" | "gitea", event: string, p: any): 
 
 // Marks a record done (the database's done rule) as the Git connection.
 async function closeRecord(pageId: string, rowId: string) {
+  // Raw: read as a Page (every column of pages).
   const page = (await one<Page>("SELECT * FROM pages WHERE id=?", pageId))!;
-  const fields = JSON.parse((await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", pageId))!.fields) as Field[];
+  const [db] = await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, pageId)).limit(1);
+  const fields = JSON.parse(db!.fields) as Field[];
   const rule = doneRule(fields, await databaseSettings(pageId));
-  const row = await one<{ cells: string }>("SELECT cells FROM rows WHERE id=?", rowId);
+  const [row] = await orm.select({ cells: rowsTable.cells }).from(rowsTable).where(eq(rowsTable.id, rowId)).limit(1);
   if (!rule || !row) return false;
   const before = JSON.parse(row.cells);
   if (isDone(rule, before)) return false;
   const after = { ...before, [rule.field.id]: rule.field.type === "checkbox" ? true : rule.values[0] };
-  await run("UPDATE rows SET cells=?,version=version+1,updated_at=? WHERE id=?", JSON.stringify(after), nowText(), rowId);
+  await orm
+    .update(rowsTable)
+    .set({ cells: JSON.stringify(after), version: sql`${rowsTable.version} + 1`, updated_at: nowText() })
+    .where(eq(rowsTable.id, rowId));
   // Workflow and automations as for any change; a refused step stays open.
   try {
     await rowChanged("system", page, rowId, before, after, fields);
   } catch {
-    await run("UPDATE rows SET cells=?,version=version+1 WHERE id=?", JSON.stringify(before), rowId);
+    await orm
+      .update(rowsTable)
+      .set({ cells: JSON.stringify(before), version: sql`${rowsTable.version} + 1` })
+      .where(eq(rowsTable.id, rowId));
     return false;
   }
   return true;
@@ -137,11 +151,16 @@ async function closeRecord(pageId: string, rowId: string) {
 export async function receiveGitWebhook(token: string, headers: Headers, body: string) {
   if (!/^[A-Za-z0-9_-]{20,64}$/.test(token)) throw new HttpError(404, "Nicht gefunden.");
   // Sealed connections by the hash of their token, older ones by the token.
-  const candidates = await all<{ page_id: string; workspace_id: string }>(
-    "SELECT d.page_id,p.workspace_id FROM databases d JOIN pages p ON p.id=d.page_id WHERE p.deleted_at IS NULL AND (d.settings LIKE ? OR d.settings LIKE ?)",
-    `%"tokenHash":"${gitTokenHash(token)}"%`,
-    `%"token":"${token}"%`,
-  );
+  const candidates = await orm
+    .select({ page_id: databasesTable.page_id, workspace_id: pagesTable.workspace_id })
+    .from(databasesTable)
+    .innerJoin(pagesTable, eq(pagesTable.id, databasesTable.page_id))
+    .where(
+      and(
+        isNull(pagesTable.deleted_at),
+        or(like(databasesTable.settings, `%"tokenHash":"${gitTokenHash(token)}"%`), like(databasesTable.settings, `%"token":"${token}"%`)),
+      ),
+    );
   let db: (typeof candidates)[number] | undefined, git: Awaited<ReturnType<typeof openGit>> = null;
   for (const candidate of candidates) {
     const found = openGit(candidate.page_id, (await databaseSettings(candidate.page_id)).git);
@@ -167,22 +186,27 @@ export async function receiveGitWebhook(token: string, headers: Headers, body: s
     const keys = new Set([...item.text.matchAll(TICKET_REF)].map((m) => m[0]));
     const closing = new Set([...item.text.matchAll(CLOSING)].map((m) => m[1].toUpperCase()));
     for (const key of keys) {
-      const ticket = await resolveTicket(null, db.workspace_id, key);
+      const ticket = await resolveTicket(null, db.workspace_id!, key);
       // The connection belongs to this database: only its own tickets.
       if (!ticket || ticket.pageId !== db.page_id) continue;
-      await run(
-        "INSERT INTO git_links(id,page_id,row_id,kind,ref,title,url,author,state,at) VALUES(?,?,?,?,?,?,?,?,?,?) ON CONFLICT(row_id,url) DO UPDATE SET title=excluded.title,state=excluded.state,at=excluded.at",
-        id(),
-        ticket.pageId,
-        ticket.rowId,
-        item.kind,
-        item.ref,
-        item.title,
-        item.url.slice(0, 1000),
-        item.author.slice(0, 120),
-        item.state.slice(0, 60),
-        Date.now(),
-      );
+      await orm
+        .insert(gitLinksTable)
+        .values({
+          id: id(),
+          page_id: ticket.pageId,
+          row_id: ticket.rowId,
+          kind: item.kind,
+          ref: item.ref,
+          title: item.title,
+          url: item.url.slice(0, 1000),
+          author: item.author.slice(0, 120),
+          state: item.state.slice(0, 60),
+          at: Date.now(),
+        })
+        .onConflictDoUpdate({
+          target: [gitLinksTable.row_id, gitLinksTable.url],
+          set: { title: sql`excluded.title`, state: sql`excluded.state`, at: sql`excluded.at` },
+        });
       linked++;
       records.push(ticket.rowId);
       if (item.closes && closing.has(key) && await closeRecord(ticket.pageId, ticket.rowId)) closed++;
@@ -210,8 +234,11 @@ export async function gitConfig(user: Identity, pageId: string) {
 export async function gitLinks(user: Identity, pageId: string, rowId: string) {
   await requirePage(user, pageId);
   await requireRow(user, pageId, rowId);
-  return await all<{ id: string; kind: string; ref: string; title: string; url: string; author: string; state: string; at: number }>(
-    "SELECT id,kind,ref,title,url,author,state,at FROM git_links WHERE row_id=? ORDER BY at DESC LIMIT 100",
-    rowId,
-  );
+  const t = gitLinksTable;
+  return await orm
+    .select({ id: t.id, kind: t.kind, ref: t.ref, title: t.title, url: t.url, author: t.author, state: t.state, at: t.at })
+    .from(t)
+    .where(eq(t.row_id, rowId))
+    .orderBy(desc(t.at))
+    .limit(100);
 }

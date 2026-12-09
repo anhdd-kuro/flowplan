@@ -30,7 +30,21 @@ import { personCell, personIds } from "@/modules/database-model/person-values";
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { isIP } from "node:net";
 import { z } from "zod";
-import { all, audit, id, one, run, transaction, nowText, lockFor } from "@/modules/platform/db";
+import { and, asc, count, eq, getTableColumns, gte, isNull, ne, notExists, or, sql, type SQL } from "drizzle-orm";
+import { audit, id, one, transaction, nowText, lockFor } from "@/modules/platform/db";
+import { orm } from "@/modules/platform/orm";
+import { commentsTable } from "@/modules/platform/db-schema/comments";
+import { databasesTable } from "@/modules/platform/db-schema/databases";
+import { issueConnectionsTable } from "@/modules/platform/db-schema/issue-connections";
+import { issueSyncMapsTable } from "@/modules/platform/db-schema/issue-sync-maps";
+import { issueSyncQueueTable } from "@/modules/platform/db-schema/issue-sync-queue";
+import { membersTable } from "@/modules/platform/db-schema/members";
+import { pagesTable } from "@/modules/platform/db-schema/pages";
+import { rowDocumentsTable } from "@/modules/platform/db-schema/row-documents";
+import { rowsTable } from "@/modules/platform/db-schema/rows";
+import { usersTable } from "@/modules/platform/db-schema/users";
+import { issueCommentLinksTable } from "./db-schema/issue-comment-links";
+import { issueLinksTable } from "./db-schema/issue-links";
 import { appUrl } from "@/modules/platform/app-url";
 import { HttpError } from "@/modules/platform/http-error";
 import { isGuest, memberRole, pageRole, requirePage } from "@/modules/workspaces/permissions";
@@ -75,34 +89,23 @@ export type IssueSyncConfig = z.infer<typeof issueSyncConfigSchema>;
 const peopleSchema = z.array(z.object({ login: z.string().trim().min(1).max(100), email: z.string().trim().toLowerCase().max(200) })).max(500);
 type People = z.infer<typeof peopleSchema>;
 
-type ConnectionRow = {
-  id: string;
-  workspace_id: string;
-  provider: IssueProvider;
-  base_url: string;
-  repo: string;
-  token: string;
-  hook_token: string;
-  hook_secret: string;
-  people: string;
-  state: string;
-  created_by: string;
-  created_at: number;
-};
-type MapRow = { page_id: string; connection_id: string; repo: string; config: string; state: string; created_by: string | null; created_at: number };
-type LinkRow = {
-  id: string;
-  page_id: string;
-  row_id: string;
-  provider: IssueProvider;
-  repo: string;
-  issue_id: string;
-  number: number;
-  url: string;
-  remote: string;
-  local_hash: string;
-  remote_updated: number;
-  synced_at: number;
+// The rows as the schema reads them; the provider is one of ISSUE_PROVIDERS.
+type ConnectionRow = Omit<typeof issueConnectionsTable.$inferSelect, "provider"> & { provider: IssueProvider };
+type MapRow = typeof issueSyncMapsTable.$inferSelect;
+type LinkRow = Omit<typeof issueLinksTable.$inferSelect, "provider"> & { provider: IssueProvider };
+const C = issueConnectionsTable,
+  M = issueSyncMapsTable,
+  L = issueLinksTable,
+  CL = issueCommentLinksTable,
+  Q = issueSyncQueueTable;
+// One connection, mapping or link (or undefined).
+const firstConnection = async (where: SQL | undefined) => (await orm.select().from(C).where(where).limit(1))[0] as ConnectionRow | undefined;
+const mapOf = async (pageId: string) => (await orm.select().from(M).where(eq(M.page_id, pageId)).limit(1))[0];
+const firstLink = async (where: SQL | undefined) => (await orm.select().from(L).where(where).limit(1))[0] as LinkRow | undefined;
+const deleteMappingData = async (pageId: string) => {
+  await orm.delete(L).where(eq(L.page_id, pageId));
+  await orm.delete(CL).where(eq(CL.page_id, pageId));
+  await orm.delete(Q).where(eq(Q.page_id, pageId));
 };
 type ConnectionState = { checkedAt?: number; account?: string; error?: string | null; backoffUntil?: number; admin?: boolean };
 export type MapState = {
@@ -595,6 +598,7 @@ const mayManage = async (user: Identity, workspaceId: string) => {
 // The person the sync acts as, while they still may: an active account,
 // a full member who is owner (or was an administrator when connecting).
 async function connector(connection: ConnectionRow): Promise<Identity | null> {
+  // Raw: read as a User (every column of users).
   const user = await one<User>("SELECT * FROM users WHERE id=? AND disabled=0", connection.created_by);
   if (!user) return null;
   const who = { ...user, groups: [], isAdmin: false } as Identity;
@@ -617,7 +621,7 @@ const connectionInput = z.object({
   people: peopleSchema.optional(),
 });
 async function connectionRow(workspaceId: string, connectionId: string) {
-  const row = await one<ConnectionRow>("SELECT * FROM issue_connections WHERE id=? AND workspace_id=?", connectionId, workspaceId);
+  const row = await firstConnection(and(eq(C.id, connectionId), eq(C.workspace_id, workspaceId)));
   if (!row) throw new HttpError(404, "Verbindung nicht gefunden.");
   return row;
 }
@@ -644,40 +648,40 @@ async function saveConnection(user: Identity, workspaceId: string, raw: unknown)
     const token = input.token ? sealSecret(input.token, tokenAad(row.id)) : row.token;
     // A new token makes the person saving it the one the sync acts as.
     const state = { ...parse<ConnectionState>(row.state, {}), error: null, ...(input.token ? { admin: user.isAdmin } : {}) };
-    await run(
-      "UPDATE issue_connections SET provider=?,base_url=?,repo=?,token=?,people=?,state=?,created_by=? WHERE id=?",
-      input.provider,
-      base,
-      repo,
-      token,
-      input.people ? people : row.people,
-      JSON.stringify(state),
-      input.token ? user.id : row.created_by,
-      row.id,
-    );
+    await orm
+      .update(C)
+      .set({
+        provider: input.provider,
+        base_url: base,
+        repo,
+        token,
+        people: input.people ? people : row.people,
+        state: JSON.stringify(state),
+        created_by: input.token ? user.id : row.created_by,
+      })
+      .where(eq(C.id, row.id));
     await audit(user.id, "issueSync.connection", row.id, `${input.provider} ${base || PUBLIC_HOST[input.provider]}`);
     return { id: row.id };
   }
   if (!input.token) throw new HttpError(400, "Bitte ein Zugangstoken eingeben.");
   await lockFor(`issue-connections:${workspaceId}`);
-  if (((await one<{ n: number }>("SELECT COUNT(*) n FROM issue_connections WHERE workspace_id=?", workspaceId))?.n || 0) >= 20)
+  if (((await orm.select({ n: count() }).from(C).where(eq(C.workspace_id, workspaceId)))[0]?.n || 0) >= 20)
     throw new HttpError(400, "Höchstens 20 Verbindungen je Arbeitsbereich.");
   const cid = id();
-  await run(
-    "INSERT INTO issue_connections(id,workspace_id,provider,base_url,repo,token,hook_token,hook_secret,people,state,created_by,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
-    cid,
-    workspaceId,
-    input.provider,
-    base,
+  await orm.insert(C).values({
+    id: cid,
+    workspace_id: workspaceId,
+    provider: input.provider,
+    base_url: base,
     repo,
-    sealSecret(input.token, tokenAad(cid)),
-    randomBytes(24).toString("base64url"),
-    sealSecret(randomBytes(24).toString("base64url"), hookAad(cid)),
+    token: sealSecret(input.token, tokenAad(cid)),
+    hook_token: randomBytes(24).toString("base64url"),
+    hook_secret: sealSecret(randomBytes(24).toString("base64url"), hookAad(cid)),
     people,
-    JSON.stringify({ admin: user.isAdmin && (await memberRole(user, workspaceId)) !== "owner" }),
-    user.id,
-    Date.now(),
-  );
+    state: JSON.stringify({ admin: user.isAdmin && (await memberRole(user, workspaceId)) !== "owner" }),
+    created_by: user.id,
+    created_at: Date.now(),
+  });
   await audit(user.id, "issueSync.connection", cid, `${input.provider} ${base || PUBLIC_HOST[input.provider]}`);
   return { id: cid };
 }
@@ -699,8 +703,12 @@ export async function testIssueConnection(user: Identity, raw: unknown) {
   const result = await issueApi({ provider: input.provider, endpoint, token, repo }).verify();
   if (input.id)
     await transaction(async () => {
-      const row = await one<ConnectionRow>("SELECT * FROM issue_connections WHERE id=?", input.id!);
-      if (row) await run("UPDATE issue_connections SET state=? WHERE id=?", JSON.stringify({ ...parse<ConnectionState>(row.state, {}), checkedAt: Date.now(), error: null }), row.id);
+      const row = await firstConnection(eq(C.id, input.id!));
+      if (row)
+        await orm
+          .update(C)
+          .set({ state: JSON.stringify({ ...parse<ConnectionState>(row.state, {}), checkedAt: Date.now(), error: null }) })
+          .where(eq(C.id, row.id));
     });
   return { ok: true, repo: result.name };
 }
@@ -710,10 +718,11 @@ export async function testIssueConnection(user: Identity, raw: unknown) {
 // The issue sync connections in the person's workspaces – full members
 // only, never guests.
 async function memberConnections(user: Identity) {
-  const rows = await all<ConnectionRow>(
-    "SELECT c.* FROM issue_connections c JOIN members m ON m.workspace_id=c.workspace_id AND m.user_id=? ORDER BY c.created_at",
-    user.id,
-  );
+  const rows = (await orm
+    .select(getTableColumns(C))
+    .from(C)
+    .innerJoin(membersTable, and(eq(membersTable.workspace_id, C.workspace_id), eq(membersTable.user_id, user.id)))
+    .orderBy(asc(C.created_at))) as ConnectionRow[];
   const kept: ConnectionRow[] = [];
   for (const row of rows) if (!(await isGuest(user, row.workspace_id))) kept.push(row);
   return kept;
@@ -738,7 +747,7 @@ export async function issueReadCredentials(user: Identity, provider: IssueProvid
   const wanted = repo.toLowerCase();
   for (const row of await memberConnections(user)) {
     if (row.provider !== provider || connectionWeb(row).toLowerCase() !== web.toLowerCase() || !row.token) continue;
-    const repos = [row.repo, ...(await all<{ repo: string }>("SELECT repo FROM issue_sync_maps WHERE connection_id=?", row.id)).map((m) => m.repo)];
+    const repos = [row.repo, ...(await orm.select({ repo: M.repo }).from(M).where(eq(M.connection_id, row.id))).map((m) => m.repo)];
     if (!repos.some((r) => !!r && r.toLowerCase() === wanted)) continue;
     if (!(await connector(row))) continue;
     let client: Client;
@@ -790,7 +799,8 @@ function checkConfig(fields: Field[], config: IssueSyncConfig) {
   );
   if (new Set(used).size !== used.length) throw new HttpError(400, "Jede Eigenschaft nur einmal zuordnen.");
 }
-const databaseFields = async (pageId: string) => parse<Field[]>((await one<{ fields: string }>("SELECT fields FROM databases WHERE page_id=?", pageId))?.fields, []);
+const databaseFields = async (pageId: string) =>
+  parse<Field[]>((await orm.select({ fields: databasesTable.fields }).from(databasesTable).where(eq(databasesTable.page_id, pageId)).limit(1))[0]?.fields, []);
 
 async function saveMapping(user: Identity, raw: unknown) {
   const input = z.object({ pageId: z.string().uuid(), connectionId: z.string().uuid(), repo: z.string().max(300).optional(), config: z.unknown() }).parse(raw);
@@ -802,34 +812,31 @@ async function saveMapping(user: Identity, raw: unknown) {
   const repo = checkedRepo(connection.provider, input.repo?.trim() || connection.repo);
   const config = issueSyncConfigSchema.parse(input.config);
   checkConfig(await databaseFields(page.id), config);
-  const taken = await one<{ page_id: string }>(
-    "SELECT m.page_id FROM issue_sync_maps m JOIN issue_connections c ON c.id=m.connection_id WHERE c.provider=? AND c.base_url=? AND m.repo=? AND m.page_id!=?",
-    connection.provider,
-    connection.base_url,
-    repo,
-    page.id,
-  );
+  const [taken] = await orm
+    .select({ page_id: M.page_id })
+    .from(M)
+    .innerJoin(C, eq(C.id, M.connection_id))
+    .where(and(eq(C.provider, connection.provider), eq(C.base_url, connection.base_url), eq(M.repo, repo), ne(M.page_id, page.id)))
+    .limit(1);
   if (taken) throw new HttpError(409, "Dieses Repository ist schon mit einer anderen Datenbank verbunden.");
-  const existing = await one<MapRow>("SELECT * FROM issue_sync_maps WHERE page_id=?", page.id);
+  const existing = await mapOf(page.id);
   // Another repository starts over: links of the old one no longer apply.
-  if (existing && (existing.repo !== repo || existing.connection_id !== connection.id)) {
-    await run("DELETE FROM issue_links WHERE page_id=?", page.id);
-    await run("DELETE FROM issue_comment_links WHERE page_id=?", page.id);
-    await run("DELETE FROM issue_sync_queue WHERE page_id=?", page.id);
-  }
+  if (existing && (existing.repo !== repo || existing.connection_id !== connection.id)) await deleteMappingData(page.id);
   const fresh = !existing || existing.repo !== repo || existing.connection_id !== connection.id;
-  await run(
-    "INSERT INTO issue_sync_maps(page_id,connection_id,repo,config,state,created_by,created_at) VALUES(?,?,?,?,?,?,?) ON CONFLICT(page_id) DO UPDATE SET connection_id=excluded.connection_id,repo=excluded.repo,config=excluded.config,state=CASE WHEN ? THEN excluded.state ELSE issue_sync_maps.state END,created_by=excluded.created_by,created_at=CASE WHEN ? THEN excluded.created_at ELSE issue_sync_maps.created_at END",
-    page.id,
-    connection.id,
-    repo,
-    JSON.stringify(config),
-    "{}",
-    user.id,
-    Date.now(),
-    fresh ? 1 : 0,
-    fresh ? 1 : 0,
-  );
+  // Saved again for the same repository: its state and start stay.
+  await orm
+    .insert(M)
+    .values({ page_id: page.id, connection_id: connection.id, repo, config: JSON.stringify(config), state: "{}", created_by: user.id, created_at: Date.now() })
+    .onConflictDoUpdate({
+      target: M.page_id,
+      set: {
+        connection_id: sql`excluded.connection_id`,
+        repo: sql`excluded.repo`,
+        config: sql`excluded.config`,
+        created_by: sql`excluded.created_by`,
+        ...(fresh ? { state: sql`excluded.state`, created_at: sql`excluded.created_at` } : {}),
+      },
+    });
   await audit(user.id, "issueSync.map", page.id, `${connection.provider}:${repo} ${config.direction}`);
   return { ok: true };
 }
@@ -842,8 +849,8 @@ export async function issueSyncCommand(user: Identity, action: string, b: Record
     const workspaceId = z.string().uuid().parse(b.workspaceId);
     await requireConnectionManager(user, workspaceId);
     const row = await connectionRow(workspaceId, z.string().uuid().parse(b.id));
-    for (const m of await all<{ page_id: string }>("SELECT page_id FROM issue_sync_maps WHERE connection_id=?", row.id)) await dropMapping(m.page_id);
-    await run("DELETE FROM issue_connections WHERE id=?", row.id);
+    for (const m of await orm.select({ page_id: M.page_id }).from(M).where(eq(M.connection_id, row.id))) await dropMapping(m.page_id);
+    await orm.delete(C).where(eq(C.id, row.id));
     await audit(user.id, "issueSync.disconnect", row.id, row.provider);
     return { ok: true };
   }
@@ -859,10 +866,8 @@ export async function issueSyncCommand(user: Identity, action: string, b: Record
   throw new HttpError(400, "Unbekannte Aktion.");
 }
 async function dropMapping(pageId: string) {
-  await run("DELETE FROM issue_sync_maps WHERE page_id=?", pageId);
-  await run("DELETE FROM issue_links WHERE page_id=?", pageId);
-  await run("DELETE FROM issue_comment_links WHERE page_id=?", pageId);
-  await run("DELETE FROM issue_sync_queue WHERE page_id=?", pageId);
+  await orm.delete(M).where(eq(M.page_id, pageId));
+  await deleteMappingData(pageId);
 }
 
 /* ---------- Status for the settings ---------- */
@@ -870,7 +875,7 @@ async function dropMapping(pageId: string) {
 const hookUrl = (token: string) => `${appUrl().replace(/\/$/, "")}/api/issue-sync/hook/${token}`;
 export async function issueSyncOverview(user: Identity, workspaceId: string) {
   if (!(await mayManage(user, workspaceId))) return { available: false as const };
-  const connections = await all<ConnectionRow>("SELECT * FROM issue_connections WHERE workspace_id=? ORDER BY created_at", workspaceId);
+  const connections = (await orm.select().from(C).where(eq(C.workspace_id, workspaceId)).orderBy(asc(C.created_at))) as ConnectionRow[];
   return {
     available: true as const,
     allowedHosts: issueSyncHosts(),
@@ -891,7 +896,7 @@ export async function issueSyncOverview(user: Identity, workspaceId: string) {
         people: parse<People>(c.people, []),
         hookUrl: hookUrl(c.hook_token),
         hookSecret: secret,
-        connectedBy: (await one<{ name: string }>("SELECT name FROM users WHERE id=?", c.created_by))?.name || "",
+        connectedBy: (await orm.select({ name: usersTable.name }).from(usersTable).where(eq(usersTable.id, c.created_by)).limit(1))[0]?.name || "",
         active: !!(await connector(c)),
         checkedAt: state.checkedAt || null,
         error: state.error || null,
@@ -899,10 +904,11 @@ export async function issueSyncOverview(user: Identity, workspaceId: string) {
         // A database behind a protection or a journal PIN the person has
         // not unlocked: only its title (it stays visible in the tree), not
         // its repository or sync state.
-        databases: await mapAsync(await all<{ page_id: string; title: string; repo: string; state: string }>(
-          "SELECT m.page_id,p.title,m.repo,m.state FROM issue_sync_maps m JOIN pages p ON p.id=m.page_id WHERE m.connection_id=? AND p.deleted_at IS NULL",
-          c.id,
-        ), async (m) =>
+        databases: await mapAsync(await orm
+          .select({ page_id: M.page_id, title: pagesTable.title, repo: M.repo, state: M.state })
+          .from(M)
+          .innerJoin(pagesTable, eq(pagesTable.id, M.page_id))
+          .where(and(eq(M.connection_id, c.id), isNull(pagesTable.deleted_at))), async (m) =>
           (await pageLock(user, { id: m.page_id }))
             ? { pageId: m.page_id, title: m.title, repo: "", state: {}, locked: true }
             : { pageId: m.page_id, title: m.title, repo: m.repo, state: parse<MapState>(m.state, {}) }),
@@ -915,24 +921,25 @@ export async function issueSyncOverview(user: Identity, workspaceId: string) {
 export async function issueSyncDatabase(user: Identity, pageId: string) {
   const page = await requirePage(user, pageId);
   await requireUnlocked(user, page);
-  const map = await one<MapRow>("SELECT * FROM issue_sync_maps WHERE page_id=?", pageId);
+  const map = await mapOf(pageId);
   const manage = await mayManage(user, page.workspace_id) && (await pageRole(user, page)) !== "viewer";
   return {
     manage,
     connections: manage
-      ? (await all<{ id: string; provider: IssueProvider; base_url: string; repo: string }>(
-          "SELECT id,provider,base_url,repo FROM issue_connections WHERE workspace_id=? ORDER BY created_at",
-          page.workspace_id,
-        )).map((c) => ({ id: c.id, provider: c.provider, baseUrl: c.base_url, repo: c.repo }))
+      ? (await orm
+          .select({ id: C.id, provider: C.provider, base_url: C.base_url, repo: C.repo })
+          .from(C)
+          .where(eq(C.workspace_id, page.workspace_id))
+          .orderBy(asc(C.created_at))).map((c) => ({ id: c.id, provider: c.provider as IssueProvider, baseUrl: c.base_url, repo: c.repo }))
       : [],
     map: map
       ? {
           connectionId: manage ? map.connection_id : "",
-          provider: (await one<{ provider: IssueProvider }>("SELECT provider FROM issue_connections WHERE id=?", map.connection_id))?.provider || "github",
+          provider: ((await orm.select({ provider: C.provider }).from(C).where(eq(C.id, map.connection_id)).limit(1))[0]?.provider || "github") as IssueProvider,
           repo: map.repo,
           config: parse<IssueSyncConfig>(map.config, issueSyncConfigSchema.parse({ title: "" })),
           state: parse<MapState>(map.state, {}),
-          links: (await one<{ n: number }>("SELECT COUNT(*) n FROM issue_links WHERE page_id=?", pageId))?.n || 0,
+          links: (await orm.select({ n: count() }).from(L).where(eq(L.page_id, pageId)))[0]?.n || 0,
         }
       : null,
   };
@@ -941,14 +948,19 @@ export async function issueSyncDatabase(user: Identity, pageId: string) {
 export async function issueLinkOf(user: Identity, pageId: string, rowId: string) {
   await requirePage(user, pageId);
   await requireRow(user, pageId, rowId);
-  const link = await one<{ provider: IssueProvider; number: number; url: string }>("SELECT provider,number,url FROM issue_links WHERE row_id=? AND page_id=?", rowId, pageId);
-  return link ? { provider: link.provider, label: `${providerName[link.provider]} #${link.number}`, number: link.number, url: link.url } : null;
+  const [link] = await orm
+    .select({ provider: L.provider, number: L.number, url: L.url })
+    .from(L)
+    .where(and(eq(L.row_id, rowId), eq(L.page_id, pageId)))
+    .limit(1);
+  const provider = link?.provider as IssueProvider;
+  return link ? { provider, label: `${providerName[provider]} #${link.number}`, number: link.number, url: link.url } : null;
 }
 
 /* ---------- Mapping values ---------- */
 
 type Cells = Record<string, unknown>;
-type RowData = { id: string; cells: string; created_at: string; updated_at: string; access?: string; created_by?: string };
+type RowData = { id: string; cells: string; created_at: string | null; updated_at: string | null; access: string; created_by: string | null };
 const sqlTime = (ms: number) => new Date(ms).toISOString().slice(0, 19).replace("T", " ");
 const fromSql = (text: string | null | undefined) => (text ? Date.parse(text.replace(" ", "T") + (text.endsWith("Z") ? "" : "Z")) || 0 : 0);
 const hash = (value: unknown) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
@@ -956,7 +968,7 @@ const sorted = (list: string[]) => [...new Set(list)].sort();
 const statusLabels = (config: IssueSyncConfig) => new Set((config.status?.map || []).map((m) => m.label).filter(Boolean));
 
 async function documentMarkdown(rowId: string) {
-  const html = (await one<{ html: string }>("SELECT html FROM row_documents WHERE row_id=?", rowId))?.html || "";
+  const html = (await orm.select({ html: rowDocumentsTable.html }).from(rowDocumentsTable).where(eq(rowDocumentsTable.row_id, rowId)).limit(1))[0]?.html || "";
   if (!html.trim()) return "";
   try {
     return markdownSource(html).markdown.trim();
@@ -1094,11 +1106,12 @@ async function peopleMaps(connection: ConnectionRow) {
   const logins = new Map<string, string>(),
     users = new Map<string, string>();
   for (const entry of parse<People>(connection.people, [])) {
-    const member = await one<{ id: string }>(
-      "SELECT u.id FROM users u JOIN members m ON m.user_id=u.id WHERE m.workspace_id=? AND lower(u.email)=?",
-      connection.workspace_id,
-      entry.email.toLowerCase(),
-    );
+    const [member] = await orm
+      .select({ id: usersTable.id })
+      .from(usersTable)
+      .innerJoin(membersTable, eq(membersTable.user_id, usersTable.id))
+      .where(and(eq(membersTable.workspace_id, connection.workspace_id), eq(sql`lower(${usersTable.email})`, entry.email.toLowerCase())))
+      .limit(1);
     if (!member) continue;
     logins.set(member.id, entry.login);
     users.set(entry.login.toLowerCase(), member.id);
@@ -1106,19 +1119,28 @@ async function peopleMaps(connection: ConnectionRow) {
   return { logins, users };
 }
 async function saveMapState(pageId: string, patch: MapState) {
-  const row = await one<{ state: string }>("SELECT state FROM issue_sync_maps WHERE page_id=?", pageId);
-  if (row) await run("UPDATE issue_sync_maps SET state=? WHERE page_id=?", JSON.stringify({ ...parse<MapState>(row.state, {}), ...patch }), pageId);
+  const [row] = await orm.select({ state: M.state }).from(M).where(eq(M.page_id, pageId)).limit(1);
+  if (row) await orm.update(M).set({ state: JSON.stringify({ ...parse<MapState>(row.state, {}), ...patch }) }).where(eq(M.page_id, pageId));
 }
 async function saveConnectionState(connectionId: string, patch: ConnectionState) {
-  const row = await one<{ state: string }>("SELECT state FROM issue_connections WHERE id=?", connectionId);
-  if (row) await run("UPDATE issue_connections SET state=? WHERE id=?", JSON.stringify({ ...parse<ConnectionState>(row.state, {}), ...patch }), connectionId);
+  const [row] = await orm.select({ state: C.state }).from(C).where(eq(C.id, connectionId)).limit(1);
+  if (row) await orm.update(C).set({ state: JSON.stringify({ ...parse<ConnectionState>(row.state, {}), ...patch }) }).where(eq(C.id, connectionId));
 }
-const rowOf = async (ctx: Context, rowId: string) =>
-  await one<RowData>("SELECT id,cells,created_at,updated_at,access,created_by FROM rows WHERE id=? AND page_id=?", rowId, ctx.page.id);
+const rowOf = async (ctx: Context, rowId: string): Promise<RowData | undefined> =>
+  (
+    await orm
+      .select({ id: rowsTable.id, cells: rowsTable.cells, created_at: rowsTable.created_at, updated_at: rowsTable.updated_at, access: rowsTable.access, created_by: rowsTable.created_by })
+      .from(rowsTable)
+      .where(and(eq(rowsTable.id, rowId), eq(rowsTable.page_id, ctx.page.id)))
+      .limit(1)
+  )[0];
 const localUpdated = async (rowId: string, row: RowData) =>
-  Math.max(fromSql(row.updated_at), fromSql((await one<{ updated_at: string }>("SELECT updated_at FROM row_documents WHERE row_id=?", rowId))?.updated_at));
+  Math.max(
+    fromSql(row.updated_at),
+    fromSql((await orm.select({ updated_at: rowDocumentsTable.updated_at }).from(rowDocumentsTable).where(eq(rowDocumentsTable.row_id, rowId)).limit(1))[0]?.updated_at),
+  );
 const linkOfIssue = async (ctx: Context, issueId: string) =>
-  await one<LinkRow>("SELECT * FROM issue_links WHERE provider=? AND repo=? AND issue_id=?", ctx.connection.provider, ctx.map.repo, issueId);
+  await firstLink(and(eq(L.provider, ctx.connection.provider), eq(L.repo, ctx.map.repo), eq(L.issue_id, issueId)));
 const currentHash = async (ctx: Context, rowId: string) => {
   const row = await rowOf(ctx, rowId);
   return row ? hash(await localView(ctx.config, ctx.logins, rowId, parse<Cells>(row.cells, {}))) : "";
@@ -1135,15 +1157,9 @@ async function applyIssue(ctx: Context, issue: RemoteIssue, link: LinkRow | unde
         if (!rowId) {
           rowId = id();
           const cells = cellsFromIssue(ctx.config, ctx.fields, ctx.users, issue, {});
-          await run(
-            "INSERT INTO rows(id,page_id,cells,position,created_by,updated_by) VALUES(?,?,?,?,?,?)",
-            rowId,
-            ctx.page.id,
-            JSON.stringify(cells),
-            Date.now(),
-            ctx.who.id,
-            ctx.who.id,
-          );
+          await orm
+            .insert(rowsTable)
+            .values({ id: rowId, page_id: ctx.page.id, cells: JSON.stringify(cells), position: Date.now(), created_by: ctx.who.id, updated_by: ctx.who.id });
           if (ctx.config.body === "@document" && issue.body.trim()) await replaceRowDocument(rowId, markdownToHtml(issue.body), ctx.who.id);
           await rowCreated(ctx.who, ctx.page, rowId);
         } else {
@@ -1151,7 +1167,10 @@ async function applyIssue(ctx: Context, issue: RemoteIssue, link: LinkRow | unde
           const before = parse<Cells>(row.cells, {});
           const after = { ...before, ...cellsFromIssue(ctx.config, ctx.fields, ctx.users, issue, before) };
           if (JSON.stringify(after) !== JSON.stringify(before)) {
-            await run("UPDATE rows SET cells=?,updated_at=?,updated_by=?,version=version+1 WHERE id=?", JSON.stringify(after), nowText(), ctx.who.id, rowId);
+            await orm
+              .update(rowsTable)
+              .set({ cells: JSON.stringify(after), updated_at: nowText(), updated_by: ctx.who.id, version: sql`${rowsTable.version} + 1` })
+              .where(eq(rowsTable.id, rowId));
             await rowChanged(ctx.who, ctx.page, rowId, before, after, ctx.fields);
           }
           if (ctx.config.body === "@document" && (await documentMarkdown(rowId)) !== issue.body.trim())
@@ -1167,21 +1186,34 @@ async function applyIssue(ctx: Context, issue: RemoteIssue, link: LinkRow | unde
   }
 }
 async function storeLink(ctx: Context, rowId: string, issue: RemoteIssue, localHash: string, link?: LinkRow) {
-  await run(
-    "INSERT INTO issue_links(id,page_id,row_id,provider,repo,issue_id,number,url,remote,local_hash,remote_updated,synced_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(row_id) DO UPDATE SET issue_id=excluded.issue_id,number=excluded.number,url=excluded.url,remote=excluded.remote,local_hash=excluded.local_hash,remote_updated=excluded.remote_updated,synced_at=excluded.synced_at",
-    link?.id || id(),
-    ctx.page.id,
-    rowId,
-    ctx.connection.provider,
-    ctx.map.repo,
-    issue.id,
-    issue.number,
-    issue.url.slice(0, 1000),
-    JSON.stringify(remoteView(issue)),
-    localHash,
-    issue.updatedAt,
-    Date.now(),
-  );
+  await orm
+    .insert(L)
+    .values({
+      id: link?.id || id(),
+      page_id: ctx.page.id,
+      row_id: rowId,
+      provider: ctx.connection.provider,
+      repo: ctx.map.repo,
+      issue_id: issue.id,
+      number: issue.number,
+      url: issue.url.slice(0, 1000),
+      remote: JSON.stringify(remoteView(issue)),
+      local_hash: localHash,
+      remote_updated: issue.updatedAt,
+      synced_at: Date.now(),
+    })
+    .onConflictDoUpdate({
+      target: L.row_id,
+      set: {
+        issue_id: sql`excluded.issue_id`,
+        number: sql`excluded.number`,
+        url: sql`excluded.url`,
+        remote: sql`excluded.remote`,
+        local_hash: sql`excluded.local_hash`,
+        remote_updated: sql`excluded.remote_updated`,
+        synced_at: sql`excluded.synced_at`,
+      },
+    });
 }
 // Both sides changed since the last sync: the later change wins.
 async function conflict(ctx: Context, rowId: string, issue: RemoteIssue, remoteWins: boolean) {
@@ -1198,31 +1230,45 @@ async function pullComments(ctx: Context, rowId: string, issue: RemoteIssue) {
   let added = 0;
   for (const c of comments) {
     if (added >= MAX_COMMENTS) break;
-    if (await one("SELECT 1 FROM issue_comment_links WHERE provider=? AND repo=? AND remote_id=?", ctx.connection.provider, ctx.map.repo, c.id)) continue;
+    const [known] = await orm
+      .select({ one: sql`1` })
+      .from(CL)
+      .where(and(eq(CL.provider, ctx.connection.provider), eq(CL.repo, ctx.map.repo), eq(CL.remote_id, c.id)))
+      .limit(1);
+    if (known) continue;
     const text = `${c.body.trim()}\n\n— ${c.author || "?"} (${providerName[ctx.connection.provider]})${c.url ? ` ${c.url}` : issue.url ? ` ${issue.url}` : ""}`;
     await transaction(async () => {
       const cid = id();
-      await run("INSERT INTO comments(id,page_id,row_id,author_id,body) VALUES(?,?,?,?,?)", cid, ctx.page.id, rowId, ctx.who.id, text.slice(0, 5000));
-      await run("INSERT INTO issue_comment_links(comment_id,page_id,provider,repo,remote_id) VALUES(?,?,?,?,?)", cid, ctx.page.id, ctx.connection.provider, ctx.map.repo, c.id);
+      await orm.insert(commentsTable).values({ id: cid, page_id: ctx.page.id, row_id: rowId, author_id: ctx.who.id, body: text.slice(0, 5000) });
+      await orm.insert(CL).values({ comment_id: cid, page_id: ctx.page.id, provider: ctx.connection.provider, repo: ctx.map.repo, remote_id: c.id });
     });
     added++;
   }
 }
 async function pushComments(ctx: Context, rowId: string, number: number) {
   if (!ctx.config.comments.push) return;
-  const comments = await all<{ id: string; body: string; name: string | null }>(
-    `SELECT c.id,c.body,u.name FROM comments c LEFT JOIN users u ON u.id=c.author_id
-      WHERE c.page_id=? AND c.row_id=? AND c.created_at>=? AND NOT EXISTS(SELECT 1 FROM issue_comment_links l WHERE l.comment_id=c.id)
-      ORDER BY c.created_at LIMIT ?`,
-    ctx.page.id,
-    rowId,
-    sqlTime(ctx.map.created_at),
-    MAX_COMMENTS,
-  );
+  const linked = orm.select({ one: sql`1` }).from(CL).where(eq(CL.comment_id, commentsTable.id));
+  const comments = await orm
+    .select({ id: commentsTable.id, body: commentsTable.body, name: usersTable.name })
+    .from(commentsTable)
+    .leftJoin(usersTable, eq(usersTable.id, commentsTable.author_id))
+    .where(
+      and(
+        eq(commentsTable.page_id, ctx.page.id),
+        eq(commentsTable.row_id, rowId),
+        gte(commentsTable.created_at, sqlTime(ctx.map.created_at)),
+        notExists(linked),
+      ),
+    )
+    .orderBy(asc(commentsTable.created_at))
+    .limit(MAX_COMMENTS);
   for (const c of comments) {
     const posted = await ctx.api.comment(number, `**${c.name || "Flowplan"}** (Flowplan):\n\n${c.body}`);
     await transaction(async () =>
-      await run("INSERT INTO issue_comment_links(comment_id,page_id,provider,repo,remote_id) VALUES(?,?,?,?,?) ON CONFLICT DO NOTHING", c.id, ctx.page.id, ctx.connection.provider, ctx.map.repo, posted.id),
+      await orm
+        .insert(CL)
+        .values({ comment_id: c.id, page_id: ctx.page.id, provider: ctx.connection.provider, repo: ctx.map.repo, remote_id: posted.id })
+        .onConflictDoNothing(),
     );
   }
 }
@@ -1250,14 +1296,14 @@ async function pull(ctx: Context) {
             // The record wins: the push overwrites this state of the issue.
             if (!apply)
               await transaction(async () => {
-                await run("UPDATE issue_links SET remote=?,remote_updated=? WHERE id=?", JSON.stringify(remoteView(issue)), issue.updatedAt, link.id);
-                await run("INSERT INTO issue_sync_queue(row_id,page_id,at) VALUES(?,?,?) ON CONFLICT DO NOTHING", link.row_id, ctx.page.id, Date.now());
+                await orm.update(L).set({ remote: JSON.stringify(remoteView(issue)), remote_updated: issue.updatedAt }).where(eq(L.id, link.id));
+                await orm.insert(Q).values({ row_id: link.row_id, page_id: ctx.page.id, at: Date.now() }).onConflictDoNothing();
               });
           }
         }
         if (apply && await applyIssue(ctx, issue, link)) pulled++;
       } else if (link && issue.updatedAt > link.remote_updated)
-        await transaction(async () => await run("UPDATE issue_links SET remote_updated=? WHERE id=?", issue.updatedAt, link.id));
+        await transaction(async () => await orm.update(L).set({ remote_updated: issue.updatedAt }).where(eq(L.id, link.id)));
       const current = await linkOfIssue(ctx, issue.id);
       if (current && (!link || issue.updatedAt > link.remote_updated)) await pullComments(ctx, current.row_id, issue);
       cursor = Math.max(cursor || 0, issue.updatedAt);
@@ -1272,18 +1318,17 @@ async function pull(ctx: Context) {
 // last scan (also documents, whose edits do not pass the record hooks).
 async function pushCandidates(ctx: Context, scan: boolean) {
   const ids = new Set(
-    (await all<{ row_id: string }>("SELECT row_id FROM issue_sync_queue WHERE page_id=? ORDER BY at LIMIT ?", ctx.page.id, MAX_PUSH)).map((r) => r.row_id),
+    (await orm.select({ row_id: Q.row_id }).from(Q).where(eq(Q.page_id, ctx.page.id)).orderBy(asc(Q.at)).limit(MAX_PUSH)).map((r) => r.row_id),
   );
   if (scan) {
     const since = sqlTime(ctx.state.scanAt ?? ctx.map.created_at);
-    for (const r of await all<{ id: string }>(
-      `SELECT r.id FROM rows r LEFT JOIN row_documents d ON d.row_id=r.id
-        WHERE r.page_id=? AND (r.updated_at>=? OR d.updated_at>=?) ORDER BY r.updated_at LIMIT ?`,
-      ctx.page.id,
-      since,
-      since,
-      MAX_PUSH * 4,
-    ))
+    for (const r of await orm
+      .select({ id: rowsTable.id })
+      .from(rowsTable)
+      .leftJoin(rowDocumentsTable, eq(rowDocumentsTable.row_id, rowsTable.id))
+      .where(and(eq(rowsTable.page_id, ctx.page.id), or(gte(rowsTable.updated_at, since), gte(rowDocumentsTable.updated_at, since))))
+      .orderBy(asc(rowsTable.updated_at))
+      .limit(MAX_PUSH * 4))
       if (ids.size < MAX_PUSH) ids.add(r.id);
     ctx.state.scanAt = Date.now() - 1000;
   }
@@ -1294,13 +1339,13 @@ async function push(ctx: Context, scan: boolean) {
   let pushed = 0;
   for (const rowId of await pushCandidates(ctx, scan)) {
     const row = await rowOf(ctx, rowId);
-    const done = async () => await transaction(async () => await run("DELETE FROM issue_sync_queue WHERE row_id=?", rowId));
+    const done = async () => await transaction(async () => await orm.delete(Q).where(eq(Q.row_id, rowId)));
     if (!row || ctx.hidden.has(rowId)) {
       if (row) ctx.state.skipped = (ctx.state.skipped || 0) + 1;
       await done();
       continue;
     }
-    let link = await one<LinkRow>("SELECT * FROM issue_links WHERE row_id=?", rowId);
+    let link = await firstLink(eq(L.row_id, rowId));
     // Only records created after the mapping become new issues.
     if (!link && fromSql(row.created_at) < ctx.map.created_at - 1000) {
       await done();
@@ -1344,13 +1389,16 @@ async function push(ctx: Context, scan: boolean) {
           const before = parse<Cells>(fresh.cells, {});
           const after = { ...before, ...readOnlyCells(ctx.config, ctx.fields, issue) };
           if (JSON.stringify(after) !== JSON.stringify(before))
-            await run("UPDATE rows SET cells=?,version=version+1 WHERE id=?", JSON.stringify(after), rowId);
+            await orm
+              .update(rowsTable)
+              .set({ cells: JSON.stringify(after), version: sql`${rowsTable.version} + 1` })
+              .where(eq(rowsTable.id, rowId));
         }
         await storeLink(ctx, rowId, issue, await currentHash(ctx, rowId), link);
-        await run("DELETE FROM issue_sync_queue WHERE row_id=?", rowId);
+        await orm.delete(Q).where(eq(Q.row_id, rowId));
       }),
     );
-    link = await one<LinkRow>("SELECT * FROM issue_links WHERE row_id=?", rowId);
+    link = await firstLink(eq(L.row_id, rowId));
     if (link) await pushComments(ctx, rowId, link.number);
     pushed++;
   }
@@ -1366,9 +1414,10 @@ export async function syncIssues(pageId: string, options: { scan?: boolean; push
   if (running.has(pageId)) return { ok: false, running: true };
   running.add(pageId);
   try {
-    const map = await one<MapRow>("SELECT * FROM issue_sync_maps WHERE page_id=?", pageId);
+    const map = await mapOf(pageId);
     if (!map) return { ok: false };
-    const connection = (await one<ConnectionRow>("SELECT * FROM issue_connections WHERE id=?", map.connection_id))!;
+    const connection = (await firstConnection(eq(C.id, map.connection_id)))!;
+    // Raw: read as a Page (every column of pages).
     const page = await one<Page>("SELECT * FROM pages WHERE id=? AND deleted_at IS NULL", pageId);
     if (!page) return { ok: false };
     const cstate = parse<ConnectionState>(connection.state, {});
@@ -1428,7 +1477,7 @@ export async function syncIssues(pageId: string, options: { scan?: boolean; push
 export async function runIssueSync(user: Identity, pageId: string) {
   const page = await requirePage(user, pageId, true);
   await requireUnlocked(user, page);
-  if (!(await one("SELECT 1 FROM issue_sync_maps WHERE page_id=?", page.id))) throw new HttpError(404, "Diese Datenbank ist mit keinem Repository verbunden.");
+  if (!(await orm.select({ one: sql`1` }).from(M).where(eq(M.page_id, page.id)).limit(1)).length) throw new HttpError(404, "Diese Datenbank ist mit keinem Repository verbunden.");
   return syncIssues(page.id, { scan: true });
 }
 
@@ -1444,7 +1493,7 @@ function same(a: string, b: string) {
 // the body in hex) and names the databases to pull.
 export async function receiveIssueWebhook(token: string, headers: Headers, body: string) {
   if (!/^[A-Za-z0-9_-]{20,64}$/.test(token)) throw new HttpError(404, "Nicht gefunden.");
-  const connection = await one<ConnectionRow>("SELECT * FROM issue_connections WHERE hook_token=?", token);
+  const connection = await firstConnection(eq(C.hook_token, token));
   if (!connection) throw new HttpError(404, "Nicht gefunden.");
   let secret: string;
   try {
@@ -1484,7 +1533,7 @@ export async function receiveIssueWebhook(token: string, headers: Headers, body:
       .filter((v): v is string => !!v)
       .map((v) => v.toLowerCase()),
   );
-  const pages = (await all<{ page_id: string; repo: string }>("SELECT page_id,repo FROM issue_sync_maps WHERE connection_id=?", connection.id))
+  const pages = (await orm.select({ page_id: M.page_id, repo: M.repo }).from(M).where(eq(M.connection_id, connection.id)))
     .filter((m) => repos.has(m.repo.toLowerCase()))
     .map((m) => m.page_id);
   return { ok: true, pages };
@@ -1494,7 +1543,7 @@ export async function receiveIssueWebhook(token: string, headers: Headers, body:
 
 async function pollAll() {
   let failure: unknown;
-  for (const { page_id } of await all<{ page_id: string }>("SELECT page_id FROM issue_sync_maps")) {
+  for (const { page_id } of await orm.select({ page_id: M.page_id }).from(M)) {
     try {
       await syncIssues(page_id, { scan: true });
     } catch (error) {

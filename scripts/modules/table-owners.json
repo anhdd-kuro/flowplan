@@ -3,6 +3,9 @@
   "owners": {
     "card_events": "study",
     "card_states": "study",
+    "git_backlinks": "issues",
+    "issue_comment_links": "issues",
+    "issue_links": "issues",
     "review_log": "study",
     "study_cards": "study",
     "study_dirty": "study",
