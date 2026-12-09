@@ -2765,7 +2765,7 @@
       "to": [
         "modules/notifications/notification-inbox.ts"
       ],
-      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); COLUMNS is a select object instead of a column list; the page cursor is an or()/and() condition. Nothing stays raw. Port an upstream SQL change into the query."
+      "note": "Drizzle: the SQL of these declarations is the query builder (modules/platform/orm.ts); the page cursor lookup is a query. Stays raw: inboxNotifications' page query (the caller's LIMIT stays a bound value; Drizzle drops a negative limit). Port an upstream SQL change into the query."
     },
     {
       "from": "modules/notifications/mobile-focus.ts",

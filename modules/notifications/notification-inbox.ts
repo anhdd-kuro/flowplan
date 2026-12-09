@@ -2,8 +2,8 @@
 // ones page by page (GET /api/notifications/inbox?before=<id>), the number
 // of unread ones for the badges, and the command for several at once.
 import { z } from "zod";
-import { and, count, desc, eq, inArray, isNull, lt, or, sql, type SQL } from "drizzle-orm";
-import { nowText } from "@/modules/platform/db";
+import { and, count, eq, inArray, isNull, sql } from "drizzle-orm";
+import { all, nowText } from "@/modules/platform/db";
 import { changes, orm } from "@/modules/platform/orm";
 import { notificationsTable } from "@/modules/platform/db-schema/notifications";
 import { HttpError } from "@/modules/platform/http-error";
@@ -16,27 +16,13 @@ type InboxRow = Bootstrap["notifications"][number];
 export const INBOX_FIRST = 100;
 export const INBOX_PAGE = 50;
 const n = notificationsTable;
-const COLUMNS = {
-  id: n.id,
-  body: n.body,
-  markup: n.markup,
-  page_id: n.page_id,
-  row_id: n.row_id,
-  thread_id: n.thread_id,
-  link: n.link,
-  kind: n.kind,
-  read_at: n.read_at,
-  created_at: n.created_at,
-  actor_id: n.actor_id,
-  subtype: n.subtype,
-  severity: n.severity,
-  params: n.params,
-  excerpt: n.excerpt,
-};
+const INBOX_COLUMNS =
+  "id,body,markup,page_id,row_id,thread_id,link,kind,read_at,created_at,actor_id,subtype,severity,params,excerpt";
 
 // Newest first; `before`: the id of the last one the client has.
 export async function inboxNotifications(user: Identity, { before, limit = INBOX_FIRST }: { before?: string | null; limit?: number } = {}) {
-  let after: SQL | undefined;
+  let where = "";
+  const args: (string | number)[] = [user.id];
   if (before) {
     const [cursor] = await orm
       .select({ created_at: n.created_at, seq: n.seq })
@@ -44,14 +30,17 @@ export async function inboxNotifications(user: Identity, { before, limit = INBOX
       .where(and(eq(n.id, before), eq(n.user_id, user.id)))
       .limit(1);
     // Removed meanwhile: start again from the newest.
-    if (cursor) after = or(lt(n.created_at, cursor.created_at!), and(eq(n.created_at, cursor.created_at!), lt(n.seq, cursor.seq!)));
+    if (cursor) {
+      where = " AND (created_at<? OR (created_at=? AND seq<?))";
+      args.push(cursor.created_at!, cursor.created_at!, cursor.seq!);
+    }
   }
-  const rows = (await orm
-    .select(COLUMNS)
-    .from(n)
-    .where(and(eq(n.user_id, user.id), isNull(n.push_only), after))
-    .orderBy(desc(n.created_at), desc(n.seq))
-    .limit(limit + 1)) as (InboxRow & { kind: string | null })[];
+  // Raw: the LIMIT comes from the caller and stays a bound value (Drizzle drops a negative limit).
+  const rows = await all<InboxRow & { kind: string | null }>(
+    `SELECT ${INBOX_COLUMNS} FROM notifications WHERE user_id=? AND push_only IS NULL${where} ORDER BY created_at DESC,seq DESC LIMIT ?`,
+    ...args,
+    limit + 1,
+  );
   const locked = await lockedNotification();
   const notifications = await mapAsync(rows.slice(0, limit), async (n) =>
     // Behind a journal PIN not entered: only that the journal is locked –
