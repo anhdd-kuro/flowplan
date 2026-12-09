@@ -10,7 +10,10 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { checkRepo, folderOf, ignoredConverted, lintFolders, parseJsonc, prefixViolations, sourceFolders, strayTargets } from "../scripts/modules/tailwind-converted.mjs";
+import { checkRepo, folderOf, ignoredConverted, lintFolders, parseJsonc, prefixViolations, pxValues, REQUIRED_RULES, sourceFolders, sourceProblems, strayTargets } from "../scripts/modules/tailwind-converted.mjs";
+
+// The rules of REQUIRED_RULES at "error": what a converted path needs.
+const ALL_ON = Object.fromEntries(REQUIRED_RULES.map((name) => [name, "error"]));
 
 const VIEWERS = {
   from: "modules/viewers/ui/html-viewer.css",
@@ -54,14 +57,14 @@ test("Oxlint's config is read with its comments; only overrides with shadcn rule
     { "files": ["modules/forms/ui/form-view.tsx"], "rules": { "shadcn/no-raw-colors": "error" } }
   ]
 }`);
-  const { folders, problems } = lintFolders(config);
+  const { folders, problems } = lintFolders(config, []);
   assert.deepEqual(folders, ["modules/ai/ui", "modules/forms/ui/form-view.tsx", "modules/viewers/ui"]);
   assert.deepEqual(problems, ['.oxlintrc.json: override files "modules/ai/ui/*.tsx" is not "<folder>/**" or a file']);
 });
 
 test("a file stands for itself while the rest of its folder is not converted", () => {
   assert.deepEqual(sourceFolders('@source "../../viewers/ui/viewer-state.tsx";\n', "modules/ui/ui/tailwind.css"), ["modules/viewers/ui/viewer-state.tsx"]);
-  const on = { files: ["modules/viewers/ui/viewer-state.tsx"], rules: { "shadcn/no-unknown-classes": "error" } };
+  const on = { files: ["modules/viewers/ui/viewer-state.tsx"], rules: ALL_ON };
   assert.deepEqual(lintFolders({ overrides: [on] }), { folders: ["modules/viewers/ui/viewer-state.tsx"], problems: [] });
   // Its folder turned off afterwards turns the file off too.
   assert.equal(lintFolders({ overrides: [on, { files: ["modules/viewers/ui/**"], rules: { "shadcn/no-unknown-classes": "off" } }] }).problems.length, 1);
@@ -72,12 +75,65 @@ test("a file stands for itself while the rest of its folder is not converted", (
 test("a later override that turns a shadcn rule off again is a problem (later overrides win)", () => {
   const on = { files: ["modules/viewers/ui/**"], rules: { "shadcn/no-unknown-classes": "error" } };
   const later = (files: string[], level: string) => ({ files, rules: { "shadcn/no-unknown-classes": level } });
-  assert.deepEqual(lintFolders({ overrides: [on, later(["modules/viewers/ui/legacy/**"], "off")] }).problems, [
+  const lintFoldersOf = (config: { overrides: object[] }) => lintFolders(config, []);
+  assert.deepEqual(lintFoldersOf({ overrides: [on, later(["modules/viewers/ui/legacy/**"], "off")] }).problems, [
     '.oxlintrc.json: override 2 turns shadcn/no-unknown-classes off for "modules/viewers/ui/legacy/**", after override 1 turned it on for "modules/viewers/ui/**"',
   ]);
-  assert.equal(lintFolders({ overrides: [on, later(["**/*.tsx"], "off")] }).problems.length, 1);
+  assert.equal(lintFoldersOf({ overrides: [on, later(["**/*.tsx"], "off")] }).problems.length, 1);
   // Off first, then on: the later one wins, no problem; another folder: no problem.
-  assert.deepEqual(lintFolders({ overrides: [later(["modules/viewers/ui/**"], "off"), on, later(["modules/forms/ui/**"], "off")] }).problems, []);
+  assert.deepEqual(lintFoldersOf({ overrides: [later(["modules/viewers/ui/**"], "off"), on, later(["modules/forms/ui/**"], "off")] }).problems, []);
+});
+
+test("a converted path needs every required shadcn rule at error, not any one of them", () => {
+  const files = ["modules/viewers/ui/**"];
+  assert.deepEqual(lintFolders({ overrides: [{ files, rules: ALL_ON }] }).problems, []);
+  assert.deepEqual(lintFolders({ overrides: [{ files, rules: { "shadcn/no-unknown-classes": "error" } }] }).problems, [
+    '.oxlintrc.json: "modules/viewers/ui" is converted, but shadcn/no-raw-colors, shadcn/no-arbitrary-values, shadcn/require-static-classes not "error" there',
+  ]);
+  // "warn" is on, but not enough; an option array counts by its level.
+  const warned = { ...ALL_ON, "shadcn/no-raw-colors": "warn", "shadcn/no-arbitrary-values": ["error", { allow: ["*-[*rem]"] }] };
+  assert.deepEqual(lintFolders({ overrides: [{ files, rules: warned }] }).problems, ['.oxlintrc.json: "modules/viewers/ui" is converted, but shadcn/no-raw-colors not "error" there']);
+  // Split over two overrides of the same path: together they cover it.
+  const [a, b] = [REQUIRED_RULES.slice(0, 2), REQUIRED_RULES.slice(2)].map((names) => ({ files, rules: Object.fromEntries(names.map((n) => [n, 2])) }));
+  assert.deepEqual(lintFolders({ overrides: [a, b] }).problems, []);
+});
+
+test('override files and @source paths with "." or ".." segments are refused', () => {
+  const dotted = { files: ["modules/viewers/ui/../ui/viewer-state.tsx"], rules: ALL_ON };
+  assert.deepEqual(lintFolders({ overrides: [dotted] }).problems, ['.oxlintrc.json: override files "modules/viewers/ui/../ui/viewer-state.tsx" has a "." or ".." segment; Oxlint does not resolve it']);
+  assert.equal(lintFolders({ overrides: [{ files: ["./modules/viewers/ui/**"], rules: ALL_ON }] }).problems.length, 1);
+  const css = ['@source "../../viewers/ui/viewer-state.tsx";', '@source "../../viewers/ui/../ui/html-viewer.tsx";', '@source "../../viewers/./ui/**";', '@source not "../../forms/../forms/ui";'].join("\n");
+  assert.deepEqual(sourceProblems(css, "modules/ui/ui/tailwind.css", []), [
+    'modules/ui/ui/tailwind.css: @source "../../viewers/ui/../ui/html-viewer.tsx" has a "." or ".." segment; write the path without it',
+    'modules/ui/ui/tailwind.css: @source "../../viewers/./ui/**" has a "." or ".." segment; write the path without it',
+    'modules/ui/ui/tailwind.css: @source "../../forms/../forms/ui" has a "." or ".." segment; write the path without it',
+  ]);
+});
+
+test("@source not that takes converted code out of the scan is a problem", () => {
+  const at = "modules/ui/ui/tailwind.css";
+  const files = ["modules/viewers/ui/viewer-state.tsx", "modules/viewers/ui/legacy/old.tsx"];
+  const problems = (line: string) => sourceProblems(`@source "../../viewers/ui";\n${line}\n`, at, ["modules/viewers/ui"], files);
+  assert.deepEqual(problems('@source not "../../viewers/ui/legacy";'), [`${at}: @source not "../../viewers/ui/legacy" takes converted code out of the scan (modules/viewers/ui/legacy/old.tsx)`]);
+  assert.equal(problems('@source not "../../viewers";').length, 1);
+  assert.equal(problems('@source not "../../viewers/ui/*.tsx";').length, 1);
+  assert.equal(problems("@source not '../../viewers/ui/viewer-state.tsx';").length, 1);
+  // Other code, and the blocked class names: no problem.
+  assert.deepEqual(problems('@source not "../../forms/ui";'), []);
+  assert.deepEqual(problems('@source not inline("fixed grid");'), []);
+});
+
+test("an arbitrary value in px is refused; rem, var() and selectors pass", () => {
+  const text = [
+    '<div className="p-[13px] min-h-[calc(3.25rem+var(--safe-top,0rem))] rounded-[0.5rem]" />',
+    '<div className="max-[600px]:hidden [width:3px] mt-[calc(1rem+2px)] [&_.view-unavailable]:py-7 z-(--z-viewer)" />',
+  ].join("\n");
+  assert.deepEqual(pxValues([{ file: "modules/viewers/ui/x.tsx", text }]), [
+    'modules/viewers/ui/x.tsx:1: "p-[13px]" is an arbitrary value in px; use the scale, else rem',
+    'modules/viewers/ui/x.tsx:2: "max-[600px]" is an arbitrary value in px; use the scale, else rem',
+    'modules/viewers/ui/x.tsx:2: "[width:3px]" is an arbitrary value in px; use the scale, else rem',
+    'modules/viewers/ui/x.tsx:2: "mt-[calc(1rem+2px)]" is an arbitrary value in px; use the scale, else rem',
+  ]);
 });
 
 test("an ignore pattern that matches a converted file is a problem", () => {
@@ -130,7 +186,7 @@ test("a fixture checkout: agreement, then each kind of drift", () => {
     mkdirSync(dirname(join(root, file)), { recursive: true });
     writeFileSync(join(root, file), text);
   };
-  const oxlint = (files: string[]) => JSON.stringify({ jsPlugins: ["@shadcn/lint"], overrides: files.map((f) => ({ files: [f], rules: { "shadcn/no-unknown-classes": "error" } })) });
+  const oxlint = (files: string[]) => JSON.stringify({ jsPlugins: ["@shadcn/lint"], overrides: files.map((f) => ({ files: [f], rules: ALL_ON })) });
   try {
     execFileSync("git", ["init", "-q"], { cwd: root });
     write("modules/ui/ui/tailwind.css", '@source "../../viewers/ui";\n');
@@ -156,6 +212,17 @@ test("a fixture checkout: agreement, then each kind of drift", () => {
     // Oxlint skips the converted folder: it would exit 0 with nothing checked.
     write(".oxlintrc.json", JSON.stringify({ ...JSON.parse(oxlint(["modules/viewers/ui/**"])), ignorePatterns: ["modules/**"] }));
     assert.deepEqual(checkRepo(root).problems, ['.oxlintrc.json: ignorePatterns "modules/**" excludes converted files (modules/viewers/ui/…)']);
+
+    write(".oxlintrc.json", oxlint(["modules/viewers/ui/**"]));
+    write("modules/viewers/ui/frame.tsx", 'export const Frame = () => <div className="p-[13px]" />;\n');
+    write("modules/ui/ui/tailwind.css", '@source "../../viewers/ui";\n@source not "../../viewers/ui/frame.tsx";\n');
+    execFileSync("git", ["add", "-A"], { cwd: root });
+    assert.deepEqual(checkRepo(root).problems, [
+      'modules/ui/ui/tailwind.css: @source not "../../viewers/ui/frame.tsx" takes converted code out of the scan (modules/viewers/ui/frame.tsx)',
+      'modules/viewers/ui/frame.tsx:1: "p-[13px]" is an arbitrary value in px; use the scale, else rem',
+    ]);
+    rmSync(join(root, "modules/viewers/ui/frame.tsx"));
+    execFileSync("git", ["add", "-A"], { cwd: root });
 
     write("modules/ui/ui/tailwind.css", "/* nothing converted */\n");
     write(".oxlintrc.json", oxlint([]));

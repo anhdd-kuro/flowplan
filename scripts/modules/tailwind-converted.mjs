@@ -3,16 +3,26 @@
 // file can stand for its folder while the rest of the folder is not
 // converted yet: `@source "<file>"` and files "<file>".
 //
-//   modules/ui/ui/tailwind.css    `@source "<folder>"`: Tailwind scans the folder for utilities
-//   .oxlintrc.json                an override with shadcn/* rules on, files "<folder>/**"; no
-//                                 later override turns them off there, no ignore pattern skips it
+//   modules/ui/ui/tailwind.css    `@source "<folder>"`: Tailwind scans the folder for utilities;
+//                                 no `@source not "<path>"` takes part of it out again
+//   .oxlintrc.json                an override with the shadcn/* rules of REQUIRED_RULES at
+//                                 "error", files "<folder>/**"; no later override turns them
+//                                 off there, no ignore pattern skips it
 //   sync-upstream/rewrites.json   CSS entries: the upstream rules the folder's code replaced
+//
+// Paths are literal: no "." or ".." segment (Oxlint matches override globs
+// without resolving them, so "a/../a/x.tsx" would name the file for this check
+// and nothing for Oxlint). An @source path may only start with "../" segments,
+// to leave the entry's folder.
 //
 // - the @source folders and the lint folders are the same set;
 // - a CSS entry's code targets (`to` that is not CSS) lie in converted folders;
 // - no style sheet has a rule using a class prefix a CSS entry lists, except
 //   the entry's own CSS targets: an upstream rule that merged cleanly would
-//   otherwise style converted markup again, unnoticed.
+//   otherwise style converted markup again, unnoticed;
+// - converted code has no arbitrary value in px (`p-[13px]`, `max-[600px]:`):
+//   the nearest value of the scale, else rem (docs/research/tailwind-v4.md §4).
+//   shadcn/no-arbitrary-values allows the rem ones, so this check is the px half.
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -26,6 +36,12 @@ export const REWRITES = ".claude/skills/sync-upstream/rewrites.json";
 // A converted file named on its own (no glob), while the rest of its folder is not converted yet.
 const CONVERTED_FILE = /^[^*?{[]+\/[^/*?{[]+\.(tsx|ts|jsx|js)$/;
 
+// The shadcn/* rules a converted path needs at "error" (docs/research/tailwind-v4.md §6, U1).
+export const REQUIRED_RULES = ["shadcn/no-unknown-classes", "shadcn/no-raw-colors", "shadcn/no-arbitrary-values", "shadcn/require-static-classes"];
+
+// "." and ".." segments of a path (after the leading "../" an @source path may have).
+const dotSegments = (p, leadingUp = false) => (leadingUp ? p.replace(/^(\.\.\/)+/, "") : p).split("/").some((s) => s === "." || s === "..");
+
 // A glob reduced to its folder: "modules/viewers/ui/**/*.tsx" → "modules/viewers/ui".
 export function folderOf(glob) {
   const parts = path.posix.normalize(glob).split("/");
@@ -33,14 +49,41 @@ export function folderOf(glob) {
   return (firstGlob < 0 ? parts : parts.slice(0, firstGlob)).join("/").replace(/\/$/, "");
 }
 
-// The folders of the `@source "<path>"` lines (not `@source not …`, not `inline(…)`), repository-relative.
-export function sourceFolders(cssText, cssPath) {
+// The paths of the `@source "<path>"` lines (`not`: of the `@source not "<path>"` lines; never
+// `inline(…)`), repository-relative and as written (globs kept).
+export function sourcePaths(cssText, cssPath, not = false) {
   const out = [];
   postcss.parse(cssText).walkAtRules("source", (rule) => {
-    const m = rule.params.trim().match(/^(["'])(.*)\1$/);
-    if (m) out.push(folderOf(path.posix.join(path.posix.dirname(cssPath), m[2])));
+    const params = rule.params.trim();
+    const m = (not ? params.replace(/^not\s+/, "\0") : params).match(/^(\0?)(["'])(.*)\2$/);
+    if (m && Boolean(m[1]) === not) out.push({ written: m[3], path: path.posix.join(path.posix.dirname(cssPath), m[3]) });
   });
-  return [...new Set(out)].sort();
+  return out;
+}
+
+// The folders of the `@source "<path>"` lines (not `@source not …`, not `inline(…)`), repository-relative.
+export function sourceFolders(cssText, cssPath) {
+  return [...new Set(sourcePaths(cssText, cssPath).map((s) => folderOf(s.path)))].sort();
+}
+
+// `@source` paths with "." or ".." segments (other than the leading "../"), and
+// `@source not "<path>"` lines that take converted code out of the scan.
+// `files`: tracked files; a folder without any is probed with "<folder>/…".
+export function sourceProblems(cssText, cssPath, folders, files = []) {
+  const out = [];
+  for (const s of [...sourcePaths(cssText, cssPath), ...sourcePaths(cssText, cssPath, true)])
+    if (dotSegments(s.written, true)) out.push(`${cssPath}: @source "${s.written}" has a "." or ".." segment; write the path without it`);
+  for (const s of sourcePaths(cssText, cssPath, true)) {
+    const excluded = path.posix.normalize(s.path);
+    const hit = folders
+      .flatMap((f) => {
+        const own = files.filter((file) => inside(file, f));
+        return [f, ...(own.length ? own : [`${f}/…`])];
+      })
+      .find((file) => inside(file, excluded) || path.posix.matchesGlob(file, excluded) || path.posix.matchesGlob(file, `${excluded}/**`));
+    if (hit) out.push(`${cssPath}: @source not "${s.written}" takes converted code out of the scan (${hit})`);
+  }
+  return out;
 }
 
 // JSON with // and /* */ comments (Oxlint's config) → value.
@@ -59,21 +102,27 @@ export function parseJsonc(text) {
 }
 
 const isOff = (level) => [level].flat()[0] === "off" || [level].flat()[0] === 0;
+const isError = (level) => [level].flat()[0] === "error" || [level].flat()[0] === 2;
 const inside = (file, folder) => folder === "" || file === folder || file.startsWith(`${folder}/`);
 
 // The folders whose override turns a shadcn/* rule on; `problems` for files globs that are not
-// "<folder>/**", and for a later override (later ones win) that turns such a rule off again
-// for files of the folder.
-export function lintFolders(config) {
+// "<folder>/**" or a file, for a folder without every rule of `required` at "error", and for a
+// later override (later ones win) that turns such a rule off again for files of the folder.
+export function lintFolders(config, required = REQUIRED_RULES) {
   const folders = [], problems = [];
+  const atError = new Map();
   const overrides = config.overrides ?? [];
   overrides.forEach((o, i) => {
     const on = Object.entries(o.rules ?? {}).filter(([name, level]) => name.startsWith("shadcn/") && !isOff(level)).map(([name]) => name);
     if (!on.length) return;
     for (const f of [o.files].flat()) {
-      if (!/^[^*?{[]+\/\*\*$/.test(f) && !CONVERTED_FILE.test(f)) problems.push(`${OXLINTRC}: override files "${f}" is not "<folder>/**" or a file`);
+      if (dotSegments(f)) problems.push(`${OXLINTRC}: override files "${f}" has a "." or ".." segment; Oxlint does not resolve it`);
+      else if (!/^[^*?{[]+\/\*\*$/.test(f) && !CONVERTED_FILE.test(f)) problems.push(`${OXLINTRC}: override files "${f}" is not "<folder>/**" or a file`);
       const folder = folderOf(f);
       folders.push(folder);
+      const errors = atError.get(folder) ?? new Set();
+      for (const name of on) if (isError(o.rules[name])) errors.add(name);
+      atError.set(folder, errors);
       overrides.slice(i + 1).forEach((later, k) => {
         for (const g of [later.files].flat()) {
           const gf = folderOf(g);
@@ -83,7 +132,23 @@ export function lintFolders(config) {
       });
     }
   });
+  for (const [folder, errors] of atError) {
+    const missing = required.filter((name) => !errors.has(name));
+    if (missing.length) problems.push(`${OXLINTRC}: "${folder}" is converted, but ${missing.join(", ")} not "error" there`);
+  }
   return { folders: [...new Set(folders)].sort(), problems };
+}
+
+// Arbitrary values in px in converted code (`p-[13px]`, `max-[600px]:`, `[width:3px]`):
+// [{ file, text }] → problems, one per value.
+export function pxValues(sources) {
+  const out = [];
+  for (const { file, text } of sources)
+    for (const m of text.matchAll(/[\w:&.-]*\[[^\]\s"'`]*?\d(?:\.\d+)?px\b[^\]\s"'`]*\]/g)) {
+      const line = text.slice(0, m.index).split("\n").length;
+      out.push(`${file}:${line}: "${m[0]}" is an arbitrary value in px; use the scale, else rem`);
+    }
+  return out;
 }
 
 // ignorePatterns that exclude a converted file: Oxlint would skip it and still exit 0.
@@ -145,8 +210,11 @@ export function checkRepo(root = process.cwd()) {
   const lint = lintFolders(oxlint);
   const rewrites = JSON.parse(read(REWRITES)).rewrites;
   const problems = [...lint.problems];
-  const tracked = lint.folders.length ? execFileSync("git", ["ls-files", "-z", "--", ...lint.folders], { cwd: root, encoding: "utf8" }).split("\0").filter(Boolean) : [];
+  const converted = [...new Set([...lint.folders, ...sources])];
+  const tracked = converted.length ? execFileSync("git", ["ls-files", "-z", "--", ...converted], { cwd: root, encoding: "utf8" }).split("\0").filter(Boolean) : [];
   problems.push(...ignoredConverted(oxlint.ignorePatterns, lint.folders, tracked));
+  if (existsSync(path.join(root, TAILWIND_CSS))) problems.push(...sourceProblems(read(TAILWIND_CSS), TAILWIND_CSS, sources, tracked));
+  problems.push(...pxValues(tracked.filter((f) => /\.[jt]sx?$/.test(f) && existsSync(path.join(root, f))).map((f) => ({ file: f, text: read(f) }))));
   const missing = (a, b) => a.filter((f) => !b.includes(f));
   for (const f of missing(sources, lint.folders)) problems.push(`${f}: in @source of ${TAILWIND_CSS}, but no ${OXLINTRC} override turns the shadcn/* rules on for "${f}/**"`);
   for (const f of missing(lint.folders, sources)) problems.push(`${f}: linted as converted in ${OXLINTRC}, but not an @source of ${TAILWIND_CSS}`);
