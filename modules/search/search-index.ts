@@ -12,7 +12,7 @@ import { commentsTable } from "@/modules/platform/db-schema/comments";
 import { databasesTable } from "@/modules/platform/db-schema/databases";
 import { documentsTable } from "@/modules/platform/db-schema/documents";
 import { fileInkTable } from "@/modules/platform/db-schema/file-ink";
-import { fileTextsTable } from "@/modules/platform/db-schema/file-texts";
+import { fileTextsTable } from "@/modules/files/db-schema/file-texts";
 import { filesTable } from "@/modules/platform/db-schema/files";
 import { inlineMessagesTable } from "@/modules/platform/db-schema/inline-messages";
 import { inlineThreadsTable } from "@/modules/platform/db-schema/inline-threads";
