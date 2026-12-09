@@ -404,7 +404,7 @@
   "components/page-reminder-open.ts": "notifications",
   "components/page-reminder.tsx": "notifications",
   "components/page-review.tsx": "documents",
-  "components/page-rows.ts": "databases",
+  "components/page-rows.ts": "database-model",
   "components/page-title-field.tsx": "documents",
   "components/page-to-record.tsx": "databases",
   "components/page-tree-row.tsx": "app-shell",

@@ -28,8 +28,8 @@ export function offlineKind(
   return null;
 }
 
-// The app asks for pages with `?rows=…` (modules/databases/row-delta.ts, modules/databases/ui/
-// page-rows.ts). Where such an answer is kept and looked up (mirrored by
+// The app asks for pages with `?rows=…` (modules/databases/row-delta.ts,
+// modules/database-model/ui/page-rows.ts). Where such an answer is kept and looked up (mirrored by
 // appRows in public/sw.js): a page that is no database answers as without
 // it (no X-Flowplan-Rows) and is kept under its plain address; a database's
 // answer with every record ("all") as `?rows=slim`; deltas and windows not

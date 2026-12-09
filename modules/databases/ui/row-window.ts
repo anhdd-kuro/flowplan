@@ -14,7 +14,7 @@
 // anew, as many records as were loaded (up to REFRESH_MAX).
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "@/modules/ui/ui/ui";
-import { expandRows, mergeDelta, type RowsDelta, type RowWindowInfo } from "./page-rows";
+import { expandRows, mergeDelta, type RowsDelta, type RowWindowInfo } from "@/modules/database-model/ui/page-rows";
 import type { Row } from "@/modules/shared/types";
 
 export const WINDOW_STEP = 200;

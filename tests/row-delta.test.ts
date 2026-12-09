@@ -1,4 +1,4 @@
-// The app's records of a database (modules/databases/row-delta.ts, modules/databases/ui/page-rows.ts):
+// The app's records of a database (modules/databases/row-delta.ts, modules/database-model/ui/page-rows.ts):
 // slim records put back together are the API's records; a delta after
 // adding, editing, deleting, restoring and moving records, merged into the
 // records the tab had, is exactly what a full reload gives – for an owner
@@ -16,7 +16,7 @@ const { command, bootstrap, pageData } = await import("../modules/api/api");
 const { createWorkspace } = await import("../modules/workspaces/seed");
 const { restoreTrashedRow } = await import("../modules/databases/row-trash");
 const { DELTA_MAX, parseCursor } = await import("../modules/databases/row-delta");
-const { expandRows, mergeDelta, withPageRows, pageRequest } = await import("../modules/databases/ui/page-rows");
+const { expandRows, mergeDelta, withPageRows, pageRequest } = await import("../modules/database-model/ui/page-rows");
 
 async function person(name: string): Promise<Identity> {
   const uid = id();

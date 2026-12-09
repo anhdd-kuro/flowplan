@@ -23,7 +23,7 @@ const { recordPreviews } = await import("../modules/databases/record-previews");
 const { columnSummary, calculationFor } = await import("../modules/databases/database-summary");
 const { windowRows, windowCsv, WINDOW_MAX } = await import("../modules/api/row-window");
 const { ROWS_BULK_MAX } = await import("../modules/shared/bulk-limits");
-const { expandRows } = await import("../modules/databases/ui/page-rows");
+const { expandRows } = await import("../modules/database-model/ui/page-rows");
 
 async function person(name: string) {
   const uid = id();

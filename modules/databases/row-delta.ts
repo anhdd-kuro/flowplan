@@ -6,7 +6,7 @@
 // icon, cover, recurrence, repeat), a missing number, the access "inherit",
 // the viewer's role when it is their role on the database, an empty preview
 // and the time and person of the last change when they are those of the
-// creation. modules/databases/ui/page-rows.ts puts them back. The public API
+// creation. modules/database-model/ui/page-rows.ts puts them back. The public API
 // (`GET /api/pages/{id}` without `rows`) keeps the full shape.
 //
 // Delta (`?rows=slim&rowsSince=<cursor>`): every answer carries a cursor –

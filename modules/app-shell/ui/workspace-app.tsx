@@ -416,7 +416,7 @@ import { HIDE_EXTERNAL_LINK_ICON_CLASS } from "@/modules/document-model/external
 import { openWhatsNew, setUpdateNotesLevelLocal } from "@/modules/instance/update-notes-client";
 import { visiblePoll } from "@/modules/app-shell/visible-poll";
 import { LIVE_REFRESH_MS, POLL_REFRESH_MS, PRESENCE_REFRESH_MS, useWorkspaceSignals } from "@/modules/ui/ui/use-workspace-signals";
-import { pageRequest, withPageRows } from "@/modules/databases/ui/page-rows";
+import { pageRequest, withPageRows } from "@/modules/database-model/ui/page-rows";
 import type { RowsUpdate } from "@/modules/databases/ui/row-window";
 import { useNotificationSoundAlerts } from "@/modules/notifications/ui/use-notification-sound-alerts";
 import { WhatsNew } from "@/modules/admin/ui/whats-new";
@@ -1391,7 +1391,7 @@ export default function WorkspaceApp({
       if (dataRef.current.draft?.local || dataRef.current.offlineNew) return;
       const pid = currentId.current;
       // A database's records: only what changed since the last answer
-      // (modules/databases/ui/page-rows.ts).
+      // (modules/database-model/ui/page-rows.ts).
       const p = await apiIfChanged<PageData>(pageRequest(pid, dataRef.current));
       if (pid === currentId.current && version === navigationVersion.current && !navigationPending.current && count >= dataShown.current) {
         dataShown.current = count;

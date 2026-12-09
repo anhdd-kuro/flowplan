@@ -12,7 +12,7 @@
 // server does not count them as a visit or as presence on the page.
 import { appCache, pageKey, recordCachePolicy, rowKey, type CachePolicy } from "@/modules/shared/swr-cache";
 import { parsePageLocation } from "@/modules/ui/page-location";
-import { pageRequest, withPageRows } from "@/modules/databases/ui/page-rows";
+import { pageRequest, withPageRows } from "@/modules/database-model/ui/page-rows";
 
 export const PREFETCH_HEADER = "X-Flowplan-Prefetch";
 export const INTENT_DELAY = 80;
@@ -59,7 +59,7 @@ async function load(job: Job) {
   }
   const text = await response.text();
   if (text.length > MAX_BYTES) return;
-  // A database's records as the app loads them (modules/databases/ui/page-rows.ts).
+  // A database's records as the app loads them (modules/database-model/ui/page-rows.ts).
   const value = withPageRows(JSON.parse(text), null);
   appCache().set(job.key, value, { version: job.version, policy: job.policy(value) });
   return value;

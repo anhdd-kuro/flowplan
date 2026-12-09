@@ -2922,7 +2922,7 @@ test("grouped tables and lists collapse independently, select visible rows and m
   ).toBe(false);
   // Read-only UI may collapse locally without submitting a schema mutation.
   const persisted = (await read()).database.views[0].groupSettings;
-  // The page itself, also with the app's ?rows=… (modules/databases/ui/page-rows.ts).
+  // The page itself, also with the app's ?rows=… (modules/database-model/ui/page-rows.ts).
   const pageAnswer = (url: URL) => url.pathname === `/api/pages/${p.id}`;
   await page.route(pageAnswer, async (route) => {
     const response = await route.fetch();

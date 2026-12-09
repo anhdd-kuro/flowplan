@@ -354,7 +354,7 @@ import { resolveThisRecord, thisRecordCells, type ThisRecord } from "@/modules/d
 import type { DatabaseData } from "@/modules/database-model/database-data";
 import { cellsFromFilters } from "@/modules/database-model/filter-cells";
 import { useRowWindow, type RowsUpdate } from "@/modules/databases/ui/row-window";
-import type { RowWindowInfo } from "@/modules/databases/ui/page-rows";
+import type { RowWindowInfo } from "@/modules/database-model/ui/page-rows";
 import { downloadExport } from "@/modules/import-export/ui/export-download";
 // Loads when the dialog opens (#788): neither the shell nor the database
 // view carries the icon tabs.

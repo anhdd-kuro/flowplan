@@ -195,7 +195,7 @@ test("readers and read-only date properties cannot schedule by pointer; phones k
   }
 
   // A date property this person may not change: no gesture.
-  // The page itself, also with the app's ?rows=… (modules/databases/ui/page-rows.ts).
+  // The page itself, also with the app's ?rows=… (modules/database-model/ui/page-rows.ts).
   const pageAnswer = (url: URL) => url.pathname === `/api/pages/${f.page.id}`;
   await page.route(pageAnswer, async (route) => {
     const response = await route.fetch();

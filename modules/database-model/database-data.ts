@@ -11,7 +11,7 @@ import type { FormConfig } from "./form-settings";
 import type { RecordPropertiesChoice } from "@/modules/document-model/page-view-prefs";
 import type { ThisRecord } from "./this-record";
 import type { FeedFolds } from "./feed-folds";
-import type { RowWindowInfo } from "@/modules/databases/ui/page-rows";
+import type { RowWindowInfo } from "./ui/page-rows";
 
 export type ContactsData = { ldapFields: string[]; synced: Record<string, { missing: boolean }>; lastSync: number | null };
 export type DatabaseData = {
